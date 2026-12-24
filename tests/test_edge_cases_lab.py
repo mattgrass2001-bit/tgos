@@ -2780,8 +2780,10 @@ def healthy(name, tmp_path, monkeypatch):
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch),
+               "a-pc-that-keeps-stopping-says-so-once": lambda: KeepsStopping(v, monkeypatch), "a-pc-that-cannot-sleep-says-why": lambda: NoSleep(v, monkeypatch),
                "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch),
-               **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
+               **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-notice-that-nobody-saw": lambda: Unseen(v, monkeypatch),
+               "a-launcher-that-stays-open-after-a-full-memory": lambda: Closed(v, monkeypatch), "a-graphics-card-that-does-not-wake-up": lambda: AsleepCard(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch),
@@ -2840,10 +2842,16 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     *(("a-controller-holds-the-lock-off-and-leaves", part) for part in ("GetActive", "unlock-session", "loginctl lock-session", "cut -d' ' -f1 /proc/uptime", "/run/lab-pad.do", "cat /run/lab-pad.txt", "SimulateUserActivity", "MainPID", "head -c 24")),
     ("a-pc-that-goes-off-without-a-word", "lab-notices.service; journalctl"), ("a-pc-that-goes-off-without-a-word", "-u tgos-crash-report.service"), ("a-pc-that-goes-off-without-a-word", "avc: +denied"),
     ("a-pc-that-goes-off-without-a-word", "[t]gos-dashboard --page problems"), ("a-notice-waits-for-a-full-screen-program", "lab-notices.service; journalctl"), ("a-notice-waits-for-a-full-screen-program", "local/state/tgos/crash-told"),
+    *(("a-pc-that-keeps-stopping-says-so-once", part) for part in ("lab-notices.service; journalctl", "member=Notify$", "avc: +denied", "crash-told", "[t]gos-dashboard --page problems")),
+    *(("a-pc-that-cannot-sleep-says-why", part) for part in ("lab-notices.service; journalctl", "member=Notify$", "avc: +denied", "tgos-no-sleep-notice.path", "no-sleep-*.json", "Inhibited", "-C insmod", "pgrep -x insmod", "grep -c '^Freezing", "| wc -l", "tgos why --list")),
     ("a-notice-waits-for-a-full-screen-program", "Inhibited"), ("a-notice-waits-for-a-full-screen-program", "--(update|crash)-notice"), ("a-notice-waits-for-a-full-screen-program", "is-active tgos-crash-notice.service"),
     ("a-program-that-crashes", "member=Notify$"), ("a-program-that-crashes", "grep ' lab-tool '"), ("a-program-that-crashes", "tgos why --list"), ("a-program-that-crashes", "pgrep -c -u tgos"), ("a-part-of-the-desktop-crashes", "member=Notify$"),
+    ("a-notice-that-nobody-saw", "member=Notify$"), ("a-notice-that-nobody-saw", "tgos/waiting"), ("a-notice-that-nobody-saw", "Inhibited"), ("a-notice-that-nobody-saw", "tgos why --list"), ("a-notice-that-nobody-saw", "--timestamp=unix"),
     ("a-part-of-the-desktop-crashes", "-x plasmashell | xargs"), ("a-part-of-the-desktop-crashes", "grep ' Xwayland '"), ("a-launcher-that-writes-its-log-in-another-way", "member=Notify$"),
     ("a-launcher-that-writes-its-log-in-another-way", "tgos why"),
+    ("a-launcher-that-stays-open-after-a-full-memory", "member=Notify$"), ("a-launcher-that-stays-open-after-a-full-memory", "lab-beside.txt"), ("a-launcher-that-stays-open-after-a-full-memory", "oom-kill:constraint="),
+    ("a-launcher-that-stays-open-after-a-full-memory", "Remove 480"), ("a-launcher-that-stays-open-after-a-full-memory", "tgos why"), ("a-graphics-card-that-does-not-wake-up", "member=Notify$"), ("a-graphics-card-that-does-not-wake-up", "graphics-told"),
+    ("a-graphics-card-that-does-not-wake-up", "tgos why"),
     ("what-a-player-is-told-when-a-game-closes", "lab-notices.service; journalctl"), ("what-a-player-is-told-when-a-game-closes", "tgos why --list"), ("weeks-without-an-update", "lab-notices.service; journalctl"),
     ("weeks-without-an-update", "/run/tgos/update-notice.json"), ("weeks-without-an-update", "update-tries.json"), ("weeks-without-an-update", "/dev/tcp/registry"), ("a-damaged-signature-rule", "sudo cat /etc/containers/policy.json"),
     ("a-disk-that-had-errors-is-told-of", "/devinfo/1/error_stats"), ("a-disk-that-had-errors-is-told-of", "lab-notices.service; journalctl"), ("a-disk-that-had-errors-is-told-of", "findmnt -no SOURCE"), ("a-disk-that-had-errors-is-told-of", "sudo dmsetup load"),
@@ -6194,6 +6202,171 @@ class WentOff(Told):
         return super().ssh(command)
 
 
+class KeepsStopping(Told):
+    """D-478: the power goes several times in a row. The login after the third time tells of it, once in 90 days, and the page Problems has an entry for each."""
+    FAULTS = ("never", "at_the_first", "every_time", "the_next_row_too", "after_a_restart", "tells_the_others", "no_word_of_the_row", "always_a_row", "still_kept", "other_words", "twice", "not_noted", "for_nobody", "forgets_one", "refused")
+    row, noted, bodies = False, "", {}
+
+    def __init__(self, v, monkeypatch, **change):
+        super().__init__(v, monkeypatch, **change)
+        monkeypatch.setattr(v.crashes, "report", self.report)
+        v.refused += '\navc:  denied  { search } for comm="tgos-crash-repor" name="journal"' * self.refused
+
+    def started(self, sb):
+        if [x for x in self.v.asked if x[0].startswith("vm-st")][-2] == ("vm-stop.sh", "tgos-dev", "--force"):
+            self.v.crashes.ended = "cut"
+            self.v.crashes.begin()
+            self.restarted()
+
+    def report(self, title, notice):
+        crashes = self.v.crashes
+        assert (title, notice) == (ec.NOT_SHUT_DOWN, None)
+        n = crashes.open
+        news = not self.never and (n == (1 if self.at_the_first else 3) and (not self.row or self.the_next_row_too) or n > 3 and self.every_time)
+        self.row = self.row or n >= 3
+        say = n >= 3 and not self.no_word_of_the_row or self.always_a_row
+        crashes.reports.append({"id": f"{'system-crash' if news else 'unclean-end'}-{len(crashes.reports) + 1}", "title": ec.KEEPS_STOPPING if news else title, "time": f"2026-12-22T10:{len(crashes.reports):02d}:00Z",
+                                "sections": [{"heading": "What you can do", "lines": [ec.IN_A_ROW.format(n) + ": hold the power button."] * say}], **({"crash": {"notice": True}} if news else {})})
+
+    def login(self):
+        last = next((r for r in self.v.crashes.reports[::-1] if "crash" in r), None)
+        if last and (last["id"] != self.noted or self.after_a_restart and self.v.crashes.open == 0):
+            steps = "Check the PC." if self.other_words else "If it freezes or goes off by itself, check for heat and overclocking. If you cut the power yourself, shut the PC down in the start menu first."
+            for _ in range(1 + self.twice):
+                self.send(ec.KEEPS_STOPPING, 5, 9999)
+            self.bodies, self.noted = {ec.KEEPS_STOPPING: f"{steps} {STAYS_OFF} to turn it off."}, "" if self.not_noted else last["id"]
+        elif self.tells_the_others and self.v.crashes.open:
+            self.send(ec.NOT_SHUT_DOWN, 5)
+
+    def page(self):
+        return self.v.crashes.reports[self.forgets_one:]
+
+    def ssh(self, command):
+        if self.v.crashes.LOOK in command:
+            state = json.loads(self.v.crashes.ssh(command)[1])
+            state["files"] = {f"{r['id']}.{kind}": "600 root root" if self.for_nobody else "644 root root" for r in state["reports"] for kind in ("json", "txt")}
+            if self.still_kept:
+                state |= {"kernel.panic": "10", "store": "efi_pstore"}
+            return 0, json.dumps(state)
+        if command.endswith("tail -1 ~/.local/state/tgos/crash-told"):
+            return 0, self.noted
+        if "[t]gos-dashboard --crash-notice'" in command:
+            shown = bool([t for t in self.sent() if t == ec.KEEPS_STOPPING])
+            return (int(shown) if command.startswith("for i in") else int(not shown)), ""
+        return with_bodies(self, command) or super().ssh(command)
+
+
+def with_bodies(desk, command):
+    """What the journal has of TGOS's messages, with the text below each title."""
+    if command == ec.EVERY_NOTICE:
+        return 0, "\n".join(["active"] + [f'   string "TGOS"\n   uint32 0\n   string "x"\n   string "{t}"\n   string "{desk.bodies.get(t, "")}"\n--' for t in desk.sent()])
+    return None
+
+
+class NoSleep(Told):
+    """D-478: the kernel refuses a sleep while a program can't stand still. Plasma locks the screen before each try, and an urgent message waits until it's open."""
+    FAULTS = ("no_watcher", "one_already", "no_window", "stands_still", "sleeps_anyway", "no_word", "another_cause", "no_report", "names_it", "silent", "not_drawn", "twice", "no_steps", "second_report", "second_message", "never_goes", "never_sleeps",
+              "tells_of_a_good_one", "tells_at_the_login", "not_on_the_page", "stays_locked", "refused")
+    held_until, tries, notes, saved, locked, urgent, slept, bodies = 0.0, 0, (), (), False, False, 0, {}
+
+    def __init__(self, v, monkeypatch, **change):
+        super().__init__(v, monkeypatch, **change)
+        v.refused += '\navc:  denied  { read } for comm="journalctl" name="libpcre2"' * self.refused
+        if self.one_already:
+            self.saves()
+
+    def held(self):
+        return self.now() < self.held_until or self.never_goes and self.held_until
+
+    def saves(self):
+        what = "A device in the PC or plugged into it didn't go to sleep." if self.another_cause else ec.NOT_STILL
+        report = {"id": f"no-sleep-{len(self.saved) + 1}", "title": ec.NO_SLEEP, "sleep": "device" if self.another_cause else "program",
+                  "sections": [{"heading": "What's known", "lines": [what + " It was insmod." * self.names_it]}, {"heading": "What you can do", "lines": ["If a game is open, close it. Then put the PC to sleep again."]}]}
+        self.saved = (*self.saved, report)
+        return f"tgos-crash-report: saved {report['id']}"
+
+    def tells(self):
+        for _ in range(1 + self.twice):
+            self.send(ec.NO_SLEEP, 2, 9999)
+        self.urgent, self.bodies = True, {ec.NO_SLEEP: ec.NOT_STILL + " If a game is open, close it." * (not self.no_steps)}
+
+    def tries_to_sleep(self):
+        self.locked = True
+        if not self.held():
+            if not self.never_sleeps:
+                self.v.slept += 1
+                if self.tells_of_a_good_one:
+                    self.notes = (*self.notes, self.saves())
+            return
+        self.slept += 50                                   # two tries of 20 seconds each: the clock goes on
+        self.tries += 0 if self.sleeps_anyway else 2
+        self.v.slept += self.sleeps_anyway
+        if self.no_word:
+            return
+        first = not self.saved
+        self.due = not self.silent and (first or self.second_message)
+        self.notes = (*self.notes, "tgos-crash-report: the PC couldn't go to sleep (program), as a report of the last hours says already" if not first and not self.second_report or self.no_report else self.saves())
+
+    due = False
+
+    def login(self):
+        self.locked, self.urgent = False, False
+        if self.tells_at_the_login and self.saved:
+            self.send(ec.NO_SLEEP, 5)
+
+    def restarted(self):
+        super().restarted()
+        self.notes, self.held_until = (), 0.0
+
+    def page(self):
+        return [] if self.not_on_the_page else list(self.saved)
+
+    def qmp(self, command, filename="", **more):
+        super().qmp(command, filename=filename, **more)
+        if command == "screendump" and self.urgent and self.sent() and not self.locked and not self.not_drawn:
+            head, _, pixels = Path(filename).read_bytes().partition(b"255\n")
+            Path(filename).write_bytes(head + b"255\n" + b"\xf6\x74\x00" * (len(pixels) // 3))
+
+    def ssh(self, command):
+        if command.startswith("systemctl --user is-active tgos-no-sleep-notice.path; "):
+            return 0, f"{'inactive' if self.no_watcher else 'active'}\n{json.dumps(self.saved)}"
+        if command == ec.NO_SLEEP_REPORTS:
+            return 0, json.dumps(self.saved)
+        if command.startswith(ec.SAID_OF_THE_SLEEP):
+            return 0, str(len(self.notes)) if command.endswith("| wc -l") else "\n".join(self.notes)
+        if "--unit=lab-game bash -c" in command:
+            self.window = not self.no_window
+        elif command == "systemctl --user stop lab-game.service":
+            self.window = False
+        elif command.startswith("for i in $(seq 30); do [ \"$(busctl --user get-property"):
+            return 0, "b true" if self.window else "b false"
+        elif "test_lockup.ko state=D" in command:
+            self.held_until = self.now() + int(re.search(r"time_secs=(\d+)", command)[1])
+            return 0, "S+" if self.stands_still else "Ds"
+        elif command == "pgrep -x insmod >/dev/null":
+            return int(not self.held()), ""
+        elif "do pgrep -x insmod >/dev/null" in command:
+            self.slept = max(self.slept, self.held_until - self.begun)
+            return int(bool(self.held())), ""
+        elif "exec systemctl suspend" in command:
+            self.v.awake = False
+            self.tries_to_sleep()
+        elif command.startswith("sudo journalctl -k -b -o cat --no-pager | grep -c '^Freezing user space processes failed after '"):
+            return 0, str(self.tries)
+        elif command == "cat /sys/power/suspend_stats/success":
+            return 0, str(self.v.slept)
+        elif "-p LockedHint" in command:
+            return 0, f"Class=user\nLockedHint={'yes' if self.locked else 'no'}"
+        elif "loginctl unlock-sessions" in command:
+            self.locked = self.stays_locked
+            if self.due and not self.locked:
+                self.due = False
+                self.tells()
+        else:
+            return with_bodies(self, command) or super().ssh(command)
+        return 0, ""
+
+
 class FullScreen(Told):
     """D-386: two programs that wait until no window fills the screen, and note what they have told once it is on the screen."""
     FAULTS = "no_window", "not_held", "shows_over_it", "sends_at_once", "notes_at_once", "gives_up", "never", "late", "twice", "short", "both_leave", "both_stay", "notes_nothing", "told_before", "still_there"
@@ -6372,6 +6545,206 @@ class Crashing(Told):
             name = next(n for n, pid in self.pids.items() if pid == int(found[1]))
             self.crash(name, title="The desktop crashed" if self.wrong_part else self.SAYS[name])
             self.pids[name] = "" if self.stays_away or name == "Xwayland" else self.pids[name] + 1000
+        else:
+            return super().ssh(command)
+        return 0, ""
+
+
+class Unseen(Crashing):
+    """D-408: a notice waits behind the lock or a full screen, and the next login tells what nobody saw."""
+    FAULTS = ("shows_at_the_lock", "never", "loses_at_the_logout", "loses_at_the_restart", "without_when", "tells_twice", "again_later", "still_waits", "keeps_none", "other_seconds", "stays_locked", "stays_logged_in",
+              "no_record", "no_compiler", "loses_reports")
+    locked, kept, bodies, last = False, None, {}, ""
+
+    def tells(self, later=True):
+        if self.kept:
+            title, self.kept = f'"Lab Tool {self.kept}" crashed', self.kept if self.still_waits else None
+            self.bodies = {**self.bodies, title: "It hit an error." if later and self.without_when else "It hit an error at 20:15 and had to stop."}
+            for _ in range(1 + self.tells_twice):
+                self.send(f"TGOS: {title}", 8)
+
+    def login(self):
+        self.last = self.kept or self.last
+        if self.again_later and self.last and not self.kept:
+            self.kept = self.last
+        self.tells()
+
+    def restarted(self):
+        super().restarted()
+        self.kept = None if self.loses_at_the_restart else self.kept
+
+    def ssh(self, command):
+        if command == ec.EVERY_NOTICE:
+            state, said = super().ssh(command)[1].partition("\n")[::2]
+            return 0, "\n".join([state] + [f'   string "TGOS"\n   uint32 0\n   string "x"\n   string "{t[6:]}"\n   string "{self.bodies.get(t[6:], "")}"\n--' for t in self.sent() if t.startswith("TGOS: ")])
+        if command == ec.WAITING:
+            return 0, str(int(self.kept is not None and not self.keeps_none))
+        if "loginctl lock-sessions" in command:
+            self.locked = True
+        elif "loginctl unlock-sessions" in command:
+            self.locked = self.stays_locked
+            if not self.never:
+                self.tells(later=False)
+        elif "-p LockedHint" in command:
+            return 0, f"Class=user\nLockedHint={'yes' if self.locked else 'no'}"
+        elif "--unit=lab-game bash -c" in command:
+            self.window = True
+        elif command.startswith("for i in $(seq 30); do [ \"$(busctl --user get-property"):
+            return 0, "b true" if self.window else "b false"
+        elif found := re.search(r"kioclient exec \S*lab-tool-(\w+)\.desktop$", command):
+            assert self.locked or self.window
+            self.crash("lab-tool", title=f'"Lab Tool {found[1]}" crashed', tells=False)
+            self.kept = found[1]
+            if self.shows_at_the_lock:
+                self.tells()
+        elif command.endswith("org.kde.Shutdown.logout"):
+            self.window, self.kept, self.pids["plasmashell"] = False, None if self.loses_at_the_logout else self.kept, self.pids["plasmashell"] + 1000 * (not self.stays_logged_in)
+            self.tells()
+        elif "--timestamp=unix" in command:
+            return 0, "InactiveExitTimestamp=" + ("Thu 2026-12-24 20:15:00 UTC" if self.other_seconds else "@1798143240")
+        else:
+            return super().ssh(command)
+        return 0, ""
+
+
+class Closed(Told):
+    """D-477: a launcher, a small helper and the game in one start of Steam's, and a kernel that closes the process that is marked for it."""
+    FAULTS = ("silent", "tells_the_helper", "other_words", "twice", "closes_the_launcher", "why_is_silent", "again_at_the_end", "second_report", "forgets", "refuses", "takes_another", "in_no_group", "no_game", "no_end")
+    SAYS, NUMBERS = "Steam's game 480 closed after 1 minute: the PC ran out of memory", ("4001", "4002", "4003")
+
+    def __init__(self, v, monkeypatch, **change):
+        super().__init__(v, monkeypatch, **change)
+        self.reports, self.open, self.why, self.closed = [], [], "Nothing is known of a game that closed.", ""
+
+    def page(self):
+        return [{"title": t} for t in self.reports[::-1]]
+
+    def closes(self, pid):
+        """What the kernel writes, and what TGOS makes of it."""
+        launcher, helper, game = self.NUMBERS
+        if self.refuses:
+            return
+        self.closed = "4999" if self.takes_another else pid
+        self.open = [x for x in self.open if x != pid and not (self.closes_the_launcher and pid == game)]
+        if pid == game and not self.silent or pid == helper and self.tells_the_helper:
+            title = "Steam's game 480 closed after 1 minute with an error" if self.other_words else self.SAYS
+            self.reports.append(title)
+            self.why = "It left no error and no crash report." if self.why_is_silent else title
+            for n in range(1 + self.twice):
+                self.send(title, 8 + n)
+
+    def ssh(self, command):
+        launcher, _helper, _game = self.NUMBERS
+        if command == ec.EVERY_NOTICE:
+            return 0, "\n".join(["active" if self.listens else "inactive"] + [f'   string "TGOS"\n   uint32 0\n   string "x"\n   string "{t}"\n--' for t in self.sent()])
+        if "--unit=app-steam-app480-1 bash ~/lab-beside.sh" in command:
+            assert base64.b64encode(ec.BESIDE_ITS_LAUNCHER.encode()).decode() in command
+            self.open = [] if self.no_game else list(self.NUMBERS)
+        elif command == "cat ~/lab-beside.txt":
+            return 0, " ".join(self.open)
+        elif found := re.match(r"echo 1000 \| sudo tee /proc/(\d+)/oom_score_adj >/dev/null; echo f \| sudo tee /proc/sysrq-trigger", command):
+            self.closes(found[1])
+        elif "grep -E 'oom-kill:constraint=|: Killed process '" in command:
+            group = "system.slice/x.service" if self.in_no_group else "user.slice/user-1000.slice/user@1000.service/app.slice/app-steam-app480-1.scope"
+            return 0, (f"oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/{group},task=python3,pid={self.closed},uid=1000\n"
+                       f"Out of memory: Killed process {self.closed} (python3) total-vm:1500000kB, anon-rss:1250000kB, file-rss:0kB, shmem-rss:0kB, UID:1000 pgtables:2500kB oom_score_adj:1000") if self.closed else ""
+        elif command.startswith(f"kill -0 {launcher} && echo the launcher runs"):
+            return 0, "the launcher runs\n0" if launcher in self.open else "1"
+        elif command == f"kill {launcher}":
+            self.open = []
+            if self.again_at_the_end:
+                self.send("Steam's game 480 closed after 2 minutes with an error", 10)
+            self.reports += ["Steam's game 480 closed after 2 minutes with an error"] * self.second_report
+            self.why = "It closed after 2 minutes with an error (code 143)." if self.forgets else self.why
+        elif command.startswith("grep -c 'Remove 480'"):
+            return 0, str(int(not self.open and not self.no_end))
+        elif command == "tgos why":
+            return 0, self.why
+        else:
+            return super().ssh(command)
+        return 0, ""
+
+
+class AsleepCard(Told):
+    """D-477: a PC that sleeps, with its lock screen, and a card that its driver can't start again, or can. What state the card is in says TGOS's own reading of the driver's lines."""
+    FAULTS = ("shows_at_the_lock", "tells_of_one_that_is_back", "counts_it", "never", "other_words", "twice", "why_is_silent", "silent_at_the_login", "twice_at_the_login", "again_later", "stays_awake", "stays_locked", "once_more_at_the_end")
+    SAYS = "The graphics card didn't wake up with the PC"
+
+    def __init__(self, v, monkeypatch, **change):
+        super().__init__(v, monkeypatch, **change)
+        self.rows, self.locked, self.waits, self.count, self.due, self.runs = [], False, False, 0, False, ""
+
+    def state(self):
+        stops = graphics.stops_in(self.rows)
+        return (stops[-1].state, graphics.did(stops[-1])) if stops else ("", "")
+
+    def tell(self, times=1):
+        for n in range(times):
+            self.send("The graphics card stopped responding" if self.other_words else self.SAYS, 3 + n)
+        self.count, self.waits = self.count + 1, False
+
+    def login(self):
+        if self.due and not self.silent_at_the_login or self.again_later and self.count > 1:
+            self.tell(1 + self.twice_at_the_login)
+        self.due = False
+
+    def restarted(self):
+        super().restarted()
+        self.due, self.rows, self.locked, self.waits = self.state()[0] == "failed", [], False, False
+
+    def qmp(self, command, filename="", **more):
+        """An urgent message has an orange edge."""
+        super().qmp(command, filename=filename, **more)
+        if command == "screendump" and self.draws and not self.locked and any(since + 1 <= self.now() < until for _, since, until in self.mail):
+            head, _, pixels = Path(filename).read_bytes().partition(b"255\n")
+            Path(filename).write_bytes(head + b"255\n" + b"\xf6\x74\x00" * (len(pixels) // 3))
+
+    def ssh(self, command):
+        if command == ec.EVERY_NOTICE:
+            return 0, "\n".join(["active" if self.listens else "inactive"] + [f'   string "TGOS"\n   uint32 0\n   string "x"\n   string "{t}"\n--' for t in self.sent()])
+        if "exec systemctl suspend" in command:
+            if self.stays_awake:
+                return 0, ""
+            self.rows.append(graphics.Row(self.now(), "PM: suspend exit", "1" * 32))
+            self.locked = True
+            return None
+        if self.stays_awake and "systemctl is-failed -q lab-sleep.service" in command:
+            return 0, ""
+        if "/dev/kmsg" in command:
+            for line in base64.b64decode(re.search(r"base64 -d <<<(\S+)", command)[1]).decode().split("\n"):
+                level, text = re.fullmatch(r"<(\d)>(.*)", line).groups()
+                assert level == ("6" if "uses VM inv eng" in text else "3")
+                self.rows.append(graphics.Row(self.now(), text, "1" * 32))
+            self.waits = self.state() == ("failed", "didn't wake up with the PC") and bool(self.runs)
+            if self.waits and self.shows_at_the_lock:
+                self.tell()
+        elif "loginctl lock-sessions" in command:
+            self.locked = True
+        elif "loginctl unlock-sessions" in command:
+            self.locked = self.stays_locked
+            back = bool(self.rows) and self.state()[0] == "recovered"
+            if self.waits and not self.never or back and self.tells_of_one_that_is_back:
+                self.tell(1 + self.twice)
+            self.count += back and self.counts_it
+        elif "-p LockedHint" in command:
+            return 0, f"Class=user\nLockedHint={'yes' if self.locked else 'no'}"
+        elif found := re.search(r'graphics-told 2>/dev/null \| wc -l\)" = (\d+) \]', command):
+            return int(self.count != int(found[1])), ""
+        elif command.startswith("cat ~/.local/state/tgos/graphics-told"):
+            return 0, str(self.count)
+        elif "-u 'tgos-game-check@graphics-" in command:
+            return 0, self.sent()[-1] if self.sent() else ""
+        elif found := re.fullmatch(r"systemd-run --user --quiet --unit=lab-game-(\d+) sleep 3600", command):
+            self.runs = found[1]
+        elif found := re.match(r"systemctl --user stop lab-game-(\d+); .*exit code (\d)", command):
+            assert self.runs == found[1]
+            self.runs = ""
+            if self.once_more_at_the_end and found[2] == "1":
+                self.send("Counter-Strike 2 (Valve matchmaking) closed after 2 minutes: the graphics card didn't wake up with the PC", 8)
+        elif command.startswith("systemctl --user show -P MainPID lab-game-"):
+            return 0, "4242"
+        elif command == "tgos why":
+            return 0, "Counter-Strike 2 closed after 2 minutes" + (" with an error (code 1)" if self.why_is_silent else ": the graphics card didn't wake up with the PC")
         else:
             return super().ssh(command)
         return 0, ""
@@ -6558,6 +6931,45 @@ def test_the_lab_sees_what_is_wrong_after_a_pc_went_off(change, says, tmp_path, 
 
 
 @pytest.mark.parametrize("change, says", [
+    ({}, None), ({"never": True}, 'the newest: "This PC stopped without being shut down", without a notice'), *(({fault: True}, 'the newest: "This PC keeps stopping without being shut down", with a notice') for fault in ("at_the_first", "every_time", "the_next_row_too")),
+    ({"after_a_restart": True}, "after an ordinary restart: no message came"), ({"tells_the_others": True}, "after 1 cuts in a row: no message came"), ({"no_word_of_the_row": True}, "after 3 in a row the report says that"),
+    ({"always_a_row": True}, "after 1 in a row the report says nothing of a row"), ({"still_kept": True}, "a panic stops the PC"), ({"other_words": True}, "it says what to do in both cases"), ({"twice": True}, "one message tells of it"),
+    ({"not_noted": True}, "the notice is on the desktop"), ({"for_nobody": True}, "who may read them"), ({"forgets_one": True}, "the page Problems has all seven"), ({"refused": True}, "SELinux refused none of it")])
+def test_the_lab_sees_what_is_said_of_a_pc_that_keeps_stopping(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = KeepsStopping(v, monkeypatch, **change)
+    finds("a-pc-that-keeps-stopping-says-so-once", v.disks, change, says)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"no_watcher": True}, "the desktop waits for news"), ({"one_already": True}, "and there is none"), ({"no_window": True}, "a window fills the screen"), ({"stands_still": True}, "a program waits in the kernel"),
+    ({"sleeps_anyway": True}, "the kernel refused the sleep"), ({"no_word": True}, "ran once for each sleep that failed, 1 by now"), ({"another_cause": True}, "one report says why"), ({"no_report": True}, "one report says why"),
+    ({"names_it": True}, "it names no program"), ({"silent": True}, "one urgent message is on the screen"), ({"not_drawn": True}, "one urgent message is on the screen"), ({"twice": True}, "one urgent message is on the screen"),
+    ({"no_steps": True}, "it says why, and what to do"), ({"second_report": True}, "there is no second report"), ({"second_message": True}, "nor a second message"), ({"never_goes": True}, "the program has gone"), ({"never_sleeps": True}, "now the PC sleeps"),
+    ({"tells_of_a_good_one": True}, "nothing is said of a sleep that went well"), ({"tells_at_the_login": True}, "the next login does not tell it again"), ({"not_on_the_page": True}, "the page Problems has the report"),
+    ({"stays_locked": True}, "`loginctl unlock-sessions`"), ({"refused": True}, "SELinux refused none of it")])
+def test_the_lab_sees_what_is_said_of_a_sleep_that_failed(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = NoSleep(v, monkeypatch, **change)
+    finds("a-pc-that-cannot-sleep-says-why", v.disks, change, says)
+
+
+@pytest.mark.parametrize("name, stand_in", [("a-pc-that-keeps-stopping-says-so-once", KeepsStopping), ("a-pc-that-cannot-sleep-says-why", NoSleep)])
+def test_every_fault_of_these_two_is_tried(name, stand_in):
+    test = {KeepsStopping: test_the_lab_sees_what_is_said_of_a_pc_that_keeps_stopping, NoSleep: test_the_lab_sees_what_is_said_of_a_sleep_that_failed}[stand_in]
+    assert {k for change, _ in test.pytestmark[0].args[1] for k in change} == set(stand_in.FAULTS)
+
+
+def test_the_words_of_these_two_cases_are_tgoss_own():
+    program = (REPO / "image/files/usr/libexec/tgos/tgos-crash-report").read_text()
+    for words in (ec.KEEPS_STOPPING, ec.NO_SLEEP, ec.NOT_STILL, *ec.IN_A_ROW.split("{}")):
+        assert words in program, words
+    assert ec.KEEPS_STOPPING in (REPO / "src/tgos/dashboard/notice.py").read_text()
+
+
+@pytest.mark.parametrize("change, says", [
     ({}, None), ({"no_window": True}, "a window fills the screen"), ({"not_held": True}, "a window fills the screen"), ({"shows_over_it": True}, "nothing is on the screen but the window"), ({"sends_at_once": True}, "for half a minute nothing is sent"),
     ({"notes_at_once": True}, "nothing is noted as told"), ({"gives_up": True}, "both programs wait"), ({"never": True}, "there is a message on the screen"), ({"late": True}, "there is a message on the screen"), ({"twice": True}, "each was sent once"),
     ({"short": True}, "one leaves the screen after about a minute"), ({"both_leave": True}, "one leaves the screen after about a minute"), ({"both_stay": True}, "one leaves the screen after about a minute"), ({"notes_nothing": True}, "both are noted as told"),
@@ -6598,6 +7010,45 @@ def test_the_lab_sees_a_crash_that_is_told_wrongly(case, change, says, tmp_path,
     v = Dry(tmp_path)
     v.disks = Crashing(v, monkeypatch, **change)
     finds(case, v.disks, change, says)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"shows_at_the_lock": True}, "while the screen is locked: no message from anybody"), ({"never": True}, "once the screen is open the notice comes"), ({"keeps_none": True}, "its notice is kept: 0"),
+    ({"still_waits": True}, "so nothing waits any more: 1"), ({"loses_at_the_logout": True}, "the next login has the notice"), ({"loses_at_the_restart": True}, "the login after the restart has the notice"),
+    ({"without_when": True}, "it says when that was"), ({"tells_twice": True}, "the next login has the notice"), ({"again_later": True}, "after one more restart nothing is told again"), ({"other_seconds": True}, "in seconds"),
+    ({"stays_locked": True}, "`loginctl unlock-sessions`"), ({"stays_logged_in": True}, "the person has logged out and in again"), ({"no_record": True}, "the system has 1 record of a crash"), ({"loses_reports": True}, "the page Problems has all three"),
+    ({"no_compiler": True}, "the lab's program cannot be built")])
+def test_the_lab_sees_a_notice_that_nobody_gets_to_see(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Unseen(v, monkeypatch, **change)
+    finds("a-notice-that-nobody-saw", v.disks, change, says)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"silent": True}, "one message on the screen says so"), ({"tells_the_helper": True}, "the game goes on: no message from anybody"), ({"other_words": True}, "one message on the screen says so"),
+    ({"twice": True}, "one message on the screen says so"), ({"draws": False}, "one message on the screen says so"), ({"closes_the_launcher": True}, "the launcher is still open"), ({"why_is_silent": True}, "`tgos why` says the same"),
+    ({"again_at_the_end": True}, "the launcher is closed with an error: no message from anybody"), ({"second_report": True}, "the page Problems has that one alone"), ({"forgets": True}, "still knows the reason"),
+    ({"refuses": True}, "the kernel has closed a small helper"), ({"takes_another": True}, "the kernel has closed the game itself"), ({"in_no_group": True}, "names the group of the game's start"),
+    ({"no_game": True}, "ended early: the stand-in for the game doesn't run"), ({"no_end": True}, "now Steam's log has the end")])
+def test_the_lab_sees_a_full_memory_that_is_not_told_beside_a_launcher(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Closed(v, monkeypatch, **change)
+    finds("a-launcher-that-stays-open-after-a-full-memory", v.disks, change, says)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"shows_at_the_lock": True}, "while the screen is locked nothing is told"), ({"tells_of_one_that_is_back": True}, "so nothing says to restart the PC"), ({"counts_it": True}, "nor counts it as told"),
+    ({"never": True}, "the desktop has taken the message about the graphics card"), ({"other_words": True}, "it says:"), ({"draws": False}, "it is on the screen too"), ({"twice": True}, "it was told once"),
+    ({"why_is_silent": True}, "tgos why, after the game has closed"), ({"once_more_at_the_end": True}, "it was told once"), ({"silent_at_the_login": True}, "the login after the restart tells it once"),
+    ({"twice_at_the_login": True}, "the login after the restart tells it once"), ({"again_later": True}, "after one more restart nothing is told again"), ({"stays_awake": True}, "the PC slept"),
+    ({"stays_locked": True}, "`loginctl unlock-sessions`")])
+def test_the_lab_sees_a_card_asleep_that_is_told_wrongly(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = AsleepCard(v, monkeypatch, **change)
+    finds("a-graphics-card-that-does-not-wake-up", v.disks, change, says)
 
 
 @pytest.mark.parametrize("change, says", [
@@ -6687,6 +7138,69 @@ def test_the_lines_about_three_games_bring_the_messages_that_the_lab_waits_for(t
         told = []
         whygame.check(f"steam-{app}-{began}", tmp_path, tell=lambda problem, *a: told.append(problem.title), run=journal(*([(int(pid), 11, "", int(time.time()))] if crashes else []), kernel=kernel))
         assert len(told) == 1 and re.fullmatch(title, told[0]), (told, log.read_text())
+
+
+def test_the_lines_beside_a_launcher_bring_the_message_that_the_lab_waits_for(tmp_path, monkeypatch):
+    """The stand-ins write Steam's log here as they do in the VM, and are closed in the same order. The kernel's lines have the form that the case asks for. The game takes no memory here."""
+    from test_why_game import group_of, journal, kill
+    from tgos import whygame
+    monkeypatch.setattr(graphics, "can_read", lambda: True)
+    monkeypatch.setattr(whygame, "memory_of_the_pc", lambda: 6 * 2**30)
+    log, group = tmp_path / ".local/share/Steam/logs/gameprocess_log.txt", "app-steam-app480-1.scope"
+    for folder in ("logs", "steamapps"):
+        (log.parents[1] / folder).mkdir(parents=True)
+    little = re.sub(r"taken = .* // 5\)", "taken = 0", ec.BESIDE_ITS_LAUNCHER)
+    assert little != ec.BESIDE_ITS_LAUNCHER
+    start = subprocess.Popen(["bash", "-c", little], env={**os.environ, "HOME": str(tmp_path)}, stderr=subprocess.DEVNULL)
+
+    def until(true):
+        for _ in range(200):
+            if true():
+                return
+            time.sleep(0.05)
+        raise AssertionError(log.read_text())
+    numbers = tmp_path / "lab-beside.txt"
+    until(lambda: numbers.exists() and len(numbers.read_text().split()) == 3)
+    launcher, helper, game = map(int, numbers.read_text().split())
+    lines, reports = [], lambda: sorted(json.loads(x.read_text())["title"] for x in (tmp_path / ".local/state/tgos/problems").glob("*.json"))
+
+    def closes(pid, much):
+        os.kill(pid, 9)
+        until(lambda: f"no longer tracking PID {pid}, exit code 137" in log.read_text())
+        lines.extend([group_of(time.time(), pid, group, "python3"), kill(time.time(), pid, "python3", anon=much)])
+
+    def rows():
+        return [graphics.Row(at, text, "1" * 32) for at, text in lines]
+    try:
+        closes(helper, 9_000)
+        (s,) = whygame.read_logs(tmp_path)[1]
+        assert s.app == "480" and whygame.large_ones(s, rows()) == []
+        closes(game, 1_250_000)
+        (s,) = whygame.read_logs(tmp_path)[1]                                                  # by Steam's log it still runs
+        (large,) = whygame.large_ones(s, rows())
+        told, tell = [], lambda problem, *a: told.append(problem.title)
+        whygame.check(f"memory-{int(large.at)}-{whygame.instance(s)}", tmp_path, tell=tell, run=journal(kernel=lines), sleep=lambda n: None)
+        assert len(told) == 1 and re.fullmatch(ec.FULL_MEMORY, f"TGOS: {told[0]}") and reports() == told, told
+        os.kill(launcher, 15)
+        assert start.wait(20) == 0 and log.read_text().count("Remove 480 from running list") == 1 and "exit code 143" in log.read_text()
+        whygame.check(whygame.instance(s), tmp_path, tell=tell, run=journal(kernel=lines), sleep=lambda n: None)
+        assert len(told) == 1 and reports() == told
+    finally:
+        start.kill()
+        for pid in (launcher, helper, game):
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(pid, 9)
+
+
+def test_the_lines_about_a_card_asleep_are_ones_that_tgos_reads():
+    """In the order of the case: the card stays away, the PC sleeps once more, and the card is back."""
+    def rows(at, *lines):
+        return [graphics.Row(at, "PM: suspend exit", "1" * 32), *(graphics.Row(at + 5, f"amdgpu 0000:03:00.0: {x}", "1" * 32) for x in lines)]
+    (stop,) = graphics.stops_in(rows(1000, *ec.CARD_ASLEEP))
+    assert (stop.state, graphics.did(stop)) == ("failed", "didn't wake up with the PC")
+    for later in (1070, 1100, 4000):
+        (stop,) = graphics.stops_in([*rows(1000, *ec.CARD_ASLEEP), *rows(later, *ec.CARD_AWAKE)])
+        assert stop.state == "recovered", later
 
 
 STOPPED = "a-start-whose-files-have-no-fs-verity-yet", "a-start-after-a-walk-that-stopped", "an-update-during-the-first-walk", "a-start-with-single-files-without-fs-verity"

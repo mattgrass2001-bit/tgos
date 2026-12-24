@@ -1,0 +1,47 @@
+collect: 0
+{"boot_id": "11111111-1111-4111-8111-111111111111", "version": "", "kernel": "6.18.44-fc-v5705", "started": "2026-12-24T21:04:33Z", "open_ends": 0, "row": ""}
+written in 11 s
+tgos-crash-report: noted that a shutdown began
+stop: 0
+session.json
+stopping-11111111-1111-4111-8111-111111111111
+198M	/var/log/journal
+2026-12-24T21:04:38+00:00 vm game[80]: line 34998 of a program that talks a lot, and says about as much in each line as a game's log
+2026-12-24T21:04:38+00:00 vm game[80]: line 34999 of a program that talks a lot, and says about as much in each line as a game's log
+2026-12-24T21:04:46+00:00 vm kernel: amdgpu 0000:03:00.0: amdgpu: ERROR: System is going to shutdown due to GPU SW CTF!
+boot 11111111-1111-4111-8111-111111111111
+-----
+
+real	0m0.264s
+user	0m0.004s
+sys	0m0.000s
+Starting tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown...
+tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+tgos-crash-report: saved system-crash-20261224T210447Z
+Finished tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown.
+yes
+system-crash-20261224T210447Z.json
+system-crash-20261224T210447Z.txt
+This PC switched itself off because it got too hot
+2026-12-24 21:04
+
+It shut down on December 24 at 21:04.
+
+What's known
+  The graphics card reported that it was too hot, so the system shut the PC down to protect it.
+
+What you can do
+  Check that all fans turn, that no dust blocks the air and that the PC has room around it.
+  Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/
+  If it still gets too hot, have the cooler checked. It may sit loose.
+2000
+
+real	0m0.038s
+user	0m0.034s
+sys	0m0.004s
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -1 11111111111141118111111111111111 Thu 2026-12-24 21:04:33 UTC Thu 2026-12-24 21:04:47 UTC
+  0 22222222222242228222222222222222 Thu 2026-12-24 21:04:48 UTC Thu 2026-12-24 21:04:49 UTC
+boot 22222222-2222-4222-8222-222222222222
+-----

@@ -1065,6 +1065,8 @@ class DashboardWindow(Adw.ApplicationWindow):
 
         if whygame.gamelogs.unread(whygame.epic_logs(home)):
             box.append(note_card("unknown", whygame.UNREAD))
+        if os.path.lexists(whygame.names_mark(home)):
+            box.append(note_card("unknown", whygame.NEW_NAMES))
         on = whygame.notices_on(home)
         b = Gtk.Button(label="Turn these notices off" if on else "Turn these notices on")
         b.connect("clicked", lambda *_: self.on_game_notices(not on))

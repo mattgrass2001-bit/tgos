@@ -1,0 +1,10 @@
+#!/bin/busybox sh
+/bin/busybox --install -s /bin
+export PATH=/bin
+mount -t proc p /proc; mount -t sysfs s /sys; mount -t devtmpfs d /dev
+for m in netfs 9pnet 9pnet_virtio 9p overlay; do insmod /mod/$m.ko || echo "no $m"; done
+mount -t 9p -o trans=virtio,version=9p2000.L,ro,msize=262144,cache=loose base /ro || echo "no base"
+mount -t tmpfs t /rw; mkdir -p /rw/up /rw/work; cp -a /add/. /rw/up/
+mount -t overlay -o lowerdir=/ro,upperdir=/rw/up,workdir=/rw/work o /new || echo "no overlay"
+umount /proc /sys; mount --move /dev /new/dev
+exec switch_root /new /usr/lib/systemd/systemd --unit=lab.target

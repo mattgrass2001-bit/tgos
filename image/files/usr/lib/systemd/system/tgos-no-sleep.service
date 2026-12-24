@@ -1,0 +1,37 @@
+[Unit]
+Description=TGOS: keep a report of why the PC could not go to sleep
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-564, D-478. Static unit, started by systemd-suspend.service when that has failed (its drop-in 20-tgos-say-why.conf). Reads what the kernel said while it tried, saves at most
+# one report for each cause in six hours, and then writes /run/tgos-no-sleep/new, for which tgos-no-sleep-notice.path waits in the desktop's session.
+# Not by hand: without a failed sleep the report would say what did not happen.
+RequiresMountsFor=/var/lib/tgos
+RefuseManualStart=yes
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/tgos-crash-report no-sleep
+# It asks the journal up to three times, 4 s each, with 6 s between them.
+TimeoutStartSec=30
+# As tgos-crash-report.service, but it writes only the reports.
+UMask=0077
+StateDirectory=tgos/problems
+RuntimeDirectory=tgos-no-sleep
+RuntimeDirectoryPreserve=yes
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+# strict leaves /run open beside ProtectKernelTunables= and ProtectControlGroups= (E-607). RuntimeDirectory= stays writable.
+ReadOnlyPaths=/run
+ProtectKernelTunables=yes
+InaccessiblePaths=-/var/lib/tgos/aks
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+MemoryMax=256M
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

@@ -1,0 +1,249 @@
+started; systemd 262 (262.2-1.fc45); /usr/lib/systemd/systemd
+
+=== no room for the card's memory, in both tries
+suspend.target: 1; systemd-suspend.service: failed
+21:38:23.498049 systemd-sleep[115]: Failed to connect to system bus: No such file or directory
+21:38:23.498707 systemd-sleep[115]: Performing sleep operation 'suspend'...
+21:38:23.507176 kernel: PM: suspend entry (deep)
+21:38:23.507468 kernel: amdgpu 0000:03:00.0: evicting device resources failed
+21:38:23.507788 kernel: amdgpu 0000:03:00.0: PM: not prepared for power transition: code -12
+21:38:23.507832 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:23.507871 kernel: PM: suspend exit
+21:38:23.527614 kernel: PM: suspend entry (s2idle)
+21:38:23.527709 kernel: amdgpu 0000:03:00.0: evicting device resources failed
+21:38:23.527731 kernel: amdgpu 0000:03:00.0: PM: not prepared for power transition: code -12
+21:38:23.527753 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:23.527768 kernel: PM: suspend exit
+21:38:23.527787 systemd-sleep[115]: Failed to put system to sleep. System resumed again: Cannot allocate memory
+tgos-no-sleep: inactive success 0
+tgos-crash-report: saved no-sleep-20261224T213823Z
+NOTICE "This PC couldn't go to sleep" | "It was on December 24 at 21:38, and the PC stayed on. The graphics card's memory has to move into the main memory first, and there wasn't enough room for it. If a game is open, close it. Then put the PC to sleep again. Click to see more." | urgency 2 timeout 0
+  The graphics card's memory has to move into the main memory first, and there wasn't enough room for it.
+
+=== the same again: no second report
+suspend.target: 1; systemd-suspend.service: failed
+21:38:26.645671 systemd-sleep[212]: Failed to connect to system bus: No such file or directory
+21:38:26.645686 systemd-sleep[212]: Performing sleep operation 'suspend'...
+21:38:26.660738 kernel: PM: suspend entry (deep)
+21:38:26.660913 kernel: amdgpu 0000:03:00.0: evicting device resources failed
+21:38:26.660926 kernel: amdgpu 0000:03:00.0: PM: not prepared for power transition: code -12
+21:38:26.660940 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:26.660954 kernel: PM: suspend exit
+21:38:26.681531 systemd-sleep[212]: Failed to put system to sleep. System resumed again: Cannot allocate memory
+21:38:26.683661 kernel: PM: suspend entry (s2idle)
+21:38:26.683766 kernel: amdgpu 0000:03:00.0: evicting device resources failed
+21:38:26.683787 kernel: amdgpu 0000:03:00.0: PM: not prepared for power transition: code -12
+21:38:26.683795 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:26.683807 kernel: PM: suspend exit
+tgos-no-sleep: inactive success 0
+tgos-crash-report: the PC couldn't go to sleep (memory), as a report of the last hours says already
+closed 1
+  The graphics card's memory has to move into the main memory first, and there wasn't enough room for it.
+
+=== "mem" is refused, "freeze" works: the PC slept
+suspend.target: 0; systemd-suspend.service: inactive
+21:38:29.719474 systemd-sleep[256]: Failed to connect to system bus: No such file or directory
+21:38:29.719486 systemd-sleep[256]: Performing sleep operation 'suspend'...
+21:38:29.729005 kernel: PM: suspend entry (deep)
+21:38:29.729104 kernel: amdgpu 0000:03:00.0: evicting device resources failed
+21:38:29.729125 kernel: amdgpu 0000:03:00.0: PM: not prepared for power transition: code -12
+21:38:29.729142 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:29.729155 kernel: PM: suspend exit
+21:38:29.755716 kernel: PM: suspend entry (s2idle)
+21:38:29.755785 kernel: PM: suspend exit
+21:38:29.755849 systemd-sleep[256]: System returned from sleep operation 'suspend'.
+tgos-no-sleep: inactive success 0
+closed 1
+
+=== no room, and then a signal to wake up
+suspend.target: 1; systemd-suspend.service: failed
+21:38:32.794992 systemd-sleep[297]: Failed to connect to system bus: No such file or directory
+21:38:32.795356 systemd-sleep[297]: Performing sleep operation 'suspend'...
+21:38:32.800559 kernel: PM: suspend entry (deep)
+21:38:32.800631 kernel: amdgpu 0000:03:00.0: evicting device resources failed
+21:38:32.800653 kernel: amdgpu 0000:03:00.0: PM: not prepared for power transition: code -12
+21:38:32.800678 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:32.800848 kernel: PM: suspend exit
+21:38:32.808163 kernel: PM: suspend entry (s2idle)
+21:38:32.808308 kernel: Freezing user space processes aborted after 0.412 seconds (3 tasks refusing to freeze, wq_busy=0):
+21:38:32.808342 kernel: PM: suspend exit
+21:38:32.808552 systemd-sleep[297]: Failed to put system to sleep. System resumed again: Cannot allocate memory
+tgos-no-sleep: inactive success 0
+tgos-crash-report: saved no-sleep-20261224T213832Z
+closed 1
+NOTICE "This PC couldn't go to sleep" | "It was on December 24 at 21:38, and the PC stayed on. The graphics card's memory has to move into the main memory first, and there wasn't enough room for it. If a game is open, close it. Then put the PC to sleep again. Click to see more." | urgency 2 timeout 0
+  The graphics card's memory has to move into the main memory first, and there wasn't enough room for it.
+
+=== a program stands in the way, and then nothing that has a name
+suspend.target: 1; systemd-suspend.service: failed
+21:38:35.841204 systemd-sleep[347]: Failed to connect to system bus: No such file or directory
+21:38:35.841222 systemd-sleep[347]: Performing sleep operation 'suspend'...
+21:38:35.853355 kernel: PM: suspend entry (deep)
+21:38:35.853484 kernel: Freezing user space processes failed after 20.004 seconds (1 tasks refusing to freeze, wq_busy=0):
+21:38:35.853510 kernel: PM: suspend exit
+21:38:35.863212 kernel: PM: suspend entry (s2idle)
+21:38:35.863305 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:35.863319 kernel: PM: suspend exit
+21:38:35.863383 systemd-sleep[347]: Failed to put system to sleep. System resumed again: Device or resource busy
+tgos-no-sleep: inactive success 0
+tgos-crash-report: saved no-sleep-20261224T213835Z
+closed 2
+NOTICE "This PC couldn't go to sleep" | "It was on December 24 at 21:38, and the PC stayed on. A program didn't stand still in time, and all of them have to before the PC sleeps. If a game is open, close it. Then put the PC to sleep again. Click to see more." | urgency 2 timeout 0
+  A program didn't stand still in time, and all of them have to before the PC sleeps.
+
+=== a signal in both tries
+suspend.target: 1; systemd-suspend.service: failed
+21:38:38.897800 systemd-sleep[397]: Failed to connect to system bus: No such file or directory
+21:38:38.898423 systemd-sleep[397]: Performing sleep operation 'suspend'...
+21:38:38.911025 kernel: PM: suspend entry (deep)
+21:38:38.911509 kernel: Freezing user space processes aborted after 0.412 seconds (3 tasks refusing to freeze, wq_busy=0):
+21:38:38.911576 kernel: PM: suspend exit
+21:38:38.921665 kernel: PM: suspend entry (s2idle)
+21:38:38.921737 kernel: Freezing user space processes aborted after 0.412 seconds (3 tasks refusing to freeze, wq_busy=0):
+21:38:38.921769 kernel: PM: suspend exit
+21:38:38.922058 systemd-sleep[397]: Failed to put system to sleep. System resumed again: Device or resource busy
+tgos-no-sleep: inactive success 0
+tgos-crash-report: saved no-sleep-20261224T213839Z
+closed 3
+NOTICE 'Something woke this PC just as it was going to sleep' | 'It was on December 24 at 21:38, and the PC stayed on. The PC got a signal to wake up before it slept. Put it to sleep again. Click to see more.' | urgency 2 timeout 0
+  The PC got a signal to wake up before it slept.
+
+=== a device whose driver is on this machine
+suspend.target: 1; systemd-suspend.service: failed
+21:38:41.939242 systemd-sleep[447]: Failed to connect to system bus: No such file or directory
+21:38:41.939255 systemd-sleep[447]: Performing sleep operation 'suspend'...
+21:38:41.944618 kernel: PM: suspend entry (deep)
+21:38:41.945096 kernel: virtio_blk virtio2: PM: failed to suspend async: error -5
+21:38:41.945197 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:41.945211 kernel: PM: suspend exit
+21:38:41.952767 systemd-sleep[447]: Failed to put system to sleep. System resumed again: Input/output error
+21:38:41.953767 kernel: PM: suspend entry (s2idle)
+21:38:41.953807 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:41.953855 kernel: PM: suspend exit
+tgos-no-sleep: inactive success 0
+tgos-crash-report: saved no-sleep-20261224T213842Z
+closed 4
+NOTICE "This PC couldn't go to sleep" | "It was on December 24 at 21:38, and the PC stayed on. A device in the PC or plugged into it didn't go to sleep. If a game is open, close it. Then put the PC to sleep again. Click to see more." | urgency 2 timeout 0
+  A device in the PC or plugged into it didn't go to sleep.
+  The error came from a driver called virtio_blk.
+
+=== a device without a driver: the kernel names the bus
+suspend.target: 1; systemd-suspend.service: failed
+21:38:44.952022 systemd-sleep[497]: Failed to connect to system bus: No such file or directory
+21:38:44.952033 systemd-sleep[497]: Performing sleep operation 'suspend'...
+21:38:44.962268 kernel: PM: suspend entry (deep)
+21:38:44.962352 kernel: pci 0000:0a:00.0: PM: failed to suspend: error -5
+21:38:44.962370 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:44.962381 kernel: PM: suspend exit
+21:38:44.969763 kernel: PM: suspend entry (s2idle)
+21:38:44.970016 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:44.970081 kernel: PM: suspend exit
+21:38:44.970265 systemd-sleep[497]: Failed to put system to sleep. System resumed again: Input/output error
+tgos-no-sleep: inactive success 0
+tgos-crash-report: saved no-sleep-20261224T213845Z
+closed 5
+NOTICE "This PC couldn't go to sleep" | "It was on December 24 at 21:38, and the PC stayed on. A device in the PC or plugged into it didn't go to sleep. If a game is open, close it. Then put the PC to sleep again. Click to see more." | urgency 2 timeout 0
+  A device in the PC or plugged into it didn't go to sleep.
+
+=== no room, the journal goes on late
+suspend.target: 1; systemd-suspend.service: failed
+21:38:47.949190 systemd-sleep[549]: Failed to connect to system bus: No such file or directory
+21:38:47.949699 systemd-sleep[549]: Performing sleep operation 'suspend'...
+21:38:47.969701 systemd-sleep[549]: Failed to put system to sleep. System resumed again: Cannot allocate memory
+21:38:49.415375 kernel: PM: suspend entry (deep)
+21:38:49.415853 kernel: amdgpu 0000:03:00.0: evicting device resources failed
+21:38:49.415926 kernel: amdgpu 0000:03:00.0: PM: not prepared for power transition: code -12
+21:38:49.415966 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:49.416002 kernel: PM: suspend exit
+21:38:49.416046 kernel: PM: suspend entry (s2idle)
+21:38:49.416085 kernel: amdgpu 0000:03:00.0: evicting device resources failed
+21:38:49.416115 kernel: amdgpu 0000:03:00.0: PM: not prepared for power transition: code -12
+21:38:49.416144 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:49.416179 kernel: PM: suspend exit
+tgos-no-sleep: inactive success 0
+tgos-crash-report: saved no-sleep-20261224T213848Z
+closed 6
+  The graphics card's memory has to move into the main memory first, and there wasn't enough room for it.
+
+=== ... and at once after it a device: the first run's cause is not told again
+suspend.target: 1; systemd-suspend.service: failed
+21:38:51.274511 systemd-sleep[603]: Failed to connect to system bus: No such file or directory
+21:38:51.274523 systemd-sleep[603]: Performing sleep operation 'suspend'...
+21:38:52.741651 kernel: PM: suspend entry (deep)
+21:38:51.295045 systemd-sleep[603]: Failed to put system to sleep. System resumed again: Input/output error
+21:38:52.741990 kernel: virtio_blk virtio2: PM: failed to suspend async: error -5
+21:38:52.742609 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:52.742671 kernel: PM: suspend exit
+21:38:52.742699 kernel: PM: suspend entry (s2idle)
+21:38:52.742728 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:38:52.742758 kernel: PM: suspend exit
+tgos-no-sleep: inactive success 0
+tgos-crash-report: saved no-sleep-20261224T213851Z
+closed 6
+NOTICE "This PC couldn't go to sleep" | "It was on December 24 at 21:38, and the PC stayed on. The graphics card's memory has to move into the main memory first, and there wasn't enough room for it. If a game is open, close it. Then put the PC to sleep again. Click to see more." | urgency 2 timeout 0
+  The graphics card's memory has to move into the main memory first, and there wasn't enough room for it.
+  A device in the PC or plugged into it didn't go to sleep.
+  The error came from a driver called virtio_blk.
+
+=== a game with 170 threads that don't stand still
+suspend.target: 1; systemd-suspend.service: failed
+21:38:54.605979 systemd-sleep[651]: Failed to connect to system bus: No such file or directory
+21:38:54.606309 systemd-sleep[651]: Performing sleep operation 'suspend'...
+21:38:54.611961 kernel: PM: suspend entry (deep)
+21:38:54.612331 kernel: Freezing user space processes failed after 20.004 seconds (1 tasks refusing to freeze, wq_busy=0):
+21:38:54.615229 kernel: task:SecretGame.exe  state:D stack:0     pid:1  tgid:4321  ppid:1
+21:38:54.615474 kernel: Call Trace:
+21:38:54.619758 kernel:  <TASK>
+21:38:54.620074 kernel:  </TASK>
+21:38:54.620082 kernel: task:SecretGame.exe  state:D stack:0     pid:2  tgid:4321  ppid:1
+21:38:54.620090 kernel: Call Trace:
+21:38:54.620097 kernel:  <TASK>
+21:38:54.620438 kernel:  </TASK>
+21:38:54.620452 kernel: task:SecretGame.exe  state:D stack:0     pid:3  tgid:4321  ppid:1
+21:38:54.620461 kernel: Call Trace:
+21:38:54.620469 kernel:  <TASK>
+21:38:54.620723 kernel:  </TASK>
+21:38:54.620732 kernel: task:SecretGame.exe  state:D stack:0     pid:4  tgid:4321  ppid:1
+21:38:54.620742 kernel: Call Trace:
+21:38:54.620748 kernel:  <TASK>
+21:38:54.621070 kernel:  </TASK>
+21:38:54.621078 kernel: task:SecretGame.exe  state:D stack:0     pid:5  tgid:4321  ppid:1
+21:38:54.621087 kernel: Call Trace:
+21:38:54.621093 kernel:  <TASK>
+21:38:54.621298 kernel:  </TASK>
+... 1345 more
+tgos-no-sleep: inactive success 0
+tgos-crash-report: saved no-sleep-20261224T213854Z
+closed 7
+NOTICE "This PC couldn't go to sleep" | "It was on December 24 at 21:38, and the PC stayed on. A device in the PC or plugged into it didn't go to sleep. If a game is open, close it. Then put the PC to sleep again. Click to see more." | urgency 2 timeout 0
+  A program didn't stand still in time, and all of them have to before the PC sleeps.
+
+=== the same after 300,000 other lines of the kernel in this hour
+lines of the kernel: 310964
+
+=== no room for the card's memory
+suspend.target: 1; systemd-suspend.service: failed
+21:39:05.265800 systemd-sleep[708]: Failed to connect to system bus: No such file or directory
+21:39:05.265832 systemd-sleep[708]: Performing sleep operation 'suspend'...
+21:39:05.275493 kernel: PM: suspend entry (deep)
+21:39:05.275651 kernel: amdgpu 0000:03:00.0: evicting device resources failed
+21:39:05.275674 kernel: amdgpu 0000:03:00.0: PM: not prepared for power transition: code -12
+21:39:05.275700 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:39:05.275713 kernel: PM: suspend exit
+21:39:05.286704 kernel: PM: suspend entry (s2idle)
+21:39:05.291925 kernel: amdgpu 0000:03:00.0: evicting device resources failed
+21:39:05.292039 kernel: amdgpu 0000:03:00.0: PM: not prepared for power transition: code -12
+21:39:05.291918 systemd-sleep[708]: Failed to put system to sleep. System resumed again: Cannot allocate memory
+21:39:05.292170 kernel: PM: Some devices failed to suspend, or early wake event detected
+21:39:05.292184 kernel: PM: suspend exit
+tgos-no-sleep: inactive success 0
+tgos-crash-report: saved no-sleep-20261224T213905Z
+closed 8
+NOTICE "This PC couldn't go to sleep" | "It was on December 24 at 21:38, and the PC stayed on. A program didn't stand still in time, and all of them have to before the PC sleeps. If a game is open, close it. Then put the PC to sleep again. Click to see more." | urgency 2 timeout 0
+  The graphics card's memory has to move into the main memory first, and there wasn't enough room for it.
+101
+
+real	0m1.369s
+user	0m1.262s
+sys	0m0.027s
+the unit: 1.5682 s

@@ -74,7 +74,8 @@ class PC:
         monkeypatch.setattr(self.prog.grp, "getgrnam", lambda name: type("Group", (), {"gr_gid": self.groups[name]}))
         monkeypatch.setattr(self.prog.os, "fchown", lambda fd, uid, gid: self.given.update({Path(os.readlink(f"/proc/self/fd/{fd}")).name.removesuffix(".new"): (uid, gid)}))
         # What the journal holds: the kernel's lines of this start, and when the last line of an earlier one was written, by the start's id.
-        self.kernel_said, self.last_line, self.asked = [], {}, []
+        # `shutdown_said`: (seconds before the note about the shutdown, a line of the kernel in the start before this one).
+        self.kernel_said, self.last_line, self.asked, self.shutdown_said = [], {}, [], []
         self.prog.subprocess = types.SimpleNamespace(**{n: getattr(subprocess, n) for n in ("DEVNULL", "PIPE", "SubprocessError", "TimeoutExpired")}, run=self.journalctl)
         monkeypatch.setattr(self.prog.os, "uname", lambda real=os.uname(): os.uname_result((*real[:2], KERNEL, *real[3:])))
         self.clock = NOW
@@ -102,6 +103,12 @@ class PC:
         self.asked.append((argv[5], self.allow))
         if argv[5:] == ["--boot=0", "_TRANSPORT=kernel", "SYSLOG_IDENTIFIER=kernel"]:
             rows = [{"MESSAGE": text, "__REALTIME_TIMESTAMP": str(int(self.clock * 1e6))} for text in self.kernel_said]
+        elif len(argv) == 11:                                                    # after an ordinary shutdown: a short wait, and only the last minutes before it
+            boot, since, until, *rest = argv[5:]
+            assert re.fullmatch("--boot=[0-9a-f]{32}", boot) and rest == ["--lines=2000", "_TRANSPORT=kernel", "SYSLOG_IDENTIFIER=kernel"] and timeout <= 1.5
+            began, ended = int(since.removeprefix("--since=@")), int(until.removeprefix("--until=@"))
+            assert 0 <= began <= ended <= began + 302
+            rows = [{"MESSAGE": text, "__REALTIME_TIMESTAMP": "0"} for before, text in self.shutdown_said if began <= ended - 2 - before <= ended]
         else:
             boot, lines = argv[5:]
             assert re.fullmatch("--boot=[0-9a-f]{32}", boot) and lines == "--lines=1"
@@ -1017,7 +1024,7 @@ def test_the_journal_is_asked_only_after_a_sudden_end(pc, how):
         pc.crashed(panic(*NULL, *FATAL))
     pc.kernel_said = [NOTED.format(1, HOT)]
     pc.collect()
-    assert pc.asked == [] and not any("switched itself off" in f.read_text() for f in (pc.root / "var/lib/tgos/problems").iterdir())
+    assert [what for what, _ in pc.asked] == ([f"--boot={OLD.replace('-', '')}"] if how == "stopping" else []) and not any("switched itself off" in f.read_text() for f in (pc.root / "var/lib/tgos/problems").iterdir())
 
 
 @pytest.mark.parametrize("how", ["stopping", "open"])
@@ -1032,7 +1039,146 @@ def test_a_log_that_a_full_disk_held_back_does_not_get_the_reason_of_a_later_end
     pc.collect()
     (r,) = [json.loads(f.read_text()) for f in (pc.root / "var/lib/tgos/problems").glob("*.json") if "0.1.9 was running" in f.read_text()]
     assert r["title"] == "This PC stopped without being shut down" and r["crash"]["reason"] == "null_pointer" and "too hot" not in " ".join(r["sections"][0]["lines"])
-    assert pc.asked == [] if how == "stopping" else sum("got too hot" in f.read_text() for f in (pc.root / "var/lib/tgos/problems").glob("*.json")) == 1
+    assert len(pc.asked) == 1 if how == "stopping" else sum("got too hot" in f.read_text() for f in (pc.root / "var/lib/tgos/problems").glob("*.json")) == 1
+
+
+# --- an ordinary shutdown that the kernel asked for because of heat (KI-564, D-478) -------------------------------------------------------------
+# Whole lines as the journal has them: amdgpu_smu.c, smu_v13_0.c, thermal_core.c and reboot.c of 7.3; the texts are in the base's amdgpu.ko and vmlinuz (tools/kernel-words.py).
+CARD_HOT = ["amdgpu 0000:03:00.0: amdgpu: ERROR: GPU over temperature range(SW CTF) detected!", "amdgpu 0000:03:00.0: amdgpu: ERROR: System is going to shutdown due to GPU SW CTF!"]
+CARD_HOT_HW = ["amdgpu 0000:03:00.0: ERROR: GPU HW Critical Temperature Fault(aka CTF) detected!", "amdgpu 0000:03:00.0: ERROR: System is going to shutdown due to GPU HW CTF!"]
+PART_HOT = ["thermal thermal_zone0: acpitz: critical temperature reached", "reboot: HARDWARE PROTECTION shutdown (Temperature too high)"]
+
+
+@pytest.mark.parametrize("lines, part", [(CARD_HOT, "The graphics card"), (CARD_HOT_HW, "The graphics card"), (PART_HOT, "A sensor in the PC")])
+def test_a_shutdown_because_of_heat_is_told_at_the_next_start(here, lines, part):
+    here.before("stopping", ends=2)
+    here.shutdown_said = [(3.0, x) for x in ("amdgpu 0000:03:00.0: [drm] something else", *lines, "systemd-shutdown[1]: x")]
+    assert here.collect() == 0 and here.allow == "yes"
+    r = one_report(here)
+    assert (r["id"], r["title"], r["summary"], r["time"]) == ("system-crash-20261222T213755Z", "This PC switched itself off because it got too hot", "It shut down on December 22 at 15:37.", "2026-12-22T21:37:55Z")
+    (known, todo) = r["sections"]
+    assert len(known["lines"]) == 1 and known["lines"][0].startswith(part) and known["lines"][0].endswith("so the system shut the PC down to protect it.") and "Check that all fans turn" in todo["lines"][0]
+    assert r["crash"] == {"notice": True, "panic": False, "reason": "too_hot", "version": "0.1.10", "last_restart": False}
+    assert [allow for _, allow in here.asked] == ["yes"]                         # once, and after tgos-panic-restart-end had its answer
+
+
+@pytest.mark.parametrize("said", [
+    [], [(3.0, CARD_HOT[0])], [(3.0, PART_HOT[0])],                              # hot for a moment, and the system went on
+    [(400.0, x) for x in (*CARD_HOT, *PART_HOT)],                                # long before the shutdown
+    [(-30.0, PART_HOT[1])],                                                      # somebody had shut the PC down already
+    [(3.0, "reboot: HARDWARE PROTECTION reboot (Temperature too high)")], [(3.0, "reboot: HARDWARE PROTECTION shutdown (Regulator failure)")],
+    [(3.0, f"evil: {PART_HOT[1]}")], [(3.0, f"{CARD_HOT[1]} no")], [(3.0, "amdgpu: ERROR: System is going to shutdown due to GPU SW CTF!")], [(3.0, None)]])
+def test_an_ordinary_shutdown_says_nothing_about_heat(pc, said):
+    pc.before("stopping")
+    pc.shutdown_said = said
+    assert pc.collect() == 0 and pc.files() == [] and pc.allow == "yes" and len(pc.asked) == 1
+
+
+@pytest.mark.parametrize("what", [subprocess.TimeoutExpired("journalctl", 1.5), OSError("no such program"), b"{", b""], ids=str)
+def test_a_journal_that_does_not_answer_holds_up_no_start(pc, what):
+    waited = []
+
+    def run(argv, timeout, **k):
+        waited.append(timeout)
+        if isinstance(what, Exception):
+            raise what
+        return types.SimpleNamespace(returncode=1, stdout=what)
+    pc.prog.subprocess.run = run
+    pc.before("stopping")
+    assert pc.collect() == 0 and waited == [1.5] and pc.files() == [] and pc.allow == "yes"
+
+
+def test_heat_is_not_looked_for_again_after_a_restart_without_the_kernel(pc):
+    pc.before("stopping")
+    pc.boot(OLD)
+    pc.shutdown_said = [(3.0, x) for x in PART_HOT]
+    pc.collect()
+    assert pc.asked == [] and pc.files() == []
+    shut_down(pc)
+    pc.boot("44444444-3333-4333-8333-333333333333")
+    pc.collect()                                            # it goes on running after that, and is shut down only now
+    assert one_report(pc)["title"] == "This PC switched itself off because it got too hot"
+
+
+@pytest.mark.parametrize("stopped", [30.0, 5e9])
+def test_heat_on_a_pc_with_a_wrong_clock_is_told_at_the_time_of_the_next_start(pc, stopped):
+    pc.before("stopping", stopped=stopped)
+    pc.shutdown_said = [(3.0, x) for x in PART_HOT]
+    pc.collect()
+    assert one_report(pc)["time"] == "2026-12-22T21:38:54Z"
+
+
+# --- sudden ends in a row (KI-564, D-478) ---------------------------------------------------------------------------------------------------------
+def end_suddenly(pc, times: int, every: float = 86400.0) -> list[dict]:
+    """So many starts that all end without a shutdown, and what can be told in a notice of each one."""
+    out = []
+    for _ in range(times):
+        pc.clock += every
+        pc.last_line = {json.loads(pc.session.read_text())["boot_id"]: pc.clock - 60} if pc.session.exists() else {}
+        before = set(pc.files())
+        pc.boot(f"{int(pc.clock):08x}-3333-4333-8333-333333333333")
+        assert pc.collect() == 0
+        (new,) = {f for f in pc.files() if f.endswith(".json")} - before or [""]
+        out.append(json.loads((pc.root / "var/lib/tgos/problems" / new).read_text()) if new else {})
+    return out
+
+
+def shut_down(pc):
+    assert pc.prog.main(["stop"]) == 0
+
+
+def test_the_third_sudden_end_in_a_row_is_told_and_no_later_one(pc):
+    """It ran eleven times without one notice."""
+    pc.collect()
+    reports = end_suddenly(pc, 11)
+    assert [bool(r.get("crash", {}).get("notice")) for r in reports] == [False, False, True, *[False] * 8]
+    third = reports[2]
+    assert third["title"] == "This PC keeps stopping without being shut down" and third["id"].startswith("system-crash-") and third["crash"]["reason"] == "in_a_row"
+    assert "check that it doesn't get too hot" in said(third) and "If you cut the power yourself, shut the PC down in the start menu first" in said(third)
+    for r in (*reports[:2], *reports[3:]):
+        assert r["title"] == "This PC stopped without being shut down" and r["id"].startswith("unclean-end-") and "crash" not in r
+
+
+def test_after_three_in_a_row_the_entry_says_what_the_next_crash_does(pc):
+    pc.collect()
+    reports = end_suddenly(pc, 4)
+    words = "times in a row without shutting down. Until a normal restart or shutdown, a crash leaves no log and doesn't restart the PC: hold the power button to turn it off."
+    assert [words in said(r) for r in reports] == [False, False, True, True] and f"stopped 4 {words}" in said(reports[3])
+    assert pc.allow.startswith("no: 4 starts in a row")                          # so it is true
+    shut_down(pc)
+    pc.boot("44444444-3333-4333-8333-333333333333")
+    pc.collect()
+    assert pc.allow == "yes" and words not in said(end_suddenly(pc, 1)[0])
+
+
+@pytest.mark.parametrize("days, told", [(7, False), (60, False), (100, True)])
+def test_somebody_who_always_cuts_the_power_is_told_once(pc, days, told):
+    """A PC on a switched power strip: many evenings without a shutdown, then an ordinary restart for an update, then the same again. Only after a long time without such a row is one news again."""
+    pc.collect()
+    assert sum(bool(r.get("crash")) for r in end_suddenly(pc, 5)) == 1
+    for _ in range(4):
+        shut_down(pc)
+        pc.clock += days * 86400
+        pc.boot("44444444-3333-4333-8333-333333333333")
+        pc.collect()
+        assert sum(bool(r.get("crash")) for r in end_suddenly(pc, 5)) == told
+
+
+@pytest.mark.parametrize("row", ["yesterday", 5, None, "2099-01-01T00:00:00Z", ""])
+def test_a_note_about_the_last_row_that_says_nothing_is_none(pc, row):
+    pc.before("open", 2)
+    pc.session.write_text(json.dumps({**json.loads(pc.session.read_text()), "row": row}))
+    pc.collect()
+    assert one_report(pc)["crash"]["reason"] == "in_a_row" and json.loads(pc.session.read_text())["row"] == "2026-12-22T21:38:54Z"
+
+
+def test_a_cause_that_the_pc_knows_goes_before_the_row(pc):
+    pc.before("open", 2)
+    pc.kernel_said = [NOTED.format(1, HOT)]
+    pc.collect()
+    r = one_report(pc)
+    assert r["crash"]["reason"] == "too_hot" and r["title"] == "This PC switched itself off because it got too hot" and "in a row" not in said(r)
+    assert json.loads(pc.session.read_text())["row"] == "2026-12-22T21:38:54Z"      # the next end is the fourth of the row, and no news
 
 
 def test_two_ends_of_starts_with_one_time_are_two_reports(pc):
@@ -1190,6 +1336,13 @@ def test_a_driver_is_named_by_what_it_is_for(pc, module, path, words):
     pc.crashed(panic(NULL[0], f"4 RIP: 0010:f+0x1c/0x40 [{module}]", "4 Call Trace:", f"4 Modules linked in: btrfs {module}", *FATAL))
     pc.collect()
     assert f"The error showed up in {words}. The cause can still be somewhere else." in said(pc.report()) and "module" not in said(pc.report())
+    todo = pc.report()["sections"][1]["lines"]                                           # what gets around the driver stands before heat and overclocking (E-819)
+    at = [i for i, x in enumerate(todo) if "for now" in x]
+    if any(x in words for x in ("graphics", "called")):
+        assert not at and todo[:3] == pc.prog.SOFTWARE_HELP
+    else:
+        assert at == [1] and todo[1].startswith("If it keeps happening, ") and todo[0] == pc.prog.SOFTWARE_HELP[0] and todo[2:4] == pc.prog.SOFTWARE_HELP[1:]
+        assert {"Wi-Fi": "a network cable", "network": "use Wi-Fi", "Bluetooth": "by cable", "sound": "USB headset", "USB": "unplug"}[words.split()[1]] in todo[1]
 
 
 @pytest.mark.parametrize("seconds, words", [(100, "less than two minutes"), (7100, "about 118 minutes"), (7200, "about 2 hours"), (47 * 3600, "about 47 hours"), (5.4 * 86400, "about 5 days")])
@@ -1199,7 +1352,7 @@ def test_how_long_it_ran_is_said_in_a_unit_that_fits(pc, seconds, words):
 
 def test_the_words_of_a_report_are_for_a_player(pc):
     """Nobody has to know what a kernel is. The page cuts a line after 600 characters and a summary after 800."""
-    texts = [*pc.prog.REASONS.values(), *pc.prog.OFF.values(), *pc.prog.TITLES.values(), *pc.prog.SOFTWARE_HELP, *pc.prog.FREEZE_HELP, *(x for lines in pc.prog.HELP.values() for x in lines)]
+    texts = [*pc.prog.REASONS.values(), *pc.prog.OFF.values(), *pc.prog.TITLES.values(), *pc.prog.SOFTWARE_HELP, *pc.prog.AROUND_IT.values(), *pc.prog.FREEZE_HELP, *pc.prog.HEAT, pc.prog.KEEPS, pc.prog.CUT, *(x for what, todo in pc.prog.SLEEPLESS.values() for x in (what, *todo)), *(x for lines in pc.prog.HELP.values() for x in lines)]
     for text in texts:
         assert not re.search(r"\b(kernel|module|firmware|journal|TGOS (can't|couldn't|knows))\b", text) and len(text) <= problems.MAX_LINE, text
 
@@ -1215,6 +1368,49 @@ def test_one_start_with_a_clock_far_ahead_deletes_no_report(pc):
     pc.collect()                                                                 # and so did the start in 2099
     assert "system-crash-20261221T000000Z.json" in pc.files()
     assert [f for f in pc.files() if f.endswith(".json") and "unclean" in f] == ["unclean-end-20261222T200000Z.json", "unclean-end-20261222T214854Z.json"]
+
+
+def test_a_report_from_a_clock_far_ahead_is_not_the_newest_for_years(pc):
+    """An empty clock battery can also put a PC into 2099. Its report counted as the newest of all, took a place for good and never got old."""
+    folder, now = pc.root / "var/lib/tgos/problems", NOW + 600
+    def report(when, written):
+        path = folder / f"system-crash-{pc.prog.stamp(when)}.json"
+        path.write_text("x")
+        os.utime(path, (written, written))
+        return path.name
+    old = [report(NOW + (73 + n) * 365 * 86400, now - 200 * 86400) for n in range(3)]
+    ahead = report(NOW + 80 * 365 * 86400, now - 86400 * 3)
+    right = [report(now - n * 3600, now - n * 3600) for n in range(1, pc.prog.KEEP + 3)]
+    pc.prog.tidy(now, {"time": pc.prog.utc(now), "id": right[0][:-5]})
+    left = {x.name for x in folder.glob("system-crash-*.json")}
+    assert left == set(right[:pc.prog.KEEP]) and not left & {*old, ahead}
+
+
+def test_a_report_that_was_dated_and_written_in_a_wrong_year_comes_last_and_stays_while_there_is_room(pc):
+    folder, now, later = pc.root / "var/lib/tgos/problems", NOW + 600, NOW + 3 * 365 * 86400
+    names = []
+    for n in range(12):
+        when = later + n * 60 if n < 3 else now - n * 86400
+        path = folder / f"system-crash-{pc.prog.stamp(when)}.json"
+        path.write_text("x")
+        os.utime(path, (when, when))
+        names.append(path.name)
+    left = lambda: {x.name for x in folder.glob("system-crash-*.json")}  # noqa: E731
+    pc.prog.tidy(now, {"time": pc.prog.utc(now), "id": "unclean-end-x"})
+    assert left() == {*names[3:], names[2]}                                    # nine that are right, and the newest of the others in the tenth place
+
+
+def test_a_clock_that_is_behind_deletes_no_new_report(pc):
+    """An empty battery puts the clock years back at each start, and the reports from the days when it was right are "ahead" then."""
+    folder, now = pc.root / "var/lib/tgos/problems", NOW - 10 * 365 * 86400
+    right = []
+    for n in range(12):
+        path = folder / f"system-crash-{pc.prog.stamp(NOW - n * 86400)}.json"
+        path.write_text("x")
+        os.utime(path, (now + n, now + n))                                       # written while the clock was behind, from a start in which it had been set
+        right.append(path.name)
+    pc.prog.tidy(now, {"time": pc.prog.utc(NOW), "id": right[0][:-5]})
+    assert {x.name for x in folder.glob("system-crash-*.json")} == set(right[:pc.prog.KEEP])
 
 
 # --- text that a program wrote ---------------------------------------------------------------------------------------------------------------

@@ -6465,8 +6465,8 @@ def stays_stopped(v: Edge, old: str) -> None:
     v.another_start(old)
 
 
-def report_of(v: Edge, state: dict, number: int, title: str, notice: bool = True) -> dict:
-    """The newest of NUMBER reports, and who may read what."""
+def report_of(v: Edge, state: dict, number: int, title: str, notice: bool = True, log: bool = True) -> dict:
+    """The newest of NUMBER reports, and who may read what. LOG: a crash that the kernel wrote down; without one the text is only the report's own, for everybody."""
     reports = state["reports"]
     v.r.check(len(reports) == number, f"{number} report(s): {[r['title'] for r in reports]}")
     if not reports:
@@ -6475,8 +6475,8 @@ def report_of(v: Edge, state: dict, number: int, title: str, notice: bool = True
     v.r.say(json.dumps(last, indent=1))
     told = last.get("crash", {}).get("notice", False)
     v.r.check(last["title"] == title and told is notice, f"the newest: \"{last['title']}\", {'with' if told else 'without'} a notice")
-    modes = {"json": "644 root root", "txt": "640 root wheel", "raw": "600 root root"}
-    wrong = {n: m for n, m in state["files"].items() if n.startswith("system-crash") and m != modes[n.rsplit(".", 1)[1]]}
+    modes = {"json": "644 root root", "txt": "640 root wheel", "raw": "600 root root"} if log else {"json": "644 root root", "txt": "644 root root"}
+    wrong = {n: m for n, m in state["files"].items() if n.startswith("system-crash") and m != modes.get(n.rsplit(".", 1)[1])}
     if "crash" in last:
         wrong |= {n: "missing" for kind in modes if (n := f"{last['id']}.{kind}") not in state["files"]}
     v.r.check(not wrong, f"who may read them: {state['files']}" + (f"; wrong: {wrong}" if wrong else ""))
@@ -6770,8 +6770,9 @@ def keys(v: Edge, seconds: float, *which: str) -> None:
         time.sleep(seconds if down else 1)
 
 
-def drivers_lines(v: Edge, lines: tuple[str, ...], pid: str) -> None:
-    text = "\n".join(f"<3>amdgpu 0000:03:00.0: {x.format(pid=pid)}" for x in lines)
+def drivers_lines(v: Edge, lines: tuple[str, ...], pid: str, level: int = 3) -> None:
+    """LEVEL: how much they matter to the kernel, 3 for an error and 6 for what is only good to know."""
+    text = "\n".join(f"<{level}>amdgpu 0000:03:00.0: {x.format(pid=pid)}" for x in lines)
     v.out(f"base64 -d <<<{base64.b64encode(text.encode()).decode()} | while IFS= read -r x || [ -n \"$x\" ]; do echo \"$x\" | sudo tee /dev/kmsg >/dev/null; done")
 
 
@@ -7045,6 +7046,7 @@ def leaves_the_screen(v: Edge, before: tuple[int, int, bytes], high: int) -> flo
 
 def page_problems(v: Edge, name: str) -> list[dict]:
     """The dashboard's page Problems on the screen, for the picture NAME, and the reports that it shows, newest first: `tgos why --list` reads them in the same way."""
+    keys(v, 0.2, "shift")                                  # the screen goes dark after ten minutes
     v.out("systemd-run --user --quiet --collect --unit=lab-page tgos-dashboard --page problems")
     wait(25)
     v.picture(name)
@@ -7154,6 +7156,151 @@ def a_notice_waits_for_a_full_screen_program(v: Edge):
     left = v.message(bare)
     v.picture("one-message-has-left-the-screen")
     v.r.check(45 <= stayed < 100 * SLOWER and MESSAGE <= left <= both - MESSAGE, f"one leaves the screen after about a minute ({stayed:.0f} s), and the one about the crash stays: {both} points, then {left}")
+    v.verdict()
+
+
+KEEPS_STOPPING, IN_A_ROW = "This PC keeps stopping without being shut down", "This PC has now stopped {} times in a row without shutting down. Until a normal restart or shutdown, a crash leaves no log and doesn't restart the PC"
+
+
+@case("12.1 KI-564 D-478", 30)
+def a_pc_that_keeps_stopping_says_so_once(v: Edge):
+    """Somebody is logged in, and the power goes, four times in a row. After the first two only the page Problems says so. The third login has one message with what to do, and the report says what the next crash will do. The fourth
+    has none, nor has the one after an ordinary restart, from which on a crash is kept again. Three more cuts are a new row, as somebody makes who cuts the power every evening: no message a second time."""
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.restart()
+    desktop_is_open(v)
+    v.r.check(not crash_state(v, True, "after an ordinary restart")["reports"], "an ordinary restart leaves no report")
+
+    def nothing_is_told(when: str) -> None:
+        v.r.check(v.yes("for i in $(seq 180); do pgrep -u tgos -f '[t]gos-dashboard --crash-notice' >/dev/null || exit 0; sleep 1; done; exit 1"), f"{when}: the login's program found nothing to tell and has ended")
+        wait(20)
+        v.r.check(not (titles := told(v)), f"{when}: no message came: {titles}")
+
+    def after_a_cut(number: int, in_a_row: int, says: bool) -> dict:
+        """The login after the NUMBER-th cut: the newest report, and whether it speaks of a row."""
+        desktop_is_open(v)
+        report = report_of(v, crash_state(v, in_a_row < 3, f"after {in_a_row} cuts in a row"), number, KEEPS_STOPPING if says else NOT_SHUT_DOWN, notice=says, log=False)
+        steps = " ".join(x for s in report["sections"] for x in s["lines"])
+        v.r.check((IN_A_ROW.format(in_a_row) in steps) is (in_a_row >= 3) and ("times in a row" in steps) is (in_a_row >= 3), f"after {in_a_row} in a row the report {'says that, and' if in_a_row >= 3 else 'says nothing of a row, nor'} what the next crash does")
+        return report
+
+    for n in (1, 2, 3, 4):
+        v.cut()
+        v.start()
+        newest = after_a_cut(n, n, says=n == 3)
+        if n == 3:
+            notice_of_a_crash(v, "keeps-stopping", newest["id"])
+            v.r.check((titles := told(v)) == [KEEPS_STOPPING], f"one message tells of it: {titles}")
+            words = words_of(v, KEEPS_STOPPING)
+            v.r.check(len(words) == 1 and "check for heat and overclocking" in words[0] and "shut the PC down in the start menu first" in words[0] and STAYS_OFF in words[0], f"it says what to do in both cases, and what the next crash does: {words}")
+        else:
+            nothing_is_told(f"after {n} cuts in a row")
+    selinux_let_it(v)
+    v.restart()
+    desktop_is_open(v)
+    v.r.check(len(crash_state(v, True, "after an ordinary restart")["reports"]) == 4, "it adds no report")
+    nothing_is_told("after an ordinary restart")
+
+    for n in (5, 6, 7):
+        v.cut()
+        v.start()
+    after_a_cut(7, 3, says=False)
+    nothing_is_told("after three more cuts in a row")
+    page = [p["title"] for p in page_problems(v, "keeps-stopping-the-page-problems")]
+    v.r.check(sorted(page) == sorted([KEEPS_STOPPING] + [NOT_SHUT_DOWN] * 6), f"the page Problems has all seven: {page}")
+    v.runs("older", "after seven cuts")
+    v.restart()
+    crash_state(v, True, "after an ordinary restart")
+    v.verdict()
+
+
+# The kernel's own test module keeps the program that loads it waiting for so many seconds, in a state that no signal ends (CONFIG_TEST_LOCKUP=m in the base). Such a program cannot be made to stand still for a sleep, so the
+# kernel gives up after 20 seconds, in each of the two tries that systemd makes. Seen in a small VM with the base's kernel (evidence/sleep-and-heat/README.md).
+CANNOT_STAND_STILL = "sudo systemd-run --quiet --collect --unit=lab-stuck insmod /usr/lib/modules/$(uname -r)/kernel/lib/test_lockup.ko state=D time_secs={}; sleep 2; ps -o stat= -C insmod"
+SAID_OF_THE_SLEEP = "sudo journalctl -b -o cat --no-pager -u tgos-no-sleep.service | grep '^tgos-crash-report: '"
+NO_SLEEP_REPORTS = "python3 -I -c 'import glob, json; print(json.dumps([json.load(open(p)) for p in sorted(glob.glob(\"/var/lib/tgos/problems/no-sleep-*.json\"))]))'"
+NO_SLEEP, NOT_STILL = "This PC couldn't go to sleep", "A program didn't stand still in time, and all of them have to before the PC sleeps."
+
+
+def refused_sleep(v: Edge, many: int) -> str:
+    """Sleep as the menu's "Sleep" does it (logind and systemd), which the kernel refuses for the MANY-th time in this start: what TGOS's program says of it. Nobody can be asked meanwhile, for every program stands still in each
+    try. Plasma locks the screen before each sleep, also before one that fails, and a notice waits for the unlocking (D-408)."""
+    if not v.yes("pgrep -x insmod >/dev/null"):            # else the PC sleeps, and nobody wakes it
+        raise Failed("no program holds up the sleep any more")
+    v.out("sudo systemctl stop lab-sleep.service 2>/dev/null; sudo systemctl reset-failed lab-sleep.service 2>/dev/null; "
+          "sudo systemd-run --quiet --unit=lab-sleep --property=RemainAfterExit=yes bash -c 'sleep 2; exec systemctl suspend'")
+    end, said = time.time() + 180 * SLOWER, []
+    while len(said) < many and time.time() < end:
+        wait(3)
+        said = v.ssh(SAID_OF_THE_SLEEP, 20)[1].splitlines()
+    wait(5)                                                # the network comes back too
+    v.r.say("==> the kernel and systemd <==\n" + v.answer("sudo journalctl -b -o short-monotonic --no-hostname --no-pager _TRANSPORT=kernel + _SYSTEMD_UNIT=systemd-suspend.service | "
+                                                          "grep -E 'PM: suspend (entry|exit)|Freezing .* (failed|aborted)|systemd-sleep' | tail -n 12 | cut -c1-200; systemctl show -P Result systemd-suspend.service"))
+    v.r.check(len(said) == many, f"TGOS's program ran once for each sleep that failed, {many} by now: {said}")
+    v.r.say(f"the screen after it: {(now := shown(v))}")
+    if "LockedHint=yes" in now:
+        screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    keys(v, 0.2, "shift")                                  # a locked screen goes dark
+    return said[-1] if said else ""
+
+
+@case("KI-564 D-478", 20)
+def a_pc_that_cannot_sleep_says_why(v: Edge):
+    """A window fills the screen, as a game does, and a program cannot be made to stand still. Sleep is chosen, and the kernel itself refuses it. One urgent message says why, over the window, and the page Problems has the report. A second
+    try that fails for the same reason is not told again. Once the program has gone the PC sleeps, and nothing is said of that, nor at the next login."""
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")
+    v.r.check((now := v.answer("systemctl --user is-active tgos-no-sleep-notice.path; " + NO_SLEEP_REPORTS).split()) == ["active", "[]"], f"the desktop waits for news of a sleep that failed, and there is none: {now}")
+    v.out(f"systemd-run --user --quiet --unit=lab-game bash -c 'base64 -d <<<{base64.b64encode(FILLS_THE_SCREEN.encode()).decode()} | python3 -I -'")
+    held = v.answer(f"for i in $(seq 30); do [ \"$({HOLDS_BACK})\" = 'b true' ] && break; sleep 1; done; {HOLDS_BACK}")
+    v.r.check(held == "b true", f"a window fills the screen, and the desktop holds ordinary messages back: {held}")
+    wait(5)
+    no_urgent_message(v, "no urgent message is on the screen before")
+    stands = v.answer(CANNOT_STAND_STILL.format(int(300 * SLOWER)))
+    v.r.check(stands.startswith("D"), f"a program waits in the kernel, and no signal ends that: {stands}")
+
+    said = refused_sleep(v, 1)
+    refused = int(v.answer("sudo journalctl -k -b -o cat --no-pager | grep -c '^Freezing user space processes failed after '; true"))
+    v.r.check(refused >= 1 and v.answer("cat /sys/power/suspend_stats/success") == "0", f"the kernel refused the sleep, because a program did not stand still, in {refused} tries")
+    reports = json.loads(v.answer(NO_SLEEP_REPORTS))
+    v.r.say(json.dumps(reports, indent=1))
+    lines = [x for r in reports for s in r["sections"] for x in s["lines"]]
+    v.r.check(len(reports) == 1 and (reports[0]["title"], reports[0]["sleep"]) == (NO_SLEEP, "program") and lines[0] == NOT_STILL and f"saved {reports[0]['id']}" in said, f"one report says why: {[r['title'] for r in reports]} {lines[:1]} {said}")
+    v.r.check("insmod" not in json.dumps(reports), "it names no program: every account of the PC can read it")
+    for looks in range(46):
+        if (high := v.urgent_message()) >= URGENT:
+            break
+        wait(1)
+    v.picture("no-sleep-over-a-full-screen")
+    titles, words = told(v), words_of(v, NO_SLEEP)
+    v.r.check(titles == [NO_SLEEP] and high >= URGENT, f"one urgent message is on the screen, at look {looks + 1}: {titles}, {high} points")
+    v.r.check(len(words) == 1 and NOT_STILL in words[0] and "If a game is open, close it." in words[0], f"it says why, and what to do: {words}")
+
+    said = refused_sleep(v, 2)
+    wait(20)
+    v.r.check("as a report of the last hours says already" in said and len(json.loads(v.answer(NO_SLEEP_REPORTS))) == 1, f"a second try fails for the same reason, and there is no second report: {said}")
+    v.r.check((titles := told(v)) == [NO_SLEEP], f"nor a second message: {titles}")
+
+    v.out("systemctl --user stop lab-game.service")
+    v.r.check(v.yes(f"for i in $(seq {int(330 * SLOWER)}); do pgrep -x insmod >/dev/null || exit 0; sleep 1; done; exit 1", 400), "the program has gone")
+    v.r.check(v.sleep(20), "now the PC sleeps")
+    wait(20)
+    after = v.answer(f"{SAID_OF_THE_SLEEP} | wc -l"), len(json.loads(v.answer(NO_SLEEP_REPORTS))), told(v)
+    v.r.check(after == ("2", 1, [NO_SLEEP]), f"and nothing is said of a sleep that went well: {after}")
+    selinux_let_it(v)
+    if "LockedHint=yes" in shown(v):
+        screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    page = [p["title"] for p in page_problems(v, "no-sleep-the-page-problems")]
+    v.r.check(page == [NO_SLEEP], f"the page Problems has the report: {page}")
+    v.restart()
+    desktop_is_open(v)
+    wait(60)
+    v.r.check(not (titles := told(v)), f"the next login does not tell it again: {titles}")
+    v.runs("older", "after all of it")
     v.verdict()
 
 
@@ -7991,6 +8138,225 @@ def logged_out_and_in_again(v: Edge):
     v.r.check(now == ['TGOS: "Lab Tool crashes" crashed'], f"a program that crashes in the new session is told: {now}")
     page = [p["title"] for p in page_problems(v, "logged-in-again-on-the-page-problems")]
     v.r.check(page == ['"Lab Tool crashes" crashed'], f"the page Problems has that one alone: {page}")
+    v.verdict()
+
+
+WAITING = "ls ~/.local/state/tgos/waiting 2>/dev/null | wc -l"          # the notices that nobody has seen yet
+LATER = r"^(That was yesterday at \d\d:\d\d\. )?It hit an error at \d\d:\d\d "          # the day only if it isn't today
+
+
+def words_of(v: Edge, title: str) -> list[str]:
+    """What stood below this title, each time that TGOS sent it in this start of the PC."""
+    return [body for name, body in re.findall(r'^ *string "TGOS"\n *uint32 \d+\n *string ".*"\n *string "(.*)"\n *string "(.*)"$', v.answer(EVERY_NOTICE), re.M) if name == title]
+
+
+def one_waits(v: Edge, before: list[str], many: int, why: str) -> None:
+    """The lab's program has crashed for the MANY-th time, and the notice about it waits: none is sent, and the file about it is there."""
+    record_of(v, "lab-tool", many)
+    nothing_more(v, before, why)
+    v.r.check((n := v.answer(WAITING)) == "1", f"its notice is kept: {n}")
+
+
+@case("D-408", 25)
+def a_notice_that_nobody_saw(v: Edge):
+    """A program crashes while the screen is locked: nothing is sent, and once the screen is open the notice comes. Another one crashes behind a window that fills the screen, and the person logs out: the next login has the notice, and it says when
+    that was. A third one crashes behind such a window, and the PC restarts: the login after it has that one. Each comes once, and nothing is left waiting."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\nRelogin=true\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    listen(v)
+    lab_tool(v, "crashes")
+    menu = "~/.local/share/applications/lab-tool-"
+    v.out("; ".join(f"sed 's/^Name=.*/Name=Lab Tool {w}/' {menu}crashes.desktop >{menu}{w}.desktop" for w in ("second", "third")))
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")
+    fills = f"systemd-run --user --quiet --collect --unit=lab-game bash -c 'base64 -d <<<{base64.b64encode(FILLS_THE_SCREEN.encode()).decode()} | python3 -I -'"
+    filled = f"for i in $(seq 30); do [ \"$({HOLDS_BACK})\" = 'b true' ] && break; sleep 1; done; {HOLDS_BACK}"
+    before = everybody_told(v)
+
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    from_the_menu(v, f"{menu}crashes.desktop")
+    one_waits(v, before, 1, "a program crashes while the screen is locked")
+    v.picture("a-program-crashed-while-the-screen-was-locked")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    keys(v, 0.2, "shift")                                  # a locked screen goes dark
+    wait(20)
+    v.picture("the-screen-is-open-again")
+    now = [x for x in everybody_told(v)[len(before):] if "crash" in x]
+    v.r.check(now == ['TGOS: "Lab Tool crashes" crashed'], f"once the screen is open the notice comes: {now}")
+    wait(15)
+    v.r.check((n := v.answer(WAITING)) == "0", f"it has been on the screen, so nothing waits any more: {n}")
+
+    v.out(fills)
+    v.r.check((held := v.answer(filled)) == "b true", f"a window fills the screen: {held}")
+    before = everybody_told(v)
+    from_the_menu(v, f"{menu}second.desktop")
+    one_waits(v, before, 2, "a second program crashes behind a window that fills the screen")
+    old = v.answer("pgrep -u tgos -x plasmashell | xargs")
+    v.out("qdbus-qt6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout")
+    new = v.answer(f"for i in $(seq 120); do p=$(pgrep -u tgos -x plasmashell | xargs); [ -n \"$p\" ] && [ \"$p\" != '{old}' ] && break; sleep 1; done; echo $p")
+    v.r.check(new.isdigit() and new != old, f"the person has logged out and in again: the desktop was {old} and is {new}")
+    title = '"Lab Tool second" crashed'
+    said = v.answer(f"for i in $(seq 120); do journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -q 'Lab Tool second' && break; sleep 1; done; {WAITING}")
+    v.picture("after-the-login-the-notice-of-the-last-session")
+    wait(15)
+    now, words = [x for x in everybody_told(v)[len(before):] if "crash" in x], words_of(v, title)
+    v.r.check(now == [f"TGOS: {title}"] and len(words) == 1 and bool(re.match(LATER, words[0])), f"the next login has the notice, and it says when that was: {now} {words}")
+    v.r.check((n := v.answer(WAITING)) == "0", f"nothing waits any more ({said} when it came, {n} now)")
+
+    v.out(fills)
+    v.r.check((held := v.answer(filled)) == "b true", f"a window fills the screen again: {held}")
+    before = everybody_told(v)
+    from_the_menu(v, f"{menu}third.desktop")
+    one_waits(v, before, 3, "a third program crashes behind it")
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")
+    title = '"Lab Tool third" crashed'
+    v.answer(f"for i in $(seq 120); do journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -q 'Lab Tool third' && break; sleep 1; done; true")
+    v.picture("after-the-restart-the-notice-of-the-last-session")
+    wait(15)
+    crashed, words = [x for x in everybody_told(v) if "crashed" in x], words_of(v, title)
+    v.r.check(crashed == [f"TGOS: {title}"] and len(words) == 1 and bool(re.match(LATER, words[0])), f"the login after the restart has the notice: {crashed} {words}")
+    v.r.check((n := v.answer(WAITING)) == "0", f"nothing waits any more: {n}")
+    v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED) + "\n" + v.answer("journalctl --user -b -o cat --no-pager -u 'tgos-game-check@waiting-*' | tail -n 5"))
+    page = [p["title"] for p in page_problems(v, "the-kept-notices-on-the-page-problems")]
+    v.r.check(page == ['"Lab Tool third" crashed', '"Lab Tool second" crashed', '"Lab Tool crashes" crashed'], f"the page Problems has all three: {page}")
+    v.r.say("==> a time in seconds, as the check asks for it <==\n" + (said := v.answer("systemctl --user show --timestamp=unix --property=InactiveExitTimestamp -- tgos-game-watch.service")))
+    v.r.check(bool(re.fullmatch(r"InactiveExitTimestamp=@\d{10}", said)), "systemd gives the start of a unit in seconds")
+    v.restart()
+    desktop_is_open(v)
+    wait(60)
+    v.r.check(not (again := [x for x in everybody_told(v) if "crashed" in x]), f"after one more restart nothing is told again: {again}")
+    v.verdict()
+
+
+# One start of Steam's in which a maker's launcher runs beside the game, as with the EA app and Ubisoft Connect, and a small helper of the game's. The game has a fifth of the PC's memory. Steam's log names each of the three,
+# and says that the game has ended once the last of them is gone.
+BESIDE_ITS_LAUNCHER = r"""log=~/.local/share/Steam/logs/gameprocess_log.txt
+says() { echo "[$(date '+%F %T')] AppID 480 $*" >>$log; }
+ends() { wait $1; says "no longer tracking PID $1, exit code $?"; }
+python3 -c "import time; time.sleep(9000)" & launcher=$!; says "adding PID $launcher as a tracked process \"/lab/launcher.exe\""
+python3 -c "import time; time.sleep(9000)" & helper=$!; says "adding PID $helper as a tracked process"
+python3 -c "import os, time; taken = b'x' * (os.sysconf('SC_PHYS_PAGES') * os.sysconf('SC_PAGE_SIZE') // 5); time.sleep(9000)" & game=$!; says "adding PID $game as a tracked process"
+echo $launcher $helper $game >~/lab-beside.txt
+ends $helper; ends $game; ends $launcher; echo "[$(date '+%F %T')] Remove 480 from running list" >>$log
+"""
+FULL_MEMORY = r"TGOS: Steam's game 480 closed .+: the PC ran out of memory"
+
+
+@case("KI-562 D-477", 15)
+def a_launcher_that_stays_open_after_a_full_memory(v: Edge):
+    """A game runs beside its maker's launcher, which stays open whatever happens to the game. The kernel closes a small helper of the game's: nothing is told, for the game goes on. Then it closes the game: one message says so at once, while
+    the launcher still runs and Steam's log has no end. The launcher is closed later, with an error: no second message and no second report. The memory is not full here, for that would take the desktop too. But the kernel does
+    all of it: root asks for its program against a full memory (SysRq f), and marks which process that takes."""
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.out(f"mkdir -p ~/.local/share/Steam/logs ~/.local/share/Steam/steamapps; touch {STEAMS_LOG}; sync")
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")
+    bare = v.screen()
+    v.out(f"systemd-run --user --quiet --unit=lab-plays bash -c 'base64 -d <<<{base64.b64encode(BESIDE_ITS_LAUNCHER.encode()).decode()} >~/lab-beside.sh; "
+          "systemd-run --user --quiet --scope --unit=app-steam-app480-1 bash ~/lab-beside.sh; true'")
+    wait(20)
+    if len(all_three := v.answer("cat ~/lab-beside.txt").split()) != 3:
+        raise Failed(f"the stand-in for the game doesn't run: {all_three}")
+    launcher, helper, game = all_three
+    before = everybody_told(v)
+
+    def closes(pid: str, what: str) -> None:
+        v.out(f"echo 1000 | sudo tee /proc/{pid}/oom_score_adj >/dev/null; echo f | sudo tee /proc/sysrq-trigger >/dev/null")
+        said = v.answer(f"for i in $(seq 30); do kill -0 {pid} 2>/dev/null || break; sleep 1; done; sleep 3; sudo journalctl -k -b -o cat --no-pager | grep -E 'oom-kill:constraint=|: Killed process ' | tail -n 2")
+        v.r.check(bool(re.search(rf"task_memcg=[^,]*/app-steam-app480-1\.scope,.*pid={pid},uid=.*\n.*Out of memory: Killed process {pid} \(", said)), f"the kernel has closed {what}, and names the group of the game's start:\n{said}")
+
+    closes(helper, "a small helper of the game's")
+    nothing_more(v, before, "the game goes on")
+    closes(game, "the game itself")
+    high = on_the_screen(v, bare)
+    wait(3)
+    v.picture("a-full-memory-beside-a-launcher")
+    now = everybody_told(v)[len(before):]
+    v.r.check(len(now) == 1 and re.fullmatch(FULL_MEMORY, now[0]) is not None and high >= MESSAGE, f"one message on the screen says so, {high} points high: {now}")
+    runs = v.answer(f"kill -0 {launcher} && echo the launcher runs; grep -c 'Remove 480' {STEAMS_LOG}; true").splitlines()
+    v.r.check(runs == ["the launcher runs", "0"], f"the launcher is still open, and Steam's log has no end of the game: {runs}")
+    why = v.answer("tgos why")
+    v.r.check("the PC ran out of memory" in why, f"`tgos why` says the same:\n{why}")
+    before = everybody_told(v)
+    v.out(f"kill {launcher}")
+    nothing_more(v, before, "the launcher is closed with an error")
+    v.r.say(v.answer(f"tail -n 7 {STEAMS_LOG}"))
+    v.r.check((many := v.answer(f"grep -c 'Remove 480' {STEAMS_LOG}; true")) == "1", f"now Steam's log has the end: {many}")
+    v.r.check("the PC ran out of memory" in (why := v.answer("tgos why")), f"and `tgos why` still knows the reason:\n{why}")
+    v.r.say("==> what the checks wrote <==\n" + v.answer("journalctl --user -b -o cat --no-pager -u 'tgos-game-check@memory-*' -u 'tgos-game-check@steam-*' | cut -c1-300"))
+    page = [f"TGOS: {p['title']}" for p in page_problems(v, "a-full-memory-on-the-page-problems")]
+    v.r.check(page == now, f"the page Problems has that one alone: {page}")
+    v.verdict()
+
+
+# What amdgpu writes when it can't start its card again after a sleep, and what when it has started it.
+CARD_ASLEEP = ("resume of IP block <gfx_v12_0> failed -110", "amdgpu_device_ip_resume failed (-110).")
+CARD_AWAKE = ("ring gfx_0.0.0 uses VM inv eng 0 on hub 0",)
+
+
+@case("KI-563 D-477", 25)
+def a_graphics_card_that_does_not_wake_up(v: Edge):
+    """The PC sleeps while a game runs, and the graphics card doesn't wake up with it. The screen is locked then: nothing is told. The PC sleeps once more, and now the card is back: nothing says to restart the PC when the screen is open. With
+    another game it happens again, and the card stays away: the notice comes once the screen is open, `tgos why` names the reason after the game has closed, and the login after the restart says it once more, for nobody may have seen the notice.
+    After one more restart nothing is told. The PC really sleeps. The driver's lines are root's, for no VM has such a card."""
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.out(f"mkdir -p ~/.local/share/Steam/logs ~/.local/share/Steam/steamapps; touch {STEAMS_LOG}; sync")
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")
+    title = "The graphics card didn't wake up with the PC"
+
+    def told_of_the_card() -> list[str]:
+        return [x for x in everybody_told(v) if "graphics card" in x]
+
+    def wakes_up(lines: tuple[str, ...], pid: str, level: int = 3) -> None:
+        """The driver's lines come within the second of the kernel's own line about the wake-up on a real PC, and some seconds after it here."""
+        v.r.check(v.sleep(20), "the PC slept")
+        drivers_lines(v, lines, pid, level)
+        screen(v, "lock-sessions", "Class=user LockedHint=yes")          # Plasma has done that by itself
+        wait(45)
+        v.r.check(not (now := told_of_the_card()), f"while the screen is locked nothing is told of the card: {now}")
+
+    def ends(app: int, pid: str, code: int) -> None:
+        v.out(f"systemctl --user stop lab-game-{app}; d=$(date '+%F %T'); printf '%s\\n' \"[$d] AppID {app} no longer tracking PID {pid}, exit code {code}\" \"[$d] Remove {app} from running list\" >>{STEAMS_LOG}")
+        wait(20)
+
+    def opens() -> None:
+        screen(v, "unlock-sessions", "Class=user LockedHint=no")
+        keys(v, 0.2, "shift")                                                   # a locked screen goes dark
+
+    pid = steams_game(v, 289070)
+    wakes_up(CARD_ASLEEP, pid)
+    wakes_up(CARD_AWAKE, pid, 6)
+    opens()
+    wait(30)
+    v.picture("the-card-is-back")
+    v.r.check(not (now := told_of_the_card()), f"the card is back since the second sleep, so nothing says to restart the PC: {now}")
+    v.r.check((many := v.answer("cat ~/.local/state/tgos/graphics-told 2>/dev/null | wc -l")) == "0", f"nor counts it as told: {many}")
+    ends(289070, pid, 0)
+
+    pid = steams_game(v, 730)
+    wakes_up(CARD_ASLEEP, pid)
+    opens()
+    notice_of_the_card(v, "the-card-did-not-wake-up", "now-*-steam-730", title, 1)
+    ends(730, pid, 1)
+    said = v.answer("tgos why")
+    v.r.check(": the graphics card didn't wake up with the PC" in said, f"tgos why, after the game has closed:\n{said}")
+    v.r.check((now := told_of_the_card()) == [f"TGOS: {title}"], f"it was told once: {now}")
+    v.restart()
+    desktop_is_open(v)
+    notice_of_the_card(v, "the-card-did-not-wake-up-the-next-login", "login", title, 2)
+    wait(30)
+    v.r.check((now := told_of_the_card()) == [f"TGOS: {title}"], f"the login after the restart tells it once: {now}")
+    v.restart()
+    desktop_is_open(v)
+    wait(60)
+    v.r.check(not (now := told_of_the_card()), f"after one more restart nothing is told again: {now}")
     v.verdict()
 
 

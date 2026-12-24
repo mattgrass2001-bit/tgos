@@ -128,7 +128,11 @@ From version 0.9 on the PC restarts by itself after a crash, and TGOS tells you 
    - Check that the PC does not get too hot: all fans turn, no dust blocks the air, and the PC has room around it.
    - Turn off any overclock and any memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first.
 
-**"If it crashes again, it won't restart by itself":** after three crashes, power cuts or held power buttons in a row the next crash stays on the screen, so that the PC does not restart for ever.
+**The QR code on the crash screen:** you don't need to scan it. It is a web address that leads to a list of issues on GitHub, kept by the people who build the kernel (`github.com/OpenGamingCollective/linux/issues`),
+not by TGOS. Packed into the address are the type of the PC's processor, the version of the kernel and the end of the system's log. That log can hold names of devices, addresses and serial numbers.
+The PC sends nothing, but whoever scans the code and opens the address sends all of that to GitHub. From version 0.9 on TGOS keeps the end of the same log on the PC by itself: the report says where it is, or that none could be saved.
+
+**"If it crashes again, it won't restart by itself":** after three crashes, power cuts or held power buttons in a row the next crash stays on the screen, so that the PC does not restart for ever, and it leaves no log.
 Hold the power button to turn it off. One normal restart sets that back.
 
 **"Another system on this PC crashed":** the crash was in another Linux on this PC. There is nothing to do in TGOS.
@@ -138,13 +142,15 @@ Hold the power button to turn it off. One normal restart sets that back.
 A PC that freezes without an error text usually doesn't restart by itself: try the [three keys](#the-pc-hangs-or-the-screen-stays-black-no-update-before), else hold the power button.
 From version 0.9 on, the page **Problems** of the TGOS Security Dashboard has an entry afterwards, "This PC stopped without being shut down", with the time and with what to do.
 Some PCs with an AMD Ryzen processor also note why they went off. Then the entry names the reason, and for heat, a hardware error and a freeze a notice comes at the next login.
+After the third time in a row without a normal shutdown a notice comes too, once.
 
 | What it says | What it means | What to do |
 |---|---|---|
-| "This PC switched itself off because it got too hot" | The PC protects its parts from heat | Check that all fans turn, that no dust blocks the air and that the PC has room around it. Turn off any overclock. If it still gets too hot, have the cooler checked: it may sit loose |
+| "This PC switched itself off because it got too hot" | The PC protects its parts from heat. It can go off at once, or shut down as usual because the graphics card or a sensor reported too much heat | Check that all fans turn, that no dust blocks the air and that the PC has room around it. Turn off any overclock. If it still gets too hot, have the cooler checked: it may sit loose |
 | "This PC stopped because of a hardware error" | Usually an overclock or undervolt, a memory profile (XMP or EXPO), heat, the power supply or a failing part | Turn off the overclock and the memory profile in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. If it still happens, have the memory, the cooling and the power supply checked |
 | "This PC froze and restarted itself" | The system stood still, and the PC noticed it | Once: nothing. If it happens again, check the heat and the overclock as above |
 | Only "This PC stopped without being shut down" | Most likely it froze, didn't wake up from sleep, lost its power or was turned off with the power button. If the entry says that the system hit an error and that the BIOS doesn't hand over the log, it was a crash | If you know which, nothing. If it froze and does so again, check the heat and the overclock as above |
+| "This PC keeps stopping without being shut down" | It was at least the third time in a row | If it freezes or goes off by itself, check the heat and the overclock as above. If you cut the power yourself, for example at a power strip, shut the PC down in the start menu first: updates only get installed at a normal shutdown or restart |
 
 If Windows ran in between, the reason can be from there.
 
@@ -156,6 +162,22 @@ On battery a laptop goes to sleep as always. "Sleep" in the menu works at any ti
 - Close the game that is still open, also one that is only paused.
 - Look which program keeps the PC awake. Next to the clock, click the battery symbol. A PC without a battery has "Power Management" behind the small arrow there. You can also forbid a program to do that, TGOS too.
 - Is it TGOS, and no game is open? Then type `journalctl --user -u tgos-stay-awake` in a terminal. The last line says what kind of work it is: the network, the disks or the processors.
+
+## "The PC doesn't go to sleep"
+
+You choose Sleep, the screen goes dark, and the PC comes back by itself. From version 0.9 on a notice says why, as far as the system recorded it. If the screen is locked,
+unlock it first: the notice waits for that. The page **Problems** of the TGOS Security Dashboard keeps the report.
+If the same thing stops it again, the next notice about it comes after six hours at the earliest.
+
+**In most cases:** close the game, then put the PC to sleep again.
+
+| What the notice says | What to do if closing the game doesn't help |
+|---|---|
+| "there wasn't enough room" for the graphics card's memory in the main memory | Close your other programs too, web browsers with many tabs first |
+| The graphics driver "couldn't get the room" on the disk (NVIDIA) | Free up space on the disk that TGOS is on: as much as the graphics card's memory that's in use, 16 GB for example |
+| "A program didn't stand still in time" | Close your other programs too, or restart the PC |
+| "Something woke this PC just as it was going to sleep" | Put it to sleep again. If it keeps happening, restart the PC |
+| "A device in the PC or plugged into it didn't go to sleep" | Unplug what you don't need, or restart the PC. The report names the driver if the system did |
 
 ## "bad shim signature", or a blue screen about MOK
 
@@ -191,6 +213,18 @@ From version 0.9 on, a notice tells you when a program that you opened crashes: 
 
 **No notice came?** A program that crashes again within the hour is only listed on the page Problems, and so is one that crashes day after day. Nothing is said when only a part of a program crashed, such as one tab of a browser, or when the program had already finished.
 
+## Steam does not open, or shows an error before its window comes
+
+Steam updates itself in your home folder, apart from TGOS. Going back a version of TGOS leaves that update as it is, so try these first.
+
+1. Restart the PC, open Steam once and wait five minutes: it may still be installing its own update.
+2. Reset Steam. Open a terminal, type `ujust fix-reset-steam`, press Enter, read what it says and press Enter once more. It deletes Steam's own files, downloads them again and opens Steam. You sign in again.
+   Your games, saves, controller layouts, music and added Proton versions stay. Anything else that you put into Steam's folder (`~/.local/share/Steam`) yourself is deleted. It is
+   [the step in Bazzite's handbook](https://docs.bazzite.gg/Installing_and_Managing_Software/ujust/) too.
+3. If it still does not open, type `steam` in the terminal. The last lines often name the reason: send them along when you [ask for help](#what-to-send-when-you-ask-for-help).
+
+It began right after an update of TGOS, and none of this helped? Then [go back a version](#a-game-or-something-else-stopped-working-after-an-update).
+
 ## "My game closed, and I don't know why"
 
 From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's launcher closes, with or without an anti-cheat.
@@ -209,11 +243,14 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 | "crashed", or "with an error" | Start it again. If it crashes every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity |
 | "the PC ran out of memory" | [The section about memory](#the-pc-ran-out-of-memory-or-a-notice-says-memory-shortage-avoided) |
 | "the graphics card stopped responding" | [The section about the graphics card](#my-game-is-frozen-or-a-notice-says-the-graphics-card-stopped-responding) |
+| "the graphics card didn't wake up" | Restart the PC, if you haven't done it since. If it keeps happening, shut the PC down instead of letting it sleep |
+| "the graphics card stopped updating the screen" | Start the game again. If it keeps happening, open **System Settings**, go to **Display & Monitor**, choose a lower refresh rate and turn HDR off. Then try another cable and another port of the graphics card |
+| "the graphics driver had an error" | Close web browsers and other programs that draw a lot. If it happens again, turn down the texture quality in the game's settings |
 | "its drive is gone" | Plug the drive in again, or restart the PC if it is a built-in one. Then restart Steam. If it happens again, try another cable. A built-in drive that disappears may be failing: copy your files to another one |
 | "after the PC woke up" | Start it again. Next time, close the game before the PC sleeps |
 | "without saying why" | Start it again and watch for a message in the game's own window. If you closed it yourself, ignore the notice |
 
-**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed. The same holds for a game that crashed while it was closing. A game or tool that ends with the same error again and again gets one notice a day.
+**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A game that crashed while it was closing stands only on the page Problems. The same crash gets one notice a day, and after the third day none for two weeks. A notice waits while a program fills the screen or the PC is locked; if you switch the PC off before that, it comes at your next login.
 Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.

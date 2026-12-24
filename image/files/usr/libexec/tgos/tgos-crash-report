@@ -14,9 +14,11 @@ How. `collect` runs early in every start, before systemd-pstore.service, and doe
   shutdown or restart ends the count. A power cut counts too: nothing tells it from a freeze. No clock is used, and no report is needed.
 
 A start that ended without a shutdown and without a dump gets a report too. The journal says when it was running last, and on a PC with a Ryzen processor the
-kernel says at the next start why the PC went off (E-760, D-389).
+kernel says at the next start why the PC went off (E-760, D-389). An ordinary shutdown gets one only where the kernel had asked for it because of heat (KI-564, D-478).
 
 `stop` runs as the first thing of a shutdown (tgos-crash-shutdown.service) and notes that it began.
+
+`no-sleep` runs when the PC could not go to sleep (tgos-no-sleep.service), and keeps a report of why, as far as the kernel's lines say it (KI-564, D-478).
 
 This program never leaves the kernel's store on: it needs it only to read. tgos-panic-restart-end switches it on after greenboot's check.
 
@@ -26,6 +28,7 @@ lines that no program is known to be able to write, and the public file (0644) n
 twice: whole for root (.raw, 0600), and for administrators (.txt, 0640) only the lines of the crash and of the hardware's drivers, by a list of
 what may stay. Program names, users and numbers of processes are taken out of those too.
 """
+import contextlib
 import datetime as dt
 import grp
 import json
@@ -44,6 +47,10 @@ MAX_FILES, MAX_FILE, MAX_ALL = 256, 64 * 1024, 1024 * 1024     # what is read of
 MAX_LINE, MAX_TEXT = 1100, 400       # characters of a line (1024 of the kernel's own, its level and its time), lines of the text
 PATIENCE = 5.0                       # seconds that a shutdown waits until the note about it is on the disk
 JOURNAL_SECONDS = 4.0                # ... and that a start waits for the journal, at most twice, and only after a sudden end
+HEAT_SECONDS, HEAT_BEFORE = 1.5, 300 # ... and after an ordinary shutdown, once: nearly every start is one. It looks at the kernel's lines from the last minutes before the note
+ROW_DAYS = 90                        # a row of sudden ends gets no notice if the one before it was so lately: somebody cuts the power every evening
+FRESH, QUIET = 180, 6 * 3600         # seconds: a failed sleep is over for no longer than that when it is looked at; and it is told once in that time for each cause
+TRY_AT_MOST = 3600                   # ... and began no longer ago than that: the kernel first writes everything to the disks, which can take minutes
 GUID = "cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0"                  # the kernel's own for its crash variables (LINUX_EFI_CRASH_GUID)
 UNFINISHED = "no: the crash of an earlier start could not be read"
 OTHER_STORE = "no: other store"      # tgos-panic-restart-end knows these words: somebody else's setup, which TGOS does not touch
@@ -120,11 +127,11 @@ def put(path: Path, data: bytes, mode: int, group: str = "") -> None:
         raise
 
 
-def journal(*which: str) -> list[dict]:
+def journal(*which: str, limit: float = JOURNAL_SECONDS) -> list[dict]:
     """Records of the journal. [] where it doesn't answer in time: the start of the PC waits for this program. Its files are root's, so no capability is needed."""
     try:
         said = subprocess.run(["journalctl", "--quiet", "--no-pager", "--output=json", "--output-fields=MESSAGE", *which], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL, timeout=JOURNAL_SECONDS).stdout
+                              stderr=subprocess.DEVNULL, timeout=limit).stdout
         return [json.loads(row) for row in said.splitlines()]
     except (OSError, ValueError, RecursionError, subprocess.SubprocessError) as exc:
         print(f"tgos-crash-report: the journal could not be read: {exc}", flush=True)
@@ -182,7 +189,7 @@ def read_session() -> dict:
     if isinstance(crashed, dict) and crashed.get("state") in ("open", "stopping"):
         data["crashed"] = crashed
     for start in (data, data.get("crashed", {})):
-        for key in ("version", "kernel", "started", "stopped"):
+        for key in ("version", "kernel", "started", "stopped", "row"):
             if not isinstance(start.get(key), str):
                 start[key] = ""
     return data
@@ -546,6 +553,10 @@ WENT_OFF = {"thermal pin BP_THERMTRIP_L was tripped": "too_hot", "internal CPU t
 OFF = {"too_hot": "The PC got too hot and switched itself off to protect its parts.", "machine_check": "The hardware hit an error, and the PC stopped because of it.",
        "watchdog": "The system stood still, so the PC restarted itself.", "power_button": "The power button was held down until the PC went off."}
 TITLES = {"too_hot": "This PC switched itself off because it got too hot", "machine_check": "This PC stopped because of a hardware error"}      # like for a freeze and for a log that the BIOS keeps, a notice comes for these
+KEEPS = "This PC keeps stopping without being shut down"          # after three sudden ends in a row, once
+# The kernel asks for an ordinary shutdown because of heat (KI-564). Only the lines that say so: a card that got too hot for a moment and cooled down again shuts nothing down (amdgpu_smu.c, smu_v13_0.c, reboot.c of 7.3).
+HEAT = {"The graphics card reported that it was too hot, so the system shut the PC down to protect it.": re.compile(r"amdgpu \S{1,40}: (amdgpu: )?ERROR: System is going to shutdown due to GPU [SH]W CTF!"),
+        "A sensor in the PC reported that a part was too hot, so the system shut the PC down to protect it.": re.compile(r"reboot: HARDWARE PROTECTION shutdown \(Temperature too high\)")}
 
 BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too."
 OVERCLOCK = ("Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. "
@@ -562,7 +573,12 @@ HELP = {"machine_check": ["That's usually an overclock or undervolt, a memory pr
         "asked_for": ["There's nothing to fix."]}
 THREE_KEYS = ("Next time it freezes, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and "
               "restart. If that does nothing, hold the power button.")       # D-290
+CUT = "If you cut the power yourself, shut the PC down in the start menu first. Updates only get installed at a normal shutdown or restart."
 ENDS = "froze, didn't wake up from sleep, lost its power or was turned off with the power button"
+# What gets around a fault in one driver until it is repaired. Not for the graphics driver, which the picture needs, and not for a driver whose device the PC can't do without.
+AROUND_IT = {"the Wi-Fi driver": "use a network cable or another Wi-Fi adapter for now", "the network driver": "use Wi-Fi or another network adapter for now",
+             "the Bluetooth driver": "turn Bluetooth off for now, and connect your devices by cable", "the sound driver": "use another sound output for now, for example a USB headset",
+             "a USB driver": "unplug the USB devices that you can do without for now, and plug the others into different ports"}
 FREEZE_HELP = [f"If the PC froze or went off by itself and that happens again, check that it doesn't get too hot. {OVERCLOCK}", THREE_KEYS]
 
 
@@ -615,6 +631,19 @@ def last_record(boot_id: str) -> float | None:
     return when if possible(when) else None
 
 
+def too_hot(before: dict, now: float) -> dict | None:
+    """The start before this one was shut down as usual. Did the kernel ask for that, because a part of the PC was too hot? Then nobody at the screen was told why (KI-564, D-478)."""
+    when = time_of(before["stopped"])
+    rows = journal(f"--boot={before['boot_id'].replace('-', '')}", f"--since=@{max(int(when) - HEAT_BEFORE, 0)}", f"--until=@{int(when) + 2}", "--lines=2000", "_TRANSPORT=kernel", "SYSLOG_IDENTIFIER=kernel",
+                   limit=HEAT_SECONDS)
+    known = [what for what, line in HEAT.items() if any(line.fullmatch(str(r.get("MESSAGE"))) for r in rows)]
+    if not known:
+        return None
+    when = when if possible(when) else now
+    return a_report(f"system-crash-{stamp(when)}", when, TITLES["too_hot"], f"It shut down on {on_the_clock(when)}.", known, HELP["too_hot"],
+                    crash={"notice": True, "panic": False, "reason": "too_hot", "version": before["version"], "last_restart": False})
+
+
 def noted(off: list[str]) -> list[str]:
     """Other systems do not clear the chipset's note, so it can be about one of them."""
     return [*(OFF[why] for why in off), *(["If Windows ran before TGOS started again, it may have happened there."] if off else [])]
@@ -629,11 +658,19 @@ def seen(f: dict) -> list[str]:
     return [REASONS[f["reason"]], *([f"The error showed up in {f['driver']}. The cause can still be somewhere else."] if f["driver"] else [])]
 
 
+def help_for(f: dict, cause: str) -> list[str]:
+    """What to do after a crash with this cause. The driver in which it showed up is only a likely reason, so what gets around it stands beside the rest."""
+    if cause in HELP:
+        return HELP[cause]
+    around = AROUND_IT.get(f["driver"].rpartition(" (")[0])
+    return [SOFTWARE_HELP[0], *([f"If it keeps happening, {around}. TGOS's updates bring new drivers."] if around else []), *SOFTWARE_HELP[1:]]
+
+
 def crash_report(f: dict, when: float, crashed: dict, ends: int, off: list[str]) -> dict:
     """The public part: it can be read by every user of the PC. `crashed`: the note about the start that the dump is about; {} where TGOS does not know it.
     `off`: why the PC went off after an error that did not stop it."""
     cause = next((why for why in off if why in TITLES), f["reason"])
-    known, todo = seen(f), HELP.get(cause, SOFTWARE_HELP)
+    known, todo = seen(f), help_for(f, cause)
     late, state = in_the_shutdown(when, crashed), crashed.get("state", "")
     if f["panic"] and state == "stopping":
         title, summary = "This PC crashed while it was shutting down", "The system hit an error during the shutdown and stopped."
@@ -674,9 +711,9 @@ def time_of(words: str) -> float:
     return dt.datetime.strptime(words, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp()
 
 
-def unclean_end(before: dict, watched: bool, unread: bool, ends: int, now: float, another: bool = False) -> dict | None:
+def unclean_end(before: dict, watched: bool, unread: bool, ends: int, now: float, another: bool = False, tell: bool = False) -> dict | None:
     """The start before this one ended without a shutdown and without a dump. `watched`: a crash of the kernel would have left one. `unread`: it did, and the firmware does not
-    give it away. `another`: another Linux ran and crashed after it, so the PC's note about its last end is not about this one."""
+    give it away. `another`: another Linux ran and crashed after it, so the PC's note about its last end is not about this one. `tell`: it is news that so many ended so in a row."""
     try:
         began = time_of(before.get("started", ""))
     except ValueError:
@@ -695,7 +732,8 @@ def unclean_end(before: dict, watched: bool, unread: bool, ends: int, now: float
     title, known = "This PC stopped without being shut down", noted(off)
     nothing = {(): "If the power went out, the battery ran empty or you switched the PC off with its button, there's nothing to fix.",
                ("power_button",): "If you held it just to switch the PC off, there's nothing to fix."}.get(tuple(off))
-    todo = [*([nothing] if nothing else []), *FREEZE_HELP]
+    row = [CUT, f"This PC has now stopped {ends} times in a row without shutting down. Until a normal restart or shutdown, a crash leaves no log and doesn't restart the PC: hold the power button to turn it off."]
+    todo = [*([nothing] if nothing else []), *(row if ends >= MAX_ENDS else []), *FREEZE_HELP]
     if unread:
         known.append("The system hit an error and saved a log of it, but the PC's BIOS doesn't hand it over.")
         todo = [*SOFTWARE_HELP, "A BIOS update from the maker of the PC or its board can repair that, so the next crash leaves a log.",
@@ -708,6 +746,8 @@ def unclean_end(before: dict, watched: bool, unread: bool, ends: int, now: float
     if unread or off[:1] == ["watchdog"]:                    # the PC knows that nobody switched it off: that is told after the login, like a crash
         return a_report(f"system-crash-{stamp(when)}", when, title if unread else "This PC froze and restarted itself", summary, known, todo,
                         crash={"notice": True, "panic": False, "reason": "unread" if unread else "watchdog", "version": before["version"], "last_restart": ends >= MAX_ENDS})
+    if tell:
+        return a_report(f"system-crash-{stamp(when)}", when, KEEPS, summary, known, todo, crash={"notice": True, "panic": False, "reason": "in_a_row", "version": before["version"], "last_restart": True})
     return a_report(f"unclean-end-{stamp(when)}", when, title, summary, known, todo)
 
 
@@ -734,8 +774,10 @@ def save(report: dict, log: list[str], raw: bytes | None) -> None:
 
 def tidy(now: float, new: dict) -> None:
     """Keep the newest reports of each kind. The one written now always stays, whatever the clock says. Their age counts from this report or from now, whichever is earlier: one start
-    with a clock far ahead deletes nothing."""
-    now, new = min(now, time_of(new["time"])), new["id"]
+    with a clock far ahead deletes nothing. A report from such a start counts by the time at which its file was written, or it would be the newest for years; if the clock was ahead then too, it comes last.
+    Where the clock is behind now, as with an empty battery, the reports are the ones that are right."""
+    clock, when, new = now, time_of(new["time"]), new["id"]
+    behind, now = when > clock, min(clock, when)
     folder = at("/var/lib/tgos/problems")
     try:
         names = os.listdir(folder)
@@ -744,18 +786,115 @@ def tidy(now: float, new: dict) -> None:
     for name in names:
         if name.endswith(".new"):
             (folder / name).unlink(missing_ok=True)
-    for kind in ("system-crash", "unclean-end"):
-        ids = sorted({m[1] for n in names if (m := re.fullmatch(rf"({kind}-[0-9]{{8}}T[0-9]{{6}}Z)\.(json|txt|raw)", n))}, reverse=True)
+    ahead = stamp(now + 86400)
+
+    def order(name: str) -> str:
+        kind, _, when = name.rpartition("-")
+        if when <= ahead or behind:
+            return name
+        written = ""
+        with contextlib.suppress(OSError, ValueError, OverflowError):
+            written = stamp((folder / f"{name}.json").stat().st_mtime)
+        return f"{kind}-{written if written <= stamp(clock + 86400) else ''}"
+    for kind in ("system-crash", "unclean-end", "no-sleep"):
+        ids = sorted({m[1] for n in names if (m := re.fullmatch(rf"({kind}-[0-9]{{8}}T[0-9]{{6}}Z)\.(json|txt|raw)", n))}, key=lambda n: (order(n), n), reverse=True)
         oldest = f"{kind}-{stamp(max(now - KEEP_DAYS * 86400, 0))}"
         logs = {n[:-4] for n in names if n.endswith(".raw")}       # counted for themselves: a PC that freezes each day must not lose the logs of its crashes
         extra = {*[x for x in ids if x in logs][KEEP:], *[x for x in ids if x not in logs][KEEP:]}
         for name in ids:
-            if name != new and (name in extra or name < oldest):
+            if name != new and (name in extra or f"{kind}-" < order(name) < oldest):
                 for end in (".json", ".txt", ".raw"):
                     (folder / f"{name}{end}").unlink(missing_ok=True)
 
 
-# --- the two commands -------------------------------------------------------------------------------------------------------------------
+# --- the PC could not go to sleep (KI-564, D-478) -------------------------------------------------------------------------------------------
+
+# What the kernel says when it breaks off (kernel/power/process.c, drivers/base/power/main.c and amdgpu_device.c of 7.3; NVIDIA's dynamic-power.c and nv.c of 620.85.02).
+DEVICE = re.compile(r"(.{1,60}) \S{1,60}: PM: (?:failed to suspend(?: async)?(?: late| noirq)?: error|not prepared for power transition: code) (-[0-9]{1,5})")
+REFUSED = ((re.compile(r"NVRM: FBSR: could not reserve space for video memory preservation\..*"), "disk"), (re.compile(r"amdgpu \S{1,40}: (?:amdgpu: )?evicting device resources failed"), "card"),
+           (re.compile(r"Freezing user space processes failed after .*"), "program"), (re.compile(r"(NVRM): PM suspend notifier failed: 0x[0-9a-f]+"), "device"), (DEVICE, "device"),
+           (re.compile(r"Freezing (?:user space processes|remaining freezable tasks) aborted after .*"), "woken"))      # last: only where no try had another reason
+ENTRY, EXIT = "PM: suspend entry (", "PM: suspend exit"
+BEGUN, FAILED, SLEPT = "Performing sleep operation '", "Failed to put system to sleep. ", "System returned from sleep operation '"          # systemd-sleep (sleep.c of 262)
+# Only these lines are asked for: when a program doesn't stand still, the kernel writes about 30 lines for each of its threads, and a game has a hundred and more.
+PICK = "|".join((*(f"^{re.escape(x)}" for x in (ENTRY, EXIT, BEGUN, FAILED, SLEPT)), *(f"^(?:{line.pattern})$" for line, _ in REFUSED)))
+NO_MEMORY = "-12"                                            # ENOMEM
+COULD_NOT, WOKEN = "This PC couldn't go to sleep", "Something woke this PC just as it was going to sleep"
+AGAIN = "If a game is open, close it. Then put the PC to sleep again."
+SLEEPLESS = {"memory": ("The graphics card's memory has to move into the main memory first, and there wasn't enough room for it.", [AGAIN, "If it still doesn't sleep, close your other programs too, web browsers with many tabs first."]),
+             "card": ("The graphics driver has to empty the graphics card's memory first, and that didn't work.", [AGAIN, "If it still doesn't sleep, close your other programs too, or restart the PC."]),
+             "disk": ("The graphics driver has to save the graphics card's memory on the disk first, and couldn't get the room for it.",
+                      [AGAIN, "If it still doesn't sleep, free up space on the disk that TGOS is on. It takes as much as the graphics card's memory that's in use."]),
+             "program": ("A program didn't stand still in time, and all of them have to before the PC sleeps.", [AGAIN, "If it still doesn't sleep, close your other programs too, or restart the PC."]),
+             "woken": ("The PC got a signal to wake up before it slept.", ["Put it to sleep again.", "If it keeps happening, restart the PC."]),
+             # No word about keys and mice: they count only where PowerDevil asked for it (wakeup_count, on a PC that sleeps in s2idle), and only up to the first try that breaks off (wakeup.c of 7.3)
+             "device": ("A device in the PC or plugged into it didn't go to sleep.", [AGAIN, "If it still doesn't sleep, unplug what you don't need, or restart the PC."]),
+             "other": ("The system didn't record a cause that's known here.", [AGAIN, "If it still doesn't sleep, close your other programs too, or restart the PC."])}
+
+
+def refusal() -> list[str] | None:
+    """The kernel's lines of the sleep that has just failed, [] where it was not asked or they cannot be read, None if the PC did sleep: systemd-suspend.service can also fail after that,
+    when it lets the programs go on. systemd's own line says which of the two it was. One run of its program asks the kernel up to three times ("mem", "standby", "freeze"), each time from
+    "suspend entry" to "suspend exit", and each can fail for another reason. The journal stood still too, and gets systemd's last line in the middle of the kernel's: so what belongs
+    to this run is what follows the last "suspend exit" before its first line."""
+    for wait in (0, 2, 4):
+        time.sleep(wait)
+        rows = [(str(r.get("MESSAGE")), int(r.get("__REALTIME_TIMESTAMP", 0)) / 1e6) for r in reversed(journal(          # with --grep the newest comes first
+            "--boot=0", f"--since=@{int(time.time()) - TRY_AT_MOST}", "--lines=5000", f"--grep={PICK}", "_TRANSPORT=kernel", "SYSLOG_IDENTIFIER=kernel", "+", "_SYSTEMD_UNIT=systemd-suspend.service"))]
+        newest = lambda *words, to=None: max((i for i, (said, _) in enumerate(rows[:to]) if said.startswith(words)), default=-1)  # noqa: E731
+        end, over, before = newest(BEGUN, FAILED, SLEPT), newest(EXIT), newest(EXIT, to=max(newest(BEGUN), 0))
+        if not rows or time.time() - rows[end][1] > FRESH:
+            continue                                         # nothing yet, or about an earlier sleep
+        if rows[end][0].startswith(SLEPT):
+            return None
+        first = next((i for i, (said, _) in enumerate(rows) if i > before and said.startswith(ENTRY)), len(rows))
+        if rows[end][0].startswith(FAILED) and first <= newest(ENTRY) < over and time.time() - rows[over][1] <= FRESH:
+            return [said for said, _ in rows[first:over]]
+    return []
+
+
+def cause(said: list[str]) -> tuple[str, str]:
+    """A word of SLEEPLESS, and the driver that said no, "" if none is named."""
+    for line, why in REFUSED:
+        if m := next(filter(None, map(line.fullmatch, said)), None):
+            if why == "card" and any((d := DEVICE.fullmatch(x)) and (d[1], d[2]) == ("amdgpu", NO_MEMORY) for x in said):
+                return "memory", ""
+            driver = {"NVRM": "nvidia"}.get(m[1], m[1]) if why == "device" else ""
+            return why, driver if re.fullmatch(r"[\w-]{1,40}", driver, re.A) else ""
+    return "other", ""
+
+
+def told_lately(why: str, now: float) -> bool:
+    """Somebody tries again and again, and a laptop does so by itself: one report, and with it one notice. After a cause that has a name, "other" is no news either."""
+    for file in at("/var/lib/tgos/problems").glob("no-sleep-*.json"):
+        with contextlib.suppress(OSError, ValueError, KeyError, TypeError, RecursionError):
+            report = json.loads(file.read_bytes())
+            if (why in ("other", report["sleep"])) and abs(now - time_of(report["time"])) < QUIET:
+                return True
+    return False
+
+
+def no_sleep() -> int:
+    now, said = time.time(), refusal()
+    if said is None:
+        print("tgos-crash-report: the PC did sleep; nothing to report", flush=True)
+        return 0
+    why, driver = cause(said)
+    if told_lately(why, now):
+        print(f"tgos-crash-report: the PC couldn't go to sleep ({why}), as a report of the last hours says already", flush=True)
+        return 0
+    what, todo = SLEEPLESS[why]
+    if driver and not any(at("/sys/bus").glob(f"*/drivers/{driver}")):
+        driver = ""                                          # where a device has no driver, the kernel puts the bus ("pci") in that place
+    known = [what, *([f"The error came from {in_words(driver, modules_here([]).get(driver.replace('-', '_'), ''))}."] if driver else [])]
+    report = a_report(f"no-sleep-{stamp(now)}", now, WOKEN if why == "woken" else COULD_NOT, f"It was on {on_the_clock(now)}, and the PC stayed on.", known, todo, kind="no_sleep", sleep=why)
+    if not keep(report, now):
+        return 1
+    put(at("/run/tgos-no-sleep/new"), f"{report['id']}\n".encode(), 0o644)       # tgos-no-sleep-notice.path of whoever is logged in waits for it
+    return 0
+
+
+# --- the commands --------------------------------------------------------------------------------------------------------------------
 
 def version_here() -> str:
     m = re.search(r'^TGOS_VERSION="?([0-9][\w.+-]{0,30})"?$', text_of("/etc/os-release"), re.M | re.A)
@@ -818,7 +957,11 @@ def collect() -> int:
     if again and watched:                                    # an error that the kernel survived: it goes on running, so that was no sudden end
         crashed = {**before, "state": "stopping"}
     dump = waiting() or again and watched                    # efivarfs does not list what the kernel wrote after the start
-    mine = {"boot_id": boot, "version": version_here(), "kernel": os.uname().release, "started": utc(now), "open_ends": ends}
+    # Three sudden ends in a row are news once (KI-564, D-478). A PC on a switched power strip has such rows again and again, an ordinary restart between them: each row puts the next notice off.
+    row, tell = before.get("row", ""), ends >= MAX_ENDS
+    with contextlib.suppress(ValueError):                    # "", or not a time
+        tell = tell and abs(now - time_of(row)) > ROW_DAYS * 86400
+    mine = {"boot_id": boot, "version": version_here(), "kernel": os.uname().release, "started": utc(now), "open_ends": ends, "row": utc(now) if ends >= MAX_ENDS else row}
     try:
         if again:                                            # first: the new note is about the same id, and with it this deletion is on the disk
             shutdown_note(boot).unlink(missing_ok=True)
@@ -857,14 +1000,25 @@ def collect() -> int:
     if ends >= MAX_ENDS:
         why = why or f"no: {ends} starts in a row ended without a shutdown"
     answer(why or "yes")
-    if ended and (another or not (dump and watched)) and (report := unclean_end(before, watched, unread, ends, now, another)):       # last: it waits for the journal
-        try:
-            save(report, [], None)
-            print(f"tgos-crash-report: saved {report['id']}", flush=True)
-            tidy(now, report)
-        except OSError as exc:
-            print(f"tgos-crash-report: {report['id']} could not be saved: {exc}", flush=True)
+    report = None                                            # last: it waits for the journal
+    if ended and (another or not (dump and watched)):
+        report = unclean_end(before, watched, unread, ends, now, another, tell)
+    elif before.get("state") == "stopping" and not again:
+        report = too_hot(before, now)
+    if report:
+        keep(report, now)
     return 0
+
+
+def keep(report: dict, now: float) -> bool:
+    try:
+        save(report, [], None)
+        print(f"tgos-crash-report: saved {report['id']}", flush=True)
+        tidy(now, report)
+        return True
+    except OSError as exc:
+        print(f"tgos-crash-report: {report['id']} could not be saved: {exc}", flush=True)
+        return False
 
 
 def stop() -> int:
@@ -896,10 +1050,11 @@ def stop() -> int:
 
 
 def main(argv: list[str]) -> int:
-    if argv not in (["collect"], ["stop"]):
-        print("usage: tgos-crash-report collect | stop (tgos-crash-report.service and tgos-crash-shutdown.service run them)", file=sys.stderr)
+    commands = {"collect": collect, "stop": stop, "no-sleep": no_sleep}
+    if len(argv) != 1 or argv[0] not in commands:
+        print("usage: tgos-crash-report collect | stop | no-sleep (tgos-crash-report.service, tgos-crash-shutdown.service and tgos-no-sleep.service run them)", file=sys.stderr)
         return 2
-    return collect() if argv[0] == "collect" else stop()
+    return commands[argv[0]]()
 
 
 if __name__ == "__main__":

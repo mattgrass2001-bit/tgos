@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from test_crash_report import BUTTON, FATAL, FLOOD, HOT, WATCHDOG, NOTED, NOW, NULL, OLD, PC, REPO, lines_of, panic
+from test_crash_report import BUTTON, CARD_HOT, FATAL, FLOOD, HOT, WATCHDOG, NOTED, NOW, NULL, OLD, PC, REPO, end_suddenly, lines_of, panic
 from tgos import problems
 from tgos.dashboard import notice
 from tgos.dashboard.__main__ import main, parse_args
@@ -133,6 +133,26 @@ def test_a_pc_that_went_off_because_of_its_hardware_is_told(pc, tmp_path, bits, 
     sudden_end(pc, *bits)
     assert say(pc) == (title and (title, body))
     assert run(pc, tmp_path / "anna") == ([title] if title else []) and run(pc, tmp_path / "anna") == []
+
+
+def test_a_pc_that_keeps_stopping_is_told_once_with_words_for_both_reasons(pc, tmp_path):
+    """KI-564, D-478: eleven sudden ends in a row gave no notice. Somebody who cuts the power every evening reads it too, once."""
+    assert pc.collect() == 0
+    title = "This PC keeps stopping without being shut down"
+    told = [[t for r in [end_suddenly(pc, 1)] for t in run(pc, tmp_path / "anna", now=pc.clock)] for _ in range(6)]
+    assert told == [[], [], [title], [], [], []]
+    assert say(pc, now=pc.clock) == (title, "If it freezes or goes off by itself, check for heat and overclocking. If you cut the power yourself, shut the PC down in the start menu first: "
+                                            "updates only get installed then. Click to see what to do.")
+    assert say(pc, now=pc.clock, stopped=True)[1].endswith(" updates only get installed then." + STAYS_OFF.replace("see the report", "see what to do"))
+
+
+def test_a_shutdown_because_of_heat_is_told_like_a_pc_that_went_off(pc, tmp_path):
+    pc.before("stopping")
+    pc.shutdown_said = [(3.0, x) for x in CARD_HOT]
+    pc.collect()
+    assert say(pc) == ("This PC switched itself off because it got too hot",
+                       "Anything you hadn't saved is gone. Check that all fans turn, that no dust blocks the air and that the PC has room around it. Click to see what to do.")
+    assert run(pc, tmp_path / "anna") == ["This PC switched itself off because it got too hot"] and run(pc, tmp_path / "anna") == []
 
 
 def test_a_crash_whose_log_the_bios_keeps_is_told(pc):
@@ -449,6 +469,19 @@ def test_each_person_is_told_once_also_days_later(pc, tmp_path):
     assert run(pc, anna, now=NOW + 4 * DAY) and not run(pc, anna, now=NOW + 4 * DAY)
 
 
+def test_a_full_disk_does_not_take_the_list_of_what_was_told(pc, tmp_path, monkeypatch):
+    crash(pc)
+    assert run(pc, tmp_path / "anna")
+    file, real = tmp_path / "anna/.local/state/tgos/crash-told", Path.write_text
+    crash(pc, at=DAY)
+
+    def full(path, text, *a, **k):
+        real(path, "")
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(Path, "write_text", full)
+    assert run(pc, tmp_path / "anna", now=NOW + DAY) and file.read_text() == "system-crash-20261222T213754Z\n"
+
+
 def test_a_crash_told_while_the_clock_was_ahead_hides_no_later_one(pc, tmp_path):
     crash(pc, at=5 * DAY)
     assert run(pc, tmp_path / "anna", now=NOW + 5 * DAY)
@@ -521,7 +554,8 @@ def test_the_page_that_a_click_opens_exists():
     assert parse_args(["--page", "problems"]).page == "problems"
 
 
-def test_the_names_are_those_that_the_collector_gives():
+def test_the_names_are_those_that_the_collector_gives(pc):
+    assert notice.KEEPS == pc.prog.KEEPS and notice.FAULTS == pc.prog.TITLES
     text = (REPO / "image/files/usr/libexec/tgos/tgos-crash-report").read_text()
     assert 'f"system-crash-{stamp(when)}"' in text and notice.CRASH.fullmatch("system-crash-20261222T213754Z") and not notice.CRASH.fullmatch("unclean-end-20261222T213754Z")
     assert re.search(r'at\("/var/lib/tgos/problems"\)', text) and str(problems.SYSTEM_DIR) == "/var/lib/tgos/problems"

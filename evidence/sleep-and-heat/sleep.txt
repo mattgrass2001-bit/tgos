@@ -1,0 +1,98 @@
+started; systemd 262 (262.2-1.fc45)
+path unit: active, session: active
+
+=== the graphics card's memory finds no room
+systemctl says 1; suspend unit: failed
+tgos-no-sleep: inactive success 0
+NOTICE "This PC couldn't go to sleep" | "It was on December 24 at 21:06, and the PC stayed on. The graphics card's memory has to move into the main memory first, and there wasn't enough room for it. If a game is open, close it. Then put the PC to sleep again. Click to see more." | urgency 2 timeout 0
+tgos-crash-report: saved no-sleep-20261224T210637Z
+/run/tgos-no-sleep:
+total 4
+-rw-r--r-- 1 root root 26 Dec 24 21:06 new
+
+/var/lib/tgos/problems:
+total 8
+-rw-r--r-- 1 root root 682 Dec 24 21:06 no-sleep-20261224T210637Z.json
+-rw-r--r-- 1 root root 396 Dec 24 21:06 no-sleep-20261224T210637Z.txt
+
+=== the same again at once
+systemctl says 1; suspend unit: failed
+tgos-no-sleep: inactive success 0
+tgos-crash-report: the PC couldn't go to sleep (memory), as a report of the last hours says already
+
+=== the PC sleeps
+systemctl says 0; suspend unit: inactive
+tgos-no-sleep: inactive success 0
+
+=== it slept, and the unit fails after that
+systemctl says 1; suspend unit: failed
+tgos-no-sleep: inactive success 0
+tgos-crash-report: the PC did sleep; nothing to report
+
+=== NVIDIA finds no room on the disk
+systemctl says 1; suspend unit: failed
+tgos-no-sleep: inactive success 0
+tgos-crash-report: saved no-sleep-20261224T210654Z
+
+=== a program does not stand still, the kernel's last line comes 3 s late
+systemctl says 1; suspend unit: failed
+tgos-no-sleep: inactive success 0
+tgos-crash-report: saved no-sleep-20261224T210659Z
+
+=== the person closes the notice, and the next one follows
+closed 1
+NOTICE "This PC couldn't go to sleep" | "It was on December 24 at 21:06, and the PC stayed on. A program didn't stand still in time, and all of them have to before the PC sleeps. If a game is open, close it. Then put the PC to sleep again. Click to see more." | urgency 2 timeout 0
+notice unit: active
+notice unit: inactive, path unit: active
+
+=== after all are closed: something wakes it
+systemctl says 1; suspend unit: failed
+tgos-no-sleep: inactive success 0
+NOTICE 'Something woke this PC just as it was going to sleep' | "It was on December 24 at 21:07, and the PC stayed on. The PC got a signal to wake up. A key, a moved mouse or a controller can send one. Put it to sleep again, and don't touch anything until the screen is off and the fans stand still. Click to see more." | urgency 2 timeout 0
+tgos-crash-report: saved no-sleep-20261224T210714Z
+
+=== the reports
+This PC couldn't go to sleep
+2026-12-24 21:06
+
+It was on December 24 at 21:06, and the PC stayed on.
+
+What's known
+  The graphics card's memory has to move into the main memory first, and there wasn't enough room for it.
+
+What you can do
+  If a game is open, close it. Then put the PC to sleep again.
+  If it still doesn't sleep, close your other programs too, web browsers with many tabs first.
+This PC couldn't go to sleep
+2026-12-24 21:06
+
+It was on December 24 at 21:06, and the PC stayed on.
+
+What's known
+  The graphics driver has to save the graphics card's memory on the disk first, and couldn't get the room for it.
+
+What you can do
+  If a game is open, close it. Then put the PC to sleep again.
+  If it still doesn't sleep, free up space on the disk that TGOS is on. It takes as much as the graphics card's memory that's in use.
+This PC couldn't go to sleep
+2026-12-24 21:06
+
+It was on December 24 at 21:06, and the PC stayed on.
+
+What's known
+  A program didn't stand still in time, and all of them have to before the PC sleeps.
+
+What you can do
+  If a game is open, close it. Then put the PC to sleep again.
+  If it still doesn't sleep, close your other programs too, or restart the PC.
+Something woke this PC just as it was going to sleep
+2026-12-24 21:07
+
+It was on December 24 at 21:07, and the PC stayed on.
+
+What's known
+  The PC got a signal to wake up. A key, a moved mouse or a controller can send one.
+
+What you can do
+  Put it to sleep again, and don't touch anything until the screen is off and the fans stand still.
+  If it keeps happening, unplug your USB devices one by one to find the one that wakes the PC.

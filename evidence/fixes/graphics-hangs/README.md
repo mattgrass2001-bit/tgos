@@ -7,6 +7,9 @@ For the version after 0.1.10. Decisions: [D-290](../../../docs/decisions.md#d-29
 graphics card is a stand-in with another driver. TGOS's messages were tested with the drivers' own lines (UNIT) and, in a whole virtual PC, with the same lines written into the kernel's log by root (VIRTUAL).
 The keys were pressed on virtual PCs with the image's own kernel (VIRTUAL).
 
+**Since E-953** TGOS also knows a card that doesn't wake up after a sleep, a screen that stops without a stop of the card, and NVIDIA's error with the card's memory, and a card that died hours before the restart is told too:
+[its own record](../memory-and-card-reasons/README.md), [D-477](../../../docs/decisions.md#d-477).
+
 ## The short answer
 
 | What hangs | What the player sees | What TGOS does |
@@ -49,7 +52,7 @@ long press of 5 seconds. Bazzite allows none of the kernel's emergency keys but 
 
 A web search and AMD's public tracker, 2026-08-01 to 2026-12-22. Of 57 reports there that say how it ended, the desktop came back in 8, the session was lost in 20, the PC stayed black or frozen until a restart in 17, and it varied in 12. **These numbers say nothing about how often each
 case happens**: whoever gets only a closed game writes no report. The closest one to this image is [drm/amd 6317](https://gitlab.freedesktop.org/drm/amd/-/issues/6317) (the same Bazzite, kernel, Mesa and Plasma, RX 9070 XT): two hangs ended with a restart of a part, the third with a
-restart of the whole card after which no picture came. For NVIDIA the driver in TGOS has a fault of its own with a full graphics memory ([KI-337](../../../docs/known-issues.md)).
+restart of the whole card after which no picture came. For NVIDIA the driver in TGOS has a fault of its own with a full graphics memory ([KI-337](../../../docs/known-issues.md)), which TGOS names since [E-953](../memory-and-card-reasons/README.md).
 
 Those reports were read through GitLab's public interface, although gitlab.freedesktop.org asks automated readers to stay away and [our own rule](../../../docs/upstream/README.md#what-each-project-says-about-ai) says so. That was a mistake, and is not to be repeated. The texts are not in this repository.
 

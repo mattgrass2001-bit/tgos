@@ -129,6 +129,7 @@ ln -sfn ../tgos-game-watch.service /usr/lib/systemd/user/graphical-session.targe
 ln -sfn ../tgos-crash-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-crash-notice.service
 ln -sfn ../tgos-keyboard-notice.path /usr/lib/systemd/user/graphical-session.target.wants/tgos-keyboard-notice.path
 ln -sfn ../tgos-keyboard-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-keyboard-notice.service
+ln -sfn ../tgos-no-sleep-notice.path /usr/lib/systemd/user/graphical-session.target.wants/tgos-no-sleep-notice.path
 # Steam also starts from Bazzite's entry "Steam Big Picture Mode", and KDE names an app's unit after its desktop file. The file name has a backslash, which a checkout on Windows cannot hold.
 install -D -m 0644 /usr/lib/systemd/user/app-steam@.service.d/50-tgos-memory.conf '/usr/lib/systemd/user/app-bazzite\x2dsteam\x2dbpm@.service.d/50-tgos-memory.conf'
 # Unit syntax check: fail only on diagnostics about our own unit files. (/run is a tmpfs during this RUN step, so
@@ -357,6 +358,11 @@ for c in /usr/lib/modules/*/config; do
 u=/usr/lib/systemd/system/systemd-pstore.service
 [[ "$(systemctl --root=/ is-enabled systemd-pstore.service 2>&1)" == enabled ]] && grep -qx 'ConditionDirectoryNotEmpty=/sys/fs/pstore' "$u" && grep -qx 'Before=sysinit.target shutdown.target' "$u" \
   || { echo "$u is not enabled, or has other conditions or another order: read it for tgos-crash-report.service (D-250)" >&2; exit 1; }
+# A sleep that failed (D-478): tgos-crash-report no-sleep reads the lines of systemd's program for it, by which it knows whether the PC slept, and is started by the failure of its unit.
+grep -qx 'ExecStart=/usr/lib/systemd/systemd-sleep suspend' /usr/lib/systemd/system/systemd-suspend.service || { echo "systemd-suspend.service runs another program: read it for tgos-no-sleep.service (D-478)" >&2; exit 1; }
+for x in "Performing sleep operation '%s'..." 'Failed to put system to sleep. System resumed again: %m' "System returned from sleep operation '%s'."; do
+  grep -qaF "$x" /usr/lib/systemd/systemd-sleep || { echo "systemd-sleep no longer says \"$x\": teach tgos-crash-report the new words (D-478)" >&2; exit 1; }; done
+[[ "$(journalctl --version)" == *+PCRE2* ]] || { echo "journalctl knows no --grep: tgos-crash-report no-sleep would never find a cause (D-478)" >&2; exit 1; }
 # bootloader-update.service runs tgos-boot-loader-update in place of `bootupctl update` (KI-260, D-217). 30-tgos-update.conf empties ExecStart=
 # and adds that program: the base's unit must still run `bootupctl update` alone, no drop-in before TGOS's may add a command (the empty
 # ExecStart= would drop it without a word), and none after it may empty ExecStart= again. The program needs these tools.

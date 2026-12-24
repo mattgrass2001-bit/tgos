@@ -35,6 +35,7 @@ from test_dashboard_window import app, screen  # noqa: F401  (fixtures)
 from test_disk_errors import btrfs
 from test_graphics import AMD, PART, rows
 from test_graphics import CASES as STOPS
+from test_kernel_words import CRASH as crash_report
 from test_login_notice import fakes, status
 from test_twin_disk import BOOT as SYSTEM
 from test_twin_disk import HELPER as TWIN
@@ -140,6 +141,8 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
         note = {"format": notice.UPDATE_FORMAT, "kind": kind, "left": "0.1.11", "now": "0.1.10", "log": RECORD, "image": RECORD}
         sent(f"update: {kind}", notice.show(notice.update_notice_for(note | ({"why": "the disk was full"} if kind == "not_written" else {}))))
     lines = [x.replace("BLUE PRINCE.exe", "SecretGame.exe").replace("dxvk-submit", "annas-thread") for x in PART]
+    for why, (what, todo) in crash_report.SLEEPLESS.items():
+        sent(f"no sleep: {why}", notice.show(notice.no_sleep_notice_for(P.Problem("no_sleep", "x", "", crash_report.COULD_NOT, "It was on December 22 at 15:37.", [P.Section("", [what, RECORD]), P.Section("", todo)]))))
     (stop,) = graphics.stops_in(rows([AMD + f"something of {RECORD}", *lines]))
     assert "SecretGame.exe" in repr(stop)
     sent("the graphics card, in a game", W._tell_card(graphics.in_the_game(stop, "Reference Racer"), lambda: None))
@@ -171,7 +174,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     return out
 
 
-REFERENCE = {"update: check_failed": "didn't pass its checks", "this PC doesn't meet the requirements": "Secure Boot", "the security check didn't finish": "Check now", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
+REFERENCE = {**{f"no sleep: {why}": "Click to see more." for why in crash_report.SLEEPLESS}, "update: check_failed": "didn't pass its checks", "this PC doesn't meet the requirements": "Secure Boot", "the security check didn't finish": "Check now", "the graphics card, in a game": "Reference Racer", "the graphics card, at the login": "stopped responding", "a game that closed": "Reference Racer",
              "a disk that fails": "EXAMPLE HDD", "a disk with warning signs": "EXAMPLE SSD", "a disk that had errors": "EXAMPLE HDD", "a disk that takes no more data": "save your files", "two copies of the system's disk": "/dev/sda", "a keyboard, after the unlocking": "Reference Keyboard 42"}
 
 
@@ -183,7 +186,8 @@ def test_no_notice_holds_a_name_a_home_directory_or_a_number_of_this_pc(tmp_path
     for name, (title, body, _) in out.items():
         assert REFERENCE.get(name, "0.1.1") in f"{title} {body}", name
     assert {name for name, (_, _, urgency) in out.items() if urgency == URGENT} == {
-        "the graphics card, in a game", "the graphics card, at the login", "a disk that fails", "a disk that takes no more data", "two copies of the system's disk", "a keyboard, after the unlocking"}
+        "the graphics card, in a game", "the graphics card, at the login", "a disk that fails", "a disk that takes no more data", "two copies of the system's disk", "a keyboard, after the unlocking",
+        *(f"no sleep: {why}" for why in crash_report.SLEEPLESS)}
 
 
 def test_every_program_that_shows_a_notice_is_looked_at_here():
@@ -217,7 +221,7 @@ def longest_notices(tmp_path, monkeypatch, shown):
         n = notice.update_notice_for({"format": notice.UPDATE_FORMAT, "kind": kind, "left": version, "now": version, "lost": lost, "why": why, "weeks": 12, "trouble": "a" * 300})
         yield f"update: {kind}", n.title, n.body, BODY
 
-    for reason, panic, times, stopped in itertools.product(("machine_check", "too_hot", "out_of_memory", "x"), (True, False), (1, 2, 12), (True, False)):
+    for reason, panic, times, stopped in itertools.product(("machine_check", "too_hot", "out_of_memory", "in_a_row", "x"), (True, False), (1, 2, 12), (True, False)):
         found = [{"id": f"system-crash-{i}", "when": NOW - i * 86400 / 4, "version": "0.1.10", "reason": reason, "notice": True, "panic": panic, "last_restart": True} for i in range(times)]
         for runs in ("0.1.10", "0.1.11"):
             n, _ = notice.crash_notice_for(found, runs, NOW, stopped=stopped)
@@ -354,7 +358,7 @@ def desktop(monkeypatch) -> list[tuple[str, str]]:
 
     def show(n, on_open=None, on_sent=None, **k):
         gi = fakes()
-        ok = real(n, gi, on_open=on_open, on_sent=on_sent)
+        ok = real(n, gi, on_open=on_open, on_sent=on_sent, on_seen=k.get("on_seen"))
         shown.extend(c[4].value[3:5] for c in gi[1].bus.calls if c[3] == "Notify")
         return ok
     monkeypatch.setattr(notice, "show", show)

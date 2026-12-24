@@ -1,0 +1,33 @@
+collect: 0
+{"boot_id": "11111111-1111-4111-8111-111111111111", "version": "", "kernel": "6.18.44-fc-v5705", "started": "2026-12-24T21:04:55Z", "open_ends": 0, "row": ""}
+written in 25 s
+tgos-crash-report: noted that a shutdown began
+stop: 0
+session.json
+stopping-11111111-1111-4111-8111-111111111111
+810M	/var/log/journal
+2026-12-24T21:05:21+00:00 vm game[80]: line 1499998 of a program that talks a lot, and says about as much in each line as a game's log
+2026-12-24T21:05:21+00:00 vm game[80]: line 1499999 of a program that talks a lot, and says about as much in each line as a game's log
+2026-12-24T21:05:23+00:00 vm kernel: amdgpu 0000:03:00.0: amdgpu: ERROR: GPU over temperature range(SW CTF) detected!
+boot 11111111-1111-4111-8111-111111111111
+-----
+
+real	0m0.200s
+user	0m0.003s
+sys	0m0.001s
+Starting tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown...
+tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+Finished tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown.
+yes
+cat: '/var/lib/tgos/problems/*.txt': No such file or directory
+2000
+
+real	0m0.045s
+user	0m0.046s
+sys	0m0.000s
+IDX BOOT ID                          FIRST ENTRY                 LAST ENTRY
+ -1 11111111111141118111111111111111 Thu 2026-12-24 21:04:55 UTC Thu 2026-12-24 21:05:24 UTC
+  0 22222222222242228222222222222222 Thu 2026-12-24 21:05:25 UTC Thu 2026-12-24 21:05:25 UTC
+boot 22222222-2222-4222-8222-222222222222
+-----

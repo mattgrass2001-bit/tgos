@@ -15,8 +15,10 @@ export LC_ALL=C
 set -u
 PANIC=/proc/sys/kernel/panic
 MARK=/run/tgos-panic-restart
-# 30 s: long enough to scan the kernel's panic screen (a QR code, CONFIG_DRM_PANIC) with a phone, since nothing keeps the
-# panic's text after the restart (release thread's review); four counted starts then cost two minutes more than with 10 s.
+# 30 s: long enough to read the reason on the kernel's panic screen (CONFIG_DRM_PANIC) or take a photo of it, since before
+# the health check nothing keeps the panic's text after the restart (the firmware's store goes on with the check, D-250);
+# four counted starts then cost two minutes more than with 10 s. Nobody has to scan the screen's QR code: it is an address
+# of the kernel's builders with the end of the log in it, and whoever opens it sends that away (KI-565).
 WAIT=30
 
 now=

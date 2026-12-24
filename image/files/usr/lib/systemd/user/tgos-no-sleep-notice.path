@@ -1,0 +1,9 @@
+[Unit]
+Description=TGOS: wait for news of a sleep that failed (KI-564)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Static user unit, linked into graphical-session.target.wants by the image build. tgos-no-sleep.service writes the file when it has saved a report.
+# No After=: a path unit comes before paths.target, and that before the desktop.
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=/run/tgos-no-sleep/new

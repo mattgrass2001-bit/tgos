@@ -1,0 +1,56 @@
+# /etc/systemd/system/lab.target
+[Unit]
+Description=lab
+Wants=systemd-journald.service systemd-journald.socket lab-run.service
+DefaultDependencies=no
+
+# /etc/systemd/system/lab-run.service
+[Unit]
+After=systemd-journald.service
+DefaultDependencies=no
+FailureAction=poweroff-force
+SuccessAction=poweroff-force
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /lab/run.sh
+StandardOutput=file:/lab/out.txt
+StandardError=inherit
+TimeoutStartSec=400
+
+# /etc/systemd/system/lab-user.service
+[Unit]
+DefaultDependencies=no
+[Service]
+User=1000
+Group=1000
+Delegate=yes
+Type=notify
+Environment=XDG_RUNTIME_DIR=/run/user/1000 HOME=/var/home/lab XDG_SESSION_ID=c1 XDG_CURRENT_DESKTOP=KDE LANG=C.UTF-8 TZ=UTC PATH=/usr/bin DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+ExecStart=/usr/lib/systemd/systemd --user --unit=lab.target
+
+# /etc/systemd/system/lab-collect.service
+[Unit]
+DefaultDependencies=no
+Requires=tgos-crash-report.service
+After=tgos-crash-report.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/true
+
+# /etc/systemd/user/lab.target
+[Unit]
+Wants=dbus.socket lab-server.service graphical-session.target
+
+# /etc/systemd/user/lab-server.service
+[Service]
+ExecStart=/usr/bin/python3 -I /lab/server.py
+
+# /etc/systemd/journald.conf.d/lab.conf
+[Journal]
+ReadKMsg=yes
+Storage=persistent
+ForwardToWall=no
+SystemMaxUse=1500M
+RateLimitIntervalSec=0
+RateLimitBurst=0
+

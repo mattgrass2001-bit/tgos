@@ -8,7 +8,8 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # Not by hand: a second run in one start would switch the store off, and tgos-panic-restart-end would not run again.
 DefaultDependencies=no
 RequiresMountsFor=/var/lib/tgos
-# After a sudden end the program asks the journal what the kernel said at this start, and when the last start wrote its last line (E-760).
+# After a sudden end the program asks the journal what the kernel said at this start, and when the last start wrote its last line (E-760). After an ordinary shutdown it asks once,
+# 1.5 s at most, whether the kernel wanted it because of heat (KI-564).
 After=systemd-journald.service
 Before=systemd-pstore.service sysinit.target shutdown.target
 Conflicts=shutdown.target

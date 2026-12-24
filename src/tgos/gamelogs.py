@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from itertools import islice
 from pathlib import Path
 
-from .games import QUOTES, VdfError, clean, get_ci, library_folders, read_vdf, steam_roots, steamapps_dir
+from .games import QUOTES, VdfError, clean, get_ci, library_folders, read_small, read_vdf, steam_roots, steamapps_dir
 from .launchers import EPIC_LINUX
 
 MAX_TAIL = 2 * 1024 * 1024          # of a log, the end is read
@@ -44,18 +44,20 @@ MAX_PIDS = 4096
 STAMP = r"\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] "
 STEAM_ADD = re.compile(STAMP + r"AppID (\d{1,20}) adding PID (\d{1,10}) as a tracked process\b[ ,:]*(\S.*)?")          # the last part is the command
 A_COMMAND = re.compile(r"(?i)(?:\w+ ?[:=] ?)?[\"']|.*(?:/|SteamLaunch)")       # ... if it looks like one: Steam can add other words to its line about each further process
+STEAMS_OWN = re.compile(r"(?<![^\s\"'/])(?:reaper|steam-launch-wrapper)(?=[\s\"']|$)")       # Steam's own programs, with which the command of a start begins
+OPENS = re.compile(r"(?i)\b(?:lutris|heroic|bottles|faugus|battle\.net|minigalaxy|gamehub|itch)(?=[^\s\"'/:]*(?:[\s\"':]|$))")     # launchers that a shortcut in Steam can only wake: then it is over at once, and nothing is wrong. Not a folder of that name: a game can lie in it
 STEAM_GONE = re.compile(STAMP + r"AppID (\d{1,20}) no longer tracking PID (\d{1,10})\b(?:, exit code (-?\d{1,10})\s*$)?")          # without a number that is one and nothing more, the code is not known
 STEAM_OUTSIDE = re.compile(STAMP + r"AppID (\d{1,20}) PID (\d{1,10}) was launched outside Steam\b")
-STEAM_END = re.compile(STAMP + r"Remove (\d{1,20}) from running list")
+STEAM_END = re.compile(STAMP + r"Remove (-?\d{1,20}) from running list")
 ISO = r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(?:Z|\+00:00) "
-EPIC_CHECKED = re.compile(ISO + r".{0,400}?\bEAC readiness")
+EPIC_CHECKED = re.compile(ISO + r".{0,400}?\bEAC readiness(?! warning)")       # not "EAC readiness warning acknowledged; continuing anyway": then what it had found still holds
 EPIC_READY = re.compile(ISO + r".{0,200}? EAC readiness checked: (\d{1,3}) failing \(\[([A-Za-z0-9_, ]{0,600})\]\)")
 # Two marks for each event, the words and the category: one of them is enough. The fields behind them stand in any order: that changed between the launcher's versions of December 2026.
 EPIC_START = re.compile(ISO + r"(?=.{0,400}?(?: Spawning game process\b|\bcategory=Launch\.GameSpawning\b))(.{0,2000})")
 EPIC_END = re.compile(ISO + r"(?=.{0,400}?(?: Game session ended\b|\bcategory=Launch\.SessionEnded\b))(.*)")
 EPIC_APP = re.compile(r"\bapp_id=(?:([A-Za-z0-9_-]{1,64}):)?(?:[^ ]{0,200}?:)?([A-Za-z0-9_.-]{1,80})(?: |$)")
 EPIC_CODE = re.compile(r"\bexit_code=(-?\d{1,12})\b")
-EPIC_MARKS = re.compile(r"Spawning game process|Game session ended|EAC readiness checked|Launch\.(?:GameSpawning|SessionEnded)")
+EPIC_MARKS = re.compile(r"Spawning game process|Game session ended|Launch\.(?:GameSpawning|SessionEnded)")
 NAMELESS = "unnamed"                # a game of Epic's launcher whose name TGOS can't read in the log
 EPIC_SIGNAL = re.compile(r"\b(?:exit_)?signal=(\d{1,3})\b")
 EPIC_HOMES = tuple(Path(p) for p in EPIC_LINUX)
@@ -64,8 +66,9 @@ EAC_LOG = "anticheatlauncher.log"
 EAC_RESULT = re.compile(r"Launcher finished with: (\d{1,6}), '(.{0,300})'\.?")
 EAC_OPEN = re.compile(r"Log file open, (\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)Z")
 EAC_LOADED = 301                    # "Easy Anti-Cheat successfully loaded in-game"
-EAC_GOOD = re.compile(r"(?i)(?!.*\b(?:not|failed|error)\b).*\bsuccess")     # ... and a number that TGOS doesn't know is no refusal beside such words
+EAC_GOOD = re.compile(r"(?i)(?!.*(?:n['\u2019]t|\b(?:not|cannot|unable|never|fail\w*|error|(?:no|without) success))\b).*\bsuccess")     # ... and a number that TGOS doesn't know is no refusal beside such words
 EAC_ENDED = re.compile(r"(?i)launcher finished")
+EAC_RUNS = re.compile(r"Successfully initialized the Easy Anti-Cheat module")      # its next line after a start that went well
 SANCTION = re.compile(r"Sanction state updated: restriction (active|inactive), (\d{1,3}) requirement\(s\), blocked from play: (yes|no)")
 JOURNAL_SECONDS = 20                # what journalctl may take, in time, in bytes that are read of it, in records, and how far back they are looked for
 JOURNAL_BYTES = 1024 * 1024
@@ -103,7 +106,11 @@ class Session:
     flatpak: bool = False            # its launcher runs in a Flatpak: the process numbers in its log are the sandbox's own
     first: int = 0                   # Steam's log: the process whose exit code is the game's
     root: int = 0                    # ... and the one that Steam launched, if its line says so: its code counts, whatever the others end with
+    newest: float = 0.0              # ... and when its last new process came: a launcher that stays open can start its game once more (KI-562)
     code_at: float = 0.0             # ... and when it ended: the others can live on for a while
+    wrapped: bool = False            # a player's launch options put another program around it
+    by_steam: bool = False           # its command runs Steam's own program, which makes the unit. Not where launch options leave only a remark of it, as in "/home/a/zed.sh # %command%"
+    opens: bool = False              # its command names another launcher, which can be open already
     by_system: bool = False          # Steam's log does not have it: the times are those of the unit that Steam made for the game, by systemd's records
     unseen_end: bool = False         # ... and these have no end, because the unit did next to nothing: it is taken as gone at once
 
@@ -153,9 +160,28 @@ ONE_LAUNCH = 5                      # seconds within which a second command belo
 SETUP = "iscriptevaluator.exe"      # Steam's install step, started as a Proton program under the game's app (reports of others, not seen here)
 
 
+def steams_number(text: str) -> str:
+    """The number of a game as the name of its unit has it. A program that the player added to Steam has one of 64 bits in the lines about its processes, of which that is the upper half, and one with a sign in the
+    line about its end."""
+    n = int(text)
+    return str(n >> 32 if n >= 1 << 32 else n + (1 << 32) if n < 0 else n)
+
+
 def command_in(m: re.Match) -> str:
     """The launch command in a line of STEAM_ADD, "" if there is none: then it's about a further process."""
     return m[4] if m[4] and A_COMMAND.match(m[4]) else ""
+
+
+SETTINGS = re.compile(r"""(?<!\S)["']?\w+=(?:"[^"]*"|'[^']*'|[^\s"']+)*|(?<=\benv) +-u +\S+""")      # before a command: NAME=value, also with spaces between quotation marks, and env -u NAME
+
+
+def wrapped(command: str) -> bool:
+    """Does another program stand before Steam's own in the command of a start? Then a player put it there, in the game's launch options. Settings such as DXVK_HUD=1 are none. The command itself is not kept."""
+    m = STEAMS_OWN.search(command)
+    before = SETTINGS.sub(" ", command[:m.start()]).split() if m else []
+    if before and not command[m.start() - 1].isspace():
+        before.pop()                                             # the folder of Steam's own program
+    return any(not re.fullmatch(r"(?:\S*/)?(?:sh|bash|env|exec)|-c", w.strip("\"'")) for w in before)
 
 
 class SteamLog:
@@ -172,7 +198,7 @@ class SteamLog:
         line = line[:MAX_LINE].rstrip("\r\n")
         m = STEAM_ADD.match(line)
         if m:
-            at, app, pid, command = local_seconds(m[1]), m[2], int(m[3]), command_in(m)
+            at, app, pid, command = local_seconds(m[1]), steams_number(m[2]), int(m[3]), command_in(m)
             if at is None:
                 return None
             s = self.running.get(app)
@@ -181,22 +207,24 @@ class SteamLog:
                 guest = app in self.outside and any(x != app for x in self.running)
                 self.outside.discard(app)
                 s = self.running[app] = Session("steam", app, at, setup=SETUP in command.lower() if command else False, nth=self.count, launched=bool(command), guest=guest, root=pid if command else 0)
-            if command and "/proton" in command:
-                s.proton = True
+            if command:
+                s.proton, s.wrapped, s.opens = s.proton or "/proton" in command, s.wrapped or wrapped(command), s.opens or OPENS.search(command) is not None
+                s.by_steam = s.by_steam or bool(m := STEAMS_OWN.search(command)) and "#" not in command[:m.start()].split()
             if len(s.pids) < MAX_PIDS:
                 s.pids.add(pid)
+            s.newest = at
             return None
         m = STEAM_OUTSIDE.match(line)
         if m:
-            s = self.running.get(m[2])
+            s = self.running.get(steams_number(m[2]))
             if s is not None:
                 s.guest = s.guest or len(self.running) > 1
             elif len(self.outside) < MAX_PIDS:
-                self.outside.add(m[2])
+                self.outside.add(steams_number(m[2]))
             return None
         m = STEAM_GONE.match(line)
         if m:
-            s = self.running.get(m[2])
+            s = self.running.get(steams_number(m[2]))
             if s is not None and (int(m[3]) in s.pids or len(s.pids) >= MAX_PIDS):      # not a late line about the start before this one
                 s.end = local_seconds(m[1])
                 pid, code = int(m[3]), int(m[4]) if m[4] else None
@@ -205,7 +233,7 @@ class SteamLog:
             return None
         m = STEAM_END.match(line)
         if m:
-            s = self.running.pop(m[2], None)
+            s = self.running.pop(steams_number(m[2]), None)
             at = local_seconds(m[1])
             if s is None or at is None:
                 return None
@@ -234,7 +262,6 @@ class EpicLog:
             at = utc_seconds(m[1])
             names = [n.strip() for n in m[3].split(",") if n.strip()]
             self.ready = Readiness(at, names) if at is not None and len(names) == int(m[2]) else None
-            self.odd += self.ready is None
             return None
         if EPIC_CHECKED.match(line):
             self.ready = None                               # it checked again, and what it found can't be read: the result before that is no longer the last one
@@ -379,30 +406,62 @@ def installed(home: Path, app: str) -> Installed:
     out, problems = Installed(), []
     if not re.fullmatch(r"\d{1,20}", app):
         return out
-    for root in steam_roots(home):
+    def look(lib: Path) -> None:
+        apps = steamapps_dir(lib)
+        if apps is None:
+            return
+        if out.prefix is None and (apps / "compatdata" / app / "pfx").is_dir():
+            out.prefix = apps / "compatdata" / app / "pfx"
+        if out.folder is not None:
+            return
+        try:
+            state = get_ci(read_vdf(apps / f"appmanifest_{app}.acf"), "AppState")
+        except VdfError:
+            return
+        if not isinstance(state, dict):
+            return
+        name, folder = get_ci(state, "name"), get_ci(state, "installdir")
+        out.name = clean(name, 120) if isinstance(name, str) else ""
+        if isinstance(folder, str) and folder and "/" not in folder and folder not in (".", "..") and (apps / "common" / folder).is_dir():
+            out.folder = apps / "common" / folder
+
+    # First where Steam's own list has the game, and Steam's own folder. A library on a network drive that doesn't answer holds up whoever looks at it, so nobody does without a need.
+    roots = steam_roots(home)
+    for lib in dict.fromkeys(x for root in roots for x in (*(lib for lib, apps in _listed(root) if app in apps), root)):
+        look(lib)
+    if not out.name and len(app) > 9:
+        out.name = shortcut(home, app)
+        if out.name:
+            return out
+    if out.name and out.folder:
+        return out
+    for root in roots:
         for lib in library_folders(root, problems, home):
-            apps = steamapps_dir(lib)
-            if apps is None:
-                continue
-            if out.prefix is None and (apps / "compatdata" / app / "pfx").is_dir():
-                out.prefix = apps / "compatdata" / app / "pfx"
-            if out.folder is not None:
-                continue
-            try:
-                state = get_ci(read_vdf(apps / f"appmanifest_{app}.acf"), "AppState")
-            except VdfError:
-                continue
-            if not isinstance(state, dict):
-                continue
-            name, folder = get_ci(state, "name"), get_ci(state, "installdir")
-            out.name = clean(name, 120) if isinstance(name, str) else ""
-            if isinstance(folder, str) and folder and "/" not in folder and folder not in (".", "..") and (apps / "common" / folder).is_dir():
-                out.folder = apps / "common" / folder
+            look(lib)
     out.gone = not out.name and any(_on_a_lost_drive(root, app) for root in steam_roots(home))
     return out
 
 
-def _on_a_lost_drive(root: Path, app: str) -> bool:
+def shortcut(home: Path, app: str) -> str:
+    """The name of a program that the player added to Steam by hand. Steam writes its number with 32 bits into that list, and with 64 bits, of which these are the upper half, in other places."""
+    from . import launchers
+    wanted = {int(app), int(app) >> 32}
+    for root in steam_roots(home):
+        try:
+            files = sorted((root / "userdata").glob("*/config/shortcuts.vdf"))[:20]
+            lists = [get_ci(launchers.parse_binary_vdf(read_small(f)), "shortcuts") for f in files]
+        except (OSError, ValueError, VdfError):
+            continue
+        for x in (x for one in lists if isinstance(one, dict) for x in one.values() if isinstance(x, dict)):
+            number, name = get_ci(x, "appid"), get_ci(x, "AppName")
+            if isinstance(number, int) and number and number & 0xFFFFFFFF in wanted and isinstance(name, str):
+                return clean(name, 120)
+    return ""
+
+
+def _listed(root: Path) -> list[tuple[Path, dict]]:
+    """Steam's list of its folders, each with the numbers of its games."""
+    out = []
     for f in (root / "steamapps/libraryfolders.vdf", root / "config/libraryfolders.vdf"):
         try:
             top = get_ci(read_vdf(f), "libraryfolders")
@@ -410,9 +469,13 @@ def _on_a_lost_drive(root: Path, app: str) -> bool:
             continue
         for lib in top.values() if isinstance(top, dict) else ():
             path, apps = (get_ci(lib, "path"), get_ci(lib, "apps")) if isinstance(lib, dict) else (None, None)
-            if isinstance(path, str) and path.startswith("/") and "\0" not in path and isinstance(apps, dict) and app in apps and steamapps_dir(Path(path)) is None:
-                return True
-    return False
+            if isinstance(path, str) and path.startswith("/") and "\0" not in path and isinstance(apps, dict):
+                out.append((Path(path), apps))
+    return out
+
+
+def _on_a_lost_drive(root: Path, app: str) -> bool:
+    return any(app in apps and steamapps_dir(lib) is None for lib, apps in _listed(root))
 
 
 # --- which anti-cheat a game brings ---------------------------------------------------------------------------------------------------------
@@ -533,6 +596,8 @@ def eac_said(prefix: Path | None, s: Session) -> Said | None:
             m = EAC_RESULT.search(line[:MAX_LINE])
             if m:
                 return Said("Easy Anti-Cheat", int(m[1]) == EAC_LOADED or bool(EAC_GOOD.match(m[2])), quoted(m[2]), int(m[1]))
+        if m := next(filter(None, map(EAC_RUNS.search, lines)), None):      # the result stands there in a form that TGOS can't read
+            return Said("Easy Anti-Cheat", True, m[0])
     return None
 
 
@@ -595,7 +660,7 @@ SIGNALS = {4: "the program stopped at an instruction that can't be run", 5: "the
 WINDOWS_FAULTS = {0xC0000005: SIGNALS[11], 0xC000001D: SIGNALS[4], 0x80000003: SIGNALS[5], 0xC0000409: SIGNALS[5], 0xC0000374: "the program's memory was damaged", 0xC00000FD: "the program called itself without end",
                   0xC0000094: SIGNALS[8], 0xE06D7363: "the program hit an error that it didn't expect", 0xE0434352: "the program hit an error that it didn't expect"}
 COREDUMP = "MESSAGE_ID=fc2e22bc6ee647b6b90729ab34a250b1"          # systemd: SD_MESSAGE_COREDUMP
-CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_EXE,COREDUMP_TIMESTAMP,COREDUMP_CODE,_UID,_SYSTEMD_UNIT"
+CRASH_FIELDS = "COREDUMP_PID,COREDUMP_SIGNAL,COREDUMP_USER_UNIT,COREDUMP_COMM,COREDUMP_EXE,COREDUMP_TIMESTAMP,COREDUMP_CODE,COREDUMP_CWD,_UID,_SYSTEMD_UNIT"
 EPIC_ITSELF = re.compile(r"(?i)epic.?games.?laun|webkit")     # the launcher's own processes: the AppImage, its program, and the parts that draw its window
 STEAM_ITSELF = re.compile(r"(?i)steam|bwrap|xdg-dbus-proxy|pressure-vessel|pv-|srt-")            # the same for Steam in a Flatpak, with the sandbox's programs
 FLATPAK = re.compile(r"/\.var/app/([A-Za-z0-9_.-]{1,200})/")                                # the app whose data folder a log lies in
@@ -636,6 +701,7 @@ class Record:
     at: float = 0.0                  # when it crashed, 0 if that is not known. The record comes later: the memory of a large game is saved first
     written: float = 0.0             # when the record was written
     code: int | None = None          # why the kernel gave it that signal (si_code); 0: another program sent it. None if the record does not say
+    folder: str = field(default="", repr=False)          # the one that it ran in, only to tell two games without a name apart: it is never shown
 
     @property
     def was_ended(self) -> bool:
@@ -680,14 +746,14 @@ def record(line: str | bytes) -> Record | None:
         return None
     if not isinstance(row, dict) or row.get("_UID") not in (None, str(os.getuid()), "0") or not str(row.get("_SYSTEMD_UNIT") or "systemd-coredump").startswith("systemd-coredump"):
         return None
-    pid, sig, unit, comm, exe, at, code, written = (row.get(k) for k in (*CRASH_FIELDS.split(",")[:7], "__REALTIME_TIMESTAMP"))
+    pid, sig, unit, comm, exe, at, code, folder, written = (row.get(k) for k in (*CRASH_FIELDS.split(",")[:8], "__REALTIME_TIMESTAMP"))
     pid, sig, at, written = (int(x) if isinstance(x, str) and re.fullmatch(r"[0-9]{1,17}", x) else 0 for x in (pid, sig, at, written))
     unit, comm, exe = (whole(x) for x in (unit, comm, exe))
     code = int(code) if isinstance(code, str) and re.fullmatch(r"-?[0-9]{1,10}", code) else None
-    return Record(pid, sig, unit, OCTAL.sub(lambda m: chr(int(m[1], 8)), comm).encode("latin-1", "ignore").decode("utf-8", "ignore") if OCTAL.search(comm) else comm, exe, (at or written) / 1e6, written / 1e6, code) if sig else None
+    return Record(pid, sig, unit, OCTAL.sub(lambda m: chr(int(m[1], 8)) if m[1].isdigit() else m[1], comm).encode("latin-1", "ignore").decode("utf-8", "ignore") if OCTAL.search(comm) else comm, exe, (at or written) / 1e6, written / 1e6, code, whole(folder)) if sig else None
 
 
-OCTAL = re.compile(r"\\([0-3][0-7]{2})")       # how systemd writes a letter outside ASCII in the kernel's name of a program, which can be cut in the middle of one
+OCTAL = re.compile(r"""\\([0-3][0-7]{2}|[\\'"])""")       # how systemd writes a letter outside ASCII, a quotation mark and a backslash in the kernel's name of a program, which can be cut in the middle of a letter
 
 
 def whole(x: object) -> str:
@@ -715,7 +781,7 @@ def crashes(since: float, until: float, run=run_bounded) -> tuple[list[Record], 
     return [x for x in map(record, lines[:JOURNAL_RECORDS]) if x], r.returncode is not None and len(lines) < JOURNAL_RECORDS
 
 
-CORE_PATTERN = Path("/proc/sys/kernel/core_pattern")
+CORE_PATTERN, MACHINE_ID, IN_MEMORY = Path("/proc/sys/kernel/core_pattern"), Path("/etc/machine-id"), Path("/run/log/journal")
 NOT_READ, TOO_MANY = "TGOS couldn't read the system's list of crashes.", "So many programs crashed in that time that TGOS couldn't look through all of them."
 NOT_RECORDED, TOO_OLD = "Recording crashes is switched off on this PC.", "The system's log doesn't go back to that time."
 
@@ -723,9 +789,15 @@ NOT_RECORDED, TOO_OLD = "Recording crashes is switched off on this PC.", "The sy
 def blind_spot(until: float, run=run_bounded) -> str:
     """Why an empty list of crashes says nothing: the kernel hands them to another program than systemd, or the journal has nothing from before `until` that this account can read. "" if it does say something."""
     try:
-        if "systemd" not in CORE_PATTERN.read_text("utf-8", "replace"):
+        if not re.match(r"[|@].*systemd", CORE_PATTERN.read_text("utf-8", "replace")):      # a file's name can have that word too
             return NOT_RECORDED
     except OSError:
+        pass
+    try:                                                  # without room on the disk the journal of this start stays in memory, for administrators only: journalctl then shows the older one without a word about it
+        folder = IN_MEMORY / MACHINE_ID.read_text("ascii").strip()
+        if folder.is_dir() and not os.access(folder, os.R_OK | os.X_OK):
+            return NOT_READ
+    except (OSError, ValueError):
         pass
     try:
         r = run(["journalctl", "--quiet", "--no-pager", "--lines=1", "--output=json", "--output-fields=_BOOT_ID", f"--until=@{int(until)}"])        # as JSON: that prints something of every record
@@ -745,7 +817,7 @@ def belongs(s: Session, r: Record) -> bool:
         return named_like(s, r.comm) or bool(app) and app[1] == flatpak_of(r.unit) and not own.match(r.comm) and not own.match(os.path.basename(r.exe))
     if s.launcher == "steam":
         return r.pid in s.pids or bool(re.fullmatch(rf"app-steam-app{re.escape(s.app)}-\d+\.scope", r.unit))
-    unit = re.fullmatch(rf"app-(?:{re.escape(s.app)}|(?i:[^@]*epic[^@]*))(?:@[0-9a-z]+\.service|-\d+\.scope)", r.unit)
+    unit = re.fullmatch(rf"app-(?:{re.escape(s.app)}|(?i:epic|[^@]*epic(?:.|\\x[0-9a-f]{{2}})?(?:games|launcher)[^@]*))(?:@[0-9a-z]+\.service|-\d+\.scope)", r.unit)
     return r.pid in s.pids or named_like(s, r.comm) and not r.unit.startswith("app-steam-app") or bool(unit) and not EPIC_ITSELF.match(r.comm)
 
 
@@ -764,6 +836,7 @@ def unescaped(text: str) -> str:
 
 UNIT_STARTED, UNIT_USED = "MESSAGE_ID=39f53479d3a045ac8e11786248231fbf", "MESSAGE_ID=ae8f7b866b0347b9af31fe1c80b127c0"     # systemd: "Started ...", and at its end "Consumed ... CPU time"
 UNIT_STOPPING = "MESSAGE_ID=de5b426a63be47a7b6ac3eaac82e2f6f"                           # systemd: "Stopping ...": somebody asked it to stop a unit, or the session ends
+UNIT_STOPPED = "MESSAGE_ID=9d1aaa27d60140bd96365438aad20286"                            # systemd: "Stopped ...": it has done so
 UNIT_FIELDS = "MESSAGE_ID,USER_UNIT,_UID,_SYSTEMD_USER_UNIT"
 STEAM_UNIT = re.compile(r"app-steam-app(\d{1,20})-\d{1,10}\.scope")
 SAME_START = 15                     # seconds between two units of one game: Steam runs its install step before a first start in a unit of its own
@@ -778,6 +851,15 @@ def unit_gone(unit: str, ask=subprocess.run) -> bool:
     except (OSError, ValueError, subprocess.SubprocessError):
         return False
     return r.returncode == 0 and not re.search(r"^ActiveState=(?!inactive|failed)", (r.stdout or "")[:8192], re.M)
+
+
+def unit_runs(unit: str, ask=subprocess.run) -> bool:
+    """Does it run, or one of a pattern? Not if systemd gives no answer."""
+    try:
+        r = ask(["systemctl", "--user", "show", "--property=ActiveState", "--", unit], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL, check=False)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0 and bool(re.search(r"^ActiveState=active$", (r.stdout or "")[:8192], re.M))
 
 
 @dataclass
@@ -801,11 +883,16 @@ def unit_line(line: str | bytes) -> UnitLine | None:
     return UnitLine(m[0], m[1], int(at) / 1e6, kind == UNIT_USED) if m and kind in (UNIT_STARTED, UNIT_USED) and re.fullmatch(r"[0-9]{1,17}", at) else None
 
 
-def since_the_pc_started(at: float, uptime: Path = Path("/proc/uptime")) -> bool:
+def pc_started(uptime: Path = Path("/proc/uptime")) -> float | None:
     try:
-        return at > time.time() - float(uptime.read_text().split()[0])
+        return time.time() - float(uptime.read_text().split()[0])
     except (OSError, ValueError, IndexError):
-        return False
+        return None
+
+
+def since_the_pc_started(at: float, uptime: Path = Path("/proc/uptime")) -> bool:
+    began = pc_started(uptime)
+    return began is not None and at > began
 
 
 def seen_by_systemd(since: float, until: float, run=run_bounded, gone=unit_gone) -> list[Session]:
@@ -853,10 +940,11 @@ def starts_in_steams_log(home: Path) -> list[tuple[str, float, float]]:
             at = local_seconds(m[1]) if m else None
             if at is None:
                 continue
+            app = steams_number(m[2])
             if m.re is STEAM_ADD:
-                began[m[2]] = at if command_in(m) else began.get(m[2], at)
-            elif m[2] in began:                           # an end alone doesn't count: then the line about the start has changed, and nobody could tell of this one
-                out.append((m[2], began.pop(m[2]), at))
+                began[app] = at if command_in(m) else began.get(app, at)
+            elif app in began:                            # an end alone doesn't count: then the line about the start has changed, and nobody could tell of this one
+                out.append((app, began.pop(app), at))
     return out
 
 
@@ -880,19 +968,22 @@ def unwritten(home: Path, since: float, until: float, run=run_bounded) -> list[S
 
 
 def unread(logs: list[Path]) -> bool:
-    """Is the newest of these logs of Epic's launcher in a form that TGOS doesn't know? No line has a time, or those about a game can't be used."""
+    """Is the newest of these logs of Epic's launcher in a form that TGOS doesn't know? No line has a time, or those about a game can't be used. Not if a game was read in it from its start to its end."""
     for p in logs[:1]:
         log, lines = EpicLog(), [x for x in tail(p) if x.strip()]
-        for line in lines:
-            log.feed(line)
+        if any(s.app != NAMELESS for s in map(log.feed, lines) if s):
+            return False
         return bool(log.odd) or log.lost > 1 or len(lines) >= 20 and not any(re.match(ISO, x[:100]) for x in lines)
     return False
 
 
-LEAVING = re.compile(r"#\d+\s+0x[0-9a-f]+ (?:exit|__run_exit_handlers|__cxa_finalize|_dl_fini) \(")     # the C library's own work after a program has said that it's done
+# The C library's own work after a program has said that it's done. Not __cxa_finalize: that also runs when a program in use puts away a single library (dlclose).
+LEAVING = re.compile(r"#\d+\s+0x[0-9a-f]+ (?:exit|__run_exit_handlers|_dl_fini) \(")
 # Programs that run beside a game in its unit: a crash of theirs is not the game's, and without it the game goes on.
-BESIDE = re.compile(r"(?i)gameoverlayui|eosoverlay|steamwebhelper|crashpad_handle|crashhandler|crashreport|unitycrashhand|mangoapp|vkbasalt|wineserver|explorer\.exe|services\.exe|winedevice\.exe")
-AROUND_IT = re.compile(r"(?i)gamescope")   # ... and the one that a player can put around it: it takes the game with it
+BESIDE = re.compile(r"(?i)gameoverlayui|eosoverlay|\w*webhelper|crashpad_handle|crashhandler|crashreport|unitycrashhand|mangoapp|vkbasalt|explorer\.exe|services\.exe|winedevice\.exe")
+AROUND_IT = re.compile(r"gamescope|Xwayland|wineserver")   # ... and those that take the game with them: gamescope, which a player can put around it, with an Xwayland of its own, and a part of Wine and Proton
+
+TOOK_IT = 10                        # seconds in which a game crashes too once such a program is gone, or the other way around
 
 
 def stack(r: Record, run=run_bounded) -> str:
@@ -923,9 +1014,10 @@ def crash_of(s: Session, run=run_bounded) -> Crash:
     for r in found[0]:
         if r.at and r.at < s.start - BEFORE:
             continue                                      # of the start before this one
-        if not out.desktop and r.comm in DRAWS and s.end is not None and s.end - WITH_THE_DESKTOP <= r.at <= s.end + BEFORE:
+        if out.desktop != DRAWS["kwin_wayland"] and (not out.desktop or r.comm == "kwin_wayland") and r.comm in DRAWS and not r.unit.startswith("app-") and s.end is not None and s.end - WITH_THE_DESKTOP <= r.at <= s.end + BEFORE:
             out.desktop, out.desktop_at = DRAWS[r.comm], r.at
-        if out.signal or not belongs(s, r) or BESIDE.match(r.comm):
+        took = out.record and not r.was_ended and 0 <= out.record.at - r.at <= TOOK_IT and bool(AROUND_IT.match(r.comm)) != bool(AROUND_IT.match(out.record.comm))      # of the two the first took the other with it
+        if out.signal and not took or not belongs(s, r) or BESIDE.match(r.comm):
             continue
         at_the_end = not r.at or s.end is None or r.at >= s.end - min(AT_THE_END, max(30.0, s.lasted / 2))      # of a short start, only its second half
         if r.was_ended:
