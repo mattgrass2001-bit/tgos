@@ -53,7 +53,7 @@ class UpdatesView:
     updating_text: str = ""          # that an update runs right now
     ready: str = ""                  # an update that is loaded for the next start
     trouble: str = ""                # the last update didn't work, why, and what to do (D-387)
-    not_written: str = ""            # the version loaded at the last shutdown did not get into the boot menu, and why (KI-250)
+    not_written: str = ""            # the version loaded at the last shutdown did not get into the boot menu, why, and what to do (KI-250)
     next_start: str = ""             # another version that starts next (chosen by `back`, or the running one came from the boot menu)
     restart: str = ""                # what a restart changes, if the page offers one: not away from the version to keep, nor during an update
     skipped: list[str] = field(default_factory=list)
@@ -120,9 +120,7 @@ def view(res: CommandResult) -> UpdatesView:
         v.next_start = (f"The next start runs {what}, not the version that runs now." if what else
                         "The next start runs this version with other packages, another address or other kernel parameters.")
         v.restart = f"After the restart, this PC runs {what}." if what else "After the restart, this PC runs this version again, but with other packages, another address or other kernel parameters."
-    why = _text(doc.get("not_written"))
-    v.not_written = (f"The update that was loaded at the last shutdown didn't get into the boot menu: {why}. "
-                     + ("The next restart tries it with what's loaded now." if v.ready else "This PC stays on its version until that works.")) if why else ""
+    v.not_written = _text(doc.get("not_written"))
     skipped = doc.get("skipped")
     v.skipped = [t for t in (_sentence(_text(e)).replace(LEFT, "left") for e in skipped) if t] if isinstance(skipped, list) else []
     v.skipped_note = {"read": "", "damaged": "The list of skipped versions is damaged; while it is, updates skip nothing."}.get(

@@ -210,7 +210,7 @@ NOTE_FORMAT = "tgos-update-notice/1"
 BOOT_COMPLETE, NOT_WRITTEN = "ostree-boot-complete.service", re.compile(r"failed on previous boot: (.+)")
 # ostree says these once the boot menu has the new version (ostree-sysroot-deploy.c and -cleanup.c): it runs now, and nothing is lost.
 WRITTEN = ("Cleaning ", "Generating deployment refs", "Reloading deployments after commit")
-FULL = {"/boot": "the boot partition (/boot) was full", "/sysroot": "the disk was full"}
+FULL, NO_ROOM = {"/boot": "the boot partition (/boot) was full", "/sysroot": "the disk was full"}, "there was no room for it"          # notice.py knows the second
 LITTLE = 1 << 29                                           # bytes: less room than a kernel and its initramfs need (288 MB in 0.1.8), with some to spare
 LAST_FORMAT = "tgos-last-start/1"                          # last_file()
 STATUS_FORMAT = "tgos-updates-status/1"                    # `status --json`, read by src/tgos/dashboard/updates.py
@@ -773,7 +773,7 @@ def not_written(running: dict | None, before: str) -> str:
         return ""
     log(4, f"the version that was loaded at the last shutdown could not be written into the boot menu: {said[1]}. This PC keeps its version until that works")
     if any(words in said[1] for words in no_space()):
-        return full() or "there was no room for it"
+        return full() or NO_ROOM
     why = "".join(c for c in said[1] if c.isprintable())
     return why if len(why) <= 200 else why[:197] + "..."
 
@@ -2090,6 +2090,25 @@ def last_not_written() -> str:
     return why if isinstance(why, str) else ""
 
 
+def could_not_be_written(why: str, deps: list[dict]) -> str:
+    """`last_not_written` as a sentence for `status` and the page, with what to do; "" for ""."""
+    if not why:
+        return ""
+    new = loaded(deps) is not None                          # it is here again, and the next restart tries it
+    if why == FULL["/sysroot"]:
+        return (f"The last update couldn't be installed, because {why}. Delete something big, a game for example, then "
+                + ("restart the PC." if new else "run `ujust update` in Konsole and restart the PC."))
+    if why not in (FULL["/boot"], NO_ROOM):
+        return f"The last update couldn't be installed: {why}. " + ("The next restart tries what's loaded now." if new else "This PC stays on its version until that works.")
+    said = f"The last update couldn't be installed, because {why}. "
+    pinned = [(n, d) for n, d in enumerate(deps) if d.get("pinned") is True and d.get("booted") is not True]        # ostree counts its places so too
+    if not pinned:
+        return said + "Section 7 of TGOS's guide \"Installing, updating and recovering TGOS\" says how to make room."
+    n, old = pinned[-1]
+    return (f"{said}{words(old)} is pinned, so it stays there and takes up room. If you don't need it, run `sudo ostree admin pin --unpin {n}` "
+            + ("in Konsole, then restart the PC." if new else "and then `ujust update` in Konsole, and restart the PC."))
+
+
 def facts() -> dict:
     """What `status` says, once for the terminal and the dashboard (E-223, E-310). "error": why nothing can be said (then only the keys up
     to it are there). Read only, as the person."""
@@ -2112,7 +2131,7 @@ def facts() -> dict:
         out["source_error"] = f"({SOURCE} cannot be read: {exc}; addresses are shown as they are)"
     if running is None:
         return out | {"error": "rpm-ostree names no running version."}
-    out |= {"running": words(running), "follows": follows(running, source), "loaded": None, "next": None, "not_written": last_not_written()}
+    out |= {"running": words(running), "follows": follows(running, source), "loaded": None, "next": None, "not_written": could_not_be_written(last_not_written(), deps)}
     if staged is not None:
         out["loaded"] = next_words(staged, running, source)
     elif nxt is not None and nxt is not running:            # by identity: all developer builds have one version number
@@ -2169,8 +2188,7 @@ def show_status() -> int:
     else:
         print("Nothing is loaded for the next start.")
     if f["not_written"]:
-        print(f"The update that was loaded at the last shutdown didn't get into the boot menu: {f['not_written']}. "
-              + ("The next restart tries it with what's loaded now." if f["loaded"] else "This PC stays on its version until that works."))
+        print(f["not_written"])
     if f["trouble"]:
         print(f["trouble"])
     if f["updating"]:

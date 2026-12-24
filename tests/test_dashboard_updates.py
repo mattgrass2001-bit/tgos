@@ -128,7 +128,8 @@ def test_no_restart_is_offered_away_from_the_version_to_keep_or_during_an_update
 def test_an_update_that_did_not_work_goes_before_what_is_loaded():
     trouble = "The last update didn't work. TGOS tries again by itself. To see why, run `ujust update` in Konsole."
     assert seen(trouble=trouble).news() == [trouble] and seen(trouble=7).trouble == ""
-    assert seen(trouble=trouble, not_written="the disk was full").news()[1] == trouble
+    full = "The last update couldn't be installed, because the disk was full."
+    assert seen(trouble=trouble, not_written=full).news() == [full, trouble]
     assert "u.trouble" in APP
 
 
