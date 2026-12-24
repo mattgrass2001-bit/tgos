@@ -1,0 +1,11 @@
+module org.tgos.look
+Bar 1.0 Bar.qml
+Busy 1.0 Busy.qml
+Knob 1.0 Knob.qml
+Line 1.0 Line.qml
+Page 1.0 Page.qml
+Press 1.0 Press.qml
+Push 1.0 Push.qml
+Skeleton 1.0 Skeleton.qml
+Slide 1.0 Slide.qml
+Title 1.0 Title.qml

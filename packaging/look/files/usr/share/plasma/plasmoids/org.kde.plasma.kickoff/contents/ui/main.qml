@@ -9,6 +9,7 @@ import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.kicker as Kicker
 import org.kde.plasma.workspace.dbus as DBus
+import org.tgos.look
 import "words.js" as Words
 
 PlasmoidItem {
@@ -16,6 +17,7 @@ PlasmoidItem {
 
     readonly property var words: Words.of(Qt.locale().name)
     property var games: []
+    property var coming: null            // a newer list, kept back while the menu is open
     property bool gamesKnown: false
     readonly property alias rootModel: rootModel
     readonly property alias runnerModel: runnerModel
@@ -27,16 +29,25 @@ PlasmoidItem {
     preferredRepresentation: compactRepresentation
     hideOnWindowDeactivate: true
 
-    // looked for when the menu opens, and once after the login, so that the first opening has them already
+    // Looked for after the login, when the pointer comes to the button and when the menu closes. A list that comes while the menu is open waits until it is
+    // closed: what somebody is about to press must not become another game.
     function lookForGames(): void {
-        files.connectSource("/usr/libexec/tgos/recent-games");
+        files.connectSource("timeout 5 /usr/libexec/tgos/recent-games");
+    }
+
+    function take(found: var): void {
+        coming = null;
+        if (JSON.stringify(found) !== JSON.stringify(games)) {
+            games = found;
+        }
+        Plasmoid.configuration.games = games.length > 0;
     }
 
     function openGame(game: var): void {
         // a launcher can need ten seconds before it shows anything, so the screen says at once what is coming
         DBus.SessionBus.asyncCall({
             service: "org.kde.plasmashell", path: "/org/kde/osdService", iface: "org.kde.osdService", member: "showText",
-            arguments: [new DBus.string("applications-games"), new DBus.string(words.starting.replace("%1", game.name))]
+            arguments: [new DBus.string("applications-games"), new DBus.string(words.starting.replace("%1", () => game.name))]
         });
         Qt.openUrlExternally(game.open);
     }
@@ -48,14 +59,11 @@ PlasmoidItem {
             disconnectSource(source);
             try {
                 const found = JSON.parse(data["stdout"]);
-                if (JSON.stringify(found) !== JSON.stringify(root.games)) {
-                    root.games = found;
-                }
+                if (root.expanded && root.gamesKnown) { root.coming = found } else { root.take(found) }
             } catch (e) {
                 console.warn("tgos start menu: no list of games:", data["stderr"]);
             }
             root.gamesKnown = true;
-            Plasmoid.configuration.games = root.games.length > 0;
         }
     }
 
@@ -65,7 +73,9 @@ PlasmoidItem {
         onTriggered: root.lookForGames()
     }
 
-    onExpandedChanged: expanded => { if (expanded) { lookForGames() } }
+    onExpandedChanged: if (!expanded) { closing.restart() }
+    // when the closing window is gone from the screen
+    Timer { id: closing; interval: Kirigami.Units.longDuration + 50; onTriggered: if (!root.expanded) { if (root.coming) { root.take(root.coming) } root.lookForGames() } }
 
     Kicker.RootModel {
         id: rootModel
@@ -124,6 +134,7 @@ PlasmoidItem {
         Accessible.name: Plasmoid.title
         Accessible.onPressAction: clicked(null)
 
+        onEntered: root.lookForGames()
         onPressed: wasExpanded = root.expanded
         onClicked: root.expanded = !wasExpanded
 

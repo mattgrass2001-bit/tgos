@@ -8,6 +8,7 @@ import org.kde.kirigamiaddons.components as Addons
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.private.sessions as Sessions
 import org.kde.plasma.plasmoid
+import org.tgos.look
 
 FocusScope {
     id: menu
@@ -54,11 +55,24 @@ FocusScope {
         place = 0;
         games.starting = -1;
         pins.contentY = 0;
+        list.currentIndex = -1;
         list.positionViewAtBeginning();
         search.forceActiveFocus();
     }
 
     function close(): void { start.expanded = false }
+
+    // letters that are typed while a button has the keyboard belong to the search
+    Keys.onPressed: event => {
+        if (!search.activeFocus && event.text.length > 0 && event.text > " " && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+            search.forceActiveFocus();
+            search.insert(search.length, event.text);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Escape) {
+            search.forceActiveFocus();
+            event.accepted = true;
+        }
+    }
 
     function open(model: var, row: int): void {
         if (model.trigger(row, "", null)) {
@@ -67,6 +81,9 @@ FocusScope {
     }
 
     function openGame(row: int): void {
+        if (games.starting >= 0) {
+            return;                      // the second press of a double click
+        }
         games.starting = row;
         start.openGame(start.games[row]);
         leaving.start();
@@ -140,41 +157,6 @@ FocusScope {
 
     NumberAnimation { id: appear; target: pages; property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
 
-    component Heading: Text {
-        color: Kirigami.Theme.textColor
-        font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize; weight: Font.DemiBold }
-        textFormat: Text.PlainText
-        renderType: Text.NativeRendering
-    }
-
-    component Button: Item {
-        id: button
-        property string text
-        property string iconName
-        property bool textFirst: false
-        property bool open: false
-        signal clicked
-        implicitWidth: line.implicitWidth + 20
-        implicitHeight: 36
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: text
-        Accessible.onPressAction: clicked()
-        Keys.onSpacePressed: clicked()
-        Keys.onReturnPressed: clicked()
-        Keys.onEnterPressed: clicked()
-        Press { anchors.fill: parent; radius: 9; hovered: hand.containsMouse; pressed: hand.pressed; chosen: button.activeFocus || button.open }
-        RowLayout {
-            id: line
-            anchors.centerIn: parent
-            spacing: 6
-            layoutDirection: button.textFirst ? Qt.RightToLeft : Qt.LeftToRight
-            Kirigami.Icon { source: button.iconName; visible: button.iconName !== ""; implicitWidth: button.textFirst ? 16 : 22; implicitHeight: implicitWidth }
-            Text { visible: text !== "" && (button.textFirst || button.iconName === ""); text: button.text; color: Kirigami.Theme.textColor; font: Kirigami.Theme.defaultFont; renderType: Text.NativeRendering }
-        }
-        MouseArea { id: hand; anchors.fill: parent; hoverEnabled: true; onClicked: button.clicked() }
-    }
-
     // ---- search -----------------------------------------------------------------------------------------------------------------------------------
 
     Rectangle {
@@ -237,6 +219,7 @@ FocusScope {
                     break;
                 case Qt.Key_PageDown:
                 case Qt.Key_PageUp:
+                    if (home) { break }
                     view.currentIndex = Math.max(0, Math.min(view.count - 1, view.currentIndex + (event.key === Qt.Key_PageDown ? 8 : -8)));
                     break;
                 case Qt.Key_Left:
@@ -254,12 +237,12 @@ FocusScope {
             }
         }
 
-        Button {
+        Push {
             id: clear
             anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
             implicitWidth: 32; implicitHeight: 32
             visible: search.text !== ""
-            activeFocusOnTab: false
+            focusPolicy: Qt.NoFocus
             iconName: "edit-clear"
             onClicked: { search.text = ""; search.forceActiveFocus() }
         }
@@ -272,23 +255,10 @@ FocusScope {
         anchors { left: parent.left; right: parent.right; top: field.bottom; bottom: foot.top; leftMargin: 8; rightMargin: 8; topMargin: menu.gap }
         clip: true
 
-        component Page: Item {
-            id: sheet
-            required property bool here
-            width: parent.width
-            height: parent.height
-            visible: opacity > 0
-            enabled: here
-            opacity: here ? 1 : 0
-            y: here ? 0 : 10
-            Behavior on opacity { NumberAnimation { duration: sheet.here ? Kirigami.Units.longDuration : Kirigami.Units.shortDuration / 2; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
-        }
-
         Page {
             here: menu.page === "home"
 
-            Heading { id: playing; visible: menu.withGames; x: 4; width: parent.width - 8; text: menu.words.keepPlaying; horizontalAlignment: Text.AlignLeft }
+            Title { id: playing; visible: menu.withGames; x: 4; width: parent.width - 8; text: menu.words.keepPlaying; horizontalAlignment: Text.AlignLeft }
 
             Row {
                 id: games
@@ -307,7 +277,7 @@ FocusScope {
                         height: games.height
                         chosen: menu.zone === "games" && menu.place === index
                         starting: games.starting === index
-                        startingText: menu.words.starting.replace("%1", modelData.name)
+                        startingText: menu.words.starting.replace("%1", () => modelData.name)
                         onActivated: menu.openGame(index)
                     }
                 }
@@ -322,9 +292,9 @@ FocusScope {
                 }
             }
 
-            Heading { id: pinnedTitle; anchors { left: parent.left; leftMargin: 4; verticalCenter: every.verticalCenter } text: menu.words.pinned }
+            Title { id: pinnedTitle; anchors { left: parent.left; leftMargin: 4; verticalCenter: every.verticalCenter } text: menu.words.pinned }
 
-            Button {
+            Push {
                 id: every
                 anchors { right: parent.right; top: menu.withGames ? games.bottom : parent.top; topMargin: menu.withGames ? 8 : -6 }
                 text: menu.words.allApps
@@ -357,9 +327,9 @@ FocusScope {
         Page {
             here: menu.page === "all"
 
-            Heading { x: 4; anchors.verticalCenter: back.verticalCenter; text: menu.words.allApps }
+            Title { anchors { left: parent.left; leftMargin: 4; verticalCenter: back.verticalCenter } text: menu.words.allApps }
 
-            Button {
+            Push {
                 id: back
                 anchors { right: parent.right; top: parent.top; topMargin: -6 }
                 text: menu.words.pinned
@@ -454,37 +424,6 @@ FocusScope {
         }
     }
 
-    // a thin mark of where one is in a long list; it can be dragged
-    component Bar: Rectangle {
-        id: bar
-        required property ListView view
-        readonly property bool wanted: view.contentHeight > view.height
-        anchors.right: view.right
-        width: grip.containsMouse || grip.pressed ? 8 : 4
-        radius: 4
-        height: Math.max(32, view.height * view.visibleArea.heightRatio)
-        y: view.y + (view.height - height) * (view.contentHeight > view.height ? (view.contentY - view.originY) / (view.contentHeight - view.height) : 0)
-        color: Qt.alpha(Kirigami.Theme.textColor, 0.35)
-        opacity: wanted && (view.moving || grip.containsMouse || grip.pressed || over.hovered) ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Kirigami.Units.longDuration } }
-        Behavior on width { NumberAnimation { duration: Kirigami.Units.shortDuration } }
-        HoverHandler { id: over; parent: bar.view }
-        MouseArea {
-            id: grip
-            property real from: 0
-            anchors { fill: parent; leftMargin: -8 }
-            hoverEnabled: true
-            preventStealing: true
-            onPressed: mouse => from = mouse.y
-            onPositionChanged: mouse => {
-                if (pressed) {
-                    const room = bar.view.height - bar.height, y = Math.max(0, Math.min(room, bar.y - bar.view.y + mouse.y - from));
-                    bar.view.contentY = bar.view.originY + y / Math.max(1, room) * (bar.view.contentHeight - bar.view.height);
-                }
-            }
-        }
-    }
-
     // ---- the foot ----------------------------------------------------------------------------------------------------------------------------------
 
     KCoreAddons.KUser { id: person }
@@ -524,7 +463,7 @@ FocusScope {
             MouseArea { id: hand; anchors.fill: parent; hoverEnabled: true; onClicked: account.go() }
         }
 
-        Button {
+        Push {
             id: power
             anchors { right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: 3 }
             implicitWidth: 40; implicitHeight: 40

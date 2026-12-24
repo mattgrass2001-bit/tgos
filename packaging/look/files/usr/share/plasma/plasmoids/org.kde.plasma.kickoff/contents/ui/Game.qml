@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Effects
 import org.kde.kirigami as Kirigami
+import org.tgos.look
 
 Item {
     id: game

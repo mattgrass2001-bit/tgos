@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "TGOS" } ],
+        "Category": "System Information",
+        "Description": "Network, sound, brightness, Bluetooth, Do Not Disturb, dark mode and power",
+        "EnabledByDefault": true,
+        "Icon": "audio-volume-high",
+        "Id": "org.kde.plasma.volume",
+        "License": "Apache-2.0",
+        "Name": "Status",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,10 +1,10 @@
 #!/usr/bin/python3 -I
 """The games that were played last, for the start menu: one line of JSON, [{"name", "open", "picture"}], the newest first.
 
-It reads what Steam, Heroic and Lutris write down themselves, with the readers of `tgos games`, and nothing else: no launcher is asked, nothing is written,
-nothing is sent. "open" is an address that the launcher itself has registered with the system (steam://, heroic://, lutris:), made only from an id that
-has the form the launcher gives it. A picture is a file that the launcher has already fetched. Whatever cannot be read is left out: the menu then shows
-fewer games, never an error.
+It reads what Steam, Heroic and Lutris write down themselves, with the readers of `tgos games`, and nothing else: no launcher is asked, none of its files is
+changed, nothing is sent. (Lutris's list is a database, read from a copy in memory below /run/user.) "open" is an address that the launcher itself has
+registered with the system (steam://, heroic://, lutris:), made only from an id that has the form the launcher gives it. A picture is a file that the launcher
+has already fetched. Whatever cannot be read is left out: the menu then shows fewer games, never an error.
 """
 import json
 import re
@@ -45,12 +45,25 @@ def played(value) -> float:
     return when if 0 < when < time() + 86400 else 0.0
 
 
-def steam(home: Path):
+def changed(file: Path) -> float:
+    try:
+        return file.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def steam(home: Path, late):
+    seen = set()                                     # a drive can stand in both of Steam's lists, and behind a link
     for root in G.steam_roots(home):
         cache = root / "appcache/librarycache"
         for folder in G.library_folders(root, [], home)[:G.MAX_LIBRARIES]:
             apps = G.steamapps_dir(folder)
-            for file in sorted(apps.glob("appmanifest_*.acf"))[:G.MAX_MANIFESTS] if apps else ():
+            if not apps or late() or (real := apps.resolve()) in seen:
+                continue
+            seen.add(real)
+            for file in sorted(apps.glob("appmanifest_*.acf"), key=changed, reverse=True)[:G.MAX_MANIFESTS]:       # Steam writes the day of playing into it
+                if late():
+                    return
                 try:
                     state = G.get_ci(G.read_vdf(file), "AppState")
                 except (OSError, G.VdfError):
@@ -70,7 +83,7 @@ def steams_picture(cache: Path, appid: int) -> str:
     return next(filter(None, map(picture, places)), "")
 
 
-def heroic(home: Path):
+def heroic(home: Path, late):
     for base in (home / rel for rel in L.HEROIC):
         times = read(base / "store/timestamp.json")
         if not isinstance(times, dict) or not times:
@@ -95,16 +108,17 @@ def heroics_picture(base: Path, addresses: list) -> str:
     return ""
 
 
-def lutris(home: Path):
+def lutris(home: Path, late):
     for data in (home / rel for rel in L.LUTRIS_DATA):
         path = data / "pga.db"
         if not path.is_file():
             continue
-        with L.database(path, 0.5) as con:
-            if not L.real_table(con, "games"):
-                continue
-            rows = [dict(r) for r in con.execute("SELECT id, substr(name, 1, 400) AS name, substr(slug, 1, 400) AS slug, runner, lastplayed FROM games "
-                                                 "WHERE installed = 1 AND lastplayed > 0 ORDER BY lastplayed DESC LIMIT 12")]
+        try:
+            with L.database(path, 0.5) as con:
+                rows = [dict(r) for r in con.execute("SELECT id, substr(name, 1, 400) AS name, substr(slug, 1, 400) AS slug, runner, lastplayed FROM games WHERE installed = 1 "
+                                                     "AND lastplayed > 0 ORDER BY lastplayed DESC LIMIT 12")] if L.real_table(con, "games") else []
+        except Exception:  # noqa: BLE001 - the broken list of one Lutris must not hide the other one's
+            continue
         for row in rows:
             name, slug, when = L.text(row["name"]), L.text(row["slug"]), played(row["lastplayed"])
             if when and name and isinstance(row["id"], int) and row["runner"] != "steam" and not L.is_launcher(name):
@@ -121,12 +135,10 @@ def read(path: Path):
 
 def recent(home: Path, seconds: float = 2.0) -> list[dict]:
     end, found = monotonic() + seconds, []
-    for launcher in (steam, heroic, lutris):
+    for launcher in (heroic, lutris, steam):         # the one that can have thousands of files comes last
         try:
-            for game in launcher(home):
+            for game in launcher(home, lambda: monotonic() > end):
                 found.append(game)
-                if monotonic() > end:
-                    break
         except Exception:  # noqa: BLE001 - one launcher's broken file must not empty the menu
             continue
     out, seen = [], set()
@@ -134,7 +146,11 @@ def recent(home: Path, seconds: float = 2.0) -> list[dict]:
         name = G.clean(name, 80)
         if name and name.casefold() not in seen and len(out) < MOST:
             seen.add(name.casefold())
-            out.append({"name": name, "open": address, "picture": find()})
+            try:
+                shown = find()
+            except Exception:  # noqa: BLE001 - a game without its picture is still a game
+                shown = ""
+            out.append({"name": name, "open": address, "picture": shown})
     return out
 
 

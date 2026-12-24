@@ -4,7 +4,8 @@
 Plasma applies a look's colors, icons and fonts to an old account by itself, but never its panel. plasma-workspace/env/tgos-look.sh runs this before the
 desktop starts, because Plasma's own update scripts cannot do it: a part that they take out of a panel leaves the panel invisible until the next start.
 Everything a person arranged stays: another number of panels, a panel on another edge or one that already has a spacer is left alone, parts that a person added
-keep their side, and only a picture that came with the system is replaced. The file as it was is kept beside the new one.
+keep their side, a height, a length or a place that was chosen for the panel stays, and only a picture that came with the system is replaced. The file as it was
+is kept beside the new one.
 """
 import os
 import re
@@ -15,8 +16,10 @@ START = {"org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kick
 TASKS = {"org.kde.plasma.icontasks", "org.kde.plasma.taskmanager"}
 GONE = {"org.kde.plasma.marginsseparator", "org.kde.plasma.showdesktop"}       # parts of KDE's own panel that the bar does not need
 SPACER, CLOCK, BOTTOM = "org.kde.plasma.panelspacer", "org.kde.plasma.digitalclock", "4"
+TRAY, STATUS = "org.kde.plasma.systemtray", "org.kde.plasma.volume"          # the status panel stands in the place of KDE's volume control
 OLD_PICTURES = re.compile(r"(file://)?/usr/share/(wallpapers/convergence|backgrounds/default)[^/]*")
 NEW_PICTURE = "/usr/share/wallpapers/TGOS/"
+OLD_HEIGHTS = {"", "44", "46"}                    # what Plasma gives a new panel, with the usual size of letters
 MONTH_FIRST = re.compile(r"en_US|ja|zh|ko|hu")
 
 
@@ -25,7 +28,7 @@ class Settings:
 
     def __init__(self, text):
         self.groups = [("", [])]
-        for line in text.splitlines():
+        for line in text.removesuffix("\n").split("\n"):              # and no other sign that Python takes for the end of a line
             if line.startswith("["):
                 self.groups.append((line.rstrip(), []))
             else:
@@ -86,6 +89,11 @@ def floating_bar(desktop: Settings, shell: Settings, locale: str) -> bool:
         desktop.put(f"{panel}[Applets][{n}]", "plugin", SPACER)
     at = order.index(tasks[0])
     order[at:at + 1] = [new, tasks[0], new + 1]
+    if STATUS not in parts.values():
+        desktop.put(f"{panel}[Applets][{new + 2}]", "immutability", "1")
+        desktop.put(f"{panel}[Applets][{new + 2}]", "plugin", STATUS)
+        # beside the tray, which had these signs until now; without one before the clock
+        order.insert(next((i + (parts.get(n) == TRAY) for kind in (TRAY, CLOCK) for i, n in enumerate(order) if parts.get(n) == kind), len(order)), new + 2)
     desktop.put(panel + "[General]", "AppletOrder", ";".join(map(str, order)))
     desktop.put(f"{panel}[Applets][{tasks[0]}][Configuration][General]", "fill", "false")
 
@@ -97,10 +105,12 @@ def floating_bar(desktop: Settings, shell: Settings, locale: str) -> bool:
                 desktop.put(face, key, value)
 
     view = f"[PlasmaViews][Panel {panels[0]}]"
-    shell.put(view, "floating", "1")
-    shell.put(view, "alignment", "132")              # Qt's number for the middle
-    shell.put(view, "panelLengthMode", "0")          # as long as the screen is wide
-    shell.put(view + "[Defaults]", "thickness", "52")
+    # 132 is Qt's number for the middle, length 0 is as long as the screen is wide. Plasma writes these down only when somebody has changed them
+    for key, value in ("floating", "1"), ("alignment", "132"), ("panelLengthMode", "0"):
+        if not shell.get(view, key):
+            shell.put(view, key, value)
+    if shell.get(view + "[Defaults]", "thickness") in OLD_HEIGHTS:
+        shell.put(view + "[Defaults]", "thickness", "52")
     return True
 
 
@@ -114,20 +124,33 @@ def picture(desktop: Settings) -> bool:
 
 
 def main(config: Path, locale: str) -> None:
-    files = [config / "plasma-org.kde.plasma.desktop-appletsrc", config / "plasmashellrc"]
+    # a file that is a link to another place, as in a folder of settings that somebody keeps elsewhere, stays one
+    files = [Path(os.path.realpath(config / name)) for name in ("plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc")]
     if not files[0].is_file():
         return                                       # a new account: Plasma arranges it with the look's own script
-    before = [f.read_text(errors="surrogateescape") if f.is_file() else "" for f in files]
+    before = [f.read_bytes().decode(errors="surrogateescape") if f.is_file() else "" for f in files]
     desktop, shell = map(Settings, before)
     bar, new_picture = floating_bar(desktop, shell, locale), picture(desktop)
-    for file, old, now, changed in zip(files, before, (desktop, shell), (bar or new_picture, bar)):
-        if changed:
-            if old:
-                file.with_name(file.name + ".before-tgos-look").write_text(old, errors="surrogateescape")
-            fresh = file.with_name(file.name + ".new")
-            fresh.write_text(now.text(), errors="surrogateescape")
-            fresh.chmod(0o600)
-            os.replace(fresh, file)
+    ready = []
+    try:
+        for file, old, now, changed in zip(files, before, (desktop, shell), (bar or new_picture, bar)):
+            if changed:
+                fresh = file.with_name(file.name + ".new")
+                ready.append((fresh, file))
+                with open(fresh, "w", encoding="utf-8", errors="surrogateescape", newline="") as out:
+                    out.write(now.text())
+                    out.flush()
+                    os.fsync(out.fileno())
+                fresh.chmod(0o600)
+                if old:
+                    with open(file.with_name(file.name + ".before-tgos-look"), "w", encoding="utf-8", errors="surrogateescape", newline="") as out:
+                        out.write(old)
+    except OSError:                                  # a full disk: neither file is touched, or the panel and its settings would not fit together
+        for fresh, _ in ready:
+            fresh.unlink(missing_ok=True)
+        raise
+    for fresh, file in ready:
+        os.replace(fresh, file)
 
 
 if __name__ == "__main__":

@@ -31,7 +31,7 @@ headphones: audio-headphones headphones headphone portable
 headset: audio-headset headset hands-free handset
 sun: brightness-high video-display-brightness redshift-status-day high-brightness brightness-auto
 sun-dim: brightness-low low-brightness
-moon: redshift-status-on lighttable weather-clear-night preferences-desktop-display-nightcolor system-suspend system-suspend-hibernate
+moon: redshift-status-on lighttable weather-clear-night preferences-desktop-display-nightcolor system-suspend system-suspend-hibernate system-suspend-uninhibited
 sun-moon: redshift-status-off lighttable-toggle
 keyboard: input-keyboard keyboard-layout input-keyboard-virtual input-keyboard-virtual-on input-keyboard-virtual-show preferences-desktop-keyboard keyboard keyboard-enter fcitx-kbd input-keyboard-color input-keyboard-brightness input-keyboard-battery
 keyboard-off: input-keyboard-virtual-off input-keyboard-virtual-hide
@@ -39,7 +39,8 @@ power: system-shutdown system-shutdown-update standard-connector
 rotate-cw: system-reboot system-reboot-update view-refresh gtk-refresh reload osd-rotate-cw object-rotate-right transform-rotate start-over update-props dialog-transform redo-all
 rotate-ccw: osd-rotate-ccw object-rotate-left osd-rotate-normal
 hard-drive-download: system-hibernate system-save-session
-log-out: system-log-out application-exit gtk-quit exit system-switch-user
+log-out: system-log-out application-exit gtk-quit exit
+user-round-arrow-left: system-switch-user
 lock: system-lock-screen lock object-locked emblem-locked emblem-encrypted-locked changes-prevent document-encrypt secure-card channel-secure padlock emblem-readonly
 lock-open: unlock object-unlocked emblem-encrypted-unlocked changes-allow document-decrypt channel-insecure lock-open
 leaf: battery-profile-powersave
@@ -50,10 +51,10 @@ plug: battery-ups ac-adapter plugged
 zap: preferences-system-power-management flash boost quick quickwizard camera-flash
 coffee: system-suspend-inhibited
 clock: clock player-time preferences-system-time change-date view-history accept_time_event appointment-new document-open-recent folder-open-recent history
-history: edit-clear-history document-revert view-restore edit-reset restoration
+history: document-revert view-restore edit-reset restoration
 
 # networks and devices
-ethernet-port: network-wired network-wired-activated network-wired-activated-limited network-wired-activated-locked
+ethernet-port: network-wired network-wired-activated
 unplug: network-wired-disconnected network-disconnect network-unavailable network-offline offline network-limited
 wifi-off: network-wireless-off network-wireless-disconnected
 bluetooth: network-bluetooth network-wireless-bluetooth preferences-system-bluetooth bluetooth preferences-system-bluetooth-battery
@@ -83,7 +84,7 @@ touchpad: input-touchpad-on preferences-desktop-touchpad input-touchpad
 touchpad-off: input-touchpad-off
 hand: hand transform-browse preferences-desktop-touchscreen input-touchscreen
 gamepad-2: input-gaming preferences-desktop-gaming games-highscores input-gamepad
-printer: printer printer-laser document-print preferences-devices-printer gtk-print
+printer: printer cups printer-laser document-print preferences-devices-printer gtk-print
 printer-x: printer-error printer-warning
 scan: document-scan scanner
 webcam: camera-web webcam
@@ -129,7 +130,6 @@ cloud-upload: cloud-upload
 cloud: preferences-online-accounts atmosphere
 loader: process-working task-process-0 task-process-1 task-process-2 task-process-3 task-process-4
 circle-pause: emblem-pause
-power-off: uninstall entry-delete-app
 
 # arrows and places
 arrow-left: go-previous-view draw-arrow-back go-previous-view-page arrow-left-long
@@ -175,7 +175,7 @@ copy: edit-copy edit-duplicate edit-copy-path tab-duplicate layer-duplicate docu
 clipboard: klipper org.kde.plasma.clipboard edit-paste-list
 clipboard-paste: edit-paste gtk-paste
 scissors: edit-cut gtk-cut
-trash-2: edit-delete delete layer-delete entry-delete trash-empty edit-delete-shred gtk-delete edit-clear-all
+trash-2: edit-delete uninstall entry-delete-app delete layer-delete entry-delete trash-empty edit-delete-shred gtk-delete edit-clear-all
 pencil: document-edit edit edit-rename entry-edit edit-entry gtk-edit open-for-editing draw-freehand view-pim-journal document-sign story-editor modified
 undo-2: edit-undo gtk-undo
 redo-2: edit-redo gtk-redo
@@ -199,6 +199,8 @@ palette: preferences-desktop-color preferences-desktop-theme-global color-manage
 pipette: color-picker color-picker-white color-picker-black
 paint-bucket: color-fill fill-color format-fill-color
 eraser: draw-eraser
+ratio: zoom-original
+brush-cleaning: edit-clear-history
 highlighter: draw-highlight
 square: draw-rectangle shapes media-playback-stop media-playback-stopped
 circle-dot: media-record
@@ -222,7 +224,9 @@ wrap-text: text-wrap newline
 spell-check: tools-check-spelling autocorrection
 sigma: formula applications-education-mathematics sqrt applications-science
 baseline: format-stroke-color
-a-large-small: format-font-size-more format-font-size-less format-text-capitalize format-text-uppercase format-text-lowercase
+a-arrow-up: format-font-size-more
+a-arrow-down: format-font-size-less
+a-large-small: format-text-capitalize format-text-uppercase format-text-lowercase
 code: code-context format-text-code applications-development code-block code-class code-function code-typedef code-variable
 bug: tools-report-bug debug-run debug-run-cursor
 languages: languages language preferences-desktop-locale set-language applications-education-language fcitx translate
@@ -251,7 +255,7 @@ app-window: window preferences-system-windows preferences-system-windows-behavio
 layers: virtual-desktops preferences-desktop-virtual layer-new preferences-system-tabbox preferences-tabs swap-panels window-shade activities preferences-desktop-activities layer
 zoom-in: zoom-in zoom zoom-in-map magnifier
 zoom-out: zoom-out zoom-out-map
-scan-search: zoom-fit-best zoom-fit-page zoom-original zoom-select-fit zoom-select view-zoom
+scan-search: zoom-fit-best zoom-fit-page zoom-select-fit zoom-select view-zoom
 move-horizontal: zoom-fit-width panel-fit-width resize-width
 move-vertical: zoom-fit-height panel-fit-height resize-height
 crop: transform-crop trim-margins
@@ -387,11 +391,10 @@ arrow-left-right: document-swap exchange-positions
 circle-x: tab-close-other
 scan-face: edit-image-face-detect
 globe: preferences-web-browser-shortcuts plasma-browser-integration
-plug-zap: battery cups
+battery-full: battery
 folder: org.kde.plasma.folder
 wifi: network-wireless network-wireless-on network-wireless-available org.kde.plasma.networkmanagement preferences-system-network-wifi network-wireless-acquiring preferences-system-network
 laugh: face-laughing face-smile-big
-coffee: system-suspend-uninhibited
 terminal: debug-step-into debug-step-out
 """
 
@@ -566,10 +569,13 @@ class Outlines:
             yield f"wifi-{n}", self.wifi(n), [f"network-wireless-{p}" for p in at if p not in (25, 50, 75)] + [f"network-wireless-connected-{p or '00'}" for p in at] + [f"network-wireless-signal-{words[n]}"]
             for badge in ("locked", "limited"):
                 yield f"wifi-{n}-{badge}", self.wifi(n, badge), [f"network-wireless-{p}-{badge}" for p in at if p not in (25, 50, 75)]
+        for badge in ("locked", "limited"):
+            parts, hole = self.badge(badge)
+            yield f"wired-{badge}", [[TEXT, 1, self.one([*(self.without(p, hole) for p in self.shapes("ethernet-port")), *parts])]], [f"network-wired-activated-{badge}"]
         bars = sorted(self.shapes("signal"), key=lambda p: p.bounds[0])
         for n, percent in enumerate(range(0, 101, 20)):
             layers = [[TEXT, 1, self.one(bars[:n])]] * bool(n) + [[TEXT, DIM, self.one(bars[n:])]] * (n < 5)
-            yield f"signal-{n}", layers, sorted(x for x in known if re.fullmatch(f"network-mobile-{percent}(-.*)?", x)) + ["network-mobile-available", "network-mobile-on"] * (n == 5) + ["network-mobile-off"] * (n == 0)
+            yield f"signal-{n}", layers, sorted(x for x in known if re.fullmatch(f"network-mobile-{percent}(-.*)?", x)) + ["network-mobile-on"] * (n == 5) + ["network-mobile-off", "network-mobile-available"] * (n == 0)
         also = {0: ["empty"], 10: ["caution"], 20: ["low"], 60: ["good"], 100: ["full"]}
         for percent in range(0, 101, 10):
             for c in ("", "-charging"):

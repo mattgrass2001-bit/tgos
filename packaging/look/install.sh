@@ -27,7 +27,11 @@ done
 
 # the start menu stands in the place of KDE's, under the same name: Plasma takes the compiled one as long as it is there. A panel names its start button, so with a
 # new name an account would have none after a way back to a version without the look
-rm -f "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.kickoff.so"
+# The status panel stands in the place of KDE's volume control in the same way. The tray's other items for what the panel shows go too: the tray leaves out what
+# is not there, and takes it back by itself in a version that has it
+for kde in kickoff volume networkmanagement bluetooth battery brightness; do
+  rm -f "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.$kde.so"
+done
 
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
 

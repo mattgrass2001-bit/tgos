@@ -22,6 +22,7 @@ if (["as", "bn", "bo", "brx", "doi", "gu", "hi", "ja", "kn", "ko", "kok", "ks", 
     bar.addWidget("org.kde.plasma.kimpanel");
 }
 bar.addWidget("org.kde.plasma.systemtray");
+bar.addWidget("org.kde.plasma.volume");            // network, sound, brightness, Bluetooth and power: the look's own, see the plasmoid
 const clock = bar.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];
 clock.writeConfig("dateDisplayFormat", 1);          // beside the time, in one line
