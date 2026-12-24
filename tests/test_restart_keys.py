@@ -52,11 +52,11 @@ def test_the_unit_and_the_build():
 
 def test_keys_that_are_held_on_do_not_cut_the_restart_short():
     """E-738: when the desktop has ended, the held keys reach systemd as Ctrl+Alt+Del, many times a second, and by its own setting it then forces the restart."""
-    folder = REPO / "image/files/usr/lib/systemd/system.conf.d"
-    acting = lambda text: [line for line in text.splitlines() if line and line[0] not in "#;"]
-    assert (folder / "90-tgos-restart-keys.conf").read_bytes().isascii() and acting((folder / "90-tgos-restart-keys.conf").read_text()) == ["[Manager]", "CtrlAltDelBurstAction=none"]
-    others = [p for p in (REPO / "image/files").rglob("*") if p.is_file() and p.name != "90-tgos-restart-keys.conf" and b"CtrlAltDelBurstAction" in p.read_bytes()]
-    assert not others                                            # a later name would win
+    ours = REPO / "image/files/usr/lib/systemd/system.conf.d/90-tgos-restart-keys.conf"
+    acting = [line for line in ours.read_text().splitlines() if line and line[0] not in "#;"]
+    assert ours.read_bytes().isascii() and acting == ["[Manager]", "CtrlAltDelBurstAction=none"]
+    others = [p for p in (REPO / "image").rglob("*") if p != ours and (p.name == ours.name or p.is_file() and b"CtrlAltDelBurstAction=" in p.read_bytes().replace(b"`CtrlAltDelBurstAction=none`", b""))]
+    assert not others                                            # a file of the same name in /etc would win, a link to nothing too, and so would a later name or a line of the build
 
 
 def test_the_same_keys_are_named_everywhere():

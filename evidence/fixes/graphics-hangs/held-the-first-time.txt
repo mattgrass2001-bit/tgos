@@ -1,0 +1,18 @@
+the-three-keys-on-a-second-keyboard: cases 12.2, D-290. VIRTUAL. 2026-12-24 00:07:13Z, seed 1798070724, 6fd1797323802792ea57b47c2f138344ed55dd79, as installed
+the PC runs sha256:87941f47abc90b94620b25a5b15a0adffe291c7a107a673f50cc61b9396a7bc3: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-gb578cfa on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: no key is pressed: ['end']
++++ ok: two of the keys are held on one keyboard and the third on another: ['built in 29 56', 'USB 111', 'end']
++++ ok: that restarts nothing: ['running']
++++ ok: no key is pressed any more: ['end']
++++ ok: all three are held on the second keyboard: ['USB 29 56 111', 'end']
++++ ok: it was pulled out with the keys down, and none counts as pressed: ['end']
++++ ok: that restarts nothing either: ['running']
++++ ok: held for seven seconds on the second keyboard they restart the PC
++++ FAILED: in order:
+Journal stopped
++++ ok: after the keys: no service is started again and again
+after the keys: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after the keys (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: FAIL (12 checks passed, 1 failed)
