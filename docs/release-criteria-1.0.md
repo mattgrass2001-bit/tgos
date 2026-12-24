@@ -43,4 +43,5 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 11.2, 11.4 | The graphics card's part of these two | - |
 | 12.1 | A crash of the whole system on real firmware, which has to keep the report | KI-301: seen with a VM's firmware only |
 | 12.2 | A graphics card that really hangs | E-580: read in the drivers' sources |
+| 12.3 | A real game while another program takes all the memory | With stand-ins for the game it is shown in VMs (E-561, E-562) |
 | 12.7 | A game that an anti-cheat refuses to start, and what TGOS says about it | KI-307 |
