@@ -57,6 +57,7 @@ class UpdatesView:
     check: str = ""                  # this start did not pass greenboot's check, and what to do (E-760)
     trouble: str = ""                # the last update didn't work, why, and what to do (D-387)
     not_written: str = ""            # the version loaded at the last shutdown did not get into the boot menu, why, and what to do (KI-250)
+    lost: str = ""                   # what was changed with rpm-ostree and is not in the version that runs (KI-416)
     next_start: str = ""             # another version that starts next (chosen by `back`, or the running one came from the boot menu)
     restart: str = ""                # what a restart changes, if the page offers one: not away from the version to keep, nor during an update
     skipped: list[str] = field(default_factory=list)
@@ -76,7 +77,7 @@ class UpdatesView:
 
     def news(self) -> list[str]:
         """What is loaded, what starts next, and what did not arrive (KI-250), for the top of the page: never "nothing is waiting" beside one of them."""
-        said = [t for t in (self.check, self.not_written, self.trouble, self.ready, self.next_start) if t]
+        said = [t for t in (self.check, self.not_written, self.lost, self.trouble, self.ready, self.next_start) if t]
         return said if said or self.updating_text or self.restart else ["No newer version is waiting for a restart."]
 
 
@@ -124,7 +125,7 @@ def view(res: CommandResult) -> UpdatesView:
         v.next_start = (f"The next start runs {what}, not the version that runs now." if what else
                         "The next start runs this version with other packages, another address or other kernel parameters.")
         v.restart = f"After the restart, this PC runs {what}." if what else "After the restart, this PC runs this version again, but with other packages, another address or other kernel parameters."
-    v.not_written, v.check = _text(doc.get("not_written")), _text(doc.get("check"))
+    v.not_written, v.check, v.lost = _text(doc.get("not_written")), _text(doc.get("check")), _text(doc.get("lost"))
     skipped = doc.get("skipped")
     v.skipped = [t for t in (_sentence(_text(e)).replace(LEFT, "left") for e in skipped) if t] if isinstance(skipped, list) else []
     v.skipped_note = {"read": "", "damaged": "The list of skipped versions is damaged; while it is, updates skip nothing."}.get(

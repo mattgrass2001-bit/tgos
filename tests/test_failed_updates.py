@@ -1198,7 +1198,7 @@ def test_the_page_gets_what_status_says_and_what_back_would_do(fu, capsys, monke
     doc = page(fu, capsys, [dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD, checksum="e" * 64)])
     assert doc == {
         "format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.9",
-        "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "not_written": "", "check": "",
+        "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "not_written": "", "check": "", "lost": "",
         "skipped_list": "read", "skipped": [], "take": "", "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, without an error.",
         "trouble": "", "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "instead": "", "done": False, "failed": False,
                  "digest": BAD, "checksum": "e" * 64 + ".0", "drop_checksum": ""}}

@@ -2168,7 +2168,9 @@ def facts() -> dict:
     if running is None:
         return out | {"error": "rpm-ostree names no running version."}
     out |= {"running": words(running), "follows": follows(running, source), "loaded": None, "next": None, "not_written": could_not_be_written(in_note("why"), deps),
-            "check": f"This start didn't pass its checks. {check}" if (check := in_note("trouble", CHECK_FAILED)) else ""}
+            "check": f"This start didn't pass its checks. {check}" if (check := in_note("trouble", CHECK_FAILED)) else "",
+            "lost": f"This start runs without what you changed with rpm-ostree: {lost}. If you still need it, make the change again."
+                    if (lost := in_note("lost")) and staged is None else ""}                # the notice has room for the first ones only
     if staged is not None:
         out["loaded"] = next_words(staged, running, source)
     elif nxt is not None and nxt is not running:            # by identity: all developer builds have one version number
@@ -2224,12 +2226,9 @@ def show_status() -> int:
               f"Updates then follow: {f['next']['follows']}.")
     else:
         print("Nothing is loaded for the next start.")
-    if f["check"]:
-        print(f["check"])
-    if f["not_written"]:
-        print(f["not_written"])
-    if f["trouble"]:
-        print(f["trouble"])
+    for what in ("check", "not_written", "lost", "trouble"):
+        if f[what]:
+            print(f[what])
     if f["updating"]:
         print("An update is running right now.")
     elif f["updating"] is None:
