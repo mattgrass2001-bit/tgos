@@ -310,6 +310,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-395](#d-395) | A disk that could not read, save or keep some data is told of, from btrfs's own counts; and a home folder that has gone read-only, at once | accepted, for version 0.9, adds to [D-056](#d-056); UNIT, VIRTUAL | 2026-12-24 |
 | [D-396](#d-396) | A newer version that is out and that the update server does not offer counts as an update that did not work; the month warning waits for 90 days on a PC with added packages too | accepted, for version 0.9, adds to [D-387](#d-387); UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
+| [D-475](#d-475) | A PC at work doesn't go to sleep by itself: a small program looks what the PC does and asks Plasma to wait. The time of 15 minutes stays | accepted, for version 0.9; UNIT, and with the image's own Plasma programs in a container | 2026-12-24 |
+| [D-476](#d-476) | When the memory is short, systemd-oomd takes the game and KDE's window manager last | accepted, for version 0.9, adds to [D-280](#d-280); UNIT | 2026-12-24 |
 
 ## Records
 
@@ -9118,3 +9120,42 @@ does (2026-12-22)**
 - **Consequences:** `ujust tgos-updates back` and the button on the page Updates choose between two version numbers, so they do not go from a pre-release to the tested version, which follows another address, nor from one build to the other. There the boot menu and `ujust tgos-updates` are the way back
   ([guide](install-and-recovery.md#6-updates)).
 - **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, a second review of the way back.
+
+### D-475
+
+**A PC at work doesn't go to sleep by itself (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-950). UNIT, and with the image's own KWin and PowerDevil in a container. No PC has slept or stayed awake with it yet.
+- **Context:** Plasma puts a PC on mains power to sleep after 15 minutes without a key, a mouse or a controller ([KI-560](known-issues.md)). It doesn't look at what the PC does, only at a list of programs that ask it to wait. Browsers, video players, Heroic, Lutris and many games ask.
+  Steam's downloads and other games don't. So a download of an hour stops after a quarter of it, and a player who waits in a login queue comes back to a PC that sleeps and a place in the queue that is lost.
+- **Decision:** the user unit `tgos-stay-awake.service` runs [`tgos-stay-awake`](../image/files/usr/libexec/tgos/tgos-stay-awake) in the desktop session.
+  1. *What counts as work.* A game that Steam started is open, or in the last ten minutes the PC moved 30 MB in the network, read and wrote 600 MB on its disks, or used 300 seconds of a processor core. A PC that is only switched on, with a chat and some pages open, stays below that.
+     The ten minutes are there for a download that pauses.
+  2. *What it does.* It asks Plasma to hold off the sleep (`org.freedesktop.PowerManagement.Inhibit`), as a video player does. Plasma shows that in its battery menu under the name TGOS, and the person can say no there for good. It makes one entry and keeps it, because each change makes Plasma count its times anew.
+  3. *What stays.* Plasma's 15 minutes, counted from the end of the work. "Sleep" in the menu, the power button and the lid. The screen locks and goes dark after its own times.
+  4. *On battery it holds nothing.* A laptop that somebody forgets has to save its battery.
+  5. *Nothing is left behind.* If the program ends, Plasma drops the entry by itself.
+- **Rejected alternatives and why:**
+  1. *No sleep by itself on mains power* (two lines in `/etc/xdg/powerdevilrc`). The simplest way. But then a PC that does nothing runs all night, every night, and most people never look at that setting. The 15 minutes are right for a PC with nothing to do.
+  2. *A longer time.* An hour helps the login queue and not the download of 150 GB.
+  3. *A lock of systemd's for the sleep* (`systemd-inhibit --what=sleep`). It refuses "Sleep" in the menu and the lid too. The one for idle times (`--what=idle`) is not read by Plasma for the sleep.
+  4. *Plasma's own command* (`kde-inhibit --power`). It shows "Running Script" as the reason, runs a second program for as long as it holds, and doesn't notice a restart of Plasma's program.
+  5. *Only Steam's games and downloads, from Steam's logs.* It would leave out every other launcher, a browser's download, a copy between two disks and a video that is being encoded.
+  6. *To press a key for the person* (`SimulateUserActivity`, as for controllers, [D-057](#d-057)). The screen would never lock while a download runs.
+- **Consequences:** a game that is left open keeps the PC awake for good, and so does a program that works in the background day and night. The bounds are reasoned and not measured on PCs. To switch it off for one person: `systemctl --user mask --now tgos-stay-awake.service`.
+- **Evidence:** E-950, [record](../evidence/fixes/stay-awake/README.md), `tests/test_stay_awake.py`, the VM case `a-pc-at-work-stays-awake`.
+
+### D-476
+
+**When the memory is short, systemd-oomd takes the game and KDE's window manager last (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-951). UNIT for the settings; what systemd does with them was read in the source of systemd 262.
+- **Context:** `systemd-oomd` ends one program of a person's session when all of them stood still for more than 80 % of 20 seconds for lack of memory. That is Fedora's default. It chooses the control group whose memory the kernel scans most, and never looks at the scores of [D-280](#d-280)
+  ([KI-561](known-issues.md)). A game uses its memory all the time, so it can be the one; and if KWin is, the whole session ends.
+- **Decision:** `ManagedOOMPreference=avoid` in the drop-ins for each game that Steam starts (`app-steam-.scope.d`) and for `plasma-kwin_wayland.service`. Both are taken only when there is no other group in their slice. The panel, Xwayland and the browser stay in the choice, or it would be the same as before.
+- **Rejected alternatives and why:**
+  1. *`omit`*, which takes a group out of the choice for good. If the game itself is what fills the memory, nothing would be ended and the PC would stand still for longer.
+  2. *To switch the rule off for the desktop's programs.* It is the last help against a standstill that the kernel doesn't end, and [D-280](#d-280)'s limit covers one program that grows, not ten that are too large together.
+  3. *The mark for all of Plasma.* With the mark on every large group of `session.slice` the order is the old one.
+- **Consequences:** another app of the person ends in the game's place, the browser for example. KDE shows its notice about that.
+- **Evidence:** E-951, [record](../evidence/fixes/oomd-game-last/README.md), `tests/test_game_memory.py`, the VM case `the-game-is-taken-last`.
