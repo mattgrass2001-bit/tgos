@@ -6986,7 +6986,7 @@ def not_calm(page: str) -> str:
 THE_SEAL = ("d=$(readlink -f /sysroot$(grep -o 'ostree=[^ ]*' /proc/cmdline | head -1 | cut -d= -f2)); if grep -qsx \"sealed ${d##*/}\" /run/tgos-verity; then echo sealed in this start; "
             "elif sudo test -k $d/.ostree.cfs; then echo sealed before this start; else echo not sealed yet; fi")
 THE_KEY_REMAPPER = "systemctl is-active input-remapper.service | tr '\\n' ' '; if [ -e /run/tgos-input-remapper ]; then echo there; else echo not there; fi"
-NOTICES = "pgrep -af -- '--app-name=[A]nnouncements' | cut -c1-200"                      # the brackets keep pgrep from finding the shell that runs this line
+ANNOUNCEMENTS = "pgrep -af -- '--app-name=[A]nnouncements' | cut -c1-200"                      # the brackets keep pgrep from finding the shell that runs this line
 
 
 def a_calm_page(v: Edge, what: str, new: bool) -> None:
@@ -7032,7 +7032,7 @@ def a_start_without_warnings(v: Edge):
     v.r.say(f"the running version is {seal}")
     new = seal != "sealed before this start"               # a new installation, or a PC that the lab has just prepared
     a_calm_page(v, "the page has nothing to warn of", new)
-    notices = v.answer(NOTICES)
+    notices = v.answer(ANNOUNCEMENTS)
     v.r.check(not notices, "no notice of Bazzite's waits for a person whom it doesn't concern" + (f": {notices}" if notices else ""))
     v.out("systemd-run --user --unit=lab-dashboard tgos-dashboard; sleep 20")
     v.picture("start-without-warnings-the-dashboard")

@@ -1,6 +1,8 @@
 """lab/edge-cases.py without a lab: it covers what docs/release-criteria-0.9.md says is left for a VM, and its cases hold together."""
+import ast
 import base64
 import calendar
+import collections
 import contextlib
 import gzip
 import hashlib
@@ -51,6 +53,17 @@ def rows():
         cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
         if re.fullmatch(r"\d+\.\d+", cells[0]) and re.fullmatch(r"U|V|U, V", cells[-2]):
             yield cells[0], cells[-2], cells[-1]
+
+
+def test_no_name_of_the_lab_stands_for_two_things():
+    """Two lines of work had each given the name NOTICES to something else. The later one won when they came together, and the cases that listen to the desktop heard nothing (E-761)."""
+    names = collections.Counter()
+    for x in ast.parse((REPO / "lab/edge-cases.py").read_text(encoding="utf-8")).body:
+        if isinstance(x, (ast.FunctionDef, ast.ClassDef)):
+            names[x.name] += 1
+        elif isinstance(x, ast.Assign):
+            names.update(n.id for t in x.targets for n in ast.walk(t) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store))
+    assert [n for n, times in names.items() if times > 1 and not n.startswith("_")] == []
 
 
 def test_every_case_that_the_page_leaves_to_a_vm_has_a_place():
@@ -2362,7 +2375,7 @@ class Desk:
             return 0, "DEVNAME=/dev/sda ID_ATA=1 ID_ATA_FEATURE_SET_SMART=1 " + ("ID_ATA_FEATURE_SET_SMART_ENABLED=1" if "a disk left alone" in self.lacks else "ID_ATA_SMART_ACCESS=none")
         if "base64 -d | python3 -I - 2>&1" in command:
             return 0, PAGES[next((x for x in self.lacks if x in PAGES), "")]
-        if command == ec.NOTICES:
+        if command == ec.ANNOUNCEMENTS:
             return 0, "1 notify-send" if "a quiet login" in self.lacks else ""
         if command == ec.THE_KEY_REMAPPER:
             return 0, "active not there" if "a rule that sees the service" in self.lacks else "active there"
@@ -2440,10 +2453,10 @@ def test_the_questions_of_the_start_without_warnings_get_true_answers(tmp_path):
     assert ask(ec.THE_KEY_REMAPPER).endswith("not there")
     (tmp_path / "run/tgos-input-remapper").write_text("")
     assert ask(ec.THE_KEY_REMAPPER).endswith("there") and not ask(ec.THE_KEY_REMAPPER).endswith("not there")
-    assert ask(ec.NOTICES) == ""                                                         # and not the shell that runs the question
+    assert ask(ec.ANNOUNCEMENTS) == ""                                                         # and not the shell that runs the question
     with subprocess.Popen(["bash", "-c", "exec -a notify-send sleep 60 & wait", "x", "--app-name=Announcements"]) as notice:
         try:
-            assert "--app-name=Announcements" in ask(ec.NOTICES)
+            assert "--app-name=Announcements" in ask(ec.ANNOUNCEMENTS)
         finally:
             subprocess.run(["pkill", "-P", str(notice.pid)])
             notice.kill()
