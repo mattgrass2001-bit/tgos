@@ -58,7 +58,8 @@ def pc(tmp_path):
     for disk, kind in (("mmcblk0", "SD"), ("mmcblk1", "MMC"), ("mmcblk2", "SDcombo"), ("mmcblk3", "")):
         (tmp_path / f"class/block/{disk}/device").mkdir(parents=True)
         (tmp_path / f"class/block/{disk}/device/type").write_text(kind and kind + "\n")
-    for disk, at in (("sda1", "ata1/host0/target0:0:0/0:0:0:0"), ("sdb1", "usb2/2-1/2-1:1.0/host6/target6:0:0/6:0:0:0")):
+    for disk, at in (("sda1", "ata1/host0/target0:0:0/0:0:0:0"), ("sdb1", "usb2/2-1/2-1:1.0/host6/target6:0:0/6:0:0:0"),
+                     ("sdc1", "usb12/12-4/12-4.1/12-4.1:1.0/host7/target7:0:0/7:0:0:0"), ("sdd1", "usb4_port1/ata2/host1/target1:0:0/1:0:0:0")):
         (tmp_path / "devices/pci0000:00/0000:00:1f.2" / at / f"block/{disk[:3]}" / disk).mkdir(parents=True)
         (tmp_path / "class/block" / disk).symlink_to(tmp_path / "devices/pci0000:00/0000:00:1f.2" / at / f"block/{disk[:3]}" / disk)
     (tmp_path / "bin/loginctl").write_text(f'''#!/bin/bash
@@ -132,13 +133,13 @@ def test_it_ends_when_the_disk_goes(pc):
     assert p.wait(10) == 1 and p.stdout.read() == WAITING + "/dev/mmcblk0p1 is gone\n"
 
 
-@pytest.mark.parametrize("name", ["mmcblk0", "mmcblk0p12", "mmcblk2p1", "sdb1"])
+@pytest.mark.parametrize("name", ["mmcblk0", "mmcblk0p12", "mmcblk2p1", "sdb1", "sdc1"])
 def test_a_disk_that_a_person_can_take_out_goes_on(pc, name):
     p = pc(session(), name=name)
     assert p.wait(10) == 0 and p.stdout.read() == ""
 
 
-@pytest.mark.parametrize("name", ["mmcblk1p3", "mmcblk1", "mmcblk3p1", "mmcblk9p1", "sda1", "sdz1"], ids=["eMMC", "a whole eMMC disk", "no kind", "no such card", "SATA", "no such disk"])
+@pytest.mark.parametrize("name", ["mmcblk1p3", "mmcblk1", "mmcblk3p1", "mmcblk9p1", "sda1", "sdd1", "sdz1"], ids=["eMMC", "a whole eMMC disk", "no kind", "no such card", "SATA", "SATA behind USB4", "no such disk"])
 @pytest.mark.parametrize("locked", ["no", "yes"])
 def test_a_disk_that_is_built_in_is_left_alone(pc, name, locked):
     """Windows on an eMMC disk was `repaired` at each start (KI-505): neither with the screen open nor after a wait does the base's script go on."""
@@ -190,7 +191,7 @@ def test_no_ntfsfix_is_left_and_other_disks_are_still_checked(base, tmp_path):
     assert [(s.returncode, s.stdout, s.stderr) for s in said] == [(0, "repaired: 0\n", ""), (0, "fsck.ext4 -y /dev/x\nrepaired: 3\n", "")]
 
 
-@pytest.mark.parametrize("line", ["", "        ntfsfix \"${DEVICE}\" || ret=$?\n" * 2, "        ntfsfix -d \"${DEVICE}\" || ret=$?\n"], ids=["none", "two", "another"])
+@pytest.mark.parametrize("line", ["", "        ntfsfix \"${DEVICE}\" || ret=$?\n" * 2, "        ntfsfix -d \"${DEVICE}\" || ret=$?\n", cw.REPAIR + "        ntfsfix -d \"${DEVICE}\"\n"], ids=["none", "two", "another", "one more"])
 def test_the_build_stops_when_ntfsfix_is_started_in_another_way(base, monkeypatch, line):
     put(base, cw.MOUNTS, MOUNTS.replace(cw.REPAIR, line))
     monkeypatch.setitem(cw.AS_READ, cw.MOUNTS, hashlib.sha256((base / cw.MOUNTS).read_bytes()).hexdigest())

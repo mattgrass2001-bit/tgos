@@ -7,7 +7,7 @@
 # image/build/card-wait.py puts this program into the base's own script for such disks, before the disk is checked and mounted.
 #
 # The base means SD cards and disks at a USB port. But a built-in eMMC disk is called mmcblk0 like an SD card, and at each start the base repaired and mounted what was on it, Windows'
-# partition too, and TGOS's own (KI-505, D-440). So a disk that is not an SD card and not at USB is left alone here. The kernel says SD or MMC (that is eMMC) for mmcblk, and its path for a disk
+# partition too (KI-505, D-440). So a disk that is not an SD card and not at USB is left alone here. The kernel says SD or MMC (that is eMMC) for mmcblk, and its path for a disk
 # names the USB port. (lsblk's HOTPLUG is no help: it says 0 for a USB disk when the mainboard does not say what the port is for.)
 #
 # Another disk that gets the same name while this waits is the one that is mounted then. That is meant: the base starts nothing for it as long as this start holds the name's lock.
@@ -18,7 +18,7 @@ name=${1:?the name of a disk, such as mmcblk0p1}
 if [[ $name == mmcblk* ]]; then
   read -r kind 2>/dev/null <"/sys/class/block/${name%p[0-9]*}/device/type" && [[ $kind == SD* ]]
 else
-  [[ $(readlink -f "/sys/class/block/$name") == */usb[0-9]*/* ]]
+  [[ $(readlink -f "/sys/class/block/$name") =~ /usb[0-9]+/ ]]
 fi || { echo "/dev/$name is not an SD card or a USB disk, so it is neither repaired nor mounted by itself"; exit 1; }
 
 said=

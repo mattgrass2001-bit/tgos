@@ -1,10 +1,10 @@
 #!/usr/bin/python3
-"""The base's kernel, systemd, udev, udisks and mount scripts in QEMU, with a made-up Windows on a built-in eMMC disk. Three to five minutes, without KVM too (E-870).
+"""The base's kernel, systemd, udev, udisks and mount scripts in QEMU, with a made-up Windows on a built-in eMMC disk. Without KVM about ten minutes (E-870).
 
     sudo python3 -I run.py UNPACKED-BASE published | TREE        TREE: a checkout of TGOS; "published": the base alone, as in every version up to 0.1.10
 
 UNPACKED-BASE is made by tools/unpack-base.py and only read. QEMU needs its device `emmc` (since 9.1): set QEMU="podman run --rm -v /:/host ..." or so if the PC's own is older.
-The disks are files that this makes. Before and after, the SHA-256 of each is compared. A stand-in says that somebody is logged in; everything else is the base's own.
+The disks are files that this makes. Before and after, the SHA-256 of each is compared. A stand-in says that somebody is logged in, and the base's scripts wait longer than on a PC; everything else is the base's own.
 """
 import hashlib
 import os
@@ -73,6 +73,11 @@ def tree(work: Path) -> Path:
         for step in ("card-wait.py", "card-folders.py"):
             sh(sys.executable, "-I", TREE / "image/build" / step, root)
         (root / "usr/libexec/tgos/tgos-screen-open").write_text("#!/usr/bin/bash\nexit 0\n")
+    # Without KVM all of this takes minutes: more patience in the base's own waits, and nothing else
+    for name, old, new in (("block-device-event.sh", "! udevadm settle;", "! udevadm settle -t 900;"), ("block-device-event.sh", "+ 30 <", "+ 1200 <"), ("steamos-automount.sh", "flock -e -w 20 ", "flock -e -w 900 ")):
+        script = root / "usr/libexec/hwsupport" / name
+        assert script.read_text().count(old) == 1
+        script.write_text(script.read_text().replace(old, new))
     for link, to in (("mount.lowntfs-3g", "lowntfs-3g"), ("mount.ntfs-3g", "ntfs-3g")):      # unpack-base.py leaves a link to an absolute path as a file with that path in it
         (root / "usr/bin" / link).unlink()
         (root / "usr/bin" / link).symlink_to(to)
@@ -133,7 +138,7 @@ def main() -> int:
                                "-kernel", str(kernel), "-initrd", str(initrd(work)), "-append", "console=ttyS0 quiet loglevel=3 selinux=0 panic=-1 systemd.unit=lab.target systemd.show_status=0",
                                "-fsdev", f"local,id=host,path={root},security_model=passthrough,readonly=on", "-device", "virtio-9p-pci,fsdev=host,mount_tag=host", "-serial", "stdio", *devices],
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        end = time.monotonic() + 900
+        end = time.monotonic() + 1800
         for line in vm.stdout:
             print(re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", line.decode(errors="replace").rstrip("\r\n")), flush=True)
             if time.monotonic() > end:
