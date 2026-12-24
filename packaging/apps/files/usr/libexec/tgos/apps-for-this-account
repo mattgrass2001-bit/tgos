@@ -1,0 +1,125 @@
+#!/usr/bin/python3 -I
+"""The first sign-in of an account to a TGOS that has everyday programs of its own (D-532). plasma-workspace/env/tgos-apps.sh runs it once, before the desktop starts.
+
+An account from before keeps the programs that opened its files. Nobody had to choose them: a video player from the Store was simply the only one there. Now TGOS's own would take its place, so
+the one that opened a kind of file until now is written down as this account's choice. What the person has chosen in a file's properties or in Settings is there already, and stays.
+
+A new account on a new PC, where there is no web browser yet, asks for one: tgos-browser.timer brings it as soon as the PC is online. Only the first account of the PC does that, and only
+if it is an administrator's. So nothing is downloaded to a PC that has been in use, and a browser that somebody removed doesn't come back with the next account.
+"""
+import grp
+import importlib.machinery
+import importlib.util
+import os
+import pwd
+import re
+import sys
+from pathlib import Path
+
+OURS = re.compile(r"org\.kde\.(koko|haruna|elisa|okular)\.desktop|okularApplication_\w+\.desktop|zz\.tgos\.\w+\.desktop")
+LIST = Path("/etc/xdg/kde-mimeapps.list")
+
+
+def group(text: str, name: str) -> dict[str, list[str]]:
+    """One group of a mimeapps.list: the programs of each kind of file."""
+    said, now = {}, None
+    for line in text.splitlines():
+        if line.startswith("["):
+            now = line.strip()
+        elif now == f"[{name}]" and "=" in line and not line.startswith("#"):
+            kind, _, apps = line.partition("=")
+            said.setdefault(kind.strip(), [x.strip() for x in apps.split(";") if x.strip()])
+    return said
+
+
+def aliases(folders: list[Path]) -> dict[str, str]:
+    """The other names of a kind of file, as "audio/x-flac" for "audio/flac"."""
+    names = {}
+    for folder in folders:
+        file = folder / "mime/aliases"
+        if file.is_file():
+            names |= dict(line.split() for line in file.read_text(errors="replace").splitlines() if len(line.split()) == 2)
+    return names
+
+
+def before(kinds: list[str], folders: list[Path], lists: list[Path], alias: dict[str, str]) -> dict[str, str]:
+    """What opened each of these kinds until now, if it is a program that TGOS doesn't bring: as KDE decides it, first the lists of the system, then the alphabet."""
+    apps: dict[str, dict[str, None]] = {}
+    seen = {}
+    for folder in folders:
+        for file in sorted((folder / "applications").glob("**/*.desktop")):
+            name = "-".join(file.relative_to(folder / "applications").parts)
+            if name not in seen:                                     # the first folder that has it counts
+                try:
+                    seen[name] = file.read_text(errors="replace")
+                except OSError:
+                    continue
+    for name, text in sorted(seen.items()):
+        kind = re.search(r"(?m)^MimeType\s*=\s*(.*)$", text.partition("\n[Desktop Action")[0])
+        if kind and not OURS.fullmatch(name) and not re.search(r"(?m)^(Hidden\s*=\s*true|NotShowIn\s*=(.*;)?KDE(;.*)?)\s*$", text):
+            for one in kind[1].split(";"):
+                apps.setdefault(alias.get(one.strip(), one.strip()), {})[name] = None
+    named = [group(file.read_text(errors="replace"), "Default Applications") for file in lists if file.is_file()]
+    found = {}
+    for kind in kinds:
+        one = alias.get(kind, kind)
+        offers = apps.get(one, {})
+        first = [app for said in named for k, chosen in said.items() if alias.get(k, k) == one for app in chosen if app in seen and not OURS.fullmatch(app)]
+        if first or offers:
+            found[kind] = (first or list(offers))[0]
+    return found
+
+
+def keep(own: Path, chosen: dict[str, str], alias: dict[str, str]) -> list[str]:
+    """Writes the programs into the account's own list, behind what is there. Returns the kinds of files that were added."""
+    text = own.read_text(errors="surrogateescape") if own.is_file() else ""
+    there = {alias.get(k, k) for name in ("Default Applications", "Added Associations") for k in group(text, name)}
+    new = [f"{kind}={app};" for kind, app in chosen.items() if alias.get(kind, kind) not in there]
+    if not new:
+        return []
+    head = "[Default Applications]"
+    lines = text.splitlines()
+    if head not in [x.strip() for x in lines]:
+        lines += ([""] if lines else []) + [head]
+    at = [x.strip() for x in lines].index(head) + 1
+    lines[at:at] = new
+    own = Path(os.path.realpath(own))
+    own.parent.mkdir(parents=True, exist_ok=True)
+    fresh = own.with_name(own.name + ".new")
+    fresh.write_text("\n".join(lines) + "\n", errors="surrogateescape")
+    if own.exists():
+        fresh.chmod(own.stat().st_mode & 0o777)
+    os.replace(fresh, own)
+    return [x.partition("=")[0] for x in new]
+
+
+def first_administrator() -> bool:
+    """Whether this is the PC's first account, and one that may add programs."""
+    me = pwd.getpwuid(os.getuid())
+    people = [x.pw_uid for x in pwd.getpwall() if 1000 <= x.pw_uid < 60000]
+    return me.pw_uid == min(people, default=None) and grp.getgrnam("wheel").gr_gid in os.getgrouplist(me.pw_name, me.pw_gid)
+
+
+def main(config: Path) -> str:
+    loader = importlib.machinery.SourceFileLoader("web_browser", str(Path(__file__).with_name("web-browser")))
+    browser = importlib.util.module_from_spec(importlib.util.spec_from_loader("web_browser", loader))
+    sys.dont_write_bytecode = True
+    loader.exec_module(browser)
+    folders = browser.data_folders()
+    if (config / "plasma-org.kde.plasma.desktop-appletsrc").is_file():
+        alias = aliases(folders)
+        kinds = [k for k, apps in group(LIST.read_text(), "Default Applications").items() if OURS.fullmatch(apps[0]) and not apps[0].startswith("zz.")]
+        places = [Path(x) for x in (os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(":") if x.startswith("/")] + [x / "applications" for x in folders]
+        lists = [place / name for place in places for name in ("kde-mimeapps.list", "mimeapps.list") if place / name != LIST]
+        kept = keep(config / "mimeapps.list", before(kinds, folders, lists, alias), alias)
+        return f"an account from before: {len(kept)} kinds of files keep the program that opened them" if kept else "an account from before: nothing to keep"
+    if not browser.browsers(folders) and first_administrator():
+        mark = config / "tgos/browser-wanted"
+        mark.parent.mkdir(parents=True, exist_ok=True)
+        mark.touch()
+        return "a new account: a web browser comes as soon as this PC is online"
+    return "a new account"
+
+
+if __name__ == "__main__":
+    print("the programs for this account:", main(Path(sys.argv[1])))

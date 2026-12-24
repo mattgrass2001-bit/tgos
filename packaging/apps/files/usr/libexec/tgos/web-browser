@@ -1,0 +1,310 @@
+#!/usr/bin/python3 -I
+"""Stands in the place of the web browser until there is one (D-531).
+
+    web-browser [ADDRESS...]      the button "Web Browser", and every link that is opened on a PC without a browser
+    web-browser --by-itself       brings Firefox after the first sign-in on a new PC. tgos-browser.timer runs it every two minutes, only while the mark of apps-for-this-account is there
+
+Firefox comes from Flathub, as if the person had taken it from the Store, and gets its updates from there. Nothing here runs as root: the installation asks the system's own rule, which
+lets an administrator who sits at the PC install from Flathub without a password. By itself it comes once, never over a metered connection, and never again after somebody canceled or
+removed it. Pressing the button is asking for it, at any time.
+"""
+import importlib.machinery
+import importlib.util
+import os
+import re
+import sys
+import threading
+import time
+from pathlib import Path
+
+FIREFOX, REMOTE = "app/org.mozilla.firefox/x86_64/stable", "flathub"
+OURS = "zz.tgos.Browser"
+TRIES = 8                                                            # by itself, after 5 minutes, 15, 45 and so on; the last one comes about three days after the first
+# what a page says, and what its buttons do: (icon, title, text, main button, other button)
+PAGES = {
+    "none": ("internet-web-browser", "No web browser yet", "Get Firefox, or pick another browser in the Store.", ("Get Firefox", "get"), ("Open the Store", "store")),
+    "offline": ("network-offline-symbolic", "You're offline", "Connect to the internet, and Firefox downloads.", ("Open Network Settings", "network"), None),
+    "metered": ("internet-web-browser", "Download Firefox?", "It's up to 700 MB, and this connection may cost extra.", ("Download", "get"), ("Not Now", "close")),
+    "getting": ("internet-web-browser", "Getting Firefox", "You can close this window. The download goes on.", None, ("Cancel", "cancel")),
+    "failed": ("dialog-warning-symbolic", "Firefox didn't download", "", ("Try Again", "get"), ("Open the Store", "store")),
+}
+
+
+def data_folders() -> list[Path]:
+    home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    folders = [home, home / "flatpak/exports/share", Path("/var/lib/flatpak/exports/share"), Path("/usr/local/share"), Path("/usr/share")]
+    return list(dict.fromkeys(folders + [Path(x) for x in (os.environ.get("XDG_DATA_DIRS") or "").split(":") if x.startswith("/")]))
+
+
+def browsers(folders: list[Path] | None = None) -> list[str]:
+    """The desktop files of the web browsers on this PC, without the one that stands in for them."""
+    found = []
+    for folder in data_folders() if folders is None else folders:
+        for file in sorted((folder / "applications").glob("*.desktop")):
+            try:
+                text = file.read_text(errors="replace")
+            except OSError:
+                continue                                             # a link that leads nowhere
+            if file.stem != OURS and re.search(r"(?m)^MimeType\s*=(.*;)?\s*x-scheme-handler/https?\s*(;|$)", text) and not re.search(r"(?m)^Hidden\s*=\s*true\s*$", text):
+                found.append(file.name)
+    return found
+
+
+def wanted_mark() -> Path:
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "tgos/browser-wanted"
+
+
+def failed_by_itself(mark: Path, now: float) -> None:
+    """The next try comes later each time, and after the last one it stays away. The mark's own date says when."""
+    tries = len(mark.read_text().split())
+    if tries + 1 >= TRIES:
+        return mark.unlink()
+    mark.write_text("failed\n" * (tries + 1))
+    os.utime(mark, (now, now + 600 * 3 ** tries / 2))
+
+
+def its_turn(mark: Path, now: float) -> bool:
+    """A clock that has been set back since then doesn't count: no try waits for more than three days."""
+    return mark.exists() and (not mark.read_text() or not now < mark.stat().st_mtime < now + 3 * 86400)
+
+
+def web(address: str) -> bool:
+    return re.match(r"https?://", address, re.I) is not None
+
+
+def next_page(connected: str, metered: bool, agreed: bool) -> str:
+    """What stands between this PC and the download. CONNECTED is NetworkManager's word: none, portal, full."""
+    if connected == "portal":
+        return "portal"
+    if connected != "full":
+        return "offline"
+    return "metered" if metered and not agreed else "getting"
+
+
+def reason(domain: str, code: int, message: str) -> str:
+    """One short line for a download that failed."""
+    if domain == "g-io-error-quark" and code == 12 or "space" in message.lower():
+        return "The disk is full. Free some space, then try again."
+    if "NotAuthorized" in message or "not allowed" in message.lower() or "authentic" in message.lower():
+        return "Only an administrator of this PC can add programs."
+    return "The connection dropped, or Flathub didn't answer."
+
+
+class Share:
+    """How far a download is, when it comes in several parts. The parts with other languages count little: only this PC's own come."""
+
+    def __init__(self, sizes: dict[str, int]):
+        self.sizes = {ref: size / 50 if ".Locale/" in ref else size for ref, size in sizes.items()}
+        self.done: dict[str, float] = {}
+
+    def at(self, ref: str, percent: int) -> float:
+        self.done[ref] = max(self.done.get(ref, 0), min(percent, 100) / 100)
+        whole = sum(self.sizes.values())
+        return sum(self.sizes.get(r, 0) * p for r, p in self.done.items()) / whole if whole else 0
+
+
+def beside(name: str):
+    """Another file of this folder, as a module."""
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), str(Path(__file__).with_name(name)))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    sys.dont_write_bytecode = True                                   # /usr can't be written
+    loader.exec_module(module)
+    return module
+
+
+def main(argv: list[str]) -> int:
+    import gi
+    gi.require_version("Flatpak", "1.0")
+    small = beside("small-window")
+    from gi.repository import Adw, Flatpak, Gdk, Gio, GLib, Gtk
+
+    class Getter:
+        """One download in a thread of its own. Tells through TELL(what, value) in the main loop: 'share', 'done', 'failed', 'canceled'."""
+
+        def __init__(self, tell, asked: bool):
+            self.stop, self.asked = Gio.Cancellable(), asked
+            self.tell = lambda *what: GLib.idle_add(lambda: tell(self, *what) and False)
+            threading.Thread(target=self.run, daemon=True).start()
+
+        def run(self):
+            try:
+                place = Flatpak.Installation.new_system(self.stop)
+                place.set_no_interaction(not self.asked)             # by itself it never opens a question for a password
+                work = Flatpak.Transaction.new_for_installation(place, self.stop)
+                work.add_install(REMOTE, FIREFOX, None)
+                share = Share({})
+
+                def ready(_):
+                    share.__init__({x.get_ref(): x.get_download_size() for x in work.get_operations()})
+                    return True
+
+                def begins(_, part, progress, __):
+                    ref = part.get_ref()
+                    progress.set_update_frequency(300)
+                    progress.connect("changed", lambda p: self.tell("share", share.at(ref, p.get_progress())))
+
+                work.connect("ready", ready)
+                work.connect("new-operation", begins)
+                work.connect("operation-done", lambda _, part, *__: self.tell("share", share.at(part.get_ref(), 100)))
+                work.run(self.stop)
+                self.tell("done", None)
+            except GLib.Error as e:
+                if e.matches(Flatpak.Error.quark(), Flatpak.Error.ALREADY_INSTALLED):
+                    self.tell("done", None)
+                elif self.stop.is_cancelled():
+                    self.tell("canceled", None)
+                else:
+                    print(f"web-browser: {e.domain} {e.code}: {e.message}", file=sys.stderr)
+                    self.tell("failed", reason(e.domain, e.code, e.message))
+
+    class Window(small.SmallWindow):
+        def __init__(self, app):
+            super().__init__(app, "Web Browser", "internet-web-browser")
+            self.bar, self.words, self.web = Gtk.ProgressBar(show_text=True), None, None
+            for name, (icon, title, text, main, other) in PAGES.items():
+                page, line = small.page(icon, title, text, main, other, self.bar if name == "getting" else None)
+                self.pages.add_named(page, name)
+                if name == "failed":
+                    self.words = line
+
+        def show_page(self, name: str, text: str = ""):
+            if name == "portal":
+                self.sign_in_page()
+            if name == "failed":
+                self.words.set_label(text)
+            if self.pages.get_visible_child_name() != name:
+                self.pages.set_visible_child_name(name)
+                self.set_default_size(*((900, 680) if name == "portal" else small.SIZE))
+
+        def sign_in_page(self):
+            """The page of a hotel's or a train's Wi-Fi, which every other link leads to until somebody has agreed there. It keeps nothing."""
+            if self.web:
+                return
+            gi.require_version("WebKit", "6.0")
+            from gi.repository import WebKit
+            self.web = WebKit.WebView(network_session=WebKit.NetworkSession.new_ephemeral(), vexpand=True)
+            self.web.connect("create", lambda view, action: view.load_uri(action.get_request().get_uri()) and None)          # a new window opens in this one
+            self.pages.add_named(self.web, "portal")
+            self.web.load_uri(self.get_application().check_address())
+
+    class App(Adw.Application):
+        def __init__(self):
+            super().__init__(application_id=OURS, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+            self.window = self.getter = None
+            self.links, self.agreed, self.asked, self.part = [], False, False, 0.0
+            self.net = Gio.NetworkMonitor.get_default()
+            self.net.connect("network-changed", lambda *_: self.look())
+            self.net.connect("notify::connectivity", lambda *_: self.look())
+            for name in "get", "cancel", "store", "network", "close":
+                action = Gio.SimpleAction.new(name, None)
+                action.connect("activate", lambda _, __, name=name: getattr(self, "do_it_" + name)())
+                self.add_action(action)
+
+        # --- what is asked of it
+        def do_command_line(self, line):
+            words = line.get_arguments()[1:]
+            by_itself = words == ["--by-itself"]
+            if browsers():
+                self.ready([w for w in words if web(w)], opened=not by_itself)
+                return 0
+            if by_itself:
+                if its_turn(wanted_mark(), time.time()) and next_page(self.connected(), self.net.get_network_metered(), False) == "getting":
+                    self.look()
+                return 0
+            self.links += [w for w in words if web(w)]
+            self.window = self.window or Window(self)
+            self.window.connect("close-request", self.closed)
+            self.look()
+            self.window.present()
+            return 0
+
+        def closed(self, window):
+            self.window = None
+            self.links, self.asked = [], False
+            return False
+
+        # --- its own steps
+        def connected(self) -> str:
+            now = self.net.get_connectivity()
+            return {Gio.NetworkConnectivity.FULL: "full", Gio.NetworkConnectivity.PORTAL: "portal"}.get(now, "none") if self.net.get_network_available() else "none"
+
+        def check_address(self) -> str:
+            """Where the page of the Wi-Fi is: any address without a lock leads to it."""
+            plain = [x for x in self.links if x.lower().startswith("http://")]
+            return plain[0] if plain else "http://fedoraproject.org/static/hotspot.txt"
+
+        def look(self, *_):
+            """Takes the next step, after anything has changed."""
+            if self.getter:
+                return self.show("getting")
+            if not (self.asked or wanted_mark().exists()):
+                return self.show("none")
+            page = next_page(self.connected(), self.net.get_network_metered(), self.agreed)
+            self.show(page)
+            if page == "getting":
+                self.part, self.getter = 0.0, Getter(self.heard, self.asked)
+                self.hold()                                          # the download needs no window
+                self.show(page)
+
+        def show(self, page: str, text: str = ""):
+            if self.window:
+                self.window.show_page(page, text)
+                if page == "getting":
+                    self.window.bar.set_fraction(self.part)
+                    self.window.bar.set_text(f"{self.part:.0%}" if self.part else "Starting")
+
+        def heard(self, who, what, value):
+            if who is not self.getter:
+                return
+            if what == "share":
+                self.part = max(self.part, value)
+                return self.show("getting")
+            self.getter = None
+            self.release()                                           # and without a window this is the end
+            if what == "done":
+                self.ready(self.links, opened=self.window is not None)
+            elif what == "canceled":
+                self.look()
+            elif what == "failed":
+                self.asked = False
+                self.show("failed", value)
+                if wanted_mark().exists():
+                    failed_by_itself(wanted_mark(), time.time())
+
+        def ready(self, links, opened: bool):
+            wanted_mark().unlink(missing_ok=True)
+            if opened:
+                app = Gio.AppInfo.get_default_for_uri_scheme("https")
+                if not app or app.get_id() == OURS + ".desktop":
+                    app = next(filter(None, (Gio.DesktopAppInfo.new(x) for x in browsers())), None)
+                if app:
+                    app.launch_uris(links, Gdk.Display.get_default().get_app_launch_context())
+            self.quit()
+
+        # --- the buttons
+        def do_it_get(self):
+            self.asked = True
+            self.agreed = self.agreed or self.net.get_network_metered() and self.window.pages.get_visible_child_name() == "metered"
+            self.look()
+
+        def do_it_cancel(self):
+            """Who cancels means it: it doesn't start by itself again."""
+            wanted_mark().unlink(missing_ok=True)
+            self.asked = False
+            if self.getter:
+                self.getter.stop.cancel()                            # "canceled" comes when Flatpak has put its things away
+
+        def do_it_store(self):
+            Gio.DesktopAppInfo.new("io.github.kolunmi.Bazaar.desktop").launch_uris(["appstream://org.mozilla.firefox"], None)
+
+        def do_it_network(self):
+            Gio.Subprocess.new(["systemsettings", "kcm_networkmanagement"], Gio.SubprocessFlags.NONE)
+
+        def do_it_close(self):
+            self.window.close()
+
+    return App().run(argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -1,0 +1,119 @@
+#!/usr/bin/python3 -I
+"""Says how a program comes to TGOS when somebody opens the installer of another system (D-533): a Windows program (.exe, .msi, .msix), or a packet for another Linux (.deb, .rpm).
+
+    open-installer FILE
+
+It reads only the file's name, runs nothing and changes nothing. A program that somebody has added for such files, as Bottles is one for .exe, is asked before this one.
+"""
+import importlib.machinery
+import importlib.util
+import re
+import sys
+from pathlib import Path
+from urllib.parse import quote, unquote, urlsplit
+
+LUTRIS, STORE = "net.lutris.Lutris.desktop", "io.github.kolunmi.Bazaar.desktop"
+# what people know from Windows: how the file is called there, the program's name, and where it is on TGOS: a page of the Store, or a program that is here
+KNOWN = (
+    (r"steam_?setup", "Steam", "steam.desktop"),
+    (r"epic(games|installer|_|\b)", "Epic", "com.heroicgameslauncher.hgl"), (r"gog_?galaxy", "GOG", "com.heroicgameslauncher.hgl"),
+    (r"battle\.?net", "Battle.net", LUTRIS), (r"ea(app|desktop)|originsetup", "the EA app", LUTRIS), (r"ubisoft|uplay", "Ubisoft Connect", LUTRIS),
+    (r"roblox", "Roblox", "org.vinegarhq.Sober"), (r"minecraft", "Minecraft", "com.mojang.Minecraft"), (r"modrinth", "Modrinth", "com.modrinth.ModrinthApp"),
+    (r"discord", "Discord", "com.discordapp.Discord"), (r"teamspeak", "TeamSpeak", "com.teamspeak.TeamSpeak"), (r"tsetup|telegram", "Telegram", "org.telegram.desktop"),
+    (r"signal[-_ ]?desktop", "Signal", "org.signal.Signal"), (r"zoom(installer|us|_|\b)", "Zoom", "us.zoom.Zoom"), (r"slack", "Slack", "com.slack.Slack"), (r"spotify", "Spotify", "com.spotify.Client"),
+    (r"firefox", "Firefox", "org.mozilla.firefox"), (r"(google[-_ ]?)?chrome", "Chrome", "com.google.Chrome"), (r"brave", "Brave", "com.brave.Browser"), (r"(microsoft)?edge", "Edge", "com.microsoft.Edge"),
+    (r"opera(gx|setup|_|\b)", "Opera", "com.opera.Opera"), (r"vivaldi", "Vivaldi", "com.vivaldi.Vivaldi"), (r"obs[-_ ]?studio", "OBS Studio", "com.obsproject.Studio"), (r"vlc", "VLC", "org.videolan.VLC"),
+    (r"gimp", "GIMP", "org.gimp.GIMP"), (r"krita", "Krita", "org.kde.krita"), (r"blender", "Blender", "org.blender.Blender"), (r"audacity", "Audacity", "org.audacityteam.Audacity"),
+    (r"kdenlive", "Kdenlive", "org.kde.kdenlive"), (r"libreoffice", "LibreOffice", "org.libreoffice.LibreOffice"), (r"vscode|code[-_](x64|amd64|user)|code_\d", "Visual Studio Code", "com.visualstudio.code"),
+    (r"qbittorrent", "qBittorrent", "org.qbittorrent.qBittorrent"), (r"bitwarden", "Bitwarden", "com.bitwarden.desktop"), (r"openrgb", "OpenRGB", "org.openrgb.OpenRGB"),
+)
+WINDOWS = ".exe", ".msi", ".msix", ".appx"
+DRIVERS = r"whql|adrenalin|nvidia[-_ ]?app|geforce|radeon|amd[-_ ]?(chipset|software)|realtek|chipset|intel.*(graphics|gfx|wifi)|vc_?redist|directx|dxwebsetup|dotnet|windowsdesktop-runtime"
+
+
+def file_name(word: str) -> str:
+    """The name of the file that KDE hands over, as a path or as an address."""
+    return Path(unquote(urlsplit(word).path) if re.match(r"\w+://", word) else word).name
+
+
+def program_name(name: str) -> str:
+    """The program's name in that of its installer: "Acme" for "Acme-Setup-1.2.3-x64.exe"."""
+    name = re.sub(r"\.(exe|msix?|appx|deb|rpm)$", "", name, flags=re.I)
+    name = re.sub(r"(?i)(?<=[a-z])(setup|installer)(?![a-z])", " ", name)
+    words = [w for w in re.split(r"[-_. ()\[\]+]+", name) if w and not re.fullmatch(
+        r"(?i)v?\d+[a-z]?|\d{1,2}|setup|install(er|ation)?|latest|stable|release|win(dows|32|64)?|x?(86|64)|x86|x64|amd64|arm64|noarch|all|fc\d+|el\d+|ubuntu\d*|deb\d*|portable|web|full|online|offline|user|gui|current|64bit|32bit", w)]
+    return " ".join(words[:3])
+
+
+def answer(name: str) -> dict:
+    """What the window says of a file with this name, and what its buttons open: ("app", desktop file), ("store", id) or ("search", words)."""
+    if not name:
+        return {"title": "Programs come from the Store", "text": "Search there, press Install, and the program is in the start menu.", "main": ("Open the Store", "app", STORE), "other": None}
+    windows = name.lower().endswith(WINDOWS)
+    if name.lower().endswith((".dll", ".sys", ".drv", ".cpl", ".ocx", ".scr", ".efi")):
+        return {"title": "This file belongs to a Windows program", "text": "It works together with the game or program it came with. There's nothing to open here.", "main": None, "other": None}
+    if windows and re.search(DRIVERS, name, re.I):
+        return {"title": "TGOS brings this itself", "text": "Drivers come with TGOS and its updates. Steam and Lutris bring what Windows games need. You don't need this file.", "main": None, "other": None}
+    for pattern, program, where in KNOWN:
+        if re.match(rf"(?i)[\W_]*({pattern})", name):
+            if where == "steam.desktop":
+                return {"title": "Steam is already here", "text": "It's in the bar and in the start menu.", "main": ("Open Steam", "app", where), "other": None}
+            if where == LUTRIS:
+                return {"title": f"Get {program} through Lutris", "text": f"Open Lutris, choose + at the top, then “Search the Lutris website for installers”, and type {program.removeprefix('the ')}.",
+                        "main": ("Open Lutris", "app", where), "other": None}
+            if where == "com.heroicgameslauncher.hgl":
+                return {"title": f"Play your {program} games with Heroic", "text": "Heroic is a game launcher from the Store. Sign in there with the same account.", "main": ("Show Heroic in the Store", "store", where), "other": None}
+            return {"title": f"{program} is in the Store", "text": "The version there runs on TGOS and stays up to date by itself.", "main": (f"Show {program}", "store", where), "other": None}
+    wanted = program_name(name)
+    search = (f"Search the Store for “{wanted}”", "search", wanted) if wanted else ("Open the Store", "app", STORE)
+    if windows:
+        return {"title": "This program is for Windows", "text": "Look for it in the Store: many programs have a version for TGOS. For a Windows game that isn't on Steam, open Lutris, choose + at the top, "
+                "then “Install a Windows game from an executable”.", "main": search, "other": ("Open Lutris", "app", LUTRIS)}
+    return {"title": "This program is packed for another Linux", "text": "Programs for TGOS are in the Store. They update by themselves and leave the system alone.", "main": search,
+            "other": ("See What's Inside", "inside", "")}
+
+
+def main(argv: list[str]) -> int:
+    loader = importlib.machinery.SourceFileLoader("small_window", str(Path(__file__).with_name("small-window")))
+    small = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    sys.dont_write_bytecode = True
+    loader.exec_module(small)
+    from gi.repository import Adw, Gdk, Gio
+
+    class App(Adw.Application):
+        def __init__(self):
+            super().__init__(application_id="zz.tgos.Installer", flags=Gio.ApplicationFlags.HANDLES_OPEN | Gio.ApplicationFlags.NON_UNIQUE)
+            self.file = None
+
+        def do_activate(self):
+            self.do_open([], 0, "")
+
+        def do_open(self, files, _count, _hint):
+            self.file = files[0] if files else None
+            said = answer(file_name(self.file.get_uri()) if self.file else "")
+            for which in "main", "other":
+                if said[which]:
+                    action = Gio.SimpleAction.new(which, None)
+                    action.connect("activate", lambda *_, what=said[which]: self.go(*what[1:]))
+                    self.add_action(action)
+            window = small.SmallWindow(self, "Add a Program", "system-software-install")
+            icon = {"steam.desktop": "steam", LUTRIS: "net.lutris.Lutris"}.get(said["main"][2] if said["main"] else "", "system-software-install")
+            window.pages.add_child(small.page(icon, said["title"], said["text"], *((said[w][0], w) if said[w] else None for w in ("main", "other")))[0])
+            window.present()
+
+        def go(self, how, what):
+            context = Gdk.Display.get_default().get_app_launch_context()
+            if how == "search":
+                Gio.Subprocess.new(["bazaar", f"--search-for={what}"], Gio.SubprocessFlags.NONE)
+            elif how == "inside":
+                Gio.DesktopAppInfo.new("org.kde.ark.desktop").launch([self.file], context)
+            else:
+                app = Gio.DesktopAppInfo.new(STORE if how == "store" else what)
+                app.launch_uris([f"appstream://{quote(what)}"] if how == "store" else [], context)
+            self.get_active_window().close()
+
+    return App().run(argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -1,0 +1,42 @@
+"""The small windows of the everyday programs have one shape: a sign, a title, a line or two, one or two buttons. web-browser and open-installer load this file; it is no program."""
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gtk, Pango  # noqa: E402
+
+SIZE = 460, 380
+
+
+def page(icon: str, title: str, text: str, main=None, other=None, extra: Gtk.Widget | None = None) -> tuple[Gtk.Widget, Gtk.Label]:
+    """MAIN and OTHER are (word, name of an action of the program). Gives the page and its line of text."""
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, valign=Gtk.Align.CENTER, margin_start=24, margin_end=24, margin_bottom=24)
+    box.append(Gtk.Image(icon_name=icon, pixel_size=64, margin_bottom=10))
+    for words, style in (title, "title-3"), (text, "dim-label"):
+        line = Gtk.Label(label=words, wrap=True, justify=Gtk.Justification.CENTER, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=48)
+        line.add_css_class(style)
+        box.append(line)
+    if extra:
+        extra.set_margin_top(10)
+        box.append(extra)
+    row = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, margin_top=16)
+    for button in other, main:
+        if button:
+            b = Gtk.Button(label=button[0], action_name=f"app.{button[1]}")
+            if button is main:
+                b.add_css_class("suggested-action")
+            row.append(b)
+    box.append(row)
+    return box, line
+
+
+class SmallWindow(Adw.ApplicationWindow):
+    def __init__(self, app: Adw.Application, title: str, icon: str):
+        super().__init__(application=app, title=title, icon_name=icon, default_width=SIZE[0], default_height=SIZE[1])
+        self.pages = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        frame = Adw.ToolbarView(content=self.pages)
+        frame.add_top_bar(Adw.HeaderBar())
+        self.set_content(frame)
+        keys = Gtk.ShortcutController(scope=Gtk.ShortcutScope.GLOBAL)
+        keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("Escape"), Gtk.CallbackAction.new(lambda *_: self.close() or True)))
+        self.add_controller(keys)

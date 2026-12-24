@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Add a Program
+Comment=How programs for Windows and for other Linux systems come to TGOS
+Exec=/usr/libexec/tgos/open-installer %u
+Icon=system-software-install
+# Not in the list of programs: it answers when somebody opens such a file. The name begins with zz so that any program that is added for these files comes before it (D-533).
+# For the same reason it names application/x-msdownload and not the narrower kind below it: programs like Bottles name that one too, and KDE takes the narrower kind first
+NoDisplay=true
+StartupNotify=true
+MimeType=application/x-msdownload;application/x-msi;application/msix;application/appx;application/vnd.debian.binary-package;application/x-rpm;

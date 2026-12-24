@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Puts what TGOS adds to the everyday programs into DESTDIR: which one opens what, how they look at first, and the button that brings a web browser. The programs themselves come before
+# this, as packages of Fedora: packages.sh.
+#
+# usage: packaging/apps/install.sh DESTDIR
+set -euo pipefail
+
+DESTDIR="${1:?usage: install.sh DESTDIR}"
+DESTDIR="${DESTDIR%/}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+cd "$HERE/files"
+while IFS= read -r -d '' file; do
+  mode=0644
+  case $file in ./usr/libexec/*) mode=0755 ;; esac
+  install -D -m "$mode" "$file" "$DESTDIR/$file"
+done < <(find . -name __pycache__ -prune -o -type f -print0)
+while IFS= read -r -d '' link; do
+  mkdir -p "$DESTDIR/${link%/*}"
+  cp -P --remove-destination "$link" "$DESTDIR/$link"
+done < <(find . -type l -print0)
