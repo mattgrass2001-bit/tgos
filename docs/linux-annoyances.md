@@ -404,14 +404,15 @@ each program does was read in its sources, not run. [UNTESTED]
     stays by an exception for Valve's vendor number ([D-077](decisions.md#d-077)). Other programs can then read those lizard keys too (KI-109).
   - The keyboard and mouse event nodes that lizard mode makes lose the tag. The desktop still gets them through logind; Steam reads the hidraw node.
   - Not checked: the receivers of the 2026 controller (`28de:1304`, `28de:1305`).
-- **Other game controllers stay.** Their event nodes (`ID_INPUT_JOYSTICK`) and their hidraw nodes, which declare no keys, keep the tag; so do the
+- **Other game controllers stay.** Their event nodes (`ID_INPUT_JOYSTICK`) and their hidraw nodes, which declare no keys, keep the tag; so do the nodes of the one known
+  controller that declares keys too, the Xbox Elite Series 2 over Bluetooth ([D-480](decisions.md#d-480); 0.1.9 and 0.1.10 took them, KI-570), and so do the
   DualSense's motion sensors. The DualSense's touchpad is a node of its own and loses the tag where a base rule gave it (OpenRGB's rule names the
   DualSense). Steam reads the touchpad through the controller's hidraw node; a game or emulator that opens the touchpad's event node itself loses it.
   `/dev/uinput`, where Steam Input makes its virtual controllers, is not touched.
 - **Tablets, touchpads and touchscreens** lose the tag where a base rule gave it. KWin and gamescope open them through logind, as before. A program
   that opens them itself (OpenTabletDriver, not in the image) needs the way back below; which programs in the base do so was not checked.
-- **Check.** `/usr/libexec/tgos/tgos-hid-keyboard /sys/class/hidraw/hidrawN` prints `keyboard` for a node that is taken away, and `none` or
-  `valve-controller` for one that stays; `getfacl /dev/hidrawN` shows whether the person has it.
+- **Check.** `/usr/libexec/tgos/tgos-hid-keyboard /sys/class/hidraw/hidrawN` prints `keyboard` for a node that is taken away, and `none`,
+  `valve-controller` or `known-controller` for one that stays; `getfacl /dev/hidrawN` shows whether the person has it.
 - **The way back for one device**, at the cost that every program of the person can read that device's keys again:
   1. Find the HID device: `udevadm info -q path /dev/hidrawN` ends in `.../BBBB:VVVV:PPPP.NNNN/hidraw/hidrawN` (bus, vendor, product).
   2. Write a rule file in `/etc/udev/rules.d` whose name sorts after `72-tgos-input-access.rules` and before `73-seat-late.rules`, for example
@@ -469,10 +470,13 @@ each program does was read in its sources, not run. [UNTESTED]
 - **The change** (since 0.1.9). A small user service, `tgos-controller-activity.service`, runs `/usr/libexec/tgos/tgos-controller-activity` in the desktop session.
   It reads a device only if udev marks it as a game controller and as nothing that types or points, and the kernel's list of what it has shows a
   controller button or a main stick, wheel or pedal axis, no letter keys and no pointer motion; it checks that list again on the opened file. It opens
-  them read-only and without grabbing them, so games see every event as before. The controllers of two kernel drivers are left alone, because the
+  them read-only and without grabbing them, so games see every event as before. (From 0.9 on it also reads the Xbox Elite Series 2 over Bluetooth, which has letter
+  keys beside its sticks and buttons; the kernel keeps those keys from it, KI-570.) The controllers of some kernel drivers are left alone, because the
   driver changes the device when the node is opened (read in Linux's source): hid-steam takes the 2015 Steam Controller out of its mouse and keyboard
   mode, and hid-wiimote turns on a Wii Remote's camera, motion sensor and extensions. That leaves out everything those drivers drive, the Steam Deck's
-  controls, the Wii U Pro Controller and the Balance Board included. A button or d-pad press, or a stick, trigger or pedal moved by a twentieth of
+  controls, the Wii U Pro Controller and the Balance Board included. From 0.9 on it leaves Thrustmaster's force feedback wheels and HORI's truck wheel alone too: an opened
+  Thrustmaster wheel draws more power and can run its fan, and HORI's sets the order of its axes by the program that opens it (KI-572). While one of these is in use, only
+  Steam, the launcher or the game keeps the screen on. A button or d-pad press, or a stick, trigger or pedal moved by a twentieth of
   its range (a tenth of a centred stick's way to one side), counts; the jitter of an axis that rests off centre does not, which KWin's plugin counts, nor does
   the first report of a stick after the controller came ([KI-413](known-issues.md), for the version after 0.1.10). At
   most every 5 seconds, and once more at the end of those 5 seconds if there was more activity, it calls
@@ -491,7 +495,7 @@ each program does was read in its sources, not run. [UNTESTED]
 - **Check on a running TGOS.** `systemctl --user status tgos-controller-activity`; with a controller connected, `journalctl --user -u
   tgos-controller-activity` names it ("watching game controller ..."). Set the screen lock to one minute, play with the controller only for two minutes,
   with Steam closed: the screen stays unlocked. [UNTESTED]
-- **Test.** `tests/test_controller_activity.py`; 50 of 50 planted faults caught
+- **Test.** `tests/test_controller_activity.py`; 60 of 60 planted faults caught
   ([planted-faults.py](../evidence/fixes/controller-activity/planted-faults.py)).
 
 ## Sound

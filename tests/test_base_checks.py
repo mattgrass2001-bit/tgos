@@ -692,7 +692,7 @@ def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 53 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 54 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
         "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules",
         # read on 2026-12-15, from the first builds on GitHub
@@ -702,6 +702,7 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
         "69-vhba.rules",                                                                                # 2026-12-22: its driver is closed (KI-263)
         "72-tgos-vm-devices.rules",                                                                     # TGOS's own (KI-214)
         "72-tgos-ai-processor.rules",                                                                   # TGOS's own (KI-319)
+        "61-tgos-pedals.rules",                                                                         # TGOS's own (KI-571)
         "72-tgos-input-access.rules"}                                                                   # TGOS's own (KI-83)
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):
@@ -715,7 +716,8 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
                 shutil.copy(FILES / "usr/lib/udev/rules.d" / uc.TAKEN_BACK[name, text][0], root / "usr/lib/udev/rules.d")
             (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                          # as libgphoto2's: cameras by their interface class too
             (root / "usr/lib/udev/hwdb.d/20-camera.hwdb").write_text("usb:v*p*d*dc*dsc*dp*ic06isc01ip01*\n ID_GPHOTO2=1\n")
-            found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]    # (00-first's import: RI-4)
+            found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f
+                     or name == "61-tgos-pedals.rules" and name in f]                                    # (00-first's import: RI-4; the pedals' rule does nothing else)
             assert bool(found) == bool(expect) and len(uc.found(root)) >= 1, (name, change)
 
 

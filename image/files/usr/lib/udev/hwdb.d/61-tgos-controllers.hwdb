@@ -1,0 +1,11 @@
+# TGOS: game controllers that udev takes for keyboards (KI-570, D-480). Read after systemd's 60-input-id.hwdb, which has the first one for one firmware version (0517) only.
+#
+# The Xbox Elite Series 2 over Bluetooth declares a keyboard beside its sticks and buttons, for the keys that its owner puts on a button in the Xbox Accessories app. udev's
+# input_id sees the keys and says keyboard, and 72-tgos-input-access.rules then takes the controller from Steam and every game. 0B22 is Bluetooth LE, 0B05 the older firmware
+# (before 5.x) over classic Bluetooth. Each pattern asks for the buttons A and B (130, 131) and the left stick (axes 0, 1) as well, so that a device which only types never counts
+# as a controller, whatever number it gives itself.
+
+# Xbox Elite Series 2 over Bluetooth, every firmware
+id-input:modalias:input:b0005v045Ep0B22*k*,130,131,*ra0,1,*
+id-input:modalias:input:b0005v045Ep0B05*k*,130,131,*ra0,1,*
+ ID_INPUT_JOYSTICK=1

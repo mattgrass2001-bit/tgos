@@ -1048,3 +1048,181 @@ def test_ri5_pointer_nodes_lose_the_tag_and_controllers_and_sensors_keep_it(tmp_
 ])
 def test_the_helper_counts_a_keypad_collection_as_a_keyboard(descriptor):
     assert hk.declares_keyboard(descriptor) is True
+
+
+# --- 6. controllers that also declare a keyboard (KI-570, D-480) and pedals without buttons (KI-571, D-481). Rounds of edge cases, 2026-12-24 -------------------------------
+# The report descriptors are those that owners published (evidence/fixes/controllers-with-keys/README.md); no such controller was here. on-the-base.py runs the same cases with the
+# base's own udev and hardware database.
+PADS = REPO / "evidence/fixes/controllers-with-keys/descriptors"
+ELITE, ELITE_BPF, ELITE_OLD = (bytes.fromhex("".join(line for line in (PADS / f"{n}.txt").read_text().splitlines() if not line.startswith("#")))
+                               for n in ("elite-2-ble-5.23", "elite-2-ble-5.23-after-hid-bpf", "elite-2-old-firmware"))
+CONTROLLERS_HWDB = FILES / "usr/lib/udev/hwdb.d/61-tgos-controllers.hwdb"
+PEDALS = FILES / "usr/lib/udev/rules.d/61-tgos-pedals.rules"
+STEAM_XBOX = 'KERNEL=="hidraw*", KERNELS=="*045E:0B22*", MODE="0660", TAG+="uaccess"\n'
+XBOX_PARENTS = [("misc", "uhid", {})]
+
+
+def said(root: Path, name: str, descriptor: bytes, **more) -> str:
+    return run_helper(hid_node(root / str(len(list(root.iterdir()))), name, descriptor, **more)).stdout.strip()
+
+
+@linux
+@pytest.mark.parametrize("name, descriptor, answer", [
+    ("0005:045E:0B22.0001", ELITE, "known-controller"),
+    ("0005:045E:0B22.0001", ELITE_BPF, "known-controller"),
+    ("0005:045E:0B22.0001", BOOT_KEYBOARD, "keyboard"),                            # its number, and nothing but a keyboard
+    ("0005:045E:0B22.0001", BOOT_KEYBOARD + VENDOR + BOOT_MOUSE, "keyboard"),
+    ("0005:045E:0B22.0001", GAMEPAD, "none"),
+    ("0005:045E:0B22.0001", TRUNCATED, ""),
+    ("0003:045E:0B22.0001", ELITE, "keyboard"),                                    # another bus
+    ("0005:045E:0B13.0001", ELITE, "keyboard"),                                    # another model of the maker: the list names single models
+    ("0005:1A2B:0B22.0001", ELITE, "keyboard"),
+    ("0005:045e:0b22.0001", ELITE, "keyboard"),                                    # the kernel writes upper case
+    ("0005:045E:0B05.0001", ELITE_OLD, "keyboard"),                                # the base gives this one's node to nobody, so there is nothing to keep
+    ("0005:045E:0B22.0001", BOOT_KEYBOARD + GAMEPAD.replace(b"\xa1\x01", b"\xa1\x00", 1), "keyboard"),                  # Game Pad, but no application collection
+    ("0005:045E:0B22.0001", BOOT_KEYBOARD + bytes.fromhex("06 00 FF 09 05 05 01 A1 01 C0"), "keyboard"),                # the usage was given on another page
+    ("0005:045E:0B22.0001", BOOT_KEYBOARD + bytes.fromhex("05 07 0B 05 00 01 00 A1 01 C0"), "known-controller"),        # four bytes: its own page
+])
+def test_ki570_the_helper_names_a_known_controller_by_its_number_and_its_game_pad_collection(tmp_path, name, descriptor, answer):
+    assert said(tmp_path, name, descriptor) == answer
+
+
+@linux
+def test_ki570_the_exception_is_for_the_nodes_own_hid_device_and_for_hidraw_alone(tmp_path):
+    outer = tmp_path / "0005:045E:0B22.0001"
+    outer.mkdir()
+    (outer / "report_descriptor").write_bytes(ELITE)
+    assert run_helper(hid_node(tmp_path, "0005:1A2B:3C4D.0002", ELITE, inside=outer)).stdout == "keyboard\n"
+    intf = tmp_path / "devices/usb1/1-2/1-2:1.0"
+    hid_device(intf, "0005:045E:0B22.0005", ELITE)
+    dev = intf / "usbmisc/hiddev0"
+    dev.mkdir(parents=True)
+    (dev / "device").symlink_to("../..")
+    assert run_helper(dev).stdout == "keyboard\n"
+
+
+@linux
+@pytest.mark.parametrize("name, descriptor, kept", [("0005:045E:0B22.0001", ELITE, True), ("0005:045E:0B22.0002", BOOT_KEYBOARD, False)])
+def test_ki570_steam_keeps_the_hidraw_node_of_an_elite_2_and_not_of_a_keyboard_with_its_number(tmp_path, name, descriptor, kept):
+    node = hidraw(hid_node(tmp_path, name, descriptor), name, XBOX_PARENTS)
+    assert apply_rules(rules_root(tmp_path / "old", with_tgos=False, **{"60-steam-input.rules": STEAM_XBOX}), node)[2] is True
+    assert apply_rules(rules_root(tmp_path / "new", **{"60-steam-input.rules": STEAM_XBOX}), node)[2] is kept
+
+
+def hwdb_says(text: str, modalias: str) -> dict[str, str]:
+    """The properties that the entries of a hardware database file give a device with this modalias."""
+    out, matches = {}, []
+    for line in [*text.splitlines(), ""]:
+        if line.startswith("#"):
+            continue
+        if not line.strip():
+            matches = []
+        elif line[0].isspace():
+            if any(uc.fnmatch(m, "id-input:modalias:" + modalias) for m in matches):
+                key, _, value = line.strip().partition("=")
+                out[key] = value
+        else:
+            matches.append(line)
+    return out
+
+
+ELITE_KEYS = "71,72,73,74,75,77,79,7B,7C,7D,7E,7F,80,81,82,83,84,85,86,87,88,89,8A,8C,8E,96,98,9E,9F,A1,A3,A4,A5,A6,"
+
+
+@linux
+@pytest.mark.parametrize("modalias, joystick", [
+    *((f"input:b0005v045Ep{p}e{e}-e0,1,3,4,14,15,k{ELITE_KEYS}130,131,133,134,136,137,13A,13B,13C,13D,13E,ra0,1,2,5,9,A,10,11,28,m4,lsf50,51,58,59,5A,60,w", True)
+      for p, e in (("0B22", "0517"), ("0B22", "0523"), ("0B22", "0509"), ("0B22", "0600"), ("0B05", "0903"))),
+    (f"input:b0005v045Ep0B22e0523-e0,1,4,11,14,k{ELITE_KEYS}ram4,l0,1,2,sfw", False),                         # a keyboard that gives itself this number
+    (f"input:b0005v045Ep0B22e0523-e0,1,2,4,k{ELITE_KEYS}110,111,112,r0,1,8,am4,lsfw", False),                   # ... or a keyboard with a pointer
+    (f"input:b0005v045Ep0B22e0523-e0,1,3,4,k{ELITE_KEYS}130,ra0,1,mlsfw", False),                               # one gamepad button is none
+    (f"input:b0005v045Ep0B22e0523-e0,1,3,4,k{ELITE_KEYS}130,131,ra28,mlsfw", False),                            # no stick
+    (f"input:b0003v045Ep0B22e0523-e0,1,3,4,k{ELITE_KEYS}130,131,ra0,1,mlsfw", False),                           # another bus
+    ("input:b0005v045Ep0B13e0523-e0,1,3,4,k130,131,133,134,ra0,1,2,5,mlsfw", False),                            # another model: input_id knows it by itself
+])
+def test_ki570_the_hardware_database_calls_the_elite_2_a_controller_and_nothing_that_only_types(modalias, joystick):
+    assert hwdb_says(CONTROLLERS_HWDB.read_text(), modalias) == ({"ID_INPUT_JOYSTICK": "1"} if joystick else {})
+
+
+@linux
+def test_ki570_the_elite_2_event_node_is_kept_with_the_databases_answer_and_was_taken_without(tmp_path):
+    parents = [("input", "input20", {}), ("hid", "0005:045E:0B22.0001", {}), *XBOX_PARENTS]
+    d = rules_root(tmp_path, **{"60-x.rules": 'SUBSYSTEM=="input", TAG+="uaccess"\n'})
+    assert apply_rules(d, Node("input", "event20", KEYBOARD, {}, parents))[2] is False
+    assert apply_rules(d, Node("input", "event20", {**KEYBOARD, "ID_INPUT_JOYSTICK": "1"}, {}, parents))[2] is True
+
+
+def test_ki570_the_helpers_list_and_the_hardware_database_name_the_same_controller():
+    text = CONTROLLERS_HWDB.read_text()
+    for number, what in hk.CONTROLLERS.items():
+        bus, vendor, product = number.split(":")
+        assert f"id-input:modalias:input:b{bus}v{vendor}p{product}*k*,130,131,*ra0,1,*\n" in text, what
+
+
+BUTTONS = "ffff00000000 0 0 0 0"
+
+
+@linux
+@pytest.mark.parametrize("what, attrs, env, joystick", [
+    ("rudder pedals, X Y Z (udev says motion sensor)", {"capabilities/abs": "7"}, {"ID_INPUT_ACCELEROMETER": "1"}, True),
+    ("a handbrake with one axis (udev says nothing)", {"capabilities/abs": "1"}, {}, True),
+    ("load cells on gas, brake and clutch", {"capabilities/abs": "700"}, {}, True),
+    ("a wheel base without a rim: wheel, gas, brake", {"capabilities/abs": "703"}, {}, True),
+    ("a handbrake with one button", {"capabilities/abs": "4", "capabilities/key": "100000000 0 0 0 0"}, {}, True),
+    ("a handbrake with one gamepad button", {"capabilities/abs": "4", "capabilities/key": "1000000000000 0 0 0 0"}, {}, True),
+    # left as they are
+    ("a motion sensor by the driver's word (DualSense)", {"capabilities/abs": "3f", "properties": "40"}, {"ID_INPUT_ACCELEROMETER": "1"}, False),
+    ("a controller, which udev knows", {"capabilities/abs": "3001b", "capabilities/key": BUTTONS}, {}, False),
+    ("a volume knob", {"capabilities/abs": "100000000"}, {}, False),
+    ("a touch surface", {"capabilities/abs": "260800000000003"}, {}, False),
+    ("a pen", {"capabilities/abs": "1000003", "capabilities/key": "1c03 0 0 0 0 0"}, {"ID_INPUT_TABLET": "1"}, False),
+    ("a keyboard with a wheel's axis", {"capabilities/abs": "1", "capabilities/key": "1000000000007 ff9f207ac14057ff febeffdfffefffff fffffffffffffffe"}, KEYBOARD, False),
+    ("one key and an axis", {"capabilities/abs": "1", "capabilities/key": "40000000"}, {"ID_INPUT_KEY": "1"}, False),
+    ("one mouse button and axes (a virtual PC's tablet)", {"capabilities/abs": "3", "capabilities/key": "10000 0 0 0 0"}, {"ID_INPUT_MOUSE": "1"}, False),
+    ("a joystick button and a key", {"capabilities/abs": "1", "capabilities/key": "100000000 0 0 0 2"}, {}, False),
+    ("two joystick buttons and no stick (udev decides)", {"capabilities/abs": "4", "capabilities/key": "300000000 0 0 0 0"}, {}, False),
+    ("a pointer with axes", {"capabilities/abs": "1", "capabilities/rel": "3"}, {"ID_INPUT_MOUSE": "1"}, False),
+    ("no axis at all", {"capabilities/abs": "0"}, {}, False),
+    ("a laptop's motion sensor (not on USB)", {"capabilities/abs": "7", "id/bustype": "0018"}, {"ID_INPUT_ACCELEROMETER": "1"}, False),
+])
+def test_ki571_pedals_without_buttons_are_controllers_and_nothing_else_is(tmp_path, what, attrs, env, joystick):
+    d = rules_root(tmp_path)
+    if PEDALS.exists():
+        shutil.copy(PEDALS, d / PEDALS.name)
+    device = {"id/bustype": "0003", "properties": "0", "capabilities/rel": "0", "capabilities/key": "0", **attrs}
+    for kernel in ("event20", "js0"):
+        node = Node("input", kernel, {"ID_INPUT": "1", **env}, {}, [("input", "input20", device), ("hid", "0003:1A2B:3C60.0005", {}), usb("1a2b", "3c60")])
+        given = apply_rules(d, node)[2]
+        assert (node.env.get("ID_INPUT_JOYSTICK", ""), given) == (("1", True) if joystick else ("", False)), (what, kernel)
+        assert not joystick or node.env.get("ID_INPUT_ACCELEROMETER", "") == ""
+
+
+@linux
+@pytest.mark.parametrize("before", ["0", "1"])
+def test_ki571_what_was_said_of_a_device_before_stays(tmp_path, before):
+    d = rules_root(tmp_path)
+    shutil.copy(PEDALS, d / PEDALS.name)
+    device = {"id/bustype": "0003", "properties": "0", "capabilities/rel": "0", "capabilities/key": "0", "capabilities/abs": "7"}
+    node = Node("input", "event20", {"ID_INPUT_JOYSTICK": before, "ID_INPUT_ACCELEROMETER": "1"}, {}, [("input", "input20", device), usb("1a2b", "3c60")])
+    apply_rules(d, node)
+    assert (node.env["ID_INPUT_JOYSTICK"], node.env["ID_INPUT_ACCELEROMETER"]) == (before, "1")
+
+
+@linux
+def test_ki570_ki571_udev_check_knows_both_files_as_they_stand_and_stops_wider_ones(tmp_path):
+    def found(rule, hwdb):
+        root = image_root(tmp_path / str(len(list(tmp_path.iterdir()))), **{PEDALS.name: rule, "70-uaccess.rules": SYSTEMD_70})
+        (root / "usr/lib/udev/hwdb.d").mkdir(parents=True)
+        (root / "usr/lib/udev/hwdb.d" / CONTROLLERS_HWDB.name).write_text(hwdb)
+        return uc.check(root)
+    rule, hwdb = PEDALS.read_text(), CONTROLLERS_HWDB.read_text()
+    assert found(rule, hwdb) == []
+    for wider in (rule.replace('ATTRS{capabilities/key}=="0|', 'ATTRS{capabilities/key}=="?*|'), re.sub(r'ATTRS\{capabilities/key\}=="[^"]*", ', "", rule),
+                  rule.replace("[1248]00000000 0 0 0 0", "[1248]00000000 0 0 0 *"), rule.replace("[1248]00000000 0 0 0 0", "[1248]0000000 0 0 0 0")):
+        assert wider != rule
+        out = found(wider, hwdb)
+        assert any(f.startswith(f"usr/lib/udev/rules.d/{PEDALS.name}:") and "changes a property that 72-tgos-input-access.rules reads" in f for f in out), out
+        assert any(f.startswith("usr/lib/udev/rules.d/70-uaccess.rules:") and "gives away /dev/input/event*" in f for f in out), out       # every input node could be one
+    for wider in (hwdb.replace("p0B22*k*,130,131,*ra0,1,*", "p0B22*"), hwdb.replace("p0B22*", "p*"), hwdb.replace("b0005v045Ep0B22", "b*")):
+        assert wider != hwdb
+        assert any(CONTROLLERS_HWDB.name in f and "the hardware database changes a property" in f for f in found(rule, wider))
