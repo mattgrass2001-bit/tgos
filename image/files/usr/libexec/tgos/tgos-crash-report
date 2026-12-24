@@ -639,7 +639,7 @@ OFF = {"too_hot": "The PC got too hot and switched itself off to protect its par
        "watchdog": "The system stood still, so the PC restarted itself.", "power_button": "The power button was held down until the PC went off."}
 TITLES = {"too_hot": "This PC switched itself off because it got too hot", "machine_check": "This PC stopped because of a hardware error"}      # like for a freeze and for a log that the BIOS keeps, a notice comes for these
 
-BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards."
+BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too."
 OVERCLOCK = ("Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. "
              "Some PCs use a different key: check the manual. "
              f"{BITLOCKER}")
@@ -655,6 +655,10 @@ HELP = {"machine_check": ["That's usually an overclock or undervolt, a memory pr
 THREE_KEYS = ("Next time it freezes, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and "
               "restart. If that does nothing, hold the power button.")       # D-290
 ENDS = "froze, didn't wake up from sleep, lost its power or was turned off with the power button"
+# What gets around a fault in one driver until it is repaired. Not for the graphics driver, which the picture needs, and not for a driver whose device the PC can't do without.
+AROUND_IT = {"the Wi-Fi driver": "use a network cable or another Wi-Fi adapter for now", "the network driver": "use Wi-Fi or another network adapter for now",
+             "the Bluetooth driver": "turn Bluetooth off for now, and connect your devices by cable", "the sound driver": "use another sound output for now, for example a USB headset",
+             "a USB driver": "unplug the USB devices that you can do without for now, and plug the others into different ports"}
 FREEZE_HELP = [f"If the PC froze or went off by itself and that happens again, check that it doesn't get too hot. {OVERCLOCK}", THREE_KEYS]
 
 
@@ -721,11 +725,19 @@ def seen(f: dict) -> list[str]:
     return [REASONS[f["reason"]], *([f"The error showed up in {f['driver']}. The cause can still be somewhere else."] if f["driver"] else [])]
 
 
+def help_for(f: dict, cause: str) -> list[str]:
+    """What to do after a crash with this cause. The driver in which it showed up is only a likely reason, so what gets around it stands beside the rest."""
+    if cause in HELP:
+        return HELP[cause]
+    around = AROUND_IT.get(f["driver"].rpartition(" (")[0])
+    return [SOFTWARE_HELP[0], *([f"If it keeps happening, {around}. TGOS's updates bring new drivers."] if around else []), *SOFTWARE_HELP[1:]]
+
+
 def crash_report(f: dict, when: float, crashed: dict, ends: int, off: list[str]) -> dict:
     """The public part: it can be read by every user of the PC. `crashed`: the note about the start that the dump is about; {} where TGOS does not know it.
     `off`: why the PC went off after an error that did not stop it."""
     cause = next((why for why in off if why in TITLES), f["reason"])
-    known, todo = seen(f), HELP.get(cause, SOFTWARE_HELP)
+    known, todo = seen(f), help_for(f, cause)
     late, state = in_the_shutdown(when, crashed), crashed.get("state", "")
     if f["panic"] and state == "stopping":
         title, summary = "This PC crashed while it was shutting down", "The system hit an error during the shutdown and stopped."

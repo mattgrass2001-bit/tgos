@@ -1250,6 +1250,13 @@ def test_a_driver_is_named_by_what_it_is_for(pc, module, path, words):
     pc.crashed(panic(NULL[0], f"4 RIP: 0010:f+0x1c/0x40 [{module}]", "4 Call Trace:", f"4 Modules linked in: btrfs {module}", *FATAL))
     pc.collect()
     assert f"The error showed up in {words}. The cause can still be somewhere else." in said(pc.report()) and "module" not in said(pc.report())
+    todo = pc.report()["sections"][1]["lines"]                                           # what gets around the driver stands before heat and overclocking (E-819)
+    at = [i for i, x in enumerate(todo) if "for now" in x]
+    if any(x in words for x in ("graphics", "called")):
+        assert not at and todo[:3] == pc.prog.SOFTWARE_HELP
+    else:
+        assert at == [1] and todo[1].startswith("If it keeps happening, ") and todo[0] == pc.prog.SOFTWARE_HELP[0] and todo[2:4] == pc.prog.SOFTWARE_HELP[1:]
+        assert {"Wi-Fi": "a network cable", "network": "use Wi-Fi", "Bluetooth": "by cable", "sound": "USB headset", "USB": "unplug"}[words.split()[1]] in todo[1]
 
 
 @pytest.mark.parametrize("seconds, words", [(100, "less than two minutes"), (7100, "about 118 minutes"), (7200, "about 2 hours"), (47 * 3600, "about 47 hours"), (5.4 * 86400, "about 5 days")])
@@ -1259,7 +1266,7 @@ def test_how_long_it_ran_is_said_in_a_unit_that_fits(pc, seconds, words):
 
 def test_the_words_of_a_report_are_for_a_player(pc):
     """Nobody has to know what a kernel is. The page cuts a line after 600 characters and a summary after 800."""
-    texts = [*pc.prog.REASONS.values(), *pc.prog.OFF.values(), *pc.prog.TITLES.values(), *pc.prog.SOFTWARE_HELP, *pc.prog.FREEZE_HELP, *(x for lines in pc.prog.HELP.values() for x in lines)]
+    texts = [*pc.prog.REASONS.values(), *pc.prog.OFF.values(), *pc.prog.TITLES.values(), *pc.prog.SOFTWARE_HELP, *pc.prog.AROUND_IT.values(), *pc.prog.FREEZE_HELP, *(x for lines in pc.prog.HELP.values() for x in lines)]
     for text in texts:
         assert not re.search(r"\b(kernel|module|firmware|journal|TGOS (can't|couldn't|knows))\b", text) and len(text) <= problems.MAX_LINE, text
 

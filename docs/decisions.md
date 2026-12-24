@@ -285,6 +285,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-356](#d-356) | No virtual machine is disguised in the lab; to test a machine that systemd does not report, the test changes systemd's answer |
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
 | [D-361](#d-361) | With one USB stick, the safe copy of the keys for updates is a closed file in a cloud drive. Two sticks stay the better way | accepted, for the version after 0.1.10; UNIT with test keys | 2026-12-23 |
+| [D-362](#d-362) | The way back from the version with the new update keys is made and tested before that version goes to all PCs: 0.1.10 under a higher number, with the new keys. It is not signed ahead | accepted, for version 0.9; UNIT, VIRTUAL with test keys | 2026-12-24 |
 | [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT, the suite also VIRTUAL | 2026-12-23 |
 | [D-376](#d-376) | Going back, and making the running version the next start, do what the person approved: the very entry, the loaded copy that goes, and no place in the boot menu from before the password | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-377](#d-377) | A version that was only offered stands apart in the list of skipped versions, because released programs skip everything under `entries` | accepted, for the version after 0.1.10; UNIT, with the released programs | 2026-12-23 |
@@ -312,10 +313,12 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-405](#d-405) | Any program that a person started and that crashes gets one notice in plain words; what only looks like a crash gets none | accepted, for version 0.9, changes [D-257](#d-257) and [D-385](#d-385); UNIT, VIRTUAL | 2026-12-24 |
 | [D-406](#d-406) | When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown | accepted, for version 0.9; UNIT, VIRTUAL | 2026-12-24 |
 | [D-407](#d-407) | Once a week a workflow looks whether today's Steam and today's Epic launcher still write the lines that TGOS reads | accepted; one run against both launchers | 2026-12-24 |
-| [D-408](#d-408) | A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news | accepted, for version 0.9, adds to [D-386](#d-386) and [D-405](#d-405); LEVEL2 | 2026-12-24 |
+| [D-408](#d-408) | A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news | accepted, for version 0.9, adds to [D-386](#d-386) and [D-405](#d-405); UNIT | 2026-12-24 |
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
+| [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
+| [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
 | [D-490](#d-490) | Nothing on a page of the dashboard changes while somebody presses, types or scrolls; a page is made anew right before it is drawn | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-491](#d-491) | Notices about lost data and danger have a name of their own in the desktop's settings, "TGOS Warnings"; the notice at the login has a switch | accepted, for version 0.9, changes [D-062](#d-062) and [D-110](#d-110); UNIT | 2026-12-24 |
 | [D-492](#d-492) | An ordinary notice also waits while a program fills the screen with the notices and the person works on another one | accepted, for version 0.9, adds to [D-386](#d-386); UNIT | 2026-12-24 |
@@ -1913,6 +1916,8 @@ Open decisions that only the maintainer can take are not recorded here until the
   `LockPersonality`, `RestrictRealtime`, `SystemCallArchitectures=native`, `RestrictNamespaces`, `MemoryDenyWriteExecute`,
   `SystemCallFilter=@system-service` (with `EPERM`), `RestrictSUIDSGID`, `UMask=0077`, `CPUQuota=20%`, `TasksMax=8` and
   `MemoryMax=96M` (all in effect in a systemd 262 user manager on the development PC: seccomp mode 2, no new privileges).
+- **Since 0.9 (E-960):** it also reads a controller with letter keys that has a gamepad's buttons and stick, without getting its keys ([D-480](#d-480)), and leaves the devices of three more drivers closed: `tmff2`, `hid-t150` (Thrustmaster's
+  wheels) and `hid-hori-control-systems` (HORI's truck wheel), which act on the wheel when it is opened ([KI-572](known-issues.md)). With these wheels only Steam, the launcher or the game keeps the screen on.
 - **Rejected alternatives and why:**
   1. Turning KWin's plugin on in `/etc/xdg/kwinrc` (`[Plugins] gamecontrollerEnabled=true`): it brings back the 6.7.0
      complaint (sticks move the pointer, Start opens the menu when no game holds the controller), the hotplug race KWin named,
@@ -8379,7 +8384,7 @@ does (2026-12-22)**
 
 **A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-815, E-817, E-818). LEVEL2. It adds to [D-386](#d-386) and [D-405](#d-405).
+- **Status:** accepted, for version 0.9 (E-815, E-817, E-818). UNIT. It adds to [D-386](#d-386) and [D-405](#d-405).
 - **Context:** a notice waited behind a program that fills the screen. If the player switched the PC off from there, it was gone, and only the page Problems had it. Behind a locked screen it wasn't held back at all and ran out unseen. What was never seen still counted as told, so the next crashes of that program were silent.
 - **Decision:**
   1. **A locked screen and another person's session in front count like a full screen,** and for these two an urgent notice waits as well: a stop of the graphics card, too, helps nobody who isn't there. The time that a program's notice waits for them doesn't make it old: whoever wasn't there knows the least.
@@ -8611,6 +8616,27 @@ does (2026-12-22)**
   4. *Only the printed page.* It is offline, but four keys have to be typed again without a mistake, and nobody has tried it. It stays the last resort.
   5. *Waiting for a second stick.* Better for the safe copy, worse for every PC if the freeze comes first. A version that shipped the old keys cannot be changed.
 - **Evidence:** E-703; [record](../evidence/update-keys/README.md#with-one-usb-stick-e-703); `tests/test_update_keys.py`.
+
+### D-362
+
+**The way back from the version with the new update keys is made before that version goes to all PCs (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. The commands were tried with keys made for the test (UNIT), and a PC in a VM took a version with the new keys and a higher number (VIRTUAL, E-704). No real version was made this way yet **[UNTESTED]**. It completes [D-304](#d-304) for the one version that changes the keys ([D-360](#d-360)).
+- **Context:** D-304 takes a bad version back with the older content under a higher number, and lets a person go back sooner with `ujust tgos-updates back` or `sudo bootc upgrade`. The version with the new keys refuses 0.1.10, which only the first keys have signed. So the second command ends with an error about the signature, and on a
+  PC that was installed with that version there is no older one on the disk for the first command. Such a PC stays on the bad version until a higher number comes. Making one takes two builds and a release run, some hours, on a day on which every hour counts.
+- **Decision:**
+  1. Before `stable` moves to the first version with the new keys, its take-back exists on a branch: 0.1.10 with the next number, the new public keys and the part of D-360 that an image needs for them, with its boot files listed and its release run passed ([the commands](update-keys.md#before-the-first-version-with-the-new-keys-goes-to-all-pcs-its-way-back)).
+  2. It has no tag and no signature until the day on which it is needed. Then what is left is GitHub's build of the tag, the signature by hand, and the last steps of every release.
+  3. The journal and the guide say what an error about the signature means, and that the next version is the way on.
+- **Rejected alternatives and why:**
+  1. *Sign 0.1.10 with the new main key too.* Then `sudo bootc upgrade` would work. But a PC that goes back to 0.1.10 trusts the first keys again, and these count as possibly copied. Whoever has one of them and the GitHub login could offer 0.1.10 and wait for a person to follow the guide. That is the hole that the new keys close.
+  2. *Sign the take-back ahead, so that nobody has to be at the stick on that day.* A signature is good for ever. If it lies on GitHub, a thief needs only the GitHub login to give every PC the older content, without the repairs made since, under a number that every PC takes. If it is kept on the stick, that takes the file as well.
+     But then somebody has to be at the stick on that day all the same, and only typing the passphrase is saved.
+  3. *A small version before it that brings nothing but the new keys.* Then `stable` could go back to that one. It is the same work, needs a release and a restart of every PC for nothing when all goes well, and the PCs that already run the bad version still wait for a higher number (D-304).
+  4. *Only the commands, without a build and a release run ahead.* It saves some hours of GitHub's machines now and costs the same hours on the day, when they matter.
+- **Consequences:** one more release run for the first version with the new keys, and for no other: later versions have the same keys. The next ordinary version gets the number after it. The take-back has the update program of 0.1.10, which does not compare numbers (D-304 came later). So as long as PCs run it, whoever has the GitHub login can lead them to an
+  older version that their keys have signed, and that is the withdrawn one. PCs with 0.1.10 are in the same state today, with 0.1.6 to 0.1.9. D-304's part was left out to keep the content the one that was tested, and the next ordinary version should follow soon.
+- **Evidence:** E-704, [record](../evidence/update-keys/README.md#a-way-back-from-the-version-with-the-new-keys-e-704).
 
 ### D-370
 
@@ -9218,7 +9244,7 @@ does (2026-12-22)**
 
 **A developer build has the number of the version it leads up to and is called its pre-release (2026-12-24)**
 
-- **Status:** accepted, from the first developer build with the number 0.9.0. The names are shown by unit tests (UNIT); the way from 0.1.10 to such a build and back is E-845.
+- **Status:** accepted, from the first developer build with the number 0.9.0. The names, and the way from 0.1.10 to such a build and back, are shown in two lab VMs (VIRTUAL, E-845).
 - **Context:** the developer branch `dev` is where software goes before its tests are done, and `main` gets it when they are. The developer builds kept the number of the last release until the next release was prepared, so a build with nearly all of 0.9 called
   itself 0.1.10 on the page Updates and in the terminal's greeting, and the boot menu gave no number at all. Somebody who tries it could not tell it from the tested 0.1.10 there.
 - **Decision:**
@@ -9227,18 +9253,19 @@ does (2026-12-22)**
      The tested version has the same number without the word; its line in the boot menu stays `TGOS (Bazzite-based)`, without a number. One place does not say it: the dashboard's box "About" has the number alone. The desktop's "About this System", `fastfetch` and System Updater say it since [D-420](#d-420).
   3. A pre-release gets no page among the project's releases on GitHub. From 0.9 on installed PCs read that page and would tell their owners of an update that does not come ([D-396](#d-396)).
   4. The development PC follows the developer builds, so that they are used while the tests still run. `tools/load-dev-build.py` loads its first one: that PC has added packages, which `bootc switch` would drop, and `rpm-ostree rebase` does not bring a version's kernel parameters (KI-08), so the program adds them. It pins the last tested version first, which therefore
-     stays in the boot menu however many builds follow. For the first build of a new version a VM goes the
+     stays in the boot menu however many builds follow. Until everything is checked the build is loaded locked (`--lock-finalization`), so that a shutdown or a closed window in the middle, which does not stop rpm-ostree's service, cannot leave a build that lacks its parameters as the next start. For the first build of a new version a VM goes the
      whole way first: from the last tested version to the build, a start that passes its checks, and back (`lab/github-dev-test.sh`). The builds after it come by the daily update, untested.
 - **What a pre-release does not change:** it is no release. The release run, the page of [criteria](release-criteria-0.9.md) and [D-140](#d-140)'s start of the published version on the development PC come before `stable` moves, as before.
 - **The change of the signing keys ([D-360](#d-360)):** from the first developer build that ships new keys until its version is `stable`, `ujust tgos-updates` cannot load the last tested version there, because that one is not signed with the new keys. The pinned version has its own keys, and the ways back below do not load it again.
-- **The way back on the development PC:** while a build runs, `python3 -I tools/load-dev-build.py --back`: the pinned version starts next, with its packages, and nothing is loaded. When a build does not start, the pinned version's line in the boot menu, and there **at once** `ujust tgos-updates hold`,
-  because that PC follows the version's own address (D-140); a PC that follows `stable` uses `ujust tgos-updates`. Until then the daily update still follows the first entry of the boot menu, the developer builds, and loads a newer one with the settings of the older version that runs. If it
-  has done so before the command, the command offers `bootc switch`, which drops added packages: answer no, and use `--back` there too.
+- **The way back on the development PC:** while a build runs, `python3 -I tools/load-dev-build.py --back`: the pinned version starts next, with its packages, and nothing is loaded. When a build does not start, the pinned version's line in the boot menu, and there `ujust tgos-updates hold` if that version follows its own address
+  (`tgos:0.1.10`, as after D-140's step 2), or `ujust tgos-updates` if it follows `stable`; the other of the two would offer `bootc switch`. The load program names the right one at its end. A version that follows its own address gets no newer one: `sudo rpm-ostree rebase` to `:stable` (D-140) ends that. **At once**, because until that command has run the daily update still follows the first entry of the boot menu, the developer builds, and loads a newer one with the settings of the older version that runs. If it
+  has done so before the command, the command offers `bootc switch`, which drops added packages: answer no, and use `--back` there too. The same question comes when the build did not start at all: 0.1.10 has made itself the first entry by then ([D-158](#d-158)), and nothing is left to do, so the answer is
+  no there, too (read in 0.1.10's recipe and run with played boot menus, UNIT).
 - **Rejected:** (1) A number of its own, such as `0.9.0-pre.1`: the programs that compare versions, the lists of boot files and the lab read three numbers, and GitHub's build of the tag has to give the image that was tested. (2) A third address between `dev` and `stable` for builds that passed a
   short test: another place to publish and to keep apart, for one PC. (3) To hold the development PC on single builds that were tried in a VM: it would see each change a day or more later, and trying things early is what the builds are for.
 - **Consequences:** `ujust tgos-updates back` and the button on the page Updates choose between two version numbers, so they do not go from a pre-release to the tested version, which follows another address, nor from one build to the other. There the boot menu and `ujust tgos-updates` are the way back
   ([guide](install-and-recovery.md#6-updates)).
-- **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, a second review of the way back.
+- **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, three reviews of the load program, the last of which stopped it about 1,200 times at every step of a played PC, and the [record](../evidence/developer-builds/README.md) of the VMs.
 
 ### D-440
 
@@ -9259,6 +9286,61 @@ does (2026-12-22)**
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
   Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
+### D-480
+
+**A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts (2026-12-24)**
+
+- **Status:** accepted. UNIT: the base's own udev with published report descriptors; no real controller.
+- **Context:** [D-075](#d-075) takes from the player's programs every event node that udev calls a keyboard and every hidraw node whose report descriptor declares keys. The Xbox Elite Series 2 over Bluetooth is one HID device with sticks, buttons
+  and a whole keyboard, so both were taken ([KI-570](known-issues.md)). systemd's hardware database calls it a controller for one firmware version only.
+- **Decision:**
+  1. `61-tgos-controllers.hwdb` sets `ID_INPUT_JOYSTICK=1` for its two Bluetooth numbers (`045E:0B22`, and `045E:0B05` of the older firmware) when the device also has the buttons A and B and the left stick. The rule keeps such a node as every controller's.
+  2. `tgos-hid-keyboard` answers `known-controller` for a hidraw node whose own HID device has a number of its list `CONTROLLERS` and declares an application collection Game Pad beside the keyboard. The list has `0005:045E:0B22` alone: the base gives the older firmware's hidraw node to nobody.
+  3. The service of [D-057](#d-057) watches a device with keys only if udev calls it a controller and it has the buttons A and B and the left stick. It asks the kernel to keep everything but controller buttons and axes from it (`EVIOCSMASK` for the keys and for the types of events, because every key's scan code comes as an event of its own), and closes the device if the kernel refuses.
+- **Rejected:** (1) Every device with a gamepad and a keyboard: keyboards with analog keys can declare a gamepad too, and their keys would be open again. (2) By the name "Xbox Wireless Controller", as a rule of the base does: any keyboard can carry a name. (3) By Microsoft's number alone: Microsoft makes
+  keyboards. (4) To give the controller without its keys: the kernel makes one node for both.
+- **Consequences:** every program of the person at the screen can read the keys that this controller types, as with the base alone. With the older firmware (`045E:0B05`) that is more than the base gives, which knows this one by no rule: there the controller works for nobody. A controller of another model that is built the same way needs its own line; until then the way back for one device ([guide](linux-annoyances.md)) gives it.
+- **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki570_`), `tests/test_controller_activity.py`.
+
+### D-481
+
+**Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models (2026-12-24)**
+
+- **Status:** accepted. UNIT: the base's own udev with made-up devices; no real pedal.
+- **Context:** udev decides by a device's axes and buttons what it is. Three axes and no button is a motion sensor to it, and a single axis is nothing, so games get no access to such pedals ([KI-571](known-issues.md)). systemd's database corrects three models.
+- **Decision:** `60-input-tgos-pedals.rules` sets `ID_INPUT_JOYSTICK=1` for a USB device that has only the axes of sticks, wheels and pedals (codes 0 to 10), no relative axis, no key or button except at most one of a joystick or gamepad, and no property that says motion sensor. What udev or the database has already
+  answered stays. `udev-check.py` reads the rule and stops the build if it could reach a device with keys.
+- **Rejected:** (1) A list of models: a [list kept by owners](https://github.com/JacKeTUs/simracing-hwdb) has more than thirty, new ones and home-made ones are always missing, and small makers share the numbers of a chip's maker. (2) Every device that udev calls a motion sensor: those of controllers and handhelds are
+  read as such by programs. (3) To wait for systemd: the three models there came one at a time.
+- **Consequences:** the player's programs can read such a device, as every controller. The service of [D-057](#d-057) counts a pressed pedal as activity.
+- **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki571_`).
+
+### D-445
+
+**Removing TGOS is a written order of steps, Windows first; the boot files stay as they are (2026-12-24)**
+
+- **Status:** accepted.
+- **Context:** the guide asks to put TGOS first in the firmware's boot order. A person who wants only Windows again and deletes TGOS's partitions in Windows ends at `grub>`, and TGOS's boot menu cannot start Windows from there by itself
+  (E-880). Nothing on any page said how to remove TGOS.
+- **Decision:** the guide's section 7.5 and the help page give the order: start Windows first from the firmware, delete TGOS's two partitions, then on a shared EFI partition copy `bootmgfw.efi` to the fallback path before `EFI\fedora` is deleted.
+- **Rejected:** (1) A GRUB configuration that starts Windows when TGOS's `/boot` is missing: it changes the signed chain's configuration that bootupd writes, and a start through GRUB changes PCR 7, so BitLocker would ask for its key (E-880). (2) Telling
+  the person to type `exit` at `grub>`: the same change of PCR 7. (3) A program on Windows that does the removal: it would delete partitions and boot files without a person seeing each one.
+- **Consequences:** whoever deletes the partitions first still meets `grub>` (KI-515); the pages name it.
+- **Evidence:** E-880, [record](../evidence/remove-tgos/README.md).
+
+### D-446
+
+**Advice that changes the firmware or its keys names the disk's passphrase beside Windows' recovery key (2026-12-24)**
+
+- **Status:** accepted; the sentences are checked by unit tests (UNIT).
+- **Context:** a disk opened by the security chip (`ujust setup-luks-tpm-unlock`) is bound to Secure Boot's state and keys. After a BIOS or `fwupdmgr` update or a removed key the start asks for the passphrase, which a person with a PIN may not
+  have typed for a year. The advice named BitLocker's key only (IN-02).
+- **Decision:** the sentence that names BitLocker's key names the passphrase too: in the policy engine's notes and in the dashboard's simple view. It is said whether or not this PC's disk is encrypted ("With BitLocker or an encrypted disk").
+- **Rejected:** (1) Say it only when TGOS finds a disk that the chip opens: a wrong "no" costs the files, and the advice is also read on another device before the firmware is changed. (2) A second sentence in the engine's note: the dashboard cuts a note
+  at 800 characters, and the longest one already had 749.
+- **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
+- **Evidence:** E-881, `tests/test_passphrase_advice.py`.
 
 ### D-490
 

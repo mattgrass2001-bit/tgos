@@ -1921,6 +1921,7 @@ def _what_ended_last(args, home: Path) -> int:
         blind = whyprogram.unseen()
         print((f"There's no closed game and no crashed program called \"{clean(want, 80)}\" here." if want else "TGOS found no closed game, and no program that crashed in the last week.") + (f" {blind}" if blind else "") +
               " A game from another launcher than Steam and Epic's shows up here only if the system recorded a crash: else look for a log in the launcher itself." +
+              (" If Steam itself doesn't open, restart the PC. If that doesn't help, reset Steam: run ujust fix-reset-steam. Your games and saves stay, and you sign in again." if clean(want, 80).lower() in ("", "steam") else "") +
               (" For older reports, run: ujust tgos-why list" if problems.read_all(home)[0] else ""))
         return 1
     began = problems.utc(still.start) if still else None

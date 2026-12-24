@@ -5,6 +5,7 @@ import os
 import subprocess
 import time
 import types
+from pathlib import Path
 
 import pytest
 import test_why_game as games
@@ -42,6 +43,30 @@ def test_what_tgos_has_no_check_for_is_not_blamed_on_the_pc(names, failed, says,
     w, _ = games.of([games.entry()], checks=checks, ready=L.Readiness(T0, names), said=said)
     assert says in w.summary and "Restart the PC" not in w.summary and [x in y for x, y in zip(steps, w.todo, strict=True)] == [True] * len(steps)
     assert ("isn't fully set up" in w.title) is (len(names) == 2 and not said) and len(w.summary) + 20 <= W.LONGEST_BODY
+
+
+# --- Steam itself doesn't open ------------------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("words,named", [([], True), (["steam"], True), (["Zed"], False)])
+def test_the_command_helps_when_steam_itself_does_not_open(pc, monkeypatch, capsys, words, named):  # noqa: F811
+    """There is no closed game then, and that was all it said."""
+    rc, out = why(monkeypatch, capsys, pc, [], *words)
+    assert rc == 1 and ("If Steam itself doesn't open, restart the PC." in out and "ujust fix-reset-steam" in out) is named
+
+
+@pytest.mark.parametrize("exe,named", [("/home/a/.local/share/Steam/ubuntu12_32/steam", True), ("/home/a/.var/app/com.valvesoftware.Steam/.local/share/Steam/ubuntu12_32/steam", False)])
+def test_a_steam_that_crashes_each_time_can_be_reset(pc, exe, named):  # noqa: F811
+    """`ujust fix-reset-steam` cleans the folder of the Steam that belongs to the system, not the one of a Flatpak."""
+    app = "steam" if named else "com.valvesoftware.Steam"
+    pc.menu(app, "Steam")
+    p, = pc.check(dump(unit=f"app-{app}@{HEX}.service", comm="steam", exe=exe))
+    assert p.title == '"Steam" crashed' and ("ujust fix-reset-steam" in str(p.sections)) is named
+
+
+def test_the_help_page_has_the_way_for_a_steam_that_does_not_open():
+    page = (Path(__file__).parents[1] / "docs/when-something-goes-wrong.md").read_text(encoding="utf-8")
+    part = page.partition("## Steam does not open")[2].partition("\n## ")[0]
+    assert "`ujust fix-reset-steam`" in part and "is deleted" in part and part.index("Restart the PC") < part.index("fix-reset-steam") < part.index("go back a version")
 
 
 # --- the last notice for two weeks -------------------------------------------------------------------------------------------------------------------------

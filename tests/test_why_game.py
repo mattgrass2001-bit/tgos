@@ -516,7 +516,7 @@ def test_the_checks_come_from_the_result_of_this_start_only():
     c = W.read_checks(status(SB_1="fail", IO_1="unknown", TPM_1="pass"), "b")
     assert (c.passed, c.failed, c.open, c.mode) == (["TPM-1"], ["SB-1"], ["IO-1"], "protected") and c.fixes["SB-1"] == "Do this."
     assert W.read_checks(status(SB_1="warn"), "b").passed == ["SB-1"]                              # as in the verdict (policy.checks.SATISFIED)
-    assert [x[:13] for x in W.checks_section(c).lines] == ["\u2718 Failed: Sec", "? Not clear: ", "\u2714 Passed: The", "Measured at 0"]
+    assert [x[:12] for x in W.checks_section(c).lines] == ["\u2718 Failed: Se", "? Not clear:", "\u2714 Passed: Th", "Measured at "]              # in any time zone
     assert not W.read_checks(status(SB_1="pass"), "another").known
     for junk in (None, [], {}, {"meta": 1, "verdict": {}, "checks": []}, {"meta": {}, "verdict": {}, "checks": [1, {"id": 5}]}):
         assert not W.read_checks(junk, None).known

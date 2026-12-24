@@ -146,7 +146,7 @@ got no notice at all any more. All 21 are repaired.
 ## A review of the second round (E-818, UNIT)
 
 Five reviewers ran the code of E-815 and E-817 beside the code before it, each with cases of their own, and five others tried to refute each find and every repair that was proposed for it. All held: 27 different faults that a player could meet (2 medium, 25 low), and 31 planted faults that no test noticed.
-All of them are repaired, and 87 of the 124 cases in `tests/test_why_review.py` fail on the code that was reviewed. The planted faults have cases in `tests/test_why_limits.py`. The faults that mattered most:
+All of them are repaired, and 91 of the 130 cases in `tests/test_why_review.py` fail on the code that was reviewed. The planted faults have cases in `tests/test_why_limits.py`. The faults that mattered most:
 
 - A game that crashes whenever it is closed was to be told on three days and then not for two weeks. With gamescope around it, Wine's server or Easy Anti-Cheat the text had no room for the sentence that says so, and the notice came every evening for good. That sentence now takes the place of the one about closing.
 - `tgos why firefox` said that only a part of Firefox had crashed, because Firefox's own window about the crash keeps its unit for as long as it is open.
@@ -163,8 +163,13 @@ In 800 random evenings with crashes, stops of the card, locked screens, logouts 
 
 The refuters found more in the repairs than in the finds: one as proposed would have stopped the check with an error when two processes of a game crashed inside gamescope, one brought back a second notice about the desktop, and one gave a Steam game whose log has no command the advice for another launcher. None of the three is in the code, and each has a case.
 
-One more came from the search for edge cases: Epic's launcher can ask for something that TGOS has no check for. The report then said that the PC isn't fully set up and to restart it, above a list in which each check had passed.
-It now says that TGOS doesn't check that yet, and sends the person to the Updates page and to Epic's support. A requirement that TGOS does know keeps its steps beside it.
+Three more came from the search for edge cases (`evidence/edge-case-rounds/`, rounds 13 and 14):
+
+- Epic's launcher can ask for something that TGOS has no check for (MX-05). The report then said that the PC isn't fully set up and to restart it, above a list in which each check had passed.
+  It now says that TGOS doesn't check that yet, and sends the person to the Updates page and to Epic's support. A requirement that TGOS does know keeps its steps beside it.
+- Steam itself doesn't open, for example after an update of its own (RR-08). `tgos why` only said that no game had closed. It now names a restart and `ujust fix-reset-steam`, and so do the report of a crash of Steam and
+  [a section of the help page](../../docs/when-something-goes-wrong.md#steam-does-not-open-or-shows-an-error-before-its-window-comes). The command comes from Bazzite, whose handbook names it for this. We read what it deletes, and did not run it on a Steam that was broken.
+- After a crash of the system in the driver of the Wi-Fi, the network, Bluetooth, the sound or USB, the report spoke only of going back a version, of heat and of overclocking (RR-32). It now first says what gets around that driver, such as a network cable.
 
 ## An attack on the notices (E-817, UNIT)
 

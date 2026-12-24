@@ -545,7 +545,8 @@ def explain(all_: list[Crashed], a: Around, leaving: bool = False, last_time: bo
     if lead.by and lead.record.comm.startswith("gamescope"):
         return ("crash", cut(who, " crashed again" if lead.times > 1 else " crashed"), f"{started}It runs around a game, which closed with it. {again}Start the game again. If it keeps happening, "
                 f"turn it off in the launcher's settings for that game. {LAST_TIME if last_time else CLOSING}", todo)
-    return ("crash", cut(who, " crashed again" if lead.times > 1 else " crashed"), f"{started}It hit an error{inside} at {at} and had to stop. {again}Start it again. If it keeps crashing, {update}. {LAST_TIME if last_time else CLOSING}", todo)
+    return ("crash", cut(who, " crashed again" if lead.times > 1 else " crashed"), f"{started}It hit an error{inside} at {at} and had to stop. {again}Start it again. If it keeps crashing, {update}. {LAST_TIME if last_time else CLOSING}",
+            [*([RESET_STEAM] if OF_STEAM.search(lead.record.exe) and "/.var/app/" not in lead.record.exe and not lead.by else []), *todo])
 
 
 def upper_words(items: list[str], most: int = 4) -> str:
@@ -575,6 +576,9 @@ def _desktop(lead: Crashed, others: list[Crashed], a: Around, at: str) -> tuple[
                 f"{with_it or 'Programs that use it close with it. '}{restart or 'Just start them again.'}", todo)
     return ("desktop", f"The desktop crashed{back}", f"The program that draws all windows (KWin) crashed at {at}{again}. {why}{with_it or 'Programs that were open may have closed with it. '}"
             f"{restart or 'Start them again, and check that your last changes were saved.'}", todo)
+
+
+RESET_STEAM = ("If Steam crashes each time you open it, reset it: open Konsole and type `ujust fix-reset-steam`. Your games and saves stay. Steam downloads its own files again, and you sign in once more.")
 
 
 def _report_it(x: Crashed) -> list[str]:
