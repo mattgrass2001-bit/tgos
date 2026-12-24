@@ -7113,7 +7113,7 @@ def the_look_on_the_desktop(v: Edge):
     wait(3)
     keys(v, 0.1, "meta_l", "pgup")
     wait(4)
-    v.picture("look-06-maximised")
+    v.picture("look-06-maximized")
     keys(v, 0.1, "meta_l", "pgup")
     v.out(f"plasma-apply-lookandfeel -a {LOOKS[1]}; notify-send -a TGOS -i org.tgos.Dashboard -t 60000 'An update is ready' 'It is used at the next restart.'")
     wait(8)

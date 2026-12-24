@@ -1,12 +1,17 @@
 """TGOS's own look (packaging/look): the drawn files are the drawing programs' output, everything can be read, every name leads to a file, and an old account keeps what its owner arranged."""
 import configparser
 import gzip
+import hashlib
 import importlib.util
 import itertools
+import json
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
+import time
+import types
 import xml.etree.ElementTree as ET
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
@@ -21,6 +26,7 @@ ICON = '{http://www.w3.org/2000/svg}'
 
 
 def program(path):
+    sys.dont_write_bytecode = True
     loader = SourceFileLoader(re.sub(r"\W", "_", path.stem), str(path))
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
     loader.exec_module(module)
@@ -349,3 +355,166 @@ def test_a_full_disk_or_a_locked_folder_does_not_stop_the_login(login):
     (config / "tgos").write_text("a file where the folder should be")
     done = subprocess.run(["sh", "-ec", f'. "{login.system}/tgos-look.sh"; echo "went on"'], env={"HOME": str(config.parent), "PATH": "/usr/bin:/bin"}, capture_output=True, text=True, timeout=30)
     assert done.stdout == "went on\n", done.stderr
+
+
+# -- the start menu ----------------------------------------------------------------------------------------------------------------------------------------
+
+MENU = SHARE / "plasma/plasmoids/org.kde.plasma.kickoff"
+
+
+@pytest.fixture(scope="module")
+def recent():
+    """recent-games with the repository's readers instead of the installed ones."""
+    path = LOOK / "files/usr/libexec/tgos/recent-games"
+    module = types.ModuleType("recent_games")
+    text = path.read_text()
+    assert text.count("/usr/lib/tgos/src") == 1
+    exec(compile(text.replace("/usr/lib/tgos/src", str(LOOK.parent.parent / "src")), str(path), "exec"), module.__dict__)
+    return module
+
+
+NOW = time.time()
+JPEG = b"\xff\xd8\xff\xe0 a picture"
+
+
+def steam_game(home, appid, name, played=NOW - 60, flags=4, picture=None, root=".local/share/Steam"):
+    apps = home / root / "steamapps"
+    apps.mkdir(parents=True, exist_ok=True)
+    (apps / f"appmanifest_{appid}.acf").write_text(f'"AppState"\n{{\n\t"appid"\t"{appid}"\n\t"name"\t"{name}"\n\t"StateFlags"\t"{flags}"\n\t"LastPlayed"\t"{played if isinstance(played, str) else int(played)}"\n}}\n')
+    if picture:
+        file = home / root / "appcache/librarycache" / picture
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(JPEG)
+
+
+def heroic_game(home, app, title, played, store="legendary", **more):
+    base = home / ".config/heroic"
+    file, key = {"legendary": ("store_cache/legendary_library.json", "library"), "gog": ("store_cache/gog_library.json", "games"), "sideload": ("sideload_apps/library.json", "games")}[store]
+    for name in ("store", "store_cache", "sideload_apps", "images-cache"):
+        (base / name).mkdir(parents=True, exist_ok=True)
+    times = json.loads((base / "store/timestamp.json").read_text()) if (base / "store/timestamp.json").exists() else {}
+    (base / "store/timestamp.json").write_text(json.dumps({**times, app: {"firstPlayed": played, "lastPlayed": played, "totalPlayed": 3}}))
+    games = json.loads((base / file).read_text())[key] if (base / file).exists() else []
+    (base / file).write_text(json.dumps({key: [*games, {"app_name": app, "title": title, "is_installed": True, **more}]}))
+    return base
+
+
+def iso(seconds):
+    return time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(seconds))
+
+
+def test_the_games_that_were_played_last_come_first(recent, tmp_path):
+    steam_game(tmp_path, 10, "Old", NOW - 9000)
+    steam_game(tmp_path, 11, "Newest", NOW - 10, picture=f"11/{'a' * 40}/library_header.jpg")
+    steam_game(tmp_path, 12, "Never played", 0)
+    steam_game(tmp_path, 13, "Half loaded", NOW - 5, flags=1026)
+    steam_game(tmp_path, 14, "Proton 9.0", NOW - 5)
+    steam_game(tmp_path, 15, "Tomorrow's", NOW + 9e6)
+    cover = "https://cdn.example.org/a.jpg"
+    base = heroic_game(tmp_path, "Quail", "An Epic game", iso(NOW - 20), art_cover=cover)
+    (base / "images-cache" / hashlib.sha256(cover.encode()).hexdigest()).write_bytes(JPEG)
+    heroic_game(tmp_path, "1207658924", "A GOG game", iso(NOW - 30), store="gog")
+    found = recent.recent(tmp_path)
+    assert [(g["name"], g["open"]) for g in found] == [("Newest", "steam://rungameid/11"), ("An Epic game", "heroic://launch?appName=Quail&runner=legendary"), ("A GOG game", "heroic://launch?appName=1207658924&runner=gog")]
+    assert [g["picture"].startswith("file:///") and Path(g["picture"][7:]).read_bytes() == JPEG for g in found[:2]] == [True, True] and found[2]["picture"] == ""
+
+
+def test_a_game_of_lutris(recent, tmp_path):
+    data = tmp_path / ".local/share/lutris"
+    (data / "banners").mkdir(parents=True)
+    (data / "banners/a-game.jpg").write_bytes(JPEG)
+    with sqlite3.connect(data / "pga.db") as con:
+        con.execute("CREATE TABLE games (id INTEGER PRIMARY KEY, name TEXT, slug TEXT, runner TEXT, installed INTEGER, lastplayed INTEGER)")
+        con.executemany("INSERT INTO games VALUES (?, ?, ?, ?, ?, ?)", [(7, "A game", "a-game", "wine", 1, NOW - 5), (8, "Gone", "gone", "wine", 0, NOW), (9, "Steam's", "s", "steam", 1, NOW), (3, "../x", "../../x", "linux", 1, NOW - 50)])
+    con.close()
+    assert [(g["name"], g["open"], bool(g["picture"])) for g in recent.recent(tmp_path)] == [("A game", "lutris:rungameid/7", True), ("../x", "lutris:rungameid/3", False)]
+    assert sorted(p.name for p in data.iterdir()) == ["banners", "pga.db"], "nothing is written beside Lutris's own files"
+
+
+@pytest.mark.parametrize("app", ["a&runner=x", "a b", "../../x", "%2e", "a\nb", "", "x" * 101, "é"])
+def test_only_an_id_of_the_launchers_form_becomes_an_address(app, recent, tmp_path):
+    heroic_game(tmp_path, app, "A game", iso(NOW - 5))
+    assert recent.recent(tmp_path) == []
+
+
+@pytest.mark.parametrize("broken", ["", "{", "[]", "null", '{"library": 5}', '{"library": [5, null, {"app_name": [], "title": {}}]}', "\0\xff", "[" * 100000])
+def test_a_broken_file_of_one_launcher_leaves_the_others(broken, recent, tmp_path):
+    steam_game(tmp_path, 11, "Fine")
+    base = heroic_game(tmp_path, "Quail", "x", iso(NOW - 5))
+    for file in ("store/timestamp.json", "store_cache/legendary_library.json"):
+        before = (base / file).read_text()
+        (base / file).write_text(broken)
+        assert [g["name"] for g in recent.recent(tmp_path)] == ["Fine"]
+        (base / file).write_text(before)
+    (tmp_path / ".local/share/Steam/steamapps/appmanifest_12.acf").write_text(broken)
+    (tmp_path / ".local/share/lutris").mkdir(parents=True)
+    (tmp_path / ".local/share/lutris/pga.db").write_text(broken)
+    assert [g["name"] for g in recent.recent(tmp_path)] == ["Fine", "x"] or [g["name"] for g in recent.recent(tmp_path)] == ["x", "Fine"]
+
+
+def test_a_name_cannot_break_the_menu(recent, tmp_path):
+    steam_game(tmp_path, 1, "<b>Bold</b> \x1b[31m" + "long " * 60, NOW - 1)
+    steam_game(tmp_path, 2, "Same", NOW - 2)
+    steam_game(tmp_path, 3, "same", NOW - 3)
+    names = [g["name"] for g in recent.recent(tmp_path)]
+    assert len(names) == 2 and len(names[0]) <= 83 and "\x1b" not in names[0]
+    for file in MENU.rglob("*.qml"):                             # a name is text, never a page with pictures from somewhere
+        text = file.read_text()
+        assert "StyledText" not in text and "RichText" not in text
+        for block in re.findall(r"\bText \{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", text):
+            assert "textFormat: Text.PlainText" in block or not re.search(r"\.name\b|modelData|section\b|\bwho\b|fullName", block), f"{file.name}: {block}"
+
+
+@pytest.mark.parametrize("kind", ["missing", "folder", "empty", "too large", "link away"])
+def test_a_picture_that_is_none_is_left_out(kind, recent, tmp_path):
+    steam_game(tmp_path, 11, "Game")
+    at = tmp_path / ".local/share/Steam/appcache/librarycache/11/header.jpg"
+    at.parent.mkdir(parents=True)
+    if kind == "folder":
+        at.mkdir()
+    elif kind == "empty":
+        at.touch()
+    elif kind == "too large":
+        with at.open("wb") as f:
+            f.truncate(recent.LARGEST + 1)
+    elif kind == "link away":
+        at.symlink_to(tmp_path / "nowhere")
+    assert [g["picture"] for g in recent.recent(tmp_path)] == [""]
+
+
+def test_an_account_without_games(recent, tmp_path, capsys):
+    assert recent.recent(tmp_path) == [] and list(tmp_path.iterdir()) == []
+
+
+def test_the_start_menu_stands_in_the_place_of_kdes(installed, tmp_path):
+    """Plasma takes the compiled menu as long as it is there; with it gone, the package of the same name."""
+    about = json.loads((MENU / "metadata.json").read_text())
+    assert about["KPlugin"]["Id"] == MENU.name and about["X-Plasma-Provides"] == ["org.kde.plasma.launchermenu"], "the key with the logo finds the menu by this"
+    compiled = tmp_path / "usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.kickoff.so"
+    compiled.parent.mkdir(parents=True)
+    compiled.touch()
+    compiled.with_name("org.kde.plasma.kicker.so").touch()
+    subprocess.run(["bash", LOOK / "install.sh", tmp_path], check=True, capture_output=True)
+    assert [p.name for p in compiled.parent.iterdir()] == ["org.kde.plasma.kicker.so"]
+    assert not list(tmp_path.rglob("__pycache__")) and (tmp_path / "usr/libexec/tgos/recent-games").stat().st_mode & 0o777 == 0o755
+    assert "bar.addWidget(\"org.kde.plasma.kickoff\")" in (LOOKS / NAMES[0] / "contents/layouts/org.kde.plasma.desktop-layout.js").read_text()
+
+
+def test_every_language_has_every_word():
+    text = (MENU / "contents/ui/words.js").read_text()
+    keys = len(re.findall(r'"', text.split("const KEYS")[1].split("]")[0])) // 2
+    lists = re.findall(r"^    (\w+): (\[.*\]),$", text, re.M)
+    assert len(lists) >= 20
+    for language, words in lists:
+        words = json.loads(words)
+        assert len(words) == keys and all(words) and "%1" in words[3], language
+
+
+def test_the_menus_files_name_only_what_is_there():
+    ui = MENU / "contents/ui"
+    here = {p.stem for p in ui.glob("*.qml")}
+    assert {"main", "Menu", "Entry", "Game", "Press", "Skeleton", "Actions"} == here
+    colors = [(p.name, c) for p in ui.glob("*.qml") for c in re.findall(r'color: "(?!transparent)[^"]*"|#[0-9a-fA-F]{6}', p.read_text())]
+    assert not colors, "colors come from the scheme, or the menu can't be read in the other one"
+    fixed = [(p.name, d) for p in ui.glob("*.qml") for d in re.findall(r"duration: \d+", p.read_text()) if p.name != "Skeleton.qml"]
+    assert not fixed, "movements follow the system's speed, and stop where a person turned them off"

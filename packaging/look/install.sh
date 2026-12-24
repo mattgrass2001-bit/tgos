@@ -10,8 +10,8 @@ DESTDIR="${DESTDIR%/}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOOKS="$DESTDIR/usr/share/plasma/look-and-feel"
 
-(cd "$HERE/files" && find . -type d -exec install -d -m 0755 "$DESTDIR/{}" \; && find . -type f -exec install -m 0644 "{}" "$DESTDIR/{}" \; &&
-  chmod 0755 "$DESTDIR/usr/libexec/tgos/look-for-this-account" &&
+(cd "$HERE/files" && find . -name __pycache__ -prune -o -type d -exec install -d -m 0755 "$DESTDIR/{}" \; && find . -name __pycache__ -prune -o -type f -exec install -m 0644 "{}" "$DESTDIR/{}" \; &&
+  chmod 0755 "$DESTDIR/usr/libexec/tgos/"{look-for-this-account,recent-games} &&
   find . -type l -exec cp -P --remove-destination "{}" "$DESTDIR/{}" \;)
 
 # light and dark are one look in two sets of colors. Plasma does not follow links that lead out of a look, so the light one gets copies
@@ -19,6 +19,10 @@ for part in layouts plasmoidsetupscripts splash; do
   rm -rf "$LOOKS/org.tgos.light.desktop/contents/$part"
   cp -r "$LOOKS/org.tgos.dark.desktop/contents/$part" "$LOOKS/org.tgos.light.desktop/contents/$part"
 done
+
+# the start menu stands in the place of KDE's, under the same name: Plasma takes the compiled one as long as it is there. A panel names its start button, so with a
+# new name an account would have none after a way back to a version without the look
+rm -f "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.kickoff.so"
 
 # the base's own settings that name another look. /etc/xdg is what every account starts from
 python3 -I - "$DESTDIR" <<'PY'
@@ -58,6 +62,10 @@ dark = "/usr/share/wallpapers/TGOS/contents/images_dark/3840x2160.jxl"
 put("etc/xdg/kscreenlockerrc", "Greeter][Wallpaper][org.kde.image][General", {"Image": dark, "PreviewImage": dark})
 put("etc/xdg/kcm-about-distrorc", "General", {"LogoPath": "/usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg"})
 put("etc/xdg/gtk-3.0/settings.ini", "Settings", {"gtk-theme-name": "Breeze"})
+# what is pinned in the start menu of a new account
+put("usr/share/kde-settings/kde-profile/default/xdg/kicker-extra-favoritesrc", "General", {"IgnoreDefaults": "true", "Prepend": ";".join((
+    "org.kde.dolphin.desktop", "preferred://browser", "steam.desktop", "net.lutris.Lutris.desktop", "io.github.kolunmi.Bazaar.desktop", "org.tgos.Dashboard.desktop",
+    "systemsettings.desktop", "org.kde.konsole.desktop", "org.kde.spectacle.desktop", "org.kde.kate.desktop", "org.kde.plasma-systemmonitor.desktop")) + ";"})
 gtk2 = root / "etc/xdg/gtk-2.0/gtkrc"
 if gtk2.exists():
     gtk2.write_text(re.sub(r'gtk-theme-name="[^"]*"', 'gtk-theme-name="Breeze"', gtk2.read_text()))

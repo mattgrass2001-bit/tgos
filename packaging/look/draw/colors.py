@@ -1,8 +1,8 @@
 #!/usr/bin/python3
 """Writes the color schemes TGOSLight and TGOSDark: python3 colors.py OUT_DIR   (OUT_DIR is .../usr/share/color-schemes)
 
-One quiet grey scale, one blue, and green, amber and red only where they mean something. A window's title bar has the color of its content, so that both
-read as one surface; lists at the side and pop-ups stand on the second grey. tests/test_look.py checks every text on every ground it stands on.
+One quiet gray scale, one blue, and green, amber and red only where they mean something. A window's title bar has the color of its content, so that both
+read as one surface; lists at the side and pop-ups stand on the second gray. tests/test_look.py checks every text on every ground it stands on.
 """
 import sys
 from pathlib import Path
