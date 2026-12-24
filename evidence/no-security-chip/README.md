@@ -43,11 +43,11 @@ other version chosen in the menu; the power goes before any single write. Each s
 
 | Boot menu | An update that can use the chip, with power cuts | One that cannot, with power cuts | The same and the way back, without power cuts |
 |---|---|---|---|
-| bootupd's (every new installation) | 20,122 states, **none restarts without end** | 17,111, **none** | 10,205, **none** |
-| `grub2-mkconfig`'s (`ujust regenerate-grub`, an old Bazzite) | 19,048, **none** | 16,142, **none** | 9,957, **none** |
-| one that does not count starts | 8,074, 31 do | 6,736, 14 do | 4,444, **none** |
+| bootupd's (every new installation) | 24,599 states, **none restarts without end** | 23,754, **none** | 16,798, **none** |
+| `grub2-mkconfig`'s (`ujust regenerate-grub`, an old Bazzite) | 22,878, **none** | 21,848, **none** | 16,558, **none** |
+| one that does not count starts | 12,134, 31 do | 7,492, 14 do | 7,808, **none** |
 
 - The PC is at rest after seven starts at most.
 - The 45 states that restart without end need three things at once: a menu that does not count, no answer from the chip, and a power cut in the seconds between ostree's writing of the menu and TGOS's. The screen then says to choose another entry of the boot menu.
 - With the program as it was before the last repairs, 126 of 878 states with `grub2-mkconfig`'s menu and 54 of 598 where nothing counts restarted without end, already without power cuts. The simulation sees such a program (`tests/test_chip_starts.py` runs it with three broken ones).
-- A PC with a working chip came back to Protected Gaming Mode by itself in all states with an update that can use the chip. With one that cannot, it stays in General mode where nothing counts the starts, and where the person chose that version or no Protected Gaming Mode start of the other one was ever recorded ([D-460](../../docs/decisions.md#d-460), "What is left").
+- A PC with a working chip came back to Protected Gaming Mode by itself in all states with an update that can use the chip. With one that cannot, it stays in General mode where nothing counts the starts, and where the person chose that version (with the way back, or twice in a row in the boot menu) or no Protected Gaming Mode start of the other one was ever recorded ([D-460](../../docs/decisions.md#d-460), "What is left").
