@@ -8,12 +8,12 @@ What the unit tests of [the 24 cases](../README.md) show with stand-ins, these c
 
 | Case | What happens | File | Checks |
 |---|---|---|---|
-| 01 | One version is installed twice. The two change places behind the question, then a package is loaded behind it, and each time the yes to the old question comes | [two-installations-of-one-version](two-installations-of-one-version.txt) | 18 of 18 |
+| 01 | One version is installed twice. The two change places behind the question, then a package is loaded behind it, and each time the yes to the old question comes | [two-installations-of-one-version](two-installations-of-one-version.txt) | 20 of 20 |
 | 01 | The same on the build before the repair (E-737): the old yes is accepted, and the case ends early | [two-installations-before-e-737](two-installations-before-e-737.txt) | 5 of the first 12, then it stopped |
-| 02, 05 | A check beside a loaded update, one that is broken off, and one that a sleep holds up | [a-check-beside-a-loaded-update-and-a-sleep](a-check-beside-a-loaded-update-and-a-sleep.txt) | 13 of 13 |
+| 02, 05 | A check beside a loaded update, one that is broken off, and one that a sleep holds up | [a-check-beside-a-loaded-update-and-a-sleep](a-check-beside-a-loaded-update-and-a-sleep.txt) | 14 of 14 |
 | 03, 17, 22 | Two changes of the mode in one window, an administrator who is none any more, and an attestation without a network | [a-yes-is-for-one-change](a-yes-is-for-one-change.txt) | 11 of 11 |
 | 07 | Two games and a check of the PC ask one TPM in the same moment, three times | [two-games-ask-the-chip-at-once](two-games-ask-the-chip-at-once.txt) | 23 of 23 |
-| 10, a part of it | An older version is offered, with and without the question before the download, and then loaded by hand | [an-older-version-does-not-come-by-itself](an-older-version-does-not-come-by-itself.txt) | 17 of 17 |
+| 10, a part of it | An older version is offered, with and without the question before the download, and then loaded by hand | [an-older-version-does-not-come-by-itself](an-older-version-does-not-come-by-itself.txt) | 18 of 18 |
 | 13 | A dock comes back at a locked PC, with another disk, and the program that holds devices back is killed | [a-dock-comes-back-at-a-locked-pc](a-dock-comes-back-at-a-locked-pc.txt) | 16 of 16 |
 | 13 | One device after the other, and the same with a program that fails | [a-usb-device-waits-until-the-pc-is-unlocked](a-usb-device-waits-until-the-pc-is-unlocked.txt), [a-pci-device-waits-until-the-pc-is-unlocked](a-pci-device-waits-until-the-pc-is-unlocked.txt) | 45 of 45, 18 of 18 |
 | 16 | The three restart keys, split over two keyboards, on one that is pulled out, and held for the whole time | [the-three-keys-on-a-second-keyboard](the-three-keys-on-a-second-keyboard.txt) | 16 of 16 |
@@ -22,8 +22,8 @@ What the unit tests of [the 24 cases](../README.md) show with stand-ins, these c
 | 23 | A cloned disk in a second PC ([11.3](../../../docs/release-criteria-0.9.md#11-combinations)) | [two-identical-computers](two-identical-computers.txt) | 25 of 25 |
 | 23 | What a program of the desktop may do without a password | [what-root-does-without-a-password](what-root-does-without-a-password.txt) | 24 of 24 |
 
-- **The image:** the developer build `dev-g3b12e72` with the files of `dev` at `b578cfae` over it (`on-this-checkout`), because no build of that commit existed yet. Three cases ran later: the two games on the published build `dev-gb578cfa`,
-  the two installations on `dev-g8096f33`, the first build with E-737, and the three keys on `dev-g6be84dc` with the repair of E-738 over it. The second line of each file names the build. None of them is the image that 0.9 will be: that one runs all cases once more.
+- **The image:** the developer build `dev-g3b12e72` with the files of `dev` at `b578cfae` over it (`on-this-checkout`), because no build of that commit existed yet. Five cases (01; 02 and 05; 07; 10; 16) ran once more after a second review
+  had asked for sharper checks, on the published build `dev-g9207ab8`, which has the repairs E-737 to E-739; their outputs are of that run. The second line of each file names the build. None of them is the image that 0.9 will be: that one runs all cases once more.
 - **Every case has a normal part.** The administrator's password works, the dock works while the screen is open, the newer version is loaded, the new request reaches the verifier. Each refusal is held against the state of the PC, not only against its words: the boot menu, GRUB's memory, the driver of a device,
   whether the kernel made a disk of what was plugged in, the verifier's own list of requests.
 
