@@ -9,7 +9,13 @@
 #
 # Read on 2026-12-22 on Bazzite 45.20261221: the actions' own descriptions, not each program behind them.
 
+# --- Waydroid: not of the person at the screen; signed firmware: only of an account that is no administrator's; the others: of everybody
 # --- TGOS's own rule asks for the password first: 49-tgos-ask-first.rules
+org.bazzite.policykit.waydroid.container.restart any inactive active
+org.bazzite.policykit.waydroid.container.start any inactive active
+org.bazzite.policykit.waydroid.container.stop any inactive active
+org.bazzite.policykit.waydroid.fix.controllers any inactive active
+org.freedesktop.fwupd.update-internal-trusted active
 org.freedesktop.login1.set-reboot-to-boot-loader-entry active
 org.freedesktop.machine1.register-machine active
 org.spice-space.lowlevelusbaccess active
@@ -17,13 +23,9 @@ org.spice-space.lowlevelusbaccess active
 # --- TGOS's own: starts one of the dashboard's two units, by a word (D-073)
 org.tgos.dashboard.trigger active
 
-# --- Bazzite's scripts for Waydroid and the first login. They take no command from the program; the first gives the control of
+# --- Bazzite's script for the first login. It takes no command from the program, but gives the control of
 # --- Tailscale to the user name that it is told. Tailscale is off until the owner switches it on; from then on any program could take it over
 org.bazzite.policykit.privileged.user.setup any inactive active
-org.bazzite.policykit.waydroid.container.restart any inactive active
-org.bazzite.policykit.waydroid.container.start any inactive active
-org.bazzite.policykit.waydroid.container.stop any inactive active
-org.bazzite.policykit.waydroid.fix.controllers any inactive active
 
 # --- Reading the firewall's rules
 org.fedoraproject.FirewallD1.config.info any inactive active
@@ -156,7 +158,6 @@ org.freedesktop.fwupd.clear-results active
 org.freedesktop.fwupd.get-remotes inactive active
 org.freedesktop.fwupd.modify-device active
 org.freedesktop.fwupd.update-hotplug-trusted active
-org.freedesktop.fwupd.update-internal-trusted active
 org.freedesktop.fwupd.verify active
 org.freedesktop.home1.update-home-by-owner active
 org.freedesktop.login1.hibernate active

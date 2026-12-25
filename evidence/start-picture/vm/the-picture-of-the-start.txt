@@ -1,0 +1,99 @@
+the-picture-of-the-start: cases D-525. VIRTUAL. 2026-12-25 03:00:27Z, seed 1798167587, 43b30afb27d28b01dc08743094674d31c3f6f76b, as installed
+the PC runs sha256:de1fc4c52a62004cdd4f9aa87543f8d6214ab2dcb1a2fc54372b9b7ea9b57982: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the picture of the start is TGOS's own
++++ ok: the initramfs has TGOS's picture, and Plymouth's letters there are Adwaita Sans
+the console= words go: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: the kernel's line names no console, as on an installed PC
+picture: 1-stopping-00-other.png
+picture: 1-stopping-01-other.png
+picture: 1-stopping-02-other.png
+picture: 1-stopping-03-black.png
+picture: 1-stopping-04-start.png
+picture: 1-stopping-05-start-the-last.png
+picture: 1-stopping-06-off.png
+picture: 1-stopping-07-black.png
+picture: 1-stopping-08-black.png
+picture: 1-stopping-09-other.png
+picture: 1-stopping-10-other.png
+1-stopping: other at 0.0 s, black at 0.9 s, start at 1.5 s, off at 2.9 s, black at 3.2 s, other at 4.0 s
++++ ok: a PC that restarts shows the shield
+picture: 2-start-00-other.png
+picture: 2-start-01-text.png
+picture: 2-start-02-text.png
+picture: 2-start-03-text.png
+picture: 2-start-04-text.png
+picture: 2-start-05-text.png
+picture: 2-start-06-text.png
+picture: 2-start-07-start.png
+picture: 2-start-08-start-the-last.png
+picture: 2-start-09-off.png
+picture: 2-start-10-black.png
+picture: 2-start-11-black.png
+picture: 2-start-12-other.png
+picture: 2-start-13-other.png
+picture: 2-start-14-other.png
+picture: 2-start-15-other.png
+picture: 2-start-16-other.png
+2-start: other at 0.0 s, text at 0.9 s, start at 12.3 s, off at 26.6 s, black at 29.6 s, other at 31.2 s
++++ ok: the sign-in page comes
++++ ok: the start: the shield stands there before Plymouth ends (12.3 s, the end at 25.5 s)
++++ ok: the start: the line stands below the shield in 53 of 53 looks, and it moves: 29 different ones
++++ ok: the start: the first shield came 3.0 s after the kernel's start; until then: text for 3.0 s
++++ ok: the start: from the first shield until Plymouth ends nothing else is on the screen: nothing
++++ ok: the start: in that time the screen is dark for 0.0 s, less than 3
++++ ok: the start: between the picture and the sign-in page text is on the screen for 0.0 s, less than 1
++++ ok: the start: between the picture and the sign-in page the screen is dark for 4.6 s, less than 20
++++ ok: tgos status: exit 3
++++ ok: the program that draws it took less than 3 seconds of the processor, and more than nothing: 961982000
+kernel's line: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+picture: 3-question-00-other.png
+picture: 3-question-01-black.png
+picture: 3-question-02-start.png
+picture: 3-question-03-start-the-last.png
+picture: 3-question-04-off.png
+picture: 3-question-05-black.png
+picture: 3-question-06-black.png
+picture: 3-question-07-other.png
+picture: 3-question-08-other.png
+picture: 3-question-09-text.png
+picture: 3-question-10-text.png
+picture: 3-question-11-text.png
+picture: 3-question-12-question.png
+3-question: other at 0.0 s, black at 0.8 s, start at 1.6 s, off at 22.3 s, black at 22.8 s, other at 23.4 s, text at 24.5 s, question at 50.8 s
++++ ok: the disk's question stands in the same picture: the shield, and the field in the place of the line
+picture: 4-question-empty.png
++++ ok: the lock, the question's words and the name of the keyboard's layout can be seen; missing: nothing
++++ ok: each letter typed is a dot in the field
+picture: 4-question-caps-lock.png
++++ ok: Caps Lock is said below the field, right of the layout's name (511 points)
++++ ok: and no longer when it is off again
++++ ok: a wrong password asks again, with an empty field
+picture: 4-question-after-a-wrong-one.png
+picture: 5-after-the-question-00-start.png
+picture: 5-after-the-question-01-start-the-last.png
+picture: 5-after-the-question-02-off.png
+picture: 5-after-the-question-03-black.png
+picture: 5-after-the-question-04-other.png
+picture: 5-after-the-question-05-other.png
+picture: 5-after-the-question-06-other.png
+picture: 5-after-the-question-07-other.png
+picture: 5-after-the-question-08-other.png
+picture: 5-after-the-question-09-other.png
+5-after-the-question: start at 0.0 s, off at 19.6 s, black at 22.5 s, other at 23.6 s
++++ ok: the sign-in page comes after the right password
++++ ok: after the question: the shield stands there before Plymouth ends (0.0 s, the end at 19.1 s)
++++ ok: after the question: the line stands below the shield in 71 of 71 looks, and it moves: 46 different ones
++++ ok: after the question: from the first shield until Plymouth ends nothing else is on the screen: nothing
++++ ok: after the question: in that time the screen is dark for 0.0 s, less than 3
++++ ok: after the question: between the picture and the sign-in page text is on the screen for 0.0 s, less than 1
++++ ok: after the question: between the picture and the sign-in page the screen is dark for 4.0 s, less than 20
++++ ok: the password opened the disk
++++ ok: tgos status: exit 3
+picture: 6-off-00-other.png
+picture: 6-off-01-black.png
+picture: 6-off-02-start.png
+6-off: other at 0.0 s, black at 0.8 s, start at 1.4 s, no picture at 2.4 s
++++ ok: a PC that switches off shows the shield: ['other', 'black', 'start', 'no picture']
+RESULT: PASS (30 checks passed, 0 failed)

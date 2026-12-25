@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome
+Comment=One window at an account's first sign-in, and never again
+Exec=/usr/libexec/tgos/welcome
+Icon=org.tgos.Dashboard
+Terminal=false
+NoDisplay=true
+OnlyShowIn=KDE;
+X-GNOME-Autostart-enabled=true

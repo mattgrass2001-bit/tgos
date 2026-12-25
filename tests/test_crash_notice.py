@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from test_crash_report import BUTTON, FATAL, FLOOD, HOT, WATCHDOG, NOTED, NOW, NULL, OLD, PC, REPO, lines_of, panic
+from test_crash_report import BUTTON, FATAL, FLOOD, HOT, WATCHDOG, NOTED, NOW, NULL, OLD, PC, REPO, lines_of, noted_on_boot, panic
 from tgos import problems
 from tgos.dashboard import notice
 from tgos.dashboard.__main__ import main, parse_args
@@ -133,6 +133,80 @@ def test_a_pc_that_went_off_because_of_its_hardware_is_told(pc, tmp_path, bits, 
     sudden_end(pc, *bits)
     assert say(pc) == (title and (title, body))
     assert run(pc, tmp_path / "anna") == ([title] if title else []) and run(pc, tmp_path / "anna") == []
+
+
+def disk_stopped(pc, *bits, at=0):
+    """A start in which the disk stopped saving files and that was switched off after it, `at` seconds after the first."""
+    noted_on_boot(pc, OLD, at=NOW - 60 + at)
+    sudden_end(pc, *bits, at=at, last=NOW - 120 + at)
+
+
+def test_a_disk_that_stopped_saving_files_is_told_and_what_to_do_first(pc, tmp_path):
+    disk_stopped(pc)
+    n, report = notice.crash_notice_for(found(pc), "0.1.10", NOW)
+    assert (n.title, n.body) == ("The disk stopped saving files", "Copy your important files from the disk that TGOS is on to another one now: it or its cable may be failing. Something went wrong while saving on December 22 at about 15:37, "
+                                 "so TGOS stopped writing to it to protect your files. What you did after that isn't saved. Click to see what to do.")
+    assert n.urgent and n.on_screen == notice.STAYS and n.page == "problems" and report == "system-crash-20261222T213754Z"
+    assert say(pc, stopped=True)[1] == n.body                                    # what the next crash would do can wait
+    assert run(pc, tmp_path / "anna") == [n.title] and run(pc, tmp_path / "anna") == [] and run(pc, tmp_path / "anna", now=NOW + DAY) == []
+
+
+def test_with_two_disks_the_notice_says_which_one(pc):
+    disk_stopped(pc)
+    noted_on_boot(pc, OLD, at=NOW + 3 * DAY, kind="home-read-only")
+    sudden_end(pc, at=3 * DAY, last=NOW + 3 * DAY - 60)
+    title, body = say(pc, now=NOW + 3 * DAY)
+    assert title == "The disk stopped saving files again" and body.startswith("Copy your important files from the disk with your home folder to another one now: it or its cable may be failing.")
+    longest = body.replace("December 25", "September 25").replace("December 22", "September 22").replace("happened 2", "happened 10")
+    assert len(longest) <= 345 and "happened 10 times since September 22" in longest
+    said = say(pc, now=NOW + 20 * DAY)[1]                                        # in the new year
+    assert "on December 25, 2026 at about " in said and "since December 22. " in said and len(said) + 3 <= 345                      # with September twice, and 10 times
+
+
+def test_a_disk_is_told_however_long_the_pc_was_off(pc, tmp_path):
+    """An old crash is no news after a week. The disk still fails, and the person goes on using it."""
+    noted_on_boot(pc, OLD, at=NOW - 60)
+    sudden_end(pc, at=400 * DAY, last=NOW - 120)                                 # the next start, more than a year later
+    later = NOW + 400 * DAY
+    assert "on December 22, 2026 at about 15:37, so TGOS" in say(pc, now=later)[1]
+    assert run(pc, tmp_path / "anna", now=later) == ["The disk stopped saving files"] and run(pc, tmp_path / "anna", now=later) == []
+
+
+def test_an_account_that_is_new_hears_of_no_disk_of_months_ago(pc, tmp_path):
+    """It was told to copy its important files now, before it had any. The disk can have been replaced long ago."""
+    disk_stopped(pc)
+    crash(pc, at=600)
+    assert say(pc, now=NOW + 29 * DAY)[0] == "The disk stopped saving files" and say(pc, now=NOW + 31 * DAY) is None
+    assert run(pc, tmp_path / "new", now=NOW + 90 * DAY) == []
+
+
+def test_a_report_about_a_disk_from_before_that_note_counts_from_its_own_time(pc):
+    disk_stopped(pc)
+    for saved in (None, True, "x", -5, NOW - 90 * DAY):
+        for f in (pc.root / "var/lib/tgos/problems").glob("*.json"):
+            data = json.loads(f.read_text())
+            data["crash"].pop("saved", None)
+            f.write_text(json.dumps(data | {"crash": data["crash"] | ({} if saved is None else {"saved": saved})}))
+        assert say(pc, now=NOW + 29 * DAY)[0] == "The disk stopped saving files" and say(pc, now=NOW + 31 * DAY) is None, saved
+
+
+def test_a_disk_that_does_it_again_is_told_again_and_how_often(pc, tmp_path):
+    disk_stopped(pc)
+    disk_stopped(pc, at=DAY)
+    assert run(pc, tmp_path / "anna", now=NOW + DAY) == ["The disk stopped saving files again"] and run(pc, tmp_path / "anna", now=NOW + DAY) == []        # two bad starts, one notice
+    disk_stopped(pc, at=2 * DAY)
+    assert say(pc, now=NOW + 2 * DAY)[1].endswith(" It's happened 3 times since December 22. Click to see what to do.") and run(pc, tmp_path / "anna", now=NOW + 2 * DAY)
+    disk_stopped(pc, at=12 * DAY)
+    assert say(pc, now=NOW + 12 * DAY)[0] == "The disk stopped saving files"     # nothing for a week before that
+
+
+def test_the_disk_goes_before_a_crash_and_a_hot_pc(pc, tmp_path):
+    disk_stopped(pc, HOT)
+    crash(pc, at=600)
+    crash(pc, *HARDWARE, at=1200)
+    assert run(pc, tmp_path / "anna", now=NOW + 1300) == ["The disk stopped saving files"] and not run(pc, tmp_path / "anna", now=NOW + 1300)
+    crash(pc, at=2 * DAY)
+    assert say(pc, now=NOW + 2 * DAY, told=[c["id"] for c in found(pc)[1:]])[0].startswith("This PC has crashed ")
 
 
 def test_a_crash_whose_log_the_bios_keeps_is_told(pc):
@@ -258,18 +332,19 @@ def test_where_the_memory_ran_out_each_time_the_advice_is_about_that(pc):
 
 def test_every_notice_fits_on_the_screen(pc):
     """Plasma shows three lines of a title and eight of a body, and nothing says that more follows (E-760)."""
-    reasons, seen = [*pc.prog.REASONS, "too_hot", "watchdog", "unread"], set()
+    reasons, seen = [*pc.prog.REASONS, "too_hot", "watchdog", "unread", "disk"], set()
     for reason in reasons:
         for panics in (True, False):
             for n in (1, 2, 10):
                 for theirs in ("0.1.10-dev.20261222", "0.1.9-dev.20261222", ""):
                     rows = [{"id": f"system-crash-202609{29 - x:02d}T213754Z", "when": NOW - 84 * DAY - x * 60 * (1 if n == 2 else 1440), "notice": True, "panic": panics, "reason": reason, "version": theirs,
-                             "last_restart": True} for x in range(n)]
+                             "last_restart": True, "saved": NOW - 84 * DAY} for x in range(n)]
                     for stopped in (True, False):
+                        rows = [{**r, "home": stopped} for r in rows]                       # the longer name of the disk with one of them
                         got, _ = notice.crash_notice_for(rows, "0.1.10-dev.20261222", NOW - 84 * DAY, stopped=stopped)
                         seen.add(got.title)
                         assert len(got.title) <= 80 and len(got.body) <= 345 and re.search(r"Click to see (the report|what to do)\.$", got.body) and "TGOS can't" not in got.body, got
-    assert len(seen) == 7
+    assert len(seen) == 9
 
 
 @pytest.mark.parametrize("began, crashed_at, login", [(-40 * DAY, 0, -40 * DAY), (73 * 365 * DAY, 73 * 365 * DAY, 0)], ids=["the clock's battery is empty", "the clock stood in 2099"])
@@ -447,6 +522,19 @@ def test_each_person_is_told_once_also_days_later(pc, tmp_path):
     assert (anna / ".local/state/tgos/crash-told").read_text() == "system-crash-20261222T213754Z\n"
     crash(pc, at=4 * DAY)
     assert run(pc, anna, now=NOW + 4 * DAY) and not run(pc, anna, now=NOW + 4 * DAY)
+
+
+def test_a_full_disk_does_not_take_the_list_of_what_was_told(pc, tmp_path, monkeypatch):
+    crash(pc)
+    assert run(pc, tmp_path / "anna")
+    file, real = tmp_path / "anna/.local/state/tgos/crash-told", Path.write_text
+    crash(pc, at=DAY)
+
+    def full(path, text, *a, **k):
+        real(path, "")
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(Path, "write_text", full)
+    assert run(pc, tmp_path / "anna", now=NOW + DAY) and file.read_text() == "system-crash-20261222T213754Z\n"
 
 
 def test_a_crash_told_while_the_clock_was_ahead_hides_no_later_one(pc, tmp_path):

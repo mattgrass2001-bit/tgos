@@ -313,10 +313,12 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-405](#d-405) | Any program that a person started and that crashes gets one notice in plain words; what only looks like a crash gets none | accepted, for version 0.9, changes [D-257](#d-257) and [D-385](#d-385); UNIT, VIRTUAL | 2026-12-24 |
 | [D-406](#d-406) | When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown | accepted, for version 0.9; UNIT, VIRTUAL | 2026-12-24 |
 | [D-407](#d-407) | Once a week a workflow looks whether today's Steam and today's Epic launcher still write the lines that TGOS reads | accepted; one run against both launchers | 2026-12-24 |
+| [D-408](#d-408) | A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news | accepted, for version 0.9, adds to [D-386](#d-386) and [D-405](#d-405); VIRTUAL | 2026-12-24 |
 | [D-415](#d-415) | TGOS's own look is one folder that a version can leave out | accepted, for the developer builds of 0.9; VIRTUAL | 2026-12-24 |
 | [D-416](#d-416) | The start menu is a widget of our own in the place of KDE's | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-417](#d-417) | Small icons are Lucide's drawings; programs of other makers keep their logos | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-418](#d-418) | One status panel in the place of five signs in the tray, and a short message of our own for volume and brightness | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
+| [D-419](#d-419) | The buttons of the bar are KDE's own files with our changes, made while the image is built | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
@@ -325,6 +327,29 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
 | [D-470](#d-470) | A protected start passes over a line for debugfs in `/etc/fstab` and does not stop at it | accepted, for version 0.9, adds to [D-348](#d-348); VIRTUAL | 2026-12-24 |
 | [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
+| [D-525](#d-525) | The picture of the start and the question for a disk's password have TGOS's look already in 0.9, although both are in the measured start | accepted for the developer builds of 0.9; what [D-420](#d-420) leaves for later (the names in the start) stays as it is; VIRTUAL | 2026-12-24 |
+| [D-500](#d-500) | KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-501](#d-501) | What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-502](#d-502) | Changed copies of KDE's QML files are compiled into the style, which offers them to Qt first; no file of KDE's is replaced | accepted, with [D-500](#d-500); VIRTUAL | 2026-12-24 |
+| [D-505](#d-505) | The frame of windows is a small plugin of our own | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-506](#d-506) | Motion, Alt+Tab and the outline stand in the places of KDE's, under KDE's names | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-507](#d-507) | KDE's pointer stays; the pointer that grows when shaken and the sign that jumps beside it are off | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-515](#d-515) | The notices, their list and the calendar are our own files over KDE's service; the list and the calendar are one panel behind the clock | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-25 |
+| [D-490](#d-490) | Nothing on a page of the dashboard changes while somebody presses, types or scrolls; a page is made anew right before it is drawn | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-491](#d-491) | Notices about lost data and danger have a name of their own in the desktop's settings, "TGOS Warnings"; the notice at the login has a switch | accepted, for version 0.9, changes [D-062](#d-062) and [D-110](#d-110); UNIT | 2026-12-24 |
+| [D-492](#d-492) | An ordinary notice also waits while a program fills the screen with the notices and the person works on another one | accepted, for version 0.9, adds to [D-386](#d-386); UNIT | 2026-12-24 |
+| [D-493](#d-493) | An administrator's account without a password is named, and is no check; the question before a restart says who else loses work; no lock-out after wrong passwords | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-494](#d-494) | TGOS's own windows and messages are in English only, and the guide says so | accepted, for version 0.9 | 2026-12-24 |
+| [D-516](#d-516) | The tray, clipboard, devices, media player, choice of screens, on-screen keyboard and sounds are our own files over KDE's programs; the question for a password stays KDE's | accepted, with [D-515](#d-515); UNIT, a run in a VM is owed | 2026-12-25 |
+| [D-520](#d-520) | Programs made with GTK 3 get a theme of our own under the name of KDE's, from the rules of adw-gtk3 | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-521](#d-521) | Setup Portal is a program of our own that shows Bazzite's list | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-522](#d-522) | One window at the first sign-in, and Steam starts after it | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-523](#d-523) | The store keeps its program; its front page, picture and signs are TGOS's | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-530](#d-530) | The programs for photos, videos, music, PDF files and sums are KDE's own, as packages of Fedora in a layer of the image of their own | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-531](#d-531) | Firefox comes from Flathub, by itself on a new PC only; until then a button stands in its place | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
+| [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
 
 ## Records
 
@@ -1522,8 +1547,9 @@ Open decisions that only the maintainer can take are not recorded here until the
   says so). (4) Reading Epic Games Launcher, Heroic and Lutris now: their formats on Linux were not checked; Steam covers 40 of the 45
   titles (KI-70). (5) Running the scan as root through `pkexec`, like `tgos status`: it reads a user's own files, and a root process
   that parses files a user controls is a risk with no gain.
-- **Consequences:** The dashboard reads paths that the user controls for the first time. It does so in a separate thread with a 3 s
-  limit, so a sleeping or missing disk cannot hold up the window. The output of `tgos games --json` and of the dashboard's
+- **Consequences:** The dashboard reads paths that the user controls for the first time. It does so in a separate thread. Up to
+  2026-12-24 the window waited up to 3 s for it and stood still meanwhile; since E-980 it is drawn at once, says that the games are being read, and
+  shows them when they are there. The output of `tgos games --json` and of the dashboard's
   `--dump-model` contains the player's game names; `--no-library` leaves the library out of the dashboard's.
 - **Evidence:** E-100; [independent tester's report](../evidence/games/prover/PROVER.md), [fixes](../evidence/games/FIXES.md),
   [tests](../evidence/games/unit-tests.txt); `tests/test_games_library.py`.
@@ -1799,6 +1825,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - **Status:** accepted.
 - **Changed by** [D-386](#d-386): the notice waits while a program fills the screen, names only checks that failed by themselves, at most four, and a check that did not finish gets a notice too.
+- **Changed by** [D-491](#d-491): up to 2026-12-24 this record named the desktop's autostart settings as the way to switch it off. They don't list it.
 - **Decided:** 2026-12-15 (E-135).
 - **Context:** whether a PC meets the requirements was shown only by `tgos status` and the TGOS Security Dashboard. A new player is
   not told that either exists: after the first login Bazzite's welcome window and Steam come up. A PC whose firmware has the IOMMU
@@ -1818,7 +1845,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   3. `notify-send`: it is not certain to be in the image; the dashboard already needs PyGObject, which talks to the same service.
   4. A notice also for `met_on_virtual_tpm`: VMs are the lab's, and their result is never `met` on purpose (KI-42).
 - **Consequences:** a player in General mode sees the notice at every login of that start, also when they chose General on
-  purpose. After 30 minutes a click on a notice that the desktop keeps in its history does nothing. A user switches it off in the desktop's autostart settings, or with a file of their own of the same name in
+  purpose. After 30 minutes a click on a notice that the desktop keeps in its history does nothing. A user switches it off with "Tell me at login" on the dashboard's page Overview ([D-491](#d-491)), or with a file of their own of the same name in
   `~/.config/autostart` that says `Hidden=true`. It measures nothing and changes nothing; it repeats the root service's result.
   UNIT only: the notification service of KDE Plasma was replaced by a stand-in in the tests, so how Plasma shows the notice and
   its actions is **[UNTESTED]**.
@@ -2461,7 +2488,10 @@ Open decisions that only the maintainer can take are not recorded here until the
   2. The message of `org.tgos.dashboard.run-tgos` ends with `$(command_line)`, as polkit's default for pkexec does; the
      requirement stays `auth_admin`, not kept. `$(command_line)` joins the arguments with single spaces (N-2), so arguments
      that contain spaces cannot be told from several arguments in the dialog (`tgos mode 'a b'` and `tgos mode a b` look
-     the same). Accepted: a user who reads the dialog sees every word that root would read, and `tgos` refuses unknown ones.
+     the same). Accepted: `tgos` refuses unknown words. *Changed on 2026-12-24 (E-984):* `49-tgos-ask-first.rules` takes only plain
+     text in the command of `pkexec tgos` and `pkexec tgos-mode`, the program's path included (ASCII without `<`, `>` and `&`), and
+     refuses anything else before a window opens, so the window shows every word. `tgos` refuses such words itself too, on a system
+     without that rule. `sudo` takes everything as before.
   3. The window runs `/usr/bin/pkexec`, `/usr/libexec/tgos/tgos-dashboard-trigger`, `/usr/libexec/tgos/tgos-mode`, and
      `tgos` as `/usr/bin/tgos` or `/usr/local/bin/tgos` (the first that is an executable file), never through `PATH`.
   4. The hidden option `--now` (a fixed clock for tests) is accepted only with `--status-file` or `--testing-env-run-dir`
@@ -2583,7 +2613,6 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Consequences:** A core of a program over 2 GiB is cut and has no stacks (the kernel writes them last; seen with gdb on a small native program, [record](../evidence/fixes/memory-and-cores/cut-core-experiment.txt)): the crash is recorded, with `COREDUMP_TRUNCATED=1` in its journal entry, but gets no stack trace. It is a default although it gives something up (D-050), because what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file in `/etc`. The three open points are in KI-77. The limit was not run on a PC.
 - **Seen on a PC, 2026-12-16 (E-117 to E-119):** Steam games run with no core size limit, so the limit applies to them; a 3 GiB test core took about 4.3 s whole and 2.6 s cut, the cut cores had no usable stack trace, and a running Vulkan program did not stutter either way. This **weakens the reason above**: by the source of Wine and Proton, Windows games under Proton usually leave no core, so the big Proton games of the context rarely reach systemd-coredump; the one real native game core seen (1.86 GiB) was under the limit; and no stall was seen. The limit is kept on the one Fedora thread and the shorter dump; the cost (no stack for a core over 2 GiB) was seen on the PC. `systemd-oomd`'s values and `ds-inhibit`'s rule were read on the PC (KI-77).
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md) (item 14 and the notes under "Already handled" and "Needs hardware"), `tests/test_coredump_limit.py`, [record](../evidence/fixes/memory-and-cores/README.md), [PC record](../evidence/physical/ki77-2026-12-16/README.md).
-
 
 ### D-053
 
@@ -3003,7 +3032,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   - XDG autostart does not run in the gamescope (Steam) session, so a player who only uses that session is not told.
   - Without a note (greenboot not run, a failed health check, or `record` stopped by an error) the notice process sleeps
     between reads for 600 s at each login and shows nothing.
-  - A user switches it off as D-062's notice: in the desktop's autostart settings, or with a file
+  - A user switches it off with a file (corrected on 2026-12-24, [D-491](#d-491): the desktop's autostart settings don't list it)
     `~/.config/autostart/org.tgos.UpdateNotice.desktop` that says `Hidden=true`.
   - UNIT only. KDE Plasma's notification service and a real way back of greenboot with the note are **[UNTESTED]**.
 - **Evidence:** E-222; `image/files/usr/libexec/tgos/tgos-failed-updates`, `src/tgos/dashboard/notice.py`,
@@ -4352,7 +4381,6 @@ Open decisions that only the maintainer can take are not recorded here until the
   The tables still have the sweep's limits (threat model, section 5).
 - **Evidence:** E-256, [tests/test_examined_kernels.py](../tests/test_examined_kernels.py),
   [record](../evidence/fixes/examined-kernels/README.md).
-
 
 ### D-128
 
@@ -6098,7 +6126,7 @@ names it (2026-12-22).**
 - **Status:** accepted; 0.1.9.
 - **Situation:** Lutris and itch keep their games in SQLite databases, and the launcher may be writing to them. SQLite creates files
   beside a database in WAL mode even for reading, and can hold a lock that the launcher waits for. The files belong to the player,
-  and a game or a script can write anything into them. The dashboard's window waits for the reading, at most 3 s.
+  and a game or a script can write anything into them. The dashboard's window waited for the reading, at most 3 s; since E-980 it is drawn first and the games come onto it when they have been read.
 - **Decision:** the database and its `-wal` or `-journal` are copied to a temporary folder, again when they changed meanwhile, and
   only the copy is opened. Only real tables are read, not views, which can hold a query without an end. YAML is read as plain text
   values. All launchers together get 1.5 s in the dashboard and 20 s in `tgos games`; what was not reached is named. The dashboard
@@ -6910,6 +6938,8 @@ does (2026-12-22)**
   everything that systemd can do to the daily update's units, an entry in systemd's list of machines, and the next start's entry in a boot menu that offers it ([KI-266](known-issues.md), [record](../evidence/fixes/ask-first/README.md)).
 - **Decision:** `49-tgos-ask-first.rules` asks for an administrator's password first. Starting an update and waiting for its end stay free. The build stops at any yes in the base's polkit files that does not stand in `polkit-asks-nobody.txt` or in the
   check's list of rules files, by their text.
+- **Extended on 2026-12-24 (E-984; UNIT, the base's own polkitd in a container):** two more things ask for an administrator's password. An update of firmware that its maker signed, if the account at the screen isn't an administrator's. Starting, stopping, restarting and repairing Waydroid's container, for an account
+  that isn't at the screen. The person at the screen isn't asked about Waydroid, because its launcher and its menu entry need that. An administrator's account isn't asked away from the screen either: Bazzite's rule for the group `wheel` is read before ours. Neither fwupd nor Waydroid was run with it.
 - **Rejected alternatives and why:**
   1. Remove the base's files. The one for `uupd` also lets the updater app start an update, and a file that is gone in one version comes back in the next without a word.
   2. Say no instead of asking. The PC's owner may want each of these.
@@ -7875,6 +7905,7 @@ does (2026-12-22)**
   7. Going back a version after repeated panics at the login. It changes what D-176 counts and needs a decision of its own ([KI-302](known-issues.md)).
   8. Repairing a running kernel in memory. Dropped on 2026-12-22: it would be an unmeasured change of the kernel that anti-cheats rely on.
 - **Consequences:** a freeze, a hang of the graphics card and a power cut leave no dump. The next start then lists "This PC stopped without being shut down"; for a hang of the card [D-291](#d-291) adds a message with the driver's words. Known limits: [KI-300 to KI-304](known-issues.md).
+- **Added on 2026-12-24 (E-982, [D-395](#d-395), item 9):** where the disk takes no note, the shutdown is noted on `/boot` and counts as one. After a start in which the disk stopped saving files, the guess at a freeze or a power cut is left out.
 - **Evidence:** E-520, E-521, [record](../evidence/fixes/mid-game-crashes/README.md).
 
 ### D-251
@@ -8178,7 +8209,7 @@ does (2026-12-22)**
   and at a login the desktop is often not ready yet.
 - **Decision:**
   1. **An ordinary notice waits.** The desktop says itself whether it holds notices back (`Inhibited` of `org.freedesktop.Notifications`). TGOS looks every two seconds, for six hours at most, and shows the notice after two free looks in a row. After six hours it goes into the desktop's list and is not noted as told.
-  2. **It counts as told when it was on the screen.** Until then the next login tries again. After the wait TGOS asks once more whether the news is still true, for example whether the game runs again or the check has a result by now.
+  2. **It counts as told when it was on the screen.** Until then the next login tries again (for crashes: [D-408](#d-408)). After the wait TGOS asks once more whether the news is still true, for example whether the game runs again or the check has a result by now.
      A notice about an update that waited until the PC was switched off comes at the next start that runs the same version and has no news of its own.
   3. **Urgent ones do not wait:** the graphics card that stops during a game, the failing disk, two equal disks, a keyboard that came while the PC was locked. That is as before.
   4. **How long:** a notice at the login or about an update stays for a minute, and one about a crash until it is closed.
@@ -8278,16 +8309,21 @@ does (2026-12-22)**
   7. **An ordinary notice, which waits for the end of a game** ([D-386](#d-386)) and then stays until it is closed, because the next login does not repeat it. If the desktop still hides it after six hours, it goes into the desktop's list, is not noted as told, and comes again.
      `tgos-show-notice` now says so with its exit code, and it waits until two looks in a row find the screen free, as the dashboard's notices do.
   8. **A home folder that has gone read-only is told at once, over a game too.** btrfs stops writing when it can't keep its own lists in order. Whatever a player does from then on is lost, and only a restart helps. This is looked for while the ordinary notice waits, too.
-  9. **Only real disks count.** An encrypted device or a RAID is followed to the disks below it. A disk image, memory, and a disk that was unplugged while it was in use are left out. If a file system lies on several disks, all are named, because the kernel does not say which of them it means; of more than four, three and the number. One that is gone from under its encryption is named by the name that is left, so that the healthy disk beside it is not blamed alone.
+  9. **The start after it tells it too** (added on 2026-12-24, E-982). Whoever saw no notice, or thought the PC had frozen and switched it off, had up to then a report about a freeze or a power cut with "there's nothing to fix". When `/var` or the home folders take no more writes, root leaves an empty file on `/boot`, which is a
+     file system of its own: `/boot/tgos/read-only-<boot id>`, or `home-read-only-<boot id>` where only the home folders' own disk stopped, so that nobody copies the files of the good disk onto the failing one. It looks every four to five minutes (`tgos-disk-watch.timer`), at the beginning of the shutdown, and once more when the programs have ended and saved their last files. A disk can also give no answer at all, and then nothing can end
+     a program that waits for it: the look runs in a program of its own, and after 12 seconds nobody waits for that one any longer. An installed TGOS has `/boot` read-only, so the program makes it writable for itself alone, among the mounts of its own unit. The next start makes the report "The disk stopped saving files" of it, deletes the file, and shows one urgent notice that begins with the copy of the important files: to
+     each account that logs in within 30 days after that start, and not to one that is made months later. An empty file needs no free space, but its folder does, so the first look after a start makes that. Nothing but a start's id and the time is read from the file.
+  10. **Only real disks count.** An encrypted device or a RAID is followed to the disks below it. A disk image, memory, and a disk that was unplugged while it was in use are left out. If a file system lies on several disks, all are named, because the kernel does not say which of them it means; of more than four, three and the number. One that is gone from under its encryption is named by the name that is left, so that the healthy disk beside it is not blamed alone.
 - **Rejected alternatives and why:**
   1. A service of root that writes the note for everybody. The counts need no right to be read, and a service of root that is not there cannot be attacked.
   2. To watch the kernel's log for "bdev ... errs". Its lines go when the log gets too long, and an account without an administrator's rights cannot read them.
   3. A regular scrub, which reads the whole disk. It takes hours and slows games, and a disk that is used is read anyway. It can come later.
-  4. An urgent notice for each error. The harm is done by then, and it would cover a match.
-  5. To name the damaged files. Only the kernel's log has them, as numbers, and most belong to games that their launcher repairs.
+  4. For item 9, a request from the person's session to root: a new way to root for little gain. Or a condition of systemd in the place of a program: it sees a btrfs that went read-only, but not an ext4, which on newer kernels only shows `emergency_ro` among its options.
+  5. An urgent notice for each error. The harm is done by then, and it would cover a match.
+  6. To name the damaged files. Only the kernel's log has them, as numbers, and most belong to games that their launcher repairs.
 - **Consequences:** damage in btrfs's own lists is not counted, not even by a scrub, and files without copy-on-write, such as those in `~/.cache`, have no checksums. A disk that fails again within the week is told of once. A disk that disappears while the PC runs is not told of: Linux 7.3.9 shuts its file system down without making it read-only, no program can be loaded from it any more, and a disk that btrfs calls missing is skipped, also when a second disk still has a copy (read in the source). A program that changes its buffer while it reads past the cache, as some virtual machines do, can raise the count of a disk that is fine; btrfs prevents it for writing. ext4 and XFS have no such notice.
   In the Steam session (gamescope) there are no notices, as before. No real disk with errors has been tried **[UNTESTED]**.
-- **Evidence:** E-790, [record](../evidence/disk-errors/README.md), `tests/test_disk_errors.py`, `tests/test_together_notices.py`, the case `a-disk-that-had-errors-is-told-of` of `lab/edge-cases.py`.
+- **Evidence:** E-790, E-982, [record](../evidence/disk-errors/README.md), [record of item 9](../evidence/dashboard-and-notices/README.md#a-disk-that-stopped-saving-e-982), `tests/test_crash_report.py`, `tests/test_crash_notice.py`, `tests/test_disk_errors.py`, `tests/test_together_notices.py`, the case `a-disk-that-had-errors-is-told-of` of `lab/edge-cases.py`.
 
 ### D-396
 
@@ -8328,7 +8364,7 @@ does (2026-12-22)**
   3. **No crash is made of what is none:** a signal that another program sent (systemd's end of a program that doesn't close, KWin's of one that doesn't respond), a unit that systemd was stopping, KDE's "Terminate", a program that loses its screen because KWin was asked to stop at a logout, and a crash after the program had finished its work, which the recorded calls show. The last one is saved without a notice.
   4. **One notice for one event.** What crashes within seconds is one notice; the desktop's own part leads, because it takes others with it. A crash that belongs to a game is in the game's report. Epic's launcher can write a game's end long after the crash, so that line is awaited for two minutes, and a report that was saved before it is replaced. A program closed for lack of memory stays KDE's ([D-282](#d-282)).
      KWin's own message about Xwayland is switched off in `/etc/xdg/kwin.notifyrc`.
-  5. **Not more often than it helps:** the same program with the same signal once an hour and three times a day, four notices about programs in ten minutes, and none after a notice on the third day with crashes in two weeks, or on a later one, that says so. The desktop's own parts are told on every day, because KWin's own message is off. While the disk is full, what was told is kept in memory. Of several notices that waited behind a full screen only the last is shown, and none after an hour.
+  5. **Not more often than it helps:** the same program with the same signal once an hour and three times a day, four notices about programs in ten minutes, and none for two weeks after a notice on the third day with crashes, or on a later one, that says so, whatever the signal. A crash with a stopped graphics card, a full disk or a full memory behind it is told even then, because there is something to do. The desktop's own parts are told on every day, because KWin's own message is off. While the disk is full, what was told is kept in memory. Of several notices that waited behind a full screen only the last is shown, and none after an hour ([D-408](#d-408) has what is kept for the next login).
      Reports about programs have places of their own on the page Problems (15, and 3 of one program), so that they push none about a game out.
   6. **A cause only with evidence:** the graphics card, a full memory, a wake-up, a full disk, or a crash inside the graphics driver. Else the notice says what happened and what to do.
   7. **Only systemd's own records count.** Any program can write a line into the journal with any words, but not the journal's own fields about who wrote it. So a record of a crash has to come from `systemd-coredump`, and the end of a unit from the person's systemd.
@@ -8371,6 +8407,23 @@ does (2026-12-22)**
   2. A report from players' PCs. TGOS sends nothing home.
 - **Consequences:** how Epic's launcher puts a whole line together can't be read out of the program, so only its words and names of fields are checked.
 - **Evidence:** E-813, `tests/test_launcher_news.py`.
+
+### D-408
+
+**A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-815, E-817 to E-819). VIRTUAL for the lock, the logout, the restart and a crash of the desktop, with stand-ins for the programs; the rest UNIT. It adds to [D-386](#d-386) and [D-405](#d-405).
+- **Context:** a notice waited behind a program that fills the screen. If the player switched the PC off from there, it was gone, and only the page Problems had it. Behind a locked screen it wasn't held back at all and ran out unseen. What was never seen still counted as told, so the next crashes of that program were silent.
+- **Decision:**
+  1. **A locked screen and another person's session in front count like a full screen,** and for these two an urgent notice waits as well: a stop of the graphics card, too, helps nobody who isn't there. The time that a program's notice waits for them doesn't make it old: whoever wasn't there knows the least.
+  2. **What a notice is about is on the disk before it waits.** `~/.local/state/tgos/waiting` has an empty place for each, with the start of the game, the stop of the graphics card and what counts as told once it was seen. It goes away when the notice was on the screen for ten seconds, or was clicked or closed. The program that shows the notice holds a lock on it, so that a login never takes a notice of its own session for one that was left over. If the taskbar that shows it crashes within those ten seconds, the next one gets it once more, when somebody can see it; later it would only repeat what was read.
+  3. **The next login tells the newest one that is still news,** and says when it was. Not a program's after an hour or a game's after a day; not if the game was started again since; and not if the PC was restarted and the notice asks for that, or if it's about the taskbar, which the new session has started afresh. These questions are asked once more after the wait.
+  4. **The graphics card's own look at the login goes first** ([D-291](#d-291)), and a notice that was left over about the same stop is dropped.
+  5. **Only what was seen counts as told,** for the rules about how often the same crash is told too. The third day's notice about a game's crashes is now the last one for two weeks, as for any other program.
+- **Rejected alternatives and why:**
+  1. To send it to the desktop's list when the session ends. The list is empty after the next login.
+  2. To tell all that was left over. Somebody who switches the PC on wants to know the last thing, and the page Problems has the rest.
+- **Evidence:** E-815, E-817 to E-819, [record](../evidence/any-program-crash/README.md#the-second-round-on-a-whole-pc-e-819-virtual), `tests/test_login_notice.py`, `tests/test_why_game.py`, `tests/test_why_program.py`, `tests/test_why_limits.py`, `tests/test_why_review.py`.
 
 ### D-420
 
@@ -9295,7 +9348,7 @@ does (2026-12-22)**
   5. `check.py` stops the build when the base lacks a part that the look relies on, so that a later KDE cannot leave a hole in the bar unnoticed.
 - **Rejected:** (1) A Plasma update script for old accounts: a part that it takes out leaves the whole bar invisible until the next start (seen). (2) Fonts, pointer and window border in the look's own defaults: Plasma deletes a person's own choice for every key that stands there at each change between light and dark (seen).
   (3) KDE's new style system Union, which is in the base: its makers call it unfinished.
-- **Consequences:** a new base can stop the build because of the look alone. Window frames are still KDE's, in our colors.
+- **Consequences:** a new base can stop the build because of the look alone. Window frames were still KDE's, in our colors, until [D-505](#d-505).
 - **Evidence:** E-830, E-831, [record](../evidence/the-look/README.md).
 
 ### D-416
@@ -9329,8 +9382,20 @@ does (2026-12-22)**
 - **Decision:** one widget shows them as one button and one panel, on KDE's own modules for each of them. It has the name of KDE's sound widget and stands in its place; the other four are taken out of the image. A bar that somebody arranged gets it beside its tray. A tray that has it shows it as one sign, so
   no bar is without the signs for network and sound. The short message for volume and brightness is ours too and stays away while the panel is open: KDE's is compiled into a QML module, and one line of that module's list decides that the file on the disk is taken.
 - **Rejected:** a new widget beside KDE's five: everything would be there twice, and old accounts would have to be edited to take the others out.
-- **Consequences:** what KDE's five windows offer and the panel does not is in the settings, one press away: profiles of sound devices, details of a network, the battery's history.
+- **Consequences:** what KDE's five windows offer and the panel does not is in the settings, one press away: profiles of sound devices, details of a network, the battery's history. Airplane mode, the hotspot, the reasons that keep the screen on, the port of a sound device and a wrong password have their place in the panel.
 - **Evidence:** E-830, E-831, [record](../evidence/the-look/README.md).
+
+### D-419
+
+**The buttons of the bar are KDE's own files with our changes, made while the image is built (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** the buttons of the bar, their pictures of open windows and their menus are QML files inside a compiled program of KDE's. Their distances, corners and motion cannot be set. They have about five thousand lines and get repairs with every version of KDE.
+- **Decision:** the build takes KDE's files out of the program, changes the places that matter by their exact text and installs the result under KDE's name, with KDE's compiled types behind it. It stops when a place is no longer there.
+- **Rejected:** (1) A copy of all files in this repository: it would miss KDE's repairs, silently. (2) Buttons of our own: groups, dragging, sound, touch and other desktops would have to be written again. (3) Leaving them: they are what somebody looks at most.
+- **What KDE's buttons have and these do not:** the preview does not name the virtual desktop or the activity of a window and shows no album cover; the number on a button ends with "99+", KDE's with 999; "Configure…" and "Enter Edit Mode" are in the menu of the bar only.
+- **Consequences:** a new KDE can stop the build here, and then somebody reads what changed. The build looks names up and does not load the files, so a base with a new KDE needs a run of the lab case too ([KI-475](known-issues.md#defects-in-tgos)). All screens share one set of measures, which a test holds ([the list](../packaging/look/README.md#one-set-of-measures)).
+- **Evidence:** `tests/test_look.py`, E-832, [record](../evidence/the-look/README.md).
 
 ### D-425
 
@@ -9378,6 +9443,7 @@ does (2026-12-22)**
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
   Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
 ### D-480
 
 **A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts (2026-12-24)**
@@ -9406,7 +9472,6 @@ does (2026-12-22)**
   read as such by programs. (3) To wait for systemd: the three models there came one at a time.
 - **Consequences:** the player's programs can read such a device, as every controller. The service of [D-057](#d-057) counts a pressed pedal as activity.
 - **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki571_`).
-
 
 ### D-445
 
@@ -9465,3 +9530,361 @@ does (2026-12-22)**
   4. *Give the driver back as often as it is taken.* Then such a rule and the program could go on for ever. *Only once*, as the first version did, was too little: a second program that takes the keyboard away leaves a PC that nobody can unlock.
 - **Consequences:** no new driver can be reached at a locked PC. After the unlocking the device comes anew, and its own driver has it. This narrows item 6 of D-273: while the switch is on, a HID device that somebody switches off *after* the locking gets the plain driver back too. The program cannot tell that from what openrazer does. Whoever wants a keyboard off for good switches it off while the PC is unlocked, or switches the whole USB device off (its own file `authorized`), which this program never writes.
 - **Evidence:** E-921, [record](../evidence/fixes/razer-while-locked/README.md), `tests/test_devices_while_locked.py`, `tests/test_start_without_warnings.py`.
+
+### D-525
+
+**The picture of the start has TGOS's look already in 0.9, although it is in the measured start (2026-12-24)**
+
+- **Status:** accepted, for the developer builds of 0.9 (E-1050). Whether 0.9 itself has it is decided when its tests end, as with [D-415](#d-415). VIRTUAL (E-1052). It was to merge only when lab VMs had shown all of this with it, and they have: a PC starts, an encrypted disk
+  still opens, the start proof is accepted with the new expected values, an update from 0.1.10 works, and so does the way back to 0.1.10.
+- **Context:** the start showed a spinner, Bazzite's logo and, on a PC whose firmware hands one over, the logo of its maker, and the question for a disk's password a gray field of another look. Both come from Plymouth, which is in the initramfs, and the security chip
+  records that file (PCR 9). For this reason [D-420](#d-420) left the names in the start for after 0.9. The look covers the sign-in page and the desktop, so these two would be left of another system's look between them and the boot menu. A picture is not a name that the verifier's lists, the guide or the dashboard go by: each image build makes its
+  initramfs and writes its digest into `boot-files.json`, so the expected value is new with every version anyway.
+- **Decision:**
+  1. A Plymouth theme `tgos` of settings and pictures for the base's own plug-in `two-step`. It adds no program that runs in a start that goes well. The pictures are drawn at every build by `packaging/look/draw/boot.py`, byte for byte the same.
+  2. The shield, the line, their sizes and places are those of the loading picture after signing in: the same shield and line stand before and after the sign-in page. The check mark in the shield is part of TGOS's sign and no result of a check; it is there in General mode too.
+  3. The initramfs gets Adwaita Sans, and Plymouth's words take it (dracut's module `46tgos-look`). The base's font stays where it is, as what Plymouth falls back to. It grows by 0.7 MB unpacked, of about 267 MB packed.
+  4. `check.py` stops the build when the base's Plymouth no longer knows a setting, a place or a picture that the theme relies on, and again when the finished initramfs lacks a file of it, because dracut goes on without a word when a module fails. A build without `packaging/look` has the base's picture again.
+  5. The boot menu's text and the names in the start stay as [D-420](#d-420) left them.
+  6. When `plymouthd` crashes while a disk's password is asked for, systemd asks again on the text screen: a drop-in for `plymouth-start.service`, two small units and a program of six lines, all only after such a fault. It does nothing beside an emergency shell, or in the system itself once its disks are open. In every version before, 0.1.10 included, the screen stays black then and the start waits for ever ([KI-662](known-issues.md)).
+  7. The words are as large as they are, and the field has a lock, because Plymouth loses short words on wide screens ([KI-661](known-issues.md)). The sentences of an update's screen are the base's own, which Plymouth has in many languages.
+- **Rejected:** (1) The logo of the PC's maker from the firmware, as the base shows it: another picture on every PC, and a jump to ours. (2) The plug-in `script`, which could place and cut words freely: it is not in the base, and a mistake in it
+  would stand at the question that opens the disk. (3) A program between systemd and Plymouth that shortens the question: the same place, the same reason ([KI-660](known-issues.md)). (4) A picture or colors in GRUB's menu: check K-10 of the
+  verifier refuses a start whose log names a graphical menu ([D-124](#d-124)), and Secure Boot's GRUB loads no font from the disk.
+- **Consequences:** a new Plymouth in the base can stop the build because of the look alone. A person who has chosen a picture of their own in `/etc/plymouth/plymouthd.conf` sees it when switching off only, as before: the initramfs of an image does not have it. The logo of the PC's maker no longer carries over from the firmware.
+- **Evidence:** E-1050 to E-1052, [record](../evidence/start-picture/README.md), `tests/test_look_boot.py`, the lab case `the-picture-of-the-start`.
+
+### D-500
+
+**KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it (2026-12-24)**
+
+- **Status:** accepted, for the look ([D-415](#d-415)); VIRTUAL.
+- **Context:** the first step of the look gave the programs new colors, letters and icons. Buttons, fields, lists, tabs, menus and the order of the buttons in a question are drawn by the style, a plugin that Qt loads into every program.
+- **Decision:**
+  1. The style `TGOS` (`usr/lib64/qt6/plugins/styles/tgos6.so`) is the part `kstyle` of Breeze 6.8.4 with our patch, compiled by the step of [D-501](#d-501). Its measures are few and stand in `kstyle/breezemetrics.h`. Its colors come from the person's color scheme, with one exception: the red of a main button that deletes.
+  2. Breeze's own plugin is not touched. A look names `TGOS` as `widgetStyle`. When Qt does not find it, or cannot load it, KDE's platform plugin takes Breeze.
+  3. The plugin is linked so that every name it needs is resolved when it is loaded (`-z now`). One that does not fit the base's Qt is therefore refused at the start of a program, where Breeze can take its place, and does not stop the program later.
+  4. What a program shows by itself is changed only by its own settings, in `/etc/xdg`, where the person's settings win: fewer entries in the menu of Files, one button instead of the menu bar in the editors and Archives.
+- **Rejected alternatives and why:**
+  1. Union, KDE's new way to describe a style in files. In Plasma 6.8 it draws QML and only a part of the widgets, and the look would have two halves.
+  2. Kvantum or another theme engine. It is a second program to trust and follow, it draws from pictures, and it does not know KDE's newer controls.
+  3. Changing Breeze's plugin in place. There would be no style left to fall back to, and people who choose Breeze would get ours.
+  4. A style sheet for Qt. It breaks programs that have their own, and it does not reach QML.
+- **Consequences:** a new Breeze needs a look at whether the patch still applies; the build stops when it does not. Programs from Flathub keep Breeze, because their Qt is another one. Without `packaging/look` the image has neither the style nor the compile step's packages.
+- **Evidence:** E-1001, E-1002, `tests/test_look_programs.py`, the lab case `the-look-of-the-programs`.
+
+### D-501
+
+**What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum (2026-12-24)**
+
+- **Status:** accepted, for the look ([D-415](#d-415)). The step ran in the unpacked base without a network, and the stages were tried with podman on a made-up base (UNIT); E-1002 built and started an image with it (VIRTUAL).
+- **Context:** the look gets a style for Qt's widgets and a frame for windows. Both can only be compiled programs, in C++ against the base's own versions of Qt and KDE. The base has no C++ compiler and no headers of Qt or KDE. The image build runs without a network everywhere, and two builds of the
+  same inputs have to give the same image, also the one on GitHub and the one in the lab.
+- **Decision:**
+  1. `image/Containerfile` gets a first stage, `compiled`, from the same base as the image. It installs a compiler and headers for itself and compiles every part in `packaging/look/build/*/`. The image takes the results through a read-only mount, and only what `install.sh` copies.
+  2. The packages stand in `packages.txt`, each with its sha256 and its address at Fedora's build server Koji, which keeps old versions when the mirrors drop them. `fetch.sh` brings them into the build's context before the build, and `run.sh` checks them once more. Only the 13 packages whose files are used are there, and they are
+     installed without what they ask for.
+  3. The step stops when a package is not from the same source package as its sister in the base, for example `qt6-qtbase-devel` and `qt6-qtbase`. A new base therefore stops the build and names the lines to renew.
+  4. The step stops when a result is not one that the part promised, needs a library or a symbol that the base lacks, exports more than Qt's two names for a plugin, or names a folder of the build.
+  5. An image without a promised file is not built. A folder that `install.sh` fills for a test may be without.
+- **Rejected alternatives and why:**
+  1. A compiled `.so` in the repository. Nobody can read it, a base with another Qt may not load it, and the source beside it would be only a claim.
+  2. `dnf install` in the image build. It needs the network, and the image would depend on what a mirror has that day.
+  3. A package of our own in COPR. It is another account, another key and another place that has to be trusted, and its build is not tied to the pinned base.
+  4. cmake with KDE's modules for it, as Breeze is built elsewhere. It would bring more packages to follow, for what calls of `moc` and `kconfig_compiler` and one loop over the sources do here. The price is that a new Breeze needs a look at whether its `CMakeLists.txt` has changed.
+- **Consequences:** a build with an empty cache fetches 75 MB, and the step took 78 seconds with two processors. The checksums are of Koji's unsigned files; we compared each with Fedora's signed one, and whoever renews a line has to do that again ([how](../packaging/look/README.md#the-compiled-parts)). If Koji and
+  the cache lose a file, that version cannot be built again. With the compiler of the base's own version the build is tied to that version too: a base with a newer `gcc` alone stops it.
+- **Evidence:** E-1000, [the runs](../evidence/look-compile-step/runs.txt), `tests/test_look_build.py`.
+
+### D-502
+
+**Changed copies of KDE's QML files are compiled into the style, which offers them to Qt first (2026-12-24)**
+
+- **Status:** accepted, with [D-500](#d-500); VIRTUAL.
+- **Context:** Settings, the question for the administrator's password, the questions of the desktop portal and parts of other programs are written in QML. Much of their drawing stands in KDE's QML files, and many of these exist only in compiled form inside a program or a library. A style does not reach them.
+- **Decision:**
+  1. `packaging/look/build/style/qml/` holds our changes: `base.patch` for files that the base has as files, and `whole/` for those that it has only inside a program. The build compiles them with the base's own `qmlcachegen` into the style's plugin.
+  2. When the style starts, it registers a function that Qt asks for the compiled form of a QML file, before it asks KDE's (`QQmlMetaType::prependCachedUnitLookupFunction`). The function answers for our files by their exact paths and for nothing else.
+  3. That call is exported by Qt but not promised. It is looked up by its name at run time. When it is missing, nothing is registered and programs show KDE's files. Qt also compares the version in every compiled file and falls back to KDE's when it differs.
+  4. The window for the administrator's password is a file of our own with the properties and signals that KDE's agent uses.
+- **Rejected alternatives and why:**
+  1. Replacing KDE's files in the image. It is not possible for those inside a program, and without the style the desktop would have a mix.
+  2. Building the programs again with the changed files. That is five more packages to compile and to follow with every security update.
+  3. Leaving QML as it is. Settings and the password question would look like another system than Files.
+- **Consequences:** `build.sh` names the versions that `whole/` comes from and stops with any other. The functions run in every program with QML that uses the style, the desktop among them, so a mistake in one of these files shows in all: the lab case asks for the administrator's password, with and without the style.
+- **Evidence:** as D-500.
+
+### D-505
+
+**The frame of windows is a small plugin of our own (2026-12-24)**
+
+- **Status:** accepted, with [D-415](#d-415).
+- **Context:** windows had KDE's Breeze frame in our colors: corners of 5 points, small round buttons. The look needs corners of 12, larger buttons with a clear answer to the pointer and to a press, and one shadow. KWin, the program that draws every window, loads the frame into itself. A mistake in it
+  can end the whole session with all open programs, and Protected Gaming Mode must not become weaker or full-screen games slower.
+- **Decision:**
+  1. `packaging/look/build/frame/frame.cpp`, one file, uses KDE's public interface for frames (KDecoration 3) and Qt, and nothing of KWin's inside. It is compiled in the image build ([D-501](#d-501)).
+  2. Its name stands in one file, `/usr/share/kde-settings/kde-profile/default/xdg/kwinrc`. Only a desktop that somebody has signed in to reads that folder, so the sign-in screen's KWin never loads the frame. The two looks
+     do not name it: Plasma deletes a person's own choice of everything that a look names at each change between light and dark, and a frame that somebody has chosen has to stay.
+  3. It is linked so that a function that the base lacks is found when KWin loads the file. KWin then takes Breeze's frame, as it does when the file is missing.
+  4. The image build opens windows in the finished image's own KWin (`packaging/look/try-windows.py`), and an image whose windows fail is not made. That matters because the third point does not help against every mistake: with a frame that was
+     compiled for another KWin on purpose, the desktop ended with the first window. `lab/release_judge.py` refuses an image in which nobody has opened a window, a developer build too.
+- **Rejected alternatives and why:**
+  1. A theme for Aurorae, KDE's frames made of pictures. The lower corners of a program's content stay square, and tiled windows get holes at the screen's edge (UI-29 in the [list of edge cases](edge-cases.md), seen).
+  2. Breeze's own frame with patches. It is twice as much code, part of it for settings that the look does not have, and each new Plasma would have to be patched again.
+  3. A changed KWin. It is the program that shows games. It would have to be built and repaired by us for every version.
+  4. A KWin effect that cuts all windows round with a shader. It runs for each picture of each window, also of a full-screen game.
+  5. KDE's new style system Union. It has no frames yet.
+- **Consequences:** a new Plasma that changes the interface for frames stops the image build. A person can choose another frame in the settings as before. Programs that draw their own frame keep it.
+  An account that goes from a look of KDE's to TGOS's has KDE's frame until the next login, when `tgos-look.sh` takes out what Plasma has copied; a look of KDE's gets KDE's frame and buttons in the same way.
+- **Evidence:** E-1010, E-1014, [record](../evidence/look-windows/README.md), `tests/test_look_windows.py`.
+
+### D-506
+
+**Motion, Alt+Tab and the outline stand in the places of KDE's, under KDE's names (2026-12-24)**
+
+- **Status:** accepted, with [D-415](#d-415).
+- **Context:** KWin brings a script for each motion of a window (opening, minimizing, maximizing, full screen, pop-ups), a picture for Alt+Tab and one for the place where a dragged window will land. All are files that can be read. Each can be replaced, or a second one be added beside it and chosen by a setting.
+- **Decision:** ours have the names of KDE's and replace the files in the image. No setting names them. So a person's own settings for them keep counting, two motions never run for one window, and an account in a version without the look has KDE's again without any change to its files.
+- **Rejected:** effects and an Alt+Tab with names of our own. The settings that choose them are kept in each account. After a way back they name something that is not there: Alt+Tab then shows nothing but an error.
+- **Consequences:** a later KWin that names something differently would leave Alt+Tab empty. `check.py` compares every name that our files take from KWin with those that the base has, and the image build opens Alt+Tab in the image's own KWin. Somebody who wants KDE's picture for Alt+Tab can choose another one of KDE's, but not
+  this one.
+- **Evidence:** E-1011, [record](../evidence/look-windows/README.md), `tests/test_look_windows.py`.
+
+### D-507
+
+**KDE's pointer stays; two things that it did are off (2026-12-24)**
+
+- **Status:** accepted, with [D-415](#d-415).
+- **Decision:**
+  1. The pointer is KDE's `breeze_cursors`, as before.
+  2. The pointer no longer grows when somebody shakes the mouse. In a game that draws its own pointer the large arrow lies over the game. The switch stays in the settings, under Accessibility.
+  3. The icon that jumps beside the pointer while a program starts is off (RR-57 in the [list of edge cases](edge-cases.md)). The bar shows the start with a ring around the program's icon, so there is one sign for it, and none that can stay over a game.
+- **Rejected:** a set of pointers of our own. One missing shape makes the pointer vanish where a program asks for it (seen), and nothing was found that KDE's does badly.
+- **Consequences:** somebody who starts a program where no bar is on the screen sees nothing until its window opens.
+- **Evidence:** E-1012, [record](../evidence/look-windows/README.md).
+
+### D-515
+
+**The notices, their list and the calendar are our own files over KDE's service (2026-12-25)**
+
+- **Status:** accepted, with D-415. Shown in a VM (VIRTUAL, E-1033).
+- **Context:** KDE's notices have a title bar, a line for the time and small buttons, their list is behind a bell in the tray, and the calendar is behind the clock. In the look they were the parts that people see most often and that looked least like the rest.
+- **Decision:** what is seen is written anew: the card, the list and the month. What must not go wrong stays KDE's: its service receives and keeps the notices, its settings hold, and its program says when a card comes and what waits while a game fills the screen. The list stands above the
+  calendar in one panel behind the clock. While it is open no cards are on the screen, but for a notice that KDE's settings keep out of the list.
+- **Rejected:** (1) KDE's files with changes, as for the buttons of the bar (D-419): nearly every line would have changed. (2) A service of our own: programs and KDE's settings talk to KDE's one, and a fault in it loses messages. (3) A bell beside the clock: two buttons side by side for what is one
+  panel. The bell stands in the clock's button while there is something new.
+- **What KDE's have and these do not:** "More Options…" for a finished download.
+- **Consequences:** a new KDE can change the types that these files use. The build looks the names up and does not load the files (KI-475), so such a base needs the lab case `the-notices-of-the-look` too. When a file does not load, KDE's own cards come. A version without the look has KDE's
+  notices and clock again, because nothing of KDE's is changed or removed.
+- **Evidence:** `tests/test_look_notices.py`, E-1030 to E-1033, [record](../evidence/notices-and-pop-ups/README.md).
+
+### D-490
+
+**Nothing on a page of the dashboard changes while somebody presses, types or scrolls (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-980, E-981). UNIT, with the base's own GTK, libadwaita and window toolkit on a virtual screen and real clicks and keys.
+- **Context:** the window builds its pages again when a result gets old, when somebody comes back to it and when a check ends. A button that is replaced between the press and the release does nothing. So the first click into a dashboard that had waited behind another window for more than a minute was lost, always: the click
+  itself brought the window to the front, and that rebuilt the page under the finger. GTK shows a pressed button all the same, so the player saw a press and got nothing.
+- **Decision:**
+  1. **What changes the pages waits until the hand rests:** no button of the mouse and no finger is down, and the last press, key or turn of the wheel is 0.4 seconds ago (`src/tgos/dashboard/hands.py`). After 30 seconds a button that seems to be down counts as released.
+  2. **A page is made anew right before it is drawn,** in one step with the drawing. In between, a press would still go to the old page, which is what the screen shows.
+  3. **It is only made anew when something on it is different.** The ages in the text go on by themselves, also behind an open question.
+  4. **A check that needs no password leaves the other buttons as they are.** It often starts by itself, and a button that turns gray under a press is one that did nothing.
+  5. **Each press is answered at once,** and what takes longer says so on the button. The window never waits for a disk or another program.
+  6. **A question takes no yes for the first 0.8 seconds,** because its button can lie where somebody was about to press something else, or press a second time. A question that opens by itself, such as "Restart now?" after going back a version, waits for the resting hand as well. *Cancel* and *Later* work at once.
+  7. **`bench/dashboardperf.py` holds this,** with limits: 100 ms from a press to the next picture, and 100 ms as the longest pause while something moves. It runs in the image's own system on every pull request that changes the image.
+- **Rejected alternatives and why:**
+  1. *To give the press to the new button with the same name.* The new page may say something else under the same place, and the press may start a restart.
+  2. *To rebuild only when the window is in the background.* A result that expires while somebody looks at it has to go too.
+  3. *To change the old widgets in place.* Every text and row would need a second way into the page, and the two would drift apart.
+- **Consequences:** a new result appears up to half a second after the last press, and somebody who types or scrolls without a pause sees it later. The Problems, Updates and Games pages keep the place and the open rows.
+- **Evidence:** E-980, E-981, [record](../evidence/dashboard-and-notices/README.md), `tests/test_dashboard_window.py`, `bench/tests/test_dashboardperf.py`.
+
+### D-491
+
+**Notices about lost data and danger have a name of their own in the desktop's settings (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-983). UNIT, with the base's own Plasma 6.8.4 in a container. It changes how the notices of [D-062](#d-062) and [D-110](#d-110) are switched off.
+- **Context:** Plasma can switch off the pop-ups of one program, and looks at the program's name before the urgency. Everything from TGOS came under one name. So whoever was tired of the notice at the login and switched off the pop-ups of "TGOS Security Dashboard" also lost the warnings about a failing disk and about files that can't be saved. The guide
+  named another way, the desktop's autostart settings. They don't list the notice: that page shows only what lies in the person's own folder.
+- **Decision:**
+  1. **"TGOS Warnings"** (`org.tgos.Warnings`) is the sender of every urgent notice, of the notice that the PC crashed, and of all that comes through `tgos-show-notice` (disks, two equal disks, the keyboard). System Settings lists it with switches of its own. The start menu doesn't show it.
+  2. The notices at the login, about updates and about closed programs keep the dashboard's name.
+  3. **"Tell me at login"** on the page Overview switches the notice of D-062 off and on, for this person only. It stands there for whoever gets the notice or has switched it off, below the reason. It writes the file of the same name with `Hidden=true` that the desktop's rules for autostart ask for, and keeps what else is in it.
+- **Rejected alternatives and why:**
+  1. *A switch for each kind of notice.* The more switches, the sooner somebody turns off the wrong one.
+  2. *To make the disk's notices ignore the setting.* A program that goes round the desktop's settings can't be stopped by its user, and Plasma offers no such way.
+- **Consequences:** whoever had switched off the dashboard's pop-ups gets the warnings again. Whoever switches off both names gets none. A notice under the new name has no button "Configure".
+- **Evidence:** E-983, [record](../evidence/dashboard-and-notices/README.md#warnings-that-stay-e-983), `tests/test_login_notice.py`, `tests/test_show_notice.py`, `tests/test_dashboard_packaging.py`.
+
+### D-492
+
+**An ordinary notice also waits while a program fills the screen with the notices and the person works on another one (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-983). UNIT, with the base's own Plasma and KWin 6.8.4 and two virtual screens. It adds to [D-386](#d-386).
+- **Context:** Plasma holds notices back only while the window in front fills the screen. With a game on the screen that has the taskbar and a chat in front on the other, the notice appeared below the game. Nobody could see it, and it counted as told.
+- **Decision:** whoever shows an ordinary notice also asks KWin for a window that fills its screen above the notices, and only if there is one, Plasma for the screen with the taskbar (`src/tgos/dashboard/covered.py`). After a yes the next look comes 15 seconds later. The notices of programs without a window (`tgos-show-notice`) wait behind the locked screen too, as those of the dashboard do. Urgent notices never wait for this. Without an answer the notice goes its way as before.
+- **Rejected alternatives and why:**
+  1. *A script inside KWin.* It costs the same time, needs a file and a name on the bus, and has to be taken out again.
+  2. *To make such notices urgent.* They would cover the game.
+- **Consequences:** two milliseconds of KWin's time for each look, in pieces of half a millisecond. A notice can come up to 15 seconds after the game. What is left: [KI-590](known-issues.md).
+- **Evidence:** E-983, [record](../evidence/dashboard-and-notices/README.md#warnings-that-stay-e-983), `tests/test_covered.py`, `tests/test_show_notice.py`.
+
+### D-493
+
+**What TGOS says about accounts and passwords (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-984). UNIT.
+- **Context:** an installation with version 0.1.7, or a PC that was changed from Bazzite by hand, can have an administrator's account without a password ([KI-07](known-issues.md)). Nothing named it afterwards. A restart ends the programs of everybody who is logged in, and the question before it named only the reader's own work.
+- **Decision:**
+  1. **`tgos status` and the dashboard name such an account in one line, with the step that ends it.** It is no check: the verdict, the exit code, the notice at the login and the evidence for a verifier stay as they are, because no anti-cheat asks for it. The account `root` without a password is named the same way.
+     Only administrators are told: the results that every account and every program can read, `tgos status --json` among them, don't have it, and the dashboard reads it from a file for the group `wheel`.
+  2. **Each question before a restart says if somebody else is still logged in.** Without an answer from logind nothing is said, and nobody waits for it.
+  3. **The guide asks for a long password** at the installation.
+  4. **No lock-out after wrong passwords.** Somebody who mistypes, or a child at the keyboard, would lock everybody out of the PC. A long password does the same work without that.
+- **Rejected alternatives and why:** *to make it a check of the policy.* The verdict says whether the platform meets what the anti-cheat makers publish. A line that isn't theirs would make it say something else.
+- **Evidence:** E-984, [record](../evidence/dashboard-and-notices/README.md#accounts-and-passwords-e-984), `tests/test_admin_password.py`, `tests/test_others.py`.
+
+### D-494
+
+**TGOS's own windows and messages are in English only, and the guide says so (2026-12-24)**
+
+- **Status:** accepted, for version 0.9.
+- **Context:** the installer asks for a language, and the guide said that TGOS uses it. The desktop does. The dashboard, the notices and the commands of TGOS are in English.
+- **Decision:** the guide says it at the step where the language is chosen. No text is translated before 0.9.
+- **Rejected alternatives and why:**
+  1. *To translate the texts by machine now.* Each says what to do about a disk, a restart or lost files. A wrong word in a step can lose data, and nobody in the project could check most of the languages.
+  2. *To translate the dashboard first.* It would then speak another language than the notices that lead to it.
+- **Consequences:** a player who reads no English gets the desktop in their language and TGOS's own messages in English ([KI-594](known-issues.md)).
+- **Evidence:** `docs/install-and-recovery.md`, the step "Language".
+
+### D-516
+
+**The other pop-ups are our own files over KDE's programs (2026-12-25)**
+
+- **Status:** accepted, with D-515. UNIT only: a run in a VM is owed (KI-477).
+- **Context:** beside the new notices and the status panel, KDE's tray list, clipboard, devices, media player and choice of screens each had another shape, other buttons and other margins.
+- **Decision:** the same way as in D-515 for all of them: KDE's compiled programs keep the lists, mount the disks and set the screens, and the pages are ours. Nothing of KDE's is removed, so a version without the look has all of it back. The sounds are drawn by a program at the build, as the
+  icons are: no recorded file with a license of its own is needed, and the bytes are the same every time. Sign-in and sign-out are silent.
+- **Rejected:** (1) a program of our own that asks for passwords: whatever answers for polkit decides who becomes root, and a fault there is worse than a page with another shape. KDE's program loads its page only from inside itself, so the page stays KDE's. (2) Sounds from a collection: each has a
+  license and an author to name, and they would not be of one voice.
+- **Consequences:** more of KDE's names can change under us. `check.py` asks for them at every build. A tray that does not load would take the signs of all programs with it, so a new base needs the lab run too.
+- **Evidence:** `tests/test_look_tray.py`, `test_look_clipboard.py`, `test_look_devices.py`, `test_look_rest.py`, E-1034, [record](../evidence/notices-and-pop-ups/README.md#the-other-pop-ups-e-1034).
+
+### D-520
+
+**Programs made with GTK 3 get a theme of our own under the name of KDE's (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** Disks, Firewall, Input Remapper, Web Apps, Lutris and the boxes that scripts open with `zenity` or `yad` are made with GTK 3. They showed KDE's theme `Breeze`: the colors of the look, but corners of 3, lines around every button and frames unlike all other windows.
+- **Decision:** a theme with the shapes of the look stands in the place of `Breeze` and keeps its name. KDE writes its colors (`~/.config/gtk-3.0/colors.css`) and the pictures of its window buttons for that name only (`gtkconfig.so`), and GTK 3 has no other way to follow a change of colors while a window is open.
+  The rules are those of adw-gtk3 6.4 (LGPL-2.1-or-later), which gives GTK 3 the shapes of GTK 4. They are kept as they came; a program exchanges colors, corners, weights, sizes and times while the image is built and adds what the look asks for beyond them. The build stops when the base's GTK cannot read a line, or when KDE has renamed a color.
+- **Rejected:** (1) A theme with a name of our own: the colors would stand still at each switch between light and dark, and Flatpak looks for a theme by that name and finds none. (2) Changing KDE's theme by rules in each account (`~/.config/gtk-3.0/gtk.css`): KDE writes that file, and an account keeps what a later version no longer wants.
+  (3) Writing all rules here: GTK 3 has several hundred of them, and adw-gtk3's have been in use for years.
+- **Consequences:** somebody who chooses "Breeze" for these programs in the settings gets TGOS's shapes. A GTK 3 program from Flathub takes the copy of KDE's theme from there and keeps KDE's shapes ([KI-650](known-issues.md)).
+- **Evidence:** `tests/test_look_other_apps.py`, E-1040, [record](../evidence/the-look/apps/README.md).
+
+### D-521
+
+**Setup Portal is a program of our own that shows Bazzite's list (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** Setup Portal offers 95 scripts of Bazzite: programs, settings and repairs. Bazzite's window for them (`yafti_gtk.py`, GTK 4) has buttons and a header drawn by its own rules, puts a page of links first, shows "Install" for what is there already, and opens by itself at each login.
+- **Decision:** a window of our own reads the same list (`/usr/share/yafti/yafti.yml`) and stands in the place of the program, under its name. A thing gets one control, by what the list and its status script say: a switch, "Install" or "Remove", "Open", "Run", or a page with every choice.
+  A script still runs in the terminal, where it can ask for a password. The window shows how it ended. The list, its texts and its scripts stay Bazzite's, and an update of the base brings new entries by itself.
+- **Rejected:** (1) Other colors for Bazzite's program: its layout stands in its code, and a change of that code would have to be made again with every base. (2) A list of our own: 95 scripts to keep in step with the base, and Bazzite's repairs would come late.
+  (3) The scripts without a terminal: several ask for a password or a choice, and the base has no terminal part for GTK 4 windows (VTE).
+- **Consequences:** steering it with a controller and Steam's on-screen keyboard are gone, so in Gaming Mode it needs a mouse or a keyboard. It never opens by itself any more ([D-522](#d-522)). The build names what is new in the list (`portal-check: NOTE:`) and stops when the list cannot be read.
+- **Evidence:** `tests/test_look_portal.py`, E-1041, [record](../evidence/the-look/apps/README.md#setup-portal-e-1041).
+
+### D-522
+
+**One window at the first sign-in, and Steam starts after it (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** a new account got Setup Portal, Steam and a box that had to be pressed away before Steam began its download, all at once and one over the other.
+- **Decision:** a new account gets one window with three steps: the look, the launchers, and where the rest is. Closing it at any step counts as done. Steam's autostart file is not in a new account any more. The welcome puts it there at its end, if the switch "Open Steam at sign-in" is on, and starts Steam then.
+  Whether an account is new is decided once, before the desktop starts, by files that Plasma and KWin write at their first start. An account from an earlier version has them and gets no welcome; its Steam starts as before.
+- **Rejected:** (1) To ask nothing: whether somebody wants it light or dark, and which stores their games come from, is nothing the system can know. (2) Plasma's own welcome (`plasma-welcome`): it explains Plasma and is not in the base. (3) The age of the home folder as the sign of a new account: it says nothing after a move to another disk.
+- **Consequences:** after three sign-ins that end without an answer, for example with a power cut, the welcome gives up and Steam gets its autostart file. Without the look (`packaging/look` left out) everything is as in the base.
+- **Evidence:** `tests/test_look_welcome.py`, E-1042, [record](../evidence/the-look/apps/README.md#the-first-sign-in-e-1042).
+
+### D-523
+
+**The store keeps its program; its front page, picture and signs are TGOS's (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** the store is Bazaar, a compiled program. Its front page came from Bazzite, with five loud banners and jokes under them.
+- **Decision:** a file of our own takes the page's place: Bazzite's selection without three programs, in eight sections with plain names in the nine languages that the old one had, below one quiet picture. One setting gives the program the signs of our icon theme, and rules by its own class names give it the shapes of the look.
+  Its switches for its own updates are hidden, because `uupd` updates the programs every day.
+- **Rejected:** (1) A store of our own: Bazaar finds, installs and removes programs well, and that work would be done twice. (2) Another store (Discover, GNOME Software): Bazzite took Bazaar for reasons that hold here too, and hooks for single programs hang on it.
+- **Consequences:** the first window opens on "Explore" and not on that page, because version 0.10.0 asks for the setting before it has read the file. Bazzite's later changes of the selection have to be taken over by hand.
+- **Evidence:** `tests/test_look_store.py`, E-1043, [record](../evidence/the-look/apps/README.md#the-store-e-1043).
+
+### D-530
+
+**The programs for photos, videos, music, PDF files and sums are KDE's own, as packages of Fedora in a layer of the image of their own (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** a TGOS installed from its ISO has no program for any of these: a photo opens nothing, a video opens nothing (E-1060). Bazzite's own installer brings such programs as Flatpaks, TGOS's does not, and a PC that is offline at its first start could not load them.
+- **Decision:** Koko (Photos), Haruna (Videos), Elisa (Music), Okular (PDF Viewer) and Kalk (Calculator).
+  1. They are in the image, as Fedora's packages: 22 with what they need, 84 MB installed. A PC loads about 75 MB for them, once for each Bazzite: 32 MB are the programs, the rest is rpm's list of all packages, which is one file. They open files at the first sign-in without a connection, take the colors, fonts and buttons of the system, and come and go with its versions.
+  2. The packages have a layer of their own, before all files of TGOS, so an update on the same Bazzite does not load them again.
+  3. The build has no network. `packaging/apps/fetch.sh` brings the packages before it, `rpms.txt` has the checksum of each, and rpm checks Fedora's signature before it installs. The time of the installation is the newest package's, and rpm's list is opened once more, which takes a random number out of its index. So two builds are the same, and a release can be the image that was tested.
+  4. Fedora's mirror drops a package on the day of its next update, and the signed copy on the build server goes a few days later. What stays there is the package without its signature, and the signature. `fetch.sh` puts them together, and the checksum says that it is the same file. So a tagged version can be built again, also for a [take-back](#d-088).
+- **Rejected:** (1) Flatpaks: they need a connection first, keep a look of their own, and the runtime alone is larger than all five. (2) Gwenview: three bars of buttons around a photo. (3) Loupe, Papers, GNOME's calculator, Showtime and Decibels: made with GTK, so they look like guests; Showtime replaces packages of the base (208 MB) and Decibels
+  needs GNOME's JavaScript. (4) KCalc: a menu bar and a line of states above the number. (5) Dragon Player: no subtitles from a file and no list of videos. (6) Okular's version for touch: too few functions. (7) `dnf` in the build with the network: the same commit would give another image tomorrow.
+- **Consequences:** a repair of one of the 22 packages reaches players with a version of TGOS, not by itself. The list is written anew for every new Bazzite, and the build stops when it does not fit. Somebody who adds `mpv` with `rpm-ostree` gets the library of the image beside it ([KI-670](known-issues.md)). An office suite is not in the image; [D-533](#d-533) says where it is.
+- **Evidence:** E-1060, E-1061, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-531
+
+**Firefox comes from Flathub, by itself on a new PC only; until then a button stands in its place (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** without a browser every link in the dashboard opens nothing (IN-06), Plasma drops the browser's place in the bar for good at the first sign-in (UI-26), and the sign-in page of a Wi-Fi cannot be shown, so the PC cannot go online to get one (GL-06).
+- **Decision:**
+  1. Firefox is Mozilla's own Flatpak. It gets its updates from Flathub within hours, which matters more for a browser than for any other program.
+  2. The first account of a PC, if it is an administrator's and there is no browser, leaves a mark. A timer of that account looks every two minutes and installs Firefox when the PC is online. Nothing runs as root: Flatpak's own rule lets an administrator at the PC install from Flathub.
+  3. By itself it comes once: never to a PC that was updated, never over a connection that is marked as metered, never again after somebody canceled or removed it.
+  4. Until a browser is there, `zz.tgos.Browser.desktop` takes links. Its window says what is happening, shows how far the download is, can be canceled, and shows the sign-in page of a Wi-Fi in a view that keeps nothing. Because of its name every real browser counts before it, whatever its maker calls it, and the place in the bar changes to that browser by itself.
+- **Rejected:** (1) Fedora's package in the image: repairs of a browser would wait for a version of TGOS. (2) The Flatpak in the image or on the ISO: about 400 MB more in each, and old at the first start. (3) A service of the system that installs it: a program that runs as root for something that the person may do anyway. (4) A stand-in with Firefox's own name:
+  it would stand in front of the real one in accounts where the order differs. (5) A small browser in the image for good: a second one to keep safe.
+- **Consequences:** the first download is up to about 700 MB, and 1.1 GB with NVIDIA graphics, because the parts that all Flatpaks share come with it; later ones share them. A network that keeps NetworkManager's question from Fedora's server counts as offline: there the window has **Try Anyway**, and nothing comes by itself. A PC whose first account is not an administrator's gets the button and no download by itself.
+- **Evidence:** E-1062, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-532
+
+**A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose (2026-12-24)**
+
+- **Status:** accepted, with [D-530](#d-530); UNIT.
+- **Context:** KDE asks an account's own list first and the system's after it. Most people never write their own: a player from the Store opened their videos because it was the only one. With five programs in the image and a list of the system, that player would lose its files with an update.
+- **Decision:** `kde-mimeapps.list` names the programs for 100 kinds of files. Before the desktop of an account from before starts for the first time with it, `apps-for-this-account` works out what opened each kind until now, as KDE does it, and writes that into the account's own list, behind what is there. An account in Japanese, Korean or Chinese gets IBus, which is in the
+  base and which nothing starts there, as its way of typing, once for each language; one that has chosen another way, or none, keeps it. A language that the account gets later is added to IBus's list, which IBus writes only once. Korean begins with Hangul and
+  not with Latin letters: a keyboard from elsewhere has no key to change that, and English is one press of the Windows key and the space bar away. Somebody who has used Kate, which [D-534](#d-534) takes out of sight, keeps it for text files and in the start menu.
+- **Rejected:** (1) Only the system's list: it takes files away from programs that people use. (2) To ask at the first sign-in: a question about something that worked. (3) No list, so that KDE goes by the alphabet: then a program that somebody adds later can take over all photos, as an editor does. (4) Fcitx5: it is no longer in the base.
+- **Consequences:** an account from before sees the new programs in the start menu and under "Open With", and its files open as they did. The first new kind of file is the exception: what nothing opened before opens in the new program.
+- **Evidence:** E-1063, E-1065, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-533
+
+**A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** the first thing that people from Windows do is to download an installer and open it. An `.exe` opened a list of programs to choose from, a `.deb` and a `.docx` opened as an archive, and no page of TGOS said how programs are installed (RR-10, RR-11).
+- **Decision:** a small window says what the file is and has one button to what works here: the page of that program in the Store for about thirty known names, Steam, Heroic or Lutris for game launchers, a search in the Store for others, LibreOffice for office files. It reads the file's name only, runs nothing and changes nothing. A program that somebody adds for such
+  files is asked before it.
+- **Rejected:** (1) To run an `.exe` in Wine with a click: a downloaded file would run by one press, and most installers of launchers fail there without the settings that Lutris brings. (2) To install a `.deb` or `.rpm`: it changes the system for one program and can stop the updates. (3) LibreOffice in the image: about 800 MB for people who came to play.
+- **Consequences:** KDE asks "Would you like to launch this file?" before it opens an `.exe`; that question stays, because one switch turns it off for every kind of program. The names in the list grow old and are checked against Flathub when the list is changed.
+- **Evidence:** E-1064, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-534
+
+**What a player has no use for is taken out of sight and stays in the system (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** the start menu had two text editors, two viewers of logs, an editor for menus and a tool for Homebrew, and Settings offered the looks of Valve, Fedora and KDE's old versions, pages for cameras that do not show up as a drive and for copying audio CDs.
+- **Decision:** `tidy.py` marks them as hidden with KDE's own means, or takes away the one file by which KDE lists them. KDE's request for donations in December is off; the credit to KDE with the way to its site is in "About This PC".
+- **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
+- **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
+- **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.

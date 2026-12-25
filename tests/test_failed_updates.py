@@ -1512,7 +1512,7 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
                         "trouble": "The last update didn't run, because this PC wasn't fully online. To try now, run `ujust update` in Terminal."}
     from tgos.dashboard import notice
     n = notice.update_notice_for(said[28])
-    assert (n.title, n.body, n.page) == ("The daily update hasn't worked for 4 weeks", "This PC still runs 0.1.9. " + said[14]["trouble"], "updates")
+    assert (n.title, n.body, n.page) == ("The daily update hasn't worked for 4 weeks", "This PC still runs 0.1.9. " + said[14]["trouble"].replace("`", '"'), "updates")
 
 
 @pytest.mark.parametrize("said, result, why, step", [
@@ -1595,7 +1595,7 @@ def test_a_server_that_goes_on_naming_an_old_version_is_told_after_two_weeks(des
     from tgos.dashboard import notice
     n = notice.update_notice_for(notes[35])
     assert (n.title, n.body) == ("The daily update hasn't worked for 2 weeks", "This PC still runs 0.1.9. A newer version of TGOS is out, but the update server didn't offer it at the last update. "
-                                 "The help page on the Updates page of the TGOS Security Dashboard says how to load it.")
+                                 "The help page on the Updates page of TGOS Security says how to load it.")
     days.shows = {**TIMER_ON, "uupd.service": RAN}
     assert desk.main(["x", "status", "--json"]) == 0
     seen = json.loads(capsys.readouterr().out)
@@ -1812,10 +1812,10 @@ def test_a_start_that_did_not_pass_its_checks_is_told_and_counts_as_none_that_di
     from tgos.dashboard.actions import CommandResult
     n = notice.update_notice_for(told(desk))
     assert (n.title, n.page) == ("This start of TGOS didn't pass its checks", "updates") and n.body == (
-        f"You can use this PC, but one of the checks at its start failed. Restart it once. If this comes again, run `ujust update` in Terminal and restart the PC: a newer version can repair it.{name}")
+        f"You can use this PC, but one of the checks at its start failed. Restart it once. If this comes again, run \"ujust update\" in Terminal and restart the PC: a newer version can repair it.{name}")
     assert desk.main(["x", "status", "--json"]) == 0
     seen = updates.view(CommandResult([], 0, capsys.readouterr().out, ""))
-    assert seen.news() == ["This start didn't pass its checks. " + n.body]
+    assert seen.news() == ["This start didn't pass its checks. " + n.body.replace('"', "`")]
     assert desk.main(["x", "status"]) == 0 and seen.check in capsys.readouterr().out.splitlines()
     desk.main(["x", "record"])                                                               # a healthy start says nothing of it
     assert desk.checked_now() and desk.in_note("trouble", "check_failed") == ""

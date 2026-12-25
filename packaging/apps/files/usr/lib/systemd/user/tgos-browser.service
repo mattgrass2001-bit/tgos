@@ -1,0 +1,10 @@
+[Unit]
+Description=Bring a web browser to a new PC
+Documentation=file:///usr/libexec/tgos/web-browser
+ConditionPathExists=%E/tgos/browser-wanted
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/libexec/tgos/web-browser --by-itself
+Nice=10
+IOSchedulingClass=idle

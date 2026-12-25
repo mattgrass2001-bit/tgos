@@ -344,6 +344,18 @@ def test_the_dashboard_and_tgos_games_read_one_game_list():
     assert sources.load_games(str(REAL_LIST)) == G.load_game_list(str(REAL_LIST))
 
 
+def test_a_list_that_could_not_be_read_once_is_read_again(monkeypatch, tmp_path):
+    """The dashboard keeps the list while its file stays the same. A disk that failed for a moment left the page Games empty until the program ended."""
+    from tgos.dashboard import sources
+    path = tmp_path / "games.yaml"
+    path.write_text(REAL_LIST.read_text())
+    good, answers = G.load_game_list(str(path)), []
+    monkeypatch.setattr(sources._games, "load_game_list", lambda *_a: answers.pop(0))
+    answers += [(None, str(path), "Input/output error"), good]
+    assert sources.load_games(str(path))[0] is None and sources.load_games(str(path)) == good
+    assert sources.load_games(str(path)) == good and not answers                                                       # that one is kept
+
+
 # --- ujust tgos-games ----------------------------------------------------------------------------------------------------------------------------
 RECIPE_CASES = [("", 0, "games", 0), ("", 1, "games", 0), ("all", 1, "games --all", 0), ("details", 0, "games --details", 0),
                 ("", 2, "games", 2), ("counter strike", 1, "games --find=counter strike", 0), ("--json; touch pwned", 0, "games --find=--json; touch pwned", 0),
@@ -788,7 +800,7 @@ def test_no_text_says_that_no_match_was_recorded_once_one_was():
 
 def test_the_played_through_tooltip_is_a_whole_sentence():
     text = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
-    assert "this way of playing is not\"" not in text and "\"entry of its own there.\"" in text
+    assert "this way of playing is not\"" not in text and "It has no entry of its own there.\"" in text
 
 
 # --- what publishers said about Secure Boot, a TPM or attestation (the list's trust_signals; E-107, D-095, D-096) ----------------------------

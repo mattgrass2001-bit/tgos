@@ -5,6 +5,7 @@ VIRTUAL, one file per dump, its records behind "== name =="), and `stop`. The ke
 tested in test_panic_restart.py, the notice in test_crash_notice.py. The journal is a stand-in too: `PC.journal`."""
 from __future__ import annotations
 
+import contextlib
 import errno
 import importlib.machinery
 import importlib.util
@@ -25,6 +26,7 @@ REPO = Path(__file__).resolve().parents[1]
 PROGRAM = REPO / "image/files/usr/libexec/tgos/tgos-crash-report"
 UNIT = REPO / "image/files/usr/lib/systemd/system/tgos-crash-report.service"
 AT_SHUTDOWN = REPO / "image/files/usr/lib/systemd/system/tgos-crash-shutdown.service"
+WATCH = REPO / "image/files/usr/lib/systemd/system/tgos-disk-watch.service"
 DUMPS = Path(__file__).parent / "fixtures/crash"
 GUID = "cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0"
 OLD, NEW = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
@@ -75,13 +77,17 @@ class PC:
         monkeypatch.setattr(self.prog.os, "fchown", lambda fd, uid, gid: self.given.update({Path(os.readlink(f"/proc/self/fd/{fd}")).name.removesuffix(".new"): (uid, gid)}))
         # What the journal holds: the kernel's lines of this start, and when the last line of an earlier one was written, by the start's id.
         self.kernel_said, self.last_line, self.asked = [], {}, []
-        self.prog.subprocess = types.SimpleNamespace(**{n: getattr(subprocess, n) for n in ("DEVNULL", "PIPE", "SubprocessError", "TimeoutExpired")}, run=self.journalctl)
+        self.prog.subprocess = types.SimpleNamespace(**{n: getattr(subprocess, n) for n in ("DEVNULL", "PIPE", "SubprocessError", "TimeoutExpired")},
+                                                     run=lambda argv, **k: (self.mount if argv[0] == "mount" else self.journalctl)(argv, **k))
+        self.real_in_time = self.prog.in_time
+        monkeypatch.setattr(self.prog, "in_time", lambda work: work())                # else it runs in a program of its own, which nobody here could look into
+        self.boot_is_read_only(monkeypatch)
         monkeypatch.setattr(self.prog.os, "uname", lambda real=os.uname(): os.uname_result((*real[:2], KERNEL, *real[3:])))
         self.clock = NOW
         monkeypatch.setattr(self.prog.time, "time", lambda: self.clock)             # the one module: tgos.problems sees this clock too
         self.mp = monkeypatch
         for d in ("var/lib/tgos/crash", "var/lib/tgos/problems", "run/tgos-crash", "sys/fs/pstore", "sys/firmware/efi/efivars", "sys/module/pstore/parameters",
-                  "proc/sys/kernel/random", "etc"):
+                  "proc/sys/kernel/random", "proc/1", "etc", "boot"):
             (tmp / d).mkdir(parents=True)
         (tmp / "sys/module/pstore/parameters/backend").write_text("(null)\n")
         (tmp / "proc/cmdline").write_text("quiet tgos.mode=protected\n")
@@ -97,6 +103,39 @@ class PC:
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "modules.dep").write_text("\n".join(rows) + "\n")
 
+    def boot_is_read_only(self, monkeypatch):
+        """As an installed TGOS has it, until the program makes it writable among the mounts of its unit, which each run has anew. `mounted`: did the last run? `mount_says`: why it can't."""
+        self.mounted, self.mount_says, self.synced, inside, main = False, "", [], [], self.prog.main
+
+        def one_run(argv):
+            self.mounted = False
+            inside.append(1)
+            try:
+                return main(argv)
+            finally:
+                inside.pop()
+        self.prog.main = one_run
+        real = {n: getattr(os, n) for n in ("open", "mkdir", "unlink", "fsync")}
+
+        def refused(path, dir_fd=None):
+            if inside and not self.mounted and (str(path) if dir_fd is None else os.readlink(f"/proc/self/fd/{dir_fd}")).startswith(str(self.root / "boot")):
+                raise OSError(errno.EROFS, os.strerror(errno.EROFS), str(path))
+
+        def opened(path, flags, *mode, dir_fd=None):
+            if flags & os.O_CREAT:
+                refused(path, dir_fd)
+            return real["open"](path, flags, *mode, dir_fd=dir_fd)
+        monkeypatch.setattr(os, "open", opened)
+        monkeypatch.setattr(os, "mkdir", lambda path, *a, **k: (refused(path), real["mkdir"](path, *a, **k))[1])
+        monkeypatch.setattr(os, "unlink", lambda path, *a, **k: (refused(path, k.get("dir_fd")), real["unlink"](path, *a, **k))[1])
+        monkeypatch.setattr(os, "fsync", lambda fd: (self.synced.append(Path(os.readlink(f"/proc/self/fd/{fd}")).name), real["fsync"](fd))[1])
+
+    def mount(self, argv, timeout, check, **_):
+        assert argv == ["mount", "-o", "remount,rw", str(self.root / "boot")] and check and 0 < timeout <= 5
+        if self.mount_says:
+            raise subprocess.CalledProcessError(32, argv, stderr=self.mount_says + "\n       dmesg(1) may have more information.\n")
+        self.mounted = True
+
     def journalctl(self, argv, timeout, stdin, stdout, stderr):
         assert argv[:5] == ["journalctl", "--quiet", "--no-pager", "--output=json", "--output-fields=MESSAGE"] and 0 < timeout <= 5
         self.asked.append((argv[5], self.allow))
@@ -110,6 +149,29 @@ class PC:
 
     def boot(self, boot_id: str):
         (self.root / "proc/sys/kernel/random/boot_id").write_text(boot_id + "\n")
+
+    def mounts(self, var: str = "rw,ssd,subvol=/var", home: str = ""):
+        """The list of mounted file systems, as PID 1 sees it. `home`: the options of the home folders' own one, if they have one."""
+        rows = ["29 1 0:27 / / ro,relatime shared:1 - overlay composefs ro,lowerdir=x", "31 29 8:2 / /boot rw,relatime shared:9 - ext4 /dev/sda2 rw,errors=remount-ro",
+                f"30 29 0:28 /var /var rw,noatime shared:2 - btrfs /dev/sda3 {var}", *([f"33 30 8:17 / /var/home rw,relatime shared:3 - ext4 /dev/sdb1 {home}"] if home else [])]
+        (self.root / "proc/1/mountinfo").write_text("\n".join(rows) + "\n")
+
+    @contextlib.contextmanager
+    def read_only(self, options: str = "ro,ssd,subvol=/var", answer: int = errno.EROFS, deletion: int = errno.EROFS):
+        """/var has stopped writing, to protect itself: nothing there can be made or deleted. `answer`, `deletion`: what it says to a new file, and to that."""
+        var, real_open, real_unlink = str(self.root / "var"), os.open, os.unlink
+
+        def refused(number: int, path):
+            raise OSError(number, os.strerror(number), str(path))
+        self.mounts(options)
+        with self.mp.context() as m:
+            m.setattr(os, "open", lambda p, flags, *a, **k: refused(answer, p) if str(p).startswith(var) and flags & os.O_CREAT else real_open(p, flags, *a, **k))
+            m.setattr(os, "unlink", lambda p, *a, **k: refused(deletion, p) if str(p).startswith(var) else real_unlink(p, *a, **k))
+            yield
+        self.mounts()
+
+    def on_boot(self) -> list[str]:
+        return sorted(f.name for f in (self.root / "boot/tgos").iterdir()) if (self.root / "boot/tgos").exists() else []
 
     def before(self, state: str | None = "open", ends: int = 0, armed: bool = True, version: str = "0.1.10", stopped: float = CRASHED + 1, kernel: str = KERNEL):
         """What the start before this one left. `stopped`: when its shutdown began, if it did ("stopping")."""
@@ -1190,6 +1252,13 @@ def test_a_driver_is_named_by_what_it_is_for(pc, module, path, words):
     pc.crashed(panic(NULL[0], f"4 RIP: 0010:f+0x1c/0x40 [{module}]", "4 Call Trace:", f"4 Modules linked in: btrfs {module}", *FATAL))
     pc.collect()
     assert f"The error showed up in {words}. The cause can still be somewhere else." in said(pc.report()) and "module" not in said(pc.report())
+    todo = pc.report()["sections"][1]["lines"]                                           # what gets around the driver stands before heat and overclocking (E-819)
+    at = [i for i, x in enumerate(todo) if "for now" in x]
+    if any(x in words for x in ("graphics", "called")):
+        assert not at and todo[:3] == pc.prog.SOFTWARE_HELP
+    else:
+        assert at == [1] and todo[1].startswith("If it keeps happening, ") and todo[0] == pc.prog.SOFTWARE_HELP[0] and todo[2:4] == pc.prog.SOFTWARE_HELP[1:]
+        assert {"Wi-Fi": "a network cable", "network": "use Wi-Fi", "Bluetooth": "by cable", "sound": "USB headset", "USB": "unplug"}[words.split()[1]] in todo[1]
 
 
 @pytest.mark.parametrize("seconds, words", [(100, "less than two minutes"), (7100, "about 118 minutes"), (7200, "about 2 hours"), (47 * 3600, "about 47 hours"), (5.4 * 86400, "about 5 days")])
@@ -1199,7 +1268,7 @@ def test_how_long_it_ran_is_said_in_a_unit_that_fits(pc, seconds, words):
 
 def test_the_words_of_a_report_are_for_a_player(pc):
     """Nobody has to know what a kernel is. The page cuts a line after 600 characters and a summary after 800."""
-    texts = [*pc.prog.REASONS.values(), *pc.prog.OFF.values(), *pc.prog.TITLES.values(), *pc.prog.SOFTWARE_HELP, *pc.prog.FREEZE_HELP, *(x for lines in pc.prog.HELP.values() for x in lines)]
+    texts = [*pc.prog.REASONS.values(), *pc.prog.OFF.values(), *pc.prog.TITLES.values(), *pc.prog.SOFTWARE_HELP, *pc.prog.AROUND_IT.values(), *pc.prog.FREEZE_HELP, *(x for lines in pc.prog.HELP.values() for x in lines)]
     for text in texts:
         assert not re.search(r"\b(kernel|module|firmware|journal|TGOS (can't|couldn't|knows))\b", text) and len(text) <= problems.MAX_LINE, text
 
@@ -1215,6 +1284,49 @@ def test_one_start_with_a_clock_far_ahead_deletes_no_report(pc):
     pc.collect()                                                                 # and so did the start in 2099
     assert "system-crash-20261221T000000Z.json" in pc.files()
     assert [f for f in pc.files() if f.endswith(".json") and "unclean" in f] == ["unclean-end-20261222T200000Z.json", "unclean-end-20261222T214854Z.json"]
+
+
+def test_a_report_from_a_clock_far_ahead_is_not_the_newest_for_years(pc):
+    """An empty clock battery can also put a PC into 2099. Its report counted as the newest of all, took a place for good and never got old."""
+    folder, now = pc.root / "var/lib/tgos/problems", NOW + 600
+    def report(when, written):
+        path = folder / f"system-crash-{pc.prog.stamp(when)}.json"
+        path.write_text("x")
+        os.utime(path, (written, written))
+        return path.name
+    old = [report(NOW + (73 + n) * 365 * 86400, now - 200 * 86400) for n in range(3)]
+    ahead = report(NOW + 80 * 365 * 86400, now - 86400 * 3)
+    right = [report(now - n * 3600, now - n * 3600) for n in range(1, pc.prog.KEEP + 3)]
+    pc.prog.tidy(now, {"time": pc.prog.utc(now), "id": right[0][:-5]})
+    left = {x.name for x in folder.glob("system-crash-*.json")}
+    assert left == set(right[:pc.prog.KEEP]) and not left & {*old, ahead}
+
+
+def test_a_report_that_was_dated_and_written_in_a_wrong_year_comes_last_and_stays_while_there_is_room(pc):
+    folder, now, later = pc.root / "var/lib/tgos/problems", NOW + 600, NOW + 3 * 365 * 86400
+    names = []
+    for n in range(12):
+        when = later + n * 60 if n < 3 else now - n * 86400
+        path = folder / f"system-crash-{pc.prog.stamp(when)}.json"
+        path.write_text("x")
+        os.utime(path, (when, when))
+        names.append(path.name)
+    left = lambda: {x.name for x in folder.glob("system-crash-*.json")}  # noqa: E731
+    pc.prog.tidy(now, {"time": pc.prog.utc(now), "id": "unclean-end-x"})
+    assert left() == {*names[3:], names[2]}                                    # nine that are right, and the newest of the others in the tenth place
+
+
+def test_a_clock_that_is_behind_deletes_no_new_report(pc):
+    """An empty battery puts the clock years back at each start, and the reports from the days when it was right are "ahead" then."""
+    folder, now = pc.root / "var/lib/tgos/problems", NOW - 10 * 365 * 86400
+    right = []
+    for n in range(12):
+        path = folder / f"system-crash-{pc.prog.stamp(NOW - n * 86400)}.json"
+        path.write_text("x")
+        os.utime(path, (now + n, now + n))                                       # written while the clock was behind, from a start in which it had been set
+        right.append(path.name)
+    pc.prog.tidy(now, {"time": pc.prog.utc(NOW), "id": right[0][:-5]})
+    assert {x.name for x in folder.glob("system-crash-*.json")} == set(right[:pc.prog.KEEP])
 
 
 # --- text that a program wrote ---------------------------------------------------------------------------------------------------------------
@@ -1452,6 +1564,324 @@ def test_every_dump_is_hidden_from_other_users_first(pc):
     assert seen[0] == [0o600] * 6 and other.stat().st_mode & 0o777 == 0o644
 
 
+# --- a disk that stopped saving files --------------------------------------------------------------------------------------------------------
+THIRD = "33333333-3333-4333-8333-333333333333"
+GUESSES = re.compile(r"fr[eo]e?ze|power|battery|nothing to fix|without (being shut|shutting) down|turned off|wake up")
+
+
+def titles(pc) -> list[str]:
+    return sorted(json.loads(f.read_text())["title"] for f in (pc.root / "var/lib/tgos/problems").glob("*.json"))
+
+
+def noted_on_boot(pc, *starts: str, at: float = CRASHED, kind: str = "read-only"):
+    with contextlib.suppress(FileExistsError):
+        (pc.root / "boot/tgos").mkdir()
+    for start in starts:
+        note = pc.root / f"boot/tgos/{kind}-{start}"
+        note.touch()
+        os.utime(note, (at, at))
+
+
+@pytest.mark.parametrize("options, answer", [("ro,ssd,subvol=/var", errno.EROFS), ("ro,ssd,subvol=/var", errno.EIO), ("rw,errors=remount-ro,emergency_ro", errno.EROFS), ("rw,shutdown", errno.EIO)],
+                         ids=["btrfs", "btrfs with a disk that answers nothing", "ext4", "ext4 shut down"])
+def test_a_disk_that_stopped_saving_files_is_told_after_the_restart(pc, capsys, options, answer):
+    """Seen on a real btrfs and a real ext4 under the base's systemd: `stop` ended with a traceback, and the next start guessed at a freeze or a power cut."""
+    pc.collect()
+    with pc.read_only(options, answer):
+        assert pc.prog.main(["stop"]) == 0
+    assert pc.on_boot() == [f"read-only-{NEW}", f"stopping-{NEW}"] and pc.noted() == ["session.json"] and "could not be noted: " in capsys.readouterr().out
+    assert (pc.root / "boot/tgos").stat().st_mode & 0o777 == 0o700 and {*pc.on_boot()} <= {*pc.synced}         # on the disk: somebody may press the PC's button now
+    pc.boot(THIRD)
+    pc.collect()
+    r = pc.report()
+    assert r["title"] == "The disk stopped saving files" and r["crash"] == {"notice": True, "panic": False, "reason": "disk", "version": "0.1.11", "last_restart": False, "saved": NOW}
+    assert "Copy your important files from the disk that TGOS is on to another one now." in said(r) and "The disk or its cable may be failing." in said(r) and not GUESSES.search(r["summary"] + said(r))
+    assert json.loads(pc.session.read_text())["open_ends"] == 0 and pc.allow == "yes" and pc.on_boot() == [] and not pc.asked
+    pc.boot(OLD)                                                                 # told once: the start after it finds nothing
+    before = pc.files()
+    pc.collect()
+    assert [x for x in pc.files() if x.startswith("system-crash")] == before and not pc.mounted      # nothing is made writable where nothing has to be written
+
+
+def test_a_pc_that_is_switched_off_with_its_button_after_that_is_told_too(pc):
+    """There is no `stop` then. `look` has noted it, once, with the time of the first look."""
+    pc.collect()
+    with pc.read_only():
+        assert pc.prog.main(["look"]) == 0 and pc.synced[-1] == f"read-only-{NEW}"
+        os.utime(pc.root / f"boot/tgos/read-only-{NEW}", (CRASHED, CRASHED))
+        assert pc.prog.main(["look"]) == 0 and not pc.mounted
+    assert pc.on_boot() == [f"read-only-{NEW}"] and (pc.root / f"boot/tgos/read-only-{NEW}").stat().st_mtime == CRASHED
+    pc.boot(THIRD)
+    pc.collect()
+    r = pc.report()
+    assert pc.files() == ["system-crash-20261222T213754Z.json", "system-crash-20261222T213754Z.txt"] and r["summary"].startswith("Something went wrong while saving on December 22 at about ")
+    assert not GUESSES.search(said(r)) and json.loads(pc.session.read_text())["open_ends"] == 1 and pc.on_boot() == []           # it did end without a shutdown: that is counted as before
+
+
+@pytest.mark.parametrize("by", ["look", "stop"])
+@pytest.mark.parametrize("var, home, noted", [("rw,ssd,subvol=/var", "", False), ("rw,errors=remount-ro", "rw,errors=remount-ro", False), ("rw", "ro", True), ("rw", "rw,emergency_ro", True)])
+def test_what_counts_is_the_file_system_of_var_and_of_the_home_folders(pc, var, home, noted, by):
+    """The image itself is always read-only, and "errors=remount-ro" is only a setting."""
+    pc.collect()
+    pc.mounts(var, home)
+    if by == "look":
+        pc.prog.main(["look"])
+        assert pc.on_boot() == ([f"home-read-only-{NEW}"] if noted else [])
+    pc.prog.main(["stop"])                                                       # also of a disk that stopped after the last look
+    assert pc.on_boot() == ([f"home-read-only-{NEW}"] if noted else []) and pc.noted() == ["session.json", f"stopping-{NEW}"]
+    pc.boot(THIRD)
+    pc.collect()
+    assert titles(pc) == ["The disk stopped saving files"] * noted
+
+
+@pytest.mark.parametrize("var, home, which", [("ro", "", "the disk that TGOS is on"), ("rw", "ro", "the disk with your home folder"), ("ro", "ro", "the disk that TGOS is on"), ("ro", "rw", "the disk that TGOS is on")])
+def test_with_two_disks_the_report_says_from_which_one_to_copy(pc, var, home, which):
+    """Else somebody copies the files of the good disk onto the failing one."""
+    pc.collect()
+    pc.mounts(var, home)
+    pc.prog.main(["look"])
+    pc.boot(THIRD)
+    pc.mounts()
+    pc.collect()
+    r = pc.report()
+    assert f"stopped writing to {which if 'home' in which else 'its own disk'} to protect" in r["summary"] and f"Copy your important files from {which} to another one now." in said(r) and r["crash"].get("home", False) is ("home" in which)
+
+
+def test_a_home_disk_and_then_the_one_with_tgos_too(pc):
+    pc.collect()
+    for var in ("rw", "ro"):
+        pc.mounts(var, "ro")
+        pc.prog.main(["look"])
+    assert pc.on_boot() == [f"home-read-only-{NEW}", f"read-only-{NEW}"]
+    pc.boot(THIRD)
+    pc.mounts()
+    pc.collect()
+    assert "home" not in pc.report()["crash"] and titles(pc) == ["The disk stopped saving files"] and pc.on_boot() == []
+
+
+def test_a_disk_that_stops_during_the_shutdown_is_told_too(pc):
+    """The shutdown had begun, and was noted. Then the programs saved their last files."""
+    pc.collect()
+    pc.mounts()
+    assert pc.prog.main(["stop"]) == 0 and pc.on_boot() == []
+    with pc.read_only():
+        assert pc.prog.main(["last"]) == 0 and pc.on_boot() == [f"read-only-{NEW}"]
+    pc.boot(THIRD)
+    pc.collect()
+    assert titles(pc) == ["The disk stopped saving files"] and pc.on_boot() == []
+
+
+def test_the_last_look_of_a_shutdown_takes_no_note_back(pc):
+    """`stop` can know more than the list of mounted file systems says, and a home disk is unmounted by then."""
+    pc.collect()
+    with pc.read_only(answer=errno.EIO):
+        pc.mounts()
+        pc.prog.main(["stop"])
+        pc.prog.main(["last"])
+    assert pc.on_boot() == [f"read-only-{NEW}", f"stopping-{NEW}"]
+
+
+def test_another_disk_below_var_that_is_read_only_is_not_blamed(pc):
+    """A disk with games, or one of a container."""
+    pc.collect()
+    pc.mounts()
+    with (pc.root / "proc/1/mountinfo").open("a") as f:
+        f.writelines(f"{40 + n} 30 8:33 / {place} ro,relatime shared:7 - ext4 /dev/sdc1 ro\n" for n, place in enumerate(("/var/mnt/games", "/var/lib/containers", "/var/home/anna/Games", "/variant", "/var/homes")))
+    for how in ("look", "stop", "last"):
+        pc.prog.main([how])
+    assert pc.on_boot() == [] and not pc.mounted
+
+
+@pytest.mark.parametrize("answer", [errno.EROFS, errno.EIO, errno.EUCLEAN])
+def test_a_disk_that_was_full_and_then_became_read_only(pc, answer):
+    pc.collect()
+    with pc.read_only(answer=errno.ENOSPC, deletion=answer):
+        pc.mounts()
+        assert pc.prog.main(["stop"]) == 0
+    assert pc.on_boot() == [f"read-only-{NEW}", f"stopping-{NEW}"]
+
+
+@pytest.mark.parametrize("answer", [errno.ENOSPC, errno.EDQUOT])
+def test_a_full_disk_that_also_refuses_a_deletion_is_no_disk_that_stopped(pc, answer):
+    pc.collect()
+    with pc.read_only(answer=errno.ENOSPC, deletion=answer):
+        pc.mounts()
+        assert pc.prog.main(["stop"]) == 0
+    assert pc.on_boot() == [] and not pc.mounted
+
+
+@pytest.mark.parametrize("answer", [errno.EROFS, errno.EIO, errno.EUCLEAN])
+def test_each_answer_of_a_disk_that_stopped_counts(pc, answer):
+    """The list of mounted file systems still says rw."""
+    pc.collect()
+    with pc.read_only(answer=answer):
+        pc.mounts()
+        assert pc.prog.main(["stop"]) == 0
+    assert pc.on_boot() == [f"read-only-{NEW}", f"stopping-{NEW}"]
+
+
+def test_the_note_that_says_more_is_written_first(pc):
+    """If the PC goes off in between."""
+    pc.collect()
+    with pc.read_only():
+        pc.prog.main(["stop"])
+    assert pc.synced[-2:] == [f"read-only-{NEW}", f"stopping-{NEW}"]
+
+
+def test_the_last_file_system_with_a_place_is_the_one_that_is_there(pc):
+    pc.collect()
+    first, last = ("ro,ssd", "rw,ssd"), ("rw,ssd", "ro,ssd")
+    for number, (options, noted) in enumerate(((first, False), (last, True))):
+        rows = [f"{30 + n} 29 0:28 /var /var rw,noatime shared:2 - btrfs /dev/sda3 {o}" for n, o in enumerate(options)]
+        (pc.root / "proc/1/mountinfo").write_text("\n".join(rows) + "\n")
+        assert pc.prog.main(["look"]) == 0 and bool(pc.on_boot()) is noted, number
+
+
+@pytest.mark.parametrize("closed, then, left", [({"home": "ro"}, {"home": "rw"}, []), ({"home": "ro"}, {}, [f"home-read-only-{NEW}"]), ({"var": "ro"}, {}, []), ({"var": "ro", "home": "ro"}, {"home": "ro"}, [f"home-read-only-{NEW}"])],
+                         ids=["the home disk", "a home disk that is gone", "the disk with TGOS", "only one of two"])
+def test_made_read_only_by_hand_and_writable_again_is_no_disk_that_stopped(pc, closed, then, left):
+    """To copy a home disk whole, for example. A home disk that is gone doesn't save again. The note of an earlier start stays: its report could not be saved yet."""
+    pc.collect()
+    noted_on_boot(pc, OLD)
+    pc.mounts(**closed)
+    pc.prog.main(["look"])
+    assert len(pc.on_boot()) == 2
+    pc.mounts(**then)
+    pc.prog.main(["look"])
+    assert pc.on_boot() == sorted([f"read-only-{OLD}", *left])
+
+
+def test_a_disk_that_does_not_answer_holds_up_no_shutdown(pc, capfd):
+    """Nothing can end a program that waits for such a disk."""
+    pc.mp.setattr(pc.prog, "LONGEST", 0.3)
+    began = time.monotonic()
+    assert pc.real_in_time(lambda: time.sleep(6)) == 1 and time.monotonic() - began < 5 and "the disk doesn't answer" in capfd.readouterr().out
+    pc.mp.setattr(pc.prog, "LONGEST", 20)
+    assert [pc.real_in_time(lambda n=n: n) for n in (0, 1)] == [0, 1] and pc.real_in_time(lambda: os.kill(os.getpid(), 9)) == 1
+    assert pc.real_in_time(lambda: 1 / 0) == 1 and "ZeroDivisionError" in capfd.readouterr().err
+    assert float(re.search(r"^LONGEST = ([0-9.]+)", PROGRAM.read_text(), re.M)[1]) < 15                               # TimeoutStopSec= of the units
+
+
+@pytest.mark.parametrize("boot", ["mount says no", "mount hangs", "a link", "a file", "no room"])
+def test_without_a_place_on_boot_the_shutdown_and_the_next_start_go_on(pc, tmp_path_factory, capsys, boot):
+    pc.collect()
+    there, other = pc.root / "boot/tgos", tmp_path_factory.mktemp("other")
+    if boot == "a link":
+        there.symlink_to(other)
+        (other / f"read-only-{OLD}").touch()
+    elif boot == "a file":
+        there.touch()
+    with pc.read_only(), pc.mp.context() as m:
+        if boot == "mount says no":
+            pc.mount_says = "mount: /boot: cannot remount /dev/sda2 read-write, is write-protected."
+        elif boot == "mount hangs":
+            m.setattr(pc, "mount", lambda argv, timeout, **k: (_ for _ in ()).throw(subprocess.TimeoutExpired(argv, timeout)))
+        elif boot == "no room":
+            m.setattr(os, "mkdir", lambda *a: (_ for _ in ()).throw(OSError(errno.ENOSPC, "No space left on device")))
+        assert pc.prog.main(["stop"]) == 0 and pc.prog.main(["look"]) == 0
+    out = capsys.readouterr().out
+    assert "could not be noted on /boot" in out and "dmesg" not in out and ("write-protected" in out) == (boot == "mount says no")
+    pc.boot(THIRD)
+    assert pc.collect() == 0 and pc.allow == "yes" and pc.report("unclean-end")
+    assert [f.name for f in other.iterdir()] == ([f"read-only-{OLD}"] if boot == "a link" else [])
+
+
+def test_the_first_look_makes_the_folder_while_boot_has_room(pc):
+    """A folder needs a block of its own, and a full /boot has none left. An empty file in a folder that is there needs none."""
+    pc.collect()
+    assert not (pc.root / "boot/tgos").exists()
+    assert pc.prog.main(["look"]) == 0 and pc.mounted and pc.on_boot() == [] and (pc.root / "boot/tgos").stat().st_mode & 0o777 == 0o700
+    assert pc.prog.main(["look"]) == 0 and not pc.mounted                                             # once for all
+    pc.mp.setattr(os, "mkdir", lambda path, *a: (_ for _ in ()).throw(FileExistsError() if os.path.exists(path) else OSError(errno.ENOSPC, "No space left on device")))
+    with pc.read_only():
+        assert pc.prog.main(["look"]) == 0
+    assert pc.on_boot() == [f"read-only-{NEW}"]
+
+
+def test_the_folder_is_not_made_by_a_shutdown_and_a_boot_without_room_says_nothing(pc, capsys):
+    pc.collect()
+    capsys.readouterr()
+    assert pc.prog.main(["last"]) == 0 and not (pc.root / "boot/tgos").exists() and not pc.mounted
+    for says in ("mount: /boot: not mounted.", None):
+        pc.mount_says = says
+        with pc.mp.context() as m:
+            m.setattr(os, "mkdir", lambda *a: (_ for _ in ()).throw(OSError(errno.ENOSPC, "No space left on device")))
+            assert pc.prog.main(["look"]) == 0
+    assert capsys.readouterr().out == "" and pc.on_boot() == []
+
+
+def test_what_is_no_note_of_this_program_on_boot_says_nothing(pc, tmp_path_factory, capsys):
+    """/boot is not encrypted, and another system on this PC can write it."""
+    pc.before("open", armed=False)
+    there, other = pc.root / "boot/tgos", tmp_path_factory.mktemp("other") / "file"
+    other.touch()
+    there.mkdir()
+    (there / f"read-only-{OLD}").symlink_to(other)
+    (there / f"read-only-{NEW}").mkdir()
+    os.mkfifo(there / f"read-only-{NEW.replace('2', '5')}")
+    (there / f"read-only-{THIRD}").write_text("words")
+    (there / f"stopping-{OLD}").symlink_to(other)
+    noted_on_boot(pc, OLD.replace("1", "4"), at=0)
+    noted_on_boot(pc, OLD.replace("1", "A"), OLD[:-1])
+    assert pc.collect() == 0 and titles(pc) == ["This PC stopped without being shut down"] and other.exists() and "saved system-crash" not in capsys.readouterr().out
+
+
+def test_the_report_about_the_disk_obeys_the_limits_of_the_others(pc):
+    """Old reports go when it comes, and it says when the next crash would stop the PC."""
+    folder = pc.root / "var/lib/tgos/problems"
+    for n in range(pc.prog.KEEP + 3):
+        (folder / f"system-crash-202612{n + 1:02d}T000000Z.json").write_text(json.dumps({**pc.prog.disk_report(CRASHED - 86400 * (20 - n), "0.1.10", 0), "id": f"system-crash-202612{n + 1:02d}T000000Z"}))
+    pc.before("open", pc.prog.MAX_ENDS - 1)
+    noted_on_boot(pc, OLD)
+    pc.collect()
+    left = [f for f in pc.files() if f.startswith("system-crash") and f.endswith(".json")]
+    assert len(left) == pc.prog.KEEP and left[-1] == "system-crash-20261222T213754Z.json"
+    assert json.loads((folder / left[-1]).read_text())["crash"]["last_restart"] is True
+
+
+def test_a_note_about_another_start_takes_nothing_from_the_last_one(pc):
+    """Two starts back the disk stopped, and that start could not save its report. The last one just went off: what is known about that stays."""
+    pc.before("open", armed=False)
+    noted_on_boot(pc, THIRD, at=CRASHED - 86400)
+    pc.collect()
+    assert pc.report()["title"] == "The disk stopped saving files" and pc.report()["crash"]["version"] == "" and "December 21" in pc.report()["summary"]
+    assert "lost its power" in said(pc.report("unclean-end"))
+
+
+def test_several_bad_starts_in_a_row_are_one_report(pc):
+    pc.before("open")
+    noted_on_boot(pc, OLD, at=CRASHED - 86400)
+    noted_on_boot(pc, THIRD)                                                     # its disk was read-only from the beginning, so it could not note itself
+    pc.collect()
+    assert titles(pc) == ["The disk stopped saving files"] and pc.report()["id"] == "system-crash-20261222T213754Z" and pc.on_boot() == []
+
+
+def test_a_note_stays_until_its_report_is_saved_and_brings_only_one(pc):
+    pc.before("open")
+    noted_on_boot(pc, OLD)
+    with pc.mp.context() as m:
+        m.setattr(pc.prog, "save", lambda *a: (_ for _ in ()).throw(OSError(errno.ENOSPC, "No space left on device")))
+        assert pc.collect() == 0
+    assert pc.on_boot() == [f"read-only-{OLD}"] and pc.allow == "yes"
+    real = os.unlink                                                             # /boot does not let go of it
+    with pc.mp.context() as m:
+        m.setattr(os, "unlink", lambda p, *a, **k: (_ for _ in ()).throw(OSError(errno.EIO, "Input/output error")) if k.get("dir_fd") else real(p, *a, **k))
+        pc.boot(THIRD)
+        assert pc.collect() == 0
+    pc.mount_says = "mount: /boot: cannot remount /dev/sda2 read-write, is write-protected."
+    pc.boot(OLD.replace("1", "4"))
+    assert pc.collect() == 0 and pc.on_boot() == [f"read-only-{OLD}"]
+    assert [x for x in pc.files() if x.startswith("system-crash")] == ["system-crash-20261222T213754Z.json", "system-crash-20261222T213754Z.txt"]
+
+
+def test_a_crash_or_a_hot_pc_after_that_keeps_its_own_report(pc):
+    pc.before("open")
+    noted_on_boot(pc, OLD, at=CRASHED - 300)
+    pc.kernel_said = [NOTED.format(1, HOT)]
+    pc.collect()
+    assert titles(pc) == ["The disk stopped saving files", "This PC switched itself off because it got too hot"]
+
+
 # --- the unit --------------------------------------------------------------------------------------------------------------------------------
 def lines_of(unit: Path) -> list[str]:
     """All settings but the two that are text for people."""
@@ -1460,16 +1890,17 @@ def lines_of(unit: Path) -> list[str]:
 
 # No PrivateTmp= and no PrivateDevices=: an ordering cycle this early.
 BOX = ("[Unit]", "[Service]", "Type=oneshot", "RemainAfterExit=yes", "DefaultDependencies=no", "Conflicts=shutdown.target", "RequiresMountsFor=/var/lib/tgos", "RefuseManualStart=yes",
-       "RefuseManualStop=yes", "UMask=0077", "CapabilityBoundingSet=", "NoNewPrivileges=yes", "ProtectSystem=strict", "ReadOnlyPaths=/run", "ProtectKernelTunables=yes", "InaccessiblePaths=-/var/lib/tgos/aks",
+       "RefuseManualStop=yes", "UMask=0077", "CapabilityBoundingSet=CAP_SYS_ADMIN", "NoNewPrivileges=yes", "ProtectSystem=strict", "ReadOnlyPaths=/run", "ProtectKernelTunables=yes", "InaccessiblePaths=-/var/lib/tgos/aks",
        "ProtectHome=yes", "ProtectKernelModules=yes", "ProtectControlGroups=yes", "PrivateNetwork=yes", "RestrictAddressFamilies=AF_UNIX", "RestrictNamespaces=yes", "LockPersonality=yes",
-       "MemoryDenyWriteExecute=yes", "MemoryMax=256M", "SystemCallArchitectures=native", "SystemCallFilter=@system-service")
+       "MemoryDenyWriteExecute=yes", "MemoryMax=256M", "SystemCallArchitectures=native", "SystemCallFilter=@system-service @mount")
 
 
 def test_the_unit_is_bounded_and_may_write_only_its_own_folders():
     s = lines_of(UNIT)
     assert sorted(s) == sorted((*BOX, "ExecStart=/usr/libexec/tgos/tgos-crash-report collect", "TimeoutStartSec=20", "StateDirectory=tgos/crash tgos/problems", "RuntimeDirectory=tgos-crash",
                                 "RuntimeDirectoryPreserve=yes", "SupplementaryGroups=wheel", "After=systemd-journald.service", "Before=systemd-pstore.service sysinit.target shutdown.target",
-                                "ReadWritePaths=-/sys/module/efi_pstore/parameters -/sys/fs/pstore -/sys/firmware/efi/efivars"))
+                                "ReadWritePaths=-/sys/module/efi_pstore/parameters -/sys/fs/pstore -/sys/firmware/efi/efivars", "WantsMountsFor=/boot",
+                                "ExecStop=/usr/libexec/tgos/tgos-crash-report last", "TimeoutStopSec=15", "KillMode=process"))
     build = (REPO / "image/build/build.sh").read_text()
     assert "ln -sfn ../tgos-crash-report.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-report.service" in build
 
@@ -1479,12 +1910,24 @@ def test_the_shutdown_is_noted_first_also_where_the_collector_failed():
     collector hung, and not within 5 s while a slow disk still wrote a download."""
     s = lines_of(AT_SHUTDOWN)
     assert sorted(s) == sorted((*BOX, "ExecStart=/usr/bin/true", "ExecStop=/usr/libexec/tgos/tgos-crash-report stop", "After=tgos-crash-report.service", "Before=shutdown.target",
-                                "TimeoutStopSec=15", "StateDirectory=tgos/crash"))
+                                "TimeoutStopSec=15", "KillMode=process", "StateDirectory=tgos/crash", "WantsMountsFor=/boot"))         # Wants, not Requires: /boot unmounted by hand is no shutdown
     # Whatever is ordered after it would stop before it.
     others = [u for u in UNIT.parent.glob("*.service") if u != AT_SHUTDOWN and any(x.startswith("After=") and AT_SHUTDOWN.name in x for x in lines_of(u))]
     assert not others
     build = (REPO / "image/build/build.sh").read_text()
     assert "ln -sfn ../tgos-crash-shutdown.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-shutdown.service" in build
+
+
+def test_every_few_minutes_something_looks_whether_the_disk_still_saves():
+    """The program can make /boot writable for itself and nothing else, and systemd writes no lines about each look into the log."""
+    of_the_others = {"RemainAfterExit=yes", "DefaultDependencies=no", "Conflicts=shutdown.target", "RequiresMountsFor=/var/lib/tgos", "RefuseManualStart=yes", "RefuseManualStop=yes"}
+    assert sorted(lines_of(WATCH)) == sorted((*(set(BOX) - of_the_others), "ExecStart=/usr/libexec/tgos/tgos-crash-report look", "KillMode=process", "Nice=19",
+                                              "LogLevelMax=notice", "SyslogLevel=notice"))
+    assert lines_of(WATCH.with_suffix(".timer")) == ["[Unit]", "[Timer]", "OnActiveSec=2min", "OnUnitInactiveSec=4min", "AccuracySec=1min"]
+    build = (REPO / "image/build/build.sh").read_text()
+    assert "ln -sfn ../tgos-disk-watch.timer /usr/lib/systemd/system/timers.target.wants/tgos-disk-watch.timer" in build
+    # /boot is read-only, and stays unmounted if somebody unmounted it: no tmpfiles.d line can make the folder, and nothing here asks for the mount
+    assert not [f for f in (REPO / "image/files/usr/lib/tmpfiles.d").iterdir() if re.search(r"\s/boot[/\s]", f.read_text())] and "/boot" not in "".join(lines_of(WATCH))
 
 
 def test_other_words_are_refused(pc, capsys):

@@ -31,7 +31,7 @@ one come back too, if you restart within a week. In 0.1.10 and older ones the da
 
 ## "A game (or something else) stopped working after an update"
 
-1. Open the **TGOS Security Dashboard** (click the first icon in the bottom bar and type `TGOS`) and choose **Updates** at the top.
+1. Open **TGOS Security** (click the first icon in the bottom bar and type `TGOS`) and choose **Updates** at the top.
 2. Press **Go back to TGOS ...**. It names both versions and asks before it changes anything, then asks for your
    password. The previous version is then the one that starts, and updates skip only the version you left.
 3. Restart. Later updates arrive as usual, starting with the next version that is published. If one is loaded before you restart, that
@@ -49,7 +49,7 @@ reasons: [Updates](install-and-recovery.md#6-updates).
 Version 0.9 brings TGOS's own look: one floating bar, a new start menu, and one panel for network, sound and power. Your files, programs,
 settings and pinned icons are the same. A bar that you arranged yourself stays the way you left it.
 
-The start menu names the system's programs after what they do: the TGOS Security Dashboard is **Security**, System Settings is **Settings**, Konsole is
+The start menu names the system's programs after what they do: TGOS Security, the program that checks this PC, is **Security**, System Settings is **Settings**, Konsole is
 **Terminal** and Dolphin is **Files**. Type either name to find the program.
 
 To get the plain desktop back, or to return to the TGOS look:
@@ -107,7 +107,7 @@ From version 0.9 on a notice tells you, also over the game. It comes about ten s
    - Turn off the memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first.
    - If it began with an update, go back a version ([above](#a-game-or-something-else-stopped-working-after-an-update)).
 
-The page **Problems** of the TGOS Security Dashboard keeps the report, with the driver's own words. After a black screen the notice comes at the next login.
+The page **Problems** of TGOS Security keeps the report, with the driver's own words. After a black screen the notice comes at the next login.
 
 ## "The PC ran out of memory", or a notice says "Memory Shortage Avoided"
 
@@ -127,7 +127,7 @@ From version 0.9 on, TGOS keeps the memory of a running Steam game back from oth
 From version 0.9 on the PC restarts by itself after a crash, and TGOS tells you about it. Up to 0.1.10 it stays on the crash screen: hold the power button.
 
 1. Wait ten seconds. The PC usually restarts by itself. If it does not, hold the power button until it is off, then switch it on.
-2. After you log in, a notice says that the PC crashed. Click it, or open the **TGOS Security Dashboard** and choose **Problems** at the top. The report
+2. After you log in, a notice says that the PC crashed. Click it, or open **TGOS Security** and choose **Problems** at the top. The report
    says when it was, what TGOS knows about it, and what you can do.
 3. **It was just this once:** you do not need to do anything. What was not saved is lost.
 4. **It happens again:** try these one after the other.
@@ -143,7 +143,7 @@ Hold the power button to turn it off. One normal restart sets that back.
 ## "The PC froze, or it switched itself off"
 
 A PC that freezes without an error text usually doesn't restart by itself: try the [three keys](#the-pc-hangs-or-the-screen-stays-black-no-update-before), else hold the power button.
-From version 0.9 on, the page **Problems** of the TGOS Security Dashboard has an entry afterwards, "This PC stopped without being shut down", with the time and with what to do.
+From version 0.9 on, the page **Problems** of TGOS Security has an entry afterwards, "This PC stopped without being shut down", with the time and with what to do.
 Some PCs with an AMD Ryzen processor also note why they went off. Then the entry names the reason, and for heat, a hardware error and a freeze a notice comes at the next login.
 
 | What it says | What it means | What to do |
@@ -175,7 +175,7 @@ No such screen or menu line? Use the other way in
 
 ## A program crashed
 
-From version 0.9 on, a notice tells you when a program that you opened crashes: "Kate crashed". Click it, or open the **TGOS Security Dashboard** and choose **Problems** at the top.
+From version 0.9 on, a notice tells you when a program that you opened crashes: "Text Editor crashed". Click it, or open **TGOS Security** and choose **Problems** at the top.
 
 1. Start the program again. What you hadn't saved can be lost; many programs offer to bring it back.
 2. If the notice names a cause, such as a full memory or the graphics card, do what it says first.
@@ -189,12 +189,24 @@ From version 0.9 on, a notice tells you when a program that you opened crashes: 
 
 **No notice came?** A program that crashes again within the hour is only listed on the page Problems, and so is one that crashes day after day. Nothing is said when only a part of a program crashed, such as one tab of a browser, or when the program had already finished.
 
+## Steam does not open, or shows an error before its window comes
+
+Steam updates itself in your home folder, apart from TGOS. Going back a version of TGOS leaves that update as it is, so try these first.
+
+1. Restart the PC, open Steam once and wait five minutes: it may still be installing its own update.
+2. Reset Steam. Open Terminal, type `ujust fix-reset-steam`, press Enter, read what it says and press Enter once more. It deletes Steam's own files, downloads them again and opens Steam. You sign in again.
+   Your games, saves, controller layouts, music and added Proton versions stay. Anything else that you put into Steam's folder (`~/.local/share/Steam`) yourself is deleted. It is
+   [the step in Bazzite's handbook](https://docs.bazzite.gg/Installing_and_Managing_Software/ujust/) too.
+3. If it still does not open, type `steam` in the terminal. The last lines often name the reason: send them along when you [ask for help](#what-to-send-when-you-ask-for-help).
+
+It began right after an update of TGOS, and none of this helped? Then [go back a version](#a-game-or-something-else-stopped-working-after-an-update).
+
 ## "My game closed, and I don't know why"
 
 From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's launcher closes, with or without an anti-cheat.
 
 1. A notice names the reason, usually about ten seconds after the game has closed. After many quick tries, or while the graphics card restarts, it takes about a minute. Click it, or open the
-   **TGOS Security Dashboard** and choose **Problems** at the top. In a terminal: `ujust tgos-why`.
+   **TGOS Security** and choose **Problems** at the top. In a terminal: `ujust tgos-why`.
 2. The first lines say what happened and what to do. "What you can do" has more steps. Under "Details" is what TGOS saw, with the security checks of this PC.
 3. "Most likely" means that it is not proven: the game itself did not say. The checks under "Details" are TGOS's own, not the game's. One that failed is the reason only if the first lines say so.
 
@@ -211,14 +223,14 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 | "after the PC woke up" | Start it again. Next time, close the game before the PC sleeps |
 | "without saying why" | Start it again and watch for a message in the game's own window. If you closed it yourself, ignore the notice |
 
-**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed. The same holds for a game that crashed while it was closing. A game or tool that ends with the same error again and again gets one notice a day.
+**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A game that crashed while it was closing stands only on the page Problems. The same crash gets one notice a day, and after the third day none for two weeks. A notice waits while a program fills the screen or the PC is locked; if you switch the PC off before that, it comes at your next login.
 Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.
 
 ## "A game says my PC does not meet the requirements" or TGOS says NOT MET
 
-Click the first icon in the bottom bar, type `TGOS` and open the **TGOS Security Dashboard**. It says at the top whether this PC meets the
+Click the first icon in the bottom bar, type `TGOS` and open **TGOS Security**. It says at the top whether this PC meets the
 security requirements, and under "What needs your attention" what to do. Up to version 0.1.10 it shows MET or NOT MET instead, and what to
 do stands under "Failed and warning checks".
 
@@ -282,6 +294,19 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 
 To close it again, delete the file (or the files) and restart.
 
+## "A file opens in no program, or in the wrong one"
+
+- **An `.exe` or `.msi`** is a program for Windows, and a **`.deb` or `.rpm`** is one for another Linux. Look for the program in the **Store**. From version 0.9 on, TGOS shows you where to look when you open such a file. More: [your programs](install-and-recovery.md#3-check-what-you-got).
+- **Word, Excel and PowerPoint files** open in LibreOffice, which is in the Store.
+- **A photo, a video, a song or a PDF file** opens in TGOS's own programs from version 0.9 on. Before that, take a program for it from the Store.
+- **The wrong program opens:** right-click the file, choose **Open With** and **Other Application…**, pick the right one, and check **Remember application association**.
+
+## "I can't type Japanese, Korean, or Chinese"
+
+From version 0.9 on, it works from the first sign-in when TGOS is in that language. Hold the Windows key and press the space bar to switch between it and English.
+
+In a TGOS in another language, open **Settings**, **Virtual Keyboard**, choose **IBus Wayland** and press **Apply**. Then open Terminal, run `ibus-setup`, and add the language under **Input Method** **[UNTESTED]**.
+
 ## "My PC no longer finds another computer by its name"
 
 From version 0.9 on, your PC does not ask every device of the network who has a name such as `nas`, because any of them could answer. Write `.local` behind the name, for example `nas.local`, or use the address. Network drives in the file manager (`smb://nas`) look for the name in a second way, which has not changed.
@@ -294,6 +319,11 @@ From version 0.9 on, TGOS treats a Wi-Fi network without a password as a public 
 
 Is it your own network? Give it a password; that is the better way. Or say that you trust it: System Settings, Wi-Fi & Networking, your network, "Firewall zone": `FedoraWorkstation`. Or in a terminal, with the network's name:
 `nmcli connection modify "NAME" connection.zone FedoraWorkstation`. Then connect again. TGOS leaves a zone alone that you chose yourself.
+
+## "I shared a folder with a right-click, and it doesn't work"
+
+TGOS opens the folders of other PCs, but it doesn't share its own that way: the button **Make Me a Group Member** has no effect, also after a restart. Do it the other way around. Share a folder on the other PC, then open it here: press Ctrl+L in the
+file manager and type `smb://` with that PC's address, for example `smb://192.168.1.20`. You can copy files both ways there.
 
 ## "The start asks for a PIN, and I forgot it", or it wants the disk's passphrase again
 
@@ -444,7 +474,8 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
   2. If the memory (RAM) runs overclocked or with a memory profile (XMP or EXPO), turn that off in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. Bad memory damages files on a disk that is fine.
   3. As long as a damaged file is still there, the notice comes again, once a week at most. If it comes although you have repaired your games and replaced the files that don't open, have the memory tested.
      If the memory is fine, replace the disk.
-- **"TGOS can't save your files right now"** (from version 0.9 on): something went wrong while saving, and TGOS stopped writing to the disk to protect your files. Restart the PC now, then copy your important files to another disk. If it
+- **"TGOS can't save your files right now"** or, after the next start, **"The disk stopped saving files"** (from version 0.9 on): something went wrong while saving, and TGOS stopped writing to the disk to protect your files.
+  Copy your important files to another disk **now**, then restart the PC if you haven't yet. With two disks in the PC, the second message says which one to copy from. If the disk was almost full, delete something big. A disk with a cable: shut down and press the cable in firmly at both ends. If it
   comes again, turn off any overclock and memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. If it still comes, have the memory tested. If the memory is fine, replace the disk.
 - **"Two disks hold the same TGOS"**: one disk is a copy of the other, for example after you moved to a larger one. The PC cannot tell them apart, so files and updates may go to either one.
   Shut down and unplug the disk that you do not want to use. The notice names both by model and size.
@@ -484,7 +515,7 @@ ISO](install-and-recovery.md#2-install-from-the-iso) before you start.
 
 ## What to send when you ask for help
 
-**About a game that closed, the graphics card or a crash** (from version 0.9 on): open the **TGOS Security Dashboard**, choose **Problems**, open the report and press **Copy this report**. Then paste it
+**About a game that closed, the graphics card or a crash** (from version 0.9 on): open **TGOS Security**, choose **Problems**, open the report and press **Copy this report**. Then paste it
 into your message. `ujust tgos-why` prints the one about the last game in a terminal.
 
 **About anything else,** these commands only look and change nothing:

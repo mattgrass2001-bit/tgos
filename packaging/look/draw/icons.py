@@ -45,6 +45,7 @@ TILES = {
     "share-screen": ("#4db0a8", "#1c6c74", f'<path d="M22.500 13.500H13.500a3 3 0 0 0-3 3V28a3 3 0 0 0 3 3h21a3 3 0 0 0 3-3v-4.500" {W} stroke-width="2.500"/><path d="M19 36h10M27.500 21.500l9.500-9M30 12h7.200v7.200" {W} stroke-width="2.600"/>'),
     "layers": ("#8f99a9", "#555e6d", f'<path d="M24 11.500l12.500 6.200L24 24l-12.500-6.300z" fill="#fff" stroke="#fff" stroke-width="1.600" stroke-linejoin="round"/><path d="M11.500 24.200L24 30.400l12.500-6.200M11.500 30.400L24 36.600l12.500-6.200" {W} stroke-width="2.500"/>'),
     "controller-setup": ("#7c8798", "#434c5a", f'<rect x="10.500" y="15.500" width="27" height="17" rx="3" {W} stroke-width="2.500"/><path d="M15.500 21h.1M20.500 21h.1M25.500 21h.1M31.500 21h.1M18 27h12" {W} stroke-width="2.700"/>'),
+    "graphics-card": ("#7c8798", "#434c5a", f'<rect x="11" y="15" width="26.500" height="15.500" rx="3" {W} stroke-width="2.500"/><circle cx="24.300" cy="22.750" r="3.600" {W} stroke-width="2.300"/><path d="M16 31v4M22 31v4" {W} stroke-width="2.500"/>'),
     "web-app": ("#5b8def", "#2b4fb0", f'<rect x="10.500" y="13" width="27" height="22" rx="3.500" {W} stroke-width="2.500"/><path d="M10.500 19.700h27" {W} stroke-width="2.200"/><circle cx="24" cy="27.300" r="2.700" fill="#fff"/>'),
     "tgos": ("#4a93ec", "#1a5fb4", '<path d="M24 9.500l11.700 4.400v9.800c0 7.600-5 13-11.700 15.800-6.700-2.800-11.700-8.200-11.700-15.800v-9.800z" fill="#fff"/><path d="M24 12.500l9 3.300v7.900c0 5.900-3.700 10.200-9 12.600-5.300-2.400-9-6.700-9-12.600v-7.900z" fill="#26a269"/><path d="M19.600 24.300l3.200 3.200 6.100-6.700" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/>'),
 }
@@ -52,7 +53,7 @@ TILES = {
 # the icon names that get a tile
 APPS = {
     "files": "org.kde.dolphin system-file-manager file-manager org.gnome.Nautilus",
-    "browser": "internet-web-browser web-browser applications-internet",
+    "browser": "internet-web-browser web-browser applications-internet org.tgos.browser",
     "games": "applications-games input-gamepad-app",
     "store": "io.github.kolunmi.Bazaar plasmadiscover org.kde.discover system-software-install",
     "settings": "preferences-system systemsettings org.kde.systemsettings",
@@ -60,7 +61,7 @@ APPS = {
     "monitor": "utilities-system-monitor org.kde.plasma-systemmonitor org.gnome.SystemMonitor",
     "music": "multimedia-audio-player org.kde.elisa elisa",
     "video": "multimedia-video-player multimedia-player org.kde.haruna",
-    "photos": "multimedia-photo-viewer org.kde.gwenview gwenview",
+    "photos": "multimedia-photo-viewer org.kde.koko koko org.kde.gwenview gwenview",
     "document": "graphics-viewer-document org.kde.okular okular",
     "notes": "accessories-text-editor kwrite org.kde.kwrite",
     "code": "kate org.kde.kate",
@@ -81,6 +82,7 @@ APPS = {
     "remote": "krdc org.kde.krdc",
     "share-screen": "krfb org.kde.krfb",
     "controller-setup": "input-remapper",
+    "graphics-card": "video-card-chooser",                       # with Breeze's icons, KDE takes the name up to the last line: video-card
     "web-app": "webapp-manager",
     "tgos": "org.tgos.Dashboard",
 }
@@ -112,6 +114,8 @@ SHADES = {"TGOS": {"Text": "#232629", "NeutralText": "#a65300", "NegativeText": 
           "TGOS-Dark": {"Text": "#eef0f3", "NeutralText": "#f0b04f", "NegativeText": "#ff7b82", "PositiveText": "#5fd08d"}}
 # left is right where people read from right to left. GTK asks for the name with "-rtl" first
 MIRRORED = ("arrow-left", "arrow-right"), ("chevron-left", "chevron-right"), ("chevrons-left", "chevrons-right"), ("undo-2", "redo-2"), ("reply", "forward"), ("panel-left", "panel-right")
+# drawings without a counterpart that are turned around themselves
+FLIPPED = ("external-link",)
 DRAWN = json.loads((Path(__file__).parent / "lines.json").read_text())
 
 
@@ -196,9 +200,9 @@ Example=folder
 FollowsColorScheme=true
 DesktopDefault=48
 DesktopSizes=16,22,32,48,64,128,256
-ToolbarDefault=22
+ToolbarDefault=16
 ToolbarSizes=16,22,32,48
-MainToolbarDefault=22
+MainToolbarDefault=16
 MainToolbarSizes=16,22,32,48
 SmallDefault=16
 SmallSizes=16,22,32,48
@@ -250,9 +254,8 @@ def theme(at: Path, name, inherits, shades):
         write(at / "types/22", names, line(drawing, shades))
     for drawing, names in DRAWN["names"].items():
         write(at / "lines/22", names, line(drawing, shades))
-    for pair in MIRRORED:
-        for one, other in (pair, pair[::-1]):
-            write(at / "lines/22", [f"{n}{s}-rtl" for n in DRAWN["names"][one] for s in ("", "-symbolic")], line(other, shades), False)
+    for one, other in (*MIRRORED, *(pair[::-1] for pair in MIRRORED), *((same, same) for same in FLIPPED)):
+        write(at / "lines/22", [f"{n}{s}" for n in DRAWN["names"][one] for s in ("-rtl", "-symbolic-rtl", "-rtl-symbolic")], line(other, shades, one == other), False)
 
 
 def main(out: Path):

@@ -45,11 +45,15 @@ subst() {  # subst SRC DST MODE
 # Desktop integration (GUI runs unprivileged)
 install -D -m 0644 "$HERE/org.tgos.Dashboard.desktop" "$DESTDIR$PREFIX/share/applications/org.tgos.Dashboard.desktop"
 install -D -m 0644 "$HERE/org.tgos.Dashboard.svg" "$DESTDIR$PREFIX/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg"
+# The notices about lost data and danger have a name of their own in the desktop's notification settings, so that switching off the pop-ups of the dashboard does not switch them off. Plasma
+# takes the .desktop file for a notice with that name, which the start menu does not show (NoDisplay), and lists what has a .notifyrc file.
+install -D -m 0644 "$HERE/org.tgos.Warnings.desktop" "$DESTDIR$PREFIX/share/applications/org.tgos.Warnings.desktop"
+install -D -m 0644 "$HERE/org.tgos.Warnings.notifyrc" "$DESTDIR$PREFIX/share/knotifications6/org.tgos.Warnings.notifyrc"
 # One notice at the login if this start does not meet the requirements (tgos-dashboard --login-notice; E-135, D-062). A
-# user switches it off in the desktop's autostart settings, which hide it for that user only.
+# user switches it off with a file of the same name in ~/.config/autostart that says Hidden=true (tgos.dashboard.notice, set_login_notice).
 install -D -m 0644 "$HERE/org.tgos.LoginNotice.desktop" "$DESTDIR$SYSCONFDIR/xdg/autostart/org.tgos.LoginNotice.desktop"
 # One notice at the login if greenboot took an update back at this start, or GRUB started the previous version instead of it
-# (tgos-dashboard --update-notice; E-222, D-110). Switched off the same way.
+# (tgos-dashboard --update-notice; E-222, D-110). Such a file with its name switches it off.
 install -D -m 0644 "$HERE/org.tgos.UpdateNotice.desktop" "$DESTDIR$SYSCONFDIR/xdg/autostart/org.tgos.UpdateNotice.desktop"
 subst "$HERE/launcher.py.in" "$DESTDIR$BINDIR/tgos-dashboard" 0755
 sed -i -e 's|@MODULE@|tgos.dashboard.__main__|' "$DESTDIR$BINDIR/tgos-dashboard"

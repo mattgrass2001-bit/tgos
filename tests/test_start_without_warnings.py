@@ -273,3 +273,5 @@ def test_the_lab_names_what_came_back_and_what_nobody_has_read():
         entry("plasmashell | QML error", "3", _SYSTEMD_USER_UNIT="plasma-plasmashell.service"), entry("kwin_wayland | bad", "2", _SYSTEMD_UNIT="user@966.service"), dict(PRIORITY="4", _COMM="x", MESSAGE=[104, 105])])
     assert back == [] and errors == ["chronyd | it is broken"] and others == ["chronyd | it is slow", "plasmashell | QML error", "kwin_wayland | bad", "x | hi"]
     assert owners == {startlog.TGOS: 1, "not read yet": 3, "the desktop's own messages": 2}
+    early = startlog.judge([entry(f"sshd-session | fatal: {x}", "2") for x in ("Access denied for user tgos by PAM account configuration [preauth]", "something else")])
+    assert early[1] == ["sshd-session | fatal: something else"] and early[2] == {startlog.VM: 1, "not read yet": 1}

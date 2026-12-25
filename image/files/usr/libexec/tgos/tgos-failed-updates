@@ -261,7 +261,7 @@ TROUBLE = {
     "policy": ("The last update didn't work, because this PC's rules for signed updates are damaged.", False, "Restart the PC, then run `ujust update` in Terminal."),
     "waits": ("Updates wait for a restart, because an update from this version would lose the settings that you changed in the one that starts next.", False,
               "Restart the PC: after seven days of waiting updates go on, and those settings are lost."),
-    "behind": ("A newer version of TGOS is out, but the update server didn't offer it at the last update.", True, "The help page on the Updates page of the TGOS Security Dashboard says how to load it."),
+    "behind": ("A newer version of TGOS is out, but the update server didn't offer it at the last update.", True, "The help page on the Updates page of TGOS Security says how to load it."),
     "failed": ("The last update didn't work.", True, "To see why, run `ujust update` in Terminal."),
 }
 # What bootc, rpm-ostree and ostree print when they give up, as uupd 1.5.10 passes it on.

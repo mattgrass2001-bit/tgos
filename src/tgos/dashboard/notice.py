@@ -1,6 +1,6 @@
 """`tgos-dashboard --login-notice`: one notice at the login when this start does not meet the anti-cheat requirements, or could not be checked (E-135, D-062).
 
-A new player learns whether the PC meets the requirements only from the TGOS Security Dashboard, which nobody has told them
+A new player learns whether the PC meets the requirements only from TGOS Security, which nobody has told them
 about. A PC with the IOMMU off in firmware, or Secure Boot off, is NOT MET, and the first sign is a game that does not start
 (evidence/fixes/first-boot/README.md, row 7). So at the login (an XDG autostart entry, org.tgos.LoginNotice.desktop) this
 reads the result that tgos-status.service wrote for this start, and shows one desktop notice if it is not met, with the
@@ -24,7 +24,8 @@ menu at the last shutdown (KI-250). A click opens the dashboard's Updates page.
 right after a crash may see no login at all. It stays on the screen until it is closed. A click opens the page Problems.
 
 While a program fills the screen, or "Do Not Disturb" is on, the desktop hides an ordinary notice and never shows it later. So `show` waits until that
-is over, and only what was really on the screen counts as told (E-760, D-386)."""
+is over, and only what was really on the screen counts as told (E-760, D-386). It also waits while a program fills the screen with the notices and the
+person works on another one (tgos.dashboard.covered)."""
 from __future__ import annotations
 
 import contextlib
@@ -37,11 +38,12 @@ import subprocess
 import sys
 import textwrap
 import time
-from dataclasses import dataclass, replace
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from .. import problems
-from . import sources
+from . import covered, sources
 from .model import _by_id, _id_list, build_mode, check_rows
 from .updates import UNTIL_THEN
 
@@ -51,17 +53,24 @@ UPDATE_WAIT = 600     # seconds: greenboot's checks can take minutes, and its no
 SHOWN = 30 * 60       # how long a click on the notice can open the dashboard
 HELD = 6 * 60 * 60    # how long a notice waits for a program that fills the screen; tgos-game-check@.service has the time for it
 LOOK = 2              # seconds between two looks at that
+ANEW = 5               # seconds that a desktop which has just come back needs until it shows a notice
 LATE = 10 * 60        # after so long nobody knows any more what "crashed" is about
+SEEN = 10             # seconds on the screen after which a notice counts as seen: at the end of a session the full screen goes first, and the desktop a moment later
+AWAY = "away"         # why a notice waits: the screen is locked, or another person's session is in front
+away = [0.0]          # seconds that this program's notice has waited for that
 TRIES = 7             # attempts to reach the desktop's notification service, STEP * 2 seconds apart
 OPEN = ("default", "open")
+CLOSED = 2                        # NotificationClosed: by the person. 1: its time was over, 3: a program took it back
 APP = "TGOS"
 ICON = "org.tgos.Dashboard"
+WARNINGS = "org.tgos.Warnings"    # the name of the notices about lost data and danger in the desktop's settings: switching off the pop-ups of the dashboard doesn't switch them off (tgos-show-notice uses it too)
 UPDATE_NOTE = sources.RUN_DIR / "update-notice.json"      # tgos-failed-updates record, under greenboot after a healthy start
 UPDATE_FORMAT = "tgos-update-notice/1"
 STAYS = -1                        # LoginNotice.on_screen: until it is closed
 BODY = 345                        # characters of a body that the image's desktop shows, whatever the letters: eight lines (E-760)
 CRASH = re.compile(r"system-crash-[0-9]{8}T[0-9]{6}Z")    # tgos-crash-report names its reports so
 CRASH_DAYS = 7                    # an older crash is not news any more; the page Problems still lists it
+DISK_DAYS = 30                    # ... but a disk that stopped saving files is still the disk that everybody uses. Not for an account that is made months later
 CRASH_WAIT = 12 * 60 * 60         # how long a click on that notice can open the dashboard
 CRASH_ANSWER = Path("/run/tgos-crash/allow")              # tgos-crash-report's answer for this start: does a crash restart this PC?
 KERNEL_PANIC = Path("/proc/sys/kernel/panic")              # seconds until the kernel restarts the PC after a crash; 0 means never
@@ -70,6 +79,7 @@ CHECK_WAIT = 120                                           # seconds; the check 
 CRASHES_IN_A_ROW = re.compile(r"no: [0-9]+ starts in a row ended without a shutdown\n?")
 TOLD_KEPT = 100                   # ids of reports in a user's crash-told: many more than tgos-crash-report keeps, or an old crash would be told again
 REPORTS_KEPT = 10                 # as many crashes tgos-crash-report keeps
+DISK = "disk"                      # the reason in its report of a start in which the disk stopped saving files
 FAULTS = {"too_hot": "This PC switched itself off because it got too hot", "machine_check": "This PC stopped because of a hardware error"}      # the titles of its reports
 RESTARTED = {"watchdog": "This PC froze and restarted itself", "unread": "This PC stopped without being shut down"}      # nobody's hand was in it, and the PC knows it (E-760, D-389)
 
@@ -80,12 +90,13 @@ class LoginNotice:
     body: str
     page: str = "overview"            # the dashboard's page that a click opens
     on_screen: int = 60               # seconds on the screen (the desktop's own 5 are too short to read it), or STAYS
-    late: str = ""                    # what it says in place of `body` if it had to wait for more than LATE seconds: then it names the time
+    late: Callable[[], str] | None = None      # what it says in place of `body` if it had to wait for more than LATE seconds: then it names the time
     urgent: bool = False              # also over a program that fills the screen, where Plasma keeps every other notice back. Such a notice has no time of its own there
+    warning: bool = False             # tells of lost data or a danger, so it's under WARNINGS in the desktop's settings. An urgent one always is
 
 
 NO_RESULT = LoginNotice("This PC's security check didn't finish",
-                        "Open the TGOS Security Dashboard and press \"Check now\". If that doesn't work either, restart the PC.")
+                        "Open TGOS Security and press \"Check now\". If that doesn't work either, restart the PC.")
 
 
 def notice_for(status: dict) -> LoginNotice | None:
@@ -113,9 +124,9 @@ def notice_for(status: dict) -> LoginNotice | None:
     what = f"Not met: {words(called[:4] + (['more'] if len(called) > 4 else []))}. " if called else ""
     if called and all(cid in OWN or name == OLD_LOADER_SHORT for cid, name in zip(names, called)):
         return LoginNotice("This PC doesn't meet the security requirements",
-                           f"{what}Only TGOS asks for this, so it may not matter to your games. The TGOS Security Dashboard says what to do.")
+                           f"{what}Only TGOS asks for this, so it may not matter to your games. TGOS Security says what to do.")
     return LoginNotice("This PC doesn't meet the anti-cheat requirements",
-                       f"{what}Games with Easy Anti-Cheat for Linux may not start. The TGOS Security Dashboard says what to do.")
+                       f"{what}Games with Easy Anti-Cheat for Linux may not start. TGOS Security says what to do.")
 
 
 def _version(value, most: int = 64) -> str:
@@ -147,7 +158,8 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         return None
     left, now = _version(note.get("left")), _version(note.get("now"))
     kind = note.get("kind")
-    page = "the Updates page of the TGOS Security Dashboard"          # a click opens it; its link "Help page" leads to docs/when-something-goes-wrong.md
+    page = "the Updates page of TGOS Security"          # a click opens it; its link "Help page" leads to docs/when-something-goes-wrong.md
+    trouble = _version(note.get("trouble"), 300).replace("`", '"')                # a notice shows no command in letters of its own
     lost = _few(_version(note.get("lost"), 300))            # packages and the like that went with what did not start (KI-416)
     missing = f"What you changed with rpm-ostree since then is gone too: {lost}. Make the change again if you need it." if lost else ""
     what, end = f"The update {left or 'that was loaded'}", f"so this PC runs {now or 'the previous version'} again."
@@ -164,11 +176,11 @@ def update_notice_for(note: dict) -> LoginNotice | None:
                            _fit(f"An update offered {left or 'an older version'}, but this PC runs {now or 'a newer one'}. Older versions don't have the newer one's fixes, so TGOS skipped it.",
                                 f"That's fine, unless {now or 'the newer one'} was withdrawn: TGOS's releases page says so then.", f"{page[0].upper()}{page[1:]} says whether this PC can go back."), page="updates")
     if kind == "no_updates":                                # no daily update has worked for two weeks or more; at most once a week (D-387)
-        weeks, trouble = note.get("weeks"), _version(note.get("trouble"), 300)
+        weeks = note.get("weeks")
         return LoginNotice(f"The daily update hasn't worked for {weeks if type(weeks) is int and 2 <= weeks < 1000 else 'some'} weeks",
                            _fit(f"This PC still runs {now or 'the version it had'}.", trouble or f"{page[0].upper()}{page[1:]} says what to do."), page="updates")
     if kind == "check_failed":                              # greenboot's check failed for good, and the PC runs on (KI-227, E-760)
-        return LoginNotice("This start of TGOS didn't pass its checks", _fit(_version(note.get("trouble"), 300) or f"{page[0].upper()}{page[1:]} says what to do."), page="updates")
+        return LoginNotice("This start of TGOS didn't pass its checks", _fit(trouble or f"{page[0].upper()}{page[1:]} says what to do."), page="updates")
     if kind == "change_not_started":                        # the running version with a package or the like that was added on this PC: no update (E-760)
         return LoginNotice("TGOS started without your last change to it",
                            _fit(f"This start runs {now or 'this version'} without {f'what you changed with rpm-ostree: {lost}' if lost else 'that change (a kernel setting, for example)'}.",
@@ -259,24 +271,38 @@ def open_dashboard(page: str = "overview") -> None:
                      start_new_session=True)
 
 
-def wait_for_the_desktop(held, sleep=time.sleep) -> bool:
-    """Wait while `held()` is true: a program fills the screen, or "Do Not Disturb" is on. False if it still is after HELD seconds."""
-    if held() is not True:
+def boot_clock() -> float:
+    """A clock that nobody can set, and that goes on while the PC sleeps."""
+    return time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
+def wait_for_the_desktop(held, sleep=time.sleep, still=None, clock=boot_clock) -> bool | None:
+    """Wait while `held()` is true: a program fills the screen, "Do Not Disturb" is on, or nobody sees this desktop (AWAY). False if it still is after HELD seconds, None if it's no news any more by `still()`, asked once a
+    minute."""
+    why = held()
+    if why is not True and why != AWAY:
         return True
-    free = 0
-    for _ in range(HELD // LOOK):
+    free, at = 0, clock()
+    for n in range(1, HELD // LOOK + 1):
         sleep(LOOK)
-        free = free + 1 if held() is False else 0           # None: the desktop is starting anew
+        was, why, before, at = why, held(), at, clock()
+        if AWAY in (was, why):
+            away[0] += at - before                          # the PC can have slept meanwhile
+        if still and n % (60 // LOOK) == 0 and not still():
+            return None
+        free = free + 1 if why is False else 0              # None: the desktop is starting anew
         if free == 2:                                       # not for the moment between a game and the launcher behind it
             return True
     return False
 
 
-def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=None, on_sent=None, still=None, sleep=time.sleep, clock=time.monotonic) -> bool:
+def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=None, on_sent=None, still=None, sleep=time.sleep, clock=boot_clock, since: float | None = None, on_seen=None) -> bool:
     """Send the notice over the desktop's notification service (org.freedesktop.Notifications) and open the dashboard if it is
     clicked, or its button pressed, within `seconds`, on the notice's page. False if it could not be sent (no PyGObject, no service yet).
-    One that isn't urgent first waits until the desktop shows it. Then `still()`, if given, says whether it is still news. `on_sent()` is called as soon as it
-    is on the screen; not after a wait of HELD seconds in vain, for then it goes only into the desktop's list ("Do Not Disturb" may be on for good)."""
+    It first waits until the desktop shows it and somebody sees this desktop; an urgent one waits only for the second. Then `still()`, if given, says whether it is still news. `on_sent()` is called as soon as it
+    is on the screen; not after a wait of HELD seconds in vain, for then it goes only into the desktop's list ("Do Not Disturb" may be on for good). If the service ends within
+    SEEN seconds, the one that takes its place gets it once more: the desktop's taskbar, which shows it, had crashed. Later than that somebody has seen it, and only a notice that STAYS comes again.
+    SINCE: when the wait began, by CLOCK, if this isn't the first try. `on_seen()` is called once somebody can have read it: after SEEN seconds, or when it's clicked or closed."""
     on_open = on_open or (lambda: open_dashboard(notice.page))
     name, path = "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
     try:
@@ -288,22 +314,45 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
             Gio, GLib = gi_modules
         bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
 
-        def held() -> bool | None:
+        def ask(where, *what):
             with contextlib.suppress(Exception):            # no such property: another desktop than Plasma, or none yet
-                return bus.call_sync(name, path, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"),
-                                     Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]
-        began = clock()
-        seen = notice.urgent or wait_for_the_desktop(held, sleep)
-        if notice.late and clock() - began > LATE:
-            notice = replace(notice, body=notice.late)
-        if still and not still():
+                return where().call_sync(*what, Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]
+
+        def held() -> bool | None:
+            get = "org.freedesktop.DBus.Properties", "Get"
+            if ask(lambda: bus, "org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "GetActive", None, GLib.VariantType("(b)")) is True:
+                return AWAY                                 # the screen is locked
+            if ask(lambda: Gio.bus_get_sync(Gio.BusType.SYSTEM, None), "org.freedesktop.login1", f"/org/freedesktop/login1/user/_{os.getuid()}", *get,
+                   GLib.Variant("(ss)", ("org.freedesktop.login1.User", "State")), GLib.VariantType("(v)")) == "online":
+                return AWAY                                 # another person's session is in front
+            if notice.urgent:
+                return False
+            hides = ask(lambda: bus, name, path, *get, GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"))
+            if hides is False:                              # that looks only at the window in front, on whichever screen it is
+                if clock() >= covered_until[0] and covered.covered(covered.asker(bus, Gio, GLib)):
+                    covered_until[0] = clock() + covered.AGAIN
+                return clock() < covered_until[0]
+            return hides
+        covered_until = [0.0]
+        began = clock() if since is None else since
+        seen = wait_for_the_desktop(held, sleep, still, clock)
+        if seen is None or still and not still():
             return True
         loop, sent = GLib.MainLoop(), []
+
+        def was_seen() -> bool:
+            nonlocal on_seen
+            if on_seen and seen:
+                on_seen()
+            on_seen = None
+            return False
 
         def signal(_conn, _sender, _path, _iface, member, params, *_user):
             values = params.unpack()
             if not sent or not values or values[0] != sent[0]:
-                return                                      # another program's notice
+                return                                      # another program's notice. The numbers begin anew with each start of the service: after its end this one has none
+            if member == "ActionInvoked" or values[1] == CLOSED:
+                was_seen()
             if member == "ActionInvoked" and values[1] in OPEN:
                 on_open()
             loop.quit()
@@ -314,32 +363,129 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
             bus.signal_subscribe(name, name, member, path, None, Gio.DBusSignalFlags.NONE, signal)
         caps = bus.call_sync(name, path, name, "GetCapabilities", None, GLib.VariantType("(as)"), Gio.DBusCallFlags.NONE,
                              10000, None).unpack()[0]
-        body = GLib.markup_escape_text(notice.body, -1) if "body-markup" in caps else notice.body
-        hints = {"desktop-entry": GLib.Variant("s", "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 2 if notice.urgent else 1)}
-        # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
-        # shows buttons. The last number: 0 is no end. After its time, Plasma keeps the notice in its history.
-        actions = ["default", "Open the dashboard", "open", "Open the dashboard"]
-        args = GLib.Variant("(susssasa{sv}i)", (APP, 0, ICON, notice.title, body, actions, hints,
-                                                  0 if notice.on_screen == STAYS else notice.on_screen * 1000))
-        sent.append(bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000,
-                                  None).unpack()[0])
+        turn, read, again = 0, False, False
+
+        def put(replaces: int, ms: int, urgent: bool) -> int:
+            body = notice.late() if notice.late and clock() - began > (60 if turn else LATE) else notice.body          # what comes once more says earlier when it was
+            hints = {"desktop-entry": GLib.Variant("s", WARNINGS if notice.urgent or notice.warning else "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 2 if urgent else 1)}
+            # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
+            # shows buttons. The last number: 0 is no end. After its time, Plasma keeps the notice in its history.
+            args = GLib.Variant("(susssasa{sv}i)", (APP, replaces, ICON, notice.title, GLib.markup_escape_text(body, -1) if "body-markup" in caps else body,
+                                                      ["default", "Open the dashboard", "open", "Open the dashboard"], hints, ms))
+            return bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]
+
+        def send() -> None:
+            nonlocal turn, read
+            sent[:] = [put(0, 0 if notice.on_screen == STAYS else notice.on_screen * 1000, notice.urgent)]
+            turn, read = turn + 1, False
+
+        def calm() -> bool:
+            """Plasma 6.8.4 shows an urgent one until it is closed, whatever time was asked for (libnotificationmanager), and one that a program closes is gone from its history too. So the same notice takes its place as an
+            ordinary one: that is hidden behind a full screen, leaves the screen by itself, and stays in the history, where its button still works."""
+            with contextlib.suppress(Exception):
+                put(sent[0], 1000, False)
+            return False
+
+        def looked_at() -> bool:                            # by a timer, which stands still while the PC sleeps
+            nonlocal read
+            read = True
+            return was_seen()
+
+        def times() -> None:
+            """What happens after some seconds on the screen, if it's still there then."""
+            mine = turn
+            for after, what in ((SEEN, looked_at), (notice.on_screen, calm if notice.urgent and notice.on_screen > 0 else None), (seconds, loop.quit)):
+                if what:
+                    GLib.timeout_add_seconds(after, lambda what=what: bool(sent) and mine == turn and what())
+
+        def once_more() -> bool:
+            """Every ANEW seconds, until it's on a screen that somebody sees."""
+            with contextlib.suppress(Exception):
+                if not held():
+                    send()
+                    times()
+                    return False
+            return True
+
+        def owner(_conn, _sender, _path, _iface, _member, params, *_user):
+            """The service has ended (no new owner of its name), or another one is there. That a new one came can be heard late: then it may have the notice already."""
+            nonlocal again
+            _name, old, new = params.unpack()
+            if sent and old:
+                sent.clear()                                # it went with the service
+                if read and notice.on_screen != STAYS:
+                    loop.quit()                             # nothing is left that could be clicked
+                    return
+                GLib.timeout_add_seconds(HELD, lambda: not sent and loop.quit())           # as long as any notice waits
+            if new and not again:
+                again = True
+                GLib.timeout_add_seconds(ANEW, once_more)
+        send()
+        with contextlib.suppress(Exception):
+            bus.signal_subscribe("org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged", "/org/freedesktop/DBus", name, Gio.DBusSignalFlags.NONE, owner)
     except Exception as exc:  # noqa: BLE001 - no PyGObject or no notification service: nothing to show, nothing to break
         print(f"tgos login notice: couldn't show the notice ({exc})", file=sys.stderr)
         return False
     if on_sent and seen:
         on_sent()
-    if notice.urgent and notice.on_screen > 0:
-        # Plasma 6.8.4 shows an urgent one until it is closed, whatever time was asked for (libnotificationmanager), and one that a program closes is gone from its history too. So the same
-        # notice takes its place as an ordinary one: that is hidden behind a full screen, leaves the screen by itself, and stays in the history, where its button still works.
-        def calm():
-            hints["urgency"] = GLib.Variant("y", 1)
-            with contextlib.suppress(Exception):
-                bus.call_sync(name, path, name, "Notify", GLib.Variant("(susssasa{sv}i)", (APP, sent[0], ICON, notice.title, body, actions, hints, 1000)), None, Gio.DBusCallFlags.NONE, 10000, None)
-            return False
-        GLib.timeout_add_seconds(notice.on_screen, calm)
-    GLib.timeout_add_seconds(seconds, lambda: (loop.quit(), False)[1])
+    times()
     loop.run()
     return True
+
+
+# --- the switch for the notice at the login --------------------------------------------------------------------------------------------------
+# A desktop file in the person's own autostart folder goes before the system's of the same name (/etc/xdg/autostart), and Hidden=true in it means that there is none. Plasma's own page about
+# autostart lists only what lies in that folder (kcms/autostart/autostartmodel.cpp in 6.8.4), so it has no switch for this one.
+
+ENTRY = re.compile(r"^[ \t]*\[Desktop Entry\][ \t]*\n(.*?)(?=^[ \t]*\[|\Z)", re.M | re.S)             # systemd, which starts these files, passes over blanks before a key and a byte-order mark
+HIDDEN = re.compile(r"^[ \t]*Hidden[ \t]*=[ \t]*(.*?)[ \t]*(?:\n|\Z)", re.M)
+STARTS = re.compile(r"(?=.*^[ \t]*Exec[ \t]*=[ \t]*\S)(?=.*^[ \t]*Type[ \t]*=[ \t]*Application[ \t]*$)", re.M | re.S)
+
+
+def _login_entry(home: Path, env) -> tuple[Path, str | None]:
+    """The person's own file about the login notice, and what is in it. None: there is none."""
+    config = env.get("XDG_CONFIG_HOME") or ""
+    path = (Path(config) if config.startswith("/") else home / ".config") / "autostart/org.tgos.LoginNotice.desktop"
+    try:
+        return path, path.read_text("utf-8-sig", "surrogateescape") if path.is_file() else None        # systemd passes over what is no file, such as a link to /dev/null
+    except FileNotFoundError:
+        return path, None
+
+
+def login_notice_on(home: Path, env=os.environ) -> bool:
+    """Does the notice come at the login of this person? OSError: the file cannot be read."""
+    _path, text = _login_entry(home, env)
+    if text is None:
+        return True
+    entry = ENTRY.search(text)                              # a file that starts nothing hides the system's too
+    hidden = HIDDEN.findall(entry[1])[-1:] if entry else []                              # the last one counts, and only a clear no is a no
+    return bool(entry and STARTS.search(entry[1])) and all(x.lower() in ("false", "0", "no", "n", "f", "off") for x in hidden)
+
+
+def set_login_notice(home: Path, on: bool, env=os.environ) -> None:
+    """Switch it on or off, for the next login. What else is in the file stays; one that only hid the notice goes. OSError: it could not be written, and nothing has changed."""
+    if on == login_notice_on(home, env):
+        return
+    path, text = _login_entry(home, env)
+    entry = ENTRY.search(text or "")
+    rest = HIDDEN.sub("", entry[1]) if entry else ""
+    if on and not STARTS.search(rest):
+        path.unlink()
+        return
+    new = "[Desktop Entry]\n" + ("" if on else "Hidden=true\n") + rest
+    if entry:
+        new = text[:entry.start()] + new + text[entry.end():]
+    if text is not None:                                    # some people keep such files elsewhere and link to them. A link to no file, such as /dev/null, is replaced itself
+        path = Path(os.path.realpath(path))
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.new")               # a full disk must not take the old file
+    try:
+        tmp.write_text(new, "utf-8", "surrogateescape")
+        os.replace(tmp, path)
+    except OSError:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+        raise
 
 
 def main(env=os.environ, sleep=time.sleep) -> int:
@@ -421,7 +567,7 @@ def running_version(os_release: Path = Path("/etc/os-release")) -> str:
 
 
 def crashes(folder: Path = problems.SYSTEM_DIR, read=sources.read_root_json) -> list[dict]:
-    """The facts that tgos-crash-report saved about crashes of this PC, newest first: {"id", "when", "notice", "panic", "reason", "version", "last_restart"}.
+    """The facts that tgos-crash-report saved about crashes of this PC, newest first: {"id", "when", "notice", "panic", "reason", "version", "last_restart", "home", "saved"}.
     Only from files that nobody but root can write, and only if the page Problems would show them too."""
     try:
         names = sorted((n[:-5] for n in os.listdir(folder) if n.endswith(".json") and CRASH.fullmatch(n[:-5])), reverse=True)
@@ -438,14 +584,17 @@ def crashes(folder: Path = problems.SYSTEM_DIR, read=sources.read_root_json) -> 
             continue
         crash = data.get("crash")
         if isinstance(crash, dict):
-            found.append({"id": name, "when": when, "version": _version(crash.get("version")), "reason": str(crash.get("reason")),
-                          **{k: crash.get(k) is True for k in ("notice", "panic", "last_restart")}})
+            saved = crash.get("saved")
+            found.append({"id": name, "when": when, "version": _version(crash.get("version")), "reason": str(crash.get("reason")), "saved": max(when, saved) if type(saved) is int else when,
+                          **{k: crash.get(k) is True for k in ("notice", "panic", "last_restart", "home")}})
     return sorted(found, key=lambda c: c["when"], reverse=True)
 
 
-def on_the_clock(when: float, day_only: bool = False) -> str:
+def on_the_clock(when: float, day_only: bool = False, now: float | None = None) -> str:
+    """`now`: with the year, if it is another one than today's. The PC can have been off for a year."""
     t = dt.datetime.fromtimestamp(when)
-    return f"{MONTHS[t.month - 1]} {t.day}" + ("" if day_only else f" at {t:%H:%M}")
+    year = "" if now is None or t.year == dt.datetime.fromtimestamp(now).year else f", {t.year}"
+    return f"{MONTHS[t.month - 1]} {t.day}{year}" + ("" if day_only else f" at {t:%H:%M}")
 
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
@@ -475,11 +624,20 @@ def _times(crashes: list[dict], more: bool) -> tuple[str, bool]:
 
 
 def crash_notice_for(found: list[dict], version: str, now: float, told: frozenset = frozenset(), stopped: bool = False) -> tuple[LoginNotice, str] | None:
-    """What to say about the crashes that are not in `told`, and the id of the report that it is about, or None. A fault of the hardware goes before a later crash: an unstable PC crashes in
-    many ways, and only one of them says so. `version`: the TGOS that runs now. `stopped`: another crash in this start would stop the PC (stays_stopped)."""
-    news = [c for c in found if c["notice"] and c["id"] not in told and now - c["when"] <= CRASH_DAYS * 86400]        # one with a time ahead of now is news too: the clock was wrong
+    """What to say about the crashes that are not in `told`, and the id of the report that it is about, or None. A disk that stopped saving files goes first: only
+    there can waiting cost files that are still good. Then a fault of the hardware goes before a later crash: an unstable PC crashes in many ways, and only one of them says so. `version`: the
+    TGOS that runs now. `stopped`: another crash in this start would stop the PC (stays_stopped)."""
+    news = [c for c in found if c["notice"] and c["id"] not in told and (now - c["saved"] <= DISK_DAYS * 86400 if c["reason"] == DISK else now - c["when"] <= CRASH_DAYS * 86400)]
+    # A disk doesn't get well while the PC is off, so the time counts from the start that made the report. A report with a time ahead of now is news too: the clock was wrong.
     if not news:
         return None
+    if disk := next((c for c in news if c["reason"] == DISK), None):
+        each = [x for x in found if x["reason"] == DISK and 0 <= disk["when"] - x["when"] <= CRASH_DAYS * 86400]
+        often = f"It's happened {len(each)} times since {on_the_clock(each[-1]['when'], day_only=True)}. " if len(each) > 1 else ""
+        return LoginNotice(f"The disk stopped saving files{' again' if often else ''}",
+                           f"Copy your important files from {'the disk with your home folder' if disk['home'] else 'the disk that TGOS is on'} to another one now: it or its cable may be failing. "
+                           f"Something went wrong while saving on {on_the_clock(disk['when'], now=now).replace(' at ', ' at about ')}, so TGOS stopped writing to it to protect your files. What you did after that isn't saved. "
+                           f"{often}Click to see what to do.", page="problems", on_screen=STAYS, urgent=True), disk["id"]
     last = news[0]
     c = next((c for c in news if c["reason"] in FAULTS), last)
     until_now, more = [x for x in found if x["notice"] and x["panic"] and x["when"] <= last["when"]], len(found) >= REPORTS_KEPT
@@ -525,7 +683,7 @@ def crash_notice_for(found: list[dict], version: str, now: float, told: frozense
                                                      "The system hit an error, and the PC stopped. Anything you hadn't saved is gone."]
     if stopped and last["reason"] not in FAULTS:            # after a hardware error the kernel restarts the PC in any case; what comes next may be a crash of another kind
         say.append("If it crashes again, it won't restart by itself: hold the power button to turn it off. One normal restart sets that back.")
-    return LoginNotice(title, " ".join(x for x in (*say, see) if x), page="problems", on_screen=STAYS), c["id"]
+    return LoginNotice(title, " ".join(x for x in (*say, see) if x), page="problems", on_screen=STAYS, warning=True), c["id"]
 
 
 def told_path(home: Path, env=os.environ) -> Path:
@@ -561,7 +719,9 @@ def crash_main(home: Path | None = None, env=os.environ, sleep=time.sleep, now=t
         ids = [*told, *(c["id"] for c in reversed(reports) if c["id"] not in told)]
         try:
             path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            path.write_text("\n".join(ids[-TOLD_KEPT:]) + "\n", "ascii")
+            new = path.with_name(".crash-told.new")            # a full disk must not take the old list
+            new.write_text("\n".join(ids[-TOLD_KEPT:]) + "\n", "ascii")
+            os.replace(new, path)
         except OSError as exc:
             print(f"tgos crash notice: not noted, so the next login says it again ({exc})", file=sys.stderr)
 

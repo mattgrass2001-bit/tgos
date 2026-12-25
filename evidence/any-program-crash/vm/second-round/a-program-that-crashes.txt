@@ -1,0 +1,139 @@
+a-program-that-crashes: cases D-405. VIRTUAL. 2026-12-24 22:47:29Z, seed 1798152210, 0ef45282858d6d8ca06a4b35c0d0b8c6e4185458, as installed
+the PC runs sha256:fbc7e1743db8b32523ce3575d170c5c03c817ad6a24fc423210ca76662f87c0d: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the watcher runs
+picture: a-program-crashed.png
++++ ok: the system has 1 record of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@0f9afb8e613e45a0986e54d921156e6c.service']
+1000 lab-tool signal 11 code 1 app-lab\x2dtool\x2dcrashes@0f9afb8e613e45a0986e54d921156e6c.service
++++ ok: one message on the screen tells of it, 178 points high: ['TGOS: "Lab Tool crashes" crashed']
++++ ok: the same program crashes a second time: no message from anybody
++++ ok: the system has 2 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@0f9afb8e613e45a0986e54d921156e6c.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@549bed5dd8754b34a45b4ca68e5a29c6.service']
++++ ok: the system has 1 record of a crash of kate: ['1000 kate signal 11 code 0 app-org.kde.kate@7fbb3975640348cb80a9cfdb4522539a.service']
+1000 kate signal 11 code 0 app-org.kde.kate@7fbb3975640348cb80a9cfdb4522539a.service
++++ ok: KDE's editor crashes, and one message tells of it: ['TGOS: Kate crashed']
++++ ok: a program from a Flatpak crashes and is started again at once, and one message tells of it: ['TGOS: "Lab Flatpak" crashed']
++++ ok: it runs again
++++ ok: the system has 3 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@0f9afb8e613e45a0986e54d921156e6c.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@549bed5dd8754b34a45b4ca68e5a29c6.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope']
+1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope
++++ ok: a part of a program crashes, and the rest goes on: no message from anybody
++++ ok: the system has 4 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@0f9afb8e613e45a0986e54d921156e6c.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@549bed5dd8754b34a45b4ca68e5a29c6.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dpart@66ac642eee71440cad345afb92cc6887.service']
+1000 lab-tool signal 11 code 1 app-lab\x2dtool\x2dpart@66ac642eee71440cad345afb92cc6887.service
++++ ok: the rest of it still runs
++++ ok: a program had finished and crashes while it cleans up: no message from anybody
++++ ok: the system has 5 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@0f9afb8e613e45a0986e54d921156e6c.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@549bed5dd8754b34a45b4ca68e5a29c6.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dpart@66ac642eee71440cad345afb92cc6887.service', '1000 lab-tool signal 6 code -6 app-lab\\x2dtool\\x2dleaves@2bc6d52639e345e9b8049e55eae08ea2.service']
+1000 lab-tool signal 6 code -6 app-lab\x2dtool\x2dleaves@2bc6d52639e345e9b8049e55eae08ea2.service
++++ ok: a program is ended from outside, as KDE does with one that does not respond: no message from anybody
++++ ok: the system has 6 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@0f9afb8e613e45a0986e54d921156e6c.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@549bed5dd8754b34a45b4ca68e5a29c6.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dpart@66ac642eee71440cad345afb92cc6887.service', '1000 lab-tool signal 6 code -6 app-lab\\x2dtool\\x2dleaves@2bc6d52639e345e9b8049e55eae08ea2.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dwaits@13b93f5fd6d74a229a09555338956c1f.service']
++++ ok: the record shows that another program sent the signal: 1000 lab-tool signal 6 code 0 app-lab\x2dtool\x2dwaits@13b93f5fd6d74a229a09555338956c1f.service
++++ ok: the system closes a program that does not close by itself: no message from anybody
++++ ok: the system has 7 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@0f9afb8e613e45a0986e54d921156e6c.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@549bed5dd8754b34a45b4ca68e5a29c6.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dpart@66ac642eee71440cad345afb92cc6887.service', '1000 lab-tool signal 6 code -6 app-lab\\x2dtool\\x2dleaves@2bc6d52639e345e9b8049e55eae08ea2.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dwaits@13b93f5fd6d74a229a09555338956c1f.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dslow@de734196791b4fb891d7bd320a385f44.service']
+1000 lab-tool signal 6 code 0 app-lab\x2dtool\x2dslow@de734196791b4fb891d7bd320a385f44.service
++++ ok: a program that runs in the background crashes: no message from anybody
++++ ok: the system has 8 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@0f9afb8e613e45a0986e54d921156e6c.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@549bed5dd8754b34a45b4ca68e5a29c6.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dpart@66ac642eee71440cad345afb92cc6887.service', '1000 lab-tool signal 6 code -6 app-lab\\x2dtool\\x2dleaves@2bc6d52639e345e9b8049e55eae08ea2.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dwaits@13b93f5fd6d74a229a09555338956c1f.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dslow@de734196791b4fb891d7bd320a385f44.service', '1000 lab-tool signal 11 code 1 lab-behind.service']
++++ ok: a program of another account crashes: no message from anybody
++++ ok: the system has 9 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@0f9afb8e613e45a0986e54d921156e6c.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@549bed5dd8754b34a45b4ca68e5a29c6.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dpart@66ac642eee71440cad345afb92cc6887.service', '1000 lab-tool signal 6 code -6 app-lab\\x2dtool\\x2dleaves@2bc6d52639e345e9b8049e55eae08ea2.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dwaits@13b93f5fd6d74a229a09555338956c1f.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dslow@de734196791b4fb891d7bd320a385f44.service', '1000 lab-tool signal 11 code 1 lab-behind.service', '1001 lab-tool signal 11 code 1 app-lab-second.service']
+==> what the checks wrote <==
+"Lab Tool crashes" crashed
+==========================
+2026-12-24 22:49
+It hit an error at 22:49 and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong.
+What you can do
+---------------
+  To report it to the people who make the program, send them what's under Details.
+Details
+-------
+  22:49:14: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "~/Games/lab-tool".
+  The crash was in "lab-tool".
+  The technical record: run coredumpctl info 2665 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+"Lab Tool crashes" crashed again
+================================
+2026-12-24 22:49
+It hit an error at 22:49 and had to stop. That's the second time in a day. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong.
+What you can do
+---------------
+  To report it to the people who make the program, send them what's under Details.
+Details
+-------
+  22:49:32: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "~/Games/lab-tool".
+  The crash was in "lab-tool".
+  The technical record: run coredumpctl info 2827 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+Such a crash was told not long ago, so there's no notice this time.
+Kate crashed
+============
+2026-12-24 22:50
+It hit an error at 22:50 and had to stop. Start it again. If it keeps crashing, restart the PC. If you were just closing it, nothing's wrong.
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+Details
+-------
+  22:50:27: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "/usr/bin/kate".
+  The crash was in "kate".
+  The technical record: run coredumpctl info 2990 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+"Lab Flatpak" crashed
+=====================
+2026-12-24 22:51
+It hit an error at 22:51 and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong.
+What you can do
+---------------
+  To report it to the people who make the program, send them what's under Details.
+Details
+-------
+  22:51:13: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "~/Games/lab-tool".
+  The crash was in "lab-tool".
+  The technical record: run coredumpctl info 3196 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+"lab-tool" crashed (signal 11), and nobody is told: the rest of its program goes on.
+Nothing to tell.
+"Lab Tool leaves" crashed while closing
+=======================================
+2026-12-24 22:53
+It had already finished when it hit an error at 22:53, so there's nothing you need to do. If it closed while you were using it, start it again. If it keeps happening, look for an update of it.
+What you can do
+---------------
+  To report it to the people who make the program, send them what's under Details.
+Details
+-------
+  22:53:00: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "~/Games/lab-tool".
+  The crash was in "lab-tool".
+  The technical record: run coredumpctl info 3709 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+"lab-tool" crashed (signal 6), and nobody is told: it was ended from outside: it did not respond, or was slow to close.
+Nothing to tell.
+"lab-tool" crashed (signal 6), and nobody is told: it was ended from outside: it did not respond, or was slow to close.
+Nothing to tell.
+"lab-tool" crashed (signal 11), and nobody is told: it ran in the background, in a terminal or in a container.
+Nothing to tell.
+picture: crashed-programs-on-the-page-problems.png
++++ ok: the dashboard is open on the page Problems
++++ ok: the page Problems has the crashes of this person's programs, the newest first: ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', 'Kate crashed', '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed']
+==> tgos why kate <==
+Kate crashed
+============
+2026-12-24 22:50
+
+It hit an error at 22:50 and had to stop. Start it again. If it keeps crashing, restart the PC. If you were just closing it, nothing's wrong.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  22:50:27: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "/usr/bin/kate".
+  The crash was in "kate".
+  The technical record: run coredumpctl info 2990 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++++ ok: no report holds a program's command line: none
++++ ok: the desktop is open
++++ ok: after a restart nothing of it is told again: []
+picture: crashed-programs-after-a-restart.png
++++ ok: the dashboard is open on the page Problems
++++ ok: and the page Problems still has all of it
++++ ok: tgos status: exit 3
+RESULT: PASS (33 checks passed, 0 failed)

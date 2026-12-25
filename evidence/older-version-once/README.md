@@ -16,7 +16,7 @@ were gone. TGOS said nothing about it. With a version that is newer still, that 
 | 0.1.10, as published | `+good`, `good`, `*older` | the first password, no account, no network | [with-0.1.10](with-0.1.10.txt): 10 of 32 checks failed |
 | the developer build of the same day, before the repair | `+good`, `good`, `*older` | the same | [with-the-developer-build](with-the-developer-build.txt): 10 of 32 checks failed |
 | that build with the repair | `good`, `*older`: nothing was loaded | the changed password, the account and the network | [with-the-repair](with-the-repair.txt): 36 of 36 checks passed |
-| the same, on a PC with an added package | the same | the same | [with-the-repair-and-a-package](with-the-repair-and-a-package.txt): @N of @N checks passed |
+| the same, on a PC with an added package | the same | the same | [with-the-repair-and-a-package](with-the-repair-and-a-package.txt): 27 of 27 checks passed |
 | the same, with the older version pinned, so that it is the third line | `good`, `good`, `*older`, then `kernel`, `good`, `*older` | the same | [with-three-lines](with-three-lines.txt): @T of @T checks passed |
 
 In the outputs `older`, `good`, `kernel` and `clash` are four versions, from the oldest to the newest. In brackets is what the PC has: the new account's number or `no account`, `network` or `no network`, and the first twelve characters of a checksum of

@@ -1,0 +1,11 @@
+#!/usr/bin/bash
+# The program that draws the start has ended by a fault. Brings the text screen back and lets systemd ask there for a disk's password (D-525).
+# In an emergency shell, and in the system itself once its disks are open, nobody has to ask any more: then the screen stays as it is.
+others=(emergency.service dracut-emergency.service rescue.service)
+[[ -e /etc/initrd-release ]] || others+=(sysinit.target)
+for state in $(systemctl show -P ActiveState "${others[@]}"); do
+    [[ $state == inactive || $state == failed ]] || exit 0
+done
+rm -f /run/plymouth/pid                 # a killed plymouthd leaves it behind, and systemd does not ask on the console while it is there
+systemctl start tgos-text-screen.service
+systemctl --no-block --job-mode=fail start systemd-ask-password-console.path        # "fail": never in the place of an emergency shell that is about to start

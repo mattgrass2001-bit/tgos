@@ -103,6 +103,8 @@ ln -sfn ../tgos-in-use.timer /usr/lib/systemd/system/timers.target.wants/tgos-in
 # made at the next start, and that start also counts the ends without a shutdown; a unit of its own notes that a shutdown began.
 ln -sfn ../tgos-crash-report.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-report.service
 ln -sfn ../tgos-crash-shutdown.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-shutdown.service
+# That the disk stopped saving files can't be noted on that disk: this looks every few minutes and notes it on /boot, for a PC that is switched off with its button.
+ln -sfn ../tgos-disk-watch.timer /usr/lib/systemd/system/timers.target.wants/tgos-disk-watch.timer
 install -d -m 0755 /usr/lib/systemd/system/greenboot-success.target.wants
 ln -sfn ../tgos-panic-restart-end.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service
 # ... and the next starts are counted from then on, so that a power cut leaves none uncounted (D-176).
@@ -520,6 +522,14 @@ PY
 then
   set +x
   echo "## the TGOS initramfs could not be read, or lacks part of tgos-pin; dracut's errors and warnings:"
+  grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' /var/tmp/tgos-initramfs/dracut.log | head -n 20 | cut -c1-300
+  exit 1
+fi
+# The same for the picture of the start (D-525): with the theme in the image, the build stops when it did not get into the initramfs, or when nothing is there to look.
+if [[ -e /usr/share/plymouth/themes/tgos ]] &&
+   ! python3 -I -B "$CTX/packaging/look/check.py" initramfs / "$(tail -n 1 "$REPORT_DIR/initramfs-tgos.txt" | awk '{print $2}')"; then
+  set +x
+  echo "## the TGOS initramfs lacks part of the start's picture; dracut's errors and warnings:"
   grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' /var/tmp/tgos-initramfs/dracut.log | head -n 20 | cut -c1-300
   exit 1
 fi

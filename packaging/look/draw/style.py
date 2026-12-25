@@ -31,9 +31,10 @@ class Sheet:
         self.piece(id_, w, h, f'<rect id="{id_}-box" width="{w:g}" height="{h:g}" fill="#f0f" opacity="0"/>')
         self.items[-1] = self.items[-1].replace(f'<g id="{id_}"', "<g").replace(f'id="{id_}-box"', f'id="{id_}"').replace(' opacity="0"', "")
 
-    def write(self, path: Path):
+    def write(self, path: Path, least=0):
         path.parent.mkdir(parents=True, exist_ok=True)
-        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="904" height="{self.y + self.row}" viewBox="0 0 904 {self.y + self.row}"><defs>'
+        height = max(self.y + self.row, least)
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="904" height="{height}" viewBox="0 0 904 {height}"><defs>'
                f'<style type="text/css" id="current-color-scheme">{CSS}</style>{"".join(self.defs)}</defs>{"".join(self.items)}</svg>\n')
         path.write_bytes(gzip.compress(svg.encode(), 9, mtime=0))
 
@@ -58,13 +59,13 @@ def frame(s: Sheet, prefix, r, fill, line=None, side=8, cap=None, thick=1):
     s.hint(p + "hint-stretch-borders")
 
 
-def field(s: Sheet, prefix, r, ix, iy, fill):
+def field(s: Sheet, prefix, r, ix, iy, fill, side=8):
     """A rounded field that keeps ix and iy distance to the edges of its place."""
     p, w, h = prefix + "-", r + ix, r + iy
     quarter = f'<path d="M{ix} {h}A{r} {r} 0 0 1 {w} {iy}V{h}Z" {fill}/>'
     for name, t in (("topleft", "translate(0)"), ("topright", f"matrix(-1 0 0 1 {w} 0)"), ("bottomleft", f"matrix(1 0 0 -1 0 {h})"), ("bottomright", f"matrix(-1 0 0 -1 {w} {h})")):
         s.piece(p + name, w, h, f'<g transform="{t}">{quarter}</g>')
-    for name, pw, ph, x, y, dw, dh in (("top", 8, h, 0, iy, 8, r), ("bottom", 8, h, 0, 0, 8, r), ("left", w, 8, ix, 0, r, 8), ("right", w, 8, 0, 0, r, 8), ("center", 8, 8, 0, 0, 8, 8)):
+    for name, pw, ph, x, y, dw, dh in (("top", side, h, 0, iy, side, r), ("bottom", side, h, 0, 0, side, r), ("left", w, side, ix, 0, r, side), ("right", w, side, 0, 0, r, side), ("center", side, side, 0, 0, side, side)):
         s.piece(p + name, pw, ph, f'<rect x="{x}" y="{y}" width="{dw}" height="{dh}" {fill}/>')
     s.hint(p + "hint-stretch-borders")
 
@@ -103,14 +104,19 @@ MASK = 'fill="#000"'
 GLASS = {"translucent/": .72, "": 1, "solid/": 1, "opaque/": 1}
 
 
+# A pop-up can change from one of these pictures to another, a tooltip to a pop-up too, and keeps the size of the first page for the pieces of the second (KDE bug 530200).
+# So they are all drawn on pages of one size
+PAGE = 64
+
+
 def panel(out: Path):
     for folder, alpha in GLASS.items():
         if folder == "opaque/":
             continue
         s = Sheet()
-        frame(s, "", 15, cls("Background", alpha), cls("Text", .10))
-        frame(s, "mask", 18, MASK)
-        shadow(s, 15, 24, .15)
+        frame(s, "", 16, cls("Background", alpha), cls("Text", .10))
+        frame(s, "mask", 19, MASK)
+        shadow(s, 16, 24, .15)
         margins(s, "", 4)
         margins(s, "", 0.00000001, "inset")
         margins(s, "thick", 6)
@@ -126,45 +132,53 @@ def popup(out: Path):
         shadow(s, 16, 36, .18)
         margins(s, "", 8)
         margins(s, "", 0.00000001, "inset")
-        s.write(out / folder / "dialogs/background.svgz")
+        s.write(out / folder / "dialogs/background.svgz", PAGE)
         if folder == "":
             # The same behind a widget on the desktop and a small window inside a pop-up. KDE's own file must not come in its place: a pop-up is made with this
             # picture and then takes the one above, and the start menu kept the size of the first (148 by 148) for the pieces of the second
-            s.write(out / "widgets/background.svgz")
+            s.write(out / "widgets/background.svgz", PAGE)
         s = Sheet()
-        frame(s, "", 9, cls("Background", min(1, alpha + .18) if alpha < .9 else alpha), cls("Text", .10))
-        frame(s, "mask", 11, MASK)
-        shadow(s, 9, 16, .15)
-        margins(s, "", 7)
+        frame(s, "", 8, cls("Background", min(1, alpha + .18) if alpha < .9 else alpha), cls("Text", .10))
+        frame(s, "mask", 10, MASK)
+        shadow(s, 8, 16, .15)
+        margins(s, "", 4)
         margins(s, "", 0.00000001, "inset")
-        s.write(out / folder / "widgets/tooltip.svgz")
+        s.write(out / folder / "widgets/tooltip.svgz", PAGE)
 
 
 def tasks(out: Path):
-    """The buttons of the bar. A running program has a dot between its icon and the edge of the screen; the active one also has a light field, and several
-    windows of one program have a dot on each side of it."""
+    """The buttons of the bar: 44 high and rounded by 12 like every other button there, 4 from the edge of the bar. A running program has a dot between its icon and the edge of
+    the screen; the active one also has a light field, and several windows of one program have a dot on each side of it."""
     s = Sheet()
-    r, side, dot = 10, 24, 4            # together 44, the width of a button in the bar: the dot is round there, and gets narrower with the button
+    r, gap, beside, dot, under = 12, 4, 2, 4, 5         # under: from the dot to the edge of the bar
+    side = 60 - 2 * (r + beside)                        # 60 is the width of a button in the bar: the dot is round there, and gets narrower with the button
 
     def button(at, prefix, back, mark):
-        frame(s, prefix, r, back or 'fill="none"', side=side)
+        upright = at in ("west-", "east-")
+        field(s, prefix, r, *((gap, beside) if upright else (beside, gap)), back or 'fill="none"', side)
         if mark:
-            edge, x, y = {"": ("bottom", (side - dot) / 2, r - dot), "north-": ("top", (side - dot) / 2, 0), "west-": ("left", 0, (side - dot) / 2), "east-": ("right", r - dot, (side - dot) / 2)}[at]
+            middle, near, far = (side - dot) / 2, under, r + gap - under - dot
+            edge, x, y = {"": ("bottom", middle, far), "north-": ("top", middle, near), "west-": ("left", near, middle), "east-": ("right", far, middle)}[at]
             for i, item in enumerate(s.items):
                 if item.startswith(f'<g id="{prefix}-{edge}"'):
                     s.items[i] = item[:-4] + f'<rect x="{x:g}" y="{y:g}" width="{dot}" height="{dot}" rx="{dot / 2:g}" {mark}/></g>'
         margins(s, prefix, 4)
 
     gray = cls("Text", .62)
-    states = {"normal": (None, gray), "minimized": (None, cls("Text", .34)), "focus": (cls("Text", .10), cls("Highlight")), "attention": (cls("NeutralText", .30), cls("NeutralText")),
-              "hover": (cls("Text", .07), None), "launcher-hover": (cls("Text", .07), None), "progress": (cls("Highlight", .30), None)}
+    hover, dim = cls("Text", .075), cls("Text", .34)
+    states = {"normal": (None, gray), "minimized": (None, dim), "focus": (cls("Text", .10), cls("Highlight")), "attention": (cls("NeutralText", .22), cls("NeutralText")),
+              "normal-hover": (hover, gray), "minimized-hover": (hover, dim), "focus-hover": (cls("Text", .15), cls("Highlight")), "attention-hover": (cls("NeutralText", .30), cls("NeutralText")),
+              "hover": (hover, None), "launcher-hover": (hover, None), "progress": (cls("Highlight", .30), None)}
     for at in ("", "north-", "west-", "east-"):
         for name, (back, mark) in states.items():
             button(at, at + name, back, mark)
-    far = 14
+            if name != "progress":
+                button(at, "mark-" + at + name, None, mark)     # for the bar of TGOS, which draws the ground itself (taskbar.py)
+    apart, deep = 14, dot + under
     for at in ("bottom", "top", "left", "right"):
-        w, h, x, y = (far + dot, dot, far, 0) if at in ("bottom", "top") else (dot, far + dot, 0, far)
-        s.piece("group-expander-" + at, w, h, "".join(f'<rect x="{x * i}" y="{y * i}" width="{dot}" height="{dot}" rx="{dot / 2:g}" {gray}/>' for i in (0, 1)))
+        w, h = (apart + dot, deep) if at in ("bottom", "top") else (deep, apart + dot)
+        off = 0 if at in ("bottom", "right") else under
+        s.piece("group-expander-" + at, w, h, "".join(f'<rect x="{x}" y="{y}" width="{dot}" height="{dot}" rx="{dot / 2:g}" {gray}/>' for x, y in (((0, off), (apart, off)) if w > h else ((off, 0), (off, apart)))))
     s.write(out / "widgets/tasks.svgz")
 
 
@@ -183,7 +197,7 @@ def rows(out: Path):
     s.write(out / "widgets/listitem.svgz")
     # the place in the bar whose window is open, and the chosen tab
     s = Sheet()
-    for side, r, ix, iy in (("north", 7, 0, 1), ("south", 9, 0, 5), ("west", 9, 5, 0), ("east", 9, 5, 0)):
+    for side, r, ix, iy in (("north", 8, 0, 1), ("south", 12, 0, 4), ("west", 12, 4, 0), ("east", 12, 4, 0)):
         field(s, side + "-active-tab", r, ix, iy, cls("Text", .12))
         margins(s, side + "-active-tab", 4)
     s.write(out / "widgets/tabbar.svgz")

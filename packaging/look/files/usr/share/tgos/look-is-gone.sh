@@ -9,6 +9,10 @@ fi
 if name=$(sed -n 's/^LookAndFeelPackage=//p' "$config/kdeglobals" | head -n 1) && gone "$name"; then
     sed -i --follow-symlinks '/^LookAndFeelPackage=org\.tgos\./d' "$config/kdeglobals"
 fi
+# somebody who chose TGOS's window frame by hand. Windows get KDE's by themselves, but programs made with GTK would have buttons that nobody can see
+if [ ! -e /usr/lib64/qt6/plugins/org.kde.kdecoration3/org.tgos.frame.so ] && grep -q '^library=org\.tgos\.frame$' "$config/kwinrc"; then
+    sed -i --follow-symlinks -e '/^library=org\.tgos\.frame$/d' -e '/^theme=TGOS$/d' "$config/kwinrc"
+fi
 bar="$config/plasma-org.kde.plasma.desktop-appletsrc"
 if [ ! -d /usr/share/wallpapers/TGOS ] && [ -e /usr/share/wallpapers/convergence.jxl ]; then
     # the number of each screen that shows a picture of TGOS's, and the picture
