@@ -334,6 +334,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-506](#d-506) | Motion, Alt+Tab and the outline stand in the places of KDE's, under KDE's names | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-507](#d-507) | KDE's pointer stays; the pointer that grows when shaken and the sign that jumps beside it are off | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-515](#d-515) | The notices, their list and the calendar are our own files over KDE's service; the list and the calendar are one panel behind the clock | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-25 |
+| [D-490](#d-490) | Nothing on a page of the dashboard changes while somebody presses, types or scrolls; a page is made anew right before it is drawn | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-491](#d-491) | Notices about lost data and danger have a name of their own in the desktop's settings, "TGOS Warnings"; the notice at the login has a switch | accepted, for version 0.9, changes [D-062](#d-062) and [D-110](#d-110); UNIT | 2026-12-24 |
+| [D-492](#d-492) | An ordinary notice also waits while a program fills the screen with the notices and the person works on another one | accepted, for version 0.9, adds to [D-386](#d-386); UNIT | 2026-12-24 |
+| [D-493](#d-493) | An administrator's account without a password is named, and is no check; the question before a restart says who else loses work; no lock-out after wrong passwords | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-494](#d-494) | TGOS's own windows and messages are in English only, and the guide says so | accepted, for version 0.9 | 2026-12-24 |
 | [D-516](#d-516) | The tray, clipboard, devices, media player, choice of screens, on-screen keyboard and sounds are our own files over KDE's programs; the question for a password stays KDE's | accepted, with [D-515](#d-515); UNIT, a run in a VM is owed | 2026-12-25 |
 | [D-520](#d-520) | Programs made with GTK 3 get a theme of our own under the name of KDE's, from the rules of adw-gtk3 | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
 | [D-521](#d-521) | Setup Portal is a program of our own that shows Bazzite's list | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
@@ -1541,8 +1546,9 @@ Open decisions that only the maintainer can take are not recorded here until the
   says so). (4) Reading Epic Games Launcher, Heroic and Lutris now: their formats on Linux were not checked; Steam covers 40 of the 45
   titles (KI-70). (5) Running the scan as root through `pkexec`, like `tgos status`: it reads a user's own files, and a root process
   that parses files a user controls is a risk with no gain.
-- **Consequences:** The dashboard reads paths that the user controls for the first time. It does so in a separate thread with a 3 s
-  limit, so a sleeping or missing disk cannot hold up the window. The output of `tgos games --json` and of the dashboard's
+- **Consequences:** The dashboard reads paths that the user controls for the first time. It does so in a separate thread. Up to
+  2026-12-24 the window waited up to 3 s for it and stood still meanwhile; since E-980 it is drawn at once, says that the games are being read, and
+  shows them when they are there. The output of `tgos games --json` and of the dashboard's
   `--dump-model` contains the player's game names; `--no-library` leaves the library out of the dashboard's.
 - **Evidence:** E-100; [independent tester's report](../evidence/games/prover/PROVER.md), [fixes](../evidence/games/FIXES.md),
   [tests](../evidence/games/unit-tests.txt); `tests/test_games_library.py`.
@@ -1818,6 +1824,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - **Status:** accepted.
 - **Changed by** [D-386](#d-386): the notice waits while a program fills the screen, names only checks that failed by themselves, at most four, and a check that did not finish gets a notice too.
+- **Changed by** [D-491](#d-491): up to 2026-12-24 this record named the desktop's autostart settings as the way to switch it off. They don't list it.
 - **Decided:** 2026-12-15 (E-135).
 - **Context:** whether a PC meets the requirements was shown only by `tgos status` and the TGOS Security Dashboard. A new player is
   not told that either exists: after the first login Bazzite's welcome window and Steam come up. A PC whose firmware has the IOMMU
@@ -1837,7 +1844,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   3. `notify-send`: it is not certain to be in the image; the dashboard already needs PyGObject, which talks to the same service.
   4. A notice also for `met_on_virtual_tpm`: VMs are the lab's, and their result is never `met` on purpose (KI-42).
 - **Consequences:** a player in General mode sees the notice at every login of that start, also when they chose General on
-  purpose. After 30 minutes a click on a notice that the desktop keeps in its history does nothing. A user switches it off in the desktop's autostart settings, or with a file of their own of the same name in
+  purpose. After 30 minutes a click on a notice that the desktop keeps in its history does nothing. A user switches it off with "Tell me at login" on the dashboard's page Overview ([D-491](#d-491)), or with a file of their own of the same name in
   `~/.config/autostart` that says `Hidden=true`. It measures nothing and changes nothing; it repeats the root service's result.
   UNIT only: the notification service of KDE Plasma was replaced by a stand-in in the tests, so how Plasma shows the notice and
   its actions is **[UNTESTED]**.
@@ -2480,7 +2487,10 @@ Open decisions that only the maintainer can take are not recorded here until the
   2. The message of `org.tgos.dashboard.run-tgos` ends with `$(command_line)`, as polkit's default for pkexec does; the
      requirement stays `auth_admin`, not kept. `$(command_line)` joins the arguments with single spaces (N-2), so arguments
      that contain spaces cannot be told from several arguments in the dialog (`tgos mode 'a b'` and `tgos mode a b` look
-     the same). Accepted: a user who reads the dialog sees every word that root would read, and `tgos` refuses unknown ones.
+     the same). Accepted: `tgos` refuses unknown words. *Changed on 2026-12-24 (E-984):* `49-tgos-ask-first.rules` takes only plain
+     text in the command of `pkexec tgos` and `pkexec tgos-mode`, the program's path included (ASCII without `<`, `>` and `&`), and
+     refuses anything else before a window opens, so the window shows every word. `tgos` refuses such words itself too, on a system
+     without that rule. `sudo` takes everything as before.
   3. The window runs `/usr/bin/pkexec`, `/usr/libexec/tgos/tgos-dashboard-trigger`, `/usr/libexec/tgos/tgos-mode`, and
      `tgos` as `/usr/bin/tgos` or `/usr/local/bin/tgos` (the first that is an executable file), never through `PATH`.
   4. The hidden option `--now` (a fixed clock for tests) is accepted only with `--status-file` or `--testing-env-run-dir`
@@ -2602,7 +2612,6 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Consequences:** A core of a program over 2 GiB is cut and has no stacks (the kernel writes them last; seen with gdb on a small native program, [record](../evidence/fixes/memory-and-cores/cut-core-experiment.txt)): the crash is recorded, with `COREDUMP_TRUNCATED=1` in its journal entry, but gets no stack trace. It is a default although it gives something up (D-050), because what goes is the stack trace of the biggest crashes, which a player rarely needs (not measured), and the way back is one file in `/etc`. The three open points are in KI-77. The limit was not run on a PC.
 - **Seen on a PC, 2026-12-16 (E-117 to E-119):** Steam games run with no core size limit, so the limit applies to them; a 3 GiB test core took about 4.3 s whole and 2.6 s cut, the cut cores had no usable stack trace, and a running Vulkan program did not stutter either way. This **weakens the reason above**: by the source of Wine and Proton, Windows games under Proton usually leave no core, so the big Proton games of the context rarely reach systemd-coredump; the one real native game core seen (1.86 GiB) was under the limit; and no stall was seen. The limit is kept on the one Fedora thread and the shorter dump; the cost (no stack for a core over 2 GiB) was seen on the PC. `systemd-oomd`'s values and `ds-inhibit`'s rule were read on the PC (KI-77).
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md) (item 14 and the notes under "Already handled" and "Needs hardware"), `tests/test_coredump_limit.py`, [record](../evidence/fixes/memory-and-cores/README.md), [PC record](../evidence/physical/ki77-2026-12-16/README.md).
-
 
 ### D-053
 
@@ -3022,7 +3031,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   - XDG autostart does not run in the gamescope (Steam) session, so a player who only uses that session is not told.
   - Without a note (greenboot not run, a failed health check, or `record` stopped by an error) the notice process sleeps
     between reads for 600 s at each login and shows nothing.
-  - A user switches it off as D-062's notice: in the desktop's autostart settings, or with a file
+  - A user switches it off with a file (corrected on 2026-12-24, [D-491](#d-491): the desktop's autostart settings don't list it)
     `~/.config/autostart/org.tgos.UpdateNotice.desktop` that says `Hidden=true`.
   - UNIT only. KDE Plasma's notification service and a real way back of greenboot with the note are **[UNTESTED]**.
 - **Evidence:** E-222; `image/files/usr/libexec/tgos/tgos-failed-updates`, `src/tgos/dashboard/notice.py`,
@@ -4371,7 +4380,6 @@ Open decisions that only the maintainer can take are not recorded here until the
   The tables still have the sweep's limits (threat model, section 5).
 - **Evidence:** E-256, [tests/test_examined_kernels.py](../tests/test_examined_kernels.py),
   [record](../evidence/fixes/examined-kernels/README.md).
-
 
 ### D-128
 
@@ -6116,7 +6124,7 @@ names it (2026-12-22).**
 - **Status:** accepted; 0.1.9.
 - **Situation:** Lutris and itch keep their games in SQLite databases, and the launcher may be writing to them. SQLite creates files
   beside a database in WAL mode even for reading, and can hold a lock that the launcher waits for. The files belong to the player,
-  and a game or a script can write anything into them. The dashboard's window waits for the reading, at most 3 s.
+  and a game or a script can write anything into them. The dashboard's window waited for the reading, at most 3 s; since E-980 it is drawn first and the games come onto it when they have been read.
 - **Decision:** the database and its `-wal` or `-journal` are copied to a temporary folder, again when they changed meanwhile, and
   only the copy is opened. Only real tables are read, not views, which can hold a query without an end. YAML is read as plain text
   values. All launchers together get 1.5 s in the dashboard and 20 s in `tgos games`; what was not reached is named. The dashboard
@@ -6928,6 +6936,8 @@ does (2026-12-22)**
   everything that systemd can do to the daily update's units, an entry in systemd's list of machines, and the next start's entry in a boot menu that offers it ([KI-266](known-issues.md), [record](../evidence/fixes/ask-first/README.md)).
 - **Decision:** `49-tgos-ask-first.rules` asks for an administrator's password first. Starting an update and waiting for its end stay free. The build stops at any yes in the base's polkit files that does not stand in `polkit-asks-nobody.txt` or in the
   check's list of rules files, by their text.
+- **Extended on 2026-12-24 (E-984; UNIT, the base's own polkitd in a container):** two more things ask for an administrator's password. An update of firmware that its maker signed, if the account at the screen isn't an administrator's. Starting, stopping, restarting and repairing Waydroid's container, for an account
+  that isn't at the screen. The person at the screen isn't asked about Waydroid, because its launcher and its menu entry need that. An administrator's account isn't asked away from the screen either: Bazzite's rule for the group `wheel` is read before ours. Neither fwupd nor Waydroid was run with it.
 - **Rejected alternatives and why:**
   1. Remove the base's files. The one for `uupd` also lets the updater app start an update, and a file that is gone in one version comes back in the next without a word.
   2. Say no instead of asking. The PC's owner may want each of these.
@@ -7893,6 +7903,7 @@ does (2026-12-22)**
   7. Going back a version after repeated panics at the login. It changes what D-176 counts and needs a decision of its own ([KI-302](known-issues.md)).
   8. Repairing a running kernel in memory. Dropped on 2026-12-22: it would be an unmeasured change of the kernel that anti-cheats rely on.
 - **Consequences:** a freeze, a hang of the graphics card and a power cut leave no dump. The next start then lists "This PC stopped without being shut down"; for a hang of the card [D-291](#d-291) adds a message with the driver's words. Known limits: [KI-300 to KI-304](known-issues.md).
+- **Added on 2026-12-24 (E-982, [D-395](#d-395), item 9):** where the disk takes no note, the shutdown is noted on `/boot` and counts as one. After a start in which the disk stopped saving files, the guess at a freeze or a power cut is left out.
 - **Evidence:** E-520, E-521, [record](../evidence/fixes/mid-game-crashes/README.md).
 
 ### D-251
@@ -8296,16 +8307,21 @@ does (2026-12-22)**
   7. **An ordinary notice, which waits for the end of a game** ([D-386](#d-386)) and then stays until it is closed, because the next login does not repeat it. If the desktop still hides it after six hours, it goes into the desktop's list, is not noted as told, and comes again.
      `tgos-show-notice` now says so with its exit code, and it waits until two looks in a row find the screen free, as the dashboard's notices do.
   8. **A home folder that has gone read-only is told at once, over a game too.** btrfs stops writing when it can't keep its own lists in order. Whatever a player does from then on is lost, and only a restart helps. This is looked for while the ordinary notice waits, too.
-  9. **Only real disks count.** An encrypted device or a RAID is followed to the disks below it. A disk image, memory, and a disk that was unplugged while it was in use are left out. If a file system lies on several disks, all are named, because the kernel does not say which of them it means; of more than four, three and the number. One that is gone from under its encryption is named by the name that is left, so that the healthy disk beside it is not blamed alone.
+  9. **The start after it tells it too** (added on 2026-12-24, E-982). Whoever saw no notice, or thought the PC had frozen and switched it off, had up to then a report about a freeze or a power cut with "there's nothing to fix". When `/var` or the home folders take no more writes, root leaves an empty file on `/boot`, which is a
+     file system of its own: `/boot/tgos/read-only-<boot id>`, or `home-read-only-<boot id>` where only the home folders' own disk stopped, so that nobody copies the files of the good disk onto the failing one. It looks every four to five minutes (`tgos-disk-watch.timer`), at the beginning of the shutdown, and once more when the programs have ended and saved their last files. A disk can also give no answer at all, and then nothing can end
+     a program that waits for it: the look runs in a program of its own, and after 12 seconds nobody waits for that one any longer. An installed TGOS has `/boot` read-only, so the program makes it writable for itself alone, among the mounts of its own unit. The next start makes the report "The disk stopped saving files" of it, deletes the file, and shows one urgent notice that begins with the copy of the important files: to
+     each account that logs in within 30 days after that start, and not to one that is made months later. An empty file needs no free space, but its folder does, so the first look after a start makes that. Nothing but a start's id and the time is read from the file.
+  10. **Only real disks count.** An encrypted device or a RAID is followed to the disks below it. A disk image, memory, and a disk that was unplugged while it was in use are left out. If a file system lies on several disks, all are named, because the kernel does not say which of them it means; of more than four, three and the number. One that is gone from under its encryption is named by the name that is left, so that the healthy disk beside it is not blamed alone.
 - **Rejected alternatives and why:**
   1. A service of root that writes the note for everybody. The counts need no right to be read, and a service of root that is not there cannot be attacked.
   2. To watch the kernel's log for "bdev ... errs". Its lines go when the log gets too long, and an account without an administrator's rights cannot read them.
   3. A regular scrub, which reads the whole disk. It takes hours and slows games, and a disk that is used is read anyway. It can come later.
-  4. An urgent notice for each error. The harm is done by then, and it would cover a match.
-  5. To name the damaged files. Only the kernel's log has them, as numbers, and most belong to games that their launcher repairs.
+  4. For item 9, a request from the person's session to root: a new way to root for little gain. Or a condition of systemd in the place of a program: it sees a btrfs that went read-only, but not an ext4, which on newer kernels only shows `emergency_ro` among its options.
+  5. An urgent notice for each error. The harm is done by then, and it would cover a match.
+  6. To name the damaged files. Only the kernel's log has them, as numbers, and most belong to games that their launcher repairs.
 - **Consequences:** damage in btrfs's own lists is not counted, not even by a scrub, and files without copy-on-write, such as those in `~/.cache`, have no checksums. A disk that fails again within the week is told of once. A disk that disappears while the PC runs is not told of: Linux 7.3.9 shuts its file system down without making it read-only, no program can be loaded from it any more, and a disk that btrfs calls missing is skipped, also when a second disk still has a copy (read in the source). A program that changes its buffer while it reads past the cache, as some virtual machines do, can raise the count of a disk that is fine; btrfs prevents it for writing. ext4 and XFS have no such notice.
   In the Steam session (gamescope) there are no notices, as before. No real disk with errors has been tried **[UNTESTED]**.
-- **Evidence:** E-790, [record](../evidence/disk-errors/README.md), `tests/test_disk_errors.py`, `tests/test_together_notices.py`, the case `a-disk-that-had-errors-is-told-of` of `lab/edge-cases.py`.
+- **Evidence:** E-790, E-982, [record](../evidence/disk-errors/README.md), [record of item 9](../evidence/dashboard-and-notices/README.md#a-disk-that-stopped-saving-e-982), `tests/test_crash_report.py`, `tests/test_crash_notice.py`, `tests/test_disk_errors.py`, `tests/test_together_notices.py`, the case `a-disk-that-had-errors-is-told-of` of `lab/edge-cases.py`.
 
 ### D-396
 
@@ -9390,7 +9406,6 @@ does (2026-12-22)**
 - **Consequences:** the player's programs can read such a device, as every controller. The service of [D-057](#d-057) counts a pressed pedal as activity.
 - **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki571_`).
 
-
 ### D-445
 
 **Removing TGOS is a written order of steps, Windows first; the boot files stay as they are (2026-12-24)**
@@ -9595,6 +9610,86 @@ does (2026-12-22)**
 - **Consequences:** a new KDE can change the types that these files use. The build looks the names up and does not load the files (KI-475), so such a base needs the lab case `the-notices-of-the-look` too. When a file does not load, KDE's own cards come. A version without the look has KDE's
   notices and clock again, because nothing of KDE's is changed or removed.
 - **Evidence:** `tests/test_look_notices.py`, E-1030 to E-1033, [record](../evidence/notices-and-pop-ups/README.md).
+
+### D-490
+
+**Nothing on a page of the dashboard changes while somebody presses, types or scrolls (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-980, E-981). UNIT, with the base's own GTK, libadwaita and window toolkit on a virtual screen and real clicks and keys.
+- **Context:** the window builds its pages again when a result gets old, when somebody comes back to it and when a check ends. A button that is replaced between the press and the release does nothing. So the first click into a dashboard that had waited behind another window for more than a minute was lost, always: the click
+  itself brought the window to the front, and that rebuilt the page under the finger. GTK shows a pressed button all the same, so the player saw a press and got nothing.
+- **Decision:**
+  1. **What changes the pages waits until the hand rests:** no button of the mouse and no finger is down, and the last press, key or turn of the wheel is 0.4 seconds ago (`src/tgos/dashboard/hands.py`). After 30 seconds a button that seems to be down counts as released.
+  2. **A page is made anew right before it is drawn,** in one step with the drawing. In between, a press would still go to the old page, which is what the screen shows.
+  3. **It is only made anew when something on it is different.** The ages in the text go on by themselves, also behind an open question.
+  4. **A check that needs no password leaves the other buttons as they are.** It often starts by itself, and a button that turns gray under a press is one that did nothing.
+  5. **Each press is answered at once,** and what takes longer says so on the button. The window never waits for a disk or another program.
+  6. **A question takes no yes for the first 0.8 seconds,** because its button can lie where somebody was about to press something else, or press a second time. A question that opens by itself, such as "Restart now?" after going back a version, waits for the resting hand as well. *Cancel* and *Later* work at once.
+  7. **`bench/dashboardperf.py` holds this,** with limits: 100 ms from a press to the next picture, and 100 ms as the longest pause while something moves. It runs in the image's own system on every pull request that changes the image.
+- **Rejected alternatives and why:**
+  1. *To give the press to the new button with the same name.* The new page may say something else under the same place, and the press may start a restart.
+  2. *To rebuild only when the window is in the background.* A result that expires while somebody looks at it has to go too.
+  3. *To change the old widgets in place.* Every text and row would need a second way into the page, and the two would drift apart.
+- **Consequences:** a new result appears up to half a second after the last press, and somebody who types or scrolls without a pause sees it later. The Problems, Updates and Games pages keep the place and the open rows.
+- **Evidence:** E-980, E-981, [record](../evidence/dashboard-and-notices/README.md), `tests/test_dashboard_window.py`, `bench/tests/test_dashboardperf.py`.
+
+### D-491
+
+**Notices about lost data and danger have a name of their own in the desktop's settings (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-983). UNIT, with the base's own Plasma 6.8.4 in a container. It changes how the notices of [D-062](#d-062) and [D-110](#d-110) are switched off.
+- **Context:** Plasma can switch off the pop-ups of one program, and looks at the program's name before the urgency. Everything from TGOS came under one name. So whoever was tired of the notice at the login and switched off the pop-ups of "TGOS Security Dashboard" also lost the warnings about a failing disk and about files that can't be saved. The guide
+  named another way, the desktop's autostart settings. They don't list the notice: that page shows only what lies in the person's own folder.
+- **Decision:**
+  1. **"TGOS Warnings"** (`org.tgos.Warnings`) is the sender of every urgent notice, of the notice that the PC crashed, and of all that comes through `tgos-show-notice` (disks, two equal disks, the keyboard). System Settings lists it with switches of its own. The start menu doesn't show it.
+  2. The notices at the login, about updates and about closed programs keep the dashboard's name.
+  3. **"Tell me at login"** on the page Overview switches the notice of D-062 off and on, for this person only. It stands there for whoever gets the notice or has switched it off, below the reason. It writes the file of the same name with `Hidden=true` that the desktop's rules for autostart ask for, and keeps what else is in it.
+- **Rejected alternatives and why:**
+  1. *A switch for each kind of notice.* The more switches, the sooner somebody turns off the wrong one.
+  2. *To make the disk's notices ignore the setting.* A program that goes round the desktop's settings can't be stopped by its user, and Plasma offers no such way.
+- **Consequences:** whoever had switched off the dashboard's pop-ups gets the warnings again. Whoever switches off both names gets none. A notice under the new name has no button "Configure".
+- **Evidence:** E-983, [record](../evidence/dashboard-and-notices/README.md#warnings-that-stay-e-983), `tests/test_login_notice.py`, `tests/test_show_notice.py`, `tests/test_dashboard_packaging.py`.
+
+### D-492
+
+**An ordinary notice also waits while a program fills the screen with the notices and the person works on another one (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-983). UNIT, with the base's own Plasma and KWin 6.8.4 and two virtual screens. It adds to [D-386](#d-386).
+- **Context:** Plasma holds notices back only while the window in front fills the screen. With a game on the screen that has the taskbar and a chat in front on the other, the notice appeared below the game. Nobody could see it, and it counted as told.
+- **Decision:** whoever shows an ordinary notice also asks KWin for a window that fills its screen above the notices, and only if there is one, Plasma for the screen with the taskbar (`src/tgos/dashboard/covered.py`). After a yes the next look comes 15 seconds later. The notices of programs without a window (`tgos-show-notice`) wait behind the locked screen too, as those of the dashboard do. Urgent notices never wait for this. Without an answer the notice goes its way as before.
+- **Rejected alternatives and why:**
+  1. *A script inside KWin.* It costs the same time, needs a file and a name on the bus, and has to be taken out again.
+  2. *To make such notices urgent.* They would cover the game.
+- **Consequences:** two milliseconds of KWin's time for each look, in pieces of half a millisecond. A notice can come up to 15 seconds after the game. What is left: [KI-590](known-issues.md).
+- **Evidence:** E-983, [record](../evidence/dashboard-and-notices/README.md#warnings-that-stay-e-983), `tests/test_covered.py`, `tests/test_show_notice.py`.
+
+### D-493
+
+**What TGOS says about accounts and passwords (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-984). UNIT.
+- **Context:** an installation with version 0.1.7, or a PC that was changed from Bazzite by hand, can have an administrator's account without a password ([KI-07](known-issues.md)). Nothing named it afterwards. A restart ends the programs of everybody who is logged in, and the question before it named only the reader's own work.
+- **Decision:**
+  1. **`tgos status` and the dashboard name such an account in one line, with the step that ends it.** It is no check: the verdict, the exit code, the notice at the login and the evidence for a verifier stay as they are, because no anti-cheat asks for it. The account `root` without a password is named the same way.
+     Only administrators are told: the results that every account and every program can read, `tgos status --json` among them, don't have it, and the dashboard reads it from a file for the group `wheel`.
+  2. **Each question before a restart says if somebody else is still logged in.** Without an answer from logind nothing is said, and nobody waits for it.
+  3. **The guide asks for a long password** at the installation.
+  4. **No lock-out after wrong passwords.** Somebody who mistypes, or a child at the keyboard, would lock everybody out of the PC. A long password does the same work without that.
+- **Rejected alternatives and why:** *to make it a check of the policy.* The verdict says whether the platform meets what the anti-cheat makers publish. A line that isn't theirs would make it say something else.
+- **Evidence:** E-984, [record](../evidence/dashboard-and-notices/README.md#accounts-and-passwords-e-984), `tests/test_admin_password.py`, `tests/test_others.py`.
+
+### D-494
+
+**TGOS's own windows and messages are in English only, and the guide says so (2026-12-24)**
+
+- **Status:** accepted, for version 0.9.
+- **Context:** the installer asks for a language, and the guide said that TGOS uses it. The desktop does. The dashboard, the notices and the commands of TGOS are in English.
+- **Decision:** the guide says it at the step where the language is chosen. No text is translated before 0.9.
+- **Rejected alternatives and why:**
+  1. *To translate the texts by machine now.* Each says what to do about a disk, a restart or lost files. A wrong word in a step can lose data, and nobody in the project could check most of the languages.
+  2. *To translate the dashboard first.* It would then speak another language than the notices that lead to it.
+- **Consequences:** a player who reads no English gets the desktop in their language and TGOS's own messages in English ([KI-594](known-issues.md)).
+- **Evidence:** `docs/install-and-recovery.md`, the step "Language".
 
 ### D-516
 

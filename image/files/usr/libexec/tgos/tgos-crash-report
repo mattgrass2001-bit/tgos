@@ -18,6 +18,11 @@ kernel says at the next start why the PC went off (E-760, D-389).
 
 `stop` runs as the first thing of a shutdown (tgos-crash-shutdown.service) and notes that it began.
 
+When btrfs or ext4 finds a fault while it saves, it stops writing to protect the files, and nothing about it stays on that disk, the journal neither. `stop` then leaves its notes on /boot,
+a file system of its own, and so does `look`, every few minutes (tgos-disk-watch.timer), for a PC that is switched off with its button. `last` looks once more when a shutdown is nearly done (tgos-crash-report.service),
+for a disk that stops while the programs save their last files. The next start makes a report of the notes. Without them it would take that end for a freeze or a
+power cut, or for an ordinary shutdown.
+
 This program never leaves the kernel's store on: it needs it only to read. tgos-panic-restart-end switches it on after greenboot's check.
 
 What it reads is not trusted. An ordinary program can put lines into the kernel's log that look like the kernel's own, with a file name that holds
@@ -28,14 +33,17 @@ what may stay. Program names, users and numbers of processes are taken out of th
 """
 import contextlib
 import datetime as dt
+import errno
 import grp
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import threading
 import time
+import traceback
 from pathlib import Path
 
 ROOT = Path("/")
@@ -44,6 +52,7 @@ MAX_ENDS = 3                         # starts without a shutdown in a row, after
 MAX_FILES, MAX_FILE, MAX_ALL = 256, 64 * 1024, 1024 * 1024     # what is read of the store: a crash is 7 to 9 records of about 2 KB (E-520)
 MAX_LINE, MAX_TEXT = 1100, 400       # characters of a line (1024 of the kernel's own, its level and its time), lines of the text
 PATIENCE = 5.0                       # seconds that a shutdown waits until the note about it is on the disk
+LONGEST = 12.0                       # ... and for all of it, less than TimeoutStopSec= of the units
 JOURNAL_SECONDS = 4.0                # ... and that a start waits for the journal, at most twice, and only after a sudden end
 GUID = "cfc8fc79-be2e-4ddc-97f0-9f98bfe298a0"                  # the kernel's own for its crash variables (LINUX_EFI_CRASH_GUID)
 UNFINISHED = "no: the crash of an earlier start could not be read"
@@ -54,6 +63,8 @@ RECORD = re.compile(r"dmesg-efi_pstore-([0-9]{6,25})(\.enc\.z)?")
 FIRST = re.compile(r"(Panic|Oops)#([0-9]{1,9}) Part([0-9]{1,5})")
 LINE = re.compile(r"<([0-9]{1,3})>\[ {0,12}([0-9]{1,12}\.[0-9]{6})\](?:\[ {0,12}[TC][0-9]{1,10}\])? ?(.*)")
 BOOT_ID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+ON_BOOT = re.compile(rf"(read-only|home-read-only|stopping)-{BOOT_ID.pattern}")            # home: only the home folders' own file system
+NOT_SAVED = (errno.EROFS, errno.EIO, errno.EUCLEAN)            # what a file system answers that has stopped writing; a full one says ENOSPC or EDQUOT
 # Messages in which a program can write its own lines (a file name or an argument with line ends in it), above all those that begin with its name.
 FORGEABLE = ("segfault at", "launched '", "traps:", "trap ", "audit:", "bad frame in", "control protection", "overflowed sigaltstack", "with executable stack",
              "failed to resolve")
@@ -157,6 +168,97 @@ def forget_shutdowns() -> None:
             note.unlink(missing_ok=True)
     except OSError as exc:
         print(f"tgos-crash-report: the note about the last shutdown could not be deleted: {exc}", flush=True)
+    forget_on_boot(("stopping",))
+
+
+@contextlib.contextmanager
+def boot_folder(write: bool = False):
+    """No link is followed, and every file in it is taken by its name alone. An installed TGOS has /boot read-only: `write` makes it writable, only for this program, whose units have
+    mounts of their own, and makes the folder."""
+    folder = at("/boot/tgos")
+    if write:
+        try:
+            subprocess.run(["mount", "-o", "remount,rw", str(folder.parent)], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=PATIENCE, check=True)
+        except subprocess.SubprocessError as exc:
+            raise OSError(errno.EROFS, f"/boot stays read-only ({(getattr(exc, 'stderr', '') or str(exc)).strip().partition(chr(10))[0][:200]})") from exc
+        with contextlib.suppress(FileExistsError):
+            os.mkdir(folder, 0o700)
+    fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def note_on_boot(name: str) -> None:
+    """An empty file, as in /var: it needs no block on a full /boot, and at the next start there is nothing in it to trust."""
+    try:
+        with boot_folder() as folder:                          # one that is there keeps its time, and nothing is made writable for it
+            if name in os.listdir(folder):
+                return
+    except OSError:
+        pass
+    try:
+        with boot_folder(write=True) as folder:
+            fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=folder)
+            try:
+                on_the_disk(fd)
+            finally:
+                os.close(fd)
+        print(f"tgos-crash-report: noted on /boot: {name}", flush=True)
+    except FileExistsError:
+        pass
+    except OSError as exc:
+        print(f"tgos-crash-report: {name} could not be noted on /boot: {exc}", flush=True)
+
+
+def on_boot() -> dict[str, float]:
+    """The notes there, each with its time. /boot is not encrypted, and other systems on this PC can write it: only an empty file with such a name and a possible time counts."""
+    found = {}
+    with contextlib.suppress(OSError), boot_folder() as folder:
+        for name in os.listdir(folder):
+            if ON_BOOT.fullmatch(name):
+                s = os.lstat(name, dir_fd=folder)
+                if stat.S_ISREG(s.st_mode) and not s.st_size and possible(s.st_mtime):
+                    found[name] = s.st_mtime
+    return found
+
+
+def forget_on_boot(kinds, boot: str = "") -> None:
+    there: list[str] = []
+    with contextlib.suppress(OSError), boot_folder() as folder:
+        there = [name for name in os.listdir(folder) if (m := ON_BOOT.fullmatch(name)) and m[1] in kinds and name.endswith(boot)]
+    if there:
+        try:
+            with boot_folder(write=True) as folder:
+                for name in there:
+                    try:
+                        os.unlink(name, dir_fd=folder)
+                    except OSError as exc:
+                        print(f"tgos-crash-report: {name} on /boot could not be deleted: {exc}", flush=True)
+        except OSError as exc:
+            print(f"tgos-crash-report: {', '.join(there)} on /boot could not be deleted: {exc}", flush=True)
+
+
+def places() -> dict[str, set[str]]:
+    """The options of the file systems of /var and of the home folders, as PID 1 sees them: this program's units have mounts of their own."""
+    rows = re.findall(r"^\S+ \S+ \S+ \S+ (/var|/var/home) .* - \S+ \S+ (\S+)$", text_of("/proc/1/mountinfo"), re.M)
+    return {place: set(options.split(",")) for place, options in rows}                          # the last one with a place covers those before
+
+
+PLACES = {"read-only": "/var", "home-read-only": "/var/home"}                                     # the two notes about a disk that stopped saving files, and which one that is
+
+
+def stopped_saving() -> dict[str, bool]:
+    """Has the file system of /var or of the home folders stopped writing, to protect itself? btrfs becomes read-only then. ext4 says it only among its options, as Linux 6.18 has it.
+    XFS says nothing (KI-591). TGOS's installer puts both on one disk; whoever has two needs to know from which one to copy the files."""
+    now = places()
+    return {kind: bool({"ro", "emergency_ro", "shutdown"} & now[place]) for kind, place in PLACES.items() if place in now}
+
+
+def first_of(now: dict[str, bool]) -> str:
+    """With both on one disk, or both gone, the one with TGOS says more."""
+    return next((kind for kind, closed in now.items() if closed), "")
 
 
 def read_session() -> dict:
@@ -171,11 +273,12 @@ def read_session() -> dict:
         raise Damaged(str(exc)) from None
     if not isinstance(data, dict) or not BOOT_ID.fullmatch(str(data.get("boot_id"))):
         raise Damaged("it is not a record of a start")
+    note = shutdown_note(data["boot_id"])
     try:
-        data["stopped"] = utc(min(max(os.lstat(shutdown_note(data["boot_id"])).st_mtime, 0), 4102444800))     # 1970 to 2100
-        data["state"] = "stopping"
+        stopped = os.lstat(note).st_mtime
     except OSError:
-        data["stopped"], data["state"] = "", "open"
+        stopped = on_boot().get(note.name)
+    data["stopped"], data["state"] = ("", "open") if stopped is None else (utc(min(max(stopped, 0), 4102444800)), "stopping")     # 1970 to 2100
     ends = data.get("open_ends")
     if type(ends) is not int or not 0 <= ends < 10 ** 6:
         raise Damaged("it has no count")
@@ -683,6 +786,18 @@ def another_systems(f: dict, when: float) -> dict:
                     crash={"notice": False, "panic": f["panic"], "reason": f["reason"], "version": "", "last_restart": False})
 
 
+def disk_report(when: float, version: str, ends: int, home: bool = False, now: float | None = None) -> dict:
+    """`when`: when it was noticed, some minutes after it happened at most. `now`: when the report is made, which can be weeks later. `home`: it is the home folders' own disk. Its name makes it one of those that get a notice."""
+    which = "the disk with your home folder" if home else "the disk that TGOS is on"
+    at_about = on_the_clock(when).replace(" at ", " at about ")
+    return a_report(f"system-crash-{stamp(when)}", when, "The disk stopped saving files",
+                    f"Something went wrong while saving on {at_about}, so TGOS stopped writing to {which if home else 'its own disk'} to protect your files. What you did after that isn't saved.",
+                    ["The disk or its cable may be failing.", *([f"TGOS {version} was running."] if version else [])],
+                    [f"Copy your important files from {which} to another one now.", "If the disk was almost full, make room: delete something big. A full disk can stop saving too.", "If the disk has a cable, shut the PC down and press the cable in firmly at both ends.",
+                     f"If it happens again, the memory (RAM) can be the cause too. {OVERCLOCK}", "If it still happens, have the memory tested. If the memory is fine, replace the disk."],
+                    crash={"notice": True, "panic": False, "reason": "disk", "version": version, "last_restart": ends >= MAX_ENDS, "saved": int(when if now is None else now), **({"home": True} if home else {})})
+
+
 def time_of(words: str) -> float:
     return dt.datetime.strptime(words, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp()
 
@@ -780,7 +895,7 @@ def tidy(now: float, new: dict) -> None:
                     (folder / f"{name}{end}").unlink(missing_ok=True)
 
 
-# --- the two commands -------------------------------------------------------------------------------------------------------------------
+# --- the four commands ------------------------------------------------------------------------------------------------------------------
 
 def version_here() -> str:
     m = re.search(r'^TGOS_VERSION="?([0-9][\w.+-]{0,30})"?$', text_of("/etc/os-release"), re.M | re.A)
@@ -840,6 +955,8 @@ def collect() -> int:
     armed = text_of("/var/lib/tgos/crash/armed", 100)
     watched = bool(armed) and armed == before.get("boot_id")                # the store was on in the start before this one
     crashed = before if watched else before.get("crashed", {})              # the start that a dump is about, if TGOS knows it
+    left = on_boot()
+    unsaved = {name[-36:]: when for name, when in left.items() if name[:-37] in PLACES}      # the starts in which the disk stopped saving files
     if again and watched:                                    # an error that the kernel survived: it goes on running, so that was no sudden end
         crashed = {**before, "state": "stopping"}
     dump = waiting() or again and watched                    # efivarfs does not list what the kernel wrote after the start
@@ -853,6 +970,17 @@ def collect() -> int:
         answer("no: disk")
         return 1
     forget_shutdowns()
+    if unsaved:                                              # more than one only if a start could not save its report. The newest says what the others would
+        last = max(unsaved, key=unsaved.get)
+        report = disk_report(unsaved[last], before.get("version", "") if last == before.get("boot_id") else "", ends, home=f"read-only-{last}" not in left, now=now)
+        try:
+            if not (at("/var/lib/tgos/problems") / f"{report['id']}.json").exists():       # else the note could not be deleted
+                save(report, [], None)
+                print(f"tgos-crash-report: saved {report['id']}", flush=True)
+                tidy(now, report)
+            forget_on_boot(PLACES)
+        except OSError as exc:
+            print(f"tgos-crash-report: {report['id']} could not be saved: {exc}", flush=True)
     if somebody_elses():
         answer(OTHER_STORE)
         return 0
@@ -882,7 +1010,8 @@ def collect() -> int:
     if ends >= MAX_ENDS:
         why = why or f"no: {ends} starts in a row ended without a shutdown"
     answer(why or "yes")
-    if ended and (another or not (dump and watched)) and (report := unclean_end(before, watched, unread, ends, now, another)):       # last: it waits for the journal
+    if ended and (another or not (dump and watched)) and (report := unclean_end(before, watched, unread, ends, now, another)) and not (       # last: it waits for the journal
+            before["boot_id"] in unsaved and report["id"].startswith("unclean-end-")):        # the disk's report says more than the guess at a freeze or a power cut
         try:
             save(report, [], None)
             print(f"tgos-crash-report: saved {report['id']}", flush=True)
@@ -898,7 +1027,7 @@ def stop() -> int:
     if not BOOT_ID.fullmatch(boot):
         print("tgos-crash-report: the shutdown could not be noted: this start has no id", flush=True)
         return 1
-    note, now = shutdown_note(boot), time.time()
+    note, now, unsaved = shutdown_note(boot), time.time(), [f"{kind}-{boot}" for kind in [first_of(stopped_saving())] if kind]
     try:
         fd = os.open(note, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
         try:
@@ -907,24 +1036,77 @@ def stop() -> int:
         finally:
             os.close(fd)
         print("tgos-crash-report: noted that a shutdown began" + ("" if done else "; the disk is busy and writes the note later"), flush=True)
-    except OSError as exc:                                   # a full disk: without session.json the next start counts nothing and reports no sudden end
+    except OSError as exc:
         print(f"tgos-crash-report: the shutdown could not be noted: {exc}", flush=True)
-        note.unlink(missing_ok=True)
-        try:
-            mine = read_session().get("boot_id") == boot     # else this start could not be noted either, and the file is about an earlier one
-        except Damaged:
-            mine = False
-        if mine:
-            session_file().unlink(missing_ok=True)
-            print("tgos-crash-report: the note about this start is deleted", flush=True)
+        stopped = exc.errno in NOT_SAVED
+        if not stopped:                                      # a full disk: without session.json the next start counts nothing and reports no sudden end
+            try:
+                note.unlink(missing_ok=True)
+                try:
+                    mine = read_session().get("boot_id") == boot     # else this start could not be noted either, and the file is about an earlier one
+                except Damaged:
+                    mine = False
+                if mine:
+                    session_file().unlink(missing_ok=True)
+                    print("tgos-crash-report: the note about this start is deleted", flush=True)
+            except OSError as again:
+                stopped = again.errno in NOT_SAVED           # a full btrfs may refuse the deletion too
+        if stopped:
+            unsaved = [f"read-only-{boot}", note.name]       # in this order: if the PC goes off in between, the first one tells more
+    for name in unsaved:
+        note_on_boot(name)
     return 0
 
 
+def look(again: bool = True) -> int:
+    """`again`: a file system that saves again had only been made read-only by hand, so the note about it goes. Not at the end of a shutdown: `stop` can have noted more than the list says."""
+    boot = text_of("/proc/sys/kernel/random/boot_id", 100)
+    if not BOOT_ID.fullmatch(boot):
+        return 0
+    if again and not os.path.lexists(at("/boot/tgos")):         # while there is room: a full /boot has no block left for a folder, and an empty file in one that is there needs none
+        with contextlib.suppress(OSError), boot_folder(write=True):
+            pass
+    now, there = stopped_saving(), on_boot()
+    if any(now.values()):
+        note_on_boot(f"{first_of(now)}-{boot}")
+    if saves := [kind for kind, closed in now.items() if again and not closed and f"{kind}-{boot}" in there]:
+        forget_on_boot(saves, boot)
+    return 0
+
+
+def last() -> int:
+    return look(again=False)
+
+
+def in_time(work) -> int:
+    """WORK in a program of its own, and no longer than LONGEST. A disk that doesn't answer holds a program for minutes, and nothing can end that one. So nobody waits for it: a shutdown goes on
+    (KillMode=process in the units)."""
+    sys.stdout.flush()
+    child = os.fork()
+    if not child:
+        code = 1
+        try:
+            code = int(work() or 0)
+            sys.stdout.flush()
+        except BaseException:  # noqa: BLE001 - this is where the other program ends
+            traceback.print_exc()
+        finally:
+            os._exit(code)
+    until = time.monotonic() + LONGEST
+    while time.monotonic() < until:
+        ended, status = os.waitpid(child, os.WNOHANG)
+        if ended:
+            return max(os.waitstatus_to_exitcode(status), 0) or int(os.WIFSIGNALED(status))
+        time.sleep(0.02)
+    print("tgos-crash-report: the disk doesn't answer, so nobody waits for the note any longer", flush=True)
+    return 1
+
+
 def main(argv: list[str]) -> int:
-    if argv not in (["collect"], ["stop"]):
-        print("usage: tgos-crash-report collect | stop (tgos-crash-report.service and tgos-crash-shutdown.service run them)", file=sys.stderr)
+    if argv not in (["collect"], ["look"], ["stop"], ["last"]):
+        print("usage: tgos-crash-report collect | look | stop | last (tgos-crash-report.service runs the first and the last, tgos-disk-watch.service and tgos-crash-shutdown.service the others)", file=sys.stderr)
         return 2
-    return collect() if argv[0] == "collect" else stop()
+    return collect() if argv[0] == "collect" else in_time({"look": look, "stop": stop, "last": last}[argv[0]])
 
 
 if __name__ == "__main__":

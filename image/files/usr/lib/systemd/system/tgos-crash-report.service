@@ -8,6 +8,8 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # Not by hand: a second run in one start would switch the store off, and tgos-panic-restart-end would not run again.
 DefaultDependencies=no
 RequiresMountsFor=/var/lib/tgos
+# The notes of a start whose disk had stopped saving files are on /boot. Without it the program goes on.
+WantsMountsFor=/boot
 # After a sudden end the program asks the journal what the kernel said at this start, and when the last start wrote its last line (E-760).
 After=systemd-journald.service
 Before=systemd-pstore.service sysinit.target shutdown.target
@@ -19,17 +21,23 @@ RefuseManualStop=yes
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/libexec/tgos/tgos-crash-report collect
+# Everything else has stopped by then: did the disk stop saving files during the shutdown?
+ExecStop=/usr/libexec/tgos/tgos-crash-report last
 # The start of the PC waits for this unit, and the login for the start.
 TimeoutStartSec=20
-# It reads text that programs and other systems on this PC can have written, so it can write only its own three folders and the kernel's store. Not
+TimeoutStopSec=15
+# Nobody waits for a program that a disk without an answer holds: the shutdown goes on.
+KillMode=process
+# It reads text that programs and other systems on this PC can have written, so it can write only its own folders, the kernel's store, and its notes on /boot. Not
 # /run/tgos and not the rest of /var/lib/tgos: other parts of TGOS trust what root wrote there. No PrivateTmp=: this early it makes an ordering cycle.
+# The one capability is for /boot, which an installed TGOS has read-only: the program makes it writable among the mounts of this unit, only to delete or to write a note there.
 UMask=0077
 StateDirectory=tgos/crash tgos/problems
 RuntimeDirectory=tgos-crash
 RuntimeDirectoryPreserve=yes
 # Root may give the text for administrators to this group without any capability.
 SupplementaryGroups=wheel
-CapabilityBoundingSet=
+CapabilityBoundingSet=CAP_SYS_ADMIN
 NoNewPrivileges=yes
 ProtectSystem=strict
 # strict leaves /run open beside ProtectKernelTunables= and ProtectControlGroups= (E-607). RuntimeDirectory= stays writable.
@@ -47,4 +55,4 @@ LockPersonality=yes
 MemoryDenyWriteExecute=yes
 MemoryMax=256M
 SystemCallArchitectures=native
-SystemCallFilter=@system-service
+SystemCallFilter=@system-service @mount

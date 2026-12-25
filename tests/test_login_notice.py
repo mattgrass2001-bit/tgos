@@ -75,7 +75,7 @@ def test_a_pc_whose_firmware_is_not_set_up_is_told_what_failed():
     n = notice.notice_for(status("not_met", ["SB-1", "IO-1"]))
     assert n.title == "This PC doesn't meet the anti-cheat requirements"
     assert n.body.startswith("Not met: Secure Boot and the memory protection (IOMMU). ")
-    assert "Easy Anti-Cheat" in n.body and "TGOS Security Dashboard" in n.body
+    assert "Easy Anti-Cheat" in n.body and "TGOS Security" in n.body
 
 
 def test_an_unverified_check_counts_and_a_long_list_is_cut():
@@ -117,7 +117,7 @@ def test_what_only_tgos_asks_for_is_not_told_as_a_demand_of_the_anti_cheats():
                      (status("not_met", ["PM-2"]), "a part of Protected Gaming Mode")):             # the PC is in that mode when this is said
         n = notice.notice_for(st)
         assert n.title == "This PC doesn't meet the security requirements"
-        assert n.body == f"Not met: {what}. Only TGOS asks for this, so it may not matter to your games. The TGOS Security Dashboard says what to do."
+        assert n.body == f"Not met: {what}. Only TGOS asks for this, so it may not matter to your games. TGOS Security says what to do."
     for st, what in ((unsigned, "the signature of the system"), (status("not_met", ["SB-1", "K-6"]), "Secure Boot and the start options")):
         n = notice.notice_for(st)
         assert "anti-cheat requirements" in n.title and n.body.startswith(f"Not met: {what}. Games with Easy Anti-Cheat for Linux may not start.")
@@ -195,6 +195,16 @@ class FakeVariant:
     def unpack(self):
         return self.value
 
+    def n_children(self):
+        return len(self.value)
+
+    def get_child_value(self, i):
+        return FakeVariant("", self.value[i])
+
+    def get_string(self):
+        assert isinstance(self.value, str)
+        return self.value
+
 
 class FakeLoop:
     def __init__(self, glib):
@@ -219,10 +229,15 @@ class FakeBus:
         self.nid, self.fail, self.caps, self.calls, self.subscribed = nid, fail, list(caps), [], {}
         self.full = []                                  # what the property Inhibited says at each look; then False
         self.locked, self.away = [], []                 # is the screen locked, and is another person's session in front, at each look; then no
+        self.desk = None                                # what KWin and Plasma say about the windows (tests/test_covered.py); None: neither is there
 
     def call_sync(self, name, path, iface, method, *args):
         if self.fail:
             raise self.fail
+        if name.startswith("org.kde."):
+            if self.desk is None:
+                raise RuntimeError("org.freedesktop.DBus.Error.ServiceUnknown")
+            return FakeVariant("(v)", (self.desk(name, path, iface, method, *args[0].value),))
         if method == "GetActive":
             assert (name, path, iface, args[1]) == ("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "(b)")
             return FakeVariant("(b)", (bool(self.locked and self.locked.pop(0)),))
@@ -608,7 +623,127 @@ def test_the_autostart_entry_is_installed_and_starts_the_notice(tmp_path):
     cp.read(path)
     entry = cp["Desktop Entry"]
     assert entry["Exec"] == "tgos-dashboard --login-notice" and entry["Type"] == "Application"
-    assert "Hidden" not in entry and "OnlyShowIn" not in entry and "NoDisplay" not in entry   # the desktop's autostart settings list it
+    assert "Hidden" not in entry and "OnlyShowIn" not in entry and "NoDisplay" not in entry
+
+
+# --- the name in the desktop's settings ------------------------------------------------------------------------------------------------------
+
+def entry_of(n, **how) -> set[str]:
+    gi = fakes()
+    assert notice.show(n, gi, **how)
+    return {c[4].value[6]["desktop-entry"].value for c in gi[1].bus.calls}
+
+
+def test_the_login_notice_and_what_tells_of_lost_data_or_a_danger_have_different_names_in_the_desktops_settings():
+    """Whoever switches off the pop-ups of the login notice there still sees that the PC crashed, that it got too hot, or that the graphics card stopped."""
+    assert entry_of(notice.NO_RESULT) == entry_of(notice.update_notice_for({"format": notice.UPDATE_FORMAT, "kind": "updated", "left": "0.1.9", "now": "0.1.10"})) == {"org.tgos.Dashboard"}
+    crash = {"id": "system-crash-20261224T000000Z", "when": 1000.0, "version": "0.1.10", "notice": True, "panic": True, "last_restart": False}
+    for reason in ("panic", "too_hot", "machine_check"):
+        assert entry_of(notice.crash_notice_for([crash | {"reason": reason}], "0.1.10", 2000.0)[0]) == {notice.WARNINGS} != {"org.tgos.Dashboard"}
+    assert entry_of(notice.LoginNotice("t", "b", urgent=True, on_screen=60)) == {notice.WARNINGS}
+
+
+# --- the switch for it -----------------------------------------------------------------------------------------------------------------------
+
+OWN = Path(".config/autostart/org.tgos.LoginNotice.desktop")
+SAID = ("True", "y", "t", "1", "on", "yes", "false", "0", "No", "n", "f", "off", "", "true # off", "perhaps")
+COPY = "[Desktop Entry]\nType=Application\nName=TGOS login notice\nExec=tgos-dashboard --login-notice\n"
+
+
+def of_this_person(tmp_path, text=None):
+    path = tmp_path / OWN
+    if text is not None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    return path
+
+
+def test_the_login_notice_is_switched_off_and_on_again(tmp_path):
+    path = of_this_person(tmp_path)
+    notice.set_login_notice(tmp_path, True, {})
+    assert notice.login_notice_on(tmp_path, {}) and list(tmp_path.iterdir()) == []                      # it is on without any file
+    notice.set_login_notice(tmp_path, False, {})
+    assert path.read_text() == "[Desktop Entry]\nHidden=true\n" and not notice.login_notice_on(tmp_path, {})       # as the line in the guide writes it
+    assert "printf '[Desktop Entry]\\nHidden=true\\n' > ~/.config/autostart/org.tgos.LoginNotice.desktop" in (REPO / "docs/install-and-recovery.md").read_text()
+    notice.set_login_notice(tmp_path, True, {})
+    assert notice.login_notice_on(tmp_path, {}) and list(path.parent.iterdir()) == []
+
+
+def test_the_switch_follows_the_settings_folder(tmp_path):
+    env = {"XDG_CONFIG_HOME": str(tmp_path / "else")}
+    notice.set_login_notice(tmp_path, False, env)
+    assert not notice.login_notice_on(tmp_path, env) and notice.login_notice_on(tmp_path, {}) and (tmp_path / "else/autostart/org.tgos.LoginNotice.desktop").is_file()
+    assert not notice.login_notice_on(tmp_path / "else/..", {"XDG_CONFIG_HOME": str(tmp_path / "else")}) and notice.login_notice_on(tmp_path, {"XDG_CONFIG_HOME": "else"})      # only a whole path counts
+
+
+@pytest.mark.parametrize("text, on", [
+    (COPY, True), (COPY + "Hidden=false\n", True), (COPY + "Hidden = True", False), (COPY + "\n[Desktop Action x]\nHidden=true\n", True), ("", False), ("[Desktop Entry]\nName=x\n", False),
+    ("# mine\n[Desktop Entry]\nHidden=true\nExec=x\nType=Application\n", False), *((COPY + f"Hidden={x}\n", x.lower() in ("false", "0", "no", "n", "f", "off")) for x in SAID),
+    (COPY + "Hidden=true\nHidden=false\n", True), (COPY + "Hidden=false\nHidden=true\n", False), (COPY.replace("Type=Application\n", ""), False), (COPY.replace("Exec=tgos-dashboard --login-notice", "Exec="), False)], ids=["a copy", "not hidden", "hidden, with spaces", "of another part of the file", "an empty file", "a file that starts nothing", "a comment before it",
+         *(f"Hidden={x}" for x in SAID), "the last one counts", "also a yes", "no type", "nothing to run"])
+def test_whether_the_login_notice_is_on_says_the_persons_own_file(tmp_path, text, on):
+    """An empty file, or one that starts nothing, hides the system's too. Compared with what the base's own systemd-xdg-autostart-generator does with each of these files."""
+    path = of_this_person(tmp_path, text)
+    assert notice.login_notice_on(tmp_path, {}) is on
+    notice.set_login_notice(tmp_path, on, {})
+    assert path.read_text() == text                                                                     # nothing to change
+    notice.set_login_notice(tmp_path, not on, {})
+    assert notice.login_notice_on(tmp_path, {}) is not on
+
+
+@pytest.mark.parametrize("text, on", [("\ufeff" + COPY, True), ("\ufeff" + COPY + "Hidden=true\n", False), (COPY + "  Hidden=true\n", False), (COPY + "\tHidden = yes\n", False), (" " + COPY.replace("\n", "\n "), True)],
+                         ids=["a byte-order mark", "a byte-order mark, hidden", "blanks before the key", "a tab before the key", "blanks before each line"])
+def test_the_switch_reads_the_file_as_systemd_does(tmp_path, text, on):
+    """Some editors write such files. systemd passes over the mark and the blanks."""
+    path = of_this_person(tmp_path, text)
+    assert notice.login_notice_on(tmp_path, {}) is on
+    for then in (not on, on):
+        notice.set_login_notice(tmp_path, then, {})
+        assert notice.login_notice_on(tmp_path, {}) is then, path.read_text()
+
+
+def test_the_switch_leaves_the_rest_of_a_file_as_it_is(tmp_path):
+    whole = "# mine \udcff\n" + COPY + "X-Mine=1\n\n[Desktop Action x]\nName=x\n"
+    path = of_this_person(tmp_path)
+    path.parent.mkdir(parents=True)
+    path.write_text(whole, "utf-8", "surrogateescape")
+    notice.set_login_notice(tmp_path, False, {})
+    assert path.read_text("utf-8", "surrogateescape") == whole.replace("[Desktop Entry]\n", "[Desktop Entry]\nHidden=true\n")
+    notice.set_login_notice(tmp_path, True, {})
+    assert path.read_text("utf-8", "surrogateescape") == whole and [p.name for p in path.parent.iterdir()] == [path.name]
+
+
+def test_the_switch_and_a_link(tmp_path):
+    """Some people keep such files elsewhere and link to them. A link to /dev/null hides nothing: systemd's generator passes over it, and the notice comes."""
+    path, kept = of_this_person(tmp_path), tmp_path / "dotfiles/x.desktop"
+    path.parent.mkdir(parents=True)
+    kept.parent.mkdir()
+    kept.write_text(COPY)
+    path.symlink_to(kept)
+    notice.set_login_notice(tmp_path, False, {})
+    assert path.is_symlink() and "Hidden=true" in kept.read_text() and not notice.login_notice_on(tmp_path, {})
+    pipe = tmp_path / "pipe"                                                                # what is no file, as /dev/null isn't; root's own /dev/null stays out of a test
+    os.mkfifo(pipe)
+    path.unlink()
+    path.symlink_to(pipe)
+    assert notice.login_notice_on(tmp_path, {})
+    notice.set_login_notice(tmp_path, False, {})
+    assert not notice.login_notice_on(tmp_path, {}) and pipe.is_fifo() and not path.is_symlink()
+    notice.set_login_notice(tmp_path, True, {})
+    assert not os.path.lexists(path) and pipe.is_fifo()
+
+
+def test_a_switch_that_cannot_be_written_changes_nothing_and_says_so(tmp_path, monkeypatch):
+    path = of_this_person(tmp_path, COPY)
+
+    def full(self, text, *a):
+        with open(self, "w") as f:
+            f.write(text[:5])
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(Path, "write_text", full)
+    with pytest.raises(OSError):
+        notice.set_login_notice(tmp_path, False, {})
+    assert path.read_text() == COPY and [p.name for p in path.parent.iterdir()] == [path.name]
 
 
 # --- the update notice (E-222, D-110) -------------------------------------------------------------------------------------
@@ -630,7 +765,7 @@ def test_an_update_that_grub_did_not_start_is_told_with_both_causes():
     n = notice.update_notice_for(note("not_started"))
     assert n.title == "TGOS started the previous version" and n.page == "updates"
     assert n.body == ("This start runs 0.1.8 instead of the update 0.1.9. If you didn't pick 0.1.8 in the boot menu, the update couldn't start. "
-                      "Updates can load 0.1.9 again. To skip it, open the Updates page of the TGOS Security Dashboard. "
+                      "Updates can load 0.1.9 again. To skip it, open the Updates page of TGOS Security. "
                       "If the screen said \"bad shim signature\", the help page on the Updates page says what to do.")
     help_page = (REPO / "docs/when-something-goes-wrong.md").read_text()
     from tgos.dashboard import updates
@@ -641,13 +776,13 @@ def test_an_update_is_told_with_the_version_before_and_the_way_back():
     """The first start of a newer version (E-311, D-156): what changed under the player, and where to go back if a game stopped working."""
     n = notice.update_notice_for(note("updated", left="0.1.9", now="0.1.10"))
     assert n.title == "TGOS was updated to 0.1.10" and n.page == "updates"
-    assert n.body == ("This PC ran 0.1.9 before. If something stopped working since then, open the Updates page of the TGOS Security "
-                      "Dashboard. It says whether this PC can go back, and lets you do it.")      # no promise: some PCs cannot (review UP-3)
+    assert n.body == ("This PC ran 0.1.9 before. If something stopped working since then, open the Updates page of TGOS Security. "
+                      "It says whether this PC can go back, and lets you do it.")      # no promise: some PCs cannot (review UP-3)
     n = notice.update_notice_for(note("updated", left="", now=""))
     assert n.title == "TGOS was updated" and n.body.startswith("This PC ran an older version before. ")
 
 
-SKIP_IT = " Updates can load 0.1.9 again. To skip it, open the Updates page of the TGOS Security Dashboard."
+SKIP_IT = " Updates can load 0.1.9 again. To skip it, open the Updates page of TGOS Security."
 
 
 def test_a_way_back_that_is_not_on_the_list_is_told_without_saying_that_updates_skip_it():
@@ -679,8 +814,8 @@ def test_a_version_whose_next_starts_stopped_is_told_as_such_and_not_as_skipped(
     n = notice.update_notice_for(note("start_count_ended"))
     assert n.title == "TGOS started the previous version" and n.page == "updates"
     assert n.body == ("Version 0.1.9 didn't finish starting, or didn't pass its checks at the start, several times in a row, so this "
-                      "PC now runs 0.1.8. Updates can load 0.1.9 again. If this happens again, the help page on the Updates page of the "
-                      "TGOS Security Dashboard says what to do.")
+                      "PC now runs 0.1.8. Updates can load 0.1.9 again. If this happens again, the help page on the Updates page of "
+                      "TGOS Security says what to do.")
     assert "skip" not in n.body
     n = notice.update_notice_for(note("start_count_ended", left="", now=""))
     assert n.body.startswith("The version that ran before didn't finish starting, or didn't pass its checks at the start, several "
