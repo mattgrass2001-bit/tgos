@@ -143,7 +143,7 @@ Kirigami.AbstractApplicationWindow {
 
         anchors.fill: parent
 
-        implicitWidth: root.plain ? 440 : control.implicitWidth
+        implicitWidth: root.plain ? Math.max(440, footerControl.implicitWidth) : control.implicitWidth
         implicitHeight: control.implicitHeight
 
         focus: true
@@ -451,7 +451,9 @@ Kirigami.AbstractApplicationWindow {
                                     delegate: QQC2.Button {
                                         required property var modelData
                                         action: modelData
-                                        __matters: modelData.icon.name === "dialog-ok"
+                                        Component.onCompleted: if (modelData.icon.name === "dialog-ok" && "__matters" in this) {
+                                            this["__matters"] = true; // only our own buttons know it
+                                        }
                                         QQC2.DialogButtonBox.buttonRole: QQC2.DialogButtonBox.ActionRole // before Cancel and the one that says yes
                                     }
                                 }

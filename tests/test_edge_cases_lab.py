@@ -2670,11 +2670,17 @@ def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_pat
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+def test_no_case_takes_a_name_that_another_one_uses():
+    """All cases are in one file: a second value under the same name would change the other case without a word."""
+    names = collections.Counter(name.id for part in ast.parse(Path(ec.__file__).read_text()).body if isinstance(part, ast.Assign) for target in part.targets for name in ast.walk(target) if isinstance(name, ast.Name))
+    assert [name for name, times in names.items() if times > 1 and not name.startswith("_")] == []
+
+
 class Programs:
     """The desktop and KDE's programs with TGOS's style. LACKS: what is wrong."""
 
     def __init__(self, v, monkeypatch, *lacks):
-        self.lacks, self.light, self.broken, self.asks, self.typed, self.ended = lacks, False, False, False, "", None
+        self.lacks, self.light, self.broken, self.asks, self.typed, self.ended, self.wrong, self.large, self.answer = lacks, False, False, False, "", None, False, False, ""
         monkeypatch.setattr(ec, "Monitor", lambda path: type("Cable", (), {"size": lambda *_: None})())
         monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.keys(names))
         v.qmp = lambda what, **how: self.key(how["keys"][0]["data"])
@@ -2682,6 +2688,19 @@ class Programs:
     def keys(self, names):
         if names == ("esc",) and self.asks and "Escape" not in self.lacks:
             self.asks, self.ended = False, "126"
+        elif names == ("esc",) and not self.asks and "a question that takes no" not in self.lacks:
+            self.answer = "1"
+
+    def window(self, program):
+        """What a screen reader finds."""
+        if program == "polkit" and self.asks:
+            wide = 630 if self.broken != ("a control" in self.lacks) or "the look's password window" in self.lacks else 440
+            return "\n".join((f"window|{wide}|184|Authentication Required", "heading|80|424||Authentication is needed to run a program", *(() if "whose password" in self.lacks else ("label|80|277||Authenticating as tgos",)),
+                              *(("alert|16|424||Authentication failure, please try again.",) if self.wrong and "a word about a wrong password" not in self.lacks else ()), "button|340|424||OK"))
+        if program == "portal" and "a question" not in self.lacks:
+            cut = "cut" if self.large and "words that fit" in self.lacks else ""
+            return f"window|440|248|Remote Control Requested\nheading|80|424||Allow it?\nlabel|16|{569 if cut else 424}|{cut}|It will be able to: Move the pointer\nbutton|340|424||Allow\nbutton|214|334||Deny"
+        return ""
 
     def key(self, name):
         if name != "ret":
@@ -2690,11 +2709,20 @@ class Programs:
         right = self.typed == ec.PASSWORD and "the right password" not in self.lacks and not (self.broken and "the password without the style" in self.lacks)
         if self.asks and (right or "a wrong password" in self.lacks):
             self.asks, self.ended = False, "0"
+        self.wrong = self.asks
         self.typed = ""
 
     def ssh(self, command):
         if "pkexec true" in command:
-            self.asks, self.ended, self.typed = True, None, ""
+            self.asks, self.ended, self.typed, self.wrong = True, None, "", False
+        if said := re.search(r"lab-window.py (\w+)", command):
+            return 0, self.window(said[1])
+        if "--key font" in command:
+            self.large = "--delete" not in command
+        if "lab-asks-control" in command:
+            self.answer = ""
+        if command == "cat ~/lab-answer":
+            return 0, self.answer
         if "lab-asked 2>/dev/null" in command:
             return 0, self.ended or "asks"
         if "mount --bind" in command:
@@ -2721,7 +2749,10 @@ class Programs:
 
 @pytest.mark.parametrize("lacks, said", [
     ("plasmashell", "dark: the desktop itself has loaded the look's style"), ("konsole", "dark: every program is open and draws with it"), ("the style in light", "light: every program is open and draws with it"),
-    ("a wrong password", "after a wrong password the question stays: 0"), ("Escape", "Escape says no: asks"), ("the right password", "the right password lets the program go on: asks"),
+    ("a wrong password", "after a wrong password the question stays and says so: 0"), ("a word about a wrong password", "after a wrong password the question stays and says so: asks"),
+    ("the look's password window", "the question for the password is the look's own window: 630"), ("whose password", "it says whose password it wants"), ("a control", "the question for the password is KDE's: 440"),
+    ("a question", "another program asks for remote control (english), and no word is cut: 0"), ("words that fit", "another program asks for remote control (german-large-letters), and no word is cut"),
+    ("a question that takes no", "Escape says no: "), ("Escape", "Escape says no: asks"), ("the right password", "the right password lets the program go on: asks"),
     ("speed", "programs open as fast as with KDE's style"), ("a time", "programs open as fast as with KDE's style"), ("a file without errors", "none of the QML files that the look has changed says an error"),
     ("a program that stays", "no program has crashed"), ("a desktop without the style", "the desktop is open all the same"), ("a style that is damaged", "(the file is not the style)"),
     ("Files without the style", "and everything draws with KDE's"), ("the password without the style", "and the administrator's password still works: asks"), ("a program that stays without the style", "and no program has crashed"),

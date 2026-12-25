@@ -81,6 +81,7 @@ Kirigami.AbstractApplicationWindow {
         if (field.text !== "" && waitingForAuthentication) {
             rejectPassword();
         }
+        waitingForAuthentication = false;
     }
 
     onActiveChanged: if (active && field.enabled) {
@@ -132,10 +133,10 @@ Kirigami.AbstractApplicationWindow {
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                 }
-                // whose password, when there is a choice
+                // whose password. With several administrators, one can be chosen
                 Flow {
                     Layout.fillWidth: true
-                    visible: who.count > 1
+                    visible: who.currentDisplay !== ""
                     spacing: 6
 
                     QQC2.Label {
@@ -145,6 +146,7 @@ Kirigami.AbstractApplicationWindow {
                     }
                     SwitchButton {
                         id: who
+                        visible: count > 1
                     }
                 }
             }

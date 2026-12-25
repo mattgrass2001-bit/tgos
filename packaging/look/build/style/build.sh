@@ -12,9 +12,9 @@ done
 # KDE's newer programs draw with QML files. qml/base.patch changes the base's own. qml/whole/ has the ones that the base holds only in compiled form, inside a program: pages
 # of Settings, the question for the administrator's password, the questions of other programs. Their paths are the ones inside of the program.
 # They are compiled into the plugin, which offers them to Qt in place of KDE's (kstyle/tgosqml.cpp). No file of the base changes
-for pages in plasma-desktop plasma-workspace polkit-kde xdg-desktop-portal-kde; do
-  have=$(rpm -q --qf '%{VERSION}' "$pages")
-  [[ $have == 6.8.4 ]] || { echo "qml/whole/ comes from Plasma 6.8.4, the base has $pages $have: compare the files with the new ones and change this line" >&2; exit 1; }
+for pages in plasma-desktop-6.8.4-2 plasma-workspace-6.8.4-2 polkit-kde-6.8.4-1 xdg-desktop-portal-kde-6.8.4-2; do
+  have=$(rpm -q --qf '%{NAME}-%{VERSION}-%{RELEASE}' "${pages%-*-*}")
+  [[ $have == "$pages".* ]] || { echo "qml/whole/ comes from $pages, the base has $have: Fedora may have repaired one of these files. Compare them with the new ones and change this line" >&2; exit 1; }
 done
 cp -r "$HERE"/qml/whole qml
 while read -r file; do install -Dpm 0644 "/usr/lib64/qt6/qml/$file" "qml/$file"; done < <(sed -n 's,^--- a/,,p' "$HERE"/qml/base.patch)
