@@ -615,7 +615,7 @@ bash lab/release-all.sh --start-at STEP          # STEP 3, 4 or 5
   `update` has run again, the stages after it have to run again too (they start from its snapshot). The suite's earlier results are
   kept in `evidence/M6/VM-VERSION-earlier-N/`.
 - A continuation starts the lab registry again, and the verifier from the code that step 1 froze.
-- The judgement of the installation and steps 5 and 6 run in every continuation.
+- The judgment of the installation and steps 5 and 6 run in every continuation.
 
 Continuations ran for 0.1.3 (`--start-at 5`, E-048) and 0.1.5 (`--start-at 4`, [log](../evidence/M5/0.1.5/release-run.log),
 line 204). The checks of the images above came later, with the reviews of 0.1.6 and 0.1.7, and have not run in a continuation

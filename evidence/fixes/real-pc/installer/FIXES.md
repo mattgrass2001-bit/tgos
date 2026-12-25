@@ -73,7 +73,7 @@ part's skopeo wording ([../status/fixes/whole-suite.txt](../status/fixes/whole-s
 
 ## F2 (low): Left open
 
-The fix is a choice between a guide line and a change of behaviour (the tester's two options), and the second one cannot be
+The fix is a choice between a guide line and a change of behavior (the tester's two options), and the second one cannot be
 tested here against a real chip. Proposed known-issues text below, and a guide line.
 
 ## F3 (low): Left open
@@ -137,7 +137,7 @@ From the part's [report](REPORT.md#needs-from-others-documents-lab-scripts-relea
 | `docs/physical-validation.md`, lines 75-77 | Done, `docs/physical-validation.md:76-78`, in one sentence group with the menu part's change; the clock check for a PC with Windows at `:81-83`, **[UNTESTED]** on real hardware |
 | `docs/architecture.md`, after line 483, and lines 481-482 | Done, `docs/architecture.md:498-502` ("no ISO with the 0.1.8 image exists yet") and `:496` |
 | `docs/final-report.md`, lines 189-193 | Done, `docs/final-report.md:190-194`: each fault "repaired in 0.1.8, shown in a VM so far", with the records of the menu and installer parts |
-| DEVELOPMENT.md, the faults in section 5a and the wishes in section 6 | Not done: both sections are records of 2026-12-11 that "are not updated any more" (`DEVELOPMENT.md:185-186` and `:240`). The current state is in `docs/known-issues.md` KI-03, KI-04, KI-05 and KI-07 |
+| DEVELOPMENT.md, the faults in section 5a and the wishes in section 6 | Not done: both sections are records of 2026-12-11 that "are not updated anymore" (`DEVELOPMENT.md:185-186` and `:240`). The current state is in `docs/known-issues.md` KI-03, KI-04, KI-05 and KI-07 |
 | DEVELOPMENT.md, a new row | Done: E-075 (the part's work, VIRTUAL), E-079 (this file, UNIT) |
 | `evidence/physical/first-start-2026-12-10.md`, fault 2 | Done, `:49-50`, a dated note; the record's own sentence is kept |
 | `lab/image-install-test.sh`, line 65 | Done by F5 above (`lab/image-install-test.sh:66-68`, `3787972`) |

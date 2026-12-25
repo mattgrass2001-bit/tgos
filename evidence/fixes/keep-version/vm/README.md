@@ -22,7 +22,7 @@ start's `ostree=` link, which names the other deployment after `set-default`. Th
 
 In step 3, greenboot's own way back failed: bootc said "Rollback (ostree): Rollback is not container image based". That the
 other deployment was made by rpm-ostree for the layered package is our reading of that message. TGOS's green script then
-said that the running version is the first entry now; `ostree admin status` afterwards lists it first. That it used
+said that the running version is the first entry now; `ostree admin status` afterward lists it first. That it used
 `ostree admin set-default` is from the script's code; the command line is not in the journal. No run without PR 207 was
 made here as a control. Greenboot's own rollback with rpm-ostree, on a PC whose update fails its check, is in
 [../../real-systemd/vm-ki186/](../../real-systemd/vm-ki186/README.md).

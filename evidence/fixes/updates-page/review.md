@@ -14,7 +14,7 @@ faults into the code. No high finding. Its findings and what came of them:
 | UP-6 (medium) | The page was not read again by Refresh, by a notice's click with the page on the screen, or when a running update ended | Fixed: all three; every 15 s while an update runs |
 | UP-7 (low) | After greenboot went back, the page offered to skip a version that updates skip already | Fixed: "There is nothing to do" |
 | UP-8 (low) | An answer to a question while a measurement ran did nothing, silently | Fixed: no measurement starts behind a question, and a busy window says so |
-| UP-9 (low) | A read that began before going back could show the old state afterwards | Fixed: it is dropped and the page read again |
+| UP-9 (low) | A read that began before going back could show the old state afterward | Fixed: it is dropped and the page read again |
 | UP-10 (low) | A double click opened two questions | Fixed |
 | UP-11 (low) | A restart was offered while an update ran | Fixed |
 | UP-12 (low) | "Cannot be told" was shown as "an update runs" | Fixed |

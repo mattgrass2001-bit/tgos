@@ -67,7 +67,7 @@ journal of the start before must be kept on disk), fixed with the rest ([review-
 
 - [old-code.txt](old-code.txt): the shutdown tests on the program before (the code of PR 66) and after. Of the 33 cases, 20 fail before
   and all pass after. The 13 that pass before check what did not change (the service still runs or its state is unknown, no shutdown).
-  Some of the 20 are "cannot tell" cases, whose behaviour is the old one; they fail there on the journal's new words only.
+  Some of the 20 are "cannot tell" cases, whose behavior is the old one; they fail there on the journal's new words only.
 - [mutants.py](mutants.py), [mutants.txt](mutants.txt): 24 planted faults in the change, seven of them after the reviewer's own that
   survived; every one is caught. That is these faults, not every possible one.
 - E-087's, E-170's and E-172's fault scripts run again on the changed program: all their faults are still caught (E-170's B35 is

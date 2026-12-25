@@ -37,7 +37,7 @@ runs on Linux. We want to learn which evidence would matter to you, and which ga
 
 ## How a game can verify a TGOS PC
 
-The PC's agent sends standard TPM artefacts to a verifier: the TPM's endorsement certificate and its chain, an attestation
+The PC's agent sends standard TPM artifacts to a verifier: the TPM's endorsement certificate and its chain, an attestation
 key proven to live in that TPM (credential activation), one SHA-256 quote over PCR 0 to 15 with the verifier's nonce
 (and, if wanted, a game server's own), the full TCG event log, IMA's measurement list and the MOK variables. The verifier
 replays the logs against the quote, reads only data bound to the measurements, classifies the TPM as physical, virtual or

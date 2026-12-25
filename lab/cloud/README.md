@@ -9,7 +9,7 @@ cases of [release-criteria-1.0.md](../../docs/release-criteria-1.0.md). There ar
 | A start | 6 to 10 minutes | 5 seconds |
 | An update | about half an hour | about 2 minutes |
 | Level | VIRTUAL | UNIT |
-| For | the boot menu, the firmware, keys, the TPM, SELinux, the desktop | many power cuts, full disks, lost networks and broken updates in every order |
+| For | the boot menu, the firmware, keys, the TPM, SELinux, the desktop | many power losses, full disks, lost networks and broken updates in every order |
 
 Both start from a disk that `install-disk.sh` makes with the image's own `bootc install to-filesystem`, and both take their updates from
 `registry.py`, which answers as `ghcr.io` on this machine only.

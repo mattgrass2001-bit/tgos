@@ -48,7 +48,7 @@ boot chain (§2).
 
 ## 2. Distribution and signing identity
 
-| Stage | Artefact | Signed by | Well-known? |
+| Stage | Artifact | Signed by | Well-known? |
 |---|---|---|---|
 | Firmware → first stage | `shimx64.efi` 16.1-7 (Fedora 45), Authenticode SHA-256 `9d5c8223…357821f` | Microsoft UEFI CA 2011 and 2023 | yes (Epic list: Microsoft UEFI CA) |
 | shim → GRUB | `grubx64.efi` (Fedora grub2 2.12) | Fedora Secure Boot CA (shim vendor certificate) | yes |
@@ -94,12 +94,12 @@ A system installed from the ISO of 0.1.6 or 0.1.7 is set to take its updates fro
   [test of the helper](../evidence/M4/0.1.7/helper.txt), scenario `dev`, with test images).
 - **Shown first, in the lab (virtual) and without GitHub.** With the lab's own registry and key: an unsigned image and
   an image signed with another key were refused as updates by a VM that still ran 0.1.5, after the test had installed a
-  signature rule for the lab registry ([judgement](../evidence/M5/0.1.6/judged-negative.txt),
+  signature rule for the lab registry ([judgment](../evidence/M5/0.1.6/judged-negative.txt),
   [log](../evidence/M5/0.1.6/update-0.1.5-to-0.1.6.txt)). The signed update from 0.1.5 to 0.1.6 was accepted, and the
   rule that 0.1.6 ships was in place after it (same log). The scripts that sign and publish ran with the real skopeo
   against a throw-away registry, with test images and test keys ([log](../evidence/M4/0.1.6/github-scripts.txt)).
   The release test of 0.1.7 did the same from 0.1.6: both refusals, then the signed update, a rollback and the
-  roll-forward ([judgement](../evidence/M5/0.1.7/judged-negative.txt),
+  roll-forward ([judgment](../evidence/M5/0.1.7/judged-negative.txt),
   [log](../evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt)).
 - **A real update from GitHub's registry, in the lab (virtual).** On the morning of 2026-12-10 the
   packages on GitHub's registry were made public. A manual run on GitHub then set `stable` to 0.1.6 for both images, but only
@@ -114,7 +114,7 @@ A system installed from the ISO of 0.1.6 or 0.1.7 is set to take its updates fro
   ("cryptographic signature verification failed"; for the try, the PC's two public keys were replaced by another key),
   and nothing waited for the next start. 30 checks passed ([log](../evidence/M5/0.1.6/github-update.txt), E-056). This
   used GitHub's real registry, signature and keys, but in a VM, and the commands were given over ssh as root, not by a
-  person in the desktop. Afterwards automated input ([what that means](overview.md#method), no human tester) used the desktop of
+  person in the desktop. Afterward automated input ([what that means](overview.md#method), no human tester) used the desktop of
   another VM with mouse and keyboard: the one in which the delivered ISO of 0.1.6 had been installed by hand (§3). There
   `ujust tgos-updates hold` made the PC follow `ghcr.io/mattgrass2001-bit/tgos:0.1.6`, and the plain
   `ujust tgos-updates` made it follow `stable` again; each asked for the password in the desktop's password window.
@@ -190,7 +190,7 @@ Lab evidence for the 0.1.7 image (all virtual, E-057):
 - Protected entry: `met_on_virtual_tpm` locally and remotely, also after an unattended installation from the lab ISO,
   including the MokManager confirmation ([log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)). Remote attestation gave
   the same result after the signed update from 0.1.6, after a rollback to 0.1.6 and after the roll-forward
-  ([summary](../evidence/M5/0.1.7/summary.txt), [judgement](../evidence/M5/0.1.7/judged-update.txt),
+  ([summary](../evidence/M5/0.1.7/summary.txt), [judgment](../evidence/M5/0.1.7/judged-update.txt),
   [signed result](../evidence/M5/0.1.7/update-after-0.1.7-attest.json)). That update came from the lab's registry and
   was signed with the lab's key (§2).
 - Security suite: 35 tests. The 30 that can run in the lab pass, and each attestation attack is caught by a named check
@@ -216,7 +216,7 @@ Lab evidence for the 0.1.7 image (all virtual, E-057):
   separation Epic's FAQ allows.
 - **No in-place transition.** `kexec_load_disabled=1` is one-way and on the measured line. A kexec'd kernel would
   still show the original boot's PCR 8 (security suite, test N-06). Switching modes is always a reboot (`tgos mode
-  protected|general --reboot`, polkit-authorised).
+  protected|general --reboot`, polkit-authorized).
 - **Updates keep the configuration.** The parameters ship inside the image (`/usr/lib/bootc/kargs.d`), so every
   update and every rollback deployment carries them. General entries are regenerated for each TGOS deployment.
 
@@ -245,7 +245,7 @@ of an Intel PTT were read and chain through Intel's on-die CA to the Intel ODCA 
 Windows start equals the TPM's values in PCR 0 to 14 ([evidence](../evidence/physical/windows-precheck.md), E-053). The third is TGOS itself: in the one
 start of 0.1.7 on that PC, the verifier, with only the TPM makers' roots and `--require-physical`, judged the PC's attestation `met`, with
 `hardware_trust: physical` ([record](../evidence/physical/first-start-2026-12-10.md), E-064). The verifier ran on that PC too, so this shows the path
-from the TPM to the verdict, not a judgement by a separate machine (§9). TGOS will align its evidence format with Epic's if Epic publishes it.
+from the TPM to the verdict, not a judgment by a separate machine (§9). TGOS will align its evidence format with Epic's if Epic publishes it.
 
 ### 5.1 What this evidence does not prove
 

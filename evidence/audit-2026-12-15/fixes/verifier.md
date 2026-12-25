@@ -111,7 +111,7 @@ bytes and an explicit exponent 65537 gave more values. Nothing checks those byte
 - `service.py:309-311` `EK_PSEUDONYM_LABEL` = `b"tgos-ek-pseudonym-v2\x00"`.
 - `service.py:495-504` `Verifier.ek_pseudonym(ek)`: the first 32 hex digits of HMAC-SHA256(pseudonym key,
   `EK_PSEUDONYM_LABEL` ‖ DER SubjectPublicKeyInfo of the EK's public key). It takes a parsed `PublicArea` or the
-  marshalled bytes.
+  marshaled bytes.
 - `service.py:567` computes it once in `create_session`, after `make_credential` has used the key. It is stored in
   `Session.ek_pseudonym` (`service.py:297`; the field `ek_public_raw` is gone). The audit record and the signed result
   (`service.py:705`) use that stored value, so nothing can fail after the session is used.
@@ -233,8 +233,8 @@ stored in a file.
 - `evidence.py:83-88`: `parse_float` refuses a non-finite number, so `parse_request_json` refuses `1e999` with HTTP 400.
 - `service.py:301-304`: `canonical` uses `allow_nan=False`. `service.py:849`: `_send` uses it too. A non-finite value
   can now only end in an error, never in non-standard JSON.
-- `service.py:633-641`: `appraise` serialises the evidence before `_consume`, not after. An in-process caller's
-  `float('inf')` is therefore refused with the session left open. Peak memory is unchanged: the serialised copy is
+- `service.py:633-641`: `appraise` serializes the evidence before `_consume`, not after. An in-process caller's
+  `float('inf')` is therefore refused with the session left open. Peak memory is unchanged: the serialized copy is
   freed before the appraisal builds its own objects, as before.
 
 **Tests:**
@@ -249,7 +249,7 @@ stored in a file.
 `parse_request_json` call with `VerifierError` ("number 1e999 is not finite"). That is the fix the finding asked for.
 The proof test assumed the parser would accept the body.
 
-## Other changes in behaviour
+## Other changes in behavior
 
 - A quote with an impossible selection, an unnamed bank, or a bank other than SHA-256 is now refused with HTTP 400
   (session left open) and is not signed. Before, it got a signed `not_met`, or an error after the session was used up.
@@ -261,10 +261,10 @@ The proof test assumed the parser would accept the body.
 ## What is not shown
 
 - Nothing ran on a real TPM, in a VM, or through the lab suite. It is not shown that a physical TPM's quote (for
-  example the Intel PTT of E-064) uses `sizeofSelect` 3. That rests on tpm2-tools marshalling `sha256:0-15` that way,
+  example the Intel PTT of E-064) uses `sizeofSelect` 3. That rests on tpm2-tools marshaling `sha256:0-15` that way,
   and on the TPM specification. No physical quote is stored in the repository to check.
 - The CPU figures are single runs in one container. They are not averaged and not lab measurements.
-- The HTTP behaviour of TPM-3 (400, and the session left open) was checked by hand. The unit tests drive `appraise`
+- The HTTP behavior of TPM-3 (400, and the session left open) was checked by hand. The unit tests drive `appraise`
   directly.
 - Load from several addresses, and a verifier whose two appraisal slots are held by honest 300,000-entry lists
   (1.0 s each), were not tried.
@@ -397,7 +397,7 @@ in those languages cannot check the signature. That was not run here.
 
 - `strict_json_loads` (above): `parse_request_json` refuses such a request with HTTP 400 before the session is used.
 - `service.py:306-311` `canonical` calls `refuse_unpaired_surrogates` too. An in-process caller's body with such text is
-  refused with the session left open (`appraise` serialises the evidence before `_consume`, VER-5), and no result with
+  refused with the session left open (`appraise` serializes the evidence before `_consume`, VER-5), and no result with
   it can be signed. The output of `canonical` is unchanged for every other input: it still escapes non-ASCII, and a
   character outside the BMP is still written as an escaped pair.
 - **Cost** ([measurement](measure_review_fixes.txt), [script](measure_review_fixes.py), one run each): the walk takes
@@ -431,7 +431,7 @@ for the verifier's key (32 bytes, 4 spellings).
   and the verifier's `credential` in the agent), and in `Evidence._bytes` (every base64 field of the evidence).
   The rule covers every field, not only the signed and pinned ones, because one rule is easier to check, it costs
   nothing, and honest clients write base64 with `b64encode`.
-- **Behaviour.** A request with a base64 field in another spelling gets HTTP 400 (for evidence, with the session left
+- **Behavior.** A request with a base64 field in another spelling gets HTTP 400 (for evidence, with the session left
   open). A pinned key in another spelling: `tgos attest` refuses it before any TPM work (exit 2), and `tgos status` and
   `verify-result` treat it like any key that does not verify (`verify-result` exits 1, as for any other malformed
   `--public-key`). The verifier prints its key with `b64encode`, so a key copied from it is never affected.

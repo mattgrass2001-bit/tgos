@@ -18,10 +18,10 @@ was started for this record, and nothing ran on a PC.
 | KI-204 | A result stayed current while its TPM no longer answered; a busy TPM was asked once | 6.1, 6.8 |
 | KI-205 | An open window of the dashboard never looked again: a result that had expired stayed "valid, 25 s left" | 7.5, 8.2 |
 | KI-206 | Nothing was checked again after a sleep | 7.3 |
-| KI-207 | A power cut in the start that came back from a broken update brought the broken version back, for good | 1.1 |
-| KI-208 | A session that ended with a power cut left no count, so a system damaged by it was started again and again | 1.1, 1.7 |
+| KI-207 | A power loss in the start that came back from a broken update brought the broken version back, for good | 1.1 |
+| KI-208 | A session that ended with a power loss left no count, so a system damaged by it was started again and again | 1.1, 1.7 |
 | KI-209 | Four starts switched off early on a PC with one version ended in the firmware's settings, at every start from then on | 1.12 |
-| KI-225 | A damaged GRUB environment stayed damaged, and nothing was counted any more | review |
+| KI-225 | A damaged GRUB environment stayed damaged, and nothing was counted anymore | review |
 | KI-226 | Seven of TGOS's programs stopped in the middle of their work when the journal was gone | 7.14 |
 | KI-227 | A single version that fails greenboot's check ended in the firmware's settings at every start, also in 0.1.8; an update that never starts held a PC on which no version passes | review of pull request 216 |
 | KI-228 | On every protected start of `dev` Bazzite's graphics card manager was started again every few seconds | the virtual PC |
@@ -33,7 +33,7 @@ was started for this record, and nothing ran on a PC.
 |---|---|---|
 | E-350 | `tests/test_edge_attestation.py`: the real agent, verifier (HTTP) and software TPMs in the cases of sections 6, 7, 8 and 11. `tests/test_edge_units.py`: clocks, a full disk, a silent TPM. [versions_and_load.py](tools/versions_and_load.py): TGOS 0.1.6, 0.1.7, 0.1.8 and this tree as agent and verifier in all pairs ([output](out/versions.txt)) | all as wanted |
 | E-351 | [open_window.py](tools/open_window.py): the dashboard's window with the real GTK stays open while its result expires, its snapshot grows old and a new one arrives ([before](out/open-window-old.txt), [now](out/open-window-new.txt)). [after_sleep.sh](tools/after_sleep.sh): the real systemd and the real unit around four kinds of sleep ([before](out/after-sleep-old.txt), [now](out/after-sleep-new.txt)). [thirty_dashboards.sh](tools/thirty_dashboards.sh): 30 starts at once ([output](out/thirty-dashboards.txt)) | the window tells the truth within 10 s; one check after each sleep; one window |
-| E-352 | [recovery_walk.py](tools/recovery_walk.py): every order of power cuts before each single write, broken versions, choices in the menu, `back`, a second entry of the same image and a full `/boot`, around the real `tgos-failed-updates` ([before](out/recovery-walk-old.txt), [with D-176](out/recovery-walk-216.txt), the first 31 cases) | before: 665 of 19,272 states never left a broken version. With D-176: 4 of 19,676, all from a power cut between the two writes of `ujust tgos-updates back`; from every other state at most 6 starts. Since E-357 none (see [below](#a-pc-on-which-no-version-passes-the-check)) |
+| E-352 | [recovery_walk.py](tools/recovery_walk.py): every order of power losses before each single write, broken versions, choices in the menu, `back`, a second entry of the same image and a full `/boot`, around the real `tgos-failed-updates` ([before](out/recovery-walk-old.txt), [with D-176](out/recovery-walk-216.txt), the first 31 cases) | before: 665 of 19,272 states never left a broken version. With D-176: 4 of 19,676, all from a power loss between the two writes of `ujust tgos-updates back`; from every other state at most 6 starts. Since E-357 none (see [below](#a-pc-on-which-no-version-passes-the-check)) |
 | | [grub_real.py](tools/grub_real.py): the simulation's GRUB against the base's own GRUB, menu file and kernel in QEMU ([output](out/grub-real.txt)) | see [below](#the-real-grub) |
 | | [histories_d176.py](tools/histories_d176.py): E-314's random histories with extra packages, pins and three versions ([output](out/histories.txt)) | the same kinds of history are left as before D-176 |
 | | [hibernation_cache.sh](tools/hibernation_cache.sh): what a woken kernel reads of a file that GRUB changed meanwhile ([output](out/hibernation-cache.txt)) | the old value, until `read_afresh` |
@@ -78,18 +78,18 @@ greenboot's check fails, but the desktop works. That can be a check of the perso
 after an installation, restarted three times, was usable once, and opened the firmware's settings at every start from then on: greenboot
 leaves its ended count, GRUB starts the second entry, and that is "UEFI Firmware Settings" (KI-227). This is so in 0.1.8 as well.
 
-Now the count is set to -2 after the first failed check. The base's GRUB starts the first entry then and counts on downwards (96 starts, all as
+Now the count is set to -2 after the first failed check. The base's GRUB starts the first entry then and counts on downward (96 starts, all as
 simulated, VIRTUAL). The base's greenboot 0.16.6 takes every number below 1 for an ended count: it does not restart the PC, and a check that
 passes removes the count (12 runs of the real program with stand-ins for `systemctl` and `bootc`, UNIT). An update that is loaded then gets
 its own count.
 
-The walk had 12 new cases for this. Before, 56 of 8,508 states in them were stuck, and none afterwards.
+The walk had 12 new cases for this. Before, 56 of 8,508 states in them were stuck, and none afterward.
 
 **E-357: the review of that change, and what it led to.** Five more orders of failures ended in a PC that did not come back by itself:
 
 - The running version worked and never starts again, and the older one fails the check. One damaged disk can cause both. GRUB then started the
   version that never starts, at every start.
-- The boot menu was turned round, and the power went before an ended count was cleared, with no note that says whose count it was. The second
+- The boot menu was turned around, and the power went out before an ended count was cleared, with no note that says whose count it was. The second
   entry ran at every start, although the first one works.
 - Neither greenboot nor bootc could name an update at the shutdown. It had no count, and one that never starts held the PC.
 - A person took the older version at the last start of the running version's count, and that ended the count.
@@ -146,7 +146,7 @@ room with `posix_fallocate`, which holds for the first write to each block only.
 **Now ([D-178](../../docs/decisions.md#d-178)).** `tgos-desktop-cache` gives the cache folder btrfs's attribute C, so these files are changed in place. The
 running desktop goes on when the disk becomes full, and the next login opens it with no free block. The dashboard opens. `ujust tgos-tweaks` says that
 nothing was changed and why. KDE's own settings cannot be changed until there is room. After a large file was deleted everything could be changed again.
-Files that KDE writes anew at each login (the GTK colours) were empty while the disk was full and had their content after the next login.
+Files that KDE writes anew at each login (the GTK colors) were empty while the disk was full and had their content after the next login.
 
 **The login screen** runs the same compositor under an account of its own, with its cache in `/var/lib/plasmalogin`, which is on the same file system on
 a PC. Without the change it did not open on the full disk (SIGBUS again), so a person would not even get to the login. With it, it opened twice. Its
@@ -184,7 +184,7 @@ not counted as failed. It was not tried in a VM (`a-month-without-the-internet` 
 
 - **A real PC**; a whole one in a VM is in [vm/](vm/README.md). The simulation knows greenboot, bootc and rpm-ostree only from their sources and from recorded starts. A cut
   "before a write" is exact there; a real disk can also lose or tear a write.
-- **A broken file system.** A power cut that damages files is only "this version does not start any more" here.
+- **A broken file system.** A power loss that damages files is only "this version does not start anymore" here.
 - **Limits that stay**: they are listed in [D-176](../../docs/decisions.md#d-176).
 - The random histories leave one kind of history in which `back` refuses, as before (E-314, [KI-180](../../docs/known-issues.md)), and one in
   which every version on the PC is broken: the model drew the number of an installed package twice and broke it the second time.

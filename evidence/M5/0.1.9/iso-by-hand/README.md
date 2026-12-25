@@ -25,7 +25,7 @@ one run on an empty disk.
 | [1](pictures/01-after-enter.png) | "WELCOME TO TGOS 45.", English (United States) marked | Continue |
 | [2](pictures/02-summary.png) | "INSTALLATION SUMMARY": Keyboard English (US), Time & Date Americas/New York, "Automatic partitioning selected" and "No user will be created" marked | Installation Destination |
 | [3](pictures/03-destination.png) | the 64 GiB Virtio disk selected, Automatic, Encryption off | Done |
-| [5](pictures/05-user-page.png) | "CREATE USER": administrative privileges on, **"Require a password to use this account" on and greyed out** | full name "Lab Tester", the password twice |
+| [5](pictures/05-user-page.png) | "CREATE USER": administrative privileges on, **"Require a password to use this account" on and grayed out** | full name "Lab Tester", the password twice |
 | [6](pictures/06-user-filled.png) | user name `ltester`; the password "Strong" | Done |
 | [7](pictures/07-after-user.png) | "Administrator ltester will be created"; Begin Installation on | Begin Installation |
 | [8](pictures/08-begin-installation.png), [9](pictures/09-deployment-running.png) | "Creating btrfs on /dev/vda3", then "Deployment starting: /run/install/repo/container" from 19:49 | wait |

@@ -1,7 +1,7 @@
 # Briefs for anti-cheat vendors and publishers (drafts)
 
 **Status: drafts. Nothing in this folder has been sent to anyone.** Whether to send them, and when, is the maintainer's
-decision ([D-018](../decisions.md#d-018), [KI-17](../known-issues.md#open-decisions)). The licence they waited
+decision ([D-018](../decisions.md#d-018), [KI-17](../known-issues.md#open-decisions)). The license they waited
 for is chosen: Apache-2.0, since 2026-12-15 ([D-098](../decisions.md#d-098)). No vendor or publisher has reviewed or
 accepted TGOS.
 
@@ -43,5 +43,5 @@ The facts below change. Before a brief is sent, check each one against its home 
 | Epic's requirements and beta | [requirements-matrix.md](../requirements-matrix.md#a-eac-linux-v2-requirements-epic-2026-10-14) | read 2026-12-03 |
 | BattlEye's Linux statements | [anti-cheat-trust-gap.md](../anti-cheat-trust-gap.md#battleye) | searched 2026-12-15, nothing new |
 | What a vendor sees when it opens the repository | `main`, GitHub's default branch | `main` has 0.1.8 since 2026-12-15 (pull request 81), with `docs/outreach/` and the records the briefs cite. Records up to 0.1.9's release came to `main` with it (2026-12-22); a brief that cites a later one that is only on `dev` must wait for the next release or link to `dev` |
-| Licence | [D-098](../decisions.md#d-098), [LICENSE](../../LICENSE), [NOTICE](../../NOTICE) | Apache-2.0 since 2026-12-15; the briefs say "public, Apache-2.0" |
+| License | [D-098](../decisions.md#d-098), [LICENSE](../../LICENSE), [NOTICE](../../NOTICE) | Apache-2.0 since 2026-12-15; the briefs say "public, Apache-2.0" |
 | Sender and contact address | each brief's first lines | `[to fill in]` in the repository. The address goes only into the e-mail itself, never into this public repository |

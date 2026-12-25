@@ -29,7 +29,7 @@ Not run: a real initrd, systemd, a kernel (no mounts, no unshare). Everything be
 - Unit ordering: no cycle found by reading. `dracut-cmdline.service` has `After=systemd-journald.socket`; the lock sits
   between that socket and dracut-cmdline/udev/plymouth/sysinit/switch-root, and the socket orders only before
   `sockets.target`. Plymouth or TPM absent: `Before=` on a missing unit is ignored; without a TPM the measure unit runs with
-  `--graceful`, the lock does not care. `daemon-reexec` serialises jobs and running units (the lock's own script stays a
+  `--graceful`, the lock does not care. `daemon-reexec` serializes jobs and running units (the lock's own script stays a
   child of PID 1); the private-socket connection queues until the new instance has run `initialize_runtime`, so the
   `systemctl show` loop is correct; the final CapBnd read follows it.
 - Tests for the measurement catch a wrong bit, a missing umh/PID 1/scan check, kernel-thread and zombie handling (a wrong

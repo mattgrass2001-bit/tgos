@@ -43,7 +43,7 @@ the rest. ostree's `post-copy`, which does the same work for what is left, does 
 
 In the small VM a program that is stopped at random moments works on a btrfs with little room for metadata, while three others make and remove files:
 
-| What was stopped | Signal | Stopped | Read-only afterwards |
+| What was stopped | Signal | Stopped | Read-only afterward |
 |---|---|---|---|
 | The walk as it was in 0.1.9 ([output](stopped-walk-vm/before.txt)) | SIGTERM | 147 | **38** |
 | The repaired walk ([output](stopped-walk-vm/after.txt)) | SIGTERM | 97 | 0 |

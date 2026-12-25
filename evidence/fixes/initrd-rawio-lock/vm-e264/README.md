@@ -51,7 +51,7 @@ every process, kernel.panic and the panic note before greenboot's check, and the
 `systemctl mask` (a link to `/dev/null` in `/etc`), restart ([runs/c-masked-boot.txt](runs/c-masked-boot.txt), [runs/c-mask.txt](runs/c-mask.txt)):
 PID 1's `CapBnd 000001fffffdffff` (no RAWIO: the lock is in the initrd and does not depend on that unit); **PM-2 fail** ("Protected Gaming
 Mode enforcement not proven in force ...: /run/tgos/protected-hardening.json is missing: tgos-protected-hardening.service did not run on
-this boot (masked ...)"); the verdict `not_met`; the word **still `composefs-verity:...`** (pinned). Unmasked afterwards (`static`).
+this boot (masked ...)"); the verdict `not_met`; the word **still `composefs-verity:...`** (pinned). Unmasked afterward (`static`).
 
 ## (d) a General start
 

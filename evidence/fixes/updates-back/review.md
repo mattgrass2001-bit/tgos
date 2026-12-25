@@ -128,7 +128,7 @@ sha256 checked; `git status` clean at the end). 38 of 47 killed. Survivors:
 
 | Mutant | Meaning | Severity |
 |---|---|---|
-| M05 `record`: no `"by" == "user"` check | greenboot's own entries would no longer come off when that version is started healthy from the boot menu (D-036's rule) - the one behaviour of record() that this commit touched for greenboot entries is not pinned | medium |
+| M05 `record`: no `"by" == "user"` check | greenboot's own entries would no longer come off when that version is started healthy from the boot menu (D-036's rule) - the one behavior of record() that this commit touched for greenboot entries is not pinned | medium |
 | M14 `back_now`: no check that the loaded copy is gone after cleanup | a cleanup that does nothing goes on to set-default | low |
 | M21 `back`: "Already done" also with a loaded copy | says "Already done" while a copy of the bad version starts next | low |
 | M26 / M42 next start counts a staged deployment (record) | equivalent at record time (a staged deployment does not survive a restart), so a nit | nit |
@@ -138,7 +138,7 @@ sha256 checked; `git status` clean at the end). 38 of 47 killed. Survivors:
 | M47 cleanup also without a loaded copy | survives only because the stand-in's cleanup is wrong (R-3); with rpm-ostree's rule it deletes deployments | medium (through R-3) |
 
 Stand-in gaps that let R-1 to R-3 through: (a) `PC.run`'s cleanup (R-3); (b) every `back` test uses timestamps 11.6 days apart, while TGOS
-images share the base's date (R-2); (c) the GRUB-fallback state is modelled as `[0.1.9 default, 0.1.8 booted]`
+images share the base's date (R-2); (c) the GRUB-fallback state is modeled as `[0.1.9 default, 0.1.8 booted]`
 (test_without_back_the_daily_update_loads_the_version_again), but greenboot 0.16 makes that choice permanent, so the real state is
 `[0.1.8 booted default, 0.1.9]` (R-1); (d) versions are "0.1.9", not "45.YYYYMMDD-tgos.0.1.9". The claim "37 of the new tests fail on dev's
 image files" is true but shows only that the feature is new, not that the tests pin it.

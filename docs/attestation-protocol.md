@@ -14,7 +14,7 @@ files: [evidence.py](../src/tgos/evidence.py),
 
 **Status:** the protocol is **[VERIFIED against a genuine (virtual) TPM]** end-to-end: credential activation
 cross-checked against a real swtpm (DEVELOPMENT.md E-009), and full remote attestation of the TGOS 0.1.7 image with the
-0.1.7 verifier (E-057). All attestations in the lab used a **virtual** TPM and are labelled so. One PC with a **physical**
+0.1.7 verifier (E-057). All attestations in the lab used a **virtual** TPM and are labeled so. One PC with a **physical**
 TPM (Intel PTT) has been attested while it ran TGOS 0.1.7: `met`, `hardware_trust` `physical`. The verifier ran on the same
 PC (E-064, [record](../evidence/physical/first-start-2026-12-10.md)). On the same PC and TPM the security suite's tests that
 need no restart passed, 13 of 13, among them another TPM's keys and secrets, replayed, late or changed evidence, a smaller
@@ -51,7 +51,7 @@ a reverse proxy in front of it. Since 0.1.9, on the same PC the agent uses `http
 |---|---|---|
 | `GET` | `/v1/verifier` | verifier identity: name, version, disclaimer, Ed25519 public key, `require_physical_tpm`, `qualified_signer_check` (`enforce` or `report`), and the limits in force (§2.1): `max_connections`, `max_connections_per_client`, `max_appraisals`, `max_open_sessions`, `max_sessions_per_client`, `max_body` (`session_request`, `evidence`); since 0.1.9 also `store_limit` and `audit_log` (`limit`, `rotated_files_kept`) |
 | `GET` | `/healthz` | liveness |
-| `POST` | `/v1/sessions` | step 1 — enrol EK/AK, receive a MakeCredential challenge |
+| `POST` | `/v1/sessions` | step 1 — enroll EK/AK, receive a MakeCredential challenge |
 | `POST` | `/v1/sessions/<id>/evidence` | step 3 — submit evidence, receive a signed attestation result |
 
 ### 2.1 Limits
@@ -113,7 +113,7 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
 
 ---
 
-## 3. Round trip 1 — session creation (EK/AK enrolment + challenge)
+## 3. Round trip 1 — session creation (EK/AK enrollment + challenge)
 
 ### 3.1 Request `POST /v1/sessions`
 
@@ -131,7 +131,7 @@ needs a proxy with its own limits ([threat-model.md §4.5](threat-model.md#45-de
   TPMS_ATTEST.qualifiedSigner = QN(AK) (§7 step 3a). The agent keeps its wrapped blobs, not a TPM handle. Up to 0.1.8 it
   keeps one AK for every verifier in `/var/lib/tgos`; since 0.1.9 one per verifier, in `/var/lib/tgos/aks/` under a digest
   of the verifier's URL ([D-182](decisions.md#d-182), E-380). A verifier is its URL's scheme, host, port and path, after
-  normalisation; a URL with a query or a fragment is refused.
+  normalization; a URL with a query or a fragment is refused.
 - `ek_certificate` — read from TPM NV (`0x01c00002`, RSA). Some fTPMs store none. The agent then asks the TPM vendor's
   service (`tpm2_getekcertificate`), unless `ONLINE_EK_CERT=no` is set in `/etc/tgos/attestation.conf` (since 0.1.9 the
   lookup also stays off for a file the parser cannot read fully, unless it says `ONLINE_EK_CERT=yes`)
@@ -583,7 +583,7 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   the boot chain, and are never counted as boot authorities.
 - **K-1 (boot path)** requires all of these:
   - Secure Boot is on, and the event log has no anomaly (§8) and no PCR 7 event the policy cannot evaluate or skips (an
-    authority relabelled as a separator, a late or repeated configuration event or a late device policy fails K-1 and SB-2);
+    authority relabeled as a separator, a late or repeated configuration event or a late device policy fails K-1 and SB-2);
   - the first PCR 4 application is an allowlisted shim;
   - a well-known boot-CA `db` authority is logged before shim's SbatLevel (PCR 7 order);
   - the boot path is shim → the MokManager listed with that shim build (only when a MOK request was pending) → an
@@ -671,7 +671,7 @@ or 0x01; its value is informational. Any further PCR 14 event fails MB-2 and K-1
   the verifier's own list (its copy next to its shim allowlist, else the installed one); the evidence carries none.
 
 In remote attestation a TPM whose EK chains to a virtual anchor can therefore **never** yield `met`, only
-`met_on_virtual_tpm` — the honesty invariant. `tgos status` checks no EK certificate and recognises a virtual TPM only by
+`met_on_virtual_tpm` — the honesty invariant. `tgos status` checks no EK certificate and recognizes a virtual TPM only by
 systemd-detect-virt (threat-model R7).
 
 ---
@@ -702,7 +702,7 @@ systemd-detect-virt (threat-model R7).
 | result expired, without a valid `expires_at`, or (since 0.1.9) issued more than 300 s in the reader's future | `tgos verify-result` exit 1; `tgos status` shows `NOT CURRENT` |
 | the verifier cannot write its records, for example with a full disk (since 0.1.9, [KI-202](known-issues.md)) | `503`, `Retry-After: 60`, and never a result: one that is not recorded is not given |
 
-Failures are explicit and localised. A boot with the hardening unit masked by `systemd.mask=` fails exactly K-6 and PM-2,
+Failures are explicit and localized. A boot with the hardening unit masked by `systemd.mask=` fails exactly K-6 and PM-2,
 and the details name the word and the unit ([evidence/M5/0.1.7/runtime-checks.txt](../evidence/M5/0.1.7/runtime-checks.txt)).
 
 ---
@@ -802,6 +802,6 @@ them; the dev verifier is not privileged.
 | **Attestation Result** | the `tgos-attestation-result/1` signed object |
 
 Freshness follows RFC 9334 §10 (verifier nonce). Topology is background-check-style (attester → verifier →
-signed result the relying party trusts). A production mapping to **EAR / AR4SI** output (clearly labelled as a
+signed result the relying party trusts). A production mapping to **EAR / AR4SI** output (clearly labeled as a
 local check, using the `incomplete` tier for anything TGOS cannot appraise) is the recommended next step
 ([research/R9 §G](../research/R9-attestation-prior-art.md)) and is **[PLANNED]**, not implemented.

@@ -48,7 +48,7 @@ belongs to the base part.
   written by this image. The General entries stay. This cannot happen with a Bazzite base, which ships the certificate.
 
 **The way out, and a trap found on the way (THEORETICAL).** The tester proposed "press Esc and choose Continue boot". In shim
-15.8 and 16.1 that would enrol the key: Esc in the `[Enroll MOK]` list leaves the list like "Continue" (`list_keys`, `rc < 0`),
+15.8 and 16.1 that would enroll the key: Esc in the `[Enroll MOK]` list leaves the list like "Continue" (`list_keys`, `rc < 0`),
 and Esc at "Enroll the key(s)?" returns -1 from `console_select`, while `mok_enrollment_prompt` stops only on 0 ("No")
 (MokManager.c 16.1 line 985, 15.8 line 988). So the text and the guide say "Continue, then No, then Continue boot". Not seen on a
 screen.
@@ -74,7 +74,7 @@ emulator's second error takes three rows, Fedora's real one two ([the part's pic
 80 x 25 screen one more row of GRUB's errors stays visible. `grub-script-check` accepts the block ([log](fixes/grub-script-check.txt)).
 
 **Not shown.** MokManager's "View key 0" screen itself (no VM here; the part's pictures stop at the `[Enroll MOK]` list), so
-the exact look of `[Subject]` and `[Fingerprint]` and the Esc behaviour are read in the source only. Fedora's GRUB and its real
+the exact look of `[Subject]` and `[Fingerprint]` and the Esc behavior are read in the source only. Fedora's GRUB and its real
 error lines. The installer's page (installer part; text proposed below).
 
 ## F2 (low): an early Esc makes the steps flash past
@@ -129,7 +129,7 @@ up, too; the next one works.
 **Tests** (each fails on the old code): `test_nothing_at_the_temporary_names_is_followed_or_used` (link at both temporary name
 forms, a folder, a regular leftover; then a folder at the old fixed name), `test_a_full_partition_does_not_keep_a_foreign_key_file`,
 `test_something_else_at_the_key_files_name_is_reported_at_once` (FIFO, link, folder; a 5 s limit, and the old code's blocked
-thread is released afterwards), `test_status_exit_code_follows_the_key_file`, and the changed
+thread is released afterward), `test_status_exit_code_follows_the_key_file`, and the changed
 `test_a_key_file_that_cannot_be_written_never_fails_the_service` ("full, an older file": the old file is now removed) and
 `test_key_file_in_the_journal_status_and_dry_run` (DIFFERENT gives exit 1). The two "damaged" cases now break `os.open` as well,
 because the new code no longer calls `Path.read_bytes`.
@@ -166,7 +166,7 @@ of 5 times with 458 to 647 failed runs ([faults](fixes/mutations.txt)).
 448}`, 2537 runs failed. Fixed code: `{'absent': 848785, 'CERT': 10383}`, 0 runs failed, no temporary file left
 ([old](fixes/keyfile-old.txt), [new](fixes/keyfile-new.txt)).
 
-**Not shown.** A power cut during a write (no test can cut power here); the order write, `fsync`, rename, directory `fsync` is
+**Not shown.** A power loss during a write (no test can cut power here); the order write, `fsync`, rename, directory `fsync` is
 the one `atomic_write` already uses for `custom.cfg`.
 
 ## F5 (low): the fallback by name rests on Fedora's GRUB
@@ -174,7 +174,7 @@ the one `atomic_write` already uses for `custom.cfg`.
 **Change.** The module docstring (`src/tgos/bootentries.py` lines 62-68) no longer cites upstream's `normal/menu.c` as the reason
 that `set fallback=tgos-enroll-key` works. It says that upstream GRUB 2.12 reads `fallback` as numbers only and gives up on an id
 without a message, that Fedora's patched GRUB took the id in the lab VMs ([README](README.md), case `missed-request`), and that
-the release run checks it. The upstream behaviour is the tester's ([log](prover/logs/emu-1-fallback-by-id.screens.txt)); our
+the release run checks it. The upstream behavior is the tester's ([log](prover/logs/emu-1-fallback-by-id.screens.txt)); our
 emulator runs use a number for the same reason.
 
 Not changed: the path `${fw_path}${cmdpath}`. The tester's optional fix (`if [ -n "${cmdpath}" ] ...`) adds two measured commands
@@ -186,7 +186,7 @@ which is the same safe dead end as a GRUB that ignores the id. Both are for the 
 "TGOS does not start: bad shim signature? ..." **by itself**, without a key pressed in the menu. If it does not (Fedora's GRUB
 dropped the patch, or sets both `fw_path` and `cmdpath`), the release stops. In the same run: "View key 0" must show
 `CN=ublue kernel` and the two rows (take a picture), Esc twice at "Press any key to continue" must leave the text on the screen,
-and `sudo tgos bootentries status` must exit 0 after the enrolment.
+and `sudo tgos bootentries status` must exit 0 after the enrollment.
 
 **Test.** None can see this (the bash model and upstream's emulator both differ from Fedora's GRUB). That is why it stays as a
 known issue (below).
@@ -211,8 +211,8 @@ on the old code only because it checks the new key text.
 
 ## What none of this shows
 
-No VM and no real PC ran any of it. Not seen: MokManager's "View key 0" screen, its Esc behaviour, Fedora's GRUB with the drain
-line, real FAT through the kernel's vfat driver, the units under systemd 258, a power cut during the write. The emulator is
+No VM and no real PC ran any of it. Not seen: MokManager's "View key 0" screen, its Esc behavior, Fedora's GRUB with the drain
+line, real FAT through the kernel's vfat driver, the units under systemd 258, a power loss during the write. The emulator is
 upstream GRUB 2.12 from Ubuntu with a stub `chainloader`, `lockdown=y` set by hand and `fallback` as a number.
 
 ## Security invariants
@@ -250,8 +250,8 @@ the key check with "View key 0" and the way out "Continue, then No" ([install-an
   `2b e9 91 e3 b1 b5 40 70 f4 3d` / `80 bb 13 eb c6 57 e5 a3 78 0d` (a picture of that screen turns the guide's **[UNTESTED]**
   into VIRTUAL). The entry must open **by itself** (a GRUB that ignores `fallback` by id fails here: KI-46). Also: Esc twice at
   "Press any key to continue" leaves the text on the screen; with another certificate as `TGOS-KERNEL-KEY.cer`, "Continue, then
-  No" enrols nothing; after the enrolment `sudo tgos bootentries status` exits 0".
-- §7 risk 1: replace "a person can be led to enrol whatever certificate lies in the key file; the steps can flash past after an
+  No" enrolls nothing; after the enrollment `sudo tgos bootentries status` exits 0".
+- §7 risk 1: replace "a person can be led to enroll whatever certificate lies in the key file; the steps can flash past after an
   early Esc" by "the key check on the screen and in the guide was read in shim's source, not seen (menu FIXES.md)".
 - §7, the question "Should the boot-menu text, the installer's page and the guide ask to check the key": "Done for the boot menu
   and the guide (menu FIXES.md F1); open for the installer's page".
