@@ -1,0 +1,535 @@
+#!/usr/bin/python3 -I
+"""The welcome: one window at an account's first sign-in, in place of Setup Portal, Steam and their boxes all at once.
+
+plasma-workspace/env/tgos-first-sign-in.sh decides before the desktop starts whether an account is new, and writes the answer into ~/.local/state/tgos/welcome: "waiting" or
+"done". This program is started at every sign-in and ends at once unless the word is "waiting". Closing the window counts as done, at any step.
+
+Steam waits for it: a new account has no autostart file for Steam. The end of the welcome puts the system's own one there, if the switch is on, and starts it the way every
+later sign-in does. Every command in here is a fixed list, and nothing is asked from the network by this program itself.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+STEAM = Path("/usr/share/tgos/steam-at-sign-in.desktop")            # Bazzite's file from /etc/skel; install.sh puts it here
+PICTURES = Path("/usr/share/tgos/welcome")
+LOOKS = {"light": "org.tgos.light.desktop", "dark": "org.tgos.dark.desktop"}
+HEROIC, HEROIC_UNIT = "com.heroicgameslauncher.hgl", "tgos-install-heroic.service"
+STEAM_UNIT = "app-steam@autostart.service"                         # the name that systemd gives to the autostart file steam.desktop
+SHOWN_AT_MOST = 3                                                  # sign-ins that end without an answer, for example with a power cut
+
+
+# --- what needs no window ---------------------------------------------------------------------------------------------------------------------------
+
+def folder(env, name: str, usual: str) -> Path:
+    place = env.get(name, "")
+    return Path(place) if place.startswith("/") else Path(env["HOME"]) / usual
+
+
+def state_file(env) -> Path:
+    return folder(env, "XDG_STATE_HOME", ".local/state") / "tgos/welcome"
+
+
+def times_shown(file: Path) -> int | None:
+    """How often the window has been shown to an account that still waits for it. None: this account gets none."""
+    try:
+        word = re.fullmatch(r"waiting(?: ([0-9]{1,3}))?\s*", file.read_text("ascii"))
+    except (OSError, ValueError):
+        return None
+    return int(word[1] or 0) if word else None
+
+
+def write(file: Path, text: str) -> bool:
+    fresh = file.with_name(file.name + ".new")
+    try:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        fresh.write_text(text)
+        os.replace(fresh, file)
+    except OSError as wrong:
+        print(f"welcome: {wrong}", file=sys.stderr)
+        return False
+    return True
+
+
+def on_the_desktop(env, root: Path = Path("/")) -> bool:
+    """Plasma's own desktop of an ordinary account: not console mode, not a system that runs from a stick, not the sign-in screen's account."""
+    try:
+        start = (root / "proc/cmdline").read_text(errors="replace").split()
+    except OSError:
+        start = []
+    live = (root / "run/initramfs/live").exists() or any(re.match(r"rd\.live\.image\b|root=live:|inst\.", word) for word in start)
+    return "KDE" in env.get("XDG_CURRENT_DESKTOP", "").split(":") and not env.get("GAMESCOPE_WAYLAND_DISPLAY") and not live and os.getuid() >= 1000
+
+
+def steam_at_sign_in(env, on: bool, shipped: Path = STEAM) -> bool:
+    """Puts the system's autostart file for Steam into the account, or takes it out. True: Steam is to start now."""
+    file = folder(env, "XDG_CONFIG_HOME", ".config") / "autostart/steam.desktop"
+    try:
+        if on and not file.exists():
+            file.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(shipped, file)
+        elif not on and file.exists():
+            file.unlink()
+    except OSError as wrong:
+        print(f"welcome: {wrong}", file=sys.stderr)
+        return False
+    return on
+
+
+def is_installed(app: str, env, system: Path = Path("/var/lib/flatpak")) -> bool:
+    return any((place / "app" / app / "current/active").exists() for place in (system, folder(env, "XDG_DATA_HOME", ".local/share") / "flatpak"))
+
+
+def setting(key: str) -> str:
+    try:
+        return subprocess.run(["kreadconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", key], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+# --- the window --------------------------------------------------------------------------------------------------------------------------------------
+
+CSS = """
+.look { padding: 0; border-spacing: 0; }
+.look:focus-visible { outline: none; }
+.look .picture { border-radius: 8px; outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 100ms; }
+.look:hover .picture { outline-color: alpha(currentColor, 0.12); }
+.look:active .picture { outline-color: alpha(currentColor, 0.3); transition: none; }
+.look:checked .picture, .both .look .picture { outline-color: var(--accent-bg-color); }
+.look:focus-visible .picture { outline-width: 4px; }
+.look:checked label, .both .look label { font-weight: 600; }
+@keyframes from-the-right { from { transform: translateX(24px); } }
+@keyframes from-the-left { from { transform: translateX(-24px); } }
+.forward { animation: from-the-right 200ms cubic-bezier(0.33, 1, 0.68, 1); }
+.backward { animation: from-the-left 200ms cubic-bezier(0.33, 1, 0.68, 1); }
+"""
+
+
+def toolkit() -> None:
+    global Adw, Gdk, Gio, GLib, Gtk
+    import gi
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+
+
+def run(command: list[str], seconds: int, then) -> None:
+    """Starts a command and says then(True) when it ended well, then(False) when it did not or took longer than that."""
+    try:
+        process = Gio.Subprocess.new(command, Gio.SubprocessFlags.STDOUT_SILENCE)
+    except GLib.Error as wrong:
+        print(f"welcome: {wrong.message}", file=sys.stderr)
+        GLib.idle_add(then, False)
+        return
+    late = GLib.timeout_add_seconds(seconds, lambda: (process.force_exit(), True)[1])
+
+    def ended(_process, result):
+        GLib.source_remove(late)
+        process.wait_finish(result)
+        then(process.get_successful())
+    process.wait_async(None, ended)
+
+
+def ask(name: str, path: str, interface: str, method: str, values, then=None) -> None:
+    """A question to a program on the desktop's bus. then(answer) gets None if none came."""
+    def answered(bus, result):
+        try:
+            answer = bus.call_finish(result).unpack()
+        except GLib.Error as wrong:
+            print(f"welcome: {method}: {wrong.message}", file=sys.stderr)
+            answer = None
+        if then:
+            then(answer)
+    try:
+        Gio.bus_get_sync(Gio.BusType.SESSION).call(name, path, interface, method, values, None, Gio.DBusCallFlags.NONE, 25000, None, answered)
+    except GLib.Error as wrong:
+        print(f"welcome: {wrong.message}", file=sys.stderr)
+        if then:
+            GLib.idle_add(then, None)
+
+
+def systemd(method: str, values=None, then=None) -> None:
+    ask("org.freedesktop.systemd1", "/org/freedesktop/systemd1", "org.freedesktop.systemd1.Manager", method, values, then)
+
+
+def named(button, name: str) -> None:
+    """What a screen reader says of a button. Its own word goes before the name in GTK, unless it is told that the word isn't its label."""
+    button.reset_relation(Gtk.AccessibleRelation.LABELLED_BY)
+    button.update_property([Gtk.AccessibleProperty.LABEL], [name])
+
+
+class Look:
+    """Light, dark, and the change between them in the evening. Plasma's own program and settings do it; its commands run one after the other."""
+
+    def __init__(self, changed):
+        self.changed, self.waiting, self.busy, self.idle = changed, [], False, None
+        self.name = self.evening = None
+        self.read()
+        self.file = Gio.File.new_for_path(str(folder(os.environ, "XDG_CONFIG_HOME", ".config") / "kdeglobals")).monitor_file(Gio.FileMonitorFlags.NONE)
+        self.file.connect("changed", self.seen)                      # the evening came, or somebody changed it in Settings
+        self.timer = 0
+
+    def read(self):
+        chosen = setting("LookAndFeelPackage")
+        self.name = next((name for name, id_ in LOOKS.items() if id_ == chosen), "dark" if Adw.StyleManager.get_default().get_dark() else "light")
+        self.evening = setting("AutomaticLookAndFeel") == "true"
+
+    def seen(self, *_):
+        if not self.timer:
+            self.timer = GLib.timeout_add(300, self.look_again)
+
+    def look_again(self):
+        self.timer = 0
+        if not self.busy:
+            before = self.name, self.evening
+            self.read()
+            if before != (self.name, self.evening):
+                self.changed()
+        return False
+
+    def choose(self, name: str):
+        """Plasma's program ends the change in the evening too: whoever takes the other one now wants it now."""
+        self.name, self.evening = name, False
+        self.waiting = [x for x in self.waiting if x[0] != "plasma-apply-lookandfeel"]       # somebody presses faster than the desktop changes
+        self.add(["plasma-apply-lookandfeel", "--apply", LOOKS[name]])
+
+    def change_in_the_evening(self, on: bool):
+        self.evening = on
+        self.add(["kwriteconfig6", "--notify", "--file", "kdeglobals", "--group", "KDE", "--key", "AutomaticLookAndFeel", "--type", "bool", "true" if on else "false"])
+
+    def add(self, command):
+        self.waiting.append(command)
+        if not self.busy:
+            self.next(True)
+
+    def next(self, well: bool):
+        self.busy = bool(self.waiting)
+        if self.busy:
+            run(self.waiting.pop(0), 30, self.next)
+            return
+        if not well:                                                 # show what is true, not what was asked for
+            self.look_again()
+            self.changed()
+        else:
+            self.seen()
+        if self.idle:
+            self.idle()
+
+
+class Heroic:
+    """Its installation from Flathub: a unit of the account's own systemd, which goes on when this window is closed. `state` is absent, busy, there or failed."""
+
+    def __init__(self, changed):
+        self.changed, self.state, self.path = changed, "there" if is_installed(HEROIC, os.environ) else "absent", None
+        if self.state == "absent":
+            self.find()                                              # one from before this window may still be running
+
+    def install(self):
+        self.put("busy")
+        systemd("StartUnit", GLib.Variant("(ss)", (HEROIC_UNIT, "replace")), lambda answer: self.find() if answer else self.put("failed"))
+
+    def find(self):
+        systemd("LoadUnit", GLib.Variant("(s)", (HEROIC_UNIT,)), self.watch)
+
+    def put(self, state: str):
+        if state != self.state:
+            self.state = state
+            self.changed()
+
+    def watch(self, answer):
+        if answer:
+            self.path = answer[0]
+            self.look()
+        elif self.state == "busy":
+            self.put("failed")
+
+    def look(self):
+        ask("org.freedesktop.systemd1", self.path, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("org.freedesktop.systemd1.Unit", "ActiveState")), self.told)
+        return False
+
+    def told(self, answer):
+        if answer and answer[0] in ("activating", "active", "deactivating", "reloading"):
+            self.put("busy")
+            GLib.timeout_add_seconds(1, self.look)
+        elif is_installed(HEROIC, os.environ):
+            self.put("there")
+        elif self.state == "busy":
+            self.put("failed")
+
+
+class Welcome:
+    STEPS = "look", "play", "set"
+
+    def __init__(self, app):
+        self.app, self.step, self.telling, self.over, self.names = app, 0, False, False, []
+        self.heroic, self.looks = Heroic(self.show_heroic), Look(self.show_look)
+        self.window = Adw.ApplicationWindow(application=app, title="Welcome", icon_name="org.tgos.Dashboard", default_width=800, default_height=560)
+        self.window.set_size_request(360, 300)
+        self.window.connect("close-request", self.close)
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self.key)
+        self.window.add_controller(keys)
+
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=200, vexpand=True)
+        self.pages = [self.look_page(), self.play_page(), self.set_page()]
+        for name, page in zip(self.STEPS, self.pages):
+            clamp = Adw.Clamp(child=page, maximum_size=704, tightening_threshold=704, margin_start=48, margin_end=48, margin_top=8, margin_bottom=24)
+            self.stack.add_named(Gtk.ScrolledWindow(child=clamp, hscrollbar_policy=Gtk.PolicyType.NEVER), name)
+
+        self.count = Gtk.Label(xalign=0, hexpand=True, css_classes=["dimmed"])
+        self.back = Gtk.Button(label="Back", css_classes=["flat", "pill"])
+        self.back.connect("clicked", lambda _: self.go(self.step - 1))
+        self.on = Gtk.Button(css_classes=["suggested-action", "pill"])
+        self.on.connect("clicked", lambda _: self.go(self.step + 1) if self.step < 2 else self.window.close())
+        foot = Gtk.Box(spacing=6)
+        for part in self.count, self.back, self.on:
+            foot.append(part)
+        around = Adw.Clamp(child=foot, maximum_size=704, tightening_threshold=704, margin_start=48, margin_end=48, margin_top=8, margin_bottom=32)
+        view = Adw.ToolbarView(content=self.stack)
+        view.add_top_bar(Adw.HeaderBar(show_title=False, decoration_layout=":close"))
+        view.add_bottom_bar(around)
+        self.window.set_content(view)
+        self.window.set_default_widget(self.on)
+        Gio.NetworkMonitor.get_default().connect("network-changed", lambda _, there: there and self.heroic.state in ("absent", "failed") and self.say_heroic())
+        self.show_look()
+        self.show_heroic()
+        self.go(0)
+        self.window.present()
+
+    # -- the parts of a page
+
+    def page(self, name: str, line: str, *parts):
+        self.names.append(name)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
+        head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        head.append(Gtk.Label(label=name, xalign=0, wrap=True, css_classes=["title-1"], accessible_role=Gtk.AccessibleRole.HEADING))
+        head.append(Gtk.Label(label=line, xalign=0, wrap=True, css_classes=["dimmed"]))
+        for part in head, *parts:
+            box.append(part)
+        return box
+
+    def rows(self, *rows):
+        box = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        for row in rows:
+            box.append(row)
+        return box
+
+    def row(self, icon: str, name: str, line: str, end):
+        row = Adw.ActionRow(title=name, subtitle=line)
+        row.add_prefix(Gtk.Image(icon_name=icon, pixel_size=32) if isinstance(icon, str) else icon)
+        row.add_suffix(end)
+        return row
+
+    def switch(self, title: str, on: bool, changed=None):
+        row = Adw.SwitchRow(title=title, active=on)
+        if changed:
+            row.connect("notify::active", lambda row, _: self.telling or changed(row.get_active()))
+        return row
+
+    # -- step 1
+
+    def look_page(self):
+        self.choices, first = {}, None
+        both = self.both = Gtk.Box(spacing=24, homogeneous=True, accessible_role=Gtk.AccessibleRole.RADIO_GROUP)
+        for name in LOOKS:
+            picture = Gtk.Picture(file=Gio.File.new_for_path(str(PICTURES / f"{name}.svg")), content_fit=Gtk.ContentFit.COVER, overflow=Gtk.Overflow.HIDDEN, css_classes=["picture"],
+                                  accessible_role=Gtk.AccessibleRole.PRESENTATION)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            box.append(picture)
+            box.append(Gtk.Label(label=name.capitalize()))
+            choice = Gtk.CheckButton(child=box, group=first, css_classes=["look"])
+            choice.get_first_child().set_visible(False)              # its dot: the ring around the picture says it
+            choice.update_property([Gtk.AccessibleProperty.LABEL], [name.capitalize()])
+            choice.connect("toggled", lambda choice, name=name: choice.get_active() and not self.telling and name != self.looks.name and self.choose(name))
+            first = first or choice
+            self.choices[name] = choice
+            both.append(choice)
+        self.evening = self.switch("Switch to dark in the evening", False, self.in_the_evening)
+        return self.page("Pick your look", "You can change it any time in Settings.", both, self.rows(self.evening))
+
+    def choose(self, name):
+        self.looks.choose(name)
+        self.show_look()
+
+    def in_the_evening(self, on):
+        self.looks.change_in_the_evening(on)
+        self.show_look()
+
+    def show_look(self):
+        self.telling = True
+        self.choices[self.looks.name].set_active(True)
+        self.evening.set_active(self.looks.evening)
+        (self.both.add_css_class if self.looks.evening else self.both.remove_css_class)("both")       # then both are picked, and both have the ring
+        self.telling = False
+
+    # -- step 2
+
+    def play_page(self):
+        def ready():
+            return Gtk.Label(label="Installed", css_classes=["dimmed"])
+        self.heroic_end = Gtk.Stack(hhomogeneous=True, vhomogeneous=True, valign=Gtk.Align.CENTER, transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=100)
+        self.install = Gtk.Button(label="Install", halign=Gtk.Align.END)
+        named(self.install, "Install Heroic")
+        self.install.connect("clicked", self.install_heroic)
+        busy = Gtk.Box(spacing=8, halign=Gtk.Align.END)
+        busy.append(Adw.Spinner(width_request=16, height_request=16))
+        busy.append(Gtk.Label(label="Installing", css_classes=["dimmed"]))
+        done = ready()
+        done.set_halign(Gtk.Align.END)
+        for name, part in ("absent", self.install), ("busy", busy), ("there", done):
+            self.heroic_end.add_named(part, name)
+        self.heroic_row = self.row(self.heroic_picture(), "Heroic", self.HEROIC_LINE, self.heroic_end)
+        self.steam = self.switch("Open Steam at sign-in", True)
+        return self.page("Where do you play?", "Sign in to your stores when you open their launcher.", self.rows(
+            self.row("steam", "Steam", "Your Steam library", ready()), self.row("net.lutris.Lutris", "Lutris", "EA, Ubisoft, and Battle.net games", ready()), self.heroic_row), self.rows(self.steam))
+
+    HEROIC_LINE = "Epic, GOG, and Amazon games"
+
+    def heroic_picture(self):
+        """The program's own logo comes with it, or from the list of programs that the store has already fetched. Until then a sign of ours."""
+        image = Gtk.Image(pixel_size=32)
+        theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
+        logo = next(iter(sorted(Path("/var/lib/flatpak/appstream/flathub").glob(f"*/active/icons/128x128/{HEROIC}.png"))), None)
+        if theme.has_icon(HEROIC) or not logo:
+            image.set_from_icon_name(HEROIC if theme.has_icon(HEROIC) else "applications-games")
+        else:
+            image.set_from_file(str(logo))
+        return image
+
+    def install_heroic(self, _button):
+        if not Gio.NetworkMonitor.get_default().get_network_available():
+            self.say_heroic("No network. Connect this PC, then press Install.")
+            return
+        self.say_heroic()
+        self.heroic.install()
+
+    def say_heroic(self, wrong: str = ""):
+        self.heroic_row.set_subtitle(wrong or self.HEROIC_LINE)
+        if wrong:
+            self.window.announce(wrong, Gtk.AccessibleAnnouncementPriority.MEDIUM)
+
+    def show_heroic(self):
+        state = self.heroic.state
+        held = self.install.has_focus()
+        self.heroic_end.set_visible_child_name({"failed": "absent"}.get(state, state))
+        if held:
+            self.on.grab_focus()                                     # the button that had it is gone
+        if state == "failed":
+            self.say_heroic("Not installed yet. Check the network, then try again.")
+        elif state == "there" and self.stack.get_mapped():
+            self.window.announce("Heroic is installed", Gtk.AccessibleAnnouncementPriority.MEDIUM)
+        if self.over and state != "busy":
+            self.tell_later()
+
+    # -- step 3
+
+    def set_page(self):
+        def button(what, pressed):
+            button = Gtk.Button(label="Open", valign=Gtk.Align.CENTER)
+            named(button, f"Open {what}")
+            button.connect("clicked", lambda _: pressed())
+            return button
+
+        def program(id_):
+            return lambda: run(["kstart", "--application", id_], 30, lambda _well: None)
+
+        def menu():
+            ask("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "activateLauncherMenu", None)
+        return self.page("You're set", "Here's where to find the rest.", self.rows(
+            self.row("io.github.kolunmi.Bazaar", "Store", "Programs, from chat and music to game tools", button("the Store", program("io.github.kolunmi.Bazaar"))),
+            self.row("io.github.ublue_os.yafti_gtk", "Setup Portal", "Mod tools, RGB, streaming, and system care", button("Setup Portal", program("io.github.ublue_os.yafti_gtk"))),
+            self.row("tgos-start", "Start menu", "Press the Windows key", button("the start menu", menu))))
+
+    # -- from one to the next, and the end
+
+    def go(self, step: int):
+        if step != self.step:                                        # the focus stays on the blue button, so a screen reader has to be told
+            self.window.announce(f"{self.names[step]}, step {step + 1} of 3", Gtk.AccessibleAnnouncementPriority.MEDIUM)
+        moves = step != self.step and self.window.get_settings().get_property("gtk-enable-animations")
+        for page in self.pages:
+            page.set_css_classes([])
+        if moves:
+            self.pages[step].add_css_class("forward" if step > self.step else "backward")
+        self.step = step
+        self.stack.set_visible_child_name(self.STEPS[step])
+        self.count.set_label(f"Step {step + 1} of 3")
+        self.back.set_visible(step > 0)
+        self.on.set_label("Next" if step < 2 else "Done")
+        self.on.grab_focus()
+
+    def key(self, _keys, key, *_):
+        if key != Gdk.KEY_Escape or self.step == 0:
+            return False
+        self.go(self.step - 1)
+        return True
+
+    def close(self, _window):
+        if self.over:
+            return False
+        ask("org.kde.ksmserver", "/KSMServer", "org.kde.KSMServerInterface", "isShuttingDown", None, self.closed)
+        self.over = True
+        self.window.set_visible(False)
+        return True
+
+    def closed(self, answer):
+        """The desktop closes every window when somebody signs out. That is no answer: the welcome comes back at the next sign-in, and Steam waits on."""
+        if answer and answer[0]:
+            self.app.quit()
+            return
+        self.looks.idle = self.end
+        write(state_file(os.environ), "done\n")
+        start_steam(self.steam.get_active(), self.end)
+
+    def end(self, *_):
+        """Ends when the last command has run. An installation goes on without a window, and a notice says how it went."""
+        if self.looks.busy or self.heroic.state == "busy":
+            return
+        self.app.quit()
+
+    def tell_later(self):
+        there = self.heroic.state == "there"
+        said = ("Heroic is installed", "You'll find it in the start menu.") if there else ("Heroic isn't installed", "Check the network, then get it from the Store.")
+        subprocess.Popen(["/usr/libexec/tgos/tgos-show-notice", "--urgency=normal", f"--icon={'applications-games' if there else 'dialog-warning'}", *said], stdin=subprocess.DEVNULL, start_new_session=True)
+        self.end()
+
+
+def start_steam(on: bool, then) -> None:
+    """As every later sign-in does it: systemd makes a unit of the autostart file, with TGOS's settings for Steam's memory."""
+    if steam_at_sign_in(os.environ, on):
+        systemd("Reload", None, lambda _answer: systemd("StartUnit", GLib.Variant("(ss)", (STEAM_UNIT, "replace")), then))
+    else:
+        then()
+
+
+def main() -> int:
+    file = state_file(os.environ)
+    shown = times_shown(file)
+    if shown is None or not on_the_desktop(os.environ):
+        return 0
+    toolkit()
+    windows = []
+
+    def begin(app):
+        if windows:                                                  # somebody started it twice
+            if not windows[0].over:
+                windows[0].window.present()
+        elif shown >= SHOWN_AT_MOST or not write(file, f"waiting {shown + 1}\n"):
+            app.hold()
+            write(file, "done\n")
+            start_steam(True, lambda *_: app.quit())
+        else:
+            css = Gtk.CssProvider()
+            css.load_from_string(CSS)
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            windows.append(Welcome(app))
+            app.hold()                                               # until the end, also without a window
+    app = Adw.Application(application_id="org.tgos.Welcome")
+    app.connect("activate", begin)
+    return app.run()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -57,6 +57,11 @@ if [[ -e "$CTX/packaging/look/build/fetch.sh" ]]; then
   TGOS_BUILD_CACHE="${TGOS_BUILD_CACHE:-$BUILD/fetched}" bash "$CTX/packaging/look/build/fetch.sh" "$CTX/packaging/look/build/fetched" >&2 \
     || die "the packages for the compile step could not be fetched (see above): nothing is built"
 fi
+# The packages of the everyday programs: the only part of the context that comes from the network, each with the checksum of the repository's list (D-530).
+if [[ -e "$REPO/packaging/apps/fetch.sh" ]]; then
+  bash "$REPO/packaging/apps/fetch.sh" "$BUILD/rpms" || die "the packages of the everyday programs did not come (see above): nothing is built"
+  rm -rf "$CTX/packaging/apps/rpms"; cp -r "$BUILD/rpms" "$CTX/packaging/apps/rpms"
+fi
 # The same rights everywhere: a Windows folder shows every file as rwxrwxrwx, a git checkout as 644 or 755. buildah records a digest of the context in the image's history, so the
 # rights would change the digest of the result (found by comparing GitHub's build with the lab's), although build.sh installs every file with rights of its own.
 find "$CTX" -type d -exec chmod 0755 {} +

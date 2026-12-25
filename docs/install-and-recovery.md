@@ -336,9 +336,10 @@ Set up the firmware (§1) first.
      once by itself; that is expected. If this first start hangs, see the first row of [§7](#7-recovery).
    - Log in with your password ([picture](../evidence/M5/0.1.4/by-hand/11-login-screen.png)). Two small messages may come up at
      the lower right ([picture](../evidence/M5/0.1.5/by-hand/18-desktop-and-its-messages.png)): "Announcements" tells
-     about a change in the system. If "Some System Updates Failed" comes up, see §6. Close both. The window Setup Portal opens
-     (up to 0.1.10 "Bazzite Portal"), and Steam downloads its client (about 480 MB) and then asks you to sign in. For Wi-Fi, click the network icon at the
-     right end of the bar at the bottom.
+     about a change in the system. If "Some System Updates Failed" comes up, see §6. Close both. For Wi-Fi, click the network icon at the right end of the bar at the bottom.
+   - **From 0.9 on** a window greets each new account: pick light or dark, install Heroic if you want it, and see where the rest is. Close it whenever you like. Then
+     Steam downloads its client (about 480 MB) and asks you to sign in. Setup Portal is in the start menu. Up to 0.1.10 the Portal ("Bazzite Portal") and Steam open by
+     themselves.
    - **Since 0.1.9:** if this start does not meet the anti-cheat requirements,
      one more notice, "This PC doesn't meet the anti-cheat requirements" (up to 0.1.10 "TGOS: this PC does not ..."), says what is not met, for example "Secure
      Boot" (up to 0.1.10 with the name of the check, SB-1); a click on it opens the dashboard (§3), which says what to do. In General mode it says that a restart
@@ -490,6 +491,15 @@ anti-cheat was seen to let the game run on Valve's SteamOS and to refuse other L
 `ujust tgos-status` shows what your PC proves. The dashboard's Games page shows the
 same list, your games first; since 0.1.9 it also puts your PC's own Secure Boot, TPM and measured-boot checks next to each such
 statement (E-108; from 0.9 on with **Advanced** on). Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it.
+
+**Your programs.** From version 0.9 on, a new TGOS opens photos, videos, music, PDF files and notes, and has a calculator. **Firefox** comes by itself as soon as the PC is online: up to about 700 MB, or 1.1 GB with an NVIDIA graphics card, once. Over a connection
+that is marked as metered it waits until you press its button in the bar. If you remove Firefox, it stays away.
+
+- **More programs are in the Store,** in the bar and in the start menu. Search, press **Install**, and the program is in the start menu. It updates by itself, and you remove it in the same place.
+- **An `.exe` or `.msi` is for Windows.** Many of these programs have a version in the Store: open the file, and TGOS shows you where to look. Games come through Steam, Heroic (Epic and GOG) or Lutris (Battle.net, EA, Ubisoft).
+- **A `.deb` or `.rpm` is for another Linux.** Look for the same program in the Store.
+- **Word, Excel and PowerPoint files** open in LibreOffice, which is in the Store.
+- **To open a kind of file in another program:** right-click such a file, choose **Open With** and **Other Application…**, pick the program, and check **Remember application association**. Your choice stays, also after an update.
 
 **A game that closes at its start.** From version 0.9 on, TGOS looks for the reason and tells you what it found: [when something goes
 wrong](when-something-goes-wrong.md#my-game-closed-and-i-dont-know-why).
