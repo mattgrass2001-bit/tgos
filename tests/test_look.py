@@ -461,8 +461,15 @@ def base(installed, tmp_path):
     (root / "usr/libexec/kscreenlocker_greet").write_text(" ".join(map("".join, re.findall(asked, (root / check.MODULES / "org/tgos/signin/Lock.qml").read_text()))))
     (root / check.USER / "plasma-login.service").write_text(f"[Service]\nExecStart=/{check.GREETER}\n")
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
-    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(set().union(*(check.used(some)[0] for some in (QMLS_ALL, *([p] for p in QMLS_ALL), [p for p in QMLS_ALL if "signin" not in str(p) and "sign-in" not in str(p) and "shells" not in str(p)])))))
-
+    qmls = sorted(LOOK.rglob("*.qml"))
+    ways = [p for p in qmls if any(part in str(p) for part in ("signin", "sign-in", "shells"))]
+    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(set().union(*(check.used(some)[0] for some in (qmls, *([p] for p in qmls), ways, [p for p in qmls if p not in ways])))))
+    # KDE's programs behind the look's own items, with the pages that are taken out of them, and what a notice can say of itself
+    pages = re.findall(r"qrc:\S+/(\w+\.qml)", "".join(p.read_text() for p in (LOOK / "files").rglob("qmldir")))
+    for link in (LOOK / "files" / check.APPLETS).glob("org.tgos.*.so"):
+        (applets / link.readlink()).write_bytes(" ".join(pages).encode("utf-16be"))
+    said = "".join(p.read_text() for p in (modules / "org/tgos/notices").glob("*.qml")) + (SHARE / "plasma/plasmoids/org.kde.plasma.notifications/contents/ui/Popup.qml").read_text()
+    (modules / "org/kde/notificationmanager/x.qmltypes").write_text(" ".join(f'"{n[0].upper()}{n[1:]}Role"' for n in set(re.findall(r"\.(\w+)", said))))
     (root / check.GTK / "gtk.css").write_text("@import 'colors.css';\n@import 'kde_window_geometry.css';\n")
     for language in check.LANGUAGES:
         for name, said in catalogs().items():
@@ -497,12 +504,18 @@ def test_the_build_stops_when_a_file_cannot_be_copied(tmp_path):
 
 def test_the_build_stops_when_a_base_lacks_what_the_look_relies_on(base):
     assert check.after(base) == []
-    needed = [p for p in base.rglob("*") if p.is_file() and not p.stat().st_size and p.parent != base / check.APPLETS] + [base / check.APPLETS / "org.kde.plasma.systemtray.so"]
+    needed = [p for p in base.rglob("*") if p.is_file() and not p.stat().st_size and p.parent != base / check.APPLETS]
     assert len(needed) > 25
     for path in needed:
         path.unlink()
         assert len(check.after(base)) == 1, path
         path.touch()
+    behind = [base / check.APPLETS / p.readlink() for p in (LOOK / "files" / check.APPLETS).glob("org.tgos.*.so")]
+    assert len(behind) > 1
+    for path in behind:
+        path.rename(base / "away")
+        assert path.stem in " ".join(check.after(base))
+        (base / "away").rename(path)
     for name in "usr/share/color-schemes/TGOSLight.colors", "usr/share/wallpapers/TGOS/metadata.json", "usr/share/plasma/desktoptheme/tgos/metadata.json":
         (base / name).rename(base / "away")
         assert check.after(base), name
@@ -1702,7 +1715,7 @@ def test_our_menu_and_our_status_panel_stand_in_the_place_of_kdes(tmp_path):
     for name in (*ours, "kicker", "systemtray", "clipboard"):
         (applets / f"org.kde.plasma.{name}.so").touch()
     subprocess.run(["bash", LOOK / "install.sh", tmp_path], check=True, capture_output=True)
-    assert sorted(p.name for p in applets.iterdir()) == [f"org.kde.plasma.{n}.so" for n in ("clipboard", "kicker", "systemtray")]
+    assert sorted(p.name for p in applets.iterdir() if not p.name.startswith("org.tgos.")) == [f"org.kde.plasma.{n}.so" for n in ("clipboard", "kicker", "systemtray")]
     assert not list(tmp_path.rglob("__pycache__")) and (tmp_path / "usr/libexec/tgos/recent-games").stat().st_mode & 0o777 == 0o755
     assert "Lucide" in (tmp_path / "usr/share/licenses/tgos/LICENSE.lucide").read_text(), "the icons' makers ask for their notice"
     pinned = configparser.ConfigParser(interpolation=None)
@@ -1744,7 +1757,7 @@ MEASURES = {
 OTHER_TIMES = {"Busy.qml": {"duration": {"1000"}}, "Skeleton.qml": {"duration": {"700"}, r"easing\.type": {"Easing.InOutSine"}}, "Clock.qml": {"pointSize": {"Application.font.pointSize * 6.4"}}, "Splash.qml": {"duration": {"700", "420", "250", "root.still", "root.stage >= 5"}}}
 
 
-@pytest.mark.parametrize("file", QMLS_ALL, ids=lambda f: f"{f.parent.parent.parent.name}-{f.stem}")
+@pytest.mark.parametrize("file", QMLS + [f for f in QMLS_ALL if any(part in str(f) for part in ("signin", "sign-in", "/shells/"))], ids=lambda f: f"{f.parent.parent.parent.name}-{f.stem}")
 def test_a_file_keeps_to_the_measures_that_all_screens_share(file):
     """Seven pieces of work are one design only while nobody picks a corner, a time or a size of letters of their own."""
     text = re.sub(r"//[^\n]*", "", file.read_text())

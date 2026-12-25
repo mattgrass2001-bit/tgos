@@ -1,0 +1,4 @@
+# KDE's own settings pages of the clock. They live inside its program, under names that QML does not take for a type
+Appearance 1.0 qrc:/qt/qml/plasma/applet/org/kde/plasma/digitalclock/configAppearance.qml
+Calendar 1.0 qrc:/qt/qml/plasma/applet/org/kde/plasma/digitalclock/configCalendar.qml
+TimeZones 1.0 qrc:/qt/qml/plasma/applet/org/kde/plasma/digitalclock/configTimeZones.qml
