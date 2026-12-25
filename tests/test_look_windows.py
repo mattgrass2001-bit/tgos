@@ -108,6 +108,44 @@ def test_every_motion_of_a_window_has_the_same_measures():
     assert asked == {"Duration": "0", "InScale": "0.96", "OutScale": "1"} and '"InScale", 0.96)' in SCRIPTS["scale"] and '"OutScale", 1)' in SCRIPTS["scale"]
 
 
+# KWin with one window, as far as the motion "maximize" asks for it. The size that KWin asks for comes later, as from a real program
+A_WINDOW = r"""
+const signal = () => { const all = []; return {connect: f => all.push(f), emit: (...x) => all.forEach(f => f(...x))}; };
+const running = new Map(), log = [];
+let next = 1;
+globalThis.Effect = {Translation: "way", Size: "size", CrossFadePrevious: "picture"};
+globalThis.QEasingCurve = {OutCubic: 1};
+globalThis.animationTime = x => x;
+globalThis.animate = x => x.animations.map(a => { running.set(next, {what: a.type, to: a.to}); return next++; });
+globalThis.retarget = (id, to) => running.has(id) && (running.get(id).to = to, true);
+globalThis.cancel = id => running.delete(id);
+globalThis.effect = {animationEnded: signal()};
+const w = {geometry: SMALL, screen: {geometry: {x: 0, y: 0, width: 1920, height: 1080}}, visible: true, hasDecoration: FRAME, setData() {}, windowMaximizedStateAboutToChange: signal(),
+           windowFrameGeometryChanged: signal(), windowMaximizedStateChanged: signal(), windowFullScreenChanged: signal()};
+globalThis.effects = {animationTimeFactor: 1, stackingOrder: [w], windowAdded: signal(), windowDeleted: signal(), screenLockingChanged: signal()};
+SCRIPT
+const seen = () => [...running.values()].map(x => x.what === "picture" ? `picture ${x.to}` : x.what).sort().join(" ");
+const press = to => { w.windowMaximizedStateAboutToChange.emit(w); log.push(seen()); const before = w.geometry; w.geometry = to; w.windowFrameGeometryChanged.emit(w, before); w.windowMaximizedStateChanged.emit(w); log.push(seen()); };
+const rest = () => { running.clear(); effect.animationEnded.emit(w); };
+press(LARGE); rest(); press(SMALL); rest(); press(LARGE); press(SMALL);
+console.log(JSON.stringify(log));
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+@pytest.mark.parametrize("frame", [True, False])
+def test_a_window_that_gets_smaller_is_seen_once(frame):
+    """KWin stretches the picture of before over the shadow, which a program with a frame of its own has only while it is not maximized: a see-through second window stood around it."""
+    code = (KWIN / "effects/maximize/contents/code/main.js").read_text().replace('"use strict";', "")
+    for name, value in {"SCRIPT": code, "FRAME": json.dumps(frame), "SMALL": "{x: 900, y: 500, width: 720, height: 430}", "LARGE": "{x: 0, y: 0, width: 1920, height: 1028}"}.items():
+        script = (A_WINDOW if name == "SCRIPT" else script).replace(name, value)
+    r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    grown = "picture 1 size way" if frame else "size way"
+    held = "picture 0"                              # until the program answers, what it showed before stays
+    assert json.loads(r.stdout) == [held, grown, held, "size way", held, grown, grown, "size way way"]
+
+
 def test_the_windows_files_stand_in_the_place_of_kdes():
     """So a version without the look has KDE's own again, and what a person has set for one of them counts. KWin's own list says what kind of effect each is."""
     assert not list(KWIN.glob("effects/*/metadata.json"))
