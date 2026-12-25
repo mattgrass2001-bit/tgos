@@ -917,7 +917,15 @@ python3 -I tools/new-base.py NEXT_VERSION --records RECORDS
 ```
 
 It changes `lab/bases.sh`, the lists of boot files and modules, two of the new kernel's three tables and the list of missing repairs (K-15), in about ten minutes, and refuses a base that is older or whose two editions do not match. Then it prints the lines for `lab/github/request.txt` that
-compare the bases and sweep the new kernel, and what a person has to read. What each part is for, and how to do one alone:
+compare the bases and sweep the new kernel, and what a person has to read.
+
+The packages of the everyday programs are the one part that needs podman and root (D-530): the build stops, and `tests/test_look_apps.py` fails, until their list fits the new base.
+
+```
+. lab/bases.sh; podman run --rm -v "$PWD/packaging/apps:/apps:z" "$DESKTOP_BASE" bash /apps/choose.sh
+```
+
+What each part is for, and how to do one alone:
 
 The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kernel unchanged. It booted the base's initramfs
 too until D-115; since 0.1.9 it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots

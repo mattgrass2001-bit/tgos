@@ -1,0 +1,9 @@
+[Unit]
+Description=Bring a web browser to a new PC as soon as it is online
+ConditionPathExists=%E/tgos/browser-wanted
+PartOf=graphical-session.target
+
+[Timer]
+OnActiveSec=5s
+OnUnitInactiveSec=2min
+AccuracySec=5s

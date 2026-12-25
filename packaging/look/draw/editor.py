@@ -3,7 +3,7 @@
 
 KDE's editors, Files' preview and every other program with KSyntaxHighlighting choose a set by themselves: the one whose ground and whose selection are those of the
 color scheme. So these two follow light and dark without a setting, and a person who has chosen another set keeps it. The colors are those of colors.py: few, and each
-readable on every ground it can stand on (tests/test_look_apps.py).
+readable on every ground it can stand on (tests/test_look_programs.py).
 """
 import json
 import sys

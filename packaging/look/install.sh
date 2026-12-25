@@ -144,10 +144,10 @@ put("etc/xdg/kcm-about-distrorc", "General", {"LogoPath": "/usr/share/icons/hico
 # where notices come, and without a line that runs out below them. Here and not in the looks' defaults, for the same reason
 put("etc/xdg/plasmanotifyrc", "Notifications", {"PopupPosition": "TopRight", "ShowPopupTimeout": "false"})
 put("etc/xdg/gtk-3.0/settings.ini", "Settings", {"gtk-theme-name": "Breeze"})
-# what is pinned in the start menu of a new account
+# what is pinned in the start menu of a new account: two rows of six. What is not in the system leaves no gap, and the browser's place shows the one that is there
 put("usr/share/kde-settings/kde-profile/default/xdg/kicker-extra-favoritesrc", "General", {"IgnoreDefaults": "true", "Prepend": ";".join((
-    "org.kde.dolphin.desktop", "preferred://browser", "steam.desktop", "net.lutris.Lutris.desktop", "io.github.kolunmi.Bazaar.desktop", "org.tgos.Dashboard.desktop",
-    "systemsettings.desktop", "org.kde.konsole.desktop", "org.kde.spectacle.desktop", "org.kde.kate.desktop", "org.kde.plasma-systemmonitor.desktop")) + ";"})
+    "preferred://browser", "org.kde.dolphin.desktop", "steam.desktop", "net.lutris.Lutris.desktop", "io.github.kolunmi.Bazaar.desktop", "systemsettings.desktop",
+    "org.kde.koko.desktop", "org.kde.haruna.desktop", "org.kde.elisa.desktop", "org.kde.kalk.desktop", "org.kde.spectacle.desktop", "org.tgos.Dashboard.desktop")) + ";"})
 gtk2 = root / "etc/xdg/gtk-2.0/gtkrc"
 if gtk2.exists():
     text = re.sub(r'gtk-theme-name\s*=\s*"[^"]*"', 'gtk-theme-name="Breeze"', gtk2.read_text())

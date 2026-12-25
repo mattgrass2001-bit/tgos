@@ -10,7 +10,7 @@ style; Settings took 59 ms longer, in 848 ms. When the style cannot be loaded, t
 
 | Where | What runs | Level |
 |---|---|---|
-| Unit tests, `tests/test_look_apps.py` and `tests/test_edge_cases_lab.py` | the build step's checks, the patches, the colors and measures, the lab case on made-up answers | UNIT |
+| Unit tests, `tests/test_look_programs.py` and `tests/test_edge_cases_lab.py` | the build step's checks, the patches, the colors and measures, the lab case on made-up answers | UNIT |
 | A container | the base's own Plasma 6.8.4 and KWin with the compiled style, light and dark: pictures of all 65 pages of Settings, of the programs, of the questions, with one administrator and with two, in German with letters of 14 points | UNIT: nothing started |
 | The lab case `the-look-of-the-programs` (`lab/edge-cases.py`) | a VM on one of GitHub's machines: a real start, a login by keyboard, eight programs in light and dark, a file window, the administrator's password right, wrong and refused, how long programs take to open, and the same with a damaged style | VIRTUAL |
 
@@ -31,6 +31,8 @@ How long a program takes from its start until its window has a picture, the midd
 | Settings | 848 ms | 789 ms |
 
 The case fails when a program needs more than 1.2 times the time with Breeze and 80 ms on top.
+
+In the container we also opened the everyday programs of [D-530](../../docs/decisions.md#d-530) with it, in light and dark: Okular with a PDF file, Koko, Elisa, Haruna and Kalk. All five drew with it and none crashed. They had no photos, music or films to show.
 
 ## With a style that cannot be loaded
 
