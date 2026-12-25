@@ -18,6 +18,7 @@ settings from there. What a failed command said is kept in a file for this user 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import fcntl
 import json
 import os
@@ -41,6 +42,7 @@ CHANGES = ("requested-packages", "requested-local-packages", "requested-base-rem
 UPDATERS = ("uupd.service", "uupd-manual.service")
 ROOM = {"/boot": 400, "/sysroot": 15000}               # MiB: a kernel's folder and a version with much to spare
 STOPS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+HELD: list[int] = []                                   # a signal that asked this program to stop
 
 
 class Stop(Exception):
@@ -60,19 +62,42 @@ def deaf() -> None:
 
 
 def stopped(number: int, _frame) -> None:
-    deaf()                                                 # a second one must not end the way back
-    sys.exit(128 + number)
+    """Only noted. The program ends between two commands (E-846): one that is killed in the middle of a command ends its sudo alone, and the rpm-ostree that sudo began goes on, loading a build
+    after everything was looked at."""
+    HELD.append(number)
+    with contextlib.suppress(OSError):                     # not say(): the signal may have come in the middle of a print
+        if len(HELD) == 1:
+            os.write(1, b"\nStopping as soon as the command that runs now has ended ...\n")
+
+
+def may_go_on() -> None:
+    if HELD:
+        sys.exit(128 + HELD[0])
+
+
+def nap(seconds: int) -> None:
+    for _ in range(seconds):
+        may_go_on()
+        time.sleep(1)
+
+
+def call(cmd: list[str]) -> subprocess.CompletedProcess:
+    """Its output goes through pipes. With a file there, sudo takes the terminal's keys for the command alone, and Ctrl+C does not reach this program."""
+    may_go_on()
+    p = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    may_go_on()
+    return p
 
 
 def out(cmd: list[str], why: str = "", patience: int = 1200) -> str:
     """What a command prints. rpm-ostree refuses at once while another program holds ostree's lock, which every `bootc status` does for a moment (KI-283) and `ostree admin post-copy` for
     minutes: then again."""
     end, told = time.monotonic() + patience, False
-    while (p := subprocess.run(cmd, capture_output=True, text=True, check=False)).returncode != 0 and "ransaction in progress" in p.stderr and time.monotonic() < end:
+    while (p := call(cmd)).returncode != 0 and "ransaction in progress" in p.stderr and time.monotonic() < end:
         if not told:
             say("Another program is changing the system's versions. Waiting for it, for 20 minutes at most ...")
         told = True
-        time.sleep(5)
+        nap(5)
     if p.returncode != 0:
         fd, name = tempfile.mkstemp(prefix="load-dev-build-", suffix=".txt")          # 0600
         with open(fd, "w") as f:
@@ -86,7 +111,7 @@ def deployments(patience: int = 0) -> list[dict]:
     while (s := json.loads(out(["rpm-ostree", "status", "--json"]))).get("transaction"):
         if time.monotonic() >= end:
             raise Stop("rpm-ostree is at work")
-        time.sleep(5)
+        nap(5)
     return s["deployments"]
 
 
@@ -158,7 +183,7 @@ def idle() -> None:
 def before(image: str) -> tuple[int, dict]:
     """The running version and its place in the list."""
     idle()
-    if subprocess.run(["pgrep", "-x", "wineserver"], capture_output=True, check=False).returncode == 0 or list(Path("/sys/fs/cgroup/user.slice").rglob("app-steam-app*.scope")):
+    if call(["pgrep", "-x", "wineserver"]).returncode == 0 or list(Path("/sys/fs/cgroup/user.slice").rglob("app-steam-app*.scope")):
         raise Stop("a game runs")
     if "tgos.mode=protected" not in Path("/proc/cmdline").read_text().split():
         raise Stop("this start is not the protected entry")
@@ -193,20 +218,21 @@ def loaded(run: dict, address: str, want: str, locked: bool) -> dict:
     return new
 
 
-def take_back(address: str, seconds: int = 1800) -> bool:
-    """The build is not loaded any more. rpm-ostree may still be loading it, and refuses the removal until it has ended."""
+def take_back(address: str, seconds: int = 1800) -> list[dict]:
+    """The versions without the build, or nothing if it could not be removed. rpm-ostree may still be loading it, and refuses the removal until it has ended."""
     end = time.monotonic() + seconds
-    time.sleep(3)                                          # a rebase that was just begun is not in rpm-ostree's status yet, and it goes on without this program
+    nap(3)                                                 # rpm-ostree's list is renewed at the end of a change that succeeded, and a moment later after one that failed or was canceled
     while True:
         try:
-            if not any(d.get("staged") and follows(d) == address for d in deployments()):
-                return True
-            subprocess.run(["sudo", "rpm-ostree", "cleanup", "-p"], capture_output=True, check=False)
+            deps = deployments()
+            if not any(d.get("staged") and follows(d) == address for d in deps):
+                return deps
+            call(["sudo", "rpm-ostree", "cleanup", "-p"])
         except (Stop, ValueError, KeyError, OSError):
             pass
         if time.monotonic() > end:
-            return False
-        time.sleep(5)
+            return []
+        nap(5)
 
 
 def no_updates(d: dict, image: str) -> str:
@@ -229,6 +255,7 @@ def load(image: str, address: str, want: str, wait: int) -> None:
         out(["sudo", "ostree", "admin", "pin", str(n)])
     finally:
         signal.pthread_sigmask(signal.SIG_SETMASK, before_pin)
+        may_go_on()
     say("Loading it takes some minutes. Leave this window open.")
     try:
         out(["sudo", "rpm-ostree", "rebase", "--lock-finalization", SIGNED + address], "the build could not be loaded")
@@ -241,22 +268,24 @@ def load(image: str, address: str, want: str, wait: int) -> None:
         if [w for w in have if w not in add] != old or not set(add) <= set(have):
             raise Stop("the next start's kernel parameters are not those of before and the new ones")
         say(f"the next start has the {len(old)} kernel parameters of before and {len(add)} new ones")
-        time.sleep(wait)                                   # tgos-verity-migrate starts by itself after a version was loaded; a restart in the middle could lose it before 0.1.10
+        nap(wait)                                          # tgos-verity-migrate starts by itself after a version was loaded; a restart in the middle could lose it before 0.1.10
         end = time.monotonic() + 2400
         while out(["systemctl", "show", "-P", "ActiveState", "tgos-verity-migrate.service"]).strip() in ("active", "activating", "deactivating", "reloading"):
             if time.monotonic() > end:
                 raise Stop("tgos-verity-migrate still works after 40 minutes")
-            time.sleep(5)
+            nap(5)
         idle()
         loaded(run, address, now["Digest"], locked=True)
         out(["sudo", "ostree", "admin", "lock-finalization", "--unlock"])
         loaded(run, address, now["Digest"], locked=False)
+        may_go_on()
     except BaseException:
         deaf()                                             # also when a step failed by itself: a signal now must not end the way back
+        HELD.clear()
         say("It did not work. Taking the build back; this can take some minutes ...")
-        if take_back(address):
-            say(f"Taken back: {run.get('version')} starts at the next restart, and stays pinned.")
-            if not (deps := deployments())[0].get("staged"):
+        if deps := take_back(address):
+            say(f"Taken back: {deps[0].get('version')} starts at the next restart. {run.get('version')} stays pinned.")
+            if not deps[0].get("staged"):
                 say(no_updates(deps[0], image).strip())
         else:
             say("NOT taken back. Before the next restart, run: sudo rpm-ostree cleanup -p")
