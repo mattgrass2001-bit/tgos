@@ -30,6 +30,7 @@ Front {
     // When the button opens nothing, the field comes back: nobody is left without a place to type
     asksSecret: typed || person?.name === refused || (person?.needsPassword ?? true) && !bus.item?.open.includes(person?.name)
     property string refused
+    property bool gave                   // a password was sent, and not only the button pressed
     onAsksSecretChanged: { clear(); Qt.callLater(typing) }
     failed: Gaps.other(i18nd("plasma_login", "Login Failed"), "Login Failed", i18nd("Linux-PAM", "Authentication failure"))
     question: Gaps.it(Gaps.other(i18nd("plasma_login", "Password"), "Password", i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:placeholder in text field", "Password")))
@@ -63,6 +64,7 @@ Front {
             message = "";
             said = [];
             busy = true;
+            gave = asksSecret;
             state.handleLoginRequest(who, asksSecret ? secret : "");
         }
     }
@@ -92,7 +94,7 @@ Front {
         function onLoginFailed() {
             page.busy = false;
             if (!page.asksSecret) { page.refused = page.person?.name ?? "" }
-            page.message = page.said.length ? page.said.join("\n") : page.words.wrong;
+            page.message = page.said.length ? page.said.join("\n") : page.gave ? page.words.wrong : page.failed;
             page.bad = true;
             page.clear();
             Qt.callLater(page.typing);           // KDE's page below takes the keyboard for itself at the same moment

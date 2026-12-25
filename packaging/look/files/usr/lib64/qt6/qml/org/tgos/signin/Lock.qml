@@ -181,7 +181,7 @@ Item {
         buttonText: asksSecret || root.open ? i18ndc(root.domain, "@action:button no-password unlock", "Unlock") : ""
         failed: i18ndc(root.domain, "@info:status", "Unlocking failed")
         hint: access.slowKeysEnabled ? i18ndc(root.domain, "@info:status", "Slow Keys are enabled")
-            : authenticator.authenticatorTypes & ScreenLocker.Authenticator.Fingerprint ? words.finger : ""
+            : !root.open && authenticator.authenticatorTypes & ScreenLocker.Authenticator.Fingerprint ? words.finger : ""
 
         onWoken: root.wake()
         onSent: {

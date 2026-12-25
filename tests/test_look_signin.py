@@ -259,6 +259,20 @@ def test_without_a_password_there_is_a_button_and_a_field_when_it_opens_nothing(
     failed = re.search(r"(?s)function onLoginFailed\(\) \{(.*?)\n        \}", page)[1]
     assert failed.index("page.refused = page.person?.name") < failed.index("typing"), "the field comes, and with it the keyboard"
     assert 'refused = "";' in re.search(r"function choose\(.*", page)[0], "somebody else, or the same person once more, gets the button again"
+    says = re.search(r"page\.message = (page\.said\.length .*);", failed)[1]
+    for said, gave, text in ("[]", "true", "wrong password"), ("[]", "false", "failed"), ("['locked']", "false", "locked"):
+        done = subprocess.run([shutil.which("node"), "-e", f"const page = {{said: {said}, gave: {gave}, words: {{wrong: 'wrong password'}}, failed: 'failed'}}; console.log({says})"], capture_output=True, text=True, timeout=30)
+        assert done.stdout == f"{text}\n", "nobody hears of a wrong password who typed none"
+    assert page.index("gave = asksSecret;") < page.index("state.handleLoginRequest(")
+
+
+def test_a_lock_that_one_press_opens_does_not_ask_for_a_finger():
+    """The check for fingers is ended with the other one, and without an answer from it kscreenlocker says after two seconds that there is a reader."""
+    hint = re.search(r"(?s)\n        hint: (.*?)\n\n", LOCK.read_text())[1]
+    known = "const access = {slowKeysEnabled: false}, authenticator = {authenticatorTypes: 1}, ScreenLocker = {Authenticator: {Fingerprint: 1}}, words = {finger: 'finger'}"
+    for is_open, text in ("true", ""), ("false", "finger"):
+        done = subprocess.run([shutil.which("node"), "-e", f"{known}, root = {{open: {is_open}}}; console.log({hint})"], capture_output=True, text=True, timeout=30)
+        assert done.stdout == f"{text}\n", done.stderr
 
 
 def test_the_sign_in_asks_the_accounts_service_who_has_no_password():

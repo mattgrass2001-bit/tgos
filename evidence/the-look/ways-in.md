@@ -84,7 +84,17 @@ The page asks the accounts service now.
 | the same, after the change | one key, then a press on the button; one key, then Return; one key and 14 seconds of rest, then Return twice | "Unlock" comes and the lock stays. The press opens it, Return opens it. After ten seconds the button goes out of sight; the next Return only wakes the page, and the one after it opens |
 | the same | an account with a password | the field, and the password opens it |
 
-LABRUN
+In a VM (VIRTUAL), with images built from the state named here and the case `the-sign-in-and-the-lock`: an account whose password was taken away and one that never had one, each with a press on the button at the sign-in, a key and Return at the lock. Then the first one gets a password while
+its button stands on the screen.
+
+| Run | State | Result |
+|---|---|---|
+| [13](https://github.com/mattgrass2001-bit/tgos/actions/runs/51858521546) | `bb4f3e55` | The first account: "Log In" opens the desktop, the lock stays after a key, and Return on "Unlock" opens it. The next presses of the mouse went nowhere, so 4 of 31 checks failed. The fault was the lab's: a click at the place of the last one did not tell a sign-in screen that had started since where the pointer is. `lab/vm-display.py` moves the pointer first now (`tests/test_vm_display.py`) |
+| the same | `bb4f3e55` | `a-sign-in-or-a-lock-that-fails`: all 23 checks passed |
+| [14](https://github.com/mattgrass2001-bit/tgos/actions/runs/51862361856) | `e4b10516` | All 31 checks passed, for both accounts. When the button opened nothing, the field came, and the password opened the desktop. The pictures showed two wrong lines: "That password didn't work" though nobody had typed one, and "Or use your fingerprint" at the lock of a PC without a reader |
+| 15 | RUN15STATE | RUN15 |
+
+"Or use your fingerprint" came because the page ends all checks once the lock is open, and `kscreenlocker` takes a check for fingers without an answer for a reader after two seconds. The page asks for no finger now where one press opens.
 
 ## Two reviews
 
