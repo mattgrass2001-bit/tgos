@@ -7658,7 +7658,7 @@ def a_pc_with_people(v: Edge) -> None:
           "printf 'KWIN_COMPOSE=O2\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\n' > ~/.config/environment.d/lab.conf; sudo systemctl unmask plasmalogin.service")
 
 
-@case("D-510 RR-33", 60)
+@case("D-510 D-512", 60)
 def the_sign_in_and_the_lock(v: Edge):
     """TGOS's pages for signing in and for the lock as people meet them: from the start of the PC to the desktop, on four screens, with ten accounts, long names and other languages, a wrong password three times,
     Caps Lock, the keys on the screen, a password that only a German keyboard can type, an account without a password, the desktop locked and opened twenty times, a white picture of the person's own, somebody
@@ -7833,7 +7833,7 @@ def the_sign_in_and_the_lock(v: Edge):
     v.r.check(page == OURS and v.answer(BOOT_ID) != start, f"Restart on TGOS's page restarts the PC with Return: {page}")
 
 
-@case("D-511 KI-630 UI-14", 45)
+@case("D-511 KI-630", 45)
 def a_sign_in_or_a_lock_that_fails(v: Edge):
     """Nobody is locked out by TGOS's pages. When their files can't be loaded KDE's own come, for signing in, for the lock and for restarting, and the password opens them. When the lock's program crashes the PC
     stays locked and a new page comes. When the sign-in program crashes, once or again and again, when its KWin does, when the password check never answers, and when the password has to be changed first, there is
