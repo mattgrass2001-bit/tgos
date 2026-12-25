@@ -444,7 +444,7 @@ def base(installed, tmp_path):
     text = "".join(p.read_text() for p in [*LOOK.rglob("*.qml"), NEW_BAR])
     runners = re.findall('"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", (MENU / "contents/ui/main.qml").read_text())[1])
     for path in [*(root / f"usr/share/krunner/dbusplugins/{x}.desktop" if "-runner-" in x else root / f"usr/lib64/qt6/plugins/kf6/krunner/{x}.so" for x in runners), *(applets / f"{x}.so" for x in set(re.findall(r'addWidget\("([\w.]+)"', text)) | {f"org.kde.plasma.{n}" for n in check.REPLACED}),
-                 *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x != "org.tgos.look"),
+                 *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x not in ("org.tgos.look", *check.INSIDE)),
                  root / "usr/share/fonts/a/AdwaitaSans-Regular.ttf", root / "usr/share/fonts/fira-code/FiraCode-Regular.ttf", root / "usr/share/icons/breeze_cursors/cursors/x",
                  root / "usr/share/kwin/tabbox/thumbnail_grid/x", root / check.LOOKS / "org.kde.breeze.desktop/x", root / "usr/lib64/qt6/plugins/org.kde.kdecoration3/org.kde.breeze.so"]:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -480,7 +480,7 @@ def test_the_build_stops_when_a_file_cannot_be_copied(tmp_path):
 
 def test_the_build_stops_when_a_base_lacks_what_the_look_relies_on(base):
     assert check.after(base) == []
-    needed = [p for p in base.rglob("*") if p.is_file() and not p.stat().st_size and p.parent != base / check.APPLETS]
+    needed = [p for p in base.rglob("*") if p.is_file() and not p.stat().st_size and p.parent != base / check.APPLETS and p.suffix != ".disabled"]
     assert len(needed) > 25
     for path in needed:
         path.unlink()
@@ -530,10 +530,11 @@ def test_the_build_stops_when_kde_has_no_words_for_a_text_that_we_borrow(base):
 
 def test_our_own_words_stand_where_kde_has_none(base):
     """Say.it() is around exactly the texts that Say.qml has words for."""
-    asked = {text for f in QMLS for text in re.findall(r'Say\.it\(i18nd\w?\([^()]*"([^"]+)"\)\)', f.read_text())}
+    every = sorted(LOOK.rglob("*.qml"))
+    asked = {text for f in every for text in re.findall(r'Say\.it\(i18nd\w?\([^()]*"([^"]+)"\)\)', f.read_text())}
     ours = {lang: set(re.findall(r'"([^"]+)": "', words)) for lang, words in re.findall(r'(?s)"(\w+)": \{(.*?)\}', (PARTS / "Say.qml").read_text())}
     assert set(ours) <= set(check.LANGUAGES) and set.union(*ours.values()) == asked
-    everything = {(context, text): name for name, context, text in check.borrowed(QMLS)}
+    everything = {(context, text): name for name, context, text in check.borrowed(every)}
     for lang, texts in ours.items():
         for (context, text), name in everything.items():
             if text in texts:

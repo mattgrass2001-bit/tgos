@@ -1,0 +1,164 @@
+"""What is plugged in, and what is playing: two parts of the bar's tray in the look (packaging/look). There is no Plasma here: the real thing is tried in the lab. These find what can be found
+by reading, and each one holds a fault that was made, or one that would cost somebody data or a game."""
+import json
+import re
+import shutil
+import subprocess
+import xml.etree.ElementTree as ET
+
+import pytest
+
+import test_look
+from test_look import LOOK, SHARE, check, icons, without_words    # noqa: F401  (icons is a fixture)
+
+PACKAGES = SHARE / "plasma/plasmoids"
+DEVICES, MEDIA = PACKAGES / "org.kde.plasma.devicenotifier", PACKAGES / "org.kde.plasma.mediacontroller"
+QMLS = sorted([*DEVICES.rglob("*.qml"), *MEDIA.rglob("*.qml")])
+
+
+def text(package, name):
+    return (package / "contents/ui" / name).read_text()
+
+
+def blocks(said, kind):
+    """Every `KIND { ... }` of a file, with what is in it."""
+    for start in re.finditer(rf"\b{kind} \{{", said):
+        depth, end = 0, start.end() - 1
+        while True:
+            depth += {"{": 1, "}": -1}.get(said[end], 0)
+            end += 1
+            if not depth:
+                yield said[start.start():end]
+                break
+
+
+@pytest.mark.parametrize("file", QMLS, ids=lambda f: f"{f.parts[-4].split('.')[-1]}-{f.stem}")
+def test_a_file_is_whole_and_keeps_the_rules_of_the_look(file):
+    test_look.test_a_file_of_the_bar_is_whole(file)
+    test_look.test_a_file_keeps_to_the_measures_that_all_screens_share(file)
+    raw = file.read_text()
+    body = without_words(raw)
+    assert set(re.findall(r'color: "(\w+)"', raw)) <= ({"white"} if file.name == "Position.qml" else set()) and not re.search(r"#[0-9a-fA-F]{6}", raw), "only the knob of a slider has a color of its own"
+    assert not re.search(r"Animator\b|SpringAnimation|SmoothedAnimation", body), "they run too fast on a second, slower screen"
+    assert not re.search(r"\bi18nc?p?\(", body), "KDE's texts are in a catalog with another name than this item has here: i18nd"
+
+
+@pytest.mark.parametrize("package, says", [
+    (DEVICES, {"X-Plasma-NotificationArea": "true", "X-Plasma-NotificationAreaCategory": "Hardware", "X-Plasma-Provides": ["org.kde.plasma.removabledevices"]}),
+    (MEDIA, {"X-Plasma-NotificationArea": "true", "X-Plasma-NotificationAreaCategory": "SystemServices", "X-Plasma-Provides": ["org.kde.plasma.multimediacontrols"],
+             "X-Plasma-DBusActivationService": "org.mpris.MediaPlayer2.*"}),
+], ids=["devices", "media"])
+def test_the_tray_knows_the_part_as_it_knew_kdes(package, says):
+    """These words of KDE's own files put it into the tray, and the last one loads the player only when a program plays something. A new account has the part only with EnabledByDefault."""
+    said = json.loads((package / "metadata.json").read_text())
+    assert {k: said.get(k) for k in says} == says and said["KPlugin"]["EnabledByDefault"] is True
+    assert [x for x in check.LANGUAGES if not said["KPlugin"].get(f"Name[{x}]")] == [], "the tray writes this name above the panel"
+
+
+def test_the_settings_of_a_person_stay_and_the_pcs_own_disks_are_not_shown():
+    """The names and defaults of KDE's file. With another name a choice is lost; with another default somebody finds the disk that Windows is on in a list with "Remove"."""
+    said = {e.get("name"): e[0].text for e in ET.parse(DEVICES / "contents/config/main.xml").iter("{http://www.kde.org/standards/kcfg/1.0}entry")}
+    assert said == {"removableDevices": "true", "nonRemovableDevices": "false", "allDevices": "false", "popupOnNewDevice": "true"}
+    assert set(re.findall(r"\bchosen\.(\w+)", text(DEVICES, "main.qml"))) | {"nonRemovableDevices"} == set(said)
+
+
+def test_a_stick_that_is_plugged_in_does_not_take_the_keyboard_from_a_game():
+    """The window manager gives a panel the keyboard when it opens. So the panel never opens by itself: a card without the keyboard comes, and not for what was there at the sign-in."""
+    for file in DEVICES.rglob("*.qml"):
+        assert not re.search(r"\bexpanded = (?!false)", without_words(file.read_text())), file.name
+    window = next(blocks(text(DEVICES, "Came.qml"), r"PlasmaCore\.Dialog"))
+    assert "type: PlasmaCore.Dialog.Notification\n" in window and "flags: Qt.WindowDoesNotAcceptFocus\n" in window
+    assert not re.search(r"forceActiveFocus|requestActivate|\bfocus: true", text(DEVICES, "Came.qml"))
+    comes = re.search(r"onLastUdiChanged: if \((.*)\) \{", text(DEVICES, "main.qml"))[1]
+    assert "chosen.popupOnNewDevice" in comes and "!starting.running" in comes and "lastDeviceAdded" in comes
+
+
+def test_the_names_of_others_are_no_markup_and_the_systems_words_are_whole():
+    """The name of a stick and the title of a song come from anywhere: "<img src=...>" stands there as it was written. And what the system says when it can't let go of a stick names the program
+    that still uses it, at the end of the sentence."""
+    for file in QMLS:
+        said = file.read_text()
+        assert all("textFormat: Text.PlainText" in block for block in blocks(said, "Text")), file.name
+        assert not re.search(r"RichText|StyledText|AutoText|MarkdownText", said), file.name
+    assert all("toolTipTextFormat: Text.PlainText" in text(p, "main.qml") for p in (DEVICES, MEDIA))
+    status = [b for b in blocks(text(DEVICES, "Drive.qml"), "Text") if "text: drive.status" in b]
+    assert len(status) == 1 and "wrapMode: Text.Wrap" in status[0] and not re.search(r"elide|maximumLineCount", status[0])
+
+
+def test_a_press_on_a_line_never_repairs_and_never_unplugs():
+    """A repair writes on the disk, and unplugging takes away what somebody wanted to open. Both have a button of their own. And the second of two quick presses on that button finds nothing below it."""
+    said = text(DEVICES, "Drive.qml")
+    opens = re.search(r"(?s)    function open\(\): void \{\n(.*?)\n    \}\n", said)[1]
+    damaged = re.search(r"(?s)if \(damaged\) \{(.*?)\n        \}", opens)[1]
+    assert "act(" not in damaged and "more = true" in damaged and opens.index("if (damaged)") < opens.index("act(")
+    assert re.search(r"else if \(!ejects\) \{(?s:.*)act\(actions\.defaultActionName\)", opens) and opens.count("defaultActionName") == 1
+    end = next(b for b in blocks(said, "MouseArea") if "id: main" in b)
+    assert not re.search(r"^            (visible|enabled|onClicked)", end, re.M), "it takes the presses also when the button in it is gone"
+
+
+def test_what_can_be_unplugged_is_said_only_when_it_is_true():
+    """KDE keeps "can now be safely removed" with a line until the next time. The tick needs that it went well and that it is closed; a line that opens again has no tick."""
+    safe = re.search(r"readonly property bool safe: (.*)", text(DEVICES, "Drive.qml"))[1]
+    assert {'message !== ""', "!failed", "!mounted"} <= set(safe.split(" && "))
+    assert re.search(r"onWordsChanged: heard = false\n", text(DEVICES, "Drive.qml")) and "if (!shown) { heard = true" in text(DEVICES, "Drive.qml")
+
+
+def run(program):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("there is no node to run a part of the file with")
+    return json.loads(subprocess.run([node, "-e", f"console.log(JSON.stringify((() => {{ {program} }})()))"], check=True, capture_output=True, text=True).stdout)
+
+
+def test_lines_say_goodbye_in_the_order_in_which_they_stood():
+    """KDE takes the line of a stick out of its list the moment it has no power. Ours stays for five seconds at the same place. With three at once they changed places."""
+    changes = re.search(r"(?s)rows\.parting = (\[\.\.\.rows\.parting\.filter.*?\]);\n", text(DEVICES, "Rows.qml"))[1]
+    program = """
+        const names = ["a", "b", "c", "d"], rows = { parting: [] }, order = %s;
+        for (const name of order) { const index = names.indexOf(name), said = name !== "d", item = { last: name }; names.splice(index, 1); rows.parting = %s }
+        const out = []; for (let i = 0; i <= names.length; i++) { out.push(...rows.parting.filter(p => p.at === i).map(p => p.device)); if (i < names.length) { out.push(names[i].toUpperCase()) } }
+        return out"""
+    assert run(program % ('["c", "a", "b"]', changes)) == ["a", "b", "c", "D"]
+    assert run(program % ('["a", "b", "c"]', changes)) == ["a", "b", "c", "D"]
+    assert run(program % ('["b", "d"]', changes)) == ["A", "b", "C"]
+
+
+def test_a_player_that_lies_about_its_time_does_not_leave_the_line():
+    """A player said 9:59 in a song of 3:20, a station on the internet has no length at all, and one said less than nothing."""
+    held = re.search(r"function held\(time: real\): real \{ (.*) \}\n", text(MEDIA, "Position.qml"))[1]
+    program = "const held = (time, length, known = length > 0) => {{ {} }}; return [[599, 200], [100, 200], [-5, 200], [4000, 0], [-5, 0]].map(x => held(...x))".format(held)
+    assert run(program) == [200, 100, 0, 4000, 0]
+    seeks = re.search(r"Timer \{ id: sending;.*", text(MEDIA, "Position.qml"))[0]
+    assert "if (line.movable)" in seeks, "a player that can't go to another place is not asked to"
+
+
+def test_a_player_is_only_asked_for_what_it_can_do_and_may_leave_at_any_time():
+    """A player may quit while its panel is open: from then on there is none to ask, and a name without the question mark is an error for each of the panel's lines."""
+    asks = re.findall(r"if \((?:\w+\) \{ if \()?([^{]*)\) \{ player\.(\w+)\(\)", text(MEDIA, "main.qml")) + re.findall(r"else if \(([^{]*)\) \{ player\.(\w+)\(\)", text(MEDIA, "main.qml"))
+    can = {"Pause": "canPause", "Play": "canPlay", "Next": "canGoNext", "Previous": "canGoPrevious", "Stop": "canStop", "Raise": "canRaise"}
+    assert {what for _, what in asks} == set(can) and all(can[what] in when for when, what in asks)
+    for file in MEDIA.rglob("*.qml"):
+        for line in file.read_text().splitlines():
+            if not re.search(r"\bfunction |\bonClicked: |\bonTriggered: |^\s*//", line):         # what somebody presses is only there with a player
+                assert not re.search(r"\bplayer\.", line), f"{file.name}: {line.strip()}"
+
+
+def test_every_sign_is_drawn_here(icons):    # noqa: F811
+    """One that is missing comes from Breeze, in another hand."""
+    drawn = {p.stem.removesuffix("-symbolic") for p in (icons / "TGOS").rglob("*.svg")}
+    asked = {n.removesuffix("-symbolic") for f in QMLS for n in re.findall(r'"([a-z0-9]+(?:-[a-z0-9]+)+)"', f.read_text())}
+    assert len(asked) > 15 and asked - drawn == set()
+
+
+def test_the_wheel_turns_the_volume_by_whole_steps():
+    """A touchpad reports many small movements: each one was a whole step, and the volume was gone at once."""
+    wheel = re.search(r"(?s)onWheel: wheel => \{(.*?)\n    \}", text(MEDIA, "Sign.qml"))[1]
+    assert "turned / 120" in wheel and "turned -= steps * 120" in wheel and "global.volumeStep" in text(MEDIA, "main.qml")
+
+
+def test_the_build_asks_about_both_parts():
+    """check.py reads every file of the look: here only that these two are among them, with the programs of KDE that they need."""
+    names, modules = check.used(QMLS)
+    assert {"plasma.applet.org.kde.plasma.devicenotifier", "plasma.applet.org.kde.plasma.mediacontroller", "org.kde.plasma.private.mpris"} <= modules
+    assert {"DeviceFilterControl", "unmountAllRemovables", "Mpris2Model", "GlobalConfig"} <= names
+    assert {p.readlink().name for p in (LOOK / "files" / check.APPLETS).glob("org.tgos.*.so")} >= {"org.kde.plasma.devicenotifier.so", "org.kde.plasma.mediacontroller.so"}
