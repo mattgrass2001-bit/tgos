@@ -9,7 +9,7 @@ Each build has a file named after its commit, and a second one, with the package
 |---|---|---|---|
 | `dev-gae80e48`, the first with the number 0.9.0 (digest `sha256:83df3a891873...`) | 0.1.10 | [PASS, 23 checks](dev-gae80e48.txt) | [PASS, 47 checks](dev-gae80e48-cowsay.txt), in the third run |
 | `dev-ge6ac8ea`, the first with the whole look but the startup screens and the sign-in and lock screens (digest `sha256:55e3377ff165...`) | 0.1.10 | | [PASS, 47 checks](dev-ge6ac8ea-cowsay.txt), held by its digest |
-| `dev-g6058851`, with the startup and disk password screens (digest `sha256:92ebc27da6ed...`) | `dev-ge6ac8ea`, and back to 0.1.10 | | @@PACKAGE@@ |
+| `dev-g6058851`, with the startup and disk password screens (digest `sha256:92ebc27da6ed...`) | `dev-ge6ac8ea`, and back to 0.1.10 | | [PASS, 53 checks](dev-g6058851-cowsay-after-ge6ac8ea.txt), loaded from the running `dev-ge6ac8ea` |
 
 What the run with a package shows, step by step: a copy of 0.1.10 waits for the restart, as on the development PC. The load program is stopped 10 seconds after rpm-ostree began to load, and takes the build back. Then it loads the build with the package
 and the two new kernel parameters; the build starts, passes the check of the start, and has every protected parameter. 0.1.10, chosen in the boot menu, runs, and `ujust tgos-updates hold` makes it the next start. The build is loaded and started once more, and
