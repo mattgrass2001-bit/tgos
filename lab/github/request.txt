@@ -9,8 +9,3 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-signin on-dev-gf4896dd the-look-on-the-desktop
-lock on-dev-gf4896dd the-sign-in-and-the-lock
-cards on-dev-gf4896dd a-password-typed-at-once-with-two-graphics-cards
-two on-dev-gf4896dd a-password-typed-at-once-with-two-monitors
-package developer-0.1.10 cowsay dev-gf4896dd dev-ge6ac8ea
