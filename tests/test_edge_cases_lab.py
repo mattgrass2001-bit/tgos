@@ -7762,3 +7762,14 @@ def test_single_files_can_lose_their_fs_verity(files, first, without, tmp_path):
     assert "without fs-verity: 0 of 400 files, the first -;" in stopped_walk(tmp_path, "as-it-is", "with", "not-marked")
     said = stopped_walk(tmp_path, "g", "without", "marked", *files)
     assert f"{len(files)} of 400 files, the first {first}" in said and [i for i, x in enumerate(ec.lacks(said)) if x] == without
+
+
+def test_a_web_server_of_a_case_ends_with_its_block():
+    """Its thread went on after the case and asked the closed socket without a pause: the unit tests took half an hour in the place of minutes."""
+    before = set(threading.enumerate())
+    with pytest.raises(ZeroDivisionError), ec.a_web_server(ec.http.server.BaseHTTPRequestHandler) as server:
+        assert [t for t in threading.enumerate() if t not in before], server
+        1 / 0
+    for t in set(threading.enumerate()) - before:
+        t.join(5)
+        assert not t.is_alive()
