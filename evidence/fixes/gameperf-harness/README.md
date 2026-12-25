@@ -32,7 +32,7 @@ stand-in lets the tests start real processes, signal the harness itself (Ctrl-C 
 [crosscheck.txt](crosscheck.txt): the harness recomputes the four numbers of MangoHud 0.6.9.1's `_summary.csv` from the log
 and gets the same ones (Average FPS 1025.9, 1 % Min 626.4, 0.1 % Min 440.3; the 97th percentile 1433.3 against 1433.1). Those are
 means of the `fps` column, which is 3.1 % above frames divided by time (995.2), the number the harness reports. The frame
-times add up to 99.987 % of the log's time span, which is how the harness recognises a per-frame log.
+times add up to 99.987 % of the log's time span, which is how the harness recognizes a per-frame log.
 MangoHud 0.7.2 and 0.8.x compute their summary otherwise (read in their source on 2026-12-15, not run; the document says how).
 
 ## 3. Real runs: MangoHud and vkcube, in a cloud container
@@ -86,7 +86,7 @@ identical groups, below the 5 % that the verdict rule promises.
 
 - Nothing on a PC with a graphics card, on a real game, on TGOS, or with Steam. The Steam launch line, `proton run`, `umu-run`,
   `wine` and `gamescope` as the command are **[UNTESTED]**.
-- That the shader-cache variables are honoured by DXVK, vkd3d-proton, NVIDIA and Steam's own cache (Mesa was seen to).
+- That the shader-cache variables are honored by DXVK, vkd3d-proton, NVIDIA and Steam's own cache (Mesa was seen to).
 - That `systemd-run --user --scope` caps memory on a TGOS PC (the limit is read back from the kernel before a run, or the harness
   refuses; it was tested with stand-ins for `systemd-run`).
 - A boot recorded by `gameperf.py boot` on a real boot (the parser reads real `systemd-analyze` text from earlier records).

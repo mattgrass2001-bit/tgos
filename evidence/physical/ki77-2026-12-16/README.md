@@ -166,7 +166,7 @@ Steam opens or closes it. The touchpad itself was not seen.
 
 | File | What it is |
 |---|---|
-| [core-dumps/](core-dumps/) | `crash-hog.py`, `vkcube-with-crash.sh`, `run-crash-test.sh` (the test; its guard added afterwards), `collect-dumps.py` and `dumps.md` (what systemd-coredump did, the stack traces, the trial crash), the three gameperf groups `none/`, `full/`, `cut/` with the raw logs in `raw-logs.tar.xz` (owner and group 0 in its headers), `compare-*.md` and `.json`, `run-output.txt`, `civ6-crash.txt` (the real crash), `coredump-vacuum.txt` (the 4 GiB limit and what it removed) |
+| [core-dumps/](core-dumps/) | `crash-hog.py`, `vkcube-with-crash.sh`, `run-crash-test.sh` (the test; its guard added afterward), `collect-dumps.py` and `dumps.md` (what systemd-coredump did, the stack traces, the trial crash), the three gameperf groups `none/`, `full/`, `cut/` with the raw logs in `raw-logs.tar.xz` (owner and group 0 in its headers), `compare-*.md` and `.json`, `run-output.txt`, `civ6-crash.txt` (the real crash), `coredump-vacuum.txt` (the 4 GiB limit and what it removed) |
 | [memory/settings.txt](memory/settings.txt) | oomd, zram, swap, sysctl, PSI, the journal's OOM history |
 | [ds-inhibit/facts.txt](ds-inhibit/facts.txt) | The package, the script's checksum and key lines, the unit, the journal |
 | [research.md](research.md) | The three research answers, every claim with its source, and what could not be found |

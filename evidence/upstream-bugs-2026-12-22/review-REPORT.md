@@ -83,7 +83,7 @@ touch them. A maintainer may ask, so the page could say it.
 - Present does not use the RandR mode's timings. No other user of them was found in `hw/xwayland`, `present` and `glamor`.
 - Above about 1818 Hz the old code gives the clock 0. The new one gives the right rate or the cap.
 - `xwayland-cvt.c` is the same file in 24.1.15, 26.0.99.903, 26.1.0 and main. The patch applies to all four.
-- MIT licence, `Assisted-by:` in xserver's history (more than a hundred commits) and no rule on AI in the documents of its tree.
+- MIT license, `Assisted-by:` in xserver's history (more than a hundred commits) and no rule on AI in the documents of its tree.
 
 ## RADV
 
@@ -99,7 +99,7 @@ is full. With the change most of these places report the error properly, but not
 `src/amd/vulkan/meta/radv_meta_blit2d.c`. It jumps to `fail_pipeline:` and there finishes `src_iview`, which is declared further down and
 was never filled. What lies on the stack is then taken for pointers, and may be freed.
 
-`vkCmdCopyImage` between two colour images of different formats, recorded while the memory is full:
+`vkCmdCopyImage` between two color images of different formats, recorded while the memory is full:
 
 | | GFX8 (`polaris10`), GFX9 (`vega10`) | GFX10.3 (`navi21`), GFX12 (`gfx1201`) |
 |---|---|---|
@@ -195,15 +195,15 @@ pipeline that lacks a shader and no crash at its creation. That is worth a sente
 - With AddressSanitizer and leak check, the failure at every position, and the same creation again with the memory free (always a success):
   - graphics pipelines with and without geometry and tessellation shaders, `gfx1201` and `polaris10`, 124 cases each; on `gfx1201` also with
     `CAPTURE_INTERNAL_REPRESENTATIONS` and creation feedback;
-  - pipeline libraries, with and without retained shaders, linked fast and optimised (unpatched: success for libraries without a shader, then SIGSEGV
-    in the optimised link);
+  - pipeline libraries, with and without retained shaders, linked fast and optimized (unpatched: success for libraries without a shader, then SIGSEGV
+    in the optimized link);
   - import of pipeline binaries, graphics and compute;
   - shader objects from SPIR-V and from a binary, with a vertex shader for three next stages.
 - Shader objects given back partly: every element is a valid handle or `VK_NULL_HANDLE`, an error is returned exactly when one is
   missing, and linked shaders fail together. That is what `VK_EXT_shader_object` asks for.
 - Internal pipelines, one call each for blit, clear, resolve and fill, on four chips: SIGSEGV without the change, a proper error with it.
 - Vertex prologs and fragment epilogs, which are made while commands are recorded, already check (source read).
-- Cache folder names: `mesa_shader_cache`, `mesa_shader_cache_sf` and `mesa_shader_cache_db` in Mesa's source. The rules on AI and the MIT licence are
+- Cache folder names: `mesa_shader_cache`, `mesa_shader_cache_sf` and `mesa_shader_cache_db` in Mesa's source. The rules on AI and the MIT license are
   as the page says (`docs/submittingpatches.rst`, `docs/license.rst`).
 
 ## PipeWire and D-190
@@ -224,7 +224,7 @@ launch option: `FMOD_ALSA_DEVICE` is a setting of the Linux version. Suggestion:
 
 ### P3 (nit): main needs two commits
 
-On main the behaviour of `8d93b779c` was lost in a rewrite and brought back by `2f190a156` (2026-11-17, "Fixes #5585"). That commit also says that
+On main the behavior of `8d93b779c` was lost in a rewrite and brought back by `2f190a156` (2026-11-17, "Fixes #5585"). That commit also says that
 this differs from PulseAudio's policy, which supports the first row of the table. It is worth naming.
 
 ### Checked and found right
@@ -244,7 +244,7 @@ this differs from PulseAudio's policy, which supports the first row of the table
 
 ### D2 (should fix): no evidence for the table "Since when" in the RADV page
 
-The table names the behaviour of "up to 26.0.0", 26.1.0, 26.2.0, 26.3.0 and 26.3.1, "by reading the source at the git tags". The local Mesa clone
+The table names the behavior of "up to 26.0.0", 26.1.0, 26.2.0, 26.3.0 and 26.3.1, "by reading the source at the git tags". The local Mesa clone
 has no tags and only 400 commits, so we could not check a single row except main. No file under `evidence/` says which functions were read at which
 tag. "The lasting damage began with 26.1" is one of the facts to be reported. Suggestion: record
 the functions and tags, or mark the table as not checked by a second person.

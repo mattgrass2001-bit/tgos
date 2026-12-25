@@ -5,9 +5,9 @@ UNIT, in a cloud container, 2026-12-16. Decision: [D-119](../../../docs/decision
 
 ## The gap
 
-The verifier checked no revocation. The stated defence against a TPM CA whose key leaked was to take the CA out of
+The verifier checked no revocation. The stated defense against a TPM CA whose key leaked was to take the CA out of
 `data/tpm-roots` (D-043, threat model 4.2). That does not stop a TPM that sends a copy of the CA in its own chain (the
-NV indices `0x01C00100` onwards): the anchor above it still issues it. `tests/test_tpm_revocation.py::
+NV indices `0x01C00100` onward): the anchor above it still issues it. `tests/test_tpm_revocation.py::
 test_a_revoked_ca_the_tpm_sends_is_refused_too` shows both halves: without a list, the removed CA sent by the TPM gives
 `ok=True, trust=physical`.
 
@@ -50,7 +50,7 @@ None of the 85 CRLs of issuing CAs revokes an EK certificate. Several CRLs were 
 
 ## Checks
 
-- `tests/test_tpm_revocation.py`: 42 tests, throw-away keys for the behaviour, the real list for the stored data.
+- `tests/test_tpm_revocation.py`: 42 tests, throw-away keys for the behavior, the real list for the stored data.
 - On the code before (`src/` and `tools/` of `c5b2f4d`): 34 of the first 38 fail, 4 controls pass
   ([output](tests-on-old-code.txt)). The 4 tests added after the first CI run (below) fail on `3395bd3` with
   `cryptography` 50 and 51.

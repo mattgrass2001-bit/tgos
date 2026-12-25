@@ -26,7 +26,7 @@ THEORETICAL: read in greenboot's, bootupd's and GRUB's source, together with lab
    down by one at each start. At 0 it starts entry 1, the previous deployment, for that start. The fragment has twelve commands and
    nothing else in it counts, sets a default or saves a variable.
 2. **GRUB means to write `boot_success=0` at every start, but on many PCs it writes nothing.** The fragment of v0.16.4 and v0.16.5 ends
-   without a newline. bootupd writes `### END 08_greenboot.cfg ###` straight after a fragment, so the static `grub.cfg` gets the line
+   without a newline. bootupd writes `### END 08_greenboot.cfg ###` right after a fragment, so the static `grub.cfg` gets the line
    `save_env boot_success### END 08_greenboot.cfg ###`. In GRUB's script a `#` inside a word starts no comment, so `save_env` is asked
    for the variables `boot_success###`, `END` and `08_greenboot.cfg`. None of them is set, and `save_env` only deletes a variable that
    is not set, so `boot_success` in grubenv is not touched. Every GRUB event log in `evidence/` (170, from the lab VMs of tgos-dev 0.1.0

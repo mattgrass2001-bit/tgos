@@ -20,7 +20,7 @@ cd /tmp/audit4/part-a/repo && PYTHONPATH=src python3 -m pytest -q -p no:cachepro
 On `5d3df91`: **4 failed, 7 passed in 5.68 s** (the 4 failures are the findings; the 7 that pass are controls;
 [output](proof-tests-on-5d3df91.txt)). As a check of the tests themselves, a scratch copy with a minimal fix for each
 finding (an allow-list in `_slow_key`, an odd-modulus rule in `check_endorsement_key`, trust only with a matching
-qualifiedSigner) passed all of them (9 of 9 at the time; the two `test_a4_sound.py` controls were added afterwards). That
+qualifiedSigner) passed all of them (9 of 9 at the time; the two `test_a4_sound.py` controls were added afterward). That
 scratch fix is not a proposal: its A4-3 part broke a `report`-mode harness test of the repository
 (`tests/test_audit_ekcert.py::test_control_a_genuine_ek_profile_under_a_physical_anchor_is_met`), see A4-3.
 
@@ -118,7 +118,7 @@ relaxes the qualifiedSigner check would silently turn the template rule into a c
 
 **Suggested fix.** (1) Say in D-123, protocol §5.2 and INV-09 that the one-pseudonym property needs the qualifiedSigner
 check (`enforce`), and why (the presented area is bound to the TPM only through the EK's Name in the AK's QN). (2) Add
-the `[enforce]` case of `test_a4_3_...` to `tests/test_tpm_identity.py`, so the defence is pinned. (3) In `report` mode,
+the `[enforce]` case of `test_a4_3_...` to `tests/test_tpm_identity.py`, so the defense is pinned. (3) In `report` mode,
 leave `ek_pseudonym` out of the result, or mark it unbound, when the qualifiedSigner does not match. Making trust depend
 on the match in `report` mode too (the scratch fix) breaks the repository's report-mode harness tests, which use
 placeholder signers.

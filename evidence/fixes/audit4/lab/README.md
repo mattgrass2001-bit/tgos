@@ -55,7 +55,7 @@ The screen showed the kernel's panic page ([3e](3e-after-90-s.png), 90 s later) 
 - **The entrances to B4-1 and RA4-1 exist on this GRUB (VIRTUAL):** Fedora 45's signed GRUB has `gfxterm` built in and switches to it
   on a command, and `normal_exit` opens rescue mode, under Secure Boot with lockdown. A configuration or a person can reach both. So
   K-10's refusal of the two words in PCR 8 (D-124) is needed; the reads themselves were not run (below); whether either word, typed at the command line or in rescue mode, appears in
-  PCR 8 was not looked at here (the run started no system afterwards).
+  PCR 8 was not looked at here (the run started no system afterward).
 - **D-125's premise holds for this kernel (VIRTUAL):** started by GRUB without its initrd, with `root=UUID=...`, it cannot mount its
   root and panics before user space.
 - Not shown: whether `gfxmenu` is built in and its theme read (B4-1's actual read), `load_env -f` of the published initrd in rescue

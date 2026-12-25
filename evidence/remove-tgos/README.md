@@ -15,7 +15,7 @@ screen as `.png`). The list of the disks and the sums of the files that came fro
 | `b-exit` | the same, `exit` typed | Windows starts, but PCR 7 differs from a direct start: likely BitLocker's recovery key. The guide does not give this way |
 | `b2-exit-no-windows-entry` | the same without a Windows entry, `exit` typed | `grub>` again: shim's fallback program makes an entry "Fedora" for the same files |
 | `b-fwsetup` | the same, `fwsetup` typed | the firmware setup opens, and Windows can be chosen there |
-| `c-windows-first` | the same, Windows first | Windows starts straight away, with the PCR values of a normal start |
+| `c-windows-first` | the same, Windows first | Windows starts right away, with the PCR values of a normal start |
 | `d1-fedora-folder-deleted` | `EFI/fedora` deleted as well, TGOS first | the firmware goes on to the Windows entry, and Windows starts |
 | `d2-no-windows-entry` | the same, no Windows entry in the firmware | shim's fallback program (`EFI/BOOT/fbx64.efi`) restarts the PC again and again ("Boot Option Restoration") |
 | `d2-key-pressed` | the same, a key pressed at the countdown | a menu; "Continue boot" comes back to the countdown |

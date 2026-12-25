@@ -28,7 +28,7 @@ as a person would, in a lab VM. Level: **VIRTUAL**, one run on an empty disk and
 | [2](pictures/02-after-language.png) | "INSTALLATION SUMMARY": Keyboard English (US), Time & Date Americas/Chicago, Installation Destination "Automatic partitioning selected" (marked), User Creation "No user will be created" (marked), Root Account disabled; "Begin Installation" off | Installation Destination |
 | [3](pictures/03-destination.png) | the 64 GiB Virtio disk selected, Storage Configuration "Automatic", Encryption off | Done |
 | [4](pictures/04-destination-done.png) | the summary, the disk no longer marked | User Creation |
-| [5](pictures/05-user-page.png) | "CREATE USER": "Add administrative privileges" on, **"Require a password to use this account" on and greyed out** (0.1.8's required password; KI-07 was the account without one), "empty password" | full name "Lab Tester", the password twice |
+| [5](pictures/05-user-page.png) | "CREATE USER": "Add administrative privileges" on, **"Require a password to use this account" on and grayed out** (0.1.8's required password; KI-07 was the account without one), "empty password" | full name "Lab Tester", the password twice |
 | [6](pictures/06-user-filled.png) | user name `ltester` filled in by itself; the password "Strong" | Done |
 | [7](pictures/07-after-user.png) | the summary: "Administrator ltester will be created"; "Begin Installation" on | Begin Installation |
 | [8](pictures/08-begin-installation.png) | "Deployment starting: /run/install/repo/container" | wait |
@@ -57,7 +57,7 @@ Picture 19: the stick was left in at "Restart now", against the guide: [install-
 The guide's step 5 has the way out: "If the menu of the stick appears after this, the stick is still plugged in: remove it and
 restart." So this shows what happens to a person who misses that step:
 the first restart still went to MokManager, but after MokManager's Reboot the firmware started the stick again and the installer came
-a second time. Taking the stick out then was all that was needed: the enrolment was done, and the next start from the disk went
+a second time. Taking the stick out then was all that was needed: the enrollment was done, and the next start from the disk went
 straight to TGOS. Whether a real PC does the same depends on its boot order.
 
 ## The checks after the login
@@ -172,7 +172,7 @@ guide's wording, `docs/status.md`).
 
 ## Not shown
 
-- A real Windows next to TGOS in a VM, and its start afterwards (the disk holds test files only).
+- A real Windows next to TGOS in a VM, and its start afterward (the disk holds test files only).
 - The clock chip on Windows' local time when the installer starts (`-rtc base=localtime`, `rtc-watch.py`; KI-03).
 - A real PC (PHYSICAL), a real TPM, and the remote attestation.
 - `uupd` itself (its other modules: Flatpak, Homebrew, distrobox), and a first update when a newer version is waiting.

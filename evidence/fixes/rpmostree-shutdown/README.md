@@ -46,7 +46,7 @@ records were reviewed after the runs ([review.md](review.md)). It is not changed
 systemd writes no such line when it stops a oneshot unit that is still starting, so the excerpt was empty. Both images ended in
 RESULT: FAIL ("no 'It was removed again'", "the race was not reproduced") for that reason alone. All the steps before it passed on both.
 
-The VM's own journal of the `dev` run's shutdown, read afterwards ([dev-shutdown-journal.txt](run1/dev-shutdown-journal.txt), with
+The VM's own journal of the `dev` run's shutdown, read afterward ([dev-shutdown-journal.txt](run1/dev-shutdown-journal.txt), with
 [e202-journal.sh](run1/e202-journal.sh)), shows what happened:
 - at 19:18:24.442 greenboot's unit asked rpm-ostree;
 - at 19:18:24.460 it logged "Setting rollback trigger for deployment: a34d5f71…", the loaded checksum;

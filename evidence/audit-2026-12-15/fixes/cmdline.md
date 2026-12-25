@@ -73,7 +73,7 @@ All in `src/tgos/policy/cmdline.py`. Line numbers are those of the commit.
 
 - In the four user-space readings: the words user space applies (`_USERSPACE`: `rd.break`, `rd.shell`, `systemd.debug_shell`,
   `rd.systemd.debug_shell`, `systemd.break`, `rd.systemd.break`, and now `init`), with the rules of `DANGEROUS`. Which program
-  applies which word is not modelled: each word is judged in every reading.
+  applies which word is not modeled: each word is judged in every reading.
 - In kmod's reading: the counted module parameters `_MODULE_OPTIONS` (`vfio.enable_unsafe_noiommu_mode`,
   `vfio_pci.disable_denylist`, `kvm.nx_huge_pages`, `kvm_intel.vmentry_l1d_flush`, and the advisory `vfio_pci.ids`), kgdb's
   switches (`_kgdb_param()`), and `virtio_mmio.device` with an address. A test keeps `_MODULE_OPTIONS` in step with the dotted
@@ -169,7 +169,7 @@ These need a lab VM booted with the line (never the development PC: each needs a
   there is nothing to read; the string search of round 4 had found none in the image's systemd either
   ([systemd_dracut_facts.txt](../../fixes/round4/verdict/systemd_dracut_facts.txt)).
 - libselinux reads `enforcing=` and `selinux=` from `/proc/cmdline` with `strstr()`. Both are advisory in K-6 (not counted), and
-  this reading is not modelled.
+  this reading is not modeled.
 - Other readers of `/proc/cmdline` (ostree-prepare-root, bootc's initramfs setup, plymouth, udev rules). On a protected line the
   clean-line rule makes every reader agree. On other lines only the words above are judged in the user-space readings.
 
@@ -205,7 +205,7 @@ All code changes are in `src/tgos/policy/cmdline.py`; the tests are in
 
 | Finding | Change | Tests |
 |---|---|---|
-| **RC-1** (critical): kmod ends an option at every C space character; the port only at space and newline. `-- "x=1<TAB>vfio.enable_unsafe_noiommu_mode=1"` gave `met`. | `KMOD_SPACE` (space, tab, newline, vertical tab, form feed, return) ends an option in `_kmod_kcmdline()`, as in kmod 30 to 34. kmod before 30 (only a space separates, other quote rules) is not modelled. | `test_rc1_kmod_port_ends_an_option_at_every_c_space` (5), `test_rc1_module_option_after_dashes_behind_a_c_space_fails_k6` (4 words x 4 separators x 2 modes), `test_rc1_alias_option_behind_a_tab_before_dashes_fails_k6` (4), `test_rc1_other_module_options_behind_a_tab_fail_k6` (2). Re-pinned: the tab case of `test_kmod_kcmdline_port` and `test_kmod_options_are_read_by_the_kernels_module_parameter_parser` now use 0xA0, which kmod keeps in the option and the kernel's module loader splits at. |
+| **RC-1** (critical): kmod ends an option at every C space character; the port only at space and newline. `-- "x=1<TAB>vfio.enable_unsafe_noiommu_mode=1"` gave `met`. | `KMOD_SPACE` (space, tab, newline, vertical tab, form feed, return) ends an option in `_kmod_kcmdline()`, as in kmod 30 to 34. kmod before 30 (only a space separates, other quote rules) is not modeled. | `test_rc1_kmod_port_ends_an_option_at_every_c_space` (5), `test_rc1_module_option_after_dashes_behind_a_c_space_fails_k6` (4 words x 4 separators x 2 modes), `test_rc1_alias_option_behind_a_tab_before_dashes_fails_k6` (4), `test_rc1_other_module_options_behind_a_tab_fail_k6` (2). Re-pinned: the tab case of `test_kmod_kcmdline_port` and `test_kmod_options_are_read_by_the_kernels_module_parameter_parser` now use 0xA0, which kmod keeps in the option and the kernel's module loader splits at. |
 | **RC-2** (critical): `dracut-getarg` splits with `kernel_isspace()` (0xA0 included); the port used the C library's `isspace()`. `-- -- x<U+00A0>rd.break` gave `met`. | `dracut_getarg_split()` uses `KSPACE`. `C_SPACE` and the `space` argument of `next_arg()` are gone: `next_arg()` is as on `e091fe0` again. The record above is corrected (`src/util/util.c`; no `rdbreak` or `rdshell` in dracut 111). | `test_rc2_dracut_word_after_a_second_dashes_behind_nbsp_fails_k6` (3 words x 2 modes); `test_dracut_getarg_split_port` (`a\xa0b c` is now three words, and a case for the C spaces). |
 | **RC-3** (medium): 6 of 16 planted faults survived the tests. | No code change. | The reviewer's four tests (6 cases), and two more for the faults M5 and M11: `test_rc3_a_word_the_kernel_counted_is_not_counted_again_in_a_user_space_reading` (8) and `test_rc3_protected_line_names_a_unit_word_that_only_a_user_space_reading_sees`. They pass on `af00eb9` by design: they pin branches that the first round already had. |
 | **RC-4** (low): systemd reads `/proc/cmdline` with its trailing newline. | `userspace_tokens` gives both systemd readings `line + "\n"`. The same detail for dracut, found while fixing: `getcmdline()` joins the lines of `/proc/cmdline` with spaces and adds a space at the end, so `rd.shell="0` at the end of a line is `rd.shell=0<SPACE>` for dracut, which `getargbool()` takes as true, but `rd.shell=0` for the kernel. `dracut_getarg_split()` now builds `$CMDLINE` the same way. Neither is shown to be reachable through GRUB: every quote GRUB writes from an argument brings a backslash into the same word, and its own quotes are balanced. | `test_rc4_systemd_reads_proc_cmdline_with_its_trailing_newline`, `test_rc4_dracut_reads_proc_cmdline_as_getcmdline_joins_it`, one case of `test_dracut_getarg_split_port`. |

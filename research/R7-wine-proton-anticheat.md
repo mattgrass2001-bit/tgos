@@ -4,7 +4,7 @@ Project: TGOS (Trusted Gaming OS). Research ID: R7. All sources accessed 2026-12
 Anchor: Epic, "Awesome Gaming on Linux Without Cheating" (2026-10-14), https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2
 
 Conventions used here:
-- **[primary]** = vendor docs, source code, or the maintainers' own channels. **[secondary]** = news, blogs, community trackers. Unlabelled links are primary.
+- **[primary]** = vendor docs, source code, or the maintainers' own channels. **[secondary]** = news, blogs, community trackers. Unlabeled links are primary.
 - **Inference** = our analysis, not a vendor statement. **Unverified** = we could not confirm it against a primary source for this note.
 - Categories: `technical_incompatibility`, `platform_security_deficiency`, `publisher_authorization` (definitions as in the project brief).
 - Source code was read at fixed revisions: Wine `wine-11.23` (tag dated 2026-11-27), Valve's Proton Wine fork branch `proton_11.0` at commit `957ac7cfa4f5` (2026-11-19), Proton `proton_11.0` at `e78e12322b45` (2026-11-20).
@@ -26,7 +26,7 @@ Conventions used here:
 
    Sources: [system.c](https://github.com/wine-mirror/wine/blob/wine-11.23/dlls/ntdll/unix/system.c), [tbs.c](https://github.com/wine-mirror/wine/blob/wine-11.23/dlls/tbs/tbs.c), [kernel32 process.c](https://github.com/wine-mirror/wine/blob/wine-11.23/dlls/kernel32/process.c), [wbemprox builtin.c](https://github.com/wine-mirror/wine/blob/wine-11.23/dlls/wbemprox/builtin.c).
 5. **Policy conclusion (inference).** Reporting truthful *hardware facts* in Windows formats is normal Wine practice. Wine already does this for SMBIOS from `/sys/class/dmi`. Mapping *Linux security state* onto Windows security flags is different: Secure Boot, code integrity, HVCI and TPM presence as reported by Windows carry Windows-kernel guarantees. Doing that would amount to impersonating Windows, and TGOS must not do it. Cryptographic evidence such as a TPM quote plus event log cannot impersonate anything, because it reveals the Linux boot chain. But it only helps if the vendor runs a Linux-aware verifier. The legitimate path is the vendor's own Linux-native component (the EAC Linux v2 model), not Windows-API translation.
-6. **Host anti-cheat service ↔ containerised game.**
+6. **Host anti-cheat service ↔ containerized game.**
    - Proton 11 runs games inside **Steam Linux Runtime 4.0** (`steamrt4`, Debian 13, app 4183110). Proton 8–10 use SLR 3.0 "sniper" ([steam-runtime README](https://github.com/ValveSoftware/steam-runtime/blob/master/README.md), [Proton 11 toolmanifest](https://github.com/ValveSoftware/Proton/blob/proton_11.0/toolmanifest_x86_64.vdf)).
    - By default, pressure-vessel shares the host's PID, IPC and network namespaces, and `/dev`, `/proc`, `/sys` and `/tmp`.
    - It keeps `/run` private, except for the D-Bus and Wayland sockets. The D-Bus **system bus** is exposed inside the container ([pressure-vessel docs](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/main/docs/pressure-vessel.md), [shared-paths](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/main/docs/shared-paths.md), [wrap.1](https://gitlab.steamos.cloud/steamrt/steam-runtime-tools/-/blob/main/pressure-vessel/wrap.1.md)).
@@ -171,9 +171,9 @@ The statement is quoted in full by [secondary: GamingOnLinux](https://www.gaming
 
 ### 4. Windows platform-state APIs anti-cheats query, and what Wine returns
 
-Wine 11.23 behaviour was read from source. Windows semantics are from Microsoft Learn. The "Linux truth source" column is our mapping (inference) of where a *Linux-native* agent would read the real state.
+Wine 11.23 behavior was read from source. Windows semantics are from Microsoft Learn. The "Linux truth source" column is our mapping (inference) of where a *Linux-native* agent would read the real state.
 
-| Windows API / class | Windows meaning | Wine 11.23 behaviour | Linux truth source (for a Linux-native agent) |
+| Windows API / class | Windows meaning | Wine 11.23 behavior | Linux truth source (for a Linux-native agent) |
 |---|---|---|---|
 | `NtQuerySystemInformation(SystemCodeIntegrityInformation=103)` | Bitmask of Code Integrity options: kernel-mode CI enforced, test-signing, HVCI (KMCI) enabled, debug mode, etc. ([MS Learn](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntquerysysteminformation)) | FIXME stub that **always** returns `CODEINTEGRITY_OPTION_ENABLED` ([system.c](https://github.com/wine-mirror/wine/blob/wine-11.23/dlls/ntdll/unix/system.c)) | Module-signature enforcement and lockdown (`/sys/kernel/security/lockdown`), taint flags (`/proc/sys/kernel/tainted`, `/sys/module/*/taint`). No mainstream HVCI equivalent (unverified). |
 | `SystemKernelDebuggerInformation(35)` / `…Ex(149)` | Kernel debugger present/enabled | Hard-coded: not enabled, not present ([system.c](https://github.com/wine-mirror/wine/blob/wine-11.23/dlls/ntdll/unix/system.c)) | Kernel command line, lockdown state; kgdb/kdb configuration (other R-topics) |
@@ -488,7 +488,7 @@ All accessed 2026-12-01.
 - https://fedoraproject.org/wiki/Changes/NTSYNC-Contained: Fedora 44 NTSYNC autoload change.
 - https://github.com/ublue-os/bazzite/blob/main/build_files/bazzite/08-install-steam-lutris.sh: Bazzite installs native Steam/Lutris, umu, ntsync-autoload, MangoHud/vkBasalt/OBS hooks.
 - https://github.com/ublue-os/bazzite/blob/main/build_files/bazzite/03-install-kernel-akmods.sh: Bazzite prebuilt kernel modules.
-- https://github.com/ublue-os/bazzite/blob/main/Containerfile: Bazzite image build (kernel flavour, akmods and NVIDIA akmods images; main at 23b7dcc, 2026-12-01).
+- https://github.com/ublue-os/bazzite/blob/main/Containerfile: Bazzite image build (kernel flavor, akmods and NVIDIA akmods images; main at 23b7dcc, 2026-12-01).
 - https://github.com/ublue-os/bazzite/blob/main/system_files/desktop/shared/usr/share/ublue-os/just/96-bazzite-anticheat.just: Bazzite EAC v2 readiness checker.
 - https://discussion.fedoraproject.org/t/to-what-extent-is-fedora-workstation-good-to-go-for-easy-anti-cheat-v2/204992: Fedora community/maintainer thread on EAC v2 readiness (secondary/maintainers).
 

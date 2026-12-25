@@ -52,7 +52,7 @@ From the snapshot, S1 (counted by the snapshot's armed count) passed greenboot's
   sets without CAP_SYS_RAWIO (`000001fffffdffff`, [1-S2-early.txt](1-S2-early.txt)). Every other protected start of this run and of the
   base (S1 here, and the first starts of steps 2 to 4 and 4b) measured `composefs-verity:...`. Why PID 1 still held the capability at
   the measurement in this one start is not shown: `tgos-rawio-lock`'s journal of that start was not recorded, and the VM was taken back
-  to its snapshot afterwards. A finding for E-264 (#178), not for E-273.
+  to its snapshot afterward. A finding for E-264 (#178), not for E-273.
 
 ## Step 2: a counted version whose protected starts stop
 

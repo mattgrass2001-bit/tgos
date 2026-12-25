@@ -125,7 +125,7 @@ Epic has not published the evidence format its server checks
 | What the service needs while a protected game runs is not published. In 8 Fortnite matches in Protected Gaming Mode it logged no error and the game no violation (E-122), so nothing it needed was missing then (threat-model risk R11). | Epic; TGOS | Ask Epic ([vendor-submission.md §7](vendor-submission.md#7-requests-to-epic), question 3) |
 | Only Intel PTT on one PC was tested. AMD fTPM, discrete TPMs, AMD-Vi and NVIDIA cards never ran on real hardware (KI-36). | By hand (hardware); TGOS | Roadmap task 4 |
 | Updates and the base's own tool can lose the parameters. `rpm-ostree` does not apply a new version's parameters (KI-08); 0.1.8 adds them when the daily update or the updater app loads the update (D-060; seen once in a VM, E-242, with a false error message, KI-165), not after an `rpm-ostree upgrade` typed by hand. `ujust check-anticheat --unset-kargs` in the 0.1.8 base would remove four of them; TGOS 0.1.8's recipe only looks (KI-25). TGOS's own check during the start failed PM-2 at every start of 0.1.7 (KI-01; a TGOS check, not Epic's); 0.1.8 has the fix (PHYSICAL, one start, E-280). | TGOS | Roadmap tasks 2 and 3 |
-| Key coverage for a derivative (B1), the server's evidence format and rules (B2). | Epic | The [vendor submission](vendor-submission.md) is a draft. Whether to send it is still to be decided (KI-17); the licence it waited for is chosen (Apache-2.0, [D-098](decisions.md#d-098)) |
+| Key coverage for a derivative (B1), the server's evidence format and rules (B2). | Epic | The [vendor submission](vendor-submission.md) is a draft. Whether to send it is still to be decided (KI-17); the license it waited for is chosen (Apache-2.0, [D-098](decisions.md#d-098)) |
 | Steam Deck and Steam Machine | Valve | Not a TGOS target ([D-006](decisions.md#d-006)) |
 | Tournaments | Epic | None |
 
@@ -310,7 +310,7 @@ project is the maintainer's ([roadmap.md](roadmap.md#what-has-to-be-done-by-hand
 
 | Who | What TGOS would ask or offer | Ready? |
 |---|---|---|
-| Epic | Key coverage for a derivative (B1); the evidence format or a conformance test (B2); what the service needs ([vendor-submission.md §7](vendor-submission.md#7-requests-to-epic)) | The draft is written. Whether to send it is still to be decided (KI-17); the repository has a licence since 2026-12-15 ([D-098](decisions.md#d-098)) |
+| Epic | Key coverage for a derivative (B1); the evidence format or a conformance test (B2); what the service needs ([vendor-submission.md §7](vendor-submission.md#7-requests-to-epic)) | The draft is written. Whether to send it is still to be decided (KI-17); the repository has a license since 2026-12-15 ([D-098](decisions.md#d-098)) |
 | Publishers of the 22 pending titles | Turn on the Linux path; for EAC titles, consider v2 once Epic opens it | Not yet. Outside EAC v2, TGOS has no evidence a publisher could check (rank 5) |
 | BattlEye | Whether it would use attested platform evidence | No statement found |
 | EA | What Javelin on SteamOS will require, and whether other distributions can qualify | Wait until EA publishes requirements |

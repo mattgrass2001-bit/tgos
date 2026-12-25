@@ -36,7 +36,7 @@ no real AMD fTPM EK certificate has been checked.
 `python3 tools/tpm_roots.py import-trustedtpm TrustedTpm.cab --sha256 <hash> --signature-note "<what you checked>"`.
 The import deletes `physical/` and `intermediates/` and rewrites `index.json`, so it first saves every anchor that has its
 own `source` (and every such intermediate) and then adds each again through the checks of `add-anchor` (then `add-intermediate`) against the new package; one whose bytes no
-longer match its pinned hash, or whose key verifies no package intermediate any more, is dropped and printed (`DROPPED ...`).
+longer match its pinned hash, or whose key verifies no package intermediate anymore, is dropped and printed (`DROPPED ...`).
 **Sources of intermediates from outside the package (since 0.1.9; E-232, [record](../../evidence/fixes/tpm-intermediates/README.md)).**
 The package lacks newer issuing CAs of Infineon (OPTIGA TPM 2.0 CAs 059 to 087, ECC Manufacturing CA 021) and ST (STSAFE
 CAs 20 and 21, `STM TPM ECC384 Intermediate CA 03 for CISCO`). A discrete TPM rarely stores its issuing CA in its NV indices

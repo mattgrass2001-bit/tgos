@@ -23,7 +23,7 @@ GRUB's last `initrd` command (PCR 8), so that a file read by another command doe
   measures nothing, `cat` measures the published file, and the policy counted the files of the last `initrd` command:
   one. With the PCR 9 event's label (not covered by its digest) renamed to `missing.img`, MB-2 and K-1 passed too.
 
-Before the fix, B-1, both forms of B-2 and the relabelled B-3 gave K-10 `pass` and the verdict `met` on the genuine 0.1.8
+Before the fix, B-1, both forms of B-2 and the relabeled B-3 gave K-10 `pass` and the verdict `met` on the genuine 0.1.8
 vector ([verdicts-before-and-after.txt](verdicts-before-and-after.txt)). On such a boot no code of the published initrd
 runs: the kernel mounts `root=` itself and starts the owner's choice of init. Today that overlaps the open R10 gap (the
 deployment is not pinned). Once a release pins the deployment ([D-115](../../../docs/decisions.md#d-115), K-11 of
@@ -61,7 +61,7 @@ or `linux` there opens files that PCR 9 shows.
 
 - [`tests/test_k10_initrd_command.py`](../../../tests/test_k10_initrd_command.py): B-1 (also through the real verifier, and
   K-11 behind it), B-2 (`-x`, `--nounzip`, `-`, before and after the published file), empty words, B-3 (plain and
-  relabelled), a further command (`echo`, a second `initrd`, `boot`), an unknown PCR 8 measurement, `initrd16`, the rule
+  relabeled), a further command (`echo`, a second `initrd`, `boot`), an unknown PCR 8 measurement, `initrd16`, the rule
   itself, and the genuine 0.1.8 and `dev` boots as controls. On `dev` at 47f2ac0, before the fix: 30 failed, 3 passed
   (the two genuine boots and the doubled-space case, which the old count already refused;
   [output](tests-on-old-code.txt)).

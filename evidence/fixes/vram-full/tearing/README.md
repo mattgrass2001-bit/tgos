@@ -23,7 +23,7 @@ What was supposed before the run, from reading the sources:
 - Linux 7.3.6 refuses such a picture with `-EINVAL` when the update is not a "fast" one or when the new picture lies in another kind of memory than the one on the
   screen (`amdgpu_dm_atomic_check()` in `drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm.c`, line 6647, with `amdgpu_dm_crtc_mem_type_changed()`). It writes a line
   about it only when `drm.debug` has the atomic category.
-- A picture that a favoured game pushed off the card lies in the PC's memory. The step that brings it back (`prepare_fb`) comes after that check.
+- A picture that a favored game pushed off the card lies in the PC's memory. The step that brings it back (`prepare_fb`) comes after that check.
 - KWin tests a commit with the picture that is on the screen, which is pinned on the card. So its test passes, and the real commit with the next picture is refused.
   That frame is dropped. KWin's next test then has the refused picture in it, is refused too, and KWin sends that frame without tearing. Such a flip pins its picture
   back to the card.
@@ -91,7 +91,7 @@ readings at the first sign and at the hold (below).
 
 **The driver's clock readings (changed on 2026-12-22 after the run; UNIT; on the PC [UNTESTED]).** Two unit tests failed by chance on a busy GitHub runner. One of the
 two faults was in the driver. In each pass of its loop it read the clock first, then looked at the pictures, the balloon's log and the journal and took a sample, and then
-used that first reading as the time of what it did afterwards. So the hold after the signal was shorter than `--hold` by the time the look and the sample had taken: 0.17 s
+used that first reading as the time of what it did afterward. So the hold after the signal was shorter than `--hold` by the time the look and the sample had taken: 0.17 s
 instead of 0.3 s in the failed test, which fits a driver that stood still for 0.13 s (nobody watched the runner). The time of the first sign was that of the pass's begin, a
 little before the driver had read the line. The level written down for the first sign came from the log as it was read before the journal. Now the driver reads the
 balloon's log once more when it has seen the first sign and takes the time after that. The hold counts from a reading taken after the signal was sent, or after the balloon
@@ -471,7 +471,7 @@ traces are made by a generator that copies those functions. In the real traces o
   `funcgraph-args`; `analyze.py` with traces that show arguments, with turns and with samples; `run-on-pc.sh` with the default plan against the stand-ins above,
   a `systemctl`, and a program that stands in for `vramgentle.py`: the whole plan in its order, an alarm, a result that cannot be read, a run that did not come to
   its end, no sign in `main`, the three signals, KWin gone, a slice left behind, a `gemwatch.py` that does not end at its stop file, a program that is gone
-  afterwards, and the refusal of `PLAN=heavy`. After an independent review: each refused check tied to its framebuffer, its buffer and its place; the names of other
+  afterward, and the refusal of `PLAN=heavy`. After an independent review: each refused check tied to its framebuffer, its buffer and its place; the names of other
   programs in no published file; harm in the journal between two runs and after the last; options that the driver would refuse; Ctrl+Z. After the run on the PC: a name inside the test's own fixed names, and the driver's limit for `THROUGH_MIB`.
 - [`test_vramgentle.py`](../../../../bench/tests/test_vramgentle.py) (127 tests, two of them for a `systemd-run` that waits, six in which the driver stands still or is slow, and one for pictures that stop before the balloon), [`test_vramgentle_with_balloon.py`](../../../../bench/tests/test_vramgentle_with_balloon.py) (6, in one of them the balloon stands still),
   [`test_vramballoon.py`](../../../../bench/tests/test_vramballoon.py) (69) and [`test_wlframes_pace.py`](../../../../bench/tests/test_wlframes_pace.py) (8): the driver and the
@@ -479,7 +479,7 @@ traces are made by a generator that copies those functions. In the real traces o
 - **Each new test fails when what it tests is broken.** For the first plan's tools, faults were planted one at a time, each a change of one place in one of the six
   tools, and the tests named above were run. In the first round 90 of 92 were noticed. One was not: KWin's "Invalid argument" text was shortened by a word, and the
   test's line still matched. One could not be planted as written: the exit code 3 is looked at in two places, and only one was tested. Two tests were made stricter,
-  and faults were added for those and for what the tools got afterwards. In the last round over all of them 99 of 100 were noticed. The one left could not be
+  and faults were added for those and for what the tools got afterward. In the last round over all of them 99 of 100 were noticed. The one left could not be
   planted: its line in `run-on-pc.sh`, which replaces the names in `publish/`, had been rewritten since. It was written anew, with three more for the same step,
   and those four were noticed. That makes 103 faults, each noticed by the tests as they were then. The faults were planted by a script that is not in the
   repository. By tool: `wlframes.py` 18, `vramfull.py` 20, `trace.sh` 20, `debugburst.sh` 10, `run-on-pc.sh` 20, `analyze.py` 15. **Those 103 were not planted
@@ -492,7 +492,7 @@ traces are made by a generator that copies those functions. In the real traces o
   the card's folder taken for a list, no lower limit of the interval, no end at SIGTERM, no time limit, names beside the numbers, a reused PID taken for the same
   process), `trace.sh` 2 (a filter in spite of `BO_SIZE=0`, `funcgraph-args` not switched on), `analyze.py` 4 (an argument named `ret` read as a result, the
   sample after a check taken for the one before, buffers that were off the card before the turn not told apart, a turn's window not applied).
-- After the review 32 more faults were planted in copies of the repository, one for each new behaviour, and each was noticed. Those before them were not planted again.
+- After the review 32 more faults were planted in copies of the repository, one for each new behavior, and each was noticed. Those before them were not planted again.
 - The 58 faults of the first test's own script ([`mutate.py`](../mutate.py)) were planted and noticed with the changed `vramfull.py` and `wlframes.py` before the
   gentle plan was added: 58 of 58.
 - `shellcheck` 0.9.0 finds nothing in the three scripts.

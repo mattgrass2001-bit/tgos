@@ -28,7 +28,7 @@ Without the flag the report is the read-only one of E-225 and makes no key. It a
    row is NOT SEEN and no key is made.
 4. The report runs `tpm2_createek -T device:/dev/tpmrm0 -c ek.ctx -G rsa -u ek.pub -R` once. That is the agent's own call
    (`src/tgos/agent/agent.py`, `prepare_keys`), plus the kernel's resource manager (`-T`) and tpm2_createek's own flush (`-R`).
-   It runs in a new, empty temporary folder that only root can read. The folder is deleted afterwards, also when the report
+   It runs in a new, empty temporary folder that only root can read. The folder is deleted afterward, also when the report
    is stopped with Ctrl+C, SIGTERM or SIGHUP during the call. tpm2_createek's standard output is dropped unread.
 5. The report parses ek.pub with `parse_public` and records only the template's fields, one per line, in
    `raw/tpm-ek-template.txt`: type, nameAlg, objectAttributes (hex and names), authPolicy, symmetric, scheme, keyBits, the

@@ -93,7 +93,7 @@
     - TGOS can meet all eight EAC Linux v2 requirements by configuration, and make them provable through measured boot (kernel command line measured into PCR 8 or 12).
     - It cannot, and must not try to, produce Windows-only evidence (`vbsEnabled`, `hvciEnabled`).
     - Publisher or anti-cheat vendor authorization is needed for:
-      - recognising TGOS keys;
+      - recognizing TGOS keys;
       - accepting Linux-native evidence (firmware TCG log plus IMA) instead of Windows SIPA events;
       - accepting the absence of an HVCI equivalent.
 
@@ -833,11 +833,11 @@ Default-status sources:
    - AMD PA-420 contents (timeout);
    - Phoronix Linux 7.3 TPM article (403);
    - Microsoft "Windows Resiliency Initiative" anti-cheat implications (blocked);
-   - the EAC Windows error catalogue (the web searches ended early);
+   - the EAC Windows error catalog (the web searches ended early);
    - which release merged BPF signing;
    - whether Kernel DMA Protection applies on Windows Home.
 10. **Secondary-source dependencies:**
-    - ETW-TI behaviour (SpecterOps/Elastic);
+    - ETW-TI behavior (SpecterOps/Elastic);
     - the Intune DHA→MAA migration date (Message Center mirror);
     - the KSPP status summary, which is AI-assisted and maintainer-reviewed per its own note;
     - mailing-list mirrors (ratatoskr.run) used for thread content. The lore links are given for primary access.

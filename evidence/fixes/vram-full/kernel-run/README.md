@@ -10,7 +10,7 @@ mainline of 2026-12-21.
 ## 1. Who loses its place?
 
 The control groups are those of the development PC. KWin has 12 MiB in three pictures, a program in the background 8 MiB. Then a game asks for 60 MiB in pieces that may lie on the card or in the PC's memory, as RADV asks for
-them. That is 16 MiB more than there are. KWin's pictures afterwards **on the card**:
+them. That is 16 MiB more than there are. KWin's pictures afterward **on the card**:
 
 | `dmem.low` | 7.2.9 | 7.3.6 |
 |---|---|---|
@@ -71,7 +71,7 @@ With the game idle each case below was tried once, and all worked. With the game
 | in neither (`TTM_PL_SYSTEM`) | **0 of 20** | **0 of 20** | **0 of 20** |
 | no place at all | **0 of 20** | 20 of 20, PC's memory | 20 of 20, PC's memory |
 
-Every refusal was `-ENOMEM`, came within half a millisecond, and left the buffer where it was. "Card first, then both" is what amdgpu does while its budget for moves lasts, "both at once" what it does afterwards, or for a buffer that prefers both.
+Every refusal was `-ENOMEM`, came within half a millisecond, and left the buffer where it was. "Card first, then both" is what amdgpu does while its budget for moves lasts, "both at once" what it does afterward, or for a buffer that prefers both.
 
 **It is the ticket's age, not missing memory:**
 
