@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .claude/settings.local.json
+# Fedora's packages, brought by packaging/apps/fetch.sh
+packaging/apps/rpms/

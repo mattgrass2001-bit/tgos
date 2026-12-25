@@ -1259,6 +1259,17 @@ def test_the_first_browser_gets_its_place_in_the_bar_once(place, login):
     assert launchers(config) == saved, "somebody has taken it out again"
 
 
+def test_a_bar_of_the_versions_before_the_look_gets_the_browsers_place_back_too(login):
+    """Bazzite's script puts these into a new bar (bazzite-pins.js); an account that never had a browser has lost the first one."""
+    config = login()
+    before = "applications:steam.desktop,applications:net.lutris.Lutris.desktop,applications:org.kde.konsole.desktop,applications:io.github.kolunmi.Bazaar.desktop,applications:io.github.ublue_os.yafti_gtk.desktop,preferred://filemanager"
+    (config / "plasma-org.kde.plasma.desktop-appletsrc").write_text(f"launchers={before}\n")
+    (login.system / "usr/share/applications").mkdir(parents=True)
+    (login.system / "usr/share/applications/browser.desktop").write_text(BROWSER)
+    login()
+    assert launchers(config) == "preferred://browser," + before
+
+
 def test_a_browser_that_was_there_from_the_start_and_was_taken_out_does_not_come_back(login):
     (login.system / "usr/share/applications").mkdir(parents=True)
     (login.system / "usr/share/applications/browser.desktop").write_text(BROWSER)
@@ -1699,7 +1710,10 @@ def test_our_menu_and_our_status_panel_stand_in_the_place_of_kdes(tmp_path):
     pinned = configparser.ConfigParser(interpolation=None)
     pinned.optionxform = str
     pinned.read(tmp_path / "usr/share/kde-settings/kde-profile/default/xdg/kicker-extra-favoritesrc")
-    assert pinned["General"]["IgnoreDefaults"] == "true" and "steam.desktop" in pinned["General"]["Prepend"], "without the first, KDE's own list comes behind ours"
+    assert pinned["General"]["IgnoreDefaults"] == "true", "without it KDE's own list comes behind ours"
+    menu = pinned["General"]["Prepend"].strip(";").split(";")
+    assert len(menu) == len(set(menu)) == 12 and menu == re.search(r"<default>(preferred:[^<]*)<", (MENU / "contents/config/main.xml").read_text())[1].split(","), "two full rows, and one list"
+    assert menu[0] == new_bar()[0] == "preferred://browser", "the browser has one place, the first, whichever it is"
 
 
 @pytest.mark.parametrize("package, named", [(MENU, 3), (STATUS, None)])

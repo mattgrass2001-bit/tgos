@@ -2895,6 +2895,164 @@ def test_notices_that_do_something_wrong_do_not_pass(lacks, said, tmp_path, monk
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+class FirstEvening(Look):
+    """A new PC with the everyday programs, without a browser and offline at first. LACKS: what of it does not come."""
+
+    TILES = "Files", "Steam", "Lutris", "Store", "Settings", "Photos", "Videos", "Music", "Calculator", "Screenshot", "Security", "All apps", "Power"
+    SEARCH = {"pdf": "PDF Viewer", "text": "Text Editor", "calc": "Calculator", "code": "Kate's page", "bold": "Settings"}
+    INSTALLERS = {"msi": "Play your Epic games with Heroic", "deb": "This app is made for a different Linux", "docx": "LibreOffice opens this file"}
+
+    def __init__(self, v, monkeypatch, *lacks):
+        super().__init__(v, monkeypatch, *lacks)
+        self.online, self.waits, self.metered, self.hotel, self.firefox, self.removed, self.looks, self.window, self.runs, self.files = False, True, False, False, False, False, 0, "", set(), {}
+
+    def reader(self, name, value):
+        if name or self.open not in ("menu", "all apps"):
+            return super().reader(name, value)
+        browsers = ["Firefox"] * self.firefox + ["Web Browser"] * (not self.firefox or "one browser" in self.lacks)
+        names = [self.SEARCH.get(self.typed, "Nothing found"), *["Bold Brew"] * ("programs out of sight" in self.lacks)] if self.typed else (*browsers, *self.TILES)
+        return "\n".join(f"button|{x}|||" for x in names if x not in self.lacks)
+
+    def keys(self, names):
+        self.typed = "" if names in (("meta_l",), ("esc",)) else self.typed + "".join(names)
+        kept, _ = self.typed, super().keys(names)
+        self.typed = kept
+
+    def small_window(self, press):
+        if self.hotel and ec.Hotel.agreed:
+            self.window = "Getting Firefox|Cancel" if "the download after it" not in self.lacks else self.window
+        elif press == "Get Firefox":
+            if self.hotel and "the page of a hotel" not in self.lacks:
+                ec.Hotel.loaded.append(("/", "AppleWebKit"))
+            self.window = "Welcome to the hotel" if self.hotel and "the page of a hotel" not in self.lacks else "Download Firefox?|Not Now" if self.metered and "a question first" not in self.lacks else "Getting Firefox"
+        elif press.startswith("Search the Store") and "the Store" not in self.lacks:
+            self.runs.add("bazaar")
+        return self.window
+
+    def ssh(self, command):
+        if "~/lab-window.py " in command and "base64" not in command:
+            return 0, self.small_window(" ".join(shlex.split(command)[5:]))
+        if opened := re.search(r"--unit=lab-(\w+) (?:kde-open (\S+)|kalk)$", command):
+            program, file = opened[1], opened[2] or ""
+            self.window = self.INSTALLERS.get(file.rpartition(".")[2], "Get Firefox" if self.online or "a word when offline" in self.lacks else "You're offline|Open Network Settings")
+            self.runs |= {program} - set(self.lacks)
+            self.files[program] = f"{program} {file}" if program not in self.lacks else ""
+        if command == ec.FIREFOX:
+            self.looks += self.online
+            if self.looks == 9 and "Firefox by itself" not in self.lacks:
+                self.firefox, self.waits = True, "the link that waited" in self.lacks
+            return int(not (self.firefox or self.removed and "a browser that stays away" in self.lacks)), ""
+        if "flatpak uninstall" in command:
+            self.firefox, self.removed = False, True
+        self.online = self.online or "disable lab-offline.service" in command
+        self.hotel = "99-lab.conf >/dev/null" in command or self.hotel and "rm /etc/NetworkManager" not in command
+        self.metered = "metered yes" in command or self.metered and "metered no" not in command
+        self.runs -= {command.split()[-1]} if command.startswith("pkill") else set()
+        for part, answer in {
+                "pgrep -f /app/lib/firefox": (int(not self.firefox), ""), "test -e ~/.config/tgos/browser-wanted": (int(not self.waits), ""), "is-active tgos-browser.service": (3, "inactive"),
+                "pgrep -nx ": (0, self.files.get((re.search(r"pgrep -nx (\w+)", command) or [0, ""])[1], "")), "pgrep -x ": (int(command.split()[-1] not in self.runs), ""), "connectivity check": (0, "portal" if self.hotel else "full"),
+                "GET /a-link-from-a-program": (0, "0" if "a link from another program" in self.lacks else "1"), "pgrep -f '[b]azaar'": (int("bazaar" not in self.runs), ""), "id -un": (0, "tgos"), "coredumpctl -q": (0, "koko" if "programs that stay" in self.lacks else ""),
+                "grep -h ^launchers=": (0, "launchers=" + "preferred://browser," * ("a place in the bar" not in self.lacks) + "preferred://filemanager,applications:steam.desktop"),
+                "gio mime x-scheme-handler/https": (0, "No default applications" if "links of GTK" in self.lacks else "Default application: zz.tgos.Browser.desktop"), "nmcli -t -f NAME": (0, "Wired connection 1"),
+                "xdg-settings get default-web-browser": (0, "org.mozilla.firefox.desktop\n" + ("zz.tgos.Browser.desktop" if "the browser for links" in self.lacks else "org.mozilla.firefox.desktop")),
+                "Metered": (0, f"u {1 if self.metered else 4}"), "isModuleAutoloaded": (0, "true" if "no question for money" in self.lacks else "false"), "loadedModules": (0, "keyboard mprisservice")}.items():
+            if part in command:
+                return answer
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("lacks, said", [
+    *((x, "the start menu has the two rows and one browser, Web Browser; missing: ['%s']" % x) for x in ("Photos", "Security")), ("one browser", "the start menu has the two rows and one browser, Firefox"),
+    ("a place in the bar", "the browser's place is the first in the bar"), ("a word when offline", "without a connection a link says so"), ("links of GTK", "a link in a program made with GTK"),
+    ("Firefox by itself", "Firefox has come by itself"), ("the link that waited", "and it opened the link that was waiting"), ("the browser for links", "it is the browser for links and pages"),
+    ("a browser that stays away", "a browser that somebody removed doesn't come back"), ("a question first", "a metered connection is asked for first"), ("the page of a hotel", "the page of a Wi-Fi opens without a browser"),
+    ("okular", "letter.pdf opens in PDF Viewer (light)"), ("kalk", "Calculator opens (dark)"), ("the Store", "the button opens the Store"), ("PDF Viewer", "a search for “pdf” in the start menu finds PDF Viewer"), ("the download after it", "and once somebody has agreed there, the download begins"),
+    ("a link from another program", "a link from another program opens in it"), ("programs out of sight", "a search for “bold” in the start menu does not show Bold Brew"), ("no question for money", "KDE doesn't ask for a donation"), ("programs that stay", "no program has crashed: koko")])
+def test_a_new_pc_without_a_part_of_the_everyday_programs_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = FirstEvening(v, monkeypatch, lacks)
+    ec.CASES["the-everyday-programs-of-a-new-pc"][0](v)
+    assert any(said in line.replace("\n", "") for line in (tmp_path / "case.txt").read_text().replace(":\n", ": ").split("\n") if line.startswith("+++ FAILED"))
+
+
+class Writes(Look):
+    """An account in Japanese, Korean or Chinese. LACKS: a language whose letters do not come, or what of the account from before is lost. LATE: the letters come after the key for the next input method only."""
+
+    WORDS = {"ja": "\u65e5\u672c", "ko": "\ud55c\uae00", "zh": "\u4f60\u597d"}
+
+    def __init__(self, v, monkeypatch, *lacks, late=False):
+        super().__init__(v, monkeypatch, *lacks)
+        self.late, self.language, self.switched = late, "", False
+
+    def keys(self, names):
+        self.switched = self.switched or names == ("meta_l", "spc")
+
+    def ssh(self, command):
+        if found := re.search(r"set-locale LANG=(\w\w)_", command):
+            self.language, self.switched = found[1], False
+        if command == "cat ~/typed.txt":
+            return 0, self.WORDS[self.language] if self.language not in self.lacks and (self.switched or not self.late) else "nihonn"
+        if command.startswith("cat ~/lab-player"):
+            return 0, "" if "the player from before" in self.lacks else "/home/tgos/lab/clip.mp4\nvideo/mp4=org.lab.Player.desktop;"
+        if command == "test -e ~/.config/tgos/browser-wanted":
+            return int("no browser" not in self.lacks), ""
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("lacks, late, said", [("", True, ""), ("ko", False, "ko_KR.UTF-8: a word in it can be typed: 'nihonn'"), ("ja", True, "ja_JP.UTF-8: a word in it can be typed"),
+                                               ("the player from before", False, "opens its videos with the program that it had"), ("no browser", False, "and nobody brings it a browser")])
+def test_the_lab_sees_a_language_that_cannot_be_typed(lacks, late, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Writes(v, monkeypatch, lacks, late=late)
+    ec.CASES["typing-japanese-korean-and-chinese"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert len(failed) == bool(said) and said in "".join(failed)
+
+
+class OnTopOfTheImage:
+    """rpm and rpm-ostree on a PC with the everyday programs in its image. LACKS: what goes wrong. MPV: whether the base has the library that Fedora's mpv of today asks for."""
+
+    OURS = "koko", "haruna", "elisa-player", "okular", "kalk", "mpv-libs"
+
+    def __init__(self, lacks="", mpv=True):
+        self.lacks, self.mpv, self.now, self.next = lacks, mpv, set(self.OURS), set(self.OURS)
+
+    def restarted(self):
+        self.now = set(self.next) - {"cowsay" if self.lacks == "an added package" else "kalk" if self.lacks == "a program that comes back" else ""}
+
+    def ssh(self, command):
+        if command.startswith("rpm -q --qf '%{NAME}"):
+            return 0, "\n".join([x for x in re.search(r"\\n' (.*) \| grep", command)[1].split() if x in self.now] + ["end"])
+        if command.startswith("rpm -V "):
+            return 0, "S.5....T.    /usr/share/applications/org.kde.koko.desktop\n" + "S.5....T.    /usr/bin/koko\n" * (self.lacks == "files as Fedora made them") + "end"
+        if "ostree admin status" in command:
+            return 0, "ab12"
+        if command.startswith("rpm-ostree db list ab12 "):
+            return 0, "5" if self.lacks == "the list of the system" else "6"
+        if found := re.match(r"sudo rpm-ostree (install|override remove|override reset) (\S+) ", command):
+            if found[2] == "mpv" and not self.mpv:
+                return 0, "error: Could not depsolve transaction; 1 problem detected:\n - mpv requires mpv-libs = 0.41.0-11.fc45" if self.lacks != "the reason" else "error: it failed"
+            (self.next.discard if "remove" in found[1] else self.next.add)(found[2])
+            return 0, "Staging deployment...done"
+        if command == "test -e /usr/share/applications/org.kde.kalk.desktop":
+            return int("kalk" not in self.now), ""
+        return None
+
+
+@pytest.mark.parametrize("lacks, mpv, said", [
+    ("", False, ""), ("files as Fedora made them", True, "none of their files was changed"), ("the list of the system", True, "rpm-ostree lists them as the system's own: 5 of 6"),
+    ("an added package", True, "added packages stand beside them"), ("a program that comes back", True, "and it comes back"), ("the reason", False, "mpv waits for the next base, and rpm-ostree says why")])
+def test_the_lab_sees_packages_that_do_not_go_together(lacks, mpv, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = OnTopOfTheImage(lacks, mpv)
+    ec.CASES["packages-of-ones-own-beside-the-everyday-programs"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert (not failed if not said else any(said in line for line in failed)), failed
+
+
 def healthy(name, tmp_path, monkeypatch):
     """The PC of this case, on which nothing is wrong."""
     without_a_vm(tmp_path, monkeypatch)
@@ -2910,7 +3068,10 @@ def healthy(name, tmp_path, monkeypatch):
                **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-notice-that-nobody-saw": lambda: Unseen(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
+               "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
+               "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
+               "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
@@ -6485,8 +6646,8 @@ class Crashing(Told):
             return 0, str(self.pids["plasmashell"])
         elif command.startswith(ec.OF_KWINS_UNIT):
             return 0, "1.0 x\n2.0 x\n3"
-        elif "pkill -SEGV -u tgos -x kate" in command:
-            self.crash("kate", 11, -6, title="Editor crashed" if self.wrong_editor else "Code Editor crashed")
+        elif "pkill -SEGV -u tgos -x kwrite" in command:
+            self.crash("kwrite", 11, -6, title="Editor crashed" if self.wrong_editor else "Text Editor crashed")
         elif who == "lab-second":
             assert "lab-tool crashes" in text
             self.crash("lab-tool", uid=1001, tells=self.tells_the_other_account)
