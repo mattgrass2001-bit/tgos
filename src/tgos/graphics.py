@@ -19,6 +19,7 @@ The lines are those of the drivers in the image's kernel (7.3.9: amdgpu, i915, x
 public reports, and so is NVIDIA's number 8; the number 109 stands in the strings of NVIDIA's firmware (evidence/fixes/graphics-hangs/README.md). None was seen on a PC with TGOS."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -35,7 +36,7 @@ from .games import clean
 from .problems import Problem, Section
 
 LINES = 2000              # kernel lines that are read at once, the newest first
-PICK = "amdgpu|i915|xe [0-9a-f]{4}:|NVRM|nvidia|Killed process|oom-kill:constraint=|PM: suspend exit"       # ... of these only: a card that hangs can come with thousands of lines about its slot
+PICK = "amdgpu|i915|xe [0-9a-f]{4}:|NVRM|nvidia|Not enough memory for command submission|Killed process|oom-kill:constraint=|PM: suspend exit"       # ... of these only: a card that hangs can come with thousands of lines about its slot
 GAP = 60                  # seconds: lines about one card that come closer than this belong to the same stop
 AROUND = 180              # what is read around a stop to know how it went on
 DAY = 24 * 3600
@@ -82,6 +83,7 @@ RULES = {
         (r"\bGT\d+: reset done", "ok card"),
     )),
 }
+FULL = re.compile(r"\bNot enough memory for command submission!|\bFailed to pin framebuffer: (?:-ENOMEM|-12\b)")     # amdgpu refuses work: the card's own memory is full. Nothing has stopped (KI-82)
 FLIP = re.compile(r"\bflip_done timed out")                       # the driver waited in vain for the screen to show the next picture
 FAULT = re.compile(r"\bpage fault \(")                           # after it amdgpu names a program in the same words as after a stop, and nothing need have stopped
 NAMED = (re.compile(r"^\s*Process (.{0,40}?) pid (\d{1,10}) thread "), re.compile(r"\bin (.{1,40}?) ?\[(\d{1,10})\]\s*$"), re.compile(r"\] (?=\S)(.{1,40}?)\[(\d{1,10})\] context reset due to"))
@@ -177,7 +179,12 @@ def kernel_rows(since: float, until: float, run=gamelogs.run_bounded, notable: b
     if r.returncode not in (0, None):
         return None
     lines = r.stdout.splitlines()[:LINES]
-    return [x for x in map(row, lines if onwards else reversed(lines)) if x and since - 1 <= x.at <= until + 1]
+    found = [x for x in map(row, lines if onwards else reversed(lines)) if x and since - 1 <= x.at <= until + 1]
+    if (len(lines) == LINES or r.returncode is None) and not onwards and found:            # None: that was too much to read. A card that is gone can write thousands of lines after the one that says so
+        with contextlib.suppress(OSError, ValueError, subprocess.SubprocessError):
+            r = ask(f"--lines=+{LINES}", f"--grep={OPENS}")
+            found = [x for x in map(row, r.stdout.splitlines()[:LINES]) if x and since - 1 <= x.at < found[0].at] + found
+    return found
 
 
 def meaning(text: str) -> tuple[str, str, set[str]] | None:
@@ -195,6 +202,10 @@ def meaning(text: str) -> tuple[str, str, set[str]] | None:
                 ("begin lost card all gone" if re.search(r"\bto 0x0*[1-9a-fA-F]", m[5]) else "") if n == XID_NEEDS else "")
         return ("nvidia", m[1].lower(), set(what.split())) if what else None
     return ("nvidia", "", {"screen"}) if NVIDIA_FLIP.search(text) else None
+
+
+# The words of all lines that say that a card stopped, was lost, or came back, for journalctl.
+OPENS = "|".join([*(p.pattern.lstrip("^") for rules in RULES.values() for p, _ in rules), rf"NVRM: Xid \([^)]*\): (?:{'|'.join(map(str, (*XID_ONE, *XID_ERROR, *XID_LOST, *XID_WAITS, XID_NEEDS)))}),"])
 
 
 def begins(text: str) -> bool:
@@ -305,10 +316,13 @@ class NewLines:
 
     def rows(self) -> list[Row]:
         if self.p is None:
+            if self.left <= 0 and time.monotonic() - self.began > self.LONG:       # after that it's tried once in a while: the disk may have been full, and nobody else listens
+                self.left = 1
             if self.left <= 0 or not (self.allowed or can_read)():
                 return []
+            self.began = time.monotonic()
             try:
-                self.p, self.began = self.popen(list(self.argv), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL), time.monotonic()
+                self.p = self.popen(list(self.argv), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
             except OSError:
                 self.left = 0
                 return []
@@ -319,7 +333,7 @@ class NewLines:
                 data = os.read(self.p.stdout.fileno(), 1 << 16)
             except BlockingIOError:
                 break
-            if not data:                                     # it ended by itself: it is started again a few times, not for ever
+            if not data:                                     # it ended by itself: it is started again a few times, and then only every LONG seconds
                 self.left = 2 if time.monotonic() - self.began > self.LONG else self.left - 1
                 self.close()
                 break
@@ -451,12 +465,13 @@ def was_told(home: Path, s: Stop, where: tuple[str, ...] = ("game", "login")) ->
     return any(w in where and s.at - 1 <= at <= s.last + 1 and s.begun < last + 1 for at, last, w in told(home))
 
 
-def note(home: Path, s: Stop, where: str) -> None:
+def note(home: Path, s: Stop | tuple[float, float], where: str) -> None:
+    at, last = s if isinstance(s, tuple) else (s.at, s.last)
     path = told_path(home)
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         new = path.with_name(".graphics-told.new")
-        new.write_text("".join(f"{int(at)} {int(last)} {w}\n" for at, last, w in [*told(home), (s.at, s.last, where)][-KEEP:]), "ascii")
+        new.write_text("".join(f"{int(at)} {int(last)} {w}\n" for at, last, w in [*told(home), (at, last, where)][-KEEP:]), "ascii")
         os.replace(new, path)
     except OSError as exc:
         print(f"tgos why: not noted, so it can be told twice ({exc})", file=sys.stderr)

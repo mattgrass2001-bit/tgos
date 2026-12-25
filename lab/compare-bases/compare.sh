@@ -263,6 +263,8 @@ s_kernel() {
     "$W/kernel/new-desktop/System.map" kernel-functions.diff "${asked[@]}"
   py "$HERE/funcdiff.py" "$W/kernel/old-desktop/vmlinux" "$W/kernel/old-desktop/System.map" "$W/kernel/new-desktop/vmlinux" \
     "$W/kernel/new-desktop/System.map" "$LOGS/kernel-functions.diff" "${asked[@]}" 2>&1
+  section "3h. does each kernel still write the lines that 'tgos why' and the crash report read? (tools/kernel-words.py names each one that is missing)"
+  for n in old-desktop new-desktop; do run python3 -B -I "$REPO/tools/kernel-words.py" "${MNT[$n]}"; done
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
