@@ -28,7 +28,7 @@ tidying up. **0** is the start menu, the status panel, the bar and the parts tha
 | Message for volume, brightness, keyboard layout | own | nothing | 0 |
 | Programs on the bar: buttons, previews, right-click menu | own | the shape of the right-click menu comes from part 1 | 0 |
 | Desktop: icons, right-click menu, selection | colors | the menu comes from part 1; a look at the rest | 0 |
-| Search bar (Alt+Space) | colors | the shape of the start menu's search | 0 |
+| Search bar (Alt+Space) | the look's field, rows and buttons on KDE's layout | nothing | 0 |
 | Clock and calendar | colors | a pop-up of our own | 4 |
 | Notices and their list | colors | cards of our own; "Restart now" asks first | 4 |
 | Clipboard, plugged-in devices, media player, the arrow for more signs | colors | one shape for all of them | 4 |
