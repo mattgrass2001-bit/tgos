@@ -2672,9 +2672,195 @@ def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_pat
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+class WaysIn:
+    """The sign-in screen and the lock, as the case finds them: who is in front of which page. LACKS: what does not work there."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.v, self.lacks, self.shows, self.start, self.greeter = v, lacks, (1280, 800), 1, 100
+        self.said, self.at, self.who, self.front, self.inside = {"sign-in": [], "lock": [], "power": []}, "sign-in", "tgos", "tgos", []
+        self.ends = ":"
+        self.gone, self.hung, self.wrong, self.letters, self.password, self.keyboard, self.asked, self.rounds, self.old, self.language = False, False, 0, "", {}, False, "", 0, "", "en_US"
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
+        monkeypatch.setattr(v, "another_start", lambda old: None)
+        monkeypatch.setattr(v, "click", self.click)
+        monkeypatch.setattr(v, "start", lambda *a, **kw: self.turned_on())
+        monkeypatch.setattr(ec, "typed", lambda v, text: self.types(text))
+        monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.types("") if names == ("ret",) else None)
+
+    def size(self, width, height):
+        self.shows = (1920, 1080) if "four screens" in self.lacks and height > 1920 else (width, height)
+
+    def turned_on(self):
+        self.gone = False                                                         # what a case lays over the files lies in memory
+        self.comes("sign-in")
+
+    def comes(self, page):
+        kdes = self.gone and "a way back" not in self.lacks or f"the page {page}" in self.lacks
+        if not (self.gone and "a way back" in self.lacks):
+            self.said[page].append("KDE's own page" if kdes else "the page stands")
+        if page == "sign-in":
+            self.at, self.greeter, self.keyboard, self.asked = "sign-in", self.greeter + 1, False, ""
+
+    def click(self, x, y):
+        if (x, y) == (1828, 1030):
+            self.keyboard = not self.keyboard and "the keys on the screen" not in self.lacks
+        elif (x, y) == (1348, 1036):
+            self.keyboard = "keys that go away" in self.lacks
+        elif (x, y) == (1870, 1030):
+            self.asked = "menu"
+        elif (x, y) == (1790, 934) and self.asked == "menu":
+            self.asked = "question"
+            if not self.inside or "the question" in self.lacks:
+                self.start += 1
+
+    def types(self, text):
+        if self.asked == "restart" and "a restart with Return" not in self.lacks:
+            self.start, self.asked = self.start + 1, ""
+        right = {"lab-open": "", "lab-free": ""}.get(self.who, self.password.get(self.who, ec.PASSWORD))
+        if self.at == "sign-in" and self.asked == "question":
+            self.asked = ""
+        elif self.at == "sign-in" and "a first try" in self.lacks and self.greeter == 106:
+            self.greeter += 100
+        elif self.at == "sign-in":
+            german = self.letters == "de" and self.who == "tgos" and "the letters" not in self.lacks
+            if self.who in self.old:
+                return self.comes("sign-in")
+            if "the lab's own hook" not in self.lacks and (self.ends == "exit 63" or self.ends != ":" and "a desktop after a late signal" in self.lacks):
+                return None if "a screen after a desktop that ended" in self.lacks else self.comes("sign-in")
+            if self.hung or self.gone and "KDE's page" in self.lacks:
+                return
+            if (text.translate(str.maketrans("yz", "zy")) if german else text) == right and "in" not in self.lacks:
+                self.at = "desktop"
+                self.inside.append(self.who)
+            else:
+                self.wrong += 1
+        elif self.at == "locked" and text == right:
+            self.rounds += 1
+            if not ("a lock that opens" in self.lacks and self.rounds == 7):
+                self.at = "desktop"
+
+    def ssh(self, command):
+        if command == ec.BOOT_ID:
+            return 0, f"start-{self.start}"
+        if "date +%s%3N" in command:
+            self.ssh("sudo loginctl lock-sessions")
+            return 0, "900" if self.gone else "4000" if "a quick lock" in self.lacks else "1100"
+        if "lab-pace.log | tail" in command:
+            after = (30, 60, 380) if self.gone else (30, 440) if "a smooth lock" in self.lacks else (30, 50, 150, 170, 190, 210)
+            return 0, "\n".join(f"[01:02:{3 + ms / 1000:09.6f}] {{Default Queue}} {what}" for ms, what in ((0, "wl_keyboard#30.key(6, 52, 42, 1)"), *((ms, "-> wl_surface#24.commit()") for ms in after)))
+        if command == ec.HAS_ENDED:
+            return 0, str(int(self.ends != ":" and "the lab's own hook" not in self.lacks))
+        if "lab-ends" in command:
+            self.ends = re.search(r"~/.lab-ends; (.*?) ;; esac", command)[1]
+            return 0, ""
+        if command == ec.HAS_THE_PAGES:
+            return int(self.gone), "" if self.gone else "yes"
+        if "/environ | tr" in command:
+            return 0, f"LANG={self.language}.UTF-8"
+        if got := re.search(r"grep -F 'tgos-([\w-]+): '", command):
+            return 0, "\n".join(self.said[got[1]])
+        if "PreselectedUser" in command:
+            self.who = re.search(r"PreselectedUser=([\w-]+)", command)[1]
+            if "SwitchToGreeter" in command:
+                self.comes("sign-in")
+            else:
+                self.inside = []
+        elif command == "sudo systemctl start plasmalogin.service":
+            self.comes("sign-in")
+        elif command == ec.SIGN_IN:
+            return int(self.at != "sign-in"), ""
+        elif "Shutdown.logout" in command:
+            self.inside, self.at = [], ""
+        elif "loginctl activate" in command:
+            self.at, self.who = "locked", "tgos"
+        elif command == "sudo loginctl lock-sessions":
+            self.at = "locked"
+            self.comes("lock")
+        elif "org.kde.LogoutPrompt" in command:
+            self.comes("power")
+            self.asked = "restart" * ("promptReboot" in command)
+        elif "-P Name -P Class" in command:
+            return 0, f"{self.inside[-1]} user" if self.at == "desktop" else "plasmalogin greeter"
+        elif "-p Class -p LockedHint" in command:
+            return 0, {"sign-in": "LockedHint=no\nClass=greeter", "locked": "LockedHint=yes\nClass=user"}.get(self.at, "LockedHint=no\nClass=user")
+        elif "kwin.VirtualKeyboard visible" in command:
+            return 0, f"b {str(self.keyboard).lower()}"
+        elif "authentication failure" in command:
+            return 0, "\n".join(["Dec 25 plasmalogin-helper: pam_unix(plasmalogin:auth): authentication failure"] * self.wrong)
+        elif "chpasswd" in command and "zyzzyva9" in command:
+            self.password["tgos"], self.letters = "zyzzyva9", "" if "a word about the letters" in self.lacks else "de"
+        elif "chage -d 0" in command:
+            self.old = command.split()[-1]
+        elif "rm ~/.config/kxkbrc" in command:
+            self.password, self.letters = {}, ""
+        elif "org.tgos.SignIn Letters" in command:
+            return 0, self.letters
+        elif "umount" in command:
+            self.gone = False
+        elif "mount --bind" in command:
+            self.gone = True
+            return 0, "0"
+        elif "kscreenlocker_g" in command:
+            if "a lock that stays" in self.lacks:
+                self.at = "desktop"
+            self.comes("lock")
+        elif command.startswith("sudo pkill -SEGV -u plasmalogin"):
+            if "a new sign-in" in self.lacks:
+                self.at, self.greeter = "", 0
+            else:
+                self.greeter += 1
+        elif "set-locale LANG=" in command:
+            self.language = "en_US" if "the language" in self.lacks else re.search(r"LANG=(\w+)", command)[1]
+        elif "^QML_IMPORT_PATH=" in command:
+            return int("KDE's page after a crash" not in self.lacks), ""
+        elif command.startswith("sudo pgrep -u plasmalogin"):
+            return 0, str(self.greeter or "")
+        elif "rm /etc/pam.d/plasmalogin" in command:
+            self.hung = "an end of the waiting" in self.lacks
+            if not self.hung:
+                self.comes("sign-in")
+        elif "/etc/pam.d/plasmalogin" in command:
+            self.hung = True
+        elif "avc: +denied" in command:
+            return 0, 'avc:  denied  { read } for comm="letters" name="x"' if "SELinux's yes" in self.lacks else ""
+        elif "org/tgos/signin/|" in command:
+            return 0, "      1 file:///usr/lib64/qt6/qml/org/tgos/signin/Front.qml:9: TypeError" if "a clean page" in self.lacks else ""
+        elif "coredumpctl" in command:
+            return 0, "SIGSEGV present /usr/libexec/plasma-login-greeter" if "a program that stays" in self.lacks else ""
+        else:
+            return None
+        return 0, ""
+
+
+IN, FAILS, TWO, CARDS = "the-sign-in-and-the-lock", "a-sign-in-or-a-lock-that-fails", "the-sign-in-with-two-screens", "the-sign-in-with-two-graphics-cards"
+
+
+@pytest.mark.parametrize("name, lacks, said", [
+    (IN, "the page sign-in", "after the start the sign-in screen has TGOS's page"), (IN, "the page lock", "the lock is TGOS's page"), (IN, "four screens", "the screen has 3840x2160 points"),
+    (IN, "the keys on the screen", "the button shows the keys"), (IN, "keys that go away", "and they go away again"), (IN, "in", "the right one opens the desktop"), (IN, "a lock that opens", "with the first password 19 times of 20"),
+    (IN, "the question", "Restart asks first while somebody else is signed in"), (IN, "a word about the letters", "the account has told the sign-in screen its keyboard layout"),
+    (IN, "the letters", "a password that was set with a German keyboard opens the desktop"), (IN, "SELinux's yes", "SELinux refused nothing"), (IN, "a clean page", "nothing to complain of"),
+    (IN, "a program that stays", "nothing has crashed"), (FAILS, "a way back", "the sign-in screen has KDE's own page: no page"), (FAILS, "KDE's page", "the password opens the desktop there"),
+    (FAILS, "a lock that stays", "the PC stays locked"), (FAILS, "a new sign-in", "and there is a new one"), (FAILS, "a new sign-in", "it crashes again and again"), (FAILS, "a new sign-in", "its KWin crashes"),
+    (FAILS, "an end of the waiting", "a password check never answers"), (FAILS, "a quick lock", "TGOS's lock stands after 4000 ms"), (FAILS, "a smooth lock", "the longest wait for one is 410 ms"),
+    (FAILS, "KDE's page after a crash", "the new one has KDE's own page"), (IN, "the language", "the page comes with de_DE"), (TWO, "a restart with Return", "Restart on TGOS's page restarts the PC"),
+    (FAILS, "a desktop after a late signal", "the kernel says late"), (FAILS, "the lab's own hook", "the kernel says late"), (FAILS, "a screen after a desktop that ended", "a desktop ends at once"),
+    (TWO, "a first try", "opens the desktop 7 times of 8"), (CARDS, "in", "opens the desktop 0 times of 8"),
+])
+def test_a_way_in_that_fails_does_not_pass(name, lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = WaysIn(v, monkeypatch, lacks)
+    ec.CASES[name][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
 def test_no_case_takes_a_name_that_another_one_uses():
-    """All cases are in one file: a second value under the same name would change the other case without a word."""
-    names = collections.Counter(name.id for part in ast.parse(Path(ec.__file__).read_text()).body if isinstance(part, ast.Assign) for target in part.targets for name in ast.walk(target) if isinstance(name, ast.Name))
+    """All cases are in one file: a second value or helper under the same name would change the other case without a word."""
+    body = ast.parse(Path(ec.__file__).read_text()).body
+    names = collections.Counter([part.name for part in body if isinstance(part, (ast.FunctionDef, ast.ClassDef))]
+                                + [name.id for part in body if isinstance(part, ast.Assign) for target in part.targets for name in ast.walk(target) if isinstance(name, ast.Name)])
     assert [name for name, times in names.items() if times > 1 and not name.startswith("_")] == []
 
 
@@ -3574,7 +3760,7 @@ def healthy(name, tmp_path, monkeypatch):
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
-               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
+               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS), lambda: WaysIn(v, monkeypatch)),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),
@@ -3604,6 +3790,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 
 @pytest.mark.parametrize("name, part", [
+    *((IN, part) for part in ("VirtualKeyboard visible", "authentication failure", "org.tgos.SignIn Letters", "coredumpctl", "avc: +denied", "org/tgos/signin/|", "tgos-lock: ")), (FAILS, "tgos-sign-in: "), (FAILS, "sudo pgrep -u plasmalogin"),
     *(("the-windows-of-the-look", part) for part in ("supportInformation", "loadedEffects", "activeEffects", "is-active lab-preview", "print ($14 + $15)", "NRestarts", "_COMM=kwin_wayland | grep -viE")),
     *(("the-look-on-the-desktop", part) for part in ("python3 -W ignore", "wpctl", "isEffectLoaded", "loadedEffects", "pgrep -x ark", "NRestarts", "-t ksplashqml", "before-tgos-look")),
     *(("the-look-of-the-programs", part) for part in ("p=$(pgrep", "lab-asked 2>", "lab-opens.py 7", ".qml:[0-9]+", "coredumpctl")),
