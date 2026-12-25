@@ -1025,7 +1025,8 @@ A developer build is a pre-release: it has the number of the version it leads up
 ([where it stands](#the-image-and-the-isos)) is raised right after a release. A pre-release gets no page among GitHub's releases: installed PCs would tell their owners of an update that does not come ([D-396](decisions.md#d-396)).
 The first build with a new number goes through a VM before the development PC gets it: the lines `NAME developer-VERSION` and `NAME developer-VERSION PACKAGE` in [request.txt](#the-lab-on-githubs-machines), with the last tested version, take about an hour.
 On that PC `python3 -I tools/load-dev-build.py` loads it: the PC has added packages, which `ujust tgos-updates dev` would drop. The program pins the running version, so that it stays in the boot menu, adds the new version's kernel parameters (KI-08), takes the
-build back when a check fails, and never restarts the PC. With `--look` it only looks. While a developer build runs, it loads the next one if a tested version is pinned, which stays the way back. With `--digest sha256:... --hold` the PC follows that one build, and the daily update brings no newer one.
+build back when a check fails, and never restarts the PC. With `--look` it only looks. While a developer build runs, it loads the next one if a tested version is pinned, which stays the way back.
+With `--digest sha256:... --hold` the PC follows that one build, and the daily update brings no newer one; without the two options the program loads the newest build and ends that. A PC that follows `tgos-dev:latest` already gets the newer builds by the daily update, and the program loads only a held one there.
 
 Every push to `dev` builds both images and publishes them at once, signed and untested, as `tgos-dev:latest` and
 `tgos-nvidia-dev:latest` (also `:gCOMMIT`). That takes about 45 minutes of GitHub's machines (DEVELOPMENT.md section 5a; the

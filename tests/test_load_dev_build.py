@@ -104,6 +104,7 @@ def pc(monkeypatch, tmp_path):
     monkeypatch.setattr(ldb, "HELD", [])
     monkeypatch.setattr(ldb, "SOURCE", ROOT / "data/update-source.json")
     monkeypatch.setattr(ldb, "KARGS_D", tmp_path)
+    monkeypatch.setattr(ldb, "KEPT", tmp_path / "kept-version.json")
     monkeypatch.setattr(ldb, "__file__", str(tmp_path / "program"))      # what it locks
     (tmp_path / "program").touch()
     (tmp_path / "10-bazzite-plymouth.toml").write_text('kargs = ["quiet", "rhgb"]\n')
@@ -160,7 +161,7 @@ def test_the_next_build_is_loaded_while_one_runs(pc, monkeypatch, capsys):
     assert [ldb.digest(d) for d in pc.deps] == [NEW, THIRD, OLD] and [bool(d.get("pinned")) for d in pc.deps] == [False, False, True]
     assert not [c for c in changed(pc) if "admin pin" in c] and pc.kargs[-3:] == [*ADDED, "new.word=1"]
     said = capsys.readouterr().out
-    assert "45-tgos.0.1.10 stays in the boot menu" in said and "choose 45-tgos.0.1.10 in the boot menu and run there at once: ujust tgos-updates hold\n" in said
+    assert "45-tgos.0.1.10 stays in the boot menu" in said and "without the word pre-release, the upper one if there are two, and run there at once: ujust tgos-updates hold\n" in said
     assert go(monkeypatch, "--back") == 0 and ldb.digest(pc.deps[0]) == OLD and not any(d.get("staged") for d in pc.deps)
 
 
@@ -180,7 +181,44 @@ def test_a_second_build_that_fails_leaves_the_first(pc, monkeypatch, capsys, wha
     else:
         pc.fail = what
     assert go(monkeypatch, "--digest", NEW, "--hold") == 1
-    assert [ldb.digest(d) for d in pc.deps] == [THIRD, OLD] and pc.deps[0]["booted"] and "Taken back: 45-tgos.0.9.0" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert [ldb.digest(d) for d in pc.deps] == [THIRD, OLD] and pc.deps[0]["booted"]
+    assert f"Taken back: the build that runs, {THIRD[:19]}, starts at the next restart. 45-tgos.0.1.10 stays pinned." in said and "nothing newer" not in said
+
+
+def test_a_pin_that_cannot_be_set_again_is_told(pc, monkeypatch, capsys):
+    a_build_runs(pc)
+    kept(pc.deps[1])
+    pc.fail = "admin pin 1"
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 1 and not any("rebase" in c for c in pc.calls)
+    assert "45-tgos.0.1.10 may not be pinned now. Before the next restart, run: sudo ostree admin pin 1" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("copy_waits", [False, True])
+def test_the_address_that_is_followed_already_is_not_loaded(pc, monkeypatch, capsys, copy_waits):
+    """rpm-ostree refuses such a rebase, and taking the build back would remove a copy of the running build that waits for the restart (found in a review)."""
+    a_build_runs(pc)
+    pc.deps[0]["container-image-reference"] = SIGNED + DEV
+    if copy_waits:
+        pc.deps.insert(0, pc.deps[0] | {"booted": False, "staged": True})
+    was = copy.deepcopy(pc.deps)
+    assert go(monkeypatch) == 1 and changed(pc) == [] and pc.deps == was and "the daily update brings the newer ones" in capsys.readouterr().out
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 0
+
+
+def test_a_held_build_goes_on_to_the_newest_one(pc, monkeypatch, capsys):
+    a_build_runs(pc)
+    assert go(monkeypatch) == 0 and ldb.follows(pc.deps[0]) == DEV and "stays until you change it" not in capsys.readouterr().out
+
+
+def test_a_build_that_waits_is_named_with_both_ways_out(pc, monkeypatch, capsys):
+    a_build_runs(pc)
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 0 and go(monkeypatch, "--digest", NEW, "--hold") == 1
+    assert "the build that runs stays the next start: sudo rpm-ostree cleanup -p. --back goes to 45-tgos.0.1.10" in capsys.readouterr().out
+    pc.deps[0] = version(f"{IMAGE}-dev@{THIRD}", THIRD, staged=True, **{"requested-packages": ["cowsay", "sl"]})
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 1
+    said = capsys.readouterr().out
+    assert "has other packages. Restart into it first" in said and "takes it away" not in said          # it is the running build with a package that was just added
 
 
 def test_the_way_back_that_it_names_is_the_one_of_the_address(pc, monkeypatch, capsys):
@@ -196,10 +234,24 @@ def test_a_loaded_copy_of_the_running_version_gives_its_parameters(pc, monkeypat
     assert changed(pc)[0] == "sudo ostree admin pin 1" and "my.word=1" in pc.kargs and not [c for c in changed(pc) if "cleanup" in c]
 
 
-def test_a_pin_that_is_there_is_made_anew(pc, monkeypatch):
-    """tgos-keep-version takes a pin of its own away again; one that a person sets stays."""
-    pc.deps[0]["pinned"] = True
-    assert go(monkeypatch) == 0 and changed(pc)[:2] == ["sudo ostree admin pin --unpin 0", "sudo ostree admin pin 0"]
+def kept(d):
+    ldb.KEPT.write_text(json.dumps({"format": "tgos-kept-version/1", "kept": {f"{d['checksum']}.0": 1}}))
+
+
+@pytest.mark.parametrize("build", [False, True])
+def test_a_pin_that_tgos_set_by_itself_is_made_anew(pc, monkeypatch, build):
+    """tgos-keep-version takes a pin of its own away again; one that a person sets stays. With a build running, the tested version would be gone after the restart (found in a review)."""
+    if build:
+        a_build_runs(pc)
+    n = int(build)
+    pc.deps[n]["pinned"] = True
+    kept(pc.deps[n])
+    was = copy.deepcopy(pc.deps), list(pc.kargs)
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 0 and changed(pc)[:2] == [f"sudo ostree admin pin --unpin {n}", f"sudo ostree admin pin {n}"]
+    for text in (None, json.dumps({"format": "tgos-kept-version/1", "kept": {"another.0": 1}})):            # a person's pin
+        ldb.KEPT.unlink() if text is None else ldb.KEPT.write_text(text)
+        (pc.deps, pc.kargs), pc.calls = copy.deepcopy(was), []
+        assert go(monkeypatch, "--digest", NEW, "--hold") == 0 and not [c for c in changed(pc) if "admin pin" in c]
 
 
 def test_only_what_is_new_is_added(pc, monkeypatch):

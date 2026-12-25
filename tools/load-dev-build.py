@@ -8,7 +8,7 @@ what bootc would have done besides: rpm-ostree does not bring the new version's 
 
   before   the running version is the next start too, or a loaded copy of it is; its start is the protected one; no update and no game runs; there is room
   then     the running version is pinned (`ostree admin pin`), so that it stays in the boot menu however many developer builds follow. When a developer build runs already, the tested
-           version has to be pinned from before, and stays so
+           version has to be pinned from before, and a pin that TGOS set by itself is set anew, for good
   loading  the build is loaded locked: a shutdown in the middle does not start it. It must be from that address, have the same added packages, every parameter that the next start had,
            and those of its own kargs.d; tgos-verity-migrate has ended (KI-284). Only then it is unlocked
 
@@ -37,6 +37,7 @@ SIGNED = "ostree-image-signed:docker://"
 SOURCE = Path("/usr/lib/tgos/data/update-source.json")
 KARGS_D = Path("/usr/lib/bootc/kargs.d")
 PROTECTED = "10-tgos-protected.toml"
+KEPT = Path("/var/lib/tgos/kept-version.json")             # the pins that tgos-keep-version set
 # What was asked for on a PC, and what of it is not in the image already.
 CHANGES = ("requested-packages", "requested-local-packages", "requested-base-removals", "requested-base-local-replacements", "requested-base-remote-replacements",
            "requested-local-fileoverride-packages", "regenerate-initramfs", "initramfs-etc", "packages", "base-removals", "base-local-replacements")
@@ -185,8 +186,8 @@ def is_build(d: dict, image: str) -> bool:
     return follows(d).startswith((f"{image}-dev:", f"{image}-dev@"))
 
 
-def before(image: str) -> tuple[int, dict, dict]:
-    """The running version and its place in the list, and the tested version to go back to: that one, or the pinned one when a developer build runs."""
+def before(image: str) -> tuple[list[dict], dict, dict]:
+    """All versions, the running one, and the tested version to go back to: that one, or the pinned one when a developer build runs."""
     idle()
     if call(["pgrep", "-x", "wineserver"]).returncode == 0 or list(Path("/sys/fs/cgroup/user.slice").rglob("app-steam-app*.scope")):
         raise Stop("a game runs")
@@ -206,10 +207,11 @@ def before(image: str) -> tuple[int, dict, dict]:
     if not digest(run) or not follows(tested).startswith(f"{image}:"):
         raise Stop(f"no version of {image} runs")
     if n == 0 or n == 1 and deps[0].get("staged") and digest(deps[0]) == digest(run) and same_changes(deps[0], run):
-        return n, run, tested
-    if deps[0].get("staged") and is_build(deps[0], image):
-        raise Stop("a developer build is loaded already. If it is one that an earlier run of this program left behind, --back takes it away")
-    raise Stop("the next start is another version than the one that runs, or has other packages")
+        return deps, run, tested
+    if deps[0].get("staged") and is_build(deps[0], image) and digest(deps[0]) != digest(run):
+        raise Stop("a developer build is loaded already. If it is one that an earlier run of this program left behind, " + (
+            "--back takes it away" if tested is run else f"this takes it away, and the build that runs stays the next start: sudo rpm-ostree cleanup -p. --back goes to {tested.get('version')}"))
+    raise Stop("the next start is another version than the one that runs, or has other packages. Restart into it first")
 
 
 def loaded(run: dict, tested: dict, address: str, want: str, locked: bool) -> dict:
@@ -250,23 +252,34 @@ def no_updates(d: dict, image: str) -> str:
         f"\nIt follows {follows(d)}, where nothing newer comes. For the tested versions, with the added packages: sudo rpm-ostree rebase {SIGNED}{image}:stable"
 
 
+def pin(n: int, d: dict) -> None:
+    """Pin a version for good. tgos-keep-version takes a pin of its own away again at a shutdown, unless that pin was removed and set anew. Any other pin is left alone."""
+    if d.get("pinned") and not (KEPT.exists() and d["checksum"] in KEPT.read_text()):
+        return
+    held = signal.pthread_sigmask(signal.SIG_BLOCK, STOPS)               # not between the two
+    try:
+        if d.get("pinned"):
+            out(["sudo", "ostree", "admin", "pin", "--unpin", str(n)])
+        out(["sudo", "ostree", "admin", "pin", str(n)])
+    except Stop as e:
+        raise Stop(f"{e}. {d.get('version')} may not be pinned now. Before the next restart, run: sudo ostree admin pin {n}" if d.get("pinned") else str(e)) from None
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, held)
+        may_go_on()
+
+
 def load(image: str, address: str, want: str, wait: int) -> None:
-    n, run, tested = before(image)
+    deps, run, tested = before(image)
+    if any(follows(d) == address for d in deps[:deps.index(run) + 1]):   # rpm-ostree refuses a rebase to the address that is followed already
+        raise Stop(f"the build that runs follows {address} already" + ("" if "@" in address else
+                   ", so the daily update brings the newer ones. To load one now and stay on it: --digest sha256:... --hold"))
     now = json.loads(out(["skopeo", "inspect", "--no-creds", "--no-tags", f"docker://{address}"]))
     version, build = now["Labels"]["org.opencontainers.image.version"], now["Labels"]["org.opencontainers.image.revision"]
     say(f"{address}: {version} {build} {now['Digest']}")
     if want and now["Digest"] != want:
         raise Stop(f"the address has another build than {want}")
     old = kargs()
-    before_pin = signal.pthread_sigmask(signal.SIG_BLOCK, STOPS)         # not between the two
-    try:
-        if tested is run:
-            if run.get("pinned"):                          # perhaps by tgos-keep-version, which takes its own pin away again
-                out(["sudo", "ostree", "admin", "pin", "--unpin", str(n)])
-            out(["sudo", "ostree", "admin", "pin", str(n)])
-    finally:
-        signal.pthread_sigmask(signal.SIG_SETMASK, before_pin)
-        may_go_on()
+    pin(deps.index(tested), tested)
     say("Loading it takes some minutes. Leave this window open.")
     try:
         out(["sudo", "rpm-ostree", "rebase", "--lock-finalization", SIGNED + address], "the build could not be loaded")
@@ -295,17 +308,18 @@ def load(image: str, address: str, want: str, wait: int) -> None:
         HELD.clear()
         say("It did not work. Taking the build back; this can take some minutes ...")
         if deps := take_back(address):
-            say(f"Taken back: {deps[0].get('version')} starts at the next restart. {tested.get('version')} stays pinned.")
-            if not deps[0].get("staged"):
+            say(f"Taken back: {deps[0].get('version') if tested is run else 'the build that runs, ' + digest(run)[:19] + ','} starts at the next restart. {tested.get('version')} stays pinned.")
+            if tested is run and not deps[0].get("staged"):
                 say(no_updates(deps[0], image).strip())
         else:
             say("NOT taken back. Before the next restart, run: sudo rpm-ostree cleanup -p")
         raise
     hold = "" if follows(tested) == f"{image}:stable" else " hold"
     say(f"LOADED: {version} ({build}) starts at the next restart. {tested.get('version')} stays in the boot menu.\n"
-        f"Back from it while it runs: this program with --back. If it does not start: choose {tested.get('version')} in the boot menu and run there at once: ujust tgos-updates{hold}\n"
+        f"Back from it while it runs: this program with --back. If it does not start: choose the line of the boot menu without the word pre-release, the upper one if there are two, "
+        f"and run there at once: ujust tgos-updates{hold}\n"
         "If that says that the added packages are not taken along, answer n: the version that runs is the next start already."
-        + (f"\nThis build stays until you change it. For the newer ones again: sudo rpm-ostree rebase {SIGNED}{image}-dev:latest" if "@" in address else ""))
+        + (f"\nThis build stays until you change it. For the newer ones again: this program without --digest and --hold" if "@" in address else ""))
 
 
 def back(image: str) -> None:
