@@ -36,6 +36,9 @@ and gives way to KDE's ordinary page. The report for KDE is a [draft](../../docs
 | [6](https://github.com/mattgrass2001-bit/tgos/actions/runs/51725351219) | `8f9fb845` | `the-sign-in-and-the-lock` | All 28 checks passed. The desktop was locked and opened with the first password 20 times of 20. |
 | 6 | `8f9fb845` | `a-sign-in-or-a-lock-that-fails` | The same four failures, now with the journal: KDE's own lock page loses a password that is typed while it wakes ([KI-637](../../docs/known-issues.md#defects-in-tgos)). TGOS's page waits for the password check and was opened by the same quick typing each time. The case wakes KDE's page first since then. |
 | [7](https://github.com/mattgrass2001-bit/tgos/actions/runs/51729480022) | `20e58a8b` | `a-sign-in-or-a-lock-that-fails` | 20 of 21 checks passed, everything about getting in among them. TGOS's lock stood after 274 ms and KDE's own after 394 ms. The failed check: the longest wait for a picture was 202 ms, and the limit is 200. The measurement had counted the text cursor, which blinks half a second after the key. In a container (UNIT) the page draws 14 pictures in 241 ms with at most 45 ms between two, and nothing after that when the cursor does not blink. So the 184 ms of run 4 were the cursor as well. |
+| [9](https://github.com/mattgrass2001-bit/tgos/actions/runs/51734907128) | `fcb6887b`, before the repair of KI-638 | `the-sign-in-and-the-lock` | All 28 checks passed. The lock opened with the first password 20 times of 20. |
+| 9 | `fcb6887b` | `a-sign-in-or-a-lock-that-fails` | All 21 checks passed. TGOS's lock stood after 307 ms and KDE's own after 507 ms. When a key wakes it, the page draws 16 pictures and the longest wait for one is 25 ms; KDE's own 31 and 57 ms. |
+| [10](https://github.com/mattgrass2001-bit/tgos/actions/runs/51735656318) | `9865b9cc`, with the repair | `a-sign-in-or-a-lock-that-fails` | 22 of 23 checks passed: the 21 of run 9, and two new ones that tried nothing. They should end a desktop on purpose, but the PC of the lab has no `~/.bash_profile`, and the case put its line into an empty file with a command that needs a first line. So one passed and the other failed for no reason of the system's. The line leaves a mark since then, and both checks need it. |
 
 ## A desktop that ends at once (KI-638)
 
@@ -47,9 +50,13 @@ After a cold start with two screens the right password often opened no desktop. 
 | [6](https://github.com/mattgrass2001-bit/tgos/actions/runs/51725351219) | two graphics cards with a screen each | 6 of 8 | 1 of 4 |
 | [6b](https://github.com/mattgrass2001-bit/tgos/actions/runs/51725705073) | one graphics card with two screens | 5 of 8 | 3 of 4 |
 | [another run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51725675203), developer build `e6ac8ea9`, without these pages | two screens | none there | 15 of 16 |
-RUN10TWO
+| [9](https://github.com/mattgrass2001-bit/tgos/actions/runs/51734907128), before the repair | two graphics cards with a screen each | 7 of 8 | 2 of 4 |
+| 9, before the repair | one graphics card with two screens | 5 of 8 | 4 of 4 |
+| [10](https://github.com/mattgrass2001-bit/tgos/actions/runs/51735656318), `9865b9cc`, repaired | one graphics card with two screens | 8 of 8 | 4 of 4 |
+RUN11TWO
 
-The last-but-one line has the journal (05:10:56 UTC): the session opens, `startplasma-wayland` starts, and 0.24 seconds after the opening the session is closed with "plasmalogin-helper exited with 63". No program crashed, and the desktop's KWin never began.
+The developer build's run has the journal (05:10:56 UTC): the session opens, `startplasma-wayland` starts, and 0.24 seconds after the opening the session is closed with "plasmalogin-helper exited with 63". No program crashed, and the desktop's KWin never began.
+Run 9 has the same words for each of its six lost starts. In one of them the signal ended the new sign-in screen in the same way, a seventh of a second after the desktop.
 
 63 is a signal. KDE's service (`src/common/VirtualTerminal.cpp`) has the kernel report with SIGRTMAX-1 that the console has changed over to the new desktop, waits for the change, and then becomes the session's script. The kernel can say that the
 console is there while it is still changing over, and it sends the signal at the end. We read that and did not measure it; it fits that two screens make it worse, because changing over takes longer with them. A signal that comes that late meets a script that
