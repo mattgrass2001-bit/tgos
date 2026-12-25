@@ -1,11 +1,12 @@
-# The picture of the start and the question for a disk's password (E-1050, E-1051, 2026-12-24 and 25)
+# The picture of the start and the question for a disk's password (E-1050 to E-1052, 2026-12-24 and 25)
 
 What it is: a black screen with TGOS's shield and one thin line, from the moment Plymouth draws until the sign-in page comes, and the field for an encrypted disk's password in the place of the line. The drawing program is
 [`packaging/look/draw/boot.py`](../../packaging/look/draw/boot.py). Why it may change the measured start, and what was rejected: [D-525](../../docs/decisions.md#d-525).
 
 **In short:** the picture, the question, switching off and the screens of an update look as designed with the base's own Plymouth in a small VM (UNIT: nothing of TGOS starts there). When `plymouthd` ends by a fault while the question stands (a SIGSEGV and
-a SIGKILL were tried), the question comes back as text, and the password typed there opens the disk (UNIT, the same VM with the base's systemd); with the base alone the screen stays black and nobody asks again. Whole starts are the lab case `the-picture-of-the-start`; its result is recorded here when it has
-run. No real PC has shown it.
+a SIGKILL were tried), the question comes back as text, and the password typed there opens the disk (UNIT, the same VM with the base's systemd); with the base alone the screen stays black and nobody asks again.
+In whole starts of the built image it is there from the kernel's third second until Plymouth ends, 4 to 5 seconds before the sign-in page, an encrypted disk opens with a password and with the security chip and a PIN, the start proof is accepted, and an update from 0.1.10 and the way back work (VIRTUAL, E-1052).
+No real PC has shown it.
 
 ## How it was tried
 
@@ -15,7 +16,24 @@ run. No real PC has shown it.
 | [`vm/run.py`](vm/run.py) `scene`, `words`, `speed` | the base's kernel, its initramfs with fewer drivers, its Plymouth 26.134.222; `init.sh` in the place of systemd; no disk, no TPM. Pictures by QEMU, keys by QEMU. The question's words and the disk's name in them are written by hand | UNIT: no system starts |
 | [`vm/run.py`](vm/run.py) `crash`, `killed`, `emergency` | the same with the base's systemd and a disk encrypted for the test; while the question stands `plymouthd` gets a SIGSEGV ([with TGOS's files](vm/crash-look.txt), [with the base's](vm/crash-base.txt)) or a SIGKILL ([TGOS's](vm/killed-look.txt), [the base's](vm/killed-base.txt)), or it crashes when an emergency shell tells it to end ([TGOS's](vm/emergency-look.txt), [the base's](vm/emergency-base.txt)): that shell stays | UNIT: no system starts |
 | The base's dracut on the unpacked base with the look installed | the initramfs has the theme, Adwaita Sans and both unit files, and `check.py initramfs`, which the image build runs, finds nothing missing. Fonts and Plymouth's files are 2.61 MB unpacked instead of 1.88. The whole file (about 267 MB) cannot be compared: OpenSSL's dracut module had to stay out there, because the unpacked base lacks its settings | UNIT |
-| The lab case `the-picture-of-the-start` | the whole image, built from the branch: a restart, a start, a second encrypted disk with a wrong password and Caps Lock, switching off, and the start proof | VIRTUAL, not run yet |
+| The lab case `the-picture-of-the-start` | the whole image, built from the branch: a restart, a start, a second encrypted disk with a wrong password and Caps Lock, switching off, and the start proof ([log](vm/the-picture-of-the-start.txt)) | VIRTUAL |
+| The lab case `an-encrypted-disk-and-the-security-chip` | the same image; its own system disk is encrypted: the passphrase, a PIN with the chip, a wrong PIN, Secure Boot off, a forgotten PIN, no PIN, and the key taken away ([log](vm/an-encrypted-disk-and-the-security-chip.txt)). It reads what the start asks from the serial line | VIRTUAL |
+| The lab cases `an-old-version-takes-the-newest`, `the-way-back-and-a-game-that-asks-for-more` and `settings-in-the-start-proof-after-an-update` | a PC with 0.1.10 takes the same build, proves itself, and goes back ([logs](vm/update-from-0.1.10.txt)) | VIRTUAL |
+
+## Whole starts (E-1052)
+
+One lab PC on GitHub's machine, with KVM, a screen of 1280 by 800 and a software TPM. The case looks at the screen all the time and names each look.
+
+| | Seen |
+|---|---|
+| [The start](pictures/lab-1-start.png) | the shield comes 3.0 s after the kernel's start, until then there is text; the line stands below it in 53 of 53 looks and moves; nothing else is on the screen until Plymouth ends |
+| [The question, with Caps Lock](pictures/lab-2-question-caps-lock.png) | the lock, the words, the layout's name, a dot for each letter, and the sign for Caps Lock, which goes when it is off; a wrong password asks again with an empty field; the right one opens the disk |
+| [The way to the sign-in page](pictures/lab-3-to-the-sign-in-page.png) | the screen is dark for 4.6 s (4.0 s after a question), and no text shows ([KI-663](../../docs/known-issues.md)) |
+| Restarting and switching off | the shield shows |
+| Work | `plymouthd` used 0.96 s of the processor in a whole start |
+
+The first run of these cases found two faults in the case itself (a line of QEMU's own counted as text, and a screen with the pointer alone counted as the sign-in page) and one in `settings-in-the-start-proof-after-an-update`: it expected the list of libraries to differ after
+the update, and both versions have the same base and the same list. The checks were repaired, nothing of the picture was.
 
 ## Pictures (1920 by 1080, the small VM)
 
@@ -69,5 +87,5 @@ Every line of a tested version is whole there; a developer build's line for Gene
 ## Not shown
 
 - A real PC, a real monitor, a graphics card's own driver, two screens. A picture for a scale of 2 is drawn by Plymouth from the same files, so the shield's edges are softer on a 4K screen.
-- The question for the security chip's PIN with a real chip, and for a FIDO key: the same field, with systemd's own words. Only the words were tried.
+- The picture of the question for the security chip's PIN in a whole start: the lab typed the PIN and read the question on the serial line. A real chip and a FIDO key were not tried.
 - The words of the question are systemd's ([KI-660](../../docs/known-issues.md)).
