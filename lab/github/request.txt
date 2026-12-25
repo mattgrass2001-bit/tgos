@@ -10,3 +10,4 @@
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
 ways-in-13 on-this-build the-sign-in-and-the-lock
+ways-in-that-fail-13 on-this-build a-sign-in-or-a-lock-that-fails
