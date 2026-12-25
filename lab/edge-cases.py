@@ -7648,6 +7648,303 @@ def the_look_on_the_desktop(v: Edge):
     v.r.check(bar == BAR, f"and TGOS's own desktop comes back the same way: {bar}")
 
 
+# What a small window of a program says, and a press on one of its buttons, as a screen reader does both
+WINDOW_READER = SCREEN_READER[:SCREEN_READER.index("desktop, seen")] + r"""
+import re
+seen = [x for i in range(A.get_desktop(0).get_child_count()) if (program := A.get_desktop(0).get_child_at_index(i)) and re.search(sys.argv[1], program.get_name() or "") for x in below(program)
+        if x.get_state_set().contains(A.StateType.SHOWING) and x.get_name()]
+if len(sys.argv) == 2:
+    print(*dict.fromkeys(" ".join(x.get_name().split()) for x in seen), sep="|")
+else:
+    print(next((x.do_action(0) for x in seen if x.get_name() == sys.argv[2] and x.get_n_actions()), None))
+"""
+STAND_IN, FIREFOX = "web-browser|zz.tgos.Browser", "flatpak info --system org.mozilla.firefox"
+# the files that people have, and which program opens each
+EVERYDAY = (("photo.jpg", "koko", "Photos"), ("clip.mp4", "haruna", "Videos"), ("song.flac", "elisa", "Music"), ("letter.pdf", "okular", "PDF Viewer"), ("notes.txt", "kwrite", "Text Editor"))
+SAMPLES = """mkdir -p ~/lab; cd ~/lab; magick -size 1600x1000 gradient:'#3b82e0'-'#101418' photo.jpg
+ffmpeg -loglevel error -y -f lavfi -i testsrc2=duration=60:size=1280x720:rate=30 -f lavfi -i sine=frequency=440:duration=60 -c:v libopenh264 -pix_fmt yuv420p -c:a aac clip.mp4 || ffmpeg -loglevel error -y -f lavfi -i testsrc2=duration=60:size=1280x720:rate=30 -c:v mpeg4 clip.mp4
+ffmpeg -loglevel error -y -f lavfi -i sine=frequency=330:duration=60 -metadata title='Night Drive' -metadata artist='The Lab' -metadata album='Test Songs' song.flac
+magick -size 1240x1754 xc:white -pointsize 60 -annotate +120+200 'A letter' letter.pdf; echo 'Milk, bread, apples' > notes.txt
+for x in Acme-Setup-1.2.exe EpicInstaller-18.6.0.msi tool_1.0_amd64.deb report.docx; do echo x > $x; done; mkdir -p ~/Music ~/Pictures; cp song.flac ~/Music; cp photo.jpg ~/Pictures; ls"""
+
+
+def small_window(v: Edge, name: str, *press: str) -> str:
+    return v.answer(f"python3 -W ignore ~/lab-window.py {shlex.quote(name)} {' '.join(map(shlex.quote, press))}", 60)
+
+
+def opens(v: Edge, what: str, unit: str = "lab-open") -> None:
+    v.out(f"systemctl --user reset-failed {unit} 2>/dev/null; systemd-run --user -q --collect --unit={unit} kde-open {shlex.quote(what)}")
+
+
+class Hotel(http.server.BaseHTTPRequestHandler):
+    """The Wi-Fi of a hotel: each address leads to its page until somebody has agreed there. The page loads itself anew every few seconds. LOADED: who asked for what."""
+    agreed, loaded = False, []
+
+    def do_GET(self):
+        page = b"OK" if self.path == "/online" and Hotel.agreed else b"<title>Hotel</title><meta http-equiv=refresh content=4><h1>Welcome to the hotel</h1><button>Connect</button>"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain" if page == b"OK" else "text/html")
+        self.send_header("Content-Length", str(len(page)))
+        self.end_headers()
+        self.wfile.write(page)
+        Hotel.loaded.append((self.path, self.headers.get("User-Agent", "")))
+
+    def log_message(self, *_):
+        pass
+
+
+@case("D-530", 60)
+def the_everyday_programs_of_a_new_pc(v: Edge):
+    """The first evening with TGOS: the PC is offline at the first sign-in, a link says what is missing, and Firefox comes by itself with the connection. It stays away when somebody has removed it, and over
+    a metered connection it waits for a press. The page of a hotel's Wi-Fi opens without a browser. Photos, videos, music, PDF files and notes open in their programs, an installer for Windows gets an answer,
+    and what a player has no use for is neither in the start menu nor in Settings. Pictures in dark and light."""
+    offline = "sudo nft add table inet lab; sudo nft 'add chain inet lab out { type filter hook output priority 0; }'; sudo nft add rule inet lab out oif != lo tcp sport != 22 drop; sudo nft add rule inet lab out oif != lo meta l4proto != tcp drop"
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
+          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; "
+          f"echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d > ~/lab-reader.py; echo {base64.b64encode(WINDOW_READER.encode()).decode()} | base64 -d > ~/lab-window.py; "
+          f"echo {base64.b64encode(offline.encode()).decode()} | base64 -d | sudo tee /etc/lab-offline.sh >/dev/null; "
+          "printf '[Unit]\\nBefore=network-pre.target\\nWants=network-pre.target\\nDefaultDependencies=no\\nAfter=local-fs.target\\n[Service]\\nType=oneshot\\nExecStart=/usr/bin/bash /etc/lab-offline.sh\\n[Install]\\nWantedBy=multi-user.target\\n' | sudo tee /etc/systemd/system/lab-offline.service >/dev/null; sudo systemctl enable lab-offline.service")
+    v.r.say(v.out(SAMPLES))
+    v.off()
+    screen_and_sound = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd"
+    v.start(screen_and_sound)
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(1920, 1080)
+    wait(20)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(40)
+    v.picture("apps-01-first-desktop")
+
+    def pinned(when: str, browser: str) -> None:
+        keys(v, 0.1, "meta_l")
+        wait(4)
+        v.picture(f"apps-{when}-menu")
+        shown = [k for k, x in heard(v).items() if x[0] == "button"]
+        missing = {browser, "Files", "Steam", "Lutris", "Store", "Settings", "Photos", "Videos", "Music", "Calculator", "Screenshot", "Security"} - set(shown)
+        v.r.check(not missing and len({"Web Browser", "Firefox"} & set(shown)) == 1, f"the start menu has the two rows and one browser, {browser}" + (f"; missing: {sorted(missing)} of {shown}" if missing else ""))
+        keys(v, 0.1, "esc")
+        wait(2)
+
+    in_the_bar = "grep -h ^launchers= ~/.config/plasma-org.kde.plasma.desktop-appletsrc"
+    v.r.check(v.answer(in_the_bar).startswith("launchers=preferred://browser,preferred://filemanager,"), f"the browser's place is the first in the bar: {v.answer(in_the_bar)}")
+    pinned("01", "Web Browser")
+    v.r.say(v.answer("nmcli networking connectivity check; journalctl -b --no-pager -o cat -t tgos-apps; ls ~/.config/tgos"))
+    v.r.check(v.yes("test -e ~/.config/tgos/browser-wanted") and not v.yes(FIREFOX), "a new PC wants a browser and has none")
+    opens(v, "https://example.org/")
+    wait(8)
+    v.picture("apps-02-offline")
+    said = small_window(v, STAND_IN)
+    v.r.check("You're offline" in said and "Open Network Settings" in said, f"without a connection a link says so: {said}")
+    said = v.answer("gio mime x-scheme-handler/https | head -1")
+    v.r.check("zz.tgos.Browser.desktop" in said, f"a link in a program made with GTK, as the dashboard, goes to the same window: {said}")
+    since = time.time()
+    v.out("sudo systemctl disable lab-offline.service; sudo nft delete table inet lab; sudo nmcli networking connectivity check")
+    for i in range(80):
+        if v.yes(FIREFOX):
+            break
+        if i in (3, 8):
+            v.picture(f"apps-03-getting-{i}")
+            v.r.say(small_window(v, STAND_IN))
+        time.sleep(15)
+    v.r.check(v.yes(FIREFOX), f"Firefox has come by itself, {time.time() - since:.0f} seconds after the connection: " + v.answer("flatpak list --app --columns=application,installation; du -sh /var/lib/flatpak | cut -f1"))
+    wait(25)
+    v.picture("apps-04-firefox")
+    v.r.check(v.yes("pgrep -f /app/lib/firefox") and not v.yes("test -e ~/.config/tgos/browser-wanted"), "and it opened the link that was waiting, and nothing waits any more")
+    pinned("04", "Firefox")
+    said = v.answer("systemd-run --user -q --pipe --wait --collect sh -c 'xdg-settings get default-web-browser; xdg-mime query default text/html'")          # as a program of the desktop, which knows Flatpak's folders
+    v.r.check(set(said.split()) == {"org.mozilla.firefox.desktop"}, f"it is the browser for links and pages: {' '.join(said.split())}")
+    v.out("systemd-run --user -q --collect --unit=lab-page python3 -u -m http.server -d ~/lab -b 127.0.0.1 8098; sleep 2")
+    opens(v, "http://127.0.0.1:8098/a-link-from-a-program")
+    wait(12)
+    v.r.check(v.answer("journalctl --user -b --no-pager -o cat -u lab-page | grep -c 'GET /a-link-from-a-program'") not in ("", "0"), "a link from another program opens in it")
+
+    v.out("flatpak kill org.mozilla.firefox; sudo flatpak uninstall --system -y --noninteractive org.mozilla.firefox", 600)
+    wait(150)                                                          # longer than the timer
+    v.picture("apps-05-removed")
+    v.r.check(not v.yes(FIREFOX) and not v.yes("systemctl --user is-active tgos-browser.service"), "a browser that somebody removed doesn't come back by itself")
+    line = v.answer("nmcli -t -f NAME connection show --active | grep -vx lo | head -1")
+    v.out(f"sudo nmcli connection modify {shlex.quote(line)} connection.metered yes; sudo nmcli device reapply \"$(nmcli -t -f DEVICE,TYPE device | grep ethernet | head -1 | cut -d: -f1)\"")
+    opens(v, "https://example.org/")
+    wait(8)
+    v.picture("apps-06-no-browser")
+    v.r.check("Get Firefox" in small_window(v, STAND_IN), "the button says what there is to do")
+    small_window(v, STAND_IN, "Get Firefox")
+    wait(4)
+    v.picture("apps-06-metered")
+    said = small_window(v, STAND_IN)
+    v.r.check("Download Firefox?" in said and v.answer("busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered") == "u 1", f"a metered connection is asked for first: {said}")
+    small_window(v, STAND_IN, "Not Now")
+    v.out(f"sudo nmcli connection modify {shlex.quote(line)} connection.metered no; sudo nmcli device reapply \"$(nmcli -t -f DEVICE,TYPE device | grep ethernet | head -1 | cut -d: -f1)\"")
+
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Hotel) as wifi:
+        threading.Thread(target=wifi.serve_forever, daemon=True).start()
+        Hotel.agreed, Hotel.loaded, there = False, [], f"http://10.0.2.2:{wifi.server_port}"
+        v.out(f"printf '[connectivity]\\nuri={there}/online\\nresponse=OK\\ninterval=300\\n' | sudo tee /etc/NetworkManager/conf.d/99-lab.conf >/dev/null; sudo systemctl reload NetworkManager; sleep 5")
+        now = v.answer("sudo nmcli networking connectivity check")
+        opens(v, there + "/")
+        wait(5)
+        small_window(v, STAND_IN, "Get Firefox")
+        wait(12)
+        v.picture("apps-07-hotel")
+        v.r.check(now == "portal" and any("WebKit" in who for _, who in Hotel.loaded), f"the page of a Wi-Fi opens without a browser (the network is {now!r}): {small_window(v, STAND_IN + '|WebKit')}; loaded: {Hotel.loaded[-3:]}")
+        Hotel.agreed = True
+        wait(15)
+        said = small_window(v, STAND_IN)
+        v.r.check("Getting Firefox" in said, f"and once somebody has agreed there, the download begins: {said}")
+        small_window(v, STAND_IN, "Cancel")
+        wait(5)
+        v.out("sudo rm /etc/NetworkManager/conf.d/99-lab.conf; sudo systemctl reload NetworkManager; pkill -f '[l]ibexec/tgos/web-browser'; rm -f ~/.config/tgos/browser-wanted; sudo nmcli networking connectivity check")
+
+    choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "
+    for look, color in zip(LOOKS, ("dark", "light"), strict=True):
+        v.out(choose + look)
+        wait(8)
+        pinned(f"08-{color}", "Web Browser")
+        for file, process, name in EVERYDAY:
+            opens(v, f"/home/{v.answer('id -un')}/lab/{file}", f"lab-{process}")
+            wait(12)
+            v.picture(f"apps-08-{name.split()[0].lower()}-{color}")
+            v.r.check(file in v.answer(f"tr '\\0' ' ' < /proc/$(pgrep -nx {process})/cmdline"), f"{file} opens in {name} ({color})")
+            v.out(f"pkill -x {process}")
+        v.out("systemd-run --user -q --collect --unit=lab-kalk kalk")
+        wait(8)
+        v.picture(f"apps-08-calculator-{color}")
+        v.r.check(v.yes("pgrep -x kalk"), f"Calculator opens ({color})")
+        v.out("pkill -x kalk")
+        for file, title in (("EpicInstaller-18.6.0.msi", "Play your Epic games with Heroic"), ("tool_1.0_amd64.deb", "This app is made for a different Linux"), ("report.docx", "LibreOffice opens this file")):
+            opens(v, f"/home/{v.answer('id -un')}/lab/{file}")
+            wait(6)
+            v.picture(f"apps-09-{file.split('-')[0].split('_')[0].split('.')[0].lower()}-{color}")
+            said = small_window(v, "open-installer|zz.tgos.Installer")
+            v.r.check(title in said, f"{file}: {said}")
+            v.out("pkill -f '[l]ibexec/tgos/open-installer'")
+    v.out(choose + LOOKS[0])
+    opens(v, f"/home/{v.answer('id -un')}/lab/tool_1.0_amd64.deb")
+    wait(6)
+    small_window(v, "open-installer|zz.tgos.Installer", "Search the Store for “tool”")
+    wait(40)
+    v.picture("apps-10-store-search")
+    v.r.check(v.yes("pgrep -f '[b]azaar'"), "the button opens the Store: " + small_window(v, "[Bb]azaar"))
+    v.out("pkill -f '[b]azaar'")
+
+    keys(v, 0.1, "meta_l")
+    wait(4)
+    press(v, "All apps")
+    v.picture("apps-11-all-apps")                                     # the list holds only the rows in sight, so the names are asked for one by one
+    keys(v, 0.1, "esc")
+    for words, name, there in (("pdf", "PDF Viewer", True), ("text", "Text Editor", True), ("calc", "Calculator", True), ("code", "Code Editor", False), ("bold", "Bold Brew", False),
+                               ("sms", "KDE Connect SMS", False), ("add", "Add an App", False)):
+        keys(v, 0.1, "meta_l")
+        wait(3)
+        for key in words:
+            keys(v, 0.05, key)
+        wait(3)
+        found = [k for k, x in heard(v).items() if x[0] == "button"]
+        v.r.check((name in found) == there, f"a search for “{words}” in the start menu {'finds' if there else 'does not show'} {name}" + ("" if (name in found) == there else f": {found}"))
+        keys(v, 0.1, "esc")
+        keys(v, 0.1, "esc")
+        wait(1)
+    asked = "qdbus-qt6 org.kde.kded6 /kded org.kde.kded6."
+    v.r.check(v.answer(asked + "isModuleAutoloaded donationmessage") == "false" and "donationmessage" not in v.answer(asked + "loadedModules"), "KDE doesn't ask for a donation")
+    v.out("systemd-run --user -q --collect --unit=lab-settings systemsettings kcm_lookandfeel")
+    wait(12)
+    v.picture("apps-12-looks")
+    v.r.say(small_window(v, "systemsettings"))
+    v.out("systemctl --user stop lab-settings")
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null")
+    v.r.check(not fell, "no program has crashed" + (f":\n{fell}" if fell else ""))
+
+
+@case("D-530 KI-670", 40)
+def packages_of_ones_own_beside_the_everyday_programs(v: Edge):
+    """The everyday programs are packages of the image. rpm-ostree has to take them for a part of the system: a package that somebody adds comes on top of them, mpv with its library from the image among them, and one of the
+    five can be left out and brought back."""
+    ours = ("koko", "haruna", "elisa-player", "okular", "kalk", "mpv-libs")
+
+    def there(*names: str) -> list[str]:
+        return [x for x in v.answer("rpm -q --qf '%{NAME}\\n' " + " ".join(names) + " | grep -v ' '; echo end").split("\n") if x != "end"]
+
+    def change(words: str) -> str:
+        return v.out(f"sudo rpm-ostree {words} 2>&1 | tail -8", 1800)
+
+    v.r.check(there(*ours) == list(ours), "the five programs are packages of the running system")
+    changed = v.answer(f"rpm -V {' '.join(ours)}; echo end").split("\n")[:-1]
+    v.r.check(all(x.endswith((".desktop", ".metainfo.xml")) for x in changed), f"none of their files was changed but the names in the start menu: {changed}")
+    commit = v.answer("sudo ostree admin status | sed -n 's/^\\* [^ ]* \\([0-9a-f]*\\)\\..*/\\1/p'")
+    listed = v.answer(f"rpm-ostree db list {commit} | awk '{{print $1}}' | grep -cE '^({'|'.join(ours)})-[0-9]'")
+    v.r.check(listed == str(len(ours)), f"rpm-ostree lists them as the system's own: {listed} of {len(ours)}")
+    v.r.say(change("install cowsay"))
+    said = change("install mpv")
+    mpv = "error" not in said
+    v.r.say(said)
+    v.restart()
+    now = there("cowsay", *(("mpv",) if mpv else ()), *ours)
+    v.r.check(now == ["cowsay", *(["mpv"] if mpv else []), *ours], f"added packages stand beside them after the restart: {now}")
+    v.r.check(mpv or "mpv-libs" in said, f"mpv {'came along' if mpv else 'waits for the next base, and rpm-ostree says why'}")
+    v.r.say(change("override remove kalk"))
+    v.restart()
+    now = there("cowsay", *ours)
+    v.r.check(now == ["cowsay", *(x for x in ours if x != "kalk")] and not v.yes("test -e /usr/share/applications/org.kde.kalk.desktop"), f"one of the five can be left out: {now}")
+    v.r.say(change("override reset kalk"))
+    v.restart()
+    now = there("cowsay", *ours)
+    v.r.check(now == ["cowsay", *ours], f"and it comes back: {now}")
+
+
+# the language, the keys of a word on a keyboard for English and which characters a word in it is made of
+TYPED = (("ja_JP.UTF-8", ("n", "i", "h", "o", "n", "n"), "\u65e5\u672c|\u306b\u307b\u3093"), ("ko_KR.UTF-8", ("g", "k", "s", "r", "m", "f"), "\ud55c\uae00"), ("zh_CN.UTF-8", ("n", "i", "h", "a", "o"), "\u4f60\u597d"))
+
+
+@case("D-532", 40)
+def typing_japanese_korean_and_chinese(v: Edge):
+    """An account whose language is one of the three signs in, opens the text editor and types a word: the characters are in the file. Korean is a language that the same account gets later, Chinese an account
+    whose input method starts for the first time. An account from before keeps the programs that opened its files."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; mkdir -p ~/.config/environment.d ~/.local/share/applications; "
+          "printf 'KWIN_COMPOSE=O2\\n' > ~/.config/environment.d/lab.conf; printf '#!/bin/sh\\necho \"$@\" >> ~/lab-player\\n' > ~/lab-player.sh; chmod +x ~/lab-player.sh; "
+          "printf '[Desktop Entry]\\nType=Application\\nName=Lab Player\\nExec=%s/lab-player.sh %%U\\nMimeType=video/mp4;image/jpeg;\\n' $HOME > ~/.local/share/applications/org.lab.Player.desktop; "
+          "printf '[Containments][1]\\nplugin=org.kde.plasma.folder\\n' > ~/.config/plasma-org.kde.plasma.desktop-appletsrc")
+    v.r.say(v.out(SAMPLES))
+    for number, (language, word, characters) in enumerate(TYPED):
+        v.out(f"sudo localectl set-locale LANG={language}; rm -f ~/typed.txt; : > ~/typed.txt" + ("; dconf reset -f /desktop/ibus/; rm -rf ~/.config/ibus ~/.cache/ibus" if language.startswith("zh") else ""))
+        v.off()
+        v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}")
+        wait(20)
+        type_the_password(v)
+        v.r.check(len(desktops_of(v, "tgos")) == 1, f"{language}: the desktop is open")
+        wait(30)
+        if not number:
+            opens(v, f"/home/{v.answer('id -un')}/lab/clip.mp4")
+            wait(6)
+            v.r.check("clip.mp4" in v.answer("cat ~/lab-player; grep org.lab ~/.config/mimeapps.list"), "an account from before opens its videos with the program that it had")
+            v.r.check(not v.yes("test -e ~/.config/tgos/browser-wanted"), "and nobody brings it a browser")
+        v.r.say(v.answer("kreadconfig6 --file kwinrc --group Wayland --key InputMethod; pgrep -a ibus; ibus engine; gsettings get org.freedesktop.ibus.general preload-engines; systemctl --user show-environment | grep -E 'XMODIFIERS|^LANG='"))
+        opens(v, f"/home/{v.answer('id -un')}/typed.txt")
+        wait(12)
+
+        def write(times: int) -> str:
+            for key in word:
+                keys(v, 0.05, key)
+            v.picture(f"typing-{language[:2]}-{times}")
+            keys(v, 0.05, "spc")
+            keys(v, 0.05, "ret")
+            keys(v, 0.05, "ctrl", "s")
+            wait(3)
+            return v.answer("cat ~/typed.txt")
+
+        first = write(0)
+        v.r.say(f"typed at once: {first!r}")
+        for again in range(1, 4):                                    # each press is one step further in the list of input methods
+            if re.search(characters, first):
+                break
+            keys(v, 0.2, "meta_l", "spc")
+            wait(3)
+            v.picture(f"typing-{language[:2]}-switched-{again}")
+            first = write(again)
+        v.r.check(bool(re.search(characters, first)), f"{language}: a word in it can be typed: {first!r}")
+        v.out("pkill -x kwrite")
+
+
 SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1073741824,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"
 ASKED_FOR_HEALTH = ("for d in /sys/class/block/sd*; do udevadm info -q property $d | grep -E '^(DEVNAME|ID_ATA|ID_ATA_FEATURE_SET_SMART|ID_ATA_FEATURE_SET_SMART_ENABLED|ID_ATA_SMART_ACCESS)=' "
                     "| sort | xargs; done")
@@ -8238,12 +8535,12 @@ def nothing_more(v: Edge, before: list[str], why: str, seconds: int = 45, seen: 
         v.r.check(False, f"{why}: the screen was open: {screen_}")
 
 
-KATE = r"TGOS: (?:Kate|Code Editor(?: \(Kate\))?) crashed"           # the start menu of TGOS's own look has a plain name for it
+KWRITE = r"TGOS: (?:KWrite|Text Editor(?: \(KWrite\))?) crashed"           # the start menu of TGOS's own look has a plain name for it
 
 
 @case("D-405", 25)
 def a_program_that_crashes(v: Edge):
-    """Programs crash that TGOS has never heard of: one of the player's own out of the app menu, and KDE's editor Kate. Each brings one message with its name, a report on the page Problems, and no second message from KDE.
+    """Programs crash that TGOS has never heard of: one of the player's own out of the app menu, and KDE's editor KWrite (Text Editor). Each brings one message with its name, a report on the page Problems, and no second message from KDE.
     So does one with the units of a Flatpak that is started again at once. What only looks like a crash brings none: a second crash within the hour, a part of a program that goes on, a program that was ended from outside, one that the system closes because it does not close by itself,
     one that had finished its work, one without an entry in the menu, and one of another account. After a restart none of it is told again."""
     opens_by_itself(v, "tgos")
@@ -8267,13 +8564,13 @@ def a_program_that_crashes(v: Edge):
     nothing_more(v, titles, "the same program crashes a second time")
     record_of(v, "lab-tool", 2)
 
-    from_the_menu(v, "/usr/share/applications/org.kde.kate.desktop")
-    v.out("for i in $(seq 60); do pgrep -u tgos -x kate >/dev/null && break; sleep 1; done; sleep 15; pkill -SEGV -u tgos -x kate")
+    from_the_menu(v, "/usr/share/applications/org.kde.kwrite.desktop")
+    v.out("for i in $(seq 60); do pgrep -u tgos -x kwrite >/dev/null && break; sleep 1; done; sleep 15; pkill -SEGV -u tgos -x kwrite")
     wait(40)
-    v.r.say(record_of(v, "kate", 1))
+    v.r.say(record_of(v, "kwrite", 1))
     now = everybody_told(v)
-    kate = next((x[6:] for x in now[len(titles):] if re.fullmatch(KATE, x)), "Kate crashed")
-    v.r.check(now == [*titles, f"TGOS: {kate}"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
+    editor = next((x[6:] for x in now[len(titles):] if re.fullmatch(KWRITE, x)), "KWrite crashed")
+    v.r.check(now == [*titles, f"TGOS: {editor}"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
     titles = now
     v.out(AGAIN_AT_ONCE)
     wait(45)
@@ -8310,8 +8607,8 @@ def a_program_that_crashes(v: Edge):
 
     v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED))
     page = [p["title"] for p in page_problems(v, "crashed-programs-on-the-page-problems")]
-    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', kate, '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
-    v.r.say("==> tgos why kate <==\n" + v.answer("tgos why kate"))
+    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', editor, '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
+    v.r.say("==> tgos why kwrite <==\n" + v.answer("tgos why kwrite"))
     kept = v.answer("grep -rlE 'COREDUMP|/home/tgos/Games/lab-tool crashes' ~/.local/state/tgos; true")
     v.r.check(not kept, f"no report holds a program's command line: {kept or 'none'}")
     v.restart()
