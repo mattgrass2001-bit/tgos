@@ -30,14 +30,21 @@ CHANGES = {
             scale: pressed ? 0.92 : 1
             Behavior on scale { NumberAnimation { duration: icon.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
 """),
-        # and so does its ground, like that of every other button
+        # The ground of a button is drawn here and not taken from the picture of the theme: it is sharp at every scale of the screen and on every graphics card, and goes from one
+        # state to the next without a step. A press shows at once. The pieces "mark-..." of TGOS's picture have the dots alone; another theme has none and draws its own ground.
+        ("""        prefix: isHovered ? TaskManagerApplet.TaskTools.taskPrefixHovered(basePrefix, Plasmoid.location) : TaskManagerApplet.TaskTools.taskPrefix(basePrefix, Plasmoid.location)
+""", """        readonly property var names: isHovered ? TaskManagerApplet.TaskTools.taskPrefixHovered(basePrefix, Plasmoid.location) : TaskManagerApplet.TaskTools.taskPrefix(basePrefix, Plasmoid.location)
+        prefix: [...names.map(name => "mark-" + name), ...names]
+        readonly property real ground: !usedPrefix.startsWith("mark-") ? 0 : basePrefix === "attention" ? (isHovered ? 0.3 : 0.22) : basePrefix === "focus" ? (isHovered ? 0.15 : 0.1) : isHovered ? 0.075 : 0
+"""),
         ("""    Loader {
         id: taskProgressOverlayLoader
 """, """    Rectangle {
+        z: -1
         anchors { fill: frame; topMargin: task.tasksRoot.vertical ? 2 : 4; bottomMargin: anchors.topMargin; leftMargin: task.tasksRoot.vertical ? 4 : 2; rightMargin: anchors.leftMargin }
         radius: 12
-        color: Kirigami.Theme.textColor
-        opacity: icon.pressed ? 0.1 : 0
+        color: frame.basePrefix === "attention" ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
+        opacity: frame.ground + (icon.pressed ? 0.1 : 0)
         Behavior on opacity { enabled: !icon.pressed; NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
     }
 
