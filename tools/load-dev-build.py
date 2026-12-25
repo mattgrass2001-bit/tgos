@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Load the newest developer build for the next restart of a PC that has Fedora packages of its own (D-425). It never restarts the PC. For the desktop image.
 
-    python3 -I tools/load-dev-build.py [--look | --back] [--digest sha256:...]
+    python3 -I tools/load-dev-build.py [--look | --back] [--digest sha256:... [--hold]]
 
 `ujust tgos-updates dev` is the way for every other PC: it uses `bootc switch`, which does not take added packages along (D-140). This does the same with `rpm-ostree rebase`, and
 what bootc would have done besides: rpm-ostree does not bring the new version's kernel parameters (KI-08), so they are added to its boot entry.
@@ -12,7 +12,7 @@ what bootc would have done besides: rpm-ostree does not bring the new version's 
            and those of its own kargs.d; tgos-verity-migrate has ended (KI-284). Only then it is unlocked
 
 If a step fails or the program is stopped, the build is taken back, which waits until rpm-ostree, whose service goes on without its client (D-061), has ended. --look does the first part
-only and changes nothing. --digest: load the build only if the address has this one. --back: the pinned tested version starts next again, with its packages and its settings, whichever
+only and changes nothing. --digest: load the build only if the address has this one. --hold: that build by its digest, so that the daily update brings no newer one. --back: the pinned tested version starts next again, with its packages and its settings, whichever
 version runs now. That is better than its line in the boot menu, which is for a build that does not start: an update that is loaded while the older version runs for once would take its
 settings from there. What a failed command said is kept in a file for this user alone, because it can name packages. Runs as a user who may use sudo."""
 from __future__ import annotations
@@ -197,7 +197,7 @@ def before(image: str) -> tuple[int, dict]:
         raise Stop(f"no version of {image} runs")
     if n == 0 or n == 1 and deps[0].get("staged") and digest(deps[0]) == digest(run) and same_changes(deps[0], run):
         return n, run
-    if deps[0].get("staged") and follows(deps[0]).startswith(f"{image}-dev:"):
+    if deps[0].get("staged") and follows(deps[0]).startswith((f"{image}-dev:", f"{image}-dev@")):
         raise Stop("a developer build is loaded already. If it is one that an earlier run of this program left behind, --back takes it away")
     raise Stop("the next start is another version than the one that runs, or has other packages")
 
@@ -293,7 +293,8 @@ def load(image: str, address: str, want: str, wait: int) -> None:
     hold = "" if follows(run) == f"{image}:stable" else " hold"
     say(f"LOADED: {version} ({build}) starts at the next restart. {run.get('version')} stays in the boot menu.\n"
         f"Back from it while it runs: this program with --back. If it does not start: choose {run.get('version')} in the boot menu and run there at once: ujust tgos-updates{hold}\n"
-        "If that says that the added packages are not taken along, answer n: the version that runs is the next start already.")
+        "If that says that the added packages are not taken along, answer n: the version that runs is the next start already."
+        + (f"\nThis build stays until you change it. For the newer ones again: sudo rpm-ostree rebase {SIGNED}{image}-dev:latest" if "@" in address else ""))
 
 
 def back(image: str) -> None:
@@ -325,10 +326,13 @@ def main() -> int:
     what.add_argument("--look", action="store_true", help="look only, change nothing")
     what.add_argument("--back", action="store_true", help="the pinned tested version starts next again")
     ap.add_argument("--digest", default="", help="load the build only if the address has this one")
+    ap.add_argument("--hold", action="store_true", help="with --digest: follow this build alone, so that no newer one comes")
     ap.add_argument("--wait", type=int, default=20, help=argparse.SUPPRESS)
     a = ap.parse_args()
     if a.digest and not re.fullmatch(r"sha256:[0-9a-f]{64}", a.digest):
         ap.error("--digest: sha256: and 64 hexadecimal digits")
+    if a.hold and not a.digest:
+        ap.error("--hold needs --digest")
     for s in STOPS:
         if signal.getsignal(s) != signal.SIG_IGN:          # nohup
             signal.signal(s, stopped)
@@ -343,7 +347,7 @@ def main() -> int:
         elif a.back:
             back(source["desktop"])
         else:
-            load(source["desktop"], f"{source['dev']['desktop']}:{source['dev']['tag']}", a.digest, a.wait)
+            load(source["desktop"], source["dev"]["desktop"] + (f"@{a.digest}" if a.hold else f":{source['dev']['tag']}"), a.digest, a.wait)
     except BlockingIOError:
         say("STOP: this program runs already")
         return 1

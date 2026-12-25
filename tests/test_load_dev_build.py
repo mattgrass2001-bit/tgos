@@ -22,6 +22,7 @@ IMAGE = "ghcr.io/mattgrass2001-bit/tgos"
 DEV = f"{IMAGE}-dev:latest"
 SIGNED = "ostree-image-signed:docker://"
 OLD, NEW = "sha256:" + "1" * 64, "sha256:" + "2" * 64
+HELD = f"{IMAGE}-dev@{NEW}"
 WORDS = ["lsm=lockdown,bpf", "tgos.mode=protected"]
 ADDED = ["proc_mem.force_override=ptrace", "module_blacklist=ryzen_smu"]
 
@@ -76,8 +77,9 @@ class PC:
             assert not self.deps[int(cmd[-1])].get("staged")                    # the real one refuses
             self.deps[int(cmd[-1])]["pinned"] = "--unpin" not in cmd
         elif cmd[:3] == ["sudo", "rpm-ostree", "rebase"]:
-            assert cmd[3:] == ["--lock-finalization", SIGNED + DEV]
+            assert cmd[3:] in (["--lock-finalization", SIGNED + DEV], ["--lock-finalization", SIGNED + HELD])
             self.loads()
+            self.deps[0]["container-image-reference"] = cmd[4]
         elif line == "sudo ostree admin lock-finalization --unlock":
             self.locked = not self.unlocks
         elif line == "sudo ostree admin status --json":                  # rpm-ostree 2026.3 does not name the lock; this always does
@@ -130,6 +132,17 @@ def test_it_loads_the_build_with_its_parameters_and_keeps_the_running_version(pc
     assert pc.kargs[-2:] == ADDED and changed(pc)[-1] == "sudo ostree admin lock-finalization --unlock"        # locked until everything was looked at
     said = capsys.readouterr().out
     assert "LOADED: 45-tgos.0.9.0 (dev-g1234567)" in said and "run there at once: ujust tgos-updates hold\n" in said and "answer n:" in said and "cowsay" not in said
+
+
+def test_a_build_that_is_held_is_followed_by_its_digest(pc, monkeypatch, capsys):
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 0
+    assert ldb.follows(pc.deps[0]) == HELD and f"skopeo inspect --no-creds --no-tags docker://{HELD}" in pc.calls and "stays until you change it" in capsys.readouterr().out
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 1 and "--back takes it away" in capsys.readouterr().out
+    assert go(monkeypatch, "--back") == 0 and pc.deps[0]["booted"] and pc.deps[0]["pinned"]
+    with pytest.raises(SystemExit):
+        go(monkeypatch, "--hold")
+    pc.unlocks = False
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 1 and pc.deps[0]["booted"] and "Taken back" in capsys.readouterr().out
 
 
 def test_the_way_back_that_it_names_is_the_one_of_the_address(pc, monkeypatch, capsys):

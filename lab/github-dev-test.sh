@@ -2,7 +2,7 @@
 # From a tested version to the newest developer build and back, the way a person does it (VIRTUAL lab, but GitHub's real registry and the real keys). D-425: the look at a developer build
 # before the development PC gets it. It is short on purpose: the build starts, it passes its checks, and the way back works. It is no release test.
 #
-#   lab/github-dev-test.sh VM OLD [PACKAGE]
+#   lab/github-dev-test.sh VM OLD [PACKAGE [BUILD]]
 #
 # VM runs the published version OLD (for example 0.1.10), follows the address of the tested versions and is off (lab/github/run.sh, "developer-0.1.10"). OLD is pinned first, so that it
 # stays in the boot menu however many developer builds follow.
@@ -10,14 +10,16 @@
 #   with PACKAGE      a PC on which that Fedora package was added: `ujust tgos-updates` and `bootc switch` do not take it along, so tools/load-dev-build.py loads the build and pins OLD, as on
 #                     the development PC, which follows OLD's own address (D-140). Two ways back: OLD chosen in the boot menu, as when a build does not start, and `ujust tgos-updates hold`
 #                     there, which makes it the next start; then the build once more, and `load-dev-build.py --back` in it
+#                     BUILD (for example dev-g1234567): that build instead of the newest. With PACKAGE the build is held by its digest, so that no newer one comes by itself (E-847)
 # Evidence: evidence/developer-builds/BUILD[-PACKAGE].txt, which ends in RESULT: PASS or FAIL. The helper runs as root (sudo ujust), as in lab/github-update-test.sh: over ssh, pkexec has no agent.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need python3 skopeo
-usage="usage: github-dev-test.sh VM OLD [PACKAGE]"
-VM="${1:?$usage}" OLD="${2:?$usage}" PKG="${3:-}"
-[[ "$OLD" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$PKG" =~ ^[A-Za-z0-9-]*$ ]] || die "$usage"
+usage="usage: github-dev-test.sh VM OLD [PACKAGE [BUILD]]"
+VM="${1:?$usage}" OLD="${2:?$usage}" PKG="${3:-}" ONLY="${4:-}"
+[[ "$OLD" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$PKG" =~ ^[A-Za-z0-9-]*$ && "$ONLY" =~ ^(dev-g[0-9a-f]{7})?$ ]] || die "$usage"
 VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
 read -r TESTED DEV < <(python3 -I -c 'import json, sys; s = json.load(open(sys.argv[1])); print(s["desktop"] + ":" + s["tag"], s["dev"]["desktop"] + ":" + s["dev"]["tag"])' "$REPO/data/update-source.json")
+[[ -z "$ONLY" ]] || DEV="${DEV%:*}:${ONLY#dev-}"
 gssh() { "$REPO/lab/vm-ssh.sh" "$VM" "$@"; }
 step() { echo; echo "=================== [$(date -u +%H:%M:%SZ)] $*"; }
 expect() { if grep -qE -- "$2" <<<"$1"; then echo "+++ ok: $3"; else echo "+++ FAILED: $3"; fi; }
@@ -61,6 +63,7 @@ d = json.load(sys.stdin); print(d["Digest"], d["Labels"]["org.opencontainers.ima
   echo "$DEV is still $VERSION: waiting for $VER"; sleep 60
 done
 [[ "$BUILD" =~ ^dev-g[0-9a-f]{7}$ ]] || die "$DEV is no developer build: '$BUILD'"
+[[ -z "$PKG" ]] || DEV="${DEV%:*}@$DIGEST"
 OUT="$REPO/evidence/developer-builds/$BUILD${PKG:+-$PKG}.txt"
 mkdir -p "${OUT%/*}"
 {
@@ -85,7 +88,7 @@ healthy "$s"
 if [[ -n "$PKG" ]] && ! grep -q "^--- 0: booted .* packages: $PKG\$" <<<"$s"; then echo "+++ FAILED: the package could not be added, so the rest would say nothing"; timeout 300 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1; exit 1; fi
 
 load_build() {  # the PC with the package
-  local o; o=$(gssh "python3 -I /var/tmp/load-dev-build.py --digest $DIGEST 2>&1; echo rc=\$?")
+  local o; o=$(gssh "python3 -I /var/tmp/load-dev-build.py --digest $DIGEST --hold 2>&1; echo rc=\$?")
   echo "$o"; expect "$o" "^rc=0\$" "it was loaded"
 }
 step "the developer build"
@@ -97,13 +100,13 @@ if [[ -n "$PKG" ]]; then
   gssh "sudo rpm-ostree rebase ostree-image-signed:docker://${TESTED%:*}:stable 2>&1 | tail -1"        # a copy that follows "stable" waits for the restart, as after a release (D-140)
   quiet
   o=$(gssh "DIGEST=$DIGEST bash -s" <<'SH' 2>&1 || true
-python3 -I /var/tmp/load-dev-build.py --digest "$DIGEST" >/var/tmp/stopped.txt 2>&1 & p=$!
+python3 -I /var/tmp/load-dev-build.py --digest "$DIGEST" --hold >/var/tmp/stopped.txt 2>&1 & p=$!
 for _ in $(seq 1 150); do
   now=$(rpm-ostree status --json | python3 -c 'import json, sys; print(json.load(sys.stdin).get("transaction") or "")')
   [[ -z $now ]] || break; sleep 2
 done
 sleep 10; echo "rpm-ostree at work: ${now:+yes}"; kill -TERM $p; rc=0; wait $p || rc=$?; cat /var/tmp/stopped.txt; echo "rc=$rc"
-echo "builds that would start next: $(rpm-ostree status --json | grep -c tgos-dev:latest)"
+echo "builds that would start next: $(rpm-ostree status --json | grep -c tgos-dev@sha256)"
 SH
 )
   echo "$o"; expect "$o" "^  0: staged: .*${TESTED%:*}:stable, " "a copy of $OLD was loaded before, as on the development PC"

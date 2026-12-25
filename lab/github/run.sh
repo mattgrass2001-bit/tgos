@@ -18,7 +18,7 @@
 #                                          an older version (that one) and update it to today's developer build; "from-nvidia": the same with the NVIDIA edition.
 #                                          "published-0.1.8" alone: a PC with that version gets this checkout's version from GitHub's real registry, as a user's PC
 #                                          does (lab/github-update-test.sh), and then the NVIDIA edition and the desktop edition again (lab/github-nvidia-test.sh)
-#                                          "developer-0.1.10 [PACKAGE]" alone: a PC with that version goes to the newest developer build on GitHub and back (lab/github-dev-test.sh),
+#                                          "developer-0.1.10 [PACKAGE [BUILD]]" alone: a PC with that version goes to the newest developer build on GitHub and back (lab/github-dev-test.sh),
 #                                          with PACKAGE added to it before
 #                                          "sweep DIGEST intel|amd I N": part I of N of the kernel's parameter sweep (D-127) for the kernel of the Bazzite base
 #                                          with that sha256 digest; there is no TGOS PC then, and the result is in the log, packed
