@@ -103,18 +103,25 @@ class Panels:
 
 
 def without_the_gone(desktop: Settings) -> bool:
-    """KDE has the parts that the status panel replaces inside the tray, which leaves them out by itself. One that somebody put into a bar or on the desktop would be an empty square."""
+    """KDE has the parts that the status panel replaces inside the tray, which leaves them out by itself. One that somebody put into a bar or on the desktop would be an empty square.
+    With neither a tray nor the status panel anywhere, the first of them becomes the status panel: nobody loses the one place where they choose a network."""
     changed = False
+    alone = not any(desktop.get(head, "plugin") in (TRAY, STATUS) for head, _ in desktop.groups)
     trays = {n for head, _ in desktop.groups if desktop.get(head, "plugin") == "org.kde.plasma.private.systemtray" for n in re.findall(r"^\[Containments\]\[(\d+)\]$", head)}
     for head, _ in list(desktop.groups):
         place = re.fullmatch(r"(\[Containments\]\[(\d+)\])\[Applets\]\[(\d+)\]", head)
         if not place or place[2] in trays or desktop.get(head, "plugin") not in GONE:
             continue
         desktop.drop(head)
+        changed = True
+        if alone:
+            desktop.put(head, "immutability", "1")
+            desktop.put(head, "plugin", STATUS)
+            alone = False
+            continue
         order = desktop.get(place[1] + "[General]", "AppletOrder").split(";")
         if place[3] in order:
             desktop.put(place[1] + "[General]", "AppletOrder", ";".join(n for n in order if n != place[3]))
-        changed = True
     return changed
 
 

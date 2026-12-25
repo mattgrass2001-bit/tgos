@@ -31,6 +31,7 @@ Item {
         height: stream.height
         radius: 4
         color: "transparent"
+        border { width: 1; color: Qt.alpha(Kirigami.Theme.textColor, 0.14) }      // a light window on a light ground
         source: copy
     }
 }

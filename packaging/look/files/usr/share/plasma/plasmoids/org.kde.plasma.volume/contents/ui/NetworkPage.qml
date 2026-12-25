@@ -79,7 +79,8 @@ Subpage {
             readonly property bool typed: opened && password.text !== ""
 
             rows: list
-            key: model.Uuid || model.SpecificPath || name
+            // not the access point: the strongest of several changes, and the row would close under the password that somebody is typing
+            key: model.Uuid || `${name} ${model.DevicePath}`
             opened: page.opened === key
             onHeightChanged: if (opened) { page.panel.reveal(network) }
             onActiveChanged: page.heard(name, active, idle)

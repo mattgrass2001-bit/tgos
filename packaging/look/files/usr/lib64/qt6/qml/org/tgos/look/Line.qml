@@ -31,8 +31,9 @@ T.AbstractButton {
     Accessible.role: switches || chooses ? Accessible.CheckBox : Accessible.Button
     Accessible.name: text
     Accessible.description: [value, about].filter(t => t).join(", ")
-    Keys.onReturnPressed: click()
-    Keys.onEnterPressed: click()
+    // once for each press, however long the key is held: what the first one opened would take the second
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) { click() } }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) { click() } }
 
     background: Press { hovered: line.hovered; pressed: line.down; chosen: line.visualFocus || line.open }
 

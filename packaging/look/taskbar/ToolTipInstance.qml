@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2013 Sebastian Kügler, 2014 Martin Gräßlin, 2016 Kai Uwe Broulik, 2017 Roman Gilg, 2024 Nate Graham, 2026 The TGOS Authors
+// SPDX-License-Identifier: LGPL-2.0-or-later
+// Written anew for TGOS, with parts of KDE's file of this name.
 // One window in the preview above a button of the bar: its name, how it looks now, and a cross to close it. A press anywhere else brings the window forward.
 // The names of the properties and of `toolTipDelegate`, `tasks`, `tasksModel` and `pulseAudio` are those of KDE's program that this file belongs to.
 pragma ComponentBehavior: Bound
@@ -44,7 +47,8 @@ Item {
     ListView.onPooled: width = height = 0
     ListView.onReused: width = height = undefined
 
-    implicitWidth: pictured ? toolTipDelegate.tooltipInstanceMaximumWidth : Math.max(content.implicitWidth, withPlayer || sound.active ? 240 : 0) + 2 * gap
+    implicitWidth: pictured || toolTipDelegate.isGroup ? toolTipDelegate.tooltipInstanceMaximumWidth
+        : Math.min(toolTipDelegate.tooltipInstanceMaximumWidth, Math.max(content.implicitWidth, withPlayer || sound.active ? 240 : 0) + 2 * gap)
     implicitHeight: content.implicitHeight + (toolTipDelegate.isWin ? 12 : 6)
 
     Press {

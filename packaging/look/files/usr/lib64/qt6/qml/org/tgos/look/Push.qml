@@ -14,6 +14,7 @@ T.AbstractButton {
     property bool wordless: iconName !== "" && !textFirst
     property int iconSize: textFirst ? 16 : 22
     property real radius: 8              // less where it stands inside something: the corner outside minus the gap
+    readonly property real inside: Math.max(0, radius - 2)
 
     readonly property real besides: 20 + (iconName !== "" ? iconSize + 6 : 0)   // what stands next to the words
     implicitWidth: wordless ? implicitHeight : Math.ceil(word.implicitWidth) + besides
@@ -22,12 +23,15 @@ T.AbstractButton {
     hoverEnabled: true
     opacity: enabled ? 1 : 0.45
     Accessible.name: text
-    Keys.onReturnPressed: click()
-    Keys.onEnterPressed: click()
+    // once for each press, however long the key is held: what the first one opened would take the second
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) { click() } }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) { click() } }
 
     background: Item {
         Rectangle { anchors.fill: parent; radius: push.radius; visible: push.filled || push.framed; color: push.filled ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.09) }
         Press { anchors.fill: parent; radius: push.radius; hovered: push.hovered; pressed: push.down; chosen: push.visualFocus || push.open }
+        // on its own color the usual ring can't be seen
+        Rectangle { anchors { fill: parent; margins: 2 } visible: push.filled && push.visualFocus; radius: push.inside; color: "transparent"; border { width: 1; color: Kirigami.Theme.highlightedTextColor } }
     }
     contentItem: Item {
         implicitWidth: content.implicitWidth
