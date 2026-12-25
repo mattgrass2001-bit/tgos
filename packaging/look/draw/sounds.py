@@ -2,7 +2,8 @@
 """Draws the sound theme "tgos": python3 sounds.py OUT   (OUT is usr/share/sounds; only Python's own library, and the same bytes every time)
 
 Soft struck notes of one voice, all from one scale (D major without its half steps), so that two at once go together. Up means "here is something", down means "it is gone" or
-"it went wrong", the same note twice means "look at this". Each is quieter than the same sound of KDE's Ocean, none is longer than 0.8 s, and sign-in and sign-out are silent.
+"it went wrong", the same note twice means "look at this". Each is quieter than the same sound of KDE's Ocean, none is longer than 0.8 s, and nothing
+sounds at the sign-in and the sign-out unless a person turns it on in Settings (KDE's own choice).
 The files are .wav: the sound theme specification allows it, libcanberra plays it, which is what KDE's and GTK's programs ask, and the base has nothing that writes Vorbis in a build.
 """
 import array
@@ -38,14 +39,15 @@ ALSO = {
     "dialog-question": "dialog-warning-auth window-question",
     "dialog-warning": "battery-caution window-attention",
     "dialog-error": "dialog-error-serious dialog-error-critical battery-low complete-media-error outcome-failure suspend-error",
-    "device-added": "power-plug network-connectivity-established",
-    "device-removed": "power-unplug network-connectivity-lost",
+    "device-added": "power-plug network-connectivity-established desktop-login",
+    "device-removed": "power-unplug network-connectivity-lost desktop-logout",
     "bell-window-system": "bell",
     "screen-capture": "camera-shutter",
     "audio-volume-change": "completion-fail completion-partial completion-rotation button-pressed button-pressed-modifier",
 }
-# an empty file of this name keeps the search from going on in Ocean
-SILENT = "desktop-login", "desktop-logout", "service-login", "service-logout"
+# An empty file of this name keeps the search from going on in Ocean. Not for desktop-login: KDE asks for it only when a person has turned that sound on, and its service
+# plasma-startupsound fails at every sign-in when the theme then says no
+SILENT = "service-login", "service-logout"
 IN, OUT = 0.005, 0.05                                # the start of a note and the end of a file are rounded: a corner there is a click
 
 INDEX = """# Written by packaging/look/draw/sounds.py
