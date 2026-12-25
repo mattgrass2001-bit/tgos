@@ -17,4 +17,6 @@
 2. The other half of the review: the browser on a new PC, and files and accounts from before.
 3. The results of both into the record, a row E-1068, and the levels in D-530 to D-534 and `docs/status.md`. Take the mark off the typing step in `docs/when-something-goes-wrong.md` only if that step was tried.
 4. The State column of `docs/edge-cases.md` for RR-10, RR-11 and RR-34, once those rows are there.
-5. Then take the everyday programs out of KI-477 and delete this file.
+5. The buttons "Show ..." of `open-installer` and **Open the Store** in the browser's window open a program's page with `appstream://ID`. On a virtual PC whose Store had just been opened for the first time that address led to the page "Explore" and not to
+   the program. Try it there, and `bazaar --search-for=NAME` as the other way.
+6. Then take the everyday programs out of KI-477 and delete this file.
