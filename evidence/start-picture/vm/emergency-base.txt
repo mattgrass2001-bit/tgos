@@ -1,0 +1,12 @@
+@@THE QUESTION STANDS
+
+Generating "/run/initramfs/rdsosreport.txt"
+
+
+Entering emergency mode. Exit the shell to continue.
+Type "journalctl" to view system logs.
+You might want to save "/run/initramfs/rdsosreport.txt" to a USB stick or /boot
+after mounting them and attach it to a bug report.
+
+
+@@AFTER: plymouth-start.service failed; systemd-ask-password-console.path inactive; systemd-ask-password-console.service inactive; emergency.service active; 

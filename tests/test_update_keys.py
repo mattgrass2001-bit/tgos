@@ -895,11 +895,11 @@ def test_a_changed_key_file_does_not_take_all_memory(tmp_path):
     folder.mkdir()
     (folder / "main.key").write_text("-----BEGIN ENCRYPTED PRIVATE KEY-----\n" + base64.encodebytes(der).decode() + "-----END ENCRYPTED PRIVATE KEY-----\n")
     (folder / "keys.json").write_text(json.dumps({"stick": "safe", "id": "1", "public": dict.fromkeys(uk.SAFE, "")}))
-    p = subprocess.run([shutil.which("python3"), "-I", "-c", f"""import importlib.util, resource, pathlib
+    p = subprocess.run([shutil.which("python3"), "-I", "-c", f"""import importlib.util, pathlib, re
 spec = importlib.util.spec_from_file_location("k", {str(REPO / "tools/update-keys.py")!r}); k = importlib.util.module_from_spec(spec); spec.loader.exec_module(k)
 k.little_memory()
 try: k.Stick(pathlib.Path({str(folder)!r})).open(b"x")
-except k.Stop as e: print("refused", resource.getrusage(resource.RUSAGE_SELF).ru_maxrss < 1 << 20)"""], capture_output=True, text=True)
+except k.Stop as e: print("refused", int(re.search(r"VmHWM:\\s+(\\d+) kB", pathlib.Path("/proc/self/status").read_text())[1]) < 1 << 20)"""], capture_output=True, text=True)      # not ru_maxrss: it starts with the memory of the program that started this one, and pytest may hold more than 1 GB
     assert p.stdout.strip() == "refused True", p.stderr
 
 

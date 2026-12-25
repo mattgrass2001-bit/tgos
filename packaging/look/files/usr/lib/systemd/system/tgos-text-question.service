@@ -1,0 +1,8 @@
+# Runs only when plymouth-start.service has failed (plymouth-start.service.d/50-tgos-question.conf).
+[Unit]
+Description=Ask for a disk's password as text after a fault of the start picture
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/text-question
