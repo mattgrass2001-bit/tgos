@@ -3358,7 +3358,7 @@ def healthy(name, tmp_path, monkeypatch):
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
-               "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch),
+               "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch), "a-disk-that-stopped-saving-is-told-after-the-restart": lambda: DiskStops(v, monkeypatch),
                "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch),
                **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-notice-that-nobody-saw": lambda: Unseen(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
@@ -7090,6 +7090,54 @@ class SickDisk(Told):
         else:
             return super().ssh(command)
         return 0, ""
+
+
+class DiskStops(Told):
+    """KI-591: the disk of the home folders takes no more data. TGOS notes it on /boot, which nobody else can write to, and tells it after the restart."""
+    FAULTS = "no_timer", "open", "stays_writable", "no_note", "of_a_person", "stays_open", "refused", "says_freeze", "silent", "not_drawn", "not_on_the_page", "keeps_the_note", "each_start"
+    stopped = noted = False
+
+    def login(self):
+        reports = self.v.crashes.reports
+        if self.noted and not reports:
+            title = ec.NOT_SHUT_DOWN if self.says_freeze else ec.STOPPED_SAVING
+            reports.append({"id": "unclean-end-20261224T100000Z", "title": title, "time": "2026-12-24T10:00:00Z", "summary": "It stopped.", "sections": []})
+            if not self.silent:
+                self.send(title, 0, 9999)
+        elif reports and self.each_start:
+            self.send(ec.STOPPED_SAVING, 0, 9999)
+
+    def page(self):
+        return [] if self.not_on_the_page else self.v.crashes.reports
+
+    def qmp(self, command, filename="", **more):
+        super().qmp(command, filename=filename, **more)
+        if command == "screendump" and self.sent() and not self.not_drawn:
+            head, _, pixels = Path(filename).read_bytes().partition(b"255\n")
+            Path(filename).write_bytes(head + b"255\n" + b"\xf6\x74\x00" * (len(pixels) // 3))
+
+    def ssh(self, command):
+        if command.startswith("systemctl is-active tgos-disk-watch.timer"):
+            return 0, f"{'inactive' if self.no_timer else 'active'}\n0\n{'rw' if self.open else 'ro'}"
+        if "sudo dmsetup load lab-dies" in command:
+            self.stopped = not self.stays_writable
+            self.noted = self.stopped and not self.no_note
+            mark = f"{'tgos' if self.of_a_person else 'root'} 0" if self.noted else "stat: cannot statx '/boot/tgos/read-only-1': No such file or directory"
+            return 0, f"home: {'ro' if self.stopped else 'rw'}\nmark: {mark} after 201 s\nboot: {'rw' if self.stays_open else 'ro'}\nrefused: {int(self.refused)}"
+        if command.startswith("sudo ls -A /boot/tgos"):
+            return 0, "read-only-1" if self.keeps_the_note else ""
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"no_timer": True}, "TGOS looks every few minutes"), ({"open": True}, "nobody can write to /boot"), ({"stays_writable": True}, "btrfs makes the home folders read-only"), ({"no_note": True}, "noted it on /boot"),
+    ({"of_a_person": True}, "noted it on /boot"), ({"stays_open": True}, "/boot is as it was"), ({"refused": True}, "SELinux refused TGOS nothing"), ({"says_freeze": True}, "one report"), ({"silent": True}, "the desktop has taken the urgent message"),
+    ({"not_drawn": True}, "the desktop has taken the urgent message"), ({"not_on_the_page": True}, "the page Problems shows it"), ({"keeps_the_note": True}, "the note on /boot is gone"), ({"each_start": True}, "says nothing more")])
+def test_the_lab_sees_a_disk_that_stopped_saving_and_is_told_of_wrongly(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = DiskStops(v, monkeypatch, **change)
+    finds("a-disk-that-stopped-saving-is-told-after-the-restart", v.disks, change, says)
 
 
 @pytest.mark.parametrize("change, says", [

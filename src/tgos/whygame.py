@@ -133,8 +133,8 @@ EPIC_NAMES = {"SecureBoot": "SB-1", "SetupMode": "SB-1", "Tpm2": "TPM-1", "TpmPc
               "IommuPassthrough": "IO-1", "BpfLsm": "K-5"}          # not its "Btf", which no check of TGOS looks at (see unknown_names)
 OURS = "These are TGOS's own security checks of this PC, not the game's."
 UNLESS = " One that failed is only the reason if the text above says so."
-THE_DASHBOARD = "The Overview page of the TGOS Security Dashboard"
-CHECK_NOW = "Open the TGOS Security Dashboard and press \"Check now\". The Overview page then says what to do."
+THE_DASHBOARD = "The Overview page of TGOS Security"
+CHECK_NOW = "Open TGOS Security and press \"Check now\". The Overview page then says what to do."
 VIRTUAL = "This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines."
 SIGNS = ("TGOS sees signs of a virtual machine (the check VIRT-1 names them). In one, the results describe the virtual machine, not a real PC, and anti-cheats may refuse "
          "virtual machines.")
@@ -766,7 +766,7 @@ def _fixes(f: Facts) -> list[str]:
     """What to do about the failed checks, in the order that helps. TGOS's own demands are left out: no anti-cheat asks for them. Their advice stands beside the check."""
     c, unproven = f.checks, f.checks.unproven
     failed = [i for i in c.failed if i not in c.own]
-    new = [f"The Updates page of the TGOS Security Dashboard says whether there's a newer TGOS. If it doesn't help, ask Epic's support about {words(x)}, and send them the words that are quoted below."
+    new = [f"The Updates page of TGOS Security says whether there's a newer TGOS. If it doesn't help, ask Epic's support about {words(x)}, and send them the words that are quoted below."
            for x in [unknown_names(f)] if x]
     ours = [n for n in (f.ready.failing if f.ready else []) if n in EPIC_NAMES]
     if not failed:

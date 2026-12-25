@@ -33,6 +33,9 @@ source, and the README or record next to it names that source.
   generated from that list and carries the same notice.
 - tests/fixtures/shim/: Fedora 45's signed shim binaries (shim's own licence).
 - evidence/fetched/: files fetched from third parties as evidence.
+- src/tgos/dashboard/icons/: outlines of line icons from Lucide 1.96.0
+  (https://lucide.dev), ISC license, some of them from Feather, MIT license
+  (src/tgos/dashboard/icons/LICENSE.lucide).
 - packaging/look/draw/lines.json: outlines of line icons from Lucide 1.96.0
   (https://lucide.dev), ISC license, some of them from Feather, MIT license
   (packaging/look/draw/LICENSE.lucide).
