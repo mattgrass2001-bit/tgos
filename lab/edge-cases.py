@@ -7728,7 +7728,7 @@ def unlocks(v: Edge, seconds: int = 12) -> bool:
 
 
 def pace(log: str) -> tuple[int, int]:
-    """What a program's Wayland log (WAYLAND_DEBUG=1) says of the second after the first key: how many pictures it drew, and the longest time without a new one, in ms, while they followed one another."""
+    """What a program's Wayland log (WAYLAND_DEBUG=1) says of the second after the first key: how many pictures it drew, and the longest time without a new one, in ms."""
     begun, at = None, []
     for hours, minutes, seconds, what in re.findall(r"^\[(\d+):(\d+):([\d.]+)\] (.*)", log, re.M):
         now = (int(hours) * 3600 + int(minutes) * 60 + float(seconds)) * 1000
@@ -7737,7 +7737,7 @@ def pace(log: str) -> tuple[int, int]:
             at = [now]
         elif begun is not None and now - begun < 1000 and re.search(r"wl_surface[#@]\d+\.commit\(", what):
             at.append(now)
-    gaps = [round(b - a) for a, b in zip(at, at[1:]) if b - a < 450]              # the text cursor blinks each half second, and that is no movement
+    gaps = [round(b - a) for a, b in zip(at, at[1:])]
     return len(at) - 1 if at else 0, max(gaps, default=0)
 
 
@@ -7754,10 +7754,13 @@ def speed(v: Edge) -> tuple[int, int, int]:
             wait(3)
         typed(v, PASSWORD)
         unlocks(v)
+    blinks = "kwriteconfig6 --file kdeglobals --group KDE --key CursorBlinkRate "
+    v.out(blinks + "0")                                    # the text cursor blinks half a second after the key, and that is no movement of the page
     v.out("systemctl --user reset-failed lab-pace; rm -f lab-pace.log; systemd-run --user --collect --quiet --unit=lab-pace -E WAYLAND_DEBUG=1 -p StandardError=truncate:$HOME/lab-pace.log /usr/libexec/kscreenlocker_greet --testing; sleep 8")
     keys(v, 0.1, "shift")
     wait(2)
     drew, longest = pace(v.answer("systemctl --user stop lab-pace; grep -E 'wl_keyboard.*key|commit' lab-pace.log | tail -4000"))
+    v.out(blinks + "--delete")
     return sorted(took)[2], drew, longest
 
 
