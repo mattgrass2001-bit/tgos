@@ -26,7 +26,11 @@ Front {
     asksName: typed
     name: typed ? "" : person?.shownName ?? ""
     picture: typed ? "" : pictureOf(person)
-    asksSecret: typed || (person?.needsPassword ?? true)
+    // Without a password there is a button and no field: an empty field does not say that Return is enough. KDE's list knows only a few of these accounts, so the system is asked too (Bus.qml).
+    // When the button opens nothing, the field comes back: nobody is left without a place to type
+    asksSecret: typed || person?.name === refused || (person?.needsPassword ?? true) && !bus.item?.open.includes(person?.name)
+    property string refused
+    onAsksSecretChanged: { clear(); Qt.callLater(typing) }
     failed: Gaps.other(i18nd("plasma_login", "Login Failed"), "Login Failed", i18nd("Linux-PAM", "Authentication failure"))
     question: Gaps.it(Gaps.other(i18nd("plasma_login", "Password"), "Password", i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:placeholder in text field", "Password")))
     buttonText: Gaps.it(i18nd("plasma_login", "Log In"))
@@ -50,7 +54,7 @@ Front {
     property double chosen: 0
     // the others move up when somebody was chosen: the second press of a double-click would hit the next one
     function pressed(at: int): void { if (Date.now() - chosen > Application.styleHints.mouseDoubleClickInterval) { chosen = Date.now(); choose(at) } }
-    function choose(at: int): void { state.loginState = 0; state.userListIndex = at; clear(); message = ""; typing() }
+    function choose(at: int): void { state.loginState = 0; state.userListIndex = at; refused = ""; clear(); message = ""; typing() }
     onStepped: by => { if (!typed && people.count > 1) { choose((state.userListIndex + by + people.count) % people.count) } }
     onSent: {
         if (night.opacity > 0.5) { return }                         // Enter only woke the page
@@ -87,6 +91,7 @@ Front {
         // KDE's daemon says this twice for one try, so the reason stays until the next one
         function onLoginFailed() {
             page.busy = false;
+            if (!page.asksSecret) { page.refused = page.person?.name ?? "" }
             page.message = page.said.length ? page.said.join("\n") : page.words.wrong;
             page.bad = true;
             page.clear();

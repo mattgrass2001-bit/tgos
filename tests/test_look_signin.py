@@ -239,6 +239,35 @@ def test_a_name_that_is_being_typed_does_not_change_the_letters():
     assert '(typed ? naming ? "" : typedName : person?.name)' in page and "readonly property bool naming: who.activeFocus" in front
 
 
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node, as GitHub's machines have it")
+@pytest.mark.parametrize("what, field", [
+    ("typed = false, person = {name: 'ana', needsPassword: true}, refused = '', bus = {item: {open: ['ben']}}", True),
+    ("typed = false, person = {name: 'ana', needsPassword: true}, refused = '', bus = {item: {open: ['ben', 'ana']}}", False),
+    ("typed = false, person = {name: 'ana', needsPassword: false}, refused = '', bus = {item: null}", False),
+    ("typed = false, person = {name: 'ana', needsPassword: true}, refused = '', bus = {item: null}", True),
+    ("typed = false, person = {name: 'ana', needsPassword: false}, refused = 'ana', bus = {item: {open: ['ana']}}", True),
+    ("typed = false, person = {name: 'ana', needsPassword: true}, refused = 'ben', bus = {item: {open: ['ana']}}", False),
+    ("typed = true, person = {name: 'ana', needsPassword: false}, refused = '', bus = {item: {open: ['ana']}}", True),
+    ("typed = false, person = null, refused = '', bus = {item: {open: []}}", True),
+], ids=["a password", "a password that was taken away", "never had one", "the system says nothing", "the button opened nothing", "somebody else's button opened nothing", "a typed name", "nobody"])
+def test_without_a_password_there_is_a_button_and_a_field_when_it_opens_nothing(what, field):
+    """An empty field does not say that Return is enough. But a button for somebody who has a password would leave no place to type it."""
+    page = (SIGN_IN / "SignIn.qml").read_text()
+    asks = re.search(r"(?m)^    asksSecret: (.*)$", page)[1]
+    done = subprocess.run([shutil.which("node"), "-e", f"const {what}; console.log({asks})"], capture_output=True, text=True, timeout=30)
+    assert done.stdout == f"{str(field).lower()}\n", done.stderr
+    failed = re.search(r"(?s)function onLoginFailed\(\) \{(.*?)\n        \}", page)[1]
+    assert failed.index("page.refused = page.person?.name") < failed.index("typing"), "the field comes, and with it the keyboard"
+    assert 'refused = "";' in re.search(r"function choose\(.*", page)[0], "somebody else, or the same person once more, gets the button again"
+
+
+def test_the_sign_in_asks_the_accounts_service_who_has_no_password():
+    """KDE's list looks only into /etc/passwd, and a password that was taken away is empty in /etc/shadow, which the page can't read and must not."""
+    text = (SIGN_IN / "Bus.qml").read_text()
+    assert 'member: "ListCachedUsers"' in text and re.search(r"Number\(reply\.value\.PasswordMode\) === 2\) \{ open = \[\.\.\.open, String\(reply\.value\.UserName\)\]", text)
+    assert "shadow" not in "".join(f.read_text() for f in (SIGN_IN / "SignIn.qml", START, LETTERS))
+
+
 def test_a_password_check_that_never_answers_gets_words_and_an_end():
     page = (SIGN_IN / "SignIn.qml").read_text()
     waits = [(int(ms), what) for ms, what in re.findall(r"Timer \{ interval: (\d+); running: page\.busy && !page\.gone; onTriggered: (.*)", page)]
@@ -263,6 +292,9 @@ NODE = shutil.which("node")
     ("somebody hammers on the keys", {"open": True, "got": ["right"]}),
     ("the pointer goes to another screen after Return", {"open": False, "got": ["right"], "checked": True, "awake": True, "after": False}),
     ("Return on a page that sleeps", {"open": False, "got": [], "awake": True, "field": ""}),
+    ("no password is set", {"open": True, "got": [], "button": True, "early": False}),
+    ("no password is set, and something was sent at once", {"open": True, "got": []}),
+    ("a finger", {"open": True, "got": []}),
     ("letters typed on another screen", {"open": False, "got": [], "awake": [True, False], "field": "ri"}),
 ], ids=lambda x: x if isinstance(x, str) else "")
 def test_the_lock_opens_with_the_right_password_and_only_then(case, wanted):

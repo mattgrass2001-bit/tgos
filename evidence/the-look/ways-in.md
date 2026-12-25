@@ -71,6 +71,21 @@ service ended the desktop with it. It waits now while a desktop has the screen.
 
 The repairs are in [D-513](../../docs/decisions.md#d-513). The case `a-sign-in-or-a-lock-that-fails` sends the signal on purpose, and ends a desktop at once on purpose.
 
+## An account without a password (KI-639)
+
+Two kinds of accounts have none: one whose password is empty in `/etc/passwd`, and the usual one, whose password was taken away and is empty in `/etc/shadow`. KDE's list of people knows only the first kind. So the second one got the empty field in run 11, and Return opened it without a word about it.
+The page asks the accounts service now.
+
+| Where | What was tried | What it showed |
+|---|---|---|
+| A container (UNIT) | KDE's sign-in program, with an accounts service that says that the account has no password | "Log In" stands where the field was, and has the keyboard |
+| the same | one that says nothing like that, and none at all | the field, as before. Without the service the page writes one line about it |
+| the same | KDE's lock program with an account without a password, before the change | the lock was gone after the first key. The check for fingers had said that there is no reader, and KDE's program counts that as a question |
+| the same, after the change | one key, then a press on the button; one key, then Return; one key and 14 seconds of rest, then Return twice | "Unlock" comes and the lock stays. The press opens it, Return opens it. After ten seconds the button goes out of sight; the next Return only wakes the page, and the one after it opens |
+| the same | an account with a password | the field, and the password opens it |
+
+LABRUN
+
 ## Two reviews
 
 The first looked at use by keyboard, languages and screen readers (18 findings), and at the build and its tests (12 findings). The second asked whether everybody with the right password always gets in, at the sign-in and at the lock (5 findings).

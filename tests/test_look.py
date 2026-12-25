@@ -461,6 +461,8 @@ def base(installed, tmp_path):
     (root / check.GREETER).write_text(" ".join(map("".join, re.findall(asked, (root / check.SIGN_IN / "SignIn.qml").read_text()))))
     (root / "usr/libexec/kscreenlocker_greet").write_text(" ".join(map("".join, re.findall(asked, (root / check.MODULES / "org/tgos/signin/Lock.qml").read_text()))))
     (root / check.USER / "plasma-login.service").write_text(f"[Service]\nExecStart=/{check.GREETER}\n")
+    (root / check.PEOPLE).parent.mkdir(parents=True, exist_ok=True)
+    (root / check.PEOPLE).write_text('<property name="PasswordMode" type="i" access="read">')
     (root / check.GTKCONFIG).parent.mkdir(parents=True, exist_ok=True)
     (root / check.GTKCONFIG).write_bytes(" ".join(re.findall(r"\w+_breeze", (root / check.GTK3).read_text())).encode() + "/themes/Breeze/window_decorations.css".encode("utf-16le"))
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
@@ -518,6 +520,10 @@ def test_the_build_stops_when_a_base_lacks_what_the_look_relies_on(base):
         path.unlink()
         assert len(check.after(base)) == 1, path
         path.touch()
+    known = (base / check.PEOPLE).read_text()
+    (base / check.PEOPLE).write_text(known.replace("PasswordMode", "Password"))
+    assert "PasswordMode" in " ".join(check.after(base)), "the sign-in page would no longer know who has no password"
+    (base / check.PEOPLE).write_text(known)
     behind = [base / check.APPLETS / p.readlink() for p in (LOOK / "files" / check.APPLETS).glob("org.tgos.*.so")]
     assert len(behind) > 1
     for path in behind:
