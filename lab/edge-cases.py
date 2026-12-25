@@ -7749,6 +7749,15 @@ def the_sign_in_and_the_lock(v: Edge):
     wait(4)
     typed(v, PASSWORD)
     v.r.check(opens(v), "and opens")
+    locked(v)
+    wait(2)
+    for _ in range(200):                                              # kscreenlocker switches its check off for good after five refusals less than two seconds apart
+        for key in "a", "ret":
+            v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+        time.sleep(0.05)
+    wait(10)
+    typed(v, PASSWORD)
+    v.r.check(opens(v), "somebody hammers on the keys for a while, and after that the right password opens it")
 
     locked(v)
     v.out("printf '[Greeter]\nPreselectedUser=lab-3\n' | sudo tee /etc/plasmalogin.conf.d/91-lab-who.conf; sudo busctl call org.freedesktop.DisplayManager /org/freedesktop/DisplayManager/Seat0 org.freedesktop.DisplayManager.Seat SwitchToGreeter")
