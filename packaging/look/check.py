@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Says what the look relies on and the image does not have: python3 check.py before|after ROOT [compiled]   (only Python's own library)
+"""Says what the look relies on and the image does not have: python3 check.py before|after|pages ROOT [compiled]   (only Python's own library)
 And what the finished initramfs lacks of the start's picture: python3 check.py initramfs ROOT INITRAMFS   (reads it with ROOT/usr/lib/tgos/src)
 
 The look names parts of KDE that are nobody's promise: modules of its panels, fonts, a window switcher, and the file that Plasma reads before a login. A new base that has renamed one
@@ -10,10 +10,13 @@ import hashlib
 import importlib.machinery
 import importlib.util
 import json
+import os
 import re
 import runpy
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 REPLACED = "kickoff", "volume", "networkmanagement", "bluetooth", "battery", "brightness"
@@ -26,11 +29,19 @@ WORDS = {"startplasma-wayland": ("plasma-workspace/env", "/kdedefaults", "/packa
          "plasma-emojier": ("org.kde.plasma.emoji.app", "Emojier"),
          "plasma-keyboard": ("qml_org_kde_plasma_keyboard_main_qml", "panelFillScreenWidth", "soundEnabled", "vibrationEnabled", "vibrationMs"),
          "../libexec/kscreen_osd_service": ("org.kde.kscreen.osd", "OsdSelector", "actions", "clicked", "moveRight")}
-INSIDE = "org.kde.plasma.keyboard",                  # a module that is in the program that asks for our file, and nowhere on the disk
+INSIDE = "org.kde.plasma.keyboard", "org.kde.plasma.login"   # modules that are in the program that asks for our file, and nowhere on the disk
 LANGUAGES = "cs", "da", "de", "es", "fi", "fr", "it", "ja", "ko", "nb", "nl", "pl", "pt", "pt_BR", "ru", "sv", "tr", "uk", "zh_CN", "zh_TW"
 OSD, TIPS = f"{MODULES}/org/kde/plasma/workspace/osd", f"{MODULES}/org/kde/plasma/core"
 TASKBAR = f"{PACKAGES}/org.kde.plasma.icontasks", f"{APPLETS}/org.tgos.taskbar.so"
 GTK = "etc/skel/.config/gtk-4.0"
+# our pages for signing in, for the lock and for restarting, and what they need besides Plasma's modules
+SHELL, SIGN_IN, GREETER = "usr/share/plasma/shells/org.kde.plasma.desktop/contents", "usr/share/tgos/sign-in", "usr/libexec/plasma-login-greeter"
+USER = "usr/lib/systemd/user"
+NEEDED = {"the program that shows the sign-in page": GREETER, "the program of the lock": "usr/libexec/kscreenlocker_greet", "the program that asks before a restart": "usr/libexec/ksmserver-logout-greeter",
+          "KDE's own page for the lock": f"{SHELL}/lockscreen/KDE.qml", "KDE's own page for restarting": f"{SHELL}/logout/KDE.qml", "KDE's row at the sign-in": f"{MODULES}/org/kde/plasma/workspace/loginlockscreen/Footer.qml",
+          "the program that holds the sign-in screen": "usr/bin/startplasma-login-wayland", "the sign-in page's service": f"{USER}/plasma-login.service",
+          "the sign-in screen's KWin": f"{USER}/plasma-login-kwin_wayland.service", "the sign-in screen's target": f"{USER}/plasma-login-wayland.target", "the desktop's target": f"{USER}/plasma-core.target",
+          "the list of keyboard layouts": "usr/share/X11/xkb/rules/evdev.lst", "the accounts service": "usr/libexec/accounts-daemon", "jq": "usr/bin/jq", "busctl": "usr/bin/busctl", "pkill": "usr/bin/pkill"}
 KWIN, KWINS = "usr/share/kwin", "usr/lib64/libkwin.so.6"        # our files for windows, and the library that reads them
 MOTIONS = "scale", "squash", "maximize", "fullscreen", "fadingpopups"
 GTK3 = "usr/share/themes/Breeze/gtk-3.0/gtk.css"
@@ -101,6 +112,8 @@ def unknown(root: Path, files: list[Path], beside: list[Path] = (), code: bytes 
     """What KDE has renamed or taken out: a file that names it is not loaded at all, and the bar has a hole where the start button was."""
     names, modules = used(files)
     known = {"NormalVolume"}                                     # a number of PulseAudioQt's that stands in no list
+    if "org.kde.plasma.login" in modules and (root / GREETER).is_file():
+        code += (root / GREETER).read_bytes()                       # that module is only inside the program
     for module in ("QtQml", "QtQuick", "org/kde/config", "org/kde/networkmanager", *(m.replace(".", "/") for m in modules)):
         for file in (root / MODULES / module).rglob("*"):
             if file.suffix == ".qmltypes":
@@ -114,7 +127,7 @@ def unknown(root: Path, files: list[Path], beside: list[Path] = (), code: bytes 
             code += program.read_bytes() if program.is_file() else b""
     for file in beside:                                          # KDE's files that ours stand among
         known |= {file.stem, *re.findall(r"\b(?:property\s+[\w.<>]+|signal|function|id:)\s+(\w+)", file.read_text())}
-    return [f'"{name}", which our QML files use and no module of KDE has' for name in sorted(names - known) if name.encode() not in code and name.encode("utf-16be") not in code]
+    return [f'"{name}", which our QML files use and no module of KDE has' for name in sorted(names - known) if name.encode() not in code and name.encode("utf-16le") not in code]
 
 
 def borrowed(files: list[Path]) -> set[tuple[str, str, str]]:
@@ -135,7 +148,9 @@ def untranslated(root: Path, files: list[Path]) -> list[str]:
     """What KDE says in English to somebody who reads another of our languages. A text that KDE has changed is English for everybody, and nothing else would show it."""
     gone, texts = [], borrowed(files)
     named = {(context, text) for f in files if f.name == "words.js" for _, context, text in borrowed([f])}        # our own table has these languages
-    ours = {lang: set(re.findall(r'"([^"]+)": "', words)) for f in files if f.name == "Say.qml" for lang, words in re.findall(r'(?s)"(\w+)": \{(.*?)\}', f.read_text())}
+    ours = {}
+    for lang, words in (found for f in files if f.name in ("Say.qml", "Gaps.qml") for found in re.findall(r'(?s)"(\w+)": \{(.*?)\}', f.read_text())):
+        ours.setdefault(lang, set()).update(re.findall(r'"([^"]+)": "', words))
     for language in LANGUAGES:
         for catalog in sorted({c for c, _, _ in texts}):
             file = root / f"usr/share/locale/{language}/LC_MESSAGES/{catalog}.mo"
@@ -272,10 +287,12 @@ def after(root: Path) -> list[str]:
             program = root / APPLETS / (item.replace("/", ".") + ".so")
             if not program.is_file() or page.encode("utf-16be") not in program.read_bytes():
                 gone.append(f"the page {page} of {program.name}")
+    front = [f for f in ours if any(part in str(f) for part in ("org/tgos/signin/", SIGN_IN, SHELL))]          # the pages for signing in, for the lock and for restarting
     for module in sorted({m for f in ours for m in re.findall(r"(?m)^import (org\.[\w.]+)", f.read_text())} - set(INSIDE)):
         need(f"the QML module {module}", f"{MODULES}/{module.replace('.', '/')}/qmldir")
 
-    gone += unknown(root, ours, [f for f in (package / "contents/ui").glob("*.qml") if f not in ours])
+    gone += unknown(root, [f for f in ours if f not in front], [f for f in (package / "contents/ui").glob("*.qml") if f not in ours])
+    gone += unknown(root, front, [f for f in ours if "org/tgos/look" in str(f)])
     gone += untranslated(root, ours + [root / f.relative_to(FILES) for f in sorted([*FILES.rglob("*.js"), *(FILES / KWIN).rglob("*.qml")])])
     # what a notice says of itself: a name that KDE has changed would only be empty, and nobody would hear of it
     told = "".join(f.read_text() for f in (root / MODULES / "org/kde/notificationmanager").glob("*.qmltypes"))
@@ -283,13 +300,26 @@ def after(root: Path) -> list[str]:
     for name in sorted({n for f in cards for n in re.findall(r"\b(?:note|line\.model|place\.model|(?<![\w.])model)\??\.(\w+)", f.read_text())}):
         if name != "accessibleDescription" and f'"{name[0].upper()}{name[1:]}Role"' not in told and not re.search(rf'name: "{name}"', told):
             gone.append(f'"{name}" of a notice')
+    for what, place in NEEDED.items():
+        need(f"{what}, {place}", place)
+    # what our pages take from KDE's programs by a name that stands in no list of a module: a page without it stands, and does nothing
+    for page, program in (root / SIGN_IN / "SignIn.qml", GREETER), (root / MODULES / "org/tgos/signin/Lock.qml", NEEDED["the program of the lock"]):
+        code = (root / program).read_bytes() if (root / program).is_file() else b""
+        for name in sorted(set(re.findall(r"required property \w+ (\w+)|\bauthenticator\.(\w+)", page.read_text())) - {("index", ""), ("display", "")}):
+            if "".join(name).encode() not in code and "".join(name).encode("utf-16le") not in code:
+                gone.append(f'"{"".join(name)}" in {program}, for {page.name}')
+    said = [set(re.findall(r"(?m)^\s*signal (\w+)", (root / SHELL / f"logout/{name}.qml").read_text())) if (root / SHELL / f"logout/{name}.qml").is_file() else set() for name in ("KDE", "Logout")]
+    gone += [f"the wish {name} in our page for restarting, as KDE's has it" for name in sorted(said[0] - said[1])]
+    starts = re.findall(r"(?m)^ExecStart=(.*)$", (root / NEEDED["the sign-in page's service"]).read_text()) if (root / NEEDED["the sign-in page's service"]).is_file() else []
+    if starts != [f"/{GREETER}"]:
+        gone.append(f"a sign-in page's service that starts /{GREETER} and nothing more (ours takes that line's place): {starts}")
     gone += windows(root)
     menu = (root / PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml").read_text()
     for part in re.findall(r'"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", menu)[1]):
         need(f"the part {part} of the search", f"usr/lib64/qt6/plugins/kf6/krunner/{part}.so", f"usr/share/krunner/dbusplugins/{part}.desktop")
 
     # whoever chooses another icon theme sees Breeze's pictures, or those of hicolor, where every theme ends
-    for name in sorted({n for f in ours for n in re.findall(r'"([a-z0-9]+(?:-[a-z0-9]+)+)"', f.read_text())}):
+    for name in sorted({n for f in ours + front for n in re.findall(r'"([a-z0-9]+(?:-[a-z0-9]+)+)"', f.read_text())}):
         if any((root / f"usr/share/icons/TGOS/{part}/{name}.svg").exists() for part in ("lines/22", "places/22", "places/scalable", "apps/scalable", "types/22")):
             need(f"the icon {name} outside TGOS's own icons", *(f"usr/share/icons/{theme}/**/{name}.*" for theme in ("breeze", "hicolor")))
 
@@ -333,6 +363,52 @@ def after(root: Path) -> list[str]:
         need(f"the Plasma style {said['name']}", f"usr/share/plasma/desktoptheme/{said['name']}/metadata.json")
         need(f"the picture {said['Image']}", f"usr/share/wallpapers/{said['Image']}/metadata.json")
     return list(dict.fromkeys(gone))
+
+
+PAGES = {"tgos-lock": ("usr/libexec/kscreenlocker_greet", "--testing"), "tgos-sign-in": ("usr/libexec/tgos/sign-in",), "tgos-power": ("usr/libexec/ksmserver-logout-greeter", "--windowed")}
+
+
+def pages(root: Path, wait: float = 60) -> list[str]:
+    """Starts KDE's three programs that show our pages for signing in, for the lock and for restarting, without a screen. With a mistake in a page KDE's own comes, so
+    nobody is locked out, but nothing would say so either: each page tells that it stands, and a build in which one of them does not is stopped. Then the same without our
+    pages, for KDE's own have to stand behind our frames, too."""
+    ours, away = root / MODULES / "org/tgos/signin", root / MODULES / "org/tgos/signin.away"
+    gone = started(root, "the page stands", wait)
+    if not gone:
+        ours.rename(away)
+        try:
+            gone = started(root, "KDE's own page", wait)
+        finally:
+            away.rename(ours)
+    return gone
+
+
+def started(root: Path, stands: str, wait: float) -> list[str]:
+    with tempfile.TemporaryDirectory() as home:
+        env = {"PATH": "/usr/bin:/usr/sbin", "HOME": home, "XDG_RUNTIME_DIR": home, "LANG": "C.UTF-8", "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software",
+               "QT_FORCE_STDERR_LOGGING": "1", "DBUS_SESSION_BUS_ADDRESS": "disabled:", "XDG_CURRENT_DESKTOP": "KDE"}
+        said = {name: Path(home, name + ".log") for name in PAGES}
+        runs = {name: subprocess.Popen([root / program, *more], stdout=subprocess.DEVNULL, stderr=said[name].open("wb"), env=env, start_new_session=True)
+                for name, (program, *more) in PAGES.items()}
+        words = {name: f"{name}: {stands}" for name in PAGES}
+        end = time.monotonic() + wait
+        while time.monotonic() < end and not all(line in said[name].read_text(errors="replace") for name, line in words.items()) and any(run.poll() is None for run in runs.values()):
+            time.sleep(0.2)
+        time.sleep(2)                                               # what is wrong shows a moment later, too
+        gone = []
+        for name, run in runs.items():
+            ended = run.poll()
+            if ended is None:
+                os.killpg(run.pid, 9)
+                run.wait()
+            lines = said[name].read_text(errors="replace").splitlines()
+            wrong = [line for line in lines if re.search(r"tgos.*\.(qml|js):\d+|/(LockScreen|Logout)\.qml:\d+|No such signal|something that the page needs is missing", line)
+                     and not (stands == "KDE's own page" and "org.tgos.signin" in line)]          # that it is away is what this run is about
+            silent = words[name] not in "\n".join(lines)
+            if silent or ended is not None or wrong:
+                gone.append(f"a base in which the page of {name} works: " + " | ".join(
+                    [f'it never wrote "{words[name]}" in {wait:.0f} s'] * silent + [f"it ended with {ended}"] * (ended is not None) + (wrong or lines[-5:])))
+        return gone
 
 
 def not_compiled(root: Path) -> list[str]:
@@ -408,7 +484,7 @@ if __name__ == "__main__":
             sys.exit("The initramfs lacks what the picture of the start needs:\n  " + "\n  ".join(gone))
         print("The initramfs has the picture of the start, its letters, and the way back to a question as text")
         sys.exit()
-    asked = {"before": (before, portal_before, store_before, first_sign_in), "after": (start, after, portal_after)}[when]
+    asked = {"before": (before, portal_before, store_before, first_sign_in), "after": (start, after, portal_after), "pages": (pages,)}[when]
     gone = [line for ask in asked for line in ask(root)] if (root / "usr/bin/startplasma-wayland").is_file() else []
     if "compiled" in sys.argv[3:]:
         gone += not_compiled(root)

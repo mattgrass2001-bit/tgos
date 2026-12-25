@@ -260,6 +260,9 @@ python3 "$CTX/image/build/card-folders.py"
 bash -n /usr/libexec/hwsupport/steamos-automount.sh; python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-card-folders
 # Lines of the base that can only fail here, and say so in the log of every start (D-384).
 python3 "$CTX/image/build/quiet-start.py"
+# A desktop does not end with a late signal of the console, and the next sign-in screen waits until the last one is gone (KI-638, D-513).
+python3 "$CTX/image/build/sign-in-session.py"
+sh -n /etc/plasmalogin/wayland-session; sh -n /usr/libexec/tgos/tgos-clear-sign-in; type pgrep timeout >/dev/null
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"
 # 72-tgos-input-access.rules takes the tag "uaccess" from keyboards and mice. udev 260 and older still find a tag that a rule took away when the device has no database entry
