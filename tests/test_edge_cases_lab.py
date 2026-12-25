@@ -2676,6 +2676,42 @@ def test_no_case_takes_a_name_that_another_one_uses():
     assert [name for name, times in names.items() if times > 1 and not name.startswith("_")] == []
 
 
+class LoginScreen:
+    """The PC's login screen. LACKS: the styles with which it takes no password, or "a screen", "the style that was chosen"."""
+
+    def __init__(self, v, *lacks):
+        self.lacks, self.style, self.typed, self.opened = lacks, "", "", 0
+        v.qmp = lambda what, **how: self.key(how["keys"][0]["data"])
+
+    def key(self, name):
+        self.typed = "" if name == "shift" else self.typed + name.replace("ret", "")
+        if name == "ret" and self.typed == ec.PASSWORD and self.style not in self.lacks:
+            self.opened += 1
+
+    def ssh(self, command):
+        if chosen := re.search(r"--key widgetStyle (\w+);", command):
+            self.style = chosen[1]
+        if "plasma-login-greeter" in command:
+            return int("a screen" in self.lacks), ""
+        if "/maps" in command:
+            return 0, "breeze6.so" if self.style == "Breeze" or "the style that was chosen" in self.lacks else "tgos6.so"
+        if "session opened for user" in command:
+            return 0, str(self.opened)
+        return None
+
+
+@pytest.mark.parametrize("lacks, found", (((), []), (("TGOS",), ["TGOS 0 of 6; Breeze 6 of 6"]), (("Breeze",), ["TGOS 6 of 6; Breeze 0 of 6"]),
+                                          (("a screen",), ["no login screen"]), (("the style that was chosen",), ["'breeze6.so', 'breeze6.so'"])))
+def test_twelve_logins_with_both_styles(lacks, found, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = LoginScreen(v, *lacks)
+    ec.CASES["the-login-screen-takes-the-password"][0](v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert len(failed) == len(found) and all(words in line for words, line in zip(found, failed)), failed
+
+
 class Programs:
     """The desktop and KDE's programs with TGOS's style. LACKS: what is wrong."""
 

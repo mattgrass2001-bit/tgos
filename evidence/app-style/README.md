@@ -19,6 +19,7 @@ style; Settings took 59 ms longer, in 848 ms. When the style cannot be loaded, t
 | Run | State | What it found |
 |---|---|---|
 | [1](https://github.com/mattgrass2001-bit/tgos/actions/runs/51703132939) | `33b70b3e`, the branch's files over the developer build | 15 of 16 checks passed ([the lines](run-1.txt)). The one that failed expected the wrong number: `pkexec` ends with 127 and not with 126 when somebody gives up after a wrong password. The case takes both now. |
+| [1](https://github.com/mattgrass2001-bit/tgos/actions/runs/51703132939), second machine | the same, as a whole image built from the branch | `the-look-on-the-desktop` passed 35 of 38 checks and `a-start-without-warnings` 9 of 11. All five that failed come from two logins that took no password ([below](#two-logins-that-took-no-password)). |
 
 How long a program takes from its start until its window has a picture, the middle of seven starts, in run 1:
 
@@ -35,9 +36,26 @@ The case fails when a program needs more than 1.2 times the time with Breeze and
 
 In the VM the file `tgos6.so` was replaced by a text. After the next start the desktop, Files, Settings and Terminal drew with Breeze, the administrator's password worked, and nothing crashed.
 
-In the container the file was also missing, cut in half, without one name that it needs from Qt, and marked as made for a newer Qt. Every program and the desktop ran with Breeze each time.
+In the container the file was also missing, cut in half, without one name that it needs from Qt, and marked as made for a newer Qt. Every program and the desktop ran with Breeze each time. This was the state before the repairs of the review.
 
-@@FALLBACK@@
+## Two logins that took no password
+
+On the whole image two of four logins ended at the login screen, one of them with "Authentication failure" in the log. In the 17 test jobs before it, without the style, 1 of 59 checks for an open desktop had failed, so the style was a suspect. What we found:
+
+- The two that failed are the two for which the lab case typed as soon as the PC answered. The two for which it waited 20 seconds went through, and so did both on the other machine.
+- The login screen's own program does not load the style: its controls are QML. Only KWin does, which hands the keys on.
+- In the container the login screen had its first picture after 2.50 to 2.66 seconds with TGOS's style and after 2.50 to 2.72 with Breeze, six starts each, on one processor.
+- Every key of a word typed there arrived with both styles, also with four other programs on the same processor. The first key took 292 ms with TGOS's style and 276 with Breeze, every other one at most 8 ms.
+
+So the most likely reason is a key that came before the login screen was ready. The cases wait now. It is not proven: a real start reads from a cold disk, and the container does not. The lab case `the-login-screen-takes-the-password` logs in twelve times, with both styles in turns, and is still owed.
+
+## Runs still owed
+
+The style went into `dev`, the channel for untested builds, before these runs:
+
+1. `the-look-of-the-programs`, `the-look-on-the-desktop` and `a-start-without-warnings` on a whole image with the repairs of the review ([started](https://github.com/mattgrass2001-bit/tgos/actions/runs/51708011182), its result is not in this record).
+2. `the-login-screen-takes-the-password`, and `a-start-without-warnings` once more with the wait.
+3. The damaged files of the section above, in the container with the repaired style.
 
 ## What a second review found
 
