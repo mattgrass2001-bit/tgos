@@ -317,6 +317,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-416](#d-416) | The start menu is a widget of our own in the place of KDE's | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-417](#d-417) | Small icons are Lucide's drawings; programs of other makers keep their logos | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-418](#d-418) | One status panel in the place of five signs in the tray, and a short message of our own for volume and brightness | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
+| [D-419](#d-419) | The buttons of the bar are KDE's own files with our changes, made while the image is built | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
@@ -9262,8 +9263,20 @@ does (2026-12-22)**
 - **Decision:** one widget shows them as one button and one panel, on KDE's own modules for each of them. It has the name of KDE's sound widget and stands in its place; the other four are taken out of the image. A bar that somebody arranged gets it beside its tray. A tray that has it shows it as one sign, so
   no bar is without the signs for network and sound. The short message for volume and brightness is ours too and stays away while the panel is open: KDE's is compiled into a QML module, and one line of that module's list decides that the file on the disk is taken.
 - **Rejected:** a new widget beside KDE's five: everything would be there twice, and old accounts would have to be edited to take the others out.
-- **Consequences:** what KDE's five windows offer and the panel does not is in the settings, one press away: profiles of sound devices, details of a network, the battery's history.
+- **Consequences:** what KDE's five windows offer and the panel does not is in the settings, one press away: profiles of sound devices, details of a network, the battery's history. Airplane mode, the hotspot, the reasons that keep the screen on, the port of a sound device and a wrong password have their place in the panel.
 - **Evidence:** E-830, E-831, [record](../evidence/the-look/README.md).
+
+### D-419
+
+**The buttons of the bar are KDE's own files with our changes, made while the image is built (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** the buttons of the bar, their pictures of open windows and their menus are QML files inside a compiled program of KDE's. Their distances, corners and motion cannot be set. They have about five thousand lines and get repairs with every version of KDE.
+- **Decision:** the build takes KDE's files out of the program, changes the places that matter by their exact text and installs the result under KDE's name, with KDE's compiled types behind it. It stops when a place is no longer there.
+- **Rejected:** (1) A copy of all files in this repository: it would miss KDE's repairs, silently. (2) Buttons of our own: groups, dragging, sound, touch and other desktops would have to be written again. (3) Leaving them: they are what somebody looks at most.
+- **What KDE's buttons have and these do not:** the preview does not name the virtual desktop or the activity of a window and shows no album cover; the number on a button ends with "99+", KDE's with 999; "Configure…" and "Enter Edit Mode" are in the menu of the bar only.
+- **Consequences:** a new KDE can stop the build here, and then somebody reads what changed. The build looks names up and does not load the files, so a base with a new KDE needs a run of the lab case too ([KI-475](known-issues.md#defects-in-tgos)). All screens share one set of measures, which a test holds ([the list](../packaging/look/README.md#one-set-of-measures)).
+- **Evidence:** `tests/test_look.py`, E-832, [record](../evidence/the-look/README.md).
 
 ### D-425
 

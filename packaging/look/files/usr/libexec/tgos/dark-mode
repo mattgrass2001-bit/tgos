@@ -1,0 +1,13 @@
+#!/usr/bin/bash
+# The Dark Mode switch of the status panel: dark-mode on|off Light|Dark   (the second word is what the desktop looks like now)
+# KDE keeps two looks, one for each side, and a switch changes between them. A look that somebody chose in the settings is neither of the two: it becomes the one of
+# its side first, so that the switch leads back to it instead of losing it.
+setting() { kreadconfig6 --file kdeglobals --group KDE --key "$1" --default "$2"; }
+now=$(setting LookAndFeelPackage org.tgos.dark.desktop)
+Light=$(setting DefaultLightLookAndFeel org.tgos.light.desktop)
+Dark=$(setting DefaultDarkLookAndFeel org.tgos.dark.desktop)
+if [ "$now" != "$Light" ] && [ "$now" != "$Dark" ] && { [ "$2" = Light ] || [ "$2" = Dark ]; }; then
+    kwriteconfig6 --file kdeglobals --group KDE --key "Default${2}LookAndFeel" "$now" && declare "$2=$now"
+fi
+if [ "$1" = on ]; then next=$Dark; else next=$Light; fi
+exec plasma-apply-lookandfeel --apply "$next"

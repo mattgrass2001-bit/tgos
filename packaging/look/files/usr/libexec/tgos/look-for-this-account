@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
-"""Gives an account that was made before TGOS had its own look the floating bar and the new picture, once.
+"""Gives an account that was made before TGOS had its own look the floating bar and the new picture, once, and every account the short menu of the desktop.
 
-Plasma applies a look's colors, icons and fonts to an old account by itself, but never its panel. plasma-workspace/env/tgos-look.sh runs this before the
+Plasma applies a look's colors, icons and fonts to an old account by itself, but never its panel, and arranges a new one with the look's own script. plasma-workspace/env/tgos-look.sh runs this before the
 desktop starts, because Plasma's own update scripts cannot do it: a part that they take out of a panel leaves the panel invisible until the next start.
 Only a bar in the shape that KDE gave it becomes the floating bar. Whatever a person arranged stays: another number of panels, another edge, height, length or
 place, a spacer, another global theme, a lock. Such a bar gets one part more, the status panel beside its tray, because the tray's own signs for the network,
@@ -18,6 +18,7 @@ TASKS = {"org.kde.plasma.icontasks", "org.kde.plasma.taskmanager"}
 SEPARATOR, DESKTOP = "org.kde.plasma.marginsseparator", "org.kde.plasma.showdesktop"
 SPACER, CLOCK, BOTTOM = "org.kde.plasma.panelspacer", "org.kde.plasma.digitalclock", "4"
 TRAY, STATUS = "org.kde.plasma.systemtray", "org.kde.plasma.volume"          # the status panel stands in the place of KDE's volume control
+GONE = {f"org.kde.plasma.{name}" for name in ("networkmanagement", "bluetooth", "battery", "brightness")}      # the status panel shows what they did
 OLD_PICTURES = re.compile(r"(file://)?/usr/share/(wallpapers/convergence|backgrounds/default)[^/]*")
 NEW_PICTURE = "/usr/share/wallpapers/TGOS/"
 DATES = (r"en_US", "ddd MMM d"), (r"ja", "M月d日(ddd)"), (r"zh", "M月d日 ddd"), (r"ko", "M월 d일 (ddd)"), (r"hu", "MMM d., ddd"), (r"", "ddd d MMM")
@@ -101,6 +102,29 @@ class Panels:
         self.desktop.put(f"[Containments][{number}][General]", "AppletOrder", ";".join(map(str, order)))
 
 
+def without_the_gone(desktop: Settings) -> bool:
+    """KDE has the parts that the status panel replaces inside the tray, which leaves them out by itself. One that somebody put into a bar or on the desktop would be an empty square.
+    With neither a tray nor the status panel anywhere, the first of them becomes the status panel: nobody loses the one place where they choose a network."""
+    changed = False
+    alone = not any(desktop.get(head, "plugin") in (TRAY, STATUS) for head, _ in desktop.groups)
+    trays = {n for head, _ in desktop.groups if desktop.get(head, "plugin") == "org.kde.plasma.private.systemtray" for n in re.findall(r"^\[Containments\]\[(\d+)\]$", head)}
+    for head, _ in list(desktop.groups):
+        place = re.fullmatch(r"(\[Containments\]\[(\d+)\])\[Applets\]\[(\d+)\]", head)
+        if not place or place[2] in trays or desktop.get(head, "plugin") not in GONE:
+            continue
+        desktop.drop(head)
+        changed = True
+        if alone:
+            desktop.put(head, "immutability", "1")
+            desktop.put(head, "plugin", STATUS)
+            alone = False
+            continue
+        order = desktop.get(place[1] + "[General]", "AppletOrder").split(";")
+        if place[3] in order:
+            desktop.put(place[1] + "[General]", "AppletOrder", ";".join(n for n in order if n != place[3]))
+    return changed
+
+
 def status_panels(desktop: Settings) -> bool:
     """Every panel with a system tray gets the status panel beside it."""
     panels, changed = Panels(desktop), False
@@ -157,6 +181,24 @@ def floating_bar(desktop: Settings, shell: Settings, date: str, letters: float) 
     return True
 
 
+def short_menu(desktop: Settings) -> bool:
+    """The desktop's own menu without locking and shutting down, which are in the start menu. Plasma reads its keys from this file alone. A person who wants them there turns
+    them on in the desktop's settings under Mouse Actions, and then the file has a word about it that counts."""
+    keys, changed = "[ActionPlugins][0]", False
+    if desktop.text().strip() and not any(re.fullmatch(r"\[(Containments|ActionPlugins)\]\[\d+\]", head) for head, _ in desktop.groups):
+        return False                                                 # not a file of Plasma's, or a broken one
+    if all(head != keys for head, _ in desktop.groups):              # Plasma takes its usual keys only while there is no such group
+        for key, value in ("MiddleButton;NoModifier", "org.kde.paste"), ("RightButton;NoModifier", "org.kde.contextmenu"):
+            desktop.put(keys, key, value)
+    elif desktop.get(keys, "RightButton;NoModifier") != "org.kde.contextmenu":
+        return False
+    for line in "_lock_screen", "_logout":
+        if not desktop.get(keys + "[RightButton;NoModifier]", line):
+            desktop.put(keys + "[RightButton;NoModifier]", line, "false")
+            changed = True
+    return changed
+
+
 def picture(desktop: Settings) -> bool:
     changed = False
     for head, _ in list(desktop.groups):
@@ -207,8 +249,6 @@ def main(config: Path, system: Path = Path("/etc/xdg")) -> str:
     """What it did, in one line for the journal."""
     # a file that is a link to another place, as in a folder of settings that somebody keeps elsewhere, stays one
     files = [Path(os.path.realpath(config / name)) for name in ("plasmashellrc", "plasma-org.kde.plasma.desktop-appletsrc", "kdeglobals")]
-    if not files[1].is_file():
-        return "a new account: Plasma arranges it with the look's own script"
     before = [f.read_bytes().decode(errors="surrogateescape") if f.is_file() else "" for f in files]
     shell, desktop, mine = map(Settings, before)
     if locked(files[:2], before[:2]) or twice(shell) or twice(desktop):
@@ -218,13 +258,15 @@ def main(config: Path, system: Path = Path("/etc/xdg")) -> str:
     size = (mine.get("[General]", "font").split(",") + [""])[1]
     letters = float(size) if re.fullmatch(r"\d{1,3}(\.\d+)?", size) and float(size) > 0 else 10
     ours = look.startswith("org.tgos.")
+    gone = without_the_gone(desktop)
     bar = ours and floating_bar(desktop, shell, day(config), letters)
     new_picture = ours and picture(desktop)
+    menu = ours and short_menu(desktop)
     status = not bar and status_panels(desktop)
     pair = not (locked(files[2:], before[2:]) or twice(mine)) and automatic(mine)
     ready = []
     try:
-        for file, old, now, changed in zip(files, before, (shell, desktop, mine), (bar, bar or new_picture or status, pair)):
+        for file, old, now, changed in zip(files, before, (shell, desktop, mine), (bar, bar or new_picture or status or gone or menu, pair)):
             if changed:
                 fresh, kept = (file.with_name(file.name + end) for end in (".new", ".before-tgos-look"))
                 ready.append((fresh, file))
@@ -242,7 +284,7 @@ def main(config: Path, system: Path = Path("/etc/xdg")) -> str:
     # the kept copies first; the arrangement last, because a second try after a cut finds its work in it
     for fresh, file in sorted(ready, key=lambda x: (not x[1].name.endswith(".before-tgos-look"), files.index(x[1]) if x[1] in files else 0)):
         os.replace(fresh, file)
-    return ", ".join(word for word, done in (("the floating bar", bar), ("the status panel beside the tray", status), ("the new picture", new_picture), ("Breeze for light and dark", pair)) if done) or "nothing to change"
+    return ", ".join(word for word, done in (("the floating bar", bar), ("the status panel beside the tray", status), ("without KDE's own parts for what the status panel shows", gone), ("the new picture", new_picture), ("the desktop's short menu", menu), ("Breeze for light and dark", pair)) if done) or "nothing to change"
 
 
 if __name__ == "__main__":
