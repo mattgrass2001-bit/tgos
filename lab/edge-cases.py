@@ -7998,8 +7998,9 @@ def pace(log: str) -> tuple[int, int]:
     return len(at) - 1 if at else 0, max(gaps, default=0)
 
 
-# the first thing that the person's login shell does for a desktop, and for nothing else
-DESKTOP_ENDS = """touch ~/.bash_profile; sed -i '/lab-ends/d' ~/.bash_profile; sed -i '1i case $0 in */wayland-session) {} ;; esac # lab-ends' ~/.bash_profile; grep lab-ends ~/.bash_profile"""
+# the first thing that the person's login shell does for a desktop, and for nothing else. The home of a new PC may have no ~/.bash_profile. It leaves a mark: without it nothing was tried
+DESKTOP_ENDS = """touch ~/.bash_profile; { echo 'case $0 in */wayland-session) echo began >> ~/.lab-ends; HOW ;; esac # lab-ends'; grep -v lab-ends ~/.bash_profile; } > ~/.lab-profile; mv ~/.lab-profile ~/.bash_profile; rm -f ~/.lab-ends; head -n 1 ~/.bash_profile"""
+HAS_ENDED = "cat ~/.lab-ends 2>/dev/null | wc -l"
 HAS_THE_PAGES = f"test -e {PARTS_OF_THE_PAGES}/Lock.qml && echo yes"
 
 
@@ -8350,20 +8351,23 @@ def a_sign_in_or_a_lock_that_fails(v: Edge):
     v.r.check(page == OURS and signed_in(v), f"a password check never answers: after a minute there is a new screen, and the password opens the desktop: {page}")
     signed_out(v)
 
-    v.out(DESKTOP_ENDS.format("kill -63 $$"))
+    v.answer(DESKTOP_ENDS.replace("HOW", "kill -63 $$"))
     page = sign_in_page(v)
     typed(v, PASSWORD)
-    v.r.check(page == OURS and signed_in(v), "the kernel says late that the console has changed (KI-638), and the desktop comes all the same")
+    came, sent = signed_in(v), v.answer(HAS_ENDED)
+    v.r.check(page == OURS and came and sent == "1", f"the kernel says late that the console has changed (KI-638), and the desktop comes all the same: {page}, the signal was sent {sent} times")
     signed_out(v)
-    v.out(DESKTOP_ENDS.format("exit 63"))
+    v.answer(DESKTOP_ENDS.replace("HOW", "exit 63"))
     page, before = sign_in_page(v), len(pages_of(v, "plasmalogin", "sign-in"))
     typed(v, PASSWORD)
     page = comes(v, "plasmalogin", "sign-in", before)
     wait(6)
     v.picture("fails-09-after-a-desktop-that-ended-at-once")
-    v.out(DESKTOP_ENDS.format(":"))
+    ended = v.answer(HAS_ENDED)
+    v.answer(DESKTOP_ENDS.replace("HOW", ":"))
     typed(v, PASSWORD)
-    v.r.check(page == OURS and signed_in(v), f"a desktop ends at once: the sign-in screen comes back, and the password opens the desktop: {page}")
+    if not v.r.check(page == OURS and ended == "1" and signed_in(v), f"a desktop ends at once: the sign-in screen comes back, and the password opens the desktop: {page}, a desktop has ended {ended} times"):
+        v.r.say(how_far(v))
     signed_out(v)
 
     v.out("sudo chage -d 0 lab-second")
