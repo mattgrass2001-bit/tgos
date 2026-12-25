@@ -244,9 +244,9 @@ def test_the_bar_of_an_update_never_touches_the_shield_or_the_words(high):
     """Plymouth places the bar and the title by a share of the screen's height only: the bar is where the line is on a screen of 1080, and elsewhere near it."""
     two = settings()["two-step"]
     bar = int(float(two["ProgressBarVerticalAlignment"]) * (high - int(two["ProgressBarHeight"])))
-    title = int(float(two["TitleVerticalAlignment"]) * (high - 30))
+    title = int(float(two["TitleVerticalAlignment"]) * (high - 80)) + 10       # as measured at 600 and 1080 lines with .7 and .74: Plymouth places the title and the sentence as one block of 80
     assert int(two["ProgressBarWidth"]) == boot.LINE and int(two["ProgressBarHeight"]) == boot.THICK
-    assert bar >= high / 2 + boot.SHIELD / 2 + 8 and title >= bar + boot.THICK + 10 + 22 + 4 and title + 60 < high, "the shield, the bar, the share in percent 10 below it, the title, the sentence"
+    assert bar >= high / 2 + boot.SHIELD / 2 + 8 and title >= bar + boot.THICK + 31 + 6 and title + 70 < high, "the shield, the bar, the share in percent 10 below it, the title, the sentence"
     assert high != 1080 or bar == 540 + boot.BELOW
 
 
