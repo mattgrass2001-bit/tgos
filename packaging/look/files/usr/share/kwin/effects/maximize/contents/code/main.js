@@ -1,5 +1,5 @@
 // How a window grows to the whole screen, to a half or a quarter of it, and back: from the old place and size to the new ones. On its way to the whole screen what it showed
-// before fades into what it shows now.
+// before fades into what it shows now. On its way back it shows at once what it shows now: two pictures of one window with their borders in different places look like a ghost.
 "use strict";
 
 const moving = new Map();       // the windows in motion or about to be: the animations of size, picture and ways, and when a new size was asked for that has not come yet
@@ -32,8 +32,14 @@ function go(w, m, before) {
     if (m.size === undefined || !retarget(m.size, size, time()))
         parts.push({type: Effect.Size, from: pair(before.width, before.height), to: size});
     m.ways = m.ways.filter(id => retarget(id, pair(0, 0), time()));
-    if (m.picture !== undefined)
+    // KWin stretches the picture of before over the shadow too. A program that draws its own frame has a shadow only as long as it is not maximized, so that picture
+    // would stand around the window as a see-through second one.
+    if (m.picture !== undefined && w.hasDecoration && now.width * now.height > before.width * before.height)
         retarget(m.picture, 1, time());
+    else if (m.picture !== undefined) {
+        cancel(m.picture);
+        m.picture = undefined;
+    }
     w.setData(Effect.WindowForceBlurRole, true);
     // keepAlive: a window that is closed on the way goes at the time of its own motion, and is not held here
     const ids = animate({window: w, duration: time(), curve: QEasingCurve.OutCubic, keepAlive: false, animations: parts});
