@@ -2676,7 +2676,7 @@ class WaysIn:
     def __init__(self, v, monkeypatch, *lacks):
         self.v, self.lacks, self.shows, self.start, self.greeter = v, lacks, (1280, 800), 1, 100
         self.said, self.at, self.who, self.front, self.inside = {"sign-in": [], "lock": [], "power": []}, "sign-in", "tgos", "tgos", []
-        self.gone, self.hung, self.wrong, self.letters, self.password, self.keyboard, self.asked, self.rounds, self.old = False, False, 0, "", {}, False, "", 0, ""
+        self.gone, self.hung, self.wrong, self.letters, self.password, self.keyboard, self.asked, self.rounds, self.old, self.language = False, False, 0, "", {}, False, "", 0, "", "en_US"
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
         monkeypatch.setattr(v, "another_start", lambda old: None)
@@ -2706,7 +2706,9 @@ class WaysIn:
                 self.start += 1
 
     def types(self, text):
-        right = {"lab-open": ""}.get(self.who, self.password.get(self.who, ec.PASSWORD))
+        if self.asked == "restart" and "a restart with Return" not in self.lacks:
+            self.start, self.asked = self.start + 1, ""
+        right = {"lab-open": "", "lab-free": ""}.get(self.who, self.password.get(self.who, ec.PASSWORD))
         if self.at == "sign-in" and self.asked == "question":
             self.asked = ""
         elif self.at == "sign-in":
@@ -2728,6 +2730,14 @@ class WaysIn:
     def ssh(self, command):
         if command == ec.BOOT_ID:
             return 0, f"start-{self.start}"
+        if "date +%s%3N" in command:
+            self.ssh("sudo loginctl lock-sessions")
+            return 0, "900" if self.gone else "4000" if "a quick lock" in self.lacks else "1100"
+        if "lab-pace.log | tail" in command:
+            after = (30, 60, 380) if self.gone else (30, 440) if "a smooth lock" in self.lacks else (30, 50, 150, 170, 190, 210)
+            return 0, "\n".join(f"[01:02:{3 + ms / 1000:09.6f}] {{Default Queue}} {what}" for ms, what in ((0, "wl_keyboard#30.key(6, 52, 42, 1)"), *((ms, "-> wl_surface#24.commit()") for ms in after)))
+        if "/environ | tr" in command:
+            return 0, f"LANG={self.language}.UTF-8"
         if got := re.search(r"grep -F 'tgos-([\w-]+): '", command):
             return 0, "\n".join(self.said[got[1]])
         if "PreselectedUser" in command:
@@ -2749,6 +2759,7 @@ class WaysIn:
             self.comes("lock")
         elif "org.kde.LogoutPrompt" in command:
             self.comes("power")
+            self.asked = "restart" * ("promptReboot" in command)
         elif "-P Name -P Class" in command:
             return 0, f"{self.inside[-1]} user" if self.at == "desktop" else "plasmalogin greeter"
         elif "-p Class -p LockedHint" in command:
@@ -2756,7 +2767,7 @@ class WaysIn:
         elif "kwin.VirtualKeyboard visible" in command:
             return 0, f"b {str(self.keyboard).lower()}"
         elif "authentication failure" in command:
-            return 0, str(self.wrong)
+            return 0, "\n".join(["Dec 25 plasmalogin-helper: pam_unix(plasmalogin:auth): authentication failure"] * self.wrong)
         elif "chpasswd" in command and "zyzzyva9" in command:
             self.password["tgos"], self.letters = "zyzzyva9", "" if "a word about the letters" in self.lacks else "de"
         elif "chage -d 0" in command:
@@ -2779,6 +2790,10 @@ class WaysIn:
                 self.at, self.greeter = "", 0
             else:
                 self.greeter += 1
+        elif "set-locale LANG=" in command:
+            self.language = "en_US" if "the language" in self.lacks else re.search(r"LANG=(\w+)", command)[1]
+        elif "^QML_IMPORT_PATH=" in command:
+            return int("KDE's page after a crash" not in self.lacks), ""
         elif command.startswith("sudo pgrep -u plasmalogin"):
             return 0, str(self.greeter or "")
         elif "rm /etc/pam.d/plasmalogin" in command:
@@ -2807,8 +2822,9 @@ IN, FAILS = "the-sign-in-and-the-lock", "a-sign-in-or-a-lock-that-fails"
     (IN, "the question", "Restart asks first while somebody else is signed in"), (IN, "a word about the letters", "the account has told the sign-in screen its keyboard layout"),
     (IN, "the letters", "a password that was set with a German keyboard opens the desktop"), (IN, "SELinux's yes", "SELinux refused nothing"), (IN, "a clean page", "nothing to complain of"),
     (IN, "a program that stays", "nothing has crashed"), (FAILS, "a way back", "the sign-in screen has KDE's own page: no page"), (FAILS, "KDE's page", "the password opens the desktop there"),
-    (FAILS, "a lock that stays", "the PC stays locked"), (FAILS, "a new sign-in", "and there is a new one"), (FAILS, "a new sign-in", "it crashes five times"), (FAILS, "a new sign-in", "its KWin crashes"),
-    (FAILS, "an end of the waiting", "a password check never answers"),
+    (FAILS, "a lock that stays", "the PC stays locked"), (FAILS, "a new sign-in", "and there is a new one"), (FAILS, "a new sign-in", "it crashes again and again"), (FAILS, "a new sign-in", "its KWin crashes"),
+    (FAILS, "an end of the waiting", "a password check never answers"), (FAILS, "a quick lock", "TGOS's lock stands after 4000 ms"), (FAILS, "a smooth lock", "the longest wait for one is 410 ms"),
+    (FAILS, "KDE's page after a crash", "the new one has KDE's own page"), (IN, "the language", "the page comes with de_DE"), (IN, "a restart with Return", "Restart on TGOS's page restarts the PC"),
 ])
 def test_a_way_in_that_fails_does_not_pass(name, lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
