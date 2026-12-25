@@ -2698,7 +2698,7 @@ class WaysIn:
     def click(self, x, y):
         if (x, y) == (1828, 1030):
             self.keyboard = not self.keyboard and "the keys on the screen" not in self.lacks
-        elif (x, y) == (1533, 1038):
+        elif (x, y) == (1348, 1036):
             self.keyboard = "keys that go away" in self.lacks
         elif (x, y) == (1870, 1030):
             self.asked = "menu"

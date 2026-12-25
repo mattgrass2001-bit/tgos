@@ -7735,7 +7735,7 @@ def the_sign_in_and_the_lock(v: Edge):
     v.picture("front-04-keys-on-the-screen")
     of_the_page = "sudo -u plasmalogin env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u plasmalogin)/bus busctl --user"
     v.r.check(v.answer(f"{of_the_page} get-property org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard visible") == "b true", "the button shows the keys on the screen")
-    v.click(1533, 1038)                                               # they cover the button, and have a key of their own that puts them away
+    v.click(1348, 1036)                                               # they cover the button, and have a key of their own that puts them away
     wait(2)
     v.r.check(v.answer(f"{of_the_page} get-property org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard visible") == "b false", "and they go away again")
     for _ in range(3):
