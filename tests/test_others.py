@@ -105,7 +105,7 @@ def test_the_recipe_asks_before_the_password_if_somebody_else_is_there(recipe, l
     code, out = recipe("tgos-mode", word, input="\n")                 # Enter alone is no yes
     assert (code, out) == (1, question + "\nNothing was changed.\n")
     code, out = recipe("tgos-mode", word)                             # nobody can answer: /dev/null, a menu entry
-    assert (code, out) == (1, question + "\nNobody answered, so nothing was changed. Run this in Konsole to answer, or log the other person out first.\n")
+    assert (code, out) == (1, question + "\nNobody answered, so nothing was changed. Run this in Terminal to answer, or log the other person out first.\n")
     code, out = recipe("tgos-mode", word, input="Yes\n")
     assert code == 0 and out.startswith(question + "Yes\n") and f"TGOS <mode> <{word}> <--reboot>" in out
     code, out = recipe("tgos-mode", word, input="y\n", **CLOSED)

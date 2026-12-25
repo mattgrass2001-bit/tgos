@@ -2,7 +2,8 @@
 """Gives the system's own programs the name of what they do: python3 names.py DESTDIR   (the image build runs it)
 
 "Files" and not "Dolphin": somebody who opens the start menu for the first time has to find things. Other languages get the words that KDE's translators already
-wrote for the same thing (GenericName), so no language is worse off than before. The program's own name becomes the line below it, and search finds both. Programs
+wrote for the same thing (GenericName); where they wrote only a name in their language, it stays (the ones for Krfb only spell it in other letters). The program's own name becomes the line below it,
+and search finds both. It also stands in X-TGOS-ProgramName, so that TGOS's notice about a crash can say "Files (Dolphin)" (src/tgos/whyprogram.py). Programs
 that people know by name (Steam, Lutris, KDE Connect, whose other half on the phone has the same name) keep it.
 """
 import re
@@ -16,8 +17,14 @@ NAMES = {
 }
 # tools for the people who write KDE, and a helper that has no window. They still start by their command
 HIDDEN = "org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart"
-# where KDE's words are a whole sentence ("Dienstprogramm für Bildschirmfotos"), as short as the English name
+# where nobody has translated the program's purpose, and where KDE's words are a whole sentence ("Dienstprogramm für Bildschirmfotos"), as short as the English name
 SHORT = {
+    "Store": {"cs": "Obchod", "da": "Butik", "de": "Store", "es": "Tienda", "fi": "Kauppa", "fr": "Boutique", "it": "Store", "ja": "ストア", "ko": "스토어", "nb": "Butikk", "nl": "Winkel", "pl": "Sklep", "pt": "Loja", "pt_BR": "Loja",
+              "ru": "Магазин", "sv": "Butik", "tr": "Mağaza", "uk": "Крамниця", "zh_CN": "应用商店", "zh_TW": "應用程式商店"},
+    "Passwords": {"da": "Adgangskoder", "nb": "Passord", "pt": "Palavras-passe"},
+    "Find Files": {"ja": "ファイルを探す", "nb": "Finn filer"},
+    "Desktop Sharing": {"ja": "デスクトップの共有", "nb": "Skrivebordsdeling"},
+    "Help": {"nb": "Hjelp"},
     "Screenshot": {
         "cs": "Snímek obrazovky", "da": "Skærmbillede", "de": "Bildschirmfoto", "es": "Captura de pantalla", "fi": "Kuvakaappaus", "fr": "Capture d'écran", "it": "Schermata", "ja": "スクリーンショット", "ko": "스크린샷",
         "nb": "Skjermbilde", "nl": "Schermafdruk", "pl": "Zrzut ekranu", "pt": "Captura de ecrã", "pt_BR": "Captura de tela", "ru": "Снимок экрана", "sv": "Skärmbild", "tr": "Ekran görüntüsü", "uk": "Знімок екрана",
@@ -39,9 +46,10 @@ def named(text: str, name: str) -> str:
     old = re.search(r"(?m)^Name\s*=\s*(.*)$", entry)[1]
     if old == name:
         return text                                             # done before
-    words = {lang: said.removesuffix(" (VNC)") for lang, said in re.findall(r"(?m)^GenericName\[([^\]]+)\]\s*=\s*(.*)$", entry) if not lang.startswith("en")} | SHORT.get(name, {})
+    own, does = ({lang: said for lang, said in re.findall(rf"(?m)^{key}\[([^\]]+)\]\s*=\s*(.*)$", entry) if not lang.startswith("en")} for key in ("Name", "GenericName"))
+    words = {lang: said for lang, said in own.items() if old.lower() not in said.lower() and name != "Desktop Sharing"} | {lang: said.removesuffix(" (VNC)") for lang, said in does.items()} | SHORT.get(name, {})
     lines = [line for line in entry.split("\n") if not re.match(r"(Name|GenericName)(\[[^\]]+\])?\s*=", line)]
-    return head + "\n".join([f"Name={name}", *(f"Name[{lang}]={said}" for lang, said in words.items()), f"GenericName={old}", *lines]) + rest
+    return head + "\n".join([f"Name={name}", *(f"Name[{lang}]={said}" for lang, said in words.items()), f"GenericName={old}", f"X-TGOS-ProgramName={old}", *lines]) + rest
 
 
 def hidden(text: str) -> str:

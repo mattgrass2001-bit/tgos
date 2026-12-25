@@ -122,7 +122,7 @@ def test_both_views_show_one_line(who, command):
     assert said.level == "warning" and said.text == f"{title}. {accounts.MEANS} {do} Then use Refresh.".replace("`", "")
     v = hides_nothing(m)
     line, = v.attention
-    assert (line.look, line.title, line.text, line.code) == ("warn", title, accounts.MEANS, "") and f"run {command}" in line.do and line.do.endswith(f'Then press "{S.AGAIN}".') and S.KONSOLE_HELP in v.help
+    assert (line.look, line.title, line.text, line.code) == ("warn", title, accounts.MEANS, "") and f"run {command}" in line.do and line.do.endswith(f'Then press "{S.AGAIN}".') and S.TERMINAL_HELP in v.help
     assert v.look == "pass" and v.title == "This PC meets the security requirements" and v.text.endswith("1 thing needs your attention: see below.")
 
 

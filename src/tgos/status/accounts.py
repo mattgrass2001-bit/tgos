@@ -6,8 +6,8 @@ from pathlib import Path
 
 ADMIN, ROOT = "admin", "root"
 MEANS = "Anyone at this PC, and any program, can change the whole system."
-ADVICE = {ADMIN: ("An administrator account on this PC has no password", "Log in to that account, open Konsole, run `passwd` and choose a password."),
-          ROOT: ("The account root on this PC has no password", "Open Konsole and run `sudo passwd -l root`. That locks the account, as TGOS comes; nothing needs it.")}
+ADVICE = {ADMIN: ("An administrator account on this PC has no password", "Log in to that account, open Terminal, run `passwd` and choose a password."),
+          ROOT: ("The account root on this PC has no password", "Open Terminal and run `sudo passwd -l root`. That locks the account, as TGOS comes; nothing needs it.")}
 
 
 def without_password(etc: Path = Path("/etc")) -> str | None:

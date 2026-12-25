@@ -196,14 +196,14 @@ class Vm:
         return int(head[1]), int(head[2]), data[head.end():]
 
     def urgent_message(self) -> int:
-        """How many points high the orange edge of an urgent message is on the screen, 0 without one: Plasma draws it, four points wide, only there. What a program says that it sent, nobody has seen yet."""
+        """How many points high the orange edge of an urgent message is on the screen, 0 without one: Plasma draws it, four points wide, only there (240, 179, 92 in the look of TGOS). What a program says that it sent, nobody has seen yet."""
         wide, high, data = self.screen()
         best, runs = 0, {}
         for y in range(high):
             line, now = data[3 * wide * y:3 * wide * (y + 1)], {}
             for x in range(wide // 2, wide - 4):
                 red, green, blue = line[3 * x:3 * x + 3]
-                if red > 170 and 100 < green < 170 and blue < 100 and line[3 * x:3 * x + 12] == line[3 * x:3 * x + 3] * 4:
+                if red > 170 and 100 < green < 190 and blue < 110 and line[3 * x:3 * x + 12] == line[3 * x:3 * x + 3] * 4:
                     now[x] = runs.get(x, 0) + 1
                     best = max(best, now[x])
             runs = now
@@ -3243,7 +3243,11 @@ def memory_of_games(v: Edge):
             v.r.say(v.out("systemd-analyze; sudo tgos status --json | python3 -c 'import json, sys; [print(c[\"id\"], c[\"status\"], c[\"detail\"][:300]) for c in json.load(sys.stdin)[\"checks\"] if c[\"id\"] in (\"PM-2\", \"K-13\")]'"))
             v.out("sudo tgos mode general")
             v.restart()
+    v.out("printf '%s 0 0\\n' 'debugfs /sys/kernel/debug debugfs defaults' 'tracefs /sys/kernel/debug/tracing tracefs defaults' | sudo tee -a /etc/fstab")
     v.restart()                                                                # General Mode was for one start
+    said = v.out("tgos mode status; systemctl show -p ActiveState,Result,FragmentPath sys-kernel-debug.mount sys-kernel-debug-tracing.mount; findmnt -n /sys/kernel/debug")
+    v.r.check("Current boot: protected" in said and said.count("ActiveState=inactive") == said.count("Result=success") == said.count("FragmentPath=/run/systemd/generator/") == 2 and "debugfs" not in said,
+              f"Protected Gaming Mode: with lines for debugfs and tracefs below it in /etc/fstab the PC starts, without the two (KI-550): {' '.join(said.split())[-300:]}")
     v.verdict()
 
 
@@ -3483,8 +3487,9 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     own = lambda: v.out("for h in /sys/bus/hid/devices/0003:0627:0001.*/driver; do basename $(readlink $h); done | sort -u").strip()
     v.out("""sudo mkdir -p /run/udev/rules.d; sudo tee /run/udev/rules.d/99-lab.rules <<'E'
 ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{serial}=="LAB2", RUN+="/usr/bin/sh -c 'cat /sys$devpath/*:1.0/authorized >>/run/lab-added'"
+ACTION=="add", SUBSYSTEM=="hid", KERNEL=="0003:0627:0001.*", RUN+="razer_mount cherry $kernel", RUN+="/usr/bin/sh -c 'for n in 1 2 3 4 5 6 7 8 9; do echo $kernel >/sys/bus/hid/drivers/hid-generic/unbind && echo $kernel >>/run/lab-taken && exit; sleep 0.5; done'"
 E
-sudo udevadm control --reload""")
+sudo udevadm control --reload""")                                                # the second rule is openrazer's, for this keyboard (KI-551): the base's program, which TGOS changed, and then the same once more without the change
     screen(v, "lock-sessions", "Class=user LockedHint=yes")
     wait(3)
     for name in ("disk 2", "sound card", "keyboard"):
@@ -3494,6 +3499,7 @@ sudo udevadm control --reload""")
     seen = "ls /dev/disk/by-id | grep -c '^usb-.*LAB2'; true"
     v.r.check((n := v.out(seen).strip()) == "0", f"the kernel has read nothing from the second disk: {n}")
     v.r.check((n := own()) == "hid-generic", f"the keyboard has the plain driver, not the one for its model: {n}")
+    v.r.check((n := len(v.out("cat /run/lab-taken; true").split())) == 1, f"although a rule of udev's took it away from that driver: {n}")
     v.qmp("device_del", id="disk1")
     wait(4)
     v.r.check(works("disk 1", 1) == "", "the first disk is pulled out")
@@ -7247,6 +7253,15 @@ def type_the_password(v: Edge) -> None:
         time.sleep(5 if key == "shift" else 0.3)
 
 
+def log_in(v: Edge, who: str = "tgos") -> None:
+    """As a person does who sees that the login screen took nothing: once more. Only when no session was opened: one that was opened and is gone is a failure."""
+    type_the_password(v)
+    opened = f"sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user {who}\\b'"
+    if v.answer(f"for i in $(seq 45); do n=$({opened}); [ \"$n\" -gt 0 ] && break; sleep 2; done; echo $n", 200) == "0":
+        v.r.say("the login screen took no password: typed again")
+        type_the_password(v)
+
+
 def desktops_of(v: Edge, who: str) -> list[str]:
     """The process numbers of WHO's desktops, once one is there."""
     return v.out(f"for i in $(seq 180); do pgrep -u {who} -x plasmashell >/dev/null && break; sleep 1; done; sleep 20; pgrep -u {who} -x plasmashell").split()
@@ -7456,7 +7471,7 @@ def the_look_on_the_desktop(v: Edge):
     monitor.size(1920, 1080)
     wait(20)
     v.picture("look-01-login")
-    type_the_password(v)
+    log_in(v)
     for i in range(6):
         v.picture(f"look-02-loading-{i}")
         time.sleep(1.5)
@@ -7555,11 +7570,11 @@ def the_look_on_the_desktop(v: Edge):
 
     v.off()
     v.start(screen_and_sound)
-    v.out(f"cd ~/.config; rm -f plasmashellrc tgos/look-1; echo {base64.b64encode(OLD_PANEL.encode()).decode()} | base64 -d > plasma-org.kde.plasma.desktop-appletsrc")
+    v.out(f"cd ~/.config; rm -f plasmashellrc tgos/look-[0-9]*; echo {base64.b64encode(OLD_PANEL.encode()).decode()} | base64 -d > plasma-org.kde.plasma.desktop-appletsrc")
     monitor = Monitor(v.dir / "run/vnc.sock")
     monitor.size(1920, 1080)
     wait(20)
-    type_the_password(v)
+    log_in(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "an account with KDE's own panel: the desktop is open")
     wait(20)
     v.picture("look-14-old-account")
@@ -7585,7 +7600,7 @@ def the_look_on_the_desktop(v: Edge):
     v.r.check(other != BAR and "kickoff" in other, f"KDE's own desktop comes back when somebody chooses it: {other}")
     v.off()
     v.start(screen_and_sound)
-    type_the_password(v)
+    log_in(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "with KDE's own desktop: the desktop is open after a restart")
     wait(15)
     v.r.check(v.answer(THE_BAR) == other, "and the look leaves it alone")

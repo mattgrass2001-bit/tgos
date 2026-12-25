@@ -578,7 +578,7 @@ def _desktop(lead: Crashed, others: list[Crashed], a: Around, at: str) -> tuple[
             f"{restart or 'Start them again, and check that your last changes were saved.'}", todo)
 
 
-RESET_STEAM = ("If Steam crashes each time you open it, reset it: open Konsole and type `ujust fix-reset-steam`. Your games and saves stay. Steam downloads its own files again, and you sign in once more.")
+RESET_STEAM = ("If Steam crashes each time you open it, reset it: open Terminal and type `ujust fix-reset-steam`. Your games and saves stay. Steam downloads its own files again, and you sign in once more.")
 
 
 def _report_it(x: Crashed) -> list[str]:
@@ -605,7 +605,7 @@ def details(all_: list[Crashed], a: Around, cause: str) -> list[str]:
         out.append(f"At {graphics.clock(a.memory)} the PC's memory was full, and the system closed another program.")
     if a.woke and cause != "wake":
         out.append(f"The PC had woken up at {graphics.clock(a.woke)}.")
-    out.append(f"The technical record: run coredumpctl info {r.pid} in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.")
+    out.append(f"The technical record: run coredumpctl info {r.pid} in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.")
     return out
 
 

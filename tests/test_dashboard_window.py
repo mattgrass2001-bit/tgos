@@ -791,8 +791,8 @@ def test_a_folder_that_cannot_be_opened_and_a_full_disk_are_said_with_the_step(a
     folder = home / ".local/state/tgos/problems"
     folder.chmod(0o777)
     text = problems_text(screen("--page", "problems"))
-    assert text.startswith("TGOS can't open the folder with your reports. In Konsole, run mv ~/.local/state/tgos ~/.local/state/tgos-old. TGOS then starts a new folder.")
-    assert "Nothing here" not in text and "X closed" not in text and "damaged" not in text and app.simple.KONSOLE_HELP[1] in text
+    assert text.startswith("TGOS can't open the folder with your reports. In Terminal, run mv ~/.local/state/tgos ~/.local/state/tgos-old. TGOS then starts a new folder.")
+    assert "Nothing here" not in text and "X closed" not in text and "damaged" not in text and app.simple.TERMINAL_HELP[1] in text
     folder.chmod(0o700)
     (home / "root").mkdir()
     (home / "root").chmod(0o777)
@@ -820,12 +820,12 @@ def test_a_stop_of_the_graphics_card_before_the_last_restart_is_over(app, screen
 def test_what_the_first_report_asks_for_is_explained_below_it(app, screen, home):
     """The same words as on the Overview, and only what this report needs."""
     from tgos.policy.checks import REMEDIATION
-    help_ = [h[1] for h in (app.simple.KONSOLE_HELP, app.simple.BLUE_HELP, app.simple.BIOS_HELP, app.simple.REPORT_HELP)]
+    help_ = [h[1] for h in (app.simple.TERMINAL_HELP, app.simple.BLUE_HELP, app.simple.BIOS_HELP, app.simple.REPORT_HELP)]
     save(home, 0, What_you_can_do=[f"Secure Boot is off: {REMEDIATION['secureboot']}"])
     text = problems_text(screen("--page", "problems"))
     assert [h in text for h in help_] == [True, True, True, False]
     assert not any(h in problems_text(screen("--page", "problems", "--view", "advanced")) for h in help_)
-    save(home, 1, What_you_can_do=["Start it again.", "If this comes back, report it to TGOS."], Details=["What it says in Konsole."])         # nobody has to follow the closed part
+    save(home, 1, What_you_can_do=["Start it again.", "If this comes back, report it to TGOS."], Details=["What it says in Terminal."])         # nobody has to follow the closed part
     s = screen("--page", "problems")
     text = problems_text(s)
     assert [h in text for h in help_] == [False, False, False, True] and text.index(help_[3]) < text.index("Earlier")
@@ -1514,7 +1514,7 @@ def test_a_saved_report_on_the_page_problems_is_in_plain_words_in_the_simple_vie
     assert len(lines) == 8 and all(("set_selectable", (True,)) in w.calls for w in lines)                             # what happened and three lines, in both
     memory = [a[0] for w in lines for n, a in w.calls if n == "set_markup" and "Memory: " in a[0]]
     assert len(memory) == 2 and all('<a href="https://aka.ms/myrecoverykey">' in x for x in memory)
-    assert text.count("In Konsole, run ujust enroll-secure-boot-key. Restart") == 2 and text.count("`") == 4 and text.count("What you can do <now>") == 2     # a command is marked, not in `...`: it is copied
+    assert text.count("In Terminal, run ujust enroll-secure-boot-key. Restart") == 2 and text.count("`") == 4 and text.count("What you can do <now>") == 2     # a command is marked, not in `...`: it is copied
     s = screen("--page", "problems", "--view", "advanced")
     assert problems_text(s).count(REMEDIATION["iommu_fw"]) == 2 and problems_text(s).count(odd) == 2
 
@@ -1522,7 +1522,7 @@ def test_a_saved_report_on_the_page_problems_is_in_plain_words_in_the_simple_vie
 def test_a_command_in_the_steps_of_a_report_is_marked(screen, home):
     """Without that, `` `ujust enroll-secure-boot-key` `` stood on the page with its marks. A log that is quoted under Details stays as it was written."""
     from tgos import problems
-    said = "In Konsole, run `ujust something`. See https://aka.ms/myrecoverykey"
+    said = "In Terminal, run `ujust something`. See https://aka.ms/myrecoverykey"
     problems.save(problems.Problem("game_quit", problems.make_id("game/x", 1797397424), problems.utc(1797397424), "X closed", "In short.",
                                    [problems.Section("What you can do", [said]), problems.Section("Details", [said])]), problems.user_dir(home, {}))
     s = screen("--page", "problems")
@@ -2093,7 +2093,7 @@ def test_switching_the_notices_says_so(screen, home):
 
 
 # ---- commands on the page Updates and in messages (DB-05) -----------------------------------------------------------------------------------------
-TOLD = {"trouble": "The last update didn't work, because a package that you added doesn't fit it. In Konsole, remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."}
+TOLD = {"trouble": "The last update didn't work, because a package that you added doesn't fit it. In Terminal, remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."}
 
 
 def test_a_command_on_the_page_updates_can_be_copied_and_is_explained(app, screen):
@@ -2105,7 +2105,7 @@ def test_a_command_on_the_page_updates_can_be_copied_and_is_explained(app, scree
             assert "`" not in text, text
             shown = [a[0] for w in labels(s.win.page_content["updates"]) for n, a in w.calls if n == "set_markup"]
             assert not re.search(r"(?:ujust|sudo) ", text) or any("<tt>" in t for t in shown), text
-            assert ("How to do it" in text) is (view == "simple" and "Konsole" in " ".join(shown)), text
+            assert ("How to do it" in text) is (view == "simple" and "Terminal" in " ".join(shown)), text
 
 
 def test_a_command_in_a_message_stands_there_without_its_marks(app, screen):

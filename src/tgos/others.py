@@ -52,5 +52,5 @@ def ask_first() -> int:
         print(answer.strip())                                    # a log shows what was answered
     if answer.strip().lower().startswith("y"):
         return 0
-    print("Nothing was changed." if answer else "Nobody answered, so nothing was changed. Run this in Konsole to answer, or log the other person out first.")
+    print("Nothing was changed." if answer else "Nobody answered, so nothing was changed. Run this in Terminal to answer, or log the other person out first.")
     return 1
