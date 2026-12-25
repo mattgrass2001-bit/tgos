@@ -2679,9 +2679,11 @@ def test_no_case_takes_a_name_that_another_one_uses():
 class LoginScreen:
     """The PC's login screen. LACKS: the styles with which it takes no password, or "a screen", "the style that was chosen"."""
 
-    def __init__(self, v, *lacks):
+    def __init__(self, v, *lacks, monkeypatch=None):
         self.lacks, self.style, self.typed, self.opened = lacks, "", "", 0
         v.qmp = lambda what, **how: self.key(how["keys"][0]["data"])
+        if monkeypatch:
+            monkeypatch.setattr(ec, "Monitor", lambda path: type("Cable", (), {"size": lambda *_: None})())
 
     def key(self, name):
         self.typed = "" if name == "shift" else self.typed + name.replace("ret", "")
@@ -2713,6 +2715,17 @@ class LosesTheFirst(LoginScreen):
         if name == "ret" and self.lost < self.times:
             self.lost, self.typed = self.lost + 1, ""
         super().key(name)
+
+
+def test_a_desktop_that_ends_by_itself_does_not_pass(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = LoginScreen(v)
+    there = iter(["1200", ""] * 4)
+    monkeypatch.setattr(ec, "desktops_of", lambda *_: next(there).split())
+    ec.CASES["a-password-typed-at-once"][0](v)
+    text = (tmp_path / "case.txt").read_text()
+    assert text.count("+++ FAILED: start") == 4 and "start by start: [1, 1, 1, 1]" in text
 
 
 @pytest.mark.parametrize("times, took", ((0, "[1, 1, 1, 1]"), (2, "[3, 3, 3, 3]"), (5, "['never', 'never', 'never', 'never']")))
@@ -3355,7 +3368,7 @@ def healthy(name, tmp_path, monkeypatch):
                "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
-               "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-at-once": lambda: LoginScreen(v),
+               "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), **dict.fromkeys(("a-password-typed-at-once", "a-password-typed-at-once-with-two-monitors"), lambda: LoginScreen(v, monkeypatch=monkeypatch)),
                "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,

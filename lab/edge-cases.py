@@ -7500,15 +7500,21 @@ def the_look_answers_at_once(v: Edge):
     v.verdict()
 
 
-@case("KI-611", 15)
-def a_password_typed_at_once(v: Edge):
-    """KI-611: a password that is typed as soon as the login screen is there can be lost. Four starts, and each time it is typed at once and then, while nobody is signed in, again, five times at most.
-    How often it took is in the log; the case fails when a person who types it again doesn't get to the desktop."""
+WHAT_THE_DESKTOP_SAID = ("sudo coredumpctl -q --no-pager list 2>/dev/null; loginctl list-sessions --no-legend; sudo journalctl -b --no-pager -o short-precise --no-hostname | grep -vE 'audit|sshd|sudo|verity' | "
+                         "grep -iE 'plasma|kwin|ksmserver|startplasma|ogind|pam_unix|drm|crash|dumped|segfault|Main process exited|Failed with result' | tail -n 150 | cut -c1-280")
+
+
+def signs_in_at_once(v: Edge, screens: int, starts: int) -> None:
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf")
+    sockets = [v.dir / f"run/vnc{n or ''}.sock" for n in range(screens)]
+    more = f"-global virtio-vga.max_outputs={screens} " + " ".join(f"-vnc unix:{s},display=screen,head={n}" for n, s in enumerate(sockets)) if screens > 1 else ""
     took = []
-    for n in range(1, 5):
+    for n in range(1, starts + 1):
         v.off()
-        v.start()
+        v.start(more)
+        monitors = [Monitor(s) for s in sockets] if more else []
+        for m in monitors:
+            m.size(1920, 1080)
         there = v.ssh("for i in $(seq 360); do pgrep -u plasmalogin -f plasma-login-greeter >/dev/null && exit 0; sleep 0.5; done; exit 1")[0] == 0
         v.r.check(there, f"start {n}: the login screen is there")
         for tries in range(1, 6):
@@ -7516,12 +7522,28 @@ def a_password_typed_at_once(v: Edge):
             taken = v.answer("for i in $(seq 10); do n=$(sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user tgos\\b'); [ \"$n\" -gt 0 ] && break; sleep 2; done; echo $n") != "0"
             if taken:
                 break
-            v.picture(f"at-once-{n}-lost-{tries}")
+            v.picture(f"at-once-{screens}-{n}-lost-{tries}")
         took.append(tries if taken else "never")
-        v.r.check(taken and len(desktops_of(v, "tgos")) == 1, f"start {n}: the desktop is open; the password was typed {tries} time(s)")
-        v.picture(f"at-once-{n}-desktop")
+        stays = taken and len(first := desktops_of(v, "tgos")) == 1 and (wait(20) or desktops_of(v, "tgos") == first)
+        v.r.check(stays, f"start {n}: the desktop is open and stays; the password was typed {tries} time(s)")
+        v.picture(f"at-once-{screens}-{n}-desktop")
+        if not stays:
+            v.r.say(v.out(WHAT_THE_DESKTOP_SAID))
     v.r.say(f"typed until it was taken, start by start: {took}")
     v.verdict()
+
+
+@case("KI-611", 15)
+def a_password_typed_at_once(v: Edge):
+    """KI-611: a password that is typed as soon as the login screen is there can be lost. Four starts, and each time it is typed at once and then, while nobody is signed in, again, five times at most.
+    How often it took is in the log; the case fails when a person who types it again doesn't get to the desktop, or when the desktop ends by itself."""
+    signs_in_at_once(v, 1, 4)
+
+
+@case("KI-611", 30)
+def a_password_typed_at_once_with_two_monitors(v: Edge):
+    """The same with two monitors and eight starts of a PC that was off: in some of such starts a desktop ended right after the password was taken."""
+    signs_in_at_once(v, 2, 8)
 
 
 @case("D-415", 40)
