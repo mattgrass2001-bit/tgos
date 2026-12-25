@@ -328,6 +328,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-500](#d-500) | KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-501](#d-501) | What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-502](#d-502) | Changed copies of KDE's QML files are compiled into the style, which offers them to Qt first; no file of KDE's is replaced | accepted, with [D-500](#d-500); VIRTUAL | 2026-12-24 |
+| [D-515](#d-515) | The notices, their list and the calendar are our own files over KDE's service; the list and the calendar are one panel behind the clock | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-25 |
 
 ## Records
 
@@ -9474,3 +9475,18 @@ does (2026-12-22)**
   3. Leaving QML as it is. Settings and the password question would look like another system than Files.
 - **Consequences:** `build.sh` names the versions that `whole/` comes from and stops with any other. The functions run in every program with QML that uses the style, the desktop among them, so a mistake in one of these files shows in all: the lab case asks for the administrator's password, with and without the style.
 - **Evidence:** as D-500.
+
+### D-515
+
+**The notices, their list and the calendar are our own files over KDE's service (2026-12-25)**
+
+- **Status:** accepted, with D-415. Shown in a VM (VIRTUAL, E-1033).
+- **Context:** KDE's notices have a title bar, a line for the time and small buttons, their list is behind a bell in the tray, and the calendar is behind the clock. In the look they were the parts that people see most often and that looked least like the rest.
+- **Decision:** what is seen is written anew: the card, the list and the month. What must not go wrong stays KDE's: its service receives and keeps the notices, its settings hold, and its program says when a card comes and what waits while a game fills the screen. The list stands above the
+  calendar in one panel behind the clock. While it is open no cards are on the screen, but for a notice that KDE's settings keep out of the list.
+- **Rejected:** (1) KDE's files with changes, as for the buttons of the bar (D-419): nearly every line would have changed. (2) A service of our own: programs and KDE's settings talk to KDE's one, and a fault in it loses messages. (3) A bell beside the clock: two buttons side by side for what is one
+  panel. The bell stands in the clock's button while there is something new.
+- **What KDE's have and these do not:** "More Options…" for a finished download.
+- **Consequences:** a new KDE can change the types that these files use. The build looks the names up and does not load the files (KI-475), so such a base needs the lab case `the-notices-of-the-look` too. When a file does not load, KDE's own cards come. A version without the look has KDE's
+  notices and clock again, because nothing of KDE's is changed or removed.
+- **Evidence:** `tests/test_look_notices.py`, E-1030 to E-1033, [record](../evidence/notices-and-pop-ups/README.md).
