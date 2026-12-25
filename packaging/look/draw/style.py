@@ -172,6 +172,8 @@ def tasks(out: Path):
     for at in ("", "north-", "west-", "east-"):
         for name, (back, mark) in states.items():
             button(at, at + name, back, mark)
+            if name != "progress":
+                button(at, "mark-" + at + name, None, mark)     # for the bar of TGOS, which draws the ground itself (taskbar.py)
     apart, deep = 14, dot + under
     for at in ("bottom", "top", "left", "right"):
         w, h = (apart + dot, deep) if at in ("bottom", "top") else (deep, apart + dot)

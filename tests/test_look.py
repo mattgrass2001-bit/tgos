@@ -2008,3 +2008,17 @@ def test_the_names_are_written_where_a_base_has_the_program_and_nowhere_else(tmp
     names.main(tmp_path)
     assert sorted(p.name for p in apps.iterdir()) == ["org.kde.dolphin.desktop", "org.kde.kmenuedit.desktop"]
     assert "Name=Files\n" in (apps / "org.kde.dolphin.desktop").read_text() and "NoDisplay=true\n" in (apps / "org.kde.kmenuedit.desktop").read_text()
+
+
+def test_the_bar_draws_the_ground_of_its_buttons_and_the_picture_has_the_dots():
+    """At 175 % on a real PC the edge of the picture's ground looked coarse. Without a piece of its own a state would fall back on KDE's names, with the ground of the picture under ours."""
+    drawn = gzip.decompress((SHARE / "plasma/desktoptheme/tgos/widgets/tasks.svgz").read_bytes()).decode()
+    piece = {name: rest for name, rest in re.findall(r'<g id="([^"]+)"[^>]*>(.*?)</g>', drawn, re.S)}
+    for at in ("", "north-", "west-", "east-"):
+        for state in ("normal", "minimized", "focus", "attention", "normal-hover", "minimized-hover", "focus-hover", "attention-hover", "hover", "launcher-hover"):
+            for part in ("center", "top", "bottom", "left", "right", "topleft", "topright", "bottomleft", "bottomright"):
+                mark = piece[f"mark-{at}{state}-{part}"]
+                assert not re.search(r'<(?:rect|path)(?![^>]*(?:fill="none"|rx=))', mark), "no ground"
+            assert sum(piece[f"mark-{at}{state}-{part}"].count("rx=") for part in ("top", "bottom", "left", "right")) == (not state.endswith("hover") or "-" in state and state != "launcher-hover")
+    task = "".join(new for _, new in taskbar.CHANGES["Task.qml"])
+    assert 'names.map(name => "mark-" + name), ...names]' in task and "enabled: !icon.pressed" in task, "a press shows at once"
