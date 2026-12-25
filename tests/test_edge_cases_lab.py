@@ -2670,6 +2670,86 @@ def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_pat
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+class Apps(Look):
+    """The same desktop with a new account's welcome and the programs of other makers."""
+
+    STEPS = ["radio button|Light||{}|", "label|Light|||", "radio button|Dark||{}|", "label|Dark|||", "button|Next|||"], ["check box|Open Steam at sign-in||on|", "button|Next|||"], ["button|Open Setup Portal|||", "button|Done|||"]
+
+    def __init__(self, v, monkeypatch, *lacks):
+        super().__init__(v, monkeypatch, *lacks)
+        self.step, self.steam, self.portal, self.page, self.app = 0, "Steam that waits" in lacks, False, False, False
+
+    def reader(self, name, value):
+        return "button|Cardwire|||" if not name and self.typed == "cardwire" and "one card" in self.lacks else super().reader(name, value)
+
+    def keys(self, names):
+        super().keys(names)
+        if self.step == 0 and names in (("left",), ("right",)) and "a look that changes" not in self.lacks:
+            self.light = names == ("left",)
+
+    def in_app(self, which, name):
+        if "welcome" not in which:
+            if name == "Install":
+                self.app = "an installation" not in self.lacks
+            buttons = ["Apps", "Overview", *["Install"] * ("azaar" in which and self.page)]
+            return "True" if name else "" if any(x in self.lacks and x[1:] in which for x in ("disks", "firewall")) else "\n".join(f"button|{x}|||" for x in buttons)
+        if self.step == 3:
+            return "False" if name else ""
+        if not name:
+            return "\n".join(self.STEPS[self.step]).format("on" * self.light, "on" * (not self.light))
+        if name in ("Next", "Done"):
+            self.step += 1
+            self.steam = self.steam or self.step == 3 and "Steam after it" not in self.lacks
+        elif name == "Open Setup Portal":
+            self.portal = "the button for the Portal" not in self.lacks
+        return "True"
+
+    def ssh(self, command):
+        if asked := re.fullmatch(r"python3 -W ignore ~/lab-app-reader.py (?:'([^']*)'|(\S+)) ?(?:'(.*)'|(\w*)) ?", command):
+            return 0, self.in_app(asked[1] or asked[2], asked[3] or asked[4])
+        if command.startswith("grep -h") and "ColorScheme=" in command:
+            return 0, "ColorScheme=TGOSLight" if self.light else "ColorScheme=TGOSDark"
+        if "cat ~/.local/state/tgos/welcome" in command:
+            return 0, ("done\nsteam.desktop" if self.steam else "done") if self.step == 3 else "waiting 1"
+        if "rm -f ~/.config/autostart/steam.desktop" in command:
+            self.steam = "a Steam that stays away" in self.lacks
+            return 0, ""
+        if command.startswith("pgrep -u tgos -fa"):
+            return 0, "4711 /usr/bin/python3 /usr/bin/yafti_gtk.py" if "one window" in self.lacks and not self.step or self.step == 3 and self.steam else ""
+        if command == "pgrep -u tgos -x steam":
+            return int(not self.steam), ""
+        if command.startswith("systemctl --user is-active app-steam@autostart.service"):
+            return int(not self.steam), ""
+        if command == "pgrep -u tgos -f '[y]afti_gtk.py'":
+            return int(not self.portal), ""
+        if command.startswith("pgrep -u tgos -f "):
+            return int("a program that stays" in self.lacks and "disks" in command), ""
+        if "appstream://" in command:
+            self.page = "the page of a program" not in self.lacks
+            return 0, ""
+        if "flatpak info" in command:
+            return int(not self.app), ""
+        if "Theme pars" in command:
+            return 0, "      2 Theme parsing error: gtk.css:12:3: 'corner' is not a valid property name" if "rules that can be read" in self.lacks else ""
+        if command.startswith("coredumpctl"):
+            return 0, "Thu 2026-12-24 18:35:01 UTC 2101 1000 1000 SIGSEGV present /usr/bin/bazaar 9.1M" if "a store that stays" in self.lacks else ""
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("one window", "the welcome is there, and it is the only window, beside 4711"), ("a look that changes", "the keys choose Light, and the desktop changes at once"), ("Steam that waits", "the second page asks for Steam, which has not started yet"),
+    ("the button for the Portal", "its button opens Setup Portal"), ("Steam after it", "after it Steam starts"), ("one card", "the start menu does not offer the choice between graphics cards"),
+    ("disks", "disks opens"), ("a program that stays", "disks is still open after the change to light"), ("the page of a program", "the store opens the page of a program"), ("an installation", "a press on Install installs it"),
+    ("rules that can be read", "no program has anything to say against the look"), ("a store that stays", "none of them has crashed"), ("a Steam that stays away", "nothing opens by itself any more, but 4711"),
+])
+def test_a_first_sign_in_and_apps_that_lack_something_do_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Apps(v, monkeypatch, lacks)
+    ec.CASES["the-apps-that-are-not-kdes"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
 class Speed(Look):
     """The same desktop, and what bench/uiperf.py says of it."""
 
@@ -2688,6 +2768,7 @@ def test_a_slow_desktop_does_not_pass(lacks, said, tmp_path, monkeypatch):
     v = Dry(tmp_path)
     v.disks = Speed(v, monkeypatch, lacks)
     ec.CASES["the-look-answers-at-once"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
 class Messages:
@@ -2990,6 +3071,7 @@ def healthy(name, tmp_path, monkeypatch):
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
+               "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
@@ -3015,6 +3097,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 @pytest.mark.parametrize("name, part", [
     *(("the-look-on-the-desktop", part) for part in ("python3 -W ignore", "wpctl", "isEffectLoaded", "loadedEffects", "pgrep -x ark", "NRestarts", "-t ksplashqml", "before-tgos-look")),
+    *(("the-apps-that-are-not-kdes", part) for part in ("lab-app-reader.py '[t]gos/welcome$'", "[s]etup-portal|[z]enity", "cat ~/.local/state", "flatpak info", "Theme pars", "coredumpctl")),
     *(("the-notices-of-the-look", part) for part in ("python3 -W ignore ~/lab-reader.py", "cat ~/lab-said", "echo $HOME", "--pipe python3", "stat -c %s ~/Holiday.mkv.part", "test -e ~/Holiday.mkv", "-t plasmashell -t kwin_wayland", "NRestarts")),
     ("a-game-on-one-screen-and-work-on-the-other", "kscreen-doctor"),
     ("fifty-starts", "systemctl --failed --no-legend"), ("a-network-folder-that-is-not-there", "NRestarts"), ("an-update-while-the-files-get-fs-verity", "base64 -d <<<"), ("an-update-while-the-files-get-fs-verity", 'grep "avc:  denied"'), ("a-month-without-the-internet", "/dev/tcp/registry"), ("full-disk", "avc: +denied"), ("services-go-and-come", "ActiveState systemd-journald"),
