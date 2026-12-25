@@ -1,0 +1,2 @@
+# KDE's own settings page. It lives inside its program
+Appearance 1.0 qrc:/qt/qml/plasma/applet/org/kde/plasma/kimpanel/ConfigAppearance.qml

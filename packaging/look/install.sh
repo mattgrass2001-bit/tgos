@@ -15,7 +15,7 @@ python3 -I -B "$HERE/check.py" before "${DESTDIR:-/}"
 cd "$HERE/files"
 while IFS= read -r -d '' file; do
   mode=0644
-  case $file in ./usr/libexec/*) mode=0755 ;; esac
+  case $file in ./usr/libexec/org/*) ;; ./usr/libexec/*) mode=0755 ;; esac
   install -D -m "$mode" "$file" "$DESTDIR/$file"
 done < <(find . -name __pycache__ -prune -o -type f -print0)
 while IFS= read -r -d '' link; do
@@ -26,6 +26,7 @@ done < <(find . -type l -print0)
 # the icons are drawn here: about 700 pictures under 5,000 names, twice
 rm -rf "$DESTDIR/usr/share/icons/TGOS" "$DESTDIR/usr/share/icons/TGOS-Dark"
 python3 -I -B "$HERE/draw/icons.py" "$DESTDIR/usr/share/icons"
+python3 -I -B "$HERE/draw/sounds.py" "$DESTDIR/usr/share/sounds"
 install -D -m 0644 "$HERE/draw/LICENSE.lucide" "$DESTDIR/usr/share/licenses/tgos/LICENSE.lucide"
 
 # the theme for programs made with GTK 3 stands in the place of KDE's, under its name (D-520)
@@ -49,16 +50,16 @@ done
 # The other parts of ours stand before KDE's, which stay in the image: a package with a second name (X-Plasma-RootPath) is taken first. Where KDE's program is needed behind
 # it, files/ has a link to it under that name, and KDE then looks for its translations under that name too
 for link in usr/lib64/qt6/plugins/plasma/applets/org.tgos.*.so; do
-  name="${link##*/org.tgos.}"
-  for words in "$DESTDIR"/usr/share/locale/*/LC_MESSAGES/"plasma_applet_org.kde.plasma.${name%.so}.mo"; do
-    [ ! -e "$words" ] || ln -sf "${words##*/}" "${words%/*}/plasma_applet_org.tgos.${name%.so}.mo"
+  kde="$(readlink "$link")" name="${link##*/}"
+  for words in "$DESTDIR"/usr/share/locale/*/LC_MESSAGES/"plasma_applet_${kde%.so}.mo"; do
+    [ ! -e "$words" ] || ln -sf "${words##*/}" "${words%/*}/plasma_applet_${name%.so}.mo"
   done
 done
 
-# Files of ours in one of KDE's modules, as the message for the volume and the small window beside the pointer: Qt takes the ones inside KDE's program as long as this line tells it to
+# Files of ours in one of KDE's modules, as the message for the volume, the small window beside the pointer and the keys of the on-screen keyboard: Qt takes the ones inside KDE's program as long as this line tells it to
 while IFS= read -r -d '' module; do
   [ ! -e "$DESTDIR/$module/qmldir" ] || sed -i '/^prefer /d' "$DESTDIR/$module/qmldir"
-done < <(find usr/lib64/qt6/qml/org/kde -name '*.qml' -printf '%h\0' | sort -zu)
+done < <(find usr/lib64/qt6/qml/org/kde usr/lib64/qt6/qml/QtQuick -name '*.qml' -printf '%h\0' | sort -zu)
 
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
 # the buttons of the bar, out of KDE's program. Not where only the files are installed, for a test without the base
@@ -158,6 +159,7 @@ put("etc/xdg/kscreenlockerrc", "Greeter][Wallpaper][org.kde.image][General", {"I
 put("etc/xdg/kcm-about-distrorc", "General", {"LogoPath": "/usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg"})
 # where notices come, and without a line that runs out below them. Here and not in the looks' defaults, for the same reason
 put("etc/xdg/plasmanotifyrc", "Notifications", {"PopupPosition": "TopRight", "ShowPopupTimeout": "false"})
+put("etc/xdg/kdeglobals", "Sounds", {"Theme": "tgos"})
 put("etc/xdg/gtk-3.0/settings.ini", "Settings", {"gtk-theme-name": "Breeze"})
 # what is pinned in the start menu of a new account: two rows of six. What is not in the system leaves no gap, and the browser's place shows the one that is there
 put("usr/share/kde-settings/kde-profile/default/xdg/kicker-extra-favoritesrc", "General", {"IgnoreDefaults": "true", "Prepend": ";".join((
