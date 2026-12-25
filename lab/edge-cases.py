@@ -7558,6 +7558,7 @@ def the_look_on_the_desktop(v: Edge):
 
 
 OURS, KDES = "the page stands", "KDE's own page"             # what the frames of the look's pages write into the journal
+FIRST_LANGUAGE = "sudo rm -f ~plasmalogin/.config/plasma-localerc"            # Plasma keeps the language of the first start there (KI-632)
 SIGN_INS = "sudo pgrep -u plasmalogin -x plasma-login-gr | xargs"      # the process of the sign-in program
 SIGN_IN, PARTS_OF_THE_PAGES = OPENS.format("plasmalogin", "plasma-login-greeter"), "/usr/lib64/qt6/qml/org/tgos/signin"
 PEOPLE = ("Maximiliane-Alexandra Constanze von Hohenstein-Wittelsbach zu Bayern", "\u0639\u0628\u062f \u0627\u0644\u0631\u062d\u0645\u0646 \u0628\u0646 \u0645\u062d\u0645\u062f \u0627\u0644\u0623\u0646\u0635\u0627\u0631\u064a", "Ben", "Carla", "Dimitrios", "Eva", "Friedrich")
@@ -7646,7 +7647,7 @@ def speed(v: Edge) -> tuple[int, int, int]:
         took.append(int(v.answer("t=$(date +%s%3N); sudo loginctl lock-sessions; sleep 5; sudo journalctl -b --no-pager -o short-unix _UID=$(id -u) | awk -v t=$t '/tgos-lock: / { x = $1 } END { printf \"%d\", x * 1000 - t }'") or 0))
         typed(v, PASSWORD)
         opens(v)
-    v.out("systemd-run --user --quiet --unit=lab-pace -E WAYLAND_DEBUG=1 -p StandardError=truncate:$HOME/lab-pace.log /usr/libexec/kscreenlocker_greet --testing; sleep 8")
+    v.out("systemctl --user reset-failed lab-pace; rm -f lab-pace.log; systemd-run --user --collect --quiet --unit=lab-pace -E WAYLAND_DEBUG=1 -p StandardError=truncate:$HOME/lab-pace.log /usr/libexec/kscreenlocker_greet --testing; sleep 8")
     keys(v, 0.1, "shift")
     wait(2)
     drew, longest = pace(v.answer("systemctl --user stop lab-pace; grep -E 'wl_keyboard.*key|commit' lab-pace.log | tail -4000"))
@@ -7695,8 +7696,9 @@ def the_sign_in_and_the_lock(v: Edge):
     v.picture("front-04-keys-on-the-screen")
     of_the_page = "sudo -u plasmalogin env DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u plasmalogin)/bus busctl --user"
     v.r.check(v.answer(f"{of_the_page} get-property org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard visible") == "b true", "the button shows the keys on the screen")
-    v.click(1828, 1030)
+    v.click(1533, 1038)                                               # they cover the button, and have a key of their own that puts them away
     wait(2)
+    v.r.check(v.answer(f"{of_the_page} get-property org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard visible") == "b false", "and they go away again")
     for _ in range(3):
         typed(v, "111")
         wait(1)
@@ -7788,14 +7790,14 @@ def the_sign_in_and_the_lock(v: Edge):
     v.out(f"rm ~/.config/kxkbrc; sleep 5; echo \"$USER:{PASSWORD}\" | sudo chpasswd")
     signed_out(v)
     for language in "de_DE", "ar_EG":
-        v.out(f"sudo localectl set-locale LANG={language}.UTF-8")
+        v.out(f"sudo localectl set-locale LANG={language}.UTF-8; {FIRST_LANGUAGE}")
         v.restart()                                                   # as after an installation in this language: systemd hands the language on from the start
         page = sign_in_page(v)
         spoken = v.answer(f"sudo cat /proc/$({SIGN_INS})/environ | tr '\\0' '\\n' | grep ^LANG=")
         typed(v, "111")
         v.picture(f"front-13-{language}")
         v.r.check(page == OURS and spoken == f"LANG={language}.UTF-8", f"the page comes with {language}: {page}, {spoken}")
-    v.out("sudo localectl set-locale LANG=en_US.UTF-8")
+    v.out(f"sudo localectl set-locale LANG=en_US.UTF-8; {FIRST_LANGUAGE}")
     v.restart()
     for who, what in ("lab-open", "an account whose password was taken away"), ("lab-free", "an account that never had one"):
         page = sign_in_page(v, who)
@@ -7870,6 +7872,7 @@ def a_sign_in_or_a_lock_that_fails(v: Edge):
     before = len(pages_of(v, "tgos", "power"))
     v.out("qdbus-qt6 org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptAll")
     page = comes(v, "tgos", "power", before)
+    wait(2)
     v.picture("fails-03-kdes-restart")
     v.r.check(page == KDES, f"the screen for restarting has KDE's own page: {page}")
     keys(v, 0.1, "esc")

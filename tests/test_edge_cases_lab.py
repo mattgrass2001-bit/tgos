@@ -2698,6 +2698,8 @@ class WaysIn:
     def click(self, x, y):
         if (x, y) == (1828, 1030):
             self.keyboard = not self.keyboard and "the keys on the screen" not in self.lacks
+        elif (x, y) == (1533, 1038):
+            self.keyboard = "keys that go away" in self.lacks
         elif (x, y) == (1870, 1030):
             self.asked = "menu"
         elif (x, y) == (1790, 934) and self.asked == "menu":
@@ -2818,7 +2820,7 @@ IN, FAILS = "the-sign-in-and-the-lock", "a-sign-in-or-a-lock-that-fails"
 
 @pytest.mark.parametrize("name, lacks, said", [
     (IN, "the page sign-in", "after the start the sign-in screen has TGOS's page"), (IN, "the page lock", "the lock is TGOS's page"), (IN, "four screens", "the screen has 3840x2160 points"),
-    (IN, "the keys on the screen", "the button shows the keys"), (IN, "in", "the right one opens the desktop"), (IN, "a lock that opens", "with the first password 19 times of 20"),
+    (IN, "the keys on the screen", "the button shows the keys"), (IN, "keys that go away", "and they go away again"), (IN, "in", "the right one opens the desktop"), (IN, "a lock that opens", "with the first password 19 times of 20"),
     (IN, "the question", "Restart asks first while somebody else is signed in"), (IN, "a word about the letters", "the account has told the sign-in screen its keyboard layout"),
     (IN, "the letters", "a password that was set with a German keyboard opens the desktop"), (IN, "SELinux's yes", "SELinux refused nothing"), (IN, "a clean page", "nothing to complain of"),
     (IN, "a program that stays", "nothing has crashed"), (FAILS, "a way back", "the sign-in screen has KDE's own page: no page"), (FAILS, "KDE's page", "the password opens the desktop there"),
