@@ -57,6 +57,11 @@ A file in `bench/ui/` holds the steps of one part. Each step has a name and `pre
 `moves` is how long the movement lasts in ms. `ready` comes before each press, `back` after it, `before` and `after` once for all of them. `quiet` is how long it waits before the press, `runs` replaces the 30,
 and `limit` replaces a limit for this step; the reason belongs into the file's record. A step with `rest` presses nothing: it counts pictures for so many seconds.
 
+## What has been measured
+
+The tool and its limits were tried on the desktop of the pinned base in a container (Plasma 6.8.4, no graphics card; UNIT). The lab case `the-look-answers-at-once` runs the same steps on the whole system in a VM
+and has not passed there yet ([KI-477](known-issues.md)).
+
 ## What only a real graphics card can show
 
 Whether every picture comes in time at 60, 144 or 240 Hz, how the glass behind the bar costs a small graphics card, and what a game in the background does to all of it. These runs are part of
