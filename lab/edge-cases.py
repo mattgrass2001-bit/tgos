@@ -41,6 +41,7 @@ import re
 import shlex
 import shutil
 import socket
+import statistics
 import struct
 import subprocess
 import sys
@@ -8680,6 +8681,12 @@ def the_look_of_the_programs(v: Edge):
 
 
 
+def style_of_the_login_screen(v: Edge, style: str = "") -> None:
+    """With which style KWin of the login screen draws from its next start on: TGOS, Breeze, or none for its own choice. Its settings file did not decide that in the VM."""
+    of = "/etc/systemd/user/plasma-login-kwin_wayland.service.d"
+    v.out(f"sudo mkdir -p {of}; printf '[Service]\\nEnvironment=QT_STYLE_OVERRIDE={style}\\n' | sudo tee {of}/lab.conf; sync" if style else f"sudo rm -rf {of}")
+
+
 @case("D-500", 25)
 def the_login_screen_takes_the_password(v: Edge):
     """Twelve logins at the PC's own screen, with TGOS's style and with KDE's in turns. The login screen itself is QML and loads neither, but KWin does, and it hands the keys on: each login takes the password at once."""
@@ -8689,7 +8696,8 @@ def the_login_screen_takes_the_password(v: Edge):
     opened = "sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user tgos\\b'"
     said = []
     for style in ("TGOS", "Breeze") * 6:
-        v.out(f"sudo loginctl terminate-user tgos; sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle {style}; sudo systemctl restart plasmalogin", 60)
+        style_of_the_login_screen(v, style)
+        v.out("sudo loginctl terminate-user tgos; sudo systemctl stop plasmalogin; sudo systemctl stop user@$(id -u plasmalogin); sudo systemctl start plasmalogin", 90)
         wait(5)
         there = v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0
         drawn = v.answer("sudo grep -oE '(tgos|breeze)6.so' /proc/$(pgrep -u plasmalogin -f '^/usr/bin/kwin_wayland' | head -n 1)/maps | sort -u | xargs")
@@ -8700,7 +8708,84 @@ def the_login_screen_takes_the_password(v: Edge):
         wait(10)
     v.r.check([x[1] for x in said] == ["tgos6.so", "breeze6.so"] * 6, f"the login screen is there each time, and KWin draws with the style that was chosen: {[x[1] for x in said]}")
     v.r.check(all(x[2] == "taken" for x in said), "each password was taken at once: " + "; ".join(f"{style} {[x[2] for x in said if x[0] == style].count('taken')} of 6" for style in ("TGOS", "Breeze")))
-    v.out("sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle --delete")
+    style_of_the_login_screen(v)
+
+
+# from inside a start: seconds since the kernel began until KWin of the login screen has a style, until the login screen's program runs, and until systemd is done. Beside it every key that
+# reaches the kernel, by the same clock
+SEES_THE_LOGIN_SCREEN = """
+up() { cut -d' ' -f1 /proc/uptime; }
+rm -f /var/lib/lab-saw /run/lab-keys; style= greeter=
+python3 -I /etc/lab-keys.py &
+for i in $(seq 1500); do
+  [ -n "$style" ] || { p=$(pgrep -u plasmalogin -f '^/usr/bin/kwin_wayland' | head -n 1); [ -n "$p" ] && style=$(grep -oE '(tgos|breeze)6.so' /proc/$p/maps 2>/dev/null | head -n 1) && [ -n "$style" ] && echo "$style $(up)" >>/var/lib/lab-saw; }
+  [ -n "$greeter" ] || { greeter=$(pgrep -u plasmalogin -f plasma-login-greeter | head -n 1); [ -n "$greeter" ] && echo "greeter $(up)" >>/var/lib/lab-saw; }
+  [ -n "$style" ] && [ -n "$greeter" ] && break
+  sleep .2
+done
+systemctl is-system-running --wait >/dev/null; echo "done $(up)" >>/var/lib/lab-saw
+wait
+"""
+KEYS_OF_THE_KERNEL = """
+import fcntl, glob, select, struct
+files = [open(p, "rb", 0) for p in glob.glob("/dev/input/event*")]
+for f in files:
+    fcntl.ioctl(f, 0x400445a0, struct.pack("i", 1))      # EVIOCSCLOCKID, CLOCK_MONOTONIC: the first minutes of a start set the other clock
+with open("/run/lab-keys", "w", 1) as out:
+    while True:
+        for f in select.select(files, [], [])[0]:
+            for at, us, kind, code, value in struct.iter_unpack("qqHHi", f.read(24 * 64)):
+                if kind == 1 and value:
+                    print(f"key {code} {at}.{us:06}", file=out)
+"""
+# KWin of the login screen starts, is ready, and is asked for the first time to show the keyboard of the screen: then the password's field is there. And the first key of the password
+LOGIN_SCREEN_TIMES = ("cat /var/lib/lab-saw; sudo journalctl -b --no-pager -o short-monotonic | tr -d '[]' | awk '/Starting plasma-login-kwin_wayland/ && !a {a = 1; print \"kwin-starts\", $1} "
+                      "/Started plasma-login-kwin_wayland/ && !b {b = 1; print \"kwin-ready\", $1} /Input method is trying to show itself/ && !c {c = 1; print \"field\", $1}'; "
+                      "sudo awk '$2 != 42 && !a {a = 1; print \"typed\", $3}' /run/lab-keys")
+
+
+@case("D-500", 50)
+def a_password_typed_right_after_a_start(v: Edge):
+    """Twelve real starts, with TGOS's style and with KDE's in turns. The password is typed blindly as soon as systemd is done, and once more when it was not taken. What was typed when its field was there is
+    taken at once, the second try always, and the field is there as soon with one style as with the other (KI-611)."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf")
+    unit = "[Service]\nExecStart=/usr/bin/bash /etc/lab-saw.sh\n[Install]\nWantedBy=multi-user.target\n"
+    for name, text in (("/etc/lab-saw.sh", SEES_THE_LOGIN_SCREEN), ("/etc/lab-keys.py", KEYS_OF_THE_KERNEL), ("/etc/systemd/system/lab-saw.service", unit)):
+        v.out(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d | sudo tee {name} >/dev/null")
+    v.out("sudo systemctl daemon-reload; sudo systemctl enable lab-saw.service")
+    v.out("sudo mkdir -p /etc/xdg/QtProject; printf '[Rules]\ndefault.debug=true\n' | sudo tee /etc/xdg/QtProject/qtlogging.ini")      # the login service tells each step, and why it drops a login
+    opened = "sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user tgos\\b'"
+    said = []
+    for n, style in enumerate(("TGOS", "Breeze") * 6, 1):
+        style_of_the_login_screen(v, style)
+        v.off()
+        v.start()
+        type_the_password(v)
+        taken = "never"
+        for turn in ("first", "second"):
+            if v.answer(f"for i in $(seq 30); do n=$({opened}); [ \"$n\" -gt 0 ] && break; sleep 2; done; echo $n", 150) != "0":
+                taken = turn
+                break
+            if turn == "first":
+                v.picture(f"early-{n:02}-{style}-not-taken")
+                v.r.say(v.out("sudo cat /run/lab-keys; sudo journalctl -b --no-pager --no-hostname -o short-monotonic | grep -E 'plasma|kwin|ogind|pam_|keyboard' | grep -vE 'audit|sudo' | tail -n 120 | cut -c1-300"))
+                times = v.answer(LOGIN_SCREEN_TIMES)
+                type_the_password(v)
+        times = dict((*line.split(), "?")[:2] for line in (times if taken != "first" else v.answer(LOGIN_SCREEN_TIMES)).splitlines() if line.strip())
+        field, typed_at, begins = (float(times[x]) if re.fullmatch(r"[0-9.]+", times.get(x, "")) else None for x in ("field", "typed", "kwin-starts"))
+        early = None not in (field, typed_at) and typed_at < field
+        said.append((style, taken, early, field - begins if None not in (field, begins) else 999, f"{style.lower()}6.so" in times))
+        v.r.say(f"start {n}, {style}: typed {'before' if early else 'when'} the field was there; taken: {taken}; {times}")
+    of = lambda style, *want: sum(x[0] == style and x[1:1 + len(want)] == want for x in said)
+    late = {style: [x[1] for x in said if x[0] == style and not x[2]] for style in ("TGOS", "Breeze")}
+    v.r.say("typed before the field was there, and lost: " + "; ".join(f"{style} {sum(x[0] == style and x[2] and x[1] != 'first' for x in said)} of {sum(x[0] == style and x[2] for x in said)}" for style in late))
+    v.r.check(all(x[4] for x in said), "KWin draws the login screen with the style that was chosen at each start")
+    v.r.check(not of("TGOS", "never") + of("Breeze", "never"), "nobody stays outside: a password that was lost is taken the second time: " + "; ".join(f"{style} {of(style, 'never')} of 6 lost twice" for style in late))
+    v.r.check(all(x == "first" for them in late.values() for x in them), "a password typed when its field is there is taken at once: " + "; ".join(f"{style} {them.count('first')} of {len(them)}" for style, them in late.items()))
+    waits = {style: statistics.median(x[3] for x in said if x[0] == style) for style in late}
+    v.r.check(waits["TGOS"] <= waits["Breeze"] + 1 and waits["TGOS"] < 999, "the field is there as soon as with KDE's style, within a second: " + "; ".join(f"{style} {x:.1f} s" for style, x in waits.items()) + " after KWin's start")
+    style_of_the_login_screen(v)
+    v.out("sudo systemctl disable lab-saw.service; sudo rm -f /etc/xdg/QtProject/qtlogging.ini")
 
 
 # The same for the windows of programs: argv is a pattern for pgrep -f, then a name to press. GTK calls its action "click" or "activate", Qt "Press",

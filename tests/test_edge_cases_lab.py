@@ -2691,7 +2691,7 @@ class LoginScreen:
             self.opened += 1
 
     def ssh(self, command):
-        if chosen := re.search(r"--key widgetStyle (\w+);", command):
+        if chosen := re.search(r"QT_STYLE_OVERRIDE=(\w+)", command):
             self.style = chosen[1]
         if "plasma-login-greeter" in command:
             return int("a screen" in self.lacks), ""
@@ -2709,6 +2709,43 @@ def test_twelve_logins_with_both_styles(lacks, found, tmp_path, monkeypatch):
     v = Dry(tmp_path)
     v.disks = LoginScreen(v, *lacks)
     ec.CASES["the-login-screen-takes-the-password"][0](v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert len(failed) == len(found) and all(words in line for words, line in zip(found, failed)), failed
+
+
+class Starts(LoginScreen):
+    """The same after real starts. LACKS: "TGOS early" loses the first password of each start with that style, "TGOS" every one; "a field" has the login screen come later than the password, "TGOS slow"
+    later than with the other style."""
+
+    def __init__(self, v, *lacks):
+        super().__init__(v, *lacks)
+        self.v, self.tries = v, 0
+
+    def key(self, name):
+        super().key(name)
+        if name == "ret":
+            self.tries += 1
+            if self.tries == 1 and f"{self.style} early" in self.lacks:
+                self.opened = 0
+
+    def ssh(self, command):
+        if "QT_STYLE_OVERRIDE" in command:
+            self.opened = self.tries = 0
+        if command.startswith("cat /var/lib/lab-saw"):
+            drawn, field = "breeze" if "the style that was chosen" in self.lacks else self.style.lower(), 17.5 if f"{self.style} slow" in self.lacks else 14.1
+            return 0, f"{drawn}6.so 9.1\ngreeter 9.8\ndone 14.2\nkwin-starts 9.0\nkwin-ready 9.7\nfield {field}\ntyped {13.9 if 'a field' in self.lacks else 19.4}" if "times" not in self.lacks else "9.1"
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("lacks, found", (((), []), (("TGOS early",), ["TGOS 0 of 6; Breeze 6 of 6"]), (("TGOS",), ["TGOS 6 of 6 lost twice; Breeze 0 of 6", "TGOS 0 of 6; Breeze 6 of 6"]),
+                                          (("Breeze early",), ["TGOS 6 of 6; Breeze 0 of 6"]), (("the style that was chosen",), ["the style that was chosen"]), (("TGOS early", "a field"), []),
+                                          (("TGOS", "a field"), ["TGOS 6 of 6 lost twice"]), (("TGOS slow",), ["TGOS 8.5 s; Breeze 5.1 s"]), (("times",), ["the style that was chosen", "within a second"])))
+def test_twelve_starts_with_the_password_typed_at_once(lacks, found, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Starts(v, *lacks)
+    ec.CASES["a-password-typed-right-after-a-start"][0](v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert len(failed) == len(found) and all(words in line for words, line in zip(found, failed)), failed
@@ -3500,7 +3537,7 @@ def healthy(name, tmp_path, monkeypatch):
                "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
-               "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v),
+               "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),
                "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
