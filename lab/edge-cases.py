@@ -7710,11 +7710,12 @@ def locked(v: Edge) -> str:
     return comes(v, "tgos", "lock", before)
 
 
-def how_far(v: Edge) -> str:
-    """For the record, when a password has opened nothing: do the programs between the keyboard and the page still work, and what have they said?"""
-    return v.out("ps -eo user:12,pid,stat,wchan:24,time,comm | grep -E 'plasma-keyb|kwin_wayl|kscreenlock|plasma-login|unix_chk'; sudo journalctl -b --no-pager -o short-precise --no-hostname | "
-                 "grep -vE 'audit|sshd|sudo|verity' | grep -E 'plasma|kwin|kscreenlock|ksmserver|tgos-|ogind|pam_|dbus-broker|drm|i8042|crash|dumped' | tail -n 120 | cut -c1-260; loginctl list-sessions -o json; ls /dev/input; "
-                 "tail -n 60 ~/.local/share/plasmalogin/*.log | cut -c1-260")
+def how_far(v: Edge, since: str = "") -> str:
+    """For the record, when a password has opened nothing: do the programs between the keyboard and the page still work, and what has everybody said SINCE it was typed?"""
+    noise = "audit|sshd|sudo|verity|New session|Session [0-9c]+ logged|Removed session|Lockdown|notify signal|dbus-broker"
+    return v.out("ps -eo user:12,pid,stat,wchan:24,time,comm | grep -E 'plasma-keyb|kwin_wayl|kscreenlock|plasma-login|unix_chk'; "
+                 f"sudo journalctl -b --no-pager -o short-precise --no-hostname {since and f'--since @{since}'} | grep -vE '{noise}' | cut -c1-240 | {'head -n 220' if since else 'tail -n 120'}; "
+                 "loginctl; ls /dev/input")
 
 
 def unlocks(v: Edge, seconds: int = 12) -> bool:
@@ -7950,22 +7951,23 @@ def twelve_starts(v: Edge, *screens: str) -> None:
         if due == KDES:
             v.out(f"sudo mkdir -p /run/lab-empty; sudo mount --bind /run/lab-empty {PARTS_OF_THE_PAGES}")
         page = sign_in_page(v) if n % 3 else comes(v, "plasmalogin", "sign-in", 0)
+        wait(6)                                            # the page says that it stands before anybody sees it, and nobody types before that
         if not n:
-            wait(6)
             v.picture("front-16-two-screens")
             second = OUT / "pictures/front-16-the-second-screen.png"
             v.qmp("screendump", filename=str(second), format="png", **({"device": "lab-second"} if "lab-second" in screens[-1] else {"device": "screen", "head": 1}))
             if second.exists():
                 second.chmod(0o644)                                   # QEMU's own files are root's alone
         v.out("sudo rm -f /run/lab-keys; sudo systemd-run -q --collect --unit=lab-keys sh -c 'for f in /dev/input/event*; do cat $f >>/run/lab-keys & done; wait'")
+        since = v.answer("date +%s")
         typed(v, PASSWORD)
         wait(3)
         v.picture(f"front-16-start-{n}")
         opened[due] += (came := page == due and signed_in(v))
         if not came:
             v.r.say(f"start {n}: {page}, and the password did not open the desktop. " + v.out(
-                "echo \"$(stat -c %s /run/lab-keys) bytes from the keyboard\"; for x in /sys/class/drm/card*-*; do echo \"$x $(cat $x/status) $(head -1 $x/modes)\"; done; loginctl; "
-                "coredumpctl -q --no-pager list 2>/dev/null") + "\n" + how_far(v))
+                "echo \"$(stat -c %s /run/lab-keys) bytes from the keyboard\"; for x in /sys/class/drm/card*-*; do echo \"$x $(cat $x/status) $(head -1 $x/modes)\"; done; "
+                "coredumpctl -q --no-pager list 2>/dev/null") + "\n" + how_far(v, since))
             v.picture(f"front-16-start-{n}-later")
             typed(v, PASSWORD)
             v.r.say(f"start {n}: the second try " + ("opens the desktop" if signed_in(v) else "does not open it either"))

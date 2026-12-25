@@ -171,16 +171,59 @@ def test_an_error_in_the_sign_in_program_or_in_its_kwin_never_leaves_a_black_scr
     again = unit("tgos-sign-in-again.service")
     assert again["Unit"]["ConditionUser"] == "plasmalogin", "somebody's own desktop would end"
     assert again["Unit"]["StartLimitIntervalSec"] == "0", "the sixth new screen in ten seconds would not come"
-    steps = re.findall(r"^ExecStart=(.*)", (UNITS / "tgos-sign-in-again.service").read_text(), re.M)
-    assert [step.split()[0].split("/")[-1] + " " + step.split()[-1] for step in steps] == [
-        "systemctl plasma-login-kwin_wayland.service", "systemctl plasma-login-kwin_wayland.service", "sleep 1", "pkill startplasma-log"]
-    assert "reset-failed plasma-login.service" in steps[1], "after four errors in a minute systemd would refuse the next screen, and nothing would start it"
+    assert again["Service"]["ExecStart"] == "/usr/libexec/tgos/sign-in-again" and "TimeoutStartSec" not in again["Service"], "it may have to wait for a desktop"
+
+
+AGAIN = FILES / "usr/libexec/tgos/sign-in-again"
+
+
+def a_seat(tmp_path, *fronts, holder="4711"):
+    """The programs that the script asks. FRONTS: who has the screen at each question, the last one from then on; "gone" is the daemon that has taken the old screen away."""
+    (tmp_path / "fronts").write_text("\n".join(fronts) + "\n")
+    for name, does in {"loginctl": f'''case $1 in show-seat) echo 7 ;; *) head -n 1 {tmp_path}/fronts; [ $(wc -l <{tmp_path}/fronts) = 1 ] || sed -i 1d {tmp_path}/fronts ;; esac''',
+                       "pgrep": f"echo {holder}", "timeout": 'shift; "$@"', "sleep": f'echo "sleep $*" >>{tmp_path}/did', "systemctl": f'echo "systemctl $2 $(echo $* | wc -w)" >>{tmp_path}/did'}.items():
+        (tmp_path / name).write_text("#!/bin/sh\n" + does + "\n")
+        (tmp_path / name).chmod(0o755)
+    text = AGAIN.read_text().replace("kill -", f"{tmp_path}/kill -")                 # the shell has a kill of its own
+    (tmp_path / "kill").write_text(f'#!/bin/sh\n[ "$1" != -0 ] || exec grep -qv gone {tmp_path}/fronts\necho "kill $*" >>{tmp_path}/did\n')
+    (tmp_path / "kill").chmod(0o755)
+    env = {"PATH": f"{tmp_path}:{os.environ['PATH']}"}
+    return lambda *a: subprocess.run(["sh", "-c", text, "sign-in-again", *a], env=env, capture_output=True, text=True, timeout=20), tmp_path / "did"
+
+
+GREETER, DESKTOP, CONSOLE = "Type=wayland Class=greeter", "Type=wayland Class=user", "Type=tty Class=user"
+ANEW = ["systemctl stop 5", "systemctl reset-failed 4", "sleep 1", "kill -INT 4711"]
+
+
+@pytest.mark.parametrize("fronts, did", [
+    ((GREETER,), ANEW), (("",), ANEW), ((CONSOLE,), ANEW),
+    ((DESKTOP, DESKTOP, "gone"), ["sleep 2"] * 2),                                   # five seconds after the sign-in the daemon has taken the old screen away
+    ((DESKTOP, GREETER), ["sleep 2", *ANEW]),                                        # somebody else wants to sign in, and this is the screen they get
+    ((GREETER, DESKTOP, "gone"), [*ANEW[:3], "sleep 2"]),                            # the desktop came while the old screen was being cleared
+])
+def test_a_new_sign_in_screen_never_takes_a_desktop_away(tmp_path, fronts, did):
+    """KDE's daemon ends the desktop with the sign-in screen that opened it, when that one goes with an error in the first five seconds."""
+    run, log = a_seat(tmp_path, *fronts)
+    assert run().returncode == 0
+    assert log.read_text().splitlines() == did
+
+
+def test_without_a_sign_in_screen_there_is_nothing_to_start_anew(tmp_path):
+    run, log = a_seat(tmp_path, GREETER, holder="")
+    assert run().returncode == 0 and not log.exists()
+
+
+@pytest.mark.parametrize("front, desktop", [(GREETER, False), (DESKTOP, True), ("Type=x11 Class=user", True), (CONSOLE, False), ("", False)])
+def test_the_note_asks_whether_a_desktop_has_the_screen(tmp_path, front, desktop):
+    run, log = a_seat(tmp_path, front)
+    assert (run("desktop").returncode == 0) == desktop and not log.exists()
 
 
 @pytest.mark.parametrize("result, note", [("success", False), ("exit-code", True), ("core-dump", True), ("signal", True)])
 def test_the_note_that_brings_kdes_page_is_left_after_an_error_and_only_then(tmp_path, result, note):
     page = unit("plasma-login.service.d/50-tgos-look.conf")
     line = re.fullmatch(r"/bin/sh -c '(.*)'", page["Service"]["ExecStopPost"])[1]
+    assert "/usr/libexec/tgos/sign-in-again desktop || " in line
     subprocess.run(["sh", "-c", line], env={"PATH": os.environ["PATH"], "XDG_RUNTIME_DIR": str(tmp_path), "SERVICE_RESULT": result}, check=True)
     assert [one.name for one in tmp_path.iterdir()] == ["tgos-sign-in-failed"] * note and "/tgos-sign-in-failed" in START.read_text()
     assert int(page["Unit"]["StartLimitIntervalSec"]) > 0, "0 means that it is started again for ever"

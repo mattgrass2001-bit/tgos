@@ -1,5 +1,4 @@
-# Only in the sign-in screen's own account. KDE's daemon starts a new sign-in screen when the program that holds the old one ends with this signal, and with it goes a password
-# check that never answers. Without it the screen stays black, or waits for ever, until somebody turns the PC off
+# Only in the sign-in screen's own account. Without it the screen stays black after an error of the sign-in program or of its KWin, or waits for ever, until somebody turns the PC off
 [Unit]
 Description=Start the sign-in screen anew
 ConditionUser=plasmalogin
@@ -7,8 +6,4 @@ ConditionUser=plasmalogin
 StartLimitIntervalSec=0
 [Service]
 Type=oneshot
-ExecStart=-/usr/bin/systemctl --user stop plasma-login-wayland.target plasma-login.service plasma-login-kwin_wayland.service
-# without this the fourth new screen in a minute is refused, and systemd does not come here for that (OnFailure= needs a change to "failed")
-ExecStart=-/usr/bin/systemctl --user reset-failed plasma-login.service plasma-login-kwin_wayland.service
-ExecStart=/usr/bin/sleep 1
-ExecStart=/usr/bin/pkill -INT -U %U -x startplasma-log
+ExecStart=/usr/libexec/tgos/sign-in-again
