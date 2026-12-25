@@ -29,6 +29,9 @@ SHORT = {
     "Find Files": {"ja": "ファイルを探す", "nb": "Finn filer"},
     "Desktop Sharing": {"ja": "デスクトップの共有", "nb": "Skrivebordsdeling"},
     "Help": {"nb": "Hjelp"},
+    "Graphics Cards": {"cs": "Grafické karty", "da": "Grafikkort", "de": "Grafikkarten", "es": "Tarjetas gráficas", "fi": "Näytönohjaimet", "fr": "Cartes graphiques", "it": "Schede grafiche", "ja": "グラフィックカード", "ko": "그래픽 카드",
+                       "nb": "Grafikkort", "nl": "Grafische kaarten", "pl": "Karty graficzne", "pt": "Placas gráficas", "pt_BR": "Placas de vídeo", "ru": "Видеокарты", "sv": "Grafikkort", "tr": "Ekran kartları",
+                       "uk": "Відеокарти", "zh_CN": "显卡", "zh_TW": "顯示卡"},
     "Screenshot": {
         "cs": "Snímek obrazovky", "da": "Skærmbillede", "de": "Bildschirmfoto", "es": "Captura de pantalla", "fi": "Kuvakaappaus", "fr": "Capture d'écran", "it": "Schermata", "ja": "スクリーンショット", "ko": "스크린샷",
         "nb": "Skjermbilde", "nl": "Schermafdruk", "pl": "Zrzut ekranu", "pt": "Captura de ecrã", "pt_BR": "Captura de tela", "ru": "Снимок экрана", "sv": "Skärmbild", "tr": "Ekran görüntüsü", "uk": "Знімок екрана",

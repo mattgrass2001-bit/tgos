@@ -114,3 +114,9 @@ def test_system_updater_shows_the_picture_of_tgos(tmp_path):
     about.write_text("{}\n")
     done = subprocess.run(["bash", LOOK / "install.sh", tmp_path], capture_output=True, text=True)
     assert done.returncode and "KAboutData_OS.json" in done.stderr
+
+
+def test_the_programs_of_the_build_get_a_folder_and_not_an_empty_word():
+    """In the image the folder is "/", and install.sh makes an empty word of it, which a program takes for the folder it stands in."""
+    calls = re.findall(r'(?m)^.*python3 [^\n]*\.py"[^\n]*\$[^\n]*$', (LOOK / "install.sh").read_text())
+    assert len(calls) > 5 and not [x for x in calls if x.endswith(' "$DESTDIR"')]
