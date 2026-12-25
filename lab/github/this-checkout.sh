@@ -12,11 +12,13 @@ PARTS=(2 3 5 7 7c 8b)                                               # sections o
 parts() {  # the sections, as they stand in build.sh
   echo 'set -euxo pipefail; CTX=/ctx REPORT_DIR=/usr/share/tgos/build BOOT_BEFORE="" RECORDS_BEFORE="" TGOS_VARIANT=desktop BASE_IMAGE=tgos-dev TGOS_IMAGE_VERSION=this-checkout; boot_path_digest() { :; }; records_digest() { :; }'
   echo 'rm -f /usr/lib/systemd/system/{,*.wants/}tgos-status{,-after-sleep}.service'      # section 5 stops at a unit with [Install] and links in /usr only; these come with section 7
+  [[ ! -e "$1/packaging/apps" ]] || echo 'KEEP_NEWER=1 bash /ctx/packaging/apps/packages.sh'
   local p; for p in "${PARTS[@]}"; do sed -n "/^# --- $p\. /,/^# --- /{/^# --- [^$p]/!p}" "$1/image/build/build.sh" | grep . || { echo "build.sh has no section $p" >&2; return 1; }; done
 }
 
 if [[ ${1:-} == parts ]]; then parts "$2"; exit; fi
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+[[ ! -e "$repo/packaging/apps" ]] || bash "$repo/packaging/apps/fetch.sh"
 if [[ ${1:-} == build ]]; then
   version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$repo/src/tgos/__init__.py")
   label() { podman image inspect "$2" --format "{{ index .Labels \"org.opencontainers.image.$1\" }}"; }
