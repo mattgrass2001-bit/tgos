@@ -2,7 +2,7 @@
 """Writes the color schemes TGOSLight and TGOSDark, and the same colors for programs made with GTK 4: python3 colors.py ROOT   (ROOT is packaging/look/files)
 
 One quiet gray scale, one blue, and green, amber and red only where they mean something. A window's title bar has the color of its content, so that both
-read as one surface; lists at the side and pop-ups stand on the second gray. tests/test_look.py checks every text on every ground it stands on.
+read as one surface, and goes gray with the window while another one has the keyboard; lists at the side and pop-ups stand on the second gray. tests/test_look.py checks every text on every ground it stands on.
 """
 import sys
 from pathlib import Path
@@ -38,14 +38,16 @@ def scheme(id_, c):
             # behind the login and lock screens, which are dark in both schemes
             + group("Colors:Complementary", DARK, "window", "window2")
             + group("Colors:Header", c, "view", "window")
-            + group("Colors:Header][Inactive", c, "view", "window")
+            # without the keyboard: Plasma writes the window's colors here at every change between light and dark, whatever stands in this file (colorsapplicator.cpp,
+            # KDE bug 516396). With others a new account would look different from the same one after its first change
+            + group("Colors:Header][Inactive", c, "window", "window2")
             + group("Colors:Selection", c, "select", "select2", sel="_sel")
             + group("Colors:Tooltip", c, "tooltip", "tooltip2")
             + group("Colors:View", c, "view", "view2")
             + group("Colors:Window", c, "window", "window2")
             + f"[General]\nColorScheme={id_}\nName={c['name']}\nshadeSortColumn=true\n\n[KDE]\ncontrast=3\n\n"
             f"[WM]\nactiveBackground={rgb(c['view'])}\nactiveBlend={rgb(c['text'])}\nactiveForeground={rgb(c['text'])}\n"
-            f"inactiveBackground={rgb(c['view'])}\ninactiveBlend={rgb(c['mute'])}\ninactiveForeground={rgb(c['mute'])}\n")
+            f"inactiveBackground={rgb(c['window'])}\ninactiveBlend={rgb(c['mute'])}\ninactiveForeground={rgb(c['mute'])}\n")
 
 
 def gtk(c, side, card, popup, shadow):
