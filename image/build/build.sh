@@ -97,6 +97,8 @@ for u in uupd uupd-manual rpm-ostreed bootc-fetch-apply-updates; do
 install -d -m 0755 /usr/lib/systemd/system/timers.target.wants /usr/lib/systemd/system/paths.target.wants
 ln -sfn ../tgos-verity-migrate.timer /usr/lib/systemd/system/timers.target.wants/tgos-verity-migrate.timer
 ln -sfn ../tgos-verity-migrate.path /usr/lib/systemd/system/paths.target.wants/tgos-verity-migrate.path
+# A quarter of an hour into each start: whether the version that starts by itself is in use again, where updates have waited for it (D-430).
+ln -sfn ../tgos-in-use.timer /usr/lib/systemd/system/timers.target.wants/tgos-in-use.timer
 # Once greenboot's check has passed, a kernel panic restarts the PC only if a report of it is kept, else it stops the PC (D-130, D-250). The report is
 # made at the next start, and that start also counts the ends without a shutdown; a unit of its own notes that a shutdown began.
 ln -sfn ../tgos-crash-report.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-report.service

@@ -417,7 +417,7 @@ def test_nothing_in_the_image_asks_for_an_attestation_by_itself():
     assert "\nType=oneshot\n" in unit and "[Install]" not in unit and "Restart=" not in unit and not re.search(r"\bdaemon|--retry", unit)
     assert [p.name for p, text in units.items() if p.name != "tgos-attest.service" and re.search(r"tgos-attest|\battest\b", text)] == []
     timers = {p.name for p in units if p.suffix == ".timer"}
-    assert timers == {"tgos-update-retry.timer", "tgos-verity-migrate.timer", "tgos-disk-errors.timer", "tgos-browser.timer", "tgos-disk-watch.timer"}, "a new timer: does it send something?"
+    assert timers == {"tgos-update-retry.timer", "tgos-verity-migrate.timer", "tgos-disk-errors.timer", "tgos-browser.timer", "tgos-disk-watch.timer", "tgos-in-use.timer"}, "a new timer: does it send something?"
     # this one downloads Firefox on a new PC, through Flatpak and its own list of sources, and says nothing about the PC. The only address in its program is the one that a Wi-Fi leads to its sign-in page
     bring = (REPO / "packaging/apps/files/usr/libexec/tgos/web-browser").read_text()
     assert "attest" not in bring and set(re.findall(r"https?://[\w./-]+", bring)) == {"http://fedoraproject.org/static/hotspot.txt"} and 'REMOTE = "app/org.mozilla.firefox/x86_64/stable", "flathub"' in bring
