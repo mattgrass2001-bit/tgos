@@ -101,6 +101,8 @@ ln -sfn ../tgos-verity-migrate.path /usr/lib/systemd/system/paths.target.wants/t
 # made at the next start, and that start also counts the ends without a shutdown; a unit of its own notes that a shutdown began.
 ln -sfn ../tgos-crash-report.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-report.service
 ln -sfn ../tgos-crash-shutdown.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-shutdown.service
+# That the disk stopped saving files can't be noted on that disk: this looks every few minutes and notes it on /boot, for a PC that is switched off with its button.
+ln -sfn ../tgos-disk-watch.timer /usr/lib/systemd/system/timers.target.wants/tgos-disk-watch.timer
 install -d -m 0755 /usr/lib/systemd/system/greenboot-success.target.wants
 ln -sfn ../tgos-panic-restart-end.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service
 # ... and the next starts are counted from then on, so that a power cut leaves none uncounted (D-176).

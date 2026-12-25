@@ -1,0 +1,63 @@
+a-pc-that-goes-off-without-a-word: cases 12.1, D-389. VIRTUAL. 2026-12-25 00:39:05Z, seed 1798158708, 7c44007ab344ac513967380bc313c70f83527d70, as installed
+the PC runs sha256:316fdb469f516040bde183ab2a9fcdd885eb312e2b7a07557c4d12b640096f28: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: after an ordinary restart: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 204720 bytes free in the firmware)
++++ ok: an ordinary restart leaves no report
++++ ok: the desktop is open
++++ ok: after the reset: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 200464 bytes free in the firmware)
++++ ok: 1 report(s): ['This PC stopped without being shut down']
+{
+ "format": "tgos-problem/1",
+ "kind": "system_crash",
+ "id": "unclean-end-20261225T004617Z",
+ "time": "2026-12-25T00:46:17Z",
+ "boot_id": "",
+ "title": "This PC stopped without being shut down",
+ "summary": "It was running until December 25 at about 00:46, then it stopped without shutting down.",
+ "sections": [
+  {
+   "heading": "What's known",
+   "lines": [
+    "The system didn't record a crash. Most likely the PC froze, didn't wake up from sleep, lost its power or was turned off with the power button."
+   ]
+  },
+  {
+   "heading": "What you can do",
+   "lines": [
+    "If the power went out, the battery ran empty or you switched the PC off with its button, there's nothing to fix.",
+    "If the PC froze or went off by itself and that happens again, check that it doesn't get too hot. Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too.",
+    "Next time it freezes, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. If that does nothing, hold the power button."
+   ]
+  }
+ ]
+}
++++ ok: the newest: "This PC stopped without being shut down", without a notice
++++ ok: who may read them: {'unclean-end-20261225T004617Z.json': '644 root root', 'unclean-end-20261225T004617Z.txt': '644 root root'}
++++ ok: its time is that of the end: 101 s before the reset, which came 480 s after the start
++++ ok: it says so in words, and what to do in 3 steps: It was running until December 25 at about 00:46, then it stopped without shutting down.
+picture: went-off-the-page-problems.png
++++ ok: the dashboard is open on the page Problems
++++ ok: the page Problems shows it: ['This PC stopped without being shut down']
++++ ok: no message came: []
++++ ok: the program that wrote it took 0.8 s of its 20 (success)
++++ ok: it could read the journal: Starting tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown...
+tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+tgos-crash-report: saved unclean-end-20261225T004617Z
+Finished tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown.
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 542 in auditd's log, 612 in the journal
++++ ok: SELinux refused none of it; what it refused in this start:
+AVC avc:  denied  { mac_admin } for  pid=1443 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1444 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1747 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1748 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798159708.901:233): avc:  denied  { mac_admin } for  pid=1443 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798159708.933:235): avc:  denied  { mac_admin } for  pid=1444 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798159711.127:273): avc:  denied  { mac_admin } for  pid=1747 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798159711.154:275): avc:  denied  { mac_admin } for  pid=1748 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: the start after the reset: no service is started again and again
+the start after the reset: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start after the reset (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (20 checks passed, 0 failed)

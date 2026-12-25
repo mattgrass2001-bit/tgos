@@ -392,7 +392,7 @@ AFTER_THAT = "This can happen once in a while on any system, and you don't need 
 AGAIN = ("If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the "
          "cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it "
          "afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.")
-AFTER_AN_UPDATE = "If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back."
+AFTER_AN_UPDATE = "If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back."
 ONCE = f"{KEYS}, once, and wait two minutes: the PC should close everything and restart."      # not twice: the second press restarts at once (D-290)
 OR_ELSE = "Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button."
 RESTART = f"Restart the PC before you play again. If the screen stays black, {ONCE} {OR_ELSE}"

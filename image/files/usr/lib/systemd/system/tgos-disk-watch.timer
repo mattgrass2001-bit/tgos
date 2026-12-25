@@ -1,0 +1,9 @@
+[Unit]
+Description=TGOS: look every few minutes whether the disk still saves files
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# Static unit, linked into timers.target.wants by the image build.
+
+[Timer]
+OnActiveSec=2min
+OnUnitInactiveSec=4min
+AccuracySec=1min

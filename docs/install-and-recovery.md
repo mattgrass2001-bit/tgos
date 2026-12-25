@@ -209,7 +209,7 @@ Set up the firmware (§1) first.
      itself will show Bazzite's. That is normal.
 4. **Install.** The names below are the English ones. To leave without installing, press **Quit** on the overview page and
    then **Yes**. The PC restarts, and nothing on its disks has been changed.
-   - **Language:** choose it and press **Continue** ([picture](../evidence/M5/0.1.5/by-hand/03-language.png)). TGOS will use the same language. With a
+   - **Language:** choose it and press **Continue** ([picture](../evidence/M5/0.1.5/by-hand/03-language.png)). The desktop uses the same language; TGOS's own windows and messages are in English. With a
      network cable the page may already be in the language of your country, because the installer asks a server of the Fedora
      project where the PC is.
    - On the **overview page** ([picture](../evidence/M5/0.1.5/by-hand/07-overview-no-disks-selected.png)), open four items one after the other, also
@@ -277,7 +277,8 @@ Set up the firmware (§1) first.
        free space the installer begins all the same and then stops with an error.
      - If you only wanted to look and the page does not let you go, click the marked disk, so that its mark disappears, and press
        **Done**.
-   - **User Creation:** enter your name and a password. Leave "Add administrative privileges" on, because every `sudo`
+   - **User Creation:** enter your name and a password. Choose a long password, a few words in a row for example: it also opens
+     the way to change the whole system. Leave "Add administrative privileges" on, because every `sudo`
      command below needs it. Leave "Require a password to use this account" on as well: without a password everybody at the PC
      could log in and change everything. Since 0.1.8 this switch cannot be turned off
      ([picture](../evidence/fixes/real-pc/installer/02-password-required.png)).
@@ -345,13 +346,13 @@ Set up the firmware (§1) first.
      Boot" (up to 0.1.10 with the name of the check, SB-1); a click on it opens the dashboard (§3), which says what to do. In General mode it says that a restart
      brings Protected Gaming Mode back. It comes once per start and login, and never when everything is met. From 0.9 on "This PC's security check didn't finish" says that there is
      no result: press "Check now" in the dashboard, or restart the PC. To switch the notice
-     off for your account, use the desktop's autostart settings, or this line in a terminal:
+     off for your account, open the dashboard and turn off "Tell me at login" on the Overview page (from 0.9 on), or use this line in a terminal:
      `mkdir -p ~/.config/autostart && printf '[Desktop Entry]\nHidden=true\n' > ~/.config/autostart/org.tgos.LoginNotice.desktop`
    - **Since 0.1.9:** a notice says so if this is the first
      start of a newer TGOS version ("TGOS was updated to ..."), if TGOS went back to
      the previous version because the update failed its checks at the start ("TGOS went back to the previous version"), or if the
      previous version started instead of the update ("TGOS started the previous version"), with both version numbers (§6). A click
-     opens the dashboard's page Updates. It is switched off the same way, with the file name `org.tgos.UpdateNotice.desktop`.
+     opens the dashboard's page Updates. The same line in a terminal switches it off, with the file name `org.tgos.UpdateNotice.desktop`.
 
 **Custom partitioning [UNTESTED]:** back up your files first. With the installer's normal choice `/home` has no partition of its
 own: it lies on the system's partition, and installing again erases it. Copy your files off before you install again
@@ -409,8 +410,8 @@ Secure Boot was on then. To drop the switch before the restart: `sudo rpm-ostree
 
 ## 3. Check what you got
 
-**With the mouse,** after the login: click the first icon in the bar at the bottom, type `TGOS` and open the **TGOS Security
-Dashboard**. The button with the two arrows at the top left checks again. What you see depends on the version:
+**With the mouse,** after the login: click the first icon in the bar at the bottom, type `TGOS` and open **TGOS
+Security**. The button with the two arrows at the top left checks again. What you see depends on the version:
 
 - **After 0.1.10,** the app opens in a simple view ([D-325](decisions.md#d-325), [pictures](../evidence/simple-dashboard/README.md)). It says at
   the top whether this PC meets the security requirements. If not, "What needs your attention" says what is wrong and what to do. The switch
