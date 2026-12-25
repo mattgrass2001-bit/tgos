@@ -7998,6 +7998,8 @@ def pace(log: str) -> tuple[int, int]:
     return len(at) - 1 if at else 0, max(gaps, default=0)
 
 
+# the first thing that the person's login shell does for a desktop, and for nothing else
+DESKTOP_ENDS = """touch ~/.bash_profile; sed -i '/lab-ends/d' ~/.bash_profile; sed -i '1i case $0 in */wayland-session) {} ;; esac # lab-ends' ~/.bash_profile; grep lab-ends ~/.bash_profile"""
 HAS_THE_PAGES = f"test -e {PARTS_OF_THE_PAGES}/Lock.qml && echo yes"
 
 
@@ -8251,7 +8253,7 @@ def the_sign_in_with_two_graphics_cards(v: Edge):
     twelve_starts(v, f"-vnc unix:{v.dir}/run/vnc.sock", f"-device virtio-gpu-pci,id=lab-second -vnc unix:{v.dir}/run/vnc2.sock,display=lab-second")
 
 
-@case("D-511 KI-630", 45)
+@case("D-511 KI-630 KI-638", 50)
 def a_sign_in_or_a_lock_that_fails(v: Edge):
     """Nobody is locked out by TGOS's pages. When their files can't be loaded KDE's own come, for signing in, for the lock and for restarting, and the password opens them. When the lock's program crashes the PC
     stays locked and a new page comes. When the sign-in program crashes, once or again and again, when its KWin does, when the password check never answers, and when the password has to be changed first, there is
@@ -8348,11 +8350,27 @@ def a_sign_in_or_a_lock_that_fails(v: Edge):
     v.r.check(page == OURS and signed_in(v), f"a password check never answers: after a minute there is a new screen, and the password opens the desktop: {page}")
     signed_out(v)
 
+    v.out(DESKTOP_ENDS.format("kill -63 $$"))
+    page = sign_in_page(v)
+    typed(v, PASSWORD)
+    v.r.check(page == OURS and signed_in(v), "the kernel says late that the console has changed (KI-638), and the desktop comes all the same")
+    signed_out(v)
+    v.out(DESKTOP_ENDS.format("exit 63"))
+    page, before = sign_in_page(v), len(pages_of(v, "plasmalogin", "sign-in"))
+    typed(v, PASSWORD)
+    page = comes(v, "plasmalogin", "sign-in", before)
+    wait(6)
+    v.picture("fails-09-after-a-desktop-that-ended-at-once")
+    v.out(DESKTOP_ENDS.format(":"))
+    typed(v, PASSWORD)
+    v.r.check(page == OURS and signed_in(v), f"a desktop ends at once: the sign-in screen comes back, and the password opens the desktop: {page}")
+    signed_out(v)
+
     v.out("sudo chage -d 0 lab-second")
     page, before = sign_in_page(v, "lab-second"), len(pages_of(v, "plasmalogin", "sign-in"))
     typed(v, PASSWORD)
     wait(14)
-    v.picture("fails-09-the-password-must-be-changed")
+    v.picture("fails-10-the-password-must-be-changed")
     page = comes(v, "plasmalogin", "sign-in", before, 120)
     v.r.say(f"the password of an account has to be changed first: {page} after it (KI-631)")
     v.r.check(v.ssh(SIGN_IN)[0] == 0, "a password that has to be changed first leaves a sign-in screen")

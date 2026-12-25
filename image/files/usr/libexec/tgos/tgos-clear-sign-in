@@ -1,0 +1,11 @@
+#!/bin/sh
+# Before a new sign-in screen: what is left of the last one has to be gone. While its KWin is still ending, systemd refuses to start the next one, KDE's program does not ask again, and
+# the screen stays black (KI-638). Runs in the sign-in screen's own account (/etc/plasmalogin/wayland-session, image/build/sign-in-session.py). It never fails, and never takes longer than half a minute.
+parts="plasma-login-wayland.target plasma-login.service plasma-login-kwin_wayland.service"
+n=0
+while [ $n -lt 40 ] && pgrep -U "$(id -u)" -x startplasma-log >/dev/null; do sleep 0.2; n=$((n + 1)); done
+# "stop" also waits for parts that are ending already
+timeout 8 systemctl --user stop $parts && exit 0
+timeout 5 systemctl --user kill --signal=KILL $parts
+timeout 5 systemctl --user stop $parts
+exit 0

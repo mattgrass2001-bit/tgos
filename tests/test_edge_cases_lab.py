@@ -2678,6 +2678,7 @@ class WaysIn:
     def __init__(self, v, monkeypatch, *lacks):
         self.v, self.lacks, self.shows, self.start, self.greeter = v, lacks, (1280, 800), 1, 100
         self.said, self.at, self.who, self.front, self.inside = {"sign-in": [], "lock": [], "power": []}, "sign-in", "tgos", "tgos", []
+        self.ends = ":"
         self.gone, self.hung, self.wrong, self.letters, self.password, self.keyboard, self.asked, self.rounds, self.old, self.language = False, False, 0, "", {}, False, "", 0, "", "en_US"
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
@@ -2725,6 +2726,8 @@ class WaysIn:
             german = self.letters == "de" and self.who == "tgos" and "the letters" not in self.lacks
             if self.who in self.old:
                 return self.comes("sign-in")
+            if self.ends == "exit 63" or self.ends != ":" and "a desktop after a late signal" in self.lacks:
+                return None if "a screen after a desktop that ended" in self.lacks else self.comes("sign-in")
             if self.hung or self.gone and "KDE's page" in self.lacks:
                 return
             if (text.translate(str.maketrans("yz", "zy")) if german else text) == right and "in" not in self.lacks:
@@ -2746,6 +2749,9 @@ class WaysIn:
         if "lab-pace.log | tail" in command:
             after = (30, 60, 380) if self.gone else (30, 440) if "a smooth lock" in self.lacks else (30, 50, 150, 170, 190, 210)
             return 0, "\n".join(f"[01:02:{3 + ms / 1000:09.6f}] {{Default Queue}} {what}" for ms, what in ((0, "wl_keyboard#30.key(6, 52, 42, 1)"), *((ms, "-> wl_surface#24.commit()") for ms in after)))
+        if "lab-ends" in command:
+            self.ends = re.search(r"wayland-session\) (.*?) ;; esac", command)[1]
+            return 0, ""
         if command == ec.HAS_THE_PAGES:
             return int(self.gone), "" if self.gone else "yes"
         if "/environ | tr" in command:
@@ -2837,6 +2843,7 @@ IN, FAILS, TWO, CARDS = "the-sign-in-and-the-lock", "a-sign-in-or-a-lock-that-fa
     (FAILS, "a lock that stays", "the PC stays locked"), (FAILS, "a new sign-in", "and there is a new one"), (FAILS, "a new sign-in", "it crashes again and again"), (FAILS, "a new sign-in", "its KWin crashes"),
     (FAILS, "an end of the waiting", "a password check never answers"), (FAILS, "a quick lock", "TGOS's lock stands after 4000 ms"), (FAILS, "a smooth lock", "the longest wait for one is 410 ms"),
     (FAILS, "KDE's page after a crash", "the new one has KDE's own page"), (IN, "the language", "the page comes with de_DE"), (TWO, "a restart with Return", "Restart on TGOS's page restarts the PC"),
+    (FAILS, "a desktop after a late signal", "the kernel says late"), (FAILS, "a screen after a desktop that ended", "a desktop ends at once"),
     (TWO, "a first try", "opens the desktop 7 times of 8"), (CARDS, "in", "opens the desktop 0 times of 8"),
 ])
 def test_a_way_in_that_fails_does_not_pass(name, lacks, said, tmp_path, monkeypatch):

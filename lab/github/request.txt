@@ -9,7 +9,5 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-one-card-9 on-this-build the-sign-in-with-two-screens
-two-cards-9 on-this-build the-sign-in-with-two-graphics-cards
-ways-in-that-fail-9 on-this-build a-sign-in-or-a-lock-that-fails
-ways-in-9 on-this-build the-sign-in-and-the-lock
+one-card-10 on-this-build the-sign-in-with-two-screens
+ways-in-that-fail-10 on-this-build a-sign-in-or-a-lock-that-fails
