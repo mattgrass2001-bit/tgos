@@ -37,9 +37,13 @@ source, and the README or record next to it names that source.
   (https://lucide.dev), ISC license, some of them from Feather, MIT license
   (packaging/look/draw/LICENSE.lucide).
 - packaging/look/build/style/: our build of KDE's Breeze style, which is under
-  GPL-2.0-or-later and other licences (LICENSES/ in the archive that
-  sources.txt names). Patches in patches/ are under the licence of the file
-  that they change.
+  GPL-2.0-or-later and other licenses (LICENSES/ in the archive that
+  sources.txt names). Patches in patches/ are under the license of the file
+  that they change. qml/base.patch changes files of KDE's Kirigami,
+  qqc2-desktop-style and KCMUtils, and qml/whole/ holds changed files of
+  Plasma (plasma-desktop, plasma-workspace, polkit-kde-agent) and
+  xdg-desktop-portal-kde. Each file names its authors and its license at its
+  top: LGPL-2.0-only, LGPL-2.0-or-later, LGPL-3.0-only or the GPL.
 - docs/upstream/patches/: drafts of patches for other projects. A patch for
   the Linux kernel is under the kernel's licence, GPL-2.0-only, and so is the
   kernel test change evidence/upstream-iommu-2026-12-15/test-only-sleep.diff.
