@@ -7584,6 +7584,7 @@ def the_look_on_the_desktop(v: Edge):
     v.r.check(other != BAR and "kickoff" in other, f"KDE's own desktop comes back when somebody chooses it: {other}")
     v.off()
     v.start(screen_and_sound)
+    wait(20)
     log_in(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "with KDE's own desktop: the desktop is open after a restart")
     wait(15)
@@ -7892,6 +7893,256 @@ def typing_japanese_korean_and_chinese(v: Edge):
         v.out("pkill -x kwrite")
 
 
+HOW_FAST_IT_OPENS = r'''
+import os, statistics, subprocess, sys, time
+# ROUNDS PROGRAM... : milliseconds from the start of a program until its window has a picture, with the look's style and with KDE's, in turns
+rounds, programs = int(sys.argv[1]), sys.argv[2:]
+def opens(program, style):
+    env = {**os.environ, "WAYLAND_DEBUG": "client"} | ({"QT_STYLE_OVERRIDE": style} if style else {})
+    begin = time.monotonic()
+    p = subprocess.Popen([program], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace")
+    window, took = False, None
+    for line in p.stderr:
+        window = window or "get_toplevel" in line
+        if window and ".attach(wl_buffer" in line:
+            took = (time.monotonic() - begin) * 1000
+            break
+        if time.monotonic() - begin > 60:
+            break
+    maps = open(f"/proc/{p.pid}/maps").read()
+    p.kill(); p.stderr.close(); p.wait()
+    return took, ("TGOS" if "/tgos6.so" in maps else "Breeze" if "/breeze6.so" in maps else "?")
+for program in programs:
+    seen = {"": [], "breeze": []}
+    drawn = {}
+    for turn in range(rounds + 1):
+        for style in seen:
+            took, drawn[style] = opens(program, style)
+            if turn:                                   # the first ones read the files from the disk
+                seen[style].append(took or 60000)
+            time.sleep(0.3)
+    print(program, drawn[""], round(statistics.median(seen[""])), drawn["breeze"], round(statistics.median(seen["breeze"])), flush=True)
+'''
+WORDS_OF_A_WINDOW = r"""
+import sys
+import gi
+gi.require_version("Atspi", "2.0")
+from gi.repository import Atspi as A
+
+def below(x, depth=0):
+    yield x
+    for i in range(min(x.get_child_count(), 200) if depth < 40 else 0):
+        try:
+            child = x.get_child_at_index(i)
+        except Exception:
+            continue
+        if child:
+            yield from below(child, depth + 1)
+
+# PROGRAM : each of its windows with its width, and what stands in it: from, to, "cut" when it does not end inside, the words
+desktop, where = A.get_desktop(0), A.CoordType.WINDOW
+for i in range(desktop.get_child_count()):
+    program = desktop.get_child_at_index(i)
+    for j in range(program.get_child_count() if program and sys.argv[1] in (program.get_name() or "") else 0):
+        window = program.get_child_at_index(j)
+        if not window or not window.get_state_set().contains(A.StateType.SHOWING):
+            continue
+        whole = window.get_extents(where)
+        print("window", whole.width, whole.height, window.get_name(), sep="|")
+        for x in below(window):
+            place = x.get_extents(where)
+            if x is not window and x.get_name() and x.get_state_set().contains(A.StateType.SHOWING):
+                print(x.get_role_name(), place.x - whole.x, place.x - whole.x + place.width, "cut" if place.x < whole.x or place.x + place.width > whole.x + whole.width else "", " ".join(x.get_name().split()), sep="|")
+"""
+# another program asks for remote control, as a browser or a chat program does. The answer: 0 yes, 1 no
+ASKS = r"""
+from gi.repository import Gio, GLib
+V, O = GLib.Variant, "/org/freedesktop/portal/desktop"
+bus, loop = Gio.bus_get_sync(Gio.BusType.SESSION), GLib.MainLoop()
+def call(method, kind, *what, done=None):
+    how = "org.freedesktop.impl.portal.desktop.kde", O, "org.freedesktop.impl.portal.RemoteDesktop", method, V(kind, what), None, 0
+    return bus.call(*how, 600000, None, done) if done else bus.call_sync(*how, 30000, None)
+session, program = O + "/session/1_1/lab", "org.mozilla.firefox"
+call("CreateSession", "(oosa{sv})", O + "/request/1_1/a", session, program, {})
+call("SelectDevices", "(oosa{sv})", O + "/request/1_1/b", session, program, {"types": V("u", 7)})
+call("Start", "(oossa{sv})", O + "/request/1_1/c", session, program, "", {}, done=lambda c, r: (print(c.call_finish(r).unpack()[0], flush=True), loop.quit()))
+loop.run()
+"""
+OUR_WIDTH = 440                                                       # of the password window and of a question; KDE's password window has 630
+PROGRAMS = "dolphin", "konsole", "kwrite", "kate", "ark", "plasma-systemmonitor", "kinfocenter", "systemsettings"
+STYLE = "/usr/lib64/qt6/plugins/styles/tgos6.so"
+SLOWER_START = 1.2, 80                                                # a program may need this much longer than with KDE's own style: times, and milliseconds beside it
+IN_THE_DESKTOP = "systemd-run --user -q --collect --unit=lab-{0} {1}"
+
+
+def changed_files_of_kde() -> set[str]:
+    """The QML files that the look has changed, each with its folder: `desktop/Button.qml`."""
+    folder = REPO / "packaging/look/build/style/qml"
+    return {"/".join(Path(x).parts[-2:]) for x in [*re.findall(r"(?m)^--- a/(.*)$", (folder / "base.patch").read_text()), *(folder / "whole").rglob("*.qml")]}
+
+
+def draws_with(v: Edge, program: str) -> str:
+    """The style that a running program has loaded, or "gone"."""
+    return v.answer(f"p=$(pgrep -x {program[:15]} | head -1); [ -n \"$p\" ] || {{ echo gone; exit; }}; grep -q /styles/tgos6.so /proc/$p/maps && echo TGOS || {{ grep -q /styles/breeze6.so /proc/$p/maps && echo Breeze || echo neither; }}")
+
+
+def window_of(v: Edge, program: str) -> tuple[int, dict[str, bool]]:
+    """The width of a program's window as a screen reader is told it, 0 without one, and its words: True where they do not end inside of it."""
+    rows = [x.split("|", 4) for x in v.answer(f"python3 -W ignore ~/lab-window.py {program}", 60).splitlines()]
+    return next((int(x[1]) for x in rows if x[0] == "window"), 0), {x[4]: x[3] == "cut" for x in rows if len(x) == 5}
+
+
+def let_a_reader_in(v: Edge, *more: str) -> None:
+    """The two programs that ask questions start anew, readable for a screen reader. Not the whole desktop: it would take time from every program whose start is measured. MORE: other settings for them."""
+    v.out(f"systemctl --user set-environment {' '.join(('QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1', *more))}; systemctl --user restart plasma-polkit-agent plasma-xdg-desktop-portal-kde; sleep 5; "
+          f"systemctl --user unset-environment {' '.join(x.split('=')[0] for x in ('QT_LINUX_ACCESSIBILITY_ALWAYS_ON', *more))}")
+
+
+def ask_for_the_password(v: Edge, name: str, *passwords: str) -> str:
+    """A program asks for the administrator's rights. What it ended with, or "asks" while the question is still there."""
+    v.out("rm -f ~/lab-asked; systemd-run --user -q --collect --unit=lab-asks sh -c 'pkexec true; echo $? > ~/lab-asked'")
+    wait(6)
+    v.picture(f"apps-05-password{name}")
+    for password in passwords:
+        for key in (*password, "ret"):
+            v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+            time.sleep(0.2)
+        wait(6)
+    v.picture(f"apps-05-password{name}-answered")
+    return v.answer("cat ~/lab-asked 2>/dev/null || echo asks")
+
+
+@case("D-500", 35)
+def the_look_of_the_programs(v: Edge):
+    """KDE's programs with TGOS's own style: each opens, draws with it, and looks right in dark and light (the pictures are for eyes); the question for the administrator's password takes the right one and says
+    so when it was wrong; opening a program takes no longer than with KDE's style; and with a style that Qt cannot load, the desktop and the programs come up with KDE's."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
+          "mkdir -p ~/Documents ~/Pictures; echo 'Buy milk' > ~/Documents/List.txt; echo hello > ~/Documents/Letter.txt; "
+          + "; ".join(f"echo {base64.b64encode(program.encode()).decode()} | base64 -d > ~/{file}" for file, program in (("lab-opens.py", HOW_FAST_IT_OPENS), ("lab-window.py", WORDS_OF_A_WINDOW), ("lab-asks.py", ASKS))))
+    v.off()
+    v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}")
+    monitor = Monitor(v.dir / "run/vnc.sock")                          # the cable is in as long as this is there
+    monitor.size(1920, 1080)
+    wait(20)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(20)
+    choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "
+    for look, name in zip(LOOKS, ("dark", "light")):
+        v.out(choose + look)
+        wait(6)
+        v.r.check(draws_with(v, "plasmashell") == "TGOS", f"{name}: the desktop itself has loaded the look's style")
+        styles = {}
+        for program in PROGRAMS:
+            v.out(IN_THE_DESKTOP.format("program", program + (" ~/Documents" if program == "dolphin" else " ~/Documents/List.txt" if program in ("kwrite", "kate") else "")))
+            wait(9)
+            v.picture(f"apps-01-{program}-{name}")
+            styles[program] = draws_with(v, program)
+            v.out("systemctl --user stop lab-program")
+        v.r.check(set(styles.values()) == {"TGOS"}, f"{name}: every program is open and draws with it: {styles}")
+        for question, words in (("save", "--getsavefilename ~/Documents/Letter.txt"), ("open", "--getopenfilename ~/Documents"), ("question", "--warningcontinuecancel 'Delete these 3 files? You cannot get them back.'"),
+                                ("name", "--inputbox 'A new name for this folder' Letters")):
+            v.out(IN_THE_DESKTOP.format("question", "kdialog " + words))
+            wait(6)
+            v.picture(f"apps-03-{question}-{name}")
+            v.out("systemctl --user stop lab-question")
+    v.out(choose + LOOKS[0])
+    wait(5)
+    let_a_reader_in(v)
+    said = ask_for_the_password(v, "-wrong", "wrong")
+    wide, words = window_of(v, "polkit")
+    v.r.check(wide == OUR_WIDTH, f"the question for the password is the look's own window: {wide} points wide")
+    v.r.check(any("(tgos)" in x or x.endswith(" tgos") for x in words) and not any(words.values()), f"it says whose password it wants, and no word is cut: {words}")
+    v.r.check(said == "asks" and any("try again" in x for x in words), f"after a wrong password the question stays and says so: {said}")
+    keys(v, 0.1, "esc")
+    wait(3)
+    said = v.answer("cat ~/lab-asked 2>/dev/null || echo asks")
+    v.r.check(said in ("126", "127"), f"Escape says no, and the program stays without the rights: {said}")             # pkexec's 126 is a question that was closed, 127 one that got no right answer before
+    said = ask_for_the_password(v, "", PASSWORD)
+    v.r.check(said == "0", f"the right password lets the program go on: {said}")
+
+    for language, more in (("english", ()), ("german-large-letters", ("LANGUAGE=de",))):
+        if more:
+            v.out("kwriteconfig6 --file kdeglobals --group General --key font 'Adwaita Sans,14,-1,5,400,0,0,0,0,0,0,0,0,0,0,1'")
+        let_a_reader_in(v, *more)
+        v.out("rm -f ~/lab-answer; systemd-run --user -q --collect --unit=lab-asks-control sh -c 'python3 ~/lab-asks.py > ~/lab-answer 2>&1'")
+        wait(8)
+        v.picture(f"apps-06-remote-control-{language}")
+        wide, words = window_of(v, "portal")
+        v.r.check(wide >= OUR_WIDTH and len(words) > 3 and not any(words.values()), f"another program asks for remote control ({language}), and no word is cut: {wide} points wide, {words}")
+        keys(v, 0.1, "esc")
+        wait(3)
+        said = v.answer("cat ~/lab-answer")
+        v.r.check(said == "1", f"Escape says no: {said}")
+    v.out("kwriteconfig6 --file kdeglobals --group General --key font --delete; systemctl --user restart plasma-polkit-agent plasma-xdg-desktop-portal-kde")
+    wait(5)
+
+    times, more = SLOWER_START
+    said = v.answer("systemd-run --user -q --collect --pipe --wait python3 -I ~/lab-opens.py 7 dolphin konsole kwrite systemsettings")
+    found = re.findall(r"(?m)^(\S+) TGOS (\d+) Breeze (\d+)$", said)
+    late = [f"{program}: {ours} ms instead of {kdes}" for program, ours, kdes in found if int(ours) > int(kdes) * times + more]
+    v.r.check(len(found) == 4 and not late, f"programs open as fast as with KDE's style, within {times} times and {more} ms: " + "; ".join(late or said.splitlines()))
+
+    said = v.answer("journalctl --user -b --no-pager -o cat | grep -E '\\.qml:[0-9]+' | grep -iE 'ReferenceError|TypeError|Syntax|is not a type|Cannot assign|binding loop|tgos' | sort | uniq -c | sort -rn | head -30")
+    ours = [x for x in said.splitlines() if any(name in x for name in changed_files_of_kde())]
+    v.r.check(not ours, "none of the QML files that the look has changed says an error" + (":\n" + "\n".join(ours) if ours else ""))
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null")
+    v.r.check(not fell, "no program has crashed" + (f":\n{fell}" if fell else ""))
+
+    # a style that Qt cannot load: another file lies over it, as after a damaged download
+    v.out(f"echo 'not a plugin' > ~/lab-style; sudo mount --bind ~/lab-style {STYLE}; sudo loginctl terminate-user tgos", 60)
+    wait(15)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "with a style that cannot be loaded: the desktop is open all the same")
+    v.r.check(v.answer(f"grep -c 'not a plugin' {STYLE}") == "1", "(the file is not the style)")
+    wait(15)
+    styles = {}
+    for program in ("dolphin", "systemsettings", "konsole"):
+        v.out(IN_THE_DESKTOP.format("program", program))
+        wait(9)
+        styles[program] = draws_with(v, program)
+        v.picture(f"apps-08-without-{program}")
+        v.out("systemctl --user stop lab-program")
+    styles["plasmashell"] = draws_with(v, "plasmashell")
+    v.r.check(set(styles.values()) == {"Breeze"}, f"and everything draws with KDE's: {styles}")
+    let_a_reader_in(v)
+    v.out("systemd-run --user -q --collect --unit=lab-asks-kde pkexec true")
+    wait(6)
+    wide, words = window_of(v, "polkit")
+    v.r.check(wide not in (0, OUR_WIDTH), f"the question for the password is KDE's: {wide} points wide")
+    keys(v, 0.1, "esc")
+    wait(3)
+    said = ask_for_the_password(v, "-without", PASSWORD)
+    v.r.check(said == "0", f"and the administrator's password still works: {said}")
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null")
+    v.r.check(not fell, "and no program has crashed" + (f":\n{fell}" if fell else ""))
+    v.out(f"sudo umount {STYLE}")
+
+
+
+@case("D-500", 25)
+def the_login_screen_takes_the_password(v: Edge):
+    """Twelve logins at the PC's own screen, with TGOS's style and with KDE's in turns. The login screen itself is QML and loads neither, but KWin does, and it hands the keys on: each login takes the password at once."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf")
+    v.off()
+    v.start()
+    opened = "sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user tgos\\b'"
+    said = []
+    for style in ("TGOS", "Breeze") * 6:
+        v.out(f"sudo loginctl terminate-user tgos; sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle {style}; sudo systemctl restart plasmalogin", 60)
+        wait(5)
+        there = v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0
+        drawn = v.answer("sudo grep -oE '(tgos|breeze)6.so' /proc/$(pgrep -u plasmalogin -f '^/usr/bin/kwin_wayland' | head -n 1)/maps | sort -u | xargs")
+        before = int(v.answer(opened) or 0)
+        type_the_password(v)
+        after = int(v.answer(f"for i in $(seq 20); do n=$({opened}); [ \"$n\" -gt {before} ] && break; sleep 2; done; echo $n", 120) or 0)
+        said.append((style, drawn if there else "no login screen", "taken" if after > before else "not taken"))
+        wait(10)
+    v.r.check([x[1] for x in said] == ["tgos6.so", "breeze6.so"] * 6, f"the login screen is there each time, and KWin draws with the style that was chosen: {[x[1] for x in said]}")
+    v.r.check(all(x[2] == "taken" for x in said), "each password was taken at once: " + "; ".join(f"{style} {[x[2] for x in said if x[0] == style].count('taken')} of 6" for style in ("TGOS", "Breeze")))
+    v.out("sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle --delete")
+
+
 # The same for the windows of programs: argv is a pattern for pgrep -f, then a name to press. GTK calls its action "click" or "activate", Qt "Press",
 # and GTK 4 says "sensitive" of what can be pressed, never "enabled"; its labels have actions too, which copy them
 HOW_TO_PRESS = """
@@ -8084,6 +8335,7 @@ def a_start_without_warnings(v: Edge):
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service")
     v.off()
     v.start(SATA)
+    wait(20)                                                                         # the login screen may still be on its way: a key before it is lost, and the password is wrong
     type_the_password(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
     wait(60)
