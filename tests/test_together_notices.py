@@ -354,7 +354,7 @@ def desktop(monkeypatch) -> list[tuple[str, str]]:
 
     def show(n, on_open=None, on_sent=None, **k):
         gi = fakes()
-        ok = real(n, gi, on_open=on_open, on_sent=on_sent)
+        ok = real(n, gi, on_open=on_open, on_sent=on_sent, on_seen=k.get("on_seen"))
         shown.extend(c[4].value[3:5] for c in gi[1].bus.calls if c[3] == "Notify")
         return ok
     monkeypatch.setattr(notice, "show", show)
