@@ -9420,6 +9420,7 @@ does (2026-12-22)**
 - **Rejected:** (1) A theme for another login manager: it would bring a second way to sign in that KDE does not test with its desktop. (2) The field of the lock in kscreenlocker's own file, without a Loader, so that its built-in page takes over: it was built that way first, until the built-in page was tried with the right password.
   (3) Copies of KDE's compiled pages with our changes: every new base would have to be merged by hand.
 - **Consequences:** a new base can stop the build because of these pages. A mistake that shows only while somebody types is found by the lab cases, not by the build.
+- **Open:** nobody independent has reviewed the security of these pages. Decided on 2026-12-25: they go into the developer branch without it, and `stable` does not move to 0.9 before it is done ([roadmap](roadmap.md#what-version-09-needs-and-what-is-left-for-10)).
 - **Evidence:** E-1020, [record](../evidence/the-look/ways-in.md).
 
 ### D-511

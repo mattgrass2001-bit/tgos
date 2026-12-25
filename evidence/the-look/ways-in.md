@@ -2,7 +2,8 @@
 
 What the pages are and how they are built: [packaging/look](../../packaging/look/README.md). Why, and what they leave out: [D-510 to D-512](../../docs/decisions.md#d-510).
 
-**In short:** WAITS-FOR-RUN-2
+**In short:** with the right password people get in, on a real start in a VM (VIRTUAL): after wrong passwords, with ten accounts, with a German keyboard, without a password, on two screens, and after our files were gone, the programs had crashed, or
+the password check did not answer. The desktop was locked and opened 20 times of 20 with the first password. TGOS's lock comes up as quickly as KDE's own. No real PC has shown these pages yet, and nobody independent has looked at their security.
 
 ## How it was tried
 
@@ -49,5 +50,6 @@ pointer went to another monitor right after Enter. Not found: a sign-in or lock 
 ## What is not shown
 
 - **A real PC.** No physical PC has shown these pages: how smooth they are on a graphics card, how they look on a real monitor that was asleep, and a fingerprint reader or smart card are open.
-- **The security of the sign-in page was not reviewed independently.** The password check itself is KDE's and PAM's and was not changed. Only the page that takes the password and hands it on is new.
+- **The security of these pages has no independent review**, neither at the sign-in nor at the lock. The password check itself is KDE's and PAM's, and KWin holds the lock; both are unchanged. Only the pages that take the password and hand it on are new.
+  They were taken into the developer branch knowing this on 2026-12-25. The finished 0.9 waits for such a review ([roadmap](../../docs/roadmap.md#what-version-09-needs-and-what-is-left-for-10)).
 - Accounts from a network directory were only read about, not tried.
