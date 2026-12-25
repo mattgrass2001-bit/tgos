@@ -274,6 +274,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/takeback-image.sh` | `OLD-TAG FLOOR` | builds OLD-TAG's code on its own base, dated FLOOR, and pushes it signed to the lab registry as `tgos:VERSION-floor`; `evidence/M5/takeback/OLD-TAG/`; ran on 2026-12-15 (VIRTUAL, E-200) |
 | `lab/count-starts-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT, serves three versions made from IMAGE (default `localhost/tgos:dev`, which must have `tgos-failed-updates arm`) at the lab address `tgos:count-test`: one with, LAB ONLY, `systemd.unit=emergency.target` in its kargs.d, whose every start is reset from outside, and one that a lab-only health check fails; checks greenboot's count of starts with `arm` (KI-10, D-112, E-224) and the order at the shutdowns | `evidence/fixes/count-starts/lab-TAG/vm.txt` (TAG: IMAGE's); ran on 2026-12-15 (VIRTUAL, E-204): PASS, 31 checks ([record](../evidence/fixes/count-starts/vm-e204/README.md)) |
 | `tools/unpack-base.py` | `FOLDER [desktop\|nvidia]` | downloads the base pinned in `lab/bases.sh` from its registry, checks every part against the digest and unpacks it (11 GB, up to 15 GB while it runs, about a minute; in FOLDER.partial until it is complete), so that a check can read or run the base's files without a PC or the lab (E-290). Links that lead out of FOLDER may arrive as plain files, and `tar` says so |
+| `tools/kernel-words.py` | `ROOT` | an unpacked base: does its kernel still have the texts by which `tgos why` and the crash report know a graphics card that stopped, a full memory, a wake-up and a reset? Names each one that is gone, and ends with 1 then. A second; `compare-bases` runs it for both kernels (E-815). NVIDIA's driver isn't in the desktop base and isn't looked at |
 | `tools/tested-images.py` | `show VERSION NAME`, `keys VERSION`, `before VERSION`, `add VERSION NAME=DIGEST...`, `pcs VERSION`, `shipped`, `shipped-dev` | reads and writes `release/tested-images.json` |
 | `tools/update-keys.py` | `make`, `make --one-stick`, `sign VERSION DIGEST DIGEST`, `check`, `copy`, `finish` | **only the maintainer, by hand** (CONTRIBUTING.md, rule 6): the private keys for updates, on two USB sticks, or on one and in a closed file for a cloud drive. It asks at a terminal and refuses to run without one. [The guide](update-keys.md) |
 | `tools/new-update-keys.py` | `[--check]` | puts the public keys of `release/update-keys.json` into the image, `data/update-source.json` and `tools/switch-from-bazzite.py`; only when each has a good proof and the source has a version number that is not published yet ([D-360](decisions.md#d-360)) |
@@ -969,13 +970,15 @@ already holds for the image.
 
 Before the entries, compare the two bases: a line `NAME compare-bases VERSION` in `lab/github/request.txt` on a `wip/` branch does it on
 GitHub's machines ([the lab there](#the-lab-on-githubs-machines)), and `lab/compare-bases/compare.sh` holds the steps. It ends with an error when something would stop the
-build. Four of its findings need a person, because the build passes with them (E-500):
+build. These of its findings need a person, because the build passes with them (E-500):
 
 - "only old: extra/..." or "hardware ids gone": a driver dropped out of the base. Say so in the notes, and look why ([KI-277](known-issues.md)).
 - "RECORD IS BEHIND": bootupd's record names another boot loader than the base has. The build corrects it ([D-230](decisions.md#d-230)).
 - A new program under "programs that run with more rights than the person who starts them": the build stops until somebody has read it and put it on the list in `image/build/root-programs.py` ([D-231](decisions.md#d-231)).
 - The change logs of the kernel between the two versions, for faults that came as well as for those that went ([KI-276](known-issues.md)). Bazzite's kernel is not the kernel project's:
   a change that is missing in the change log may be in Bazzite's kernel all the same ([KI-191](known-issues.md)).
+- "missing in amdgpu.ko" and the like, at the end of `kernel.txt`: the new kernel says something in other words than `tgos why` knows (`tools/kernel-words.py`, E-815). Nothing breaks, but that cause would no longer be named.
+  Look in the new kernel's source for the new words, and teach the reader both.
 - `flaws.txt`, the published flaws of both kernels by the kernel project's CVE records: how many the new kernel repairs, which it still has, which came with it, and in which part of the kernel each one sits
   (E-541). Begin with the group "programs", and with parts that a program without root can make the kernel load. A module that few people need can be closed ([D-221](decisions.md#d-221)).
 
