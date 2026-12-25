@@ -2700,6 +2700,31 @@ class LoginScreen:
         return None
 
 
+class LosesTheFirst(LoginScreen):
+    """After each start it loses the password so many times."""
+
+    def __init__(self, v, times):
+        super().__init__(v)
+        self.v, self.times, self.lost = v, times, 0
+        started = v.start
+        v.start = lambda *a, **how: (started(*a, **how), setattr(self, "lost", 0), setattr(self, "opened", 0))
+
+    def key(self, name):
+        if name == "ret" and self.lost < self.times:
+            self.lost, self.typed = self.lost + 1, ""
+        super().key(name)
+
+
+@pytest.mark.parametrize("times, took", ((0, "[1, 1, 1, 1]"), (2, "[3, 3, 3, 3]"), (5, "['never', 'never', 'never', 'never']")))
+def test_a_password_that_is_lost_is_typed_again_and_counted(times, took, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = LosesTheFirst(v, times)
+    ec.CASES["a-password-typed-at-once"][0](v)
+    text = (tmp_path / "case.txt").read_text()
+    assert f"start by start: {took}" in text and ("+++ FAILED" in text) == (times == 5)
+
+
 @pytest.mark.parametrize("lacks, found", (((), []), (("TGOS",), ["TGOS 0 of 6; Breeze 6 of 6"]), (("Breeze",), ["TGOS 6 of 6; Breeze 0 of 6"]),
                                           (("a screen",), ["no login screen"]), (("the style that was chosen",), ["'breeze6.so', 'breeze6.so'"])))
 def test_twelve_logins_with_both_styles(lacks, found, tmp_path, monkeypatch):
@@ -3202,7 +3227,7 @@ def healthy(name, tmp_path, monkeypatch):
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
-               "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v),
+               "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-at-once": lambda: LoginScreen(v),
                "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,

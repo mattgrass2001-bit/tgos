@@ -7451,21 +7451,21 @@ def the_look_answers_at_once(v: Edge):
 def a_password_typed_at_once(v: Edge):
     """KI-611: a password that is typed as soon as the login screen is there can be lost. Four starts, and each time it is typed at once and then, while nobody is signed in, again, five times at most.
     How often it took is in the log; the case fails when a person who types it again doesn't get to the desktop."""
-    screen_and_sound, _ = to_look_at(v)
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf")
     took = []
     for n in range(1, 5):
-        if n > 1:
-            v.off()
-            v.start(screen_and_sound)
+        v.off()
+        v.start()
         there = v.ssh("for i in $(seq 360); do pgrep -u plasmalogin -f plasma-login-greeter >/dev/null && exit 0; sleep 0.5; done; exit 1")[0] == 0
         v.r.check(there, f"start {n}: the login screen is there")
         for tries in range(1, 6):
             type_the_password(v)
-            if v.answer("for i in $(seq 10); do n=$(sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user tgos\\b'); [ \"$n\" -gt 0 ] && break; sleep 2; done; echo $n") != "0":
+            taken = v.answer("for i in $(seq 10); do n=$(sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user tgos\\b'); [ \"$n\" -gt 0 ] && break; sleep 2; done; echo $n") != "0"
+            if taken:
                 break
             v.picture(f"at-once-{n}-lost-{tries}")
-        took.append(tries)
-        v.r.check(len(desktops_of(v, "tgos")) == 1, f"start {n}: the desktop is open; the password was typed {tries} time(s)")
+        took.append(tries if taken else "never")
+        v.r.check(taken and len(desktops_of(v, "tgos")) == 1, f"start {n}: the desktop is open; the password was typed {tries} time(s)")
         v.picture(f"at-once-{n}-desktop")
     v.r.say(f"typed until it was taken, start by start: {took}")
     v.verdict()
