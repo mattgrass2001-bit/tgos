@@ -828,7 +828,7 @@ def test_the_page_says_what_becomes_of_the_settings_after_the_week_too(desk, mon
         clock[0] += 86400
     pc.names = NEXT, NEWER
     assert day(desk, pc) and pc.next_start() == NEXT
-    assert said() == (f"The restart removes {x} with the settings that you changed there. To keep them, run `sudo ostree admin set-default 1` in Konsole, then restart. {x} starts then.")
+    assert said() == (f"The restart removes {x} with the settings that you changed there. To keep them, run `sudo ostree admin set-default 1` in Terminal, then restart. {x} starts then.")
     for unit in ("uupd-manual", "uupd", "uupd"):                                             # every later run too, for as long as nobody restarts the PC
         assert day(desk, pc, unit) and pc.next_start() == NEXT and said().startswith(f"The restart removes {x} with the settings"), unit
         clock[0] += 86400

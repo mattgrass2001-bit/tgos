@@ -15,8 +15,8 @@ The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#st
 | Lines with `(ostree:1)` | The one before, in either mode. It appears after the first change, such as an update |
 | Lines with `(ostree:2)` | An older version. It is there only sometimes, for example after you installed an extra package |
 
-**A terminal** is a window where you type commands. It is the program Konsole: open the start menu at the bottom left,
-type `konsole` and press Enter. Type a command and press Enter. To paste, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
+**A terminal** is a window where you type commands. TGOS's is called Terminal: open the start menu at the bottom left,
+type `terminal` and press Enter. Type a command and press Enter. To paste, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
 password, nothing shows while you type.
 
 **The BIOS settings** are the PC's own settings, also called firmware setup. **If Windows is on this PC, get its BitLocker recovery key first,** usually at
@@ -48,6 +48,9 @@ reasons: [Updates](install-and-recovery.md#6-updates).
 
 Version 0.9 brings TGOS's own look: one floating bar, a new start menu, and one panel for network, sound and power. Your files, programs,
 settings and pinned icons are the same. A bar that you arranged yourself stays the way you left it.
+
+The start menu names the system's programs after what they do: the TGOS Security Dashboard is **Security**, System Settings is **Settings**, Konsole is
+**Terminal** and Dolphin is **Files**. Type either name to find the program.
 
 To get the plain desktop back, or to return to the TGOS look:
 
@@ -273,6 +276,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | `homectl` says "Could not activate remote peer 'org.freedesktop.home1': unit failed", from version 0.9 on (a PC that has a home area already is not affected) | `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/home-areas` |
 | `gssproxy` with settings of your own and a key in another place than `/etc/krb5.keytab` does not start, from version 0.9 on | `sudo mkdir -p /etc/systemd/system/gssproxy.service.d && sudo touch /etc/systemd/system/gssproxy.service.d/50-tgos-when-used.conf` |
 | A debugger does not attach to a program that runs already | start it with `sudo`. In Protected Gaming Mode that does not help from version 0.9 on: start the program from the debugger, or start General Mode |
+| A tool for the graphics card or the fans finds nothing in `/sys/kernel/debug`, from version 0.9 on also with a line for that folder in `/etc/fstab` | start General Mode. Protected Gaming Mode keeps the folder closed, because the graphics card's memory can be read there |
 | A tool that reads a running game does not find it (automatic splits, positional audio, some overlays), from version 0.9 on | `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf`. It counts in General Mode only |
 | In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from version 0.9 on | a route to them in the network's settings: System Settings, Wi-Fi & Internet, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
 

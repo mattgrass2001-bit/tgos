@@ -245,24 +245,24 @@ TRIES_FORMAT, DAY = "tgos-update-tries/1", 86400
 STALE, TELL_AGAIN, AWAY = 14, 7, 10
 ENABLED = ("enabled", "enabled-runtime", "static", "alias", "indirect", "generated")            # of the timer: a next start has it
 # What happened, whether the next daily run may well work without the person, and the one thing to do.
-NOW = "To try now, run `ujust update` in Konsole."
+NOW = "To try now, run `ujust update` in Terminal."
 TROUBLE = {
-    "metered": ("The last update didn't run, because the connection is marked as metered.", True, "To update anyway, run `ujust update` in Konsole."),
+    "metered": ("The last update didn't run, because the connection is marked as metered.", True, "To update anyway, run `ujust update` in Terminal."),
     "offline": ("The last update didn't run, because this PC wasn't fully online.", True, NOW),
-    "battery": ("The last update didn't run, because this PC was saving its battery.", True, "To update now, plug the PC in and run `ujust update` in Konsole."),
+    "battery": ("The last update didn't run, because this PC was saving its battery.", True, "To update now, plug the PC in and run `ujust update` in Terminal."),
     "busy": ("The last update didn't run, because this PC was busy with something else.", True, NOW),
-    "cut": ("The last update wasn't finished yet when this PC was switched off.", True, "To finish it now, run `ujust update` in Konsole and leave the PC on until it's done."),
+    "cut": ("The last update wasn't finished yet when this PC was switched off.", True, "To finish it now, run `ujust update` in Terminal and leave the PC on until it's done."),
     "server": ("The last update didn't work, because the update server couldn't be reached.", True, NOW),
-    "full": ("The last update didn't work, because the disk is full.", False, "Delete something big, a game for example, then run `ujust update` in Konsole."),
+    "full": ("The last update didn't work, because the disk is full.", False, "Delete something big, a game for example, then run `ujust update` in Terminal."),
     "signature": ("This PC refused the last update, because TGOS's signature on it couldn't be verified.", False,
                   "Restart the PC. If this comes again, section 6 of TGOS's guide \"Installing, updating and recovering TGOS\" says what to do."),
     "package": ("The last update didn't work, because a package that you added doesn't fit it.", False,
-                "In Konsole, `rpm-ostree status` lists what you added (LayeredPackages). Remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."),
-    "policy": ("The last update didn't work, because this PC's rules for signed updates are damaged.", False, "Restart the PC, then run `ujust update` in Konsole."),
+                "In Terminal, `rpm-ostree status` lists what you added (LayeredPackages). Remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."),
+    "policy": ("The last update didn't work, because this PC's rules for signed updates are damaged.", False, "Restart the PC, then run `ujust update` in Terminal."),
     "waits": ("Updates wait for a restart, because an update from this version would lose the settings that you changed in the one that starts next.", False,
               "Restart the PC: after seven days of waiting updates go on, and those settings are lost."),
     "behind": ("A newer version of TGOS is out, but the update server didn't offer it at the last update.", True, "The help page on the Updates page of the TGOS Security Dashboard says how to load it."),
-    "failed": ("The last update didn't work.", True, "To see why, run `ujust update` in Konsole."),
+    "failed": ("The last update didn't work.", True, "To see why, run `ujust update` in Terminal."),
 }
 # What bootc, rpm-ostree and ostree print when they give up, as uupd 1.5.10 passes it on.
 GAVE_UP = (("full", re.compile(r"no space left|min-free-space|not enough (free|disk) space|disk is full", re.I)),
@@ -1834,7 +1834,7 @@ def check_failed() -> None:
     except (OSError, ValueError, subprocess.SubprocessError):
         names = []
     write_json(note_file(), {"format": NOTE_FORMAT, "boot_id": BOOT_ID.read_text().strip(), "kind": CHECK_FAILED, "left": "", "now": "", "trouble":
-               "You can use this PC, but one of the checks at its start failed. Restart it once. If this comes again, run `ujust update` in Konsole and restart it: a newer version can "
+               "You can use this PC, but one of the checks at its start failed. Restart it once. If this comes again, run `ujust update` in Terminal and restart the PC: a newer version can "
                f"repair it.{f' The check was {names[-1]}.' if names else ''}"})
 
 
@@ -2309,7 +2309,7 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
                   "version cannot be told (two developer builds of one version, or a version that is not TGOS's). Nothing changed. "
                   "Use `ujust tgos-updates hold` in the version you want to keep instead (see the guide, section 6).",
                   "TGOS can't tell which of the two versions on this PC is newer (two developer builds, or a version that's not TGOS's). To "
-                  "keep one of them, start it from the boot menu and run `ujust tgos-updates hold` in Konsole there.")
+                  "keep one of them, start it from the boot menu and run `ujust tgos-updates hold` in Terminal there.")
     bad, good = (booted, other) if vb > vo else (other, booted)
     if not DIGEST.fullmatch(digest(bad)):
         return No(f"Version {name(bad)} is not a container image with a digest, so updates cannot skip it. Nothing changed.",
@@ -2439,7 +2439,7 @@ def daily() -> tuple[str, str]:
     nxt = f", next run {timer['NextElapseUSecRealtime']}" if active and timer.get("NextElapseUSecRealtime") else ""
     for unit, masked in ((DAILY[0], load == "masked" or state.startswith("masked")), (DAILY[1], run.get("LoadState") == "masked")):
         if masked:
-            return (f"Daily update: switched off ({unit} is masked), so no update comes by itself. To turn it on again, run `sudo systemctl unmask {unit}` in Konsole, then restart the PC.",
+            return (f"Daily update: switched off ({unit} is masked), so no update comes by itself. To turn it on again, run `sudo systemctl unmask {unit}` in Terminal, then restart the PC.",
                     f"{what} {do}".strip())
     if load != "loaded":
         return f"Daily update: its timer ({DAILY[0]}) isn't on this system, or systemd doesn't answer.", f"{what} {do}".strip()
@@ -2520,18 +2520,18 @@ def could_not_be_written(why: str, deps: list[dict]) -> str:
     new = loaded(deps) is not None                          # it is here again, and the next restart tries it
     if why == FULL["/sysroot"]:
         return (f"The last update couldn't be installed, because {why}. Delete something big, a game for example, then "
-                + ("restart the PC." if new else "run `ujust update` in Konsole and restart the PC."))
+                + ("restart the PC." if new else "run `ujust update` in Terminal and restart the PC."))
     if why not in (FULL["/boot"], NO_ROOM):
         return f"The last update couldn't be installed: {why}. " + (
             "The next restart tries what's loaded now." if new else
-            "This PC stays on its version until that works. To try again now, run `ujust update` in Konsole, then restart the PC.")
+            "This PC stays on its version until that works. To try again now, run `ujust update` in Terminal, then restart the PC.")
     said = f"The last update couldn't be installed, because {why}. "
     pinned = [(n, d) for n, d in enumerate(deps) if d.get("pinned") is True and d.get("booted") is not True]        # ostree counts its places so too
     if not pinned:
         return said + "Section 7 of TGOS's guide \"Installing, updating and recovering TGOS\" says how to make room."
     n, old = pinned[-1]
     return (f"{said}{words(old)} is pinned, so it stays there and takes up room. If you don't need it, run `sudo ostree admin pin --unpin {n}` "
-            + ("in Konsole, then restart the PC." if new else "and then `ujust update` in Konsole, and restart the PC."))
+            + ("in Terminal, then restart the PC." if new else "and then `ujust update` in Terminal, and restart the PC."))
 
 
 def facts() -> dict:
@@ -2610,7 +2610,7 @@ def at_stake(deps: list[dict], now: dict) -> str:
     if first is None or first.get("pinned") is True or in_use(deps, now) is None and not waited_enough(first):
         return ""
     if loaded(deps) is not None:                            # `drop_loaded` does it in the same way; `rpm-ostree cleanup -p` would remove both
-        return (f"The restart removes TGOS {short(first)} with the settings that you changed there. To keep them, run `sudo ostree admin set-default {deps.index(first)}` in Konsole, "
+        return (f"The restart removes TGOS {short(first)} with the settings that you changed there. To keep them, run `sudo ostree admin set-default {deps.index(first)}` in Terminal, "
                 f"then restart. TGOS {short(first)} starts then.")
     if waited_enough(first):
         return (f"The next new version replaces TGOS {short(first)} and the settings that you changed there, because updates have waited for {WAIT} days. To keep them, restart the PC now. "
@@ -2894,7 +2894,7 @@ def main(argv: list[str]) -> int:
         if argv[1] in ("back", "back-now", "put-first"):    # a person reads this; the reason is for the journal
             syslog.openlog("tgos-failed-updates")
             syslog.syslog(syslog.LOG_ERR, f"{argv[1]}: {exc!r}")
-            print("That didn't work. `ujust tgos-updates status` in Konsole shows what starts next.")
+            print("That didn't work. `ujust tgos-updates status` in Terminal shows what starts next.")
         else:
             log(3, f"{argv[1]}: {exc!r}")
         return 1
