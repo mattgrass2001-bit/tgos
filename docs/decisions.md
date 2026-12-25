@@ -328,6 +328,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
 | [D-525](#d-525) | The picture of the start and the question for a disk's password have TGOS's look already in 0.9, although both are in the measured start | accepted for the developer builds of 0.9; what [D-420](#d-420) leaves for later (the names in the start) stays as it is; UNIT, the runs of whole starts are open | 2026-12-24 |
 | [D-515](#d-515) | The notices, their list and the calendar are our own files over KDE's service; the list and the calendar are one panel behind the clock | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-25 |
+| [D-516](#d-516) | The tray, clipboard, devices, media player, choice of screens, on-screen keyboard and sounds are our own files over KDE's programs; the question for a password stays KDE's | accepted, with [D-515](#d-515); UNIT, a run in a VM is owed | 2026-12-25 |
 | [D-520](#d-520) | Programs made with GTK 3 get a theme of our own under the name of KDE's, from the rules of adw-gtk3 | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
 | [D-521](#d-521) | Setup Portal is a program of our own that shows Bazzite's list | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
 | [D-522](#d-522) | One window at the first sign-in, and Steam starts after it | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
@@ -9479,6 +9480,19 @@ does (2026-12-22)**
 - **Consequences:** a new KDE can change the types that these files use. The build looks the names up and does not load the files (KI-475), so such a base needs the lab case `the-notices-of-the-look` too. When a file does not load, KDE's own cards come. A version without the look has KDE's
   notices and clock again, because nothing of KDE's is changed or removed.
 - **Evidence:** `tests/test_look_notices.py`, E-1030 to E-1033, [record](../evidence/notices-and-pop-ups/README.md).
+
+### D-516
+
+**The other pop-ups are our own files over KDE's programs (2026-12-25)**
+
+- **Status:** accepted, with D-515. UNIT only: a run in a VM is owed (KI-477).
+- **Context:** beside the new notices and the status panel, KDE's tray list, clipboard, devices, media player and choice of screens each had another shape, other buttons and other margins.
+- **Decision:** the same way as in D-515 for all of them: KDE's compiled programs keep the lists, mount the disks and set the screens, and the pages are ours. Nothing of KDE's is removed, so a version without the look has all of it back. The sounds are drawn by a program at the build, as the
+  icons are: no recorded file with a license of its own is needed, and the bytes are the same every time. Sign-in and sign-out are silent.
+- **Rejected:** (1) a program of our own that asks for passwords: whatever answers for polkit decides who becomes root, and a fault there is worse than a page with another shape. KDE's program loads its page only from inside itself, so the page stays KDE's. (2) Sounds from a collection: each has a
+  license and an author to name, and they would not be of one voice.
+- **Consequences:** more of KDE's names can change under us. `check.py` asks for them at every build. A tray that does not load would take the signs of all programs with it, so a new base needs the lab run too.
+- **Evidence:** `tests/test_look_tray.py`, `test_look_clipboard.py`, `test_look_devices.py`, `test_look_rest.py`, E-1034, [record](../evidence/notices-and-pop-ups/README.md#the-other-pop-ups-e-1034).
 
 ### D-520
 

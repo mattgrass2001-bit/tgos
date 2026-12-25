@@ -20,7 +20,12 @@ APPLETS, PACKAGES, MODULES = "usr/lib64/qt6/plugins/plasma/applets", "usr/share/
 LOOKS = "usr/share/plasma/look-and-feel"
 # what startplasma has to know for plasma-workspace/env/tgos-look.sh to work; Qt keeps some of its words with two bytes for each letter
 WORDS = {"startplasma-wayland": ("plasma-workspace/env", "/kdedefaults", "/package", "LookAndFeelPackage"),
-         "plasmashell": ("org.kde.plasma.workspace.osd", "osdValue", "osdMaxValue", "osdAdditionalText", "showingProgress")}   # and plasmashell for our Osd.qml
+         "plasmashell": ("org.kde.plasma.workspace.osd", "osdValue", "osdMaxValue", "osdAdditionalText", "showingProgress"),   # and plasmashell for our Osd.qml
+         # programs that look in their own folder, or on the disk, for the page that we put there: the emoji, the keys of the on-screen keyboard, the choice of screens
+         "plasma-emojier": ("org.kde.plasma.emoji.app", "Emojier"),
+         "plasma-keyboard": ("qml_org_kde_plasma_keyboard_main_qml", "panelFillScreenWidth", "soundEnabled", "vibrationEnabled", "vibrationMs"),
+         "../libexec/kscreen_osd_service": ("org.kde.kscreen.osd", "OsdSelector", "actions", "clicked", "moveRight")}
+INSIDE = "org.kde.plasma.keyboard",                  # a module that is in the program that asks for our file, and nowhere on the disk
 LANGUAGES = "cs", "da", "de", "es", "fi", "fr", "it", "ja", "ko", "nb", "nl", "pl", "pt", "pt_BR", "ru", "sv", "tr", "uk", "zh_CN", "zh_TW"
 OSD, TIPS = f"{MODULES}/org/kde/plasma/workspace/osd", f"{MODULES}/org/kde/plasma/core"
 TASKBAR = f"{PACKAGES}/org.kde.plasma.icontasks", f"{APPLETS}/org.tgos.taskbar.so"
@@ -116,7 +121,7 @@ def borrowed(files: list[Path]) -> set[tuple[str, str, str]]:
         text = file.read_text()
         own = re.search(r'\bdomain(?:: | = )"([^"]+)"', text)
         for kind, catalog, words in re.findall(r'\bi18nd(c?p?)\(\s*("[^"]+"|(?:page\.)?domain),\s*("(?:[^"\\]|\\.)*"(?:,\s*"(?:[^"\\]|\\.)*")?)', text):
-            said = re.findall(r'"((?:[^"\\]|\\.)*)"', words)
+            said = [x.replace("\\n", "\n") for x in re.findall(r'"((?:[^"\\]|\\.)*)"', words)]
             found.add((catalog.strip('"') if catalog[0] == '"' else own[1], said[0] if "c" in kind else "", said["c" in kind]))
         for words in re.findall(r'\["([\w.-]+)", "([^"]*)", "([^"]+)"\]', text if file.name == "words.js" else ""):
             found.add(words)
@@ -239,7 +244,7 @@ def after(root: Path) -> list[str]:
             program = root / APPLETS / (item.replace("/", ".") + ".so")
             if not program.is_file() or page.encode("utf-16be") not in program.read_bytes():
                 gone.append(f"the page {page} of {program.name}")
-    for module in sorted({m for f in ours for m in re.findall(r"(?m)^import (org\.[\w.]+)", f.read_text())}):
+    for module in sorted({m for f in ours for m in re.findall(r"(?m)^import (org\.[\w.]+)", f.read_text())} - set(INSIDE)):
         need(f"the QML module {module}", f"{MODULES}/{module.replace('.', '/')}/qmldir")
 
     gone += unknown(root, ours, [f for f in (package / "contents/ui").glob("*.qml") if f not in ours])
