@@ -58,12 +58,15 @@ def box(tmp_path, monkeypatch):
     home.mkdir()
     lib.mkdir()
     real = Path(os.path.realpath(lib))
+    (tmp_path / "no-drives").mkdir()                                             # the drives of the machine that runs the tests are not asked (tests/test_built_in_drives.py has some)
+    (tmp_path / "no-drives" / "lsblk").write_text("#!/bin/sh\necho '{\"blockdevices\": []}'\n")
+    (tmp_path / "no-drives" / "lsblk").chmod(0o755)
 
     def run(libs, mounts, old=False, extra=()):
         (tmp_path / "l.vdf").write_text(vdf(*[str(l) for l in libs], old=old))
         (tmp_path / "mi").write_text("\n".join([ROOT_LINE, *mounts]) + "\n")
         return subprocess.run([sys.executable, "-I", "-c", WITH_ROOM, str(HELPER), "--vdf", str(tmp_path / "l.vdf"), "--mountinfo", str(tmp_path / "mi"), "--home", str(home), *extra],
-                              capture_output=True, text=True, timeout=30, env={"PATH": os.environ["PATH"], "LC_ALL": "C"})
+                              capture_output=True, text=True, timeout=30, env={"PATH": f"{tmp_path / 'no-drives'}:{os.environ['PATH']}", "LC_ALL": "C"})
     return SimpleNamespace(home=home, lib=lib, real=real, run=run, tmp=tmp_path)
 
 
@@ -138,7 +141,33 @@ def test_a_linux_format_with_nothing_wrong_is_clean_and_says_where_it_looked(box
 def test_read_only_is_found_in_the_mount_options_and_in_the_file_system_options(box):
     for opts, sup in (("ro,relatime", "rw"), ("rw,relatime", "ro")):
         done = box.run([box.lib], [mount_line(str(box.real), "ext4", opts, sup)])
-        assert done.returncode == 1 and "mounted read-only" in done.stdout and "READ-ONLY" in done.stdout, (opts, sup, done.stdout)
+        assert done.returncode == 1 and "mounted read-only" in done.stdout and "READ-ONLY" in done.stdout and "Windows" not in done.stdout, (opts, sup, done.stdout)
+
+
+def test_a_windows_that_sleeps_on_this_very_drive_is_not_ended_by_ntfsfix(box):
+    """The driver keeps the drive read-only for the file `hiberfil.sys` on it. ntfsfix leaves that file alone, empties the journal, and the drive stays read-only (KI-505)."""
+    mounts = [mount_line(str(box.real), "ntfs3", "ro,relatime")]
+    said = box.run([box.lib], mounts).stdout
+    assert "Only if that Windows is gone for good, close the drive in the file manager and run `sudo ntfsfix /dev/sdb1` once:" in said and "stays read-only" not in said
+    (box.real / "hiberfil.sys").touch()
+    said = box.run([box.lib], mounts).stdout
+    assert "Only if that Windows is gone for good, copy your games to a drive with Btrfs or ext4: this one stays read-only." in said and "ntfsfix" not in said
+
+
+def test_a_library_on_built_in_emmc_storage_is_told_apart_from_an_sd_card(box, monkeypatch, tmp_path):
+    """Both are called mmcblk, and `lsblk` says of both that they can be unplugged. TGOS mounts neither at the start; a card is opened when it is put in."""
+    m = load()
+    for name, kind in (("mmcblk0", "MMC"), ("mmcblk1", "SD")):
+        (tmp_path / "sys" / name / "device").mkdir(parents=True)
+        (tmp_path / "sys" / name / "device/type").write_text(kind + "\n")
+    monkeypatch.setattr(m, "Path", lambda *parts: Path(str(Path(*parts)).replace("/sys/class/block", str(tmp_path / "sys"))))
+    part = lambda name, **more: {"name": f"/dev/{name}", "type": "part", "fstype": "ext4", "size": "58G", "hotplug": True, "mountpoints": [None], "label": "Games", "partlabel": None, "uuid": name} | more
+    drives = [part("mmcblk0p3"), part("mmcblk1p1", label="Card"), part("mmcblk0p1", fstype="ntfs"), part("mmcblk0p2", mountpoints=["/x"]), part("mmcblk9p1")]
+    monkeypatch.setattr(m, "disks", lambda: drives)
+    said = m.not_there("/gone/SteamLibrary", [], {}).text
+    assert said.endswith("TGOS doesn't mount a drive on built-in eMMC storage by itself: /dev/mmcblk0p3 (Games, 58G). If your games are on it, open it in the file manager after each start, or give it a place in /etc/fstab."), said
+    del drives[0]
+    assert "eMMC" not in m.not_there("/gone/SteamLibrary", [], {}).text
 
 
 @pytest.mark.parametrize("fstype", ["ntfs3", "ntfs-3g", "fuseblk"])
@@ -146,7 +175,7 @@ def test_a_read_only_windows_drive_says_first_that_windows_did_not_let_go_of_it(
     """Fast Startup is on by default: TGOS opens such a drive read-only, and nothing else said why (IN-24)."""
     for opts, sup in (("ro,relatime", "rw"), ("rw,relatime", "ro")):
         done = box.run([box.lib], [mount_line(str(box.real), fstype, opts, sup)])
-        assert done.returncode == 1 and levels(done.stdout) == ["PROBLEM", "PROBLEM"], done.stdout
+        assert done.returncode == 1 and levels(done.stdout) == ["PROBLEM", "PROBLEM", "NOTE"], done.stdout
         first = next(l for l in done.stdout.splitlines() if l.startswith("  PROBLEM: "))
         assert "did not let go of it" in first and "Fast Startup" in first and "hibernation" in first and "Start Windows" in first and "Do not force" in first, done.stdout
         assert "pulled out of a running Windows" in first and "eject it there" in first, done.stdout
@@ -323,7 +352,7 @@ def test_wrong_use_is_exit_2(box, args):
 
 # --- it changes nothing -------------------------------------------------------------------------------------------------------------------
 
-def test_it_changes_nothing_and_starts_no_program(box):
+def test_it_changes_nothing_and_starts_no_program_but_lsblk(box):
     log = box.tmp / "called"
     bin_dir = box.tmp / "bin"
     bin_dir.mkdir()
@@ -342,7 +371,8 @@ def test_it_changes_nothing_and_starts_no_program(box):
     assert done.returncode == 1
     assert snapshot() == before and (box.lib / "keep").read_text() == "x" and not log.exists()
     src = HELPER.read_text()
-    assert not re.search(r"\bsubprocess\b|os\.system|os\.popen|os\.exec|os\.remove|os\.unlink|os\.chmod|os\.chown|shutil\.(rmtree|move|copy)|open\([^)]*[\"']w", src)
+    assert re.findall(r"subprocess\.(?:run|call|check_\w+|Popen|getoutput|getstatusoutput)\(\S*", src) == ['subprocess.run(["lsblk",'], "it only asks which drives there are"
+    assert not re.search(r"os\.system|os\.popen|os\.exec|os\.remove|os\.unlink|os\.chmod|os\.chown|shutil\.(rmtree|move|copy)|open\([^)]*[\"']w", src)
 
 
 # --- real shapes of the files: a layout like Bazzite's, a byte order mark, deep nesting, control characters ---------------------------------------
@@ -562,7 +592,7 @@ def test_control_characters_are_hidden_everywhere_they_are_printed_and_other_let
     assert "\\x1b[31m" in out and "Spiele Größe ★" in out
 
 
-def test_it_writes_nothing_and_starts_nothing_in_any_branch_not_only_in_one(box, monkeypatch, capsys):
+def test_it_writes_nothing_and_starts_only_lsblk_in_any_branch_not_only_in_one(box, monkeypatch, capsys):
     """Every audit event of Python that writes, creates, removes, renames or starts something, over runs that reach every branch of the check."""
     import sys as _sys
     m = load()
@@ -598,7 +628,7 @@ def test_it_writes_nothing_and_starts_nothing_in_any_branch_not_only_in_one(box,
     finally:
         active[0] = False
     capsys.readouterr()
-    assert events == [], events
+    assert [(event, what[0]) for event, what in events] == [("subprocess.Popen", "lsblk")], events            # asked once, for the folders that are not there
 
 
 # --- the recipe and the image ---------------------------------------------------------------------------------------------------------

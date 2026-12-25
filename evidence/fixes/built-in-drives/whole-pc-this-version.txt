@@ -1,0 +1,44 @@
+built-in-drives-at-the-start: cases KI-506, KI-507. VIRTUAL. 2026-12-24 23:33:26Z, seed 1798154676, 3186a6389a6f79bf0d07609a3bf18f90198ab756, as installed
+the PC runs sha256:bccb98eecf038c6c5d06238d4093e61bd8c3b59c82bc7c55b20a5b406798d777: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
+Started ublue-os-media-automount.service - Mount partitons automaticaly.
+Started unit run-media-system-Games.mount for mount point: /run/media/system/Games
+Started unit run-media-system-Games\x2d9d786704.mount for mount point: /run/media/system/Games-9d786704
+Started unit run-media-system-Other.mount for mount point: /run/media/system/Other
+Skipping /dev/vda1: not an SSD or NVME device
+Skipping /dev/vda2: not an SSD or NVME device
+Skipping /dev/vda3: not an SSD or NVME device
+success
++++ ok: all three drives are mounted: {'one': '/run/media/system/Games', 'two': '/run/media/system/Games-9d786704', 'other': '/run/media/system/Other'}
++++ ok: one of the two is where it always was, the other one has a folder of its own: ['/run/media/system/Games', '/run/media/system/Games-9d786704']
++++ ok: a library that was added when the file manager had mounted the drive is found, and none of the others that have its name: Steam's list: /tmp/lab.vdf: 1 library folder
+
+/run/media/tgos/Games1/SteamLibrary
+  Drive: no mount found for it
+  PROBLEM: The folder is not there. This library is now at "/run/media/system/Games-9d786704/SteamLibrary". Add that path in Steam's Storage settings.
+
+1 problem in 1 library. Nothing was changed.
++++ ok: after the cables were changed each drive is where it was: {'one': '/run/media/system/Games', 'two': '/run/media/system/Games-9d786704', 'other': '/run/media/system/Other'}
++++ ok: the PC has a swap with the mark of a hibernated Linux: ['swsuspend']
+Started ublue-os-media-automount.service - Mount partitons automaticaly.
+Started unit run-media-system-Other.mount for mount point: /run/media/system/Other
+Started unit run-media-system-Games.mount for mount point: /run/media/system/Games
+Skipping /dev/sdd1: another Linux on this PC is hibernated (/dev/sdd2) and may still use it. Start that Linux and shut it down.
+Skipping /dev/sdd2: unsupported filesystem type 'swsuspend'
+Skipping /dev/sdd3: another Linux on this PC is hibernated (/dev/sdd2) and may still use it. Start that Linux and shut it down.
+Skipping /dev/vda1: not an SSD or NVME device
+Skipping /dev/vda2: not an SSD or NVME device
+Skipping /dev/vda3: not an SSD or NVME device
+success
++++ ok: nothing of the hibernated Linux is mounted, and the other drives are: {'one': '/run/media/system/Games', 'two': '/run/media/system/Games-9d786704', 'other': '/run/media/system/Other'}
++++ ok: the journal says why, of both
++++ ok: and so does the check of the games drives: Steam's list: /tmp/lab.vdf: 1 library folder
+
+/run/media/system/Asleep/SteamLibrary
+  Drive: no mount found for it
+  PROBLEM: The folder is not there. Another Linux on this PC was hibernated instead of shut down, and it may still be using /dev/sdd1 (Asleep, 200M) and /dev/sdd3 (Asleep-too, 200M). TGOS doesn't mount this at the start, because files on it could be damaged. Start the other Linux, shut it down, and start TGOS again. Don't open the drive in the file manager before that. If that Linux is no longer on this PC, open the app Disks, choose the partition /dev/sdd2, where it kept its memory, delete it with the minus button, and restart. If your games are on another drive, open that drive in the file manager and run this again.
+
+1 problem in 1 library. Nothing was changed.
++++ ok: the other Linux was started and shut down: ['swap']
++++ ok: now its drives are mounted too: {'asleep1': '/run/media/system/Asleep', 'asleep3': '/run/media/system/Asleep-too', 'one': '/run/media/system/Games', 'two': '/run/media/system/Games-9d786704', 'other': '/run/media/system/Other'}
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

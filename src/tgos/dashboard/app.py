@@ -182,8 +182,8 @@ def info_card(title: str, status: str, text: str, lines: list[str], notes: list[
     return card(*parts, spacing=8, css="tgos-tile")
 
 
-# Only the three addresses that simple.py writes: a saved report, which any program of the player can write, stands on the same page.
-LINKS = re.compile(rf"(?:{re.escape('https://aka.ms/myrecoverykey')}|{re.escape(upd.PROJECT)}/issues|{re.escape(simple.GUIDE)}(?:#[a-z0-9-]*[a-z0-9])?)(?![A-Za-z0-9/_#?&%-])")
+# Only the four addresses that simple.py writes: a saved report, which any program of the player can write, stands on the same page.
+LINKS = re.compile(rf"(?:{re.escape('https://aka.ms/myrecoverykey')}|{re.escape(simple.MBR2GPT)}|{re.escape(upd.PROJECT)}/issues|{re.escape(simple.GUIDE)}(?:#[a-z0-9-]*[a-z0-9])?)(?![A-Za-z0-9/_#?&%-])")
 
 
 def with_commands(text: str) -> str:
@@ -199,7 +199,52 @@ def marked(text: str) -> str:
 def rich_label(markup: str) -> Gtk.Label:
     lb = label("", selectable=True)
     lb.set_markup(markup)
-    return lb
+    return with_links(lb)
+
+
+# A TGOS from its own ISO has no web browser until somebody installs one. KDE then asks which program should open the address, and offers none that can (IN-06). The app store is Bazaar, which is in the image.
+FIREFOX_PAGE = "appstream://org.mozilla.firefox"
+NO_BROWSER = ("This PC has no web browser yet", "You need one to open this page. To get Firefox, press \"Get Firefox\", then Install in the app store.\n\nYou can also open the page on your phone. This is its address:")
+NO_STORE = ("The app store didn't open", "Open Bazaar from the app menu, search for Firefox and install it.")
+
+
+def with_links(widget: Gtk.Widget) -> Gtk.Widget:
+    """`widget`, whose links and those of everything in it now go through open_link(). A row keeps the label of its subtitle inside."""
+    if isinstance(widget, (Gtk.Label, Gtk.LinkButton)):
+        widget.connect("activate-link", open_link)
+    child = widget.get_first_child()
+    while child is not None:
+        with_links(child)
+        child = child.get_next_sibling()
+    return widget
+
+
+def open_link(widget: Gtk.Label | Gtk.LinkButton, uri: str = "") -> bool:
+    """A link was pressed. False: a program for it is there, and GTK opens it. True: there is none, and a question says so. Nothing is downloaded: the button opens Firefox's page in the store."""
+    uri = uri or widget.get_uri()                                    # a button's signal doesn't bring the address
+    if Gio.AppInfo.get_default_for_uri_scheme(uri.partition(":")[0]) is not None:
+        return False
+
+    def answered(_dialog, response):
+        if response != "get":
+            return
+        try:
+            Gio.AppInfo.launch_default_for_uri(FIREFOX_PAGE, Gdk.Display.get_default().get_app_launch_context())
+        except GLib.Error as exc:
+            print(f"[dashboard] {FIREFOX_PAGE}: {exc.message}", file=sys.stderr, flush=True)
+            sorry = Adw.AlertDialog.new(*NO_STORE)
+            sorry.add_response("ok", "OK")
+            sorry.present(window)
+    window, d = widget.get_root(), Adw.AlertDialog.new(*NO_BROWSER)
+    address = label(uri, "tgos-mono", xalign=0.5)                    # not selectable: it would get the keyboard first, and be marked from end to end
+    address.set_justify(Gtk.Justification.CENTER)
+    d.set_extra_child(address)
+    d.add_response("close", "Not now")
+    d.add_response("get", "Get Firefox")
+    d.set_response_appearance("get", Adw.ResponseAppearance.SUGGESTED)
+    d.connect("response", answered)
+    d.present(window)
+    return True
 
 
 def with_margins(widget: Gtk.Widget, size: int) -> Gtk.Widget:
@@ -250,7 +295,7 @@ def help_group(entries: list[tuple[str, str]]) -> Adw.PreferencesGroup:
         row.set_title(GLib.markup_escape_text(what))
         row.set_subtitle(marked(how))
         row.add_css_class("tgos-read")
-        g.add(row)
+        g.add(with_links(row))
     return g
 
 
@@ -659,7 +704,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             row.add_css_class("tgos-read")
         if x.code:
             row.add_suffix(self.code_label(x))
-        return row
+        return with_links(row)
 
     def finding_row(self, x: simple.Item) -> Adw.PreferencesRow:
         """Something that is wrong: what to do about it is as easy to read as the rest of the page, and can be selected to copy a command."""
@@ -965,7 +1010,7 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     def build_updates(self, box: Gtk.Box):
         u = self.updates
-        help_link = Gtk.LinkButton.new_with_label(upd.HELP_URL, "Help page: when something goes wrong")
+        help_link = with_links(Gtk.LinkButton.new_with_label(upd.HELP_URL, "Help page: when something goes wrong"))
         help_link.set_halign(Gtk.Align.START)
         if u.state != "ok":
             box.append(card(hbox(10, status_icon("unknown", 22), label(u.message)), css="tgos-tile"))
@@ -990,7 +1035,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         if u.daily:
             parts.append(label(u.daily, "dim-label", "tgos-section-note"))
         if u.release_url:
-            news = Gtk.LinkButton.new_with_label(u.release_url, "What's new in this version")
+            news = with_links(Gtk.LinkButton.new_with_label(u.release_url, "What's new in this version"))
             news.set_halign(Gtk.Align.START)
             parts.append(news)
         box.append(card(*parts, spacing=8, css="tgos-verdict"))

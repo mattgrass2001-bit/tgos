@@ -32,6 +32,9 @@ source, and the README or record next to it names that source.
   (tests/fixtures/secureboot-dbx/License.txt). src/tgos/status/dbxlist.py is
   generated from that list and carries the same notice.
 - tests/fixtures/shim/: Fedora 45's signed shim binaries (shim's own licence).
+- tests/fixtures/base/ublue-os-media-automount.py: a script of Universal Blue's
+  package ublue-os-media-automount-udev 0.21, unchanged, Apache-2.0
+  (https://github.com/ublue-os/packages; tests/test_built_in_drives.py).
 - evidence/fetched/: files fetched from third parties as evidence.
 - packaging/look/draw/lines.json: outlines of line icons from Lucide 1.96.0
   (https://lucide.dev), ISC license, some of them from Feather, MIT license

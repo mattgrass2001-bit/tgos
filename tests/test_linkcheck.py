@@ -2,6 +2,7 @@
 project's main documents free of broken links on every run of the suite, in CI too."""
 from __future__ import annotations
 
+import importlib.util
 import re
 import subprocess
 import sys
@@ -87,3 +88,15 @@ def test_no_document_still_waits_for_a_result():
     documents = [p for p in REPO.rglob("*.md") if not any(part.startswith(".") for part in p.relative_to(REPO).parts)]
     assert len(documents) > 100
     assert [f"{p.relative_to(REPO)}: {place}" for p in documents for place in re.findall(r"@@[A-Z0-9_]+@@", p.read_text(errors="replace"))] == []
+
+
+def test_a_program_points_only_at_sections_that_the_guide_has():
+    """The guide's headings change with the guide, and a text of the system that names one must not lead nowhere (IN-12)."""
+    guide = REPO / "docs/install-and-recovery.md"
+    spec = importlib.util.spec_from_file_location("linkcheck", TOOL)
+    spec.loader.exec_module(tool := importlib.util.module_from_spec(spec))
+    links = [m for f in (REPO / "src/tgos").rglob("*.py") for m in re.findall(r"\{GUIDE\}#([\w-]+)", f.read_text())]
+    assert len(links) >= 2 and not set(links) - tool.anchors(guide)
+    headings = dict(re.findall(r"^#+ (\d+(?:\.\d+)?)\.? (.+)$", guide.read_text(), re.M))
+    said = re.findall(r"guide, section (\d+(?:\.\d+)?)", (REPO / "tools/switch-from-bazzite.py").read_text())
+    assert sorted(said) == ["2", "7.2"] and headings["2"] == "Install from the ISO" and "bad shim signature" in headings["7.2"]

@@ -42,6 +42,7 @@ swtpm-tools podman buildah skopeo gdisk mtools btrfs-progs xorriso rpm createrep
 What to know:
 
 - Commands inside have to wait longer. `LAB_SLOWER=10 lab/edge-cases.py` multiplies its limits, and the installed disk has longer limits for devices.
+- QEMU 8.2.2 with the lab's IOMMU sometimes ends with a segmentation fault here, with UEFI and with SeaBIOS. For a case that does not need the IOMMU, `LAB_IOMMU=off` turns it off.
 - More than one CPU is risky (`vm-create.sh --cpus 1`). With three, one start of four ended in a kernel panic ("Oops: int3" in `bpf_lsm_file_open`): the
   kernel changes its own code while another emulated CPU runs it. The PC restarted by itself after 30 seconds, as D-130 wants.
 - This machine's kernel reads no partition table, no FAT and has no fs-verity: `install-disk.sh` works around all three and says so at each place.

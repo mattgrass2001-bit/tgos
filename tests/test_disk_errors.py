@@ -93,9 +93,9 @@ def pc(tmp_path):
 # --- what is told ------------------------------------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("count, title, why", [
-    ("read_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't read some of its data", "The disk may be failing."),
-    ("write_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data", "The disk may be failing."),
-    ("flush_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data", "The disk may be failing."),
+    ("read_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't read some of its data", "The disk may be failing, or it loses its connection."),
+    ("write_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data", "The disk may be failing, or it loses its connection."),
+    ("flush_errs", "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data", "The disk may be failing, or it loses its connection."),
     ("corruption_errs", "Some data from the disk EXAMPLE SSD 1TB (nvme0n1) came back damaged", "A file or a game may be broken."),
     ("generation_errs", "Some data from the disk EXAMPLE SSD 1TB (nvme0n1) came back damaged", "A file or a game may be broken."),
 ])
@@ -361,29 +361,111 @@ def test_where_the_note_lies_and_when_it_is_written(pc, tmp_path, monkeypatch):
 
 # --- a disk that stopped taking data -----------------------------------------------------------------------------------------------------------------------
 
+def stops_writing(monkeypatch, home) -> list[int]:
+    """The home folder's file system: what the kernel says of it, with the flag "read-only" as soon as the first entry of the answer has it."""
+    flag = [os.ST_NOSUID]
+    monkeypatch.setattr(dh.os, "statvfs", lambda p: SimpleNamespace(f_flag=flag[0] if p == home else 0))
+    return flag
+
+
 def test_a_home_that_went_read_only_is_told_at_once_and_once(tmp_path, monkeypatch):
-    ran, flag, code = [], [0], [1]
-    monkeypatch.setattr(dh.os, "statvfs", lambda p: SimpleNamespace(f_flag=flag[0] if p == tmp_path else 0))
+    ran, flag, code = [], stops_writing(monkeypatch, tmp_path), [1]
     run = lambda argv: ran.append(argv) or SimpleNamespace(returncode=code[0])  # noqa: E731
-    dh.tell_read_only(tmp_path, tmp_path / "run", run)
-    assert ran == []
+    assert dh.tell_read_only(tmp_path, tmp_path / "run", run) is False and ran == []
     flag[0] = os.ST_RDONLY | os.ST_NOSUID
-    dh.tell_read_only(tmp_path, tmp_path / "run", run)                                         # the desktop did not take it: it comes again
+    assert dh.tell_read_only(tmp_path, tmp_path / "run", run) is True                          # the desktop did not take it: it comes again
     code[0] = 0
-    dh.tell_read_only(tmp_path, tmp_path / "run", run)
-    dh.tell_read_only(tmp_path, tmp_path / "run", run)
+    assert dh.tell_read_only(tmp_path, tmp_path / "run", run) is dh.tell_read_only(tmp_path, tmp_path / "run", run) is True
     assert len(ran) == 2 and ran[1][:-2] == [str(dh.SHOW), "--urgency=critical", "--icon=drive-harddisk"]              # no time limit: it stays until it is closed
     title, body = ran[1][-2:]
-    assert title == "TGOS can't save your files right now" and "Restart the PC now" in body and len(title) <= 95 and len(body) <= 280
+    assert title == "TGOS can't save your files right now" and len(title) <= 95 and len(body) <= 280
+
+
+@pytest.mark.parametrize("options, stopped", [("rw,errors=remount-ro", False), ("rw,errors=remount-ro,emergency_ro", True), ("rw,shutdown", True), ("rw,shutdown_not", False)])
+def test_an_ext4_that_gave_up_is_seen_by_its_own_options(tmp_path, options, stopped):
+    """Since Linux 6.15 the mount stays "rw". The lines are those of Linux 6.18 after an error that was set off by hand (/sys/fs/ext4/loop1/trigger_fs_error)."""
+    dev = tmp_path.stat().st_dev
+    lines = tmp_path / "mountinfo"
+    lines.write_text(f"70 28 {os.major(dev)}:{os.minor(dev) + 1} / /other rw,relatime - ext4 /dev/loop2 rw,emergency_ro\n71 28 {os.major(dev)}:{os.minor(dev)} / /home rw,relatime shared:1 - ext4 /dev/loop1 {options}\n")
+    assert dh.stopped_writing(tmp_path, lines) is stopped
+    assert dh.stopped_writing(tmp_path, tmp_path / "nothing") is False
+
+
+def test_a_disk_that_stopped_saving_has_one_notice_with_one_order(pc, monkeypatch):
+    """MX-01: "Restart the PC now, then copy your files" came together with "Copy your files now". The copy comes first: after the restart the disk may not start the PC any more, and then the installer's stick is the way to the files."""
+    urgent, flag = [], stops_writing(monkeypatch, pc.home)
+    monkeypatch.setattr(dh, "file_system", lambda place: FS if place == pc.home else "")
+    look = lambda: dh.errors(pc.root, {"XDG_RUNTIME_DIR": str(pc.run)}, pc.home, lambda argv, meanwhile: pc.shown.append(tuple(argv[-2:])) or 0, lambda: NOW,  # noqa: E731
+                             lambda home, session: dh.tell_read_only(home, session, lambda argv: urgent.append(argv[-2:]) or SimpleNamespace(returncode=0)))
+    pc.counts()
+    look()
+    other = "99999999-2222-3333-4444-555555555555"
+    block(pc.root, "sda", "pci0000:00/0000:00:17.0/ata1", "OTHER DISK", parts=("sda1",))
+    btrfs(pc.root, on=("sda1",), fs=other)
+    pc.counts(write_errs=17)
+    btrfs(pc.root, on=("sda1",), fs=other, read_errs=1)
+    flag[0] = os.ST_RDONLY
+    assert [look(), look()] == [0, 0]
+    ((title, body),) = urgent
+    order = [body.index(word) for word in ("copy your important files", "restart the PC", "If it doesn't start", "USB stick with the TGOS installer", "help page")]
+    assert title == "TGOS can't save your files right now" and order == sorted(order)
+    assert [title for title, _ in pc.shown] == ["The disk OTHER DISK (sda) couldn't read some of its data"]            # another disk has its own notice as ever: nothing should be copied to it
+    flag[0] = 0                                                                                # after the restart, if btrfs could still save its counts. A disk that refused every write has kept none
+    look()
+    assert pc.shown[-1][0] == "The disk EXAMPLE SSD 1TB (nvme0n1) couldn't save some data" and len(pc.shown) == 2 and len(urgent) == 1
+
+
+def test_the_file_system_is_asked_of_the_kernel(tmp_path, monkeypatch):
+    raw = bytes(16) + bytes.fromhex(FS.replace("-", "")) + bytes(1024 - 32)
+    monkeypatch.setattr(dh.fcntl, "ioctl", lambda fd, what, size: raw if what == 0x94 << 8 | 31 | 1024 << 16 | 2 << 30 and len(size) == 1024 else b"")
+    assert dh.file_system(tmp_path) == FS
+    monkeypatch.undo()
+    (tmp_path / "file").touch()
+    assert dh.file_system(Path("/proc/self")) == dh.file_system(tmp_path / "missing") == ""    # not btrfs, and not there
 
 
 def test_each_look_asks_for_it_first_and_again_while_a_notice_waits(pc):
     pc.counts()
     pc.look()
-    assert pc.asked == [(pc.home, pc.run / "tgos")]
+    assert set(pc.asked) == {(pc.home, pc.run / "tgos")}
+    before = len(pc.asked)
     pc.counts(read_errs=1)
     pc.look()
-    assert len(pc.asked) == 3
+    assert len(pc.asked) > before + 1
+
+
+@pytest.mark.parametrize("about", ["home", "beside", "other"])
+def test_the_home_disk_stops_while_a_notice_waits_for_a_game_to_end(pc, tmp_path, monkeypatch, about):
+    """Through the program itself. The waiting notice about the home folder's disk is taken back and not noted as told. One about another disk waits on, for the person is about to copy files there, and the one about the home
+    folder's disk does not come after it. BESIDE: errors in another file system on the home folder's disk, such as one for games."""
+    urgent, flag, game, sent, other = [], stops_writing(monkeypatch, pc.home), tmp_path / "game", tmp_path / "sent", "00000000-2222-3333-4444-555555555555"
+    monkeypatch.setattr(dh, "file_system", lambda place: FS)
+    (tmp_path / "show").write_text(f'#!/bin/bash\nwhile [[ -e {game} ]]; do sleep 0.05; done; echo "${{@: -2:1}}" >>{sent}\n')
+    (tmp_path / "show").chmod(0o755)
+    monkeypatch.setattr(dh, "SHOW", tmp_path / "show")
+    block(pc.root, "sda", "pci0000:00/0000:00:17.0/ata1", "OTHER DISK", parts=("sda1",))
+    btrfs(pc.root, on=("sda1",) if about != "beside" else ("nvme0n1p1",), fs=other, read_errs=int(about != "home"))
+    pc.counts(write_errs=int(about == "home"))
+    game.touch()
+    waits = []
+
+    def show(argv, meanwhile):
+        def later():
+            waits.append(1)
+            if len(waits) == 2:
+                flag[0] = os.ST_RDONLY
+                pc.counts(write_errs=5)
+            if len(waits) == 4:
+                game.unlink()                                                                  # the player leaves the game
+            return meanwhile()
+        return dh.show_and_watch(argv, later, 0.1)
+    monkeypatch.setattr(dh, "error_counts", lambda root, real=dh.error_counts: dict(sorted(real(root).items())))              # the other disk first
+    code = dh.errors(pc.root, {"XDG_RUNTIME_DIR": str(pc.run)}, pc.home, show, lambda: NOW, lambda home, session: dh.tell_read_only(home, session, lambda argv: urgent.append(argv[-2]) or SimpleNamespace(returncode=0)))
+    assert urgent == ["TGOS can't save your files right now"]
+    if about != "other":
+        assert code == 1 and len(waits) == 2 and not sent.exists() and "_told" not in "".join(f.read_text() for f in tmp_path.rglob("disk-errors.json"))
+    else:
+        assert code == 0 and len(waits) == 4 and sent.read_text() == "The disk OTHER DISK (sda) couldn't read some of its data\n"
 
 
 def test_it_is_told_too_while_another_notice_waits_for_a_game_to_end(tmp_path):
@@ -391,6 +473,11 @@ def test_it_is_told_too_while_another_notice_waits_for_a_game_to_end(tmp_path):
     began = time.monotonic()
     assert dh.show_and_watch(["sh", "-c", "sleep 1; exit 3"], lambda: looked.append(1), 0.2) == 3
     assert 3 <= len(looked) <= 6 and time.monotonic() - began < 5
+
+
+def test_a_notice_that_still_waits_is_taken_back_when_the_disk_stops_saving(tmp_path):
+    began = time.monotonic()
+    assert dh.show_and_watch(["sh", "-c", "exec sleep 30"], lambda: True, 0.2) != 0 and time.monotonic() - began < 5      # not shown, so it is not noted as told
     assert inspect.signature(dh.show_and_watch).parameters["seconds"].default == 60
 
 

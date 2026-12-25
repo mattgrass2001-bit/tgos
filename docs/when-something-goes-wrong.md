@@ -203,7 +203,7 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 | "crashed", or "with an error" | Start it again. If it crashes every time, let Steam check its files: the game's Properties, Installed Files, Verify integrity |
 | "the PC ran out of memory" | [The section about memory](#the-pc-ran-out-of-memory-or-a-notice-says-memory-shortage-avoided) |
 | "the graphics card stopped responding" | [The section about the graphics card](#my-game-is-frozen-or-a-notice-says-the-graphics-card-stopped-responding) |
-| "its drive is gone" | Plug the drive in again, or restart the PC if it is a built-in one. Then restart Steam. If it happens again, try another cable. A built-in drive that disappears may be failing: copy your files to another one |
+| "its drive is gone" | Plug the drive in again, or restart the PC if it is a built-in one. Then restart Steam. If it happens again, try another cable. A built-in drive that disappears may be failing or lose its connection: copy your files to another one, and see [what to check](#a-notice-says-a-disk-is-failing-data-is-damaged-or-files-cant-be-saved-or-that-two-disks-hold-the-same-tgos) |
 | "after the PC woke up" | Start it again. Next time, close the game before the PC sleeps |
 | "without saying why" | Start it again and watch for a message in the game's own window. If you closed it yourself, ignore the notice |
 
@@ -263,7 +263,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
 | A virtual machine that you start without root says that it may not open `/dev/vhost-net` or `/dev/vhost-vsock`, or has a slow network over a bridge, from version 0.9 on (GNOME Boxes and quickemu use neither as they come) | `grep -q '^kvm:' /etc/group \|\| grep '^kvm:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG kvm $USER`, then restart. To take it back: `sudo gpasswd -d $USER kvm` and a restart |
 | A program for AI does not find the PC's AI processor (NPU), or says "permission denied" about `/dev/accel/accel0`, from version 0.9 on | `grep -q '^render:' /etc/group \|\| grep '^render:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG render $USER`, then restart. A container of Podman also needs `--group-add keep-groups`. To take it back: `sudo gpasswd -d $USER render` and a restart. **[UNTESTED]** |
-| A USB or Thunderbolt device or an SD card that you plug in while the PC is locked does nothing, from version 0.9 on | unlock the PC, and it works. Keyboards and mice work at once; if a new one does not, wait half a minute, or restart the PC with it plugged in. After the unlocking a message names a new device that can type: pull it out if you do not know it. For a PC at whose screen nobody logs in: `sudo systemctl mask --now tgos-devices-while-locked.service` |
+| A USB or Thunderbolt device or an SD card that you plug in while the PC is locked does nothing, from version 0.9 on | unlock the PC, and it works. On a PC with several accounts, a card in the PC's own slot opens by itself only for the first account; the others open it with a click in the file manager. Keyboards and mice work at once; if a new one does not, wait half a minute, or restart the PC with it plugged in. After the unlocking a message names a new device that can type: pull it out if you do not know it. For a PC at whose screen nobody logs in: `sudo systemctl mask --now tgos-devices-while-locked.service` |
 | A program says "Address family not supported" for a "vsock" socket, or `ss --vsock` shows nothing, from version 0.9 on | `sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf`, then `printf '%s\n' vsock_loopback vsock_diag \| sudo tee /etc/modules-load.d/vsock.conf`, then restart |
 | `machinectl`, `importctl`, `portablectl`, `updatectl`, `storagectl` or `ssh .host` says "Permission denied" or "Access denied", from version 0.9 on | put `sudo` before it |
 | A profiler (`perf`, `rr`, Tracy) says "Permission denied" or "Operation not permitted", from version 0.9 on | put `sudo` before it; inside a container that you start without root (Distrobox, podman) that does not help: `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-perf` |
@@ -433,14 +433,21 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
   ([Install from the ISO](install-and-recovery.md#2-install-from-the-iso)).
 - **"The disk ... shows warning signs"**: the disk still works, but it has had errors. Keep a copy of your files on another disk.
 - **"The disk ... couldn't read some of its data"** or **"... couldn't save some data"** (from version 0.9 on): the disk answered with an error. Copy your important files to another disk **now**.
-  A disk with a cable: shut down and press the cable in firmly at both ends. If the notice comes again, replace the disk.
+  Then make sure that the connection is not the cause:
+  - A disk with a cable: shut down and press the cable in firmly at both ends.
+  - An SSD on the mainboard (its name begins with `nvme`): shut down and take the PC off the power for ten seconds. If the notice comes again, install the newest BIOS and the newest firmware of the SSD, from their makers' pages. Mind [the BitLocker key](#four-things-to-know-first) first.
+
+  If the notice still comes, replace the disk.
 - **"Some data from the disk ... came back damaged"** (from version 0.9 on): TGOS checks what it reads from the disk, and something was not what had been saved. Copy your important files to another disk **now**. Then:
   1. Let the launcher check the files of your games, also of those that still start. In Steam: right-click the game, **Properties**, **Installed Files**, **Verify integrity of game files**. A file of your own that no longer opens has to come from a copy.
   2. If the memory (RAM) runs overclocked or with a memory profile (XMP or EXPO), turn that off in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. Bad memory damages files on a disk that is fine.
   3. As long as a damaged file is still there, the notice comes again, once a week at most. If it comes although you have repaired your games and replaced the files that don't open, have the memory tested.
      If the memory is fine, replace the disk.
-- **"TGOS can't save your files right now"** (from version 0.9 on): something went wrong while saving, and TGOS stopped writing to the disk to protect your files. Restart the PC now, then copy your important files to another disk. If it
-  comes again, turn off any overclock and memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. If it still comes, have the memory tested. If the memory is fine, replace the disk.
+- **"TGOS can't save your files right now"** (from version 0.9 on): something went wrong while saving, and TGOS stopped writing to the disk to protect your files. What you do now isn't saved.
+  1. Copy your important files to another disk or a USB stick **before** you restart. If your folders don't open, go on with step 2 and copy the files after it.
+  2. Restart the PC. If it doesn't start, [the installer's stick is the way to your files](#nothing-starts-at-all).
+  3. If the notice comes again, make sure that the disk's connection is not the cause: the two steps are above, in the entry "couldn't save some data".
+     If it still comes, turn off any overclock and memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. Then have the memory tested. If the memory is fine, replace the disk.
 - **"Two disks hold the same TGOS"**: one disk is a copy of the other, for example after you moved to a larger one. The PC cannot tell them apart, so files and updates may go to either one.
   Shut down and unplug the disk that you do not want to use. The notice names both by model and size.
 
@@ -453,6 +460,8 @@ its one-time boot menu key (often F8, F11 or F12), with Secure Boot on.
 **If you want your files first:** choose "Troubleshooting", "Rescue a TGOS system", type `1`, press Enter. An encrypted disk
 asks for its passphrase (US keyboard layout). Press Enter again for a command line. Your files are in `/mnt/sysimage/home`.
 Copy them to another disk, not to the stick that you started from. That needs some Linux knowledge, so ask for help. `exit` restarts.
+
+**If it says "No Linux systems found" or that an error occurred while mounting, or if that folder is empty,** the disk may take no more data. Open it for reading only: `lsblk -pf` lists the disks of the PC, and the large line with `btrfs` begins with a name such as `/dev/nvme0n1p3`. Type `mkdir /tmp/files`, then `mount -o ro,rescue=all /dev/nvme0n1p3 /tmp/files` with that name. Your files are in `/tmp/files/home`. With an encrypted disk the large line says `crypto_LUKS` instead: first type `cryptsetup open --readonly /dev/nvme0n1p3 files` with that name and give the passphrase, then take `/dev/mapper/files` for the mount **[UNTESTED]**.
 
 **Reinstalling erases the disk you choose, with all files on it,** also your files in TGOS: they lie on the same partition as the
 system. With Windows on the same disk, delete only TGOS's two partitions; a wrong click can delete Windows. Read [Install from the

@@ -1,0 +1,115 @@
+# UNIT. Anaconda 45.30's own code for automatic and custom partitioning and its own check of the plan, on files that it takes for disks. Only plans: nothing is written. EFI and the boot loader are stand-ins.
+# "windows-100-with-20-free": 100 GiB with Windows' four partitions and 20 GiB that belong to nobody. Btrfs, where no other scheme is named. "error" is a line with which the installation cannot begin; with a
+# "warning" it can. "..." stands for the product's name, which these runs do not know.
+
+##### Which line text mode marks first: Anaconda's own page, after its own parser has read the line of the installer's defaults
+without a clearpart line (0.1.10): mode DEFAULT, text mode marks: ['Use All Space']
+clearpart --none: mode CLEAR_NONE, text mode marks: ['Use Free Space']
+clearpart --none, then --all: mode CLEAR_ALL, text mode marks: ['Use All Space']
+
+##### With image/installer/product/etc/anaconda/conf.d/90-tgos.conf as it is now
+error below: {'/': '28 GiB'} | warning below: {'/': '40 GiB', '/usr': '250 MiB', '/tmp': '50 MiB', '/var': '384 MiB', '/home': '100 MiB', '/boot': '1024 MiB', '/boot/efi': '500 MiB'} | scheme: 1
+empty-32GB-disk | Use Free Space: empty disk | / 27.21 GiB, /boot 2 GiB, /home 27.21 GiB | error: Your / partition size is lower than required 28 GiB. | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+empty-32GB-disk | Use Free Space, encrypted: empty disk | / 27.2 GiB, /boot 2 GiB, /home 27.2 GiB | error: Your / partition size is lower than required 28 GiB. | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+empty-32GB-disk | Use All Space: empty disk | / 27.21 GiB, /boot 2 GiB, /home 27.21 GiB | error: Your / partition size is lower than required 28 GiB. | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+empty-42GiB | Use Free Space: empty disk | / 39.41 GiB, /boot 2 GiB, /home 39.41 GiB | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+empty-42GiB | Use Free Space, encrypted: empty disk | / 39.4 GiB, /boot 2 GiB, /home 39.4 GiB | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+empty-42GiB | Use All Space: empty disk | / 39.41 GiB, /boot 2 GiB, /home 39.41 GiB | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+empty-44GiB-lab | Use Free Space: empty disk | / 41.41 GiB, /boot 2 GiB, /home 41.41 GiB
+empty-44GiB-lab | Use Free Space, encrypted: empty disk | / 41.4 GiB, /boot 2 GiB, /home 41.4 GiB
+empty-44GiB-lab | Use All Space: empty disk | / 41.41 GiB, /boot 2 GiB, /home 41.41 GiB
+empty-44GiB-lab | Use Free Space, Standard Partition: empty disk | / 41.41 GiB, /boot 2 GiB
+empty-44GiB-lab | Use Free Space, LVM: empty disk | / 41.41 GiB, /boot 2 GiB
+empty-44GiB-lab | Use Free Space, LVM Thin Provisioning: empty disk | / 33.02 GiB, /boot 2 GiB | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+empty-44GiB-lab | Custom, / with 30000 MiB and a /home of its own (the lab's case 11.10): / 29.3 GiB, /boot 2 GiB, /home 12.12 GiB | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+empty-64GB-emmc | Use Free Space: empty disk | / 55.61 GiB, /boot 2 GiB, /home 55.61 GiB
+empty-64GB-emmc | Use Free Space, encrypted: empty disk | / 55.6 GiB, /boot 2 GiB, /home 55.6 GiB
+empty-64GB-emmc | Use All Space: empty disk | / 55.61 GiB, /boot 2 GiB, /home 55.61 GiB
+empty-64GB-emmc | Use Free Space, Standard Partition: empty disk | / 37.07 GiB, /boot 2 GiB, /home 18.54 GiB | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+empty-64GB-emmc | Use Free Space, LVM: empty disk | / 37.07 GiB, /boot 2 GiB, /home 18.54 GiB | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+empty-64GB-emmc | Use Free Space, LVM Thin Provisioning: empty disk | / 29.56 GiB, /boot 2 GiB, /home 14.78 GiB | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+windows-100-with-20-free | Use Free Space: removes 0 of 4 partitions | / 18 GiB, /boot 2 GiB, /home 18 GiB | error: Your / partition size is lower than required 28 GiB. | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+windows-100-with-20-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 17.99 GiB, /boot 2 GiB, /home 17.99 GiB | error: Your / partition size is lower than required 28 GiB. | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+windows-100-with-20-free | Use All Space: removes 4 of 4 partitions | / 97.41 GiB, /boot 2 GiB, /home 97.41 GiB
+windows-100-with-30-free | Use Free Space: removes 0 of 4 partitions | / 28 GiB, /boot 2 GiB, /home 28 GiB | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+windows-100-with-30-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 27.99 GiB, /boot 2 GiB, /home 27.99 GiB | error: Your / partition size is lower than required 28 GiB. | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+windows-100-with-30-free | Use All Space: removes 4 of 4 partitions | / 97.41 GiB, /boot 2 GiB, /home 97.41 GiB
+windows-100-with-35-free | Use Free Space: removes 0 of 4 partitions | / 33 GiB, /boot 2 GiB, /home 33 GiB | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+windows-100-with-35-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 32.99 GiB, /boot 2 GiB, /home 32.99 GiB | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+windows-100-with-35-free | Use All Space: removes 4 of 4 partitions | / 97.41 GiB, /boot 2 GiB, /home 97.41 GiB
+windows-100-with-42-free | Use Free Space: removes 0 of 4 partitions | / 40 GiB, /boot 2 GiB, /home 40 GiB
+windows-100-with-42-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 39.99 GiB, /boot 2 GiB, /home 39.99 GiB | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+windows-100-with-42-free | Use All Space: removes 4 of 4 partitions | / 97.41 GiB, /boot 2 GiB, /home 97.41 GiB
+windows-100-with-45-free | Use Free Space: removes 0 of 4 partitions | / 43 GiB, /boot 2 GiB, /home 43 GiB
+windows-100-with-45-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 42.99 GiB, /boot 2 GiB, /home 42.99 GiB
+windows-100-with-45-free | Use All Space: removes 4 of 4 partitions | / 97.41 GiB, /boot 2 GiB, /home 97.41 GiB
+windows-100-with-5-free | Use Free Space: removes 0 of 4 partitions | / 3 GiB, /boot 2 GiB, /home 3 GiB | error: Your / partition size is lower than required 28 GiB. | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+windows-100-with-5-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 2.99 GiB, /boot 2 GiB, /home 2.99 GiB | error: Your / partition size is lower than required 28 GiB. | warning: Your / partition is less than 40 GiB which is lower than recommended for a normal ... install.
+windows-100-with-5-free | Use All Space: removes 4 of 4 partitions | / 97.41 GiB, /boot 2 GiB, /home 97.41 GiB
+windows-120-with-70-free | Use Free Space: removes 0 of 4 partitions | / 68 GiB, /boot 2 GiB, /home 68 GiB
+windows-120-with-70-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 67.99 GiB, /boot 2 GiB, /home 67.99 GiB
+windows-120-with-70-free | Use All Space: removes 4 of 4 partitions | / 117.41 GiB, /boot 2 GiB, /home 117.41 GiB
+windows-64-with-0.01-free | Use Free Space: stops: Not enough free space on selected disks.
+windows-64-with-0.01-free | Use Free Space, encrypted: stops: Not enough free space on selected disks.
+windows-64-with-0.01-free | Use All Space: removes 4 of 4 partitions | / 61.41 GiB, /boot 2 GiB, /home 61.41 GiB
+
+##### With 40 GiB as an error, as it was before the review: only the lines in which the two differ
+error below: {'/': '40 GiB'} | warning below: {'/': '250 MiB', '/usr': '250 MiB', '/tmp': '50 MiB', '/var': '384 MiB', '/home': '100 MiB', '/boot': '1024 MiB', '/boot/efi': '500 MiB'} | scheme: 1
+empty-42GiB | Use Free Space: empty disk | / 39.41 GiB, /boot 2 GiB, /home 39.41 GiB | error: Your / partition size is lower than required 40 GiB.
+empty-42GiB | Use Free Space, encrypted: empty disk | / 39.4 GiB, /boot 2 GiB, /home 39.4 GiB | error: Your / partition size is lower than required 40 GiB.
+empty-42GiB | Use All Space: empty disk | / 39.41 GiB, /boot 2 GiB, /home 39.41 GiB | error: Your / partition size is lower than required 40 GiB.
+empty-44GiB-lab | Use Free Space, LVM Thin Provisioning: empty disk | / 33.02 GiB, /boot 2 GiB | error: Your / partition size is lower than required 40 GiB.
+empty-44GiB-lab | Custom, / with 30000 MiB and a /home of its own (the lab's case 11.10): / 29.3 GiB, /boot 2 GiB, /home 12.12 GiB | error: Your / partition size is lower than required 40 GiB.
+empty-64GB-emmc | Use Free Space, Standard Partition: empty disk | / 37.07 GiB, /boot 2 GiB, /home 18.54 GiB | error: Your / partition size is lower than required 40 GiB.
+empty-64GB-emmc | Use Free Space, LVM: empty disk | / 37.07 GiB, /boot 2 GiB, /home 18.54 GiB | error: Your / partition size is lower than required 40 GiB.
+empty-64GB-emmc | Use Free Space, LVM Thin Provisioning: empty disk | / 29.56 GiB, /boot 2 GiB, /home 14.78 GiB | error: Your / partition size is lower than required 40 GiB.
+windows-100-with-30-free | Use Free Space: removes 0 of 4 partitions | / 28 GiB, /boot 2 GiB, /home 28 GiB | error: Your / partition size is lower than required 40 GiB.
+windows-100-with-35-free | Use Free Space: removes 0 of 4 partitions | / 33 GiB, /boot 2 GiB, /home 33 GiB | error: Your / partition size is lower than required 40 GiB.
+windows-100-with-35-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 32.99 GiB, /boot 2 GiB, /home 32.99 GiB | error: Your / partition size is lower than required 40 GiB.
+windows-100-with-42-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 39.99 GiB, /boot 2 GiB, /home 39.99 GiB | error: Your / partition size is lower than required 40 GiB.
+
+##### With the file of 0.1.10
+error below: none | warning below: {'/': '250 MiB', '/usr': '250 MiB', '/tmp': '50 MiB', '/var': '384 MiB', '/home': '100 MiB', '/boot': '1024 MiB', '/boot/efi': '500 MiB'} | scheme: 1
+empty-32GB-disk | Use Free Space: empty disk | / 27.21 GiB, /boot 2 GiB, /home 27.21 GiB
+empty-32GB-disk | Use Free Space, encrypted: empty disk | / 27.2 GiB, /boot 2 GiB, /home 27.2 GiB
+empty-32GB-disk | Use All Space: empty disk | / 27.21 GiB, /boot 2 GiB, /home 27.21 GiB
+empty-42GiB | Use Free Space: empty disk | / 39.41 GiB, /boot 2 GiB, /home 39.41 GiB
+empty-42GiB | Use Free Space, encrypted: empty disk | / 39.4 GiB, /boot 2 GiB, /home 39.4 GiB
+empty-42GiB | Use All Space: empty disk | / 39.41 GiB, /boot 2 GiB, /home 39.41 GiB
+empty-44GiB-lab | Use Free Space: empty disk | / 41.41 GiB, /boot 2 GiB, /home 41.41 GiB
+empty-44GiB-lab | Use Free Space, encrypted: empty disk | / 41.4 GiB, /boot 2 GiB, /home 41.4 GiB
+empty-44GiB-lab | Use All Space: empty disk | / 41.41 GiB, /boot 2 GiB, /home 41.41 GiB
+empty-44GiB-lab | Use Free Space, Standard Partition: empty disk | / 41.41 GiB, /boot 2 GiB
+empty-44GiB-lab | Use Free Space, LVM: empty disk | / 41.41 GiB, /boot 2 GiB
+empty-44GiB-lab | Use Free Space, LVM Thin Provisioning: empty disk | / 33.02 GiB, /boot 2 GiB
+empty-44GiB-lab | Custom, / with 30000 MiB and a /home of its own (the lab's case 11.10): / 29.3 GiB, /boot 2 GiB, /home 12.12 GiB
+empty-64GB-emmc | Use Free Space: empty disk | / 55.61 GiB, /boot 2 GiB, /home 55.61 GiB
+empty-64GB-emmc | Use Free Space, encrypted: empty disk | / 55.6 GiB, /boot 2 GiB, /home 55.6 GiB
+empty-64GB-emmc | Use All Space: empty disk | / 55.61 GiB, /boot 2 GiB, /home 55.61 GiB
+empty-64GB-emmc | Use Free Space, Standard Partition: empty disk | / 37.07 GiB, /boot 2 GiB, /home 18.54 GiB
+empty-64GB-emmc | Use Free Space, LVM: empty disk | / 37.07 GiB, /boot 2 GiB, /home 18.54 GiB
+empty-64GB-emmc | Use Free Space, LVM Thin Provisioning: empty disk | / 29.56 GiB, /boot 2 GiB, /home 14.78 GiB
+windows-100-with-20-free | Use Free Space: removes 0 of 4 partitions | / 18 GiB, /boot 2 GiB, /home 18 GiB
+windows-100-with-20-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 17.99 GiB, /boot 2 GiB, /home 17.99 GiB
+windows-100-with-20-free | Use All Space: removes 4 of 4 partitions | / 97.41 GiB, /boot 2 GiB, /home 97.41 GiB
+windows-100-with-30-free | Use Free Space: removes 0 of 4 partitions | / 28 GiB, /boot 2 GiB, /home 28 GiB
+windows-100-with-30-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 27.99 GiB, /boot 2 GiB, /home 27.99 GiB
+windows-100-with-30-free | Use All Space: removes 4 of 4 partitions | / 97.41 GiB, /boot 2 GiB, /home 97.41 GiB
+windows-100-with-35-free | Use Free Space: removes 0 of 4 partitions | / 33 GiB, /boot 2 GiB, /home 33 GiB
+windows-100-with-35-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 32.99 GiB, /boot 2 GiB, /home 32.99 GiB
+windows-100-with-35-free | Use All Space: removes 4 of 4 partitions | / 97.41 GiB, /boot 2 GiB, /home 97.41 GiB
+windows-100-with-42-free | Use Free Space: removes 0 of 4 partitions | / 40 GiB, /boot 2 GiB, /home 40 GiB
+windows-100-with-42-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 39.99 GiB, /boot 2 GiB, /home 39.99 GiB
+windows-100-with-42-free | Use All Space: removes 4 of 4 partitions | / 97.41 GiB, /boot 2 GiB, /home 97.41 GiB
+windows-100-with-45-free | Use Free Space: removes 0 of 4 partitions | / 43 GiB, /boot 2 GiB, /home 43 GiB
+windows-100-with-45-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 42.99 GiB, /boot 2 GiB, /home 42.99 GiB
+windows-100-with-45-free | Use All Space: removes 4 of 4 partitions | / 97.41 GiB, /boot 2 GiB, /home 97.41 GiB
+windows-100-with-5-free | Use Free Space: removes 0 of 4 partitions | / 3 GiB, /boot 2 GiB, /home 3 GiB
+windows-100-with-5-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 2.99 GiB, /boot 2 GiB, /home 2.99 GiB
+windows-100-with-5-free | Use All Space: removes 4 of 4 partitions | / 97.41 GiB, /boot 2 GiB, /home 97.41 GiB
+windows-120-with-70-free | Use Free Space: removes 0 of 4 partitions | / 68 GiB, /boot 2 GiB, /home 68 GiB
+windows-120-with-70-free | Use Free Space, encrypted: removes 0 of 4 partitions | / 67.99 GiB, /boot 2 GiB, /home 67.99 GiB
+windows-120-with-70-free | Use All Space: removes 4 of 4 partitions | / 117.41 GiB, /boot 2 GiB, /home 117.41 GiB
+windows-64-with-0.01-free | Use Free Space: stops: Not enough free space on selected disks.
+windows-64-with-0.01-free | Use Free Space, encrypted: stops: Not enough free space on selected disks.
+windows-64-with-0.01-free | Use All Space: removes 4 of 4 partitions | / 61.41 GiB, /boot 2 GiB, /home 61.41 GiB

@@ -1,0 +1,97 @@
+# VIRTUAL. The case started-the-old-bios-way of lab/install-cases.py, after the review, with SeaBIOS and the lab's own scripts, on a small medium of ours: our boot menu as the finishing script writes it, and the real
+# Anaconda 45.30 with the files that this change puts into the installer. The console moves its cursor, so some lines stand together here. The screen itself is in boot-menu.txt.
+# QEMU 8.2.2 in software emulation, 3 GB of memory in place of 6. Our small medium holds no installer of its own: when the case starts the stick's kernel without its menu, a helper of ours leaves the stick out and puts
+# Anaconda's system and TGOS's files on two more drives. All the rest is the case as it stands in the file, and every line with "+++" is its own.
+
+TGOS CAN'T BE INSTALLED THIS WAY
+
+The PC started this stick the old way (BIOS). TGOS needs the new way, UEFI:
+anti-cheat asks for Secure Boot, and only UEFI has it.
+Nothing on this PC has been changed. What to do now:
+
+ 1. Restart the PC and open its boot menu: press F8, F11 or F12 (some PCs use
+    another key) again and again as soon as the PC starts.
+ 2. Choose the entry of the stick that has UEFI in its name.
+ 3. No such entry? Open the BIOS settings (often with Del or F2), switch CSM
+    off (also called Legacy boot), save, and start the stick again.
+ 4. No such setting either? Then this PC has no UEFI, and TGOS can't be
+    installed on it.
+
+If a Windows on this PC was installed the old way, it doesn't start while CSM
+is off. Switch CSM on again, and it starts as before.
+
+Press Enter to restart the PC.
+
++++ ok: the stick's boot menu says what to do
++++ ok: the stick's boot menu waits, although Enter was pressed 1 times before the words
++++ ok: the stick's boot menu: Enter restarts the PC
++++ ok: the stick's boot menu: every byte of the disk is as before
+t+Tab | Help: F1
+
+22:25:54 Running pre-installation scripts
+
+TGOS CAN'T BE INSTALLED THIS WAY
+
+The PC started this stick the old way (BIOS). TGOS needs the new way, UEEFI:
+anti-cheat asks for Secure Boot, and only UEFI has it.
+Nothing on this PC has been changed. What to do now: 1. Restart the PC and open its boot menu: press F8, F11 or F12 (some PCs use
+    another key) again and again as soon as the PC starts.
+ 2. Choose the entry of the stick that has UEFI in its name.
+ 3. No such entry? Open the BIOS settings (often with Del or F2), switch CSM
+    off (also called Legacy boot), save, and start the stick again.
+ 4. No such setting either? Then this PC has no UEFI, and TGOS can't be
+    installed on it.If a Windows on this PC was installed the old way, it doesn't start while CSM
+is off. Switch CSM on again, and it starts as before.Press Enter to restart the PC.
+
++++ ok: the installer without that menu says what to do
++++ ok: the installer without that menu waits, although Enter was pressed 691 times before the words
++++ ok: the installer without that menu: Enter restarts the PC
++++ ok: the installer without that menu: every byte of the disk is as before
+
+22:43:11 Running pre-installation scripts
+
+TGOS CAN'T BE INSTALLED THIS WAY
+
+The PC started this stick the old way (BIOS). TGOS needs the new way, UEFI:
+anti-cheat asks for Secure Boot, and only UEFI has it.
+Nothing on this PC has been changed. What to do now: 1. Restart the PC and open its boot menu: press F8, F11 or F12 (some PCs use
+    another key) again and again as soon as the PC starts.
+ 2. Choose the entry of the stick that has UEFI in its name.
+ 3. No such entry? Open the BIOS settings (often with Del or F2), switch CSM
+    off (also called Legacy boot), save, and start the stick again.
+ 4. No such setting either? Then this PC has no UEFI, and TGOS can't be
+    installed on it.If a Windows on this PC was installed the old way, it doesn't start while CSM
+is off. Switch CSM on again, and it starts as before.Press Enter to restart the PC.
+
++++ ok: its text mode without that menu says what to do
++++ ok: its text mode without that menu waits, although Enter was pressed 694 times before the words
++++ ok: its text mode without that menu: Enter restarts the PC
++++ ok: its text mode without that menu: every byte of the disk is as before
+RESULT: 12 checks passed, 0 failed, 2102 s
+
+#### Another start with SeaBIOS, by hand: a normal screen (tty1) and no serial console, no inst.text, the installer's files the same. Read from the installer's window on tty1
+Enter pressed once 157 s after the PC's start, at "Starting installer, one moment..."
+the words are there 799 s after it:
+
+TGOS CAN'T BE INSTALLED THIS WAY
+
+The PC started this stick the old way (BIOS). TGOS needs the new way, UEFI:
+anti-cheat asks for Secure Boot, and only UEFI has it.
+Nothing on this PC has been changed. What to do now:
+
+ 1. Restart the PC and open its boot menu: press F8, F11 or F12 (some PCs use
+    another key) again and again as soon as the PC starts.
+ 2. Choose the entry of the stick that has UEFI in its name.
+ 3. No such entry? Open the BIOS settings (often with Del or F2), switch CSM
+    off (also called Legacy boot), save, and start the stick again.
+ 4. No such setting either? Then this PC has no UEFI, and TGOS can't be
+    installed on it.
+
+If a Windows on this PC was installed the old way, it doesn't start while CSM
+is off. Switch CSM on again, and it starts as before.
+
+Press Enter to restart the PC.
+
+40 s later, without another key, the script still runs (its number, its seconds, its name), and systemd has nothing to do for a restart:
+1853      43 /bin/sh /tmp/ks-script-0xy4txm8
+No jobs running.

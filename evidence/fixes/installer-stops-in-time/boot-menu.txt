@@ -1,0 +1,94 @@
+# VIRTUAL. The boot menu for a start the old BIOS way: SeaBIOS and GRUB 2.12 of Fedora 45, a small medium with the menu of bootc-image-builder that lab/iso-interactive-finish.sh has finished.
+# The screen is read from the graphics card's memory: 80 x 25 signs. Enter on the old menu leads to an error only because the small medium has no kernel.
+
+##### With this change, as a USB stick
+----- screen, 80x25 text
+TGOS CAN'T BE INSTALLED THIS WAY
+
+The PC started this stick the old way (BIOS). TGOS needs the new way, UEFI:
+anti-cheat asks for Secure Boot, and only UEFI has it.
+Nothing on this PC has been changed. What to do now:
+
+ 1. Restart the PC and open its boot menu: press F8, F11 or F12 (some PCs use
+    another key) again and again as soon as the PC starts.
+ 2. Choose the entry of the stick that has UEFI in its name.
+ 3. No such entry? Open the BIOS settings (often with Del or F2), switch CSM
+    off (also called Legacy boot), save, and start the stick again.
+ 4. No such setting either? Then this PC has no UEFI, and TGOS can't be
+    installed on it.
+
+If a Windows on this PC was installed the old way, it doesn't start while CSM
+is off. Switch CSM on again, and it starts as before.
+
+Press Enter to restart the PC.
+-----
+15 s after them the PC still waited; the next Enter restarted it after 0.1 s
+
+##### With this change, as a DVD
+----- screen, 80x25 text
+TGOS CAN'T BE INSTALLED THIS WAY
+
+The PC started this stick the old way (BIOS). TGOS needs the new way, UEFI:
+anti-cheat asks for Secure Boot, and only UEFI has it.
+Nothing on this PC has been changed. What to do now:
+
+ 1. Restart the PC and open its boot menu: press F8, F11 or F12 (some PCs use
+    another key) again and again as soon as the PC starts.
+ 2. Choose the entry of the stick that has UEFI in its name.
+ 3. No such entry? Open the BIOS settings (often with Del or F2), switch CSM
+    off (also called Legacy boot), save, and start the stick again.
+ 4. No such setting either? Then this PC has no UEFI, and TGOS can't be
+    installed on it.
+
+If a Windows on this PC was installed the old way, it doesn't start while CSM
+is off. Switch CSM on again, and it starts as before.
+
+Press Enter to restart the PC.
+-----
+15 s after them the PC still waited; the next Enter restarted it after 0.1 s
+
+##### Enter is pressed again and again from the PC's start until the words are there. "before": the menu before the review. One start of a DVD is left out, because the words were there before the first Enter
+before: Enter 2 times before the words; the PC restarted 0.1 s after them, nobody pressed a key
+before: Enter 2 times before the words; the PC restarted 0.0 s after them, nobody pressed a key
+before: Enter 2 times before the words; the PC restarted 0.0 s after them, nobody pressed a key
+usb-stick: Enter 1 times before the words; 15 s after them the PC still waited; the next Enter restarted it after 0.1 s
+usb-stick: Enter 2 times before the words; 15 s after them the PC still waited; the next Enter restarted it after 0.1 s
+usb-stick: Enter 2 times before the words; 15 s after them the PC still waited; the next Enter restarted it after 0.1 s
+usb-stick: Enter 2 times before the words; 15 s after them the PC still waited; the next Enter restarted it after 0.1 s
+usb-stick: Enter 2 times before the words; 15 s after them the PC still waited; the next Enter restarted it after 0.1 s
+dvd: Enter 1 times before the words; 15 s after them the PC still waited; the next Enter restarted it after 0.1 s
+dvd: Enter 1 times before the words; 15 s after them the PC still waited; the next Enter restarted it after 0.1 s
+
+##### Before it, as a USB stick
+----- screen, 80x25 text
+
+                               GRUB version 2.12
+
+ ┌────────────────────────────────────────────────────────────────────────────┐
+ │*Install TGOS 45                                                            │
+ │ Test this media & install TGOS 45                                          │
+ │ Troubleshooting -->                                                        │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ │                                                                            │
+ └────────────────────────────────────────────────────────────────────────────┘
+
+      Use the  and  keys to select which entry is highlighted.
+      Press enter to boot the selected OS, `e' to edit the commands
+      before booting or `c' for a command-line.
+   The highlighted entry will be executed automatically in 60s.
+----- 1.5 s after Enter
+error: ../../grub-core/loader/i386/pc/linux.c:grub_cmd_linux:170:invalid magic
+number.
+error: ../../grub-core/loader/i386/pc/linux.c:grub_cmd_initrd:422:you need to
+load the kernel first.
+
+Press any key to continue...
+----- the PC has restarted and shows it again

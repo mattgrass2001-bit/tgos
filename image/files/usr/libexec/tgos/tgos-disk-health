@@ -47,6 +47,7 @@ The verdicts, from smartctl's exit status (smartctl(8), "EXIT STATUS") and the d
   ok       none of these
 Bit 6 (the disk's error log has entries) is kept in the file as a count and in the journal, not shown on the desktop: the log never empties.
 """
+import fcntl
 import json
 import os
 import re
@@ -56,6 +57,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from pathlib import Path
 
 NAME = "tgos-disk-health"
@@ -417,7 +419,8 @@ def about_errors(kind: str, disks: list[str], first: bool, sys_root: Path = Path
     model = kernels_model(sys_root / "class/block" / disks[0])[:40].strip()
     disk = (f"one of {len(disks)} disks ({', '.join(disks[:3])}, ...)" if len(disks) > 4 else f"one of the disks {', '.join(disks)}" if len(disks) > 1 else
             f"the disk {model} ({disks[0]})" if model else f"the disk {disks[0]}")
-    failing = "The disk may be failing, or its cable is loose." if disks[0].startswith("sd") else "The disk may be failing."
+    # An NVMe disk drops its connection when its power saving and the board's do not get on; a full power-off brings it back, and a newer BIOS or firmware ends it (RR-05)
+    failing = {"sd": "The disk may be failing, or its cable is loose.", "nv": "The disk may be failing, or it loses its connection."}.get(disks[0][:2], "The disk may be failing.")
     title, why = {
         "read": (f"{disk[0].upper()}{disk[1:]} couldn't read some of its data", failing),
         "write": (f"{disk[0].upper()}{disk[1:]} couldn't save some data", failing),
@@ -451,39 +454,73 @@ def _remember(places: list[Path], doc: dict) -> None:
         return
 
 
-def tell_read_only(home: Path, session: Path, run=subprocess.run) -> None:
-    """The file system of the home folder has stopped writing: urgent, because whatever is saved from now on is lost. Once a session, for it stays so until the restart."""
+def file_system(place: Path) -> str:
+    """The id of the btrfs that PLACE lies on, as /sys names it. Asked of the kernel (BTRFS_IOC_FS_INFO), because no program can be loaded any more from a disk that fails."""
+    try:
+        fd = os.open(place, os.O_RDONLY)
+        try:
+            return str(uuid.UUID(bytes=fcntl.ioctl(fd, 0x8400941F, bytes(1024))[16:32]))
+        finally:
+            os.close(fd)
+    except OSError:
+        return ""
+
+
+def stopped_writing(place: Path, mountinfo: Path = Path("/proc/self/mountinfo")) -> bool:
+    """Whether the file system of PLACE takes no more data. An ext4 that gave up no longer becomes read-only since Linux 6.15: only its own options say so, the last field of its line."""
+    if os.statvfs(place).f_flag & os.ST_RDONLY:
+        return True
+    dev = os.stat(place).st_dev
+    try:
+        mounts = [line.split() for line in mountinfo.read_text(errors="replace").splitlines()]
+    except OSError:
+        return False
+    return any(m[2] == f"{os.major(dev)}:{os.minor(dev)}" and {"emergency_ro", "shutdown"} & set(m[-1].split(",")) for m in mounts)
+
+
+def tell_read_only(home: Path, session: Path, run=subprocess.run) -> bool:
+    """Whether the file system of the home folder has stopped writing. Told at once, because whatever is saved from now on is lost, and once a session, for it stays so until the restart. The copy comes
+    before the restart: a disk that takes no more data may not start the PC again."""
+    if not stopped_writing(home):
+        return False
     mark = session / "read-only-told"
-    if not os.statvfs(home).f_flag & os.ST_RDONLY or mark.exists():
-        return
-    if run([str(SHOW), "--urgency=critical", "--icon=drive-harddisk", "TGOS can't save your files right now",
-            "Something went wrong while saving, so TGOS stopped writing to the disk to protect your files. What you do now isn't saved. Restart the PC now, then copy your "
-            "important files to another disk. The help page on the Updates page of the TGOS Security Dashboard says more."]).returncode:
-        return
-    session.mkdir(mode=0o700, parents=True, exist_ok=True)
-    mark.touch()
+    if not mark.exists() and not run([str(SHOW), "--urgency=critical", "--icon=drive-harddisk", "TGOS can't save your files right now",
+                                      "What you do now isn't saved. First copy your important files to another disk. Then, or if your folders don't open, restart the PC. If it doesn't start, a USB stick "
+                                      "with the TGOS installer is the way to your files. The help page on the dashboard's Updates page says more."]).returncode:
+        session.mkdir(mode=0o700, parents=True, exist_ok=True)
+        mark.touch()
+    return True
 
 
 def show_and_watch(argv: list[str], meanwhile, seconds: float = 60) -> int:
-    """Show an ordinary notice. It waits while a game fills the screen, perhaps for hours, and the disk that it is about can stop working before that ends."""
+    """Show an ordinary notice. It waits while a game fills the screen, perhaps for hours, and the disk that it is about can stop working before that ends: then MEANWHILE says so, and the urgent notice takes its place."""
     p = subprocess.Popen(argv)
     while True:
         try:
             return p.wait(seconds)
         except subprocess.TimeoutExpired:
-            meanwhile()
+            if meanwhile():
+                p.terminate()
 
 
 def errors(sys_root: Path = Path("/sys"), env=os.environ, home: Path | None = None, show=show_and_watch, now=time.time, read_only=tell_read_only) -> int:
     home = home or Path.home()
     state, session = env.get("XDG_STATE_HOME", ""), Path(env.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "tgos"
     places = [(Path(state) if state.startswith("/") else home / ".local/state") / "tgos/disk-errors.json", session / "disk-errors.json"]
-    read_only(home, session)
+    stopped = lambda: file_system(home) if read_only(home, session) else None  # noqa: E731
+    stopped()                                               # tells of it, also when no disk has a count
     known, found, shown, lost = _note(places[0]) | _note(places[1]), error_counts(sys_root), {}, 0
+
+    def its_disk(disks: list[str]) -> bool:
+        """Whether the home folder has stopped saving, and lies on one of DISKS. Asked again for each of them: a notice can wait for hours."""
+        return bool(own := stopped()) and any(set(disks) & set(on) for key, (on, _) in found.items() if key.partition("/")[0] == own)
+
     known = {k: n for k, n in known.items() if k not in found} | {k: n for k, n in known.items() if k in found}         # when the note gets too long, the disks that are not here go first
     if places[1].exists():
         _remember(places, known)                            # there may be room in the home folder again
     for key, (disks, counts) in found.items():
+        if its_disk(disks):                                 # one notice for one disk (MX-01); what btrfs could still save of its counts is told after the restart
+            continue
         seen, at = known.get(key), int(now())
         before = seen or {}
         note = {k: min(before.get(k, 0), n) for k, n in counts.items()}                 # fewer than before: a start without the last ones, which btrfs had not saved, or somebody set them back
@@ -496,7 +533,7 @@ def errors(sys_root: Path = Path("/sys"), env=os.environ, home: Path | None = No
             print(f"{NAME}: {title}: {counts}", file=sys.stderr)
             # It stays until it is closed, because the next login does not repeat it. A second file system or a second disk with the same words adds nothing.
             if words not in shown:
-                shown[words] = not show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", title, body], lambda: read_only(home, session))
+                shown[words] = not show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", title, body], lambda: its_disk(disks))
             taken = shown[words]
             note |= {f"{k}_told": int(now()) for k in grown if taken}
             lost |= not taken

@@ -1,0 +1,161 @@
+######## the cards with exFAT and ext4, and the disk with games
+=== the base's script has started for 6 of 6 cards, and 7 are plugged in
+=== where the cards and the disk are, how they are mounted, and who may write in their top folder
+X-ENTRY /run/media/player/X-ENTRY exfat rw, top folder 755 of player: the person may write: 1.JPG 2.JPG
+X-GROWING /run/media/player/X-GROWING exfat rw, top folder 755 of player: the person may write: 1.JPG 2.JPG 3.JPG
+EMPTY /run/media/player/EMPTY ext4 rw, top folder 777 of root: the person may write: lost+found
+steamgames /run/media/player/steamgames ext4 rw, top folder 777 of root: the person may write: lost+found steamapps
+X-PULLED /run/media/player/X-PULLED exfat rw, top folder 755 of player: the person may write: 1.JPG 2.JPG 3.JPG
+X-SHORT /run/media/player/X-SHORT exfat rw, top folder 755 of player: the person may write: 1.JPG 2.JPG 3.JPG
+rootfs /run/media/player/rootfs ext4 rw, top folder 777 of root: the person may write: bin etc home lost+found usr
+=== the files on the cards: name, size, and which byte they are full of
+/run/media/player/X-ENTRY/1.JPG 32768 32768 1
+/run/media/player/X-ENTRY/2.JPG 32768 32768 2
+/run/media/player/X-GROWING/1.JPG 32768 32768 1
+/run/media/player/X-GROWING/2.JPG 32768 32768 2
+/run/media/player/X-GROWING/3.JPG 8192 8192 3
+/run/media/player/X-PULLED/1.JPG 32768 32768 1
+/run/media/player/X-PULLED/2.JPG 32768 32768 2
+/run/media/player/X-PULLED/3.JPG 32768 32768 3
+/run/media/player/X-SHORT/1.JPG 32768 32768 1
+/run/media/player/X-SHORT/2.JPG 32768 32768 2
+/run/media/player/X-SHORT/3.JPG 4096 4096 3
+=== the scripts' words
+ERROR: /: the checksum 0x633b of a file is wrong, expected: 0x633a at 0x203140. Delete (y/N)? y
+ERROR: /: unknown entry type 0xc0 at 0x203160. Delete (y/N)? y
+ERROR: /: unknown entry type 0xc1 at 0x203180. Delete (y/N)? y
+/dev/mmcblk4p1: clean. directories 1, files 2
+/dev/mmcblk4p1: files corrupted 0, files fixed 1
+**** Mounted /dev/mmcblk4p1 at /run/media/player/X-ENTRY ****
+ERROR: /3.JPG: more clusters are allocated. truncate to 8192 bytes at 0x203140. Truncate (y/N)? y
+/dev/mmcblk1p1: clean. directories 1, files 3
+**** Mounted /dev/mmcblk1p1 at /run/media/player/X-GROWING ****
+**** Mounted /dev/mmcblk6p1 at /run/media/player/EMPTY ****
+steamgames: clean, 12/15360 files, 2002/15360 blocks
+**** Mounted /dev/sda1 at /run/media/player/steamgames ****
+/dev/mmcblk3p1: clean. directories 1, files 3
+**** Mounted /dev/mmcblk3p1 at /run/media/player/X-PULLED ****
+ERROR: /3.JPG: less clusters are allocated. truncates to 4096 bytes at 0x203140. Truncate (y/N)? y
+/dev/mmcblk0p1: clean. directories 1, files 3
+/dev/mmcblk0p1: files corrupted 0, files fixed 1
+**** Mounted /dev/mmcblk0p1 at /run/media/player/X-SHORT ****
+**** Mounted /dev/mmcblk5p1 at /run/media/player/rootfs ****
+=== notices for the person
+Powering off.
+[  241.765988] reboot: Power down
+
+The disks after it, against before:
+  exfat-pulled CHANGED
+  exfat-short CHANGED
+  exfat-entry CHANGED
+  exfat-growing CHANGED
+  exfat-start the same
+  another-system CHANGED
+  empty      CHANGED
+  sata       CHANGED
+
+######## the cards with FAT
+=== the base's script has started for 6 of 6 cards, and 6 are plugged in
+=== where the cards and the disk are, how they are mounted, and who may write in their top folder
+F-TABLE /run/media/player/F-TABLE vfat rw, top folder 755 of player: the person may write: 1.JPG 2.JPG 3.JPG FSCK0000.REC
+F-START /run/media/player/F-START vfat rw, top folder 755 of player: the person may write: 1.JPG 2.JPG 3.JPG
+F-GROWING /run/media/player/F-GROWING vfat rw, top folder 755 of player: the person may write: 1.JPG 2.JPG 3.JPG
+F-REPAIR /run/media/player/F-REPAIR vfat rw, top folder 755 of player: the person may write: 1.JPG 2.JPG 3.JPG FSCK0000.REC
+F-SHORT /run/media/player/F-SHORT vfat rw, top folder 755 of player: the person may write: 1.JPG 2.JPG 3.JPG FSCK0000.REC
+F-PULLED /run/media/player/F-PULLED vfat rw, top folder 755 of player: the person may write: 1.JPG 2.JPG 3.JPG FSCK0000.REC
+=== the files on the cards: name, size, and which byte they are full of
+/run/media/player/F-GROWING/1.JPG 32768 32768 1
+/run/media/player/F-GROWING/2.JPG 32768 32768 2
+/run/media/player/F-GROWING/3.JPG 8192 8192 3
+/run/media/player/F-PULLED/1.JPG 32768 32768 1
+/run/media/player/F-PULLED/2.JPG 32768 32768 2
+/run/media/player/F-PULLED/3.JPG 32768 32768 3
+/run/media/player/F-PULLED/FSCK0000.REC 512 512 0
+/run/media/player/F-REPAIR/1.JPG 32768 32768 1
+/run/media/player/F-REPAIR/2.JPG 32768 32768 2
+/run/media/player/F-REPAIR/3.JPG 512 512 3
+/run/media/player/F-REPAIR/FSCK0000.REC 32256 32256 3
+/run/media/player/F-SHORT/1.JPG 32768 32768 1
+/run/media/player/F-SHORT/2.JPG 32768 32768 2
+/run/media/player/F-SHORT/3.JPG 512 512 3
+/run/media/player/F-SHORT/FSCK0000.REC 32256 32256 3
+/run/media/player/F-START/1.JPG 32768 32768 1
+/run/media/player/F-START/2.JPG 32768 32768 2
+/run/media/player/F-START/3.JPG 32768 32768 3
+/run/media/player/F-TABLE/1.JPG 13312 13312 1
+/run/media/player/F-TABLE/2.JPG 0
+/run/media/player/F-TABLE/3.JPG 0
+/run/media/player/F-TABLE/FSCK0000.REC 19456 19456 3
+=== the scripts' words
+/1.JPG
+  Contains a free cluster (128). Assuming EOF.
+/1.JPG
+  File size is 32768 bytes, cluster chain length is 13312 bytes.
+/2.JPG
+  Contains a free cluster (166). Assuming EOF.
+/2.JPG
+  File size is 32768 bytes, cluster chain length is 0 bytes.
+/3.JPG
+  Contains a free cluster (230). Assuming EOF.
+/3.JPG
+  File size is 32768 bytes, cluster chain length is 0 bytes.
+Reclaimed 38 unused clusters (19456 bytes) in 1 chain.
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+Free cluster summary wrong (120957 vs. really 120893)
+/dev/mmcblk5p1: 5 files, 65/120958 clusters
+**** Mounted /dev/mmcblk5p1 at /run/media/player/F-TABLE ****
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+Free cluster summary wrong (120957 vs. really 120765)
+/dev/mmcblk3p1: 4 files, 193/120958 clusters
+**** Mounted /dev/mmcblk3p1 at /run/media/player/F-START ****
+/3.JPG
+  File size is 8192 bytes, cluster chain length is > 8192 bytes.
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+Free cluster summary wrong (120957 vs. really 120813)
+/dev/mmcblk2p1: 4 files, 145/120958 clusters
+**** Mounted /dev/mmcblk2p1 at /run/media/player/F-GROWING ****
+/2.JPG  and
+/3.JPG
+  share clusters.
+/3.JPG
+  File size is 32768 bytes, cluster chain length is 512 bytes.
+Reclaimed 63 unused clusters (32256 bytes) in 1 chain.
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+Free cluster summary wrong (120957 vs. really 120765)
+/dev/mmcblk1p1: 5 files, 193/120958 clusters
+**** Mounted /dev/mmcblk1p1 at /run/media/player/F-REPAIR ****
+/3.JPG
+  File size is 32768 bytes, cluster chain length is 512 bytes.
+Reclaimed 63 unused clusters (32256 bytes) in 1 chain.
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+Free cluster summary wrong (120957 vs. really 120765)
+/dev/mmcblk0p1: 5 files, 193/120958 clusters
+**** Mounted /dev/mmcblk0p1 at /run/media/player/F-SHORT ****
+Reclaimed 1 unused cluster (512 bytes) in 1 chain.
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+Free cluster summary wrong (120957 vs. really 120764)
+/dev/mmcblk4p1: 5 files, 194/120958 clusters
+**** Mounted /dev/mmcblk4p1 at /run/media/player/F-PULLED ****
+=== notices for the person
+=== the repair of the app Disks (udisks' own Repair), for the card F-REPAIR
+b true
+/run/after/1.JPG 32768
+/run/after/2.JPG 32768
+/run/after/3.JPG 512
+/run/after/FSCK0000.REC 32256
+=== the repair of the app Disks (udisks' own Repair), for the card F-TABLE
+b true
+/run/after/1.JPG 13312
+/run/after/2.JPG 0
+/run/after/3.JPG 0
+/run/after/FSCK0000.REC 19456
+Powering off.
+[  192.386083] reboot: Power down
+
+The disks after it, against before:
+  vfat-pulled CHANGED
+  vfat-short CHANGED
+  vfat-repair CHANGED
+  vfat-growing CHANGED
+  vfat-start CHANGED
+  vfat-table CHANGED

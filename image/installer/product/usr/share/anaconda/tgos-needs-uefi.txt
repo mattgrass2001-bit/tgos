@@ -1,0 +1,18 @@
+TGOS CAN'T BE INSTALLED THIS WAY
+
+The PC started this stick the old way (BIOS). TGOS needs the new way, UEFI:
+anti-cheat asks for Secure Boot, and only UEFI has it.
+Nothing on this PC has been changed. What to do now:
+
+ 1. Restart the PC and open its boot menu: press F8, F11 or F12 (some PCs use
+    another key) again and again as soon as the PC starts.
+ 2. Choose the entry of the stick that has UEFI in its name.
+ 3. No such entry? Open the BIOS settings (often with Del or F2), switch CSM
+    off (also called Legacy boot), save, and start the stick again.
+ 4. No such setting either? Then this PC has no UEFI, and TGOS can't be
+    installed on it.
+
+If a Windows on this PC was installed the old way, it doesn't start while CSM
+is off. Switch CSM on again, and it starts as before.
+
+Press Enter to restart the PC.

@@ -51,3 +51,33 @@ Three runs before that failed because of the case itself, and each taught someth
 becomes read-only at the thaw without an error that it counts (`btrfs_unfreeze()` of Linux 7.3.9 reads the super block again): then only the urgent notice comes, and that is right.
 
 Not shown: a real disk with errors **[UNTESTED]**, and the notice behind a real game.
+
+## 4. One notice and one order when a disk stops saving
+
+E-876, changed on the day of section 3, before version 0.9 (case MX-01 of the [edge cases](../../docs/edge-cases.md)).
+
+When a disk refuses new data, btrfs counts write errors and makes the file system read-only. The program then said two things at once: "Restart the PC now, then copy your important files to another disk" and "Copy your important files to another disk now". A disk that refuses new data may not start the PC again, so the copy comes first.
+
+**Now there is one notice.** Title: "TGOS can't save your files right now". Body:
+
+> What you do now isn't saved. First copy your important files to another disk. Then, or if your folders don't open, restart the PC. If it doesn't start, a USB stick with the TGOS installer is the way to your files. The help page on the dashboard's Updates page says more.
+
+- What btrfs counted for the file system of the home folder brings no notice of its own before the restart. The program asks the kernel for the id of that file system (`BTRFS_IOC_FS_INFO`) and starts no other program for it, because a disk that fails may not give one out any more.
+- An ordinary notice that still waits for the end of a game is taken back.
+- A home folder on ext4, for a person who chose the partitions, is seen too. Since Linux 6.15 an ext4 that gave up is no longer called read-only by the kernel; only its own options have the word `emergency_ro` or `shutdown`.
+- Errors of another disk are told as ever, so that nobody copies files to it.
+
+| Level | What was tried |
+|---|---|
+| UNIT | `tests/test_disk_errors.py`: write errors, a home folder that is read-only, and a second disk with a read error at the same time: one urgent notice with the order copy, restart, stick, and one about the second disk. After the restart the counts that btrfs could still save are told |
+| Real btrfs, no whole PC | A file system in a file whose store ran full, in a container with Linux 6.18: btrfs made it read-only, the id that the program got is the one in `/sys/fs/btrfs`, and two runs of the program brought one notice. The files that had been saved before could be read |
+| Real ext4, no whole PC | The same container: after an error that was set off by hand (`trigger_fs_error`) `statvfs()` still says that the file system can be written to, a new file is refused, and the program sees that it stopped |
+| VIRTUAL, the whole image | The home folder lies on a disk that takes no more data: btrfs counts 10 errors and makes it read-only, and the one urgent notice comes and no second one. The player's file can still be copied to another disk. After a restart an ordinary mount of the disk fails, and the command of the help page opens it, with the file where the page says. 17 of 18 checks passed ([log](vm/a-disk-that-takes-no-more-data-one-notice.txt)). The one that failed asked whether the notice is on the screen in the moment in which it was sent. The picture that the case took a third of a second later has it, whole ([the notice](vm/one-notice.png)). The case now looks once each second |
+
+## 5. An SSD that loses its connection
+
+Changed on the same day (case RR-05 of the edge cases, from public reports). An NVMe SSD can drop off the PC's bus when its power saving and the mainboard's do not get on. The kernel then writes "controller is down; will reset", and btrfs counts read or write errors although the SSD is fine. In
+[one report](https://discussion.fedoraproject.org/t/nvme-i-o-timeouts-and-dropouts/201330) ten seconds without power brought it back, and a newer BIOS ended it. The notice named only a failing disk, and the help page said to replace it.
+
+Now the notice for such an SSD says "The disk may be failing, or it loses its connection." The help page still puts the copy of the files first. Then it says to take the PC off the power for ten seconds and to install the newest BIOS and firmware before the SSD is replaced. UNIT for the words of the
+notice (`tests/test_disk_errors.py`). No SSD that does this was tried **[UNTESTED]**, and TGOS does not look for the kernel's lines.

@@ -3,16 +3,20 @@
 
 It reads Steam's list of library folders (`libraryfolders.vdf`) and the kernel's table of mounts (`/proc/self/mountinfo`), and says for every library whether
 the folder is there, which file system it is on, whether the drive was mounted read-only or with `noexec`, whether the person can write there, and how much space is
-free. It changes nothing, starts nothing and asks for nothing. It says what is wrong and what to do; it does not do it.
+free. Of a folder that is not there it asks `lsblk` which built-in drives are not mounted, and looks for the library on the drives that are. It changes nothing, starts nothing else and asks for
+nothing. It says what is wrong and what to do; it does not do it.
 
     tgos-game-drives [--vdf FILE]... [--mountinfo FILE] [--home DIR]
 
 The options exist for the tests; without them it reads the real files of the person who runs it. Exit status: 0 nothing wrong found (notes are not a problem), 1 at least
 one problem, 2 the check could not be made (no list of libraries found, unreadable mount table).
 """
+import functools
+import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import NamedTuple
@@ -25,6 +29,10 @@ FAT = {"vfat", "msdos", "exfat", "fuse.exfat", "exfat-fuse"}
 # Where a drive is mounted by a person or by the desktop. If a library there is on the system's own file systems, nothing was mounted in that place.
 DRIVE_FOLDERS = ("/mnt/", "/var/mnt/", "/media/", "/run/media/")
 SYSTEM_MOUNTS = {"/", "/var"}
+# What the base's ublue-os-media-automount.py mounts at the start, if it has a name: built-in ext4 and btrfs partitions of these disks (image/build/built-in-drives.py stops the build when it changes).
+AT_THE_START = re.compile(r"/dev/(sd[a-z]+[0-9]*|nvme[0-9]+n[0-9]+(p[0-9]+)?)")
+# A folder that is a drive's own, and not one on it
+A_DRIVE = re.compile(r"/run/media/[^/]+/[^/]+|/(var/)?(mnt|media)/[^/]+")
 
 TOKEN = re.compile(r'"((?:[^"\\]|\\.)*)"|([{}])|//[^\n]*|([^\s"{}]+)')
 
@@ -132,8 +140,122 @@ def gib(n: int) -> str:
     return f"{n / GIB:.0f} GiB"
 
 
-def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]:
-    """What there is to say about one library folder: a line describing its drive, and the findings."""
+# --- a folder that is not there --------------------------------------------------------------------------------------------------------------
+
+@functools.cache
+def disks() -> list[dict]:
+    """The PC's disks and partitions as `lsblk` tells them to everybody: from udev's list, without reading a disk. [] when it gives no answer."""
+    try:
+        said = subprocess.run(["lsblk", "--json", "--list", "--paths", "--output=NAME,TYPE,FSTYPE,SIZE,HOTPLUG,MOUNTPOINTS,LABEL,PARTLABEL,UUID"], capture_output=True, encoding="utf-8", errors="replace", timeout=20).stdout
+        return json.loads(said)["blockdevices"]
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return []
+
+
+def on_the_board(name: str) -> bool:
+    """Whether NAME lies on built-in eMMC storage. The kernel calls that mmcblk like an SD card, and says MMC of the one and SD of the other."""
+    try:
+        return name.startswith("/dev/mmcblk") and Path("/sys/class/block", re.sub("p[0-9]+$", "", name[5:]), "device/type").read_text().strip() == "MMC"
+    except OSError:
+        return False
+
+
+def number(entry: object) -> str:
+    """The number that Steam gives a library (`contentid`). It stands in Steam's list and in the library's own folder. "" when there is none."""
+    n = entry.get("contentid") if isinstance(entry, dict) else None
+    return n if isinstance(n, str) and n.strip("0") else ""
+
+
+def numbers(doc: dict) -> dict[str, str]:
+    """The folders of Steam's list, each with its number."""
+    folders = next((v for k, v in doc.items() if k.lower() == "libraryfolders" and isinstance(v, dict)), {})
+    return dict.fromkeys(libraries(doc), "") | {v["path"]: number(v) for v in folders.values() if isinstance(v, dict) and isinstance(v.get("path"), str)}
+
+
+def number_in(library: str) -> str:
+    try:
+        with open(os.path.join(library, "libraryfolder.vdf"), encoding="utf-8-sig", errors="replace") as f:
+            doc = parse_vdf(f.read(1 << 16))
+    except (OSError, ValueError, RecursionError):
+        return ""
+    return next((number(v) for k, v in doc.items() if k.lower() == "libraryfolder"), "")
+
+
+def folder_id(path: str) -> tuple | None:
+    """The same for one folder that is mounted in two places."""
+    try:
+        return (s := os.stat(path)).st_dev, s.st_ino
+    except OSError:
+        return None
+
+
+def moved(raw: str, mounts: list[Mount], ids: dict[str, str]) -> tuple[list[str], list[str], list[str]]:
+    """Where the library RAW may be now: folders on the mounted drives with the same end of the path in which Steam has been (`steamapps`). Most libraries are called SteamLibrary, so the path alone proves nothing.
+    First those that are it for certain, because they have the number that Steam's list (IDS) has for RAW; then those without a number to compare; and which of the certain ones are in the list too.
+    A folder with another number is another library, and so is one without a number that is in the list. Drives from Windows are left out: no library should be added there."""
+    parts = raw.strip("/").split("/")
+    ends = ([""] if A_DRIVE.fullmatch(raw.rstrip("/")) else []) + ["/".join(parts[n:]) for n in range(len(parts))]
+    points = sorted({m.point for m in mounts if m.source.startswith("/dev/") and m.point not in SYSTEM_MOUNTS and m.fstype not in NTFS | FAT | {"fuseblk"}})
+    listed = {folder_id(x) for x in ids}
+    certain, perhaps, seen = [], [], set()
+    for end in ends:
+        here = []
+        for place in (os.path.join(point, end).rstrip("/") for point in points):
+            if not os.path.isdir(os.path.join(place, "steamapps")) or (me := folder_id(place)) in seen:
+                continue
+            seen.add(me)
+            n = number_in(place)
+            if n and ids.get(raw):
+                if n == ids[raw]:
+                    certain.append(place)
+            elif me not in listed:
+                here.append(place)
+        perhaps = perhaps or here
+    return certain, perhaps, [x for x in certain if folder_id(x) in listed]
+
+
+def not_there(raw: str, mounts: list[Mount], ids: dict[str, str]) -> Finding:
+    certain, perhaps, listed = moved(raw, mounts, ids)
+    quoted = lambda places: " and ".join(f'"{x}"' for x in places)
+    if listed:
+        return Finding("note", f"This is an old line in Steam's list. The library is now at {quoted(listed)}, and Steam has that path too. There is nothing to do.")
+    if certain:
+        return Finding("problem", f"The folder is not there. This library is now at {quoted(certain)}. " + ("Add that path in Steam's Storage settings." if len(certain) == 1 else
+                       "These are copies of one library: add the path of the one that you use in Steam's Storage settings."))
+    mounted = {d["uuid"] for d in disks() if any(d["mountpoints"])}                # of a btrfs over several disks only one is shown as mounted
+    closed = [d for d in disks() if d["fstype"] in ("ext4", "btrfs", "xfs", "f2fs") and not any(d["mountpoints"]) and not (d["fstype"] == "btrfs" and d["uuid"] in mounted)]
+    built_in = [d for d in closed if AT_THE_START.fullmatch(d["name"]) and d["fstype"] in ("ext4", "btrfs") and not d["hotplug"]]
+    nameless = [d for d in built_in if d["type"] == "part" and not (d["label"] or d["partlabel"])]
+    whole = [d for d in built_in if d["type"] == "disk"]
+    storage = [d for d in closed if d["fstype"] in ("ext4", "btrfs") and on_the_board(d["name"])]
+    asleep = [d["name"] for d in disks() if d["fstype"] == "swsuspend"]
+    in_use = [d for d in closed if not d["hotplug"] or d["name"].startswith("/dev/mmcblk")]                # lsblk says of every such device that it can be unplugged, also of built-in storage
+    show_them = lambda drives, word=", ": word.join(f"{d['name']} ({d['label'] or d['partlabel'] or d['fstype']}, {d['size']})" for d in drives)
+    said = ["The folder is not there."]
+    if asleep and in_use:
+        said.append(f"Another Linux on this PC was hibernated instead of shut down, and it may still be using {show_them(in_use, ' and ')}. TGOS doesn't mount this at the start, because "
+                    "files on it could be damaged. Start the other Linux, shut it down, and start TGOS again. Don't open the drive in the file manager before that. If that Linux is no longer on this PC, "
+                    f"open the app Disks, choose the partition {' and '.join(asleep)}, where it kept its memory, delete it with the minus button, and restart.")
+    if perhaps:
+        said.append(f"A library that may be this one is at {quoted(perhaps)}. Look whether your games are in it. If they are, add that path in Steam's Storage settings." if len(perhaps) == 1 else
+                    f"Libraries that may be this one are at {quoted(perhaps)}. Look whether your games are in one of them. If they are, add its path in Steam's Storage settings.")
+    if asleep and in_use:
+        said.append("If your games are on another drive, open that drive in the file manager and run this again.")
+        return Finding("problem", " ".join(said))
+    said.append("If it is on another drive, mount that drive (open it in the file manager, or give it a place in /etc/fstab with the option nofail so that it is mounted at every start) and run this again. "
+                "By itself, TGOS mounts a built-in SSD or hard disk at the start if it has a name and a partition with ext4 or btrfs.")
+    if nameless:
+        said.append(f"This PC has a built-in drive without a name: {show_them(nameless)}. If your games are on it, open the app Disks, choose the drive and its partition, click the gear and then Edit Filesystem. "
+                    "Type a name of one word, such as Games, and restart. Then add the library again in Steam's Storage settings: the drive is then in /run/media/system, for example /run/media/system/Games.")
+    if whole:
+        said.append(f"This PC has a built-in drive without a partition: {show_them(whole)}. To have it at every start, give it a place in /etc/fstab.")
+    if storage:
+        said.append(f"TGOS doesn't mount a drive on built-in eMMC storage by itself: {show_them(storage)}. If your games are on it, open it in the file manager after each start, or give it a place in /etc/fstab.")
+    return Finding("problem", " ".join(said))
+
+
+def check(raw: str, home: str, mounts: list[Mount], ids: dict[str, str] | None = None) -> tuple[str, list[Finding]]:
+    """What there is to say about one library folder: a line describing its drive, and the findings. IDS: the folders of Steam's list with their numbers."""
     out: list[Finding] = []
     real = os.path.realpath(raw)
     in_home = raw == home or raw.startswith(home.rstrip("/") + "/")
@@ -143,8 +265,7 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
     if os.path.exists(raw) and not os.path.isdir(raw):
         out.append(Finding("problem", "Steam's list names a file, not a folder, as a library."))
     elif not os.path.isdir(raw):
-        out.append(Finding("problem", "The folder is not there. If it is on another drive, mount that drive (open it in the file manager, or "
-                                      "give it a place in /etc/fstab with the option nofail so that it is mounted at every start) and run this again."))
+        out.append(not_there(raw, mounts, ids or {}))
     else:
         if m is not None:
             ro = "ro" in m.options or "ro" in m.super_options
@@ -171,6 +292,11 @@ def check(raw: str, home: str, mounts: list[Mount]) -> tuple[str, list[Finding]]
                 out.append(Finding("note", "This folder is on a drive that mounts when it is first used (`autofs`), and it was not mounted when the table was read, so its file system is not known. Run this again."))
             if ro and not windows_left_it:
                 out.append(Finding("problem", "The drive is mounted read-only: Steam cannot install or update games here."))
+            if windows_left_it:
+                # A Windows that sleeps on this very disk keeps it read-only by a file, which ntfsfix does not touch: it would empty the journal and change nothing for the person
+                gone = ("copy your games to a drive with Btrfs or ext4: this one stays read-only." if os.path.exists(os.path.join(m.point, "hiberfil.sys")) else
+                        f"close the drive in the file manager and run `sudo ntfsfix {shlex_quote(m.source)}` once: a Windows that is only asleep would lose what it had not saved.")
+                out.append(Finding("note", f"Only if that Windows is gone for good, {gone}"))
             if "noexec" in m.options:
                 out.append(Finding("problem", "The drive is mounted with `noexec`: programs cannot be started from it, so its games will not run. Mount it without that option (it is set by the mount options, "
                                               "for example in /etc/fstab, or by the file manager that mounted it)."))
@@ -256,7 +382,8 @@ def main(argv: list[str]) -> int:
     seen: set[str] = set()
     for vdf in vdfs:
         try:
-            libs = libraries(parse_vdf(Path(vdf).read_text(encoding="utf-8-sig", errors="replace")))
+            doc = parse_vdf(Path(vdf).read_text(encoding="utf-8-sig", errors="replace"))
+            libs, ids = libraries(doc), numbers(doc)
         except (OSError, ValueError, RecursionError) as e:                  # RecursionError: braces nested thousands deep
             print(f"{show(vdf)}: cannot be read as a list of libraries ({e if not isinstance(e, RecursionError) else 'nested too deep'}).", file=sys.stderr)
             return 2
@@ -269,7 +396,7 @@ def main(argv: list[str]) -> int:
             os.path.isdir(lib)                                              # looking at a folder makes systemd mount a drive that mounts on first use (x-systemd.automount): the table is read after that
             if (mounts := load_mounts()) is None:
                 return 2
-            look, findings = check(lib, home, mounts)
+            look, findings = check(lib, home, mounts, ids)
             print(f"\n{show(lib)}\n  Drive: {show(look)}")
             for f in findings:
                 print(f"  {f.level.upper()}: {show(f.text)}")

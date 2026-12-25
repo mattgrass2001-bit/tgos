@@ -35,6 +35,9 @@ CASES: dict[str, tuple] = {}                               # name: (function, nu
 SIZE = 44                                                  # GB of the disk for TGOS
 DONE = "The installation has finished."                       # Anaconda's log
 WHOLE_DISK = "ignoredisk --only-use={0}\nzerombr\nclearpart --all --initlabel --disklabel=gpt --drives={0}\nautopart --noswap --type=btrfs"
+# Anaconda's text mode: a page with these words waits for an answer. The three pages for the disk with what is marked already, and the list of pages after them.
+PAGE = "{}.*?make a selection from the above.*?\\]:"
+AS_MARKED = [("c", PAGE.format(name)) for name in ("Partitioning Options", "Partition Scheme Options", "User creation")]
 FREE_SPACE = "ignoredisk --only-use=vda\nclearpart --none\nautopart --noswap --type=btrfs"
 # What the installer does goes to the serial console, and an error ends the PC instead of waiting for a person.
 WATCHED = """
@@ -53,6 +56,11 @@ def case(numbers: str):
         CASES[f.__name__.replace("_", "-")] = (f, numbers.split())
         return f
     return add
+
+
+def once(text: str) -> str:
+    """TEXT to compare with what a console said: without the ends of the lines, because the console moves its cursor instead, and each sign once, because in software emulation the serial port has sent one twice."""
+    return re.sub(r"(.)\1+", r"\1", "".join(text.split()))
 
 
 def sha256(path: Path) -> str:
@@ -139,6 +147,55 @@ class Pc(edge.Vm):
         if works and not done:
             raise Failed("no installation")
         return done, log
+
+    def by_kernel(self, words: str, extra: str = "", **env) -> None:
+        """The stick's own kernel and installer without its boot menu, as a stick with a menu of its own (for several ISOs) can start them. The installer is on the serial console. WORDS: more for its command line."""
+        (self.dir / "logs/serial.log").unlink(missing_ok=True)
+        self.heard = 0
+        for name in ("images/pxeboot/vmlinuz", "images/pxeboot/initrd.img", "EFI/BOOT/grub.cfg"):
+            (self.work / Path(name).name).unlink(missing_ok=True)
+            run("xorriso", "-osirrox", "on", "-indev", self.iso, "-extract", f"/{name}", self.work / Path(name).name, check=True)
+        found = re.search(r"inst\.stage2=\S+", (self.work / "grub.cfg").read_text())
+        if not found:
+            raise Failed("the stick's boot menu does not say where the installer is (inst.stage2=)")
+        start = self.work / "start.cfg"                    # a file, because vm-start.sh splits its --extra at spaces
+        start.write_text(f'[machine]\n  kernel = "{self.work}/vmlinuz"\n  initrd = "{self.work}/initrd.img"\n  append = "{found[0]} {words} console=tty0 console=ttyS0,115200n8"\n')
+        # QEMU gives a kernel of its own the first place in the order of the start (0), and refuses a second device with that number.
+        self.start(f"{self.stick().replace(',bootindex=0', '')} -readconfig {start} {extra}".strip(), wait=False, sb="off", **env)
+
+    def says(self, what: str, minutes: float = 10) -> str:
+        """Waits until the serial console says WHAT (a pattern) after what it had said at the last call. Returns the text up to there."""
+        end, twice = time.time() + minutes * 60 * edge.SLOWER, re.sub("[A-Za-z]", r"\g<0>+", what)          # any letter may come twice, as in once()
+        while True:
+            new = self.log()[self.heard:]
+            if found := re.search(twice, new, re.S):
+                self.heard += found.end()
+                return new[:found.end()]
+            if not self.running() or time.time() > end:
+                raise Failed(f"{what!r} did not come within {minutes:.0f} minutes, and the PC is {'on' if self.running() else 'off'}:\n{new[-1500:]}")
+            time.sleep(2)
+
+    def text_mode(self) -> None:
+        """The installer in text mode as far as its list of pages, without a network: with one it stops (KI-24). When it restarts the PC, the PC goes off instead."""
+        self.by_kernel("inst.text", "-no-reboot")
+        self.qmp("set_link", name="n0", up=False)
+        self.says(PAGE.format("Installation Destination"), 15)
+
+    def page(self, name: str, *answers: tuple[str, str]) -> str:
+        """Opens a page by its NAME in the list. ANSWERS: what to type, and what has to stand there then. Returns what the console said."""
+        said = ""
+        for line, then in ((re.findall(rf"(\d+)\) \[.\] {name}", self.log())[-1], PAGE.format(name)), *answers):
+            self.type(line + "\r")
+            said += self.says(then)
+        return said
+
+    def off_by_itself(self, minutes: float = 2) -> bool:
+        for _ in range(int(minutes * 30)):
+            if not self.running():
+                self.cut()                                 # what is left of it: the TPM's program
+                return True
+            edge.wait(2)
+        return False
 
     def hand(self, *commands) -> None:
         run(REPO / "lab/vm-display.py", self.name, *commands, check=True, env={**os.environ, "LAB_ROOT": str(LAB)})
@@ -284,16 +341,129 @@ def a_nearly_full_efi_partition(v: Pc):
             v.r.check(bool(re.search(r"TGOS: .*boot partition.*free", log)), f"{what}: the installer says what is wrong")
 
 
-def efi_files(v: Pc) -> dict[str, str]:
-    """The files of the VM's EFI partition (the first one, at 1 MiB) and their checksums. The names in small letters, because FAT does not tell them apart."""
-    disk, image, files = v.work / "disk.raw", v.work / "esp-after.img", v.work / "esp-after"
-    run("qemu-img", "convert", "-f", "qcow2", "-O", "raw", v.dir / "disk.qcow2", disk, check=True)
-    run("dd", f"if={disk}", f"of={image}", "bs=1M", "skip=1", "count=100", check=True)
-    disk.unlink()
+def efi_files(v: Pc, disk: Path | None = None) -> dict[str, str]:
+    """The files of the VM's EFI partition (the first one, at 1 MiB), or of the copy DISK, and their checksums. The names in small letters, because FAT does not tell them apart."""
+    raw, image, files = disk or v.work / "disk.raw", v.work / "esp-after.img", v.work / "esp-after"
+    if not disk:
+        run("qemu-img", "convert", "-f", "qcow2", "-O", "raw", v.dir / "disk.qcow2", raw, check=True)
+    run("dd", f"if={raw}", f"of={image}", "bs=1M", "skip=1", "count=100", check=True)
+    if not disk:
+        raw.unlink()
     shutil.rmtree(files, ignore_errors=True)
     files.mkdir()
     run("mcopy", "-s", "-n", "-i", image, "::/*", files, check=True)
     return {str(p.relative_to(files)).lower(): sha256(p) for p in files.rglob("*") if p.is_file()}
+
+
+def windows_and_free_space(v: Pc, windows: int, free: int) -> Path:
+    """The PC's only disk: Windows' three partitions on WINDOWS GB, then FREE GB that belong to nobody, as after "Shrink Volume" in Windows. Returns a copy of it."""
+    disk = other_disk(v, "disk-of-windows", windows)
+    run("truncate", "-s", f"{windows + free}G", disk, check=True)
+    run("sgdisk", "-e", disk, check=True)
+    run("qemu-img", "convert", "-f", "raw", "-O", "qcow2", disk, v.dir / "disk.qcow2", check=True)
+    return disk
+
+
+def as_before(v: Pc, disk: Path) -> None:
+    """Windows' partitions on the PC's disk are those of the copy DISK: their lines in the table, every byte of the reserved one and of the big one, and Windows' own files on the EFI partition."""
+    now = v.work / "disk-now.raw"
+    run("qemu-img", "convert", "-f", "qcow2", "-O", "raw", v.dir / "disk.qcow2", now, check=True)
+    # Anaconda gives the EFI partition that it shares the name "EFI System Partition". Nothing goes by that name: kind, number and place count.
+    was, is_now = ([re.sub(r"Partition name: .*", "", run("sgdisk", f"-i{n}", d, check=True).stdout) for n in (1, 2, 3)] for d in (disk, now))
+    v.r.say(run("sgdisk", "-p", now, check=True).stdout)
+    v.r.check(was == is_now, "Windows' three partitions are in the partition table as before")
+    first, last = int(re.search(r"First sector: (\d+)", was[1])[1]), int(re.search(r"Last sector: (\d+)", was[2])[1])
+    v.r.check(run("cmp", "-i", first * 512, "-n", (last + 1 - first) * 512, disk, now).returncode == 0, "every byte of Windows' reserved partition and of its big one (NTFS) is as before")
+    after = efi_files(v, now)
+    now.unlink()
+    changed = [f for f, x in efi_files(v, disk).items() if after.get(f) != x and f != "efi/boot/bootx64.efi"]       # the fallback loader belongs to whoever was installed last
+    v.r.check(not changed, f"Windows' own files on the EFI partition are as before{': ' + ', '.join(changed) if changed else ''}")
+
+
+def the_disk_and_a_user(v: Pc) -> str:
+    """Text mode: the pages for the disk with only the answers that are marked already, and an administrator with a password. Returns what the pages for the disk said."""
+    v.text_mode()
+    said, word = v.page("Installation Destination", *AS_MARKED), "a-Lab-password-7"
+    v.r.say(said + v.page("User creation", ("1", PAGE.format("Full name")), ("2", "new value for 'Full name'"), ("Lab Person", PAGE.format("Lab Person")), ("3", "new value for 'User name'"),
+                          ("power", "User name is reserved for system: power"), ("labperson", PAGE.format("labperson")), ("5", "Password: "), (word, r"\(confirm\): "),
+                          (word, PAGE.format("Password")), ("c", PAGE.format("Installation Destination"))))
+    return said
+
+
+@case("")
+def text_mode_next_to_windows(v: Pc):
+    """Text mode, a disk with Windows and 70 GB of free space, and on the pages for the disk only the answers that are marked already: TGOS goes into the free space and Windows stays."""
+    disk = windows_and_free_space(v, 40, 70)
+    said = the_disk_and_a_user(v)
+    v.r.check(once("[x] Use Free Space") in once(said) and once("[ ] Use All Space") in once(said), "\"Use Free Space\" is marked at first")
+    v.type("b\r")
+    while (page := v.says("Press ENTER to (continue|start)")).endswith("continue"):       # TGOS's own page, because Secure Boot is off in this PC. The console has room for a part of it at a time
+        v.r.say(page)
+        v.type("\r")
+    v.type("\r")
+    v.r.say(v.says("Installation complete", 50)[-2000:])
+    v.type("\r")
+    v.r.check(v.off_by_itself(), "the installer restarts the PC at the end")
+    as_before(v, disk)
+    v.start(wait=False)                                    # no login of the lab in this one: a picture has to do
+    edge.wait(240)
+    v.picture("text-mode-next-to-windows")
+    v.cut()
+
+
+@case("")
+def too_little_free_space(v: Pc):
+    """5 and 20 GB of free space beside Windows: the installer says that this is not enough and doesn't begin, although all the rest is answered. With 35 GB it warns and would begin. Nothing is written."""
+    for free, enough in ((5, False), (20, False), (35, True)):
+        what = f"{free} GB of free space"
+        v.new()
+        windows_and_free_space(v, 40, free)
+        before = v.work / "before.qcow2"
+        shutil.copy(v.dir / "disk.qcow2", before)
+        said = once(the_disk_and_a_user(v))
+        v.r.check((once("lower than required 28 GiB") in said) != enough and once("less than 40 GiB which is lower than recommended") in said, f"{what}: the installer says that it {'recommends 40 GiB' if enough else 'needs 28 GiB'}")
+        v.type("b\r")
+        v.r.say(said := v.says("Please complete all spokes before continuing|Press ENTER to"))
+        v.r.check((once("Please complete") in once(said)) != enough, f"{what}: the installation {'could' if enough else 'does not'} begin")          # TGOS's page about Secure Boot comes before the first write
+        v.cut()
+        v.r.check(run("qemu-img", "compare", before, v.dir / "disk.qcow2").returncode == 0, f"{what}: every byte of the disk is as before")
+
+
+@case("")
+def started_the_old_bios_way(v: Pc):
+    """A PC that starts the stick the old BIOS way (CSM): the stick's boot menu says how to start it with UEFI, and so does the installer when it is started without that menu, in both modes. Enter restarts the PC
+    (here -no-reboot turns it off), but not an Enter from before the words, and nothing is written."""
+    words = once((REPO / "image/installer/product/usr/share/anaconda/tgos-needs-uefi.txt").read_text())
+    before = v.work / "before.qcow2"
+    shutil.copy(v.dir / "disk.qcow2", before)
+    for what, start, shown in (("the stick's boot menu", lambda: v.start(f"{v.stick()} -no-reboot", wait=False, sb="off", LAB_FIRMWARE="bios"), lambda: text_screen(v)),
+                               ("the installer without that menu", lambda: v.by_kernel("", "-no-reboot", LAB_FIRMWARE="bios"), v.log),
+                               ("its text mode without that menu", lambda: v.by_kernel("inst.text", "-no-reboot", LAB_FIRMWARE="bios"), v.log)):
+        def enter(): v.type("\r") if shown == v.log else v.qmp("send-key", keys=[{"type": "qcode", "data": "ret"}])
+        start()
+        end, early = time.time() + 900 * edge.SLOWER, 0
+        while words not in (said := once(seen := shown())) and v.running() and time.time() < end:
+            if words[:15] not in said:                     # somebody impatient
+                enter()
+                early += 1
+            time.sleep(1)
+        v.r.say(seen[-1500:])
+        v.r.check(words in said, f"{what} says what to do")
+        time.sleep(20)
+        if v.r.check(v.running(), f"{what} waits, although Enter was pressed {early} times before the words"):
+            enter()
+            v.r.check(v.off_by_itself(), f"{what}: Enter restarts the PC")
+        v.cut()
+        v.r.check(run("qemu-img", "compare", before, v.dir / "disk.qcow2").returncode == 0, f"{what}: every byte of the disk is as before")
+
+
+def text_screen(v: Pc) -> str:
+    """The 80 x 25 signs on the screen of a PC without UEFI, as GRUB shows them."""
+    shot = v.dir / "logs/screen.bin"
+    v.qmp("pmemsave", val=0xb8000, size=4000, filename=str(shot))
+    signs = shot.read_bytes()[::2].decode("cp437")
+    shot.unlink()
+    return "\n".join(signs[n:n + 80].rstrip() for n in range(0, 2000, 80))
 
 
 @case("3.3")

@@ -1,6 +1,6 @@
 #!/usr/bin/bash
-# tgos-wait-for-unlock NAME (such as mmcblk0p1): waits until somebody is logged in at the PC's own screen and that screen is not locked. Exit code 0 then, 1 when the disk is gone
-# or is built into the PC.
+# tgos-wait-for-unlock NAME (such as mmcblk0p1): waits until the person of the first account is logged in at the PC's own screen and that screen is not locked. Exit code 0 then, 1 when the
+# disk is gone, is built into the PC, is open already, or may still be in use by a Linux that is hibernated.
 #
 # The base checks and mounts an SD card, and a disk with the name "steamgames", as soon as it is plugged in, as root and without a question. The kernel then reads whatever
 # stands on it. Its developers do not promise that a file system made to do harm does none, so nobody should bring one in who cannot unlock the PC (KI-318, D-271).
@@ -10,23 +10,54 @@
 # partition too (KI-505, D-440). So a disk that is not an SD card and not at USB is left alone here. The kernel says SD or MMC (that is eMMC) for mmcblk, and its path for a disk
 # names the USB port. (lsblk's HOTPLUG is no help: it says 0 for a USB disk when the mainboard does not say what the port is for.)
 #
+# One kind of built-in disk goes on: ext4 or btrfs with the name "steamgames" (for `sd` the base's rule asks for that name). Steam's list has the place where this mounted it in every version so far.
+# One that is there at the start is mounted at once, as before: the base's own service would mount it a few seconds later, before the login too, but at another place, and Steam would
+# not find its games (D-443).
+#
+# Another Linux on this PC that is hibernated may still have the disk open. Whoever writes to it then damages it. So beside one nothing is repaired or mounted by itself, but an ext4 that was
+# closed properly. image/build/built-in-drives.py goes by the same rule for the other built-in drives (D-441).
+#
+# The base mounts for the first account (1000), whoever is at the screen, and nobody else could read the disk then. So with another person at the screen the disk stays closed and this waits on.
+# They can open it with a click.
+#
 # Another disk that gets the same name while this waits is the one that is mounted then. That is meant: the base starts nothing for it as long as this start holds the name's lock.
 set -uo pipefail
 export LC_ALL=C
 name=${1:?the name of a disk, such as mmcblk0p1}
 
+byte() { od -An -tu1 -j$(($1)) -N1 "/dev/$name" 2>/dev/null; }
+in_use_by_a_sleeper() {
+  lsblk -nro FSTYPE | grep -x swsuspend >/dev/null || return 1     # no `grep -q`: with `pipefail` an early end of it could count as "none"
+  [[ $(lsblk -dnro FSTYPE "/dev/$name") == ext4 ]] || return 0
+  local state journal
+  state=$(byte 0x400+0x3A) journal=$(byte 0x400+0x60)
+  ! ((${state:-0} & 1 && !(${journal:-4} & 4)))              # closed properly, and nothing left in the journal
+}
+
 if [[ $name == mmcblk* ]]; then
   read -r kind 2>/dev/null <"/sys/class/block/${name%p[0-9]*}/device/type" && [[ $kind == SD* ]]
 else
   [[ $(readlink -f "/sys/class/block/$name") =~ /usb[0-9]+/ ]]
-fi || { echo "/dev/$name is not an SD card or a USB disk, so it is neither repaired nor mounted by itself"; exit 1; }
+fi && built_in= || built_in=yes
+if [[ $built_in && ! ($name != mmcblk* && $(lsblk -dnro FSTYPE "/dev/$name") =~ ^(ext4|btrfs)$) ]]; then
+  echo "/dev/$name is not an SD card or a USB disk, so it is neither repaired nor mounted by itself"
+  exit 1
+fi
+if in_use_by_a_sleeper; then
+  echo "/dev/$name is neither repaired nor mounted: another Linux on this PC is hibernated and may still use it. Start that Linux and shut it down."
+  exit 1
+fi
+[[ ! $built_in || ! $(systemctl is-system-running) =~ ^(initializing|starting)$ ]] || exit 0
 
 said=
+say() { [[ $said == *"$1"* ]] || echo "/dev/$name $1"; said+=$1; }
 while [[ -b /dev/$name ]]; do
-  /usr/libexec/tgos/tgos-screen-open && exit 0
-  if [[ -z $said ]]; then
-    echo "/dev/$name is mounted when somebody has logged in or unlocked the screen"
-    said=yes
+  if who=$(/usr/libexec/tgos/tgos-screen-open user); then
+    ! findmnt -rno TARGET "/dev/$name" || { echo "/dev/$name is mounted there already"; exit 1; }
+    [[ $who != 1000 ]] || exit 0
+    say "opens by itself only for the first account of this PC, and another person is at the screen. They can open it in the file manager."
+  else
+    say "is mounted when somebody has logged in or unlocked the screen"
   fi
   sleep 2
 done

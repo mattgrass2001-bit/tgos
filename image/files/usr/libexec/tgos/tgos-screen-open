@@ -1,5 +1,6 @@
 #!/usr/bin/bash
-# tgos-screen-open: exit code 0 when somebody is logged in at the PC's own screen and that screen is not locked, 1 otherwise. Whatever is not answered counts as no.
+# tgos-screen-open [user]: exit code 0 when somebody is logged in at the PC's own screen and that screen is not locked, 1 otherwise. Whatever is not answered counts as no.
+# With the word "user" it writes who it is, as a number.
 # tgos-wait-for-unlock (KI-318, D-271) and tgos-devices-while-locked (KI-320, D-273) ask it.
 set -uo pipefail
 export LC_ALL=C
@@ -9,4 +10,5 @@ about=$(timeout 10 loginctl show-session "$session" -p Class -p State -p LockedH
 [[ $about =~ ^"Class=user"(-light|-early|-early-light)?" LockedHint=no State=active User="([0-9]+)" "$ ]] || exit 1
 # logind forgets the hint when it is started again, and Plasma sends it only when it locks. So its lock screen's own program counts too (15 letters: the kernel keeps no more).
 timeout 10 pgrep -u "${BASH_REMATCH[2]}" -x kscreenlocker_g >/dev/null 2>&1
-[[ $? == 1 ]]                                                         # 1: there is none. Everything else is no answer
+[[ $? == 1 ]] || exit 1                                               # 1: there is none. Everything else is no answer
+[[ -z ${1-} ]] || echo "${BASH_REMATCH[2]}"
