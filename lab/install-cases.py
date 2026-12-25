@@ -160,7 +160,8 @@ class Pc(edge.Vm):
             raise Failed("the stick's boot menu does not say where the installer is (inst.stage2=)")
         start = self.work / "start.cfg"                    # a file, because vm-start.sh splits its --extra at spaces
         start.write_text(f'[machine]\n  kernel = "{self.work}/vmlinuz"\n  initrd = "{self.work}/initrd.img"\n  append = "{found[0]} {words} console=tty0 console=ttyS0,115200n8"\n')
-        self.start(f"{self.stick()} -readconfig {start} {extra}".strip(), wait=False, sb="off", **env)
+        # QEMU gives a kernel of its own the first place in the order of the start (0), and refuses a second device with that number.
+        self.start(f"{self.stick().replace(',bootindex=0', '')} -readconfig {start} {extra}".strip(), wait=False, sb="off", **env)
 
     def says(self, what: str, minutes: float = 10) -> str:
         """Waits until the serial console says WHAT (a pattern) after what it had said at the last call. Returns the text up to there."""

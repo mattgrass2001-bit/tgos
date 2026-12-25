@@ -7190,3 +7190,14 @@ def test_single_files_can_lose_their_fs_verity(files, first, without, tmp_path):
     assert "without fs-verity: 0 of 400 files, the first -;" in stopped_walk(tmp_path, "as-it-is", "with", "not-marked")
     said = stopped_walk(tmp_path, "g", "without", "marked", *files)
     assert f"{len(files)} of 400 files, the first {first}" in said and [i for i, x in enumerate(ec.lacks(said)) if x] == without
+
+
+def test_a_stick_started_by_its_own_kernel_does_not_ask_for_the_first_place(tmp_path, monkeypatch):
+    """QEMU gives a kernel that it starts itself the first place (bootindex 0), and does not start when a device has that number too."""
+    cls = next(c for c in vars(ic).values() if isinstance(c, type) and "by_kernel" in vars(c))
+    v = cls.__new__(cls)
+    v.dir, v.work, v.iso, started = tmp_path, tmp_path, tmp_path / "x.iso", []
+    monkeypatch.setattr(ic, "run", lambda *a, **k: Path(a[-1]).write_text("linux /x inst.stage2=hd:LABEL=TGOS quiet\n"))
+    v.start = lambda extra, **k: started.append(extra)
+    v.by_kernel("inst.text", "-no-reboot")
+    assert "drive=stick" in started[0] and "bootindex" not in started[0] and "-no-reboot" in started[0] and "bootindex=0" in v.stick()
