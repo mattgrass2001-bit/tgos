@@ -5324,8 +5324,11 @@ class PickedOnce:
         if "btime" in command:
             return 0, {"not made up for": "0\n0\nnot by the timer\nsooner\nit still waits", "too soon": "0\n1\nnot by the timer\nsooner\nnothing waits"}.get(self.wrong, "0\n1\nnot by the timer\nafter a quarter of an hour\nnothing waits")
         if command == "sudo grub2-editenv - list | sort":
-            return 0, {"the count is gone": "boot_success=1\ntgos_counted=sha256:1", "the third line is counted": "boot_counter=4\nboot_success=0\ngreenboot_next_deployment_id=sha256:3\ntgos_counted=running:sha256:3"}.get(
-                self.wrong, "boot_counter=4\nboot_success=0\nfallback=1\ngreenboot_next_deployment_id=sha256:1\ntgos_counted=sha256:1")
+            return 0, {"the count is gone": "boot_success=1\ntgos_counted=sha256:1", "the third line is counted": "boot_counter=4\nboot_success=0\ngreenboot_next_deployment_id=sha256:3\ntgos_counted=running:sha256:3",
+                       "nothing was set aside": "boot_counter=4\nboot_success=0\nfallback=1\ngreenboot_next_deployment_id=sha256:1\ntgos_counted=sha256:1"}.get(
+                self.wrong, "boot_counter=4\nboot_success=0\nfallback=1\ngreenboot_next_deployment_id=sha256:1\ntgos_counted=sha256:1\ntgos_picked=4,1,sha256:1")
+        if "grep -c '^tgos_picked='" in command:
+            return 0, "1" if self.wrong == "it stays set aside" else "0"
         if "touch -d '2 days ago'" in command and self.wrong != "the timer":
             self.update()
             self.ran = True
@@ -5355,7 +5358,8 @@ def test_the_case_of_the_older_version_once_sees_what_is_wrong(wrong, says, tmp_
 
 @pytest.mark.parametrize("wrong, says", [("", ()), ("the third line goes first", ("for this one start", "the update \"kernel\" is not loaded", "which had never run", "the network are there")),
                                          ("every update", ("the update \"kernel\" is not loaded", "says why", "the network are there")), ("not made up for", ("is made up for",)), ("too soon", ("is made up for",)),
-                                         ("the count is gone", ("GRUB counts",)), ("the third line is counted", ("GRUB counts",)), ("the menu is not used", ("for this one start",))])
+                                         ("the count is gone", ("GRUB counts",)), ("the third line is counted", ("GRUB counts",)), ("nothing was set aside", ("GRUB counts",)),
+                                         ("it stays set aside", ("nothing is set aside any more",)), ("the menu is not used", ("for this one start",))])
 def test_the_case_of_the_third_line_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)

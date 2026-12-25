@@ -3942,13 +3942,16 @@ def the_older_version_from_the_third_line(v: Edge):
         v.up()
         env = dict(line.split("=", 1) for line in v.answer("sudo grub2-editenv - list | sort").splitlines() if "=" in line)
         kept = {k: env.get(k, "") for k in ("boot_counter", "boot_success", "fallback", "tgos_picked")}
-        v.r.check(kept == {"boot_counter": "4", "boot_success": "0", "fallback": "1", "tgos_picked": ""} and env.get("greenboot_next_deployment_id", "none") == env.get("tgos_counted"),
+        # What was set aside stays noted until the next start: after a wake-up from a hibernation, where GRUB has taken one off, it is put back once more (`arm_next`).
+        noted = f"4,1,{env.get('greenboot_next_deployment_id')}"
+        v.r.check(kept == {"boot_counter": "4", "boot_success": "0", "fallback": "1", "tgos_picked": noted} and env.get("greenboot_next_deployment_id", "none") == env.get("tgos_counted"),
                   f"GRUB counts the starts of {what} as if the third line had not been picked: {env}")
 
     def still(what: str) -> None:
         now = a_persons_settings(v)
         v.r.check(now == mine, f"{what}: the password, the account and the network are there: {now.split()}")
         v.r.check((there := v.answer("rpm -q --qf '%{NAME}' cowsay")) == "cowsay", f"and the package: {there}")
+        v.r.check((left := v.answer("sudo grub2-editenv - list | grep -c '^tgos_picked=' || true")) == "0", f"and nothing is set aside any more: {left}")
 
     v.update("good")
     v.restart()
