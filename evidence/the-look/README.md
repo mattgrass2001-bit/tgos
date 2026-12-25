@@ -56,6 +56,9 @@ Not tried: the line for a phone or a modem as the way into the internet.
 
 ## The buttons of the bar (E-832)
 
+On a virtual PC with the whole system built from the branch, all 38 checks of `the-look-on-the-desktop` passed on 2026-12-25: login, bar, start menu, status panel, light and dark, four sizes of the screen, lock screen, an account with KDE's own panel, KDE's own desktop chosen and TGOS's chosen again (VIRTUAL).
+The run before had passed 32. The case removed an old mark of the account and not the new one, and one login screen took no password; the reason for that was not found. The case types it again now, once, and only when no session was opened; in the run that passed it did not have to.
+
 Tried in the container on the base's own Plasma 6.8.4 and KWin, in light and dark, with pictures looked at by eye:
 
 - One window, two, and up to 14 of one program: the previews stay 8 away from both edges of the screen, scroll, and a press brings the window forward. Closing windows while the preview is open leaves no gap.
