@@ -127,7 +127,7 @@ def test_no_restart_is_offered_away_from_the_version_to_keep_or_during_an_update
 
 
 def test_an_update_that_did_not_work_goes_before_what_is_loaded():
-    trouble = "The last update didn't work. TGOS tries again by itself. To see why, run `ujust update` in Konsole."
+    trouble = "The last update didn't work. TGOS tries again by itself. To see why, run `ujust update` in Terminal."
     assert seen(trouble=trouble).news() == [trouble] and seen(trouble=7).trouble == ""
     full = "The last update couldn't be installed, because the disk was full."
     assert seen(trouble=trouble, not_written=full).news() == [full, trouble]
@@ -138,9 +138,9 @@ def test_a_held_pc_reads_as_a_sentence():
     """In the program's own words, and with the way out (E-760): the one command that was named here starts a hold."""
     ref, source = "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/", json.loads((REPO / "data/update-source.json").read_text())
     said = lambda at: seen(follows=module().follows({"container-image-reference": at}, source)).follows  # noqa: E731
-    assert said(ref + "tgos:0.1.8") == "This PC is on hold: it stays on version 0.1.8 of the desktop image. To get updates again, run `ujust tgos-updates` in Konsole."
+    assert said(ref + "tgos:0.1.8") == "This PC is on hold: it stays on version 0.1.8 of the desktop image. To get updates again, run `ujust tgos-updates` in Terminal."
     assert said(ref + f"tgos-dev@{BAD}") == \
-        "This PC is on hold: it stays on one developer build of the desktop image, bbbbbbbbbbbb. To get updates again, run `ujust tgos-updates dev` in Konsole."
+        "This PC is on hold: it stays on one developer build of the desktop image, bbbbbbbbbbbb. To get updates again, run `ujust tgos-updates dev` in Terminal."
     assert said("ostree-unverified-registry:ghcr.io/mattgrass2001-bit/tgos:0.1.8").startswith(
         "This PC is on hold: it stays on version 0.1.8 of the desktop image WITHOUT a check of TGOS's signature (")
     assert seen(follows=None).follows == ""
@@ -152,7 +152,7 @@ def test_the_skipped_versions_are_sentences_and_a_list_that_cannot_be_read_is_no
     assert v.skipped == ["0.1.9 (bbbbbbbbbbbb), failed its start-up checks here on 2026-12-14", "An unknown version (aaaaaaaaaaaa), left on 2026-12-15"]
     assert v.skipped_note == "" and v.skipped_do == ""
     v = seen(skipped=["0.1.9 (bbbbbbbbbbbb), left"], take="sudo bootc upgrade")                  # E-760: the page named no way to take it after all
-    assert v.skipped_do == "Want the newest version anyway? Run `sudo bootc upgrade` in Konsole, then restart the PC." and "u.skipped_do" in APP
+    assert v.skipped_do == "Want the newest version anyway? Run `sudo bootc upgrade` in Terminal, then restart the PC." and "u.skipped_do" in APP
     assert seen(skipped=["x"], take="sudo rm -r /").skipped_do == "" == seen(take="sudo bootc upgrade").skipped_do
     assert "damaged" in seen(skipped_list="damaged").skipped_note
     for state in ("unreadable", None, 3):
@@ -180,7 +180,7 @@ def test_the_command_checks_each_name_once_more(name):
 @pytest.mark.parametrize("value", [None, [], "yes", {}, {"possible": "true"} | {k: x for k, x in BACK.items() if k != "possible"}, BACK | {"possible": 1}])
 def test_only_a_clear_yes_offers_the_way_back(value):
     v = seen(back=value)
-    assert v.state == "ok" and v.back == "none" and v.back_text == "Going back isn't possible from this page right now. In Konsole, `ujust tgos-updates back` says more."
+    assert v.state == "ok" and v.back == "none" and v.back_text == "Going back isn't possible from this page right now. In Terminal, `ujust tgos-updates back` says more."
 
 
 @pytest.mark.parametrize("res", [
