@@ -33,7 +33,9 @@ sun: brightness-high video-display-brightness redshift-status-day high-brightnes
 sun-dim: brightness-low low-brightness
 moon: redshift-status-on lighttable weather-clear-night preferences-desktop-display-nightcolor system-suspend system-suspend-hibernate system-suspend-uninhibited
 sun-moon: redshift-status-off lighttable-toggle
-keyboard: input-keyboard keyboard-layout input-keyboard-virtual input-keyboard-virtual-on input-keyboard-virtual-show preferences-desktop-keyboard keyboard keyboard-enter fcitx-kbd input-keyboard-color input-keyboard-brightness input-keyboard-battery
+keyboard: input-keyboard keyboard-layout input-keyboard-virtual input-keyboard-virtual-on input-keyboard-virtual-show preferences-desktop-keyboard keyboard fcitx-kbd input-keyboard-color input-keyboard-brightness input-keyboard-battery
+corner-down-left: keyboard-enter
+delete: backspace
 keyboard-off: input-keyboard-virtual-off input-keyboard-virtual-hide
 power: system-shutdown system-shutdown-update standard-connector
 rotate-cw: system-reboot system-reboot-update view-refresh gtk-refresh reload osd-rotate-cw object-rotate-right transform-rotate start-over update-props dialog-transform redo-all

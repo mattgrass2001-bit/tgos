@@ -1,6 +1,6 @@
 # TGOS's own look: what was seen where (E-830, E-831, 2026-12-24)
 
-What it is and how it is built: [packaging/look](../../packaging/look/README.md). Why: [D-415 to D-418](../../docs/decisions.md#d-415).
+What it is and how it is built: [packaging/look](../../packaging/look/README.md). Why: [D-415 to D-419](../../docs/decisions.md#d-415).
 
 **In short:** the desktop with the look runs on a real start in a VM (VIRTUAL): login, loading picture, floating bar, start menu, status panel, windows, light and dark, lock screen, four sizes of screen, and an account that had KDE's own bar. No real PC has shown it yet.
 KWin drew with the processor there, so nothing is known about how smooth it is on a graphics card.
@@ -53,6 +53,22 @@ A reviewer who had not written it went through the state `faeeecdc` and tried it
 - The build went on when a file could not be copied, or when a later KDE had renamed what our files use. It stops now: `check.py` looks up every type, property and signal that our files name.
 
 Not tried: the line for a phone or a modem as the way into the internet.
+
+## The buttons of the bar (E-832)
+
+On a virtual PC with the whole system built from the branch, all 38 checks of `the-look-on-the-desktop` passed on 2026-12-25: login, bar, start menu, status panel, light and dark, four sizes of the screen, lock screen, an account with KDE's own panel, KDE's own desktop chosen and TGOS's chosen again (VIRTUAL).
+The run before had passed 32. The case removed an old mark of the account and not the new one, and one login screen took no password; the reason for that was not found. The case types it again now, once, and only when no session was opened; in the run that passed it did not have to.
+
+Tried in the container on the base's own Plasma 6.8.4 and KWin, in light and dark, with pictures looked at by eye:
+
+- One window, two, and up to 14 of one program: the previews stay 8 away from both edges of the screen, scroll, and a press brings the window forward. Closing windows while the preview is open leaves no gap.
+- Badges, a download's progress, a program with sound and a media player in the preview, long and empty titles, titles that look like HTML.
+- Arabic, letters of 14 points, scale 2, a bar at the left edge, Meta and a number.
+- Ten starts with one home folder, back and forth between 0.1.10, the developer build before this change and this one: bar, start menu, status panel and pinned programs were there each time. 18 kinds of damaged or locked settings files: only what is meant to change changed, and with a full disk nothing did.
+
+Two reviewers who had not written it found 16 points. The worst were a start menu that stayed open after start, status panel, start and a press on a window, and an account with KDE's network sign in a bar without a tray, which would have had no
+place left to choose a network. Repaired and tried again: these two, Enter that counted again and again while it was held, previews without a largest width when their pictures are turned off, a button that was cut off, two marks of the keyboard at once, and the missing notice in KDE's changed files.
+Repaired and read only: a Wi-Fi password that could be wiped while it is typed. What is left: [KI-475 and KI-476](../../docs/known-issues.md#defects-in-tgos).
 
 ## Programs made with GTK 4
 
