@@ -2672,6 +2672,119 @@ def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_pat
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+def test_no_case_takes_a_name_that_another_one_uses():
+    """All cases are in one file: a second value under the same name would change the other case without a word."""
+    names = collections.Counter(name.id for part in ast.parse(Path(ec.__file__).read_text()).body if isinstance(part, ast.Assign) for target in part.targets for name in ast.walk(target) if isinstance(name, ast.Name))
+    assert [name for name, times in names.items() if times > 1 and not name.startswith("_")] == []
+
+
+class LoginScreen:
+    """The PC's login screen. LACKS: the styles with which it takes no password, or "a screen", "the style that was chosen"."""
+
+    def __init__(self, v, *lacks):
+        self.lacks, self.style, self.typed, self.opened = lacks, "", "", 0
+        v.qmp = lambda what, **how: self.key(how["keys"][0]["data"])
+
+    def key(self, name):
+        self.typed = "" if name == "shift" else self.typed + name.replace("ret", "")
+        if name == "ret" and self.typed == ec.PASSWORD and self.style not in self.lacks:
+            self.opened += 1
+
+    def ssh(self, command):
+        if chosen := re.search(r"--key widgetStyle (\w+);", command):
+            self.style = chosen[1]
+        if "plasma-login-greeter" in command:
+            return int("a screen" in self.lacks), ""
+        if "/maps" in command:
+            return 0, "breeze6.so" if self.style == "Breeze" or "the style that was chosen" in self.lacks else "tgos6.so"
+        if "session opened for user" in command:
+            return 0, str(self.opened)
+        return None
+
+
+@pytest.mark.parametrize("lacks, found", (((), []), (("TGOS",), ["TGOS 0 of 6; Breeze 6 of 6"]), (("Breeze",), ["TGOS 6 of 6; Breeze 0 of 6"]),
+                                          (("a screen",), ["no login screen"]), (("the style that was chosen",), ["'breeze6.so', 'breeze6.so'"])))
+def test_twelve_logins_with_both_styles(lacks, found, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = LoginScreen(v, *lacks)
+    ec.CASES["the-login-screen-takes-the-password"][0](v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert len(failed) == len(found) and all(words in line for words, line in zip(found, failed)), failed
+
+
+class Programs:
+    """The desktop and KDE's programs with TGOS's style. LACKS: what is wrong."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.lacks, self.light, self.broken, self.asks, self.typed, self.ended, self.wrong, self.large, self.answer = lacks, False, False, False, "", None, False, False, ""
+        monkeypatch.setattr(ec, "Monitor", lambda path: type("Cable", (), {"size": lambda *_: None})())
+        monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.keys(names))
+        v.qmp = lambda what, **how: self.key(how["keys"][0]["data"])
+
+    def keys(self, names):
+        if names == ("esc",) and self.asks and "Escape" not in self.lacks:
+            self.asks, self.ended = False, "127" if self.wrong else "126"
+        elif names == ("esc",) and not self.asks and "a question that takes no" not in self.lacks:
+            self.answer = "1"
+
+    def window(self, program):
+        """What a screen reader finds."""
+        if program == "polkit" and self.asks:
+            wide = 630 if self.broken != ("a control" in self.lacks) or "the look's password window" in self.lacks else 440
+            return "\n".join((f"window|{wide}|184|Authentication Required", "heading|80|424||Authentication is needed to run a program", *(() if "whose password" in self.lacks else ("label|80|277||Authenticating as tgos",)),
+                              *(("alert|16|424||Authentication failure, please try again.",) if self.wrong and "a word about a wrong password" not in self.lacks else ()), "button|340|424||OK"))
+        if program == "portal" and "a question" not in self.lacks:
+            cut = "cut" if self.large and "words that fit" in self.lacks else ""
+            return f"window|440|248|Remote Control Requested\nheading|80|424||Allow it?\nlabel|16|{569 if cut else 424}|{cut}|It will be able to: Move the pointer\nbutton|340|424||Allow\nbutton|214|334||Deny"
+        return ""
+
+    def key(self, name):
+        if name != "ret":
+            self.typed = "" if name == "shift" else self.typed + name
+            return
+        right = self.typed == ec.PASSWORD and "the right password" not in self.lacks and not (self.broken and "the password without the style" in self.lacks)
+        if self.asks and (right or "a wrong password" in self.lacks):
+            self.asks, self.ended = False, "0"
+        self.wrong = self.asks
+        self.typed = ""
+
+    def ssh(self, command):
+        if "pkexec true" in command:
+            self.asks, self.ended, self.typed, self.wrong = True, None, "", False
+        if said := re.search(r"lab-window.py (\w+)", command):
+            return 0, self.window(said[1])
+        if "--key font" in command:
+            self.large = "--delete" not in command
+        if "lab-asks-control" in command:
+            self.answer = ""
+        if command == "cat ~/lab-answer":
+            return 0, self.answer
+        if "lab-asked 2>/dev/null" in command:
+            return 0, self.ended or "asks"
+        if "mount --bind" in command:
+            self.broken = "a style that is damaged" not in self.lacks
+        if "plasma-apply-lookandfeel" in command:
+            self.light = "org.tgos.light" in command
+        if command.startswith("grep -c 'not a plugin'"):
+            return 0, str(int(self.broken))
+        if asked := re.match(r"p=\$\(pgrep -x (\S+) ", command):
+            if asked[1] in self.lacks or "Files without the style" in self.lacks and self.broken and asked[1] == "dolphin":
+                return 0, "gone"
+            return 0, "Breeze" if self.broken or "the style in light" in self.lacks and self.light and asked[1] == "kate" else "TGOS"
+        if "lab-opens.py 7" in command:
+            slow = 900 if "speed" in self.lacks else 590
+            return 0, f"dolphin TGOS {slow} Breeze 540\nkonsole TGOS 550 Breeze 530" + ("" if "a time" in self.lacks else "\nkwrite TGOS 440 Breeze 410\nsystemsettings TGOS 1900 Breeze 1910")
+        if r"\.qml:[0-9]+" in command:
+            return 0, "      4 qrc:/qt/qml/org/kde/desktop/Button.qml:31: TypeError: Cannot read property 'x' of null" if "a file without errors" in self.lacks else "      1 qrc:/other/Thing.qml:3: TypeError: x"
+        if "coredumpctl" in command:
+            return 0, "Fri 2026-12-25 02:01:00 UTC 900 1000 1000 SIGSEGV present /usr/bin/dolphin 9.1M" if "a program that stays" in self.lacks or "a program that stays without the style" in self.lacks and self.broken else ""
+        if "-x plasmashell" in command:
+            return 0, "" if "a desktop without the style" in self.lacks and self.broken else "100"
+        return None
+
+
 class Apps(Look):
     """The same desktop with a new account's welcome and the programs of other makers."""
 
@@ -2771,6 +2884,116 @@ def test_a_slow_desktop_does_not_pass(lacks, said, tmp_path, monkeypatch):
     v.disks = Speed(v, monkeypatch, lacks)
     ec.CASES["the-look-answers-at-once"][0](v)
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+class Windows:
+    """KWin with TGOS's own frame around five windows. LACKS: what of it is not as it should be."""
+
+    PLACES = {"A normal window": (640, 360), "A question": (360, 190), "A very long title": (420, 200), "Small": (150, 120), "\u05e9\u05dc\u05d5\u05dd": (420, 180)}
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.v, self.lacks, self.light, self.library, self.active, self.clock, self.at, self.held = v, lacks, False, "org.tgos.frame", "A normal window", 0, (0, 0), None
+        self.windows = {name: [0, 0, *size] for name, size in self.PLACES.items()}
+        self.big, self.full, self.changes, self.starts = "", False, 0, 0
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(v, "screen", self.screen)
+        monkeypatch.setattr(v, "qmp", self.qmp)
+
+    def size(self, width, height):
+        self.starts += 1
+
+    def screen(self):
+        way = "active" if self.active == "A question" else "inactive"
+        color = {"active": b"\xff\xff\xff", "inactive": b"\xf3\xf5\xf8"}[way] if self.light else {"active": b"\x1a\x1c\x21", "inactive": b"\x20\x23\x2a"}[way]
+        if "a picture that heals" in self.lacks and self.changes:
+            color = b"\1\2\3"
+        return 1920, 1080, color * (1920 * 1080)
+
+    def qmp(self, command, events=(), **what):
+        self.v.asked.append((command, what))
+        for e in events:
+            data = e["data"]
+            if e["type"] == "abs":
+                self.at = (round(data["value"] * 1919 / 32767), self.at[1]) if data["axis"] == "x" else (self.at[0], round(data["value"] * 1079 / 32767))
+            elif e["type"] == "key" and data["key"]["data"] == "alt" and not data["down"] and "Alt+Tab" not in self.lacks:
+                self.active = "Small"
+            elif e["type"] == "btn" and data["down"]:
+                self.held = next((n for n, (x, y, w, _) in self.windows.items() if x <= self.at[0] < x + w and y <= self.at[1] < y + 40), None)
+            elif e["type"] == "btn" and self.held:
+                if self.at[0] == 0 and "the left edge" not in self.lacks:
+                    self.windows[self.held] = [0, 0, 960, 1028]
+                if self.held == "Small" and "the cross" not in self.lacks:
+                    del self.windows["Small"]
+
+    def shown(self, name):
+        frame = self.windows[name]
+        if name == "A normal window":
+            frame = {"Window Maximize": [0, 0, 1920, 1028], "Window Maximize Vertical": [60, 0, 640, 1028], "Window Quick Tile Left": [0, 0, 960, 1028]}.get(self.big, frame)
+        bar = 30 if "the height" in self.lacks else 40
+        if name == "A normal window" and self.full:
+            frame, bar = [0, 0, 1920, 1080], 40 if "a game without a frame" in self.lacks else 0
+        x, y, w, h = frame
+        return json.dumps({"name": name, "frame": frame, "inside": [x, y + bar, w, h - bar], "full": self.full, "active": name == self.active, "minimized": False})
+
+    def script(self, code):
+        """What the case's own lines in KWin do."""
+        if "say(JSON.stringify" in code:
+            return "\n".join(self.shown(name) for name in self.windows)
+        if at := re.search(r"const at = (\{.*?\});", code):
+            for start, (x, y) in json.loads(at[1]).items():
+                for name in self.windows:
+                    if name.startswith(start):
+                        self.windows[name] = [x, y, *((640, 360) if "width: 640" in code else self.windows[name][2:] if self.windows[name][2] != 960 else (640, 360))]
+        elif "setMaximize" in code:
+            self.changes += 1
+            if "a window that stays" in self.lacks:
+                self.windows["A normal window"] = [60, 60, 333, 360]
+        elif "QTimer" in code:
+            self.clock += 200 if self.library == "org.kde.breeze" or "a cheap frame" not in self.lacks else 900
+        elif chosen := re.search(r"w\.caption === '([^']+)'", code):
+            self.active = chosen[1]
+        return ""
+
+    def ssh(self, command):
+        if script := re.match(r"echo (\S+) \| base64 -d > ~/lab-\d+\.js", command):
+            return 0, self.script(base64.b64decode(script[1]).decode())
+        if "activeEffects" in command:
+            step = re.match(r"echo (\S+) \| base64 -d > ~/lab-step\.js", command)
+            name = next(x for part, x in (("setMaximize", "maximize"), ("minimized", "squash"), ("fullScreen", "fullscreen"), ("", "scale")) if part in (base64.b64decode(step[1]).decode() if step else ""))
+            return 0, "blur" if name in self.lacks else f"blur {name}"
+        if command == "cp ~/lab-kwinrc ~/.config/kwinrc; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2":
+            self.library = "org.tgos.frame"
+            return 0, ""
+        if "is-active lab-preview" in command:
+            return 0, "failed" if "the preview" in self.lacks else "active"
+        if "invokeShortcut" in command:
+            name = re.search("invokeShortcut '([^']+)'", command)[1]
+            if name == "Window Fullscreen":
+                self.full = not self.full
+            else:
+                self.big = "" if self.big == name else name
+            return 0, ""
+        if "supportInformation" in command:
+            gone = self.starts > 1 and "the way back" not in self.lacks or "the frame" in self.lacks
+            return 0, "org.kde.breeze" if gone else self.library
+        if "loadedEffects" in command:
+            return 0, json.dumps({"type": "as", "data": ["blur", "scale", "squash", "fullscreen", "fadingpopups", *["maximize"] * ("movement" not in self.lacks)]})
+        if "plasma-apply-lookandfeel" in command:
+            self.light = "light" in command and "light" not in self.lacks
+            self.library = "org.tgos.frame" if "a choice that stays" in self.lacks else self.library
+            return 0, ""
+        if chosen := re.search(r"--key library (org\S+);", command):
+            self.library = chosen[1]
+            return 0, ""
+        if "print ($14 + $15)" in command:
+            return 0, str(self.clock)
+        if "grep -viE 'lab-" in command:
+            return 0, "      1 file:///usr/share/kwin/outline/plasma/outline.qml:3: Type Window unavailable" if "a quiet log" in self.lacks else ""
+        if "NRestarts --value plasma-kwin_wayland" in command:
+            return 0, "Thu 2026-12-24 18:35:01 UTC 2101 1000 1000 SIGSEGV present /usr/bin/kwin_wayland 9.1M" if "a KWin that stays" in self.lacks else ""
+        if "-x plasmashell" in command:
+            return 0, "100"
+        return None
 
 
 class Messages:
@@ -2880,6 +3103,41 @@ class Messages:
         if "-x plasmashell" in command:
             return 0, "100"
         return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the frame", "KWin has loaded the frame of the look: org.kde.breeze"), ("movement", "but not by maximize"), ("the height", "has a title bar of 40"), ("a game without a frame", "a window has no frame, so nothing of ours runs for a game"),
+    ("a picture that heals", "after sixty changes in three seconds the window looks as before"), ("a window that stays", "after sixty changes in three seconds the window looks as before"), ("Alt+Tab", "Alt+Tab goes to another window"),
+    ("the left edge", "takes the left half"), ("the cross", "a press on the cross closes the window"), ("light", "the title bars of open windows change with light and dark"), ("a cheap frame", "200 changes of its size cost KWin no more"),
+    *((motion, "each of these runs while its step is under way") for motion in ("maximize", "squash", "fullscreen", "scale")), ("the preview", "the settings can show a preview of Alt+Tab"),
+    ("a choice that stays", "somebody who has chosen another frame keeps it"),
+    ("a quiet log", "KWin has nothing to say against the look's files"), ("a KWin that stays", "KWin has run from the login to now"), ("the way back", "and the windows have KDE's own"),
+])
+def test_windows_that_are_not_as_designed_do_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Windows(v, monkeypatch, lacks)
+    ec.CASES["the-windows-of-the-look"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert any(said in line for line in failed), failed
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("plasmashell", "dark: the desktop itself has loaded the look's style"), ("konsole", "dark: every program is open and draws with it"), ("the style in light", "light: every program is open and draws with it"),
+    ("a wrong password", "after a wrong password the question stays and says so: 0"), ("a word about a wrong password", "after a wrong password the question stays and says so: asks"),
+    ("the look's password window", "the question for the password is the look's own window: 630"), ("whose password", "it says whose password it wants"), ("a control", "the question for the password is KDE's: 440"),
+    ("a question", "another program asks for remote control (english), and no word is cut: 0"), ("words that fit", "another program asks for remote control (german-large-letters), and no word is cut"),
+    ("a question that takes no", "Escape says no: "), ("Escape", "Escape says no, and the program stays without the rights: asks"), ("the right password", "the right password lets the program go on: asks"),
+    ("speed", "programs open as fast as with KDE's style"), ("a time", "programs open as fast as with KDE's style"), ("a file without errors", "none of the QML files that the look has changed says an error"),
+    ("a program that stays", "no program has crashed"), ("a desktop without the style", "the desktop is open all the same"), ("a style that is damaged", "(the file is not the style)"),
+    ("Files without the style", "and everything draws with KDE's"), ("the password without the style", "and the administrator's password still works: asks"), ("a program that stays without the style", "and no program has crashed"),
+])
+def test_programs_that_the_style_does_not_fit_do_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Programs(v, monkeypatch, lacks)
+    ec.CASES["the-look-of-the-programs"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
 @pytest.mark.parametrize("lacks, said", [
@@ -3238,9 +3496,11 @@ def healthy(name, tmp_path, monkeypatch):
                **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-notice-that-nobody-saw": lambda: Unseen(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
+               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
+               "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v),
                "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
@@ -3266,7 +3526,9 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 
 @pytest.mark.parametrize("name, part", [
+    *(("the-windows-of-the-look", part) for part in ("supportInformation", "loadedEffects", "activeEffects", "is-active lab-preview", "print ($14 + $15)", "NRestarts", "_COMM=kwin_wayland | grep -viE")),
     *(("the-look-on-the-desktop", part) for part in ("python3 -W ignore", "wpctl", "isEffectLoaded", "loadedEffects", "pgrep -x ark", "NRestarts", "-t ksplashqml", "before-tgos-look")),
+    *(("the-look-of-the-programs", part) for part in ("p=$(pgrep", "lab-asked 2>", "lab-opens.py 7", ".qml:[0-9]+", "coredumpctl")),
     *(("the-apps-that-are-not-kdes", part) for part in ("lab-app-reader.py '[t]gos/welcome$'", "[s]etup-portal|[z]enity", "cat ~/.local/state", "flatpak info", "Theme pars", "coredumpctl")),
     *(("the-notices-of-the-look", part) for part in ("python3 -W ignore ~/lab-reader.py", "cat ~/lab-said", "echo $HOME", "--pipe python3", "stat -c %s ~/Holiday.mkv.part", "test -e ~/Holiday.mkv", "-t plasmashell -t kwin_wayland", "NRestarts")),
     ("a-game-on-one-screen-and-work-on-the-other", "kscreen-doctor"),

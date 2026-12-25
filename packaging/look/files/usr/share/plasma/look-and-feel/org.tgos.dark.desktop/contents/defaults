@@ -1,5 +1,5 @@
 [kdeglobals][KDE]
-widgetStyle=Breeze
+widgetStyle=TGOS
 
 [kdeglobals][General]
 ColorScheme=TGOSDark
@@ -13,15 +13,8 @@ name=tgos
 [Wallpaper]
 Image=TGOS
 
-[kwinrc][WindowSwitcher]
-LayoutName=thumbnail_grid
-
 [kwinrc][DesktopSwitcher]
 LayoutName=org.kde.breeze.desktop
-
-[kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
 
 [ksplashrc][KSplash]
 Theme=org.tgos.dark.desktop

@@ -7,6 +7,7 @@
 #
 # 1. syncs the build context (image/, src/tgos, data/, packaging/) from the repo to $LAB_ROOT/build/ctx
 #    (Linux filesystem: podman build contexts on /mnt/c are slow); refuses CRLF line endings in scripts/units;
+#    fetches what the compile step needs into it (packaging/look/build/fetch.sh; kept in $LAB_ROOT/build/fetched);
 #    brings in the base (lab/bases.sh), which must have Universal Blue's signature: nothing is built without it
 # 2. podman build --network=none (the build must not need the network) with a fixed SOURCE_DATE_EPOCH (base image
 #    creation time, or the date floor of lab/bases.sh where that is later) and --rewrite-timestamp, so equal inputs should give an equal image digest (--repro-check
@@ -35,7 +36,7 @@ while [[ $# -gt 0 ]]; do
     --evidence) EVID="$2"; shift 2 ;;
     --evidence-only) EVIDENCE_ONLY=1; shift ;;
     --repro-check) REPRO=1; shift ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) die "unknown option $1" ;;
   esac
 done
@@ -50,7 +51,13 @@ parts=(image src/tgos data)
 [[ -d "$REPO/packaging" ]] && parts+=(packaging)
 tar -C "$REPO" --exclude='__pycache__' --exclude='*.pyc' --owner=0 --group=0 -cf - "${parts[@]}" | tar -C "$CTX" -xf -
 mkdir -p "$CTX/packaging"
-# The packages of the everyday programs: the only part of the context that comes from the network, each with the checksum of the repository's list (D-530).
+# What the image build compiles needs packages and sources from the network, and the build has none: they come into the context here, checked by their sums, which so are part of
+# the context's digest (D-501). A version without that folder needs nothing.
+if [[ -e "$CTX/packaging/look/build/fetch.sh" ]]; then
+  TGOS_BUILD_CACHE="${TGOS_BUILD_CACHE:-$BUILD/fetched}" bash "$CTX/packaging/look/build/fetch.sh" "$CTX/packaging/look/build/fetched" >&2 \
+    || die "the packages for the compile step could not be fetched (see above): nothing is built"
+fi
+# The packages of the everyday programs: from the network too, each with the checksum of the repository's list (D-530).
 if [[ -e "$REPO/packaging/apps/fetch.sh" ]]; then
   bash "$REPO/packaging/apps/fetch.sh" "$BUILD/rpms" || die "the packages of the everyday programs did not come (see above): nothing is built"
   rm -rf "$CTX/packaging/apps/rpms"; cp -r "$BUILD/rpms" "$CTX/packaging/apps/rpms"
@@ -274,6 +281,14 @@ podman cp "$cid:/usr/lib/efi" "$REF/efi" >/dev/null; podman rm "$cid" >/dev/null
 [[ "$REF" == "$BUILD"/refcheck.* ]] && rm -rf -- "$REF"
 grep -q '^missing: 0$' "$EVID/boot-path-refcheck.txt" \
   || die "the image's shim/GRUB build is not in data/reference (K-1 would fail on every installation); see $EVID/boot-path-refcheck.txt"
+
+# A frame that this image's KWin cannot use would end every session with its first window, so windows are opened once before anybody gets the image (packaging/look/try-windows.py)
+if [[ -f "$REPO/packaging/look/try-windows.py" ]]; then
+  tried=0
+  podman run --rm --network=none --privileged --pull=never -v "$REPO/packaging/look/try-windows.py:/try.py:ro" "$TAG" python3 -I /try.py >"$EVID/windows.txt" 2>&1 || tried=$?
+  cat "$EVID/windows.txt"
+  case $tried in 0) ;; 3) log "WARNING: nobody has opened a window in this image" ;; *) die "windows do not work in $TAG; see $EVID/windows.txt" ;; esac
+fi
 
 if (( REPRO )); then
   log "reproducibility check: rebuilding with --no-cache as $TAG-repro, from a context with other file times (a month older than the base, like an old working tree)"

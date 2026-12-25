@@ -328,7 +328,8 @@ Details that matter:
 * Inputs pinned by digest: the two bases in `lab/bases.sh` (Bazzite 45.20261221; who made them, and what changed: `evidence/M4/0.1.10/base`), bootc-image-builder
   `@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332`.
   Use digests, never tags: `:stable` and `:latest` move.
-* No network during the image build; RPM versions are those of the pinned base.
+* No network during the image build; RPM versions are those of the pinned base. The packages for the compile stage are pinned by
+  checksum and fetched before ([packaging/look](../packaging/look/README.md#the-compiled-parts)); none of them is in the image.
 * `SOURCE_DATE_EPOCH` = the base image's `org.opencontainers.image.created`, plus `--rewrite-timestamp`, so file
   and history timestamps do not depend on the build time; Python bytecode uses `checked-hash` (no mtimes);
   `kargs.d` and os-release are pure functions of the repo content and the base image. `TGOS_BUILD_ID` defaults to
@@ -345,7 +346,7 @@ Details that matter:
 ## Files
 
 ```
-image/Containerfile               two-stage build (context stage bind-mounted read-only; nothing copied implicitly)
+image/Containerfile               three-stage build (context stage and compile stage bind-mounted read-only; nothing copied implicitly)
 image/build/build.sh              all build steps, run inside the base
 image/build/build-initramfs.sh    TGOS's initramfs with the dracut module 99tgos-pin (D-115), and the look's 46tgos-look (D-525)
 image/build/gen-kargs.py          kargs.d generator (+ JSON report in /usr/share/tgos/build/); judges the base's own kargs.d files

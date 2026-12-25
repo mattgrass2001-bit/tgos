@@ -1,14 +1,15 @@
 #!/usr/bin/python3
-"""Says what the look relies on and the image does not have: python3 check.py before|after ROOT   (only Python's own library)
+"""Says what the look relies on and the image does not have: python3 check.py before|after ROOT [compiled]   (only Python's own library)
 And what the finished initramfs lacks of the start's picture: python3 check.py initramfs ROOT INITRAMFS   (reads it with ROOT/usr/lib/tgos/src)
 
 The look names parts of KDE that are nobody's promise: modules of its panels, fonts, a window switcher, and the file that Plasma reads before a login. A new base that has renamed one
 would give a desktop with a hole in it, and nothing would say so before somebody logs in. So install.sh asks here before it changes something and at its end, and the build stops.
-A folder without Plasma, as in the unit tests, has nothing to be asked for."""
+A folder without Plasma, as in the unit tests, has nothing to be asked for. With "compiled" the compiled parts have to be there too, wherever it is."""
 import gettext
 import hashlib
 import importlib.machinery
 import importlib.util
+import json
 import re
 import runpy
 import subprocess
@@ -30,6 +31,8 @@ LANGUAGES = "cs", "da", "de", "es", "fi", "fr", "it", "ja", "ko", "nb", "nl", "p
 OSD, TIPS = f"{MODULES}/org/kde/plasma/workspace/osd", f"{MODULES}/org/kde/plasma/core"
 TASKBAR = f"{PACKAGES}/org.kde.plasma.icontasks", f"{APPLETS}/org.tgos.taskbar.so"
 GTK = "etc/skel/.config/gtk-4.0"
+KWIN, KWINS = "usr/share/kwin", "usr/lib64/libkwin.so.6"        # our files for windows, and the library that reads them
+MOTIONS = "scale", "squash", "maximize", "fullscreen", "fadingpopups"
 GTK3 = "usr/share/themes/Breeze/gtk-3.0/gtk.css"
 GTKCONFIG = "usr/lib64/qt6/plugins/kf6/kded/gtkconfig.so"               # the part of KDE that writes its colors and window buttons for programs made with GTK
 PORTAL, PORTAL_ENTRY = "usr/libexec/tgos/setup-portal", "io.github.ublue_os.yafti_gtk.desktop"
@@ -94,10 +97,10 @@ def used(files: list[Path]) -> tuple[set[str], set[str]]:
     return names - ours, {m for m in modules if not m.startswith("org.tgos.")}
 
 
-def unknown(root: Path, files: list[Path], beside: list[Path] = ()) -> list[str]:
+def unknown(root: Path, files: list[Path], beside: list[Path] = (), code: bytes = b"") -> list[str]:
     """What KDE has renamed or taken out: a file that names it is not loaded at all, and the bar has a hole where the start button was."""
     names, modules = used(files)
-    known, code = {"NormalVolume"}, b""                          # a number of PulseAudioQt's that stands in no list
+    known = {"NormalVolume"}                                     # a number of PulseAudioQt's that stands in no list
     for module in ("QtQml", "QtQuick", "org/kde/config", "org/kde/networkmanager", *(m.replace(".", "/") for m in modules)):
         for file in (root / MODULES / module).rglob("*"):
             if file.suffix == ".qmltypes":
@@ -141,6 +144,31 @@ def untranslated(root: Path, files: list[Path]) -> list[str]:
                 key = f"{context}\x04{text}" if context else text
                 if not (said.get(key) or said.get((key, 0))) and text not in ours.get(language, ()) and (context, text) not in named:
                     gone.append(f'"{text}" of {catalog} in {language}')
+    return gone
+
+
+def windows(root: Path) -> list[str]:
+    """What moves windows, chooses between them and shows where one will land. KWin finds our files by their place alone: one that it no longer asks for does nothing, and
+    one that uses a name KWin no longer has is not loaded, so windows would jump, or Alt+Tab would show a message about a broken installation."""
+    folder, code = root / KWIN, (root / KWINS).read_bytes()
+
+    def has(word: str) -> bool:
+        return word.encode() in code or word.encode("utf-16le") in code
+
+    gone = [f'"{word}" in {KWINS}' for word in ("kwin/tabbox/", "thumbnail_grid", "kwin/outline/plasma/outline.qml", "kwin/effects/", "contents/code/main.js") if not has(word)]
+    pictures = sorted(f for part in ("tabbox/thumbnail_grid", "outline") for f in (folder / part).rglob("*.qml"))
+    gone += unknown(root, pictures + sorted((root / MODULES / "org/tgos/look").glob("*.qml")), code=code)
+    # what KWin hands over by a name of its own, which no import shows
+    gone += [f'"{word}" in {KWINS}, for our Alt+Tab or outline' for word in sorted({w for f in pictures for w in re.findall(r"\b(?:outline|switcher|tabBox)\.(\w+)", f.read_text())} - {"blurs", "qml"}) if not has(word)]
+    for name in MOTIONS:
+        text = re.sub(r"//[^\n]*", "", (folder / "effects" / name / "contents/code/main.js").read_text())
+        about = folder / "effects" / name / "metadata.json"
+        kdes = json.loads(about.read_text()) if about.is_file() else {}
+        if kdes.get("X-Plasma-API") != "javascript" or kdes["KPlugin"].get("Id") != name or not kdes["KPlugin"].get("EnabledByDefault"):
+            gone.append(f"KWin's own effect {name}, switched on and written in JavaScript: ours takes its place")
+        used = set(re.findall(r"\b(?:effects|effect|Effect|w|x)\.(\w+)", text)) - {"x", "y"}
+        used |= {call for call in ("animate", "retarget", "cancel", "animationTime") if f"{call}(" in text}
+        gone += [f'"{word}" in {KWINS}, which our effect {name} uses' for word in sorted(used) if not has(word)]
     return gone
 
 
@@ -235,7 +263,7 @@ def after(root: Path) -> list[str]:
     if '"X-Plasma-RootPath": "org.tgos.taskbar"' not in (package / "metadata.json").read_text() or not program.is_file():
         gone.append(f"the buttons of the bar in {TASKBAR[0]}")
 
-    ours = [root / f.relative_to(FILES) for f in sorted(FILES.rglob("*.qml"))] + [package / "contents/ui" / f.name for f in sorted(FILES.with_name("taskbar").glob("*.qml"))]
+    ours = [root / f.relative_to(FILES) for f in sorted(FILES.rglob("*.qml")) if not f.is_relative_to(FILES / KWIN)] + [package / "contents/ui" / f.name for f in sorted(FILES.with_name("taskbar").glob("*.qml"))]
     # an item of ours that stands before one of KDE's and has KDE's program behind it, and the pages that it takes out of that program
     for link in sorted((FILES / APPLETS).glob("org.tgos.*.so")):
         need(f"the program {link.readlink()} behind an item of the look", f"{APPLETS}/{link.readlink()}")
@@ -248,13 +276,14 @@ def after(root: Path) -> list[str]:
         need(f"the QML module {module}", f"{MODULES}/{module.replace('.', '/')}/qmldir")
 
     gone += unknown(root, ours, [f for f in (package / "contents/ui").glob("*.qml") if f not in ours])
-    gone += untranslated(root, ours + [root / f.relative_to(FILES) for f in sorted(FILES.rglob("*.js"))])
+    gone += untranslated(root, ours + [root / f.relative_to(FILES) for f in sorted([*FILES.rglob("*.js"), *(FILES / KWIN).rglob("*.qml")])])
     # what a notice says of itself: a name that KDE has changed would only be empty, and nobody would hear of it
     told = "".join(f.read_text() for f in (root / MODULES / "org/kde/notificationmanager").glob("*.qmltypes"))
     cards = [root / MODULES / "org/tgos/notices" / name for name in ("Card.qml", "List.qml", "Preview.qml")] + [root / PACKAGES / "org.kde.plasma.notifications/contents/ui/Popup.qml"]
     for name in sorted({n for f in cards for n in re.findall(r"\b(?:note|line\.model|place\.model|(?<![\w.])model)\??\.(\w+)", f.read_text())}):
         if name != "accessibleDescription" and f'"{name[0].upper()}{name[1:]}Role"' not in told and not re.search(rf'name: "{name}"', told):
             gone.append(f'"{name}" of a notice')
+    gone += windows(root)
     menu = (root / PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml").read_text()
     for part in re.findall(r'"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", menu)[1]):
         need(f"the part {part} of the search", f"usr/lib64/qt6/plugins/kf6/krunner/{part}.so", f"usr/share/krunner/dbusplugins/{part}.desktop")
@@ -289,16 +318,27 @@ def after(root: Path) -> list[str]:
     for pointer in re.findall(r"(?m)^cursorTheme=(.*)$", settings):
         need(f"the pointer {pointer}", f"usr/share/icons/{pointer}/cursors/*")
 
+    settings = (root / "usr/share/kde-settings/kde-profile/default/xdg/kwinrc").read_text()
+    for frame in re.findall(r"(?m)^library=(.*)$", settings):
+        need(f"the window frame {frame}", f"usr/lib64/qt6/plugins/org.kde.kdecoration*/{frame}.so")
+    if "/usr/share/kde-settings/kde-profile/default/xdg" not in (root / "etc/xdg/plasma-workspace/env/env.sh").read_text():
+        gone.append("the folder with the window frame's name in etc/xdg/plasma-workspace/env/env.sh, so windows would have KDE's")
+
     for look in "dark", "light":
         text = (root / LOOKS / f"org.tgos.{look}.desktop/contents/defaults").read_text()
         said = dict(re.findall(r"(?m)^(\w+)=(.*)$", text))
         for name in re.findall(r"(?m)^LayoutName=(.*)$", text):
             need(f"the window switcher {name}", f"usr/share/kwin*/tabbox/{name}/*", f"{LOOKS}/{name}/*")
-        need(f"the window frame {said['library']}", f"usr/lib64/qt6/plugins/org.kde.kdecoration*/{said['library']}.so")
         need(f"the colors {said['ColorScheme']}", f"usr/share/color-schemes/{said['ColorScheme']}.colors")
         need(f"the Plasma style {said['name']}", f"usr/share/plasma/desktoptheme/{said['name']}/metadata.json")
         need(f"the picture {said['Image']}", f"usr/share/wallpapers/{said['Image']}/metadata.json")
     return list(dict.fromkeys(gone))
+
+
+def not_compiled(root: Path) -> list[str]:
+    """What the parts in build/ promise in their makes.txt, by name: a style or a frame that is not there shows as KDE's own, and nobody would be told."""
+    return [f"{path}, from the compiled part {makes.parent.name}" for makes in sorted((Path(__file__).parent / "build").glob("*/makes.txt"))
+            for path in makes.read_text().splitlines() if not (root / path).is_file()]
 
 
 STORE, STORE_KEYS = "usr/share/ublue-os/bazaar", ("start-on-curated", "hide-auto-update-options", "light-uri", "dark-uri", "can-shrink", "overflow-count")
@@ -369,5 +409,8 @@ if __name__ == "__main__":
         print("The initramfs has the picture of the start, its letters, and the way back to a question as text")
         sys.exit()
     asked = {"before": (before, portal_before, store_before, first_sign_in), "after": (start, after, portal_after)}[when]
-    if (root / "usr/bin/startplasma-wayland").is_file() and (gone := [line for ask in asked for line in ask(root)]):
+    gone = [line for ask in asked for line in ask(root)] if (root / "usr/bin/startplasma-wayland").is_file() else []
+    if "compiled" in sys.argv[3:]:
+        gone += not_compiled(root)
+    if gone:
         sys.exit("The look needs what this base does not have:\n  " + "\n  ".join(gone))
