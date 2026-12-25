@@ -27,6 +27,8 @@ PLASMA_STYLES = "Vapor", "air", "oxygen"
 COLORS = "Oxygen", "OxygenCold", "OxygenDark", "VGUI", "Vapor"
 ICONS = "oxygen", "Oxygen_Black", "Oxygen_Blue", "Oxygen_White", "Oxygen_Yellow", "Oxygen_Zion", "KDE_Classic"                 # icons and pointers
 RESTRICTIONS = "KDE Control Module Restrictions"
+# the everyday programs are in the system, so the Store does not offer them a second time. Bazzite keeps a list of such programs, and KDE's file manager is the first in the part for KDE
+HERE = "org.kde.koko", "org.kde.haruna", "org.kde.elisa", "org.kde.okular", "org.kde.kalk"
 
 
 def with_line(text: str, group: str, line: str) -> str:
@@ -110,9 +112,19 @@ def requests(root: Path) -> None:
     file.write_text(with_line(file.read_text() if file.is_file() else "", "Module-donationmessage", "autoload=false"))
 
 
+def store(root: Path) -> None:
+    """check.py stops the build when they are not in the list afterwards."""
+    file = root / "usr/share/ublue-os/bazaar/blocklist.yaml"
+    if file.is_file():
+        text = file.read_text()
+        new = "".join(f"\\1{name}\n" for name in HERE if not re.search(rf"(?m)^\s*- {re.escape(name)}$", text))
+        file.write_text(re.sub(r"(?m)^(\s*- )org\.kde\.dolphin\n", rf"\g<0>{new}", text, count=1))
+
+
 def main(root: Path) -> None:
     missing = programs(root) + pages(root) + looks(root)
     requests(root)
+    store(root)
     for one in missing:
         print(f"packaging/apps/tidy.py: NOTE: this base has no {one}: its entry here can go")
 

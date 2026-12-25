@@ -904,10 +904,15 @@ def test_the_build_stops_at_a_name_that_the_base_does_not_have(tmp_path):
     put(share, "mime/aliases", "audio/x-flac audio/flac\n")
     gone = check.missing(tmp_path)
     assert {"the program org.kde.koko.desktop", "the program org.kde.ark.desktop", "the program steam.desktop", "the command bazaar", "the command systemsettings", "the page kcm_networkmanagement of Settings"} <= set(gone)
-    for one in gone:
+    for one in (x for x in gone if not x.startswith("the place")):
         what, name = one.split(" ")[1:3]
         put(tmp_path, {"program": f"usr/share/applications/{name}", "command": f"usr/bin/{name}", "page": f"usr/lib64/qt6/plugins/plasma/kcms/systemsettings/{name}.so"}[what])
-    assert check.missing(tmp_path) == [] and "kcm_networkmanagement" in windows
+    assert check.missing(tmp_path) == [f"the place for {x} in the Store's list of programs that are here" for x in tidy.HERE] and "kcm_networkmanagement" in windows
+    blocks = put(share, "ublue-os/bazaar/blocklist.yaml", "blocklists:\n  - priority: 0\n    block:\n    - org.kde.dolphin\n    - org.kde.krdc\n")
+    tidy.store(tmp_path)
+    tidy.store(tmp_path)
+    assert blocks.read_text() == "blocklists:\n  - priority: 0\n    block:\n    - org.kde.dolphin\n" + "".join(f"    - {x}\n" for x in tidy.HERE) + "    - org.kde.krdc\n"
+    assert check.missing(tmp_path) == []
     put(share, "mime/types", "\n".join(sorted(kinds - {"video/mp4"})))
     assert check.missing(tmp_path) == ["the kind of file video/mp4"]
 
