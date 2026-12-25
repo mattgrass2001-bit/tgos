@@ -37,8 +37,8 @@ Rectangle {
             anchors.topMargin: Kirigami.Units.gridUnit * 3
             width: Kirigami.Units.gridUnit * 9
             height: 3
-            radius: 1.5
-            color: "#2b2e34"
+            radius: height / 2
+            color: "#303031"
 
             Rectangle {
                 height: parent.height

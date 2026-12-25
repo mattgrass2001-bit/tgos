@@ -7036,6 +7036,7 @@ def leaves_the_screen(v: Edge, before: tuple[int, int, bytes], high: int) -> flo
 
 def page_problems(v: Edge, name: str) -> list[dict]:
     """The dashboard's page Problems on the screen, for the picture NAME, and the reports that it shows, newest first: `tgos why --list` reads them in the same way."""
+    keys(v, 0.2, "shift")                                  # the screen goes dark after ten minutes
     v.out("systemd-run --user --quiet --collect --unit=lab-page tgos-dashboard --page problems")
     wait(25)
     v.picture(name)
@@ -7198,6 +7199,15 @@ def type_the_password(v: Edge) -> None:
     for key in ("shift", *PASSWORD, "ret"):
         v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
         time.sleep(5 if key == "shift" else 0.3)
+
+
+def log_in(v: Edge, who: str = "tgos") -> None:
+    """As a person does who sees that the login screen took nothing: once more. Only when no session was opened: one that was opened and is gone is a failure."""
+    type_the_password(v)
+    opened = f"sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user {who}\\b'"
+    if v.answer(f"for i in $(seq 45); do n=$({opened}); [ \"$n\" -gt 0 ] && break; sleep 2; done; echo $n", 200) == "0":
+        v.r.say("the login screen took no password: typed again")
+        type_the_password(v)
 
 
 def desktops_of(v: Edge, who: str) -> list[str]:
@@ -7645,7 +7655,7 @@ def the_look_on_the_desktop(v: Edge):
     monitor.size(1920, 1080)
     wait(20)
     v.picture("look-01-login")
-    type_the_password(v)
+    log_in(v)
     for i in range(6):
         v.picture(f"look-02-loading-{i}")
         time.sleep(1.5)
@@ -7744,11 +7754,11 @@ def the_look_on_the_desktop(v: Edge):
 
     v.off()
     v.start(screen_and_sound)
-    v.out(f"cd ~/.config; rm -f plasmashellrc tgos/look-1; echo {base64.b64encode(OLD_PANEL.encode()).decode()} | base64 -d > plasma-org.kde.plasma.desktop-appletsrc")
+    v.out(f"cd ~/.config; rm -f plasmashellrc tgos/look-[0-9]*; echo {base64.b64encode(OLD_PANEL.encode()).decode()} | base64 -d > plasma-org.kde.plasma.desktop-appletsrc")
     monitor = Monitor(v.dir / "run/vnc.sock")
     monitor.size(1920, 1080)
     wait(20)
-    type_the_password(v)
+    log_in(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "an account with KDE's own panel: the desktop is open")
     wait(20)
     v.picture("look-14-old-account")
@@ -7774,7 +7784,7 @@ def the_look_on_the_desktop(v: Edge):
     v.r.check(other != BAR and "kickoff" in other, f"KDE's own desktop comes back when somebody chooses it: {other}")
     v.off()
     v.start(screen_and_sound)
-    type_the_password(v)
+    log_in(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "with KDE's own desktop: the desktop is open after a restart")
     wait(15)
     v.r.check(v.answer(THE_BAR) == other, "and the look leaves it alone")
@@ -7829,6 +7839,278 @@ def a_start_without_warnings(v: Edge):
         v.r.check((seal := v.answer(THE_SEAL)) == "sealed in this start", f"the running version's files got their seal in this start, and the program says so (D-383): {seal}")
         a_calm_page(v, "and the page still has nothing to warn of", new)
     v.verdict()
+
+
+# --- the messages and pop-ups of the look ------------------------------------------------------------------------------------------------
+# A program that sends notices: [seconds after the one before, program, sign, title, words, buttons, hints, milliseconds that it stays]. It writes down what a press on them tells it, with the time.
+SENDER = r"""
+import json, sys, time
+from gi.repository import Gio, GLib
+NAME, PATH = "org.freedesktop.Notifications", "/org/freedesktop/Notifications"
+bus, log = Gio.bus_get_sync(Gio.BusType.SESSION), open(sys.argv[1], "a", buffering=1)
+def said(*what):
+    print(json.dumps([round(time.time(), 2), *what]), file=log)
+bus.signal_subscribe(NAME, NAME, None, PATH, None, 0, lambda *a: said(a[4], *a[5].unpack()))
+loop, left = GLib.MainLoop(), json.loads(sys.argv[2])
+def send():
+    after, program, sign, title, words, buttons, hints, stays = left.pop(0)
+    hints = {k: GLib.Variant({str: "s", int: "y", list: "as"}[type(x)], x) for k, x in hints.items()}
+    said("sent", title, bus.call_sync(NAME, PATH, NAME, "Notify", GLib.Variant("(susssasa{sv}i)", (program, 0, sign, title, words, buttons, hints, stays)), None, 0, 9000, None).unpack()[0])
+    if left:
+        GLib.timeout_add(int(left[0][0] * 1000), send)
+GLib.timeout_add(int(left[0][0] * 1000), send)
+loop.run()
+"""
+# A server that gives a file slowly, as a stick or a page does: the copy lasts long enough for somebody to press on it
+SLOW_FILE = r"""
+import http.server, time
+class Slow(http.server.BaseHTTPRequestHandler):
+    def do_HEAD(self, all=60 << 20):
+        self.send_response(200)
+        self.send_header("Content-Length", str(all))
+        self.send_header("Content-Type", "video/x-matroska")
+        self.end_headers()
+    def do_GET(self):
+        self.do_HEAD()
+        for _ in range(240):
+            self.wfile.write(bytes(256 << 10))
+            time.sleep(0.25)
+http.server.ThreadingHTTPServer(("127.0.0.1", 8099), Slow).serve_forever()
+"""
+# KWin puts a window on a screen, over the whole of it or not, and in front
+PLACE = "workspace.windowList().filter(w => w.caption.includes('{name}')).forEach(w => {{ workspace.sendClientToScreen(w, workspace.screens[{at}]); w.fullScreen = {full}; if ({front}) {{ workspace.activeWindow = w }} }})"
+# a window of the program that is called so, over the whole screen or not
+A_WINDOW = r"""
+import sys, gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import GLib, Gtk
+Gtk.init()
+window = Gtk.Window(title=sys.argv[1], default_width=900, default_height=600)
+if len(sys.argv) > 2:
+    window.fullscreen()
+window.present()
+GLib.MainLoop().run()
+"""
+HARBOR = "Harbor Chat", "internet-chat"
+UPDATE = [0.2, "TGOS", "org.tgos.Dashboard", "An update is ready", "It starts the next time you restart. Your files and games stay as they are.", ["now", "Show the update", "later", "Later"], {"desktop-entry": "org.tgos.Dashboard"}, 0]
+
+
+def a_desktop_to_look_at(v: Edge, screens: int = 1) -> list[Monitor]:
+    """A person logs in at a PC with SCREENS monitors. The glass and the movement are on, which KWin leaves out by itself in a PC without a graphics card, and the desktop tells a screen reader what it shows."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
+          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          + "".join(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > ~/{name}; " for name, text in (
+              ("lab-reader.py", SCREEN_READER), ("lab-sender.py", SENDER), ("lab-slow.py", SLOW_FILE), ("lab-window.py", A_WINDOW), ("lab-noticeperf.py", (REPO / "bench/noticeperf.py").read_text()))))
+    v.off()
+    sockets = [v.dir / f"run/vnc{n or ''}.sock" for n in range(screens)]
+    v.start(f"-global virtio-vga.max_outputs={screens} " + " ".join(f"-vnc unix:{s},display=screen,head={n}" for n, s in enumerate(sockets)) + f" {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd")
+    monitors = [Monitor(s) for s in sockets]
+    for m in monitors:
+        m.size(1920, 1080)
+    wait(20)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(30)
+    return monitors
+
+
+def in_the_desktop(v: Edge, unit: str, *command: str) -> None:
+    """A program of the person at the desktop, which a shell over the network is not."""
+    v.out(f"systemctl --user stop {unit} 2>/dev/null; systemctl --user reset-failed {unit} 2>/dev/null; systemd-run --user -q --collect --unit={unit} {' '.join(map(shlex.quote, command))}")
+
+
+def notices(v: Edge, *what: list, after: float = 4) -> None:
+    home = v.answer("echo $HOME")
+    in_the_desktop(v, "lab-sender", "python3", "-W", "ignore", f"{home}/lab-sender.py", f"{home}/lab-said", json.dumps(what))
+    wait(after + sum(x[0] for x in what))
+
+
+def heard_back(v: Edge, kind: str) -> list[list]:
+    """What the program of the notices has heard: [time, kind, ...]."""
+    return [x for line in v.answer("cat ~/lab-said 2>/dev/null").splitlines() if (x := json.loads(line))[1] == kind]
+
+
+def a_window(v: Edge, name: str, full: bool = False) -> None:
+    in_the_desktop(v, name, "python3", "-W", "ignore", v.answer("echo $HOME") + "/lab-window.py", name, *["full"] * full)
+    wait(6)
+
+
+def place(v: Edge, name: str, at: int, full: bool, front: bool) -> None:
+    script = PLACE.format(name=name, at=at, full=str(full).lower(), front=str(front).lower())
+    v.out(f"echo {shlex.quote(script)} > /tmp/lab-place.js; n=$(qdbus-qt6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/lab-place.js lab-$RANDOM); qdbus-qt6 org.kde.KWin /Scripting/Script$n org.kde.kwin.Script.run")
+    wait(2)
+
+
+def press_without_end(v: Edge, x: int, y: int, seconds: float) -> None:
+    """The left button, ten times in a second, at one point of a screen of 1920 by 1080."""
+    v.qmp("input-send-event", events=[{"type": "abs", "data": {"axis": a, "value": n * 32767 // size}} for a, n, size in (("x", x, 1920), ("y", y, 1080))])
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        for down in (True, False):
+            v.qmp("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
+            time.sleep(0.05)
+
+
+def names(now: dict, *kinds: str) -> str:
+    return ", ".join(k for k, x in now.items() if not kinds or x[0] in kinds)
+
+
+def the_desktop_is_well(v: Edge, parts: str) -> None:
+    """Nothing in the log against the files of these PARTS, and no program of the desktop has crashed."""
+    said = v.answer(f"journalctl --user -b --no-pager -o cat -t plasmashell -t kwin_wayland | grep -iE '{parts}' | sort | uniq -c | sort -rn | head -40")
+    bad = [x for x in said.splitlines() if re.search(r"(?i)error|fail|invalid|cannot|not found|unavailable|undefined|binding loop|unable|is not a", x)]
+    v.r.check(not bad, "the desktop has nothing to say against these files" + ("".join(f"\n    {x}" for x in bad)))
+    fell = v.answer("systemctl --user show -p NRestarts --value plasma-plasmashell.service | grep -vx 0; coredumpctl -q --no-pager list 2>/dev/null")
+    v.r.check(not fell, "no program of the desktop has crashed" + (f":\n{fell}" if fell else ""))
+
+
+@case("D-515", 25)
+def the_notices_of_the_look(v: Edge):
+    """Notices as a person meets them: buttons, an answer that is typed, clicks that were meant for something else, a real copy, a program that has quit, a long text, ten of them while a game fills the screen, a flood,
+    and the list of them above the calendar behind the clock, on a large and on a small screen, light and dark."""
+    monitor, = a_desktop_to_look_at(v)
+    notices(v, UPDATE, [0.2, *HARBOR, "Mara", "Are you on tonight? Dust Rally at eight.", ["inline-reply", "Reply", "mute", "Mute this chat for one hour"], {}, 0])
+    v.picture("notices-01-buttons")
+    now = heard(v)
+    v.r.check(all(x in now for x in ("An update is ready", "Show the update", "Later", "Mara", "Reply", "Mute this chat for one hour")), "two notices with all their words and buttons: " + names(now, "button", "notification", "push button"))
+    press(v, "Show the update")
+    v.r.check([x[3] for x in heard_back(v, "ActionInvoked")] == ["now"], f"a press on a button tells the program which one: {heard_back(v, 'ActionInvoked')}")
+    v.r.check("An update is ready" not in heard(v), "and the notice goes")
+    press(v, "Reply")
+    v.picture("notices-02-reply")
+    for letter in "sure":
+        keys(v, 0.05, letter)
+    v.picture("notices-02-reply-typed")
+    keys(v, 0.1, "ret")
+    wait(2)
+    v.r.check([x[3] for x in heard_back(v, "NotificationReplied")] == ["sure"], f"what is typed into a notice reaches the program: {heard_back(v, 'NotificationReplied')}")
+
+    v.out("rm -f ~/lab-said")
+    clicks = threading.Thread(target=press_without_end, args=(v, 1700, 50, 18))
+    clicks.start()
+    notices(v, [4, *HARBOR, "Clicked by mistake", "Somebody was clicking here.", ["default", "Open"], {}, 0])
+    clicks.join()
+    sent, invoked = heard_back(v, "sent"), heard_back(v, "ActionInvoked")
+    late = invoked[0][0] - sent[0][0] if sent and invoked else 0
+    v.r.check(len(invoked) == 1 and 0.4 < late < 2.5, f"with a click each tenth of a second a new notice opens only after it could be seen: {late:.2f} s" if invoked else "no click counted at all")
+
+    in_the_desktop(v, "lab-slow", "python3", v.answer("echo $HOME") + "/lab-slow.py")
+    in_the_desktop(v, "lab-clip", "wl-copy", "--foreground", "--type", "text/uri-list", "http://127.0.0.1:8099/Holiday.mkv")
+    in_the_desktop(v, "lab-files", "dolphin", "--new-window", v.answer("echo $HOME"))
+    wait(8)
+    place(v, "Dolphin", 0, False, True)
+    v.qmp("send-key", keys=[{"type": "qcode", "data": k} for k in ("ctrl", "v")])      # pasted, as a person does it
+    wait(10)
+    v.picture("notices-03-copy")
+    now = heard(v)
+    v.r.check("Cancel" in now and any(re.fullmatch(r"\d+%", x) for x in now), "a real copy has a notice with how far it is: " + names(now, "button", "push button", "progress bar", "notification", "label"))
+    press(v, "Cancel")
+    wait(3)
+    size = "stat -c %s ~/Holiday.mkv.part 2>/dev/null"
+    before = v.answer(size)
+    wait(3)
+    v.r.check(v.answer("test -e ~/Holiday.mkv && echo there") == "" and v.answer(size) == before, f"Cancel ends the copy, and there is no file that looks whole and is not (what is left of it: {before or 'nothing'})")
+    v.out("systemctl --user stop lab-files lab-clip lab-slow")
+
+    notices(v, [0.2, *HARBOR, "Gone", "Its program has quit.", ["a", "Answer"], {}, 0])
+    v.out("systemctl --user stop lab-sender")
+    wait(2)
+    v.picture("notices-04-program-gone")
+    now = heard(v)
+    v.r.check("Gone" in now and "Answer" not in now, "a notice whose program has quit stays, without buttons that would do nothing")
+    long = " ".join(f"Sentence number {n} of this very long message says as little as the one before it." for n in range(1, 26))
+    notices(v, [0.2, "Notes", "org.kde.kate", "A title that is far longer than one line of a notice and has to be read to its very end, wherever that is", long, ["a", "A button with a remarkably long text on it", "b", "Another one of these buttons"], {}, 0])
+    v.picture("notices-05-long")
+    v.out("systemctl --user stop lab-sender")
+
+    # ten notices while a game fills the screen, and one that must not wait
+    a_window(v, "lab-game", full=True)
+    before = v.screen()
+    notices(v, *[[0.1, *HARBOR, f"Held {n}", "It can wait.", [], {}, -1] for n in range(1, 11)])
+    v.picture("notices-06-game")
+    v.r.check(v.message(before) == 0, f"none of ten notices is on a game that fills the screen: {v.message(before)} lines of it have changed")
+    notices(v, [0.2, "TGOS", "drive-harddisk", "A disk is failing", "Copy what matters to another disk today.", ["a", "Show details"], {"urgency": 2}, 0])
+    v.picture("notices-07-game-urgent")
+    v.r.check(v.message(before) > 60, f"an urgent one is: {v.message(before)} lines")
+    v.out("systemctl --user stop lab-game lab-sender")
+    wait(4)
+    v.picture("notices-08-after-the-game")
+    now = heard(v)
+    v.r.check(any(re.match(r"10 notifications were received", x) for x in (*now, *(x[1] for x in now.values()))), "after the game one notice says that ten came: " + names(now, "notification", "label"))
+
+    # a flood, and what the desktop does meanwhile
+    v.r.say(flood := v.answer("systemd-run --user -q --wait --collect --pipe python3 -W ignore ~/lab-noticeperf.py --limit-each 200", 300))
+    v.r.check("within the limits" in flood, "139 notices, a hundred of them at once, do not stop the desktop")
+    v.picture("notices-09-flood")
+    v.click(1840, 1046)
+    wait(3)
+    v.picture("notices-10-flood-list")
+    now = heard(v)
+    month = "Next Month"                                     # the calendar's button. Today's date is in the clock's name too
+    v.r.check("Clear" in now and month in now, "the panel behind the clock has the list and the whole calendar, also with so many")
+    press(v, "Clear")
+    wait(2)
+    now = heard(v)
+    v.picture("notices-10-flood-cleared")
+    v.r.check("No unread notifications" in now and "Clear" not in now, "Clear empties the list, also of those that were still waiting for a place on the screen: " + names(now, "notification", "label", "button", "push button"))
+    keys(v, 0.1, "esc")
+    wait(2)
+    v.r.check(month not in heard(v), "Escape closes the panel")
+
+    six = [[0.1, *who, title, words, buttons, {"desktop-entry": entry}, 2000] for who, title, words, buttons, entry in (
+        (HARBOR, "Mara", "Are you on tonight? We start at eight, and Jon brings a friend.", ["default", "Open"], "org.kde.ark"), (HARBOR, "Jon", "I'll be ten minutes late.", ["default", "Open"], "org.kde.ark"),
+        (HARBOR, "Ada", "Same here.", ["default", "Open"], "org.kde.ark"), (("Steam", "steam"), "Dust Rally is ready to play", "The download has finished.", ["default", "Open"], "steam"),
+        (("Files", "org.kde.dolphin"), "The stick is full", "Two files were not copied.", ["a", "Show them"], "org.kde.dolphin"), (("TGOS", "org.tgos.Dashboard"), "An update is ready", "It starts the next time you restart.", ["a", "Show the update"], "org.tgos.Dashboard"))]
+    notices(v, *six, after=10)
+    for name, size, top in ("large", (1920, 1080), "An update is ready"), ("small", (1280, 720), "The stick is full"):
+        monitor.size(*size)
+        wait(8)
+        v.click(size[0] - 80, size[1] - 34)
+        wait(3)
+        now = heard(v)
+        v.picture(f"notices-11-list-{name}")
+        v.r.check(top in now and month in now and (name == "small" or "Mara" in now), f"on a screen of {size[0]}x{size[1]} the panel has the notices and the calendar: " + names(now, "notification"))
+        for key in ("down", "down", "delete"):
+            keys(v, 0.1, key)
+        wait(2)
+        v.picture(f"notices-11-list-{name}-keyboard")
+        now = heard(v)
+        v.r.check(top not in now and month in now, f"the arrow keys go to a notice, Delete closes it, and the panel stays: {names(now, 'notification')}")
+        keys(v, 0.1, "esc")
+        wait(1)
+    monitor.size(1920, 1080)
+    wait(5)
+    v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+    wait(5)
+    notices(v, UPDATE, [0.2, *HARBOR, "Mara", "Are you on tonight? Dust Rally at eight.", ["inline-reply", "Reply", "mute", "Mute this chat for one hour"], {}, 0])
+    v.picture("notices-12-light")
+    v.click(1840, 1046)
+    wait(3)
+    v.picture("notices-12-light-list")
+    keys(v, 0.1, "esc")
+    the_desktop_is_well(v, "tgos|notification|digitalclock")
+
+
+@case("D-515", 12)
+def a_game_on_one_screen_and_work_on_the_other(v: Edge):
+    """Two monitors. A game fills the one with the bar, and somebody works on the other one: a notice must not lie behind the game, where nobody sees it before it is gone (docs/edge-cases.md, UI-04). While the game is played, an ordinary one waits."""
+    a_desktop_to_look_at(v, screens=2)
+    there = v.answer("systemd-run --user -q --wait --collect --pipe kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -cw connected")      # it needs the desktop's own surroundings
+    v.r.check(there == "2", f"{there} screens are on")
+    a_window(v, "lab-work")
+    a_window(v, "lab-game", full=True)
+    place(v, "lab-work", 1, False, False)
+    place(v, "lab-game", 0, True, True)
+    before = v.screen()
+    v.picture("two-screens-01-game")
+    notices(v, [0.2, *HARBOR, "Held", "It can wait.", [], {}, 0])
+    v.picture("two-screens-02-held")
+    v.r.check(v.message(before) == 0, f"a notice waits while the game is played: {v.message(before)} lines of the game have changed")
+    place(v, "lab-work", 1, False, True)
+    notices(v, [0.2, *HARBOR, "Seen", "Somebody works on the other screen.", [], {}, 0])
+    v.picture("two-screens-03-work")
+    v.r.check(v.message(before) > 60, f"it lies above the game while somebody works on the other screen: {v.message(before)} lines")
+    the_desktop_is_well(v, "tgos|notification|digitalclock")
 
 
 THE_NAME = """. /usr/lib/os-release; case "$PRETTY_NAME" in *" pre-release "*) echo "TGOS $TGOS_VERSION pre-release";; *) echo "TGOS $TGOS_VERSION";; esac"""
@@ -8092,10 +8374,18 @@ def from_the_menu(v: Edge, entry: str) -> None:
     v.out(f"systemd-run --user --quiet --collect kioclient exec {entry}")
 
 
-def nothing_more(v: Edge, before: list[str], why: str, seconds: int = 45) -> None:
+def nothing_more(v: Edge, before: list[str], why: str, seconds: int = 45, seen: bool = True) -> None:
+    """SEEN: somebody could have read one. The screen locks itself after five minutes without a key, and then a message waits, so its absence would show nothing."""
+    if seen:
+        keys(v, 0.2, "shift")
     wait(seconds)
-    now = everybody_told(v)
+    now, screen_ = everybody_told(v), shown(v) if seen else ""
     v.r.check(now == before, f"{why}: no message from anybody{'' if now == before else f', but {now[len(before):]}'}")
+    if seen and screen_ != "Class=user LockedHint=no":
+        v.r.check(False, f"{why}: the screen was open: {screen_}")
+
+
+KATE = r"TGOS: (?:Kate|Code Editor(?: \(Kate\))?) crashed"           # the start menu of TGOS's own look has a plain name for it
 
 
 @case("D-405", 25)
@@ -8129,7 +8419,8 @@ def a_program_that_crashes(v: Edge):
     wait(40)
     v.r.say(record_of(v, "kate", 1))
     now = everybody_told(v)
-    v.r.check(now == [*titles, "TGOS: Kate crashed"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
+    kate = next((x[6:] for x in now[len(titles):] if re.fullmatch(KATE, x)), "Kate crashed")
+    v.r.check(now == [*titles, f"TGOS: {kate}"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
     titles = now
     v.out(AGAIN_AT_ONCE)
     wait(45)
@@ -8166,7 +8457,7 @@ def a_program_that_crashes(v: Edge):
 
     v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED))
     page = [p["title"] for p in page_problems(v, "crashed-programs-on-the-page-problems")]
-    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', "Kate crashed", '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
+    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', kate, '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
     v.r.say("==> tgos why kate <==\n" + v.answer("tgos why kate"))
     kept = v.answer("grep -rlE 'COREDUMP|/home/tgos/Games/lab-tool crashes' ~/.local/state/tgos; true")
     v.r.check(not kept, f"no report holds a program's command line: {kept or 'none'}")
@@ -8218,6 +8509,95 @@ def logged_out_and_in_again(v: Edge):
     v.r.check(now == ['TGOS: "Lab Tool crashes" crashed'], f"a program that crashes in the new session is told: {now}")
     page = [p["title"] for p in page_problems(v, "logged-in-again-on-the-page-problems")]
     v.r.check(page == ['"Lab Tool crashes" crashed'], f"the page Problems has that one alone: {page}")
+    v.verdict()
+
+
+WAITING = "ls ~/.local/state/tgos/waiting 2>/dev/null | wc -l"          # the notices that nobody has seen yet
+LATER = r"^(That was yesterday at \d\d:\d\d\. )?It hit an error at \d\d:\d\d "          # the day only if it isn't today
+
+
+def words_of(v: Edge, title: str) -> list[str]:
+    """What stood below this title, each time that TGOS sent it in this start of the PC."""
+    return [body for name, body in re.findall(r'^ *string "TGOS"\n *uint32 \d+\n *string ".*"\n *string "(.*)"\n *string "(.*)"$', v.answer(EVERY_NOTICE), re.M) if name == title]
+
+
+def one_waits(v: Edge, before: list[str], many: int, why: str) -> None:
+    """The lab's program has crashed for the MANY-th time, and the notice about it waits: none is sent, and the file about it is there."""
+    record_of(v, "lab-tool", many)
+    nothing_more(v, before, why, seen=False)
+    v.r.check((n := v.answer(WAITING)) == "1", f"its notice is kept: {n}")
+
+
+@case("D-408", 25)
+def a_notice_that_nobody_saw(v: Edge):
+    """A program crashes while the screen is locked: nothing is sent, and once the screen is open the notice comes. Another one crashes behind a window that fills the screen, and the person logs out: the next login has the notice, and it says when
+    that was. A third one crashes behind such a window, and the PC restarts: the login after it has that one. Each comes once, and nothing is left waiting."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\nRelogin=true\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    listen(v)
+    lab_tool(v, "crashes")
+    menu = "~/.local/share/applications/lab-tool-"
+    v.out("; ".join(f"sed 's/^Name=.*/Name=Lab Tool {w}/' {menu}crashes.desktop >{menu}{w}.desktop" for w in ("second", "third")))
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")
+    fills = f"systemd-run --user --quiet --collect --unit=lab-game bash -c 'base64 -d <<<{base64.b64encode(FILLS_THE_SCREEN.encode()).decode()} | python3 -I -'"
+    filled = f"for i in $(seq 30); do [ \"$({HOLDS_BACK})\" = 'b true' ] && break; sleep 1; done; {HOLDS_BACK}"
+    before = everybody_told(v)
+
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    from_the_menu(v, f"{menu}crashes.desktop")
+    one_waits(v, before, 1, "a program crashes while the screen is locked")
+    v.picture("a-program-crashed-while-the-screen-was-locked")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    keys(v, 0.2, "shift")                                  # a locked screen goes dark
+    wait(20)
+    v.picture("the-screen-is-open-again")
+    now = [x for x in everybody_told(v)[len(before):] if "crash" in x]
+    v.r.check(now == ['TGOS: "Lab Tool crashes" crashed'], f"once the screen is open the notice comes: {now}")
+    wait(15)
+    v.r.check((n := v.answer(WAITING)) == "0", f"it has been on the screen, so nothing waits any more: {n}")
+
+    v.out(fills)
+    v.r.check((held := v.answer(filled)) == "b true", f"a window fills the screen: {held}")
+    before = everybody_told(v)
+    from_the_menu(v, f"{menu}second.desktop")
+    one_waits(v, before, 2, "a second program crashes behind a window that fills the screen")
+    old = v.answer("pgrep -u tgos -x plasmashell | xargs")
+    v.out("qdbus-qt6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout")
+    new = v.answer(f"for i in $(seq 120); do p=$(pgrep -u tgos -x plasmashell | xargs); [ -n \"$p\" ] && [ \"$p\" != '{old}' ] && break; sleep 1; done; echo $p")
+    v.r.check(new.isdigit() and new != old, f"the person has logged out and in again: the desktop was {old} and is {new}")
+    title = '"Lab Tool second" crashed'
+    said = v.answer(f"for i in $(seq 120); do journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -q 'Lab Tool second' && break; sleep 1; done; {WAITING}")
+    v.picture("after-the-login-the-notice-of-the-last-session")
+    wait(15)
+    now, words = [x for x in everybody_told(v)[len(before):] if "crash" in x], words_of(v, title)
+    v.r.check(now == [f"TGOS: {title}"] and len(words) == 1 and bool(re.match(LATER, words[0])), f"the next login has the notice, and it says when that was: {now} {words}")
+    v.r.check((n := v.answer(WAITING)) == "0", f"nothing waits any more ({said} when it came, {n} now)")
+
+    v.out(fills)
+    v.r.check((held := v.answer(filled)) == "b true", f"a window fills the screen again: {held}")
+    before = everybody_told(v)
+    from_the_menu(v, f"{menu}third.desktop")
+    one_waits(v, before, 3, "a third program crashes behind it")
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")
+    title = '"Lab Tool third" crashed'
+    v.answer(f"for i in $(seq 120); do journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -q 'Lab Tool third' && break; sleep 1; done; true")
+    v.picture("after-the-restart-the-notice-of-the-last-session")
+    wait(15)
+    crashed, words = [x for x in everybody_told(v) if "crashed" in x], words_of(v, title)
+    v.r.check(crashed == [f"TGOS: {title}"] and len(words) == 1 and bool(re.match(LATER, words[0])), f"the login after the restart has the notice: {crashed} {words}")
+    v.r.check((n := v.answer(WAITING)) == "0", f"nothing waits any more: {n}")
+    v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED) + "\n" + v.answer("journalctl --user -b -o cat --no-pager -u 'tgos-game-check@waiting-*' | tail -n 5"))
+    page = [p["title"] for p in page_problems(v, "the-kept-notices-on-the-page-problems")]
+    v.r.check(page == ['"Lab Tool third" crashed', '"Lab Tool second" crashed', '"Lab Tool crashes" crashed'], f"the page Problems has all three: {page}")
+    v.r.say("==> a time in seconds, as the check asks for it <==\n" + (said := v.answer("systemctl --user show --timestamp=unix --property=InactiveExitTimestamp -- tgos-game-watch.service")))
+    v.r.check(bool(re.fullmatch(r"InactiveExitTimestamp=@\d{10}", said)), "systemd gives the start of a unit in seconds")
+    v.restart()
+    desktop_is_open(v)
+    wait(60)
+    v.r.check(not (again := [x for x in everybody_told(v) if "crashed" in x]), f"after one more restart nothing is told again: {again}")
     v.verdict()
 
 

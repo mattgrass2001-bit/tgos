@@ -313,10 +313,12 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-405](#d-405) | Any program that a person started and that crashes gets one notice in plain words; what only looks like a crash gets none | accepted, for version 0.9, changes [D-257](#d-257) and [D-385](#d-385); UNIT, VIRTUAL | 2026-12-24 |
 | [D-406](#d-406) | When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown | accepted, for version 0.9; UNIT, VIRTUAL | 2026-12-24 |
 | [D-407](#d-407) | Once a week a workflow looks whether today's Steam and today's Epic launcher still write the lines that TGOS reads | accepted; one run against both launchers | 2026-12-24 |
+| [D-408](#d-408) | A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news | accepted, for version 0.9, adds to [D-386](#d-386) and [D-405](#d-405); VIRTUAL | 2026-12-24 |
 | [D-415](#d-415) | TGOS's own look is one folder that a version can leave out | accepted, for the developer builds of 0.9; VIRTUAL | 2026-12-24 |
 | [D-416](#d-416) | The start menu is a widget of our own in the place of KDE's | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-417](#d-417) | Small icons are Lucide's drawings; programs of other makers keep their logos | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-418](#d-418) | One status panel in the place of five signs in the tray, and a short message of our own for volume and brightness | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
+| [D-419](#d-419) | The buttons of the bar are KDE's own files with our changes, made while the image is built | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
@@ -325,6 +327,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-470](#d-470) | A protected start passes over a line for debugfs in `/etc/fstab` and does not stop at it | accepted, for version 0.9, adds to [D-348](#d-348); VIRTUAL | 2026-12-24 |
 | [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
 | [D-525](#d-525) | The picture of the start and the question for a disk's password have TGOS's look already in 0.9, although both are in the measured start | accepted for the developer builds of 0.9; what [D-420](#d-420) leaves for later (the names in the start) stays as it is; UNIT, the runs of whole starts are open | 2026-12-24 |
+| [D-515](#d-515) | The notices, their list and the calendar are our own files over KDE's service; the list and the calendar are one panel behind the clock | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-25 |
 
 ## Records
 
@@ -8177,7 +8180,7 @@ does (2026-12-22)**
   and at a login the desktop is often not ready yet.
 - **Decision:**
   1. **An ordinary notice waits.** The desktop says itself whether it holds notices back (`Inhibited` of `org.freedesktop.Notifications`). TGOS looks every two seconds, for six hours at most, and shows the notice after two free looks in a row. After six hours it goes into the desktop's list and is not noted as told.
-  2. **It counts as told when it was on the screen.** Until then the next login tries again. After the wait TGOS asks once more whether the news is still true, for example whether the game runs again or the check has a result by now.
+  2. **It counts as told when it was on the screen.** Until then the next login tries again (for crashes: [D-408](#d-408)). After the wait TGOS asks once more whether the news is still true, for example whether the game runs again or the check has a result by now.
      A notice about an update that waited until the PC was switched off comes at the next start that runs the same version and has no news of its own.
   3. **Urgent ones do not wait:** the graphics card that stops during a game, the failing disk, two equal disks, a keyboard that came while the PC was locked. That is as before.
   4. **How long:** a notice at the login or about an update stays for a minute, and one about a crash until it is closed.
@@ -8327,7 +8330,7 @@ does (2026-12-22)**
   3. **No crash is made of what is none:** a signal that another program sent (systemd's end of a program that doesn't close, KWin's of one that doesn't respond), a unit that systemd was stopping, KDE's "Terminate", a program that loses its screen because KWin was asked to stop at a logout, and a crash after the program had finished its work, which the recorded calls show. The last one is saved without a notice.
   4. **One notice for one event.** What crashes within seconds is one notice; the desktop's own part leads, because it takes others with it. A crash that belongs to a game is in the game's report. Epic's launcher can write a game's end long after the crash, so that line is awaited for two minutes, and a report that was saved before it is replaced. A program closed for lack of memory stays KDE's ([D-282](#d-282)).
      KWin's own message about Xwayland is switched off in `/etc/xdg/kwin.notifyrc`.
-  5. **Not more often than it helps:** the same program with the same signal once an hour and three times a day, four notices about programs in ten minutes, and none after a notice on the third day with crashes in two weeks, or on a later one, that says so. The desktop's own parts are told on every day, because KWin's own message is off. While the disk is full, what was told is kept in memory. Of several notices that waited behind a full screen only the last is shown, and none after an hour.
+  5. **Not more often than it helps:** the same program with the same signal once an hour and three times a day, four notices about programs in ten minutes, and none for two weeks after a notice on the third day with crashes, or on a later one, that says so, whatever the signal. A crash with a stopped graphics card, a full disk or a full memory behind it is told even then, because there is something to do. The desktop's own parts are told on every day, because KWin's own message is off. While the disk is full, what was told is kept in memory. Of several notices that waited behind a full screen only the last is shown, and none after an hour ([D-408](#d-408) has what is kept for the next login).
      Reports about programs have places of their own on the page Problems (15, and 3 of one program), so that they push none about a game out.
   6. **A cause only with evidence:** the graphics card, a full memory, a wake-up, a full disk, or a crash inside the graphics driver. Else the notice says what happened and what to do.
   7. **Only systemd's own records count.** Any program can write a line into the journal with any words, but not the journal's own fields about who wrote it. So a record of a crash has to come from `systemd-coredump`, and the end of a unit from the person's systemd.
@@ -8370,6 +8373,23 @@ does (2026-12-22)**
   2. A report from players' PCs. TGOS sends nothing home.
 - **Consequences:** how Epic's launcher puts a whole line together can't be read out of the program, so only its words and names of fields are checked.
 - **Evidence:** E-813, `tests/test_launcher_news.py`.
+
+### D-408
+
+**A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-815, E-817 to E-819). VIRTUAL for the lock, the logout, the restart and a crash of the desktop, with stand-ins for the programs; the rest UNIT. It adds to [D-386](#d-386) and [D-405](#d-405).
+- **Context:** a notice waited behind a program that fills the screen. If the player switched the PC off from there, it was gone, and only the page Problems had it. Behind a locked screen it wasn't held back at all and ran out unseen. What was never seen still counted as told, so the next crashes of that program were silent.
+- **Decision:**
+  1. **A locked screen and another person's session in front count like a full screen,** and for these two an urgent notice waits as well: a stop of the graphics card, too, helps nobody who isn't there. The time that a program's notice waits for them doesn't make it old: whoever wasn't there knows the least.
+  2. **What a notice is about is on the disk before it waits.** `~/.local/state/tgos/waiting` has an empty place for each, with the start of the game, the stop of the graphics card and what counts as told once it was seen. It goes away when the notice was on the screen for ten seconds, or was clicked or closed. The program that shows the notice holds a lock on it, so that a login never takes a notice of its own session for one that was left over. If the taskbar that shows it crashes within those ten seconds, the next one gets it once more, when somebody can see it; later it would only repeat what was read.
+  3. **The next login tells the newest one that is still news,** and says when it was. Not a program's after an hour or a game's after a day; not if the game was started again since; and not if the PC was restarted and the notice asks for that, or if it's about the taskbar, which the new session has started afresh. These questions are asked once more after the wait.
+  4. **The graphics card's own look at the login goes first** ([D-291](#d-291)), and a notice that was left over about the same stop is dropped.
+  5. **Only what was seen counts as told,** for the rules about how often the same crash is told too. The third day's notice about a game's crashes is now the last one for two weeks, as for any other program.
+- **Rejected alternatives and why:**
+  1. To send it to the desktop's list when the session ends. The list is empty after the next login.
+  2. To tell all that was left over. Somebody who switches the PC on wants to know the last thing, and the page Problems has the rest.
+- **Evidence:** E-815, E-817 to E-819, [record](../evidence/any-program-crash/README.md#the-second-round-on-a-whole-pc-e-819-virtual), `tests/test_login_notice.py`, `tests/test_why_game.py`, `tests/test_why_program.py`, `tests/test_why_limits.py`, `tests/test_why_review.py`.
 
 ### D-420
 
@@ -9263,8 +9283,20 @@ does (2026-12-22)**
 - **Decision:** one widget shows them as one button and one panel, on KDE's own modules for each of them. It has the name of KDE's sound widget and stands in its place; the other four are taken out of the image. A bar that somebody arranged gets it beside its tray. A tray that has it shows it as one sign, so
   no bar is without the signs for network and sound. The short message for volume and brightness is ours too and stays away while the panel is open: KDE's is compiled into a QML module, and one line of that module's list decides that the file on the disk is taken.
 - **Rejected:** a new widget beside KDE's five: everything would be there twice, and old accounts would have to be edited to take the others out.
-- **Consequences:** what KDE's five windows offer and the panel does not is in the settings, one press away: profiles of sound devices, details of a network, the battery's history.
+- **Consequences:** what KDE's five windows offer and the panel does not is in the settings, one press away: profiles of sound devices, details of a network, the battery's history. Airplane mode, the hotspot, the reasons that keep the screen on, the port of a sound device and a wrong password have their place in the panel.
 - **Evidence:** E-830, E-831, [record](../evidence/the-look/README.md).
+
+### D-419
+
+**The buttons of the bar are KDE's own files with our changes, made while the image is built (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** the buttons of the bar, their pictures of open windows and their menus are QML files inside a compiled program of KDE's. Their distances, corners and motion cannot be set. They have about five thousand lines and get repairs with every version of KDE.
+- **Decision:** the build takes KDE's files out of the program, changes the places that matter by their exact text and installs the result under KDE's name, with KDE's compiled types behind it. It stops when a place is no longer there.
+- **Rejected:** (1) A copy of all files in this repository: it would miss KDE's repairs, silently. (2) Buttons of our own: groups, dragging, sound, touch and other desktops would have to be written again. (3) Leaving them: they are what somebody looks at most.
+- **What KDE's buttons have and these do not:** the preview does not name the virtual desktop or the activity of a window and shows no album cover; the number on a button ends with "99+", KDE's with 999; "Configure…" and "Enter Edit Mode" are in the menu of the bar only.
+- **Consequences:** a new KDE can stop the build here, and then somebody reads what changed. The build looks names up and does not load the files, so a base with a new KDE needs a run of the lab case too ([KI-475](known-issues.md#defects-in-tgos)). All screens share one set of measures, which a test holds ([the list](../packaging/look/README.md#one-set-of-measures)).
+- **Evidence:** `tests/test_look.py`, E-832, [record](../evidence/the-look/README.md).
 
 ### D-425
 
@@ -9422,3 +9454,18 @@ does (2026-12-22)**
   verifier refuses a start whose log names a graphical menu ([D-124](#d-124)), and Secure Boot's GRUB loads no font from the disk.
 - **Consequences:** a new Plymouth in the base can stop the build because of the look alone. A person who has chosen a picture of their own in `/etc/plymouth/plymouthd.conf` sees it when switching off only, as before: the initramfs of an image does not have it. The logo of the PC's maker no longer carries over from the firmware.
 - **Evidence:** E-1050, E-1051, [record](../evidence/start-picture/README.md), `tests/test_look_boot.py`, the lab case `the-picture-of-the-start`.
+
+### D-515
+
+**The notices, their list and the calendar are our own files over KDE's service (2026-12-25)**
+
+- **Status:** accepted, with D-415. Shown in a VM (VIRTUAL, E-1033).
+- **Context:** KDE's notices have a title bar, a line for the time and small buttons, their list is behind a bell in the tray, and the calendar is behind the clock. In the look they were the parts that people see most often and that looked least like the rest.
+- **Decision:** what is seen is written anew: the card, the list and the month. What must not go wrong stays KDE's: its service receives and keeps the notices, its settings hold, and its program says when a card comes and what waits while a game fills the screen. The list stands above the
+  calendar in one panel behind the clock. While it is open no cards are on the screen, but for a notice that KDE's settings keep out of the list.
+- **Rejected:** (1) KDE's files with changes, as for the buttons of the bar (D-419): nearly every line would have changed. (2) A service of our own: programs and KDE's settings talk to KDE's one, and a fault in it loses messages. (3) A bell beside the clock: two buttons side by side for what is one
+  panel. The bell stands in the clock's button while there is something new.
+- **What KDE's have and these do not:** "More Options…" for a finished download.
+- **Consequences:** a new KDE can change the types that these files use. The build looks the names up and does not load the files (KI-475), so such a base needs the lab case `the-notices-of-the-look` too. When a file does not load, KDE's own cards come. A version without the look has KDE's
+  notices and clock again, because nothing of KDE's is changed or removed.
+- **Evidence:** `tests/test_look_notices.py`, E-1030 to E-1033, [record](../evidence/notices-and-pop-ups/README.md).

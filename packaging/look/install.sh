@@ -47,11 +47,23 @@ for kde in kickoff volume networkmanagement bluetooth battery brightness; do
   rm -f "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.$kde.so"
 done
 
-# the message for the volume and the brightness: Qt takes the one inside KDE's program as long as this line tells it to
-osd="$DESTDIR/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/qmldir"
-[ ! -e "$osd" ] || sed -i '/^prefer /d' "$osd"
+# The other parts of ours stand before KDE's, which stay in the image: a package with a second name (X-Plasma-RootPath) is taken first. Where KDE's program is needed behind
+# it, files/ has a link to it under that name, and KDE then looks for its translations under that name too
+for link in usr/lib64/qt6/plugins/plasma/applets/org.tgos.*.so; do
+  name="${link##*/org.tgos.}"
+  for words in "$DESTDIR"/usr/share/locale/*/LC_MESSAGES/"plasma_applet_org.kde.plasma.${name%.so}.mo"; do
+    [ ! -e "$words" ] || ln -sf "${words##*/}" "${words%/*}/plasma_applet_org.tgos.${name%.so}.mo"
+  done
+done
+
+# Files of ours in one of KDE's modules, as the message for the volume and the small window beside the pointer: Qt takes the ones inside KDE's program as long as this line tells it to
+while IFS= read -r -d '' module; do
+  [ ! -e "$DESTDIR/$module/qmldir" ] || sed -i '/^prefer /d' "$DESTDIR/$module/qmldir"
+done < <(find usr/lib64/qt6/qml/org/kde -name '*.qml' -printf '%h\0' | sort -zu)
 
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
+# the buttons of the bar, out of KDE's program. Not where only the files are installed, for a test without the base
+[ ! -e "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.taskmanager.so" ] || python3 -I -B "$HERE/taskbar.py" "${DESTDIR:-/}"
 
 # the base's own settings that name another look. /etc/xdg is what every account starts from
 python3 -I - "$DESTDIR" <<'PY'
@@ -109,6 +121,8 @@ put("etc/xdg/kdeglobals", "Desktop Entry", {"DefaultProfile": "TGOS.profile"})
 dark = "/usr/share/wallpapers/TGOS/contents/images_dark/3840x2160.jxl"
 put("etc/xdg/kscreenlockerrc", "Greeter][Wallpaper][org.kde.image][General", {"Image": dark, "PreviewImage": dark})
 put("etc/xdg/kcm-about-distrorc", "General", {"LogoPath": "/usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg"})
+# where notices come, and without a line that runs out below them. Here and not in the looks' defaults, for the same reason
+put("etc/xdg/plasmanotifyrc", "Notifications", {"PopupPosition": "TopRight", "ShowPopupTimeout": "false"})
 put("etc/xdg/gtk-3.0/settings.ini", "Settings", {"gtk-theme-name": "Breeze"})
 # what is pinned in the start menu of a new account
 put("usr/share/kde-settings/kde-profile/default/xdg/kicker-extra-favoritesrc", "General", {"IgnoreDefaults": "true", "Prepend": ";".join((
