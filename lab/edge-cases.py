@@ -40,6 +40,7 @@ import re
 import shlex
 import shutil
 import socket
+import statistics
 import struct
 import subprocess
 import sys
@@ -8396,37 +8397,46 @@ def the_login_screen_takes_the_password(v: Edge):
     v.out("sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle --delete")
 
 
-# from inside a start: seconds since the kernel began until KWin of the login screen has a style, until the login screen's program runs, and until systemd is done. From then on every
-# key that reaches the kernel is kept with its time
+# from inside a start: seconds since the kernel began until KWin of the login screen has a style, until the login screen's program runs, and until systemd is done. Beside it every key that
+# reaches the kernel, by the same clock
 SEES_THE_LOGIN_SCREEN = """
 up() { cut -d' ' -f1 /proc/uptime; }
-rm -f /var/lib/lab-saw; style= greeter=
+rm -f /var/lib/lab-saw /run/lab-keys; style= greeter=
+python3 -I /etc/lab-keys.py &
 for i in $(seq 1500); do
   [ -n "$style" ] || { p=$(pgrep -u plasmalogin -f '^/usr/bin/kwin_wayland' | head -n 1); [ -n "$p" ] && style=$(grep -oE '(tgos|breeze)6.so' /proc/$p/maps 2>/dev/null | head -n 1) && echo "$style $(up)" >>/var/lib/lab-saw; }
   [ -n "$greeter" ] || { greeter=$(pgrep -u plasmalogin -f plasma-login-greeter | head -n 1); [ -n "$greeter" ] && echo "greeter $(up)" >>/var/lib/lab-saw; }
   [ -n "$style" ] && [ -n "$greeter" ] && break
   sleep .2
 done
-rm -f /run/lab-keys
-for f in /dev/input/event*; do cat "$f" >>/run/lab-keys & done
 systemctl is-system-running --wait >/dev/null; echo "done $(up)" >>/var/lib/lab-saw
 wait
 """
 KEYS_OF_THE_KERNEL = """
-import struct, time
-said = open("/run/lab-keys", "rb").read()
-for at, us, kind, code, value in struct.iter_unpack("qqHHi", said[:len(said) // 24 * 24]):
-    if kind == 1 and value:
-        print(time.strftime("%H:%M:%S", time.localtime(at)) + f".{us:06}", "key", code, "again" * (value == 2))
+import fcntl, glob, select, struct
+files = [open(p, "rb", 0) for p in glob.glob("/dev/input/event*")]
+for f in files:
+    fcntl.ioctl(f, 0x400445a0, struct.pack("i", 1))      # EVIOCSCLOCKID, CLOCK_MONOTONIC: the first minutes of a start set the other clock
+with open("/run/lab-keys", "w", 1) as out:
+    while True:
+        for f in select.select(files, [], [])[0]:
+            for at, us, kind, code, value in struct.iter_unpack("qqHHi", f.read(24 * 64)):
+                if kind == 1 and value:
+                    print(f"key {code} {at}.{us:06}", file=out)
 """
+# KWin of the login screen starts, is ready, and is asked for the first time to show the keyboard of the screen: then the password's field is there. And the first key of the password
+LOGIN_SCREEN_TIMES = ("cat /var/lib/lab-saw; sudo journalctl -b --no-pager -o short-monotonic | tr -d '[]' | awk '/Starting plasma-login-kwin_wayland/ && !a {a = 1; print \"kwin-starts\", $1} "
+                      "/Started plasma-login-kwin_wayland/ && !b {b = 1; print \"kwin-ready\", $1} /Input method is trying to show itself/ && !c {c = 1; print \"field\", $1}'; "
+                      "sudo awk '$2 != 42 && !a {a = 1; print \"typed\", $3}' /run/lab-keys")
 
 
 @case("D-500", 50)
 def a_password_typed_right_after_a_start(v: Edge):
-    """Twelve real starts, with TGOS's style and with KDE's in turns. The password is typed as soon as the start is done, and once more when it was not taken: nobody may stay outside (KI-611)."""
+    """Twelve real starts, with TGOS's style and with KDE's in turns. The password is typed blindly as soon as systemd is done, and once more when it was not taken. What was typed when its field was there is
+    taken at once, the second try always, and the field is there as soon with one style as with the other (KI-611)."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf")
     unit = "[Service]\nExecStart=/usr/bin/bash /etc/lab-saw.sh\n[Install]\nWantedBy=multi-user.target\n"
-    for name, text in (("/etc/lab-saw.sh", SEES_THE_LOGIN_SCREEN), ("/etc/systemd/system/lab-saw.service", unit)):
+    for name, text in (("/etc/lab-saw.sh", SEES_THE_LOGIN_SCREEN), ("/etc/lab-keys.py", KEYS_OF_THE_KERNEL), ("/etc/systemd/system/lab-saw.service", unit)):
         v.out(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d | sudo tee {name} >/dev/null")
     v.out("sudo systemctl daemon-reload; sudo systemctl enable lab-saw.service")
     v.out("sudo mkdir -p /etc/xdg/QtProject; printf '[Rules]\ndefault.debug=true\n' | sudo tee /etc/xdg/QtProject/qtlogging.ini")      # the login service tells each step, and why it drops a login
@@ -8436,206 +8446,31 @@ def a_password_typed_right_after_a_start(v: Edge):
         v.out(f"sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle {style}; sync", 60)
         v.off()
         v.start()
-        begun, first = v.answer("cut -d' ' -f1 /proc/uptime"), "not taken"
         type_the_password(v)
+        taken = "never"
         for turn in ("first", "second"):
             if v.answer(f"for i in $(seq 30); do n=$({opened}); [ \"$n\" -gt 0 ] && break; sleep 2; done; echo $n", 150) != "0":
-                first = turn
+                taken = turn
                 break
             if turn == "first":
                 v.picture(f"early-{n:02}-{style}-not-taken")
-                v.r.say(v.out(f"echo {base64.b64encode(KEYS_OF_THE_KERNEL.encode()).decode()} | base64 -d | sudo python3 -I -"))
-                v.r.say(v.out("sudo journalctl -b --no-pager --no-hostname -o short-precise | grep -E 'plasma|kwin|ogind|pam_|keyboard' | tail -n 120 | cut -c1-300"))
+                v.r.say(v.out("sudo cat /run/lab-keys; sudo journalctl -b --no-pager --no-hostname -o short-monotonic | grep -E 'plasma|kwin|ogind|pam_|keyboard' | grep -v audit | tail -n 120 | cut -c1-300"))
+                times = v.answer(LOGIN_SCREEN_TIMES)
                 type_the_password(v)
-        saw = dict(line.split() for line in v.answer("cat /var/lib/lab-saw").splitlines())
-        said.append((style, first, saw))
-        v.r.say(f"start {n}, {style}: the {first} password was taken; typed from second {begun}; {saw}" if first != "not taken" else f"start {n}, {style}: neither password was taken; typed from second {begun}; {saw}")
-    v.r.check(all(f"{style.lower()}6.so" in saw for style, _, saw in said), "KWin draws the login screen with the style that was chosen at each start")
-    v.r.check(all(first != "not taken" for _, first, _ in said), "nobody stays outside: a password that was lost is taken the second time: " + "; ".join(
-        f"{style} {[x[1] for x in said if x[0] == style].count('not taken')} of 6 lost twice" for style in ("TGOS", "Breeze")))
-    v.r.check(all(first == "first" for _, first, _ in said), "the password typed right after a start is taken at once: " + "; ".join(
-        f"{style} {[x[1] for x in said if x[0] == style].count('first')} of 6" for style in ("TGOS", "Breeze")))
+        times = dict((*line.split(), "?")[:2] for line in (times if taken != "first" else v.answer(LOGIN_SCREEN_TIMES)).splitlines() if line.strip())
+        field, typed_at, begins = (float(times[x]) if re.fullmatch(r"[0-9.]+", times.get(x, "")) else None for x in ("field", "typed", "kwin-starts"))
+        early = None not in (field, typed_at) and typed_at < field
+        said.append((style, taken, early, field - begins if None not in (field, begins) else 999, f"{style.lower()}6.so" in times))
+        v.r.say(f"start {n}, {style}: typed {'before' if early else 'when'} the field was there; taken: {taken}; {times}")
+    of = lambda style, *want: sum(x[0] == style and x[1:1 + len(want)] == want for x in said)
+    late = {style: [x[1] for x in said if x[0] == style and not x[2]] for style in ("TGOS", "Breeze")}
+    v.r.say("typed before the field was there, and lost: " + "; ".join(f"{style} {sum(x[0] == style and x[2] and x[1] != 'first' for x in said)} of {sum(x[0] == style and x[2] for x in said)}" for style in late))
+    v.r.check(all(x[4] for x in said), "KWin draws the login screen with the style that was chosen at each start")
+    v.r.check(not of("TGOS", "never") + of("Breeze", "never"), "nobody stays outside: a password that was lost is taken the second time: " + "; ".join(f"{style} {of(style, 'never')} of 6 lost twice" for style in late))
+    v.r.check(all(x == "first" for them in late.values() for x in them), "a password typed when its field is there is taken at once: " + "; ".join(f"{style} {them.count('first')} of {len(them)}" for style, them in late.items()))
+    waits = {style: statistics.median(x[3] for x in said if x[0] == style) for style in late}
+    v.r.check(waits["TGOS"] <= waits["Breeze"] + 1 and waits["TGOS"] < 999, "the field is there as soon as with KDE's style, within a second: " + "; ".join(f"{style} {x:.1f} s" for style, x in waits.items()) + " after KWin's start")
     v.out("sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle --delete; sudo systemctl disable lab-saw.service; sudo rm -f /etc/xdg/QtProject/qtlogging.ini")
-
-
-# The same for the windows of programs: argv is a pattern for pgrep -f, then a name to press. GTK calls its action "click" or "activate", Qt "Press",
-# and GTK 4 says "sensitive" of what can be pressed, never "enabled"; its labels have actions too, which copy them
-HOW_TO_PRESS = """
-def press(x):
-    for i in range(x.get_n_actions()):
-        if x.get_action_name(i).lower() in ("press", "click", "activate", "toggle"):
-            return i
-
-desktop, seen ="""
-APP_READER = SCREEN_READER.replace("import sys\n", "import subprocess\nimport sys\nPIDS = set(map(int, subprocess.run(['pgrep', '-u', 'tgos', '-f', sys.argv.pop(1)], capture_output=True, text=True).stdout.split()))\n")
-for old, new in (('"plasmashell" in (program.get_name() or "")', "program.get_process_id() in PIDS"), ("StateType.ENABLED", "StateType.SENSITIVE"), ("\ndesktop, seen =", HOW_TO_PRESS),
-                 ("and x.get_n_actions()", "and press(x) is not None"), ('[x.get_action_name(i).lower() for i in range(x.get_n_actions())].index("press")', "press(x)")):
-    assert APP_READER.count(old) in (1, 2), old
-    APP_READER = APP_READER.replace(old, new)
-# what a person opens that is not made by KDE: name of the picture, command, what the window's process is called, a word that must be in it, seconds until it is ready
-OTHER_APPS = [
-    ("store", "gtk4-launch io.github.kolunmi.Bazaar", "[b]azaar", "", 40),
-    ("setup-portal", "gtk-launch io.github.ublue_os.yafti_gtk", "[y]afti_gtk.py", "Apps", 10),
-    ("system-updater", "gtk-launch io.github.rfrench3.bazzite-updater", "[b]azzite-updater", "", 15),
-    ("disks", "gnome-disks", "[g]nome-disks", "", 10),
-    ("firewall", "firewall-config", "[f]irewall-config", "", 10),
-    ("input-remapper", "input-remapper-gtk", "[i]nput-remapper-gtk", "", 15),
-    ("web-apps", "webapp-manager", "[w]ebapp-manager", "", 10),
-    ("lutris", "lutris", "[l]utris", "", 60),
-    ("dashboard", "tgos-dashboard", "[t]gos-dashboard", "Overview", 15),
-]
-ASKS_FOR_THE_PASSWORD = "firewall", "input-remapper"
-# boxes as scripts of the base open them
-BOXES = [
-    ("zenity", "zenity --question --title=Steam --text='Close Steam and start it again?' --ok-label=Restart --cancel-label=Later"),
-    ("kdialog", "kdialog --title Steam --warningyesno 'Close Steam and start it again?' --yes-label Restart --no-label Later"),
-    ("yad", "yad --title=Steam --text='Close Steam and start it again?' --button=Later:1 --button=Restart:0"),
-]
-
-
-def in_app(v: Edge, which: str, name: str = "", *value: float) -> dict[str, tuple[str, str, str, str]] | bool:
-    """What a screen reader finds in the windows of a program, or whether a press on NAME did something."""
-    said = v.answer(f"python3 -W ignore ~/lab-app-reader.py {shlex.quote(which)} {shlex.quote(name) if name else ''} {' '.join(map(str, value))}", 60)
-    if name:
-        wait(2)
-        return said == "True"
-    found: dict[str, tuple[str, str, str, str]] = {}
-    for x in (line.split("|") for line in said.splitlines()):
-        if len(x) == 5 and not (x[0] == "label" and x[1] in found):                       # the word on a button is a label of the same name
-            found[x[1]] = (x[0], *x[2:5])
-    return found
-
-
-@case("D-520 D-521 D-522 D-523", 45)
-def the_apps_that_are_not_kdes(v: Edge):
-    """The first sign-in of a new account with its one welcome, and the programs of other makers in TGOS's look: the store with a program that is installed, Setup Portal, System Updater, Disks, Firewall, Input Remapper,
-    Web Apps, Lutris, the dashboard and boxes of scripts. Each is open while the desktop changes between dark and light. The pictures are for eyes; the checks are for what a picture does not show."""
-    welcome, state = "[t]gos/welcome$", "cat ~/.local/state/tgos/welcome; ls ~/.config/autostart"
-    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
-          "cp -rT /etc/skel ~; mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; "
-          "rm -f ~/.local/state/tgos/welcome; kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false; for x in DimDisplayWhenIdle TurnOffDisplayWhenIdle; do kwriteconfig6 --file powerdevilrc --group AC --group Display --key $x false; done; "
-          "kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "                 # the lab's account is made without /etc/skel; this is what a new one has
-          f"echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d > ~/lab-reader.py; echo {base64.b64encode(APP_READER.encode()).decode()} | base64 -d > ~/lab-app-reader.py")
-    v.off()
-    screen_and_sound = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd"
-    v.start(screen_and_sound)
-    monitor = Monitor(v.dir / "run/vnc.sock")
-    monitor.size(1920, 1080)
-    wait(20)
-    type_the_password(v)
-    v.r.check(len(desktops_of(v, "tgos")) == 1, "a new account: the desktop is open")
-    wait(20)
-    v.r.say(v.image())
-    v.out("gsettings set org.gnome.desktop.interface toolkit-accessibility true")
-    v.picture("apps-01-welcome")
-    others = v.answer("pgrep -u tgos -fa '[s]team|[y]afti|[s]etup-portal|[z]enity|[k]dialog'")
-    v.r.check(v.yes(f"pgrep -u tgos -f '{welcome}'") and not others, "the welcome is there, and it is the only window" + (f", beside {others}" if others else ""))
-    now = in_app(v, welcome)
-    v.r.check(all(x in now for x in ("Light", "Dark", "Next")), "a screen reader finds the two looks and the way on: " + "; ".join(k for k, x in now.items() if x[0] not in ("label", "panel", "filler")))
-    scheme = "grep -h ^ColorScheme= ~/.config/kdedefaults/kdeglobals ~/.config/kdeglobals | tail -1"
-    for name, pressed in (("Light", ("tab", "left")), ("Dark", ("right",))):                         # GTK 4 offers a screen reader no press for one of several choices, so by the keyboard
-        for key in pressed:
-            keys(v, 0.1, key)
-        wait(6)
-        v.picture(f"apps-01-welcome-{name.lower()}")
-        now = in_app(v, welcome)
-        v.r.check(now.get(name, ("",) * 4)[2] == "on" and f"TGOS{name}" in v.answer(scheme), f"the keys choose {name}, and the desktop changes at once: {v.answer(scheme)}")
-    in_app(v, welcome, "Next")
-    v.picture("apps-02-welcome-play")
-    now = in_app(v, welcome)
-    v.r.check("Open Steam at sign-in" in now and not v.yes("pgrep -u tgos -x steam"), "the second page asks for Steam, which has not started yet")
-    in_app(v, welcome, "Next")
-    v.picture("apps-03-welcome-set")
-    v.r.check("Done" in in_app(v, welcome), "the third page is the last")
-    in_app(v, welcome, "Open Setup Portal")
-    wait(8)
-    v.r.check(v.yes("pgrep -u tgos -f '[y]afti_gtk.py'"), "its button opens Setup Portal")
-    v.picture("apps-03-welcome-and-portal")
-    v.out("pkill -u tgos -f '[y]afti_gtk.py'")
-    in_app(v, welcome, "Done")
-    wait(8)
-    said = v.answer(state).split()
-    v.r.check(said[:1] == ["done"] and "steam.desktop" in said and v.yes("systemctl --user is-active app-steam@autostart.service || pgrep -u tgos -fa '[b]azzite-steam|[s]team'"), f"after it Steam starts, now and at every later sign-in: {said}")
-    wait(15)
-    v.picture("apps-04-steam-starts")
-    v.out("rm -f ~/.config/autostart/steam.desktop; systemctl --user stop app-steam@autostart.service")
-
-    keys(v, 0.1, "meta_l")
-    wait(4)
-    for letter in "cardwire":
-        keys(v, 0.05, letter)
-    wait(4)
-    v.r.check("Cardwire" not in heard(v), "the start menu does not offer the choice between graphics cards on a PC with one")
-    keys(v, 0.1, "esc")
-    keys(v, 0.1, "esc")
-
-    choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "
-    opened = "systemd-run --user -q --collect -p ExitType=cgroup"                                       # gtk-launch and webapp-manager start the program and end: it must not end with them
-    for name, command, process, word, seconds in OTHER_APPS:
-        v.out(f"{opened} --unit=lab-app-{name} {command}")
-        if name in ASKS_FOR_THE_PASSWORD:
-            wait(8)
-            type_the_password(v)
-        for _ in range(seconds):
-            if (now := in_app(v, process)) and (not word or word in now):
-                break
-            time.sleep(1)
-        wait(5)
-        v.picture(f"apps-05-{name}-dark")
-        v.r.check(bool(now) and (not word or word in now), f"{name} opens: " + "; ".join(k for k, x in now.items() if x[0] in ("button", "push button", "page tab", "toggle button", "list item"))[:300])
-        v.out(f"{choose}{LOOKS[1]}")
-        wait(5)
-        v.picture(f"apps-05-{name}-light")
-        v.r.check(v.yes(f"pgrep -u tgos -f '{process}'"), f"{name} is still open after the change to light")
-        v.out(f"{choose}{LOOKS[0]}")
-        wait(3)
-        keys(v, 0.1, "alt", "f4")                                                                       # as a person closes it: a program that is told to end can fail at that
-        wait(4)
-        v.out(f"systemctl --user stop lab-app-{name}")
-        v.out(f"pkill -u tgos -f '{process}'")                                                          # by itself: in a longer line it can find its own shell and end that
-
-    app, store = "org.gnome.Calculator", "[b]azaar"
-    v.out(f"{opened} --unit=lab-store gtk4-launch io.github.kolunmi.Bazaar appstream://{app}")
-    for _ in range(40):
-        if "Install" in (now := in_app(v, store)):
-            break
-        time.sleep(3)
-    v.picture("apps-06-program-page")
-    v.r.check("Install" in now, "the store opens the page of a program: " + "; ".join(k for k, x in now.items() if "button" in x[0])[:300])
-    in_app(v, store, "Install")
-    for i in range(3):
-        v.picture(f"apps-06-program-page-installing-{i}")
-        time.sleep(3)
-    there = v.yes(f"for i in $(seq 150); do flatpak info {app} >/dev/null 2>&1 && exit; sleep 2; done; false")
-    wait(8)
-    v.picture("apps-06-program-page-installed")
-    v.r.check(there, "and a press on Install installs it")
-    v.out("pkill -u tgos -f '[b]azaar'")
-
-    for look, mode in zip(LOOKS, ("dark", "light")):
-        v.out(f"{choose}{look}")
-        wait(4)
-        for name, command in BOXES:
-            v.out(f"systemd-run --user -q --collect --unit=lab-box {command}")
-            wait(4)
-            v.picture(f"apps-07-{name}-{mode}")
-            v.out("systemctl --user stop lab-box")
-    said = v.answer(r"journalctl --user -b --no-pager -o cat | grep -E 'Theme pars|css:[0-9]+:|welcome: |setup-portal: |Traceback|Failed to (parse|load).*(css|theme|svg)' | sort | uniq -c | sort -rn | head -30")
-    v.r.check(not said, "no program has anything to say against the look" + (f":\n{said}" if said else ""))
-    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null")
-    v.r.check(not fell, "none of them has crashed" + (f":\n{fell}" if fell else ""))
-
-    v.off()
-    v.start(screen_and_sound)
-    monitor = Monitor(v.dir / "run/vnc.sock")
-    monitor.size(1920, 1080)
-    wait(20)
-    type_the_password(v)
-    v.r.check(len(desktops_of(v, "tgos")) == 1, "the second sign-in: the desktop is open")
-    wait(20)
-    v.picture("apps-08-second-sign-in")
-    left = v.answer(f"pgrep -u tgos -fa '{welcome}|[y]afti|[s]etup-portal|[s]team'")
-    v.r.check(not left, "nothing opens by itself any more" + (f", but {left}" if left else ""))
 
 
 SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1073741824,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"

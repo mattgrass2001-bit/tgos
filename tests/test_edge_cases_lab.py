@@ -2713,7 +2713,8 @@ def test_twelve_logins_with_both_styles(lacks, found, tmp_path, monkeypatch):
 
 
 class Starts(LoginScreen):
-    """The same after real starts. LACKS: "TGOS early" loses the first password of each start with that style, "TGOS" every one."""
+    """The same after real starts. LACKS: "TGOS early" loses the first password of each start with that style, "TGOS" every one; "a field" has the login screen come later than the password, "TGOS slow"
+    later than with the other style."""
 
     def __init__(self, v, *lacks):
         super().__init__(v, *lacks)
@@ -2729,15 +2730,15 @@ class Starts(LoginScreen):
     def ssh(self, command):
         if "--key widgetStyle" in command:
             self.opened = self.tries = 0
-        if command == "cat /var/lib/lab-saw":
-            return 0, f"{'breeze' if 'the style that was chosen' in self.lacks else self.style.lower()}6.so 9.1\ngreeter 9.8\ndone 14.2"
-        if command.startswith("cut -d' ' -f1 /proc/uptime"):
-            return 0, "15.0"
+        if command.startswith("cat /var/lib/lab-saw"):
+            drawn, field = "breeze" if "the style that was chosen" in self.lacks else self.style.lower(), 17.5 if f"{self.style} slow" in self.lacks else 14.1
+            return 0, f"{drawn}6.so 9.1\ngreeter 9.8\ndone 14.2\nkwin-starts 9.0\nkwin-ready 9.7\nfield {field}\ntyped {13.9 if 'a field' in self.lacks else 19.4}" if "times" not in self.lacks else "9.1"
         return super().ssh(command)
 
 
 @pytest.mark.parametrize("lacks, found", (((), []), (("TGOS early",), ["TGOS 0 of 6; Breeze 6 of 6"]), (("TGOS",), ["TGOS 6 of 6 lost twice; Breeze 0 of 6", "TGOS 0 of 6; Breeze 6 of 6"]),
-                                          (("Breeze early",), ["TGOS 6 of 6; Breeze 0 of 6"]), (("the style that was chosen",), ["the style that was chosen"])))
+                                          (("Breeze early",), ["TGOS 6 of 6; Breeze 0 of 6"]), (("the style that was chosen",), ["the style that was chosen"]), (("TGOS early", "a field"), []),
+                                          (("TGOS", "a field"), ["TGOS 6 of 6 lost twice"]), (("TGOS slow",), ["TGOS 8.5 s; Breeze 5.1 s"]), (("times",), ["the style that was chosen", "within a second"])))
 def test_twelve_starts_with_the_password_typed_at_once(lacks, found, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
