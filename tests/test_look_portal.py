@@ -332,11 +332,12 @@ def test_the_installed_look_asks_for_it(base):
     """base: the look as install.sh puts it into a system, with what the rest of it needs."""
     needed(base)
     ask = [sys.executable, "-I", "-B", LOOK / "check.py", "after", base]
+    lacks = lambda: subprocess.run(ask, capture_output=True, text=True).stderr.splitlines()[1:]
     assert (base / "usr/bin/yafti_gtk.py").resolve() == base / check.PORTAL
-    assert subprocess.run(ask, capture_output=True).returncode == 0
+    assert (plymouth := lacks()) == ["  Plymouth, the program that draws the picture of the start"], "this system has none (tests/test_look_boot.py has one)"
     (base / "usr/bin/xdg-terminal-exec").unlink()
     done = subprocess.run(ask, capture_output=True, text=True)
-    assert done.returncode == 1 and "usr/bin/xdg-terminal-exec, which Setup Portal uses" in done.stderr
+    assert done.returncode == 1 and lacks() == plymouth + ["  usr/bin/xdg-terminal-exec, which Setup Portal uses"]
 
 
 def test_the_build_goes_on_with_a_base_that_has_everything_and_says_what_is_left_out(system, capsys):

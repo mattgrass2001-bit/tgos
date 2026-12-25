@@ -1,0 +1,55 @@
+an-encrypted-disk-and-the-security-chip: cases KI-135. VIRTUAL. 2026-12-25 03:15:55Z, seed 1798168512, 43b30afb27d28b01dc08743094674d31c3f6f76b, as installed
+the PC runs sha256:24cf68faf1683c00a382b704d803c28bfbe595c5f384449b655626da0b7c147f: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
+kernel's line, --append=rd.luks.uuid=luks-7e7ca7b5-3b40-4f9d-929c-1f721be4c8c3: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+the start asks: Please enter passphrase for disk luks-7e7ca7b5-3b40-4f9d-929c-1f721be4c8c3::[    3.582187] dracut-initqueue[596]: Failed to start systemd-cryptsetup@luks\\x2d7e7ca7b5\\x2d3b40\\x2d4f9d\\x2d929c\\x2d1f721be4c8c3.service: Unit systemd-cryptsetup@luks\\x2d7e7ca7b5\\x2d3b40\\x2d4f9d\\x2d929c\\x2d1f721be
++++ ok: the start asked for the passphrase, and it opens the disk
++++ ok: tgos status: exit 3
++++ ok: the chip gets a key for the disk: left alone: whoever has it can change
+the start or bring a system on a USB stick, and the chip opens the disk for that too.
+
+This PC has an AMD processor of a kind whose chip somebody with the PC, the tools and
+some hours can read. Then a short PIN is guessed quickly. If that worries you, take a long
+PIN with letters, or keep the passphrase and stop here (Ctrl+C).
+
+Use a PIN? [Y/n] 
+/dev/disk/by-uuid/7e7ca7b5-3b40-4f9d-929c-1f721be4c8c3: first the passphrase of the disk, then the new PIN, twice.
+Argon2id benchmark: 2 iterations, 1751 MiB, 4 lanes, ~2008ms.
+New TPM2 token enrolled as key slot 1.
+
+Done. From the next start on, type the PIN when the start asks for the "LUKS2 token PIN".
+ended 0
++++ ok: with the usual answers the key asks for a PIN: [true]
+the start asks: Please enter LUKS2 token PIN::[    3.720598] dracut-initqueue[593]: Failed to start systemd-cryptsetup@luks\\x2d7e7ca7b5\\x2d3b40\\x2d4f9d\\x2d929c\\x2d1f721be4c8c3.service: Unit systemd-cryptsetup@luks\\x2d7e7ca7b5\\x2d3b40\\x2d4f9d\\x2d929c\\x2d1f721be4c8c3.service not found.
+the start asks: Please enter LUKS2 token PIN::
++++ ok: the start asks for the PIN; a wrong one opens nothing, and the chip counts it (0, then 1); the right one opens the disk
++++ ok: no initramfs was built on the PC: false
++++ ok: tgos status: exit 3
+the start asks: Please enter LUKS2 token PIN::[    3.584208] dracut-initqueue[582]: Failed to start systemd-cryptsetup@luks\\x2d7e7ca7b5\\x2d3b40\\x2d4f9d\\x2d929c\\x2d1f721be4c8c3.service: Unit systemd-cryptsetup@luks\\x2d7e7ca7b5\\x2d3b40\\x2d4f9d\\x2d929c\\x2d1f721be4c8c3.service not found.
+the start asks: Please enter passphrase for disk luks-7e7ca7b5-3b40-4f9d-929c-1f721be4c8c3::
++++ ok: with Secure Boot off the PIN is not enough: the start asks for the passphrase after it
+kernel's line, --append=systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+the start asks: Please enter passphrase for disk luks-7e7ca7b5-3b40-4f9d-929c-1f721be4c8c3::[    3.595306] dracut-initqueue[597]: Failed to start systemd-cryptsetup@luks\\x2d7e7ca7b5\\x2d3b40\\x2d4f9d\\x2d929c\\x2d1f721be4c8c3.service: Unit systemd-cryptsetup@luks\\x2d7e7ca7b5\\x2d3b40\\x2d4f9d\\x2d929c\\x2d1f721be
++++ ok: whoever forgot the PIN adds the help page's words to the kernel's line, and the start asks for the passphrase
+kernel's line, --delete=systemd.setenv=SYSTEMD_CRYPTSETUP_USE_TOKEN_MODULE=0: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: a key that needs no PIN takes its place: assphrase and stop here (Ctrl+C).
+
+Use a PIN? [Y/n] To go on without one, type WITHOUT PIN: 
+/dev/disk/by-uuid/7e7ca7b5-3b40-4f9d-929c-1f721be4c8c3: first the passphrase of the disk.
+New TPM2 token enrolled as key slot 2.
+Wiped slot 1.
+
+Done. From the next start on, the disk opens by itself.
+ended 0
+kernel's line, --append=lab.changed=1: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: then the disk opens by itself, although the line in the boot menu has changed (KI-316)
++++ ok: tgos status: exit 3
+the start asks: Please enter passphrase for disk luks-7e7ca7b5-3b40-4f9d-929c-1f721be4c8c3::[    3.568424] dracut-initqueue[595]: Failed to start systemd-cryptsetup@luks\\x2d7e7ca7b5\\x2d3b40\\x2d4f9d\\x2d929c\\x2d1f721be4c8c3.service: Unit systemd-cryptsetup@luks\\x2d7e7ca7b5\\x2d3b40\\x2d4f9d\\x2d929c\\x2d1f721be
++++ ok: `ujust remove-luks-tpm-unlock` takes the key away, and the start asks for the passphrase: Take the chip's key away? From the next start on only the passphrase opens the disk. Do you have it? [y/N] Wiped slot 2.
+
+Done. The start asks for the passphrase.
+ended 0
+RESULT: PASS (13 checks passed, 0 failed)

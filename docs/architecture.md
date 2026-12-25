@@ -293,6 +293,7 @@ flowchart TB
 | **`bootentries` / `mode`** — General-entry generator, mode switch | [mode.py](../src/tgos/mode.py), [bootentries.py](../src/tgos/bootentries.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-051, E-052, E-054) |
 | **Protected-mode runtime units** — IOMMU domain-type lock, measured-sysctl re-apply, MOK hygiene check | `image/files/usr/libexec/tgos/*` | **[VERIFIED, virtual]** (E-022, E-028, E-029, E-052, E-054) |
 | **TGOS's initramfs module** (since 0.1.9) — deployment pin and PCR 11 word, IOMMU lock, the guard of the memory (D-345, on `dev`), SATA health read, restart on a panic or crash | `image/files/usr/lib/dracut/modules.d/99tgos-pin/`, `image/build/build-initramfs.sh` | **[IMPLEMENTED]**: UNIT; what a lab VM showed of the pin is in [D-115](decisions.md#d-115); [D-129](decisions.md#d-129) and [D-130](decisions.md#d-130) are **[UNTESTED]** in a VM |
+| **The picture of the start** (on `dev`): a Plymouth theme of settings and pictures, the font of its words, and the question as text when Plymouth crashes | `packaging/look/draw/boot.py`, `packaging/look/files/usr/lib/dracut/modules.d/46tgos-look/` | **[IMPLEMENTED]**: what was seen is in [D-525](decisions.md#d-525) |
 
 On one physical PC the collectors, the agent, the verifier and the runtime units worked too **[VERIFIED, physical]** (E-064, §9).
 
