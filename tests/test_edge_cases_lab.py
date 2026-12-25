@@ -2821,7 +2821,7 @@ class WaysIn:
         return 0, ""
 
 
-IN, FAILS, TWO = "the-sign-in-and-the-lock", "a-sign-in-or-a-lock-that-fails", "the-sign-in-with-two-screens"
+IN, FAILS, TWO, CARDS = "the-sign-in-and-the-lock", "a-sign-in-or-a-lock-that-fails", "the-sign-in-with-two-screens", "the-sign-in-with-two-graphics-cards"
 
 
 @pytest.mark.parametrize("name, lacks, said", [
@@ -2833,7 +2833,7 @@ IN, FAILS, TWO = "the-sign-in-and-the-lock", "a-sign-in-or-a-lock-that-fails", "
     (FAILS, "a lock that stays", "the PC stays locked"), (FAILS, "a new sign-in", "and there is a new one"), (FAILS, "a new sign-in", "it crashes again and again"), (FAILS, "a new sign-in", "its KWin crashes"),
     (FAILS, "an end of the waiting", "a password check never answers"), (FAILS, "a quick lock", "TGOS's lock stands after 4000 ms"), (FAILS, "a smooth lock", "the longest wait for one is 410 ms"),
     (FAILS, "KDE's page after a crash", "the new one has KDE's own page"), (IN, "the language", "the page comes with de_DE"), (TWO, "a restart with Return", "Restart on TGOS's page restarts the PC"),
-    (TWO, "a first try", "opens the desktop 7 times of 8"), (TWO, "in", "opens the desktop 0 times of 8"),
+    (TWO, "a first try", "opens the desktop 7 times of 8"), (CARDS, "in", "opens the desktop 0 times of 8"),
 ])
 def test_a_way_in_that_fails_does_not_pass(name, lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
@@ -3502,7 +3502,7 @@ def healthy(name, tmp_path, monkeypatch):
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
-               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO), lambda: WaysIn(v, monkeypatch)),
+               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS), lambda: WaysIn(v, monkeypatch)),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v),

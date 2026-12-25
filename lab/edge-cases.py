@@ -7713,7 +7713,8 @@ def locked(v: Edge) -> str:
 def how_far(v: Edge) -> str:
     """For the record, when a password has opened nothing: do the programs between the keyboard and the page still work, and what have they said?"""
     return v.out("ps -eo user:12,pid,stat,wchan:24,time,comm | grep -E 'plasma-keyb|kwin_wayl|kscreenlock|plasma-login|unix_chk'; sudo journalctl -b --no-pager -o short-precise --no-hostname | "
-                 "grep -vE 'audit|sshd|sudo|verity' | grep -E 'plasma|kwin|kscreenlock|ksmserver|tgos-|ogind|pam_|dbus-broker|drm|i8042|crash|dumped' | tail -n 120 | cut -c1-260; loginctl list-sessions -o json; ls /dev/input")
+                 "grep -vE 'audit|sshd|sudo|verity' | grep -E 'plasma|kwin|kscreenlock|ksmserver|tgos-|ogind|pam_|dbus-broker|drm|i8042|crash|dumped' | tail -n 120 | cut -c1-260; loginctl list-sessions -o json; ls /dev/input; "
+                 "tail -n 60 ~/.local/share/plasmalogin/*.log | cut -c1-260")
 
 
 def unlocks(v: Edge, seconds: int = 12) -> bool:
@@ -7922,9 +7923,8 @@ def the_sign_in_and_the_lock(v: Edge):
     v.r.check(v.answer(BOOT_ID) != start, "Restart at the sign-in screen restarts the PC")
 
 
-@case("D-510", 60)
-def the_sign_in_with_two_screens(v: Edge):
-    """Twelve cold starts of a PC with two graphics cards and two screens of different size: four with the sign-in screen that the start brings, four with one that starts anew, and four with KDE's own page, to
+def twelve_starts(v: Edge, *screens: str) -> None:
+    """Twelve cold starts of a PC with two screens of different size, which SCREENS gives it: four with the sign-in screen that the start brings, four with one that starts anew, and four with KDE's own page, to
     compare. A few seconds after the page stands somebody types the password: it has to open the desktop each time. When it does not, the record says how far it came, and whether the second try works. At the end
     a restart with Return."""
     a_pc_with_people(v)
@@ -7933,7 +7933,7 @@ def the_sign_in_with_two_screens(v: Edge):
     opened = {OURS: 0, KDES: 0}
     for n in range(12):
         v.off()
-        v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -device virtio-gpu-pci,id=lab-second -vnc unix:{v.dir}/run/vnc2.sock,display=lab-second")
+        v.start(" ".join((MOUSE, *screens)))
         both = Monitor(v.dir / "run/vnc.sock"), Monitor(v.dir / "run/vnc2.sock")      # a monitor whose viewer is gone goes back to its first size
         both[0].size(1920, 1080)
         both[1].size(1280, 1024)
@@ -7945,7 +7945,7 @@ def the_sign_in_with_two_screens(v: Edge):
             wait(6)
             v.picture("front-16-two-screens")
             second = OUT / "pictures/front-16-the-second-screen.png"
-            v.qmp("screendump", filename=str(second), device="lab-second", format="png")
+            v.qmp("screendump", filename=str(second), format="png", **({"device": "lab-second"} if "lab-second" in screens[-1] else {"device": "screen", "head": 1}))
             if second.exists():
                 second.chmod(0o644)                                   # QEMU's own files are root's alone
         v.out("sudo rm -f /run/lab-keys; sudo systemd-run -q --collect --unit=lab-keys sh -c 'for f in /dev/input/event*; do cat $f >>/run/lab-keys & done; wait'")
@@ -7970,6 +7970,18 @@ def the_sign_in_with_two_screens(v: Edge):
     keys(v, 0.1, "ret")
     v.another_start(start)
     v.r.check(page == OURS and v.answer(BOOT_ID) != start, f"Restart on TGOS's page restarts the PC with Return: {page}")
+
+
+@case("D-510", 60)
+def the_sign_in_with_two_screens(v: Edge):
+    """The sign-in on a PC with two screens on one graphics card, as most have them: the first password opens the desktop after each start."""
+    twelve_starts(v, "-global virtio-vga.max_outputs=2", *(f"-vnc unix:{v.dir}/run/vnc{n}.sock,display=screen,head={head}" for head, n in enumerate(("", 2))))
+
+
+@case("D-510", 60)
+def the_sign_in_with_two_graphics_cards(v: Edge):
+    """The same with a screen on each of two graphics cards."""
+    twelve_starts(v, f"-vnc unix:{v.dir}/run/vnc.sock", f"-device virtio-gpu-pci,id=lab-second -vnc unix:{v.dir}/run/vnc2.sock,display=lab-second")
 
 
 @case("D-511 KI-630", 45)
