@@ -8374,6 +8374,12 @@ def the_look_of_the_programs(v: Edge):
 
 
 
+def style_of_the_login_screen(v: Edge, style: str = "") -> None:
+    """With which style KWin of the login screen draws from its next start on: TGOS, Breeze, or none for its own choice. Its settings file did not decide that in the VM."""
+    of = "/etc/systemd/user/plasma-login-kwin_wayland.service.d"
+    v.out(f"sudo mkdir -p {of}; printf '[Service]\\nEnvironment=QT_STYLE_OVERRIDE={style}\\n' | sudo tee {of}/lab.conf; sync" if style else f"sudo rm -rf {of}")
+
+
 @case("D-500", 25)
 def the_login_screen_takes_the_password(v: Edge):
     """Twelve logins at the PC's own screen, with TGOS's style and with KDE's in turns. The login screen itself is QML and loads neither, but KWin does, and it hands the keys on: each login takes the password at once."""
@@ -8383,7 +8389,8 @@ def the_login_screen_takes_the_password(v: Edge):
     opened = "sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user tgos\\b'"
     said = []
     for style in ("TGOS", "Breeze") * 6:
-        v.out(f"sudo loginctl terminate-user tgos; sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle {style}; sudo systemctl restart plasmalogin", 60)
+        style_of_the_login_screen(v, style)
+        v.out("sudo loginctl terminate-user tgos; sudo systemctl stop plasmalogin; sudo systemctl stop user@$(id -u plasmalogin); sudo systemctl start plasmalogin", 90)
         wait(5)
         there = v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0
         drawn = v.answer("sudo grep -oE '(tgos|breeze)6.so' /proc/$(pgrep -u plasmalogin -f '^/usr/bin/kwin_wayland' | head -n 1)/maps | sort -u | xargs")
@@ -8394,7 +8401,7 @@ def the_login_screen_takes_the_password(v: Edge):
         wait(10)
     v.r.check([x[1] for x in said] == ["tgos6.so", "breeze6.so"] * 6, f"the login screen is there each time, and KWin draws with the style that was chosen: {[x[1] for x in said]}")
     v.r.check(all(x[2] == "taken" for x in said), "each password was taken at once: " + "; ".join(f"{style} {[x[2] for x in said if x[0] == style].count('taken')} of 6" for style in ("TGOS", "Breeze")))
-    v.out("sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle --delete")
+    style_of_the_login_screen(v)
 
 
 # from inside a start: seconds since the kernel began until KWin of the login screen has a style, until the login screen's program runs, and until systemd is done. Beside it every key that
@@ -8443,7 +8450,7 @@ def a_password_typed_right_after_a_start(v: Edge):
     opened = "sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user tgos\\b'"
     said = []
     for n, style in enumerate(("TGOS", "Breeze") * 6, 1):
-        v.out(f"sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle {style}; sync", 60)
+        style_of_the_login_screen(v, style)
         v.off()
         v.start()
         type_the_password(v)
@@ -8470,7 +8477,8 @@ def a_password_typed_right_after_a_start(v: Edge):
     v.r.check(all(x == "first" for them in late.values() for x in them), "a password typed when its field is there is taken at once: " + "; ".join(f"{style} {them.count('first')} of {len(them)}" for style, them in late.items()))
     waits = {style: statistics.median(x[3] for x in said if x[0] == style) for style in late}
     v.r.check(waits["TGOS"] <= waits["Breeze"] + 1 and waits["TGOS"] < 999, "the field is there as soon as with KDE's style, within a second: " + "; ".join(f"{style} {x:.1f} s" for style, x in waits.items()) + " after KWin's start")
-    v.out("sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle --delete; sudo systemctl disable lab-saw.service; sudo rm -f /etc/xdg/QtProject/qtlogging.ini")
+    style_of_the_login_screen(v)
+    v.out("sudo systemctl disable lab-saw.service; sudo rm -f /etc/xdg/QtProject/qtlogging.ini")
 
 
 SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1073741824,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"

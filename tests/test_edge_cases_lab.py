@@ -2689,7 +2689,7 @@ class LoginScreen:
             self.opened += 1
 
     def ssh(self, command):
-        if chosen := re.search(r"--key widgetStyle (\w+);", command):
+        if chosen := re.search(r"QT_STYLE_OVERRIDE=(\w+)", command):
             self.style = chosen[1]
         if "plasma-login-greeter" in command:
             return int("a screen" in self.lacks), ""
@@ -2728,7 +2728,7 @@ class Starts(LoginScreen):
                 self.opened = 0
 
     def ssh(self, command):
-        if "--key widgetStyle" in command:
+        if "QT_STYLE_OVERRIDE" in command:
             self.opened = self.tries = 0
         if command.startswith("cat /var/lib/lab-saw"):
             drawn, field = "breeze" if "the style that was chosen" in self.lacks else self.style.lower(), 17.5 if f"{self.style} slow" in self.lacks else 14.1
