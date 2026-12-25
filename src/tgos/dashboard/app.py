@@ -1032,7 +1032,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             todo.append("The disk is full, so TGOS can't save new reports. Make some room, for example by uninstalling a game you don't play.")
         for x in closed:
             folder = _games.shown_path(str(problems.user_dir(home).parent), home)
-            todo.append(f"TGOS can't open {x.partition(':')[0]}. " + (f"In Konsole, run `mv {folder} {folder}-old`. TGOS then starts a new folder." if "your" in x else "Report it to TGOS."))
+            todo.append(f"TGOS can't open {x.partition(':')[0]}. " + (f"In Terminal, run `mv {folder} {folder}-old`. TGOS then starts a new folder." if "your" in x else "Report it to TGOS."))
         for x in todo:
             box.append(note_card("warn", x))
         there = problems.to_show(found)

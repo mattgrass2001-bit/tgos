@@ -4596,6 +4596,7 @@ class Memory:
         if monkeypatch:
             monkeypatch.setattr(ec, "run", self.run)
         self.v, self.guard, self.tries, self.maps, self.wrong, self.crash, self.gdb, self.other, self.refusals, self.inside = v, "on", 0, "yes", {}, "Signal: 11 (SEGV)\n#0  0x00007f string_at (ctypes)", True, None, "", False
+        self.lines = "\n\n".join(f"Result=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/{unit}.mount" for unit in ("sys-kernel-debug", "sys-kernel-debug-tracing"))
         self.drivers, self.unit, self.unmarked, self.windows, self.epic = False, "", "", "RESULT: PASS | xproc_mem pass", "installer exit code: 0\nuninstaller exit code: 0"
         self.__dict__.update(change)
 
@@ -4618,6 +4619,8 @@ class Memory:
             return 0, self.crash
         if "mount -t debugfs" in command:
             return (0, "") if self.drivers or not protected else (32, "mount: /run/lab-debugfs: permission denied.")
+        if "sys-kernel-debug-tracing.mount" in command:
+            return 0, "Current boot: protected\n" + self.lines
         if "sys-kernel-debug.mount" in command:
             return 0, self.unit or ("inactive" if protected else "active")
         if " gdb " in command:
@@ -4638,7 +4641,9 @@ class Memory:
     ({"wrong": {("root in the place of Easy Anti-Cheat", False, True): "EPERM"}}, "in the place of Easy Anti-Cheat reads a game's memory"), ({"wrong": {("root", False, False): "EPERM"}}, "General Mode: root reads a game's memory"),
     ({"maps": "EACCES"}, "sees its maps as crash reports do"), ({"crash": "Signal: 11 (SEGV)\n(no stack)"}, "a crash is reported with its stack"), ({"gdb": False}, "a debugger runs a program that it starts"),
     ({"other": True}, "Protected Gaming Mode: root's debugger with a program that runs already"), ({"drivers": True}, "Protected Gaming Mode: root and the drivers' debugging files"),
-    ({"unit": "failed"}, "systemd mounts them only where that is allowed"),
+    ({"unit": "failed"}, "systemd mounts them only where that is allowed"), ({"lines": "Result=exit-code\nActiveState=failed\nFragmentPath=/run/systemd/generator/sys-kernel-debug.mount\n\nResult=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/sys-kernel-debug-tracing.mount"}, "in /etc/fstab the PC starts, without the two"),
+    ({"lines": "Result=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/sys-kernel-debug.mount\n\nResult=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/sys-kernel-debug-tracing.mount\n/sys/kernel/debug debugfs debugfs rw"}, "in /etc/fstab the PC starts, without the two"),
+    ({"lines": "Result=success\nActiveState=inactive\nFragmentPath=/usr/lib/systemd/system/sys-kernel-debug.mount\n\nResult=success\nActiveState=inactive\nFragmentPath="}, "in /etc/fstab the PC starts, without the two"),
     ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="kmscon" capability=39  scontext=x tclass=capability2 permissive=0'}, None),
     ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="tgos-memory-gua" capability=39  scontext=x tclass=capability2 permissive=0'}, "SELinux refused nothing of it"),
     ({"refusals": 'avc:  denied  { prog_load } for  pid=1 comm="systemd" scontext=x tclass=bpf permissive=0'}, "SELinux refused nothing of it")])
@@ -4952,7 +4957,7 @@ class Usb:
 
     def __init__(self, v, **change):
         self.v, self.login, self.locked, self.there, self.known, self.masked = v, False, False, {}, set(), False
-        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = self.no_lock = self.swapped = self.no_reader = self.own_at_once = self.plain_for_ever = self.stays_shut = self.crash_opens = self.gives_up = self.silent = False
+        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = self.no_lock = self.swapped = self.no_reader = self.own_at_once = self.plain_for_ever = self.stays_shut = self.crash_opens = self.gives_up = self.silent = self.taken = self.no_rule = False
         self.dead = 0
         self.__dict__.update(change)
         v.qmp = self.qmp
@@ -5007,6 +5012,10 @@ class Usb:
             self.lets_in() if self.dead > 5 and self.gives_up or self.crash_opens else None
         if "lab-added" in command and command.startswith("cat"):
             return 0, "0\n1" if not self.silent else "0"
+        if "cat /run/lab-taken" in command:
+            return 0, "" if self.no_rule else "0003:0627:0001.0004"
+        if "/sys/bus/hid/devices" in command and self.taken and self.locked:
+            return 0, ""
         if "/sys/bus/hid/devices" in command:
             return 0, "cherry" if self.own_at_once or not self.locked and not self.plain_for_ever else "hid-generic"
         if "/dev/disk/by-id" in command:
@@ -5028,10 +5037,11 @@ class Usb:
     ({"crash_opens": True}, "and the sound card still waits: sound card snd-usb-audio"), ({"silent": True}, "and udev heard of it once more"), ({"read": True}, "the kernel has read nothing from the second disk: 1"), ({"falls": True}, "the service did not have to be started again until now"),
     ({"no_lock": True}, "and its screen is locked: Class=user LockedHint=no"), ({"swapped": True}, "a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, sound card snd-usb-audio, changed disk 2 usb-storage"),
     ({"own_at_once": True}, "the keyboard has the plain driver, not the one for its model: cherry"), ({"plain_for_ever": True}, "and the keyboard has the driver for its model: hid-generic"),
+    ({"taken": True}, "the keyboard has the plain driver, not the one for its model: "), ({"no_rule": True}, "although a rule of udev's took it away from that driver: 0"),
     ({"no_reader": True}, "a program can use the card reader, which lost its power too: no program"), ({"phone_at_once": True}, "its program cannot take it: phone usbfs"),
     ({"phone_lost": 2}, "once the screen is unlocked it has it: phone -"), ({"phone_lost": 3}, "once the screen is unlocked it has it: phone -"),
 ], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "nobody lets in after a failure", "many crashes let in", "a crash lets in", "udev hears nothing", "read all the same", "the service falls over",
-        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver for ever", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
+        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver for ever", "a rule takes the keyboard away", "the rule did not run", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
 def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

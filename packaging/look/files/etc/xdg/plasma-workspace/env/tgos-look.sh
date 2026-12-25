@@ -3,7 +3,7 @@
 (
 config="$HOME/.config"
 case ${XDG_CONFIG_HOME:-} in /*) config="$XDG_CONFIG_HOME" ;; esac
-mark="$config/tgos/look-1"
+mark="$config/tgos/look-2"
 looks=/usr/share/plasma/look-and-feel
 
 # An account from before the look: its panel becomes the floating bar, once. A try that fails or is cut off is made again at the next login, three times at most.
