@@ -1082,7 +1082,7 @@ def test_a_shutdown_with_an_update_loaded_is_left_to_arm(fu):
 def test_without_a_passing_check_in_this_start_the_next_starts_are_not_counted(fu):
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
     assert next_shutdown(fu) == 0
-    assert pc.env == {"boot_success": "1"} and pc.calls == [] and "has not passed in this start" in fu.logged[-1][1]
+    assert pc.env == {"boot_success": "1"} and [c[2:] for c in pc.calls] == [["list"]] and "has not passed in this start" in fu.logged[-1][1]
 
 
 @pytest.mark.parametrize("env", [{"boot_counter": "2", "boot_success": "0"}, {"boot_counter": "-1"}, {"boot_counter": "0"},
@@ -1242,6 +1242,7 @@ def test_a_version_whose_check_fails_goes_back_after_four_starts_where_it_stayed
 
 
 def test_arm_next_takes_no_argument(fu):
+    on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
     assert fu.main(["tgos-failed-updates", "arm-next", "x"]) == 2 and fu.main(["tgos-failed-updates", "arm-next"]) == 0
 
 
