@@ -227,7 +227,7 @@ def hides_nothing(m) -> S.SimpleView:
             assert commands(fix) - LEFT_OUT <= commands(x.do), (fix, x.do)
             assert ("BitLocker" in x.do) >= ("BitLocker" in fix) and ("BitLocker" in x.do) >= S.needs_the_key(x.do), x.do
     # who has to type something is told where (a text that TGOS quotes in technical words may name a command in passing)
-    assert ("`" in "".join(x.said.partition("In technical words: ")[0] for x in v.attention + v.notes)) <= (S.KONSOLE_HELP in v.help)
+    assert ("`" in "".join(x.said.partition("In technical words: ")[0] for x in v.attention + v.notes)) <= (S.TERMINAL_HELP in v.help)
     # a restart into Protected Gaming Mode is offered only where the page is about this PC as it is now
     assert v.button != "protected" or m.mode.current == "general" and not m.source.stale and m.source.kind == "helper"
     assert v.button or m.source.kind != "helper" or v.look == "pass" or verdict.state in ("met", "met_on_virtual_tpm") and not m.source.stale
@@ -462,8 +462,11 @@ def test_the_page_says_how_to_do_what_it_asks_for(cases):
     assert [h[0] for h in S.build(model(cases["Secure Boot is off"])).help] == ["The commands", "The blue screen", "The BIOS settings"]          # in the order of the steps
     assert [h[0] for h in S.build(model(cases["start options were lost"])).help] == ["The commands"] and not S.build(model(cases["General mode"])).help
     st = changed(cases["met"], "MB-2", status="fail", remediation=measured._R_SHIM_VALIDATION)
-    assert S.build(model(st)).help == [S.KONSOLE_HELP, S.BLUE_CHECKS] and "within 10 seconds" in S.BLUE_CHECKS[1] and "a password" in S.BLUE_CHECKS[1] and "press the down arrow once for Yes" in S.BLUE_CHECKS[1]
-    assert S.help_for("Restart the PC normally.") == [] and [h[0] for h in S.help_for(f"{S.REPORT} In Konsole, run `x`.")] == ["The commands", "Reporting it"]
+    assert S.build(model(st)).help == [S.TERMINAL_HELP, S.BLUE_CHECKS] and "within 10 seconds" in S.BLUE_CHECKS[1] and "a password" in S.BLUE_CHECKS[1] and "press the down arrow once for Yes" in S.BLUE_CHECKS[1]
+    assert S.help_for("Restart the PC normally.") == [] and [h[0] for h in S.help_for(f"{S.REPORT} In Terminal, run `x`.")] == ["The commands", "Reporting it"]
+    for text in ("Files (Dolphin) and Terminal (Konsole) crashed within seconds of each other.", "The graphics card stopped responding in Terminal Velocity: Boosted Edition."):
+        assert S.help_for(text) == [], "a name was taken for a command to type"
+    assert S.help_for("To reset Steam, open Terminal and type `ujust x`.") == [S.TERMINAL_HELP]
     for text in (S.REPORT, S.AFTER):                                # wherever a page says that, it says where, too
         assert S.help_for(text)[-1] == S.REPORT_HELP and f"{S.PROJECT}/issues" in S.REPORT_HELP[1]
     assert all("a US keyboard" in h[1] for h in (S.BLUE_HELP, S.BLUE_CHECKS)) and "press Q for the letter a" in S.BLUE_HELP[1] and "usually there already" in S.BLUE_HELP[1]
@@ -509,7 +512,7 @@ def sentences() -> str:
     out += ["## Warnings about the hardware"] + [f"**{i}: {t[0]}** {t[1]} {t[2]}".rstrip() for i, t in S.NOTES.items()]
     out += ["## Titles, modes and games"] + [f"- {k}: {v}" for table in (S.MODE_NAMES, S.MODE_WORDS, S.MODE_OFF, S.HEADLINES, S.KINDS, S.KIND_LOOK) for k, v in table.items()]
     out += [f"- {t[0]}: {', '.join(t[1])}: {t[2]}" for t in S.PARTS] + [f"- {t}" for t in (*S.BY_ADVICE.values(), S.ABOUT, S.GAMES_INTRO, S.STRICT_IN_GENERAL, S.RESTORE_IF)]
-    out += ["## How to do it, and when it did not work"] + [f"- {a}: {b}" for a, b in (S.KONSOLE_HELP, S.BLUE_HELP, S.BLUE_CHECKS, S.BIOS_HELP)]
+    out += ["## How to do it, and when it did not work"] + [f"- {a}: {b}" for a, b in (S.TERMINAL_HELP, S.BLUE_HELP, S.BLUE_CHECKS, S.BIOS_HELP)]
     out += [f"- {t}" for t in (S.NOT_ENFORCED, S.KEYS[0], S.TOO_MANY_KEYS[0], *S.DID_NOT_WORK.values(), *S.WHY_NOT.values(), S.RESTARTS)]
     return "\n\n".join(out) + "\n"
 

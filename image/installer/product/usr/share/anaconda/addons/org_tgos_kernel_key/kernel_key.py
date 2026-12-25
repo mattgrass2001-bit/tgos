@@ -56,7 +56,7 @@ def secure_boot_off(efivars=EFIVARS):
 OFF_TITLE = "SECURE BOOT IS OFF"
 OFF_INTRO = ("Secure Boot is off on this PC. TGOS starts, but it does not meet the anti-cheat requirements of games such as Fortnite "
              "until Secure Boot is on. Turn it on in this order, or TGOS does not start:")
-OFF_STEPS = ("After the first start, open a terminal (Konsole) and type: ujust enroll-secure-boot-key (it asks for your password).",
+OFF_STEPS = ("After the first start, open Terminal from the start menu and type: ujust enroll-secure-boot-key (it asks for your password).",
              "Restart. A blue screen asks whether the PC may trust TGOS's key. Answer as below. (If it does not come, the PC trusts the key already.)",
-             "Start TGOS, type in a terminal: systemctl reboot --firmware-setup. Turn Secure Boot on there, and save.")
+             "Start TGOS, type in Terminal: systemctl reboot --firmware-setup. Turn Secure Boot on there, and save.")
 OFF_BITLOCKER = "If Windows with BitLocker is on this PC, have its BitLocker recovery key ready before you change a firmware setting."
