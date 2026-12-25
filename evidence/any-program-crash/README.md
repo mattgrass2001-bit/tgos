@@ -173,14 +173,14 @@ Three more came from the search for edge cases (`evidence/edge-case-rounds/`, ro
 
 ## The second round on a whole PC (E-819, VIRTUAL)
 
-The same kind of virtual PC as in E-812, with the code of the second round over a developer build of 2026-12-24. Nine cases ran, and eight passed. Raw output: [vm/second-round](vm/second-round).
+The same kind of virtual PC as in E-812, with the code of the second round over developer builds of 2026-12-24. Nine cases ran, and eight passed; three ran once more after the repairs, with TGOS's own look. Raw output: [vm/second-round](vm/second-round).
 
 | What happens | File | Checks |
 |---|---|---|
-| A program crashes while the screen is locked, and the notice comes once the screen is open. A second one crashes behind a program in full screen and the person logs out, a third one and the PC restarts: the next login has the notice each time, once | [a-notice-that-nobody-saw](vm/second-round/a-notice-that-nobody-saw.txt) | 28 of 28 |
-| Ten crashes, as in E-812 | [a-program-that-crashes](vm/second-round/a-program-that-crashes.txt) | 33 of 33 |
+| A program crashes while the screen is locked, and the notice comes once the screen is open. A second one crashes behind a program in full screen and the person logs out, a third one and the PC restarts: the next login has the notice each time, once | [a-notice-that-nobody-saw](vm/second-round/a-notice-that-nobody-saw.txt), [again](vm/second-round/a-notice-that-nobody-saw-again.txt) | 28 of 28, twice |
+| Ten crashes, as in E-812 | [a-program-that-crashes](vm/second-round/a-program-that-crashes.txt), [again](vm/second-round/a-program-that-crashes-again.txt) | 33 of 33, then 31 of 33: the two compare a name, see below |
 | The person logs out and in again | [logged-out-and-in-again](vm/second-round/logged-out-and-in-again.txt) | 10 of 10 |
-| The taskbar, the part that shows Steam and most games, and KWin crash, one after the other | [before the repair](vm/second-round/a-part-of-the-desktop-crashes-before-the-repair.txt) | 14 of 15; not run again yet after the repair |
+| The taskbar, the part that shows Steam and most games, and KWin crash, one after the other | [before the repair](vm/second-round/a-part-of-the-desktop-crashes-before-the-repair.txt), [after it](vm/second-round/a-part-of-the-desktop-crashes.txt) | 14 of 15, then 15 of 15 |
 | Steam's log has other words, or none | [a-launcher-that-writes-its-log-in-another-way](vm/second-round/a-launcher-that-writes-its-log-in-another-way.txt) | 8 of 8 |
 | What was there before still works: the messages about three games, a program in full screen, a game of another account, and a crash of the whole PC | [games](vm/second-round/what-a-player-is-told-when-a-game-closes.txt), [full screen](vm/second-round/a-notice-waits-for-a-full-screen-program.txt), [another account](vm/second-round/a-game-of-another-account.txt), [the PC](vm/second-round/a-crash-is-kept-and-told.txt) | 73 of 73 |
 
@@ -192,8 +192,13 @@ if its minute on the screen wasn't over. Now it comes back only if the taskbar w
 - "That was at 23:09. It hit an error at 23:09 and had to stop." is one sentence now, if it was today.
 - KWin's report quoted "The Wayland connection broke" as KWin's own last words. A helper in the same unit writes that when KWin is gone.
 
-The lab's case about ten crashes had a weakness, too: the screen of the lab PC locks itself after five minutes without a key, and since the second round a notice waits for that. So "no message came" could have been true of a locked screen alone. In this run the saved
-reports and the checks' own words show why each stayed silent. The case now presses a key before each wait, and asks whether the screen was open.
+The lab's case about ten crashes had a weakness, too: the screen of the lab PC locks itself after five minutes without a key, and since the second round a notice waits for that. So "no message came" could have been true of a locked screen alone. In the first run the saved
+reports and the checks' own words show why each stayed silent. The case now presses a key before each wait, and asks whether the screen was open. It ran like that the second time, and nothing came that shouldn't.
+Two of its checks failed then, because they looked for "Kate crashed": in TGOS's own look the editor is called Code Editor, and the message said "Code Editor crashed". The case knows both names now; it was not run once more for that.
+
+A second review of the part that brings a notice back found four more faults after these runs, all in what happens around a crash of the taskbar. A click on a notice that had come
+back could do nothing, its half hour had begun with the first one, a notice that came back late didn't say when it was, and time that the PC slept counted as time on the screen.
+They are repaired and have tests with a clock of their own (UNIT); no virtual PC ran since.
 
 ## An attack on the notices (E-817, UNIT)
 

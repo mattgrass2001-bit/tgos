@@ -1619,7 +1619,7 @@ Details
 -------
   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## The same program on a third day: the last notice about it
@@ -1640,7 +1640,7 @@ Details
 -------
   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## A program that had finished, and crashed while it cleaned up (saved, no notice)
@@ -1661,7 +1661,7 @@ Details
 -------
   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## The same program again, inside the graphics driver, with its last words
@@ -1684,7 +1684,7 @@ Details
   The file that crashed: "/usr/bin/kate".
   The crash was in "libgallium-26.1.4.so", a part of the graphics driver.
   Before it crashed, it wrote: "terminate called after throwing an instance of 'std::bad_alloc'".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## A game that a launcher started which TGOS doesn't know
@@ -1704,7 +1704,7 @@ Details
 -------
   05:04:34: the system recorded its crash (signal 11: the program used a wrong memory address).
   The file that crashed: "~/Games/Celeste/Celeste.bin.x86_64".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## A program, and the graphics card had stopped responding
@@ -1728,7 +1728,7 @@ Details
   At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
   Its last line about it: "GPU reset(1) succeeded!".
   It named the program whose work it stopped: "kwin_wayland". That's no proof of a fault in it: the game, the driver or the card itself can be the cause.
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## A program, and the PC's memory was full
@@ -1748,7 +1748,7 @@ Details
 -------
   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## A program, and the PC had just woken up
@@ -1769,7 +1769,7 @@ Details
 -------
   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## A program, and the disk is full
@@ -1785,7 +1785,7 @@ Details
 -------
   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## Two programs within seconds
@@ -1806,7 +1806,7 @@ Details
   05:04:34: the system recorded the crash of Kate (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
   05:04:35: the system recorded the crash of "My tool" (signal 11: the program used a wrong memory address).
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## The desktop, and what went with it
@@ -1829,7 +1829,7 @@ Details
   The file that crashed: "/usr/bin/kwin_wayland".
   05:04:34: the system recorded the crash of Kate (signal 6: the program gave up by itself).
   05:04:35: the system recorded the crash of "My tool" (signal 11: the program used a wrong memory address).
-  The technical record: run coredumpctl info 4002 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4002 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## The part of the desktop that shows Steam and games
@@ -1850,7 +1850,7 @@ Details
 -------
   05:04:36: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/Xwayland".
-  The technical record: run coredumpctl info 4002 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4002 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## The taskbar
@@ -1871,5 +1871,5 @@ Details
 -------
   05:04:36: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/plasmashell".
-  The technical record: run coredumpctl info 4002 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4002 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```

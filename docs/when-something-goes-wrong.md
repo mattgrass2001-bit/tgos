@@ -190,7 +190,7 @@ From version 0.9 on, a notice tells you when a program that you opened crashes: 
 Steam updates itself in your home folder, apart from TGOS. Going back a version of TGOS leaves that update as it is, so try these first.
 
 1. Restart the PC, open Steam once and wait five minutes: it may still be installing its own update.
-2. Reset Steam. Open a terminal, type `ujust fix-reset-steam`, press Enter, read what it says and press Enter once more. It deletes Steam's own files, downloads them again and opens Steam. You sign in again.
+2. Reset Steam. Open Terminal, type `ujust fix-reset-steam`, press Enter, read what it says and press Enter once more. It deletes Steam's own files, downloads them again and opens Steam. You sign in again.
    Your games, saves, controller layouts, music and added Proton versions stay. Anything else that you put into Steam's folder (`~/.local/share/Steam`) yourself is deleted. It is
    [the step in Bazzite's handbook](https://docs.bazzite.gg/Installing_and_Managing_Software/ujust/) too.
 3. If it still does not open, type `steam` in the terminal. The last lines often name the reason: send them along when you [ask for help](#what-to-send-when-you-ask-for-help).

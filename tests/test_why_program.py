@@ -151,7 +151,7 @@ def test_a_program_that_no_launcher_knows_gets_one_notice(firefox):
     assert told[0].summary == f"It hit an error at {at} and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong."
     text = P.as_text(told[0])
     assert "the system recorded its crash (signal 11: the program used a wrong memory address)." in text and 'The file that crashed: "/app/lib/firefox/firefox".' in text
-    assert "run coredumpctl info 100 in Konsole" in text
+    assert "run coredumpctl info 100 in Terminal" in text
     assert [p.id for p in firefox.saved()] == [told[0].id]
 
 

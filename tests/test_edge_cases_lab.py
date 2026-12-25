@@ -6188,7 +6188,7 @@ class ClosedGames(Told):
 class Crashing(Told):
     """D-405, D-406: programs that crash, with systemd's records, the desktop that starts its own parts again, and TGOS's messages. `mail` has the sender in front of the title."""
     FAULTS = ("silent", "kde_too", "twice", "tells_a_part", "tells_leaving", "tells_the_ended", "tells_the_closed", "tells_the_background", "tells_the_other_account", "each_time", "again_after_the_start", "loses_reports", "keeps_the_command", "blind_to_a_flatpak", "tells_the_logout", "stays_logged_in", "falls_silent",
-              "no_watcher", "no_record", "stays_away", "wrong_part", "locks_itself", "blind_without_the_log", "calls_the_end_a_crash", "no_times", "no_compiler")
+              "no_watcher", "no_record", "stays_away", "wrong_part", "wrong_editor", "locks_itself", "blind_without_the_log", "calls_the_end_a_crash", "no_times", "no_compiler")
     SAYS = {"plasmashell": "The taskbar crashed and came back", "Xwayland": "A part of the desktop crashed: Steam and games may have closed", "kwin_wayland": "The desktop crashed and came back"}
 
     def __init__(self, v, monkeypatch, **change):
@@ -6258,7 +6258,7 @@ class Crashing(Told):
         elif command.startswith(ec.OF_KWINS_UNIT):
             return 0, "1.0 x\n2.0 x\n3"
         elif "pkill -SEGV -u tgos -x kate" in command:
-            self.crash("kate", 11, -6, title="Kate crashed")
+            self.crash("kate", 11, -6, title="Editor crashed" if self.wrong_editor else "Code Editor crashed")
         elif who == "lab-second":
             assert "lab-tool crashes" in text
             self.crash("lab-tool", uid=1001, tells=self.tells_the_other_account)
@@ -6555,7 +6555,7 @@ def test_the_lab_sees_what_a_player_is_not_told(change, says, tmp_path, monkeypa
     ("a-program-that-crashes", {"twice": True}, "one message on the screen tells of it"), ("a-program-that-crashes", {"draws": False}, "one message on the screen tells of it"), ("a-program-that-crashes", {"no_watcher": True}, "the watcher runs"),
     ("a-program-that-crashes", {"each_time": True}, "crashes a second time: no message from anybody"), ("a-program-that-crashes", {"tells_a_part": True}, "a part of a program crashes"), ("a-program-that-crashes", {"tells_leaving": True}, "a program had finished"),
     ("a-program-that-crashes", {"tells_the_ended": True}, "a program is ended from outside"), ("a-program-that-crashes", {"tells_the_closed": True}, "the system closes a program"), ("a-program-that-crashes", {"tells_the_background": True}, "runs in the background"),
-    ("a-program-that-crashes", {"tells_the_other_account": True}, "a program of another account"), ("a-program-that-crashes", {"locks_itself": True}, "the same program crashes a second time: the screen was open"), ("a-program-that-crashes", {"again_after_the_start": True}, "after a restart nothing of it is told again"), ("a-program-that-crashes", {"loses_reports": True}, "the page Problems has the crashes"),
+    ("a-program-that-crashes", {"tells_the_other_account": True}, "a program of another account"), ("a-program-that-crashes", {"wrong_editor": True}, "KDE's editor crashes, and one message tells of it"), ("a-program-that-crashes", {"locks_itself": True}, "the same program crashes a second time: the screen was open"), ("a-program-that-crashes", {"again_after_the_start": True}, "after a restart nothing of it is told again"), ("a-program-that-crashes", {"loses_reports": True}, "the page Problems has the crashes"),
     ("a-program-that-crashes", {"keeps_the_command": True}, "no report holds a program's command line"), ("a-program-that-crashes", {"no_record": True}, "the system has 1 record of a crash of lab-tool"), ("a-program-that-crashes", {"no_compiler": True}, "ended early: the lab's program"),
     ("a-program-that-crashes", {"blind_to_a_flatpak": True}, "is started again at once, and one message tells of it"),
     ("logged-out-and-in-again", {}, None), ("logged-out-and-in-again", {"tells_the_logout": True}, "after the login nothing tells of a crash"), ("logged-out-and-in-again", {"stays_logged_in": True}, "the person has logged out and in again"),
