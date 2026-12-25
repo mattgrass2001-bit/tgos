@@ -1821,7 +1821,7 @@ def test_a_program_of_the_system_is_named_after_what_it_does():
     names = program(LOOK / "names.py")
     text = names.named(DOLPHIN, "Files")
     entry, action = text.split("\n[Desktop Action new]\n")
-    assert entry == "# a comment\n[Desktop Entry]\nName=Files\nName[de]=Dateiverwaltung\nGenericName=Dolphin\nExec=dolphin %u\nActions=new;\n"
+    assert entry == "# a comment\n[Desktop Entry]\nName=Files\nName[de]=Dateiverwaltung\nGenericName=Dolphin\nX-TGOS-ProgramName=Dolphin\nExec=dolphin %u\nActions=new;\n"
     assert action == DOLPHIN.split("\n[Desktop Action new]\n")[1], "the menu of its icon was changed too"
     assert names.named(text, "Files") == text, "a second run loses the other languages"
     assert names.hidden(names.hidden(DOLPHIN)).count("NoDisplay=true") == 1
@@ -1844,6 +1844,17 @@ def test_the_build_stops_when_a_language_has_no_name_for_a_program(base):
     assert len(check.after(base)) == len(check.LANGUAGES)
     program(LOOK / "names.py").main(base)
     assert check.after(base) == []
+
+
+def test_a_language_keeps_the_name_that_only_its_own_name_says():
+    """RL-45: Spanish has a name for Bazaar and no word for what it is. The English one in its place would be worse than before."""
+    names = program(LOOK / "names.py")
+    entry = "[Desktop Entry]\nName=Bazaar\nName[es]=Bazar\nName[ar]=بازار\nName[de]=Basar\nName[fr]=Bazaar\nName[en_GB]=Bazar\nGenericName=App Store\nGenericName[de]=Programmverwaltung\n"
+    said = names.named(entry, "Code Editor")                    # a name for which TGOS has no words of its own
+    assert dict(re.findall(r"^Name\[(\w+)\]=(.*)$", said, re.M)) == {"es": "Bazar", "ar": "بازار", "de": "Programmverwaltung"}, "French says the English name and gets the new one"
+    assert "Name[sa]" not in names.named("[Desktop Entry]\nName=KWalletManager\nName[sa]=KWalletManager इति\n", "Passwords"), "a name with the English one in it says no more than that"
+    assert "केआरएफबी" not in names.named("[Desktop Entry]\nName=Krfb\nName[nds]=KRfb\nName[hi]=केआरएफबी\n", "Desktop Sharing"), "K-R-F-B in other letters is no name"
+    assert "Name[es]=Captura de pantalla\n" in names.named("[Desktop Entry]\nName=Spectacle\nName[es]=Espectáculo\n", "Screenshot"), "TGOS's own word goes first"
 
 
 def test_the_names_are_written_where_a_base_has_the_program_and_nowhere_else(tmp_path):

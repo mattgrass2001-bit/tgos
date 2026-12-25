@@ -420,8 +420,8 @@ Dashboard**. The button with the two arrows at the top left checks again. What y
   to do ("Remediation"). The app also says where each answer comes from: *measured* (the TPM-backed boot log), *runtime* (the running
   system) or a verifier's signed result.
 
-**With commands:** you type them in a **terminal**. Here it is the program Konsole: open the start menu at the bottom left,
-type `konsole` and press Enter ([picture](../evidence/M5/0.1.4/by-hand/13-ujust-enroll-secure-boot-key.png)).
+**With commands:** you type them in a **terminal**. Here it is the program Terminal (Konsole up to 0.1.10): open the start menu at the bottom left,
+type `terminal` and press Enter ([picture](../evidence/M5/0.1.4/by-hand/13-ujust-enroll-secure-boot-key.png)).
 
 - Type one command at a time and press Enter. What follows a `#` is only an explanation. To paste, use the button **Paste**
   of the window; Ctrl+V does not work there.
