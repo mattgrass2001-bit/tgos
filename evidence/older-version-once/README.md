@@ -15,9 +15,9 @@ were gone. TGOS said nothing about it. With a version that is newer still, that 
 |---|---|---|---|
 | 0.1.10, as published | `+good`, `good`, `*older` | the first password, no account, no network | [with-0.1.10](with-0.1.10.txt): 10 of 32 checks failed |
 | the developer build of the same day, before the repair | `+good`, `good`, `*older` | the same | [with-the-developer-build](with-the-developer-build.txt): 10 of 32 checks failed |
-| that build with the repair | `good`, `*older`: nothing was loaded | the changed password, the account and the network | [with-the-repair](with-the-repair.txt): 36 of 36 checks passed |
-| the same, on a PC with an added package | the same | the same | [with-the-repair-and-a-package](with-the-repair-and-a-package.txt): 27 of 27 checks passed |
-| the same, with the older version pinned, so that it is the third line | `good`, `good`, `*older`, then `kernel`, `good`, `*older` | the same | [with-three-lines](with-three-lines.txt): @T of @T checks passed |
+| the developer build of 2026-12-25 with the repair | `good`, `*older`: nothing was loaded | the changed password, the account and the network | [with-the-repair](with-the-repair.txt): 36 of 36 checks passed |
+| the build of 2026-12-24 with the repair, on a PC with an added package | the same | the same | [with-the-repair-and-a-package](with-the-repair-and-a-package.txt): 27 of 27 checks passed |
+| the build of 2026-12-25 with the repair and the older version pinned, so that it is the third line | `good`, `good`, `*older`, then `kernel`, `good`, `*older` | the same | [with-three-lines](with-three-lines.txt): 34 of 34 checks passed |
 
 In the outputs `older`, `good`, `kernel` and `clash` are four versions, from the oldest to the newest. In brackets is what the PC has: the new account's number or `no account`, `network` or `no network`, and the first twelve characters of a checksum of
 the password's hash.
@@ -42,6 +42,7 @@ its own steps in the boot menu, and random walks through a second model of the P
 greenboot count is set aside before the check and put back afterwards.
 The run adds a package in the newer version and picks the older one at the restart that this needs, then does the same with an update. Each time GRUB's count is as it was before that start, the update waits, and the next start is the first line, with the settings and the package. In the end
 the daily timer is on, and a quarter of an hour after the start of the version with the settings the update that had to wait is started by itself: the timer has one run a day for all versions, and that one was spent.
+An earlier run of this case kept all settings and failed on one check, which was wrong: it wanted the note of what was set aside to be gone while the third line still runs. The note goes at the next start, and the case looks for that now.
 
 Four cases beside it passed with the repair too ([output](neighbors-with-the-repair.txt)): an older version that the update server offers, an older version that is picked while the way back is pending, an update that is taken back and comes again, and one version that is
 installed twice.
