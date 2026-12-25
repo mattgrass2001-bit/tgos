@@ -45,6 +45,7 @@ No password was lost in these 44 cold starts: each was taken at the first try.
 **On the development PC (PHYSICAL):** the same program loaded `dev-ge6ac8ea` on 2026-12-25, 05:17:15 to 05:19:53 UTC, before the runs with two monitors and two graphics cards had ended. The PC started it at 05:22 UTC. Read five minutes later: the build runs and follows its digest, with the added packages
 and all 27 kernel parameters; `tgos status` ends with 0 and says that the platform requirements of EAC Linux v2 are met (25 checks passed, none failed); greenboot's check succeeded; no system service failed and no program crashed. 0.1.10 is pinned in the boot menu, and 0.1.9, which was
 not pinned, is gone from it. Two faults were seen: the user's `plasma-startupsound.service` failed, because the look turns that sound off (repaired in `dev-g6058851`), and the journal had 597 warnings or worse in the first five minutes, against 312 in a similar time with 0.1.10.
-The output stays private, because it can name what is on that PC.
+Three hours after the start nothing had crashed, and no service of the system had failed. The start took 45.4 s, 25.2 of them the firmware's and the boot loader's, against 42.8 and 21.4 with 0.1.10; that is one start each. In the first ten minutes the journal had 839 warnings or worse, 81 of them errors,
+against 531 and 197 with 0.1.10. Different programs were open in the two starts; System Settings wrote the most (322). Its TPM gave the new proof of its key ([E-848](../tpm-reference-code/README.md#on-a-real-chip-e-848)). The output stays private, because it can name what is on that PC.
 
-**Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: games, sleep, two attestations in a row, and a way back from a build that runs.
+**Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: games, sleep, and a way back from a build that runs.

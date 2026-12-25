@@ -5812,7 +5812,7 @@ patched packages (2026-12-22).**
 
 **The TPM certifies the attestation key with keys that only this session's verifier and this TPM know (2026-12-23)**
 
-- **Status:** accepted and built for 0.9 (E-710, UNIT with a software TPM). Not run on a physical TPM **[UNTESTED]**.
+- **Status:** accepted and built for 0.9 (E-710, UNIT with a software TPM). The TPM of the development PC has given the proof too (E-848, PHYSICAL).
 - **Context:** the verifier has to know that the key which signs a quote (the AK) is inside the TPM whose maker's certificate it has checked. Until now one step said so: the TPM releases a secret only for a key that it holds
   (`TPM2_ActivateCredential`). CVE-2026-6726, public since 2026-08-11, breaks that step on many TPMs without their maker's newest firmware: an administrator of the PC can make the TPM release the secret for a key of which it has only the
   public half (KI-405). The private half is then a file, and signs a quote about any start that its owner likes.
@@ -5837,7 +5837,7 @@ patched packages (2026-12-22).**
      ([D-367](#d-367)).
   4. *Drop the credential and use only the new proof.* One round trip and one change of the protocol more, for no gain that we know of.
   5. *The credential under the TCG's new label "IDENTITY2".* The TCG's advisory offers it, but only a repaired TPM opens such a credential. It would shut out every PC whose maker has no update yet.
-- **Consequences:** an attestation is about half a second longer with a software TPM (0.6 s instead of 0.1 s between challenge and answer). On a chip it adds three RSA decryptions and about 120 short commands (27 runs of tpm2-tools; counted with swtpm), and how long that takes is not measured. `tgos session` ([D-350](#d-350)) does all of it again for each question during a game: 0.8 s instead of 0.2 s with a software TPM. Once would be enough for one attestation key, if a verifier remembered it; that waits for a measurement on a real chip (roadmap, task 15). An operator who made results with a verifier before 0.9
+- **Consequences:** an attestation is about half a second longer with a software TPM (0.6 s instead of 0.1 s between challenge and answer). On a chip it adds three RSA decryptions and about 120 short commands (27 runs of tpm2-tools; counted with swtpm). On the development PC the whole answer took 2.26 and 2.22 s (E-848, PHYSICAL). `tgos session` ([D-350](#d-350)) does all of it again for each question during a game: 0.8 s instead of 0.2 s with a software TPM. Once would be enough for one attestation key, if a verifier remembered it; whether 2.2 s of work disturb a game is not measured (roadmap, task 15). An operator who made results with a verifier before 0.9
   does not know whether the AK in them was in the TPM. The TCG recommends new attestation keys after a repair. TGOS needs no step for that: nobody certifies its AK for later, and every session proves it anew. Whoever saved an `ak_name` or a pseudonym from an
   older result to compare with should take it again from a result with `"proof": "certified"`.
 - **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md); [attestation-protocol.md §7](attestation-protocol.md#7-cryptographic-bindings-the-core-of-the-protocol); [INV-09](security-invariants.md#inv-09).
@@ -5856,7 +5856,7 @@ patched packages (2026-12-22).**
 - **Rejected alternatives and why:**
   1. *An endorsement key on an elliptic curve*, which the flaw does not touch. It is the better remedy, and the TCG names it first. But a TPM that may use either key has two names, which [D-123](#d-123) ended on purpose, and the verifier cannot tell from the certificates that both are one TPM.
      A change to that key for every PC would give each a new pseudonym, and a PC whose TPM has no certificate for it could not take part. It stays open for a version after 0.9 (roadmap).
-  2. *10 s.* A slow chip with a long start-up log on a slow line could miss it. No physical TPM's time with the key proof is known yet; when it is, the limit can go down.
+  2. *10 s.* A slow chip with a long start-up log on a slow line could miss it. When this was decided, no physical TPM's time with the key proof was known. Since 2026-12-25 one is: 2.26 and 2.22 s on the development PC (E-848, PHYSICAL). The limit stays at 30 s for 0.9, because one chip does not say what a slow one needs.
   3. *More keys.* Each costs an honest slow chip time as well. The option to change is `KEYS` in `src/tgos/tpm/keyproof.py`.
 - **Consequences:** a PC that is stopped in the middle of an attestation (asleep, or a very slow line) gets a refusal that says why, and has to try again. The lab's case P-04 hands evidence in 5 s after the limit and needs the refusal that names it; before, it waited for the end of the session. It has not run since.
 - **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md); [INV-07](security-invariants.md#inv-07).
