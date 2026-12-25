@@ -2670,6 +2670,130 @@ def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_pat
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+class Messages:
+    """The desktop with the notices of TGOS's look, as a screen reader finds it. LACKS: what of them does not work."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.lacks, self.shows, self.there, self.kept, self.said, self.panel, self.typed, self.at = lacks, (1920, 1080), [], [], [], False, None, 0
+        self.game, self.work, self.held, self.over, self.copies, self.time = False, False, 0, 0, False, 1000.0
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(ec, "press_without_end", lambda *a: None)
+        monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.keys(names))
+        monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
+        monkeypatch.setattr(v, "message", lambda before: self.over)
+        monkeypatch.setattr(v, "click", lambda x, y: setattr(self, "panel", (x, y) == (self.shows[0] - 80, self.shows[1] - 34)))
+
+    def size(self, width, height):
+        self.shows = width, height
+
+    def keys(self, names):
+        if names == ("esc",):
+            self.panel = self.panel and "a panel that closes" in self.lacks
+        elif names == ("delete",) and "the keyboard" not in self.lacks:
+            self.kept.pop()
+        elif names == ("ret",):
+            self.said.append((self.time, "NotificationReplied", 2, self.typed if "the answer" not in self.lacks else ""))
+        elif self.typed is not None:
+            self.typed += names[0]
+
+    def reader(self, name):
+        note = next((n for n in self.there if name in n[5]), None)
+        if name == "Reply":
+            self.typed = ""
+        elif name == "Clear" and "clearing" not in self.lacks:
+            self.kept = []
+        elif name == "Cancel":
+            self.copies = "a copy that ends" in self.lacks
+        elif note:
+            self.said.append((self.time, "ActionInvoked", 1, note[5][note[5].index(name) - 1]))
+            self.there = [n for n in self.there if n is not note or "a notice that goes" in self.lacks]
+        elif not name:
+            lines = [x for n in self.there for x in (f"notification|{n[3]}|{n[4]}||", *(f"button|{b}|||" for b in n[5][1::2]))]
+            if self.copies and "a copy" not in self.lacks:
+                lines += "notification|Copying|||", "progress bar|12%|||", "button|Cancel|||"
+            if self.panel:
+                lines += ["button|Clear|||", *(f"notification|{n[3]}|{n[4]}||" for n in self.kept)] if self.kept else ["label|No unread notifications|||"]
+                lines += [] if "the calendar" in self.lacks and len(self.kept) > (100 if self.shows[0] == 1920 else 3) else ["button|Next Month|||"]
+            return "\n".join(lines)
+        return "True"
+
+    def notify(self, notes):
+        for n in notes:
+            self.time += n[0]
+            self.said.append((self.time, "sent", n[3], 1))
+            waits = self.game and not self.work and n[6].get("urgency") != 2 and "the game" not in self.lacks
+            behind = self.work and "two screens" in self.lacks
+            self.held += waits
+            self.over = self.over if waits or behind else 90
+            self.kept.append(n)
+            if n[7] == 0 and not waits:
+                self.there.append(n)
+            if n[3] == "Clicked by mistake":
+                self.there.remove(n)
+                self.said.append((self.time + (0.05 if "the first moment" in self.lacks else 0.6), "ActionInvoked", 3, "default"))
+
+    def ssh(self, command):
+        if asked := re.fullmatch(r"python3 -W ignore ~/lab-reader.py ?(?:'(.*)'|(\w*)) ?", command):
+            return 0, self.reader(asked[1] or asked[2])
+        if command == "echo $HOME":
+            return 0, "/var/home/lab"
+        if command.startswith("systemctl --user stop"):
+            ends, start = command.split(";")[0], command.rsplit("; ", 1)[-1] if "systemd-run" in command else ""
+            if "lab-game" in ends and not start:
+                self.game, self.over = False, 0
+                self.there.append([0, "", "", f"{self.held} notifications were received while Do Not Disturb was active." if "the word after the game" not in self.lacks else "Hello", "", [], {}, 0])
+            if "lab-sender" in ends:
+                self.there = [[*n[:5], n[5] if "a program that quits" in self.lacks else [], *n[6:]] for n in self.there]
+            if start:
+                words = shlex.split(start)
+                self.game, self.over = self.game or "full" in words, 0 if "full" in words else self.over
+                self.copies = self.copies or "dolphin" in words
+                if "lab-sender.py" in start:
+                    self.notify(json.loads(words[-1]))
+            return 0, ""
+        if "lab-place.js" in command:
+            self.work = "lab-work" in command and "if (true)" in command
+            self.over = 0
+            return 0, ""
+        if command == "cat ~/lab-said 2>/dev/null":
+            return 0, "\n".join(map(json.dumps, self.said))
+        if command.startswith("rm -f ~/lab-said"):
+            self.said = []
+            return 0, ""
+        if command == "test -e ~/Holiday.mkv && echo there":
+            return (0, "there") if self.copies else (1, "")
+        if command.startswith("stat -c %s ~/Holiday.mkv.part"):
+            return 0, "9420800"
+        if "lab-noticeperf.py" in command and "systemd-run" in command:
+            self.kept += [[0, "", "", f"Notice {n}", "", [], {}, 5000] for n in range(142)]
+            self.there = []
+            return 0, "100 notices: the desktop stood still for 900 ms, the limit is 250" if "a quick desktop" in self.lacks else "within the limits"
+        if "kscreen-doctor" in command:
+            return 0, "1" if "the second screen" in self.lacks else "2"
+        if "-t plasmashell -t kwin_wayland" in command:
+            return 0, "      3 file:///usr/lib64/qt6/qml/org/tgos/notices/Card.qml:12: TypeError: Cannot read property 'x' of null" if "a quiet log" in self.lacks else ""
+        if "-p NRestarts --value plasma-plasmashell.service" in command:
+            return 0, "Thu 2026-12-24 18:35:01 UTC 2101 1000 1000 SIGSEGV present /usr/bin/plasmashell 9.1M" if "a desktop that stays" in self.lacks else ""
+        if "-x plasmashell" in command:
+            return 0, "100"
+        return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("a notice that goes", "and the notice goes"), ("the answer", "what is typed into a notice reaches the program"), ("the first moment", "a new notice opens only after it could be seen: 0.05 s"), ("a copy", "a real copy has a notice"),
+    ("a copy that ends", "Cancel ends the copy"), ("a program that quits", "without buttons that would do nothing"), ("the game", "none of ten notices is on a game"), ("the word after the game", "one notice says that ten came"),
+    ("a quick desktop", "do not stop the desktop"), ("the calendar", "the list and the whole calendar"), ("the calendar", "on a screen of 1280x720"), ("clearing", "Clear empties the list"), ("a panel that closes", "Escape closes the panel"),
+    ("the keyboard", "Delete closes it"), ("a quiet log", "nothing to say against these files"), ("a desktop that stays", "no program of the desktop has crashed"),
+    ("two screens", "it lies above the game"), ("the game", "a notice waits while the game is played"), ("the second screen", "1 screens are on"),
+])
+def test_notices_that_do_something_wrong_do_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Messages(v, monkeypatch, lacks)
+    ec.CASES["a-game-on-one-screen-and-work-on-the-other" if said.startswith(("it lies", "a notice waits", "1 screens")) else "the-notices-of-the-look"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
 def healthy(name, tmp_path, monkeypatch):
     """The PC of this case, on which nothing is wrong."""
     without_a_vm(tmp_path, monkeypatch)
@@ -2685,7 +2809,7 @@ def healthy(name, tmp_path, monkeypatch):
                **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
@@ -2711,6 +2835,8 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 @pytest.mark.parametrize("name, part", [
     *(("the-look-on-the-desktop", part) for part in ("python3 -W ignore", "wpctl", "isEffectLoaded", "loadedEffects", "pgrep -x ark", "NRestarts", "-t ksplashqml", "before-tgos-look")),
+    *(("the-notices-of-the-look", part) for part in ("python3 -W ignore ~/lab-reader.py", "cat ~/lab-said", "echo $HOME", "--pipe python3", "stat -c %s ~/Holiday.mkv.part", "test -e ~/Holiday.mkv", "-t plasmashell -t kwin_wayland", "NRestarts")),
+    ("a-game-on-one-screen-and-work-on-the-other", "kscreen-doctor"),
     ("fifty-starts", "systemctl --failed --no-legend"), ("a-network-folder-that-is-not-there", "NRestarts"), ("an-update-while-the-files-get-fs-verity", "base64 -d <<<"), ("an-update-while-the-files-get-fs-verity", 'grep "avc:  denied"'), ("a-month-without-the-internet", "/dev/tcp/registry"), ("full-disk", "avc: +denied"), ("services-go-and-come", "ActiveState systemd-journald"),
     ("the-desktop-on-a-full-disk", "test -e /run/systemd/journal/flushed"), ("a-network-folder-that-is-not-there", "findmnt /var/mnt/nas"), ("the-dashboard-ends", "pgrep -f bin/tgos-dashboard"),
     ("what-a-program-can-make-the-kernel-load", MODULES), ("what-a-program-can-make-the-kernel-load", "socket.socket(2"), ("what-a-program-can-make-the-kernel-load", "type bond"), ("networks-that-people-use", "PREROUTING -j TEE"), ("steam-and-a-windows-program-start", MODULES), ("steam-and-a-windows-program-start", CLOSED),

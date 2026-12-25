@@ -1,0 +1,203 @@
+// One notice in the corner of the screen. KDE's `Globals` says when it comes, where it stands and which one is above it; the card, how it comes and how it makes room are here.
+import QtQuick
+import org.kde.kirigami as Kirigami
+import org.kde.notificationmanager as Notices
+import org.kde.taskmanager as Tasks
+import org.tgos.notices
+import plasma.applet.org.kde.plasma.notifications as Kde
+
+QtObject {
+    id: place
+
+    required property int index
+    required property var model
+    required property string notificationId
+
+    // `Globals` reads and writes these. The window follows them in its own time
+    property real x: 0
+    property real y: 0
+    property bool visible: false
+    readonly property real width: window.width
+    readonly property real height: window.height
+
+    readonly property var settings: Kde.Globals.notificationSettings
+    readonly property bool job: model.type === Notices.Notifications.JobType
+    readonly property bool critical: model.urgency === Notices.Notifications.CriticalUrgency
+    property bool lifted: false          // a game fills the screen, and somebody works on another one: the notice would lie behind the game
+    property var behind                  // the program's window, when the notice itself has nothing to open
+
+    // how long it stays: what the program asked for, else what the settings say, and longer when there is a file to drag. 0 is until somebody closes it
+    readonly property int usual: settings.popupTimeout + (model.urls?.length > 0 ? 5000 : 0)
+    readonly property bool putAway: job && !settings.permanentJobPopups && model.jobState !== Notices.Notifications.JobStateStopped
+    readonly property int stays: model.timeout === -1 || putAway ? usual : model.timeout
+
+    // The list is open, and this one is in it. The card leaves the screen, and one that stays until somebody closes it is back after the list.
+    // What KDE's settings keep out of the list (NotificationFilterProxyModel) has only its card, which makes room for the list
+    readonly property bool inList: !settings.historyBlacklistedApplications.includes(model.desktopEntry || (model.configurable || job ? "" : "@other")) && !settings.historyBlacklistedServices.includes(model.notifyRcName)
+        && (model.urgency !== Notices.Notifications.LowUrgency || settings.lowPriorityHistory) && (!job || settings.jobsInNotifications)
+    readonly property bool listed: Store.open && inList
+    readonly property bool there: visible && !listed
+
+    property bool still: false           // it has its place: from now on it glides to a new one
+    property real top: y
+    property real shown: 0
+    Behavior on top { enabled: place.still; NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+
+    readonly property NumberAnimation coming: NumberAnimation { target: place; property: "shown"; from: 0; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
+    readonly property Timer settled: Timer { interval: 1; onTriggered: place.still = true }
+    readonly property Timer awake: Timer { interval: 500; onTriggered: card.ready = true }
+    onThereChanged: {
+        still = false;
+        card.ready = false;
+        if (there) {
+            shown = 0;
+            coming.restart();
+            settled.restart();
+            awake.restart();
+        }
+    }
+
+    function leave(): void {
+        const at = Kde.Globals.popupNotificationsModel.index(index, 0);
+        if (putAway) {
+            model.dismissed = true;
+        } else if (model.resident || (!model.transient && (model.hasDefaultAction || model.actionLabels?.length > 0 || model.configureActionLabel || model.hasReplyAction))) {
+            model.expired = true;        // it leaves the screen, and what it offers can still be pressed in the list
+        } else {
+            Kde.Globals.popupNotificationsModel.expire(at);
+        }
+    }
+    function open(): void {
+        const all = Kde.Globals.popupNotificationsModel, tasks = Kde.Globals.tasksModel;
+        if (model.hasDefaultAction) {
+            all.invokeDefaultAction(all.index(index, 0), card.after);
+            return;
+        }
+        let window = behind;
+        if (!window?.valid) {
+            return;
+        }
+        if (tasks.data(window, Tasks.AbstractTasksModel.IsGroupParent)) {        // of several windows the one that was used last
+            let highest = -1;
+            for (let i = 0; i < tasks.rowCount(behind); ++i) {
+                const order = tasks.data(tasks.index(i, 0, behind), Tasks.AbstractTasksModel.StackingOrder);
+                if (order > highest) {
+                    highest = order;
+                    window = tasks.makePersistentModelIndex(behind.row, i);
+                }
+            }
+        }
+        tasks.requestActivate(window);
+        if (!model.resident) {
+            all.close(all.index(index, 0));
+        }
+    }
+
+    property Kde.NotificationWindow window: Kde.NotificationWindow {
+        id: window
+        readonly property real most: Kde.Globals.screenRect.width - 2 * Kde.Globals.popupEdgeDistance
+        visible: place.there
+        x: Math.round(place.x - (Store.open ? width + Kde.Globals.popupSpacing : 0))       // beside the list, which is where the cards are
+        y: Math.round(place.top + (1 - place.shown) * 10)
+        width: Math.round(most > 0 ? Math.min(Kde.Globals.popupWidth, most) : Kde.Globals.popupWidth)
+        height: Math.ceil(card.implicitHeight + 32)
+        isCritical: place.critical || place.lifted || (place.model.urgency === Notices.Notifications.NormalUrgency && !place.settings.inhibitNotificationsWhenFullscreen)
+        takeFocus: card.answering
+        onHeightChanged: Kde.Globals.positionPopups()
+
+        mainItem: Item {
+            // how long it stays, for somebody who has that switched on in KDE's settings
+            Rectangle {
+                id: left
+                property real part: 0
+                anchors { left: parent.left; bottom: parent.bottom; leftMargin: 16 - window.leftPadding; bottomMargin: -window.bottomPadding }
+                visible: place.leaving.running && place.settings.showPopupTimeout
+                width: Math.round((window.width - 32) * part)
+                height: 2
+                color: Kirigami.Theme.highlightColor
+                NumberAnimation on part { running: left.visible; from: 1; to: 0; duration: place.leaving.interval }
+            }
+            Card {
+                id: card
+                readonly property int edge: 16 - window.topPadding
+                x: edge
+                y: edge
+                width: window.width - 32
+                bleed: 16
+                room: Math.max(120, Math.min(320, Kde.Globals.screenRect.height * 0.4))
+                note: place.model
+                model: Kde.Globals.popupNotificationsModel
+                row: place.index
+                ready: false
+                openable: place.model.hasDefaultAction || place.behind !== undefined
+                onOpened: place.open()
+                onLeaves: if (place.model.resident) { place.model.expired = true } else { Kde.Globals.popupNotificationsModel.close(at) }
+                onWantsKeyboard: Kde.Globals.plasmoid.forceActivateWindow(window)
+                onTouchedChanged: if (touched) { place.model.read = true }
+                LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
+                LayoutMirroring.childrenInherit: true
+
+                // a file that is held over a notice opens its program, to be dropped there. Not the notice's own one
+                DropArea {
+                    anchors.fill: parent
+                    onEntered: drag => { if (card.openable && !Kde.DragHelper.dragActive) { holding.restart() } else { drag.accepted = false } }
+                    onExited: holding.stop()
+                    onDropped: holding.stop()
+                    Timer { id: holding; interval: 250; onTriggered: place.open() }
+                }
+            }
+        }
+    }
+
+    readonly property Timer leaving: Timer {
+        interval: place.listed ? 1 : Math.max(1, place.stays)
+        running: place.stays > 0 && (place.listed || (place.visible && !card.touched && !holding.running)) && !(card.answering && (window.active || card.unsent))
+        onTriggered: place.leave()
+    }
+    // what has changed is news again
+    readonly property var changed: model.updated
+    onChangedChanged: if (leaving.running) { leaving.restart() }
+
+    // KDE makes room for a panel that is open. Its test for its own notices does not know ours: without this, a notice that somebody answers would push the others away
+    readonly property Connections room: Connections {
+        target: Kde.Globals
+        function onObstructingDialogChanged() { if (Kde.Globals.obstructingDialog === window || Store.open) { Kde.Globals.obstructingDialog = null } }
+    }
+    onListedChanged: if (listed) { Kde.Globals.obstructingDialog = null }
+    readonly property Connections emptied: Connections {
+        target: Store
+        function onCleared() {
+            if (place.listed && place.model.closable && (!place.job || place.model.jobState === Notices.Notifications.JobStateStopped)) { Kde.Globals.popupNotificationsModel.close(Kde.Globals.popupNotificationsModel.index(place.index, 0)) }
+        }
+    }
+
+    Component.onCompleted: {
+        const all = Kde.Globals.popupNotificationsModel, tasks = Kde.Globals.tasksModel;
+        if (Kde.Globals.inhibited) {
+            model.wasAddedDuringInhibition = false;              // it is seen now, so it is not one of those that were missed
+        }
+        const middle = Qt.point(Kde.Globals.screenRect.x + Kde.Globals.screenRect.width / 2, Kde.Globals.screenRect.y + Kde.Globals.screenRect.height / 2);
+        const full = window => {
+            const screen = tasks.data(window, Tasks.AbstractTasksModel.ScreenGeometry);
+            return tasks.data(window, Tasks.AbstractTasksModel.IsFullScreen) === true && tasks.data(window, Tasks.AbstractTasksModel.IsMinimized) !== true && screen !== undefined
+                && middle.x > screen.x && middle.x < screen.x + screen.width && middle.y > screen.y && middle.y < screen.y + screen.height;
+        };
+        for (let i = 0; i < tasks.rowCount() && !lifted; ++i) {
+            const program = tasks.index(i, 0);
+            lifted = tasks.rowCount(program) > 0 ? [...Array(tasks.rowCount(program)).keys()].some(n => full(tasks.index(n, 0, program))) : full(program);
+        }
+        if (!job && model.desktopEntry) {
+            if (!model.notifyRcName) {                           // the settings list the programs that have sent something
+                settings.registerKnownApplication(model.desktopEntry);
+                settings.save();
+            }
+            for (let i = 0; i < tasks.rowCount() && !model.hasDefaultAction; ++i) {
+                if (tasks.data(tasks.index(i, 0), Tasks.AbstractTasksModel.AppId) === model.desktopEntry + ".desktop") {
+                    behind = tasks.makePersistentModelIndex(i);
+                    break;
+                }
+            }
+        }
+        all.stopTimeout(all.index(index, 0));                    // the time is counted here now
+    }
+}

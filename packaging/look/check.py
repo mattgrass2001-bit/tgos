@@ -21,6 +21,7 @@ LANGUAGES = "cs", "da", "de", "es", "fi", "fr", "it", "ja", "ko", "nb", "nl", "p
 OSD, TIPS = f"{MODULES}/org/kde/plasma/workspace/osd", f"{MODULES}/org/kde/plasma/core"
 TASKBAR = f"{PACKAGES}/org.kde.plasma.icontasks", f"{APPLETS}/org.tgos.taskbar.so"
 GTK = "etc/skel/.config/gtk-4.0"
+FILES = Path(__file__).parent / "files"
 # the file of Bazzite that plasma-workspace/env/tgos-look.sh exchanges in accounts that have it as it came
 GEOMETRY = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b"
 
@@ -33,7 +34,7 @@ def used(files: list[Path]) -> tuple[set[str], set[str]]:
     names = set(re.findall(r"\b(?:[A-Z]\w*\.)?([A-Z]\w+)\s*\{", text))
     names |= set(re.findall(r"(?m)(?:^|[{;])[ \t]*(?:[A-Z]\w*\.)?([a-z]\w*)(?:\.\w+)*[ \t]*[:{]", text)) - {"else", "try", "default"}
     names |= set(re.findall(r"function (on[A-Z]\w*)\(", text))
-    modules = dict(re.findall(r"(?m)^import (org\.[\w.]+)(?: as (\w+))?", text))
+    modules = dict(re.findall(r"(?m)^import ((?:plasma\.applet\.)?org\.[\w.]+)(?: as (\w+))?", text))
     for one, two in re.findall(rf"\b(?:{'|'.join(filter(None, modules.values()))})\.(\w+)(?:\.(\w+))?", text):
         names |= {one, two} - {""}
     # and what is asked of an object of KDE's by the name that we gave it
@@ -57,9 +58,12 @@ def unknown(root: Path, files: list[Path], beside: list[Path] = ()) -> list[str]
                 known |= {file.stem, *re.findall(r"\b(?:property\s+[\w.<>]+|signal|function)\s+(\w+)", file.read_text())}
             elif file.suffix == ".so":
                 code += file.read_bytes()                       # a few names are given to QML by the program alone
+        if module.startswith("plasma/applet/"):                 # the types of one of KDE's items are in its own program
+            program = root / APPLETS / (module.removeprefix("plasma/applet/").replace("/", ".") + ".so")
+            code += program.read_bytes() if program.is_file() else b""
     for file in beside:                                          # KDE's files that ours stand among
         known |= {file.stem, *re.findall(r"\b(?:property\s+[\w.<>]+|signal|function|id:)\s+(\w+)", file.read_text())}
-    return [f'"{name}", which our QML files use and no module of KDE has' for name in sorted(names - known) if name.encode() not in code]
+    return [f'"{name}", which our QML files use and no module of KDE has' for name in sorted(names - known) if name.encode() not in code and name.encode("utf-16be") not in code]
 
 
 def borrowed(files: list[Path]) -> set[tuple[str, str, str]]:
@@ -122,12 +126,26 @@ def after(root: Path) -> list[str]:
     if '"X-Plasma-RootPath": "org.tgos.taskbar"' not in (package / "metadata.json").read_text() or not program.is_file():
         gone.append(f"the buttons of the bar in {TASKBAR[0]}")
 
-    ours = [root / OSD / "Osd.qml", root / TIPS / "DefaultToolTip.qml", *(package / "contents/ui" / f.name for f in Path(__file__).with_name("taskbar").glob("*.qml"))] + [f for name in ("kickoff", "volume") for f in (root / PACKAGES / f"org.kde.plasma.{name}").rglob("*.qml")] + list((root / MODULES / "org/tgos/look").glob("*.qml"))
+    ours = [root / f.relative_to(FILES) for f in sorted(FILES.rglob("*.qml"))] + [package / "contents/ui" / f.name for f in sorted(FILES.with_name("taskbar").glob("*.qml"))]
+    # an item of ours that stands before one of KDE's and has KDE's program behind it, and the pages that it takes out of that program
+    for link in sorted((FILES / APPLETS).glob("org.tgos.*.so")):
+        need(f"the program {link.readlink()} behind an item of the look", f"{APPLETS}/{link.readlink()}")
+    for names in sorted(FILES.rglob("qmldir")):
+        for item, page in re.findall(r"(?m)^\w+ [\d.]+ qrc:/qt/qml/plasma/applet/(\S+)/(\w+\.qml)$", names.read_text()):
+            program = root / APPLETS / (item.replace("/", ".") + ".so")
+            if not program.is_file() or page.encode("utf-16be") not in program.read_bytes():
+                gone.append(f"the page {page} of {program.name}")
     for module in sorted({m for f in ours for m in re.findall(r"(?m)^import (org\.[\w.]+)", f.read_text())}):
         need(f"the QML module {module}", f"{MODULES}/{module.replace('.', '/')}/qmldir")
 
     gone += unknown(root, ours, [f for f in (package / "contents/ui").glob("*.qml") if f not in ours])
-    gone += untranslated(root, ours + list((root / PACKAGES / "org.kde.plasma.volume").rglob("*.js")))
+    gone += untranslated(root, ours + [root / f.relative_to(FILES) for f in sorted(FILES.rglob("*.js"))])
+    # what a notice says of itself: a name that KDE has changed would only be empty, and nobody would hear of it
+    told = "".join(f.read_text() for f in (root / MODULES / "org/kde/notificationmanager").glob("*.qmltypes"))
+    cards = [root / MODULES / "org/tgos/notices" / name for name in ("Card.qml", "List.qml", "Preview.qml")] + [root / PACKAGES / "org.kde.plasma.notifications/contents/ui/Popup.qml"]
+    for name in sorted({n for f in cards for n in re.findall(r"\b(?:note|line\.model|place\.model|(?<![\w.])model)\??\.(\w+)", f.read_text())}):
+        if name != "accessibleDescription" and f'"{name[0].upper()}{name[1:]}Role"' not in told and not re.search(rf'name: "{name}"', told):
+            gone.append(f'"{name}" of a notice')
     menu = (root / PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml").read_text()
     for part in re.findall(r'"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", menu)[1]):
         need(f"the part {part} of the search", f"usr/lib64/qt6/plugins/kf6/krunner/{part}.so", f"usr/share/krunner/dbusplugins/{part}.desktop")
