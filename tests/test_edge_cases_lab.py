@@ -2713,7 +2713,7 @@ class Messages:
                 lines += "notification|Copying|||", "progress bar|12%|||", "button|Cancel|||"
             if self.panel:
                 lines += ["button|Clear|||", *(f"notification|{n[3]}|{n[4]}||" for n in self.kept)] if self.kept else ["label|No unread notifications|||"]
-                lines += [] if "the calendar" in self.lacks and len(self.kept) > (100 if self.shows[0] == 1920 else 3) else ["cell|Thursday, December 24, 2026|||"]
+                lines += [] if "the calendar" in self.lacks and len(self.kept) > (100 if self.shows[0] == 1920 else 3) else ["button|Next Month|||"]
             return "\n".join(lines)
         return "True"
 
@@ -2747,7 +2747,7 @@ class Messages:
             if start:
                 words = shlex.split(start)
                 self.game, self.over = self.game or "full" in words, 0 if "full" in words else self.over
-                self.copies = self.copies or "kioclient" in words
+                self.copies = self.copies or "dolphin" in words
                 if "lab-sender.py" in start:
                     self.notify(json.loads(words[-1]))
             return 0, ""
@@ -2760,14 +2760,14 @@ class Messages:
         if command.startswith("rm -f ~/lab-said"):
             self.said = []
             return 0, ""
-        if "is-active lab-copy" in command:
-            return 0, "active" if self.copies else "inactive"
+        if command == "test -e ~/Holiday.mkv && echo there":
+            return (0, "there") if self.copies else (1, "")
+        if command.startswith("stat -c %s ~/Holiday.mkv.part"):
+            return 0, "9420800"
         if "lab-noticeperf.py" in command and "systemd-run" in command:
             self.kept += [[0, "", "", f"Notice {n}", "", [], {}, 5000] for n in range(142)]
             self.there = []
             return 0, "100 notices: the desktop stood still for 900 ms, the limit is 250" if "a quick desktop" in self.lacks else "within the limits"
-        if command.startswith("date '+%A"):
-            return 0, "Thursday, December 24, 2026"
         if "kscreen-doctor" in command:
             return 0, "1" if "the second screen" in self.lacks else "2"
         if "-t plasmashell -t kwin_wayland" in command:
@@ -2835,7 +2835,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 @pytest.mark.parametrize("name, part", [
     *(("the-look-on-the-desktop", part) for part in ("python3 -W ignore", "wpctl", "isEffectLoaded", "loadedEffects", "pgrep -x ark", "NRestarts", "-t ksplashqml", "before-tgos-look")),
-    *(("the-notices-of-the-look", part) for part in ("python3 -W ignore ~/lab-reader.py", "cat ~/lab-said", "echo $HOME", "--pipe python3", "is-active lab-copy", "date '+%A", "-t plasmashell -t kwin_wayland", "NRestarts")),
+    *(("the-notices-of-the-look", part) for part in ("python3 -W ignore ~/lab-reader.py", "cat ~/lab-said", "echo $HOME", "--pipe python3", "stat -c %s ~/Holiday.mkv.part", "test -e ~/Holiday.mkv", "-t plasmashell -t kwin_wayland", "NRestarts")),
     ("a-game-on-one-screen-and-work-on-the-other", "kscreen-doctor"),
     ("fifty-starts", "systemctl --failed --no-legend"), ("a-network-folder-that-is-not-there", "NRestarts"), ("an-update-while-the-files-get-fs-verity", "base64 -d <<<"), ("an-update-while-the-files-get-fs-verity", 'grep "avc:  denied"'), ("a-month-without-the-internet", "/dev/tcp/registry"), ("full-disk", "avc: +denied"), ("services-go-and-come", "ActiveState systemd-journald"),
     ("the-desktop-on-a-full-disk", "test -e /run/systemd/journal/flushed"), ("a-network-folder-that-is-not-there", "findmnt /var/mnt/nas"), ("the-dashboard-ends", "pgrep -f bin/tgos-dashboard"),

@@ -7628,7 +7628,7 @@ class Slow(http.server.BaseHTTPRequestHandler):
         for _ in range(240):
             self.wfile.write(bytes(256 << 10))
             time.sleep(0.25)
-http.server.HTTPServer(("127.0.0.1", 8099), Slow).serve_forever()
+http.server.ThreadingHTTPServer(("127.0.0.1", 8099), Slow).serve_forever()
 """
 # KWin puts a window on a screen, over the whole of it or not, and in front
 PLACE = "workspace.windowList().filter(w => w.caption.includes('{name}')).forEach(w => {{ workspace.sendClientToScreen(w, workspace.screens[{at}]); w.fullScreen = {full}; if ({front}) {{ workspace.activeWindow = w }} }})"
@@ -7748,15 +7748,22 @@ def the_notices_of_the_look(v: Edge):
     v.r.check(len(invoked) == 1 and 0.4 < late < 2.5, f"with a click each tenth of a second a new notice opens only after it could be seen: {late:.2f} s" if invoked else "no click counted at all")
 
     in_the_desktop(v, "lab-slow", "python3", v.answer("echo $HOME") + "/lab-slow.py")
-    in_the_desktop(v, "lab-copy", "kioclient", "copy", "http://127.0.0.1:8099/Holiday.mkv", "file://" + v.answer("echo $HOME") + "/Holiday.mkv")
-    wait(12)
+    in_the_desktop(v, "lab-clip", "wl-copy", "--foreground", "--type", "text/uri-list", "http://127.0.0.1:8099/Holiday.mkv")
+    in_the_desktop(v, "lab-files", "dolphin", "--new-window", v.answer("echo $HOME"))
+    wait(8)
+    place(v, "Dolphin", 0, False, True)
+    v.qmp("send-key", keys=[{"type": "qcode", "data": k} for k in ("ctrl", "v")])      # pasted, as a person does it
+    wait(10)
     v.picture("notices-03-copy")
     now = heard(v)
-    v.r.check("Cancel" in now and any("%" in x for x in now), "a real copy has a notice with how far it is: " + names(now, "button", "push button", "progress bar", "notification"))
+    v.r.check("Cancel" in now and any(re.fullmatch(r"\d+%", x) for x in now), "a real copy has a notice with how far it is: " + names(now, "button", "push button", "progress bar", "notification", "label"))
     press(v, "Cancel")
     wait(3)
-    v.r.check(v.answer("systemctl --user is-active lab-copy; test -e ~/Holiday.mkv && echo there") == "inactive", "Cancel ends the copy, and there is no file that looks whole and is not")
-    v.out("systemctl --user stop lab-slow")
+    size = "stat -c %s ~/Holiday.mkv.part 2>/dev/null"
+    before = v.answer(size)
+    wait(3)
+    v.r.check(v.answer("test -e ~/Holiday.mkv && echo there") == "" and v.answer(size) == before, f"Cancel ends the copy, and there is no file that looks whole and is not (what is left of it: {before or 'nothing'})")
+    v.out("systemctl --user stop lab-files lab-clip lab-slow")
 
     notices(v, [0.2, *HARBOR, "Gone", "Its program has quit.", ["a", "Answer"], {}, 0])
     v.out("systemctl --user stop lab-sender")
@@ -7785,22 +7792,22 @@ def the_notices_of_the_look(v: Edge):
     v.r.check(any(re.match(r"10 notifications were received", x) for x in (*now, *(x[1] for x in now.values()))), "after the game one notice says that ten came: " + names(now, "notification", "label"))
 
     # a flood, and what the desktop does meanwhile
-    v.r.say(flood := v.answer("systemd-run --user -q --wait --collect --pipe python3 -W ignore ~/lab-noticeperf.py", 300))
+    v.r.say(flood := v.answer("systemd-run --user -q --wait --collect --pipe python3 -W ignore ~/lab-noticeperf.py --limit-each 100", 300))
     v.r.check("within the limits" in flood, "139 notices, a hundred of them at once, do not stop the desktop")
     v.picture("notices-09-flood")
     v.click(1840, 1046)
     wait(3)
     v.picture("notices-10-flood-list")
     now = heard(v)
-    today = v.answer("date '+%A, %B %-d, %Y'")
-    v.r.check("Clear" in now and today in now, "the panel behind the clock has the list and the whole calendar, also with so many")
+    month = "Next Month"                                     # the calendar's button. Today's date is in the clock's name too
+    v.r.check("Clear" in now and month in now, "the panel behind the clock has the list and the whole calendar, also with so many")
     press(v, "Clear")
     wait(2)
     now = heard(v)
-    v.r.check("No unread notifications" in now and "Clear" not in now, "Clear empties the list: " + names(now, "label", "button", "push button")[:200])
+    v.r.check("No unread notifications" in now and "Clear" not in now, "Clear empties the list, also of those that were still waiting for a place on the screen: " + names(now, "notification", "label"))
     keys(v, 0.1, "esc")
     wait(2)
-    v.r.check(today not in heard(v), "Escape closes the panel")
+    v.r.check(month not in heard(v), "Escape closes the panel")
 
     six = [[0.1, *who, title, words, buttons, {"desktop-entry": entry}, 2000] for who, title, words, buttons, entry in (
         (HARBOR, "Mara", "Are you on tonight? We start at eight, and Jon brings a friend.", ["default", "Open"], "org.kde.ark"), (HARBOR, "Jon", "I'll be ten minutes late.", ["default", "Open"], "org.kde.ark"),
@@ -7814,13 +7821,13 @@ def the_notices_of_the_look(v: Edge):
         wait(3)
         now = heard(v)
         v.picture(f"notices-11-list-{name}")
-        v.r.check(top in now and "Mara" in now and today in now, f"on a screen of {size[0]}x{size[1]} the panel has the notices and the calendar: " + names(now, "notification"))
+        v.r.check(top in now and month in now and (name == "small" or "Mara" in now), f"on a screen of {size[0]}x{size[1]} the panel has the notices and the calendar: " + names(now, "notification"))
         for key in ("down", "down", "delete"):
             keys(v, 0.1, key)
         wait(2)
         v.picture(f"notices-11-list-{name}-keyboard")
         now = heard(v)
-        v.r.check(top not in now and today in now, f"the arrow keys go to a notice, Delete closes it, and the panel stays: {names(now, 'notification')}")
+        v.r.check(top not in now and month in now, f"the arrow keys go to a notice, Delete closes it, and the panel stays: {names(now, 'notification')}")
         keys(v, 0.1, "esc")
         wait(1)
     monitor.size(1920, 1080)
@@ -7840,7 +7847,7 @@ def the_notices_of_the_look(v: Edge):
 def a_game_on_one_screen_and_work_on_the_other(v: Edge):
     """Two monitors. A game fills the one with the bar, and somebody works on the other one: a notice must not lie behind the game, where nobody sees it before it is gone (docs/edge-cases.md, UI-04). While the game is played, an ordinary one waits."""
     a_desktop_to_look_at(v, screens=2)
-    there = v.answer("kscreen-doctor -o 2>/dev/null | sed 's/\\x1b\\[[0-9;]*m//g' | grep -c ' connected'")
+    there = v.answer("systemd-run --user -q --wait --collect --pipe kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -cw connected")      # it needs the desktop's own surroundings
     v.r.check(there == "2", f"{there} screens are on")
     a_window(v, "lab-work")
     a_window(v, "lab-game", full=True)

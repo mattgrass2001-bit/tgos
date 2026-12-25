@@ -31,6 +31,13 @@ QtObject {
     readonly property bool putAway: job && !settings.permanentJobPopups && model.jobState !== Notices.Notifications.JobStateStopped
     readonly property int stays: model.timeout === -1 || putAway ? usual : model.timeout
 
+    // The list is open, and this one is in it. The card leaves the screen, and one that stays until somebody closes it is back after the list.
+    // What KDE's settings keep out of the list (NotificationFilterProxyModel) has only its card, which makes room for the list
+    readonly property bool inList: !settings.historyBlacklistedApplications.includes(model.desktopEntry || (model.configurable || job ? "" : "@other")) && !settings.historyBlacklistedServices.includes(model.notifyRcName)
+        && (model.urgency !== Notices.Notifications.LowUrgency || settings.lowPriorityHistory) && (!job || settings.jobsInNotifications)
+    readonly property bool listed: Store.open && inList
+    readonly property bool there: visible && !listed
+
     property bool still: false           // it has its place: from now on it glides to a new one
     property real top: y
     property real shown: 0
@@ -39,10 +46,10 @@ QtObject {
     readonly property NumberAnimation coming: NumberAnimation { target: place; property: "shown"; from: 0; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
     readonly property Timer settled: Timer { interval: 1; onTriggered: place.still = true }
     readonly property Timer awake: Timer { interval: 500; onTriggered: card.ready = true }
-    onVisibleChanged: {
+    onThereChanged: {
         still = false;
         card.ready = false;
-        if (visible) {
+        if (there) {
             shown = 0;
             coming.restart();
             settled.restart();
@@ -89,8 +96,8 @@ QtObject {
     property Kde.NotificationWindow window: Kde.NotificationWindow {
         id: window
         readonly property real most: Kde.Globals.screenRect.width - 2 * Kde.Globals.popupEdgeDistance
-        visible: place.visible
-        x: Math.round(place.x)
+        visible: place.there
+        x: Math.round(place.x - (Store.open ? width + Kde.Globals.popupSpacing : 0))       // beside the list, which is where the cards are
         y: Math.round(place.top + (1 - place.shown) * 10)
         width: Math.round(most > 0 ? Math.min(Kde.Globals.popupWidth, most) : Kde.Globals.popupWidth)
         height: Math.ceil(card.implicitHeight + 32)
@@ -143,8 +150,8 @@ QtObject {
     }
 
     readonly property Timer leaving: Timer {
-        interval: Math.max(1, place.stays)
-        running: place.visible && place.stays > 0 && !card.touched && !holding.running && !(card.answering && (window.active || card.unsent))
+        interval: place.listed ? 1 : Math.max(1, place.stays)
+        running: place.stays > 0 && (place.listed || (place.visible && !card.touched && !holding.running)) && !(card.answering && (window.active || card.unsent))
         onTriggered: place.leave()
     }
     // what has changed is news again
@@ -154,7 +161,14 @@ QtObject {
     // KDE makes room for a panel that is open. Its test for its own notices does not know ours: without this, a notice that somebody answers would push the others away
     readonly property Connections room: Connections {
         target: Kde.Globals
-        function onObstructingDialogChanged() { if (Kde.Globals.obstructingDialog === window) { Kde.Globals.obstructingDialog = null } }
+        function onObstructingDialogChanged() { if (Kde.Globals.obstructingDialog === window || Store.open) { Kde.Globals.obstructingDialog = null } }
+    }
+    onListedChanged: if (listed) { Kde.Globals.obstructingDialog = null }
+    readonly property Connections emptied: Connections {
+        target: Store
+        function onCleared() {
+            if (place.listed && place.model.closable && (!place.job || place.model.jobState === Notices.Notifications.JobStateStopped)) { Kde.Globals.popupNotificationsModel.close(Kde.Globals.popupNotificationsModel.index(place.index, 0)) }
+        }
     }
 
     Component.onCompleted: {

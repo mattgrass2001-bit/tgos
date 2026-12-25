@@ -22,7 +22,7 @@ PlasmoidItem {
     Plasmoid.status: Store.clocks.length > 0 ? PlasmaCore.Types.HiddenStatus : needed ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
     preferredRepresentation: compactRepresentation
     toolTipSubText: Store.unread > 0 ? i18ndp("plasma_applet_org.kde.plasma.notifications", "%1 unread notification", "%1 unread notifications", Store.unread) : i18nd("plasma_applet_org.kde.plasma.notifications", "No unread notifications")
-    onExpandedChanged: if (expanded) { Store.looked() } else { Store.seen() }
+    onExpandedChanged: if (expanded) { Store.look(root) } else { Store.seen(root) }
 
     PlasmaCore.Action {
         id: configure
@@ -75,7 +75,7 @@ PlasmoidItem {
                 return;                  // of several bells one answers
             }
             const on = Kde.Globals.screenRect;
-            if (Store.clocks.length > 0) { Store.open(Qt.point(on.x + on.width / 2, on.y + on.height / 2)) } else { root.expanded = true }
+            if (Store.clocks.length > 0) { Store.show(Qt.point(on.x + on.width / 2, on.y + on.height / 2)) } else { root.expanded = true }
         }
     }
     Connections {

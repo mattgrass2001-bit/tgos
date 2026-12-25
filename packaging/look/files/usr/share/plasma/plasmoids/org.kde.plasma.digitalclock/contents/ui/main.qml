@@ -81,7 +81,7 @@ PlasmoidItem {
         }
     }
     onInBarChanged: count(inBar)
-    onOpenedChanged: if (opened) { Store.looked() } else { Store.seen() }
+    onOpenedChanged: if (opened) { Store.look(root) } else { Store.seen(root) }
 
     Plasmoid.contextualActions: [ PlasmaCore.Action { id: copy; text: i18nd("plasma_applet_org.kde.plasma.digitalclock", "Copy to Clipboard"); icon.name: "edit-copy" } ]
     Connections {

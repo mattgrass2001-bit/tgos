@@ -10,6 +10,10 @@ QtObject {
 
     property var clocks: []              // those in a bar that show the list: the tray's bell hides while there is one
     signal looked                        // somebody opened the list
+    signal cleared                       // and emptied it
+    property QtObject at: null           // the bell or the clock whose list is open. While one is, the cards are off the screen: the list has the same notices
+    readonly property bool open: at !== null
+    onOpenChanged: Qt.callLater(count)
 
     // Those that have left the screen without anybody touching them since the list was last looked at. KDE's own number stops counting at the first one that is still on the screen
     property int unread: 0
@@ -52,7 +56,7 @@ QtObject {
             // all of them are asked: one that its program has brought up to date keeps its old place in the list
             if (when > since && !list.data(at, role.IsGroupRole) && !list.data(at, role.ReadRole) && (list.data(at, role.ExpiredRole) || list.data(at, role.WasAddedDuringInhibitionRole))) { ++found }
         }
-        unread = found;
+        unread = open ? 0 : found;
     }
     readonly property Connections news: Connections {
         target: store.list
@@ -77,12 +81,21 @@ QtObject {
         }
     }
     // the clock on the screen where the notices come, or any other one
-    function open(at: point): void {
+    function show(at: point): void {
         const clock = clocks.find(c => at.x >= c.on.x && at.x < c.on.x + c.on.width && at.y >= c.on.y && at.y < c.on.y + c.on.height) ?? clocks[0];
         if (clock) { clock.expanded = true }
     }
     function clear(): void { list.clear(Notices.Notifications.ClearExpired) }
-    function seen(): void {
+    function empty(): void {             // by somebody who sees them all: also those that stay until they are closed
+        cleared();
+        clear();
+    }
+    function look(who: QtObject): void {
+        at = who;
+        looked();
+    }
+    function seen(who: QtObject): void {
+        if (at === who) { at = null }
         list.lastRead = undefined;       // that is "now"
         list.collapseAllGroups();
     }

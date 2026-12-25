@@ -99,11 +99,12 @@ FocusScope {
 
     HoverHandler { id: over }
     // from the keyboard, in the list
-    Keys.enabled: listed && Window.activeFocusItem === card
-    Keys.onReturnPressed: open()
-    Keys.onEnterPressed: open()
-    Keys.onSpacePressed: open()
-    Keys.onDeletePressed: if (note.closable) { close() }
+    readonly property bool chosen: listed && Window.activeFocusItem === card
+    Keys.enabled: listed
+    Keys.onReturnPressed: event => { if (chosen) { open() } else { event.accepted = false } }
+    Keys.onEnterPressed: event => { if (chosen) { open() } else { event.accepted = false } }
+    Keys.onSpacePressed: event => { if (chosen) { open() } else { event.accepted = false } }
+    Keys.onDeletePressed: if (note.closable) { close() }          // also from one of its buttons
 
     // the whole card is pressed when there is something behind it
     component Whole: MouseArea {
@@ -125,7 +126,7 @@ FocusScope {
         radius: card.listed ? 8 : 16
         hovered: card.openable && card.ready && over.hovered
         pressed: card.openable && card.ready && (ground.pressedButtons | inside.pressedButtons) & Qt.LeftButton
-        chosen: card.Keys.enabled
+        chosen: card.chosen
     }
     Whole { id: ground; anchors { fill: parent; margins: -card.bleed } }
 

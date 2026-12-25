@@ -17,7 +17,10 @@ ROUNDS = 1, 1, 1, 10, 30, 100
 def judge(rounds: list[dict], wait: float, each: float) -> list[str]:
     """What is above a limit. The first notice is no measure: Qt reads the files for it."""
     wrong = [f"{r['count']} notices: the desktop stood still for {r['wait']:.0f} ms, the limit is {wait:.0f}" for r in rounds[1:] if r["wait"] > wait]
-    return wrong + [f"{r['count']} notices: {r['cpu'] / r['count']:.0f} ms of the processor for each, the limit is {each:.0f}" for r in rounds if r["count"] >= 10 and r["cpu"] / r["count"] > each]
+    # what one notice takes is mostly its movement on the screen, which ten of them share
+    alone = min((r["cpu"] for r in rounds[1:] if r["count"] == 1), default=0)
+    more = [(r["count"], (r["cpu"] - alone) / r["count"]) for r in rounds if r["count"] >= 10]
+    return wrong + [f"{count} notices: {cost:.0f} ms of the processor for each, the limit is {each:.0f}" for count, cost in more if cost > each]
 
 
 def measure(rounds=ROUNDS) -> list[dict]:

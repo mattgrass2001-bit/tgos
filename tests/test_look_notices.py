@@ -121,12 +121,12 @@ def test_a_press_that_was_meant_for_something_else_does_nothing():
     card, popup = without_words(text("Card.qml")), text("Popup.qml")
     assert re.search(r"MouseArea \{ anchors \{[^}]*\} enabled: !card\.ready;[^}]*acceptedButtons: Qt\.AllButtons[^}]*\}\s*\}\s*$", card), "it has to lie above everything else"
     assert "ready: false" in popup and re.search(r"interval: 500; onTriggered: card\.ready = true", popup) and "awake.restart()" in popup
-    assert re.search(r"onVisibleChanged: \{[^}]*card\.ready = false;", popup), "it counts from the moment in which it is seen"
+    assert re.search(r"onThereChanged: \{[^}]*card\.ready = false;", popup), "it counts from the moment in which it is seen"
 
 
 def test_an_answer_that_is_being_written_is_not_lost():
     popup = text("Popup.qml")
-    assert re.search(r"running: place\.visible && place\.stays > 0 && !card\.touched && !holding\.running && !\(card\.answering && \(window\.active \|\| card\.unsent\)\)", popup)
+    assert re.search(r"running: place\.stays > 0 && \(place\.listed \|\| \(place\.visible && !card\.touched && !holding\.running\)\) && !\(card\.answering && \(window\.active \|\| card\.unsent\)\)", popup)
     assert "takeFocus: card.answering" in popup, "a notice never takes the keyboard by itself"
 
 
@@ -210,6 +210,21 @@ def test_a_flood_of_notices_has_a_limit():
     fine = [{"count": n, "cpu": 20 * n, "wait": 90} for n in (1, 1, 10, 100)]
     assert judge(fine, 250, 50) == [] and judge([{"count": 1, "cpu": 900, "wait": 900}, *fine], 250, 50) == [], "the first one reads the files"
     assert len(judge([*fine, {"count": 30, "cpu": 20 * 30, "wait": 400}], 250, 50)) == 1 and len(judge([*fine, {"count": 30, "cpu": 60 * 30, "wait": 90}], 250, 50)) == 1
+    moving = [{"count": 1, "cpu": 400, "wait": 90}] * 2
+    assert judge([*moving, {"count": 10, "cpu": 800, "wait": 90}], 250, 50) == [], "the movement on the screen is the same for one and for ten"
+    assert len(judge([*moving, {"count": 10, "cpu": 1000, "wait": 90}], 250, 50)) == 1
+
+
+def test_while_the_list_is_open_no_card_lies_on_it_or_on_the_bar():
+    """Found on a test PC: a notice that stays was moved below the open list, onto the bar, and "Clear" left those that were still waiting for a place on the screen."""
+    store, popup, board, card = text("Store.qml"), text("Popup.qml"), text("List.qml"), text("Card.qml")
+    assert "visible: place.there" in popup and "readonly property bool there: visible && !listed" in popup and "readonly property bool listed: Store.open && inList" in popup
+    assert '"@other"' in popup and "place.x - (Store.open ? width" in popup, "a notice that the list does not have keeps its card, beside the list"
+    assert "interval: place.listed ? 1 :" in popup, "those that wait for a place go into the list at once"
+    assert "Kde.Globals.obstructingDialog === window || Store.open" in popup
+    assert "onClicked: Store.empty()" in board and re.search(r"function empty\(\): void \{[^}]*cleared\(\);\s*clear\(\);", store) and "function onCleared()" in popup
+    assert "if (at === who) { at = null }" in store, "of two clocks the second one opens before the first one closes"
+    assert "Keys.enabled: listed\n" in card, "Delete closes a notice also from its button"
 
 
 @pytest.mark.parametrize("file", QMLS, ids=lambda f: f"{f.parts[-4][-12:]}-{f.stem}")
@@ -248,7 +263,7 @@ def test_what_a_second_review_found_does_not_come_back():
     assert "card.note.dismissed = !away" in card and '"window-restore"' in card, "a copy that was put away comes back"
     assert r"replace(/<br\s*\/?>/gi" in card and '"quot"' in card
     assert "moving: owner.job && !owner.ended\n" in answers and "Endless {" in answers, "a copy of unknown size does not look dead"
-    assert "onOpenedChanged: if (opened) { Store.looked() }" in clock and "function onLooked() { Kde.Globals.popupNotificationsModel.hideInhibitionSummary() }" in bell
+    assert "onOpenedChanged: if (opened) { Store.look(root) } else { Store.seen(root) }" in clock and "function onLooked() { Kde.Globals.popupNotificationsModel.hideInhibitionSummary() }" in bell
 
 
 @pytest.mark.parametrize("package", [POPUP, CLOCK], ids=lambda p: p.name)

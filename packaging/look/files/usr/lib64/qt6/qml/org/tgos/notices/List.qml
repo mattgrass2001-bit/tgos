@@ -49,9 +49,9 @@ FocusScope {
         Push {
             id: clear
             anchors.right: parent.right
-            visible: board.any && Store.list.expiredNotificationsCount > 0
+            visible: board.any && Store.list.expiredNotificationsCount + Store.list.activeNotificationsCount > Store.running
             text: board.words.clear
-            onClicked: Store.clear()
+            onClicked: Store.empty()
         }
     }
 
