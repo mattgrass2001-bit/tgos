@@ -1,0 +1,9 @@
+[Unit]
+Description=TGOS: a quarter of an hour into the start
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-490, D-430. Part of every start (a link in timers.target.wants, made by the image's build), also where greenboot's check is switched off. Its
+# service runs only where updates have waited. The time that the PC sleeps does not count.
+
+[Timer]
+OnBootSec=15min
+AccuracySec=1min

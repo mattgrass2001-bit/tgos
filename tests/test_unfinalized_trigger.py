@@ -13,8 +13,11 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+
+from softboot import Text
 
 REPO = Path(__file__).resolve().parents[1]
 FILES = Path(os.environ.get("TGOS_TEST_IMAGE_FILES") or REPO / "image" / "files")
@@ -137,6 +140,9 @@ def on(fu, pc):
     if pc.boot is not None:
         mounts += f"/dev/vda2 /boot ext4 {pc.boot},seclabel,relatime 0 0\n"
     (fu.tmp / "mounts").write_text(mounts)
+    written = lambda: [x for x in pc.deps if not x["staged"]]                  # ostree's files in the boot menu
+    fu.CMDLINE = Text(lambda: f"rw ostree=/ostree/boot.1/default/x/{next(n for n, x in enumerate(written()) if x['booted'])}\n")
+    fu.MENU = SimpleNamespace(glob=lambda which: [Text(lambda n=n: f"title TGOS (ostree:{n})\noptions rw ostree=/ostree/boot.1/default/x/{n}\n") for n in range(len(written()))])
     return pc
 
 
@@ -1076,7 +1082,7 @@ def test_a_shutdown_with_an_update_loaded_is_left_to_arm(fu):
 def test_without_a_passing_check_in_this_start_the_next_starts_are_not_counted(fu):
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
     assert next_shutdown(fu) == 0
-    assert pc.env == {"boot_success": "1"} and pc.calls == [] and "has not passed in this start" in fu.logged[-1][1]
+    assert pc.env == {"boot_success": "1"} and [c[2:] for c in pc.calls] == [["list"]] and "has not passed in this start" in fu.logged[-1][1]
 
 
 @pytest.mark.parametrize("env", [{"boot_counter": "2", "boot_success": "0"}, {"boot_counter": "-1"}, {"boot_counter": "0"},
@@ -1236,6 +1242,7 @@ def test_a_version_whose_check_fails_goes_back_after_four_starts_where_it_stayed
 
 
 def test_arm_next_takes_no_argument(fu):
+    on(fu, PC([d(RUNNING, booted=True), d(OLDER)], {"boot_success": "1"}))
     assert fu.main(["tgos-failed-updates", "arm-next", "x"]) == 2 and fu.main(["tgos-failed-updates", "arm-next"]) == 0
 
 

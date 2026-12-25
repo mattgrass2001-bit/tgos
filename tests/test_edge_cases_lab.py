@@ -3710,7 +3710,7 @@ def healthy(name, tmp_path, monkeypatch):
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-new-passphrase-with-the-pin": lambda: Secret(v), "a-forgotten-login-password": lambda: Forgotten(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "the-older-version-once-and-the-daily-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-after-the-days-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-with-an-added-package": lambda: PickedOnce(v, monkeypatch), "the-older-version-from-the-third-line": lambda: PickedOnce(v, monkeypatch), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-new-passphrase-with-the-pin": lambda: Secret(v), "a-forgotten-login-password": lambda: Forgotten(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
@@ -3786,6 +3786,8 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     *(("a-controller-holds-the-lock-off-and-leaves", part) for part in ("GetActive", "unlock-session", "loginctl lock-session", "cut -d' ' -f1 /proc/uptime", "/run/lab-pad.do", "cat /run/lab-pad.txt", "SimulateUserActivity", "MainPID", "head -c 24")),
     ("a-pc-that-goes-off-without-a-word", "lab-notices.service; journalctl"), ("a-pc-that-goes-off-without-a-word", "-u tgos-crash-report.service"), ("a-pc-that-goes-off-without-a-word", "avc: +denied"),
     ("a-pc-that-goes-off-without-a-word", "[t]gos-dashboard --page problems"), ("a-notice-waits-for-a-full-screen-program", "lab-notices.service; journalctl"), ("a-notice-waits-for-a-full-screen-program", "local/state/tgos/crash-told"),
+    *(("the-older-version-once-and-the-daily-update", part) for part in ("id -u lab-anna", "chpasswd", "status --json")), *(("the-older-version-once-with-an-added-package", part) for part in ("rpm-ostree install cowsay", "chpasswd", "rpm -q --qf")), *(("the-older-version-once-after-the-days-update", part) for part in ("id -u lab-anna", "Finished uupd.service", "tomorrow 04:00")),
+    *(("the-older-version-from-the-third-line", part) for part in ("editenv - list | sort", "ostree admin pin", "rpm-ostree install cowsay", "chpasswd", "id -u lab-anna", "rpm -q --qf", "status --json", "btime")),
     ("a-notice-waits-for-a-full-screen-program", "Inhibited"), ("a-notice-waits-for-a-full-screen-program", "--(update|crash)-notice"), ("a-notice-waits-for-a-full-screen-program", "is-active tgos-crash-notice.service"),
     ("a-program-that-crashes", "member=Notify$"), ("a-program-that-crashes", "grep ' lab-tool '"), ("a-program-that-crashes", "tgos why --list"), ("a-program-that-crashes", "pgrep -c -u tgos"), ("a-part-of-the-desktop-crashes", "member=Notify$"),
     ("a-notice-that-nobody-saw", "member=Notify$"), ("a-notice-that-nobody-saw", "tgos/waiting"), ("a-notice-that-nobody-saw", "Inhibited"), ("a-notice-that-nobody-saw", "tgos why --list"), ("a-notice-that-nobody-saw", "--timestamp=unix"),
@@ -6334,6 +6336,115 @@ class OlderUpdate:
             words, held = shlex.split(command), {"entries": [], "offered": [] if self.forgets else [{"by": "older"}]}
             return 0, subprocess.run(words[1:-1], input=json.dumps(held), capture_output=True, text=True, check=True).stdout.strip()
         return None
+
+
+class PickedOnce:
+    """The boot menu of a PC as ostree keeps it, with each version's own settings (KI-490). An update gets those of the version that runs, and what neither runs nor starts next leaves the menu.
+    WRONG: what TGOS or the PC does not do."""
+
+    def __init__(self, v, monkeypatch, wrong=""):
+        self.v, self.wrong, self.home, self.ran, self.said = v, wrong, True, False, ""
+        self.menu, self.loaded, self.runs, self.pinned = [["older", ("no account", "no network", "0ld0ld0ld0ld")]], None, 0, None
+        monkeypatch.setattr(v, "restart", self.restart)
+        monkeypatch.setattr(v, "until_login", self.until_login)
+
+    def restart(self, at=0):
+        if self.loaded:
+            self.menu, self.loaded = [self.loaded, (now := self.menu[self.runs]), *(e for e in self.menu if e is self.pinned and e is not now)], None
+        self.runs, self.home = at, at == 0
+        self.v.now = self.menu[at][0]
+
+    def until_login(self, choose_at=None, down=1, **kw):
+        self.restart(0 if self.wrong == "the menu is not used" else min(down, len(self.menu) + bool(self.loaded) - 1))
+        if self.wrong == "the third line goes first" and down == 2:
+            self.menu.insert(0, self.menu.pop())
+            self.runs, self.home = 0, True
+        return [("second", "third")[down - 1] + " entry chosen", "login"]
+
+    def update(self):
+        name, (first, *_), now = self.v.served, self.menu, self.menu[self.runs]
+        waits = not self.home and self.wrong != "every update" and not (self.wrong == "a newer one" and name != first[0])
+        self.said = "no update was looked for: version" if waits else ""
+        if not waits and name != now[0]:
+            self.loaded = [name, now[1]]
+
+    def ssh(self, command):
+        now = self.menu[self.runs]
+        if command == "rpm-ostree status --json":
+            entries = [(self.loaded, False, True)] * bool(self.loaded) + [(e, n == self.runs, False) for n, e in enumerate(self.menu)]
+            return 0, json.dumps({"deployments": [{"version": "45-tgos.0.1.9", "container-image-reference-digest": IMAGES[e[0]], "booted": b, "staged": s} for e, b, s in entries]})
+        if "start uupd.service" in command:
+            self.update()
+            return 0, "exit 0"
+        if "chpasswd" in command:
+            now[1] = ("1001", "network", "0ld0ld0ld0ld" if self.wrong == "the password does not change" else "4e34e34e34e3")
+            return 0, ""
+        if "id -u lab-anna" in command:
+            return 0, "\n".join(now[1])
+        if "ostree admin pin 1" in command:
+            self.pinned = self.menu[1]
+        if "rpm-ostree install" in command:
+            self.loaded = [*now]
+        if "rpm -q --qf" in command:
+            return 0, "cowsay"
+        if "btime" in command:
+            return 0, {"not made up for": "0\n0\nnot by the timer\nsooner\nit still waits", "too soon": "0\n1\nnot by the timer\nsooner\nnothing waits"}.get(self.wrong, "0\n1\nnot by the timer\nafter a quarter of an hour\nnothing waits")
+        if command == "sudo grub2-editenv - list | sort":
+            return 0, {"the count is gone": "boot_success=1\ntgos_counted=sha256:1", "the third line is counted": "boot_counter=4\nboot_success=0\ngreenboot_next_deployment_id=sha256:3\ntgos_counted=running:sha256:3",
+                       "nothing was set aside": "boot_counter=4\nboot_success=0\nfallback=1\ngreenboot_next_deployment_id=sha256:1\ntgos_counted=sha256:1"}.get(
+                self.wrong, "boot_counter=4\nboot_success=0\nfallback=1\ngreenboot_next_deployment_id=sha256:1\ntgos_counted=sha256:1\ntgos_picked=4,1,sha256:1")
+        if "grep -c '^tgos_picked='" in command:
+            return 0, "1" if self.wrong == "it stays set aside" else "0"
+        if "touch -d '2 days ago'" in command and self.wrong != "the timer":
+            self.update()
+            self.ran = True
+        if "Finished uupd.service" in command:
+            return 0, "0\ninactive\n1" if self.ran else "0\nactivating\n0"
+        if "tomorrow 04:00" in command:                                           # Persistent=true: the time of the last run is on the disk, for every version
+            return 0, "1766800000\n" + {"at once": "1766800300"}.get(self.wrong, "1766876700") + "\n1766876400\n1766790000\nactive\n" + ("1" if self.wrong == "it runs" else "0")
+        if "status --json" in command:
+            return 0, json.dumps({"trouble": "Updates wait for a restart, because an update from this version would lose something. Restart the PC: after seven days ..." if self.said and self.wrong != "the page" else ""})
+        if "tgos-updates back" in command and self.wrong != "back":
+            self.menu, self.runs, self.home = [now, *(e for e in self.menu if e is not now)], 0, True
+        return None
+
+
+@pytest.mark.parametrize("wrong, says", [("", ()), ("every update", ("the update \"good\" is not loaded", "says why", "found nothing newer", "the update \"kernel\" is not loaded", "a newer version out", "had to wait")),
+                                         ("a newer one", ("the update \"kernel\" is not loaded", "had to wait")), ("the page", ("says why",)), ("back", ("the update \"clash\" is loaded", "came at once")),
+                                         ("the menu is not used", ("for this one start",)), ("the password does not change", ("a new password",))])
+def test_the_case_of_the_older_version_once_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = PickedOnce(v, monkeypatch, wrong)
+    ec.the_older_version_once_and_the_daily_update(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert bool(failed) == bool(says) and all(any(s in line for line in failed) for s in says), failed
+
+
+@pytest.mark.parametrize("wrong, says", [("", ()), ("the third line goes first", ("for this one start", "the update \"kernel\" is not loaded", "which had never run", "the network are there")),
+                                         ("every update", ("the update \"kernel\" is not loaded", "says why", "the network are there")), ("not made up for", ("is made up for",)), ("too soon", ("is made up for",)),
+                                         ("the count is gone", ("GRUB counts",)), ("the third line is counted", ("GRUB counts",)), ("nothing was set aside", ("GRUB counts",)),
+                                         ("it stays set aside", ("nothing is set aside any more",)), ("the menu is not used", ("for this one start",))])
+def test_the_case_of_the_third_line_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = PickedOnce(v, monkeypatch, wrong)
+    ec.the_older_version_from_the_third_line(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert bool(failed) == bool(says) and all(any(s in line for line in failed) for s in says), failed
+
+
+@pytest.mark.parametrize("wrong, says", [("", ()), ("the timer", ("has run by its timer",)), ("at once", ("due at 4 a.m.",)), ("it runs", ("none has run",)), ("the menu is not used", ("for this one start",))])
+def test_the_case_of_the_guides_advice_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = PickedOnce(v, monkeypatch, wrong)
+    ec.the_older_version_once_after_the_days_update(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert bool(failed) == bool(says) and all(any(s in line for line in failed) for s in says), failed
 
 
 @pytest.mark.parametrize("change, says", [({}, ()), ({"asks": False}, ("TGOS asked first",)), ({"removes": False}, ('the update "older" is not loaded', "TGOS removed it")),
