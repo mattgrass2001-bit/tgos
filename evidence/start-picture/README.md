@@ -3,8 +3,8 @@
 What it is: a black screen with TGOS's shield and one thin line, from the moment Plymouth draws until the sign-in page comes, and the field for an encrypted disk's password in the place of the line. The drawing program is
 [`packaging/look/draw/boot.py`](../../packaging/look/draw/boot.py). Why it may change the measured start, and what was rejected: [D-525](../../docs/decisions.md#d-525).
 
-**In short:** the picture, the question, switching off and the screens of an update look as designed with the base's own Plymouth in a small VM (UNIT: nothing of TGOS starts there). When Plymouth crashes while the question stands, the
-question comes back as text, and the password typed there opens the disk (UNIT, the same VM with the base's systemd); with the base alone the screen stays black and nobody asks again. Whole starts are the lab case `the-picture-of-the-start`; its result is recorded here when it has
+**In short:** the picture, the question, switching off and the screens of an update look as designed with the base's own Plymouth in a small VM (UNIT: nothing of TGOS starts there). When `plymouthd` ends by a fault while the question stands (a SIGSEGV and
+a SIGKILL were tried), the question comes back as text, and the password typed there opens the disk (UNIT, the same VM with the base's systemd); with the base alone the screen stays black and nobody asks again. Whole starts are the lab case `the-picture-of-the-start`; its result is recorded here when it has
 run. No real PC has shown it.
 
 ## How it was tried
@@ -13,7 +13,7 @@ run. No real PC has shown it.
 |---|---|---|
 | `tests/test_look_boot.py` | the drawing program, the places and contrasts of all parts, the settings and the names of pictures that Plymouth's plug-in knows, `install.sh`, `check.py` and dracut's module on a made-up base | UNIT |
 | [`vm/run.py`](vm/run.py) `scene`, `words`, `speed` | the base's kernel, its initramfs with fewer drivers, its Plymouth 26.134.222; `init.sh` in the place of systemd; no disk, no TPM. Pictures by QEMU, keys by QEMU. The question's words and the disk's name in them are written by hand | UNIT: no system starts |
-| [`vm/run.py`](vm/run.py) `crash` | the same with the base's systemd and a disk encrypted for the test; `plymouthd` gets a SIGSEGV while the question stands ([with TGOS's files](vm/crash-look.txt), [with the base's](vm/crash-base.txt)) | UNIT: no system starts |
+| [`vm/run.py`](vm/run.py) `crash`, `killed`, `emergency` | the same with the base's systemd and a disk encrypted for the test; while the question stands `plymouthd` gets a SIGSEGV ([with TGOS's files](vm/crash-look.txt), [with the base's](vm/crash-base.txt)) or a SIGKILL ([TGOS's](vm/killed-look.txt), [the base's](vm/killed-base.txt)), or it crashes when an emergency shell tells it to end ([TGOS's](vm/emergency-look.txt), [the base's](vm/emergency-base.txt)): that shell stays | UNIT: no system starts |
 | The base's dracut on the unpacked base with the look installed | the initramfs has the theme, Adwaita Sans and both unit files, and `check.py initramfs`, which the image build runs, finds nothing missing. Fonts and Plymouth's files are 2.61 MB unpacked instead of 1.88. The whole file (about 267 MB) cannot be compared: OpenSSL's dracut module had to stay out there, because the unpacked base lacks its settings | UNIT |
 | The lab case `the-picture-of-the-start` | the whole image, built from the branch: a restart, a start, a second encrypted disk with a wrong password and Caps Lock, switching off, and the start proof | VIRTUAL, not run yet |
 

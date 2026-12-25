@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""The picture of the start on the base's own kernel and Plymouth, in a small VM without KVM: python3 run.py BASE WORK scene|letters|words|speed|crash look|base [WIDTH HEIGHT]
+"""The picture of the start on the base's own kernel and Plymouth, in a small VM without KVM: python3 run.py BASE WORK scene|letters|words|speed|crash|killed|emergency look|base [WIDTH HEIGHT]
 
 BASE is the unpacked base image (tools/unpack-base.py), WORK an empty folder for the initramfs and the pictures. Needs root, qemu-system-x86_64, cpio and zstd.
 The initramfs is the base's, with fewer drivers and with init.sh in the place of systemd: no disk, no systemd, no TPM. "look" lays packaging/look over it as the
@@ -8,6 +8,8 @@ image build does; "base" leaves the base's own picture. A whole start is shown b
   letters  6, 19 and 24 letters in the field
   words    short questions and other letters: which of them stand on the screen
   crash    a whole initrd of the base with its systemd: an encrypted disk's question stands, plymouthd gets a SIGSEGV, the password is typed at what comes then (the serial line is in WORK/crash-.../said.txt)
+  killed   the same with a SIGKILL, as for want of memory
+  emergency  an emergency shell comes while the question stands, and plymouthd crashes when it is told to end: the shell has to stay
   speed    how much of a processor plymouthd takes while the picture stands and until it stands (three times)
 """
 import json
@@ -28,6 +30,7 @@ DRIVERS = "drivers/gpu/drm/virtio", "drivers/gpu/drm/tiny", "drivers/gpu/drm/cli
 
 def archive(data: bytes, at: int, out: Path) -> int:
     """Unpacks one cpio archive (newc) and says where it ends."""
+    same = {}
     while at < len(data):
         if data[at] == 0:
             at += 1
@@ -41,6 +44,11 @@ def archive(data: bytes, at: int, out: Path) -> int:
         if name == "TRAILER!!!":
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
+        if stat.S_ISREG(head[1]) and head[4] > 1:                  # one file with several names: only the last one brings what is in it
+            names = same.setdefault(head[0], [])
+            names.append(path)
+            for other in names[:-1] if body else ():
+                other.write_bytes(body)
         if stat.S_ISDIR(head[1]):
             path.mkdir(exist_ok=True)
         elif stat.S_ISLNK(head[1]):
@@ -57,13 +65,27 @@ DefaultDependencies=no
 After=plymouth-start.service
 [Service]
 StandardOutput=file:/dev/ttyS0
-ExecStart=/usr/bin/bash -c 'until compgen -G "/run/systemd/ask-password/ask.*" >/dev/null; do sleep 1; done; until [ -e /dev/dri/card0 ]; do sleep 1; done; sleep 12; echo "@@THE QUESTION STANDS"; sleep 3; kill -SEGV $(cat /run/plymouth/pid); sleep 8; echo "@@AFTER: $(systemctl is-active plymouth-start.service systemd-ask-password-console.path systemd-ask-password-console.service | tr "\\n" " ")"; until compgen -G "/dev/mapper/luks-*" >/dev/null; do sleep 1; done; echo "@@OPEN"'
+ExecStart=/usr/bin/bash /tg-crash.sh
 """
+SAYS = 'echo "@@AFTER: $(for u in plymouth-start.service systemd-ask-password-console.path systemd-ask-password-console.service emergency.service; do echo "$u $(systemctl is-active $u);"; done | tr "\\n" " ")"\n'
+QUESTION_STANDS = """until compgen -G "/run/systemd/ask-password/ask.*" >/dev/null; do sleep 1; done
+until [ -e /dev/dri/card0 ]; do sleep 1; done
+sleep 12; echo "@@THE QUESTION STANDS"; sleep 3
+"""
+FAULTS = {
+    "crash": QUESTION_STANDS + "kill -SEGV $(cat /run/plymouth/pid); sleep 8\n" + SAYS,
+    "killed": QUESTION_STANDS + "kill -KILL $(cat /run/plymouth/pid); sleep 8\n" + SAYS,
+    # the emergency shell comes, and plymouthd crashes when that shell's service tells it to end
+    "emergency": QUESTION_STANDS + """echo 'kill -SEGV $(cat /run/plymouth/pid); sleep 2' >/tg-quit.sh
+mkdir -p /run/systemd/system/emergency.service.d
+printf '[Service]\\nExecStartPre=\\nExecStartPre=-/usr/bin/bash /tg-quit.sh\\n' >/run/systemd/system/emergency.service.d/tg.conf
+systemctl daemon-reload; systemctl --no-block start emergency.service; sleep 15
+""" + SAYS}
 
 
-def initramfs(base: Path, work: Path, look: bool, crash=False) -> tuple[Path, Path]:
+def initramfs(base: Path, work: Path, look: bool, fault="") -> tuple[Path, Path]:
     modules, = (p for p in (base / "usr/lib/modules").iterdir() if (p / "initramfs.img").is_file())
-    name = ("look" if look else "base") + ("-crash" if crash else "")
+    name = ("look" if look else "base") + (f"-{fault}" if fault else "")
     root, image = work / f"root-{name}", work / f"{name}.img"
     if image.exists():
         return modules / "vmlinuz", image
@@ -88,6 +110,8 @@ def initramfs(base: Path, work: Path, look: bool, crash=False) -> tuple[Path, Pa
     if look:
         theme, font = root / "usr/share/plymouth/themes/tgos", "usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf"
         shutil.copytree(LOOK / "files/usr/lib/systemd/system", root / "usr/lib/systemd/system", dirs_exist_ok=True)
+        (root / "usr/libexec/tgos").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(LOOK / "files/usr/libexec/tgos/text-question", root / "usr/libexec/tgos/text-question")
         shutil.copytree(LOOK / "files/usr/share/plymouth/themes/tgos", theme)
         subprocess.run([sys.executable, "-I", "-B", LOOK / "draw/boot.py", theme], check=True)
         settings = root / "usr/share/plymouth/plymouthd.defaults"
@@ -96,8 +120,9 @@ def initramfs(base: Path, work: Path, look: bool, crash=False) -> tuple[Path, Pa
         shutil.copy2(base / font, root / font)
         (root / "usr/share/fonts/Plymouth.ttf").unlink()
         (root / "usr/share/fonts/Plymouth.ttf").symlink_to(f"/{font}")
-    if crash:
+    if fault:
         units = root / "usr/lib/systemd/system"
+        (root / "tg-crash.sh").write_text(FAULTS[fault] + 'until compgen -G "/dev/mapper/luks-*" >/dev/null; do sleep 1; done; echo "@@OPEN"\n')
         (units / "tg-crash.service").write_text(CRASH)
         (units / "sysinit.target.wants").mkdir(exist_ok=True)
         (units / "sysinit.target.wants/tg-crash.service").symlink_to("../tg-crash.service")
@@ -232,8 +257,8 @@ def speed(vm):
         vm.sh("plymouth quit; sleep 1")
 
 
-def crash(base, work, look, folder, size):
-    kernel, image = initramfs(base, work, look, True)
+def crash(base, work, look, folder, size, fault):
+    kernel, image = initramfs(base, work, look, fault)
     folder.mkdir(parents=True, exist_ok=True)
     disk, said = folder / "disk.img", folder / "said.txt"
     subprocess.run(["truncate", "-s", "64M", disk], check=True)
@@ -274,8 +299,8 @@ if __name__ == "__main__":
     BASE, WORK, WHOSE = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[4]
     SIZE = [int(x) for x in sys.argv[5:7]] or [1920, 1080]
     WORK.mkdir(parents=True, exist_ok=True)
-    if sys.argv[3] == "crash":
-        crash(BASE, WORK, WHOSE == "look", WORK / f"crash-{WHOSE}", SIZE)
+    if sys.argv[3] in FAULTS:
+        crash(BASE, WORK, WHOSE == "look", WORK / f"{sys.argv[3]}-{WHOSE}", SIZE, sys.argv[3])
         sys.exit()
     WHAT = {"scene": scene, "letters": letters, "words": words, "speed": speed}[sys.argv[3]]
     KERNEL, IMAGE = initramfs(BASE, WORK, {"look": True, "base": False}[WHOSE])

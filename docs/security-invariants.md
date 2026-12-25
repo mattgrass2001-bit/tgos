@@ -832,7 +832,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   its modules stay the base's, signed by Microsoft, Fedora and Universal Blue. Since [D-115](decisions.md#d-115) (in 0.1.9) the
   initramfs is TGOS's own: the base's dracut procedure with the base's packages plus the dracut module `tgos-pin`
   (`image/build/build-initramfs.sh`) and, with the look in the image, the module `tgos-look` ([D-525](decisions.md#d-525)): the pictures of the start, the font of
-  their words, and two small unit files that bring the question for a disk's password back as text when Plymouth crashes. It decides nothing about the start, and it takes nothing of the base's out. No signature covers an initramfs in the base either; GRUB measures it into PCR 9, and
+  their words, and what brings the question for a disk's password back as text when Plymouth crashes (a drop-in, two units, a program of six lines). It decides nothing about the start, and it takes nothing of the base's out. No signature covers an initramfs in the base either; GRUB measures it into PCR 9, and
   K-10 accepts only the digests that the list of a release names (`data/reference/boot-files.json`, added before the
   release run builds, [build-and-test.md](build-and-test.md#publishing-a-version)). Where the list does not hold a build's
   initramfs, `image/build/build.sh` adds it to the image's own copy as `image build VERSION`, only for a kernel that the

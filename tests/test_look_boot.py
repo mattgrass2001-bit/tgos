@@ -312,8 +312,8 @@ def test_the_build_reads_the_picture_back_from_the_initramfs(base, tmp_path):
     (base / "usr/lib/tgos/src").symlink_to(LOOK.parents[1] / "src")
     noto, mono = "usr/share/fonts/google-noto/NotoSans-Regular.ttf", "usr/share/fonts/google-noto/NotoSansMono-Regular.ttf"
     same = [str(f.relative_to(base)) for f in (base / check.THEME).iterdir()] + [check.DEFAULTS, check.LETTERS, *check.UNITS]
-    good = {name: (base / name).read_bytes() for name in same} | {f"usr/lib/modules/7.3.9/kernel/drivers/gpu/drm/{name}": b"" for name in ("amd/amdgpu/amdgpu.ko.xz", "i915/i915.ko.xz", "xe/xe.ko.xz")} | {
-        name: b"" for name in ("usr/lib64/plymouth/two-step.so", "usr/lib64/plymouth/label-freetype.so", "usr/lib64/plymouth/renderers/drm.so", "usr/bin/plymouthd", "usr/lib/systemd/system/systemd-ask-password-console.path", noto, mono)} | {
+    good = {name: (base / name).read_bytes() for name in same} | {f"usr/lib/modules/7.3.9/kernel/drivers/gpu/drm/{name}": b"" for name in ("amd/amdgpu/amdgpu.ko.xz",)} | {
+        name: b"" for name in ("usr/bin/bash", "usr/bin/rm", "usr/bin/sleep", "usr/bin/systemctl", "usr/lib64/plymouth/two-step.so", "usr/lib64/plymouth/label-freetype.so", "usr/lib64/plymouth/renderers/drm.so", "usr/bin/plymouthd", "usr/lib/systemd/system/systemd-ask-password-console.path", noto, mono)} | {
         check.LINK: "/" + check.LETTERS, "usr/share/fonts/Plymouth-monospace.ttf": "/" + mono}
     image = tmp_path / "initramfs.img"
 
@@ -325,7 +325,7 @@ def test_the_build_reads_the_picture_back_from_the_initramfs(base, tmp_path):
     assert missing(good) == ""
     for name in good:
         if name != noto:                                # the base's font may stay or go; what one of Plymouth's links leads to may not
-            assert Path(name).name.partition(".")[0] in missing({k: v for k, v in good.items() if k != name}) or name == mono and "monospace" in missing({k: v for k, v in good.items() if k != name}), name
+            assert ("driver" if "/drm/" in name else Path(name).name.partition(".")[0]) in missing({k: v for k, v in good.items() if k != name}) or name == mono and "monospace" in missing({k: v for k, v in good.items() if k != name}), name
     for name in same:
         assert Path(name).name in missing({**good, name: b"other"}), name
     assert "Plymouth.ttf as a link" in missing({**good, check.LINK: "/" + noto}) and "Plymouth.ttf as a link" in missing({**good, check.LINK: b"the font itself"})
@@ -340,11 +340,39 @@ def test_build_sh_asks_for_it_whenever_the_theme_is_there():
 def test_a_question_comes_back_as_text_when_plymouth_has_failed():
     """Seen in a small VM (evidence/start-picture): without these two files the screen stays black after a fault of plymouthd and nobody asks for the disk's password."""
     units = LOOK / "files/usr/lib/systemd/system"
-    assert "\n[Unit]\nOnFailure=tgos-text-screen.service systemd-ask-password-console.path\n" in (units / "plymouth-start.service.d/50-tgos-question.conf").read_text()
-    text = (units / "tgos-text-screen.service").read_text()
-    assert "\nBefore=systemd-ask-password-console.path systemd-ask-password-console.service\n" in text and "\nDefaultDependencies=no\n" in text and "[Install]" not in text
+    assert "\n[Unit]\nOnFailure=tgos-text-question.service\n" in (units / "plymouth-start.service.d/50-tgos-question.conf").read_text()
+    question, text = (units / "tgos-text-question.service").read_text(), (units / "tgos-text-screen.service").read_text()
+    assert re.findall(r"(?m)^ExecStart=(.*)$", question) == ["/usr/libexec/tgos/text-question"]
+    # a unit with a terminal of its own sets the screen back even when a condition of it is false, so the one that decides has none
+    assert "TTY" not in question and "StandardInput" not in question and "\nTTYPath=/dev/tty1\nTTYReset=yes\nStandardInput=tty-force\n" in text
+    assert all("\nDefaultDependencies=no\n" in t and "[Install]" not in t for t in (question, text))
     words, = re.findall(r"(?m)^ExecStart=(.*)$", text)
     assert words == r"""/usr/bin/bash -c 'echo >/dev/tty2; printf "\\033[12;2]" >/dev/tty1; sleep 0.5; printf "\\033[12;1]\\033[H\\033[2J" >/dev/tty1'"""
+
+
+@pytest.mark.parametrize("initramfs, active, asks", [
+    (True, {}, True), (True, {"sysinit.target": "active"}, True), (False, {}, True), (False, {"sysinit.target": "active"}, False), (True, {"emergency.service": "activating"}, False),
+    (True, {"dracut-emergency.service": "active"}, False), (False, {"rescue.service": "active"}, False), (True, {"emergency.service": "failed"}, True),
+])
+def test_it_asks_only_while_somebody_has_to_answer(tmp_path, initramfs, active, asks):
+    """Never in the place of an emergency shell, and never over the screen of a system whose disks are open. With stand-ins for systemctl and the files."""
+    (tmp_path / "pid").touch()
+    if initramfs:
+        (tmp_path / "initrd-release").touch()
+    (tmp_path / "systemctl").write_text(f"""#!/bin/bash
+echo "$*" >>{tmp_path}/said
+[[ $1 == show ]] || exit 0
+declare -A active=({' '.join(f'[{unit}]={state}' for unit, state in active.items())})
+for unit in "${{@:4}}"; do echo "${{active[$unit]:-inactive}}"; echo; done
+""")
+    (tmp_path / "systemctl").chmod(0o755)
+    text = (LOOK / "files/usr/libexec/tgos/text-question").read_text()
+    assert text.count("/etc/initrd-release") == text.count("rm -f /run/plymouth/pid") == 1
+    program = tmp_path / "text-question"
+    program.write_text(text.replace("/etc/initrd-release", f"{tmp_path}/initrd-release").replace("/run/plymouth/pid", f"{tmp_path}/pid"))
+    subprocess.run(["bash", program], env={"PATH": f"{tmp_path}:/usr/bin:/bin"}, check=True)
+    said = (tmp_path / "said").read_text().splitlines()
+    assert said[1:] == (["start tgos-text-screen.service", "--no-block --job-mode=fail start systemd-ask-password-console.path"] if asks else []) and (tmp_path / "pid").exists() != asks
 
 
 def test_install_makes_it_the_picture_of_the_start(tmp_path):
@@ -376,7 +404,7 @@ def test_the_initramfs_gets_the_letters_of_the_look(tmp_path, old):
         assert said.returncode == 0, said
         assert str(link.readlink()) == new and there == {new[1:], old[1:], *check.UNITS}, "the base's font stays: another of Plymouth's links can lead to it"
     else:
-        assert said.returncode == 1 and "Plymouth" in said.stdout
+        assert said.returncode == 1 and "Plymouth" in said.stdout and there == set(check.UNITS), "the way back to a question as text does not need the font"
 
 
 @pytest.mark.parametrize("there", [True, False])

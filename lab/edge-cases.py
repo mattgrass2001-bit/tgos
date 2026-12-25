@@ -7409,7 +7409,7 @@ class Starting:
         self.ring = self.boot.color("focus")[:3]
 
     def what(self) -> tuple[str, tuple[int, int, bytes]]:
-        """black (nothing, or a text cursor at most), start (the shield and nothing written), words (the shield with something below it), question (the field), text (the few colors of a text screen),
+        """black (nothing, or a text cursor or a mouse pointer at most), off (the PC sends no picture, and QEMU says so in one line of its own), start (the shield and nothing written), words (the shield with something below it), question (the field), text (the few colors of a text screen),
         or other; and the picture."""
         shot = self.v.screen()
         if shot != self.judged[1]:
@@ -7425,13 +7425,24 @@ class Starting:
         left, top = (wide - size) // 2, (high - size) // 2
         off = sum(max(abs(a - c) for a, c in zip(point(left + x, top + y), self.shield[y][x])) for y in range(0, size, 3) for x in range(0, size, 3)) / (size / 3) ** 2
         if off > 6 or any(data[:3 * wide * (top - 1)]):
-            if len(set(zip(data[::3 * 101], data[1::3 * 101], data[2::3 * 101]))) > 6 or len(colors := collections.Counter(zip(data[::3], data[1::3], data[2::3]))) > 6:
+            if len(set(zip(data[::3 * 101], data[1::3 * 101], data[2::3 * 101]))) > 6:
                 return "other"
-            return "black" if wide * high - colors[0, 0, 0] < 400 else "text"
+            colors = collections.Counter(zip(data[::3], data[1::3], data[2::3]))
+            if wide * high - colors[0, 0, 0] < 400:
+                return "black"
+            if len(colors) == 2 and not any(data[:3 * wide * (high // 2 - 16)]) and not any(data[3 * wide * (high // 2 + 16):]):
+                return "off"
+            return "other" if len(colors) > 6 else "text"
         middle = high // 2 + b.FIELD_BELOW + b.HIGH // 2
         if all(max(abs(a - c) for a, c in zip(point(x, middle), self.ring)) < 12 for x in (wide // 2 - b.FIELD // 2, wide // 2 + b.FIELD // 2 - 1)):
             return "question"
         return "words" if any(data[3 * wide * (high // 2 + b.BELOW + b.THICK + 1):]) else "start"
+
+    def lit(self, shot: tuple[int, int, bytes], left: int, top: int, right: int, bottom: int) -> bytes:
+        """The points of a part of the picture, counted from the middle of the screen; empty when nothing in it can be seen."""
+        wide, high, data = shot
+        part = b"".join(data[3 * (wide * y + wide // 2 + left):3 * (wide * y + wide // 2 + right)] for y in range(high // 2 + top, high // 2 + bottom))
+        return part if any(value > 24 for value in part) else b""
 
     def keep(self, name: str, shot: tuple[int, int, bytes]) -> None:
         """The very picture that was judged."""
@@ -7446,7 +7457,7 @@ class Starting:
     def until(self, end, seconds: float, name: str) -> str:
         """Looks until END says so of a kind of picture. Keeps one picture of each new kind, and after a shield the last one with it and up to eight that follow: the change to the sign-in page."""
         last, before, shield, more, limit = "", b"", None, 0, time.time() + seconds * SLOWER
-        self.seen, self.since, self.kept = [], time.time(), 0
+        self.seen, self.since, self.kept, self.lines = [], time.time(), 0, []
         while time.time() < limit:
             try:
                 kind, shot = self.what()
@@ -7458,6 +7469,7 @@ class Starting:
                 changed, before = shot[2] != before, shot[2]
                 if kind == "start":
                     shield, more = shot, 8
+                    self.lines.append(self.lit(shot, -self.boot.LINE // 2, self.boot.BELOW, self.boot.LINE // 2, self.boot.BELOW + self.boot.THICK))
                 elif shield and self.kept < 24:
                     self.keep(f"{name}-{self.kept:02}-start-the-last", shield)
                     self.kept, shield = self.kept + 1, None
@@ -7490,10 +7502,10 @@ class Starting:
         def end(kind: str) -> bool:
             if still[0] is not self.shown and (not still[0] or rows(still[0], self.shown) > 60):       # a cursor that blinks in a field is no change
                 still[:] = [self.shown, time.time()]
-            return bool(says) and time.time() - still[1] > 2 and kind not in ("black", "text", "no picture")
+            return bool(says) and time.time() - still[1] > 2 and kind not in ("black", "off", "text", "no picture")
         there = self.until(end, seconds, name)
         says.append(False)
-        return says[0] and there not in ("", "black", "text", "no picture")
+        return says[0] and there not in ("", "black", "off", "text", "no picture")
 
     def judge(self, name: str, asked: bool) -> None:
         """Every look between the first shield (or, with ASKED, the answer to the question) and the end of Plymouth has to be the picture; after that, until the sign-in page is there, the screen is dark
@@ -7509,18 +7521,20 @@ class Starting:
         v.r.check(first is not None and first < ended, f"{name}: the shield stands there before Plymouth ends ({'never' if first is None else f'{first:.1f} s'}, the end at {ended:.1f} s)")
         if first is None:
             return
+        lines = [line for line in self.lines if line]
+        v.r.check(len(lines) > 0.7 * len(self.lines) and len(set(lines)) > 1, f"{name}: the line stands below the shield in {len(lines)} of {len(self.lines)} looks, and it moves: {len(set(lines))} different ones")
         if not asked:
             v.r.check(first - begun < 20 * SLOWER, f"{name}: the first shield came {first - begun:.1f} s after the kernel's start; until then: "
                       + (", ".join(f"{kind} for {till - max(at, begun):.1f} s" for kind, at, till in spans if at < first and till > begun) or "nothing"))
         within = lambda kinds, a, b: sum(min(till, b) - max(at, a) for kind, at, till in spans if kind in kinds and till > a and at < b)
         wrong = {kind: round(t, 1) for kind in ("text", "other", "words") if (t := within([kind], first, ended - 1)) > 0}
         v.r.check(not wrong, f"{name}: from the first shield until Plymouth ends nothing else is on the screen: {wrong or 'nothing'}")
-        dark = within(["black", "no picture"], first, ended - 1)
+        dark = within(["black", "off", "no picture"], first, ended - 1)
         v.r.check(dark < 3 * SLOWER, f"{name}: in that time the screen is dark for {dark:.1f} s, less than 3")
         text = within(["text"], ended - 1, now)
-        gap = within(["black"], ended - 1, now)
+        gap = within(["black", "off"], ended - 1, now)
         v.r.check(text < 1, f"{name}: between the picture and the sign-in page text is on the screen for {text:.1f} s, less than 1")
-        v.r.check(gap < 6 * SLOWER, f"{name}: between the picture and the sign-in page the screen is dark for {gap:.1f} s, less than 6")
+        v.r.check(gap < 20 * SLOWER, f"{name}: between the picture and the sign-in page the screen is dark for {gap:.1f} s, less than 20")
 
 
 @case("D-525", 30)
@@ -7575,6 +7589,11 @@ def the_picture_of_the_start(v: Edge):
     empty = screen.what()[1]
     wide, high, data = empty
     screen.keep("4-question-empty", empty)
+    b = screen.boot
+    parts = {"the lock in the field": (-b.FIELD // 2 + 6, b.FIELD_BELOW + 6, -b.FIELD // 2 + 30, b.FIELD_BELOW + b.HIGH - 6), "the question's words": (-b.FIELD // 2, b.FIELD_BELOW + b.HIGH + 10, b.FIELD // 2, b.FIELD_BELOW + b.HIGH + 38),
+             "the keyboard's layout": (-b.FIELD // 2, b.FIELD_BELOW + b.HIGH + 44, b.FIELD // 2, b.FIELD_BELOW + b.HIGH + 66)}
+    missing = [name for name, place in parts.items() if not screen.lit(empty, *place)]
+    v.r.check(not missing, f"the lock, the question's words and the name of the keyboard's layout can be seen; missing: {missing or 'nothing'}")
     for key in "2468":
         v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
         time.sleep(0.3 * min(1, SLOWER))

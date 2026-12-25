@@ -2712,7 +2712,7 @@ class Startup:
     def starts(self):
         """The rest of a start, from the kernel on."""
         text = "text" if self.serial else "start"
-        end = [(text, 3), ("text" if "a dark change" in self.lacks else "black", 2), ("black" if "a sign-in page" in self.lacks else "page", 0)]
+        end = [(text, 3), ("text" if "a dark change" in self.lacks else "off", 2), ("pointer", 1), ("pointer" if "a sign-in page" in self.lacks else "page", 0)]
         return [("text" if "a quick shield" in self.lacks else "black", 30 if "a quick shield" in self.lacks else 3),
                 (text, 3), *[("words", 1)] * ("a quiet start" in self.lacks), *[("text", 2)] * ("no text" in self.lacks)] + ([("question", 0)] if self.encrypted and "the question" not in self.lacks else end)
 
@@ -2731,6 +2731,8 @@ class Startup:
             at -= seconds
         dots = len(self.typed) if now == "question" and "dots" not in self.lacks else 0
         caps = now == "question" and self.caps and "Caps Lock" not in self.lacks
+        if now == "start":
+            dots = 0 if "a moving line" in self.lacks else int(self.clock.now * 5) % 7
         if (now, dots, caps) not in self.drawn:
             wide, high, b = 1280, 800, self.look.boot
             data = bytearray(3 * wide * high) if now != "page" else bytearray(b"".join(bytes((20 + y % 90, 30, 60)) * wide for y in range(high)))
@@ -2741,7 +2743,12 @@ class Startup:
                 for y, row in enumerate(self.look.shield):
                     for x, color in enumerate(row):
                         put((wide - b.SHIELD) // 2 + x, (high - b.SHIELD) // 2 + y, color)
+            for n in range(40) if now == "start" and "the line" not in self.lacks else ():
+                put(wide // 2 - 80 + 10 * dots + n, high // 2 + b.BELOW + 1, (240, 240, 240))
             if now == "question":
+                for what, x, y in ("the lock", -b.FIELD // 2 + 15, b.FIELD_BELOW + 15), ("the words", 0, b.FIELD_BELOW + b.HIGH + 20), ("the layout", 0, b.FIELD_BELOW + b.HIGH + 52):
+                    for n in range(9) if what not in self.lacks else ():
+                        put(wide // 2 + x + n, high // 2 + y, (200, 200, 200))
                 for x in (*(wide // 2 - b.FIELD // 2 + i for i in range(3)), *(wide // 2 + b.FIELD // 2 - 1 - i for i in range(3)), *(wide // 2 - 40 + 8 * n for n in range(dots))):
                     for y in range(b.HIGH):
                         put(x, high // 2 + b.FIELD_BELOW + y, self.look.ring)
@@ -2749,6 +2756,10 @@ class Startup:
                 put(wide // 2 + 60 + n, high // 2 + 180, (200, 160, 40))
             for n in range(600) if now == "text" else range(1) if now == "words" else ():
                 put(100 + n, high - 40, (170, 170, 170))
+            for n in range(500) if now == "off" else ():        # QEMU's own line in the middle
+                put(wide // 2 - 60 + n % 125, high // 2 - 2 + n // 125, (170, 170, 170))
+            for n in range(200) if now == "pointer" else ():    # with soft edges
+                put(wide // 2 + n % 14, high // 2 + n // 14, (n, n, n))
             self.drawn[now, dots, caps] = bytes(data)
         return 1280, 800, self.drawn[now, dots, caps]
 
@@ -2806,6 +2817,8 @@ class Startup:
     ("a line without a console", "names no console"), ("a line without a console", "the start: the shield stands there"), ("a quick shield", "the first shield came"), ("a sign-in page", "the sign-in page comes"),
     ("a quiet start", "the start: from the first shield until Plymouth ends nothing else"), ("no text", "the start: from the first shield until Plymouth ends nothing else"), ("a dark change", "text is on the screen for"),
     ("speed", "less than 3 seconds of the processor"), ("a measurement", "less than 3 seconds of the processor"), ("the question", "the disk's question stands in the same picture"), ("dots", "each letter typed is a dot"),
+    ("the line", "the start: the line stands below the shield in 0 of"), ("a moving line", "and it moves: 1 different ones"), ("the lock", "missing: ['the lock in the field']"), ("the words", "missing: [\"the question's words\"]"),
+    ("the layout", "missing: [\"the keyboard's layout\"]"),
     ("Caps Lock", "Caps Lock is said"), ("a second try", "a wrong password asks again"), ("an Enter key", "a wrong password asks again"), ("a picture after the question", "after the question: the shield stands there"),
     ("an open disk", "the password opened the disk"), ("the shield at the end", "a PC that switches off shows the shield"),
 ])

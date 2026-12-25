@@ -16,11 +16,11 @@ depends() {
 
 install() {
     local font=/usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf link=/usr/share/fonts/Plymouth.ttf units=/usr/lib/systemd/system file
+    for file in "$units/plymouth-start.service.d/50-tgos-question.conf" "$units/tgos-text-question.service" "$units/tgos-text-screen.service" /usr/libexec/tgos/text-question; do
+        inst_simple "$file" || { derror "tgos-look: $file is missing"; return 1; }
+    done
     # shellcheck disable=SC2154
     [[ -L "$initdir$link" ]] || { derror "tgos-look: Plymouth's font is not at $link any more"; return 1; }
     inst_simple "$font" || { derror "tgos-look: $font is missing"; return 1; }
-    for file in "$units/plymouth-start.service.d/50-tgos-question.conf" "$units/tgos-text-screen.service"; do
-        inst_simple "$file" || { derror "tgos-look: $file is missing"; return 1; }
-    done
     ln -sfn "$font" "$initdir$link"
 }

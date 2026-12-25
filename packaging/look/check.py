@@ -27,7 +27,7 @@ PLYMOUTH, THEME, DEFAULTS = "usr/lib64/plymouth", "usr/share/plymouth/themes/tgo
 PICTURES = {"two-step": (f"{PLYMOUTH}/two-step.so", ("throbber-", "progress-", "watermark.png", "lock.png")),
             "libply-splash-graphics": ("usr/lib64/libply-splash-graphics.so.5", ("entry.png", "bullet.png", "capslock.png", "keyboard.png", "keymap-render.png"))}
 LETTERS, LINK = "usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf", "usr/share/fonts/Plymouth.ttf"
-UNITS = [f"usr/lib/systemd/system/{name}" for name in ("plymouth-start.service.d/50-tgos-question.conf", "tgos-text-screen.service")]
+UNITS = [f"usr/lib/systemd/system/{name}" for name in ("plymouth-start.service.d/50-tgos-question.conf", "tgos-text-question.service", "tgos-text-screen.service")] + ["usr/libexec/tgos/text-question"]
 # without one of these lines plymouthd ends at once on a PC that has no serial line, or waits for the graphics driver without a word
 DAEMON = r"Theme=tgos", r"ShowDelay=\d+", r"DeviceTimeout=\d+", r"UseSimpledrmNoLuks=1"
 
@@ -118,12 +118,13 @@ def initramfs(root: Path, image: Path) -> list[str]:
     held = lambda name: entries[at] if (at := reader.resolve(entries, name)) in entries else None
     gone = [f"/{name} as it is in the image" for name in same if not (there := held(name)) or there.data != (root / name).read_bytes()]
     gone += [f"/{name}" for name in (f"{PLYMOUTH}/two-step.so", f"{PLYMOUTH}/label-freetype.so", f"{PLYMOUTH}/renderers/drm.so", "usr/bin/plymouthd", "usr/share/fonts/Plymouth-monospace.ttf",
-                                  "usr/lib/systemd/system/systemd-ask-password-console.path") if not held(name)]
+                                  "usr/lib/systemd/system/systemd-ask-password-console.path", "usr/bin/bash", "usr/bin/rm", "usr/bin/sleep", "usr/bin/systemctl") if not held(name)]
     if reader.resolve(entries, LINK) != LETTERS:
         gone.append(f"/{LINK} as a link to /{LETTERS}")
     gone += [f"the font that /{name} leads to" for name, entry in entries.items() if name.startswith("usr/share/fonts/Plymouth") and entry.kind == "link" and not held(name)]
-    drivers = {Path(name).name.partition(".")[0] for name in entries if "/kernel/drivers/gpu/drm/" in name}
-    return gone + [f"the graphics driver {name}" for name in ("amdgpu", "i915", "xe") if name not in drivers]
+    if not any(Path(name).name.partition(".")[0] in ("amdgpu", "i915", "xe") for name in entries if "/kernel/drivers/gpu/drm/" in name):        # dracut takes all of them or none
+        gone.append("every driver of a graphics card")
+    return gone
 
 
 def after(root: Path) -> list[str]:
