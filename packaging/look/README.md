@@ -10,6 +10,7 @@ rejected: [D-415 to D-419](../../docs/decisions.md#d-415). What was seen where: 
 |---|---|---|
 | Color schemes `TGOSLight`, `TGOSDark` | `files/usr/share/color-schemes` | `draw/colors.py` |
 | The same colors for programs made with GTK 4 (the store, the dashboard, many from Flathub) | `files/etc/skel/.config/gtk-4.0/kde_window_geometry.css` | `draw/colors.py` |
+| The theme for programs made with GTK 3 (Disks, Firewall, Lutris, boxes of scripts) | not kept here: `install.sh` runs the program | `draw/gtk3.py` |
 | Icon themes `TGOS`, `TGOS-Dark` | not kept here: `install.sh` runs the program | `draw/icons.py`, and `draw/lines.py` for its outlines |
 | Plasma style `tgos` (bar, pop-ups, buttons, fields) | `files/usr/share/plasma/desktoptheme/tgos` | `draw/style.py` |
 | Wallpapers | `files/usr/share/wallpapers` | `draw/wallpapers.py` (needs numpy, scipy, Pillow and `cjxl`) |
@@ -24,8 +25,15 @@ rejected: [D-415 to D-419](../../docs/decisions.md#d-415). What was seen where: 
 | The start of the sign-in program, its way back after an error, and each person's keyboard layout | `files/usr/libexec/tgos/sign-in`, `files/usr/libexec/tgos/letters`, `files/usr/lib/systemd/user` | by hand |
 | The name of a button under the pointer | `files/usr/lib64/qt6/qml/org/kde/plasma/core/DefaultToolTip.qml` | by hand |
 | The message for volume, brightness and the like | `files/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/Osd.qml` | by hand |
+| The store's front page and its picture | `files/usr/share/ublue-os/bazaar/content.yaml`, `files/usr/share/tgos/store` | the list by hand (the selection is Bazzite's work), the picture: `draw/store.py` |
+| Setup Portal, in the place of Bazzite's own Portal | `files/usr/libexec/tgos/setup-portal`, and `files/usr/bin/yafti_gtk.py` that leads to it | by hand |
 | Names after what a program does ("Files", "Terminal") | the programs' `.desktop` files | `names.py` |
+| The welcome at the first sign-in, and Steam's start after it | `files/usr/libexec/tgos/welcome`, `files/etc/xdg/plasma-workspace/env/tgos-first-sign-in.sh`, `files/usr/lib/systemd/user/tgos-install-heroic.service` | by hand; its two pictures: `draw/welcome.py` |
+| The menu entry "Graphics Cards" on a PC with more than one | `files/etc/xdg/plasma-workspace/env/tgos-graphics-cards.sh` | by hand; the entry: `install.sh` |
 | Accounts from before the look | `files/usr/libexec/tgos/look-for-this-account`, `files/etc/xdg/plasma-workspace/env/tgos-look.sh` | by hand |
+| The style of KDE's programs: buttons, fields, lists, tabs, menus, questions | `build/style`, compiled ([below](#the-style-of-the-programs)) | by hand, from KDE's Breeze and KDE's QML files |
+| Colors of code and text in the editors | `files/usr/share/org.kde.syntax-highlighting/themes` | `draw/editor.py` |
+| The bar and the main menu of Files | `files/usr/share/kxmlgui5/dolphin/dolphinui.rc` | by hand, from KDE's |
 | Terminal profile and colors | `files/usr/share/konsole` | by hand |
 
 Change the drawing program and run it again, never the drawn file: `tests/test_look.py` compares the two. It also checks that every text can be read on
@@ -34,6 +42,56 @@ every ground it stands on (at least 4.5 to 1), that every icon name leads to a f
 **The build stops when the base no longer fits.** `check.py` asks for every module, font, pointer, icon and part of the bar that the look relies on, and for every type,
 property and signal of KDE's and Qt's that our QML files name. What a role of a model is called stands in no list, so that is found only by looking. `install.sh`
 reads each setting back after it has written it. The lab case `the-look-on-the-desktop` then uses the desktop in a VM and takes the pictures.
+
+## The compiled parts
+
+A style for Qt's widgets and a frame for windows can only be compiled programs. Each is a folder in `build/`:
+
+| Part | What it makes | From |
+|---|---|---|
+| `build/style` | the widget style `styles/tgos6.so` | KDE's Breeze 6.8.4 (GPL-2.0-or-later and others, `LICENSES/` in its archive) and our `patches/*.patch` |
+
+The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):
+
+1. `build/fetch.sh DIR` runs before the image build. It fetches the packages of `build/packages.txt` and the archives of `build/*/sources.txt`, each with a checksum.
+   `lab/image-build.sh` and `lab/github/this-checkout.sh` call it.
+2. `build/run.sh` runs in the first stage of `image/Containerfile`, on the same base as the image. It installs the packages there, runs each part's `build.sh` and checks
+   the results: only the files that the parts' `makes.txt` name, no library or symbol that the base lacks, nothing exported but Qt's two names for a plugin, no name of a
+   build folder. Equal inputs give equal bytes.
+3. `install.sh` copies the results, and `check.py` asks for each of them by name. The stage is thrown away.
+
+**A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
+what a `build.sh` can use. A header that is missing is one more line in `packages.txt`.
+
+**After a new base** `run.sh` may stop and name the lines of `packages.txt` that no longer fit. For each of them:
+
+1. Put the new version into the address: `https://kojipkgs.fedoraproject.org/packages/SOURCE/VERSION/RELEASE/x86_64/NAME-VERSION-RELEASE.x86_64.rpm`.
+2. Fetch that file and the signed one, whose address has `data/signed/KEY/` before `x86_64/`. Fedora 45's KEY is `f577861e`.
+3. In the new base, `rpm -Kv SIGNED-FILE` must say `OK` to the signature, and `rpm -qp --nosignature --qf '%{SHA256HEADER}\n'` must say the same for both files.
+4. Put the `sha256sum` of the first file into the line.
+
+When the base has a new Plasma, look whether `style/sources.txt` should follow it, and whether the patches still fit: `patch` takes them without any tolerance.
+
+To try it without an image build, the unpacked base (`tools/unpack-base.py`) under an overlay is enough: `run.sh` there, then `COMPILED=OUT packaging/look/install.sh ROOT`.
+
+## The style of the programs
+
+`build/style` makes one plugin, `tgos6.so`, a Qt style with the name `TGOS` ([D-500](../../docs/decisions.md#d-500), [D-502](../../docs/decisions.md#d-502)). Breeze stays in the image. When Qt cannot find or load
+ours, every program and the desktop draw with Breeze.
+
+| Part | What it is |
+|---|---|
+| `patches/0001-tgos.patch` | our changes to `kstyle` of Breeze. The measures are in `breezemetrics.h`. What a program gets beside its drawing (the order of the save window, the space around pages with tabs, names in titles) is in `tgosadapt.cpp` |
+| `qml/base.patch` | our changes to QML files that the base has as files: controls, Kirigami, the pages of Settings |
+| `qml/whole/` | changed files that the base has only inside a program: Colors and the first page of Settings, the desktop portal's questions, the question for the administrator's password |
+
+To change something: unpack the archive that `sources.txt` names, apply the patch, change the files, and write the patch again with `diff -ru`. The build says which versions of KDE it was made for, and stops with others.
+Then look at every part of it, in light and dark: `lab/edge-cases.py the-look-of-the-programs` takes the pictures and measures how fast programs open.
+
+- **A mistake here shows in every program**, the desktop among them. Nothing in the style may start a program, wait, or write outside of `~/.cache/tgos`.
+- **A program can hold several copies of the style.** What an event filter draws is then drawn more than once, so it must not be see-through.
+- **QML hands over one palette for the state that a control is in.** Its colors for "active" are those of "disabled" when the control is grayed out; `Helper::usableColor` takes the program's then.
+- **Settings and System Monitor get the colors of page and side list exchanged**, through a copy of the person's colors in `~/.cache/tgos`.
 
 ## One set of measures
 
@@ -52,7 +110,7 @@ A menu or panel of a fixed width grows with the letters (`Fonts.grow`).
 
 ## The icons
 
-- **Programs of the system** (32) have a tile of our own. Steam, Lutris and every program of another maker keep their own logos.
+- **Programs of the system** (33) have a tile of our own. Steam, Lutris and every program of another maker keep their own logos.
 - **Folders and files** are two shapes of our own with a sign on them: 36 kinds of folders and 25 kinds of files.
 - **Everything small** is a line drawing in the color of the text: the status beside the clock, menus, toolbars, settings pages, drives, phones and networks. The
   drawings are those of [Lucide](https://lucide.dev) (ISC license, `draw/LICENSE.lucide`), an open set in one hand. `lines.py` says which drawing stands for which of
@@ -91,6 +149,56 @@ of those places, the build stops and names it. Four files are our own: the pictu
 
 The package keeps KDE's name, so every bar keeps its buttons and its pinned programs. `X-Plasma-RootPath` and a second name for KDE's program (`org.tgos.taskbar.so`) make Plasma take our files and KDE's compiled types together.
 
+## The store
+
+The store is Bazaar, a compiled program that nothing here changes. Its page "Curated" is a file: the selection is Bazzite's, sorted into other sections with plain names, without
+three programs that the file names. `install.sh` adds two settings to its `main.yaml`, one to open on that page and one to hide its own updates, which `uupd` does every day.
+
+- With `force-adwaita-icons=false` it takes its signs from the icon theme like every other program: window buttons, tabs and the small signs of a program's page.
+- Version 0.10.0 opens its first window on "Explore" all the same: it asks for the setting before it has read the file. Only a second window opens on "Curated".
+- It can freeze by itself ([KI-652](../../docs/known-issues.md)).
+
+## Setup Portal
+
+It shows the scripts of Bazzite's Portal (`/usr/share/yafti/yafti.yml`) in a window of our own, made with GTK 4 and libadwaita. The list and the scripts stay Bazzite's. The program
+replaces `yafti_gtk.py` under the same name, so the entry in the menu, KDE's search and a guide for Bazzite open it. No line of it comes from there.
+
+- Each thing has one control. A switch or "Remove" stands there only when the thing's own status script has said so; without an answer the line leads to a page with both choices.
+- Status scripts run for the page that is open, a few at a time, for ten seconds at most. Nothing else runs before somebody presses it.
+- A script runs in the terminal, because the base has no terminal for GTK 4 windows (VTE), and it can ask for a password there. The window learns through a pipe when it starts and how
+  it ends. It can be closed meanwhile: the script goes on, and a window that is opened again shows it.
+- An entry whose `ujust` recipe this edition doesn't have is left out. `check.py` counts them, and names everything in the list that the program doesn't know (`portal-check: NOTE:`).
+- What Bazzite's program has and this one doesn't: steering with a controller, the on-screen keyboard of Steam, and the switch that opens it at each login.
+
+`python3 -I files/usr/libexec/tgos/setup-portal FILE` shows another list.
+
+## The first sign-in
+
+A new account got three things at once from the base: Setup Portal, Steam with a box that somebody had to press away before the download began, and notices. Now it gets one
+window with three steps: the look, the launchers, and where the rest is. Closing it at any step counts as done.
+
+- **Who gets it.** `tgos-first-sign-in.sh` decides once, before the desktop starts, and writes one word into `~/.local/state/tgos/welcome`: `waiting` or `done`. A new account
+  has none of the files that Plasma and KWin write at their first start (`plasma-org.kde.plasma.desktop-appletsrc`, `plasmashellrc`, `kwinoutputconfig.json`), and
+  `/etc/skel` has none of them either. An account that has seen a desktop, in whichever version, has them. No other sign is as sure: the age of the home folder says
+  nothing after a move to another disk. The name of the script matters: startplasma reads the folder in the order of the names, and `tgos-look.sh` writes the bar's
+  settings into a new account, which looks used from then on ([E-1044](../../evidence/the-look/apps/README.md#on-a-whole-pc-e-1044)).
+- **When it opens.** On Plasma's desktop only: not in console mode, not in a system that runs from a stick, not for an account of the system. A second start brings the open
+  window to the front. Signing out while it is open is no answer, so it comes back; after three sign-ins without an answer it stays away, and Steam starts as usual.
+- **Steam.** `install.sh` moves Bazzite's autostart file from `/etc/skel` to `/usr/share/tgos/steam-at-sign-in.desktop`. The end of the welcome copies it into the account,
+  if the switch is on, and has systemd start the same unit as every later sign-in (`app-steam@autostart.service`). An account from before keeps its own file. What
+  the box said, in ten languages, is a notice now, and Steam downloads meanwhile.
+- **Setup Portal** is in the menu and never opens by itself. The autostart file that came with an account goes at its next sign-in. One that somebody switched on in the window
+  of Bazzite's own Portal has other words and stays.
+- **Heroic** is installed by a unit of the account's own systemd with one fixed command. It goes on when the window is closed, and a notice then says how it went. Its
+  logo isn't in the image: until Heroic or the store's list of programs has brought it, a tile of ours stands there.
+- **The look** is changed by Plasma's own program and Plasma's own key for the change in the evening (`AutomaticLookAndFeel`), so Settings shows the same.
+
+## A PC with more than one graphics card
+
+Cardwire chooses the card that programs use. On a PC with one card there is nothing to choose, so its own menu entry is hidden, and a visible copy lies in
+`/usr/share/tgos/graphics-cards`. `tgos-graphics-cards.sh` counts the display controllers on the PCI bus at each sign-in and adds that folder to `XDG_DATA_DIRS`
+when there are two or more.
+
 ## The notices and the calendar
 
 Notices come at the top right as cards. The ones that were not seen, and all others that are kept, are in one panel with the calendar, behind the clock; the clock shows a bell while there is something that nobody has seen. A bar without our clock has a bell in the tray with the
@@ -105,6 +213,20 @@ KDE's service receives and keeps the notices, and KDE's program decides when eac
 | the package `org.kde.plasma.digitalclock` | the time in the bar, the panel, the month |
 
 Both packages have KDE's names and stand before KDE's, and a second name for KDE's program (`X-Plasma-RootPath`) makes Plasma take our files and KDE's compiled types together. `bench/noticeperf.py` measures on a running desktop what a flood of notices costs, and fails above its limits.
+
+## The other pop-ups
+
+The tray, the clipboard and the rest are built like the notices (D-516): KDE's programs keep the lists, the disks, the players and the screens, and only what is seen is ours.
+
+| What | Where | How KDE takes it |
+|---|---|---|
+| Tray and hidden signs, plugged-in devices, media player, screens, list of words | the packages `org.kde.plasma.systemtray`, `.devicenotifier`, `.mediacontroller`, `org.kde.kscreen`, `org.kde.plasma.kimpanel` | a second name for KDE's program (`X-Plasma-RootPath`), as for the notices |
+| Clipboard | `/usr/lib64/qt6/qml/org/tgos/clipboard`, shown by the package `org.kde.plasma.clipboard` and at the pointer (Meta+V) | the same, and one file in KDE's module `org.kde.plasma.private.clipboard` |
+| Emoji choice (Meta+.) and choice of screens (Meta+P) | `/usr/bin/org/kde/plasma/emoji/app`, `/usr/libexec/org/kde/kscreen/osd` | these programs look beside themselves on the disk before they take the page that is inside them |
+| On-screen keyboard | files in the modules `org.kde.plasma.keyboard.lib` and `QtQuick.VirtualKeyboard.Styles.Breeze` | `install.sh` takes the line `prefer` out of each module's `qmldir` |
+| Sounds | `draw/sounds.py` writes the sound theme `tgos` at the build | a default in `/etc/xdg/kdeglobals`; a theme that somebody chose stays. A sound that it lacks comes from KDE's Ocean |
+
+`check.py` stops the build when one of these programs or modules no longer has the names that our files use. The question for a password (polkit) is still KDE's page: its program loads it from inside itself and never looks on the disk, so only the colors and the style reach it.
 
 ## What Plasma does and does not do (6.8.4)
 
@@ -121,7 +243,22 @@ Both packages have KDE's names and stand before KDE's, and a second name for KDE
 
 ## Programs made with GTK 4
 
+The measures (corners, heights, weights, times) and the few words of the store and the dashboard that need a rule of their own are in `draw/gtk4.css`; `draw/colors.py` puts the colors
+before them. A window made with GTK 4 draws its frame itself, so its corner, shadow and buttons have the numbers of the frame of every other window.
+
 They read their colors from the account's own folder and from nowhere else. Bazzite puts a small file for round corners there (`kde_window_geometry.css`), which every
 account's `gtk.css` reads. Ours has its name and adds the colors. An account from before the look gets it at its next login if it has Bazzite's file as it came; a file
 that somebody has changed stays. The colors for light and dark stand in queries (`@media (prefers-color-scheme: ...)`), so an open window follows the switch between the
 two, and a program with an older GTK, which does not know them, keeps its own colors. The accent color is the one from the settings.
+
+## Programs made with GTK 3
+
+Disks, Firewall, Input Remapper, Web Apps, Lutris and the boxes that scripts open with `zenity` or `yad`. `draw/gtk3.py` writes their theme while the image is built, from the rules
+of [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) (`draw/adw-gtk3.css`, kept as it came) with the colors, corners, weights and times of the look, and `draw/gtk3.css` behind them.
+
+- **It has the name of KDE's theme, `Breeze`, and stands in its place** ([D-520](../../docs/decisions.md#d-520)). KDE hands its colors and its window buttons to a theme of that name only. The theme names KDE's colors
+  and has none of its own, so an open window follows the switch between light and dark and another accent color.
+- GTK leaves out a rule that it cannot read and tells nobody. `check.py` therefore lets the image's own GTK 3 and GTK 4 read both sets of rules, and the build stops at the first line that they do not understand.
+- `:not(#x)` in a selector is always true. It makes a rule count more than those of adw-gtk3, which name every state; GTK 3 has no `!important`.
+- `@theme_selected_bg_color` is what programs paint under a chosen thing themselves. It is the pale blue of a chosen line in a table and not the accent color: Disks writes on it in the color of its other words.
+- A GTK 3 program from Flathub cannot see this theme. Flathub has a copy of KDE's for them: our colors, KDE's shapes (KI-650).

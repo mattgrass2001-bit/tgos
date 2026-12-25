@@ -42,11 +42,11 @@ def test_the_texts_of_kde_are_found_under_the_second_name(tmp_path):
     """Plasma looks for the translations of an item under its second name: without the links the notices are English in every language."""
     words = tmp_path / "usr/share/locale/de/LC_MESSAGES"
     words.mkdir(parents=True)
-    for name in "digitalclock", "notifications", "kickoff":
-        (words / f"plasma_applet_org.kde.plasma.{name}.mo").write_text(name)
+    for name in "plasma.digitalclock", "plasma.notifications", "plasma.kickoff", "kscreen":
+        (words / f"plasma_applet_org.kde.{name}.mo").write_text(name)
     for _ in range(2):
         subprocess.run(["bash", LOOK / "install.sh", tmp_path], check=True, capture_output=True)
-    assert {p.name: p.read_text() for p in words.glob("*.tgos.*")} == {f"plasma_applet_org.tgos.{n}.mo": n for n in ("digitalclock", "notifications")}
+    assert {p.name: p.read_text() for p in words.glob("*.tgos.*")} == {f"plasma_applet_org.tgos.{n.split('.')[-1]}.mo": n for n in ("plasma.digitalclock", "plasma.notifications", "kscreen")}
 
 
 def test_notices_come_at_the_top_and_a_persons_choice_wins(tmp_path):

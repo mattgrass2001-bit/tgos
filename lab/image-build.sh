@@ -7,6 +7,7 @@
 #
 # 1. syncs the build context (image/, src/tgos, data/, packaging/) from the repo to $LAB_ROOT/build/ctx
 #    (Linux filesystem: podman build contexts on /mnt/c are slow); refuses CRLF line endings in scripts/units;
+#    fetches what the compile step needs into it (packaging/look/build/fetch.sh; kept in $LAB_ROOT/build/fetched);
 #    brings in the base (lab/bases.sh), which must have Universal Blue's signature: nothing is built without it
 # 2. podman build --network=none (the build must not need the network) with a fixed SOURCE_DATE_EPOCH (base image
 #    creation time, or the date floor of lab/bases.sh where that is later) and --rewrite-timestamp, so equal inputs should give an equal image digest (--repro-check
@@ -35,7 +36,7 @@ while [[ $# -gt 0 ]]; do
     --evidence) EVID="$2"; shift 2 ;;
     --evidence-only) EVIDENCE_ONLY=1; shift ;;
     --repro-check) REPRO=1; shift ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) die "unknown option $1" ;;
   esac
 done
@@ -50,7 +51,13 @@ parts=(image src/tgos data)
 [[ -d "$REPO/packaging" ]] && parts+=(packaging)
 tar -C "$REPO" --exclude='__pycache__' --exclude='*.pyc' --owner=0 --group=0 -cf - "${parts[@]}" | tar -C "$CTX" -xf -
 mkdir -p "$CTX/packaging"
-# The packages of the everyday programs: the only part of the context that comes from the network, each with the checksum of the repository's list (D-530).
+# What the image build compiles needs packages and sources from the network, and the build has none: they come into the context here, checked by their sums, which so are part of
+# the context's digest (D-501). A version without that folder needs nothing.
+if [[ -e "$CTX/packaging/look/build/fetch.sh" ]]; then
+  TGOS_BUILD_CACHE="${TGOS_BUILD_CACHE:-$BUILD/fetched}" bash "$CTX/packaging/look/build/fetch.sh" "$CTX/packaging/look/build/fetched" >&2 \
+    || die "the packages for the compile step could not be fetched (see above): nothing is built"
+fi
+# The packages of the everyday programs: from the network too, each with the checksum of the repository's list (D-530).
 if [[ -e "$REPO/packaging/apps/fetch.sh" ]]; then
   bash "$REPO/packaging/apps/fetch.sh" "$BUILD/rpms" || die "the packages of the everyday programs did not come (see above): nothing is built"
   rm -rf "$CTX/packaging/apps/rpms"; cp -r "$BUILD/rpms" "$CTX/packaging/apps/rpms"
