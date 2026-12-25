@@ -289,7 +289,7 @@ To close it again, delete the file (or the files) and restart.
 
 From version 0.9 on, it works from the first sign-in when TGOS is in that language. Hold the Windows key and press the space bar to switch between it and English.
 
-In a TGOS in another language, open **System Settings**, **Virtual Keyboard**, choose **IBus Wayland** and press **Apply**. Then open a terminal, run `ibus-setup`, and add the language under **Input Method** **[UNTESTED]**.
+In a TGOS in another language, open **Settings**, **Virtual Keyboard**, choose **IBus Wayland** and press **Apply**. Then open Terminal, run `ibus-setup`, and add the language under **Input Method** **[UNTESTED]**.
 
 ## "My PC no longer finds another computer by its name"
 

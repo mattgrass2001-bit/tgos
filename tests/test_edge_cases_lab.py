@@ -2674,22 +2674,31 @@ class FirstEvening(Look):
     """A new PC with the everyday programs, without a browser and offline at first. LACKS: what of it does not come."""
 
     TILES = "Files", "Steam", "Lutris", "Store", "Settings", "Photos", "Videos", "Music", "Calculator", "Screenshot", "Security", "All apps", "Power"
-    PROGRAMS = "Pinned", "Files", "Photos", "Videos", "Music", "PDF Viewer", "Calculator", "Text Editor"
-    INSTALLERS = {"msi": "Play your Epic games with Heroic", "deb": "This program is packed for another Linux", "docx": "LibreOffice opens this file"}
+    SEARCH = {"pdf": "PDF Viewer", "text": "Text Editor", "calc": "Calculator", "code": "Kate's page", "bold": "Settings"}
+    INSTALLERS = {"msi": "Play your Epic games with Heroic", "deb": "This app is made for a different Linux", "docx": "LibreOffice opens this file"}
 
     def __init__(self, v, monkeypatch, *lacks):
         super().__init__(v, monkeypatch, *lacks)
-        self.online, self.waits, self.metered, self.hotel, self.firefox, self.removed, self.looks, self.window, self.runs = False, True, False, False, False, False, 0, "", set()
+        self.online, self.waits, self.metered, self.hotel, self.firefox, self.removed, self.looks, self.window, self.runs, self.files = False, True, False, False, False, False, 0, "", set(), {}
 
     def reader(self, name, value):
         if name or self.open not in ("menu", "all apps"):
             return super().reader(name, value)
         browsers = ["Firefox"] * self.firefox + ["Web Browser"] * (not self.firefox or "one browser" in self.lacks)
-        names = (*browsers, *self.TILES) if self.open == "menu" else (*self.PROGRAMS, *["Bold Brew"] * ("programs out of sight" in self.lacks))
+        names = [self.SEARCH.get(self.typed, "Nothing found"), *["Bold Brew"] * ("programs out of sight" in self.lacks)] if self.typed else (*browsers, *self.TILES)
         return "\n".join(f"button|{x}|||" for x in names if x not in self.lacks)
 
+    def keys(self, names):
+        self.typed = "" if names in (("meta_l",), ("esc",)) else self.typed + "".join(names)
+        kept, _ = self.typed, super().keys(names)
+        self.typed = kept
+
     def small_window(self, press):
-        if press == "Get Firefox":
+        if self.hotel and ec.Hotel.agreed:
+            self.window = "Getting Firefox|Cancel" if "the download after it" not in self.lacks else self.window
+        elif press == "Get Firefox":
+            if self.hotel and "the page of a hotel" not in self.lacks:
+                ec.Hotel.loaded.append(("/", "AppleWebKit"))
             self.window = "Welcome to the hotel" if self.hotel and "the page of a hotel" not in self.lacks else "Download Firefox?|Not Now" if self.metered and "a question first" not in self.lacks else "Getting Firefox"
         elif press.startswith("Search the Store") and "the Store" not in self.lacks:
             self.runs.add("bazaar")
@@ -2702,6 +2711,7 @@ class FirstEvening(Look):
             program, file = opened[1], opened[2] or ""
             self.window = self.INSTALLERS.get(file.rpartition(".")[2], "Get Firefox" if self.online or "a word when offline" in self.lacks else "You're offline|Open Network Settings")
             self.runs |= {program} - set(self.lacks)
+            self.files[program] = f"{program} {file}" if program not in self.lacks else ""
         if command == ec.FIREFOX:
             self.looks += self.online
             if self.looks == 9 and "Firefox by itself" not in self.lacks:
@@ -2715,11 +2725,12 @@ class FirstEvening(Look):
         self.runs -= {command.split()[-1]} if command.startswith("pkill") else set()
         for part, answer in {
                 "pgrep -f /app/lib/firefox": (int(not self.firefox), ""), "test -e ~/.config/tgos/browser-wanted": (int(not self.waits), ""), "is-active tgos-browser.service": (3, "inactive"),
-                "pgrep -x ": (int(command.split()[-1] not in self.runs), ""), "pgrep -f bazaar": (int("bazaar" not in self.runs), ""), "id -un": (0, "tgos"), "coredumpctl -q": (0, "koko" if "programs that stay" in self.lacks else ""),
+                "pgrep -nx ": (0, self.files.get((re.search(r"pgrep -nx (\w+)", command) or [0, ""])[1], "")), "pgrep -x ": (int(command.split()[-1] not in self.runs), ""), "connectivity check": (0, "portal" if self.hotel else "full"),
+                "GET /a-link-from-a-program": (0, "0" if "a link from another program" in self.lacks else "1"), "pgrep -f '[b]azaar'": (int("bazaar" not in self.runs), ""), "id -un": (0, "tgos"), "coredumpctl -q": (0, "koko" if "programs that stay" in self.lacks else ""),
                 "grep -h ^launchers=": (0, "launchers=" + "preferred://browser," * ("a place in the bar" not in self.lacks) + "preferred://filemanager,applications:steam.desktop"),
                 "gio mime x-scheme-handler/https": (0, "No default applications" if "links of GTK" in self.lacks else "Default application: zz.tgos.Browser.desktop"), "nmcli -t -f NAME": (0, "Wired connection 1"),
                 "xdg-settings get default-web-browser": (0, "org.mozilla.firefox.desktop\n" + ("zz.tgos.Browser.desktop" if "the browser for links" in self.lacks else "org.mozilla.firefox.desktop")),
-                "Metered": (0, f"u {1 if self.metered else 4}"), "-u lab-hotel | grep -c": (0, "0"), "isModuleAutoloaded": (0, "true" if "no question for money" in self.lacks else "false"), "loadedModules": (0, "keyboard mprisservice")}.items():
+                "Metered": (0, f"u {1 if self.metered else 4}"), "isModuleAutoloaded": (0, "true" if "no question for money" in self.lacks else "false"), "loadedModules": (0, "keyboard mprisservice")}.items():
             if part in command:
                 return answer
         return super().ssh(command)
@@ -2730,8 +2741,8 @@ class FirstEvening(Look):
     ("a place in the bar", "the browser's place is the first in the bar"), ("a word when offline", "without a connection a link says so"), ("links of GTK", "a link in a program made with GTK"),
     ("Firefox by itself", "Firefox has come by itself"), ("the link that waited", "and it opened the link that was waiting"), ("the browser for links", "it is the browser for links and pages"),
     ("a browser that stays away", "a browser that somebody removed doesn't come back"), ("a question first", "a metered connection is asked for first"), ("the page of a hotel", "the page of a Wi-Fi opens without a browser"),
-    ("okular", "letter.pdf opens in PDF Viewer (light)"), ("kalk", "Calculator opens (dark)"), ("the Store", "the button opens the Store"), ("PDF Viewer", "the everyday programs are in the start menu"),
-    ("programs out of sight", "and no second editor, no tool for a terminal"), ("no question for money", "KDE doesn't ask for a donation"), ("programs that stay", "no program has crashed: koko")])
+    ("okular", "letter.pdf opens in PDF Viewer (light)"), ("kalk", "Calculator opens (dark)"), ("the Store", "the button opens the Store"), ("PDF Viewer", "a search for “pdf” in the start menu finds PDF Viewer"), ("the download after it", "and once somebody has agreed there, the download begins"),
+    ("a link from another program", "a link from another program opens in it"), ("programs out of sight", "a search for “bold” in the start menu does not show Bold Brew"), ("no question for money", "KDE doesn't ask for a donation"), ("programs that stay", "no program has crashed: koko")])
 def test_a_new_pc_without_a_part_of_the_everyday_programs_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)

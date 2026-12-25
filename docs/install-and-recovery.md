@@ -491,7 +491,7 @@ anti-cheat was seen to let the game run on Valve's SteamOS and to refuse other L
 same list, your games first; since 0.1.9 it also puts your PC's own Secure Boot, TPM and measured-boot checks next to each such
 statement (E-108; from 0.9 on with **Advanced** on). Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it.
 
-**Your programs.** From version 0.9 on, a new TGOS opens photos, videos, music, PDF files and notes, and has a calculator. **Firefox** comes by itself as soon as the PC is online: up to about 700 MB, once. Over a connection
+**Your programs.** From version 0.9 on, a new TGOS opens photos, videos, music, PDF files and notes, and has a calculator. **Firefox** comes by itself as soon as the PC is online: up to about 700 MB, or 1.1 GB with an NVIDIA graphics card, once. Over a connection
 that is marked as metered it waits until you press its button in the bar. If you remove Firefox, it stays away.
 
 - **More programs are in the Store,** in the bar and in the start menu. Search, press **Install**, and the program is in the start menu. It updates by itself, and you remove it in the same place.

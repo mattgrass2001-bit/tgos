@@ -9,7 +9,7 @@ when somebody opens an installer or an office file, and hides what a player has 
 
 | Where | What runs | Level |
 |---|---|---|
-| Unit tests, `tests/test_look_apps.py` | the program that keeps an account's choices, on made-up homes; the names and the answers of both small windows; the download's steps with a stand-in for Flatpak; the list of packages; what is hidden, on made-up bases | UNIT |
+| Unit tests, `tests/test_look_apps.py` | the program that keeps an account's choices, on made-up homes; the names and the answers of both small windows; every button of them and the download's steps, with stand-ins for GTK, NetworkManager and Flatpak; the list of packages; what is hidden, on made-up bases | UNIT |
 | A container | the pinned base's own files with the packages in place, Plasma 6.8.4 on another compositor (sway) without a graphics card: pictures, clicks, Dolphin, Settings, the real download of Firefox from Flathub | UNIT: nothing started |
 | The lab cases `the-everyday-programs-of-a-new-pc` and `typing-japanese-korean-and-chinese` (`lab/edge-cases.py`) | a VM on one of GitHub's machines: a first sign-in without a network, then with one, by keyboard, with pictures | VIRTUAL, in work |
 
@@ -44,7 +44,11 @@ All five that were taken are KDE projects under the GPL or LGPL, which allow shi
 In the container, with the real Flathub: a link opens the window "Web Browser". The download through it took 25 seconds there and ended with Firefox. The globe in the bar turned into Firefox's button by itself, back into the globe when Firefox
 was removed, and into Brave's when only Brave was there. Without a connection the window says "You're offline", over a metered one it asks first, and it shows the page of a Wi-Fi that wants a sign-in.
 
-The first download is up to about 700 MB: Firefox itself has 133 MB, and the parts that all Flatpaks share (system files, graphics, codecs) the rest. It comes once.
+The first download is up to about 700 MB: Firefox itself has 133 MB, and the parts that all Flatpaks share (system files, graphics, codecs) the rest. With NVIDIA graphics Flatpak brings that driver too, and it is about 1.1 GB. It comes once.
+
+On a whole virtual PC (VIRTUAL, GitHub's run 51682811330, an earlier state of this branch over the day's developer build): the PC was offline at the first sign-in, and a link opened the window that says so. **80 seconds after the connection Firefox was there and had
+opened that link.** It did not come back after it was removed, and over a metered connection the window asked first. In the same run the five programs, the text editor and the answers for installers opened in light and dark. Three checks of that run failed because
+they asked in the wrong way: for the default browser outside the desktop's own surroundings, for a Wi-Fi's page at an address where NetworkManager's question never arrives, and for names in a list that holds only the rows in sight.
 
 ## Which program opens what (E-1063)
 
@@ -57,7 +61,9 @@ these programs, and its own choice stayed. The second sign-in changed nothing. T
 
 ## Typing in Japanese, Korean and Chinese (E-1065)
 
-Read in the base: IBus with Anthy, Hangul, Libpinyin and others is there, nothing starts it, and KWin starts the program that `InputMethod` in `kwinrc` names. The program that sets it at the first sign-in is tested on made-up accounts. Whether a word can be typed is for the lab case to show.
+Read in the base: IBus with Anthy, Hangul, Libpinyin and others is there, nothing starts it, and KWin starts the program that `InputMethod` in `kwinrc` names. The program that sets it at the first sign-in is tested on made-up accounts. On a whole virtual PC (the same run) a word in Japanese could be typed at the first
+sign-in, after one press of the Windows key and the space bar. The same account in Korean could not, and in Chinese it got Japanese letters: IBus writes its list of languages once, at its very first start, and Korean begins with Latin letters until somebody presses a
+key that only Korean keyboards have. Both are repaired since then, and the lab case now asks for the very word.
 
 ## Out of sight (E-1066)
 
