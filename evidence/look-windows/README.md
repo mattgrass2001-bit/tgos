@@ -1,4 +1,4 @@
-# The windows of TGOS's look: what was seen where (E-1010 to E-1014, 2026-12-24 and 2026-12-25)
+# The windows of TGOS's look: what was seen where (E-1010 to E-1015, 2026-12-24 and 2026-12-25)
 
 Frames, motion, Alt+Tab, the outline when a window is dragged to an edge, and the pointer. What they are: [packaging/look](../../packaging/look/README.md). Why they are made this way:
 [D-505](../../docs/decisions.md#d-505), [D-506](../../docs/decisions.md#d-506), [D-507](../../docs/decisions.md#d-507).
@@ -75,6 +75,20 @@ A whole build of the branch (commit `e1f0092f`, base 45.20261221, before the flo
 
 Before it, two independent reviews ([what a review is here](../../docs/overview.md#method)) and a first round of odd situations looked for mistakes. What they found is repaired, each with a test, among it: a slow machine on which the check in the image build could miss a motion, an account whose
 `kwinrc` cannot be read or is a link, and the way back for an account that uses only the frame of the look.
+
+## A ghost on the way back from maximized (E-1015)
+
+On the development PC (developer build of `e6ac8ea9`, a graphics card of AMD's) ghosts of windows were seen sometimes when a maximized window became a normal one. That is a report without a record. The cause was looked for in the container (UNIT), because a picture that KWin takes of the
+screen is drawn anew and cannot show such a fault: KWin was stopped in the middle of a motion, and the buffers that it had put on the screen were read.
+
+- **What it was:** the motion laid the picture of the maximized window over the smaller one and faded it out within 200 ms. The title bar and the borders of the two are in different places. A program that draws its own frame has a shadow only as long as it is not maximized, and KWin
+  stretches the old picture over the shadow of now. So a see-through second window stood around the first: [before](ghost-before.png).
+- **Now** a window that gets smaller, or that draws its own frame, shows at once what it shows now: [after](ghost-after.png). Until the program has answered, its old picture stays as before. A window with the system's frame that grows to the whole screen still fades.
+- **Counted:** a press on the button, a pull at the title bar, and a press in the middle of the motion, 14 times each, with a program that has the system's frame, one with its own, and one with its own that takes 60 ms longer to draw. Before, 30 of the 126 pictures had more than 10,000 points
+  of the see-through second window, up to 277,091; now none has. The largest number now is 8,648, the soft line between the title bar and the content.
+- **Nothing is left behind:** after each motion the buffer on the screen was compared with a picture drawn anew. They were the same but for the pointer, and once a sign beside the clock, before the repair too.
+
+The test `test_a_window_that_gets_smaller_is_seen_once` fails with the old motion. The way back from full screen, which has a motion of its own, had no ghost in 42 pictures. The repair has not been seen on a PC yet.
 
 ## Runs that are still to be made
 
