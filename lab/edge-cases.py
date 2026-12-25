@@ -7712,7 +7712,7 @@ def the_look_of_the_programs(v: Edge):
     keys(v, 0.1, "esc")
     wait(3)
     said = v.answer("cat ~/lab-asked 2>/dev/null || echo asks")
-    v.r.check(said == "126", f"Escape says no: {said}")
+    v.r.check(said in ("126", "127"), f"Escape says no, and the program stays without the rights: {said}")             # pkexec's 126 is a question that was closed, 127 one that got no right answer before
     said = ask_for_the_password(v, "", PASSWORD)
     v.r.check(said == "0", f"the right password lets the program go on: {said}")
 

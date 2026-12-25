@@ -4867,10 +4867,10 @@ index 0000000..62d376a
 +}
 diff --git a/kstyle/tgosplaces.cpp b/kstyle/tgosplaces.cpp
 new file mode 100644
-index 0000000..1c51587
+index 0000000..3a2049c
 --- /dev/null
 +++ b/kstyle/tgosplaces.cpp
-@@ -0,0 +1,217 @@
+@@ -0,0 +1,221 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 The TGOS project
 + *
@@ -4946,8 +4946,8 @@ index 0000000..1c51587
 +        const QPointer<Places> self(this);
 +        const QPointer<QAbstractItemView> list(view);
 +        _pool->start([self, list, path]() {
-+            const QStorageInfo info(path);
-+            const qreal used = info.isValid() && info.bytesTotal() > 0 ? 1.0 - qreal(info.bytesFree()) / qreal(info.bytesTotal()) : -1.0;
++            const QStorageInfo info(path); // what nobody can write on is always full: a disc, and the system's own files
++            const qreal used = info.isValid() && !info.isReadOnly() && info.bytesTotal() > 0 ? 1.0 - qreal(info.bytesFree()) / qreal(info.bytesTotal()) : -1.0;
 +            QMetaObject::invokeMethod(
 +                qApp,
 +                [self, list, path, used]() {
@@ -5050,8 +5050,8 @@ index 0000000..1c51587
 +
 +    // how full it is
 +    qreal used = -1;
++    const QUrl url = index.data(UrlRole).toUrl();
 +    if (index.data(CapacityBarRecommendedRole).toBool()) {
-+        const QUrl url = index.data(UrlRole).toUrl();
 +        used = this->used(url.isLocalFile() ? url.toLocalFile() : QString(), const_cast<QAbstractItemView *>(view));
 +    }
 +    if (used >= 0) {
@@ -5075,12 +5075,16 @@ index 0000000..1c51587
 +        words.setHeight(height);
 +    }
 +
-+    // its name
++    // its name. The system's own files have none in KIO, where the root of the file system is an image instead of a disk
++    QString name = index.data(Qt::DisplayRole).toString();
++    if (name.isEmpty() && url.isLocalFile() && url.toLocalFile() == QLatin1String("/")) {
++        name = QStringLiteral("TGOS");
++    }
 +    painter->setPen(text);
 +    painter->setFont(option->font);
 +    painter->drawText(mirrored(words),
 +                      int(QStyle::visualAlignment(option->direction, Qt::AlignLeft)) | Qt::AlignVCenter | Qt::TextSingleLine,
-+                      option->fontMetrics.elidedText(index.data(Qt::DisplayRole).toString(), Qt::ElideRight, words.width()));
++                      option->fontMetrics.elidedText(name, Qt::ElideRight, words.width()));
 +
 +    // the rest is KIO's drawing of the same line. Nobody sees it
 +    painter->setClipRect(QRect(0, 0, 0, 0));

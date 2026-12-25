@@ -2687,7 +2687,7 @@ class Programs:
 
     def keys(self, names):
         if names == ("esc",) and self.asks and "Escape" not in self.lacks:
-            self.asks, self.ended = False, "126"
+            self.asks, self.ended = False, "127" if self.wrong else "126"
         elif names == ("esc",) and not self.asks and "a question that takes no" not in self.lacks:
             self.answer = "1"
 
@@ -2752,7 +2752,7 @@ class Programs:
     ("a wrong password", "after a wrong password the question stays and says so: 0"), ("a word about a wrong password", "after a wrong password the question stays and says so: asks"),
     ("the look's password window", "the question for the password is the look's own window: 630"), ("whose password", "it says whose password it wants"), ("a control", "the question for the password is KDE's: 440"),
     ("a question", "another program asks for remote control (english), and no word is cut: 0"), ("words that fit", "another program asks for remote control (german-large-letters), and no word is cut"),
-    ("a question that takes no", "Escape says no: "), ("Escape", "Escape says no: asks"), ("the right password", "the right password lets the program go on: asks"),
+    ("a question that takes no", "Escape says no: "), ("Escape", "Escape says no, and the program stays without the rights: asks"), ("the right password", "the right password lets the program go on: asks"),
     ("speed", "programs open as fast as with KDE's style"), ("a time", "programs open as fast as with KDE's style"), ("a file without errors", "none of the QML files that the look has changed says an error"),
     ("a program that stays", "no program has crashed"), ("a desktop without the style", "the desktop is open all the same"), ("a style that is damaged", "(the file is not the style)"),
     ("Files without the style", "and everything draws with KDE's"), ("the password without the style", "and the administrator's password still works: asks"), ("a program that stays without the style", "and no program has crashed"),
