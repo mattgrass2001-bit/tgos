@@ -4,7 +4,8 @@ What it is and how it is built: [packaging/look](../../packaging/look/README.md#
 [the runs](../look-compile-step/runs.txt).
 
 **In short:** Files, Terminal, the text editors, Archives, System Monitor, About This PC and Settings draw with TGOS's own style on a real start in a VM, in light and dark (VIRTUAL). Files, Terminal and Text Editor open as fast as with KDE's
-style; Settings took 59 ms longer, in 848 ms. When the style cannot be loaded, the desktop and every program start with KDE's Breeze and the administrator's password still works. No real PC has shown it yet, and KWin drew with the processor there.
+style; Settings took 45 to 59 ms longer. When the style cannot be loaded, the desktop and every program start with KDE's Breeze and the administrator's password still works. A password typed at the login screen right after a start was lost
+four times of four, for a reason that is not known ([below](#logins-that-took-no-password)). No real PC has shown it yet, and KWin drew with the processor there.
 
 ## How it was tried
 
@@ -19,7 +20,8 @@ style; Settings took 59 ms longer, in 848 ms. When the style cannot be loaded, t
 | Run | State | What it found |
 |---|---|---|
 | [1](https://github.com/mattgrass2001-bit/tgos/actions/runs/51703132939) | `33b70b3e`, the branch's files over the developer build | 15 of 16 checks passed ([the lines](run-1.txt)). The one that failed expected the wrong number: `pkexec` ends with 127 and not with 126 when somebody gives up after a wrong password. The case takes both now. |
-| [1](https://github.com/mattgrass2001-bit/tgos/actions/runs/51703132939), second machine | the same, as a whole image built from the branch | `the-look-on-the-desktop` passed 35 of 38 checks and `a-start-without-warnings` 9 of 11. All five that failed come from two logins that took no password ([below](#two-logins-that-took-no-password)). |
+| [1](https://github.com/mattgrass2001-bit/tgos/actions/runs/51703132939), second machine | the same, as a whole image built from the branch | `the-look-on-the-desktop` passed 35 of 38 checks and `a-start-without-warnings` 9 of 11. All five that failed come from two logins that took no password ([below](#logins-that-took-no-password)). |
+| [2](https://github.com/mattgrass2001-bit/tgos/actions/runs/51708011182) | `62ed88ea`, a whole image built from the branch, with the repairs of the review | `the-look-on-the-desktop` passed all 38 checks, `the-look-of-the-programs` all 23, `a-start-without-warnings` 10 of 11 ([the lines](run-2.txt)). The one that failed is a login that took no password. |
 
 How long a program takes from its start until its window has a picture, the middle of seven starts, in run 1:
 
@@ -29,6 +31,8 @@ How long a program takes from its start until its window has a picture, the midd
 | Terminal | 235 ms | 231 ms |
 | Text Editor | 186 ms | 186 ms |
 | Settings | 848 ms | 789 ms |
+
+In run 2: Files 213 ms with TGOS's style and 206 with Breeze, Terminal 195 and 194, Text Editor 165 and 164, Settings 754 and 709.
 
 The case fails when a program needs more than 1.2 times the time with Breeze and 80 ms on top.
 
@@ -40,23 +44,25 @@ In the VM the file `tgos6.so` was replaced by a text. After the next start the d
 
 In the container the file was also missing, cut in half, without one name that it needs from Qt, and marked as made for a newer Qt. Every program and the desktop ran with Breeze each time, with the style as it is after the repairs of the review ([the output](damaged-files.txt); `whole` is the undamaged file).
 
-## Two logins that took no password
+## Logins that took no password
 
-On the whole image two of four logins ended at the login screen, one of them with "Authentication failure" in the log. In the 17 test jobs before it, without the style, 1 of 59 checks for an open desktop had failed, so the style was a suspect. What we found:
+On whole images with the style every login that was typed as soon as the PC answered was lost: two of two in run 1, two of two in run 2. None of four such early logins was lost in runs of the same cases without the style. All seven
+logins for which the lab case waited 20 seconds went through. One of the four lost ones was typed a second time, and that was taken; the other three were not tried again. Without the style one login that waited was lost once. What we found:
 
-- The two that failed are the two for which the lab case typed as soon as the PC answered. The two for which it waited 20 seconds went through, and so did both on the other machine.
 - The login screen's own program does not load the style: its controls are QML. Only KWin does, which hands the keys on.
-- In the container the login screen had its first picture after 2.50 to 2.66 seconds with TGOS's style and after 2.50 to 2.72 with Breeze, six starts each, on one processor.
-- Every key of a word typed there arrived with both styles, also with four other programs on the same processor. The first key took 292 ms with TGOS's style and 276 with Breeze, every other one at most 8 ms.
+- In the container the login screen had its first picture after 2.50 to 2.66 seconds with TGOS's style and after 2.50 to 2.72 with Breeze, six starts each, on one processor. With nothing of it in memory, as after a start, it took 2.62 to 2.82
+  seconds and 2.73 to 2.89, five starts each.
+- Every key of a password arrived in its field with both styles, also when the typing began 0.3 seconds after the login screen's start, and with four other programs on the same processor.
 
-So the most likely reason is a key that came before the login screen was ready. The cases wait now. It is not proven: a real start reads from a cold disk, and the container does not. The lab case `the-login-screen-takes-the-password` logs in twelve times, with both styles in turns, and is still owed.
+So the VM shows a difference and the container shows none. The reason is not known, and until it is, this counts as a fault of the style: [KI-611](../../docs/known-issues.md). Four against four is a small number, and the four without the
+style come from other runs. The other lab cases wait before they type now.
 
 ## Runs still owed
 
 The style went into `dev`, the channel for untested builds, before these runs:
 
-1. `the-look-of-the-programs`, `the-look-on-the-desktop` and `a-start-without-warnings` on a whole image with the repairs of the review ([started](https://github.com/mattgrass2001-bit/tgos/actions/runs/51708011182), its result is not in this record).
-2. `the-login-screen-takes-the-password`, and `a-start-without-warnings` once more with the wait.
+1. `the-login-screen-takes-the-password`, twelve logins that wait, with both styles in turns, and `a-start-without-warnings` once more with the wait ([started](https://github.com/mattgrass2001-bit/tgos/actions/runs/51712548973), its result is not in this record).
+2. The same number of real starts, both styles in turns, with the password typed as soon as the PC answers, and a second time when the first was lost. No case does that yet.
 
 ## What a second review found
 
