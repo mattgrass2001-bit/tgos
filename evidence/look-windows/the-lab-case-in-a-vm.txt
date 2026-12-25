@@ -1,0 +1,46 @@
+the-windows-of-the-look: cases D-505. VIRTUAL. 2026-12-25 02:17:09Z, seed 1798164100, e1f0092f3f079afaf7146015508cb7ecba3bde53, as installed
+the PC runs sha256:cab8bdbadee1169938b47551899dd3430ae70cf9123f980b4e7947c6d226e948: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: KWin has loaded the frame of the look: org.tgos.frame
++++ ok: windows move when they open, close, grow and go to the bar
+picture: windows-01-dark.png
++++ ok: each of these runs while its step is under way: setMaximize(true, true): as 2 blur maximize; setMaximize(false, false): as 2 blur maximize; minimized = true: as 2 blur squash; minimized = false: as 2 blur squash; fullScreen = true: as 2 blur fullscreen; fullScreen = false: as 2 blur fullscreen; a program opens: as 2 blur scale; it closes: as 2 blur scale
++++ ok: each of five windows has a title bar of 40 and no other border: {'A normal window': (40, 0, 40), 'A question': (40, 0, 40), 'A very long title that says much more than fits into a bar of this width, so it has to end somewhere': (40, 0, 40), 'Small': (40, 0, 40), 'שלום': (40, 0, 40)}
+picture: windows-02-maximized.png
++++ ok: Window Maximize: the title bar stays, at the edge of the screen: [0, 0, 1920, 1028]
+picture: windows-02-as-high-as-the-screen.png
++++ ok: Window Maximize Vertical: the title bar stays, at the edge of the screen: [60, 0, 640, 1028]
+picture: windows-03-left-half.png
++++ ok: Window Quick Tile Left: the title bar stays, at the edge of the screen: [0, 0, 960, 1028]
+picture: windows-04-full-screen.png
++++ ok: over the whole screen a window has no frame, so nothing of ours runs for a game: [0, 0, 1920, 1080] [0, 0, 1920, 1080]
++++ ok: and it has it again afterwards
+picture: windows-05-after-sixty-changes.png
++++ ok: after sixty changes in three seconds the window looks as before: [60, 60, 640, 360]
+picture: windows-06-alt-tab.png
++++ ok: Alt+Tab goes to another window: ['שלום']
+picture: windows-07-the-place-where-it-will-land.png
++++ FAILED: a window that is dragged to the left edge takes the left half: [60, 60, 640, 360]
+picture: windows-08-the-pointer-on-close.png
++++ ok: a press on the cross closes the window
+picture: windows-09-light.png
++++ ok: the title bars of open windows change with light and dark: {'light': ((255, 255, 255), (243, 245, 248)), 'dark': ((26, 28, 33), (32, 35, 42))}
++++ ok: somebody who has chosen another frame keeps it when light and dark change: org.kde.breeze
+picture: windows-10-the-preview-of-alt-tab.png
++++ ok: the settings can show a preview of Alt+Tab
+picture: windows-10-files-and-settings.png
+picture: windows-10-beside-a-program-with-its-own-frame.png
+picture: windows-11-scale-1.25.png
+picture: windows-11-scale-2.png
++++ ok: after other sizes of everything the title bar is the same as before
++++ ok: and the account has the look's frame again: org.tgos.frame
++++ ok: 200 changes of its size cost KWin no more than with KDE's own frame: 1760 ms, with KDE's 1930 ms of {'org.tgos.frame': [1760, 1830, 1800], 'org.kde.breeze': [1930, 1990, 2030]}
++++ ok: 200 changes of the keyboard cost KWin no more than with KDE's own frame: 5570 ms, with KDE's 5780 ms of {'org.tgos.frame': [5620, 5650, 5570], 'org.kde.breeze': [5780, 5900, 5890]}
++++ ok: KWin has nothing to say against the look's files:
+1 KWIN environment variables: QList("KWIN_COMPOSE=O2", "KWIN_EFFECTS_FORCE_ANIMATIONS=1")
++++ ok: KWin has run from the login to now
++++ ok: without the frame's file, as in an older version: the desktop is open
+picture: windows-12-without-the-file.png
++++ ok: and the windows have KDE's own: org.kde.breeze
++++ ok: tgos status: exit 3
+RESULT: FAIL (25 checks passed, 1 failed)

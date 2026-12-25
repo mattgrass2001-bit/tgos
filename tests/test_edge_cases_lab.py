@@ -2884,6 +2884,116 @@ def test_a_slow_desktop_does_not_pass(lacks, said, tmp_path, monkeypatch):
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+class Windows:
+    """KWin with TGOS's own frame around five windows. LACKS: what of it is not as it should be."""
+
+    PLACES = {"A normal window": (640, 360), "A question": (360, 190), "A very long title": (420, 200), "Small": (150, 120), "\u05e9\u05dc\u05d5\u05dd": (420, 180)}
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.v, self.lacks, self.light, self.library, self.active, self.clock, self.at, self.held = v, lacks, False, "org.tgos.frame", "A normal window", 0, (0, 0), None
+        self.windows = {name: [0, 0, *size] for name, size in self.PLACES.items()}
+        self.big, self.full, self.changes, self.starts = "", False, 0, 0
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(v, "screen", self.screen)
+        monkeypatch.setattr(v, "qmp", self.qmp)
+
+    def size(self, width, height):
+        self.starts += 1
+
+    def screen(self):
+        way = "active" if self.active == "A question" else "inactive"
+        color = {"active": b"\xff\xff\xff", "inactive": b"\xf3\xf5\xf8"}[way] if self.light else {"active": b"\x1a\x1c\x21", "inactive": b"\x20\x23\x2a"}[way]
+        if "a picture that heals" in self.lacks and self.changes:
+            color = b"\1\2\3"
+        return 1920, 1080, color * (1920 * 1080)
+
+    def qmp(self, command, events=(), **what):
+        self.v.asked.append((command, what))
+        for e in events:
+            data = e["data"]
+            if e["type"] == "abs":
+                self.at = (round(data["value"] * 1919 / 32767), self.at[1]) if data["axis"] == "x" else (self.at[0], round(data["value"] * 1079 / 32767))
+            elif e["type"] == "key" and data["key"]["data"] == "alt" and not data["down"] and "Alt+Tab" not in self.lacks:
+                self.active = "Small"
+            elif e["type"] == "btn" and data["down"]:
+                self.held = next((n for n, (x, y, w, _) in self.windows.items() if x <= self.at[0] < x + w and y <= self.at[1] < y + 40), None)
+            elif e["type"] == "btn" and self.held:
+                if self.at[0] == 0 and "the left edge" not in self.lacks:
+                    self.windows[self.held] = [0, 0, 960, 1028]
+                if self.held == "Small" and "the cross" not in self.lacks:
+                    del self.windows["Small"]
+
+    def shown(self, name):
+        frame = self.windows[name]
+        if name == "A normal window":
+            frame = {"Window Maximize": [0, 0, 1920, 1028], "Window Maximize Vertical": [60, 0, 640, 1028], "Window Quick Tile Left": [0, 0, 960, 1028]}.get(self.big, frame)
+        bar = 30 if "the height" in self.lacks else 40
+        if name == "A normal window" and self.full:
+            frame, bar = [0, 0, 1920, 1080], 40 if "a game without a frame" in self.lacks else 0
+        x, y, w, h = frame
+        return json.dumps({"name": name, "frame": frame, "inside": [x, y + bar, w, h - bar], "full": self.full, "active": name == self.active, "minimized": False})
+
+    def script(self, code):
+        """What the case's own lines in KWin do."""
+        if "say(JSON.stringify" in code:
+            return "\n".join(self.shown(name) for name in self.windows)
+        if at := re.search(r"const at = (\{.*?\});", code):
+            for start, (x, y) in json.loads(at[1]).items():
+                for name in self.windows:
+                    if name.startswith(start):
+                        self.windows[name] = [x, y, *((640, 360) if "width: 640" in code else self.windows[name][2:] if self.windows[name][2] != 960 else (640, 360))]
+        elif "setMaximize" in code:
+            self.changes += 1
+            if "a window that stays" in self.lacks:
+                self.windows["A normal window"] = [60, 60, 333, 360]
+        elif "QTimer" in code:
+            self.clock += 200 if self.library == "org.kde.breeze" or "a cheap frame" not in self.lacks else 900
+        elif chosen := re.search(r"w\.caption === '([^']+)'", code):
+            self.active = chosen[1]
+        return ""
+
+    def ssh(self, command):
+        if script := re.match(r"echo (\S+) \| base64 -d > ~/lab-\d+\.js", command):
+            return 0, self.script(base64.b64decode(script[1]).decode())
+        if "activeEffects" in command:
+            step = re.match(r"echo (\S+) \| base64 -d > ~/lab-step\.js", command)
+            name = next(x for part, x in (("setMaximize", "maximize"), ("minimized", "squash"), ("fullScreen", "fullscreen"), ("", "scale")) if part in (base64.b64decode(step[1]).decode() if step else ""))
+            return 0, "blur" if name in self.lacks else f"blur {name}"
+        if command == "cp ~/lab-kwinrc ~/.config/kwinrc; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2":
+            self.library = "org.tgos.frame"
+            return 0, ""
+        if "is-active lab-preview" in command:
+            return 0, "failed" if "the preview" in self.lacks else "active"
+        if "invokeShortcut" in command:
+            name = re.search("invokeShortcut '([^']+)'", command)[1]
+            if name == "Window Fullscreen":
+                self.full = not self.full
+            else:
+                self.big = "" if self.big == name else name
+            return 0, ""
+        if "supportInformation" in command:
+            gone = self.starts > 1 and "the way back" not in self.lacks or "the frame" in self.lacks
+            return 0, "org.kde.breeze" if gone else self.library
+        if "loadedEffects" in command:
+            return 0, json.dumps({"type": "as", "data": ["blur", "scale", "squash", "fullscreen", "fadingpopups", *["maximize"] * ("movement" not in self.lacks)]})
+        if "plasma-apply-lookandfeel" in command:
+            self.light = "light" in command and "light" not in self.lacks
+            self.library = "org.tgos.frame" if "a choice that stays" in self.lacks else self.library
+            return 0, ""
+        if chosen := re.search(r"--key library (org\S+);", command):
+            self.library = chosen[1]
+            return 0, ""
+        if "print ($14 + $15)" in command:
+            return 0, str(self.clock)
+        if "grep -viE 'lab-" in command:
+            return 0, "      1 file:///usr/share/kwin/outline/plasma/outline.qml:3: Type Window unavailable" if "a quiet log" in self.lacks else ""
+        if "NRestarts --value plasma-kwin_wayland" in command:
+            return 0, "Thu 2026-12-24 18:35:01 UTC 2101 1000 1000 SIGSEGV present /usr/bin/kwin_wayland 9.1M" if "a KWin that stays" in self.lacks else ""
+        if "-x plasmashell" in command:
+            return 0, "100"
+        return None
+
+
 class Messages:
     """The desktop with the notices of TGOS's look, as a screen reader finds it. LACKS: what of them does not work."""
 
@@ -2991,6 +3101,23 @@ class Messages:
         if "-x plasmashell" in command:
             return 0, "100"
         return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the frame", "KWin has loaded the frame of the look: org.kde.breeze"), ("movement", "but not by maximize"), ("the height", "has a title bar of 40"), ("a game without a frame", "a window has no frame, so nothing of ours runs for a game"),
+    ("a picture that heals", "after sixty changes in three seconds the window looks as before"), ("a window that stays", "after sixty changes in three seconds the window looks as before"), ("Alt+Tab", "Alt+Tab goes to another window"),
+    ("the left edge", "takes the left half"), ("the cross", "a press on the cross closes the window"), ("light", "the title bars of open windows change with light and dark"), ("a cheap frame", "200 changes of its size cost KWin no more"),
+    *((motion, "each of these runs while its step is under way") for motion in ("maximize", "squash", "fullscreen", "scale")), ("the preview", "the settings can show a preview of Alt+Tab"),
+    ("a choice that stays", "somebody who has chosen another frame keeps it"),
+    ("a quiet log", "KWin has nothing to say against the look's files"), ("a KWin that stays", "KWin has run from the login to now"), ("the way back", "and the windows have KDE's own"),
+])
+def test_windows_that_are_not_as_designed_do_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Windows(v, monkeypatch, lacks)
+    ec.CASES["the-windows-of-the-look"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert any(said in line for line in failed), failed
 
 
 @pytest.mark.parametrize("lacks, said", [
@@ -3199,7 +3326,8 @@ def healthy(name, tmp_path, monkeypatch):
                **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-notice-that-nobody-saw": lambda: Unseen(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
+               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v),
@@ -3228,6 +3356,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 
 @pytest.mark.parametrize("name, part", [
+    *(("the-windows-of-the-look", part) for part in ("supportInformation", "loadedEffects", "activeEffects", "is-active lab-preview", "print ($14 + $15)", "NRestarts", "_COMM=kwin_wayland | grep -viE")),
     *(("the-look-on-the-desktop", part) for part in ("python3 -W ignore", "wpctl", "isEffectLoaded", "loadedEffects", "pgrep -x ark", "NRestarts", "-t ksplashqml", "before-tgos-look")),
     *(("the-look-of-the-programs", part) for part in ("p=$(pgrep", "lab-asked 2>", "lab-opens.py 7", ".qml:[0-9]+", "coredumpctl")),
     *(("the-apps-that-are-not-kdes", part) for part in ("lab-app-reader.py '[t]gos/welcome$'", "[s]etup-portal|[z]enity", "cat ~/.local/state", "flatpak info", "Theme pars", "coredumpctl")),

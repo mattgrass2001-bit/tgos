@@ -559,7 +559,9 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
 
    It builds `localhost/tgos:dev` from a copy of `image/`, `src/tgos`, `data/` and `packaging/`, with `--network=none`, a fixed
    `SOURCE_DATE_EPOCH` and `--rewrite-timestamp`. Before the build it fetches the packages that the compile step for the look's plugins needs, about 75 MB
-   ([the compiled parts](../packaging/look/README.md#the-compiled-parts)); they stay in `/srv/tgos-lab/build/fetched` for the next time. `--repro-check` builds it again without cache under a second tag and
+   ([the compiled parts](../packaging/look/README.md#the-compiled-parts)); they stay in `/srv/tgos-lab/build/fetched` for the next time.
+   After the build `packaging/look/try-windows.py` opens, moves and closes windows in the new image's own KWin, for about half a minute (`windows.txt` in the evidence folder); an image whose windows fail
+   is not given out. It needs the kernel's `/dev/udmabuf`; without it the build says that the windows were not tried, and `lab/release_judge.py` refuses such an image. `--repro-check` builds it again without cache under a second tag and
    compares the image ids. Without `--evidence DIR` it replaces the records in `evidence/M4`. A missing base is pulled first.
    In the release build of 0.1.7 the build itself took 34 seconds for the desktop image and 38 for the NVIDIA image
    ([desktop](../evidence/M4/0.1.7/desktop/image-build.txt), [NVIDIA](../evidence/M4/0.1.7/nvidia-open/image-build.txt)).
