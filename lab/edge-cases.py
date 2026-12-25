@@ -6084,15 +6084,21 @@ def settings_found(v: Edge, what: str) -> tuple[list[str], list[list[str]], set[
 @case("KI-375", 20, before=True)
 def settings_in_the_start_proof_after_an_update(v: Edge):
     """A PC whose older version did not measure its settings (D-335), and two that ostree therefore keeps: the lists of libraries and of devices, which systemd wrote again at the
-    first start and which the versions with D-335 bring as it writes them. Its first start with the new version shows them, and the next one no longer."""
+    first start and which the versions with D-335 bring as it writes them. Its first start with the new version shows those of them that differ from the new version's own (the list of
+    libraries is the same when both versions have the same libraries), and the next one none."""
     seen = "stat -c '%y %n' /usr /etc/.updated /etc/ld.so.cache /etc/udev/hwdb.bin; sudo sha256sum /etc/ld.so.cache /usr/etc/ld.so.cache /etc/udev/hwdb.bin /usr/etc/udev/hwdb.bin"
-    v.r.say(v.out(seen))
+
+    def sums() -> dict[str, str]:
+        v.r.say(said := v.out(seen))
+        return {name: value for value, name in re.findall(r"(?m)^([0-9a-f]{64}) +(\S+)$", said)}
+    before = sums()
     v.update("older")
     v.restart()
     v.runs("older", "the update")
+    brought = sums()
+    old = {name for name in ("/etc/ld.so.cache", "/etc/udev/hwdb.bin") if name in before and before[name] != brought.get("/usr" + name)}
     _, _, names = settings_found(v, "the first start")
-    v.r.check(names == {"/etc/ld.so.cache", "/etc/udev/hwdb.bin"}, f"the first start: beside the lab's own changes the initrd found {sorted(names) or 'nothing'}")
-    v.r.say(v.out(seen))
+    v.r.check(bool(before) and names == old, f"the first start: beside the lab's own changes the initrd found {sorted(names) or 'nothing'}; the older version's differ in {sorted(old) or 'nothing'}")
     v.restart()
     words, _, names = settings_found(v, "the next start")
     v.r.check(any(w.startswith("tgos-settings:v1;") for w in words) and not names, f"the next start: beside the lab's own changes the initrd found {sorted(names) or 'nothing'}")

@@ -3347,10 +3347,18 @@ def test_a_version_before_the_settings_word_shows_the_layer_over_usr_as_pinned(t
 
 
 class ChangesOfAnUpdate(Changes):
-    """The same on a PC whose older version did not know D-335."""
-    def __init__(self, lacks=""):
+    """The same on a PC whose older version did not know D-335. SAME: the list of libraries is the same in both versions."""
+    def __init__(self, lacks="", same=False):
         super().__init__(lacks)
-        self.once = {"loader M /etc/ld.so.cache", "devices M /etc/udev/hwdb.bin"}
+        self.once = {"devices M /etc/udev/hwdb.bin"} | ({"loader M /etc/ld.so.cache"} if not same or lacks == "a list that did not change" else set())
+        self.same, self.looks = same, 0
+
+    def ssh(self, command):
+        if command.startswith("stat -c") and "/usr/etc/udev/hwdb.bin" in command:
+            self.looks += 1                                 # each start writes them again; the version that is there brings its own
+            new = {"/etc/ld.so.cache": "a" if self.same or self.looks > 1 else "b", "/usr/etc/ld.so.cache": "a", "/etc/udev/hwdb.bin": "c" if self.looks > 1 else "d", "/usr/etc/udev/hwdb.bin": "c"}
+            return 0, "1970-01-01 00:00:00.000000000 +0000 /usr\n" + "\n".join(f"{letter * 64}  {name}" for name, letter in new.items())
+        return super().ssh(command)
 
 
 def test_lists_that_stay_changed_after_an_update_do_not_pass(tmp_path, monkeypatch):
@@ -3361,6 +3369,18 @@ def test_lists_that_stay_changed_after_an_update_do_not_pass(tmp_path, monkeypat
     ec.CASES["settings-in-the-start-proof-after-an-update"][0](v)
     v.r.file.flush()
     assert v.r.bad == 1 and "+++ FAILED: the next start: beside the lab's own changes the initrd found ['/etc/ld.so.cache', '/etc/udev/hwdb.bin']" in (tmp_path / "case.txt").read_text()
+
+
+@pytest.mark.parametrize("lacks, bad", [("", 0), ("a list that did not change", 1)])
+def test_an_update_with_the_same_libraries_shows_only_the_other_list(tmp_path, monkeypatch, lacks, bad):
+    """From 0.1.10 to a build on the same base (E-1051): the list of libraries is the same file, and the start proof does not name it."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.now = v.next = v.last = "before"
+    v.disks = ChangesOfAnUpdate(lacks, same=True)
+    ec.CASES["settings-in-the-start-proof-after-an-update"][0](v)
+    v.r.file.flush()
+    assert v.r.bad == bad and "the older version's differ in ['/etc/udev/hwdb.bin']" in (tmp_path / "case.txt").read_text()
 
 
 GOOD = Dry.word
