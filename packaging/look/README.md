@@ -103,6 +103,20 @@ KDE's service receives and keeps the notices, and KDE's program decides when eac
 
 Both packages have KDE's names and stand before KDE's, and a second name for KDE's program (`X-Plasma-RootPath`) makes Plasma take our files and KDE's compiled types together. `bench/noticeperf.py` measures on a running desktop what a flood of notices costs, and fails above its limits.
 
+## The other pop-ups
+
+The tray, the clipboard and the rest are built like the notices (D-516): KDE's programs keep the lists, the disks, the players and the screens, and only what is seen is ours.
+
+| What | Where | How KDE takes it |
+|---|---|---|
+| Tray and hidden signs, plugged-in devices, media player, screens, list of words | the packages `org.kde.plasma.systemtray`, `.devicenotifier`, `.mediacontroller`, `org.kde.kscreen`, `org.kde.plasma.kimpanel` | a second name for KDE's program (`X-Plasma-RootPath`), as for the notices |
+| Clipboard | `/usr/lib64/qt6/qml/org/tgos/clipboard`, shown by the package `org.kde.plasma.clipboard` and at the pointer (Meta+V) | the same, and one file in KDE's module `org.kde.plasma.private.clipboard` |
+| Emoji choice (Meta+.) and choice of screens (Meta+P) | `/usr/bin/org/kde/plasma/emoji/app`, `/usr/libexec/org/kde/kscreen/osd` | these programs look beside themselves on the disk before they take the page that is inside them |
+| On-screen keyboard | files in the modules `org.kde.plasma.keyboard.lib` and `QtQuick.VirtualKeyboard.Styles.Breeze` | `install.sh` takes the line `prefer` out of each module's `qmldir` |
+| Sounds | `draw/sounds.py` writes the sound theme `tgos` at the build | a default in `/etc/xdg/kdeglobals`; a theme that somebody chose stays. A sound that it lacks comes from KDE's Ocean |
+
+`check.py` stops the build when one of these programs or modules no longer has the names that our files use. The question for a password (polkit) is still KDE's page: its program loads it from inside itself and never looks on the disk, so only the colors and the style reach it.
+
 ## What Plasma does and does not do (6.8.4)
 
 - The settings of a look (`contents/defaults`) are copied into an account at its first start with the look, and again only when another look is chosen.

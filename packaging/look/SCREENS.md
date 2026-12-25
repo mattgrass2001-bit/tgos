@@ -29,13 +29,13 @@ tidying up. **0** is the start menu, the status panel, the bar and the parts tha
 | Programs on the bar: buttons, previews, right-click menu | own | the shape of the right-click menu comes from part 1 | 0 |
 | Desktop: icons, right-click menu, selection | colors | the menu comes from part 1; a look at the rest | 0 |
 | Search bar (Alt+Space) | the look's field, rows and buttons on KDE's layout | nothing | 0 |
-| Clock and calendar | colors | a pop-up of our own | 4 |
-| Notices and their list | colors | cards of our own; "Restart now" asks first | 4 |
-| Clipboard, plugged-in devices, media player, the arrow for more signs | colors | one shape for all of them | 4 |
-| Choice of screens (Meta+P) | colors | the shape of the volume message | 4 |
+| Clock and calendar | own | nothing | 4 |
+| Notices and their list | own | "Restart now" asks first | 4 |
+| Clipboard, plugged-in devices, media player, the arrow for more signs | own | their run on a virtual PC (KI-641) | 4 |
+| Choice of screens (Meta+P) | own | their run on a virtual PC (KI-641) | 4 |
 | Add widgets, edit mode, wallpaper settings | colors | part 1 | 1 |
-| Emoji choice, candidate list for Chinese, Japanese and Korean, on-screen keyboard | colors | a look, and repairs where they do not fit | 4 |
-| Sounds | old | a quiet set of our own, or none at sign-in | 4 |
+| Emoji choice, candidate list for Chinese, Japanese and Korean, on-screen keyboard | own | their run on a virtual PC (KI-641) | 4 |
+| Sounds | own, none at sign-in | their run on a virtual PC (KI-641) | 4 |
 
 ## Windows
 
