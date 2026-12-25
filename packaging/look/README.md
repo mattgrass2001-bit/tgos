@@ -19,6 +19,9 @@ rejected: [D-415 to D-419](../../docs/decisions.md#d-415). What was seen where: 
 | The status panel: network, sound, Bluetooth, brightness, power, Do Not Disturb, dark mode | `files/usr/share/plasma/plasmoids/org.kde.plasma.volume` | by hand |
 | The buttons of the bar, the pictures of open windows above them, their menus | not kept here: KDE's own files, taken out of its program by `resources.py` and changed in a few places by `taskbar.py`; four files of ours are in `taskbar` | by hand |
 | What all of them are made of: buttons, lines, switches, sliders, fields, letters, placeholders, motion | `files/usr/lib64/qt6/qml/org/tgos/look` (the QML module `org.tgos.look`) | by hand |
+| Signing in, the lock, restarting: one page for all three | `files/usr/lib64/qt6/qml/org/tgos/signin` (the QML module `org.tgos.signin`) | by hand |
+| The frames that put these pages in the place of KDE's, and KDE's in theirs when ours fail | `files/usr/share/tgos/sign-in`, and `LockScreen.qml` and `Logout.qml` in `files/usr/share/plasma/shells`; `install.sh` keeps KDE's beside them as `KDE.qml` | by hand |
+| The start of the sign-in program, its way back after an error, and each person's keyboard layout | `files/usr/libexec/tgos/sign-in`, `files/usr/libexec/tgos/letters`, `files/usr/lib/systemd/user` | by hand |
 | The name of a button under the pointer | `files/usr/lib64/qt6/qml/org/kde/plasma/core/DefaultToolTip.qml` | by hand |
 | The message for volume, brightness and the like | `files/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/Osd.qml` | by hand |
 | Names after what a program does ("Files", "Terminal") | the programs' `.desktop` files | `names.py` |
