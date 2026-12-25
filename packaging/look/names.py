@@ -44,8 +44,7 @@ SHORT = {
         "pt_BR": "Fotos", "ru": "Фотографии", "sv": "Foton", "tr": "Fotoğraflar", "uk": "Світлини", "zh_CN": "照片", "zh_TW": "相片"},
     "Videos": {
         "cs": "Videa", "da": "Videoer", "de": "Videos", "es": "Vídeos", "fi": "Videot", "fr": "Vidéos", "it": "Video", "ja": "ビデオ", "ko": "동영상", "nb": "Videoer", "nl": "Video's", "pl": "Filmy", "pt": "Vídeos",
-        "pt_BR": "Vídeos", "ru": "Видео", "sv": "Videor", "tr": "Videolar", "uk": "Відео", "zh_CN": "视频", "zh_TW": "影片",
-        "bg": "Видео", "el": "Βίντεο", "et": "Videod", "hu": "Videók"},
+        "pt_BR": "Vídeos", "ru": "Видео", "sv": "Videor", "tr": "Videolar", "uk": "Відео", "zh_CN": "视频", "zh_TW": "影片"},
     "Music": {
         "cs": "Hudba", "da": "Musik", "de": "Musik", "es": "Música", "fi": "Musiikki", "fr": "Musique", "it": "Musica", "ja": "ミュージック", "ko": "음악", "nb": "Musikk", "nl": "Muziek", "pl": "Muzyka", "pt": "Música",
         "pt_BR": "Música", "ru": "Музыка", "sv": "Musik", "tr": "Müzik", "uk": "Музика", "zh_CN": "音乐", "zh_TW": "音樂"},
