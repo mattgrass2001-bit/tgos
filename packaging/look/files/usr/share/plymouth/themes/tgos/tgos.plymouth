@@ -7,9 +7,10 @@ ModuleName=two-step
 # Not here on purpose: UseFirmwareBackground, which would put the logo of the mainboard's maker behind the shield.
 [two-step]
 ImageDir=/usr/share/plymouth/themes/tgos
-# only the size counts before the disk is open: Plymouth knows one font there, the file /usr/share/fonts/Plymouth.ttf
-Font=Adwaita Sans 10
-TitleFont=Adwaita Sans 18px
+# Only the size counts before the disk is open: Plymouth knows one font there, the file /usr/share/fonts/Plymouth.ttf.
+# Not smaller: Plymouth 26.134 loses a question that is narrower than an eighth of the screen (KI-661).
+Font=Adwaita Sans 13
+TitleFont=Adwaita Sans 24px
 BackgroundStartColor=0x000000
 BackgroundEndColor=0x000000
 WatermarkHorizontalAlignment=.5

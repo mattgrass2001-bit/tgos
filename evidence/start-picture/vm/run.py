@@ -1,11 +1,13 @@
 #!/usr/bin/python3
-"""The picture of the start on the base's own kernel and Plymouth, in a small VM without KVM: python3 run.py BASE WORK scene|letters|speed look|base [WIDTH HEIGHT]
+"""The picture of the start on the base's own kernel and Plymouth, in a small VM without KVM: python3 run.py BASE WORK scene|letters|words|speed|crash look|base [WIDTH HEIGHT]
 
 BASE is the unpacked base image (tools/unpack-base.py), WORK an empty folder for the initramfs and the pictures. Needs root, qemu-system-x86_64, cpio and zstd.
 The initramfs is the base's, with fewer drivers and with init.sh in the place of systemd: no disk, no systemd, no TPM. "look" lays packaging/look over it as the
 image build does; "base" leaves the base's own picture. A whole start is shown by the lab case the-picture-of-the-start.
   scene    pictures of the start, the question, Caps Lock, a message, switching off, an update of the firmware
   letters  6, 19 and 24 letters in the field
+  words    short questions and other letters: which of them stand on the screen
+  crash    a whole initrd of the base with its systemd: an encrypted disk's question stands, plymouthd gets a SIGSEGV, the password is typed at what comes then (the serial line is in WORK/crash-.../said.txt)
   speed    how much of a processor plymouthd takes while the picture stands and until it stands (three times)
 """
 import json
@@ -21,7 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LOOK = HERE.parents[2] / "packaging/look"
 QUESTION = "Please enter passphrase for disk Samsung SSD 990 PRO 2TB (luks-5f1c2a7e-0b1d-4a53-9d0e-2a7c1e1d3f55):"
-DRIVERS = "drivers/gpu/drm/virtio", "drivers/gpu/drm/tiny", "drivers/virtio", "drivers/input", "drivers/md", "drivers/block", "crypto", "arch"
+DRIVERS = "drivers/gpu/drm/virtio", "drivers/gpu/drm/tiny", "drivers/gpu/drm/clients", "drivers/video", "drivers/virtio", "drivers/input", "drivers/md", "drivers/block", "crypto", "arch"
 
 
 def archive(data: bytes, at: int, out: Path) -> int:
@@ -50,9 +52,19 @@ def archive(data: bytes, at: int, out: Path) -> int:
     return at
 
 
-def initramfs(base: Path, work: Path, look: bool) -> tuple[Path, Path]:
+CRASH = """[Unit]
+DefaultDependencies=no
+After=plymouth-start.service
+[Service]
+StandardOutput=file:/dev/ttyS0
+ExecStart=/usr/bin/bash -c 'until compgen -G "/run/systemd/ask-password/ask.*" >/dev/null; do sleep 1; done; until [ -e /dev/dri/card0 ]; do sleep 1; done; sleep 12; echo "@@THE QUESTION STANDS"; sleep 3; kill -SEGV $(cat /run/plymouth/pid); sleep 8; echo "@@AFTER: $(systemctl is-active plymouth-start.service systemd-ask-password-console.path systemd-ask-password-console.service | tr "\\n" " ")"; until compgen -G "/dev/mapper/luks-*" >/dev/null; do sleep 1; done; echo "@@OPEN"'
+"""
+
+
+def initramfs(base: Path, work: Path, look: bool, crash=False) -> tuple[Path, Path]:
     modules, = (p for p in (base / "usr/lib/modules").iterdir() if (p / "initramfs.img").is_file())
-    root, image = work / f"root-{'look' if look else 'base'}", work / f"{'look' if look else 'base'}.img"
+    name = ("look" if look else "base") + ("-crash" if crash else "")
+    root, image = work / f"root-{name}", work / f"{name}.img"
     if image.exists():
         return modules / "vmlinuz", image
     data = (modules / "initramfs.img").read_bytes()
@@ -75,6 +87,7 @@ def initramfs(base: Path, work: Path, look: bool) -> tuple[Path, Path]:
     (root / "tginit").chmod(0o755)
     if look:
         theme, font = root / "usr/share/plymouth/themes/tgos", "usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf"
+        shutil.copytree(LOOK / "files/usr/lib/systemd/system", root / "usr/lib/systemd/system", dirs_exist_ok=True)
         shutil.copytree(LOOK / "files/usr/share/plymouth/themes/tgos", theme)
         subprocess.run([sys.executable, "-I", "-B", LOOK / "draw/boot.py", theme], check=True)
         settings = root / "usr/share/plymouth/plymouthd.defaults"
@@ -83,6 +96,11 @@ def initramfs(base: Path, work: Path, look: bool) -> tuple[Path, Path]:
         shutil.copy2(base / font, root / font)
         (root / "usr/share/fonts/Plymouth.ttf").unlink()
         (root / "usr/share/fonts/Plymouth.ttf").symlink_to(f"/{font}")
+    if crash:
+        units = root / "usr/lib/systemd/system"
+        (units / "tg-crash.service").write_text(CRASH)
+        (units / "sysinit.target.wants").mkdir(exist_ok=True)
+        (units / "sysinit.target.wants/tg-crash.service").symlink_to("../tg-crash.service")
     names = subprocess.run(["find", ".", "-print0"], cwd=root, capture_output=True, check=True).stdout
     packed = subprocess.run(["cpio", "--null", "--quiet", "-H", "newc", "-o"], cwd=root, input=names, capture_output=True, check=True).stdout
     image.write_bytes(subprocess.run(["zstd", "-3", "-T0", "-q"], input=packed, capture_output=True, check=True).stdout)
@@ -177,6 +195,17 @@ def scene(vm):
     vm.shot("6-switching-off")
     vm.sh("plymouth change-mode --firmware-upgrade; plymouth system-update --progress=40; sleep 1")
     vm.shot("7-firmware")
+    vm.sh("plymouth change-mode --reboot; sleep 1")
+    vm.shot("8-restarting-after-it")
+
+
+def words(vm):
+    for n, text in enumerate(("Please enter TPM2 PIN:", "Please enter LUKS2 token PIN:", "Please enter passphrase for disk data:", "Please enter passphrase for disk Größe データ (luks-5f1c2a7e-0b1d-4a53-9d0e-2a7c1e1d3f55):")):
+        vm.begin()
+        vm.ask(text)
+        time.sleep(1)
+        vm.shot(f"question-{n + 1}")
+        vm.sh("plymouth quit; sleep 1")
 
 
 def letters(vm):
@@ -203,10 +232,52 @@ def speed(vm):
         vm.sh("plymouth quit; sleep 1")
 
 
+def crash(base, work, look, folder, size):
+    kernel, image = initramfs(base, work, look, True)
+    folder.mkdir(parents=True, exist_ok=True)
+    disk, said = folder / "disk.img", folder / "said.txt"
+    subprocess.run(["truncate", "-s", "64M", disk], check=True)
+    subprocess.run(["cryptsetup", "luksFormat", "-q", "--type", "luks2", "--pbkdf", "pbkdf2", "--pbkdf-force-iterations", "1000", disk, "-"], input=b"1357924680", check=True)
+    uuid = subprocess.run(["cryptsetup", "luksUUID", disk], capture_output=True, text=True, check=True).stdout.strip()
+    (folder / "qmp").unlink(missing_ok=True)
+    said.write_text("")
+    pc = subprocess.Popen(["qemu-system-x86_64", "-accel", "tcg,thread=multi", "-cpu", "max", "-smp", "2", "-m", "2500", "-kernel", kernel, "-initrd", image, "-append",
+                           f"console=ttyS0 console=tty0 rhgb quiet plymouth.ignore-serial-consoles rd.luks.uuid=luks-{uuid} root=/dev/mapper/luks-{uuid} rootfstype=ext4 ro", "-display", "none", "-vga", "none",
+                           "-device", f"virtio-vga,xres={size[0]},yres={size[1]},edid=on", "-drive", f"file={disk},if=virtio,format=raw", "-qmp", f"unix:{folder}/qmp,server,nowait", "-serial", f"file:{said}", "-no-reboot"])
+    try:
+        for mark, name, seconds in ("@@THE QUESTION STANDS", "1-the-question", 100), ("@@AFTER", "2-after-the-crash", 60), ("@@OPEN", "3-after-the-password", 30):
+            end = time.time() + seconds
+            while mark not in said.read_text(errors="replace") and time.time() < end:
+                time.sleep(.5)
+            control = socket.socket(socket.AF_UNIX)
+            control.connect(str(folder / "qmp"))
+            talk = control.makefile("rw")
+            talk.readline()
+            for command in {"execute": "qmp_capabilities"}, {"execute": "screendump", "arguments": {"filename": str(folder / f"{name}.png"), "format": "png"}}:
+                talk.write(json.dumps(command) + "\n")
+                talk.flush()
+                talk.readline()
+            time.sleep(1)
+            for key in (*"1357924680", "ret") if name.startswith("2") else ():
+                talk.write(json.dumps({"execute": "send-key", "arguments": {"keys": [{"type": "qcode", "data": key}]}}) + "\n")
+                talk.flush()
+                talk.readline()
+                time.sleep(.2)
+            talk.close()
+            control.close()
+        print("\n".join(line for line in said.read_text(errors="replace").splitlines() if "@@" in line))
+    finally:
+        pc.kill()
+
+
 if __name__ == "__main__":
-    BASE, WORK, WHAT, WHOSE = Path(sys.argv[1]), Path(sys.argv[2]), {"scene": scene, "letters": letters, "speed": speed}[sys.argv[3]], sys.argv[4]
+    BASE, WORK, WHOSE = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[4]
     SIZE = [int(x) for x in sys.argv[5:7]] or [1920, 1080]
     WORK.mkdir(parents=True, exist_ok=True)
+    if sys.argv[3] == "crash":
+        crash(BASE, WORK, WHOSE == "look", WORK / f"crash-{WHOSE}", SIZE)
+        sys.exit()
+    WHAT = {"scene": scene, "letters": letters, "words": words, "speed": speed}[sys.argv[3]]
     KERNEL, IMAGE = initramfs(BASE, WORK, {"look": True, "base": False}[WHOSE])
     pc = VM(KERNEL, IMAGE, WORK / f"{sys.argv[3]}-{WHOSE}-{SIZE[0]}x{SIZE[1]}", *SIZE)
     try:

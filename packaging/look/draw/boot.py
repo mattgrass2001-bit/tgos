@@ -26,12 +26,12 @@ REST = .2                                               # the line where it is n
 RUN, FRAMES = 54, 60                                    # the bright piece that runs along it, and its pictures: 30 a second, and Plymouth starts again after 2 seconds
 ROOM = 2 * (BELOW + THICK)                              # how high a picture of the line is: no higher than it must be, because Plymouth reads all of them before it shows the first one,
                                                         # and on a screen with a scale of 2 it works through every point that is not clear, thirty times a second
-MESSAGE = 182                                           # a message of the system stands 10 below this, and so below all that a question shows. A second picture, clear and one wide, says so
+MESSAGE = 190                                           # a message of the system stands 10 below this, and so below all that a question shows. A second picture, clear and one wide, says so
 FIELD, HIGH, CORNER = 280, 36, 8
+LOCK = 34                                               # the field's left end with a lock in it, a picture of its own: the words below can be missing (Plymouth 26.134 loses short ones on a wide screen, KI-661)
 FIELD_BELOW = 82                                        # the field's middle is where the line was
 UNDER = 6                                               # clear below the field: Plymouth adds 10 before the words, together 16
 DOT, STEP = 8, 14                                       # a typed letter, and the way to the next one
-FIRST = 12                                              # from the field's edge to the first dot, as on the sign-in screen: Plymouth puts the first picture half its width from the edge
 
 
 def color(name, alpha=1.):
@@ -186,22 +186,33 @@ def line(frame):
     return pixel
 
 
-def field():
-    high = 2 * (FIELD_BELOW + HIGH + UNDER)
-    top = high - HIGH - UNDER
+def sign(name, size=16):
+    """One of the line icons (lines.json): how much of each point it covers."""
+    drawing, = json.loads((Path(__file__).resolve().parent / "lines.json").read_text())["drawings"][name]
+    return coverage([moved(polygons(drawing[2]), size / 24)], size, size)
 
-    def pixel(x, y):
+
+def field():
+    """The whole field; Plymouth gets it as two pictures that stand side by side, lock.png and entry.png."""
+    high = 2 * (FIELD_BELOW + HIGH + UNDER)
+    top, lock = high - HIGH - UNDER, sign("lock")
+
+    def ground(x, y):
         if not top <= y < top + HIGH:
             return (0, 0, 0, 0.)
         whole, within = box(x, y, 0, top, FIELD, HIGH, CORNER), box(x, y, 2, top + 2, FIELD - 4, HIGH - 4, CORNER - 2)
-        ground = over(color("text", .07), (0, 0, 0, 1.))
-        return over((*ground[:3], within), color("focus", whole))
-    return FIELD, high, pixel
+        inner = over(color("text", .07), (0, 0, 0, 1.))
+        return over((*inner[:3], within), color("focus", whole))
+
+    def pixel(x, y):
+        left, down = x - 12, y - top - (HIGH - 16) // 2
+        return over(color("mute", min(1., lock[down][left])), ground(x, y)) if 0 <= left < 16 and 0 <= down < 16 else ground(x, y)
+    return high, pixel
 
 
 def dot():
     high = 2 * (FIELD_BELOW + HIGH + UNDER)
-    return STEP, high, lambda x, y: color("text", box(x, y, FIRST - STEP / 2, high - UNDER - HIGH / 2 - DOT / 2, DOT, DOT, DOT / 2))
+    return STEP, high, lambda x, y: color("text", box(x, y, (STEP - DOT) / 2, high - UNDER - HIGH / 2 - DOT / 2, DOT, DOT, DOT / 2))
 
 
 def draw(out):
@@ -209,11 +220,12 @@ def draw(out):
     png(out / "watermark.png", SHIELD, SHIELD, shield())
     for frame in range(FRAMES):
         png(out / f"throbber-{frame + 1:04}.png", LINE, ROOM, line(frame))
-    png(out / "entry.png", *field())
+    high, whole = field()
+    png(out / "lock.png", LOCK, high, whole)
+    png(out / "entry.png", FIELD - LOCK, high, lambda x, y: whole(x + LOCK, y))
     png(out / "bullet.png", *dot())
     clear = lambda x, y: (0, 0, 0, 0.)
     png(out / "progress-1.png", 1, 2 * MESSAGE, clear)
-    png(out / "lock.png", 1, 1, clear)                  # the field needs no lock, but Plymouth shows plain text when this picture is missing
     png(out / "keyboard.png", 1, 20, clear)             # the sign is in the picture with the layouts' names, and Plymouth shows no name when this one is missing
 
 
@@ -223,15 +235,13 @@ def letters(font, header, out):
     from PIL import Image, ImageDraw, ImageFont
     names = [(m[1], int(m[2]), int(m[3])) for m in re.finditer(r'\{ "([^"]+)",\s*(\d+),\s*(\d+),', Path(header).read_text())]
     face = ImageFont.truetype(font, 40 / 3)
-    signs = json.loads((Path(__file__).resolve().parent / "lines.json").read_text())["drawings"]
 
-    def words(sign, text, name, width, centered=True):
+    def words(drawing, text, name, width, centered=True):
         """A sign of 16 and a word of 10 points beside it, 20 high."""
         im = Image.new("L", (width, 20), 0)
         long = 16 + 6 + face.getlength(text)
         left = max(0, round((width - long) / 2 - 5.5)) if centered else 0     # 5.5: half of what Plymouth leaves free for the sign that is not there
-        cover = coverage([moved(polygons(d), 16 / 24) for _, _, d in signs[sign]], 16, 16)
-        im.paste(Image.frombytes("L", (16, 16), bytes(round(min(1., c) * 255) for row in cover for c in row)), (left, 2))
+        im.paste(Image.frombytes("L", (16, 16), bytes(round(min(1., c) * 255) for row in sign(drawing) for c in row)), (left, 2))
         pen = ImageDraw.Draw(im)
         pen.text((left + 22, 15), text, 255, face, anchor="ls")
         flat = Image.new("RGBA", im.size, color(name)[:3] + (0,))
