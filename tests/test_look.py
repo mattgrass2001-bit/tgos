@@ -452,6 +452,8 @@ def base(installed, tmp_path):
     (root / "usr/bin").mkdir(parents=True, exist_ok=True)
     for program, words in check.WORDS.items():
         (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
+    (root / check.GTKCONFIG).parent.mkdir(parents=True, exist_ok=True)
+    (root / check.GTKCONFIG).write_bytes(" ".join(re.findall(r"\w+_breeze", (root / check.GTK3).read_text())).encode() + "/themes/Breeze/window_decorations.css".encode("utf-16le"))
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
     (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted(LOOK.rglob("*.qml")))[0]))
     # KDE's programs behind the look's own items, with the pages that are taken out of them, and what a notice can say of itself

@@ -7892,6 +7892,186 @@ def typing_japanese_korean_and_chinese(v: Edge):
         v.out("pkill -x kwrite")
 
 
+# The same for the windows of programs: argv is a pattern for pgrep -f, then a name to press. GTK calls its action "click" or "activate", Qt "Press",
+# and GTK 4 says "sensitive" of what can be pressed, never "enabled"; its labels have actions too, which copy them
+HOW_TO_PRESS = """
+def press(x):
+    for i in range(x.get_n_actions()):
+        if x.get_action_name(i).lower() in ("press", "click", "activate", "toggle"):
+            return i
+
+desktop, seen ="""
+APP_READER = SCREEN_READER.replace("import sys\n", "import subprocess\nimport sys\nPIDS = set(map(int, subprocess.run(['pgrep', '-u', 'tgos', '-f', sys.argv.pop(1)], capture_output=True, text=True).stdout.split()))\n")
+for old, new in (('"plasmashell" in (program.get_name() or "")', "program.get_process_id() in PIDS"), ("StateType.ENABLED", "StateType.SENSITIVE"), ("\ndesktop, seen =", HOW_TO_PRESS),
+                 ("and x.get_n_actions()", "and press(x) is not None"), ('[x.get_action_name(i).lower() for i in range(x.get_n_actions())].index("press")', "press(x)")):
+    assert APP_READER.count(old) in (1, 2), old
+    APP_READER = APP_READER.replace(old, new)
+# what a person opens that is not made by KDE: name of the picture, command, what the window's process is called, a word that must be in it, seconds until it is ready
+OTHER_APPS = [
+    ("store", "gtk4-launch io.github.kolunmi.Bazaar", "[b]azaar", "", 40),
+    ("setup-portal", "gtk-launch io.github.ublue_os.yafti_gtk", "[y]afti_gtk.py", "Apps", 10),
+    ("system-updater", "gtk-launch io.github.rfrench3.bazzite-updater", "[b]azzite-updater", "", 15),
+    ("disks", "gnome-disks", "[g]nome-disks", "", 10),
+    ("firewall", "firewall-config", "[f]irewall-config", "", 10),
+    ("input-remapper", "input-remapper-gtk", "[i]nput-remapper-gtk", "", 15),
+    ("web-apps", "webapp-manager", "[w]ebapp-manager", "", 10),
+    ("lutris", "lutris", "[l]utris", "", 60),
+    ("dashboard", "tgos-dashboard", "[t]gos-dashboard", "Overview", 15),
+]
+ASKS_FOR_THE_PASSWORD = "firewall", "input-remapper"
+# boxes as scripts of the base open them
+BOXES = [
+    ("zenity", "zenity --question --title=Steam --text='Close Steam and start it again?' --ok-label=Restart --cancel-label=Later"),
+    ("kdialog", "kdialog --title Steam --warningyesno 'Close Steam and start it again?' --yes-label Restart --no-label Later"),
+    ("yad", "yad --title=Steam --text='Close Steam and start it again?' --button=Later:1 --button=Restart:0"),
+]
+
+
+def in_app(v: Edge, which: str, name: str = "", *value: float) -> dict[str, tuple[str, str, str, str]] | bool:
+    """What a screen reader finds in the windows of a program, or whether a press on NAME did something."""
+    said = v.answer(f"python3 -W ignore ~/lab-app-reader.py {shlex.quote(which)} {shlex.quote(name) if name else ''} {' '.join(map(str, value))}", 60)
+    if name:
+        wait(2)
+        return said == "True"
+    found: dict[str, tuple[str, str, str, str]] = {}
+    for x in (line.split("|") for line in said.splitlines()):
+        if len(x) == 5 and not (x[0] == "label" and x[1] in found):                       # the word on a button is a label of the same name
+            found[x[1]] = (x[0], *x[2:5])
+    return found
+
+
+@case("D-520 D-521 D-522 D-523", 45)
+def the_apps_that_are_not_kdes(v: Edge):
+    """The first sign-in of a new account with its one welcome, and the programs of other makers in TGOS's look: the store with a program that is installed, Setup Portal, System Updater, Disks, Firewall, Input Remapper,
+    Web Apps, Lutris, the dashboard and boxes of scripts. Each is open while the desktop changes between dark and light. The pictures are for eyes; the checks are for what a picture does not show."""
+    welcome, state = "[t]gos/welcome$", "cat ~/.local/state/tgos/welcome; ls ~/.config/autostart"
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
+          "cp -rT /etc/skel ~; mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; "
+          "rm -f ~/.local/state/tgos/welcome; kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false; for x in DimDisplayWhenIdle TurnOffDisplayWhenIdle; do kwriteconfig6 --file powerdevilrc --group AC --group Display --key $x false; done; "
+          "kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "                 # the lab's account is made without /etc/skel; this is what a new one has
+          f"echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d > ~/lab-reader.py; echo {base64.b64encode(APP_READER.encode()).decode()} | base64 -d > ~/lab-app-reader.py")
+    v.off()
+    screen_and_sound = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd"
+    v.start(screen_and_sound)
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(1920, 1080)
+    wait(20)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "a new account: the desktop is open")
+    wait(20)
+    v.r.say(v.image())
+    v.out("gsettings set org.gnome.desktop.interface toolkit-accessibility true")
+    v.picture("apps-01-welcome")
+    others = v.answer("pgrep -u tgos -fa '[s]team|[y]afti|[s]etup-portal|[z]enity|[k]dialog'")
+    v.r.check(v.yes(f"pgrep -u tgos -f '{welcome}'") and not others, "the welcome is there, and it is the only window" + (f", beside {others}" if others else ""))
+    now = in_app(v, welcome)
+    v.r.check(all(x in now for x in ("Light", "Dark", "Next")), "a screen reader finds the two looks and the way on: " + "; ".join(k for k, x in now.items() if x[0] not in ("label", "panel", "filler")))
+    scheme = "grep -h ^ColorScheme= ~/.config/kdedefaults/kdeglobals ~/.config/kdeglobals | tail -1"
+    for name, pressed in (("Light", ("tab", "left")), ("Dark", ("right",))):                         # GTK 4 offers a screen reader no press for one of several choices, so by the keyboard
+        for key in pressed:
+            keys(v, 0.1, key)
+        wait(6)
+        v.picture(f"apps-01-welcome-{name.lower()}")
+        now = in_app(v, welcome)
+        v.r.check(now.get(name, ("",) * 4)[2] == "on" and f"TGOS{name}" in v.answer(scheme), f"the keys choose {name}, and the desktop changes at once: {v.answer(scheme)}")
+    in_app(v, welcome, "Next")
+    v.picture("apps-02-welcome-play")
+    now = in_app(v, welcome)
+    v.r.check("Open Steam at sign-in" in now and not v.yes("pgrep -u tgos -x steam"), "the second page asks for Steam, which has not started yet")
+    in_app(v, welcome, "Next")
+    v.picture("apps-03-welcome-set")
+    v.r.check("Done" in in_app(v, welcome), "the third page is the last")
+    in_app(v, welcome, "Open Setup Portal")
+    wait(8)
+    v.r.check(v.yes("pgrep -u tgos -f '[y]afti_gtk.py'"), "its button opens Setup Portal")
+    v.picture("apps-03-welcome-and-portal")
+    v.out("pkill -u tgos -f '[y]afti_gtk.py'")
+    in_app(v, welcome, "Done")
+    wait(8)
+    said = v.answer(state).split()
+    v.r.check(said[:1] == ["done"] and "steam.desktop" in said and v.yes("systemctl --user is-active app-steam@autostart.service || pgrep -u tgos -fa '[b]azzite-steam|[s]team'"), f"after it Steam starts, now and at every later sign-in: {said}")
+    wait(15)
+    v.picture("apps-04-steam-starts")
+    v.out("rm -f ~/.config/autostart/steam.desktop; systemctl --user stop app-steam@autostart.service")
+
+    keys(v, 0.1, "meta_l")
+    wait(4)
+    for letter in "cardwire":
+        keys(v, 0.05, letter)
+    wait(4)
+    v.r.check("Cardwire" not in heard(v), "the start menu does not offer the choice between graphics cards on a PC with one")
+    keys(v, 0.1, "esc")
+    keys(v, 0.1, "esc")
+
+    choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "
+    opened = "systemd-run --user -q --collect -p ExitType=cgroup"                                       # gtk-launch and webapp-manager start the program and end: it must not end with them
+    for name, command, process, word, seconds in OTHER_APPS:
+        v.out(f"{opened} --unit=lab-app-{name} {command}")
+        if name in ASKS_FOR_THE_PASSWORD:
+            wait(8)
+            type_the_password(v)
+        for _ in range(seconds):
+            if (now := in_app(v, process)) and (not word or word in now):
+                break
+            time.sleep(1)
+        wait(5)
+        v.picture(f"apps-05-{name}-dark")
+        v.r.check(bool(now) and (not word or word in now), f"{name} opens: " + "; ".join(k for k, x in now.items() if x[0] in ("button", "push button", "page tab", "toggle button", "list item"))[:300])
+        v.out(f"{choose}{LOOKS[1]}")
+        wait(5)
+        v.picture(f"apps-05-{name}-light")
+        v.r.check(v.yes(f"pgrep -u tgos -f '{process}'"), f"{name} is still open after the change to light")
+        v.out(f"{choose}{LOOKS[0]}")
+        wait(3)
+        keys(v, 0.1, "alt", "f4")                                                                       # as a person closes it: a program that is told to end can fail at that
+        wait(4)
+        v.out(f"systemctl --user stop lab-app-{name}")
+        v.out(f"pkill -u tgos -f '{process}'")                                                          # by itself: in a longer line it can find its own shell and end that
+
+    app, store = "org.gnome.Calculator", "[b]azaar"
+    v.out(f"{opened} --unit=lab-store gtk4-launch io.github.kolunmi.Bazaar appstream://{app}")
+    for _ in range(40):
+        if "Install" in (now := in_app(v, store)):
+            break
+        time.sleep(3)
+    v.picture("apps-06-program-page")
+    v.r.check("Install" in now, "the store opens the page of a program: " + "; ".join(k for k, x in now.items() if "button" in x[0])[:300])
+    in_app(v, store, "Install")
+    for i in range(3):
+        v.picture(f"apps-06-program-page-installing-{i}")
+        time.sleep(3)
+    there = v.yes(f"for i in $(seq 150); do flatpak info {app} >/dev/null 2>&1 && exit; sleep 2; done; false")
+    wait(8)
+    v.picture("apps-06-program-page-installed")
+    v.r.check(there, "and a press on Install installs it")
+    v.out("pkill -u tgos -f '[b]azaar'")
+
+    for look, mode in zip(LOOKS, ("dark", "light")):
+        v.out(f"{choose}{look}")
+        wait(4)
+        for name, command in BOXES:
+            v.out(f"systemd-run --user -q --collect --unit=lab-box {command}")
+            wait(4)
+            v.picture(f"apps-07-{name}-{mode}")
+            v.out("systemctl --user stop lab-box")
+    said = v.answer(r"journalctl --user -b --no-pager -o cat | grep -E 'Theme pars|css:[0-9]+:|welcome: |setup-portal: |Traceback|Failed to (parse|load).*(css|theme|svg)' | sort | uniq -c | sort -rn | head -30")
+    v.r.check(not said, "no program has anything to say against the look" + (f":\n{said}" if said else ""))
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null")
+    v.r.check(not fell, "none of them has crashed" + (f":\n{fell}" if fell else ""))
+
+    v.off()
+    v.start(screen_and_sound)
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(1920, 1080)
+    wait(20)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the second sign-in: the desktop is open")
+    wait(20)
+    v.picture("apps-08-second-sign-in")
+    left = v.answer(f"pgrep -u tgos -fa '{welcome}|[y]afti|[s]etup-portal|[s]team'")
+    v.r.check(not left, "nothing opens by itself any more" + (f", but {left}" if left else ""))
+
+
 SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1073741824,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"
 ASKED_FOR_HEALTH = ("for d in /sys/class/block/sd*; do udevadm info -q property $d | grep -E '^(DEVNAME|ID_ATA|ID_ATA_FEATURE_SET_SMART|ID_ATA_FEATURE_SET_SMART_ENABLED|ID_ATA_SMART_ACCESS)=' "
                     "| sort | xargs; done")
@@ -8222,7 +8402,8 @@ def the_system_says_its_own_name(v: Edge):
     """A person logs in for the first time. The window for the first steps, the greeting in a terminal, the page About this System and System Updater say TGOS, and that it is built on Bazzite; the updater's news
     are TGOS's, from GitHub (D-420). The pictures are for a person to look at."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; "
-          "mkdir -p ~/.config/autostart && cp /etc/skel/.config/autostart/bazzite-portal.desktop ~/.config/autostart/")     # what a new account has; the lab's own is made without /etc/skel
+          "mkdir -p ~/.config/autostart; rm -f ~/.local/state/tgos/welcome; cp /etc/skel/.config/autostart/bazzite-portal.desktop ~/.config/autostart/; true")
+    # what a new account has; the lab's own is made without /etc/skel. With the look it is the welcome, without it Setup Portal
     v.off()
     v.start(MOUSE)
     type_the_password(v)
@@ -8230,9 +8411,9 @@ def the_system_says_its_own_name(v: Edge):
     wait(60)
     v.r.say(v.image())
     name = v.answer(THE_NAME)
-    v.r.check(v.yes("pgrep -u tgos -f '[y]afti_gtk.py' >/dev/null"), "the window for the first steps has opened by itself")
+    v.r.check(v.yes("pgrep -u tgos -f '[y]afti_gtk.py|[t]gos/welcome$' >/dev/null"), "the window for the first steps has opened by itself")
     v.picture("own-name-first-login")
-    v.out("pkill -u tgos -f '[y]afti_gtk.py'")
+    v.out("pkill -u tgos -f '[y]afti_gtk.py|[t]gos/welcome$'")
     greeting = v.answer(THE_GREETING)
     v.r.check("Welcome to TGOS" in greeting and "Handbook of Bazzite, which TGOS is built on" in greeting and "Welcome to Bazzite" not in greeting, f"the greeting in a terminal: {greeting}")
     shown = v.answer("/usr/libexec/bazzite-fetch-image")
