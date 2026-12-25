@@ -1463,7 +1463,8 @@ def _notes(raw: dict) -> list[dict]:
         if isinstance(n, dict) and n.get("level") in ("warn", "info") and isinstance(n.get("text"), str):
             srcs = n.get("sources") if isinstance(n.get("sources"), list) else []
             srcs = [u for u in srcs if isinstance(u, str) and u.startswith("https://")][:4]
-            notes.append({"id": _short_text(str(n.get("id") or ""), 40), "level": n["level"], "text": _short_text(n["text"], 800),
+            # 1000: a note ends with "have the recovery key or passphrase ready first", which the longest must not lose (tests/test_passphrase_advice.py)
+            notes.append({"id": _short_text(str(n.get("id") or ""), 40), "level": n["level"], "text": _short_text(n["text"], 1000),
                           "sources": srcs})
     return notes
 

@@ -1944,7 +1944,7 @@ _R_NOT_GRUB = ("Boot TGOS through its GRUB boot menu entries: GRUB must load the
 _R_PCR9 = ("The PCR 9 log does not match a GRUB boot of the measured kernel. Reboot cleanly through TGOS's GRUB menu; if it "
            "repeats, the event log does not belong to this boot.")
 _R_SHIM_VALIDATION = ("Re-enable shim's image validation: `sudo mokutil --enable-validation`, confirm it in MokManager on "
-                      "the next boot, then boot TGOS.")
+                      "the next boot, then boot TGOS. If this PC's disk is encrypted, have its passphrase ready first.")
 _R_DEBUG_MODE = "Turn the firmware's debugger / debug mode off in firmware setup: Secure Boot guarantees do not hold while it is on."
 _R_MOKPOLICY = ("shim logged its MokPolicy variable into PCR 14 in a form TGOS cannot accept (the detail says why). TGOS "
                 "accepts MokPolicy 0x00 or 0x01 (MOK_POLICY_REQUIRE_NX) directly after shim's MokListTrusted measurement, "
@@ -1954,7 +1954,7 @@ _R_MOKPOLICY = ("shim logged its MokPolicy variable into PCR 14 in a form TGOS c
                 "605dab50-e046-4300-abb6-3dd810dd8b23`. If the detail says it is in place of MokListTrusted, shim did "
                 "not measure MokListTrusted because the MokListTrusted variable exists (`mokutil --untrust-mok`); `sudo "
                 "mokutil --trust-mok` (confirmed in MokManager on the next boot) makes shim measure it again, and also "
-                "lets the kernel trust your enrolled MOK keys again.")
+                "lets the kernel trust your enrolled MOK keys again. If this PC's disk is encrypted, have its passphrase ready first.")
 _R_REVOKED = ("A program or driver that Microsoft revoked in dbx was measured on this boot (the detail names its PCR, its "
               "event and its Authenticode SHA-256). shim measures an image before it checks it (shim 16.1 verify.c), and "
               "firmware may too, so it either ran because this PC's dbx lacks the revocation, or it was refused and the "

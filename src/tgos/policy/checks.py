@@ -259,6 +259,7 @@ REMEDIATION = {
                     "(fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot "
                     "component verified by a key enrolled that way fails SB-2 and K-1. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first."),
     "tpm": "Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.",
+    "sbat": "Apply shim/SBAT updates (fwupd / distro updates). With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.",      # SB-4
     # D-330: K-10 without TGOS's mark
     "no_mark_general": "Restart into Protected Gaming Mode, the default start of TGOS.",
     "no_mark": "Restart into Protected Gaming Mode, the default start of TGOS. If this was the default start of TGOS, its boot entry has lost "
@@ -1616,7 +1617,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             st = PASS if level >= ctx.minimum_sbat else WARN
             add(Check("SB-4", "SBAT revocation level current", st, "measured",
                       f"SbatLevel {mb.sbat_level.splitlines()[0] if mb.sbat_level else ''} (minimum {ctx.minimum_sbat}).",
-                      "" if st == PASS else "Apply shim/SBAT updates (fwupd / distro updates).", "TGOS-SB-4"))
+                      "" if st == PASS else REMEDIATION["sbat"], "TGOS-SB-4"))
         add(grub_fixes_check(mb, boot_path, ctx.day()))
         add(kernelfixes.kernel_fixes_check(mb, boot_path, wk, ctx.day()))
 

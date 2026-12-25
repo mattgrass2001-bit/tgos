@@ -264,7 +264,13 @@ def _extents(*disks) -> bytes:
 
 
 START, C = "\\\\?\\GLOBALROOT\\Device\\HarddiskVolume1", "\\\\.\\C:"
-ESP_PARTITION = struct.pack("<I4xqqIBB2x", 1, 0, 0, 1, 0, 0) + pc.ESP_TYPE + bytes(96)
+# The type of an EFI system partition as the UEFI specification gives it, not the tool's own constant: a wrong byte there has to fail here.
+ESP_PARTITION = struct.pack("<I4xqqIBB2x", 1, 0, 0, 1, 0, 0) + uuid.UUID("c12a7328-f81f-11d2-ba4b-00a0c93ec93b").bytes_le + bytes(96)
+
+
+def _registry(start):
+    """The one value of the registry that names the partition Windows started from; every other question gets no answer."""
+    return lambda kind=str: lambda key, name: start if (key, name) == (r"SYSTEM\Setup", "SystemPartition") else None
 
 
 def _two_disks() -> dict:
@@ -276,7 +282,7 @@ def _read(monkeypatch, devices: dict, start="\\Device\\HarddiskVolume1"):
     k32 = _Kernel32(devices)
     monkeypatch.setattr(ctypes, "WinDLL", lambda *a, **k: k32, raising=False)
     monkeypatch.setattr(ctypes, "get_last_error", lambda: k32.error, raising=False)
-    monkeypatch.setattr(pc, "registry", lambda kind=str: lambda key, name: start)
+    monkeypatch.setattr(pc, "registry", _registry(start))
     return pc.collect_disks()
 
 
@@ -291,6 +297,7 @@ def test_the_disks_are_read_from_windows_answers_without_a_serial_number(monkeyp
     {"devices": {"\\\\.\\PhysicalDrive1": None}},
     {"devices": {START: {0x00070048: ESP_PARTITION[:32] + uuid.UUID("ebd0a0a2-b9e5-4433-87c0-68b6b72699c7").bytes_le + bytes(96), 0x00560000: _extents(1)}}},
     {"devices": {"\\\\.\\PhysicalDrive0": _disk("Msft", "Virtual Disk", 15, 1)}},
+    {"devices": {"\\\\.\\PhysicalDrive0": _disk("Msft", "Storage Space Device", 16, 1)}},
     {"devices": {C: {0x00560000: _extents()}}},
     {"devices": {"\\\\.\\PhysicalDrive0": {0x002D1400: b"short"}}},
 ])
@@ -312,3 +319,89 @@ def test_a_disk_that_looks_like_one_windows_needs_is_named(monkeypatch):
     for text in (line, *closing):
         assert "Disk 2 (Fast SSD 1TB, 932 GB) looks the same" in text and "does not show Windows' disk numbers" in text and "serial numbers" in text
 
+
+@pytest.mark.parametrize("extents", [1, 30])      # 30 times two extents do not fit the first buffer: Windows answers "more data"
+def test_a_drive_that_lies_on_two_disks_names_both(monkeypatch, extents):
+    third = (2, "SECOND SSD", 2000398934016)
+    devices = _two_disks() | {"\\\\.\\PhysicalDrive2": _disk("", third[1], 17, third[2]), C: {0x00560000: _extents(*[0, 2] * extents)}}
+    assert _read(monkeypatch, devices) == {"system": [OLD], "windows": [SSD, third]}
+
+
+def test_only_another_disk_of_the_same_model_and_size_looks_alike(monkeypatch):
+    drive = "\\\\.\\PhysicalDrive"
+    cut_off = _disk("NVMe", SSD[1], 17, SSD[2]) | {0x000700A0: b"short"}
+    devices = _two_disks() | {drive + "2": cut_off, drive + "3": _disk("NVMe", SSD[1], 17, 2 * SSD[2]), drive + "17": _disk("NVMe", SSD[1], 17, SSD[2])}
+    assert _read(monkeypatch, devices) == {"system": [OLD], "windows": [SSD], "alike": [(17, *SSD[1:])]}
+
+
+# --- collect() and main() on a made-up Windows: what is printed about the disks when the TPM is missing or fails --------------------------------------------
+
+class _Dll:
+    def __init__(self, **functions):
+        for name, f in functions.items():
+            setattr(self, name, _Function(f))
+
+
+def _whole_pc(monkeypatch, tpm_version, context=0, command=0, answer=b""):
+    """Windows on Disk 0 that starts from Disk 1. `tpm_version`: None for no TPM; `context` and `command`: what Windows' TPM service returns;
+    `answer`: the TPM's answer to a command."""
+    def firmware_type(kind):
+        kind._obj.value = 2
+        return 1
+
+    def device_info(size, info):
+        if tpm_version is None:
+            return 0x8028400F
+        info._obj.tpmVersion = tpm_version
+        return 0
+
+    def submit_command(ctx, locality, priority, cmd, size, out, got):
+        out[:len(answer)] = answer
+        got._obj.value = len(answer)
+        return command
+
+    k32 = _Kernel32(_two_disks())
+    k32.GetFirmwareType, k32.GetSystemFirmwareTable = _Function(firmware_type), _Function(lambda *a: 0)
+    tbs = _Dll(Tbsi_GetDeviceInfo=device_info, Tbsi_Context_Create=lambda params, ctx: context, Tbsip_Submit_Command=submit_command,
+               Tbsip_Context_Close=lambda ctx: 0)
+    dlls = {"kernel32": k32, "user32": _Dll(EnumDisplayDevicesW=lambda *a: 0), "tbs": tbs}
+    monkeypatch.setattr(pc.sys, "platform", "win32")
+    monkeypatch.setattr(ctypes, "WinDLL", lambda name, **k: dlls[name], raising=False)
+    monkeypatch.setattr(ctypes, "get_last_error", lambda: k32.error, raising=False)
+    monkeypatch.setattr(pc, "registry", _registry("\\Device\\HarddiskVolume1"))
+
+
+@pytest.mark.parametrize("tpm_version", [None, 1])
+def test_the_disks_that_were_read_are_printed(monkeypatch, capsys, tpm_version):
+    _whole_pc(monkeypatch, tpm_version)
+    assert pc.main(["--no-games"]) == 1
+    out = capsys.readouterr().out
+    assert "Windows is on Disk 0 (Fast SSD 1TB, 932 GB), but it starts from Disk 1 (OLD DISK 500, 466 GB)" in out
+
+
+@pytest.mark.parametrize("fails, why", [
+    ({"context": 0x80284008}, "Windows' TPM service does not answer"),
+    ({"command": 0x80284001}, "the TPM could not be read (0x80284001)"),
+    ({"answer": struct.pack(">HII", 0x8001, 10, 0x101)}, "the TPM answered with error 0x101"),
+    ({"answer": b"\x80\x01"}, "the TPM's answer could not be read"),          # cut off: no traceback
+])
+def test_a_tpm_that_fails_still_leaves_the_disks_named(monkeypatch, capsys, fails, why):
+    _whole_pc(monkeypatch, 2, **fails)
+    assert pc.main(["--no-games"]) == 2
+    said = capsys.readouterr()
+    assert "starts from Disk 1 (OLD DISK 500, 466 GB)" in said.out and pc.OTHER_DRIVES in said.out
+    assert "No setting has to be changed" not in said.out and f"This PC could not be read: {why}" in said.err
+
+
+def test_a_missing_answer_about_the_disks_is_said():
+    ((kind, line),) = [(kind, text) for kind, what, text in pc.assess(facts()) if what == "Disks"]
+    assert kind == pc.UNKNOWN and "could not be told" in line
+
+
+def test_the_advice_to_restore_the_factory_keys_says_that_windows_may_not_start():
+    evs = events()
+    i = next(n for n, e in enumerate(evs) if e.type == tcg.EV_EFI_VARIABLE_DRIVER_CONFIG and e.data[32:36] == "PK".encode("utf-16-le"))
+    name = evs[i].data[32:32 + 2 * struct.unpack_from("<Q", evs[i].data, 16)[0]]
+    no_pk = with_data(evs[i], evs[i].data[:24] + struct.pack("<Q", 0) + name)
+    line = fixes(facts(evs[:i] + [no_pk] + evs[i + 1:]))["Secure Boot keys"]
+    assert "restore the factory keys" in line and "Windows UEFI CA 2023" in line and "Windows may then not start" in line

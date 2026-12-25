@@ -427,6 +427,11 @@ grep -qx 'PrivateMounts=yes' /usr/lib/systemd/system/greenboot-healthcheck.servi
 command -v grub2-editenv >/dev/null || { echo "grub2-editenv is missing: tgos-failed-updates unfinalized cannot clear greenboot's trigger" >&2; exit 1; }
 # greenboot's check starts after TuneD (D-234). systemd ignores an After= on a unit that is not there, so a base that names it otherwise has to be read again.
 [[ -f /usr/lib/systemd/system/tuned.service ]] || { echo "the base has no tuned.service: read 30-tgos-after-tuned.conf again (KI-281, D-234)" >&2; exit 1; }
+# The help page's steps for a forgotten login password add `rescue` at the boot menu (IN-32). Root is locked in the base, so the rescue shell opens only because this generator of the base
+# acts on that word and tells sulogin to go on without root's password.
+g=/usr/lib/systemd/system-generators/coreos-sulogin-force-generator
+[[ -x $g ]] && grep -qE '^[^#]*have_some_karg .*[[:space:]]rescue[[:space:];]' "$g" && grep -qx 'Environment=SYSTEMD_SULOGIN_FORCE=1' "$g" ||
+  { echo "the base no longer opens rescue mode while root is locked: the help page's steps for a forgotten login password would fail (IN-32)" >&2; exit 1; }
 # `tgos-failed-updates arm` (KI-10, D-112) runs as a second ExecStop= of greenboot's trigger unit, after greenboot's own one (which writes
 # the trigger that it reads), and writes GRUB's environment in that unit's mount namespace. It also relies on that unit stopping before
 # ostree-finalize-staged.service.

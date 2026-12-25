@@ -115,6 +115,7 @@ SENTENCES = {
     REMEDIATION["pk_test_key"]: "The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot "
                                 "keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.",
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.",
+    REMEDIATION["sbat"]: "Install TGOS updates, and run `fwupdmgr update` in Konsole.",
     REMEDIATION["no_mark_general"]: RESTART,
     REMEDIATION["no_mark"]: RESTORE_IF,
     REMEDIATION["no_record"]: "Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.",
@@ -152,7 +153,8 @@ SENTENCES = {
                          "Computrace): turn it off in the BIOS settings, under Security. If you can't, this PC can't meet the requirements.",
     measured._R_REVOKED: "A boot program or driver that Microsoft has blocked was part of this start. The Advanced view names it. Take it out of the boot order, or remove the device "
                          "that brings it. Then run `sudo bootupctl update` and `fwupdmgr update` in Konsole, and restart.",
-    measured._R_SHIM_VALIDATION: "In Konsole, run `sudo mokutil --enable-validation`. Then restart and confirm it on the blue screen.",
+    measured._R_SHIM_VALIDATION: "If this PC's disk is encrypted, have its passphrase ready first: the next start may ask for it. In Konsole, run `sudo mokutil --enable-validation`. "
+                                 "Then restart and confirm it on the blue screen.",
     "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by "
     "the firmware; a kernel or UKI started from a firmware boot entry is not accepted.":
         f"Start TGOS through its own boot menu, with Secure Boot on. {ENFORCE}",

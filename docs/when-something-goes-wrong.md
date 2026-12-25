@@ -143,6 +143,9 @@ This is not a crash. The PC is asking whether to trust the key that TGOS's syste
 
 **"bad shim signature" later** (for example after a firmware reset):
 
+If the security chip opens your encrypted disk, by itself or with a PIN, the start may ask for the passphrase afterwards. If you no
+longer know it and the previous version still starts, [make a new one there first](#the-start-asks-for-a-pin-and-i-forgot-it-or-it-wants-the-disks-passphrase-again).
+
 1. Read the steps on the screen and take a photo. Press **Esc** once. On the blue screen, press any key within 10 seconds.
 2. Choose **Enroll key from disk**, then the disk that has `TGOS-KERNEL-KEY.cer`, then that file.
 3. **Check the key before you add it.** Choose **View key 0** and compare its fingerprint with the two rows in
@@ -280,7 +283,8 @@ This is about a PC with an encrypted disk on which you ran `ujust setup-luks-tpm
 Your passphrase is the one that you chose when you installed the PC. It always opens the disk.
 
 **It takes your PIN and then asks for the passphrase.** The PC's security chip (TPM) no longer knows this PC, so it keeps the disk's key to itself. That happens
-after a Windows update that changes Secure Boot's lists, after a change of Secure Boot in the firmware settings, or with another mainboard. Type the passphrase. To use the PIN
+after a Windows update that changes Secure Boot's lists, a BIOS update, a cleared security chip, a change of Secure Boot or of its
+keys (a removed key too), or with another mainboard. Type the passphrase. To use the PIN
 again, run `ujust setup-luks-tpm-unlock` once more. If it happens and you have changed nothing and installed no update, ask somebody before you go on: somebody else may have.
 
 **It asks for the passphrase and not for the PIN.** After many wrong PINs the chip makes everybody wait, Windows on the same PC too. Type the passphrase. The PIN works again
@@ -351,8 +355,9 @@ choose Windows in the one-time boot menu (often F8, F11 or F12).
 ## "Windows no longer starts" after installing TGOS or erasing a disk
 
 First choose **Windows Boot Manager** in the one-time boot menu (often F8, F11 or F12). If Windows starts, only the boot order
-changed. If it does not: Windows starts from a small partition that can be on another disk than drive C:. If that disk was erased,
-Windows and your files are still there, and its start files can be written again: [the
+changed. If the PC refuses it with a message about Secure Boot, for example after the factory keys were restored, see [If another
+system stays on the PC](install-and-recovery.md#1-what-the-pc-needs). If it does not start for another reason: Windows starts
+from a small partition that can be on another disk than drive C:. If that disk was erased, Windows and your files are still there, and its start files can be written again: [the
 steps](install-and-recovery.md#76-windows-no-longer-starts-after-a-disk-was-erased).
 
 ## "A Windows drive is read-only in TGOS"
@@ -362,6 +367,11 @@ Fast Startup off (Control Panel, Power Options, "Choose what the power buttons d
 unavailable") and shut Windows down. Then start TGOS again. A disk, stick or card that was pulled out of a running Windows without
 "Eject" is read-only too: plug it into Windows once more and eject it there. Do not force a drive to mount for writing: that can
 damage files that Windows was still using.
+
+**Did you erase that Windows and keep this drive?** Then nothing can shut it down fully any more. Copy your important files off
+first. Find the drive with `lsblk -o NAME,SIZE,FSTYPE,LABEL` in the lines with `ntfs`, type
+`sudo umount /dev/NAME` ("not mounted" is fine) and `sudo ntfsfix /dev/NAME` once, with its name in place of NAME, and restart.
+Never do this to a drive that a Windows still uses. **[UNTESTED]**
 
 ## A drive from Windows asks for a password
 

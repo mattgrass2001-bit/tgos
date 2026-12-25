@@ -86,8 +86,10 @@ free program Python and changes nothing.
 1. **Save what you need,** to another disk or the cloud, not to the stick that becomes the installer. The installation erases
    the disk that you choose, unless you give TGOS an empty part of it. If Windows stays on the PC, have its
    [BitLocker recovery key](docs/install-and-recovery.md#11-windows-recovery-key) ready. Another encrypted drive, such as `D:`, has
-   a key of its own: write it down too, even if Windows goes. Without Windows, that drive asks for it. If Windows goes and you may want it back,
-   first make a Windows installation stick on a second stick ([how](docs/install-and-recovery.md#77-getting-windows-back-after-tgos-got-its-disk)).
+   a key of its own: write it down too, even if Windows goes. Without Windows, that drive asks for it. If Windows goes but you keep
+   one of its drives, first turn off Windows' [Fast Startup](docs/install-and-recovery.md#1-what-the-pc-needs) and shut Windows
+   down, or TGOS can only read that drive. If Windows goes and you may want it back, note its edition (Settings, System, Activation)
+   and first make a Windows installation stick on a second stick ([how](docs/install-and-recovery.md#77-getting-windows-back-after-tgos-got-its-disk)).
 2. **Download TGOS** from the [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10). It comes in four parts.
    The guide shows how to join them.
 3. **Put it on the USB stick.** This erases the stick. The guide names the free programs that do it.

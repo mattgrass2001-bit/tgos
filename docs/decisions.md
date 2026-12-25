@@ -9304,5 +9304,6 @@ does (2026-12-22)**
 - **Decision:** the sentence that names BitLocker's key names the passphrase too: in the policy engine's notes and in the dashboard's simple view. It is said whether or not this PC's disk is encrypted ("With BitLocker or an encrypted disk").
 - **Rejected:** (1) Say it only when TGOS finds a disk that the chip opens: a wrong "no" costs the files, and the advice is also read on another device before the firmware is changed. (2) A second sentence in the engine's note: the dashboard cuts a note
   at 800 characters, and the longest one already had 749.
-- **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
+- **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The note about AMD's fTPM (896 characters) and, by a few words, some notes about Intel's Management Engine and ASRock Rack boards are longer than the 800 characters at
+  which the dashboard cut a note, so the limit is now 1000.
 - **Evidence:** E-881, `tests/test_passphrase_advice.py`.

@@ -5471,6 +5471,7 @@ class Secret:
         self.keyboard = self.counts = self.pin_kept = self.bound = self.goes = True
         self.builds = self.any_pin = self.bazzites = self.refuses = self.by_line = self.deaf = self.busy = False
         self.enrols, self.takes, self.old_stays, self.pin_stays = True, True, True, True        # of a new passphrase that the PIN vouches for
+        self.takes_another, self.last = True, ""      # a disk that the command names gets the passphrase too; the last word that was typed where the start asks for the passphrase
         self.behind_var, self.formatted = True, False
         self.passphrases = {"1357924680"}
         self.__dict__.update(change)
@@ -5516,7 +5517,7 @@ class Secret:
             if right and not self.open:
                 self.says("Please enter passphrase for disk labsecret:")
         else:
-            self.open = answer in self.passphrases
+            self.last, self.open = answer, answer in self.passphrases
 
     def ssh(self, command):
         self.socket.setblocking(False)
@@ -5572,7 +5573,8 @@ class Secret:
                 assert how == ["systemd-cryptenroll", "--unlock-tpm2-device=auto", "--password", "/dev/disk/by-id/virtio-labsecret"]
             if not self.enrols or word[1] != "246810" or self.sealed != "pin":
                 return 0, said + "TPM2 PIN unlock failed\nended 1"
-            self.passphrases = (self.passphrases if self.old_stays else set()) | ({word[2]} if self.takes else {"0" + word[2]})
+            takes = self.takes and (self.takes_another or how[0] == "unshare")
+            self.passphrases = (self.passphrases if self.old_stays else set()) | ({word[2]} if takes else {"0" + word[2]})
             self.sealed = "pin" if self.pin_stays else None
             return 0, said + "New password enrolled as key slot 2.\nended 0"
         elif "LOCKOUT_COUNTER" in command:
@@ -5611,7 +5613,9 @@ def test_the_case_of_the_encrypted_disk_sees_what_is_wrong(change, says, tmp_pat
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"enrols": False}, "with no disk named"), ({"behind_var": False}, "with no disk named"), ({"takes": False}, "the new passphrase opens the disk"),
     ({"old_stays": False}, "the old passphrase still opens it"), ({"pin_stays": False}, "the chip's key still asks for a PIN"), ({"pin_kept": False}, "the chip has a key for the disk that asks for a PIN"),
-], ids=["healthy", "the PIN is refused", "another disk behind /var", "the new one opens nothing", "the old one is gone", "the chip's key is gone", "a key without a PIN"])
+    ({"takes_another": False}, "with the disk's name at the end, as for a second disk"), ({"bound": False}, "with Secure Boot off the PIN is not enough"),
+], ids=["healthy", "the PIN is refused", "another disk behind /var", "the new one opens nothing", "the old one is gone", "the chip's key is gone", "a key without a PIN",
+        "the named disk takes nothing", "not bound to Secure Boot"])
 def test_the_case_of_the_new_passphrase_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
@@ -5624,6 +5628,7 @@ def test_the_case_of_the_new_passphrase_sees_what_is_wrong(change, says, tmp_pat
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed
+    assert says or v.disks.last == "8642097531", "at the start with Secure Boot off it is the new passphrase that is typed, not the old one"
 
 
 class Forgotten:
@@ -5737,6 +5742,13 @@ def test_the_case_of_the_forgotten_password_sees_what_is_wrong(change, says, tmp
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed
+
+
+def test_the_cases_of_the_forgotten_passwords_type_what_the_help_page_says():
+    """The record says that the help page's steps passed (E-883, E-884, E-886). The cases type constants of their own, so a command that changes on the page alone would keep that claim."""
+    page = " ".join((REPO / "docs/when-something-goes-wrong.md").read_text().split())
+    for typed in (f"type a space and then `{ec.RESCUE_WORD}`", f"`sudo {ec.NEW_PASSPHRASE}`", f"`sudo {ec.TEST_PASSPHRASE} /dev/NAME`", f"`{ec.WITHOUT_THE_CHIP}`"):
+        assert typed in page, typed
 
 
 b64 = lambda text: base64.b64encode(text.encode()).decode()

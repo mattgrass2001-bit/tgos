@@ -340,7 +340,8 @@ def notes(info: SecureBootCerts, have: dict, readable: dict, empty: dict) -> lis
         none = all(empty[s] and readable[s] for s in STORES)
         out.append(Note("NO-KEYS", "info", ("The firmware has no Secure Boot keys" if none else "The firmware has no Platform Key") +
                         " (setup mode), so Secure Boot is off. Restore the factory keys in firmware setup: they include Microsoft's "
-                        "certificates.", [MS_KB]))
+                        "certificates. The factory keys of an older BIOS may lack Windows UEFI CA 2023, under which Windows' newer boot "
+                        "manager is signed: if Windows is on this PC and then does not start, turn Secure Boot off to start it.", [MS_KB]))
         if none:
             return out
     if readable["db"] and not empty["db"]:

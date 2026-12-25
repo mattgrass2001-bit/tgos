@@ -94,6 +94,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.
 - Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
 
+**sbat**
+
+- Engine: Apply shim/SBAT updates (fwupd / distro updates). With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Install TGOS updates, and run `fwupdmgr update` in Konsole.
+
 **no_mark_general**
 
 - Engine: Restart into Protected Gaming Mode, the default start of TGOS.
@@ -236,8 +241,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **_R_SHIM_VALIDATION**
 
-- Engine: Re-enable shim's image validation: `sudo mokutil --enable-validation`, confirm it in MokManager on the next boot, then boot TGOS.
-- Simple: In Konsole, run `sudo mokutil --enable-validation`. Then restart and confirm it on the blue screen.
+- Engine: Re-enable shim's image validation: `sudo mokutil --enable-validation`, confirm it in MokManager on the next boot, then boot TGOS. If this PC's disk is encrypted, have its passphrase ready first.
+- Simple: If this PC's disk is encrypted, have its passphrase ready first: the next start may ask for it. In Konsole, run `sudo mokutil --enable-validation`. Then restart and confirm it on the blue screen.
 
 **a sentence of one check**
 
@@ -281,7 +286,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **_R_DBX_MISSING** stays as the engine writes it: This appraiser has no copy of Microsoft's dbx list (src/tgos/status/dbxlist.py is empty), so it cannot tell a revoked boot program from another. Reinstall TGOS or the verifier, or regenerate the list with tools/gen-dbx-list.py.
 
-**_R_MOKPOLICY** stays as the engine writes it: shim logged its MokPolicy variable into PCR 14 in a form TGOS cannot accept (the detail says why). TGOS accepts MokPolicy 0x00 or 0x01 (MOK_POLICY_REQUIRE_NX) directly after shim's MokListTrusted measurement, from a listed shim build that logs it there. MokPolicy is a boot-services-only UEFI variable (GUID 605dab50-e046-4300-abb6-3dd810dd8b23) that mokutil cannot change: remove it, or set it to 0 or 1, with the tool that set it, e.g. from the UEFI shell `dmpstore -d MokPolicy -guid 605dab50-e046-4300-abb6-3dd810dd8b23`. If the detail says it is in place of MokListTrusted, shim did not measure MokListTrusted because the MokListTrusted variable exists (`mokutil --untrust-mok`); `sudo mokutil --trust-mok` (confirmed in MokManager on the next boot) makes shim measure it again, and also lets the kernel trust your enrolled MOK keys again.
+**_R_MOKPOLICY** stays as the engine writes it: shim logged its MokPolicy variable into PCR 14 in a form TGOS cannot accept (the detail says why). TGOS accepts MokPolicy 0x00 or 0x01 (MOK_POLICY_REQUIRE_NX) directly after shim's MokListTrusted measurement, from a listed shim build that logs it there. MokPolicy is a boot-services-only UEFI variable (GUID 605dab50-e046-4300-abb6-3dd810dd8b23) that mokutil cannot change: remove it, or set it to 0 or 1, with the tool that set it, e.g. from the UEFI shell `dmpstore -d MokPolicy -guid 605dab50-e046-4300-abb6-3dd810dd8b23`. If the detail says it is in place of MokListTrusted, shim did not measure MokListTrusted because the MokListTrusted variable exists (`mokutil --untrust-mok`); `sudo mokutil --trust-mok` (confirmed in MokManager on the next boot) makes shim measure it again, and also lets the kernel trust your enrolled MOK keys again. If this PC's disk is encrypted, have its passphrase ready first.
 
 **ek_chain** stays as the engine writes it: Not a firmware setting: the TPM is enabled and works (the AK is bound to it and the quote verified), but this verifier could not complete its EK certificate chain - a gap in the verifier's trust store. Report the TPM model and the chain problem shown in the detail to the verifier's operator.
 
