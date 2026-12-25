@@ -47,6 +47,11 @@ python3 -I -B "$HERE/draw/icons.py" "$DESTDIR/usr/share/icons"
 python3 -I -B "$HERE/draw/sounds.py" "$DESTDIR/usr/share/sounds"
 install -D -m 0644 "$HERE/draw/LICENSE.lucide" "$DESTDIR/usr/share/licenses/tgos/LICENSE.lucide"
 
+# the picture of the start and the question for a disk's password. The initramfs takes over what stands here (image/build/build-initramfs.sh runs later)
+python3 -I -B "$HERE/draw/boot.py" "$DESTDIR/usr/share/plymouth/themes/tgos"
+plymouth="$DESTDIR/usr/share/plymouth/plymouthd.defaults"
+[ ! -e "$plymouth" ] || sed -i 's/^Theme=.*/Theme=tgos/' "$plymouth"
+
 # the theme for programs made with GTK 3 stands in the place of KDE's, under its name (D-520)
 python3 -I -B "$HERE/draw/gtk3.py" "${DESTDIR:-/}"
 install -D -m 0644 "$HERE/draw/LICENSE.adw-gtk3" "$DESTDIR/usr/share/licenses/tgos/LICENSE.adw-gtk3"

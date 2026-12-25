@@ -329,6 +329,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-512](#d-512) | The sign-in screen has each person's keyboard layout, from the accounts service | accepted, with [D-510](#d-510) | 2026-12-24 |
 | [D-470](#d-470) | A protected start passes over a line for debugfs in `/etc/fstab` and does not stop at it | accepted, for version 0.9, adds to [D-348](#d-348); VIRTUAL | 2026-12-24 |
 | [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
+| [D-525](#d-525) | The picture of the start and the question for a disk's password have TGOS's look already in 0.9, although both are in the measured start | accepted for the developer builds of 0.9; what [D-420](#d-420) leaves for later (the names in the start) stays as it is; VIRTUAL | 2026-12-24 |
 | [D-500](#d-500) | KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-501](#d-501) | What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-502](#d-502) | Changed copies of KDE's QML files are compiled into the style, which offers them to Qt first; no file of KDE's is replaced | accepted, with [D-500](#d-500); VIRTUAL | 2026-12-24 |
@@ -9512,6 +9513,29 @@ does (2026-12-22)**
   4. *Give the driver back as often as it is taken.* Then such a rule and the program could go on for ever. *Only once*, as the first version did, was too little: a second program that takes the keyboard away leaves a PC that nobody can unlock.
 - **Consequences:** no new driver can be reached at a locked PC. After the unlocking the device comes anew, and its own driver has it. This narrows item 6 of D-273: while the switch is on, a HID device that somebody switches off *after* the locking gets the plain driver back too. The program cannot tell that from what openrazer does. Whoever wants a keyboard off for good switches it off while the PC is unlocked, or switches the whole USB device off (its own file `authorized`), which this program never writes.
 - **Evidence:** E-921, [record](../evidence/fixes/razer-while-locked/README.md), `tests/test_devices_while_locked.py`, `tests/test_start_without_warnings.py`.
+
+### D-525
+
+**The picture of the start has TGOS's look already in 0.9, although it is in the measured start (2026-12-24)**
+
+- **Status:** accepted, for the developer builds of 0.9 (E-1050). Whether 0.9 itself has it is decided when its tests end, as with [D-415](#d-415). VIRTUAL (E-1052). It was to merge only when lab VMs had shown all of this with it, and they have: a PC starts, an encrypted disk
+  still opens, the start proof is accepted with the new expected values, an update from 0.1.10 works, and so does the way back to 0.1.10.
+- **Context:** the start showed a spinner, Bazzite's logo and, on a PC whose firmware hands one over, the logo of its maker, and the question for a disk's password a gray field of another look. Both come from Plymouth, which is in the initramfs, and the security chip
+  records that file (PCR 9). For this reason [D-420](#d-420) left the names in the start for after 0.9. The look covers the sign-in page and the desktop, so these two would be left of another system's look between them and the boot menu. A picture is not a name that the verifier's lists, the guide or the dashboard go by: each image build makes its
+  initramfs and writes its digest into `boot-files.json`, so the expected value is new with every version anyway.
+- **Decision:**
+  1. A Plymouth theme `tgos` of settings and pictures for the base's own plug-in `two-step`. It adds no program that runs in a start that goes well. The pictures are drawn at every build by `packaging/look/draw/boot.py`, byte for byte the same.
+  2. The shield, the line, their sizes and places are those of the loading picture after signing in: the same shield and line stand before and after the sign-in page. The check mark in the shield is part of TGOS's sign and no result of a check; it is there in General mode too.
+  3. The initramfs gets Adwaita Sans, and Plymouth's words take it (dracut's module `46tgos-look`). The base's font stays where it is, as what Plymouth falls back to. It grows by 0.7 MB unpacked, of about 267 MB packed.
+  4. `check.py` stops the build when the base's Plymouth no longer knows a setting, a place or a picture that the theme relies on, and again when the finished initramfs lacks a file of it, because dracut goes on without a word when a module fails. A build without `packaging/look` has the base's picture again.
+  5. The boot menu's text and the names in the start stay as [D-420](#d-420) left them.
+  6. When `plymouthd` crashes while a disk's password is asked for, systemd asks again on the text screen: a drop-in for `plymouth-start.service`, two small units and a program of six lines, all only after such a fault. It does nothing beside an emergency shell, or in the system itself once its disks are open. In every version before, 0.1.10 included, the screen stays black then and the start waits for ever ([KI-662](known-issues.md)).
+  7. The words are as large as they are, and the field has a lock, because Plymouth loses short words on wide screens ([KI-661](known-issues.md)). The sentences of an update's screen are the base's own, which Plymouth has in many languages.
+- **Rejected:** (1) The logo of the PC's maker from the firmware, as the base shows it: another picture on every PC, and a jump to ours. (2) The plug-in `script`, which could place and cut words freely: it is not in the base, and a mistake in it
+  would stand at the question that opens the disk. (3) A program between systemd and Plymouth that shortens the question: the same place, the same reason ([KI-660](known-issues.md)). (4) A picture or colors in GRUB's menu: check K-10 of the
+  verifier refuses a start whose log names a graphical menu ([D-124](#d-124)), and Secure Boot's GRUB loads no font from the disk.
+- **Consequences:** a new Plymouth in the base can stop the build because of the look alone. A person who has chosen a picture of their own in `/etc/plymouth/plymouthd.conf` sees it when switching off only, as before: the initramfs of an image does not have it. The logo of the PC's maker no longer carries over from the firmware.
+- **Evidence:** E-1050 to E-1052, [record](../evidence/start-picture/README.md), `tests/test_look_boot.py`, the lab case `the-picture-of-the-start`.
 
 ### D-500
 

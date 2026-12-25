@@ -1,0 +1,25 @@
++++ ok: the version under test runs: no service is started again and again
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+the-login-screen-takes-the-password: cases D-500. VIRTUAL. 2026-12-25 04:20:31Z, seed 1798172387, 3f1d06b7ef847b8b6773e715ede1f5102fd897e6, as installed
++++ ok: the login screen is there each time, and KWin draws with the style that was chosen: ['tgos6.so', 'breeze6.so', 'tgos6.so', 'breeze6.so', 'tgos6.so', 'breeze6.so', 'tgos6.so', 'breeze6.so', 'tgos6.so', 'breeze6.so', 'tgos6.so', 'breeze6.so']
++++ ok: each password was taken at once: TGOS 6 of 6; Breeze 6 of 6
+a-password-typed-right-after-a-start: cases D-500. VIRTUAL. 2026-12-25 04:31:53Z, seed 1798172387, 3f1d06b7ef847b8b6773e715ede1f5102fd897e6, as installed
+start 1, TGOS: typed when the field was there; taken: first; {'20.17': '?', '20.40': '?', 'tgos6.so': '20.66', 'greeter': '21.35', 'done': '21.36', 'kwin-starts': '19.877301', 'kwin-ready': '21.257308', 'field': '24.457094', 'typed': '26.155103'}
+start 2, Breeze: typed when the field was there; taken: first; {'20.59': '?', '20.84': '?', 'breeze6.so': '21.09', 'greeter': '21.82', 'done': '22.70', 'kwin-starts': '20.479182', 'kwin-ready': '21.614325', 'field': '24.469143', 'typed': '28.214476'}
+start 3, TGOS: typed when the field was there; taken: first; {'21.05': '?', '21.30': '?', 'tgos6.so': '21.57', 'greeter': '22.29', 'done': '23.13', 'kwin-starts': '20.773135', 'kwin-ready': '22.223986', 'field': '24.859718', 'typed': '28.211566'}
+start 4, Breeze: typed when the field was there; taken: first; {'20.66': '?', '20.91': '?', 'breeze6.so': '21.16', 'greeter': '21.91', 'done': '22.96', 'kwin-starts': '20.492304', 'kwin-ready': '21.722811', 'field': '24.902429', 'typed': '28.425462'}
+start 5, TGOS: typed when the field was there; taken: first; {'20.59': '?', '20.84': '?', 'tgos6.so': '21.10', 'greeter': '21.86', 'done': '22.78', 'kwin-starts': '20.415883', 'kwin-ready': '21.588232', 'field': '24.657585', 'typed': '27.838508'}
+start 6, Breeze: typed when the field was there; taken: first; {'20.78': '?', '21.03': '?', 'breeze6.so': '21.28', 'greeter': '22.00', 'done': '23.04', 'kwin-starts': '20.571574', 'kwin-ready': '21.891485', 'field': '24.754186', 'typed': '28.327971'}
+start 7, TGOS: typed when the field was there; taken: first; {'21.08': '?', '21.32': '?', 'tgos6.so': '21.57', 'greeter': '22.26', 'done': '22.84', 'kwin-starts': '20.970180', 'kwin-ready': '22.059958', 'field': '24.556885', 'typed': '30.384424'}
+start 8, Breeze: typed when the field was there; taken: first; {'20.69': '?', '20.97': '?', 'breeze6.so': '21.23', 'greeter': '21.98', 'done': '24.28', 'kwin-starts': '20.614503', 'kwin-ready': '21.902993', 'field': '24.894284', 'typed': '29.629564'}
+start 9, TGOS: typed when the field was there; taken: first; {'20.56': '?', '20.81': '?', 'tgos6.so': '21.06', 'greeter': '21.77', 'done': '23.02', 'kwin-starts': '20.404083', 'kwin-ready': '21.580974', 'field': '24.543845', 'typed': '28.121124'}
+start 10, Breeze: typed when the field was there; taken: first; {'22.29': '?', '22.54': '?', 'breeze6.so': '22.80', 'greeter': '23.48', 'done': '23.50', 'kwin-starts': '22.034496', 'kwin-ready': '23.266985', 'field': '25.658815', 'typed': '32.755091'}
+start 11, TGOS: typed when the field was there; taken: first; {'20.81': '?', '21.06': '?', 'tgos6.so': '21.31', 'greeter': '21.81', 'done': '23.08', 'kwin-starts': '20.508477', 'kwin-ready': '21.743249', 'field': '24.553188', 'typed': '28.541305'}
+start 12, Breeze: typed when the field was there; taken: first; {'20.73': '?', '20.99': '?', 'breeze6.so': '21.29', 'greeter': '22.00', 'done': '24.27', 'kwin-starts': '20.553752', 'kwin-ready': '21.809257', 'field': '24.616070', 'typed': '29.781693'}
+typed before the field was there, and lost: TGOS 0 of 0; Breeze 0 of 0
++++ ok: KWin draws the login screen with the style that was chosen at each start
++++ ok: nobody stays outside: a password that was lost is taken the second time: TGOS 0 of 6 lost twice; Breeze 0 of 6 lost twice
++++ ok: a password typed when its field is there is taken at once: TGOS 6 of 6; Breeze 6 of 6
++++ ok: the field is there as soon as with KDE's style, within a second: TGOS 4.1 s; Breeze 4.1 s after KWin's start
+2 of 2 cases passed
