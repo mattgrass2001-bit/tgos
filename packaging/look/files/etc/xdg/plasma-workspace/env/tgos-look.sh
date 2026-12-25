@@ -63,17 +63,33 @@ case $name in org.tgos.*.desktop)
         fi
     fi ;;
 esac
+# TGOS's looks name no window frame and no pictures for Alt+Tab, so that somebody who chooses others keeps them. What the look before them named stays in the copied settings:
+# out with it. With a look of KDE's, windows have KDE's frame and buttons
+copied="$kept/kwinrc"
+case $name in
+org.tgos.*.desktop)
+    if grep -qE '^(library|NoPlugin|ButtonsOn(Left|Right)|LayoutName)=' "$copied"; then
+        sed -i --follow-symlinks -e '/^\[org\.kde\.kdecoration2\]$/,/^\[/{/^\(library\|theme\|NoPlugin\|ButtonsOnLeft\|ButtonsOnRight\)=/d}' -e '/^\[TabBox\]$/,/^\[/{/^LayoutName=/d}' "$copied"
+    fi ;;
+?*)
+    if [ -d "$kept" ] && ! grep -q '^ButtonsOnLeft=' "$copied"; then
+        frame() { kwriteconfig6 --file "$copied" --group org.kde.kdecoration2 --key "$1" "$2"; }
+        grep -qE '^(library|NoPlugin)=' "$copied" || { frame library org.kde.breeze; frame theme Breeze; }
+        frame ButtonsOnRight HIAX
+        frame ButtonsOnLeft MSE
+    fi ;;
+esac
 for one in org.tgos.dark.desktop org.tgos.light.desktop; do
     if [ -f "$looks/$one/contents/defaults" ] && ! cmp -s "$looks/$one/contents/defaults" "$config/tgos/$one.defaults" && mkdir -p "$config/tgos"; then
         cp -f "$looks/$one/contents/defaults" "$config/tgos/$one.defaults"
     fi
 done
+# for a version without the look, which somebody may go back to: without this the account would name a look or a window frame that is not there, and the bar would have no signs
+leave="$config/plasma-workspace/env/tgos-look-is-gone.sh"
+if { case $name in org.tgos.*.desktop) ;; *) grep -q '^library=org\.tgos\.frame$' "$config/kwinrc" ;; esac } && ! cmp -s "$leave" /usr/share/tgos/look-is-gone.sh; then
+    mkdir -p "$config/plasma-workspace/env" && cp -f /usr/share/tgos/look-is-gone.sh "$leave"
+fi
 case $name in org.tgos.*.desktop)
-    # for a version without the look, which somebody may go back to: without this the account would name a look that is not there, and the bar would have no signs
-    leave="$config/plasma-workspace/env/tgos-look-is-gone.sh"
-    if ! cmp -s "$leave" /usr/share/tgos/look-is-gone.sh; then
-        mkdir -p "$config/plasma-workspace/env" && cp -f /usr/share/tgos/look-is-gone.sh "$leave"
-    fi
     # programs made with GTK 4 read their colors in the account and nowhere else. Bazzite's file and an older one of TGOS are exchanged, one that somebody has changed stays
     colors="$config/gtk-4.0/kde_window_geometry.css"
     if [ -w "$colors" ] && [ ! -L "$colors" ] && ! cmp -s "$colors" /etc/skel/.config/gtk-4.0/kde_window_geometry.css &&

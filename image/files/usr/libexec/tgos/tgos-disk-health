@@ -424,7 +424,7 @@ def about_errors(kind: str, disks: list[str], first: bool, sys_root: Path = Path
         "damaged": (f"Some data from {disk} came back damaged", "A file or a game may be broken. The disk can be the cause, and so can bad or overclocked memory (RAM)."),
     }[kind]
     return title, (f"Copy your important files to another disk now. {why}{' This may have happened a while ago.' if first else ''} "
-                   "The help page on the Updates page of the TGOS Security Dashboard says what to do.")
+                   "The help page on the Updates page of TGOS Security says what to do.")
 
 
 def _note(place: Path) -> dict:
@@ -458,7 +458,7 @@ def tell_read_only(home: Path, session: Path, run=subprocess.run) -> None:
         return
     if run([str(SHOW), "--urgency=critical", "--icon=drive-harddisk", "TGOS can't save your files right now",
             "Something went wrong while saving, so TGOS stopped writing to the disk to protect your files. What you do now isn't saved. Restart the PC now, then copy your "
-            "important files to another disk. The help page on the Updates page of the TGOS Security Dashboard says more."]).returncode:
+            "important files to another disk. The help page on the Updates page of TGOS Security says more."]).returncode:
         return
     session.mkdir(mode=0o700, parents=True, exist_ok=True)
     mark.touch()

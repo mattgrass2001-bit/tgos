@@ -28,6 +28,8 @@ EXPECTED = {
     "usr/lib/tmpfiles.d/tgos-dashboard.conf": 0o644,
     "usr/share/polkit-1/actions/org.tgos.dashboard.policy": 0o644,
     "usr/share/applications/org.tgos.Dashboard.desktop": 0o644,
+    "usr/share/applications/org.tgos.Warnings.desktop": 0o644,
+    "usr/share/knotifications6/org.tgos.Warnings.notifyrc": 0o644,
     "usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg": 0o644,
     "usr/share/doc/tgos-dashboard/README.md": 0o644,
     "usr/share/doc/tgos-dashboard/attestation.conf.example": 0o644,
@@ -192,6 +194,26 @@ def test_desktop_file(dest):
         out = subprocess.run(["desktop-file-validate", str(path)], capture_output=True, text=True)
         assert out.returncode == 0 and not out.stdout.strip(), out.stdout + out.stderr
     ET.parse(dest / "usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg")
+
+
+def test_the_warnings_have_a_name_of_their_own_in_the_desktops_settings(dest):
+    """Plasma (6.8.4) keeps the switch for the pop-ups by the name of the .desktop file that a notice names, lists a .notifyrc file in its settings whatever its .desktop file says, and needs the .desktop file
+    to know the notice's sender. The start menu shows none with NoDisplay."""
+    from tgos.dashboard import notice
+    path, listed = dest / f"usr/share/applications/{notice.WARNINGS}.desktop", dest / f"usr/share/knotifications6/{notice.WARNINGS}.notifyrc"
+    files = []
+    for p in (path, listed):
+        cp = configparser.ConfigParser(interpolation=None)
+        cp.optionxform = str
+        cp.read(p)
+        files.append(cp)
+    entry, rc = files[0]["Desktop Entry"], files[1]["Global"]
+    assert files[1].sections() == ["Global"]                              # an event would be a switch without effect: only programs with KNotification read those
+    assert entry["NoDisplay"] == "true" and entry["Type"] == "Application" and entry["Exec"] == "tgos-dashboard"      # KService takes no file without Exec
+    assert rc["DesktopEntry"] == notice.WARNINGS != "org.tgos.Dashboard" and rc["Name"] == entry["Name"] == "TGOS Warnings" and rc["IconName"] == entry["Icon"] == "org.tgos.Dashboard"
+    if shutil.which("desktop-file-validate"):
+        out = subprocess.run(["desktop-file-validate", str(path)], capture_output=True, text=True)
+        assert out.returncode == 0 and not out.stdout.strip(), out.stdout + out.stderr
 
 
 def test_launchers_run_the_real_code(dest):

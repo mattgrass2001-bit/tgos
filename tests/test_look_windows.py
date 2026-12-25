@@ -1,0 +1,170 @@
+"""The windows of TGOS's look: their frame (packaging/look/build/frame), and that a person's own choices stay."""
+import importlib.util
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+LOOK = Path(__file__).resolve().parent.parent / "packaging/look"
+FRAME = LOOK / "build/frame"
+SOURCE = (FRAME / "frame.cpp").read_text()
+CODE = re.sub(r"//[^\n]*", "", SOURCE)
+KEY = "org.kde.kdecoration2"
+check = importlib.util.module_from_spec(spec := importlib.util.spec_from_file_location("look_check", LOOK / "check.py"))
+spec.loader.exec_module(check)
+
+
+def number(name):
+    return eval(re.search(rf"\bconstexpr (?:qreal|int) {name} = ([\d. */]+);", CODE)[1])
+
+
+def constant(file, name):
+    return eval(re.search(rf"(?m)^{name} = ([\d.]+)", (LOOK / "draw" / file).read_text())[1])
+
+
+def test_the_frame_has_the_measures_of_the_rest_of_the_look():
+    """The frame is a program of its own and can read none of the look's other files, so the same numbers stand there twice."""
+    assert number("Corner") == 12
+    assert number("ButtonCorner") == number("Corner") - number("ButtonPadding"), "the inner corner is the outer one minus the gap"
+    assert number("ButtonSize") + 2 * number("ButtonPadding") == 40, "the height of a title bar"
+    assert number("Line") == pytest.approx(constant("lines.py", "WEIGHT") * 16 / 24), "the signs have the line of all icons"
+    press = (LOOK / "files/usr/lib64/qt6/qml/org/tgos/look/Press.qml").read_text()
+    strengths = re.search(r"press\.pressed \? ([\d.]+) : press\.chosen \? ([\d.]+) : press\.hovered \? ([\d.]+)", press).groups()
+    assert [number(f"Ground{x}") for x in ("Pressed", "Checked", "Hovered")] == [float(x) for x in strengths], "a window's button answers as every other one does"
+
+
+def test_the_frame_only_draws():
+    """It runs inside the program that shows every window and every game: it opens no file but KDE's settings, starts nothing and talks to nobody."""
+    assert set(re.findall(r"#include <(?:KDecoration3/)?(\w+)>", SOURCE)) == {
+        "KConfigGroup", "DecoratedWindow", "Decoration", "DecorationButton", "DecorationSettings", "DecorationShadow", "ScaleHelpers", "KPluginFactory", "KSharedConfig",
+        "QFontInfo", "QFontMetricsF", "QGuiApplication", "QPainter", "QPainterPath", "QTimer", "QVariantAnimation", "array", "cmath"}
+    assert not re.search(r"\b(QFile|QProcess|QLibrary|QDBus\w*|QNetwork\w*|QThread|getenv|qgetenv|system|dlopen|dlsym|writeEntry|setenv)\b", CODE)
+    libraries = re.search(r"(?m)^LIBS=\(([^)]*)\)", (FRAME / "build.sh").read_text())[1].split()
+    assert libraries == ["kdecorations3", "KF6CoreAddons", "KF6ConfigCore", "Qt6Gui", "Qt6Core"], "nothing of KWin's own insides"
+
+
+def test_every_movement_of_the_frame_is_gone_when_motion_is_turned_off():
+    """KWin does not do this for a frame by itself: with a duration of 0 the end has to be there at once."""
+    assert re.search(r"readEntry\(\"AnimationDurationFactor\", 1\.0\)", CODE)
+    for name, given in re.findall(r"(\w+)\.setDuration\((\w+)\)", CODE):
+        assert re.search(rf"const int {given} = [^;]*animated\(ShortDuration\);", CODE), name
+    assert len(re.findall(r"duration <= 0", CODE)) == len(re.findall(r"\.setDuration\(", CODE)) == 2
+
+
+def test_the_build_makes_the_file_that_the_settings_name(tmp_path):
+    """In the folder that no sign-in screen reads, and not in the looks: Plasma would delete a person's own choice of a frame at each change between light and dark."""
+    made = (FRAME / "makes.txt").read_text().split()
+    script = (FRAME / "build.sh").read_text()
+    assert len(made) == 1 and made[0].endswith("/org.kde.kdecoration3/org.tgos.frame.so") and script.count("org.kde.kdecoration3") == 1
+    subprocess.run(["bash", LOOK / "install.sh", tmp_path], check=True, capture_output=True)
+    assert (tmp_path / "usr/share/kde-settings/kde-profile/default/xdg/kwinrc").read_text().split() == [
+        f"[{KEY}]", "library=" + Path(made[0]).stem, "theme=" + json.loads((FRAME / "frame.json").read_text())["KPlugin"]["Name"]], "the settings know a frame by its file and its name"
+    assert [p for p in (tmp_path / "etc").rglob("*") if p.is_file() and "library=" + Path(made[0]).stem in p.read_text(errors="replace")] == []
+    for look in "dark", "light":
+        assert KEY not in (LOOK / f"files/usr/share/plasma/look-and-feel/org.tgos.{look}.desktop/contents/defaults").read_text()
+
+
+def test_the_buttons_stand_at_the_end_and_stay_where_a_person_puts_them(tmp_path):
+    """/etc/xdg is what an account starts from; what somebody chooses in the settings is in the account and wins."""
+    (tmp_path / "etc/xdg").mkdir(parents=True)
+    (tmp_path / "etc/xdg/kwinrc").write_text(f"[Wayland]\nVirtualKeyboardEnabled=true\n\n[{KEY}]\nButtonsOnLeft=MS\nBorderSize=Tiny\n")
+    subprocess.run(["bash", LOOK / "install.sh", tmp_path], check=True, capture_output=True)
+    text = (tmp_path / "etc/xdg/kwinrc").read_text()
+    assert text == (f"[Wayland]\nVirtualKeyboardEnabled=true\n\n[{KEY}]\nButtonsOnLeft=\nBorderSize=Tiny\nButtonsOnRight=EHIAX\n\n[TabBox]\nHighlightWindows=false\n\n[TabBoxAlternative]\n"
+                    "HighlightWindows=false\n\n[Plugins]\nshakecursorEnabled=false\n\n[Effect-slidingpopups]\nSlideOutTime=100\n")
+
+
+def test_the_buttons_of_other_programs_have_the_same_signs():
+    """GTK programs take window-maximize and window-restore from the icons: Lucide's square is half as large again as its cross."""
+    lines = json.loads((LOOK / "draw/lines.json").read_text())
+    sizes = {}
+    for name in "window-maximize", "window-restore", "window-close", "window-minimize":
+        drawing, = [d for d, names in lines["names"].items() if name in names]
+        numbers = [float(x) for x in re.findall(r"-?\d*\.?\d+", lines["drawings"][drawing][0][2])]
+        sizes[name] = round(max(numbers) - min(numbers), 2)
+    assert max(sizes.values()) - min(sizes.values()) <= 2, sizes
+
+
+KWIN = LOOK / "files/usr/share/kwin"
+SCRIPTS = {p.parents[2].name: re.sub(r"//[^\n]*", "", p.read_text()) for p in (KWIN / "effects").glob("*/contents/code/main.js")}
+
+
+def test_every_motion_of_a_window_has_the_same_measures():
+    """200 ms to come and 100 to go, with one curve, and nothing at all when a person has turned animations off."""
+    assert set(SCRIPTS) == set(check.MOTIONS)
+    for name, code in SCRIPTS.items():
+        assert "effects.animationTimeFactor === 0" in code and "still()" in code, name
+        assert set(re.findall(r"QEasingCurve\.(\w+)", code)) == {"OutCubic"}, name
+        times = set(re.findall(r"animationTime\(([^()]*(?:\([^()]*\)[^()]*)*)\)", code))
+        assert times <= {"200", "100", "back || button ? 200 : 100", 'effect.readConfig("Duration", 0) || 200', 'Math.round((effect.readConfig("Duration", 0) || 200) / 2)'}, name
+        assert re.findall(r"duration: (\d+)", code) == (["500"] if name == "maximize" else []), "the one that waits for a program's answer, and moves nothing"
+        assert "redirect(" not in code, "KWin's own way to turn a motion around leaves it running for good at its third turn"
+        assert re.search(r"screenLockingChanged\.connect\(.*stop\(w\)", code), f"{name}: nothing is painted behind the lock screen, so a motion would never end there"
+    asked = dict(re.findall(r'<entry name="(\w+)" type="\w+"><default>([\d.]+)</default>', (KWIN / "effects/scale/contents/config/main.xml").read_text()))
+    assert asked == {"Duration": "0", "InScale": "0.96", "OutScale": "1"} and '"InScale", 0.96)' in SCRIPTS["scale"] and '"OutScale", 1)' in SCRIPTS["scale"]
+
+
+def test_the_windows_files_stand_in_the_place_of_kdes():
+    """So a version without the look has KDE's own again, and what a person has set for one of them counts. KWin's own list says what kind of effect each is."""
+    assert not list(KWIN.glob("effects/*/metadata.json"))
+    assert json.loads((KWIN / "tabbox/thumbnail_grid/metadata.json").read_text())["KPlugin"]["Id"] == "thumbnail_grid"
+    for look in "dark", "light":
+        defaults = (LOOK / f"files/usr/share/plasma/look-and-feel/org.tgos.{look}.desktop/contents/defaults").read_text()
+        assert "WindowSwitcher" not in defaults and "Effect" not in defaults, "Plasma would delete a person's own choice of it at each change between light and dark"
+    settings = (LOOK / "install.sh").read_text()
+    assert not re.search(r"Outline|QmlPath|LayoutName", settings), "KWin has no second choice when a file that a setting names is missing"
+
+
+def test_alt_tab_and_the_outline_have_colors_and_times_of_the_system():
+    for file in [*KWIN.glob("tabbox/**/*.qml"), *KWIN.glob("outline/**/*.qml")]:
+        code = re.sub(r"//[^\n]*", "", file.read_text())
+        assert not re.search(r"""["']#[0-9a-fA-F]{3,8}["']|Qt\.rgba|duration: \d|Animator\b|OutBack|\bimport QtQuick\.Controls""", code), file.name
+        assert not re.search(r"\bText \{(?:(?!textFormat)[^}])*\}", code), f"{file.name}: a window's name could bring a picture or a link with it"
+    # KWin's module has a Window too: without a name of its own it hides Qt's, and the outline is not loaded
+    assert "import org.kde.kwin as KWin" in (KWIN / "outline/plasma/outline.qml").read_text()
+    # KWin ends when a picture of its own meets a graphics card that starts again and nobody listens
+    for file in KWIN / "tabbox/thumbnail_grid/contents/ui/main.qml", KWIN / "outline/plasma/outline.qml":
+        assert "onSceneGraphError:" in file.read_text(), file.name
+
+
+def base_with_kwin(folder):
+    """What check.py asks KWin for, and nothing else."""
+    shutil.copytree(KWIN, folder / check.KWIN)
+    shutil.copytree(LOOK / "files" / check.MODULES, folder / check.MODULES)
+    files = [p for p in (folder / "usr").rglob("*") if p.is_file()]
+    (folder / check.KWINS).write_text("\n".join(['"kwin/tabbox/" "thumbnail_grid" "kwin/outline/plasma/outline.qml" "kwin/effects/" "contents/code/main.js"', *check.used([p for p in files if p.suffix == ".qml"])[0],
+                                                  *(p.read_text() for p in files if p.suffix in (".qml", ".js"))]))
+    for name in SCRIPTS:
+        (folder / check.KWIN / "effects" / name / "metadata.json").write_text(json.dumps({"KPlugin": {"Id": name, "EnabledByDefault": True}, "X-Plasma-API": "javascript"}))
+    return folder
+
+
+@pytest.mark.parametrize("name", ["TabBoxSwitcher", "WindowThumbnail", "visualParentGeometry", "windowMaximizedStateAboutToChange", "iconGeometry", "WindowClosedGrabRole", "retarget", "thumbnail_grid", "kwin/outline/plasma/outline.qml"])
+def test_the_build_stops_when_kwin_has_renamed_something_that_our_files_use(name, tmp_path):
+    root = base_with_kwin(tmp_path)
+    assert check.windows(root) == []
+    library = root / check.KWINS
+    library.write_text(library.read_text().replace(name, "gone"))
+    assert check.windows(root) and all(f'"{name}"' in line for line in check.windows(root))
+
+
+@pytest.mark.parametrize("change", [{"X-Plasma-API": "cpp"}, {"KPlugin": {"Id": "squash", "EnabledByDefault": False}}, {"KPlugin": {"Id": "squash2", "EnabledByDefault": True}}, None])
+def test_the_build_stops_when_kwin_has_no_effect_whose_place_ours_takes(change, tmp_path):
+    about = base_with_kwin(tmp_path) / check.KWIN / "effects/squash/metadata.json"
+    if change:
+        about.write_text(json.dumps(json.loads(about.read_text()) | change))
+    else:
+        about.unlink()
+    assert len(check.windows(tmp_path)) == 1 and "effect squash" in check.windows(tmp_path)[0]
+
+
+@pytest.mark.skipif(not Path("/usr/include/KDecoration3").is_dir() or sys.platform != "linux", reason="needs the packages for building KDE programs")
+def test_the_frame_compiles(tmp_path):
+    (tmp_path / "work").mkdir()
+    subprocess.run(["bash", FRAME / "build.sh"], cwd=tmp_path / "work", env={"PATH": "/usr/bin", "DESTDIR": str(tmp_path / "out"), "JOBS": "1", "CXXFLAGS": "-std=gnu++20 -O0 -fPIC -fvisibility=hidden", "LDFLAGS": "-Wl,--no-undefined"},
+                   check=True)
+    assert [str(p.relative_to(tmp_path / "out")) for p in (tmp_path / "out").rglob("*") if p.is_file()] == (FRAME / "makes.txt").read_text().split()

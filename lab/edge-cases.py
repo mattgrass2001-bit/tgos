@@ -196,14 +196,14 @@ class Vm:
         return int(head[1]), int(head[2]), data[head.end():]
 
     def urgent_message(self) -> int:
-        """How many points high the orange edge of an urgent message is on the screen, 0 without one: Plasma draws it, four points wide, only there. What a program says that it sent, nobody has seen yet."""
+        """How many points high the orange edge of an urgent message is on the screen, 0 without one: Plasma draws it, four points wide, only there (240, 179, 92 in the look of TGOS). What a program says that it sent, nobody has seen yet."""
         wide, high, data = self.screen()
         best, runs = 0, {}
         for y in range(high):
             line, now = data[3 * wide * y:3 * wide * (y + 1)], {}
             for x in range(wide // 2, wide - 4):
                 red, green, blue = line[3 * x:3 * x + 3]
-                if red > 170 and 100 < green < 170 and blue < 100 and line[3 * x:3 * x + 12] == line[3 * x:3 * x + 3] * 4:
+                if red > 170 and 100 < green < 190 and blue < 110 and line[3 * x:3 * x + 12] == line[3 * x:3 * x + 3] * 4:
                     now[x] = runs.get(x, 0) + 1
                     best = max(best, now[x])
             runs = now
@@ -6408,6 +6408,7 @@ with tempfile.TemporaryDirectory() as home:
 STAYS_OFF, COUNTED = "If it crashes again, it won't restart by itself: hold the power button", "The last time was "
 CRASHED, HAD_TO_RESTART = "Kernel panic - not syncing: ", "This PC crashed and had to restart"
 NOT_SHUT_DOWN, WHILE_SHUTTING_DOWN = "This PC stopped without being shut down", "This PC crashed while it was shutting down"
+STOPPED_SAVING = "The disk stopped saving files"
 MOUSE, OPEN_THE_DASHBOARD = "-device qemu-xhci -device usb-tablet", (1170, 683)      # the notice's button in a picture of 1280x800 (seen on 2026-12-22)
 
 
@@ -7050,6 +7051,58 @@ echo "now: $(findmnt -no OPTIONS --mountpoint ~ | cut -d, -f1) $(cat /sys/fs/btr
 for i in 1 2; do systemctl --user start tgos-disk-errors.service; done; ls $XDG_RUNTIME_DIR/tgos | xargs"""      # one command, because the next connection reads the keys in the home folder. Not frozen meanwhile: at the thaw btrfs reads its super block, and gives up without an error that it counts
 
 
+HOME_DIES = """dev=$(readlink -f /dev/disk/by-id/virtio-labdies); s=$(sudo blockdev --getsz $dev); mark=/boot/tgos/home-read-only-$(cat /proc/sys/kernel/random/boot_id)
+printf '0 %s error\n%s 8 linear %s %s\n' $((s - 8)) $((s - 8)) $dev $((s - 8)) | sudo dmsetup load lab-dies && sudo dmsetup suspend --nolockfs lab-dies && sudo dmsetup resume lab-dies
+(head -c 5M /dev/urandom >~/lab-more; sync -f ~) 2>/dev/null; sleep 3
+echo "home: $(findmnt -no OPTIONS --mountpoint /var/home | cut -d, -f1)"
+for i in $(seq 140); do sudo test -e $mark && break; sleep 3; done; echo "mark: $(sudo stat -c '%U %s' $mark 2>&1) after $((3 * i)) s"
+echo "boot: $(findmnt -no OPTIONS --mountpoint /boot | cut -d, -f1)"
+echo "refused: $(sudo ausearch --input-logs -m avc,user_avc -ts boot </dev/null 2>/dev/null | grep -c 'tgos')"
+sudo systemd-run --quiet --on-active=3 systemctl reboot"""                                      # one command, for the same reason
+
+
+@case("KI-591 D-395", 18)
+def a_disk_that_stopped_saving_is_told_after_the_restart(v: Edge):
+    """All home folders lie on a second disk, which from one moment on takes no more data: btrfs makes them read-only. TGOS notes it on /boot by itself. Then the PC is restarted in the ordinary way. The next login shows an urgent message, and the
+    page Problems says that the disk stopped saving files; no word of a freeze. The start after that says nothing more."""
+    v.off()
+    dies = disk(v, "dies", "8G")
+    v.start(f"-drive file={dies},if=none,id=dies,format=qcow2 -device virtio-blk-pci,drive=dies,serial=labdies")
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.restart()
+    desktop_is_open(v)
+    said = v.answer("systemctl is-active tgos-disk-watch.timer; sudo ls /boot/tgos 2>/dev/null | wc -l; findmnt -no OPTIONS --mountpoint /boot | cut -d, -f1").split()
+    v.r.check(said == ["active", "0", "ro"], f"TGOS looks every few minutes whether the disk saves, and has noted nothing; nobody can write to /boot: {said}")
+    v.out(f"echo \"0 $(sudo blockdev --getsz /dev/disk/by-id/virtio-labdies) linear /dev/disk/by-id/virtio-labdies 0\" | sudo dmsetup create lab-dies; sudo mkfs.btrfs -q /dev/mapper/lab-dies; sudo mkdir -p /var/mnt/dies; "
+          "sudo mount /dev/mapper/lab-dies /var/mnt/dies; sudo cp -a /var/home/. /var/mnt/dies; sync; sudo mount --bind /var/mnt/dies /var/home")
+    old = v.out(BOOT_ID)
+    v.console_from = v.console_length()
+    said = v.ssh(HOME_DIES, 540)[1]
+    v.r.check("home: ro" in said, f"the disk takes no more data, and btrfs makes the home folders read-only: {said}")
+    v.r.check(bool(re.search(r"^mark: root \d+ after", said, re.M)), "TGOS has noted it on /boot, before anybody restarts the PC")
+    v.r.check("boot: ro" in said, "and for everybody else /boot is as it was")
+    v.r.check("refused: 0" in said, "SELinux refused TGOS nothing in that start")
+    v.another_start(old)
+    desktop_is_open(v)
+    state = crash_state(v, True, "after the restart")
+    v.r.check([r["title"] for r in state["reports"]] == [STOPPED_SAVING], f"one report: {[r['title'] for r in state['reports']]}")
+    titles = told(v)
+    v.r.check(titles[:1] == [STOPPED_SAVING] and v.urgent_message() >= URGENT, f"the desktop has taken the urgent message, and it is on the screen: {titles}")
+    v.picture("the-disk-stopped-saving")
+    page = page_problems(v, "the-disk-stopped-saving-the-page-problems")
+    v.r.check([p["title"] for p in page] == [STOPPED_SAVING], f"the page Problems shows it: {[p['title'] for p in page]}")
+    v.r.check(not (left := v.answer("sudo ls -A /boot/tgos 2>/dev/null; true")), f"the note on /boot is gone: {left or 'nothing'}")
+    selinux_let_it(v)
+    v.restart()
+    desktop_is_open(v)
+    v.r.check(not (titles := told(v)) and len(crash_state(v, True, "a start later")["reports"]) == 1, f"the start after it says nothing more: {titles}")
+    v.runs("older", "two starts later")
+    v.verdict()
+    v.off()
+    dies.unlink()
+
+
 @case("KI-425 D-395", 20)
 def a_disk_that_had_errors_is_told_of(v: Edge):
     """A file on a second disk is damaged by hand. Reading it is told once, and not again at the next login. Then the home folder lies on a third disk, which from one moment on takes no more data: btrfs itself makes it read-only. That is told
@@ -7618,6 +7671,259 @@ def the_look_on_the_desktop(v: Edge):
     v.picture("look-17-back-to-the-look")
     bar = v.answer(THE_BAR)
     v.r.check(bar == BAR, f"and TGOS's own desktop comes back the same way: {bar}")
+
+
+# --- the windows of the look
+THE_WINDOWS = r"""
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk
+GLib.set_prgname("lab-windows")
+first = None
+for title, wide, high, kind in (("A normal window", 640, 320, ""), ("A question", 360, 150, "dialog"), ("A very long title that says much more than fits into a bar of this width, so it has to end somewhere", 420, 160, ""),
+                                ("Small", 150, 80, ""), ("\u05e9\u05dc\u05d5\u05dd", 420, 140, "")):
+    w = Gtk.Window(title=title)
+    w.set_default_size(wide, high)
+    w.add(Gtk.EventBox())
+    if kind:
+        w.set_transient_for(first)
+        w.set_type_hint(1)
+        w.set_resizable(False)
+        w.set_size_request(wide, high)
+    first = first or w
+    w.show_all()
+Gtk.main()
+"""
+WINDOW_PLACES = {"A normal": (60, 60), "A question": (760, 60), "A very": (60, 480), "Small": (760, 480), "\u05e9": (1180, 60)}
+WORK = {"its size": "w.frameGeometry = {x: 60, y: 60, width: 500 + (i % 60) * 4, height: 360};", "the keyboard": "workspace.activeWindow = i % 8 < 4 ? w : workspace.stackingOrder.find(x => x.caption.startsWith('A very'));"}
+
+
+def in_kwin(v: Edge, code: str) -> list[str]:
+    """Runs CODE inside KWin, as its own scripts run, and gives what it says with say(...)."""
+    mark = f"lab-{time.time_ns()}"
+    code = f'const say = x => console.warn("{mark}|" + x);\n{code}'
+    said = v.answer(f"echo {base64.b64encode(code.encode()).decode()} | base64 -d > ~/{mark}.js; id=$(qdbus-qt6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript ~/{mark}.js {mark}); "
+                    f"qdbus-qt6 org.kde.KWin /Scripting/Script$id org.kde.kwin.Script.run; sleep 1; journalctl --user -b -o cat --no-pager _COMM=kwin_wayland | sed -n 's/^.*{mark}|//p'")
+    return said.splitlines()
+
+
+def windows_of(v: Edge) -> dict[str, dict]:
+    """Every window that a person sees as one, the lowest first."""
+    say = ("for (const w of workspace.stackingOrder) if (w.normalWindow || w.dialog) { const r = g => [g.x, g.y, g.width, g.height].map(Math.round); "
+           "say(JSON.stringify({name: w.caption, frame: r(w.frameGeometry), inside: r(w.clientGeometry), full: w.fullScreen, active: w.active, minimized: w.minimized})); }")
+    return {x["name"]: x for x in map(json.loads, in_kwin(v, say))}
+
+
+def pointer(v: Edge, x: float, y: float, down: bool | None = None) -> None:
+    """The pointer goes to a point of a screen of 1920 by 1080, and its left button down or up."""
+    events = [{"type": "abs", "data": {"axis": a, "value": round(at * 32767 / most)}} for a, at, most in (("x", x, 1919), ("y", y, 1079))]
+    v.qmp("input-send-event", events=events + [{"type": "btn", "data": {"down": down, "button": "left"}}] * (down is not None))
+    time.sleep(0.05)
+
+
+def points(v: Edge, frame: list[int]) -> bytes:
+    """What the screen shows in this rectangle."""
+    wide, _, data = v.screen()
+    x, y, w, h = frame
+    return b"".join(data[3 * (row * wide + x):3 * (row * wide + x + w)] for row in range(y, y + h))
+
+
+@case("D-505", 25)
+def the_windows_of_the_look(v: Edge):
+    """The frame of TGOS's windows and how they move, inside the KWin that a person uses: every kind of window, maximized, side by side, over the whole screen, at three sizes of everything, light and dark; Alt+Tab; a window
+    dragged to an edge; the pointer on a button; the same things done far too fast; what the frame costs KWin beside KDE's own; and a login where the frame's file is missing, as after a way back to an older version."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
+          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"echo {base64.b64encode(THE_WINDOWS.encode()).decode()} | base64 -d > ~/lab-windows.py")
+    v.off()
+    start = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}"
+    v.start(start)
+    monitor = Monitor(v.dir / "run/vnc.sock")                       # the size is gone with the viewer that asked for it, so it stays
+    monitor.size(1920, 1080)
+    wait(20)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(20)
+    which = "qdbus-qt6 org.kde.KWin /KWin supportInformation | sed -n 's/^Plugin: \\(org\\..*\\)/\\1/p' | head -1"
+    v.r.check((frame := v.answer(which)) == "org.tgos.frame", f"KWin has loaded the frame of the look: {frame}")
+    loaded = json.loads(v.answer("busctl --user --json=short get-property org.kde.KWin /Effects org.kde.kwin.Effects loadedEffects"))["data"]
+    still = [x for x in ("scale", "squash", "maximize", "fullscreen", "fadingpopups") if x not in loaded]
+    v.r.check(not still, "windows move when they open, close, grow and go to the bar" + (f", but not by {', '.join(still)}" if still else ""))
+
+    v.out("systemd-run --user -q --collect --unit=lab-windows python3 ~/lab-windows.py")
+    wait(8)
+    settle = f"const at = {json.dumps(WINDOW_PLACES)}; for (const w of workspace.stackingOrder) for (const k in at) if (w.caption.startsWith(k)) w.frameGeometry = {{x: at[k][0], y: at[k][1], width: w.width, height: w.height}};"
+    in_kwin(v, settle)
+    pointer(v, 1900, 700)
+    wait(2)
+    v.picture("windows-01-dark")
+    speed = "kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor {}; sleep 2"
+    v.out(speed.format(10))                       # two seconds for each, so that a slow VM sees them too
+    moving = "busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects activeEffects | tr -d '\"'"
+
+    def until(motion: str) -> str:
+        """What moves as soon as this does, or what moves after some seconds without it."""
+        return f"for i in $(seq 60); do now=$({moving}); case \" $now \" in *' {motion} '*) break;; esac; sleep 0.1; done; echo $now"
+    seen = {}
+    for step, motion in (("setMaximize(true, true)", "maximize"), ("setMaximize(false, false)", "maximize"), ("minimized = true", "squash"), ("minimized = false", "squash"), ("fullScreen = true", "fullscreen"), ("fullScreen = false", "fullscreen")):
+        code = base64.b64encode(f"workspace.stackingOrder.find(w => w.caption === 'A normal window').{step};".encode()).decode()
+        seen[step] = motion, v.answer(f"echo {code} | base64 -d > ~/lab-step.js; id=$(qdbus-qt6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript ~/lab-step.js lab-step-{len(seen)}); "
+                                      f"qdbus-qt6 org.kde.KWin /Scripting/Script$id org.kde.kwin.Script.run; {until(motion)}").split()
+        wait(3)
+    seen["a program opens"] = "scale", v.answer(f"systemd-run --user -q --collect --unit=lab-more kwrite; {until('scale')}").split()
+    wait(5)
+    seen["it closes"] = "scale", v.answer(f"systemctl --user stop lab-more & {until('scale')}").split()
+    v.out(speed.format(1))
+    v.r.check(all(motion in now for motion, now in seen.values()), "each of these runs while its step is under way: " + "; ".join(f"{step}: {' '.join(now) or 'nothing'}" for step, (_, now) in seen.items()))
+    in_kwin(v, settle)
+    now = windows_of(v)
+    bars = {k: (w["inside"][1] - w["frame"][1], w["frame"][2] - w["inside"][2], w["frame"][3] - w["inside"][3]) for k, w in now.items()}
+    v.r.check(len(bars) == 5 and set(bars.values()) == {(40, 0, 40)}, f"each of five windows has a title bar of 40 and no other border: {bars}")
+    normal = "A normal window"
+
+    def key(name: str) -> dict:
+        """One of KWin's own shortcuts, and the window after it."""
+        in_kwin(v, f"workspace.activeWindow = workspace.stackingOrder.find(w => w.caption === '{normal}');")
+        v.out(f"qdbus-qt6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut '{name}'")
+        wait(2)
+        return windows_of(v)[normal]
+
+    for name, picture in (("Window Maximize", "02-maximized"), ("Window Maximize Vertical", "02-as-high-as-the-screen"), ("Window Quick Tile Left", "03-left-half")):
+        big = key(name)
+        v.picture(f"windows-{picture}")
+        v.r.check(big["frame"][1] == 0 and big["inside"][1] == 40 and big["inside"][3] + 40 == big["frame"][3] > 900, f"{name}: the title bar stays, at the edge of the screen: {big['frame']}")
+        key("Window Maximize" if name == "Window Quick Tile Left" else name)
+        if name == "Window Quick Tile Left":
+            key("Window Maximize")
+        in_kwin(v, settle.replace("w.width", "640").replace("w.height", "360") if name == "Window Quick Tile Left" else settle)
+    full = key("Window Fullscreen")
+    v.picture("windows-04-full-screen")
+    v.r.check(full["full"] and full["frame"] == full["inside"] == [0, 0, 1920, 1080], f"over the whole screen a window has no frame, so nothing of ours runs for a game: {full['frame']} {full['inside']}")
+    back = key("Window Fullscreen")
+    v.r.check(back["inside"][1] - back["frame"][1] == 40, "and it has it again afterwards")
+
+    in_kwin(v, f"workspace.activeWindow = workspace.stackingOrder.find(w => w.caption === '{normal}');")
+    wait(2)
+    before = points(v, back["frame"])
+    fast = ("const w = workspace.stackingOrder.find(w => w.caption === '%s'); let i = 0; const t = new QTimer(); t.interval = 45; t.timeout.connect(() => { if (++i > 60) { t.stop(); return; } "
+            "if (i %% 3) w.minimized = i < 60 && !w.minimized; else w.setMaximize(i < 60 && i %% 2, i < 60 && i %% 2); }); t.start();" % normal)
+    in_kwin(v, fast)
+    wait(8)
+    in_kwin(v, f"const w = workspace.stackingOrder.find(w => w.caption === '{normal}'); w.minimized = false; w.setMaximize(false, false); workspace.activeWindow = w;")
+    wait(3)
+    after = windows_of(v)[normal]
+    v.picture("windows-05-after-sixty-changes")
+    v.r.check(after["frame"] == back["frame"] and points(v, after["frame"]) == before, f"after sixty changes in three seconds the window looks as before: {after['frame']}")
+
+    keys_down = lambda *names, down: v.qmp("input-send-event", events=[{"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": k}}} for k in names])      # noqa: E731
+    keys_down("alt", down=True)
+    keys(v, 0.1, "tab")
+    wait(1)
+    v.picture("windows-06-alt-tab")
+    keys_down("alt", down=False)
+    wait(2)
+    chosen = [k for k, w in windows_of(v).items() if w["active"]]
+    v.r.check(len(chosen) == 1 and chosen != [normal], f"Alt+Tab goes to another window: {chosen}")
+
+    in_kwin(v, f"workspace.activeWindow = workspace.stackingOrder.find(w => w.caption === '{normal}');")
+    x, y = back["frame"][0] + 200, back["frame"][1] + 20
+    pointer(v, x, y)
+    wait(1)
+    pointer(v, x, y, True)
+    for i in range(1, 21):
+        pointer(v, x - i * x / 20, y + (500 - y) * i / 20)
+    wait(1)
+    v.picture("windows-07-the-place-where-it-will-land")
+    pointer(v, 0, 500, False)
+    wait(2)
+    left = windows_of(v)[normal]["frame"]
+    v.r.check(left[:3] == [0, 0, 960] and left[3] > 900, f"a window that is dragged to the left edge takes the left half: {left}")
+
+    small = windows_of(v)["Small"]["frame"]
+    x, y = small[0] + small[2] - 20, small[1] + 20
+    pointer(v, x, y)
+    wait(1)
+    v.picture("windows-08-the-pointer-on-close")
+    pointer(v, x, y, True)
+    pointer(v, x, y, False)
+    wait(2)
+    v.r.check("Small" not in windows_of(v), "a press on the cross closes the window")
+
+    colors = {}
+    for look, name in ((LOOKS[1], "light"), (LOOKS[0], "dark")):
+        v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {look}")
+        wait(8)
+        for chosen in "A question", normal:                                            # with the keyboard, and without it
+            in_kwin(v, f"workspace.activeWindow = workspace.stackingOrder.find(w => w.caption === '{chosen}');")
+            wait(1)
+            x, y = windows_of(v)["A question"]["frame"][:2]
+            colors[name] = (*colors.get(name, ()), tuple(points(v, [x + 180, y + 4, 1, 1])))
+        if name == "light":
+            v.picture("windows-09-light")
+    v.r.check(colors == {"light": ((255, 255, 255), (243, 245, 248)), "dark": ((26, 28, 33), (32, 35, 42))}, f"the title bars of open windows change with light and dark: {colors}")
+    v.out("cp ~/.config/kwinrc ~/lab-kwinrc")            # and not "kwriteconfig6 --delete", which writes that the account wants no frame of the look
+    v.out("kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2")
+    for look in LOOKS[1], LOOKS[0]:
+        v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {look}")
+        wait(5)
+    v.r.check((frame := v.answer(which)) == "org.kde.breeze", f"somebody who has chosen another frame keeps it when light and dark change: {frame}")
+    v.out("cp ~/lab-kwinrc ~/.config/kwinrc; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2")
+    v.out("systemd-run --user -q --collect --unit=lab-preview --setenv=QT_WAYLAND_DISABLE_FIXED_POSITIONS=1 /usr/libexec/kwin-tabbox-preview /usr/share/kwin/tabbox/thumbnail_grid/contents/ui/main.qml")
+    wait(5)
+    v.picture("windows-10-the-preview-of-alt-tab")
+    v.r.check(v.answer("systemctl --user is-active lab-preview; systemctl --user stop lab-preview") == "active", "the settings can show a preview of Alt+Tab")
+    v.out("systemd-run --user -q --collect --unit=lab-page dolphin; systemd-run --user -q --collect --unit=lab-page-2 systemsettings kcm_kwindecoration")
+    wait(12)
+    v.picture("windows-10-files-and-settings")
+    v.out("systemctl --user stop lab-page lab-page-2")
+    v.out("systemd-run --user -q --collect --unit=lab-page tgos-dashboard")
+    wait(15)
+    v.picture("windows-10-beside-a-program-with-its-own-frame")
+    v.out("systemctl --user stop lab-page")
+    for scale in "1.25", "2", "1":
+        v.out(f"systemd-run --user -q --wait --collect kscreen-doctor output.1.scale.{scale}")
+        wait(6)
+        if scale != "1":
+            v.picture(f"windows-11-scale-{scale}")
+    v.r.check(windows_of(v)["A question"]["inside"][1] - windows_of(v)["A question"]["frame"][1] == 40, "after other sizes of everything the title bar is the same as before")
+
+    in_kwin(v, settle)
+    cost: dict = {}
+    for _ in range(3):
+        for library in "org.tgos.frame", "org.kde.breeze":
+            v.out(f"kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library {library}; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2")
+            for what, step in WORK.items():
+                code = f"const w = workspace.stackingOrder.find(w => w.caption === '{normal}'); let i = 0; const t = new QTimer(); t.interval = 16; t.timeout.connect(() => {{ if (++i > 200) {{ t.stop(); return; }} {step} }}); t.start();"
+                time_of = "awk '{print ($14 + $15) * 10}' /proc/$(pgrep -u tgos -x kwin_wayland)/stat"
+                first = v.answer(time_of)
+                in_kwin(v, code)
+                wait(5)
+                cost.setdefault(what, {}).setdefault(library, []).append(int(v.answer(time_of)) - int(first))
+    v.out("cp ~/lab-kwinrc ~/.config/kwinrc; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2")
+    v.r.check((frame := v.answer(which)) == "org.tgos.frame", f"and the account has the look's frame again: {frame}")
+    for what, by in cost.items():
+        ours, kdes = (min(by[x]) for x in ("org.tgos.frame", "org.kde.breeze"))
+        v.r.check(0 < ours <= 1.25 * kdes + 50, f"200 changes of {what} cost KWin no more than with KDE's own frame: {ours} ms, with KDE's {kdes} ms of {by}")
+
+    said = v.answer("journalctl --user -b --no-pager -o cat _COMM=kwin_wayland | grep -viE 'lab-[0-9]+' | grep -iE 'tgos|frame|decoration|tabbox|outline|effect|qml|script|TypeError|ReferenceError|Unknown File' | sort | uniq -c | sort -rn | head -40")
+    v.r.check(not re.search(r"(?i)error|fail|invalid|cannot|could not|undefined|binding loop|unable|unavailable|is not|not initialized|required property|broken", said), "KWin has nothing to say against the look's files" + (f":\n{said}" if said else ""))
+    ended = "coredumpctl -q --no-pager list 2>/dev/null; systemctl --user show -p NRestarts --value plasma-kwin_wayland.service | grep -vx 0"
+    v.r.check(not (fell := v.answer(ended)), "KWin has run from the login to now" + (f":\n{fell}" if fell else ""))
+
+    v.off()
+    v.start(start)
+    folder = "/usr/lib64/qt6/plugins/org.kde.kdecoration3"
+    v.out(f"mkdir /tmp/lab-frames; cp {folder}/org.kde.*.so /tmp/lab-frames/; sudo chcon -R --reference={folder} /tmp/lab-frames; sudo mount --bind /tmp/lab-frames {folder}")
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(1920, 1080)
+    wait(20)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "without the frame's file, as in an older version: the desktop is open")
+    v.out("systemd-run --user -q --collect --unit=lab-windows python3 ~/lab-windows.py")
+    wait(8)
+    v.picture("windows-12-without-the-file")
+    v.r.check((frame := v.answer(which)) == "org.kde.breeze", f"and the windows have KDE's own: {frame}")
+    v.verdict()
 
 
 # What a small window of a program says, and a press on one of its buttons, as a screen reader does both
