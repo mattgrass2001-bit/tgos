@@ -2670,6 +2670,70 @@ def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_pat
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+class Programs:
+    """The desktop and KDE's programs with TGOS's style. LACKS: what is wrong."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.lacks, self.light, self.broken, self.asks, self.typed, self.ended = lacks, False, False, False, "", None
+        monkeypatch.setattr(ec, "Monitor", lambda path: type("Cable", (), {"size": lambda *_: None})())
+        monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.keys(names))
+        v.qmp = lambda what, **how: self.key(how["keys"][0]["data"])
+
+    def keys(self, names):
+        if names == ("esc",) and self.asks and "Escape" not in self.lacks:
+            self.asks, self.ended = False, "126"
+
+    def key(self, name):
+        if name != "ret":
+            self.typed = "" if name == "shift" else self.typed + name
+            return
+        right = self.typed == ec.PASSWORD and "the right password" not in self.lacks and not (self.broken and "the password without the style" in self.lacks)
+        if self.asks and (right or "a wrong password" in self.lacks):
+            self.asks, self.ended = False, "0"
+        self.typed = ""
+
+    def ssh(self, command):
+        if "pkexec true" in command:
+            self.asks, self.ended, self.typed = True, None, ""
+        if "lab-asked 2>/dev/null" in command:
+            return 0, self.ended or "asks"
+        if "mount --bind" in command:
+            self.broken = "a style that is damaged" not in self.lacks
+        if "plasma-apply-lookandfeel" in command:
+            self.light = "org.tgos.light" in command
+        if command.startswith("grep -c 'not a plugin'"):
+            return 0, str(int(self.broken))
+        if asked := re.match(r"p=\$\(pgrep -x (\S+) ", command):
+            if asked[1] in self.lacks or "Files without the style" in self.lacks and self.broken and asked[1] == "dolphin":
+                return 0, "gone"
+            return 0, "Breeze" if self.broken or "the style in light" in self.lacks and self.light and asked[1] == "kate" else "TGOS"
+        if "lab-opens.py 7" in command:
+            slow = 900 if "speed" in self.lacks else 590
+            return 0, f"dolphin TGOS {slow} Breeze 540\nkonsole TGOS 550 Breeze 530" + ("" if "a time" in self.lacks else "\nkwrite TGOS 440 Breeze 410\nsystemsettings TGOS 1900 Breeze 1910")
+        if r"\.qml:[0-9]+" in command:
+            return 0, "      4 qrc:/qt/qml/org/kde/desktop/Button.qml:31: TypeError: Cannot read property 'x' of null" if "a file without errors" in self.lacks else "      1 qrc:/other/Thing.qml:3: TypeError: x"
+        if "coredumpctl" in command:
+            return 0, "Fri 2026-12-25 02:01:00 UTC 900 1000 1000 SIGSEGV present /usr/bin/dolphin 9.1M" if "a program that stays" in self.lacks or "a program that stays without the style" in self.lacks and self.broken else ""
+        if "-x plasmashell" in command:
+            return 0, "" if "a desktop without the style" in self.lacks and self.broken else "100"
+        return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("plasmashell", "dark: the desktop itself has loaded the look's style"), ("konsole", "dark: every program is open and draws with it"), ("the style in light", "light: every program is open and draws with it"),
+    ("a wrong password", "after a wrong password the question stays: 0"), ("Escape", "Escape says no: asks"), ("the right password", "the right password lets the program go on: asks"),
+    ("speed", "programs open as fast as with KDE's style"), ("a time", "programs open as fast as with KDE's style"), ("a file without errors", "none of the QML files that the look has changed says an error"),
+    ("a program that stays", "no program has crashed"), ("a desktop without the style", "the desktop is open all the same"), ("a style that is damaged", "(the file is not the style)"),
+    ("Files without the style", "and everything draws with KDE's"), ("the password without the style", "and the administrator's password still works: asks"), ("a program that stays without the style", "and no program has crashed"),
+])
+def test_programs_that_the_style_does_not_fit_do_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Programs(v, monkeypatch, lacks)
+    ec.CASES["the-look-of-the-programs"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
 def healthy(name, tmp_path, monkeypatch):
     """The PC of this case, on which nothing is wrong."""
     without_a_vm(tmp_path, monkeypatch)
@@ -2685,7 +2749,7 @@ def healthy(name, tmp_path, monkeypatch):
                **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-look-of-the-programs": lambda: Programs(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
@@ -2711,6 +2775,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 @pytest.mark.parametrize("name, part", [
     *(("the-look-on-the-desktop", part) for part in ("python3 -W ignore", "wpctl", "isEffectLoaded", "loadedEffects", "pgrep -x ark", "NRestarts", "-t ksplashqml", "before-tgos-look")),
+    *(("the-look-of-the-programs", part) for part in ("p=$(pgrep", "lab-asked 2>", "lab-opens.py 7", ".qml:[0-9]+", "coredumpctl")),
     ("fifty-starts", "systemctl --failed --no-legend"), ("a-network-folder-that-is-not-there", "NRestarts"), ("an-update-while-the-files-get-fs-verity", "base64 -d <<<"), ("an-update-while-the-files-get-fs-verity", 'grep "avc:  denied"'), ("a-month-without-the-internet", "/dev/tcp/registry"), ("full-disk", "avc: +denied"), ("services-go-and-come", "ActiveState systemd-journald"),
     ("the-desktop-on-a-full-disk", "test -e /run/systemd/journal/flushed"), ("a-network-folder-that-is-not-there", "findmnt /var/mnt/nas"), ("the-dashboard-ends", "pgrep -f bin/tgos-dashboard"),
     ("what-a-program-can-make-the-kernel-load", MODULES), ("what-a-program-can-make-the-kernel-load", "socket.socket(2"), ("what-a-program-can-make-the-kernel-load", "type bond"), ("networks-that-people-use", "PREROUTING -j TEE"), ("steam-and-a-windows-program-start", MODULES), ("steam-and-a-windows-program-start", CLOSED),

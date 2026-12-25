@@ -7548,6 +7548,147 @@ def the_look_on_the_desktop(v: Edge):
     v.r.check(bar == BAR, f"and TGOS's own desktop comes back the same way: {bar}")
 
 
+OPENS = r'''
+import os, statistics, subprocess, sys, time
+# ROUNDS PROGRAM... : milliseconds from the start of a program until its window has a picture, with the look's style and with KDE's, in turns
+rounds, programs = int(sys.argv[1]), sys.argv[2:]
+def opens(program, style):
+    env = {**os.environ, "WAYLAND_DEBUG": "client"} | ({"QT_STYLE_OVERRIDE": style} if style else {})
+    begin = time.monotonic()
+    p = subprocess.Popen([program], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace")
+    window, took = False, None
+    for line in p.stderr:
+        window = window or "get_toplevel" in line
+        if window and ".attach(wl_buffer" in line:
+            took = (time.monotonic() - begin) * 1000
+            break
+        if time.monotonic() - begin > 60:
+            break
+    maps = open(f"/proc/{p.pid}/maps").read()
+    p.kill(); p.stderr.close(); p.wait()
+    return took, ("TGOS" if "/tgos6.so" in maps else "Breeze" if "/breeze6.so" in maps else "?")
+for program in programs:
+    seen = {"": [], "breeze": []}
+    drawn = {}
+    for turn in range(rounds + 1):
+        for style in seen:
+            took, drawn[style] = opens(program, style)
+            if turn:                                   # the first ones read the files from the disk
+                seen[style].append(took or 60000)
+            time.sleep(0.3)
+    print(program, drawn[""], round(statistics.median(seen[""])), drawn["breeze"], round(statistics.median(seen["breeze"])), flush=True)
+'''
+PROGRAMS = "dolphin", "konsole", "kwrite", "kate", "ark", "plasma-systemmonitor", "kinfocenter", "systemsettings"
+STYLE = "/usr/lib64/qt6/plugins/styles/tgos6.so"
+SLOWER_START = 1.2, 80                                                # a program may need this much longer than with KDE's own style: times, and milliseconds beside it
+IN_THE_DESKTOP = "systemd-run --user -q --collect --unit=lab-{0} {1}"
+
+
+def changed_files_of_kde() -> set[str]:
+    """The QML files that the look has changed, each with its folder: `desktop/Button.qml`."""
+    folder = REPO / "packaging/look/build/style/qml"
+    return {"/".join(Path(x).parts[-2:]) for x in [*re.findall(r"(?m)^--- a/(.*)$", (folder / "base.patch").read_text()), *(folder / "whole").rglob("*.qml")]}
+
+
+def draws_with(v: Edge, program: str) -> str:
+    """The style that a running program has loaded, or "gone"."""
+    return v.answer(f"p=$(pgrep -x {program[:15]} | head -1); [ -n \"$p\" ] || {{ echo gone; exit; }}; grep -q /styles/tgos6.so /proc/$p/maps && echo TGOS || {{ grep -q /styles/breeze6.so /proc/$p/maps && echo Breeze || echo neither; }}")
+
+
+def ask_for_the_password(v: Edge, name: str, *passwords: str) -> str:
+    """A program asks for the administrator's rights. What it ended with, or "asks" while the question is still there."""
+    v.out("rm -f ~/lab-asked; systemd-run --user -q --collect --unit=lab-asks sh -c 'pkexec true; echo $? > ~/lab-asked'")
+    wait(6)
+    v.picture(f"apps-05-password{name}")
+    for password in passwords:
+        for key in (*password, "ret"):
+            v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+            time.sleep(0.2)
+        wait(6)
+    v.picture(f"apps-05-password{name}-answered")
+    return v.answer("cat ~/lab-asked 2>/dev/null || echo asks")
+
+
+@case("D-500", 35)
+def the_look_of_the_programs(v: Edge):
+    """KDE's programs with TGOS's own style: each opens, draws with it, and looks right in dark and light (the pictures are for eyes); the question for the administrator's password takes the right one and says
+    so when it was wrong; opening a program takes no longer than with KDE's style; and with a style that Qt cannot load, the desktop and the programs come up with KDE's."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
+          "mkdir -p ~/Documents ~/Pictures; echo 'Buy milk' > ~/Documents/List.txt; echo hello > ~/Documents/Letter.txt; "
+          f"echo {base64.b64encode(OPENS.encode()).decode()} | base64 -d > ~/lab-opens.py")
+    v.off()
+    v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}")
+    monitor = Monitor(v.dir / "run/vnc.sock")                          # the cable is in as long as this is there
+    monitor.size(1920, 1080)
+    wait(20)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(20)
+    choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "
+    for look, name in zip(LOOKS, ("dark", "light")):
+        v.out(choose + look)
+        wait(6)
+        v.r.check(draws_with(v, "plasmashell") == "TGOS", f"{name}: the desktop itself has loaded the look's style")
+        styles = {}
+        for program in PROGRAMS:
+            v.out(IN_THE_DESKTOP.format("program", program + (" ~/Documents" if program == "dolphin" else " ~/Documents/List.txt" if program in ("kwrite", "kate") else "")))
+            wait(9)
+            v.picture(f"apps-01-{program}-{name}")
+            styles[program] = draws_with(v, program)
+            v.out("systemctl --user stop lab-program")
+        v.r.check(set(styles.values()) == {"TGOS"}, f"{name}: every program is open and draws with it: {styles}")
+        for question, words in (("save", "--getsavefilename ~/Documents/Letter.txt"), ("open", "--getopenfilename ~/Documents"), ("question", "--warningcontinuecancel 'Delete these 3 files? You cannot get them back.'"),
+                                ("name", "--inputbox 'A new name for this folder' Letters")):
+            v.out(IN_THE_DESKTOP.format("question", "kdialog " + words))
+            wait(6)
+            v.picture(f"apps-03-{question}-{name}")
+            v.out("systemctl --user stop lab-question")
+    v.out(choose + LOOKS[0])
+    wait(5)
+    said = ask_for_the_password(v, "-wrong", "wrong")
+    v.r.check(said == "asks", f"after a wrong password the question stays: {said}")
+    keys(v, 0.1, "esc")
+    wait(3)
+    said = v.answer("cat ~/lab-asked 2>/dev/null || echo asks")
+    v.r.check(said == "126", f"Escape says no: {said}")
+    said = ask_for_the_password(v, "", PASSWORD)
+    v.r.check(said == "0", f"the right password lets the program go on: {said}")
+
+    times, more = SLOWER_START
+    said = v.answer("systemd-run --user -q --collect --pipe --wait python3 -I ~/lab-opens.py 7 dolphin konsole kwrite systemsettings")
+    found = re.findall(r"(?m)^(\S+) TGOS (\d+) Breeze (\d+)$", said)
+    late = [f"{program}: {ours} ms instead of {kdes}" for program, ours, kdes in found if int(ours) > int(kdes) * times + more]
+    v.r.check(len(found) == 4 and not late, f"programs open as fast as with KDE's style, within {times} times and {more} ms: " + "; ".join(late or said.splitlines()))
+
+    said = v.answer("journalctl --user -b --no-pager -o cat | grep -E '\\.qml:[0-9]+' | grep -iE 'ReferenceError|TypeError|Syntax|is not a type|Cannot assign|binding loop|tgos' | sort | uniq -c | sort -rn | head -30")
+    ours = [x for x in said.splitlines() if any(name in x for name in changed_files_of_kde())]
+    v.r.check(not ours, "none of the QML files that the look has changed says an error" + (":\n" + "\n".join(ours) if ours else ""))
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null")
+    v.r.check(not fell, "no program has crashed" + (f":\n{fell}" if fell else ""))
+
+    # a style that Qt cannot load: another file lies over it, as after a damaged download
+    v.out(f"echo 'not a plugin' > ~/lab-style; sudo mount --bind ~/lab-style {STYLE}; sudo loginctl terminate-user tgos", 60)
+    wait(15)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "with a style that cannot be loaded: the desktop is open all the same")
+    v.r.check(v.answer(f"grep -c 'not a plugin' {STYLE}") == "1", "(the file is not the style)")
+    wait(15)
+    styles = {}
+    for program in ("dolphin", "systemsettings", "konsole"):
+        v.out(IN_THE_DESKTOP.format("program", program))
+        wait(9)
+        styles[program] = draws_with(v, program)
+        v.picture(f"apps-08-without-{program}")
+        v.out("systemctl --user stop lab-program")
+    styles["plasmashell"] = draws_with(v, "plasmashell")
+    v.r.check(set(styles.values()) == {"Breeze"}, f"and everything draws with KDE's: {styles}")
+    said = ask_for_the_password(v, "-without", PASSWORD)
+    v.r.check(said == "0", f"and the administrator's password still works: {said}")
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null")
+    v.r.check(not fell, "and no program has crashed" + (f":\n{fell}" if fell else ""))
+    v.out(f"sudo umount {STYLE}")
+
+
 SATA = "-blockdev driver=null-co,node-name=lab-sata,size=1073741824,read-zeroes=on -device ide-hd,drive=lab-sata,bus=ide.3"
 ASKED_FOR_HEALTH = ("for d in /sys/class/block/sd*; do udevadm info -q property $d | grep -E '^(DEVNAME|ID_ATA|ID_ATA_FEATURE_SET_SMART|ID_ATA_FEATURE_SET_SMART_ENABLED|ID_ATA_SMART_ACCESS)=' "
                     "| sort | xargs; done")
