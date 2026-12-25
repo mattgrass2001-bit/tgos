@@ -21,7 +21,8 @@ Front {
     ownPicture: told("picture") === "own"
     layout: told("layout") ? i18nd("xkeyboard-config", told("layout")) : ""
     readonly property var layouts: told("layouts").split(" ").map(one => one.split(":"))
-    wantedLayout: Number(layouts.find(one => one[0] === (typed ? typedName : person?.name))?.[1] ?? 0)
+    // a typed name counts when it is finished: "sam" must not change the letters of "samson"
+    wantedLayout: Number(layouts.find(one => one[0] === (typed ? naming ? "" : typedName : person?.name))?.[1] ?? 0)
     asksName: typed
     name: typed ? "" : person?.shownName ?? ""
     picture: typed ? "" : pictureOf(person)
@@ -83,10 +84,10 @@ Front {
         function onInformationMessage(text) {
             if (text && text !== "Authentication failure" && text !== i18nd("Linux-PAM", "Authentication failure")) { page.said = [...page.said, text]; page.message = page.said.join("\n"); page.bad = false }
         }
+        // KDE's daemon says this twice for one try, so the reason stays until the next one
         function onLoginFailed() {
             page.busy = false;
             page.message = page.said.length ? page.said.join("\n") : page.words.wrong;
-            page.said = [];
             page.bad = true;
             page.clear();
             Qt.callLater(page.typing);           // KDE's page below takes the keyboard for itself at the same moment

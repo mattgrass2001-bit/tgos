@@ -28,10 +28,21 @@ and gives way to KDE's ordinary page. The report for KDE is a [draft](../../docs
 
 ## Two reviews
 
-The first looked at use by keyboard, languages and screen readers (18 findings), and at the build and its tests (12 findings). WAITS-FOR-REVIEW-2
+The first looked at use by keyboard, languages and screen readers (18 findings), and at the build and its tests (12 findings). The second asked whether everybody with the right password always gets in, at the sign-in and at the lock (5 findings).
 
 The worst of the first: the restart menu had no mark when it was opened by keyboard, Escape left a half-typed password behind, a white picture made the words hard to read, and the build did not notice when KDE renamed a role or a signal that the pages use.
 They are repaired, and each repair has a test. Two things are in the shared module and belong to the look as a whole.
+
+The second review found two ways to be locked out, both by a run (UNIT). They are repaired, tried again with the same steps, and have tests that fail on the older state:
+
+| What happened | Before | After the repair |
+|---|---|---|
+| Somebody hammers on the keys of a locked PC: "a" and Enter over and over for 80 seconds, then the right password | 1 of 2 runs stayed locked for good. `kscreenlocker` had switched its password check off after five refusals less than two seconds apart. KDE's own page opened in 2 of 2 | opened in 2 of 2, and in 2 of 2 runs of the reviewer's |
+| The sign-in program crashes four times within a minute | black for good: systemd refused the next start | a new screen after each of 6 crashes in a row, about 3.5 seconds later |
+| KWin can't start for the first 14 seconds | black for good on a quick PC, for the same reason | a new screen as soon as KWin works |
+
+The other three: the reason why an account can't sign in was overwritten by "That password didn't work"; a typed name changed the keyboard layout in the middle of the word when it began with another account's name; and a password could be lost when the
+pointer went to another monitor right after Enter. Not found: a sign-in or lock page that waits for good after a wrong password, a check that never answers, a monitor that goes and comes back, or fast typing into a page at rest (18 of 18 opened).
 
 ## What is not shown
 

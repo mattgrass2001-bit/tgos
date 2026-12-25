@@ -3,8 +3,12 @@
 [Unit]
 Description=Start the sign-in screen anew
 ConditionUser=plasmalogin
+# as often as it takes: a graphics driver that comes late can stop KWin for many seconds
+StartLimitIntervalSec=0
 [Service]
 Type=oneshot
 ExecStart=-/usr/bin/systemctl --user stop plasma-login-wayland.target plasma-login.service plasma-login-kwin_wayland.service
+# without this the fourth new screen in a minute is refused, and systemd does not come here for that (OnFailure= needs a change to "failed")
+ExecStart=-/usr/bin/systemctl --user reset-failed plasma-login.service plasma-login-kwin_wayland.service
 ExecStart=/usr/bin/sleep 1
 ExecStart=/usr/bin/pkill -INT -U %U -x startplasma-log

@@ -33,6 +33,7 @@ FocusScope {
     property alias secret: secret.text
     property alias secretShown: secret.shown
     property alias typedName: who.text
+    readonly property bool naming: who.activeFocus
     property alias corner: corner
     default property alias more: more.data
 

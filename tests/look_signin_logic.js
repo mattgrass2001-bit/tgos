@@ -28,13 +28,13 @@ const handler = name => {
 };
 const timers = [...text.matchAll(/\n {4}Timer \{/g)].map(m => parts(block(m.index + m[0].length - 1).slice(1, -1)));
 
-const Shared = { secret: "", asked: false, sent: false, more: false, held: false };
+const Shared = { secret: "", asked: false, sent: false, more: false, early: false, held: false };
 let later = [], out = [], screens = [], quit = false;
 const Qt = { callLater: go => later.push(go), quit: () => { quit = true } };
 const check = {
     prompt: "", promptForSecret: "", hadPrompt: false, inPasswordDelay: false, unlocked: false, passes: ["right"],
-    running: false, pending: false, at: 0, delay: 0, got: [], lost: 0, hangs: 0, silent: false,
-    startAuthenticating() { if (!this.running && !this.delay) { this.running = true; this.at = 0; this.hadPrompt = false; if (this.hangs > 0) { this.hangs-- } else { this.soon = 100 } } },
+    running: false, pending: false, at: 0, delay: 0, got: [], lost: 0, hangs: 0, silent: false, takes: 2000, now: 0, refused: -9999, quick: 0, off: false,
+    startAuthenticating() { if (!this.running && !this.delay && !this.off) { this.running = true; this.at = 0; this.hadPrompt = false; if (this.hangs > 0) { this.hangs-- } else { this.soon = 100 } } },
     stopAuthenticating() { this.running = this.pending = false; this.soon = 0 },
     ask() {
         this.promptForSecret = this.at ? "Code: " : "Password: ";
@@ -49,7 +49,7 @@ const check = {
         if (this.silent) { return }
         if (answer !== this.passes[this.at]) {
             this.running = false;
-            this.delay = 2000;
+            this.delay = this.takes;
             this.inPasswordDelay = true;
             tell("onLoginFailedDelayStarted", 0);
         } else if (++this.at < this.passes.length) {
@@ -59,9 +59,12 @@ const check = {
             tell("onSucceeded");
         }
     },
+    // as PamAuthenticator does: five refusals in a row, each less than two seconds after the one before, and it is off for good
+    count() { this.quick = this.now - this.refused < 2000 ? this.quick + 1 : 0; this.off ||= this.quick > 3; this.refused = this.now },
     pass(ms) {
+        this.now += ms;
         if (this.soon && (this.soon -= ms) <= 0) { this.soon = 0; this.ask() }
-        if (this.delay && (this.delay -= ms) <= 0) { this.delay = 0; this.inPasswordDelay = false; tell("onFailed", 0) }
+        if (this.delay && (this.delay -= ms) <= 0) { this.delay = 0; this.inPasswordDelay = false; this.count(); tell("onFailed", 0) }
     },
 };
 const tell = (name, ...told) => screens.forEach(one => one[name]?.(...told));
@@ -74,13 +77,14 @@ function screen() {
         set secret(now) { if (now !== this.held) { this.held = now; page.typed() } },
     };
     const page = {
-        front, Shared, Qt, authenticator: check, awake: false, waiting: false, asked: false, sent: false, open: false, way: { passwordField: true, expectingPrompt: true, showPrompt: false },
+        front, Shared, Qt, authenticator: check, active: false, awake: false, waiting: false, asked: false, sent: false, open: false, way: { passwordField: true, expectingPrompt: true, showPrompt: false },
         Window: {}, Keyboards: { KWinVirtualKeyboard: { visible: false } }, rest: { restart() { this.left = 0 } }, quiet: { restart() {} },
     };
     page.root = page;
     const made = (code, ...inside) => new Function("page", "front", "timer", `${["page", ...inside].map(one => `with (${one}) `).join("")} { return ${code} }`)(page, front, inside.timer);
     for (const [name, code] of functions) { if (!["take"].includes(name) && !(name in page)) { page[name] = made(code) } }
     page.typed = made(handler("onSecretChanged"), "front");
+    page.left = made(handler("onActiveChanged"));
     const sent = made(handler("onSent"), "front");
     // the field's Return goes through Front.qml first
     page.enter = () => { if (!page.awake) { page.wake() } else if (!(Shared.sent || page.waiting)) { sent() } };
@@ -128,6 +132,15 @@ const cases = {
     "a check that never decides"() { check.silent = true; const a = screen(); type(a, "right"); a.enter(); pass(20000); out.says = a.front.message; pass(50000); check.silent = false; out.field = a.front.secret; type(a, "right"); a.enter(); pass(2000) },
     "a screen that comes while the check waits"() { const a = screen(); a.wake(); pass(500); const b = screen(); type(b, "right"); b.enter(); pass(1000) },
     "Return twice"() { const a = screen(); type(a, "wrong"); pass(500); a.enter(); a.enter(); pass(50); a.enter(); pass(4000); type(a, "right"); a.enter(); pass(3000) },
+    "somebody hammers on the keys"() {
+        check.takes = 1000;                  // the system's delay is two seconds, give or take a half
+        const a = screen();
+        for (let n = 0; n < 400; n++) { type(a, "a"); a.enter(); pass(100) }
+        pass(3000);
+        check.got = [];
+        type(a, "right"); a.enter(); pass(4000);
+    },
+    "the pointer goes to another screen after Return"() { const a = screen(); screen(); type(a, "right"); pass(500); check.silent = true; a.enter(); a.left(); out.checked = check.running; out.awake = a.awake; a.waiting = Shared.sent = false; a.left(); out.after = a.awake },
     "Return on a page that sleeps"() { const a = screen(); a.enter(); pass(1000); out.awake = a.awake; out.field = a.front.secret },
     "letters typed on another screen"() { const a = screen(), b = screen(); type(a, "ri"); pass(500); out.awake = [a.awake, b.awake]; out.field = b.front.secret },
 };

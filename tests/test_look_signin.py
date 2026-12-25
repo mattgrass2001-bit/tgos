@@ -170,6 +170,11 @@ def test_an_error_in_the_sign_in_program_or_in_its_kwin_never_leaves_a_black_scr
     assert kwin["Service"]["EnvironmentFile"] == "-%t/tgos-letters" and "ExecStart" not in kwin["Service"], "KDE's line starts KWin"
     again = unit("tgos-sign-in-again.service")
     assert again["Unit"]["ConditionUser"] == "plasmalogin", "somebody's own desktop would end"
+    assert again["Unit"]["StartLimitIntervalSec"] == "0", "the sixth new screen in ten seconds would not come"
+    steps = re.findall(r"^ExecStart=(.*)", (UNITS / "tgos-sign-in-again.service").read_text(), re.M)
+    assert [step.split()[0].split("/")[-1] + " " + step.split()[-1] for step in steps] == [
+        "systemctl plasma-login-kwin_wayland.service", "systemctl plasma-login-kwin_wayland.service", "sleep 1", "pkill startplasma-log"]
+    assert "reset-failed plasma-login.service" in steps[1], "after four errors in a minute systemd would refuse the next screen, and nothing would start it"
 
 
 @pytest.mark.parametrize("result, note", [("success", False), ("exit-code", True), ("core-dump", True), ("signal", True)])
@@ -179,6 +184,16 @@ def test_the_note_that_brings_kdes_page_is_left_after_an_error_and_only_then(tmp
     subprocess.run(["sh", "-c", line], env={"PATH": os.environ["PATH"], "XDG_RUNTIME_DIR": str(tmp_path), "SERVICE_RESULT": result}, check=True)
     assert [one.name for one in tmp_path.iterdir()] == ["tgos-sign-in-failed"] * note and "/tgos-sign-in-failed" in START.read_text()
     assert int(page["Unit"]["StartLimitIntervalSec"]) > 0, "0 means that it is started again for ever"
+
+
+def test_the_reason_stays_when_the_daemon_says_twice_that_it_failed():
+    page = (SIGN_IN / "SignIn.qml").read_text()
+    assert re.findall(r"(.*)said = \[\]", page) == ["            "] and page.index("onSent:") < page.index("said = []") < page.index("handleLoginRequest(who"), "only a new try forgets it"
+
+
+def test_a_name_that_is_being_typed_does_not_change_the_letters():
+    page, front = (SIGN_IN / "SignIn.qml").read_text(), (PARTS / "Front.qml").read_text()
+    assert '(typed ? naming ? "" : typedName : person?.name)' in page and "readonly property bool naming: who.activeFocus" in front
 
 
 def test_a_password_check_that_never_answers_gets_words_and_an_end():
@@ -202,6 +217,8 @@ NODE = shutil.which("node")
     ("a check that never decides", {"open": True, "got": ["right", "right"], "says": "SLOW", "field": ""}),
     ("a screen that comes while the check waits", {"open": True, "got": ["right"]}),
     ("Return twice", {"open": True, "got": ["wrong", "right"]}),
+    ("somebody hammers on the keys", {"open": True, "got": ["right"]}),
+    ("the pointer goes to another screen after Return", {"open": False, "got": ["right"], "checked": True, "awake": True, "after": False}),
     ("Return on a page that sleeps", {"open": False, "got": [], "awake": True, "field": ""}),
     ("letters typed on another screen", {"open": False, "got": [], "awake": [True, False], "field": "ri"}),
 ], ids=lambda x: x if isinstance(x, str) else "")

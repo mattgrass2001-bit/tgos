@@ -54,9 +54,11 @@ Item {
             wake();
         }
     }
-    // The answer goes out when the check asks for it. It is not ready for a moment after the page wakes and for two seconds after a wrong password: what is sent then waits
+    // The answer goes out when the check asks for it. It is not ready for a moment after the page wakes and for two seconds after a wrong password: what is sent then waits.
+    // And it waits 1.2 seconds after a refusal: kscreenlocker switches its check off for good, for the right password too, when it refuses five in a row less than two seconds apart
+    // (PamAuthenticator, m_unavailable). The system itself takes at least one second for each refusal
     function answer(): void {
-        if (Shared.asked) {
+        if (Shared.asked && !Shared.early) {
             Shared.asked = waiting = false;
             Shared.sent = true;
             authenticator.respond(front.secret);
@@ -82,7 +84,8 @@ Item {
         function onLoginFailedDelayStarted(kind) { if (kind === 0) { root.wrong() } }        // at once; the check itself says it two seconds later
         function onFailed(kind) {
             if (kind === 0) {
-                Shared.asked = Shared.more = false;
+                Shared.asked = Shared.more = Shared.early = false;
+                Shared.early = true;         // from false: the time begins anew
                 if (Shared.sent) { root.wrong() }
                 authenticator.startAuthenticating();
             }
@@ -124,6 +127,7 @@ Item {
         repeat: true
         onTriggered: authenticator.startAuthenticating()
     }
+    Timer { interval: 1200; running: Shared.early; onTriggered: { Shared.early = false; if (Shared.asked && root.waiting) { root.answer() } } }
     // The wheel never turns for good. A check that does not ask is started anew, each time with more patience; one that does not decide is told of, and given up after a minute
     Timer {
         property int patience: 4000
@@ -151,7 +155,7 @@ Item {
     ScreenLocker.ActiveScreenMonitor {
         lockscreenState: ScreenLocker.LockscreenState
         window: root.Window.window
-        onActiveChanged: if (!active && root.awake) { root.sleep() }
+        onActiveChanged: if (!active && root.awake && !Shared.sent && !root.waiting) { root.sleep() }        // the pointer went to another screen. A password that is being checked stays in the check
     }
 
     MouseArea {
