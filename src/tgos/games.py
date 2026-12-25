@@ -780,7 +780,8 @@ def load_game_list(explicit: str | None = None) -> tuple[dict | None, str, str]:
     except ImportError:
         return None, str(path), "PyYAML isn't installed; can't read the game list."
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        # The safe loader written in C reads the 124 games in a tenth of the time: the dashboard's window stood still for 0.2 s at each new result (E-981).
+        data = yaml.load(path.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     except FileNotFoundError:
         return None, str(path), f"Game list not found: {path}"
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:

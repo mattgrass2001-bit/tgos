@@ -282,6 +282,14 @@ podman cp "$cid:/usr/lib/efi" "$REF/efi" >/dev/null; podman rm "$cid" >/dev/null
 grep -q '^missing: 0$' "$EVID/boot-path-refcheck.txt" \
   || die "the image's shim/GRUB build is not in data/reference (K-1 would fail on every installation); see $EVID/boot-path-refcheck.txt"
 
+# A frame that this image's KWin cannot use would end every session with its first window, so windows are opened once before anybody gets the image (packaging/look/try-windows.py)
+if [[ -f "$REPO/packaging/look/try-windows.py" ]]; then
+  tried=0
+  podman run --rm --network=none --privileged --pull=never -v "$REPO/packaging/look/try-windows.py:/try.py:ro" "$TAG" python3 -I /try.py >"$EVID/windows.txt" 2>&1 || tried=$?
+  cat "$EVID/windows.txt"
+  case $tried in 0) ;; 3) log "WARNING: nobody has opened a window in this image" ;; *) die "windows do not work in $TAG; see $EVID/windows.txt" ;; esac
+fi
+
 if (( REPRO )); then
   log "reproducibility check: rebuilding with --no-cache as $TAG-repro, from a context with other file times (a month older than the base, like an old working tree)"
   find "$CTX" -exec touch -h -d "@$((SDE - 30 * 86400))" {} +

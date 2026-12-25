@@ -24,6 +24,8 @@ rejected: [D-415 to D-419](../../docs/decisions.md#d-415). What was seen where: 
 | The frames that put these pages in the place of KDE's, and KDE's in theirs when ours fail | `files/usr/share/tgos/sign-in`, and `LockScreen.qml` and `Logout.qml` in `files/usr/share/plasma/shells`; `install.sh` keeps KDE's beside them as `KDE.qml` | by hand |
 | The start of the sign-in program, its way back after an error, and each person's keyboard layout | `files/usr/libexec/tgos/sign-in`, `files/usr/libexec/tgos/letters`, `files/usr/lib/systemd/user` | by hand |
 | The name of a button under the pointer | `files/usr/lib64/qt6/qml/org/kde/plasma/core/DefaultToolTip.qml` | by hand |
+| Windows: how they come, go, are minimized, grow and snap | `files/usr/share/kwin/effects` (KWin's own scripts for it, replaced under their names) | by hand |
+| Alt+Tab, and the place where a dragged window will land | `files/usr/share/kwin/tabbox/thumbnail_grid`, `files/usr/share/kwin/outline` | by hand |
 | The message for volume, brightness and the like | `files/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/Osd.qml` | by hand |
 | The store's front page and its picture | `files/usr/share/ublue-os/bazaar/content.yaml`, `files/usr/share/tgos/store` | the list by hand (the selection is Bazzite's work), the picture: `draw/store.py` |
 | Setup Portal, in the place of Bazzite's own Portal | `files/usr/libexec/tgos/setup-portal`, and `files/usr/bin/yafti_gtk.py` that leads to it | by hand |
@@ -41,7 +43,37 @@ every ground it stands on (at least 4.5 to 1), that every icon name leads to a f
 
 **The build stops when the base no longer fits.** `check.py` asks for every module, font, pointer, icon and part of the bar that the look relies on, and for every type,
 property and signal of KDE's and Qt's that our QML files name. What a role of a model is called stands in no list, so that is found only by looking. `install.sh`
-reads each setting back after it has written it. The lab case `the-look-on-the-desktop` then uses the desktop in a VM and takes the pictures.
+reads each setting back after it has written it. After the build `try-windows.py` opens windows in the image's own KWin, and a frame, a motion or an Alt+Tab that fails there stops it
+too. The lab cases `the-look-on-the-desktop` and `the-windows-of-the-look` then use the desktop in a VM and take the pictures.
+
+## The compiled parts
+
+A frame for windows can only be a compiled program. Each is a folder in `build/`:
+
+| Part | What it makes | From |
+|---|---|---|
+| `build/frame` | the frame of windows, `org.kde.kdecoration3/org.tgos.frame.so` | `frame.cpp`, by hand |
+
+The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):
+
+1. `build/fetch.sh DIR` runs before the image build. It fetches the packages of `build/packages.txt` and the archives of `build/*/sources.txt`, each with a checksum.
+   `lab/image-build.sh` and `lab/github/this-checkout.sh` call it.
+2. `build/run.sh` runs in the first stage of `image/Containerfile`, on the same base as the image. It installs the packages there, runs each part's `build.sh` and checks
+   the results: only the files that the parts' `makes.txt` name, no library or symbol that the base lacks, nothing exported but Qt's two names for a plugin, no name of a
+   build folder. Equal inputs give equal bytes.
+3. `install.sh` copies the results, and `check.py` asks for each of them by name. The stage is thrown away.
+
+**A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
+what a `build.sh` can use. A header that is missing is one more line in `packages.txt`.
+
+**After a new base** `run.sh` may stop and name the lines of `packages.txt` that no longer fit. For each of them:
+
+1. Put the new version into the address: `https://kojipkgs.fedoraproject.org/packages/SOURCE/VERSION/RELEASE/x86_64/NAME-VERSION-RELEASE.x86_64.rpm`.
+2. Fetch that file and the signed one, whose address has `data/signed/KEY/` before `x86_64/`. Fedora 45's KEY is `f577861e`.
+3. In the new base, `rpm -Kv SIGNED-FILE` must say `OK` to the signature, and `rpm -qp --nosignature --qf '%{SHA256HEADER}\n'` must say the same for both files.
+4. Put the `sha256sum` of the first file into the line.
+
+To try it without an image build, the unpacked base (`tools/unpack-base.py`) under an overlay is enough: `run.sh` there, then `COMPILED=OUT packaging/look/install.sh ROOT`.
 
 ## The compiled parts
 

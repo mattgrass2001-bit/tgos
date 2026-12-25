@@ -39,6 +39,7 @@ from dataclasses import asdict, dataclass, field
 from .. import games as _games
 from ..evidence import strict_b64decode
 from ..policy import checks as policy_checks
+from ..status import accounts
 from ..status.dbxlist import LIST_DATE as DBX_LIST_DATE, X64 as DBX_X64
 from ..status.sbcerts import BY_ID as SB_CERT_IDS, DBX_KNOWN as SB_DBX_KNOWN, DBX_OPTIONAL_KNOWN as SB_DBX_OPTIONAL_KNOWN
 from ..status.sbcerts import dbx_line as sb_dbx_line, store_line as sb_store_line
@@ -252,13 +253,13 @@ PLATFORM_LOCAL_OK = "Platform requirements satisfied (locally verified)"
 NOT_A_GAME_DECISION = ("Platform readiness is not game availability. Whether a game runs on Linux is decided by its "
                        "publisher and anti-cheat vendor (server-side); TGOS shows whether this machine meets "
                        "the published platform requirements.")
-TPM_NOTE = ("Read by `tgos status` (the TPM's maker and firmware version, the processor's family and model, and on an Infineon "
+TPM_NOTE = ("Read by tgos status (the TPM's maker and firmware version, the processor's family and model, and on an Infineon "
             "TPM the endorsement certificate, which is tested and never shown or kept) and shown for information: no check and no "
             "verdict depends on it. The lists of faulty TPM firmware come from AMD, Intel, Nuvoton, ST, Activision and the Linux kernel.")
-BOARD_NOTE = ("Read from the firmware by `tgos status` (the board's maker and model, the BIOS's version and date) and shown for "
+BOARD_NOTE = ("Read from the firmware by tgos status (the board's maker and model, the BIOS's version and date) and shown for "
               "information: no check and no verdict depends on it. A note about the pre-boot DMA "
               "flaw goes by the makers' lists of chipsets and the BIOS's date.")
-SB_CERTS_NOTE = ("Read from the firmware's KEK, db and dbx by `tgos status` and shown for information: no check and no verdict depends on "
+SB_CERTS_NOTE = ("Read from the firmware's KEK, db and dbx by tgos status and shown for information: no check and no verdict depends on "
                  "it. A certificate counts when its bytes are exactly Microsoft's, a revocation in dbx when its hash is on Microsoft's list "
                  "(the ones that Microsoft's list marks optional are counted apart and never warned about); other entries are counted, never "
                  "named.")
@@ -525,7 +526,7 @@ class ActionState:
 class Notice:
     level: str                    # info | warning | error
     text: str
-    kind: str = ""                # no_status | stale | refused | unreadable | broken: the simple view says these in its own words (tgos.dashboard.simple)
+    kind: str = ""                # no_status | stale | refused | unreadable | broken | account: the simple view says these in its own words (tgos.dashboard.simple)
 
 
 @dataclass
@@ -608,6 +609,7 @@ class Inputs:
     status_error: str = ""
     status_refused: str = ""      # PROTO-3: why /run/tgos/status.json was not used (not root-owned / writable by others)
     source_notes: list[str] = field(default_factory=list)   # e.g. an ignored TGOS_RUN_DIR
+    without_password: object = None   # one of the words in accounts.ADVICE, only for an administrator
     attestation: dict | None = None
     attestation_path: str = ""
     attestation_error: str = ""
@@ -1216,7 +1218,7 @@ def trust_on_this_pc(signals: list[str], by: dict[str, CheckRow], att: Attestati
             parts.append(f"{cid} {row.title}: {row.status_label}")
             statuses.append(row.status if row.status in ("pass", "warn", "fail") else "unknown")
     head = ("As the status file shown says (not measured on this machine by the dashboard): " if untrusted_source
-            else "On this PC, as `tgos status` measured it here: ")
+            else "On this PC, as tgos status measured it here: ")
     text = head + "; ".join(parts) + "."
     if "attestation" in signals:
         if att.usable and att.current:
@@ -1248,6 +1250,8 @@ def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryV
     n, other = rep.games_listed, len(rep.not_listed) + len(rep.unsure)
     if not rep.found:
         msg = f"No game library was found for you. This page looks for: {_games.WHERE_IT_LOOKS}."
+    elif not n + other:
+        msg = "No games are installed yet." if not rep.problems else "No games were found, but not everything could be read. A disk that isn't connected can be the reason."
     elif n:
         msg = f"{n} of the {n + other} games found on this PC " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
     elif rep.listed:
@@ -1571,6 +1575,9 @@ def build_model(inp: Inputs) -> DashboardModel:
                                        "machine's attestation."))
     if meta.get("error"):
         notices.append(Notice("error", f"The last check broke off: {meta['error']}", "broken"))
+    if status and inp.without_password in (accounts.ADMIN, accounts.ROOT):
+        title, do = accounts.ADVICE[inp.without_password]
+        notices.append(Notice("warning", f"{title}. {accounts.MEANS} {do} Then use Refresh.".replace("`", ""), f"account {inp.without_password}"))
     platform = build_platform(by, meta)
     mode = build_mode(by) if status else ModeView("unknown", MODE_LABEL["unknown"], "unknown", "No status data.",
                                                   MODE_EXPLANATION["unknown"])
