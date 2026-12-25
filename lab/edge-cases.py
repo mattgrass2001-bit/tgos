@@ -7635,15 +7635,19 @@ def the_windows_of_the_look(v: Edge):
     speed = "kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor {}; sleep 2"
     v.out(speed.format(10))                       # two seconds for each, so that a slow VM sees them too
     moving = "busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects activeEffects | tr -d '\"'"
+
+    def until(motion: str) -> str:
+        """What moves as soon as this does, or what moves after some seconds without it."""
+        return f"for i in $(seq 60); do now=$({moving}); case \" $now \" in *' {motion} '*) break;; esac; sleep 0.1; done; echo $now"
     seen = {}
     for step, motion in (("setMaximize(true, true)", "maximize"), ("setMaximize(false, false)", "maximize"), ("minimized = true", "squash"), ("minimized = false", "squash"), ("fullScreen = true", "fullscreen"), ("fullScreen = false", "fullscreen")):
         code = base64.b64encode(f"workspace.stackingOrder.find(w => w.caption === 'A normal window').{step};".encode()).decode()
         seen[step] = motion, v.answer(f"echo {code} | base64 -d > ~/lab-step.js; id=$(qdbus-qt6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript ~/lab-step.js lab-step-{len(seen)}); "
-                                      f"qdbus-qt6 org.kde.KWin /Scripting/Script$id org.kde.kwin.Script.run; sleep 0.4; {moving}").split()
+                                      f"qdbus-qt6 org.kde.KWin /Scripting/Script$id org.kde.kwin.Script.run; {until(motion)}").split()
         wait(3)
-    seen["a program opens"] = "scale", v.answer(f"systemd-run --user -q --collect --unit=lab-more kwrite; for i in $(seq 100); do now=$({moving}); case \" $now \" in *' scale '*) break;; esac; sleep 0.1; done; echo $now").split()
+    seen["a program opens"] = "scale", v.answer(f"systemd-run --user -q --collect --unit=lab-more kwrite; {until('scale')}").split()
     wait(5)
-    seen["it closes"] = "scale", v.answer(f"systemctl --user stop lab-more; sleep 0.2; {moving}").split()
+    seen["it closes"] = "scale", v.answer(f"systemctl --user stop lab-more & {until('scale')}").split()
     v.out(speed.format(1))
     v.r.check(all(motion in now for motion, now in seen.values()), "each of these runs while its step is under way: " + "; ".join(f"{step}: {' '.join(now) or 'nothing'}" for step, (_, now) in seen.items()))
     in_kwin(v, settle)

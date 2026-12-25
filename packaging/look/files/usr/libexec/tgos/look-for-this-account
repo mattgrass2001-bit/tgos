@@ -219,7 +219,8 @@ def main(config: Path, system: Path = Path("/etc/xdg")) -> str:
     files = [Path(os.path.realpath(config / name)) for name in ("plasmashellrc", "plasma-org.kde.plasma.desktop-appletsrc", "kdeglobals", "kwinrc")]
     if not files[1].is_file():
         return "a new account: Plasma arranges it with the look's own script"
-    before = [f.read_bytes().decode(errors="surrogateescape") if f.is_file() else "" for f in files]
+    # the last one is there for Alt+Tab alone: one that nobody can read, as after a command with root's rights, must not cost the bar
+    before = [f.read_bytes().decode(errors="surrogateescape") if f.is_file() and (f != files[3] or os.access(f, os.R_OK)) else "" for f in files]
     shell, desktop, mine, windows = map(Settings, before)
     if locked(files[:2], before[:2]) or twice(shell) or twice(desktop):
         return "left alone: the arrangement is locked or was written by hand"

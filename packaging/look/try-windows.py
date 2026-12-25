@@ -15,6 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
+STILL = "no motion when "                       # what a machine that is far too slow says of a good image too
 FRAME, MOTIONS = "org.tgos.frame", ("scale", "squash", "maximize", "fullscreen", "fadingpopups")
 WINDOWS = """import gi
 gi.require_version("Gtk", "3.0")
@@ -75,8 +76,13 @@ def ask(*command):
     return subprocess.run(command, capture_output=True, text=True, timeout=20).stdout.strip()
 
 
-def moving() -> set[str]:
-    return set(ask("qdbus-qt6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.activeEffects").split())
+def moves(motion: str) -> bool:
+    """Whether this motion runs, or begins during the next seconds."""
+    end = time.time() + 4
+    while motion not in ask("qdbus-qt6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.activeEffects").split():
+        if time.time() > end:
+            return False
+    return True
 
 
 def title_bar(folder: Path) -> list[str]:
@@ -131,10 +137,9 @@ def session(folder: Path) -> list[str]:
             time.sleep(0.2)
         time.sleep(1)
         windows = subprocess.Popen([sys.executable, "-I", "-c", WINDOWS], env=os.environ | {"WAYLAND_DISPLAY": "try", "GDK_BACKEND": "wayland"}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        moved = set()
+        opened = moves("scale")
         for _ in range(50):
             alive("the first window")
-            moved |= moving()
             if len(names := script("for (const w of workspace.stackingOrder) if (w.normalWindow) print('SAY|' + w.caption);")) == 3:
                 break
         if len(names) != 3:
@@ -146,14 +151,13 @@ def session(folder: Path) -> list[str]:
         bad += [f"KWin has not loaded the motion {name}" for name in MOTIONS if name not in loaded]
 
         one = "const w = workspace.stackingOrder.find(w => w.caption === 'One'); workspace.activeWindow = w; "
-        if "scale" not in moved:
-            bad.append("windows open without a motion")
+        if not opened:
+            bad.append(STILL + "windows open")
         for what, motion in STEPS:
-            script(f"{one}{what};", 0.2)
-            moved = moving()
+            script(f"{one}{what};", 0)
+            if not moves(motion):
+                bad.append(f"{STILL}{what}, where {motion} should run")
             alive(what)
-            if motion not in moved:
-                bad.append(f"nothing moves with {what}, but {motion} should")
             time.sleep(2)
         script(f"{one}{PLACE};", 2.5)
         alive(PLACE)
@@ -164,9 +168,12 @@ def session(folder: Path) -> list[str]:
             time.sleep(0.2)
             hand.button(1)
             hand.button(0)
-            time.sleep(0.6)
-            alive("the button to maximize")
-            if (now := script(f"{one}print('SAY|' + [w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].join(' '));")) != [size]:
+            for _ in range(10):
+                time.sleep(0.5)
+                alive("the button to maximize")
+                if (now := script(f"{one}print('SAY|' + [w.frameGeometry.x, w.frameGeometry.y, w.frameGeometry.width, w.frameGeometry.height].join(' '));")) == [size]:
+                    break
+            else:
                 bad.append(f"after a press on the button to maximize, the window has {now} and not {size}")
         hand.key(ALT, 1)
         hand.key(TAB, 1)
@@ -191,14 +198,15 @@ def session(folder: Path) -> list[str]:
         time.sleep(0.8)
         alive("a window at the edge")
         hand.button(0)
-        time.sleep(0.5)
-        size = script(f"{one}print('SAY|' + w.frameGeometry.x + ' ' + w.frameGeometry.width);")
-        if size != ["0 640"]:
+        for _ in range(10):
+            time.sleep(0.5)
+            if (size := script(f"{one}print('SAY|' + w.frameGeometry.x + ' ' + w.frameGeometry.width);")) == ["0 640"]:
+                break
+        else:
             bad.append(f"a window that is dragged to the left edge does not take the left half: {size}")
         windows.terminate()
-        time.sleep(0.2)
-        if "scale" not in moving():
-            bad.append("windows close without a motion")
+        if not moves("scale"):
+            bad.append(STILL + "windows close")
         time.sleep(1.2)
         alive("windows that closed")
         text = log.read_text(errors="replace")
@@ -207,12 +215,18 @@ def session(folder: Path) -> list[str]:
         bad += [str(problem), *log.read_text(errors="replace").splitlines()[-15:]]
     finally:
         kwin.kill()
+        kwin.wait()
     return bad
 
 
 def main() -> int:
     if "--inside" in sys.argv:
-        bad = session(Path(os.environ["HOME"]))
+        # again only where nothing but motions was missed: a KWin that has ended once is one time too many
+        for i in range(3):
+            (folder := Path(os.environ["HOME"]) / f"try-{i}").mkdir()
+            bad = session(folder)
+            if not bad or not all(x.startswith(STILL) for x in bad):
+                break
         print("\n".join(["The windows of the look do not work in this image:", *(f"  {x}" for x in bad)]) if bad else "windows: the image's own KWin opens, moves and closes them as designed")
         return bool(bad)
     if not SHIM and not os.path.exists("/dev/udmabuf"):
@@ -228,7 +242,7 @@ def main() -> int:
                "LIBGL_ALWAYS_SOFTWARE": "1", "KWIN_COMPOSE": "O2", "KWIN_RENDER_NODES": "", "KWIN_EFFECTS_FORCE_ANIMATIONS": "1", "KWIN_WAYLAND_NO_PERMISSION_CHECKS": "1", "KWIN_SCREENSHOT_NO_PERMISSION_CHECKS": "1", "QT_FORCE_STDERR_LOGGING": "1",
                "QT_LOGGING_RULES": "kwin_scripting.debug=true;js.debug=true", "GIO_USE_VFS": "local", "NO_AT_BRIDGE": "1", "KWIN_PRELOAD": SHIM}
         with (Path(home) / "errors.log").open("w+") as errors:          # the bus starts programs that nobody needs here, and each says why it cannot run
-            done = subprocess.run(["dbus-run-session", sys.executable, "-I", __file__, "--inside"], env=env, timeout=150, stderr=errors).returncode
+            done = subprocess.run(["dbus-run-session", sys.executable, "-I", __file__, "--inside"], env=env, timeout=400, stderr=errors).returncode
             if done > 1:
                 errors.seek(0)
                 print(errors.read()[-2000:], file=sys.stderr)

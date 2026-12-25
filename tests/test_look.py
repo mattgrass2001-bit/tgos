@@ -605,6 +605,21 @@ def test_an_account_that_changes_between_breeze_light_and_dark_goes_on_with_them
     assert (now.get("[KDE]", "DefaultLightLookAndFeel"), now.get("[KDE]", "DefaultDarkLookAndFeel")) == (light, dark)
 
 
+def test_settings_of_kwin_that_nobody_can_read_do_not_cost_the_bar(tmp_path, monkeypatch):
+    """After a command with root's rights the file can be root's alone."""
+    (tmp_path / "kwinrc").write_text("[TabBox]\nShowTabBox=false\n")
+    allowed, read = os.access, Path.read_bytes
+    monkeypatch.setattr(account.os, "access", lambda f, how: Path(f).name != "kwinrc" and allowed(f, how))
+
+    def denied(self):
+        if self.name == "kwinrc":
+            raise PermissionError(self)
+        return read(self)
+    monkeypatch.setattr(Path, "read_bytes", denied)
+    desktop, _ = start(tmp_path, panel(BASE))
+    assert "panelspacer" in bar(desktop) and (tmp_path / "kwinrc").read_text() == "[TabBox]\nShowTabBox=false\n"
+
+
 @pytest.mark.parametrize("before, after", [
     ("[TabBox]\nShowTabBox=false\n", "[TabBox]\nShowTabBox=false\nHighlightWindows=true\n"),
     ("[Windows]\nA=1\n\n[TabBoxAlternative]\nShowTabBox=false\nLayoutName=x\n", "[Windows]\nA=1\n\n[TabBoxAlternative]\nShowTabBox=false\nLayoutName=x\nHighlightWindows=true\n"),
@@ -922,6 +937,26 @@ def test_a_look_of_kde_has_the_buttons_and_the_frame_of_kde(named, frame, login)
     copied.write_text("[org.kde.kdecoration2]\n" + "".join(re.findall(r"(?m)^\w+=.*\n", once)))          # KDE's program writes one group, the test's one for each line
     login()
     assert copied.read_text() == "[org.kde.kdecoration2]\n"
+
+
+@pytest.mark.parametrize("name, own, there", [(NAMES[0], None, True), ("org.kde.breeze.desktop", "library=org.tgos.frame\n", True), ("org.kde.breeze.desktop", "library=org.kde.oxygen\n", False), ("org.kde.breeze.desktop", None, False)])
+def test_whoever_uses_a_part_of_the_look_can_go_back_to_a_version_without_it(name, own, there, login):
+    config = login()
+    shutil.rmtree(config / "plasma-workspace/env")
+    choose(config, name)
+    if own:
+        (config / "kwinrc").write_text("[org.kde.kdecoration2]\n" + own)
+    login()
+    assert (config / "plasma-workspace/env/tgos-look-is-gone.sh").is_file() == there
+
+
+def test_copied_settings_that_are_kept_elsewhere_stay_there(login, tmp_path):
+    config = login()
+    copied, elsewhere = config / "kdedefaults/kwinrc", tmp_path / "kwinrc"
+    elsewhere.write_text(KEPT.format("library=org.kde.breeze\n"))
+    copied.symlink_to(elsewhere)
+    login()
+    assert copied.is_symlink() and elsewhere.read_text() == KEPT.format("")
 
 
 def test_an_older_version_does_not_name_the_frame_that_it_does_not_have(login):
