@@ -27,6 +27,7 @@ import argparse
 import base64
 import calendar
 import collections
+import contextlib
 import functools
 import gzip
 import hashlib
@@ -91,6 +92,18 @@ BY_HAND = {
     "9.9": "lab/github-scripts-test.sh", "9.10": "as 9.9",
     "11.9": "back to Bazzite: lab/image-leave-test.sh",
 }
+
+
+@contextlib.contextmanager
+def a_web_server(handler):
+    """A web server on this machine for as long as the block lasts. Closing its socket is not enough: its thread would then ask the closed socket for new visitors
+    without a pause until the program ends, and a few dozen of them made the unit tests take half an hour."""
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield server
+        finally:
+            server.shutdown()
 
 
 class Failed(Exception):
@@ -2022,8 +2035,7 @@ def sleep_while_a_flatpak_is_installed(v: Edge):
     with tempfile.TemporaryDirectory() as folder:
         with tarfile.open(fileobj=io.BytesIO(packed)) as t:
             t.extractall(folder, filter="data")
-        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Slowly, directory=folder)) as shop:
-            threading.Thread(target=shop.serve_forever, daemon=True).start()
+        with a_web_server(functools.partial(Slowly, directory=folder)) as shop:
             v.out(f"sudo flatpak remote-add --system --no-gpg-verify lab http://10.0.2.2:{shop.server_port}")
             v.out(f"sudo systemd-run --unit=lab-flatpak --property=RemainAfterExit=yes flatpak install --system -y --noninteractive lab {ref}")
             wait(8)
@@ -8031,8 +8043,7 @@ def the_everyday_programs_of_a_new_pc(v: Edge):
     small_window(v, STAND_IN, "Not Now")
     v.out(f"sudo nmcli connection modify {shlex.quote(line)} connection.metered no; sudo nmcli device reapply \"$(nmcli -t -f DEVICE,TYPE device | grep ethernet | head -1 | cut -d: -f1)\"")
 
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Hotel) as wifi:
-        threading.Thread(target=wifi.serve_forever, daemon=True).start()
+    with a_web_server(Hotel) as wifi:
         Hotel.agreed, Hotel.loaded, there = False, [], f"http://10.0.2.2:{wifi.server_port}"
         v.out(f"printf '[connectivity]\\nuri={there}/online\\nresponse=OK\\ninterval=300\\n' | sudo tee /etc/NetworkManager/conf.d/99-lab.conf >/dev/null; sudo systemctl reload NetworkManager; sleep 5")
         now = v.answer("sudo nmcli networking connectivity check")
