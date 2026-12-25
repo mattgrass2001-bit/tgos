@@ -155,7 +155,8 @@ def test_a_message_never_stands_on_the_question(drawn):
     width, height, rows = png(drawn / "progress-1.png")
     assert width == 1 and height == 2 * boot.MESSAGE and not any(p[3] for row in rows for p in row)
     keyboard = png(THEME / "keymap-render.png")[1]
-    assert boot.MESSAGE + 10 >= boot.FIELD_BELOW + boot.HIGH + 16 + 20 + keyboard, "the field, 16 clear, one line of words, and the name of the layout"
+    words = 22                                      # a line of 13 points in Adwaita Sans, as measured
+    assert boot.MESSAGE + 10 >= boot.FIELD_BELOW + boot.HIGH + 16 + words + keyboard // 2 + keyboard + 4, "the field, 16 clear, one line of words, half a line, and the name of the layout"
 
 
 def test_the_line_runs_evenly_and_starts_again_without_a_jump(drawn):
@@ -176,8 +177,15 @@ def test_the_line_runs_evenly_and_starts_again_without_a_jump(drawn):
 def test_the_field_for_the_password(drawn):
     """280 by 36 like the field of the sign-in page, its middle where the line was, and the letters typed into it are dots in its middle."""
     width, height, rows = png(drawn / "entry.png")
+    # Plymouth sets lock.png directly left of it, and centers the two together: one field, with a lock that stands there also when Plymouth loses the words of the question
+    lock, tall, locked = png(drawn / "lock.png")
+    assert (lock, tall) == (boot.LOCK, height)
+    rows, width = [a + b for a, b in zip(locked, rows)], lock + width
     left, top, right, bottom = filled(rows)
     assert (left, right) == (0, boot.FIELD) == (0, width) and bottom - top == boot.HIGH == 36
+    assert [on_black(p) for p in rows[top + 1][lock - 3:lock + 3]] == [on_black(rows[top + 1][width // 2])] * 6, "no seam between the two"
+    shape = {(x, y) for y in range(top + 4, bottom - 4) for x in range(4, lock) if light(on_black(rows[y][x])) > light(hexed("mute")) / 2}
+    assert len(shape) > 25 and min(x for x, _ in shape) >= 12 and max(x for x, _ in shape) <= lock - 6 and contrast(hexed("mute"), on_black(rows[top + 5][width // 2])) >= 4.5
     middle = height / 2
     assert top - middle == boot.FIELD_BELOW and abs((top + bottom) / 2 - middle - boot.BELOW) <= 2
     assert height - bottom + 10 == 16, "Plymouth sets the words 10 below the picture"
@@ -187,7 +195,7 @@ def test_the_field_for_the_password(drawn):
     assert high == height, "Plymouth sets the middle of a dot on the middle of the field's picture"
     l, t, r, b = filled(dots)
     assert abs((t + b) / 2 - (top + bottom) / 2) <= .5 and r - l == boot.DOT and r <= step
-    assert l + step // 2 == boot.FIRST == 12, "Plymouth sets the first dot's picture half its width from the field's edge"
+    assert l >= 3 and step - r >= 3, "the first dot never touches the lock"
     assert contrast(on_black(dots[(t + b) // 2][step // 2]), inside) >= 12
 
 
@@ -215,6 +223,8 @@ def test_the_theme_says_where_the_pictures_are_and_where_they_stand():
     middle = [two[f"{what}{way}Alignment"] for what in ("Watermark", "", "Dialog") for way in ("Horizontal", "Vertical")] + [two["TitleHorizontalAlignment"], two["ProgressBarHorizontalAlignment"]]
     assert middle == [".5"] * 8, "the pictures are drawn for the middle of the screen"
     assert two["MessageBelowAnimation"] == "true" and two["Transition"] == "none"
+    # Plymouth 26.134 loses words that are narrower than an eighth of the screen (KI-661): with 13 points "Please enter LUKS2 token PIN" stands on a screen of 1920, with 10 it does not (seen in evidence/start-picture)
+    assert two["Font"] == "Adwaita Sans 13"
 
 
 def test_every_way_of_starting_and_stopping_has_words_where_it_takes_long():
@@ -234,20 +244,26 @@ def test_the_bar_of_an_update_never_touches_the_shield_or_the_words(high):
     """Plymouth places the bar and the title by a share of the screen's height only: the bar is where the line is on a screen of 1080, and elsewhere near it."""
     two = settings()["two-step"]
     bar = int(float(two["ProgressBarVerticalAlignment"]) * (high - int(two["ProgressBarHeight"])))
-    title = int(float(two["TitleVerticalAlignment"]) * (high - 24))
+    title = int(float(two["TitleVerticalAlignment"]) * (high - 30))
     assert int(two["ProgressBarWidth"]) == boot.LINE and int(two["ProgressBarHeight"]) == boot.THICK
-    assert bar >= high / 2 + boot.SHIELD / 2 + 8 and title >= bar + boot.THICK + 10 + 16 + 8 and title + 60 < high, "the shield, the bar, the share in percent 10 below it, the title, the sentence"
+    assert bar >= high / 2 + boot.SHIELD / 2 + 8 and title >= bar + boot.THICK + 10 + 22 + 4 and title + 60 < high, "the shield, the bar, the share in percent 10 below it, the title, the sentence"
     assert high != 1080 or bar == 540 + boot.BELOW
 
 
 # --- what the build asks the base for ------------------------------------------------------------------------------------------------------------------------------
 
+DEFAULTS = "[Daemon]\nTheme=tgos\nShowDelay=0\nDeviceTimeout=15\nUseSimpledrmNoLuks=1\n"
+
+
 @pytest.fixture
 def base(tmp_path):
     """What check.py reads, as in the base of 2026-12-24."""
     for name, text in {
-        "usr/bin/plymouthd": "", "usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf": "", "usr/share/plymouth/plymouthd.defaults": "[Daemon]\nTheme=tgos\nShowDelay=0\n", "etc/plymouth/plymouthd.conf": "#[Daemon]\n#Theme=fade-in\n",
-        "usr/lib64/plymouth/two-step.so": "\0".join(k for g in settings().values() for k in g), "usr/libexec/plymouth/plymouth-populate-initrd": "ln -s x $INITRDDIR/usr/share/fonts/Plymouth.ttf",
+        "usr/bin/plymouthd": "", "usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf": "", "usr/share/plymouth/plymouthd.defaults": DEFAULTS, "etc/plymouth/plymouthd.conf": "#[Daemon]\n#Theme=fade-in\n",
+        "usr/lib64/plymouth/two-step.so": "\0".join([k for g in settings().values() for k in g] + list(settings()) + list(check.PICTURES["two-step"][1])),
+        "usr/lib64/libply-splash-graphics.so.5": "\0".join(check.PICTURES["libply-splash-graphics"][1]),
+        **{f"{check.THEME}/{name}": "" for name in ("throbber-0001.png", "progress-1.png", "watermark.png", "lock.png", "entry.png", "bullet.png", "capslock.png", "keyboard.png", "keymap-render.png")},
+        **{name: "" for name in (*check.UNITS, "usr/lib/systemd/system/systemd-ask-password-console.path")}, "usr/libexec/plymouth/plymouth-populate-initrd": "ln -s x $INITRDDIR/usr/share/fonts/Plymouth.ttf",
         "usr/share/plymouth/themes/tgos/tgos.plymouth": (THEME / "tgos.plymouth").read_text(), "usr/share/plymouth/themes/spinner/keymap-render.png": "names",
     }.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
@@ -259,23 +275,85 @@ def test_a_base_with_another_plymouth_stops_the_build(base, monkeypatch):
     monkeypatch.setattr(check, "LAYOUTS", __import__("hashlib").sha256(b"names").hexdigest())
     assert check.start(base) == []
     for name, old, new, said in (
-        ("usr/share/plymouth/plymouthd.defaults", "Theme=tgos", "Theme=bgrt", "plymouthd.defaults"), ("etc/plymouth/plymouthd.conf", "#Theme", "Theme", "plymouthd.conf"),
+        ("usr/share/plymouth/plymouthd.defaults", "Theme=tgos", "Theme=bgrt", "plymouthd.defaults"), ("usr/share/plymouth/plymouthd.defaults", "ShowDelay=0", "", "ShowDelay"),
+        ("usr/share/plymouth/plymouthd.defaults", "DeviceTimeout=15", "", "DeviceTimeout"), ("usr/share/plymouth/plymouthd.defaults", "UseSimpledrmNoLuks=1", "", "UseSimpledrmNoLuks"),
+        ("usr/share/plymouth/plymouthd.defaults", "ShowDelay=0", "ShowDelay=0\nUseSimpledrm=1", "graphics driver"),
+        ("usr/lib64/plymouth/two-step.so", "throbber-", "x", "throbber-"), ("usr/lib64/plymouth/two-step.so", "firmware-upgrade", "x", "firmware-upgrade"),
+        ("usr/lib64/libply-splash-graphics.so.5", "entry.png", "x", "entry.png"), ("usr/share/plymouth/themes/tgos/tgos.plymouth", "ModuleName=two-step", "ModuleName=twostep", "plug-in"),
+        ("usr/share/plymouth/themes/tgos/tgos.plymouth", "ImageDir=/usr/share/plymouth/themes/tgos", "ImageDir=/usr/share/plymouth/themes/spinner", "plug-in"), ("etc/plymouth/plymouthd.conf", "#Theme", "Theme", "plymouthd.conf"),
         ("usr/lib64/plymouth/two-step.so", "MessageBelowAnimation", "x", "MessageBelowAnimation"), ("usr/share/plymouth/themes/spinner/keymap-render.png", "names", "more", "layouts"),
         ("usr/libexec/plymouth/plymouth-populate-initrd", "Plymouth.ttf", "Font.ttf", "font")):
         file, before = base / name, (base / name).read_text()
         file.write_text(before.replace(old, new))
         assert len(gone := check.start(base)) == 1 and said in gone[0], (name, gone)
         file.write_text(before)
+    for name in f"{check.THEME}/lock.png", f"{check.THEME}/throbber-0001.png", *check.UNITS, "usr/lib/systemd/system/systemd-ask-password-console.path":
+        (base / name).unlink()
+        assert len(gone := check.start(base)) == 1 and Path(name).name[:9] in gone[0], (name, gone)
+        (base / name).touch()
     (base / "usr/bin/plymouthd").unlink()
     assert "Plymouth" in check.start(base)[0]
+
+
+def archive(files):
+    """A cpio archive (newc) as dracut writes it: {name: bytes, or a string for a link}."""
+    out = b""
+    for n, (name, data) in enumerate([*files.items(), ("TRAILER!!!", b"")]):
+        body, mode = (data.encode(), 0o120777) if isinstance(data, str) else (data, 0o100644)
+        out += b"070701" + b"".join(b"%08x" % v for v in (n + 1, mode, 0, 0, 1, 0, len(body), 0, 0, 0, 0, len(name) + 1, 0)) + name.encode() + b"\0"
+        out += b"\0" * (-len(out) % 4) + body
+        out += b"\0" * (-len(out) % 4)
+    return out
+
+
+def test_the_build_reads_the_picture_back_from_the_initramfs(base, tmp_path):
+    """dracut ends with 0 also when one of its modules has failed, so what is missing in the archive has to stop the build here."""
+    (base / "usr/lib/tgos").mkdir(parents=True)
+    (base / "usr/lib/tgos/src").symlink_to(LOOK.parents[1] / "src")
+    noto, mono = "usr/share/fonts/google-noto/NotoSans-Regular.ttf", "usr/share/fonts/google-noto/NotoSansMono-Regular.ttf"
+    same = [str(f.relative_to(base)) for f in (base / check.THEME).iterdir()] + [check.DEFAULTS, check.LETTERS, *check.UNITS]
+    good = {name: (base / name).read_bytes() for name in same} | {f"usr/lib/modules/7.3.9/kernel/drivers/gpu/drm/{name}": b"" for name in ("amd/amdgpu/amdgpu.ko.xz", "i915/i915.ko.xz", "xe/xe.ko.xz")} | {
+        name: b"" for name in ("usr/lib64/plymouth/two-step.so", "usr/lib64/plymouth/label-freetype.so", "usr/lib64/plymouth/renderers/drm.so", "usr/bin/plymouthd", "usr/lib/systemd/system/systemd-ask-password-console.path", noto, mono)} | {
+        check.LINK: "/" + check.LETTERS, "usr/share/fonts/Plymouth-monospace.ttf": "/" + mono}
+    image = tmp_path / "initramfs.img"
+
+    def missing(files):
+        image.write_bytes(archive(files))
+        said = subprocess.run([sys.executable, "-I", "-B", LOOK / "check.py", "initramfs", base, image], capture_output=True, text=True)
+        assert (said.returncode == 0) == ("lacks" not in said.stderr) and "Traceback" not in said.stderr, said.stderr
+        return said.stderr
+    assert missing(good) == ""
+    for name in good:
+        if name != noto:                                # the base's font may stay or go; what one of Plymouth's links leads to may not
+            assert Path(name).name.partition(".")[0] in missing({k: v for k, v in good.items() if k != name}) or name == mono and "monospace" in missing({k: v for k, v in good.items() if k != name}), name
+    for name in same:
+        assert Path(name).name in missing({**good, name: b"other"}), name
+    assert "Plymouth.ttf as a link" in missing({**good, check.LINK: "/" + noto}) and "Plymouth.ttf as a link" in missing({**good, check.LINK: b"the font itself"})
+
+
+def test_build_sh_asks_for_it_whenever_the_theme_is_there():
+    text = (LOOK.parents[1] / "image/build/build.sh").read_text()
+    assert re.search(r'if \[\[ -e /usr/share/plymouth/themes/tgos \]\] &&\n   ! python3 -I -B "\$CTX/packaging/look/check.py" initramfs / "\$\(tail -n 1 "\$REPORT_DIR/initramfs-tgos.txt"', text)
+    assert text.index("build-initramfs.sh\" 2>") < text.index("check.py\" initramfs") < text.index("rm -rf /var/tmp/tgos-initramfs\n")
+
+
+def test_a_question_comes_back_as_text_when_plymouth_has_failed():
+    """Seen in a small VM (evidence/start-picture): without these two files the screen stays black after a fault of plymouthd and nobody asks for the disk's password."""
+    units = LOOK / "files/usr/lib/systemd/system"
+    assert "\n[Unit]\nOnFailure=tgos-text-screen.service systemd-ask-password-console.path\n" in (units / "plymouth-start.service.d/50-tgos-question.conf").read_text()
+    text = (units / "tgos-text-screen.service").read_text()
+    assert "\nBefore=systemd-ask-password-console.path systemd-ask-password-console.service\n" in text and "\nDefaultDependencies=no\n" in text and "[Install]" not in text
+    words, = re.findall(r"(?m)^ExecStart=(.*)$", text)
+    assert words == r"""/usr/bin/bash -c 'echo >/dev/tty2; printf "\\033[12;2]" >/dev/tty1; sleep 0.5; printf "\\033[12;1]\\033[H\\033[2J" >/dev/tty1'"""
 
 
 def test_install_makes_it_the_picture_of_the_start(tmp_path):
     defaults = tmp_path / "usr/share/plymouth/plymouthd.defaults"
     defaults.parent.mkdir(parents=True)
-    defaults.write_text("# Distribution defaults\n[Daemon]\nTheme=bgrt\nShowDelay=0\n")
+    defaults.write_text("# Distribution defaults\n" + DEFAULTS.replace("Theme=tgos", "Theme=bgrt"))
     subprocess.run([LOOK / "install.sh", tmp_path], check=True, capture_output=True)
-    assert defaults.read_text() == "# Distribution defaults\n[Daemon]\nTheme=tgos\nShowDelay=0\n"
+    assert defaults.read_text() == "# Distribution defaults\n" + DEFAULTS
+    assert all((tmp_path / name).is_file() for name in check.UNITS)
     there = {f.name for f in (tmp_path / "usr/share/plymouth/themes/tgos").iterdir()}
     assert {"tgos.plymouth", "watermark.png", "entry.png", "keymap-render.png", "throbber-0060.png"} <= there
 
@@ -284,7 +362,7 @@ def test_install_makes_it_the_picture_of_the_start(tmp_path):
 def test_the_initramfs_gets_the_letters_of_the_look(tmp_path, old):
     """dracut's module, run by bash with stand-ins for dracut's own functions."""
     new, root, init = "/usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf", tmp_path / "root", tmp_path / "init"
-    for place, name in ((root, new), *([(init, old)] if old else [])):
+    for place, name in ((root, new), *((root, "/" + unit) for unit in check.UNITS), *([(init, old)] if old else [])):
         (place / name[1:]).parent.mkdir(parents=True, exist_ok=True)
         (place / name[1:]).write_text("letters")
     link = init / "usr/share/fonts/Plymouth.ttf"
@@ -293,10 +371,10 @@ def test_the_initramfs_gets_the_letters_of_the_look(tmp_path, old):
         link.symlink_to(old)
     said = subprocess.run(["bash", "-euc", f'''derror() {{ echo "$*"; }}; inst_simple() {{ [[ -f {root}$1 ]] && mkdir -p {init}${{1%/*}} && cp {root}$1 {init}$1; }}
         initdir={init}; . {MODULE}; [ "$(depends)" = plymouth ]; install'''], capture_output=True, text=True)
-    fonts = {str(f.relative_to(init)) for f in init.rglob("*") if f.is_file() and not f.is_symlink()}
+    there = {str(f.relative_to(init)) for f in init.rglob("*") if f.is_file() and not f.is_symlink()}
     if old:
         assert said.returncode == 0, said
-        assert str(link.readlink()) == new and fonts == {new[1:]}, "one font, and Plymouth's name leads to it"
+        assert str(link.readlink()) == new and there == {new[1:], old[1:], *check.UNITS}, "the base's font stays: another of Plymouth's links can lead to it"
     else:
         assert said.returncode == 1 and "Plymouth" in said.stdout
 

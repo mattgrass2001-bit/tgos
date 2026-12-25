@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 """Says what the look relies on and the image does not have: python3 check.py before|after ROOT   (only Python's own library)
+And what the finished initramfs lacks of the start's picture: python3 check.py initramfs ROOT INITRAMFS   (reads it with ROOT/usr/lib/tgos/src)
 
 The look names parts of KDE that are nobody's promise: modules of its panels, fonts, a window switcher, and the file that Plasma reads before a login. A new base that has renamed one
 would give a desktop with a hole in it, and nothing would say so before somebody logs in. So install.sh asks here before it changes something and at its end, and the build stops.
@@ -21,6 +22,14 @@ GTK = "etc/skel/.config/gtk-4.0"
 GEOMETRY = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b"
 # the names of the keyboard's layouts are one picture, and Plymouth has the place of each name in it compiled in: with other names, draw ours again (draw/boot.py --letters)
 LAYOUTS = "69260b03e596743394a3979bb6ebfad82de32304cc1d505e8861718c9f556fdd"
+# the start's picture: Plymouth's own parts, the pictures that each of them asks for by name, and what else goes into the initramfs
+PLYMOUTH, THEME, DEFAULTS = "usr/lib64/plymouth", "usr/share/plymouth/themes/tgos", "usr/share/plymouth/plymouthd.defaults"
+PICTURES = {"two-step": (f"{PLYMOUTH}/two-step.so", ("throbber-", "progress-", "watermark.png", "lock.png")),
+            "libply-splash-graphics": ("usr/lib64/libply-splash-graphics.so.5", ("entry.png", "bullet.png", "capslock.png", "keyboard.png", "keymap-render.png"))}
+LETTERS, LINK = "usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf", "usr/share/fonts/Plymouth.ttf"
+UNITS = [f"usr/lib/systemd/system/{name}" for name in ("plymouth-start.service.d/50-tgos-question.conf", "tgos-text-screen.service")]
+# without one of these lines plymouthd ends at once on a PC that has no serial line, or waits for the graphics driver without a word
+DAEMON = r"Theme=tgos", r"ShowDelay=\d+", r"DeviceTimeout=\d+", r"UseSimpledrmNoLuks=1"
 
 
 def used(files: list[Path]) -> tuple[set[str], set[str]]:
@@ -74,22 +83,47 @@ def start(root: Path) -> list[str]:
     plymouth = root / "usr/share/plymouth"
     if not (root / "usr/bin/plymouthd").is_file():
         return ["Plymouth, the program that draws the picture of the start"]
-    theme, gone = (plymouth / "themes/tgos/tgos.plymouth").read_text(), []
-    if not re.search(r"(?m)^Theme=tgos$", (plymouth / "plymouthd.defaults").read_text()):
-        gone.append("the line Theme= in plymouthd.defaults, which names the picture of the start")
+    theme, gone = (root / THEME / "tgos.plymouth").read_text(), []
+    said = (root / DEFAULTS).read_text()
+    gone += [f"the line {line} in plymouthd.defaults" for line in DAEMON if not re.search(f"(?m)^{line}$", said)]
+    if re.search(r"(?m)^UseSimpledrm=", said):
+        gone.append("plymouthd.defaults without UseSimpledrm=, with which dracut leaves every graphics driver out")
     if re.search(r"(?m)^\s*Theme\s*=", (own.read_text() if (own := root / "etc/plymouth/plymouthd.conf").is_file() else "")):
         gone.append("/etc/plymouth/plymouthd.conf without a picture of its own")
-    code = next(root.glob("usr/lib*/plymouth/two-step.so"), None)
-    code = code.read_bytes() if code else b""
-    gone += [f"the word {word} in Plymouth's two-step" for word in sorted(set(re.findall(r"(?m)^(\w+)=", theme)) - {"Name", "Description", "ModuleName"}) if word.encode() not in code]
+    code = {what: file.read_bytes() if (file := root / path).is_file() else b"" for what, (path, _) in PICTURES.items()}
+    words = set(re.findall(r"(?m)^(\w+)=", theme)) - {"Name", "Description", "ModuleName"} | set(re.findall(r"(?m)^\[([a-z-]+)\]", theme))
+    gone += [f"the word {word} in Plymouth's two-step" for word in sorted(words) if word.encode() not in code["two-step"]]
+    for what, (_, names) in PICTURES.items():
+        gone += [f"the picture {name} in Plymouth's {what}" for name in names if name.encode() not in code[what]]
+        gone += [f"the picture {name} in {THEME}" for name in names if not next((root / THEME).glob(f"{name}*"), None)]
+    if re.findall(r"(?m)^(?:ModuleName|ImageDir)=(.*)$", theme) != ["two-step", f"/{THEME}"]:
+        gone.append(f"tgos.plymouth with the plug-in two-step and the pictures in /{THEME}")
     names = plymouth / "themes/spinner/keymap-render.png"
     if not names.is_file() or hashlib.sha256(names.read_bytes()).hexdigest() != LAYOUTS:
         gone.append("the names of the keyboard's layouts as they were: draw ours again (draw/boot.py --letters), and put the new checksum into check.py")
-    if not (root / "usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf").is_file():
+    if not (root / LETTERS).is_file():
         gone.append("AdwaitaSans-Regular.ttf, the letters of the start's picture")
+    gone += [f"{name}, which asks for a disk's password when the picture of the start has failed" for name in (*UNITS, "usr/lib/systemd/system/systemd-ask-password-console.path") if not (root / name).is_file()]
     if "/usr/share/fonts/Plymouth.ttf" not in (root / "usr/libexec/plymouth/plymouth-populate-initrd").read_text():
         gone.append("Plymouth's font in the initramfs at /usr/share/fonts/Plymouth.ttf, which dracut's module tgos-look exchanges")
     return gone
+
+
+def initramfs(root: Path, image: Path) -> list[str]:
+    """What the finished initramfs lacks of the picture: dracut goes on without a word when one of its modules fails, and Plymouth shows plain text, or nothing, without a file."""
+    sys.path.insert(0, str(root / "usr/lib/tgos/src"))
+    from tgos.policy import initramfs as reader
+    same = [str(f.relative_to(root)) for f in sorted((root / THEME).iterdir())] + [DEFAULTS, LETTERS, *UNITS]
+    entries, _ = reader.read(image, lambda name: reader.wanted(name) or name in same or name.startswith("usr/share/fonts/Plymouth"))
+    held = lambda name: entries[at] if (at := reader.resolve(entries, name)) in entries else None
+    gone = [f"/{name} as it is in the image" for name in same if not (there := held(name)) or there.data != (root / name).read_bytes()]
+    gone += [f"/{name}" for name in (f"{PLYMOUTH}/two-step.so", f"{PLYMOUTH}/label-freetype.so", f"{PLYMOUTH}/renderers/drm.so", "usr/bin/plymouthd", "usr/share/fonts/Plymouth-monospace.ttf",
+                                  "usr/lib/systemd/system/systemd-ask-password-console.path") if not held(name)]
+    if reader.resolve(entries, LINK) != LETTERS:
+        gone.append(f"/{LINK} as a link to /{LETTERS}")
+    gone += [f"the font that /{name} leads to" for name, entry in entries.items() if name.startswith("usr/share/fonts/Plymouth") and entry.kind == "link" and not held(name)]
+    drivers = {Path(name).name.partition(".")[0] for name in entries if "/kernel/drivers/gpu/drm/" in name}
+    return gone + [f"the graphics driver {name}" for name in ("amdgpu", "i915", "xe") if name not in drivers]
 
 
 def after(root: Path) -> list[str]:
@@ -147,5 +181,10 @@ def after(root: Path) -> list[str]:
 
 if __name__ == "__main__":
     when, root = sys.argv[1], Path(sys.argv[2])
+    if when == "initramfs":
+        if gone := initramfs(root, Path(sys.argv[3])):
+            sys.exit("The initramfs lacks what the picture of the start needs:\n  " + "\n  ".join(gone))
+        print("The initramfs has the picture of the start, its letters, and the way back to a question as text")
+        sys.exit()
     if (root / "usr/bin/startplasma-wayland").is_file() and (gone := {"before": before, "after": lambda x: start(x) + after(x)}[when](root)):
         sys.exit("The look needs what this base does not have:\n  " + "\n  ".join(gone))

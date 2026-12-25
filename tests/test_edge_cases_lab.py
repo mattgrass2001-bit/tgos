@@ -21,7 +21,9 @@ import sys
 import tarfile
 import threading
 import time
+import time as real_time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -1064,7 +1066,7 @@ class Dry(ec.Edge):
     def qmp(self, command, **arguments):
         self.asked.append((command, arguments))
         self.awake = self.awake or command in ("send-key", "set_link")
-        if isinstance(self.disks, (DeadScreen, TwoKeyboards, Told)):
+        if isinstance(self.disks, (DeadScreen, TwoKeyboards, Told, Startup)):
             self.disks.qmp(command, **arguments)
         if hasattr(self.disks, "key") and command == "send-key":
             self.disks.key(arguments["keys"][0]["data"])
@@ -2671,24 +2673,71 @@ def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_pat
 
 
 class Startup:
-    """A PC that starts with TGOS's own picture, and whose second disk asks for its password in it. LACKS: what goes wrong."""
+    """A PC that starts with TGOS's own picture, and whose second disk asks for its password in it, with a clock of its own. LACKS: what goes wrong."""
+
+    class Clock:
+        """Time goes on when the case waits or looks. What the case asks beside its looking does not move it."""
+        now = 1000.
+
+        def time(self):
+            return self.now
+
+        def sleep(self, seconds):
+            if threading.current_thread() is threading.main_thread():
+                self.now += seconds
+            else:                                           # who asks beside the looking waits as long as the one who looks
+                till, tries = self.now + seconds, 0
+                while self.now < till and tries < 5000:
+                    real_time.sleep(0.001)
+                    tries += 1
+
+        def __getattr__(self, name):
+            return getattr(real_time, name)
 
     def __init__(self, v, monkeypatch, *lacks):
-        self.lacks, self.stands, self.typed, self.encrypted, self.caps, self.drawn = lacks, ["other"], "", False, False, {}
+        self.lacks, self.typed, self.encrypted, self.caps, self.drawn, self.clock, self.serial, self.on = lacks, "", False, False, {}, self.Clock(), True, True
+        monkeypatch.setattr(ec, "time", self.clock)
+        monkeypatch.setattr(ec, "SLOWER", 1)
+        monkeypatch.setattr(ec, "OUT", v.dir / "out")
         self.look = ec.Starting(v)
+        self.plays([("page", 0)], 0, 0)
         monkeypatch.setattr(v, "screen", self.screen)
-        monkeypatch.setattr(v, "console", lambda *_: "" if self.stands[0] == "start" and len(self.stands) > 2 else "BdsDxe: starting Boot0001")
+        monkeypatch.setattr(v, "running", lambda: self.on)
+        monkeypatch.setattr(v, "console", lambda *_: "BdsDxe: starting Boot0001" if self.clock.now - self.since > 4 else "")
+
+    def plays(self, scenes, kernel, end):
+        """SCENES one after the other, the last one for good; when the kernel started and when Plymouth was told to end, in seconds from now."""
+        self.scenes, self.since, self.kernel, self.end = scenes, self.clock.now, kernel, end
+
+    def starts(self):
+        """The rest of a start, from the kernel on."""
+        text = "text" if self.serial else "start"
+        end = [(text, 3), ("text" if "a dark change" in self.lacks else "black", 2), ("black" if "a sign-in page" in self.lacks else "page", 0)]
+        return [("text" if "a quick shield" in self.lacks else "black", 30 if "a quick shield" in self.lacks else 3),
+                (text, 3), *[("words", 1)] * ("a quiet start" in self.lacks), *[("text", 2)] * ("no text" in self.lacks)] + ([("question", 0)] if self.encrypted and "the question" not in self.lacks else end)
+
+    def restarts(self):
+        down = "black" if "the shield at a restart" in self.lacks else "start"
+        scenes = [(down, 2), ("black", 2), ("page", 1), ("text", 2), *self.starts()]
+        self.plays(scenes, 7, sum(t for _, t in scenes) - 2)
 
     def screen(self):
-        now = self.stands.pop(0) if len(self.stands) > 1 else self.stands[0]
+        self.clock.now += 0.02
+        at, now = self.clock.now - self.since, self.scenes[-1][0]
+        for kind, seconds in self.scenes[:-1]:
+            if at < seconds:
+                now = kind
+                break
+            at -= seconds
         dots = len(self.typed) if now == "question" and "dots" not in self.lacks else 0
-        if (now, dots) not in self.drawn:
+        caps = now == "question" and self.caps and "Caps Lock" not in self.lacks
+        if (now, dots, caps) not in self.drawn:
             wide, high, b = 1280, 800, self.look.boot
-            data = bytearray(3 * wide * high) if now != "other" else bytearray(b"\x20\x24\x30" * (wide * high))
+            data = bytearray(3 * wide * high) if now != "page" else bytearray(b"".join(bytes((20 + y % 90, 30, 60)) * wide for y in range(high)))
 
             def put(x, y, color):
                 data[3 * (wide * y + x):3 * (wide * y + x) + 3] = bytes(color)
-            if now not in ("black", "other"):
+            if now in ("start", "words", "question"):
                 for y, row in enumerate(self.look.shield):
                     for x, color in enumerate(row):
                         put((wide - b.SHIELD) // 2 + x, (high - b.SHIELD) // 2 + y, color)
@@ -2696,35 +2745,52 @@ class Startup:
                 for x in (*(wide // 2 - b.FIELD // 2 + i for i in range(3)), *(wide // 2 + b.FIELD // 2 - 1 - i for i in range(3)), *(wide // 2 - 40 + 8 * n for n in range(dots))):
                     for y in range(b.HIGH):
                         put(x, high // 2 + b.FIELD_BELOW + y, self.look.ring)
-            if now == "words":
-                put(wide // 2, high - 40, (200, 200, 200))
-            self.drawn[now, dots] = bytes(data)
-        return 1280, 800, self.drawn[now, dots]
+            for n in range(100) if caps else ():
+                put(wide // 2 + 60 + n, high // 2 + 180, (200, 160, 40))
+            for n in range(600) if now == "text" else range(1) if now == "words" else ():
+                put(100 + n, high - 40, (170, 170, 170))
+            self.drawn[now, dots, caps] = bytes(data)
+        return 1280, 800, self.drawn[now, dots, caps]
+
+    def qmp(self, command, **arguments):
+        pressed = [e["data"]["key"]["data"] for e in arguments.get("events", ()) if e["data"]["down"]]
+        self.caps ^= command == "input-send-event" and pressed == ["caps_lock"]
 
     def key(self, name):
         if name != "ret":
             self.typed += name
-            return
-        opened, self.typed = self.typed == "1357924680", ""
-        if opened:
-            self.stands = ["start", "other"]
-        elif "a second try" in self.lacks:
-            self.stands = ["start"]
+        elif "an Enter key" not in self.lacks:
+            opened, self.typed = self.typed == "1357924680", ""
+            if opened:
+                scenes = [("text" if "a picture after the question" in self.lacks else "start", 4), ("black", 2), ("page", 0)]
+                self.plays(scenes, -30, 4)
+            elif "a second try" in self.lacks:
+                self.plays([("start", 0)], 0, 0)
 
     def ssh(self, command):
         if command.startswith("grep ^Theme="):
             return 0, "Theme=spinner" if "the theme" in self.lacks else "Theme=tgos"
         if "lsinitrd" in command:
-            return 0, "usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf\nusr/share/plymouth/themes/" + ("spinner/spinner" if "the initramfs" in self.lacks else "tgos/tgos") + ".plymouth"
+            font = "google-noto/NotoSans-Regular.ttf" if "the letters" in self.lacks else "adwaita-sans-fonts/AdwaitaSans-Regular.ttf"
+            return 0, f"usr/share/fonts/Plymouth.ttf -> /usr/share/fonts/{font}\nusr/share/plymouth/themes/" + ("spinner/spinner" if "the initramfs" in self.lacks else "tgos/tgos") + ".plymouth"
+        if "--delete-if-present=console=ttyS0" in command:
+            self.serial = "a line without a console" in self.lacks
+            return 0, "Changes queued for next boot."
+        if command == "cat /proc/cmdline":
+            return 0, "quiet rhgb tgos.mode=protected" + " console=tty0 console=ttyS0" * self.serial
         if "systemctl reboot" in command:
-            down = "black" if "the shield at a restart" in self.lacks else "start"
-            self.stands = [down, down, "black", "start", *["words"] * ("a quiet start" in self.lacks), *(["question"] if self.encrypted and "the question" not in self.lacks else ["other"] * 2)]
+            self.restarts()
             return 0, ""
         if "systemctl poweroff" in command:
-            self.stands = ["black" if "the shield at the end" in self.lacks else "start"]
+            self.plays([("black" if "the shield at the end" in self.lacks else "start", 0)], 0, 0)
+            self.on = False
             return 0, ""
+        if "plasma-login-greeter" in command:
+            return (0, "active") if self.clock.now - self.since > self.end + 2 and self.scenes[-1][0] != "question" else (1, "")
+        if "/proc/uptime" in command:
+            return 0, f"{self.clock.now - self.since - self.kernel:.2f}\n{int((self.end - self.kernel) * 1e6)}"
         if "CPUUsageNSec plymouth-start.service" in command:
-            return 0, "plymouth-start.service: Consumed " + ("41.2s" if "speed" in self.lacks else "412ms") + " CPU time, 20.1M memory peak.\n412000000"
+            return 0, "41200000000" if "speed" in self.lacks else "0" if "a measurement" in self.lacks else "412000000"
         if "cryptsetup luksUUID" in command:
             return 0, "0a1b2c3d-0000-4000-8000-00000000abcd"
         if "--append=rd.luks.uuid=" in command:
@@ -2736,18 +2802,29 @@ class Startup:
 
 
 @pytest.mark.parametrize("lacks, said", [
-    ("the theme", "the picture of the start is TGOS's own"), ("the initramfs", "the initramfs has TGOS's picture"), ("the shield at a restart", "a PC that restarts shows the shield"),
-    ("a quiet start", "nothing else is on the screen"), ("speed", "less than 3 seconds of the processor"), ("the question", "the disk's question stands in the same picture"), ("dots", "each letter typed is a dot"),
-    ("a second try", "a wrong password asks again"), ("an open disk", "the password opened the disk"),
-    ("the shield at the end", "a PC that switches off shows the shield"),
+    ("the theme", "the picture of the start is TGOS's own"), ("the initramfs", "the initramfs has TGOS's picture"), ("the letters", "the initramfs has TGOS's picture"), ("the shield at a restart", "a PC that restarts shows the shield"),
+    ("a line without a console", "names no console"), ("a line without a console", "the start: the shield stands there"), ("a quick shield", "the first shield came"), ("a sign-in page", "the sign-in page comes"),
+    ("a quiet start", "the start: from the first shield until Plymouth ends nothing else"), ("no text", "the start: from the first shield until Plymouth ends nothing else"), ("a dark change", "text is on the screen for"),
+    ("speed", "less than 3 seconds of the processor"), ("a measurement", "less than 3 seconds of the processor"), ("the question", "the disk's question stands in the same picture"), ("dots", "each letter typed is a dot"),
+    ("Caps Lock", "Caps Lock is said"), ("a second try", "a wrong password asks again"), ("an Enter key", "a wrong password asks again"), ("a picture after the question", "after the question: the shield stands there"),
+    ("an open disk", "the password opened the disk"), ("the shield at the end", "a PC that switches off shows the shield"),
 ])
 def test_a_start_without_a_part_of_its_picture_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
     v.disks = Startup(v, monkeypatch, lacks)
-    monkeypatch.setattr(ec, "SLOWER", 0.01)
     ec.CASES["the-picture-of-the-start"][0](v)
-    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")), (tmp_path / "case.txt").read_text()
+
+
+def test_a_shield_that_nobody_can_see_is_not_looked_for(tmp_path, monkeypatch):
+    """The case compares the screen with the picture that boot.py draws: with a black shield there, a black screen would be right."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    monkeypatch.setattr(ec, "importlib", SimpleNamespace(util=SimpleNamespace(spec_from_file_location=lambda *_: SimpleNamespace(loader=SimpleNamespace(exec_module=lambda _: None)),
+                        module_from_spec=lambda _: SimpleNamespace(SHIELD=90, shield=lambda: lambda x, y: (0, 0, 0, 1.)))))
+    with pytest.raises(ec.Failed, match="too dark"):
+        ec.Starting(v)
 
 
 def healthy(name, tmp_path, monkeypatch):
@@ -6800,6 +6877,7 @@ def stopped_walk(tmp_path, *words):
         code = code.replace(real, str(here))
     stand_in = f"""
 from pathlib import Path
+from types import SimpleNamespace
 import os
 kept = Path({str(verity)!r})
 def enable(fd, name):
