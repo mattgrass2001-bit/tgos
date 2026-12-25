@@ -1,3 +1,9 @@
-1.44 s of the processor until it stands (3 s), then 7.1 % of one; 23.4 MB of memory
-1.35 s of the processor until it stands (3 s), then 7.3 % of one; 23.8 MB of memory
-1.36 s of the processor until it stands (3 s), then 7.3 % of one; 23.6 MB of memory
+2.22 s of the processor until it stands (3 s), then 15.4 % of one; 23.5 MB of memory
+1.45 s of the processor until it stands (3 s), then 8.3 % of one; 23.7 MB of memory
+1.66 s of the processor until it stands (3 s), then 8.1 % of one; 23.4 MB of memory
+1.56 s of the processor until it stands (3 s), then 8.3 % of one; 23.4 MB of memory
+1.63 s of the processor until it stands (3 s), then 8.7 % of one; 23.6 MB of memory
+1.33 s of the processor until it stands (3 s), then 8.0 % of one; 23.5 MB of memory
+1.58 s of the processor until it stands (3 s), then 7.6 % of one; 23.5 MB of memory
+1.41 s of the processor until it stands (3 s), then 7.5 % of one; 23.6 MB of memory
+1.69 s of the processor until it stands (3 s), then 7.5 % of one; 23.3 MB of memory
