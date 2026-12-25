@@ -31,11 +31,11 @@ tidying up. **0** is the start menu, the status panel, the bar and the parts tha
 | Search bar (Alt+Space) | the look's field, rows and buttons on KDE's layout | nothing | 0 |
 | Clock and calendar | own | nothing | 4 |
 | Notices and their list | own | "Restart now" asks first | 4 |
-| Clipboard, plugged-in devices, media player, the arrow for more signs | own | their run on a virtual PC (KI-641) | 4 |
-| Choice of screens (Meta+P) | own | their run on a virtual PC (KI-641) | 4 |
+| Clipboard, plugged-in devices, media player, the arrow for more signs | own | their run on a virtual PC (KI-477) | 4 |
+| Choice of screens (Meta+P) | own | their run on a virtual PC (KI-477) | 4 |
 | Add widgets, edit mode, wallpaper settings | colors | part 1 | 1 |
-| Emoji choice, candidate list for Chinese, Japanese and Korean, on-screen keyboard | own | their run on a virtual PC (KI-641) | 4 |
-| Sounds | own, none at sign-in | their run on a virtual PC (KI-641) | 4 |
+| Emoji choice, candidate list for Chinese, Japanese and Korean, on-screen keyboard | own | their run on a virtual PC (KI-477) | 4 |
+| Sounds | own, none at sign-in | their run on a virtual PC (KI-477) | 4 |
 
 ## Windows
 

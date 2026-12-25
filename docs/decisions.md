@@ -9451,7 +9451,7 @@ does (2026-12-22)**
 
 **The other pop-ups are our own files over KDE's programs (2026-12-25)**
 
-- **Status:** accepted, with D-515. UNIT only: a run in a VM is owed (KI-641).
+- **Status:** accepted, with D-515. UNIT only: a run in a VM is owed (KI-477).
 - **Context:** beside the new notices and the status panel, KDE's tray list, clipboard, devices, media player and choice of screens each had another shape, other buttons and other margins.
 - **Decision:** the same way as in D-515 for all of them: KDE's compiled programs keep the lists, mount the disks and set the screens, and the pages are ours. Nothing of KDE's is removed, so a version without the look has all of it back. The sounds are drawn by a program at the build, as the
   icons are: no recorded file with a license of its own is needed, and the bytes are the same every time. Sign-in and sign-out are silent.
