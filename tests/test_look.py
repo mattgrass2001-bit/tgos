@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 LOOK = Path(__file__).resolve().parent.parent / "packaging/look"
+DRAWN = [p for p in LOOK.rglob("*.qml") if LOOK / "build" not in p.parents]                              # not KDE's own files with our changes, which stand in a compiled part
 SHARE = LOOK / "files/usr/share"
 LOOKS = SHARE / "plasma/look-and-feel"
 NAMES = "org.tgos.dark.desktop", "org.tgos.light.desktop"
@@ -345,7 +346,7 @@ def translated(texts):
 @functools.cache
 def catalogs():
     found = {}
-    for name, context, text in check.borrowed(sorted(LOOK.rglob("*.qml"))):
+    for name, context, text in check.borrowed(sorted(DRAWN)):
         found.setdefault(name, []).append((context, text))
     return {name: translated(texts) for name, texts in found.items()}
 
@@ -441,7 +442,7 @@ def base(installed, tmp_path):
     root = tmp_path / "base"
     shutil.copytree(installed, root, symlinks=True, ignore=shutil.ignore_patterns("icons"))
     applets, modules = root / check.APPLETS, root / check.MODULES
-    text = "".join(p.read_text() for p in [*LOOK.rglob("*.qml"), NEW_BAR])
+    text = "".join(p.read_text() for p in [*DRAWN, NEW_BAR])
     runners = re.findall('"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", (MENU / "contents/ui/main.qml").read_text())[1])
     for path in [*(root / f"usr/share/krunner/dbusplugins/{x}.desktop" if "-runner-" in x else root / f"usr/lib64/qt6/plugins/kf6/krunner/{x}.so" for x in runners), *(applets / f"{x}.so" for x in set(re.findall(r'addWidget\("([\w.]+)"', text)) | {f"org.kde.plasma.{n}" for n in check.REPLACED}),
                  *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x != "org.tgos.look"),
@@ -453,7 +454,7 @@ def base(installed, tmp_path):
     for program, words in check.WORDS.items():
         (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
-    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted(LOOK.rglob("*.qml")))[0]))
+    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted(DRAWN))[0]))
     (root / check.GTK / "gtk.css").write_text("@import 'colors.css';\n@import 'kde_window_geometry.css';\n")
     for language in check.LANGUAGES:
         for name, said in catalogs().items():
