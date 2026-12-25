@@ -203,7 +203,7 @@ def small_look(tmp_path):
     text = (LOOK / "install.sh").read_text()
     start, end = text.index("# the compiled parts"), text.index("# the icons are drawn here")
     head = text[:text.index('LOOKS="')]
-    (look / "install.sh").write_text(head + text[start:end] + text.rstrip().splitlines()[-1] + "\n")
+    (look / "install.sh").write_text(head + text[start:end] + next(line for line in text.splitlines() if '/check.py" after ' in line) + "\n")
     shutil.copy(LOOK / "check.py", look)
     shutil.copytree(BUILD, look / "build")
     compiled = tmp_path / "compiled"
