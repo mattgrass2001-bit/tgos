@@ -8461,7 +8461,7 @@ def a_password_typed_right_after_a_start(v: Edge):
                 break
             if turn == "first":
                 v.picture(f"early-{n:02}-{style}-not-taken")
-                v.r.say(v.out("sudo cat /run/lab-keys; sudo journalctl -b --no-pager --no-hostname -o short-monotonic | grep -E 'plasma|kwin|ogind|pam_|keyboard' | grep -v audit | tail -n 120 | cut -c1-300"))
+                v.r.say(v.out("sudo cat /run/lab-keys; sudo journalctl -b --no-pager --no-hostname -o short-monotonic | grep -E 'plasma|kwin|ogind|pam_|keyboard' | grep -vE 'audit|sudo' | tail -n 120 | cut -c1-300"))
                 times = v.answer(LOGIN_SCREEN_TIMES)
                 type_the_password(v)
         times = dict((*line.split(), "?")[:2] for line in (times if taken != "first" else v.answer(LOGIN_SCREEN_TIMES)).splitlines() if line.strip())
