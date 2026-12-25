@@ -454,6 +454,10 @@ def base(installed, tmp_path):
     (root / "usr/bin").mkdir(parents=True, exist_ok=True)
     for program, words in check.WORDS.items():
         (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
+    asked = r"required property \w+ (\w+)|\bauthenticator\.(\w+)"                  # what our pages take from KDE's programs by its name
+    (root / check.GREETER).write_text(" ".join(map("".join, re.findall(asked, (root / check.SIGN_IN / "SignIn.qml").read_text()))))
+    (root / "usr/libexec/kscreenlocker_greet").write_text(" ".join(map("".join, re.findall(asked, (root / check.MODULES / "org/tgos/signin/Lock.qml").read_text()))))
+    (root / check.USER / "plasma-login.service").write_text(f"[Service]\nExecStart=/{check.GREETER}\n")
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
     (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(set().union(*(check.used(some)[0] for some in (QMLS_ALL, *([p] for p in QMLS_ALL), [p for p in QMLS_ALL if "signin" not in str(p) and "sign-in" not in str(p) and "shells" not in str(p)])))))
 
@@ -467,6 +471,20 @@ def base(installed, tmp_path):
     (root / check.TIPS / "corebindingsplugin.qmltypes").write_text('exports: ["org.kde.plasma.core/ToolTipArea 2.0"]')
     with_a_taskbar(root)
     return root
+
+
+@pytest.mark.parametrize("file, old, new, said", [
+    ("usr/libexec/plasma-login-greeter", "needsPassword", "needsASecret", '"needsPassword" in usr/libexec/plasma-login-greeter, for SignIn.qml'),
+    ("usr/libexec/kscreenlocker_greet", "respond", "answers", '"respond" in usr/libexec/kscreenlocker_greet, for Lock.qml'),
+    ("usr/lib/systemd/user/plasma-login.service", "-greeter", "-greeter --theme x", "a sign-in page's service that starts /usr/libexec/plasma-login-greeter and nothing more"),
+    ("usr/share/plasma/shells/org.kde.plasma.desktop/contents/logout/KDE.qml", "", "    signal hibernateRequested()\n", "the wish hibernateRequested in our page for restarting"),
+], ids=["a person without a word", "the lock's answer", "another start", "a new wish"])
+def test_the_build_stops_when_kde_renames_what_the_ways_in_need(base, file, old, new, said):
+    """The page stands then, and does nothing: no way in, or no way to shut down."""
+    text = (base / file).read_text()
+    assert old in text
+    (base / file).write_text(text.replace(old, new) if old else text + new)
+    assert [one for one in check.after(base) if said in one]
 
 
 def test_the_build_stops_when_a_file_cannot_be_copied(tmp_path):
@@ -1814,7 +1832,7 @@ def test_a_program_of_the_system_is_named_after_what_it_does():
     names = program(LOOK / "names.py")
     text = names.named(DOLPHIN, "Files")
     entry, action = text.split("\n[Desktop Action new]\n")
-    assert entry == "# a comment\n[Desktop Entry]\nName=Files\nName[de]=Dateiverwaltung\nGenericName=Dolphin\nExec=dolphin %u\nActions=new;\n"
+    assert entry == "# a comment\n[Desktop Entry]\nName=Files\nName[de]=Dateiverwaltung\nGenericName=Dolphin\nX-TGOS-ProgramName=Dolphin\nExec=dolphin %u\nActions=new;\n"
     assert action == DOLPHIN.split("\n[Desktop Action new]\n")[1], "the menu of its icon was changed too"
     assert names.named(text, "Files") == text, "a second run loses the other languages"
     assert names.hidden(names.hidden(DOLPHIN)).count("NoDisplay=true") == 1
@@ -1837,6 +1855,17 @@ def test_the_build_stops_when_a_language_has_no_name_for_a_program(base):
     assert len(check.after(base)) == len(check.LANGUAGES)
     program(LOOK / "names.py").main(base)
     assert check.after(base) == []
+
+
+def test_a_language_keeps_the_name_that_only_its_own_name_says():
+    """RL-45: Spanish has a name for Bazaar and no word for what it is. The English one in its place would be worse than before."""
+    names = program(LOOK / "names.py")
+    entry = "[Desktop Entry]\nName=Bazaar\nName[es]=Bazar\nName[ar]=بازار\nName[de]=Basar\nName[fr]=Bazaar\nName[en_GB]=Bazar\nGenericName=App Store\nGenericName[de]=Programmverwaltung\n"
+    said = names.named(entry, "Store")
+    assert dict(re.findall(r"^Name\[(\w+)\]=(.*)$", said, re.M)) == {"es": "Bazar", "ar": "بازار", "de": "Programmverwaltung"}, "French says the English name and gets the new one"
+    assert "Name[" not in names.named("[Desktop Entry]\nName=KWalletManager\nName[sa]=KWalletManager इति\n", "Passwords"), "a name with the English one in it says no more than that"
+    assert "Name[" not in names.named("[Desktop Entry]\nName=Krfb\nName[nds]=KRfb\nName[hi]=केआरएफबी\n", "Desktop Sharing"), "K-R-F-B in other letters is no name"
+    assert "Name[es]=Captura de pantalla\n" in names.named("[Desktop Entry]\nName=Spectacle\nName[es]=Espectáculo\n", "Screenshot"), "TGOS's own word goes first"
 
 
 def test_the_names_are_written_where_a_base_has_the_program_and_nowhere_else(tmp_path):

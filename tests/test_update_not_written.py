@@ -149,15 +149,15 @@ GUIDE = "Section 7 of TGOS's guide \"Installing, updating and recovering TGOS\" 
 
 
 @pytest.mark.parametrize("full, said, again, pinned, words", [
-    ("/sysroot", None, False, False, ", because the disk was full. Delete something big, a game for example, then run `ujust update` in Konsole and restart the PC."),
+    ("/sysroot", None, False, False, ", because the disk was full. Delete something big, a game for example, then run `ujust update` in Terminal and restart the PC."),
     ("/sysroot", None, True, False, ", because the disk was full. Delete something big, a game for example, then restart the PC."),
     ("/boot", None, False, False, ", because the boot partition (/boot) was full. " + GUIDE),
     ("/boot", None, False, True, ", because the boot partition (/boot) was full. TGOS 0.1.7 is pinned, so it stays there and takes up room. If you don't need it, run `sudo "
-                                 "ostree admin pin --unpin 1` and then `ujust update` in Konsole, and restart the PC."),
+                                 "ostree admin pin --unpin 1` and then `ujust update` in Terminal, and restart the PC."),
     ("/boot", None, True, True, ", because the boot partition (/boot) was full. TGOS 0.1.7 is pinned, so it stays there and takes up room. If you don't need it, run `sudo "
-                                "ostree admin pin --unpin 2` in Konsole, then restart the PC."),
+                                "ostree admin pin --unpin 2` in Terminal, then restart the PC."),
     ("", None, False, False, ", because there was no room for it. " + GUIDE),
-    ("", "fsync: Input/output error", False, False, ": fsync: Input/output error. This PC stays on its version until that works. To try again now, run `ujust update` in Konsole, then "
+    ("", "fsync: Input/output error", False, False, ": fsync: Input/output error. This PC stays on its version until that works. To try again now, run `ujust update` in Terminal, then "
                                                       "restart the PC."),
     ("", "fsync: Input/output error", True, False, ": fsync: Input/output error. The next restart tries what's loaded now."),
 ])

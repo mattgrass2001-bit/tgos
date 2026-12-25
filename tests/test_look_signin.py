@@ -54,9 +54,9 @@ def test_kdes_page_at_the_sign_in_goes_out_of_sight_only_while_ours_works():
     shim, page = SHIM.read_text(), (SIGN_IN / "SignIn.qml").read_text()
     assert "stands: status === Loader.Ready && item.works" in shim and "when: page.stands" in shim and "visible: stands" in shim
     works = re.search(r"property bool works: (.*)", page)[1]
-    for part in "built", "width > 0", "Login.UserModel", "Login.SessionModel", "Authenticator.login", "handleLoginRequest":
+    for part in "built", "width > 0", "Login.UserModel", "Login.SessionModel", "Authenticator.login", "handleLoginRequest", "typed || !!person?.name":
         assert part in works, part
-    assert "Loader.Error" not in shim, "a page that is still loading is no page either"
+    assert re.findall(r"Loader\.Error.*", shim) == ["Loader.Error) { console.info(\"tgos-sign-in: KDE's own page\") }"], "a page that is still loading is no page either"
 
 
 def test_the_locks_field_stands_behind_one_loader_that_has_a_way_back():
@@ -93,7 +93,7 @@ def test_kdes_page_stays_beside_ours_also_when_the_look_is_put_in_twice(tmp_path
 @pytest.mark.parametrize("file, page, wait", [(HOLDER, LOCK, 5000), (FRAME, PARTS / "Power.qml", 2000)], ids=["lock", "power"])
 def test_a_page_that_is_there_and_does_not_work_goes_too(file, page, wait):
     """A Loader notices a mistake in the file, and not that something the page needs is missing in KDE's program."""
-    timer = re.search(r'Timer \{ interval: (\d+); running: page\.item\?\.works === false; onTriggered: page\.source = "KDE\.qml" \}', file.read_text())
+    timer = re.search(r'Timer \{ interval: (\d+); running: page\.item\?\.works === false; onTriggered: \{ console\.info\("tgos-\w+: something that the page needs is missing"\); page\.source = "KDE\.qml" \} \}', file.read_text())
     assert timer and int(timer[1]) <= wait and re.search(r"(?m)^    readonly property bool works: .*(?:typeof |!!)", page.read_text())
 
 
@@ -104,7 +104,7 @@ def test_escape_takes_a_restart_back_whatever_the_page_does():
 def test_the_list_for_ctrl_alt_del_marks_what_enter_would_press():
     """The mark is given once the window has the keyboard: before that Qt takes it and shows nothing."""
     text = (PARTS / "Power.qml").read_text()
-    assert re.search(r"Window\.onActiveChanged: if \(Window\.active && list\) \{.*forceActiveFocus\(Qt\.TabFocusReason\)", text) and "Component.onCompleted: if (index === 0)" not in text
+    assert re.search(r"Window\.onActiveChanged: \{\n        if \(Window\.active && list\) \{[^}]*forceActiveFocus\(Qt\.TabFocusReason\)", text) and "Component.onCompleted: if (index === 0)" not in text
 
 
 def test_a_sign_in_page_that_goes_gives_the_keyboard_to_kdes():
@@ -172,6 +172,15 @@ def test_an_error_in_the_sign_in_program_or_in_its_kwin_never_leaves_a_black_scr
     assert again["Unit"]["ConditionUser"] == "plasmalogin", "somebody's own desktop would end"
 
 
+@pytest.mark.parametrize("result, note", [("success", False), ("exit-code", True), ("core-dump", True), ("signal", True)])
+def test_the_note_that_brings_kdes_page_is_left_after_an_error_and_only_then(tmp_path, result, note):
+    page = unit("plasma-login.service.d/50-tgos-look.conf")
+    line = re.fullmatch(r"/bin/sh -c '(.*)'", page["Service"]["ExecStopPost"])[1]
+    subprocess.run(["sh", "-c", line], env={"PATH": os.environ["PATH"], "XDG_RUNTIME_DIR": str(tmp_path), "SERVICE_RESULT": result}, check=True)
+    assert [one.name for one in tmp_path.iterdir()] == ["tgos-sign-in-failed"] * note and "/tgos-sign-in-failed" in START.read_text()
+    assert int(page["Unit"]["StartLimitIntervalSec"]) > 0, "0 means that it is started again for ever"
+
+
 def test_a_password_check_that_never_answers_gets_words_and_an_end():
     page = (SIGN_IN / "SignIn.qml").read_text()
     waits = [(int(ms), what) for ms, what in re.findall(r"Timer \{ interval: (\d+); running: page\.busy && !page\.gone; onTriggered: (.*)", page)]
@@ -192,6 +201,8 @@ NODE = shutil.which("node")
     ("a check that does not ask at first", {"open": True, "got": ["right"]}),
     ("a check that never decides", {"open": True, "got": ["right", "right"], "says": "SLOW", "field": ""}),
     ("a screen that comes while the check waits", {"open": True, "got": ["right"]}),
+    ("Return twice", {"open": True, "got": ["wrong", "right"]}),
+    ("Return on a page that sleeps", {"open": False, "got": [], "awake": True, "field": ""}),
     ("letters typed on another screen", {"open": False, "got": [], "awake": [True, False], "field": "ri"}),
 ], ids=lambda x: x if isinstance(x, str) else "")
 def test_the_lock_opens_with_the_right_password_and_only_then(case, wanted):
@@ -206,6 +217,65 @@ def test_what_belongs_to_a_check_goes_with_it_and_not_with_a_screen():
     assert "Shared.asked = Shared.sent" in re.search(r"function onAuthenticatorChanged\(\) \{.*", text)[0]
     assert "Shared" not in re.search(r"function take\(\): void \{.*?\n {20}\}", text, re.S)[0]
     assert "Shared.held = false" not in (PARTS / "Power.qml").read_text(), "a second screen would start the countdown again that somebody stopped"
+
+
+# --- with the keyboard alone
+
+
+def test_the_menu_starts_at_its_first_line_and_tab_stays_in_it():
+    """The second opening stood on "Restart" where the first one stood on "Sleep"."""
+    text = (PARTS / "Drop.qml").read_text()
+    assert "(byKeys && lines.count ? lines.itemAt(0) : nobody).forceActiveFocus(Qt.TabFocusReason)" in text
+    line = re.search(r"(?s)\n            Line \{.*?\n            \}", text)[0]
+    assert "Keys.onTabPressed: drop.step(1)" in line and "Keys.onBacktabPressed: drop.step(-1)" in line
+
+
+def test_escape_in_the_locks_menu_forgets_the_password():
+    """kscreenlocker turns the screen off when this key comes up. The letters stayed in the field, and the next Return opened the PC."""
+    assert "drop.close(); drop.escaped()" in (PARTS / "Drop.qml").read_text() and "onEscaped: corner.escaped()" in (PARTS / "Corner.qml").read_text()
+    assert "corner.onEscaped: { root.forget(); root.sleep() }" in LOCK.read_text()
+
+
+def test_tab_wakes_the_lock_and_nothing_hidden_is_chosen():
+    front, lock = (PARTS / "Front.qml").read_text(), LOCK.read_text()
+    assert front.count("Keys.onTabPressed: event => front.next(event)") == front.count("Keys.onBacktabPressed: event => front.next(event)") == 3
+    assert front.count("enabled: front.awake\n") == 2, "the corner and the people"
+    assert "front.typing()" in re.search(r"(?s)function sleep\(\).*?\n    \}", lock)[0], "letters typed at the resting page went to a hidden button"
+    assert re.search(r"onActiveFocusItemChanged\(\) \{ if \(root\.awake\) \{ rest\.restart\(\)", lock), "the page fell asleep under somebody who goes through it with Tab"
+
+
+def test_a_key_that_is_held_is_one_press():
+    for name in "Person", "Entry":
+        assert "event.isAutoRepeat" in (PARTS / f"{name}.qml").read_text(), name
+
+
+def test_the_arrows_go_between_the_people_and_the_buttons():
+    for file in SIGN_IN / "SignIn.qml", PARTS / "Corner.qml":
+        text = file.read_text()
+        assert "Qt.Key_Right) - (event.key === Qt.Key_Left)" in text and "Qt.RightToLeft ? -" in text, file.name
+
+
+def test_who_hears_the_screen_is_told_what_changes():
+    """A name that changes is not read out: only an announcement is."""
+    front = (PARTS / "Front.qml").read_text()
+    assert "onTextChanged: front.tell(told.text)" in front and "onNameChanged: tell(name)" in front and "onTold: text => front.tell(text)" in front
+    assert "Accessible.announce(" in front and "Accessible.announce(" in (PARTS / "Power.qml").read_text() and "Accessible.announce(" in (PARTS / "Drop.qml").read_text()
+
+
+@pytest.mark.skipif(not NODE, reason="needs node, as GitHub's machines have it")
+def test_the_day_reads_well_in_every_order():
+    forms = {"dddd, MMMM d, yyyy": "dddd, MMMM d", "dddd, d. MMMM yyyy": "dddd, d. MMMM", "yyyy年M月d日dddd": "M月d日dddd", "dddd, y. 'gada' d. MMMM": "dddd, d. MMMM",
+             "y թ. MMMM d, dddd": "MMMM d, dddd", "y('e')'ko' MMMM'ren' d('a'), dddd": "y('e')'ko' MMMM'ren' d('a'), dddd"}
+    code = (PARTS / "day.js").read_text().replace(".pragma library", "") + f"\nconsole.log(JSON.stringify({json.dumps(list(forms))}.map(withoutYear)))"
+    done = subprocess.run([NODE, "-e", code], capture_output=True, text=True, timeout=30)
+    assert json.loads(done.stdout) == list(forms.values())
+
+
+@pytest.mark.skipif(not NODE, reason="needs node, as GitHub's machines have it")
+def test_hong_kong_reads_the_signs_it_uses():
+    code = (PARTS / "words.js").read_text().replace(".pragma library", "") + '\nconsole.log(JSON.stringify(["zh_HK", "zh_TW", "zh_SG", "nn_NO", "C", "el_GR"].map(one => [of(one).wrong, of(one).own])))'
+    said = json.loads(subprocess.run([NODE, "-e", code], capture_output=True, text=True, timeout=30).stdout)
+    assert said[0] == said[1] != said[2] and said[3][1] and said[4][1] and not said[5][1]
 
 
 # --- the words that KDE lacks
@@ -375,18 +445,35 @@ def test_the_page_learns_the_picture_and_the_letters(tmp_path):
 
 
 def pages(tmp_path, monkeypatch, **program):
-    """A base whose three programs only say what they are told to."""
+    """A base whose three programs only say what they are told to, and that they show KDE's page where ours is away."""
+    ours = tmp_path / check.MODULES / "org/tgos/signin"
+    ours.mkdir(parents=True)
     for name, (path, *_) in check.PAGES.items():
         path = tmp_path / path
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(program.get(name.removeprefix("tgos-").replace("-", "_"), f"#!/bin/sh\necho '{name}: the page stands' >&2\nexec sleep 30\n"))
+        path.write_text(program.get(name.removeprefix("tgos-").replace("-", "_"), f"#!/bin/sh\n[ -d {ours} ] && echo '{name}: the page stands' >&2 || echo \"{name}: KDE's own page\" >&2\nexec sleep 30\n"))
         path.chmod(0o755)
     monkeypatch.setattr(check.time, "sleep", lambda s, real=check.time.sleep: real(min(s, 0.3)))
-    return check.pages(tmp_path, wait=3)
+    gone = check.pages(tmp_path, wait=3)
+    assert ours.is_dir(), "our pages are away for good"
+    return gone
 
 
 def test_a_build_in_which_every_page_stands_goes_on(tmp_path, monkeypatch):
     assert pages(tmp_path, monkeypatch) == []
+
+
+def test_a_build_in_which_kdes_page_does_not_come_when_ours_is_away_stops(tmp_path, monkeypatch):
+    gone = pages(tmp_path, monkeypatch, lock="#!/bin/sh\necho 'tgos-lock: the page stands' >&2\nexec sleep 30\n")
+    assert len(gone) == 1 and "it never wrote \"tgos-lock: KDE's own page\"" in gone[0]
+
+
+def test_the_build_asks_for_what_the_pages_take_by_name(tmp_path):
+    """A page without it stands and does nothing: the right password opens nothing, or Shut Down does nothing."""
+    text = (LOOK / "check.py").read_text()
+    names = {"".join(one) for page in (LOCK, SIGN_IN / "SignIn.qml") for one in re.findall(r"required property \w+ (\w+)|\bauthenticator\.(\w+)", page.read_text())}
+    assert {"respond", "startAuthenticating", "needsPassword", "realName"} <= names and r"required property \w+ (\w+)|\bauthenticator\.(\w+)" in text
+    assert "|No such signal|" in text, "KDE's program connects these by their names, and only writes that one is not there"
 
 
 @pytest.mark.parametrize("name, program", [
@@ -394,7 +481,8 @@ def test_a_build_in_which_every_page_stands_goes_on(tmp_path, monkeypatch):
     ("sign_in", "#!/bin/sh\necho \"tgos-sign-in: KDE's own page\" >&2\nexec sleep 30\n"),
     ("power", "#!/bin/sh\necho 'tgos-power: the page stands' >&2\nexit 1\n"),
     ("lock", "#!/bin/sh\necho 'tgos-lock: the page stands' >&2\necho 'file:///usr/lib64/qt6/qml/org/tgos/signin/Playing.qml:78:1: Unexpected token' >&2\nexec sleep 30\n"),
-], ids=["silent", "KDE's page", "ended", "a part with a mistake"])
+    ("power", "#!/bin/sh\necho 'tgos-power: the page stands' >&2\necho 'qt.core.qobject.connect: QObject::connect: No such signal Logout_QMLTYPE_45::stopRequested()' >&2\nexec sleep 30\n"),
+], ids=["silent", "KDE's page", "ended", "a part with a mistake", "a wish that nobody hears"])
 def test_a_page_that_does_not_stand_stops_the_build(tmp_path, monkeypatch, name, program):
     gone = pages(tmp_path, monkeypatch, **{name: program})
     assert len(gone) == 1 and "tgos-" + name.replace("_", "-") in gone[0]

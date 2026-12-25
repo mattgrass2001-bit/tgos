@@ -173,7 +173,7 @@ FocusScope {
             }
             Text {
                 id: told
-                onTextChanged: front.tell(text)
+                onTextChanged: front.tell(told.text)
                 width: parent.width
                 height: Math.max(implicitHeight, 36)
                 text: front.message || front.hint

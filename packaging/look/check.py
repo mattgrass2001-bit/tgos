@@ -144,7 +144,7 @@ def after(root: Path) -> list[str]:
         need(f"the QML module {module}", f"{MODULES}/{module.replace('.', '/')}/qmldir")
 
     gone += unknown(root, ours, [f for f in (package / "contents/ui").glob("*.qml") if f not in ours])
-    gone += unknown(root, front + ours)
+    gone += unknown(root, front, [f for f in ours if "org/tgos/look" in str(f)])
     gone += untranslated(root, front + ours + list((root / PACKAGES / "org.kde.plasma.volume").rglob("*.js")))
     for what, place in NEEDED.items():
         need(f"{what}, {place}", place)

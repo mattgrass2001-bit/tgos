@@ -99,6 +99,7 @@ class PC:
 def pc(monkeypatch, tmp_path):
     p = PC()
     monkeypatch.setattr(ldb.subprocess, "run", p.run)
+    monkeypatch.setattr(ldb, "HELD", [])
     monkeypatch.setattr(ldb, "SOURCE", ROOT / "data/update-source.json")
     monkeypatch.setattr(ldb, "KARGS_D", tmp_path)
     monkeypatch.setattr(ldb, "__file__", str(tmp_path / "program"))      # what it locks
@@ -189,8 +190,8 @@ def test_a_failure_takes_the_build_back(pc, monkeypatch, capsys, what):
     elif what == "another build":
         pc.build = {"container-image-reference-digest": "sha256:" + "4" * 64}
     elif what == "stopped":
-        once = iter([143])
-        monkeypatch.setattr(ldb.time, "sleep", lambda _: [ldb.sys.exit(n) for n in once])
+        loads = pc.loads
+        pc.loads = lambda: (loads(), ldb.stopped(signal.SIGTERM, None))
     elif what == "not locked":
         pc.locks = False
     elif what == "still locked":
@@ -198,14 +199,26 @@ def test_a_failure_takes_the_build_back(pc, monkeypatch, capsys, what):
     else:
         pc.fail = what
     if what == "stopped":
-        with pytest.raises(SystemExit):
+        with pytest.raises(SystemExit) as end:
             go(monkeypatch)
+        assert end.value.code == 143
     else:
         assert go(monkeypatch) == 1
     assert changed(pc)[-1] == "sudo rpm-ostree cleanup -p"
     assert pc.deps[0]["booted"] and pc.deps[0]["pinned"]
     said = capsys.readouterr().out
     assert "Taken back: 45-tgos.0.1.10" in said and f"sudo rpm-ostree rebase {SIGNED}{IMAGE}:stable" in said and "LOADED" not in said
+
+
+def test_a_stop_while_the_running_version_is_pinned(pc, monkeypatch, capsys):
+    """Ctrl+C at sudo's question for the password ends the command, too. That is a stop and not a step that failed, and nothing is there to be taken back."""
+    pc.fail, real, waits = "admin pin", pc.run, []
+    monkeypatch.setattr(ldb.subprocess, "run", lambda cmd, **k: ("pin" in cmd and waits.append(signal.SIGINT), real(cmd, **k))[1])
+    monkeypatch.setattr(ldb.signal, "pthread_sigmask", lambda how, _: how == signal.SIG_SETMASK and [ldb.stopped(n, None) for n in waits])
+    with pytest.raises(SystemExit) as end:
+        go(monkeypatch)
+    said = capsys.readouterr().out
+    assert end.value.code == 130 and "STOP" not in said and "aken back" not in said and not any("rebase" in c for c in pc.calls)
 
 
 def test_a_build_that_was_left_behind_is_named(pc, monkeypatch, capsys):
@@ -249,56 +262,72 @@ RPM_OSTREE = r"""
 import fcntl, json, os, subprocess, sys, time
 d = os.environ["PLAYED"]; busy, state = d + "/busy", d + "/state.json"
 if sys.argv[1] == "status":
-    print(json.dumps({"deployments": json.load(open(state)), "transaction": ["rebase"] if os.path.exists(busy) else None}))
+    at_work = os.path.exists(busy)                         # first: the real one has the new list before its change counts as ended
+    print(json.dumps({"deployments": json.load(open(state)), "transaction": ["rebase"] if at_work else None}))
 elif sys.argv[1] == "kargs":
     print("root=UUID=x tgos.mode=protected")
 elif sys.argv[1] == "service":
     time.sleep(float(os.environ["TAKES"]))
     s = json.load(open(state)); json.dump([s[0] | {"booted": False, "pinned": False, "staged": True, "finalization-locked": True, "container-image-reference": sys.argv[2],
                                                    "container-image-reference-digest": "sha256:" + "2" * 64}, *s], open(state + ".new", "w"))
-    os.replace(state + ".new", state); os.unlink(busy)
+    os.replace(state + ".new", state); os.unlink(busy); open(d + "/ended", "w").close()
 elif os.path.exists(busy):
     sys.exit("error: Transaction in progress")
 elif sys.argv[1] == "rebase":
+    late = float(os.environ["LATE"])
+    if late:
+        open(d + "/began", "w").close(); time.sleep(late)
     open(busy, "w").close(); open(d + "/began", "w").close()
     subprocess.Popen([sys.executable, __file__, "service", sys.argv[-1]], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     while os.path.exists(busy):
         time.sleep(0.1)
+elif sys.argv[1] == "ostree":
+    print(json.dumps({"deployments": [{"staged": bool(x.get("staged")), "finalization-locked": bool(x.get("staged"))} for x in json.load(open(state))]}))
 elif sys.argv[1] == "cleanup":
     s = json.load(open(state)); json.dump([x for x in s if not x.get("staged")], open(state, "w"))
 """
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux only")
-@pytest.mark.parametrize("numbers,step", [((signal.SIGTERM,), "loads"), ((signal.SIGHUP, signal.SIGHUP), "loads"), ((signal.SIGINT, signal.SIGINT), "loads"), ((signal.SIGTERM,), "takes back")])
+@pytest.mark.parametrize("numbers,step", [((signal.SIGTERM,), "loads"), ((signal.SIGHUP, signal.SIGHUP), "loads"), ((signal.SIGINT, signal.SIGINT), "loads"), ((signal.SIGTERM,), "takes back"),
+                                          ((signal.SIGTERM,), "begins"), ((signal.SIGTERM,), "is started")])
 def test_a_program_that_is_stopped_waits_for_the_service_and_takes_the_build_back(tmp_path, numbers, step):
     """A closed window sends SIGHUP twice, a person presses Ctrl+C twice. The program as it is, in a process group of its own, with rpm-ostree's service played. "takes back": a step failed by
-    itself (ostree says nothing about the lock), and the signal comes during the way back."""
+    itself (the build names no protected parameters), and the signal comes during the way back. "begins": only the program gets the signal, and rpm-ostree's client, which sudo leaves behind when it
+    is killed, needs 5 seconds more to reach the service. "is started": the same, right after the fork."""
     tools = tmp_path / "bin"
     tools.mkdir()
     (tmp_path / "rpm-ostree.py").write_text(RPM_OSTREE)
-    for name, text in {"rpm-ostree": f'exec {sys.executable} {tmp_path}/rpm-ostree.py "$@"', "sudo": 'exec "$@"', "systemctl": "echo inactive", "pgrep": "exit 1", "ostree": "exit 0",
-                       "skopeo": "echo '" + json.dumps({"Digest": NEW, "Labels": {"org.opencontainers.image.version": "v", "org.opencontainers.image.revision": "r"}}) + "'"}.items():
+    played, build = f"exec {sys.executable} {tmp_path}/rpm-ostree.py", {"org.opencontainers.image.version": "v", "org.opencontainers.image.revision": "r"}
+    for name, text in {"rpm-ostree": f'{played} "$@"', "ostree": f'[ "$2" != status ] || {played} ostree', "systemctl": "echo inactive", "pgrep": "exit 1",
+                       "sudo": '[ -p /dev/stdout ] && [ -p /dev/stderr ] || touch "$PLAYED/no-pipe"; "$@" & wait $!',
+                       "skopeo": "echo '" + json.dumps({"Digest": NEW, "Labels": build}) + "'"}.items():
         (tools / name).write_text(f"#!/bin/sh\n{text}\n")
         (tools / name).chmod(0o755)
     (tmp_path / "state.json").write_text(json.dumps([version(f"{IMAGE}:0.1.10", OLD, booted=True, pinned=True)]))
     start = (f"import runpy, sys, pathlib, shutil, types; g = runpy.run_path({str(ROOT / 'tools/load-dev-build.py')!r}); m = g['main'].__globals__; "
              f"m['SOURCE'] = pathlib.Path({str(ROOT / 'data/update-source.json')!r}); m['ROOM'] = {{}}; m['__file__'] = {str(tmp_path / 'rpm-ostree.py')!r}; read = pathlib.Path.read_text; "
+             + ("import os, signal, subprocess; fork = subprocess.Popen._execute_child; "
+                "subprocess.Popen._execute_child = lambda s, a, *r: (fork(s, a, *r), 'rebase' in a and os.kill(os.getpid(), signal.SIGTERM)); " if step == "is started" else "") +
              "pathlib.Path.read_text = lambda s, *a, **k: 'tgos.mode=protected' if str(s) == '/proc/cmdline' else read(s, *a, **k); sys.argv = ['x']; sys.exit(m['main']())")
-    p = subprocess.Popen([sys.executable, "-c", start], env=os.environ | {"PATH": f"{tools}:{os.environ['PATH']}", "PLAYED": str(tmp_path), "TAKES": "3" if step == "loads" else "0"}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    p = subprocess.Popen([sys.executable, "-c", start], env=os.environ | {"PATH": f"{tools}:{os.environ['PATH']}", "PLAYED": str(tmp_path), "TAKES": "3" if step == "loads" else "0",
+                         "LATE": "5" if step in ("begins", "is started") else "0"}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, start_new_session=True)
     end, first = time.monotonic() + 60, ""
     while not (tmp_path / "began").exists() and time.monotonic() < end:
         time.sleep(0.05)
     while step == "takes back" and "It did not work" not in first and (line := p.stdout.readline()):
         first += line
-    for n in numbers:
-        os.killpg(p.pid, n)
+    for n in numbers if step != "is started" else ():
+        (os.kill if step == "begins" else os.killpg)(p.pid, n)
         time.sleep(0.3)
     said = p.communicate(timeout=90)[0]
+    while step != "takes back" and not (tmp_path / "ended").exists() and time.monotonic() < end:
+        time.sleep(0.05)
     left = json.loads((tmp_path / "state.json").read_text())
     assert not (tmp_path / "busy").exists() and [d.get("staged") for d in left] == [None], said
-    assert "Taken back" in said and "Traceback" not in said and p.returncode == (128 + numbers[0] if step == "loads" else 1), first + said
+    assert "Taken back" in said and "Traceback" not in said and p.returncode == (1 if step == "takes back" else 128 + numbers[0]), first + said
+    assert not (tmp_path / "no-pipe").exists()              # with a file there, the real sudo keeps Ctrl+C from the program
 
 
 @pytest.mark.parametrize("runs", ["build 1", "build 2", "a build with the next one loaded", "the tested version, from the boot menu", "it, with a build loaded"])

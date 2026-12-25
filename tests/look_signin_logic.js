@@ -81,7 +81,9 @@ function screen() {
     const made = (code, ...inside) => new Function("page", "front", "timer", `${["page", ...inside].map(one => `with (${one}) `).join("")} { return ${code} }`)(page, front, inside.timer);
     for (const [name, code] of functions) { if (!["take"].includes(name) && !(name in page)) { page[name] = made(code) } }
     page.typed = made(handler("onSecretChanged"), "front");
-    page.enter = made(handler("onSent"), "front");
+    const sent = made(handler("onSent"), "front");
+    // the field's Return goes through Front.qml first
+    page.enter = () => { if (!page.awake) { page.wake() } else if (!(Shared.sent || page.waiting)) { sent() } };
     page.timers = timers.map(lines => {
         const timer = { left: 0 };
         for (const line of lines) { const own = /^property \w+ (\w+): (.*)$/.exec(line); if (own) { timer[own[1]] = eval(own[2]) } }
@@ -125,6 +127,8 @@ const cases = {
     "a check that does not ask at first"() { check.hangs = 2; const a = screen(); type(a, "right"); a.enter(); pass(20000) },
     "a check that never decides"() { check.silent = true; const a = screen(); type(a, "right"); a.enter(); pass(20000); out.says = a.front.message; pass(50000); check.silent = false; out.field = a.front.secret; type(a, "right"); a.enter(); pass(2000) },
     "a screen that comes while the check waits"() { const a = screen(); a.wake(); pass(500); const b = screen(); type(b, "right"); b.enter(); pass(1000) },
+    "Return twice"() { const a = screen(); type(a, "wrong"); pass(500); a.enter(); a.enter(); pass(50); a.enter(); pass(4000); type(a, "right"); a.enter(); pass(3000) },
+    "Return on a page that sleeps"() { const a = screen(); a.enter(); pass(1000); out.awake = a.awake; out.field = a.front.secret },
     "letters typed on another screen"() { const a = screen(), b = screen(); type(a, "ri"); pass(500); out.awake = [a.awake, b.awake]; out.field = b.front.secret },
 };
 const which = process.argv[3];
