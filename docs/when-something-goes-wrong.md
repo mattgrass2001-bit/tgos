@@ -171,7 +171,7 @@ No such screen or menu line? Use the other way in
 
 ## A program crashed
 
-From version 0.9 on, a notice tells you when a program that you opened crashes: "Kate crashed". Click it, or open the **TGOS Security Dashboard** and choose **Problems** at the top.
+From version 0.9 on, a notice tells you when a program that you opened crashes: "Text Editor crashed". Click it, or open the **TGOS Security Dashboard** and choose **Problems** at the top.
 
 1. Start the program again. What you hadn't saved can be lost; many programs offer to bring it back.
 2. If the notice names a cause, such as a full memory or the graphics card, do what it says first.
@@ -289,6 +289,19 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from version 0.9 on | a route to them in the network's settings: System Settings, Wi-Fi & Internet, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
 
 To close it again, delete the file (or the files) and restart.
+
+## "A file opens in no program, or in the wrong one"
+
+- **An `.exe` or `.msi`** is a program for Windows, and a **`.deb` or `.rpm`** is one for another Linux. Look for the program in the **Store**. From version 0.9 on, TGOS shows you where to look when you open such a file. More: [your programs](install-and-recovery.md#3-check-what-you-got).
+- **Word, Excel and PowerPoint files** open in LibreOffice, which is in the Store.
+- **A photo, a video, a song or a PDF file** opens in TGOS's own programs from version 0.9 on. Before that, take a program for it from the Store.
+- **The wrong program opens:** right-click the file, choose **Open With** and **Other Application…**, pick the right one, and check **Remember application association**.
+
+## "I can't type Japanese, Korean, or Chinese"
+
+From version 0.9 on, it works from the first sign-in when TGOS is in that language. Hold the Windows key and press the space bar to switch between it and English.
+
+In a TGOS in another language, open **Settings**, **Virtual Keyboard**, choose **IBus Wayland** and press **Apply**. Then open Terminal, run `ibus-setup`, and add the language under **Input Method** **[UNTESTED]**.
 
 ## "My PC no longer finds another computer by its name"
 

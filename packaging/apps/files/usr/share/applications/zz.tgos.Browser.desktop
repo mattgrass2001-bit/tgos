@@ -1,0 +1,43 @@
+[Desktop Entry]
+Type=Application
+Name=Web Browser
+Name[ar]=متصفح الويب
+Name[bg]=Уеб браузър
+Name[ca]=Navegador web
+Name[cs]=Webový prohlížeč
+Name[da]=Webbrowser
+Name[de]=Webbrowser
+Name[el]=Περιηγητής ιστού
+Name[es]=Navegador web
+Name[et]=Veebilehitseja
+Name[fi]=Verkkoselain
+Name[fr]=Navigateur web
+Name[he]=דפדפן אינטרנט
+Name[hu]=Webböngésző
+Name[it]=Browser web
+Name[ja]=ウェブブラウザー
+Name[ko]=웹 브라우저
+Name[nb]=Nettleser
+Name[nl]=Webbrowser
+Name[pl]=Przeglądarka internetowa
+Name[pt]=Navegador web
+Name[pt_BR]=Navegador web
+Name[ro]=Navigator web
+Name[ru]=Веб-браузер
+Name[sk]=Webový prehliadač
+Name[sv]=Webbläsare
+Name[tr]=Web Tarayıcı
+Name[uk]=Веббраузер
+Name[vi]=Trình duyệt Web
+Name[zh_CN]=网页浏览器
+Name[zh_TW]=網頁瀏覽器
+GenericName=Web Browser
+Comment=Get a browser, or sign in to a Wi-Fi network
+Exec=/usr/libexec/tgos/web-browser %U
+Icon=internet-web-browser
+# Not in the list of programs: it stands only where the web browser has its place. The name begins with zz because KDE asks the programs for a kind of address in the order of the alphabet:
+# every real browser comes before this one, whatever its maker calls it (D-531)
+NoDisplay=true
+StartupNotify=true
+Categories=Network;WebBrowser;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;

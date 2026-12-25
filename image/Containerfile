@@ -14,7 +14,7 @@
 #
 # Build: lab/image-build.sh (syncs the repo subset into a clean context and records digest + lint output).
 # The build needs no network: the base already ships every runtime dependency (build.sh would dnf-install only
-# packages a future base dropped).
+# packages a future base dropped), and packaging/apps/fetch.sh brings the packages of the everyday programs into the context before it.
 
 # The base has no default here: its digest stands only in lab/bases.sh, and lab/image-build.sh checks its signature before it starts this build. Without BASE_IMAGE the build stops.
 ARG BASE_IMAGE
@@ -44,6 +44,14 @@ ARG TGOS_BUILD_ID=dev
 # sha256 over the build context's file list (lab/image-build.sh): part of the RUN cache key, so any change in the
 # bind-mounted context invalidates the cached layer.
 ARG TGOS_CTX_DIGEST=unknown
+
+# The everyday programs, as Fedora packages, in a layer of their own (D-530): the next version of TGOS on the same base has the same layer, so an update loads none of it again.
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx,ro \
+    --mount=type=tmpfs,target=/run \
+    --mount=type=tmpfs,target=/tmp \
+    --mount=type=tmpfs,target=/var/tmp \
+    --mount=type=tmpfs,target=/var/cache \
+    [ ! -e /ctx/packaging/apps ] || bash /ctx/packaging/apps/packages.sh
 
 # tmpfs on /run, /tmp, /var/tmp, /var/cache: nothing the build tools leave there (systemd-analyze state, dnf caches)
 # can reach the image (bootc container lint: nonempty-run-tmp, var content without tmpfiles.d entries).
