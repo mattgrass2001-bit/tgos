@@ -48,7 +48,7 @@ def checkout(tmp_path: Path, floor: str | None) -> Path:
     skip = shutil.ignore_patterns("__pycache__", "*.pyc")
     for part in ("lab", "image", "src/tgos", "data", "packaging"):
         if (REPO / part).is_dir():
-            shutil.copytree(REPO / part, repo / part, ignore=skip)
+            shutil.copytree(REPO / part, repo / part, ignore=skip, symlinks=True)
     if floor is not None:
         bases = repo / "lab/bases.sh"
         text, n = FLOOR_LINE.subn(f'IMAGE_DATE_FLOOR="{floor}"', bases.read_text())

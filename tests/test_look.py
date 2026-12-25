@@ -456,6 +456,12 @@ def base(installed, tmp_path):
     (root / check.GTKCONFIG).write_bytes(" ".join(re.findall(r"\w+_breeze", (root / check.GTK3).read_text())).encode() + "/themes/Breeze/window_decorations.css".encode("utf-16le"))
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
     (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted(LOOK.rglob("*.qml")))[0]))
+    # KDE's programs behind the look's own items, with the pages that are taken out of them, and what a notice can say of itself
+    pages = re.findall(r"qrc:\S+/(\w+\.qml)", "".join(p.read_text() for p in (LOOK / "files").rglob("qmldir")))
+    for link in (LOOK / "files" / check.APPLETS).glob("org.tgos.*.so"):
+        (applets / link.readlink()).write_bytes(" ".join(pages).encode("utf-16be"))
+    said = "".join(p.read_text() for p in (modules / "org/tgos/notices").glob("*.qml")) + (SHARE / "plasma/plasmoids/org.kde.plasma.notifications/contents/ui/Popup.qml").read_text()
+    (modules / "org/kde/notificationmanager/x.qmltypes").write_text(" ".join(f'"{n[0].upper()}{n[1:]}Role"' for n in set(re.findall(r"\.(\w+)", said))))
     (root / check.GTK / "gtk.css").write_text("@import 'colors.css';\n@import 'kde_window_geometry.css';\n")
     for language in check.LANGUAGES:
         for name, said in catalogs().items():
@@ -476,12 +482,18 @@ def test_the_build_stops_when_a_file_cannot_be_copied(tmp_path):
 
 def test_the_build_stops_when_a_base_lacks_what_the_look_relies_on(base):
     assert check.after(base) == []
-    needed = [p for p in base.rglob("*") if p.is_file() and not p.stat().st_size and p.parent != base / check.APPLETS] + [base / check.APPLETS / "org.kde.plasma.systemtray.so"]
+    needed = [p for p in base.rglob("*") if p.is_file() and not p.stat().st_size and p.parent != base / check.APPLETS]
     assert len(needed) > 25
     for path in needed:
         path.unlink()
         assert len(check.after(base)) == 1, path
         path.touch()
+    behind = [base / check.APPLETS / p.readlink() for p in (LOOK / "files" / check.APPLETS).glob("org.tgos.*.so")]
+    assert len(behind) > 1
+    for path in behind:
+        path.rename(base / "away")
+        assert path.stem in " ".join(check.after(base))
+        (base / "away").rename(path)
     for name in "usr/share/color-schemes/TGOSLight.colors", "usr/share/wallpapers/TGOS/metadata.json", "usr/share/plasma/desktoptheme/tgos/metadata.json":
         (base / name).rename(base / "away")
         assert check.after(base), name
@@ -1681,7 +1693,7 @@ def test_our_menu_and_our_status_panel_stand_in_the_place_of_kdes(tmp_path):
     for name in (*ours, "kicker", "systemtray", "clipboard"):
         (applets / f"org.kde.plasma.{name}.so").touch()
     subprocess.run(["bash", LOOK / "install.sh", tmp_path], check=True, capture_output=True)
-    assert sorted(p.name for p in applets.iterdir()) == [f"org.kde.plasma.{n}.so" for n in ("clipboard", "kicker", "systemtray")]
+    assert sorted(p.name for p in applets.iterdir() if not p.name.startswith("org.tgos.")) == [f"org.kde.plasma.{n}.so" for n in ("clipboard", "kicker", "systemtray")]
     assert not list(tmp_path.rglob("__pycache__")) and (tmp_path / "usr/libexec/tgos/recent-games").stat().st_mode & 0o777 == 0o755
     assert "Lucide" in (tmp_path / "usr/share/licenses/tgos/LICENSE.lucide").read_text(), "the icons' makers ask for their notice"
     pinned = configparser.ConfigParser(interpolation=None)

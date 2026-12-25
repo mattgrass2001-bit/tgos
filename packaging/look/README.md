@@ -143,6 +143,21 @@ Cardwire chooses the card that programs use. On a PC with one card there is noth
 `/usr/share/tgos/graphics-cards`. `tgos-graphics-cards.sh` counts the display controllers on the PCI bus at each sign-in and adds that folder to `XDG_DATA_DIRS`
 when there are two or more.
 
+## The notices and the calendar
+
+Notices come at the top right as cards. The ones that were not seen, and all others that are kept, are in one panel with the calendar, behind the clock; the clock shows a bell while there is something that nobody has seen. A bar without our clock has a bell in the tray with the
+same list.
+
+KDE's service receives and keeps the notices, and KDE's program decides when each comes, how long it stays and what waits while a game fills the screen. Only what is seen is ours (D-515):
+
+| Where | What |
+|---|---|
+| `/usr/lib64/qt6/qml/org/tgos/notices` | one notice (`Card.qml`), its buttons, its picture, the list, and `Store.qml`, which every bell and clock asks, so that they never say two things |
+| the package `org.kde.plasma.notifications` | the card on the screen (`Popup.qml`) and the bell |
+| the package `org.kde.plasma.digitalclock` | the time in the bar, the panel, the month |
+
+Both packages have KDE's names and stand before KDE's, and a second name for KDE's program (`X-Plasma-RootPath`) makes Plasma take our files and KDE's compiled types together. `bench/noticeperf.py` measures on a running desktop what a flood of notices costs, and fails above its limits.
+
 ## What Plasma does and does not do (6.8.4)
 
 - The settings of a look (`contents/defaults`) are copied into an account at its first start with the look, and again only when another look is chosen.
