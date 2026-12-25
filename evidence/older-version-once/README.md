@@ -62,7 +62,8 @@ back when nobody had noted that the check passed. What it found and what stays i
 
 **Every start, every pick and every power cut (UNIT).** `tests/softboot.py` goes through all states that a PC with a pinned version can be left in: a new version that works, that GRUB cannot load, that ends before the check, that fails it, or whose check never runs; each of the three lines picked at any
 start; the power gone before any single write; a person who goes back; `bootc` or greenboot without an answer. After each start of the third line it compares the boot menu, the count and the list with those of before, and from each state it looks whether the PC gets to a version that works by
-itself. No state is left without that, with one or two cuts in a row, apart from the first of the limits in [D-430](../../docs/decisions.md#d-430). With the second form all 30 of these walks fail. About 26,000 random walks were done with two of the last forms: what they
+itself. No state is left without that, with one or two cuts in a row, apart from the first of the limits in [D-430](../../docs/decisions.md#d-430) and one group: `bootc` is silent at each
+shutdown, the power goes twice, and the update is a version that can be used but whose check never runs. That one goes on starting, uncounted ([209,021 states in 40 walks](every-power-cut.txt)). With the second form all 30 of these walks fail. About 26,000 random walks were done with two of the last forms: what they
 still find is a loss after an update by 0.1.10's own program or after a rollback by hand, and the limits in D-430.
 
 ## What helps with 0.1.10 as the older version

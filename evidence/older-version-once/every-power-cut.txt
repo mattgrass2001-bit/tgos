@@ -1,0 +1,47 @@
+# tests/softboot.py, walk() with lines A, O (pinned) and the update N, on 2026-12-24 with the program of a2f6595c. Each row: what N does, the options, the states, the bad ones, the most starts that any other state needed, seconds.
+['ok', "{'cuts':2}"] 660 0 1 5
+['noload', "{'cuts':2}"] 430 0 5 2
+['dies', "{'cuts':2}"] 841 0 5 5
+['fails', "{'cuts':2}"] 3783 0 5 20
+['unchecked', "{'cuts':2}"] 888 0 5 5
+['ok', "{'cuts':2,'back':True}"] 5356 0 1 97
+['noload', "{'cuts':2,'back':True}"] 2007 0 5 31
+['dies', "{'cuts':2,'back':True}"] 2974 0 5 42
+['fails', "{'cuts':2,'back':True}"] 42178 0 6 628
+['unchecked', "{'cuts':2,'back':True}"] 4033 0 5 52
+['ok', "{'cuts':2,'keep':True}"] 4506 0 1 89
+['noload', "{'cuts':2,'keep':True}"] 1413 0 5 19
+['dies', "{'cuts':2,'keep':True}"] 1913 0 5 27
+['fails', "{'cuts':2,'keep':True}"] 22718 0 6 310
+['unchecked', "{'cuts':2,'keep':True}"] 2820 0 5 36
+['ok', "{'cuts':2,'bootc_silent':True}"] 1180 0 1 6
+['noload', "{'cuts':2,'bootc_silent':True}"] 4575 0 5 21
+['dies', "{'cuts':2,'bootc_silent':True}"] 5472 0 5 26
+['fails', "{'cuts':2,'bootc_silent':True}"] 5875 0 5 22
+['unchecked', "{'cuts':2,'bootc_silent':True}"] 3588 0 5 16
+['ok', "{'cuts':2,'bootc_silent':True,'keep':True}"] 6397 0 1 105
+['noload', "{'cuts':2,'bootc_silent':True,'keep':True}"] 14629 0 5 207
+['dies', "{'cuts':2,'bootc_silent':True,'keep':True}"] 17217 0 5 254
+['fails', "{'cuts':2,'bootc_silent':True,'keep':True}"] 31864 0 6 412
+['unchecked', "{'cuts':2,'bootc_silent':True,'keep':True}"] 8691 19 5 105
+  
+   start: A healthy; restart with N loaded 
+   start, the third version chosen in the menu: O healthy; restart with N loaded : power loss before write 5
+   start, the other version chosen in the menu: A healthy; keep; restart: power loss before write 2
+   (('N', 'A', 'O'), (('boot_counter', '4'), ('boot_success', '0'), ('greenboot_next_deployment_id', 'sha256:4100000000000000000000000000000000000000000000000000000000000000'), ('tgos_counted', 'running:sha256:4100000000000000000000000000000000000000000000000000000000000000')), (), False)
+   [('N', 'unchecked'), ('N', 'unchecked'), ('N', 'unchecked'), ('N', 'unchecked'), ('N', 'unchecked')]
+['ok', "{'cuts':2,'names_updates':False}"] 386 0 1 2
+['noload', "{'cuts':2,'names_updates':False}"] 307 0 5 2
+['dies', "{'cuts':2,'names_updates':False}"] 697 0 5 3
+['fails', "{'cuts':2,'names_updates':False}"] 797 0 5 4
+['unchecked', "{'cuts':2,'names_updates':False}"] 555 0 5 3
+['ok', "{'cuts':2,'saves_success':False}"] 623 0 1 3
+['noload', "{'cuts':2,'saves_success':False}"] 385 0 5 2
+['dies', "{'cuts':2,'saves_success':False}"] 798 0 5 4
+['fails', "{'cuts':2,'saves_success':False}"] 3607 0 5 18
+['unchecked', "{'cuts':2,'saves_success':False}"] 845 0 5 4
+['ok', "{'rollback_fails':True}"] 124 0 1 1
+['noload', "{'rollback_fails':True}"] 707 0 5 4
+['dies', "{'rollback_fails':True}"] 1560 0 5 10
+['fails', "{'rollback_fails':True}"] 811 0 5 5
+['unchecked', "{'rollback_fails':True}"] 811 0 5 4
