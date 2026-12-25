@@ -3,7 +3,7 @@
 What the pages are and how they are built: [packaging/look](../../packaging/look/README.md). Why, and what they leave out: [D-510 to D-512](../../docs/decisions.md#d-510).
 
 **In short:** with the right password people get in, on a real start in a VM (VIRTUAL): after wrong passwords, with ten accounts, with a German keyboard, without a password, and after our files were gone, the programs had crashed, or
-the password check did not answer. The desktop was locked and opened 20 times of 20 with the first password. With two screens it worked in two of three runs; why not in the third is open. TGOS's lock comes up as quickly as KDE's own. No real PC has shown these pages yet, and nobody independent has looked at their security.
+the password check did not answer. The desktop was locked and opened 20 times of 20 with the first password. With two screens the desktop often ended right after the password, with KDE's page as with ours: a fault of KDE's sign-in service, found and repaired here ([below](#a-desktop-that-ends-at-once-ki-638)). TGOS's lock comes up as quickly as KDE's own. No real PC has shown these pages yet, and nobody independent has looked at their security.
 
 ## How it was tried
 
@@ -12,7 +12,7 @@ the password check did not answer. The desktop was locked and opened 20 times of
 | Unit tests, `tests/test_look_signin.py` | the logic of the pages (run in node, with a made-up password check that answers in every order), the scripts and units, every text and its contrast, and whether the build stops on a base that no longer fits | UNIT |
 | The build of the image, `packaging/look/check.py pages` | KDE's three real programs load the pages from the finished image, and load KDE's own when ours are gone. A page that does not come stops the build | UNIT |
 | A container | KDE's real sign-in, lock and restart programs of the pinned base (Plasma 6.8.4) in a KWin with virtual screens, drawn by the processor: keys, clicks, pictures, a screen reader's events. No systemd, no logind, no accounts service | UNIT |
-| The lab cases `the-sign-in-and-the-lock` and `a-sign-in-or-a-lock-that-fails` (`lab/edge-cases.py`) | a VM on one of GitHub's machines with the newest developer build and this branch's files over it: a real start, real accounts, PAM, SELinux, automated input | VIRTUAL |
+| The lab cases `the-sign-in-and-the-lock`, `a-sign-in-or-a-lock-that-fails`, `the-sign-in-with-two-screens` and `the-sign-in-with-two-graphics-cards` (`lab/edge-cases.py`) | a VM on one of GitHub's machines with the newest developer build and this branch's files over it: a real start, real accounts, PAM, SELinux, automated input | VIRTUAL |
 
 ## The page that is built into the lock can't open a PC (KI-630)
 
@@ -37,6 +37,31 @@ and gives way to KDE's ordinary page. The report for KDE is a [draft](../../docs
 | 6 | `8f9fb845` | `a-sign-in-or-a-lock-that-fails` | The same four failures, now with the journal: KDE's own lock page loses a password that is typed while it wakes ([KI-637](../../docs/known-issues.md#defects-in-tgos)). TGOS's page waits for the password check and was opened by the same quick typing each time. The case wakes KDE's page first since then. |
 | [7](https://github.com/mattgrass2001-bit/tgos/actions/runs/51729480022) | `20e58a8b` | `a-sign-in-or-a-lock-that-fails` | 20 of 21 checks passed, everything about getting in among them. TGOS's lock stood after 274 ms and KDE's own after 394 ms. The failed check: the longest wait for a picture was 202 ms, and the limit is 200. The measurement had counted the text cursor, which blinks half a second after the key. In a container (UNIT) the page draws 14 pictures in 241 ms with at most 45 ms between two, and nothing after that when the cursor does not blink. So the 184 ms of run 4 were the cursor as well. |
 
+## A desktop that ends at once (KI-638)
+
+After a cold start with two screens the right password often opened no desktop. The case starts the PC twelve times, four of them with KDE's own page to compare, and types the password six seconds after the page stands.
+
+| Run | Screens | First password opens the desktop, TGOS's page | the same, KDE's page |
+|---|---|---|---|
+| [5](https://github.com/mattgrass2001-bit/tgos/actions/runs/51719149212) | two graphics cards with a screen each | 3 of 8 | not tried |
+| [6](https://github.com/mattgrass2001-bit/tgos/actions/runs/51725351219) | two graphics cards with a screen each | 6 of 8 | 1 of 4 |
+| [6b](https://github.com/mattgrass2001-bit/tgos/actions/runs/51725705073) | one graphics card with two screens | 5 of 8 | 3 of 4 |
+| [another run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51725675203), developer build `e6ac8ea9`, without these pages | two screens | none there | 15 of 16 |
+RUN10TWO
+
+The last-but-one line has the journal (05:10:56 UTC): the session opens, `startplasma-wayland` starts, and 0.24 seconds after the opening the session is closed with "plasmalogin-helper exited with 63". No program crashed, and the desktop's KWin never began.
+
+63 is a signal. KDE's service (`src/common/VirtualTerminal.cpp`) has the kernel report with SIGRTMAX-1 that the console has changed over to the new desktop, waits for the change, and then becomes the session's script. The kernel can say that the
+console is there while it is still changing over, and it sends the signal at the end. We read that and did not measure it; it fits that two screens make it worse, because changing over takes longer with them. A signal that comes that late meets a script that
+does not expect it, and ends it. In a container (UNIT) the base's script ends with 63 on that signal, and the repaired one goes on to the desktop.
+
+Then the screen stayed black. The new sign-in screen comes at once, the KWin of the old one is still ending, and systemd refuses the start of `plasma-login-wayland.target`. KDE's program writes that down and waits for ever.
+
+There was a second way to the same black screen, and that one was ours: `tgos-sign-in-again.service` started the sign-in screen anew when the old one ended with an error in the five seconds in which KDE's service keeps it beside the new desktop, and the
+service ended the desktop with it. It waits now while a desktop has the screen.
+
+The repairs are in [D-513](../../docs/decisions.md#d-513). The case `a-sign-in-or-a-lock-that-fails` sends the signal on purpose, and ends a desktop at once on purpose.
+
 ## Two reviews
 
 The first looked at use by keyboard, languages and screen readers (18 findings), and at the build and its tests (12 findings). The second asked whether everybody with the right password always gets in, at the sign-in and at the lock (5 findings).
@@ -60,5 +85,5 @@ pointer went to another monitor right after Enter. Not found: a sign-in or lock 
 - **A real PC.** No physical PC has shown these pages: how smooth they are on a graphics card, how they look on a real monitor that was asleep, and a fingerprint reader or smart card are open.
 - **The security of these pages has no independent review**, neither at the sign-in nor at the lock. The password check itself is KDE's and PAM's, and KWin holds the lock; both are unchanged. Only the pages that take the password and hand it on are new.
   They were taken into the developer branch knowing this on 2026-12-25. The finished 0.9 waits for such a review ([roadmap](../../docs/roadmap.md#what-version-09-needs-and-what-is-left-for-10)).
-- **Two screens after a cold start.** In a container (UNIT) the password arrived 60 times of 60, with two screens, nothing in memory and a busy processor. The case `the-sign-in-with-two-screens` starts a VM eight times and writes down how far a password comes.
+- **The few milliseconds before the script's first line.** A signal 63 that comes right then still ends the desktop. The sign-in screen comes back after it, and the password has to be typed again.
 - Accounts from a network directory were only read about, not tried.

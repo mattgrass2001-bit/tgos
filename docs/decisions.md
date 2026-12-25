@@ -327,6 +327,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-510](#d-510) | Our pages for signing in, for the lock and for restarting lie over KDE's own, which come when ours can't | accepted, with [D-415](#d-415) | 2026-12-24 |
 | [D-511](#d-511) | What these pages do, and what they leave out | accepted, with [D-510](#d-510) | 2026-12-24 |
 | [D-512](#d-512) | The sign-in screen has each person's keyboard layout, from the accounts service | accepted, with [D-510](#d-510) | 2026-12-24 |
+| [D-513](#d-513) | KDE's script that starts a desktop ignores the late signals of the console, and a new sign-in screen waits for the end of the old one | accepted | 2026-12-25 |
 | [D-470](#d-470) | A protected start passes over a line for debugfs in `/etc/fstab` and does not stop at it | accepted, for version 0.9, adds to [D-348](#d-348); VIRTUAL | 2026-12-24 |
 | [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
 | [D-525](#d-525) | The picture of the start and the question for a disk's password have TGOS's look already in 0.9, although both are in the measured start | accepted for the developer builds of 0.9; what [D-420](#d-420) leaves for later (the names in the start) stays as it is; VIRTUAL | 2026-12-24 |
@@ -9481,6 +9482,20 @@ does (2026-12-22)**
   layout, and a press takes the next one. What an account says is used only when `xkeyboard-config` knows it: KWin has no letters at all with a name that does not exist.
 - **Rejected:** (1) Changing the system's layout to the last person's: it needs an administrator and changes it for everybody. (2) Reading the settings in each home folder: the sign-in screen's account may not, and must not.
 - **Evidence:** E-1020, [record](../evidence/the-look/ways-in.md).
+
+### D-513
+
+**A desktop does not end with a late signal of the console, and the sign-in screen comes back after one that did (2026-12-25)**
+
+- **Status:** accepted. It belongs to the image and not to the look: it stays when the look is left out.
+- **Context:** [KI-638](known-issues.md#defects-in-tgos). After a cold start with two screens the right password often opened no desktop, with TGOS's page and with KDE's.
+- **Decision:** two lines in `/etc/plasmalogin/wayland-session`, put in by `image/build/sign-in-session.py`. The build stops when KDE's script is another one than the one that was read.
+  1. The script ignores signals 63 and 64 (SIGRTMAX-1 and SIGRTMAX) from its first line on. What it starts ignores them too, until a program asks for them itself.
+  2. Before a sign-in screen starts, `tgos-clear-sign-in` waits until the last one has ended, at most half a minute, and ends what does not end by itself.
+  The unit that starts the sign-in screen anew after an error ([D-510](#d-510)) waits while a desktop has the screen: KDE's service keeps both for five seconds, and ends the desktop with a sign-in screen that ends with an error.
+- **Rejected:** (1) Blocking the signal in the service itself, which would close the last gap: systemd has no setting for that, a program in front of the service would run with other SELinux rights, and every program of the desktop would get the block.
+  (2) A changed `plasma-login-manager`: TGOS would have to build and follow it. (3) Only the second repair: the person would still have to type the password again, half of the time with two screens.
+- **Evidence:** E-1021, [record](../evidence/the-look/ways-in.md#a-desktop-that-ends-at-once-ki-638), `tests/test_sign_in_session.py`.
 
 ### D-470
 
