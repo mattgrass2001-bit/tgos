@@ -77,7 +77,7 @@ scripts run as written here.
   same; `run bash`, `run lab/vm-stop.sh` and `run lab/vm-ssh.sh` always work). A VM waits until a quarter of the PC's memory stays free beside it
   (`LAB_KEEP_FREE_MB`); it does not shrink for that. When the PC has no memory left, the kernel ends the lab's programs before the person's.
 - Internet for the downloads: Fedora's cloud images, the Bazzite base, bootc-image-builder and Fedora's repositories for the
-  ISOs. The image build itself runs without network (`--network=none`).
+  ISOs, and Fedora's build server and KDE for the image's compile step. The image build itself runs without network (`--network=none`).
 
 ### Commands on the PC itself
 
@@ -557,7 +557,8 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
    ```
 
    It builds `localhost/tgos:dev` from a copy of `image/`, `src/tgos`, `data/` and `packaging/`, with `--network=none`, a fixed
-   `SOURCE_DATE_EPOCH` and `--rewrite-timestamp`. `--repro-check` builds it again without cache under a second tag and
+   `SOURCE_DATE_EPOCH` and `--rewrite-timestamp`. Before the build it fetches the packages that the compile step for the look's plugins needs, about 75 MB
+   ([the compiled parts](../packaging/look/README.md#the-compiled-parts)); they stay in `/srv/tgos-lab/build/fetched` for the next time. `--repro-check` builds it again without cache under a second tag and
    compares the image ids. Without `--evidence DIR` it replaces the records in `evidence/M4`. A missing base is pulled first.
    In the release build of 0.1.7 the build itself took 34 seconds for the desktop image and 38 for the NVIDIA image
    ([desktop](../evidence/M4/0.1.7/desktop/image-build.txt), [NVIDIA](../evidence/M4/0.1.7/nvidia-open/image-build.txt)).
@@ -916,7 +917,15 @@ python3 -I tools/new-base.py NEXT_VERSION --records RECORDS
 ```
 
 It changes `lab/bases.sh`, the lists of boot files and modules, two of the new kernel's three tables and the list of missing repairs (K-15), in about ten minutes, and refuses a base that is older or whose two editions do not match. Then it prints the lines for `lab/github/request.txt` that
-compare the bases and sweep the new kernel, and what a person has to read. What each part is for, and how to do one alone:
+compare the bases and sweep the new kernel, and what a person has to read.
+
+The packages of the everyday programs are the one part that needs podman and root (D-530): the build stops, and `tests/test_look_apps.py` fails, until their list fits the new base.
+
+```
+. lab/bases.sh; podman run --rm -v "$PWD/packaging/apps:/apps:z" "$DESKTOP_BASE" bash /apps/choose.sh
+```
+
+What each part is for, and how to do one alone:
 
 The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kernel unchanged. It booted the base's initramfs
 too until D-115; since 0.1.9 it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots

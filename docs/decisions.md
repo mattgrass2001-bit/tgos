@@ -326,7 +326,20 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
 | [D-470](#d-470) | A protected start passes over a line for debugfs in `/etc/fstab` and does not stop at it | accepted, for version 0.9, adds to [D-348](#d-348); VIRTUAL | 2026-12-24 |
 | [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
+| [D-500](#d-500) | KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-501](#d-501) | What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-502](#d-502) | Changed copies of KDE's QML files are compiled into the style, which offers them to Qt first; no file of KDE's is replaced | accepted, with [D-500](#d-500); VIRTUAL | 2026-12-24 |
 | [D-515](#d-515) | The notices, their list and the calendar are our own files over KDE's service; the list and the calendar are one panel behind the clock | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-25 |
+| [D-516](#d-516) | The tray, clipboard, devices, media player, choice of screens, on-screen keyboard and sounds are our own files over KDE's programs; the question for a password stays KDE's | accepted, with [D-515](#d-515); UNIT, a run in a VM is owed | 2026-12-25 |
+| [D-520](#d-520) | Programs made with GTK 3 get a theme of our own under the name of KDE's, from the rules of adw-gtk3 | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-521](#d-521) | Setup Portal is a program of our own that shows Bazzite's list | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-522](#d-522) | One window at the first sign-in, and Steam starts after it | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-523](#d-523) | The store keeps its program; its front page, picture and signs are TGOS's | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-530](#d-530) | The programs for photos, videos, music, PDF files and sums are KDE's own, as packages of Fedora in a layer of the image of their own | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-531](#d-531) | Firefox comes from Flathub, by itself on a new PC only; until then a button stands in its place | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
+| [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
 
 ## Records
 
@@ -9343,6 +9356,7 @@ does (2026-12-22)**
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
   Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
 ### D-480
 
 **A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts (2026-12-24)**
@@ -9431,6 +9445,66 @@ does (2026-12-22)**
 - **Consequences:** no new driver can be reached at a locked PC. After the unlocking the device comes anew, and its own driver has it. This narrows item 6 of D-273: while the switch is on, a HID device that somebody switches off *after* the locking gets the plain driver back too. The program cannot tell that from what openrazer does. Whoever wants a keyboard off for good switches it off while the PC is unlocked, or switches the whole USB device off (its own file `authorized`), which this program never writes.
 - **Evidence:** E-921, [record](../evidence/fixes/razer-while-locked/README.md), `tests/test_devices_while_locked.py`, `tests/test_start_without_warnings.py`.
 
+### D-500
+
+**KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it (2026-12-24)**
+
+- **Status:** accepted, for the look ([D-415](#d-415)); VIRTUAL.
+- **Context:** the first step of the look gave the programs new colors, letters and icons. Buttons, fields, lists, tabs, menus and the order of the buttons in a question are drawn by the style, a plugin that Qt loads into every program.
+- **Decision:**
+  1. The style `TGOS` (`usr/lib64/qt6/plugins/styles/tgos6.so`) is the part `kstyle` of Breeze 6.8.4 with our patch, compiled by the step of [D-501](#d-501). Its measures are few and stand in `kstyle/breezemetrics.h`. Its colors come from the person's color scheme, with one exception: the red of a main button that deletes.
+  2. Breeze's own plugin is not touched. A look names `TGOS` as `widgetStyle`. When Qt does not find it, or cannot load it, KDE's platform plugin takes Breeze.
+  3. The plugin is linked so that every name it needs is resolved when it is loaded (`-z now`). One that does not fit the base's Qt is therefore refused at the start of a program, where Breeze can take its place, and does not stop the program later.
+  4. What a program shows by itself is changed only by its own settings, in `/etc/xdg`, where the person's settings win: fewer entries in the menu of Files, one button instead of the menu bar in the editors and Archives.
+- **Rejected alternatives and why:**
+  1. Union, KDE's new way to describe a style in files. In Plasma 6.8 it draws QML and only a part of the widgets, and the look would have two halves.
+  2. Kvantum or another theme engine. It is a second program to trust and follow, it draws from pictures, and it does not know KDE's newer controls.
+  3. Changing Breeze's plugin in place. There would be no style left to fall back to, and people who choose Breeze would get ours.
+  4. A style sheet for Qt. It breaks programs that have their own, and it does not reach QML.
+- **Consequences:** a new Breeze needs a look at whether the patch still applies; the build stops when it does not. Programs from Flathub keep Breeze, because their Qt is another one. Without `packaging/look` the image has neither the style nor the compile step's packages.
+- **Evidence:** E-1001, E-1002, `tests/test_look_programs.py`, the lab case `the-look-of-the-programs`.
+
+### D-501
+
+**What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum (2026-12-24)**
+
+- **Status:** accepted, for the look ([D-415](#d-415)). The step ran in the unpacked base without a network, and the stages were tried with podman on a made-up base (UNIT); E-1002 built and started an image with it (VIRTUAL).
+- **Context:** the look gets a style for Qt's widgets and a frame for windows. Both can only be compiled programs, in C++ against the base's own versions of Qt and KDE. The base has no C++ compiler and no headers of Qt or KDE. The image build runs without a network everywhere, and two builds of the
+  same inputs have to give the same image, also the one on GitHub and the one in the lab.
+- **Decision:**
+  1. `image/Containerfile` gets a first stage, `compiled`, from the same base as the image. It installs a compiler and headers for itself and compiles every part in `packaging/look/build/*/`. The image takes the results through a read-only mount, and only what `install.sh` copies.
+  2. The packages stand in `packages.txt`, each with its sha256 and its address at Fedora's build server Koji, which keeps old versions when the mirrors drop them. `fetch.sh` brings them into the build's context before the build, and `run.sh` checks them once more. Only the 13 packages whose files are used are there, and they are
+     installed without what they ask for.
+  3. The step stops when a package is not from the same source package as its sister in the base, for example `qt6-qtbase-devel` and `qt6-qtbase`. A new base therefore stops the build and names the lines to renew.
+  4. The step stops when a result is not one that the part promised, needs a library or a symbol that the base lacks, exports more than Qt's two names for a plugin, or names a folder of the build.
+  5. An image without a promised file is not built. A folder that `install.sh` fills for a test may be without.
+- **Rejected alternatives and why:**
+  1. A compiled `.so` in the repository. Nobody can read it, a base with another Qt may not load it, and the source beside it would be only a claim.
+  2. `dnf install` in the image build. It needs the network, and the image would depend on what a mirror has that day.
+  3. A package of our own in COPR. It is another account, another key and another place that has to be trusted, and its build is not tied to the pinned base.
+  4. cmake with KDE's modules for it, as Breeze is built elsewhere. It would bring more packages to follow, for what calls of `moc` and `kconfig_compiler` and one loop over the sources do here. The price is that a new Breeze needs a look at whether its `CMakeLists.txt` has changed.
+- **Consequences:** a build with an empty cache fetches 75 MB, and the step took 78 seconds with two processors. The checksums are of Koji's unsigned files; we compared each with Fedora's signed one, and whoever renews a line has to do that again ([how](../packaging/look/README.md#the-compiled-parts)). If Koji and
+  the cache lose a file, that version cannot be built again. With the compiler of the base's own version the build is tied to that version too: a base with a newer `gcc` alone stops it.
+- **Evidence:** E-1000, [the runs](../evidence/look-compile-step/runs.txt), `tests/test_look_build.py`.
+
+### D-502
+
+**Changed copies of KDE's QML files are compiled into the style, which offers them to Qt first (2026-12-24)**
+
+- **Status:** accepted, with [D-500](#d-500); VIRTUAL.
+- **Context:** Settings, the question for the administrator's password, the questions of the desktop portal and parts of other programs are written in QML. Much of their drawing stands in KDE's QML files, and many of these exist only in compiled form inside a program or a library. A style does not reach them.
+- **Decision:**
+  1. `packaging/look/build/style/qml/` holds our changes: `base.patch` for files that the base has as files, and `whole/` for those that it has only inside a program. The build compiles them with the base's own `qmlcachegen` into the style's plugin.
+  2. When the style starts, it registers a function that Qt asks for the compiled form of a QML file, before it asks KDE's (`QQmlMetaType::prependCachedUnitLookupFunction`). The function answers for our files by their exact paths and for nothing else.
+  3. That call is exported by Qt but not promised. It is looked up by its name at run time. When it is missing, nothing is registered and programs show KDE's files. Qt also compares the version in every compiled file and falls back to KDE's when it differs.
+  4. The window for the administrator's password is a file of our own with the properties and signals that KDE's agent uses.
+- **Rejected alternatives and why:**
+  1. Replacing KDE's files in the image. It is not possible for those inside a program, and without the style the desktop would have a mix.
+  2. Building the programs again with the changed files. That is five more packages to compile and to follow with every security update.
+  3. Leaving QML as it is. Settings and the password question would look like another system than Files.
+- **Consequences:** `build.sh` names the versions that `whole/` comes from and stops with any other. The functions run in every program with QML that uses the style, the desktop among them, so a mistake in one of these files shows in all: the lab case asks for the administrator's password, with and without the style.
+- **Evidence:** as D-500.
+
 ### D-515
 
 **The notices, their list and the calendar are our own files over KDE's service (2026-12-25)**
@@ -9445,3 +9519,134 @@ does (2026-12-22)**
 - **Consequences:** a new KDE can change the types that these files use. The build looks the names up and does not load the files (KI-475), so such a base needs the lab case `the-notices-of-the-look` too. When a file does not load, KDE's own cards come. A version without the look has KDE's
   notices and clock again, because nothing of KDE's is changed or removed.
 - **Evidence:** `tests/test_look_notices.py`, E-1030 to E-1033, [record](../evidence/notices-and-pop-ups/README.md).
+
+### D-516
+
+**The other pop-ups are our own files over KDE's programs (2026-12-25)**
+
+- **Status:** accepted, with D-515. UNIT only: a run in a VM is owed (KI-477).
+- **Context:** beside the new notices and the status panel, KDE's tray list, clipboard, devices, media player and choice of screens each had another shape, other buttons and other margins.
+- **Decision:** the same way as in D-515 for all of them: KDE's compiled programs keep the lists, mount the disks and set the screens, and the pages are ours. Nothing of KDE's is removed, so a version without the look has all of it back. The sounds are drawn by a program at the build, as the
+  icons are: no recorded file with a license of its own is needed, and the bytes are the same every time. Sign-in and sign-out are silent.
+- **Rejected:** (1) a program of our own that asks for passwords: whatever answers for polkit decides who becomes root, and a fault there is worse than a page with another shape. KDE's program loads its page only from inside itself, so the page stays KDE's. (2) Sounds from a collection: each has a
+  license and an author to name, and they would not be of one voice.
+- **Consequences:** more of KDE's names can change under us. `check.py` asks for them at every build. A tray that does not load would take the signs of all programs with it, so a new base needs the lab run too.
+- **Evidence:** `tests/test_look_tray.py`, `test_look_clipboard.py`, `test_look_devices.py`, `test_look_rest.py`, E-1034, [record](../evidence/notices-and-pop-ups/README.md#the-other-pop-ups-e-1034).
+
+### D-520
+
+**Programs made with GTK 3 get a theme of our own under the name of KDE's (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** Disks, Firewall, Input Remapper, Web Apps, Lutris and the boxes that scripts open with `zenity` or `yad` are made with GTK 3. They showed KDE's theme `Breeze`: the colors of the look, but corners of 3, lines around every button and frames unlike all other windows.
+- **Decision:** a theme with the shapes of the look stands in the place of `Breeze` and keeps its name. KDE writes its colors (`~/.config/gtk-3.0/colors.css`) and the pictures of its window buttons for that name only (`gtkconfig.so`), and GTK 3 has no other way to follow a change of colors while a window is open.
+  The rules are those of adw-gtk3 6.4 (LGPL-2.1-or-later), which gives GTK 3 the shapes of GTK 4. They are kept as they came; a program exchanges colors, corners, weights, sizes and times while the image is built and adds what the look asks for beyond them. The build stops when the base's GTK cannot read a line, or when KDE has renamed a color.
+- **Rejected:** (1) A theme with a name of our own: the colors would stand still at each switch between light and dark, and Flatpak looks for a theme by that name and finds none. (2) Changing KDE's theme by rules in each account (`~/.config/gtk-3.0/gtk.css`): KDE writes that file, and an account keeps what a later version no longer wants.
+  (3) Writing all rules here: GTK 3 has several hundred of them, and adw-gtk3's have been in use for years.
+- **Consequences:** somebody who chooses "Breeze" for these programs in the settings gets TGOS's shapes. A GTK 3 program from Flathub takes the copy of KDE's theme from there and keeps KDE's shapes ([KI-650](known-issues.md)).
+- **Evidence:** `tests/test_look_other_apps.py`, E-1040, [record](../evidence/the-look/apps/README.md).
+
+### D-521
+
+**Setup Portal is a program of our own that shows Bazzite's list (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** Setup Portal offers 95 scripts of Bazzite: programs, settings and repairs. Bazzite's window for them (`yafti_gtk.py`, GTK 4) has buttons and a header drawn by its own rules, puts a page of links first, shows "Install" for what is there already, and opens by itself at each login.
+- **Decision:** a window of our own reads the same list (`/usr/share/yafti/yafti.yml`) and stands in the place of the program, under its name. A thing gets one control, by what the list and its status script say: a switch, "Install" or "Remove", "Open", "Run", or a page with every choice.
+  A script still runs in the terminal, where it can ask for a password. The window shows how it ended. The list, its texts and its scripts stay Bazzite's, and an update of the base brings new entries by itself.
+- **Rejected:** (1) Other colors for Bazzite's program: its layout stands in its code, and a change of that code would have to be made again with every base. (2) A list of our own: 95 scripts to keep in step with the base, and Bazzite's repairs would come late.
+  (3) The scripts without a terminal: several ask for a password or a choice, and the base has no terminal part for GTK 4 windows (VTE).
+- **Consequences:** steering it with a controller and Steam's on-screen keyboard are gone, so in Gaming Mode it needs a mouse or a keyboard. It never opens by itself any more ([D-522](#d-522)). The build names what is new in the list (`portal-check: NOTE:`) and stops when the list cannot be read.
+- **Evidence:** `tests/test_look_portal.py`, E-1041, [record](../evidence/the-look/apps/README.md#setup-portal-e-1041).
+
+### D-522
+
+**One window at the first sign-in, and Steam starts after it (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** a new account got Setup Portal, Steam and a box that had to be pressed away before Steam began its download, all at once and one over the other.
+- **Decision:** a new account gets one window with three steps: the look, the launchers, and where the rest is. Closing it at any step counts as done. Steam's autostart file is not in a new account any more. The welcome puts it there at its end, if the switch "Open Steam at sign-in" is on, and starts Steam then.
+  Whether an account is new is decided once, before the desktop starts, by files that Plasma and KWin write at their first start. An account from an earlier version has them and gets no welcome; its Steam starts as before.
+- **Rejected:** (1) To ask nothing: whether somebody wants it light or dark, and which stores their games come from, is nothing the system can know. (2) Plasma's own welcome (`plasma-welcome`): it explains Plasma and is not in the base. (3) The age of the home folder as the sign of a new account: it says nothing after a move to another disk.
+- **Consequences:** after three sign-ins that end without an answer, for example with a power cut, the welcome gives up and Steam gets its autostart file. Without the look (`packaging/look` left out) everything is as in the base.
+- **Evidence:** `tests/test_look_welcome.py`, E-1042, [record](../evidence/the-look/apps/README.md#the-first-sign-in-e-1042).
+
+### D-523
+
+**The store keeps its program; its front page, picture and signs are TGOS's (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** the store is Bazaar, a compiled program. Its front page came from Bazzite, with five loud banners and jokes under them.
+- **Decision:** a file of our own takes the page's place: Bazzite's selection without three programs, in eight sections with plain names in the nine languages that the old one had, below one quiet picture. One setting gives the program the signs of our icon theme, and rules by its own class names give it the shapes of the look.
+  Its switches for its own updates are hidden, because `uupd` updates the programs every day.
+- **Rejected:** (1) A store of our own: Bazaar finds, installs and removes programs well, and that work would be done twice. (2) Another store (Discover, GNOME Software): Bazzite took Bazaar for reasons that hold here too, and hooks for single programs hang on it.
+- **Consequences:** the first window opens on "Explore" and not on that page, because version 0.10.0 asks for the setting before it has read the file. Bazzite's later changes of the selection have to be taken over by hand.
+- **Evidence:** `tests/test_look_store.py`, E-1043, [record](../evidence/the-look/apps/README.md#the-store-e-1043).
+
+### D-530
+
+**The programs for photos, videos, music, PDF files and sums are KDE's own, as packages of Fedora in a layer of the image of their own (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** a TGOS installed from its ISO has no program for any of these: a photo opens nothing, a video opens nothing (E-1060). Bazzite's own installer brings such programs as Flatpaks, TGOS's does not, and a PC that is offline at its first start could not load them.
+- **Decision:** Koko (Photos), Haruna (Videos), Elisa (Music), Okular (PDF Viewer) and Kalk (Calculator).
+  1. They are in the image, as Fedora's packages: 22 with what they need, 84 MB installed. A PC loads about 75 MB for them, once for each Bazzite: 32 MB are the programs, the rest is rpm's list of all packages, which is one file. They open files at the first sign-in without a connection, take the colors, fonts and buttons of the system, and come and go with its versions.
+  2. The packages have a layer of their own, before all files of TGOS, so an update on the same Bazzite does not load them again.
+  3. The build has no network. `packaging/apps/fetch.sh` brings the packages before it, `rpms.txt` has the checksum of each, and rpm checks Fedora's signature before it installs. The time of the installation is the newest package's, and rpm's list is opened once more, which takes a random number out of its index. So two builds are the same, and a release can be the image that was tested.
+  4. Fedora's mirror drops a package on the day of its next update, and the signed copy on the build server goes a few days later. What stays there is the package without its signature, and the signature. `fetch.sh` puts them together, and the checksum says that it is the same file. So a tagged version can be built again, also for a [take-back](#d-088).
+- **Rejected:** (1) Flatpaks: they need a connection first, keep a look of their own, and the runtime alone is larger than all five. (2) Gwenview: three bars of buttons around a photo. (3) Loupe, Papers, GNOME's calculator, Showtime and Decibels: made with GTK, so they look like guests; Showtime replaces packages of the base (208 MB) and Decibels
+  needs GNOME's JavaScript. (4) KCalc: a menu bar and a line of states above the number. (5) Dragon Player: no subtitles from a file and no list of videos. (6) Okular's version for touch: too few functions. (7) `dnf` in the build with the network: the same commit would give another image tomorrow.
+- **Consequences:** a repair of one of the 22 packages reaches players with a version of TGOS, not by itself. The list is written anew for every new Bazzite, and the build stops when it does not fit. Somebody who adds `mpv` with `rpm-ostree` gets the library of the image beside it ([KI-670](known-issues.md)). An office suite is not in the image; [D-533](#d-533) says where it is.
+- **Evidence:** E-1060, E-1061, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-531
+
+**Firefox comes from Flathub, by itself on a new PC only; until then a button stands in its place (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** without a browser every link in the dashboard opens nothing (IN-06), Plasma drops the browser's place in the bar for good at the first sign-in (UI-26), and the sign-in page of a Wi-Fi cannot be shown, so the PC cannot go online to get one (GL-06).
+- **Decision:**
+  1. Firefox is Mozilla's own Flatpak. It gets its updates from Flathub within hours, which matters more for a browser than for any other program.
+  2. The first account of a PC, if it is an administrator's and there is no browser, leaves a mark. A timer of that account looks every two minutes and installs Firefox when the PC is online. Nothing runs as root: Flatpak's own rule lets an administrator at the PC install from Flathub.
+  3. By itself it comes once: never to a PC that was updated, never over a connection that is marked as metered, never again after somebody canceled or removed it.
+  4. Until a browser is there, `zz.tgos.Browser.desktop` takes links. Its window says what is happening, shows how far the download is, can be canceled, and shows the sign-in page of a Wi-Fi in a view that keeps nothing. Because of its name every real browser counts before it, whatever its maker calls it, and the place in the bar changes to that browser by itself.
+- **Rejected:** (1) Fedora's package in the image: repairs of a browser would wait for a version of TGOS. (2) The Flatpak in the image or on the ISO: about 400 MB more in each, and old at the first start. (3) A service of the system that installs it: a program that runs as root for something that the person may do anyway. (4) A stand-in with Firefox's own name:
+  it would stand in front of the real one in accounts where the order differs. (5) A small browser in the image for good: a second one to keep safe.
+- **Consequences:** the first download is up to about 700 MB, and 1.1 GB with NVIDIA graphics, because the parts that all Flatpaks share come with it; later ones share them. A network that keeps NetworkManager's question from Fedora's server counts as offline: there the window has **Try Anyway**, and nothing comes by itself. A PC whose first account is not an administrator's gets the button and no download by itself.
+- **Evidence:** E-1062, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-532
+
+**A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose (2026-12-24)**
+
+- **Status:** accepted, with [D-530](#d-530); UNIT.
+- **Context:** KDE asks an account's own list first and the system's after it. Most people never write their own: a player from the Store opened their videos because it was the only one. With five programs in the image and a list of the system, that player would lose its files with an update.
+- **Decision:** `kde-mimeapps.list` names the programs for 100 kinds of files. Before the desktop of an account from before starts for the first time with it, `apps-for-this-account` works out what opened each kind until now, as KDE does it, and writes that into the account's own list, behind what is there. An account in Japanese, Korean or Chinese gets IBus, which is in the
+  base and which nothing starts there, as its way of typing, once for each language; one that has chosen another way, or none, keeps it. A language that the account gets later is added to IBus's list, which IBus writes only once. Korean begins with Hangul and
+  not with Latin letters: a keyboard from elsewhere has no key to change that, and English is one press of the Windows key and the space bar away. Somebody who has used Kate, which [D-534](#d-534) takes out of sight, keeps it for text files and in the start menu.
+- **Rejected:** (1) Only the system's list: it takes files away from programs that people use. (2) To ask at the first sign-in: a question about something that worked. (3) No list, so that KDE goes by the alphabet: then a program that somebody adds later can take over all photos, as an editor does. (4) Fcitx5: it is no longer in the base.
+- **Consequences:** an account from before sees the new programs in the start menu and under "Open With", and its files open as they did. The first new kind of file is the exception: what nothing opened before opens in the new program.
+- **Evidence:** E-1063, E-1065, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-533
+
+**A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** the first thing that people from Windows do is to download an installer and open it. An `.exe` opened a list of programs to choose from, a `.deb` and a `.docx` opened as an archive, and no page of TGOS said how programs are installed (RR-10, RR-11).
+- **Decision:** a small window says what the file is and has one button to what works here: the page of that program in the Store for about thirty known names, Steam, Heroic or Lutris for game launchers, a search in the Store for others, LibreOffice for office files. It reads the file's name only, runs nothing and changes nothing. A program that somebody adds for such
+  files is asked before it.
+- **Rejected:** (1) To run an `.exe` in Wine with a click: a downloaded file would run by one press, and most installers of launchers fail there without the settings that Lutris brings. (2) To install a `.deb` or `.rpm`: it changes the system for one program and can stop the updates. (3) LibreOffice in the image: about 800 MB for people who came to play.
+- **Consequences:** KDE asks "Would you like to launch this file?" before it opens an `.exe`; that question stays, because one switch turns it off for every kind of program. The names in the list grow old and are checked against Flathub when the list is changed.
+- **Evidence:** E-1064, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-534
+
+**What a player has no use for is taken out of sight and stays in the system (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** the start menu had two text editors, two viewers of logs, an editor for menus and a tool for Homebrew, and Settings offered the looks of Valve, Fedora and KDE's old versions, pages for cameras that do not show up as a drive and for copying audio CDs.
+- **Decision:** `tidy.py` marks them as hidden with KDE's own means, or takes away the one file by which KDE lists them. KDE's request for donations in December is off; the credit to KDE with the way to its site is in "About This PC".
+- **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
+- **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
+- **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.

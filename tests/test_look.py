@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 LOOK = Path(__file__).resolve().parent.parent / "packaging/look"
+DRAWN = [p for p in LOOK.rglob("*.qml") if LOOK / "build" not in p.parents]                              # not KDE's own files with our changes, which stand in a compiled part
 SHARE = LOOK / "files/usr/share"
 LOOKS = SHARE / "plasma/look-and-feel"
 NAMES = "org.tgos.dark.desktop", "org.tgos.light.desktop"
@@ -345,7 +346,7 @@ def translated(texts):
 @functools.cache
 def catalogs():
     found = {}
-    for name, context, text in check.borrowed(sorted(LOOK.rglob("*.qml"))):
+    for name, context, text in check.borrowed(sorted(DRAWN)):
         found.setdefault(name, []).append((context, text))
     return {name: translated(texts) for name, texts in found.items()}
 
@@ -441,10 +442,10 @@ def base(installed, tmp_path):
     root = tmp_path / "base"
     shutil.copytree(installed, root, symlinks=True, ignore=shutil.ignore_patterns("icons"))
     applets, modules = root / check.APPLETS, root / check.MODULES
-    text = "".join(p.read_text() for p in [*LOOK.rglob("*.qml"), NEW_BAR])
+    text = "".join(p.read_text() for p in [*DRAWN, NEW_BAR])
     runners = re.findall('"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", (MENU / "contents/ui/main.qml").read_text())[1])
     for path in [*(root / f"usr/share/krunner/dbusplugins/{x}.desktop" if "-runner-" in x else root / f"usr/lib64/qt6/plugins/kf6/krunner/{x}.so" for x in runners), *(applets / f"{x}.so" for x in set(re.findall(r'addWidget\("([\w.]+)"', text)) | {f"org.kde.plasma.{n}" for n in check.REPLACED}),
-                 *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x != "org.tgos.look"),
+                 *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x not in ("org.tgos.look", *check.INSIDE)),
                  root / "usr/share/fonts/a/AdwaitaSans-Regular.ttf", root / "usr/share/fonts/fira-code/FiraCode-Regular.ttf", root / "usr/share/icons/breeze_cursors/cursors/x",
                  root / "usr/share/kwin/tabbox/thumbnail_grid/x", root / check.LOOKS / "org.kde.breeze.desktop/x", root / "usr/lib64/qt6/plugins/org.kde.kdecoration3/org.kde.breeze.so"]:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -452,8 +453,10 @@ def base(installed, tmp_path):
     (root / "usr/bin").mkdir(parents=True, exist_ok=True)
     for program, words in check.WORDS.items():
         (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
+    (root / check.GTKCONFIG).parent.mkdir(parents=True, exist_ok=True)
+    (root / check.GTKCONFIG).write_bytes(" ".join(re.findall(r"\w+_breeze", (root / check.GTK3).read_text())).encode() + "/themes/Breeze/window_decorations.css".encode("utf-16le"))
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
-    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted(LOOK.rglob("*.qml")))[0]))
+    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted(DRAWN))[0]))
     # KDE's programs behind the look's own items, with the pages that are taken out of them, and what a notice can say of itself
     pages = re.findall(r"qrc:\S+/(\w+\.qml)", "".join(p.read_text() for p in (LOOK / "files").rglob("qmldir")))
     for link in (LOOK / "files" / check.APPLETS).glob("org.tgos.*.so"):
@@ -480,7 +483,7 @@ def test_the_build_stops_when_a_file_cannot_be_copied(tmp_path):
 
 def test_the_build_stops_when_a_base_lacks_what_the_look_relies_on(base):
     assert check.after(base) == []
-    needed = [p for p in base.rglob("*") if p.is_file() and not p.stat().st_size and p.parent != base / check.APPLETS]
+    needed = [p for p in base.rglob("*") if p.is_file() and not p.stat().st_size and p.parent != base / check.APPLETS and p.suffix != ".disabled"]
     assert len(needed) > 25
     for path in needed:
         path.unlink()
@@ -530,10 +533,11 @@ def test_the_build_stops_when_kde_has_no_words_for_a_text_that_we_borrow(base):
 
 def test_our_own_words_stand_where_kde_has_none(base):
     """Say.it() is around exactly the texts that Say.qml has words for."""
-    asked = {text for f in QMLS for text in re.findall(r'Say\.it\(i18nd\w?\([^()]*"([^"]+)"\)\)', f.read_text())}
+    every = sorted(LOOK.rglob("*.qml"))
+    asked = {text for f in every for text in re.findall(r'Say\.it\(i18nd\w?\([^()]*"([^"]+)"\)\)', f.read_text())}
     ours = {lang: set(re.findall(r'"([^"]+)": "', words)) for lang, words in re.findall(r'(?s)"(\w+)": \{(.*?)\}', (PARTS / "Say.qml").read_text())}
     assert set(ours) <= set(check.LANGUAGES) and set.union(*ours.values()) == asked
-    everything = {(context, text): name for name, context, text in check.borrowed(QMLS)}
+    everything = {(context, text): name for name, context, text in check.borrowed(every)}
     for lang, texts in ours.items():
         for (context, text), name in everything.items():
             if text in texts:
@@ -1257,6 +1261,17 @@ def test_the_first_browser_gets_its_place_in_the_bar_once(place, login):
     assert launchers(config) == saved, "somebody has taken it out again"
 
 
+def test_a_bar_of_the_versions_before_the_look_gets_the_browsers_place_back_too(login):
+    """Bazzite's script puts these into a new bar (bazzite-pins.js); an account that never had a browser has lost the first one."""
+    config = login()
+    before = "applications:steam.desktop,applications:net.lutris.Lutris.desktop,applications:org.kde.konsole.desktop,applications:io.github.kolunmi.Bazaar.desktop,applications:io.github.ublue_os.yafti_gtk.desktop,preferred://filemanager"
+    (config / "plasma-org.kde.plasma.desktop-appletsrc").write_text(f"launchers={before}\n")
+    (login.system / "usr/share/applications").mkdir(parents=True)
+    (login.system / "usr/share/applications/browser.desktop").write_text(BROWSER)
+    login()
+    assert launchers(config) == "preferred://browser," + before
+
+
 def test_a_browser_that_was_there_from_the_start_and_was_taken_out_does_not_come_back(login):
     (login.system / "usr/share/applications").mkdir(parents=True)
     (login.system / "usr/share/applications/browser.desktop").write_text(BROWSER)
@@ -1697,7 +1712,10 @@ def test_our_menu_and_our_status_panel_stand_in_the_place_of_kdes(tmp_path):
     pinned = configparser.ConfigParser(interpolation=None)
     pinned.optionxform = str
     pinned.read(tmp_path / "usr/share/kde-settings/kde-profile/default/xdg/kicker-extra-favoritesrc")
-    assert pinned["General"]["IgnoreDefaults"] == "true" and "steam.desktop" in pinned["General"]["Prepend"], "without the first, KDE's own list comes behind ours"
+    assert pinned["General"]["IgnoreDefaults"] == "true", "without it KDE's own list comes behind ours"
+    menu = pinned["General"]["Prepend"].strip(";").split(";")
+    assert len(menu) == len(set(menu)) == 12 and menu == re.search(r"<default>(preferred:[^<]*)<", (MENU / "contents/config/main.xml").read_text())[1].split(","), "two full rows, and one list"
+    assert menu[0] == new_bar()[0] == "preferred://browser", "the browser has one place, the first, whichever it is"
 
 
 @pytest.mark.parametrize("package, named", [(MENU, 3), (STATUS, None)])

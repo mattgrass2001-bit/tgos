@@ -17,15 +17,17 @@ if [ ! -e "$mark" ] && [ -x /usr/libexec/tgos/look-for-this-account ] && mkdir -
     fi
 fi
 
-# A new account without a browser loses the browser's place in the bar: Plasma saves only what it finds. The first browser that is there gets it back, once, in a
-# bar that nobody has arranged. With a browser at the first login, when there is no bar yet, it has its place already
+# An account that had no browser at its first login has lost the browser's place in the bar: Plasma saves only what it finds. It gets the place back once, as soon as something opens
+# web pages, in a bar that nobody has arranged: this look's, or the one of the versions before it. With a browser at the first login, when there is no bar yet, it has its place already
 bar="$config/plasma-org.kde.plasma.desktop-appletsrc"
-rest=applications:steam.desktop,applications:net.lutris.Lutris.desktop,applications:io.github.kolunmi.Bazaar.desktop,applications:org.tgos.Dashboard.desktop,applications:systemsettings.desktop
+games=applications:steam.desktop,applications:net.lutris.Lutris.desktop store=applications:io.github.kolunmi.Bazaar.desktop
+ours="preferred://filemanager,$games,$store,applications:org.tgos.Dashboard.desktop,applications:systemsettings.desktop"
+before="$games,applications:org.kde.konsole.desktop,$store,applications:io.github.ublue_os.yafti_gtk.desktop,preferred://filemanager"
 if [ ! -e "$config/tgos/browser" ] && grep -qsE '^MimeType=(.*;)?x-scheme-handler/http(;|$)' \
         "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/*.desktop "$HOME"/.local/share/flatpak/exports/share/applications/*.desktop \
         /var/lib/flatpak/exports/share/applications/*.desktop /usr/share/applications/*.desktop; then
     mkdir -p "$config/tgos" && : > "$config/tgos/browser" && [ -w "$bar" ] &&
-        sed -i --follow-symlinks "s|^launchers=preferred://filemanager,$rest\$|launchers=preferred://filemanager,preferred://browser,$rest|" "$bar"
+        sed -i -E --follow-symlinks "s#^launchers=($ours|$before)\$#launchers=preferred://browser,\1#" "$bar"
 fi
 
 # back from a version without the look, which had to take another picture (see look-is-gone.sh): each screen gets its own again

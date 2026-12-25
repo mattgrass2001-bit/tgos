@@ -1,0 +1,71 @@
++++ ok: the version under test runs: no service is started again and again
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
++++ ok: the desktop is open
++++ ok: the glass is there: KWin blurs what is behind the bar
++++ ok: windows and pop-ups move when they open, close and grow
++++ ok: one floating bar in the order of the design: bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock
++++ ok: the account has the look's settings: TGOSDark | TGOS-Dark | org.tgos.dark.desktop | Adwaita Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1 | tgos
++++ ok: the start menu shows the games that were played last: ['Hades', 'Portal']
++++ ok: and the pinned programs, all apps and the way to switch off: Start, Files, Steam, Lutris, Store, Security, Settings, Show hidden icons, Network: Connected, Status, Digital Clock, Today is 2:33:59 AM UTC+00:00:01 Friday, December 25, 2026, Hades, Portal, All apps, Terminal, Screenshot, Code Editor, System Monitor, Account: TGOS lab, Power
++++ ok: every program is in the list of all apps: rt, Files, Steam, Lutris, Store, Security, Settings, Show hidden icons, Network: Connected, Status, Digital Clock, Today is 2:33:59 AM UTC+00:00:01 Friday, December 25, 2026, Pinned, About This PC, Archives, Bold Brew, Btrfs Assistant, Cardwire, Code Editor, Desktop Sharing, Account: TGOS lab, Power
++++ ok: a program can be found and opened with the keyboard alone
++++ ok: a fast typist gets the program of that name, too
++++ ok: a click on the signs in the bar opens the status panel: Audio Volume slider; Sound button; Brightness slider; Network button Connected; Do Not Disturb check box; Dark Mode check box on
++++ ok: the volume is what the slider says: Volume: 0.40
++++ ok: Do Not Disturb goes on and off: ['on', 'b true', '', 'b false']
++++ ok: the page Sound: Start; Files; Steam; Lutris; Store; Security; Settings; ~ : bash — Terminal; Show hidden icons; Network: Connected; Status; Digital Clock; Today is 2:34:59 AM UTC+00:00:01 Friday, December 25, 2026; Back; QEMU USB Audio Analog Stereo
++++ ok: and back
++++ ok: the page Network: Start; Files; Steam; Lutris; Store; Security; Settings; ~ : bash — Terminal; Show hidden icons; Network: Connected; Status; Digital Clock; Today is 2:34:59 AM UTC+00:00:01 Friday, December 25, 2026; Back; Wired connection 1
++++ ok: a press on Dark Mode gives TGOSLight, and the switch stands off
++++ ok: a press on Dark Mode gives TGOSDark, and the switch stands on
++++ ok: Escape closes the panel
++++ ok: light is chosen
++++ ok: the bar is the same in light
++++ ok: the bar is on a screen of 1280x720 points: 1280x720
++++ ok: the bar is on a screen of 1920x1080 points: 1920x1080
++++ ok: the bar is on a screen of 3440x1440 points: 3440x1440
++++ ok: the bar is on a screen of 3840x2160 points: 3840x2160
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: the desktop has nothing to say against the look's files:
++++ ok: no program of the desktop has crashed
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: an account with KDE's own panel: the desktop is open
++++ ok: its panel is the floating bar: bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock
++++ ok: what was pinned there stays, and the file as it was is kept: 1 1
++++ ok: the start menu finds the page of the settings that the help page names: Start, Terminal, Files, Show hidden icons, Network: Connected, Status, Digital Clock, Today is 2:41:59 AM UTC+00:00:01 Friday, December 25, 2026, Clear search, Global Theme, Global Theme - Settings, Account: TGOS lab, Power
++++ ok: KDE's own desktop comes back when somebody chooses it: bottom | 40 | fill | true | kickoff pager icontasks marginsseparator systemtray digitalclock showdesktop
++++ ok: with KDE's own desktop: the desktop is open after a restart
++++ ok: and the look leaves it alone
++++ ok: and TGOS's own desktop comes back the same way: bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock
++++ ok: dark: the desktop itself has loaded the look's style
++++ ok: dark: every program is open and draws with it: {'dolphin': 'TGOS', 'konsole': 'TGOS', 'kwrite': 'TGOS', 'kate': 'TGOS', 'ark': 'TGOS', 'plasma-systemmonitor': 'TGOS', 'kinfocenter': 'TGOS', 'systemsettings': 'TGOS'}
++++ ok: light: the desktop itself has loaded the look's style
++++ ok: light: every program is open and draws with it: {'dolphin': 'TGOS', 'konsole': 'TGOS', 'kwrite': 'TGOS', 'kate': 'TGOS', 'ark': 'TGOS', 'plasma-systemmonitor': 'TGOS', 'kinfocenter': 'TGOS', 'systemsettings': 'TGOS'}
++++ ok: the question for the password is the look's own window: 440 points wide
++++ ok: it says whose password it wants, and no word is cut: {"Authentication is needed to run `/usr/bin/true' as the super user": False, 'Authenticating as TGOS lab (tgos)': False, 'Show Password': False, 'Authentication failure, please try again.': False, 'Details': False, 'Cancel': False, 'OK': False}
++++ ok: after a wrong password the question stays and says so: asks
++++ ok: Escape says no, and the program stays without the rights: 127
++++ ok: the right password lets the program go on: 0
++++ ok: another program asks for remote control (english), and no word is cut: 440 points wide, {'Allow org.mozilla.firefox to gain remote control privileges?': False, 'org.mozilla.firefox will be able to: - Move the pointer and type keystrokes': False, 'Allow': False, 'Deny': False}
++++ ok: Escape says no: 1
++++ ok: another program asks for remote control (german-large-letters), and no word is cut: 440 points wide, {'org.mozilla.firefox erlauben, Berechtigungen für Fernsteuerung zu erhalten?': False, 'org.mozilla.firefox wird folgendes können: - Den Mauszeiger bewegen und Tastenanschläge eingeben': False, 'OK': False, 'Abbrechen': False}
++++ ok: programs open as fast as with KDE's style, within 1.2 times and 80 ms: dolphin TGOS 213 Breeze 206; konsole TGOS 195 Breeze 194; kwrite TGOS 165 Breeze 164; systemsettings TGOS 754 Breeze 709
++++ ok: none of the QML files that the look has changed says an error
++++ ok: no program has crashed
++++ ok: with a style that cannot be loaded: the desktop is open all the same
++++ ok: (the file is not the style)
++++ ok: and everything draws with KDE's: {'dolphin': 'Breeze', 'systemsettings': 'Breeze', 'konsole': 'Breeze', 'plasmashell': 'Breeze'}
++++ ok: the question for the password is KDE's: 630 points wide
++++ ok: and the administrator's password still works: 0
++++ ok: and no program has crashed
++++ FAILED: the desktop is open
++++ ok: no service has failed
++++ ok: none of the lines that TGOS has repaired came back (0 of 35)
++++ ok: the kernel and the services say no error that nobody has read
++++ ok: udisks is told not to ask the SATA disk for its health: DEVNAME=/dev/sda ID_ATA=1 ID_ATA_FEATURE_SET_SMART=1 ID_ATA_SMART_ACCESS=none
++++ ok: the key remapper's service runs, and the rule for new keyboards can see that: active there
++++ ok: the page has nothing to warn of
++++ ok: no notice of Bazzite's waits for a person whom it doesn't concern
++++ ok: the running version's files got their seal in this start, and the program says so (D-383): sealed in this start
++++ ok: and the page still has nothing to warn of
