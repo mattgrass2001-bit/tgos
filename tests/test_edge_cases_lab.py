@@ -2867,9 +2867,11 @@ def test_no_case_takes_a_name_that_another_one_uses():
 class LoginScreen:
     """The PC's login screen. LACKS: the styles with which it takes no password, or "a screen", "the style that was chosen"."""
 
-    def __init__(self, v, *lacks):
+    def __init__(self, v, *lacks, monkeypatch=None):
         self.lacks, self.style, self.typed, self.opened = lacks, "", "", 0
         v.qmp = lambda what, **how: self.key(how["keys"][0]["data"])
+        if monkeypatch:
+            monkeypatch.setattr(ec, "Monitor", lambda path: type("Cable", (), {"size": lambda *_: None, "pull": lambda *_: None})())
 
     def key(self, name):
         self.typed = "" if name == "shift" else self.typed + name.replace("ret", "")
@@ -2881,11 +2883,49 @@ class LoginScreen:
             self.style = chosen[1]
         if "plasma-login-greeter" in command:
             return int("a screen" in self.lacks), ""
+        if "/sys/class/drm/card*-Virtual-" in command:
+            return 0, "card0-Virtual-1 connected\ncard1-Virtual-2 disconnected\nby-path card0 card1 renderD128 renderD129"
         if "/maps" in command:
             return 0, "breeze6.so" if self.style == "Breeze" or "the style that was chosen" in self.lacks else "tgos6.so"
         if "session opened for user" in command:
             return 0, str(self.opened)
         return None
+
+
+class LosesTheFirst(LoginScreen):
+    """After each start it loses the password so many times."""
+
+    def __init__(self, v, times):
+        super().__init__(v)
+        self.v, self.times, self.lost = v, times, 0
+        started = v.start
+        v.start = lambda *a, **how: (started(*a, **how), setattr(self, "lost", 0), setattr(self, "opened", 0))
+
+    def key(self, name):
+        if name == "ret" and self.lost < self.times:
+            self.lost, self.typed = self.lost + 1, ""
+        super().key(name)
+
+
+def test_a_desktop_that_ends_by_itself_does_not_pass(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = LoginScreen(v)
+    there = iter(["1200", ""] * 4)
+    monkeypatch.setattr(ec, "desktops_of", lambda *_: next(there).split())
+    ec.CASES["a-password-typed-at-once"][0](v)
+    text = (tmp_path / "case.txt").read_text()
+    assert text.count("+++ FAILED: start") == 4 and "start by start: [1, 1, 1, 1]" in text
+
+
+@pytest.mark.parametrize("times, took", ((0, "[1, 1, 1, 1]"), (2, "[3, 3, 3, 3]"), (5, "['never', 'never', 'never', 'never']")))
+def test_a_password_that_is_lost_is_typed_again_and_counted(times, took, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = LosesTheFirst(v, times)
+    ec.CASES["a-password-typed-at-once"][0](v)
+    text = (tmp_path / "case.txt").read_text()
+    assert f"start by start: {took}" in text and ("+++ FAILED" in text) == (times == 5)
 
 
 @pytest.mark.parametrize("lacks, found", (((), []), (("TGOS",), ["TGOS 0 of 6; Breeze 6 of 6"]), (("Breeze",), ["TGOS 6 of 6; Breeze 0 of 6"]),
@@ -3724,6 +3764,7 @@ def healthy(name, tmp_path, monkeypatch):
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),
+               **dict.fromkeys(("a-password-typed-at-once", "a-password-typed-at-once-with-two-monitors", "a-password-typed-at-once-with-two-graphics-cards"), lambda: LoginScreen(v, monkeypatch=monkeypatch)),
                "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
