@@ -3243,7 +3243,11 @@ def memory_of_games(v: Edge):
             v.r.say(v.out("systemd-analyze; sudo tgos status --json | python3 -c 'import json, sys; [print(c[\"id\"], c[\"status\"], c[\"detail\"][:300]) for c in json.load(sys.stdin)[\"checks\"] if c[\"id\"] in (\"PM-2\", \"K-13\")]'"))
             v.out("sudo tgos mode general")
             v.restart()
+    v.out("printf '%s 0 0\\n' 'debugfs /sys/kernel/debug debugfs defaults' 'tracefs /sys/kernel/debug/tracing tracefs defaults' | sudo tee -a /etc/fstab")
     v.restart()                                                                # General Mode was for one start
+    said = v.out("tgos mode status; systemctl show -p ActiveState,Result,FragmentPath sys-kernel-debug.mount sys-kernel-debug-tracing.mount; findmnt -n /sys/kernel/debug")
+    v.r.check("Current boot: protected" in said and said.count("ActiveState=inactive") == said.count("Result=success") == said.count("FragmentPath=/run/systemd/generator/") == 2 and "debugfs" not in said,
+              f"Protected Gaming Mode: with lines for debugfs and tracefs below it in /etc/fstab the PC starts, without the two (KI-550): {' '.join(said.split())[-300:]}")
     v.verdict()
 
 
@@ -3483,8 +3487,9 @@ def a_usb_device_waits_until_the_pc_is_unlocked(v: Edge):
     own = lambda: v.out("for h in /sys/bus/hid/devices/0003:0627:0001.*/driver; do basename $(readlink $h); done | sort -u").strip()
     v.out("""sudo mkdir -p /run/udev/rules.d; sudo tee /run/udev/rules.d/99-lab.rules <<'E'
 ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{serial}=="LAB2", RUN+="/usr/bin/sh -c 'cat /sys$devpath/*:1.0/authorized >>/run/lab-added'"
+ACTION=="add", SUBSYSTEM=="hid", KERNEL=="0003:0627:0001.*", RUN+="razer_mount cherry $kernel", RUN+="/usr/bin/sh -c 'for n in 1 2 3 4 5 6 7 8 9; do echo $kernel >/sys/bus/hid/drivers/hid-generic/unbind && echo $kernel >>/run/lab-taken && exit; sleep 0.5; done'"
 E
-sudo udevadm control --reload""")
+sudo udevadm control --reload""")                                                # the second rule is openrazer's, for this keyboard (KI-551): the base's program, which TGOS changed, and then the same once more without the change
     screen(v, "lock-sessions", "Class=user LockedHint=yes")
     wait(3)
     for name in ("disk 2", "sound card", "keyboard"):
@@ -3494,6 +3499,7 @@ sudo udevadm control --reload""")
     seen = "ls /dev/disk/by-id | grep -c '^usb-.*LAB2'; true"
     v.r.check((n := v.out(seen).strip()) == "0", f"the kernel has read nothing from the second disk: {n}")
     v.r.check((n := own()) == "hid-generic", f"the keyboard has the plain driver, not the one for its model: {n}")
+    v.r.check((n := len(v.out("cat /run/lab-taken; true").split())) == 1, f"although a rule of udev's took it away from that driver: {n}")
     v.qmp("device_del", id="disk1")
     wait(4)
     v.r.check(works("disk 1", 1) == "", "the first disk is pulled out")
@@ -7607,7 +7613,8 @@ def the_windows_of_the_look(v: Edge):
     v.off()
     start = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}"
     v.start(start)
-    Monitor(v.dir / "run/vnc.sock").size(1920, 1080)
+    monitor = Monitor(v.dir / "run/vnc.sock")                       # the size is gone with the viewer that asked for it, so it stays
+    monitor.size(1920, 1080)
     wait(20)
     type_the_password(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
@@ -7625,6 +7632,21 @@ def the_windows_of_the_look(v: Edge):
     pointer(v, 1900, 700)
     wait(2)
     v.picture("windows-01-dark")
+    speed = "kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor {}; sleep 2"
+    v.out(speed.format(10))                       # two seconds for each, so that a slow VM sees them too
+    moving = "qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.activeEffects | xargs"
+    seen = {}
+    for step, motion in (("setMaximize(true, true)", "maximize"), ("setMaximize(false, false)", "maximize"), ("minimized = true", "squash"), ("minimized = false", "squash"), ("fullScreen = true", "fullscreen"), ("fullScreen = false", "fullscreen")):
+        code = base64.b64encode(f"workspace.stackingOrder.find(w => w.caption === 'A normal window').{step};".encode()).decode()
+        seen[step] = motion, v.answer(f"echo {code} | base64 -d > ~/lab-step.js; id=$(qdbus-qt6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript ~/lab-step.js lab-step-{len(seen)}); "
+                                      f"qdbus-qt6 org.kde.KWin /Scripting/Script$id org.kde.kwin.Script.run; sleep 0.4; {moving}").split()
+        wait(3)
+    seen["a program opens"] = "scale", v.answer(f"systemd-run --user -q --collect --unit=lab-more kwrite; for i in $(seq 100); do now=$({moving}); case \" $now \" in *' scale '*) break;; esac; sleep 0.1; done; echo $now").split()
+    wait(5)
+    seen["it closes"] = "scale", v.answer(f"systemctl --user stop lab-more; sleep 0.2; {moving}").split()
+    v.out(speed.format(1))
+    v.r.check(all(motion in now for motion, now in seen.values()), "each of these runs while its step is under way: " + "; ".join(f"{step}: {' '.join(now) or 'nothing'}" for step, (_, now) in seen.items()))
+    in_kwin(v, settle)
     now = windows_of(v)
     bars = {k: (w["inside"][1] - w["frame"][1], w["frame"][2] - w["inside"][2], w["frame"][3] - w["inside"][3]) for k, w in now.items()}
     v.r.check(len(bars) == 5 and set(bars.values()) == {(40, 0, 40)}, f"each of five windows has a title bar of 40 and no other border: {bars}")
@@ -7708,6 +7730,21 @@ def the_windows_of_the_look(v: Edge):
         if name == "light":
             v.picture("windows-09-light")
     v.r.check(colors == {"light": ((255, 255, 255), (243, 245, 248)), "dark": ((26, 28, 33), (32, 35, 42))}, f"the title bars of open windows change with light and dark: {colors}")
+    v.out("cp ~/.config/kwinrc ~/lab-kwinrc")            # and not "kwriteconfig6 --delete", which writes that the account wants no frame of the look
+    v.out("kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2")
+    for look in LOOKS[1], LOOKS[0]:
+        v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {look}")
+        wait(5)
+    v.r.check((frame := v.answer(which)) == "org.kde.breeze", f"somebody who has chosen another frame keeps it when light and dark change: {frame}")
+    v.out("cp ~/lab-kwinrc ~/.config/kwinrc; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2")
+    v.out("systemd-run --user -q --collect --unit=lab-preview --setenv=QT_WAYLAND_DISABLE_FIXED_POSITIONS=1 /usr/libexec/kwin-tabbox-preview /usr/share/kwin/tabbox/thumbnail_grid/contents/ui/main.qml")
+    wait(5)
+    v.picture("windows-10-the-preview-of-alt-tab")
+    v.r.check(v.answer("systemctl --user is-active lab-preview; systemctl --user stop lab-preview") == "active", "the settings can show a preview of Alt+Tab")
+    v.out("systemd-run --user -q --collect --unit=lab-page dolphin; systemd-run --user -q --collect --unit=lab-page-2 systemsettings kcm_kwindecoration")
+    wait(12)
+    v.picture("windows-10-files-and-settings")
+    v.out("systemctl --user stop lab-page lab-page-2")
     v.out("systemd-run --user -q --collect --unit=lab-page tgos-dashboard")
     wait(15)
     v.picture("windows-10-beside-a-program-with-its-own-frame")
@@ -7721,7 +7758,6 @@ def the_windows_of_the_look(v: Edge):
 
     in_kwin(v, settle)
     cost: dict = {}
-    v.out("cp ~/.config/kwinrc ~/lab-kwinrc")            # and not "kwriteconfig6 --delete", which writes that the account wants no frame of the look
     for _ in range(3):
         for library in "org.tgos.frame", "org.kde.breeze":
             v.out(f"kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library {library}; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2")
@@ -7738,8 +7774,8 @@ def the_windows_of_the_look(v: Edge):
         ours, kdes = (min(by[x]) for x in ("org.tgos.frame", "org.kde.breeze"))
         v.r.check(0 < ours <= 1.25 * kdes + 50, f"200 changes of {what} cost KWin no more than with KDE's own frame: {ours} ms, with KDE's {kdes} ms of {by}")
 
-    said = v.answer("journalctl --user -b --no-pager -o cat _COMM=kwin_wayland | grep -viE 'lab-[0-9]+' | grep -iE 'tgos|frame|decoration|tabbox|outline|effect|qml|script' | sort | uniq -c | sort -rn | head -40")
-    v.r.check(not re.search(r"(?i)error|fail|invalid|cannot|could not|undefined|binding loop|unable|unavailable|is not|broken", said), "KWin has nothing to say against the look's files" + (f":\n{said}" if said else ""))
+    said = v.answer("journalctl --user -b --no-pager -o cat _COMM=kwin_wayland | grep -viE 'lab-[0-9]+' | grep -iE 'tgos|frame|decoration|tabbox|outline|effect|qml|script|TypeError|ReferenceError|Unknown File' | sort | uniq -c | sort -rn | head -40")
+    v.r.check(not re.search(r"(?i)error|fail|invalid|cannot|could not|undefined|binding loop|unable|unavailable|is not|not initialized|required property|broken", said), "KWin has nothing to say against the look's files" + (f":\n{said}" if said else ""))
     ended = "coredumpctl -q --no-pager list 2>/dev/null; systemctl --user show -p NRestarts --value plasma-kwin_wayland.service | grep -vx 0"
     v.r.check(not (fell := v.answer(ended)), "KWin has run from the login to now" + (f":\n{fell}" if fell else ""))
 
@@ -7747,7 +7783,8 @@ def the_windows_of_the_look(v: Edge):
     v.start(start)
     folder = "/usr/lib64/qt6/plugins/org.kde.kdecoration3"
     v.out(f"mkdir /tmp/lab-frames; cp {folder}/org.kde.*.so /tmp/lab-frames/; sudo chcon -R --reference={folder} /tmp/lab-frames; sudo mount --bind /tmp/lab-frames {folder}")
-    Monitor(v.dir / "run/vnc.sock").size(1920, 1080)
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(1920, 1080)
     wait(20)
     type_the_password(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "without the frame's file, as in an older version: the desktop is open")

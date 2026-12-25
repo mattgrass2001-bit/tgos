@@ -331,13 +331,13 @@ def test_a_build_that_had_to_list_its_own_boot_files_is_no_release(tmp_path, log
     assert failed(rj.judge_build(tmp_path, repro=False, release=True)) == []
 
 
-@pytest.mark.parametrize("windows, fine, for_a_release", [
-    (WINDOWS, True, True), (NOT_TRIED, True, False), (None, False, False), ("", False, False), (WINDOWS + "Traceback (most recent call last):\n", False, False),
-    ("The windows of the look do not work in this image:\n  KWin has ended after this: the first window\n", False, False)])
-def test_a_release_is_an_image_that_has_opened_windows(tmp_path, windows, fine, for_a_release):
+@pytest.mark.parametrize("windows, good", [
+    (WINDOWS, True), (NOT_TRIED, False), (None, False), ("", False), (WINDOWS + "Traceback (most recent call last):\n", False),
+    ("The windows of the look do not work in this image:\n  KWin has ended after this: the first window\n", False)])
+def test_nobody_gets_an_image_in_which_no_window_was_opened(tmp_path, windows, good):
     _finished_image(tmp_path, windows=windows)
     (tmp_path / "image-diff-vs-bazzite.txt").write_text(DIFF)
-    for release, good in (False, fine), (True, for_a_release):
+    for release in False, True:
         assert failed(rj.judge_build(tmp_path, repro=False, release=release)) == ([] if good else ["windows were opened in the image itself (D-505)"])
     text = (REPO / "packaging/look/try-windows.py").read_text()
     assert f'"{rj.WINDOWS_WORK}"' in text and f'"{NOT_TRIED.strip()}"' in text

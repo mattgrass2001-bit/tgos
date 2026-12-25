@@ -2741,6 +2741,15 @@ class Windows:
     def ssh(self, command):
         if script := re.match(r"echo (\S+) \| base64 -d > ~/lab-\d+\.js", command):
             return 0, self.script(base64.b64decode(script[1]).decode())
+        if "activeEffects" in command:
+            step = re.match(r"echo (\S+) \| base64 -d > ~/lab-step\.js", command)
+            name = next(x for part, x in (("setMaximize", "maximize"), ("minimized", "squash"), ("fullScreen", "fullscreen"), ("", "scale")) if part in (base64.b64decode(step[1]).decode() if step else ""))
+            return 0, "blur" if name in self.lacks else f"blur {name}"
+        if command == "cp ~/lab-kwinrc ~/.config/kwinrc; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2":
+            self.library = "org.tgos.frame"
+            return 0, ""
+        if "is-active lab-preview" in command:
+            return 0, "failed" if "the preview" in self.lacks else "active"
         if "invokeShortcut" in command:
             name = re.search("invokeShortcut '([^']+)'", command)[1]
             if name == "Window Fullscreen":
@@ -2750,11 +2759,12 @@ class Windows:
             return 0, ""
         if "supportInformation" in command:
             gone = self.starts > 1 and "the way back" not in self.lacks or "the frame" in self.lacks
-            return 0, "org.kde.breeze" if gone else "org.tgos.frame"
+            return 0, "org.kde.breeze" if gone else self.library
         if "loadedEffects" in command:
             return 0, json.dumps({"type": "as", "data": ["blur", "scale", "squash", "fullscreen", "fadingpopups", *["maximize"] * ("movement" not in self.lacks)]})
         if "plasma-apply-lookandfeel" in command:
             self.light = "light" in command and "light" not in self.lacks
+            self.library = "org.tgos.frame" if "a choice that stays" in self.lacks else self.library
             return 0, ""
         if chosen := re.search(r"--key library (org\S+);", command):
             self.library = chosen[1]
@@ -2774,6 +2784,8 @@ class Windows:
     ("the frame", "KWin has loaded the frame of the look: org.kde.breeze"), ("movement", "but not by maximize"), ("the height", "has a title bar of 40"), ("a game without a frame", "a window has no frame, so nothing of ours runs for a game"),
     ("a picture that heals", "after sixty changes in three seconds the window looks as before"), ("a window that stays", "after sixty changes in three seconds the window looks as before"), ("Alt+Tab", "Alt+Tab goes to another window"),
     ("the left edge", "takes the left half"), ("the cross", "a press on the cross closes the window"), ("light", "the title bars of open windows change with light and dark"), ("a cheap frame", "200 changes of its size cost KWin no more"),
+    *((motion, "each of these runs while its step is under way") for motion in ("maximize", "squash", "fullscreen", "scale")), ("the preview", "the settings can show a preview of Alt+Tab"),
+    ("a choice that stays", "somebody who has chosen another frame keeps it"),
     ("a quiet log", "KWin has nothing to say against the look's files"), ("a KWin that stays", "KWin has run from the login to now"), ("the way back", "and the windows have KDE's own"),
 ])
 def test_windows_that_are_not_as_designed_do_not_pass(lacks, said, tmp_path, monkeypatch):
@@ -2825,7 +2837,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 
 @pytest.mark.parametrize("name, part", [
-    *(("the-windows-of-the-look", part) for part in ("supportInformation", "loadedEffects", "print ($14 + $15)", "NRestarts", "_COMM=kwin_wayland | grep -viE")),
+    *(("the-windows-of-the-look", part) for part in ("supportInformation", "loadedEffects", "activeEffects", "is-active lab-preview", "print ($14 + $15)", "NRestarts", "_COMM=kwin_wayland | grep -viE")),
     *(("the-look-on-the-desktop", part) for part in ("python3 -W ignore", "wpctl", "isEffectLoaded", "loadedEffects", "pgrep -x ark", "NRestarts", "-t ksplashqml", "before-tgos-look")),
     ("fifty-starts", "systemctl --failed --no-legend"), ("a-network-folder-that-is-not-there", "NRestarts"), ("an-update-while-the-files-get-fs-verity", "base64 -d <<<"), ("an-update-while-the-files-get-fs-verity", 'grep "avc:  denied"'), ("a-month-without-the-internet", "/dev/tcp/registry"), ("full-disk", "avc: +denied"), ("services-go-and-come", "ActiveState systemd-journald"),
     ("the-desktop-on-a-full-disk", "test -e /run/systemd/journal/flushed"), ("a-network-folder-that-is-not-there", "findmnt /var/mnt/nas"), ("the-dashboard-ends", "pgrep -f bin/tgos-dashboard"),
@@ -4711,6 +4723,7 @@ class Memory:
         if monkeypatch:
             monkeypatch.setattr(ec, "run", self.run)
         self.v, self.guard, self.tries, self.maps, self.wrong, self.crash, self.gdb, self.other, self.refusals, self.inside = v, "on", 0, "yes", {}, "Signal: 11 (SEGV)\n#0  0x00007f string_at (ctypes)", True, None, "", False
+        self.lines = "\n\n".join(f"Result=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/{unit}.mount" for unit in ("sys-kernel-debug", "sys-kernel-debug-tracing"))
         self.drivers, self.unit, self.unmarked, self.windows, self.epic = False, "", "", "RESULT: PASS | xproc_mem pass", "installer exit code: 0\nuninstaller exit code: 0"
         self.__dict__.update(change)
 
@@ -4733,6 +4746,8 @@ class Memory:
             return 0, self.crash
         if "mount -t debugfs" in command:
             return (0, "") if self.drivers or not protected else (32, "mount: /run/lab-debugfs: permission denied.")
+        if "sys-kernel-debug-tracing.mount" in command:
+            return 0, "Current boot: protected\n" + self.lines
         if "sys-kernel-debug.mount" in command:
             return 0, self.unit or ("inactive" if protected else "active")
         if " gdb " in command:
@@ -4753,7 +4768,9 @@ class Memory:
     ({"wrong": {("root in the place of Easy Anti-Cheat", False, True): "EPERM"}}, "in the place of Easy Anti-Cheat reads a game's memory"), ({"wrong": {("root", False, False): "EPERM"}}, "General Mode: root reads a game's memory"),
     ({"maps": "EACCES"}, "sees its maps as crash reports do"), ({"crash": "Signal: 11 (SEGV)\n(no stack)"}, "a crash is reported with its stack"), ({"gdb": False}, "a debugger runs a program that it starts"),
     ({"other": True}, "Protected Gaming Mode: root's debugger with a program that runs already"), ({"drivers": True}, "Protected Gaming Mode: root and the drivers' debugging files"),
-    ({"unit": "failed"}, "systemd mounts them only where that is allowed"),
+    ({"unit": "failed"}, "systemd mounts them only where that is allowed"), ({"lines": "Result=exit-code\nActiveState=failed\nFragmentPath=/run/systemd/generator/sys-kernel-debug.mount\n\nResult=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/sys-kernel-debug-tracing.mount"}, "in /etc/fstab the PC starts, without the two"),
+    ({"lines": "Result=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/sys-kernel-debug.mount\n\nResult=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/sys-kernel-debug-tracing.mount\n/sys/kernel/debug debugfs debugfs rw"}, "in /etc/fstab the PC starts, without the two"),
+    ({"lines": "Result=success\nActiveState=inactive\nFragmentPath=/usr/lib/systemd/system/sys-kernel-debug.mount\n\nResult=success\nActiveState=inactive\nFragmentPath="}, "in /etc/fstab the PC starts, without the two"),
     ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="kmscon" capability=39  scontext=x tclass=capability2 permissive=0'}, None),
     ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="tgos-memory-gua" capability=39  scontext=x tclass=capability2 permissive=0'}, "SELinux refused nothing of it"),
     ({"refusals": 'avc:  denied  { prog_load } for  pid=1 comm="systemd" scontext=x tclass=bpf permissive=0'}, "SELinux refused nothing of it")])
@@ -5067,7 +5084,7 @@ class Usb:
 
     def __init__(self, v, **change):
         self.v, self.login, self.locked, self.there, self.known, self.masked = v, False, False, {}, set(), False
-        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = self.no_lock = self.swapped = self.no_reader = self.own_at_once = self.plain_for_ever = self.stays_shut = self.crash_opens = self.gives_up = self.silent = False
+        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = self.no_lock = self.swapped = self.no_reader = self.own_at_once = self.plain_for_ever = self.stays_shut = self.crash_opens = self.gives_up = self.silent = self.taken = self.no_rule = False
         self.dead = 0
         self.__dict__.update(change)
         v.qmp = self.qmp
@@ -5122,6 +5139,10 @@ class Usb:
             self.lets_in() if self.dead > 5 and self.gives_up or self.crash_opens else None
         if "lab-added" in command and command.startswith("cat"):
             return 0, "0\n1" if not self.silent else "0"
+        if "cat /run/lab-taken" in command:
+            return 0, "" if self.no_rule else "0003:0627:0001.0004"
+        if "/sys/bus/hid/devices" in command and self.taken and self.locked:
+            return 0, ""
         if "/sys/bus/hid/devices" in command:
             return 0, "cherry" if self.own_at_once or not self.locked and not self.plain_for_ever else "hid-generic"
         if "/dev/disk/by-id" in command:
@@ -5143,10 +5164,11 @@ class Usb:
     ({"crash_opens": True}, "and the sound card still waits: sound card snd-usb-audio"), ({"silent": True}, "and udev heard of it once more"), ({"read": True}, "the kernel has read nothing from the second disk: 1"), ({"falls": True}, "the service did not have to be started again until now"),
     ({"no_lock": True}, "and its screen is locked: Class=user LockedHint=no"), ({"swapped": True}, "a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, sound card snd-usb-audio, changed disk 2 usb-storage"),
     ({"own_at_once": True}, "the keyboard has the plain driver, not the one for its model: cherry"), ({"plain_for_ever": True}, "and the keyboard has the driver for its model: hid-generic"),
+    ({"taken": True}, "the keyboard has the plain driver, not the one for its model: "), ({"no_rule": True}, "although a rule of udev's took it away from that driver: 0"),
     ({"no_reader": True}, "a program can use the card reader, which lost its power too: no program"), ({"phone_at_once": True}, "its program cannot take it: phone usbfs"),
     ({"phone_lost": 2}, "once the screen is unlocked it has it: phone -"), ({"phone_lost": 3}, "once the screen is unlocked it has it: phone -"),
 ], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "nobody lets in after a failure", "many crashes let in", "a crash lets in", "udev hears nothing", "read all the same", "the service falls over",
-        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver for ever", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
+        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver for ever", "a rule takes the keyboard away", "the rule did not run", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
 def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
