@@ -784,8 +784,9 @@ _KNOWN = re.compile("|".join([*(re.escape(x.strip()) for x in _BY_LENGTH), *(rx.
 
 
 # A report is read in a terminal too. On this page its reader has the dashboard open already.
-HERE = tuple((re.compile(p), to) for p, to in ((r"Open the TGOS Security Dashboard(?:, or run: ujust tgos-status)?[.:] [Ii]t says", "The Overview page says"),
-                                               (r" page of the TGOS Security Dashboard", " page"), (r"TGOS Security Dashboard(?:, or run: ujust tgos-status)?", "Overview page")))
+HERE = tuple((re.compile(p.replace("NAME", "TGOS Security(?: Dashboard)?")), to) for p, to in (                       # its name up to version 0.1.10 stands in older reports
+    (r"Open (?:the )?NAME(?:, or run: ujust tgos-status)?[.:] [Ii]t says", "The Overview page says"), (r" page of (?:the )?NAME", " page"),
+    (r"(?<![a-z,] )(?:The )?NAME(?:, or run: ujust tgos-status)?", "The Overview page"), (r"(?:the )?NAME(?:, or run: ujust tgos-status)?", "the Overview page")))
 
 
 def report_line(line: str) -> tuple[str, str]:

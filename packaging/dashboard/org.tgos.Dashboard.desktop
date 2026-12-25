@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=TGOS Security Dashboard
+Name=TGOS Security
 GenericName=Platform Security Status
 Comment=Measured platform integrity, boot mode, remote attestation and per-game platform readiness
 Exec=tgos-dashboard

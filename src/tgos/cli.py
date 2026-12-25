@@ -122,7 +122,7 @@ def cmd_status(args) -> int:
     if hasattr(os, "geteuid") and os.geteuid() != 0:
         # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
         # made-up evidence (review agent-6).
-        print("`tgos status` needs an administrator's rights. Run `ujust tgos-status` instead, or open the TGOS Security Dashboard.", file=sys.stderr)
+        print("`tgos status` needs an administrator's rights. Run `ujust tgos-status` instead, or open TGOS Security.", file=sys.stderr)
         return EXIT_PRIVILEGE
     rt = collectors.collect_runtime()
     local = collectors.collect_local_measured_boot()
@@ -173,7 +173,7 @@ def _in_short(checks, verdict: dict) -> str:
 
     said = notice_for({"checks": [c.to_dict() for c in checks], "verdict": verdict})
     if said:                                            # there is nothing to click in a terminal
-        return said.title + "\n" + re.sub(r"\bClick\b[^.]*\.", "The TGOS Security Dashboard says what to do.", said.body)
+        return said.title + "\n" + re.sub(r"\bClick\b[^.]*\.", "TGOS Security says what to do.", said.body)
     return f"This PC meets the security requirements\n{MEANS}" if verdict["state"] == "met" else ""         # nothing for met_on_virtual_tpm: the note above says what it means
 
 

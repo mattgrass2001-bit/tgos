@@ -74,7 +74,7 @@ def test_a_pc_whose_firmware_is_not_set_up_is_told_what_failed():
     n = notice.notice_for(status("not_met", ["SB-1", "IO-1"]))
     assert n.title == "This PC doesn't meet the anti-cheat requirements"
     assert n.body.startswith("Not met: Secure Boot and the memory protection (IOMMU). ")
-    assert "Easy Anti-Cheat" in n.body and "TGOS Security Dashboard" in n.body
+    assert "Easy Anti-Cheat" in n.body and "TGOS Security" in n.body
 
 
 def test_an_unverified_check_counts_and_a_long_list_is_cut():
@@ -116,7 +116,7 @@ def test_what_only_tgos_asks_for_is_not_told_as_a_demand_of_the_anti_cheats():
                      (status("not_met", ["PM-2"]), "a part of Protected Gaming Mode")):             # the PC is in that mode when this is said
         n = notice.notice_for(st)
         assert n.title == "This PC doesn't meet the security requirements"
-        assert n.body == f"Not met: {what}. Only TGOS asks for this, so it may not matter to your games. The TGOS Security Dashboard says what to do."
+        assert n.body == f"Not met: {what}. Only TGOS asks for this, so it may not matter to your games. TGOS Security says what to do."
     for st, what in ((unsigned, "the signature of the system"), (status("not_met", ["SB-1", "K-6"]), "Secure Boot and the start options")):
         n = notice.notice_for(st)
         assert "anti-cheat requirements" in n.title and n.body.startswith(f"Not met: {what}. Games with Easy Anti-Cheat for Linux may not start.")
@@ -707,7 +707,7 @@ def test_an_update_that_grub_did_not_start_is_told_with_both_causes():
     n = notice.update_notice_for(note("not_started"))
     assert n.title == "TGOS started the previous version" and n.page == "updates"
     assert n.body == ("This start runs 0.1.8 instead of the update 0.1.9. If you didn't pick 0.1.8 in the boot menu, the update couldn't start. "
-                      "Updates can load 0.1.9 again. To skip it, open the Updates page of the TGOS Security Dashboard. "
+                      "Updates can load 0.1.9 again. To skip it, open the Updates page of TGOS Security. "
                       "If the screen said \"bad shim signature\", the help page on the Updates page says what to do.")
     help_page = (REPO / "docs/when-something-goes-wrong.md").read_text()
     from tgos.dashboard import updates
@@ -718,13 +718,13 @@ def test_an_update_is_told_with_the_version_before_and_the_way_back():
     """The first start of a newer version (E-311, D-156): what changed under the player, and where to go back if a game stopped working."""
     n = notice.update_notice_for(note("updated", left="0.1.9", now="0.1.10"))
     assert n.title == "TGOS was updated to 0.1.10" and n.page == "updates"
-    assert n.body == ("This PC ran 0.1.9 before. If something stopped working since then, open the Updates page of the TGOS Security "
-                      "Dashboard. It says whether this PC can go back, and lets you do it.")      # no promise: some PCs cannot (review UP-3)
+    assert n.body == ("This PC ran 0.1.9 before. If something stopped working since then, open the Updates page of TGOS Security. "
+                      "It says whether this PC can go back, and lets you do it.")      # no promise: some PCs cannot (review UP-3)
     n = notice.update_notice_for(note("updated", left="", now=""))
     assert n.title == "TGOS was updated" and n.body.startswith("This PC ran an older version before. ")
 
 
-SKIP_IT = " Updates can load 0.1.9 again. To skip it, open the Updates page of the TGOS Security Dashboard."
+SKIP_IT = " Updates can load 0.1.9 again. To skip it, open the Updates page of TGOS Security."
 
 
 def test_a_way_back_that_is_not_on_the_list_is_told_without_saying_that_updates_skip_it():
@@ -756,8 +756,8 @@ def test_a_version_whose_next_starts_stopped_is_told_as_such_and_not_as_skipped(
     n = notice.update_notice_for(note("start_count_ended"))
     assert n.title == "TGOS started the previous version" and n.page == "updates"
     assert n.body == ("Version 0.1.9 didn't finish starting, or didn't pass its checks at the start, several times in a row, so this "
-                      "PC now runs 0.1.8. Updates can load 0.1.9 again. If this happens again, the help page on the Updates page of the "
-                      "TGOS Security Dashboard says what to do.")
+                      "PC now runs 0.1.8. Updates can load 0.1.9 again. If this happens again, the help page on the Updates page of "
+                      "TGOS Security says what to do.")
     assert "skip" not in n.body
     n = notice.update_notice_for(note("start_count_ended", left="", now=""))
     assert n.body.startswith("The version that ran before didn't finish starting, or didn't pass its checks at the start, several "

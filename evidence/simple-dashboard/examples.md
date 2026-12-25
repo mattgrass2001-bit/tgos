@@ -1329,10 +1329,10 @@ Last checked 20 s ago.
 What needs your attention
   ! An administrator account on this PC has no password
       Anyone at this PC, and any program, can change the whole system.
-      What to do: Log in to that account, open Konsole, run `passwd` and choose a password. Then press "Check now".
+      What to do: Log in to that account, open Terminal, run `passwd` and choose a password. Then press "Check now".
 
 How to do it
-  The commands: Konsole is the program for commands: open the start menu at the bottom left, type konsole and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -1369,10 +1369,10 @@ Last checked 20 s ago.
 What needs your attention
   ! The account root on this PC has no password
       Anyone at this PC, and any program, can change the whole system.
-      What to do: Open Konsole and run `sudo passwd -l root`. That locks the account, as TGOS comes; nothing needs it. Then press "Check now".
+      What to do: Open Terminal and run `sudo passwd -l root`. That locks the account, as TGOS comes; nothing needs it. Then press "Check now".
 
 How to do it
-  The commands: Konsole is the program for commands: open the start menu at the bottom left, type konsole and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot

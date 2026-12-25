@@ -860,13 +860,16 @@ def test_a_saved_report_is_read_in_plain_words(cases):
 
 def test_a_report_does_not_send_its_reader_to_the_window_that_is_open():
     """The same report is read in a terminal, where the name of the program is what somebody needs."""
-    for before, after in (("Open the TGOS Security Dashboard, or run: ujust tgos-status. It says what to do about this: Secure Boot is off.", "The Overview page says what to do about this: Secure Boot is off."),
-                          ("Open the TGOS Security Dashboard: it says what to do about each failed check.", "The Overview page says what to do about each failed check."),
-                          ("If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.",
-                           "If it began with an update of TGOS, the Updates page says whether this PC can go back.")):
+    for before, after in (("Open TGOS Security, or run: ujust tgos-status. It says what to do about this: Secure Boot is off.", "The Overview page says what to do about this: Secure Boot is off."),
+                          ("Open TGOS Security: it says what to do about each failed check.", "The Overview page says what to do about each failed check."),
+                          ("If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.",
+                           "If it began with an update of TGOS, the Updates page says whether this PC can go back."),
+                          ("TGOS Security says what to do. To see it, open TGOS Security.", "The Overview page says what to do. To see it, open the Overview page."),
+                          ("The Updates page of the TGOS Security Dashboard says it. Open the TGOS Security Dashboard: it says more. The TGOS Security Dashboard says it.",      # a report of version 0.1.10
+                           "The Updates page says it. The Overview page says more. The Overview page says it.")):
         assert S.report_line(before) == (after, "")
-    theirs = [t for name in ("whygame.py", "graphics.py") for _n, t in said_in(REPO / "src/tgos" / name, None) if "Security Dashboard" in t]
-    assert theirs and not [t for t in theirs if re.search("Security Dashboard|ujust tgos-status", S.report_line(t)[0])]
+    theirs = [t for name in ("whygame.py", "graphics.py") for _n, t in said_in(REPO / "src/tgos" / name, None) if "TGOS Security" in t]
+    assert theirs and not [t for t in theirs if re.search("TGOS Security|ujust tgos-status", S.report_line(t)[0])]
 
 
 def test_an_advice_that_a_report_cut_into_two_lines_is_read_as_one(cases):

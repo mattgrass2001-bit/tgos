@@ -1595,7 +1595,7 @@ def test_a_server_that_goes_on_naming_an_old_version_is_told_after_two_weeks(des
     from tgos.dashboard import notice
     n = notice.update_notice_for(notes[35])
     assert (n.title, n.body) == ("The daily update hasn't worked for 2 weeks", "This PC still runs 0.1.9. A newer version of TGOS is out, but the update server didn't offer it at the last update. "
-                                 "The help page on the Updates page of the TGOS Security Dashboard says how to load it.")
+                                 "The help page on the Updates page of TGOS Security says how to load it.")
     days.shows = {**TIMER_ON, "uupd.service": RAN}
     assert desk.main(["x", "status", "--json"]) == 0
     seen = json.loads(capsys.readouterr().out)

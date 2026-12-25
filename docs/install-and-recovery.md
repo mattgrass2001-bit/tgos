@@ -409,8 +409,8 @@ Secure Boot was on then. To drop the switch before the restart: `sudo rpm-ostree
 
 ## 3. Check what you got
 
-**With the mouse,** after the login: click the first icon in the bar at the bottom, type `TGOS` and open the **TGOS Security
-Dashboard**. The button with the two arrows at the top left checks again. What you see depends on the version:
+**With the mouse,** after the login: click the first icon in the bar at the bottom, type `TGOS` and open **TGOS
+Security**. The button with the two arrows at the top left checks again. What you see depends on the version:
 
 - **After 0.1.10,** the app opens in a simple view ([D-325](decisions.md#d-325), [pictures](../evidence/simple-dashboard/README.md)). It says at
   the top whether this PC meets the security requirements. If not, "What needs your attention" says what is wrong and what to do. The switch

@@ -162,7 +162,7 @@ Epic's launcher found a problem with the memory protection (IOMMU) and "Somethin
 
 What you can do
 ---------------
-  The Updates page of the TGOS Security Dashboard says whether there's a newer TGOS. If it doesn't help, ask Epic's support about "SomethingNew", and send them the words that are quoted below.
+  The Updates page of TGOS Security says whether there's a newer TGOS. If it doesn't help, ask Epic's support about "SomethingNew", and send them the words that are quoted below.
 
 Details
 -------
@@ -1020,7 +1020,7 @@ Game X closed after 14 seconds: its anti-cheat needs Secure Boot
 ================================================================
 2026-12-16 05:03
 
-Secure Boot isn't on. That's most likely why the game closed. Open the TGOS Security Dashboard and press "Check now". The Overview page then says what to do.
+Secure Boot isn't on. That's most likely why the game closed. Open TGOS Security and press "Check now". The Overview page then says what to do.
 
 Details
 -------
@@ -1235,7 +1235,7 @@ Game X closed after 50 minutes: the graphics card stopped responding
 What you can do
 ---------------
   If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1263,7 +1263,7 @@ Game X closed after 5 minutes: the graphics card stopped responding
 What you can do
 ---------------
   If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1292,7 +1292,7 @@ What you can do
 ---------------
   If the screen stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
   If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1372,7 +1372,7 @@ Game X closed after 50 minutes: a part of the desktop crashed
 
 What you can do
 ---------------
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1505,7 +1505,7 @@ What you can do
   If Game X is frozen, close it with Alt+F4 and start it again. If it doesn't close, press Stop in Steam, or say yes if the system asks whether to end it. The same goes for any other program that froze or closed.
   This can happen once in a while on any system, and you don't need to fix anything.
   If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1534,7 +1534,7 @@ What you can do
   Save what you can in other programs.
   Restart the PC before you play again. If the screen stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
   If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1563,7 +1563,7 @@ What you can do
 ---------------
   This can happen once in a while on any system, and you don't need to fix anything.
   If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1592,7 +1592,7 @@ What you can do
 ---------------
   If the screen ever stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
   If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1612,14 +1612,14 @@ It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, 
 
 What you can do
 ---------------
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
   To report it to the people who make the program, send them what's under Details.
 
 Details
 -------
   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## The same program on a third day: the last notice about it
@@ -1633,14 +1633,14 @@ It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, 
 
 What you can do
 ---------------
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
   To report it to the people who make the program, send them what's under Details.
 
 Details
 -------
   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## A program that had finished, and crashed while it cleaned up (saved, no notice)
@@ -1654,14 +1654,14 @@ It had already finished when it hit an error at 05:04, so there's nothing you ne
 
 What you can do
 ---------------
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
   To report it to the people who make the program, send them what's under Details.
 
 Details
 -------
   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## The same program again, inside the graphics driver, with its last words
@@ -1675,7 +1675,7 @@ It hit an error inside the graphics driver at 05:04 and had to stop. That's the 
 
 What you can do
 ---------------
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
   To report it to the people who make the program, send them what's under Details.
 
 Details
@@ -1684,7 +1684,7 @@ Details
   The file that crashed: "/usr/bin/kate".
   The crash was in "libgallium-26.1.4.so", a part of the graphics driver.
   Before it crashed, it wrote: "terminate called after throwing an instance of 'std::bad_alloc'".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## A game that a launcher started which TGOS doesn't know
@@ -1704,7 +1704,7 @@ Details
 -------
   05:04:34: the system recorded its crash (signal 11: the program used a wrong memory address).
   The file that crashed: "~/Games/Celeste/Celeste.bin.x86_64".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## A program, and the graphics card had stopped responding
@@ -1719,7 +1719,7 @@ Just before that, the card stopped responding, and the driver restarted it. That
 What you can do
 ---------------
   If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1728,7 +1728,7 @@ Details
   At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
   Its last line about it: "GPU reset(1) succeeded!".
   It named the program whose work it stopped: "kwin_wayland". That's no proof of a fault in it: the game, the driver or the card itself can be the cause.
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## A program, and the PC's memory was full
@@ -1748,7 +1748,7 @@ Details
 -------
   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## A program, and the PC had just woken up
@@ -1762,14 +1762,14 @@ Some programs can't go on after the PC has slept. That's most likely why it cras
 
 What you can do
 ---------------
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
   To report it to the people who make the program, send them what's under Details.
 
 Details
 -------
   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## A program, and the disk is full
@@ -1785,7 +1785,7 @@ Details
 -------
   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## Two programs within seconds
@@ -1799,14 +1799,14 @@ Kate and "My tool" crashed within seconds of each other, at 05:04. That can have
 
 What you can do
 ---------------
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
   05:04:34: the system recorded the crash of Kate (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/kate".
   05:04:35: the system recorded the crash of "My tool" (signal 11: the program used a wrong memory address).
-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## The desktop, and what went with it
@@ -1821,7 +1821,7 @@ The program that draws all windows (KWin) crashed at 05:04, and the system start
 What you can do
 ---------------
   If it keeps happening, restart the PC.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1829,7 +1829,7 @@ Details
   The file that crashed: "/usr/bin/kwin_wayland".
   05:04:34: the system recorded the crash of Kate (signal 6: the program gave up by itself).
   05:04:35: the system recorded the crash of "My tool" (signal 11: the program used a wrong memory address).
-  The technical record: run coredumpctl info 4002 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4002 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## The part of the desktop that shows Steam and games
@@ -1844,13 +1844,13 @@ The part that shows Steam, most games and some other programs (Xwayland) crashed
 What you can do
 ---------------
   If it keeps happening, restart the PC.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
   05:04:36: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/Xwayland".
-  The technical record: run coredumpctl info 4002 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4002 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```
 
 ## The taskbar
@@ -1865,11 +1865,11 @@ The program behind the taskbar and the wallpaper crashed at 05:04, and the syste
 What you can do
 ---------------
   If it keeps happening, restart the PC.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
   05:04:36: the system recorded its crash (signal 6: the program gave up by itself).
   The file that crashed: "/usr/bin/plasmashell".
-  The technical record: run coredumpctl info 4002 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+  The technical record: run coredumpctl info 4002 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```

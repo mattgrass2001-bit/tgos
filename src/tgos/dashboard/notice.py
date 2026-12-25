@@ -1,6 +1,6 @@
 """`tgos-dashboard --login-notice`: one notice at the login when this start does not meet the anti-cheat requirements, or could not be checked (E-135, D-062).
 
-A new player learns whether the PC meets the requirements only from the TGOS Security Dashboard, which nobody has told them
+A new player learns whether the PC meets the requirements only from TGOS Security, which nobody has told them
 about. A PC with the IOMMU off in firmware, or Secure Boot off, is NOT MET, and the first sign is a game that does not start
 (evidence/fixes/first-boot/README.md, row 7). So at the login (an XDG autostart entry, org.tgos.LoginNotice.desktop) this
 reads the result that tgos-status.service wrote for this start, and shows one desktop notice if it is not met, with the
@@ -96,7 +96,7 @@ class LoginNotice:
 
 
 NO_RESULT = LoginNotice("This PC's security check didn't finish",
-                        "Open the TGOS Security Dashboard and press \"Check now\". If that doesn't work either, restart the PC.")
+                        "Open TGOS Security and press \"Check now\". If that doesn't work either, restart the PC.")
 
 
 def notice_for(status: dict) -> LoginNotice | None:
@@ -124,9 +124,9 @@ def notice_for(status: dict) -> LoginNotice | None:
     what = f"Not met: {words(called[:4] + (['more'] if len(called) > 4 else []))}. " if called else ""
     if called and all(cid in OWN or name == OLD_LOADER_SHORT for cid, name in zip(names, called)):
         return LoginNotice("This PC doesn't meet the security requirements",
-                           f"{what}Only TGOS asks for this, so it may not matter to your games. The TGOS Security Dashboard says what to do.")
+                           f"{what}Only TGOS asks for this, so it may not matter to your games. TGOS Security says what to do.")
     return LoginNotice("This PC doesn't meet the anti-cheat requirements",
-                       f"{what}Games with Easy Anti-Cheat for Linux may not start. The TGOS Security Dashboard says what to do.")
+                       f"{what}Games with Easy Anti-Cheat for Linux may not start. TGOS Security says what to do.")
 
 
 def _version(value, most: int = 64) -> str:
@@ -158,7 +158,7 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         return None
     left, now = _version(note.get("left")), _version(note.get("now"))
     kind = note.get("kind")
-    page = "the Updates page of the TGOS Security Dashboard"          # a click opens it; its link "Help page" leads to docs/when-something-goes-wrong.md
+    page = "the Updates page of TGOS Security"          # a click opens it; its link "Help page" leads to docs/when-something-goes-wrong.md
     trouble = _version(note.get("trouble"), 300).replace("`", '"')                # a notice shows no command in letters of its own
     lost = _few(_version(note.get("lost"), 300))            # packages and the like that went with what did not start (KI-416)
     missing = f"What you changed with rpm-ostree since then is gone too: {lost}. Make the change again if you need it." if lost else ""

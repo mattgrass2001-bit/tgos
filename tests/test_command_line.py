@@ -200,7 +200,7 @@ def test_nothing_is_called_met_on_a_virtual_tpm(status):
 def test_the_terminal_has_nothing_to_click(status, monkeypatch):
     from tgos.dashboard import notice
     monkeypatch.setattr(notice, "notice_for", lambda doc: notice.LoginNotice("TGOS: a title", "What happened. Click to see what to do."))
-    assert last(status(SB_1="fail")[1]) == ["TGOS: a title", "What happened. The TGOS Security Dashboard says what to do."]
+    assert last(status(SB_1="fail")[1]) == ["TGOS: a title", "What happened. TGOS Security says what to do."]
 
 
 def test_the_json_carries_the_result_alone(status):

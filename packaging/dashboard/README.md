@@ -1,4 +1,4 @@
-# TGOS Security Dashboard — packaging
+# TGOS Security — packaging
 
 GTK4 + libadwaita (PyGObject) dashboard that shows the platform-integrity state measured by the TGOS policy
 engine, the last remote attestation, the current boot mode and per-game platform readiness. Its pages are Overview, All checks,

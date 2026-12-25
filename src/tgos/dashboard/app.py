@@ -63,43 +63,25 @@ CHECKING = "Checking this PC now. It takes a few seconds."
 READING = "Looking for your games. A disk that was asleep takes a few seconds."
 LIBRARY_NOTE = re.compile(r"Your game libraries |Only Steam's games are shown")           # how a note of sources.read_library_in_time begins
 
+# The measures of the look (packaging/look/README.md): corners of 4 for small things, two weights, three sizes. Colors by name only, so that light, dark and a chosen accent color come by themselves.
 CSS = """
-.tgos-badge { border-radius: 999px; padding: 1px 8px; font-size: 0.78em; font-weight: 800; letter-spacing: 0.04em; }
-.tgos-basis-measured { background-color: rgba(53,132,228,0.18); color: #1a5fb4; }
-.tgos-basis-runtime { background-color: rgba(246,211,45,0.35); color: #7a5600; }
-.tgos-basis-tpm { background-color: rgba(145,65,172,0.18); color: #613583; }
-.tgos-basis-mixed { background-color: rgba(38,162,105,0.18); color: #1d6b48; }
-.tgos-basis-attester { background-color: rgba(230,97,0,0.18); color: #8f3b00; }
-.tgos-basis-mixed-attester { background-color: rgba(38,162,105,0.12); color: #8f3b00; border: 1px dashed #c64600; }
-.tgos-gating { background-color: rgba(28,113,216,0.12); color: #1c3f6e; border: 1px solid #1c71d8; }
-.tgos-basis-reference, .tgos-basis-other { background-color: rgba(119,118,123,0.20); color: #3d3846; }
-.tgos-prov { border-radius: 4px; padding: 0px 6px; font-size: 0.78em; font-weight: 800; border-width: 1px; border-style: solid; }
-.tgos-prov-local { border-color: #5e5c64; color: #3d3846; }
-.tgos-prov-verifier { border-color: #613583; color: #613583; background-color: rgba(145,65,172,0.08); }
-.tgos-virtual { background-color: #c64600; color: #ffffff; }
-.tgos-dev { background-color: #1c1c1c; color: #f6d32d; }
-.tgos-installed { background-color: #1a5fb4; color: #ffffff; }
-.tgos-tile { padding: 12px 14px; }
-.tgos-tile-title { font-weight: 700; }
-.tgos-verdict { padding: 16px 18px; }
-.tgos-verdict-label { font-size: 1.6em; font-weight: 900; }
-.tgos-mono { font-family: monospace; font-size: 0.9em; }
-.tgos-section-note { font-size: 0.92em; }
-.tgos-hero-title { font-size: 1.45em; font-weight: 800; }
-.tgos-read .subtitle { font-size: 1em; opacity: 1; }
+.tgos-badge { border-radius: 4px; padding: 1px 6px; font-size: 90%; font-weight: 600; }
+.tgos-badge:not(.tgos-prov) { background-color: alpha(currentColor, 0.1); }
+.tgos-prov { box-shadow: inset 0 0 0 1px alpha(currentColor, 0.3); }
+.tgos-badge.tgos-gating { background-color: alpha(@accent_bg_color, 0.22); }
+.tgos-badge.tgos-virtual, .tgos-badge.tgos-dev { background-color: @warning_bg_color; color: @warning_fg_color; }
+.tgos-badge.tgos-installed { background-color: @accent_bg_color; color: @accent_fg_color; }
+.tgos-tile { padding: 12px 16px; }
+.tgos-verdict { padding: 16px; }
+.tgos-tile-title { font-weight: 600; }
+.tgos-verdict-label, .tgos-hero-title { font-size: 135%; font-weight: 600; }
+.tgos-mono { font-family: monospace; font-size: 90%; }
+.tgos-section-note { font-size: 90%; }
+.tgos-read .subtitle { font-size: 100%; opacity: 1; }
 button.tgos-working:disabled { filter: none; opacity: 1; }
-@keyframes tgos-bone { from { opacity: 1; } to { opacity: 0.4; } }
-.tgos-bone { background-color: alpha(currentColor, 0.14); border-radius: 6px; }
-.tgos-moves { animation: tgos-bone 0.8s ease-in-out infinite alternate; }
-.tgos-dark .tgos-basis-measured { color: #99c1f1; }
-.tgos-dark .tgos-basis-runtime { color: #f8e45c; }
-.tgos-dark .tgos-basis-tpm { color: #dc8add; }
-.tgos-dark .tgos-basis-mixed { color: #8ff0a4; }
-.tgos-dark .tgos-basis-attester, .tgos-dark .tgos-basis-mixed-attester { color: #ffbe6f; }
-.tgos-dark .tgos-gating { color: #99c1f1; }
-.tgos-dark .tgos-basis-reference, .tgos-dark .tgos-basis-other { color: #deddda; }
-.tgos-dark .tgos-prov-local { border-color: #c0bfbc; color: #deddda; }
-.tgos-dark .tgos-prov-verifier { border-color: #dc8add; color: #dc8add; }
+@keyframes tgos-bone { from { opacity: 1; } to { opacity: 0.53; } }
+.tgos-bone { background-color: alpha(currentColor, 0.15); border-radius: 4px; }
+.tgos-moves { animation: tgos-bone 0.7s ease-in-out infinite alternate; }
 """
 
 
@@ -136,26 +118,20 @@ def status_word(status: str, text: str | None = None) -> Gtk.Label:
     return lb
 
 
-def basis_badge(kind: str, text: str, tooltip: str = "") -> Gtk.Label:
-    lb = label(text, "tgos-badge", f"tgos-basis-{kind}", wrap=False)
+def flag_badge(text: str, css: str, tooltip: str) -> Gtk.Label:
+    lb = label(re.sub("(?i)tpm", "TPM", text.capitalize()), "tgos-badge", css, wrap=False)
     lb.set_valign(Gtk.Align.CENTER)
-    lb.set_tooltip_text(tooltip or "Basis of this result")
+    lb.set_tooltip_text(tooltip)
     return lb
+
+
+def basis_badge(text: str, tooltip: str = "") -> Gtk.Label:
+    return flag_badge(text, "", tooltip or "Basis of this result")
 
 
 def provenance_badge(prov: str) -> Gtk.Label:
     short, title, text = PROVENANCE.get(prov, (prov.upper(), prov, ""))
-    lb = label(short, "tgos-prov", f"tgos-prov-{prov}", wrap=False)
-    lb.set_valign(Gtk.Align.CENTER)
-    lb.set_tooltip_text(f"{title}: {text}")
-    return lb
-
-
-def flag_badge(text: str, css: str, tooltip: str) -> Gtk.Label:
-    lb = label(text, "tgos-badge", css, wrap=False)
-    lb.set_valign(Gtk.Align.CENTER)
-    lb.set_tooltip_text(tooltip)
-    return lb
+    return flag_badge(short, "tgos-prov", f"{title}: {text}")
 
 
 def hbox(spacing: int = 6, *children) -> Gtk.Box:
@@ -374,16 +350,16 @@ def check_row(r: CheckRow, stale: bool = False) -> Adw.ActionRow | Adw.ExpanderR
         sub += f"\nRemediation: {r.remediation}"
     if r.plain:                          # shown and not counted: plain words first, the technical text one click away (D-258)
         row = details_row(r.plain_title, r.plain, not_green(r.shown, stale))
-        row.add_suffix(flag_badge("DOES NOT COUNT", "tgos-basis-other", plain.NOTES_TEXT))      # an ExpanderRow puts the last one first
+        row.add_suffix(flag_badge("DOES NOT COUNT", "", plain.NOTES_TEXT))      # an ExpanderRow puts the last one first
         row.add_suffix(status_word(not_green(r.shown, stale), r.shown_label))
         inner = action_row(f"{r.id}  {r.title}", f"Technical result: {r.status_label}. {sub}")
-        inner.add_suffix(basis_badge(r.basis_kind, r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
+        inner.add_suffix(basis_badge(r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
         inner.add_suffix(provenance_badge(r.provenance))
         row.add_row(inner)
         return row
     row = action_row(f"{r.id}  {r.title}", sub, not_green(r.status, stale))
     row.add_suffix(status_word(not_green(r.status, stale), r.status_label))
-    row.add_suffix(basis_badge(r.basis_kind, r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
+    row.add_suffix(basis_badge(r.basis_label, BASIS.get(r.basis, ("", "", ""))[2]))
     row.add_suffix(provenance_badge(r.provenance))
     if r.eac_v2:   # D-009: the verdict's check list, as the view-model resolved it (Epic's list + K-6 + PM-2 + K-10)
         row.add_suffix(flag_badge("COUNTS IN VERDICT", "tgos-gating", GATING_TEXT))
@@ -395,7 +371,7 @@ def check_row(r: CheckRow, stale: bool = False) -> Adw.ActionRow | Adw.ExpanderR
 # ----------------------------------------------------------------------------------------------------------------
 class DashboardWindow(Adw.ApplicationWindow):
     def __init__(self, app: Adw.Application, args):
-        super().__init__(application=app, title="TGOS Security Dashboard")
+        super().__init__(application=app, title="TGOS Security")
         self.args = args
         self.model: DashboardModel | None = None
         self.status_override: dict | None = None
@@ -519,8 +495,6 @@ class DashboardWindow(Adw.ApplicationWindow):
         sm = Adw.StyleManager.get_default()
         if args.dark:
             sm.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
-        sm.connect("notify::dark", lambda *_: self._apply_dark())
-        self._apply_dark()
         self.apply_view()
         self.reload()
         every = Gtk.EventControllerLegacy(propagation_phase=Gtk.PropagationPhase.CAPTURE)                     # before any button on the pages
@@ -638,12 +612,6 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.show_library()
 
     # ---- data ---------------------------------------------------------------------------------------------------
-    def _apply_dark(self):
-        if Adw.StyleManager.get_default().get_dark():
-            self.add_css_class("tgos-dark")
-        else:
-            self.remove_css_class("tgos-dark")
-
     def reload(self, status_override: dict | None = None):
         a, files = self.args, root_files()
         if status_override is not None or files[:1] != self.files[:1]:        # what pkexec said counts until root's own snapshot is replaced
@@ -1240,7 +1208,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         # boot mode
         md = m.mode
         mode_head = headline(status_icon(md.status, 24), label("Current boot mode", "tgos-tile-title"), label(md.label, "title-3"),
-                             badges=[basis_badge("measured", "MEASURED", BASIS["measured"][2]), provenance_badge("local")])
+                             badges=[basis_badge("MEASURED", BASIS["measured"][2]), provenance_badge("local")])
         btns = vbox(8)
         reasons = []
         for target in ("protected", "general"):
@@ -1278,7 +1246,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             title = hbox(6, status_icon(t.status, 18), label(t.title, "tgos-tile-title", max_chars=22))
             badges = hbox(4)
             for b in t.bases:
-                badges.append(basis_badge(b.kind, b.label, b.tooltip))
+                badges.append(basis_badge(b.label, b.tooltip))
             badges.append(provenance_badge(t.provenance))
             if t.virtual:
                 badges.append(flag_badge("VIRTUAL", "tgos-virtual", "Result describes virtual hardware"))
@@ -1344,7 +1312,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         g = group("How to read the badges", "Basis = where a result comes from. Provenance = who evaluated it.")
         for b in lg["basis"]:
             row = action_row(b["label"], b["text"])
-            row.add_prefix(basis_badge(b["kind"], b["label"]))
+            row.add_prefix(basis_badge(b["label"]))
             g.add(row)
         for p in lg["provenance"]:
             row = action_row(p["title"], p["text"])
@@ -2009,11 +1977,11 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.run_command(argv, done)
 
     def on_about(self):
-        text = (f"TGOS Security Dashboard {__version__}\n\nShows the platform-integrity state measured by the TGOS "
+        text = (f"TGOS Security {__version__}\n\nShows the platform-integrity state measured by the TGOS "
                 "policy engine (run as root) and the last remote attestation. Whether a game lets you play is up "
                 "to its publisher and its anti-cheat.")
         if not self.advanced:
-            text = f"TGOS Security Dashboard {__version__}\n\n{simple.ABOUT}"
+            text = f"TGOS Security {__version__}\n\n{simple.ABOUT}"
         self.alert("About", text)
 
     # ---- screenshots (headless evidence) ----------------------------------------------------------------------
@@ -2094,7 +2062,7 @@ class DashboardApp(Adw.Application):
         view = Adw.ToolbarView()
         view.add_top_bar(Adw.HeaderBar())
         view.set_content(words)
-        w = Adw.ApplicationWindow(application=self, title="TGOS Security Dashboard")
+        w = Adw.ApplicationWindow(application=self, title="TGOS Security")
         w.set_default_size(620, 320)
         w.set_content(view)
         w.present()
