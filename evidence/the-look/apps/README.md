@@ -70,3 +70,27 @@ Level: VIRTUAL. The case `the-apps-that-are-not-kdes` of `lab/edge-cases.py`, wi
 A rehearsal of the welcome in the unpacked base with the case's own screen reader showed two more things (UNIT). In GTK 4 a button's own word goes before the name that the program
 gives it, so three buttons were called "Open"; now they are "Open the Store", "Open Setup Portal" and "Open the start menu". And one of several choices can be picked by the keyboard
 (Tab, then Left or Right), but offers a screen reader no press of its own.
+
+**Second run, 2026-12-25 02:09 UTC, commit `e3125c0c`** ([the run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51705233621)): 27 checks passed, 7 failed. The case
+`the-system-says-its-own-name` passed in the same run (8 checks).
+
+Seen: the welcome opens for a new account as the only window, the keys choose light and dark and the desktop follows at once, Steam starts after "Done" and again at the second sign-in.
+The store, System Updater, Disks, Firewall, Input Remapper, Web Apps, Lutris and the dashboard open in the look and stay open while the desktop changes to light. No program reported a rule it cannot read.
+
+| What failed | Why | Now |
+|---|---|---|
+| "its button opens Setup Portal", "setup-portal opens" and "is still open" | A fault of the case. The pictures show the window, opened from the welcome, in dark and in light. It runs under the name of Bazzite's program, `yafti_gtk.py`, and the case looked for another | The case looks for that name |
+| "nothing opens by itself any more": Steam did | A fault of the case. Its own command to take Steam's autostart file away held the word it was ending programs by, and ended itself first | Two commands |
+| The store did not open the page of a program, and so installed nothing | Open: [KI-653](../../../docs/known-issues.md) | |
+| "none of them has crashed": System Updater ended with SIGABRT | Open: [KI-654](../../../docs/known-issues.md) | The case closes windows with Alt+F4, as a person does |
+
+**The whole desktop** with this part in it (commit `c9bfd3f2`, [the run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51700175189)): `the-look-on-the-desktop` passed with 38 checks and
+`the-system-says-its-own-name` with 8.
+
+## Test runs still owed
+
+- `the-apps-that-are-not-kdes` with the corrected case, on an image that has the notices and the calendar of the look too. It has not passed yet.
+- A program that is installed from the store by a press, on a whole PC. Until then this was seen in a container only (E-1043).
+- The windows in German and in Arabic, at a scale of 2, and with letters of 14 points.
+- A measurement of how fast these windows open and answer (`bench/uiperf.py` has no steps for them).
+- A second review by somebody who did not write this part. The pictures were compared with the other parts of the look; the code was not reviewed.

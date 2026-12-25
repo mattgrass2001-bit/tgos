@@ -2720,7 +2720,7 @@ class Apps(Look):
             return int(not self.steam), ""
         if command.startswith("systemctl --user is-active app-steam@autostart.service"):
             return int(not self.steam), ""
-        if command == "pgrep -u tgos -f '[t]gos/setup-portal'":
+        if command == "pgrep -u tgos -f '[y]afti_gtk.py'":
             return int(not self.portal), ""
         if command.startswith("pgrep -u tgos -f "):
             return int("a program that stays" in self.lacks and "disks" in command), ""

@@ -7612,7 +7612,7 @@ for old, new in (('"plasmashell" in (program.get_name() or "")', "program.get_pr
 # what a person opens that is not made by KDE: name of the picture, command, what the window's process is called, a word that must be in it, seconds until it is ready
 OTHER_APPS = [
     ("store", "gtk4-launch io.github.kolunmi.Bazaar", "[b]azaar", "", 40),
-    ("setup-portal", "gtk-launch io.github.ublue_os.yafti_gtk", "[t]gos/setup-portal", "Apps", 10),
+    ("setup-portal", "gtk-launch io.github.ublue_os.yafti_gtk", "[y]afti_gtk.py", "Apps", 10),
     ("system-updater", "gtk-launch io.github.rfrench3.bazzite-updater", "[b]azzite-updater", "", 15),
     ("disks", "gnome-disks", "[g]nome-disks", "", 10),
     ("firewall", "firewall-config", "[f]irewall-config", "", 10),
@@ -7686,16 +7686,16 @@ def the_apps_that_are_not_kdes(v: Edge):
     v.r.check("Done" in in_app(v, welcome), "the third page is the last")
     in_app(v, welcome, "Open Setup Portal")
     wait(8)
-    v.r.check(v.yes("pgrep -u tgos -f '[t]gos/setup-portal'"), "its button opens Setup Portal")
+    v.r.check(v.yes("pgrep -u tgos -f '[y]afti_gtk.py'"), "its button opens Setup Portal")
     v.picture("apps-03-welcome-and-portal")
-    v.out("pkill -u tgos -f '[t]gos/setup-portal'")
+    v.out("pkill -u tgos -f '[y]afti_gtk.py'")
     in_app(v, welcome, "Done")
     wait(8)
     said = v.answer(state).split()
     v.r.check(said[:1] == ["done"] and "steam.desktop" in said and v.yes("systemctl --user is-active app-steam@autostart.service || pgrep -u tgos -fa '[b]azzite-steam|[s]team'"), f"after it Steam starts, now and at every later sign-in: {said}")
     wait(15)
     v.picture("apps-04-steam-starts")
-    v.out("systemctl --user stop app-steam@autostart.service; pkill -u tgos -f '[s]team'; rm -f ~/.config/autostart/steam.desktop")
+    v.out("rm -f ~/.config/autostart/steam.desktop; systemctl --user stop app-steam@autostart.service")
 
     keys(v, 0.1, "meta_l")
     wait(4)
@@ -7726,8 +7726,10 @@ def the_apps_that_are_not_kdes(v: Edge):
         v.r.check(v.yes(f"pgrep -u tgos -f '{process}'"), f"{name} is still open after the change to light")
         v.out(f"{choose}{LOOKS[0]}")
         wait(3)
-        v.out(f"pkill -u tgos -f '{process}'; systemctl --user stop lab-app-{name}")
-        wait(2)
+        keys(v, 0.1, "alt", "f4")                                                                       # as a person closes it: a program that is told to end can fail at that
+        wait(4)
+        v.out(f"systemctl --user stop lab-app-{name}")
+        v.out(f"pkill -u tgos -f '{process}'")                                                          # by itself: in a longer line it can find its own shell and end that
 
     app, store = "org.gnome.Calculator", "[b]azaar"
     v.out(f"{opened} --unit=lab-store gtk4-launch io.github.kolunmi.Bazaar appstream://{app}")
