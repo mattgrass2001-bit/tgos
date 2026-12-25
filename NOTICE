@@ -36,6 +36,11 @@ source, and the README or record next to it names that source.
 - packaging/look/draw/lines.json: outlines of line icons from Lucide 1.96.0
   (https://lucide.dev), ISC license, some of them from Feather, MIT license
   (packaging/look/draw/LICENSE.lucide).
+- packaging/look/taskbar/ToolTipInstance.qml has parts of KDE Plasma's file of
+  the same name, LGPL-2.0-or-later, Copyright (C) the authors named in it. The
+  build of the image changes more files of KDE Plasma's task manager, which
+  are not in this repository, and writes a dated line into each; they keep
+  KDE's licenses (packaging/look/taskbar.py).
 - docs/upstream/patches/: drafts of patches for other projects. A patch for
   the Linux kernel is under the kernel's licence, GPL-2.0-only, and so is the
   kernel test change evidence/upstream-iommu-2026-12-15/test-only-sleep.diff.

@@ -7,6 +7,6 @@ Exec=tgos-dashboard
 Icon=org.tgos.Dashboard
 Terminal=false
 Categories=System;Security;Monitor;
-Keywords=secure boot;tpm;anti-cheat;attestation;lockdown;iommu;measured boot;
+Keywords=security;update;updates;problem;crash;secure boot;tpm;anti-cheat;attestation;lockdown;iommu;measured boot;
 StartupNotify=true
 StartupWMClass=org.tgos.Dashboard

@@ -288,7 +288,7 @@ def checkout(tmp_path, server):
     (web / "small-1.rpm").write_bytes(b"\xed\xab\xee\xdb\0small\r\n")
     repo = tmp_path / "repo"
     for part in ("lab", "image", "src/tgos", "data", "packaging"):
-        shutil.copytree(REPO / part, repo / part, ignore=shutil.ignore_patterns("__pycache__", "wallpapers", "fetched"))
+        shutil.copytree(REPO / part, repo / part, symlinks=True, ignore=shutil.ignore_patterns("__pycache__", "wallpapers", "fetched"))
     build = repo / "packaging/look/build"
     (build / "packages.txt").write_text(f"{SUM((web / 'small-1.rpm').read_bytes())}  {at}/small-1.rpm\n")
     for sources in build.glob("*/sources.txt"):

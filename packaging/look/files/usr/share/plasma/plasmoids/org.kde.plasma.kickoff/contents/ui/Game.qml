@@ -19,13 +19,13 @@ Item {
     Accessible.onPressAction: activated()
 
     scale: area.pressed ? 0.97 : 1
-    Behavior on scale { NumberAnimation { duration: area.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: area.pressed ? Easing.OutQuad : Easing.OutBack } }
+    Behavior on scale { NumberAnimation { duration: area.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
 
     Rectangle {
         id: card
         anchors { left: parent.left; right: parent.right; top: parent.top }
         height: Math.round(width * 215 / 460)
-        radius: 10
+        radius: 8
         color: Qt.alpha(Kirigami.Theme.textColor, 0.08)
 
         Text {
@@ -34,7 +34,7 @@ Item {
             text: game.modelData.name
             textFormat: Text.PlainText
             color: Kirigami.Theme.textColor
-            font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize + 1; weight: Font.DemiBold }
+            font: Fonts.title
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap

@@ -52,7 +52,7 @@ TILES = {
 # the icon names that get a tile
 APPS = {
     "files": "org.kde.dolphin system-file-manager file-manager org.gnome.Nautilus",
-    "browser": "internet-web-browser web-browser applications-internet",
+    "browser": "internet-web-browser web-browser applications-internet org.tgos.browser",
     "games": "applications-games input-gamepad-app",
     "store": "io.github.kolunmi.Bazaar plasmadiscover org.kde.discover system-software-install",
     "settings": "preferences-system systemsettings org.kde.systemsettings",
@@ -60,7 +60,7 @@ APPS = {
     "monitor": "utilities-system-monitor org.kde.plasma-systemmonitor org.gnome.SystemMonitor",
     "music": "multimedia-audio-player org.kde.elisa elisa",
     "video": "multimedia-video-player multimedia-player org.kde.haruna",
-    "photos": "multimedia-photo-viewer org.kde.gwenview gwenview",
+    "photos": "multimedia-photo-viewer org.kde.koko koko org.kde.gwenview gwenview",
     "document": "graphics-viewer-document org.kde.okular okular",
     "notes": "accessories-text-editor kwrite org.kde.kwrite",
     "code": "kate org.kde.kate",

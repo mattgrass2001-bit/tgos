@@ -4,7 +4,7 @@ Everything that makes the desktop look like TGOS is in this folder: colors, icon
 pictures of the login and lock screen. The image build runs `install.sh` like every other `packaging/*/install.sh`. **A version without the look is a build
 without this folder**, and without the section "The desktop looks different after an update" of [the help page](../../docs/when-something-goes-wrong.md). An account that
 has used the look gets KDE's own settings back at its next login in such a version (`files/usr/share/tgos/look-is-gone.sh`). Why it is built this way, and what was
-rejected: [D-415 to D-418](../../docs/decisions.md#d-415). What was seen where: [evidence/the-look](../../evidence/the-look/README.md).
+rejected: [D-415 to D-419](../../docs/decisions.md#d-415). What was seen where: [evidence/the-look](../../evidence/the-look/README.md).
 
 | Part | Where | Written by |
 |---|---|---|
@@ -17,7 +17,9 @@ rejected: [D-415 to D-418](../../docs/decisions.md#d-415). What was seen where: 
 | The bar of a new account, which "Add Panel" offers too | `files/usr/share/plasma/layout-templates/org.tgos.bar` | by hand |
 | The start menu: games, pinned programs, search, power | `files/usr/share/plasma/plasmoids/org.kde.plasma.kickoff`, `files/usr/libexec/tgos/recent-games` | by hand |
 | The status panel: network, sound, Bluetooth, brightness, power, Do Not Disturb, dark mode | `files/usr/share/plasma/plasmoids/org.kde.plasma.volume` | by hand |
-| What both are made of: buttons, lines, switches, sliders, placeholders, motion | `files/usr/lib64/qt6/qml/org/tgos/look` (the QML module `org.tgos.look`) | by hand |
+| The buttons of the bar, the pictures of open windows above them, their menus | not kept here: KDE's own files, taken out of its program by `resources.py` and changed in a few places by `taskbar.py`; four files of ours are in `taskbar` | by hand |
+| What all of them are made of: buttons, lines, switches, sliders, fields, letters, placeholders, motion | `files/usr/lib64/qt6/qml/org/tgos/look` (the QML module `org.tgos.look`) | by hand |
+| The name of a button under the pointer | `files/usr/lib64/qt6/qml/org/kde/plasma/core/DefaultToolTip.qml` | by hand |
 | Windows: how they come, go, are minimized, grow and snap | `files/usr/share/kwin/effects` (KWin's own scripts for it, replaced under their names) | by hand |
 | Alt+Tab, and the place where a dragged window will land | `files/usr/share/kwin/tabbox/thumbnail_grid`, `files/usr/share/kwin/outline` | by hand |
 | The message for volume, brightness and the like | `files/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/Osd.qml` | by hand |
@@ -62,6 +64,21 @@ what a `build.sh` can use. A header that is missing is one more line in `package
 
 To try it without an image build, the unpacked base (`tools/unpack-base.py`) under an overlay is enough: `run.sh` there, then `COMPILED=OUT packaging/look/install.sh ROOT`.
 
+## One set of measures
+
+Whoever draws a screen takes these, so that all of them look like one. `tests/test_look.py` reads every QML file of the look and refuses another corner, time, distance or size of letters.
+
+| What | Value |
+|---|---|
+| Corners | 16 what floats (bar, menus of the bar, panel), 12 windows and the bar's buttons, 8 what is pressed inside, tooltips and menus, 4 small things |
+| Distances | steps of 4: 4, 8, 12, 16, 24, 32, 48, and 6 or 10 inside a button |
+| Times | 100 ms for a reaction, 200 ms for a change, 400 ms for a page: KDE's own three, so the setting for the speed of animations counts. One curve, `OutCubic` |
+| Letters | the usual size, `Fonts.small` 0.9, `Fonts.page` 1.35, `Fonts.mark` 0.77 for a number in a mark; weights 400 and 600 |
+| Pressed | smaller by 8 percent for a small button and by 3 percent for a card, and darker, before anything else happens |
+
+`Fonts.small` and not KDE's `Kirigami.Theme.smallFont`: in the bar and its pop-ups KDE looks for that setting under another name than the one it is written with, and shows letters one point smaller than in every program.
+A menu or panel of a fixed width grows with the letters (`Fonts.grow`).
+
 ## The icons
 
 - **Programs of the system** (32) have a tile of our own. Steam, Lutris and every program of another maker keep their own logos.
@@ -94,6 +111,29 @@ KDE's own modules for all of them. A bar that somebody arranged without the pane
 
 - A page that waits for an answer shows gray shapes in the size of what will come. The panel keeps its size while pages change.
 - A switch shows at once what was asked for, and goes back if the system refuses.
+
+## The buttons of the bar
+
+They are KDE's: five thousand lines that know about groups, dragging, sound, downloads and other desktops, and that KDE keeps repairing. A copy of them here would miss the repairs. So `resources.py` reads the QML
+files out of KDE's compiled program while the image is built, `taskbar.py` changes a few places in them by their exact text, and the package `org.kde.plasma.icontasks` shows the result. When KDE has changed one
+of those places, the build stops and names it. Four files are our own: the picture of a window, its frame with the name and the cross, the number for unread messages, and the line for a download.
+
+The package keeps KDE's name, so every bar keeps its buttons and its pinned programs. `X-Plasma-RootPath` and a second name for KDE's program (`org.tgos.taskbar.so`) make Plasma take our files and KDE's compiled types together.
+
+## The notices and the calendar
+
+Notices come at the top right as cards. The ones that were not seen, and all others that are kept, are in one panel with the calendar, behind the clock; the clock shows a bell while there is something that nobody has seen. A bar without our clock has a bell in the tray with the
+same list.
+
+KDE's service receives and keeps the notices, and KDE's program decides when each comes, how long it stays and what waits while a game fills the screen. Only what is seen is ours (D-515):
+
+| Where | What |
+|---|---|
+| `/usr/lib64/qt6/qml/org/tgos/notices` | one notice (`Card.qml`), its buttons, its picture, the list, and `Store.qml`, which every bell and clock asks, so that they never say two things |
+| the package `org.kde.plasma.notifications` | the card on the screen (`Popup.qml`) and the bell |
+| the package `org.kde.plasma.digitalclock` | the time in the bar, the panel, the month |
+
+Both packages have KDE's names and stand before KDE's, and a second name for KDE's program (`X-Plasma-RootPath`) makes Plasma take our files and KDE's compiled types together. `bench/noticeperf.py` measures on a running desktop what a flood of notices costs, and fails above its limits.
 
 ## What Plasma does and does not do (6.8.4)
 
