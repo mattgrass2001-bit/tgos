@@ -1,0 +1,12 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<!-- One more word about each account, kept by the system's own accounts service: the letters that this person types with ("us,de(nodeadkeys)"). Everybody writes it for
+     themselves without a password, as their picture and their language (libexec/tgos/letters), and the sign-in screen reads it. -->
+<node>
+  <interface name="org.tgos.SignIn">
+    <annotation name="org.freedesktop.Accounts.VendorExtension" value="true"/>
+    <annotation name="org.freedesktop.Accounts.Authentication.ChangeOwn" value="org.freedesktop.accounts.change-own-user-data"/>
+    <property name="Letters" type="s" access="readwrite">
+      <annotation name="org.freedesktop.Accounts.DefaultValue.String" value=""/>
+    </property>
+  </interface>
+</node>

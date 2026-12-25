@@ -1,0 +1,41 @@
+#!/bin/sh
+# The sign-in screen has only the keyboard layout that was chosen while TGOS was installed. A password set later with another one can't be typed there (RR-33). So every
+# account tells its own layouts, and the sign-in screen has all of them.
+#   letters tell      as a person, after the start of the desktop and after a change in System Settings: kxkbrc goes to the accounts service
+#   letters collect   as the sign-in screen, before its KWin starts: writes what KWin reads to FILE, and which layout belongs to whom to FILE.who
+# What an account says is checked: a name that xkeyboard-config does not have would leave KWin without any letters, and nobody could sign in. With any mistake here FILE is not
+# there, and KWin has the system's layout, as before.
+set -u
+accounts=org.freedesktop.Accounts
+good() { printf %s "$1" | grep -qxE '[a-z][A-Za-z0-9_-]*(\([A-Za-z0-9_-]+\))?(,[a-z][A-Za-z0-9_-]*(\([A-Za-z0-9_-]+\))?){0,3}'; }
+real() { awk -v one="$1" 'BEGIN { split(one, a, /[()]/) } /^!/ { part = $2 } part == "layout" && $1 == a[1] { l = 1 } part == "variant" && $1 == a[2] && $2 == a[1] ":" { v = 1 } END { exit !(l && (a[2] == "" || v)) }' /usr/share/X11/xkb/rules/evdev.lst; }
+join() { awk -v l="$1" -v v="$2" 'BEGIN { n = split(l, a, ","); split(v, b, ","); for (i = 1; i <= n && i <= 4; i++) printf "%s", (i > 1 ? "," : "") a[i] (b[i] == "" ? "" : "(" b[i] ")") }'; }
+
+case ${1:-} in
+tell)
+  read_() { sed -n '/^\[Layout\]/,/^\[/s/^'"$1"'=//p' "${XDG_CONFIG_HOME:-$HOME/.config}/kxkbrc" 2>/dev/null | tail -n 1; }
+  mine=$(join "$(read_ LayoutList)" "$(read_ VariantList)")
+  good "$mine" || mine=
+  me=$(busctl --timeout=5 --json=short call $accounts /org/freedesktop/Accounts $accounts FindUserById x "$(id -u)" | jq -er '.data[0]') || exit 0
+  [ "$(busctl --timeout=5 --json=short get-property $accounts "$me" org.tgos.SignIn Letters | jq -r .data)" = "$mine" ] || busctl --timeout=5 set-property $accounts "$me" org.tgos.SignIn Letters s "$mine"
+  ;;
+collect)
+  file=$2
+  rm -f "$file" "$file.who"
+  all=$(join "${XKB_DEFAULT_LAYOUT:-us}" "${XKB_DEFAULT_VARIANT:-}") who=
+  good "$all" || exit 0
+  for one in $(busctl --timeout=3 --json=short call $accounts /org/freedesktop/Accounts $accounts ListCachedUsers | jq -r '.data[0][]'); do
+    theirs=$(busctl --timeout=3 --json=short get-property $accounts "$one" org.tgos.SignIn Letters | jq -r .data)
+    first=${theirs%%,*} at=0
+    good "$theirs" && real "$first" || continue
+    # XKB has room for four
+    case ",$all," in *",$first,"*) ;; *,*,*,*,*,*) continue ;; *) all=$all,$first ;; esac
+    for each in $(printf %s "$all" | tr , ' '); do [ "$each" != "$first" ] || break; at=$((at + 1)); done
+    who="$who $(busctl --timeout=3 --json=short get-property $accounts "$one" $accounts.User UserName | jq -r .data):$at"
+  done
+  case $all in *,*) ;; *) exit 0 ;; esac
+  printf '%s\n' "${who# }" >"$file.who"
+  printf 'KWIN_XKB_DEFAULT_KEYMAP=1\nXKB_DEFAULT_LAYOUT=%s\nXKB_DEFAULT_VARIANT=%s\n' "$(printf %s "$all" | sed 's/([^)]*)//g')" "$(printf %s "$all" | sed -E 's/[^,(]*(\(([^)]*)\))?/\2/g')" >"$file"
+  ;;
+*) echo "usage: letters tell | letters collect FILE" >&2; exit 2 ;;
+esac

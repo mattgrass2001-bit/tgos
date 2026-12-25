@@ -331,6 +331,9 @@ def test_a_base_whose_settings_are_written_in_another_way_stops_the_build(file, 
     assert done.returncode and ("Settings that the look did not get" in done.stderr or "the look did not get into it" in done.stderr)
 
 
+QMLS_ALL = sorted(LOOK.rglob("*.qml"))
+
+
 def translated(texts):
     """A catalog in GNU's form that has something to say for each of these."""
     pairs = sorted((f"{context}\x04{text}" if context else text, "?" + text) for context, text in texts)
@@ -445,7 +448,8 @@ def base(installed, tmp_path):
     text = "".join(p.read_text() for p in [*DRAWN, NEW_BAR])
     runners = re.findall('"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", (MENU / "contents/ui/main.qml").read_text())[1])
     for path in [*(root / f"usr/share/krunner/dbusplugins/{x}.desktop" if "-runner-" in x else root / f"usr/lib64/qt6/plugins/kf6/krunner/{x}.so" for x in runners), *(applets / f"{x}.so" for x in set(re.findall(r'addWidget\("([\w.]+)"', text)) | {f"org.kde.plasma.{n}" for n in check.REPLACED}),
-                 *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x not in ("org.tgos.look", "org.kde.kwin", *check.INSIDE)),
+                 *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if not x.startswith("org.tgos.") and x not in ("org.kde.kwin", *check.INSIDE)),
+                 *(root / x for x in check.NEEDED.values()),
                  root / "usr/share/fonts/a/AdwaitaSans-Regular.ttf", root / "usr/share/fonts/fira-code/FiraCode-Regular.ttf", root / "usr/share/icons/breeze_cursors/cursors/x",
                  root / check.LOOKS / "org.kde.breeze.desktop/x", root / "usr/lib64/qt6/plugins/org.kde.kdecoration3/org.tgos.frame.so"]:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -453,10 +457,16 @@ def base(installed, tmp_path):
     (root / "usr/bin").mkdir(parents=True, exist_ok=True)
     for program, words in check.WORDS.items():
         (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
+    asked = r"required property \w+ (\w+)|\bauthenticator\.(\w+)"                  # what our pages take from KDE's programs by its name
+    (root / check.GREETER).write_text(" ".join(map("".join, re.findall(asked, (root / check.SIGN_IN / "SignIn.qml").read_text()))))
+    (root / "usr/libexec/kscreenlocker_greet").write_text(" ".join(map("".join, re.findall(asked, (root / check.MODULES / "org/tgos/signin/Lock.qml").read_text()))))
+    (root / check.USER / "plasma-login.service").write_text(f"[Service]\nExecStart=/{check.GREETER}\n")
     (root / check.GTKCONFIG).parent.mkdir(parents=True, exist_ok=True)
     (root / check.GTKCONFIG).write_bytes(" ".join(re.findall(r"\w+_breeze", (root / check.GTK3).read_text())).encode() + "/themes/Breeze/window_decorations.css".encode("utf-16le"))
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
-    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted(p for p in DRAWN if check.KWIN not in str(p)))[0] | check.used(sorted((LOOK / "files" / check.MODULES / "org/tgos/look").glob("*.qml")))[0]))
+    qmls = sorted(p for p in DRAWN if check.KWIN not in str(p))
+    ways = [p for p in qmls if any(part in str(p) for part in ("signin", "sign-in", "shells"))]
+    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(set().union(*(check.used(some)[0] for some in (qmls, *([p] for p in qmls), ways, [p for p in qmls if p not in ways])))))
     # KDE's programs behind the look's own items, with the pages that are taken out of them, and what a notice can say of itself
     pages = re.findall(r"qrc:\S+/(\w+\.qml)", "".join(p.read_text() for p in (LOOK / "files").rglob("qmldir")))
     for link in (LOOK / "files" / check.APPLETS).glob("org.tgos.*.so"):
@@ -478,6 +488,20 @@ def base(installed, tmp_path):
     (root / check.TIPS / "corebindingsplugin.qmltypes").write_text('exports: ["org.kde.plasma.core/ToolTipArea 2.0"]')
     with_a_taskbar(root)
     return root
+
+
+@pytest.mark.parametrize("file, old, new, said", [
+    ("usr/libexec/plasma-login-greeter", "needsPassword", "needsASecret", '"needsPassword" in usr/libexec/plasma-login-greeter, for SignIn.qml'),
+    ("usr/libexec/kscreenlocker_greet", "respond", "answers", '"respond" in usr/libexec/kscreenlocker_greet, for Lock.qml'),
+    ("usr/lib/systemd/user/plasma-login.service", "-greeter", "-greeter --theme x", "a sign-in page's service that starts /usr/libexec/plasma-login-greeter and nothing more"),
+    ("usr/share/plasma/shells/org.kde.plasma.desktop/contents/logout/KDE.qml", "", "    signal hibernateRequested()\n", "the wish hibernateRequested in our page for restarting"),
+], ids=["a person without a word", "the lock's answer", "another start", "a new wish"])
+def test_the_build_stops_when_kde_renames_what_the_ways_in_need(base, file, old, new, said):
+    """The page stands then, and does nothing: no way in, or no way to shut down."""
+    text = (base / file).read_text()
+    assert old in text
+    (base / file).write_text(text.replace(old, new) if old else text + new)
+    assert [one for one in check.after(base) if said in one]
 
 
 def test_the_build_stops_when_a_file_cannot_be_copied(tmp_path):
@@ -1862,11 +1886,11 @@ MEASURES = {
     "pixelSize": (set(), set()),
     "pointSize": (set(), {"Application.font.pointSize", "Application.font.pointSize * 0.9", "Application.font.pointSize * 1.35", "Application.font.pointSize * 0.77"}),        # in Fonts.qml, which everybody else asks
 }
-# what turns or breathes while something is awaited has times of its own, and the picture between start and sign-in keeps the pace of the start
-OTHER_TIMES = {"Busy.qml": {"duration": {"1000"}}, "Skeleton.qml": {"duration": {"700"}, r"easing\.type": {"Easing.InOutSine"}}, "Splash.qml": {"duration": {"700", "420", "250", "root.still", "root.stage >= 5"}}}
+# what turns or breathes while something is awaited has times of its own, the time of day on a locked screen is read from across the room, and the picture between start and sign-in keeps the pace of the start
+OTHER_TIMES = {"Busy.qml": {"duration": {"1000"}}, "Skeleton.qml": {"duration": {"700"}, r"easing\.type": {"Easing.InOutSine"}}, "Clock.qml": {"pointSize": {"Application.font.pointSize * 6.4"}}, "Splash.qml": {"duration": {"700", "420", "250", "root.still", "root.stage >= 5"}}}
 
 
-@pytest.mark.parametrize("file", QMLS, ids=lambda f: f"{f.parent.parent.parent.name}-{f.stem}")
+@pytest.mark.parametrize("file", QMLS + [f for f in QMLS_ALL if any(part in str(f) for part in ("signin", "sign-in", "/shells/"))], ids=lambda f: f"{f.parent.parent.parent.name}-{f.stem}")
 def test_a_file_keeps_to_the_measures_that_all_screens_share(file):
     """Seven pieces of work are one design only while nobody picks a corner, a time or a size of letters of their own."""
     text = re.sub(r"//[^\n]*", "", file.read_text())
@@ -1930,7 +1954,8 @@ def test_the_bars_files_name_only_what_is_there():
     # these run on the clock of the first screen (too fast on the second one) or never end when a value changes at each picture; the last is the first screen's scale
     loose = "Animator", "SpringAnimation", "SmoothedAnimation", "velocity:", "Screen.devicePixelRatio"
     assert [(p.name, w) for p in QMLS for w in loose if w in without_words(p.read_text())] == []
-    assert not (LOOK / "files/usr/share/plasma/shells").exists(), "a copy of a file of KDE's shell that no longer fits the base leaves the PC without a bar"
+    shell = LOOK / "files/usr/share/plasma/shells/org.kde.plasma.desktop/contents"
+    assert {p.name for p in shell.iterdir()} == {"lockscreen", "logout"}, "a copy of a file of KDE's shell that no longer fits the base leaves the PC without a bar (these two have a way back)"
     fixed = [(p.name, d) for p in files for d in re.findall(r"duration: \d+", p.read_text()) if p.name not in ("Skeleton.qml", "Busy.qml")]
     assert not fixed, "movements follow the system's speed, and stop where a person turned them off"
 

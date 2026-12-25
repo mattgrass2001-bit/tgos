@@ -117,9 +117,8 @@ def test_the_build_draws_the_pictures_again_in_the_same_way(drawn, tmp_path):
 def test_the_shield_and_the_line_stand_where_the_loading_picture_has_them(drawn):
     """Splash.qml comes after them: the same shield of 90 in the middle, the same line 99 below it."""
     qml = (LOOK / "files/usr/share/plasma/look-and-feel/org.tgos.dark.desktop/contents/splash/Splash.qml").read_text()
-    unit = 18                                       # Kirigami's, with letters of 10 points
-    size, gap, long = (int(re.search(pattern, qml)[1]) * unit for pattern in (r"size: Kirigami.Units.gridUnit \* (\d+)", r"topMargin: Kirigami.Units.gridUnit \* (\d+)", r"width: Kirigami.Units.gridUnit \* (\d+)"))
-    assert (size, size // 2 + gap, long, int(re.search(r"\bheight: (\d+)\n", qml)[1])) == (boot.SHIELD, boot.BELOW, boot.LINE, boot.THICK)
+    size, below, long, thick = (int(re.search(pattern, qml)[1]) for pattern in (r"sourceSize: Qt.size\((\d+), \1\)", r"y: Math.round\(parent.height / 2\) \+ (\d+)\n", r"\n +width: (\d+)\n", r"\bheight: (\d+)\n"))
+    assert (size, below, long, thick) == (boot.SHIELD, boot.BELOW, boot.LINE, boot.THICK)
     width, height, rows = png(drawn / "watermark.png")
     assert (width, height) == (boot.SHIELD, boot.SHIELD)
     left, top, right, bottom = filled(rows)
