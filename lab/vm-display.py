@@ -101,9 +101,10 @@ class Qmp:
         x, y = map(int, xy.split(","))
         w, h = self.shot("/dev/null") if not hasattr(self, "size") else self.size
         self.size = (w, h)
-        ev = [{"type": "abs", "data": {"axis": "x", "value": x * 32767 // max(w - 1, 1)}}, {"type": "abs", "data": {"axis": "y", "value": y * 32767 // max(h - 1, 1)}}]
-        self.cmd("input-send-event", events=ev)
-        time.sleep(0.15)
+        # From a few points beside it: the kernel passes on only what changes, and a screen that started since the last click at this place would not learn where the pointer is.
+        for dx, dy in ((4 if x < 4 else -4, 4 if y < 4 else -4), (0, 0)):
+            self.cmd("input-send-event", events=[{"type": "abs", "data": {"axis": axis, "value": at * 32767 // max(size - 1, 1)}} for axis, at, size in (("x", x + dx, w), ("y", y + dy, h))])
+            time.sleep(0.15)
         for _ in range(clicks):
             for down in (True, False):
                 self.cmd("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
