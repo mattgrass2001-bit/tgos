@@ -11,3 +11,4 @@
 # A push that changes this file starts them; an empty list starts nothing.
 dash-a on-this-build a-disk-that-stopped-saving-is-told-after-the-restart a-disk-that-had-errors-is-told-of a-start-without-warnings
 dash-b on-this-build a-notice-waits-for-a-full-screen-program a-crash-is-kept-and-told a-pc-that-goes-off-without-a-word another-person-at-the-screen
+dash-c on-this-build updates an-ordinary-restart-right-after-the-first-update

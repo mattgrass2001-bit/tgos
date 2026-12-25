@@ -22,7 +22,7 @@ between the press and the release. The same happened to a press while a new resu
 | Return, or space, while a new result arrives | lost | counts |
 | the page and the keyboard stay in place | the page went to its top and back | they stay |
 
-Raw output: [before](speed/presses-before.txt), [after](speed/presses-after.txt).
+Raw output, with the speeds below: [before](speed/before.txt), [after](speed/after.txt).
 
 [`by-hand/window/window.py`](by-hand/window/window.py) looks at single cases, each with real clicks:
 
@@ -116,8 +116,6 @@ Five reviews, each by somebody who had not written the change, tried to break it
 | the notice about a disk that stopped saving never came if the PC stayed off for more than a week | it comes at the next login, whenever that is |
 | the speed test stayed green when a press on a page's name opened nothing, when no real press was possible, and in a window that was slow all the time | a step counts only when the press did what it is meant to do, the plain window is measured in a program of its own, and the build fails when no press was tried |
 
-**What stays:** with the animations switched off, a press in the very moment in which a page is built again (the same hundredth of a second) can still be lost. The next press counts.
-
 Planted faults: 54 in the window's code, 11 in the disk's. The tests now notice all but one, a waiting time of 0.26 instead of 0.4 seconds, which does no harm. At first they had missed at least 18.
 
 A search for edge cases then attacked the repaired version. Its first ten finds: three had been repaired by the reviews' finds already, one was no fault (the program that reads changed answers does say so in the log), and one, a report that a full disk holds back for more than a week, was tried and is told. The other five:
@@ -131,6 +129,21 @@ A search for edge cases then attacked the repaired version. Its first ten finds:
 | four faults that no test would have noticed: a page that is built again under a press, the keyboard on another button, another read-only disk below `/var`, the home folders at the shutdown | a test for each |
 
 31 more planted faults, in these repairs: the tests noticed 30, and the last one has a test now. While they were made, the speed test found one step over its limit: games that came late from a sleeping disk stopped the window for 166 ms, because two pages were built at once. Now only the page in view is built at once (112 ms).
+
+The search attacked that version again. Of its next eight finds one belongs to the work on disks: which comes first, copying or restarting, in the notice while the PC still runs. The others:
+
+| Found | Now |
+|---|---|
+| a press in the very moment in which a page is built again was lost, for 48 to 95 ms: GTK goes on sending presses to the old page | what lies below the mouse is taken off the screen for a moment as soon as the new page has its place, and GTK looks again at once. The speed test presses in that moment, with and without animations |
+| an account made months later was told to copy its files "now", because of an old event, without a year | a disk counts as news for 30 days after the start that made the report, so a PC that was off for a year is still told. A date in another year has its year |
+| on a full `/boot` the first note could not be written, because its folder needs room that the empty note doesn't | the first look after a start makes the folder, long before anything goes wrong |
+| behind a locked screen, the notice about a disk's errors went into the desktop's list again every six hours | once for a login, until somebody has seen it |
+| an opened row of the Advanced view closed when the window's own check ended | it stays open |
+| an open question kept the window asking for 20 pictures a second | none. It looks whether the question is still open, and draws nothing |
+| the page Problems was built twice when it came into view | once |
+| the switch "Tell me at login" read a file with blanks before its keys, or with a byte-order mark, otherwise than systemd does | as systemd does |
+
+28 more planted faults, in these repairs (unfinished: the count of what the tests noticed follows).
 
 ## Whole virtual PCs (VIRTUAL)
 
