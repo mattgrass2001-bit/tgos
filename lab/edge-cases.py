@@ -8718,7 +8718,7 @@ up() { cut -d' ' -f1 /proc/uptime; }
 rm -f /var/lib/lab-saw /run/lab-keys; style= greeter=
 python3 -I /etc/lab-keys.py &
 for i in $(seq 1500); do
-  [ -n "$style" ] || { p=$(pgrep -u plasmalogin -f '^/usr/bin/kwin_wayland' | head -n 1); [ -n "$p" ] && style=$(grep -oE '(tgos|breeze)6.so' /proc/$p/maps 2>/dev/null | head -n 1) && echo "$style $(up)" >>/var/lib/lab-saw; }
+  [ -n "$style" ] || { p=$(pgrep -u plasmalogin -f '^/usr/bin/kwin_wayland' | head -n 1); [ -n "$p" ] && style=$(grep -oE '(tgos|breeze)6.so' /proc/$p/maps 2>/dev/null | head -n 1) && [ -n "$style" ] && echo "$style $(up)" >>/var/lib/lab-saw; }
   [ -n "$greeter" ] || { greeter=$(pgrep -u plasmalogin -f plasma-login-greeter | head -n 1); [ -n "$greeter" ] && echo "greeter $(up)" >>/var/lib/lab-saw; }
   [ -n "$style" ] && [ -n "$greeter" ] && break
   sleep .2
