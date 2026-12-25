@@ -86,4 +86,4 @@ The dashboard ran with the base's GTK 4.24 and libadwaita 1.10 in the container,
 
 - A real PC, a graphics card, several screens with different scales, a touch screen, a real battery, Wi-Fi or Bluetooth device.
 - The list of games with a real Steam, Heroic or Lutris: the files were made up after the readers of `tgos games`. The mark for a game that is hidden in Steam is known from descriptions only.
-- Window frames, the terminal, the store and TGOS's own programs still have their old shapes, in the new colors and icons.
+- Window frames, the store and TGOS's own programs still have their old shapes, in the new colors and icons. KDE's programs have the new one: [their record](../app-style/README.md).
