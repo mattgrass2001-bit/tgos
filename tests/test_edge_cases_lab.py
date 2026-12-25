@@ -2670,6 +2670,26 @@ def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_pat
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+class Speed(Look):
+    """The same desktop, and what bench/uiperf.py says of it."""
+
+    def ssh(self, command):
+        if command.endswith("uiperf.py cost"):
+            return 0, json.dumps({"programs": {name: {"work_percent": 40.0 if "rest" in self.lacks else 0.1} for name in ("plasmashell", "kwin_wayland")}})
+        if command.startswith("cat ") and command.endswith("speed.json"):
+            names = [x["step"] for x in json.loads((REPO / "bench/ui/desktop.json").read_text())["steps"]][len(self.lacks) if "a step" in self.lacks else 0:]
+            return 0, json.dumps({"steps": [{"step": x, "ok": "an answer" not in self.lacks, "first_ms": [30, 400 if "an answer" in self.lacks else 60]} for x in names]})
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("lacks, said", [("rest", "a desktop that nobody touches hardly works"), ("an answer", "start menu: open: first_ms [30, 400]"), ("a step", "every step was measured")])
+def test_a_slow_desktop_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Speed(v, monkeypatch, lacks)
+    ec.CASES["the-look-answers-at-once"][0](v)
+
+
 class Messages:
     """The desktop with the notices of TGOS's look, as a screen reader finds it. LACKS: what of them does not work."""
 
@@ -2809,7 +2829,7 @@ def healthy(name, tmp_path, monkeypatch):
                **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-notice-that-nobody-saw": lambda: Unseen(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()

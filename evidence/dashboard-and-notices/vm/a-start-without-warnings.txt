@@ -1,0 +1,106 @@
+a-start-without-warnings: cases KI-420. VIRTUAL. 2026-12-25 00:35:43Z, seed 1798157796, 7c44007ab344ac513967380bc313c70f83527d70, as installed
+the PC runs sha256:6130d2012c56af332a7c70ea958b5c0b3613343862857799c9b1c548230bfaf6: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+the PC runs sha256:6130d2012c56af332a7c70ea958b5c0b3613343862857799c9b1c548230bfaf6: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
+Startup finished in 1.353s (kernel) + 6.739s (initrd) + 19.582s (userspace) = 27.675s 
+graphical.target reached after 18.224s in userspace.
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-0bb06f1fc2e008c01373aa4da071d961f4421082df96f936bc65878f086db1e0/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 root=UUID=d007f073-97ab-4dc1-a13a-bf8f58da6f21 rw boot=UUID=f3b2c98b-e074-4c11-8594-0d1f7c748746 quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 proc_mem.force_override=ptrace systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync ostree=/ostree/boot.1/default/0bb06f1fc2e008c01373aa4da071d961f4421082df96f936bc65878f086db1e0/0
++++ ok: no service has failed
+152 lines: 0 critical, 1 errors, 151 warnings
+of these 94 of the desktop's own messages, 45 of a program of Fedora, KDE or Bazzite, 6 of the virtual PC, 4 of TGOS, on purpose, 3 of the kernel or the hardware
+   80 times: plasmashell | QSqlQuery::value: not positioned on a valid record
+    3 times: accounts-daemon | Unable to open /etc/tcb: No such file or directory
+    3 times: accounts-daemon | couldn't list homed users: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not activate remote peer 'org.freedesktop.home1': unit failed
+    2 times: plasmalogin-helper | Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+    2 times: dbus-broker-launch | Service file '/usr/share//dbus-1/services/org.kde.dolphin.FileManager1.service' is not named after the D-Bus name 'org.freedesktop.FileManager1'.
+    2 times: dbus-broker-launch | Service file '/usr/share//dbus-1/services/org.kde.plasma.Notifications.service' is not named after the D-Bus name 'org.freedesktop.Notifications'.
+    2 times: kwin_wayland | XKB: [XKB-107] inet:442:58: unrecognized keysym "XF86ElectronicPrivacyScreenOn"
+    2 times: kwin_wayland | XKB: [XKB-107] inet:443:58: unrecognized keysym "XF86ElectronicPrivacyScreenOff"
+    2 times: kwin_wayland | XKB: [XKB-107] inet:444:58: unrecognized keysym "XF86ActionOnSelection"
+    2 times: kwin_wayland | XKB: [XKB-107] inet:445:58: unrecognized keysym "XF86ContextualInsert"
+    2 times: kwin_wayland | XKB: [XKB-107] inet:446:58: unrecognized keysym "XF86ContextualQuery"
+    2 times: plasma-keyboard | qtvirtualkeyboard currently is not supported at client-side, use QT_IM_MODULES=qtvirtualkeyboard at compositor-side.
+    2 times: wireplumber | spa.bluez5: BlueZ system service is not available
+    2 times: org_kde_powerdevil | org.kde.powerdevil.chargethresholdhelper.getthreshold failed "Charge thresholds are not supported by the kernel for this hardware"
+    2 times: kactivitymanagerd | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: App info not found for 'org.kde.ActivityManager'")
+    2 times: polkit-kde-authentication-agent-1 | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Unable to open /proc/2355/root")
+    2 times: gmenudbusmenuproxy | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: App info not found for 'org.kde.gmenudbusmenuproxy'")
+    2 times: xembedsniproxy | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: App info not found for 'org.kde.xembedsniproxy'")
+    1 times: kernel | Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+    1 times: kernel | Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+    1 times: kernel | virt/tdx: TDX not supported by the host platform
+    1 times: kernel | ata4.00: Model 'QEMU HARDDISK', rev '2.5+', applying quirks: bridgeok
+    1 times: kernel | gcadapter_oc: loading out-of-tree module taints kernel.
+    1 times: kwin_wayland | KWIN environment variables: QList("KWIN_USE_OVERLAYS=0")
+    1 times: kernel | lockdown_is_locked_down: 18 callbacks suppressed
+    1 times: kwin_wayland | Input method is trying to show itself but without a context. Aborting.
+    1 times: systemd-logind | Existing logind session ID 3 used by new audit session, ignoring.
+    1 times: pkexec | pam_systemd(polkit-1:session): Failed to check if /run/user/0/bus exists, ignoring: Permission denied
+    1 times: plasmashell | Member visible of the object PlasmaQuick::Dialog overrides a member of the base object. Consider renaming it or adding final or override specifier
+    1 times: org_kde_powerdevil | [  2356] Watching for DPMS state changes unimplemented
+    1 times: org_kde_powerdevil | [  2356][  0.534145] (ddca_get_display_refs         ) Called with include_invalid_displays=false
+    1 times: org_kde_powerdevil | [  2356][  0.534151] (ddca_get_display_refs         ) Returning DDCA_Display_Ref list:
+    1 times: backlighthelper | no kernel backlight interface found
+    1 times: org_kde_powerdevil | org.kde.powerdevil.backlighthelper.brightness failed -1
+    1 times: kded6 | Failed to connect to Bolt manager DBus interface: 
+    1 times: kded6 | PendingCall Error: "Could not activate remote peer 'org.bluez': unit failed"
+    1 times: kded6 | No object for name "@DEFAULT_SOURCE@"
+    1 times: plasmashell | Activity added twice "346b4b51-eb83-40f3-96a4-1f72f065f909"
+    1 times: kactivitymanagerd | The Wayland connection broke. Did the Wayland compositor die?
+    1 times: kactivitymanagerd | Attempting wayland reconnect
+    1 times: systemd | plasma-kactivitymanagerd.service: Failed with result 'exit-code'.
+    1 times: org_kde_powerdevil | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: App info not found for 'org.kde.org_kde_powerdevil'")
+    1 times: kded6 | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+    1 times: plasma-keyboard | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+    1 times: org_kde_powerdevil | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+    1 times: kdeconnectd | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+    1 times: xdg-desktop-portal-kde | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+    1 times: ksecretd | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+    1 times: kaccess | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+    1 times: foreground_booster | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: App info not found for ''")
+    1 times: ksplashqml | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+    1 times: plasmashell | Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+    1 times: plasmashell | No object for name "@DEFAULT_SOURCE@"
+    1 times: systemd | dbus-:1.3-org.kde.KSplash@1.service: Failed with result 'exit-code'.
++++ ok: none of the lines that TGOS has repaired came back (0 of 152)
++++ ok: the kernel and the services say no error that nobody has read
+read these, nobody has yet: kwin_wayland | Input method is trying to show itself but without a context. Aborting.; kwin_wayland | KWIN environment variables: QList("KWIN_USE_OVERLAYS=0"); org_kde_powerdevil | [  2356] Watching for DPMS state changes unimplemented; org_kde_powerdevil | [  2356][  0.534145] (ddca_get_display_refs         ) Called with include_invalid_displays=false; org_kde_powerdevil | [  2356][  0.534151] (ddca_get_display_refs         ) Returning DDCA_Display_Ref list:; org_kde_powerdevil | org.kde.powerdevil.backlighthelper.brightness failed -1; org_kde_powerdevil | org.kde.powerdevil.chargethresholdhelper.getthreshold failed "Charge thresholds are not supported by the kernel for this hardware"; plasma-keyboard | qtvirtualkeyboard currently is not supported at client-side, use QT_IM_MODULES=qtvirtualkeyboard at compositor-side.; plasmashell | Activity added twice "346b4b51-eb83-40f3-96a4-1f72f065f909"; plasmashell | Member visible of the object PlasmaQuick::Dialog overrides a member of the base object. Consider renaming it or adding final or override specifier; plasmashell | QSqlQuery::value: not positioned on a valid record; systemd | dbus-:1.3-org.kde.KSplash@1.service: Failed with result 'exit-code'.; systemd | plasma-kactivitymanagerd.service: Failed with result 'exit-code'.
++++ ok: udisks is told not to ask the SATA disk for its health: DEVNAME=/dev/sda ID_ATA=1 ID_ATA_FEATURE_SET_SMART=1 ID_ATA_SMART_ACCESS=none
++++ ok: the key remapper's service runs, and the rule for new keyboards can see that: active there
+the running version is not sealed yet
+==> the page Overview <==
+This virtual machine passed the checks
+It passed all 15 security checks that count. That says nothing about a real PC.
+[attention]
+[parts]
+  pass: Secure Boot | It's on, and this PC booted using only properly signed software.
+  warn: Security chip (TPM) | It belongs to a virtual machine.
+  pass: The system's core (kernel) | It's signed and locked against changes.
+  pass: Memory protection | It's on, so devices can't freely read the PC's memory.
+  pass: Protected Gaming Mode | It's on.
+[notes]
+  n/a: Proof of which system files were started | TGOS seals its files against changes after an installation. It does that by itself in the first minutes, and your next restart uses the seal.
+  n/a: Security fixes of the kernel | Newer security fixes for the kernel (the core of the system) came out on December 19, 2026. You'll get them with a TGOS update.
++++ ok: the page has nothing to warn of
++++ ok: no notice of Bazzite's waits for a person whom it doesn't concern
+picture: start-without-warnings-the-dashboard.png
++++ ok: the running version's files got their seal in this start, and the program says so (D-383): sealed in this start
+==> the page Overview <==
+This virtual machine passed the checks
+It passed all 15 security checks that count. That says nothing about a real PC.
+[attention]
+[parts]
+  pass: Secure Boot | It's on, and this PC booted using only properly signed software.
+  warn: Security chip (TPM) | It belongs to a virtual machine.
+  pass: The system's core (kernel) | It's signed and locked against changes.
+  pass: Memory protection | It's on, so devices can't freely read the PC's memory.
+  pass: Protected Gaming Mode | It's on.
+[notes]
+  n/a: Proof of which system files were started | TGOS seals its files against changes after an installation. It does that by itself in the first minutes, and your next restart uses the seal.
+  n/a: Security fixes of the kernel | Newer security fixes for the kernel (the core of the system) came out on December 19, 2026. You'll get them with a TGOS update.
++++ ok: and the page still has nothing to warn of
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

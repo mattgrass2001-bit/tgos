@@ -1,0 +1,21 @@
+a-disk-that-had-errors-is-told-of: cases KI-425, D-395. VIRTUAL. 2026-12-25 00:26:35Z, seed 1798157796, 7c44007ab344ac513967380bc313c70f83527d70, as installed
+the PC runs sha256:6130d2012c56af332a7c70ea958b5c0b3613343862857799c9b1c548230bfaf6: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the timer starts the check soon after the login
++++ ok: healthy disks are not told of: [] ['write_errs', '0', 'read_errs', '0', 'flush_errs', '0', 'corruption_errs', '0', 'generation_errs', '0']
++++ ok: the damaged file is told of: ['Some data from the disk vdb came back damaged'] ['write_errs', '0', 'read_errs', '0', 'flush_errs', '0', 'corruption_errs', '3', 'generation_errs', '0']
+picture: a-disk-with-damaged-data.png
++++ ok: reading it again counts again and is not told again: ['write_errs', '0', 'read_errs', '0', 'flush_errs', '0', 'corruption_errs', '5', 'generation_errs', '0'] ['Some data from the disk vdb came back damaged']
++++ ok: the desktop is open
++++ ok: after a restart the counts are still there, and nothing is said: ['write_errs', '0', 'read_errs', '0', 'flush_errs', '0', 'corruption_errs', '5', 'generation_errs', '0'] []
++++ ok: the home folder lies on a third disk, and nothing is said: /dev/mapper/lab-dies rw,relatime,seclabel,discard=async,space_cache=v2,subvolid=5,subvol=/ []
++++ ok: no urgent message is on the screen before: 0 points
++++ ok: the third disk takes no more data, and btrfs makes the home folder read-only: now: ro write_errs 13 read_errs 0 flush_errs 0 corruption_errs 0 generation_errs 0 vdc
++++ FAILED: the desktop has taken the urgent message, and it is on the screen: ["TGOS can't save your files right now", "The disk vdc couldn't save some data"]
++++ ok: and one about this disk, both once: ["TGOS can't save your files right now", "The disk vdc couldn't save some data"]
+picture: a-disk-that-takes-no-more-data.png
++++ ok: the next start: no service is started again and again
+the next start: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 5; 7.3.9-ogc1.1.fc45.x86_64 0 2; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: FAIL (14 checks passed, 1 failed)

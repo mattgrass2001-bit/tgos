@@ -165,3 +165,13 @@ Two virtual PCs with an image built from this work, SELinux on, and the lab's ca
 | Case | Seen |
 |---|---|
 | [`a-disk-that-stopped-saving-is-told-after-the-restart`](vm/a-disk-that-stopped-saving-is-told-after-the-restart.txt) | The disk takes no more data and btrfs makes the home folders read-only. TGOS notes it on `/boot` before anybody restarts the PC. After the restart there is one report, the urgent notice is on the screen, the page Problems shows the report, and the note is gone. The start after that says nothing more |
+| [`a-disk-that-had-errors-is-told-of`](vm/a-disk-that-had-errors-is-told-of.txt) | A damaged file and a disk that takes no more data are told once each, the second with an urgent message on the screen; healthy disks are not told of |
+| [`a-start-without-warnings`](vm/a-start-without-warnings.txt) | No service fails, and the log has no error that nobody has read |
+| [`a-notice-waits-for-a-full-screen-program`](vm/a-notice-waits-for-a-full-screen-program.txt) | Two notices wait until the program that fills the screen has ended |
+| [`a-crash-is-kept-and-told`](vm/a-crash-is-kept-and-told.txt) | A crash of the whole system is told at the next login, in both modes |
+| [`a-pc-that-goes-off-without-a-word`](vm/a-pc-that-goes-off-without-a-word.txt) | A PC that was switched off with its button gets a report and no notice |
+| [`another-person-at-the-screen`](vm/another-person-at-the-screen.txt) | A second person logs in and out while the first one's program goes on. Nothing of either fails |
+
+All seven ran on 2026-12-25 with commit 7c44007a. In the first two, one check each is counted as failed: the lab looked for the orange edge of an urgent message in KDE's color, and the new look has another one (240, 179, 92). The pictures of both runs show the message on the screen, and the lab knows the color now.
+
+**Not run yet:** these cases on the state after that commit (the dashboard's look and name, the last eight finds), and an ordinary restart with a waiting update. They are listed in [KI-477](../../docs/known-issues.md).

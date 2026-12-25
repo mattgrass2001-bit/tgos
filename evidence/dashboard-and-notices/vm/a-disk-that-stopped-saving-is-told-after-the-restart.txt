@@ -1,5 +1,5 @@
-a-disk-that-stopped-saving-is-told-after-the-restart: cases KI-591, D-395. VIRTUAL. 2026-12-24 22:51:10Z, seed 1798152631, 8e9695380d9885eb383af3bc7a7b2e0ffd97e972, as installed
-the PC runs sha256:4b0b12420fcf462cc369be3eef1f9b21b8713d70998cf1bfe7423db8498867f5: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
+a-disk-that-stopped-saving-is-told-after-the-restart: cases KI-591, D-395. VIRTUAL. 2026-12-25 00:17:25Z, seed 1798157796, 7c44007ab344ac513967380bc313c70f83527d70, as installed
+the PC runs sha256:6130d2012c56af332a7c70ea958b5c0b3613343862857799c9b1c548230bfaf6: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
 +++ ok: the desktop is open
 +++ ok: TGOS looks every few minutes whether the disk saves, and has noted nothing; nobody can write to /boot: ['active', '0', 'ro']
 +++ ok: the disk takes no more data, and btrfs makes the home folders read-only: home: ro
@@ -12,23 +12,23 @@ refused: 0
 +++ ok: the desktop is open
 +++ ok: after the restart: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 196208 bytes free in the firmware)
 +++ ok: one report: ['The disk stopped saving files']
-+++ ok: the desktop has taken the urgent message, and it is on the screen: ['The disk stopped saving files']
++++ FAILED: the desktop has taken the urgent message, and it is on the screen: ['The disk stopped saving files']
 picture: the-disk-stopped-saving.png
 picture: the-disk-stopped-saving-the-page-problems.png
 +++ ok: the dashboard is open on the page Problems
 +++ ok: the page Problems shows it: ['The disk stopped saving files']
 +++ ok: the note on /boot is gone: nothing
 +++ ok: SELinux is on, and what it refuses is written down: Enforcing
-audit records of this start: 498 in auditd's log, 575 in the journal
+audit records of this start: 503 in auditd's log, 573 in the journal
 +++ ok: SELinux refused none of it; what it refused in this start:
-AVC avc:  denied  { mac_admin } for  pid=1442 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { mac_admin } for  pid=1443 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { mac_admin } for  pid=1862 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
-AVC avc:  denied  { mac_admin } for  pid=1863 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
-type=AVC msg=audit(1798152922.811:234): avc:  denied  { mac_admin } for  pid=1442 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
-type=AVC msg=audit(1798152922.840:236): avc:  denied  { mac_admin } for  pid=1443 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
-type=AVC msg=audit(1798152925.760:274): avc:  denied  { mac_admin } for  pid=1862 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
-type=AVC msg=audit(1798152925.791:276): avc:  denied  { mac_admin } for  pid=1863 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1440 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1441 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1955 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1958 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798158136.435:231): avc:  denied  { mac_admin } for  pid=1440 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798158136.473:233): avc:  denied  { mac_admin } for  pid=1441 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798158142.739:327): avc:  denied  { mac_admin } for  pid=1955 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798158142.790:329): avc:  denied  { mac_admin } for  pid=1958 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
 +++ ok: the desktop is open
 +++ ok: a start later: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 191952 bytes free in the firmware)
 +++ ok: the start after it says nothing more: []
@@ -36,4 +36,4 @@ type=AVC msg=audit(1798152925.791:276): avc:  denied  { mac_admin } for  pid=186
 two starts later: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 2; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
 +++ ok: two starts later (boot menu: *older; check passed: True; grubenv: boot_success=1)
 +++ ok: tgos status: exit 3
-RESULT: PASS (21 checks passed, 0 failed)
+RESULT: FAIL (20 checks passed, 1 failed)
