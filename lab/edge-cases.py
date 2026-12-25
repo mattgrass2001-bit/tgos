@@ -7713,7 +7713,7 @@ def locked(v: Edge) -> str:
 def how_far(v: Edge) -> str:
     """For the record, when a password has opened nothing: do the programs between the keyboard and the page still work, and what have they said?"""
     return v.out("ps -eo user:12,pid,stat,wchan:24,time,comm | grep -E 'plasma-keyb|kwin_wayl|kscreenlock|plasma-login|unix_chk'; sudo journalctl -b --no-pager -o short-precise --no-hostname | "
-                 "grep -E 'plasma-?(login|keyb)|kwin|kscreenlock|tgos-|ogind|pam_' | tail -n 60 | cut -c1-260")
+                 "grep -vE 'audit|sshd|sudo|verity' | grep -E 'plasma|kwin|kscreenlock|ksmserver|tgos-|ogind|pam_|dbus-broker|drm|i8042|crash|dumped' | tail -n 120 | cut -c1-260; loginctl list-sessions -o json; ls /dev/input")
 
 
 def unlocks(v: Edge, seconds: int = 12) -> bool:
@@ -7922,21 +7922,25 @@ def the_sign_in_and_the_lock(v: Edge):
     v.r.check(v.answer(BOOT_ID) != start, "Restart at the sign-in screen restarts the PC")
 
 
-@case("D-510", 40)
+@case("D-510", 60)
 def the_sign_in_with_two_screens(v: Edge):
-    """Eight cold starts of a PC with two graphics cards and two screens of different size, half of them with the sign-in screen that the start brings and half with one that starts anew. A few seconds after the
-    page stands somebody types the password: it has to open the desktop each time. When it does not, the record says how far it came, and whether the second try works. At the end a restart with Return."""
+    """Twelve cold starts of a PC with two graphics cards and two screens of different size: four with the sign-in screen that the start brings, four with one that starts anew, and four with KDE's own page, to
+    compare. A few seconds after the page stands somebody types the password: it has to open the desktop each time. When it does not, the record says how far it came, and whether the second try works. At the end
+    a restart with Return."""
     a_pc_with_people(v)
     v.out("sudo mkdir -p /etc/xdg/QtProject; printf '[Rules]\ndefault.debug=true\n' | sudo tee /etc/xdg/QtProject/qtlogging.ini")      # the sign-in service tells each step
     sign_in_page(v)
-    first = 0
-    for n in range(8):
+    opened = {OURS: 0, KDES: 0}
+    for n in range(12):
         v.off()
         v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -device virtio-gpu-pci,id=lab-second -vnc unix:{v.dir}/run/vnc2.sock,display=lab-second")
         both = Monitor(v.dir / "run/vnc.sock"), Monitor(v.dir / "run/vnc2.sock")      # a monitor whose viewer is gone goes back to its first size
         both[0].size(1920, 1080)
         both[1].size(1280, 1024)
-        page = sign_in_page(v) if n % 2 else comes(v, "plasmalogin", "sign-in", 0)
+        due = KDES if n % 3 == 1 else OURS
+        if due == KDES:
+            v.out(f"sudo mkdir -p /run/lab-empty; sudo mount --bind /run/lab-empty {PARTS_OF_THE_PAGES}")
+        page = sign_in_page(v) if n % 3 else comes(v, "plasmalogin", "sign-in", 0)
         if not n:
             wait(6)
             v.picture("front-16-two-screens")
@@ -7948,7 +7952,7 @@ def the_sign_in_with_two_screens(v: Edge):
         typed(v, PASSWORD)
         wait(3)
         v.picture(f"front-16-start-{n}")
-        first += (came := page == OURS and signed_in(v))
+        opened[due] += (came := page == due and signed_in(v))
         if not came:
             v.r.say(f"start {n}: {page}, and the password did not open the desktop. " + v.out(
                 "echo \"$(stat -c %s /run/lab-keys) bytes from the keyboard\"; for x in /sys/class/drm/card*-*; do echo \"$x $(cat $x/status) $(head -1 $x/modes)\"; done; loginctl; "
@@ -7956,7 +7960,8 @@ def the_sign_in_with_two_screens(v: Edge):
             v.picture(f"front-16-start-{n}-later")
             typed(v, PASSWORD)
             v.r.say(f"start {n}: the second try " + ("opens the desktop" if signed_in(v) else "does not open it either"))
-    v.r.check(first == 8, f"with two screens of different size the first password opens the desktop {first} times of 8")
+    v.r.say(f"with KDE's own page the first password opens the desktop {opened[KDES]} times of 4")
+    v.r.check(opened[OURS] == 8, f"with two screens of different size the first password opens the desktop {opened[OURS]} times of 8")
     start, before = v.answer(BOOT_ID), len(pages_of(v, "tgos", "power"))
     v.out("qdbus-qt6 org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptReboot")
     page = comes(v, "tgos", "power", before)

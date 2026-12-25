@@ -2681,12 +2681,16 @@ class WaysIn:
         monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
         monkeypatch.setattr(v, "another_start", lambda old: None)
         monkeypatch.setattr(v, "click", self.click)
-        monkeypatch.setattr(v, "start", lambda *a, **kw: self.comes("sign-in"))
+        monkeypatch.setattr(v, "start", lambda *a, **kw: self.turned_on())
         monkeypatch.setattr(ec, "typed", lambda v, text: self.types(text))
         monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.types("") if names == ("ret",) else None)
 
     def size(self, width, height):
         self.shows = (1920, 1080) if "four screens" in self.lacks and height > 1920 else (width, height)
+
+    def turned_on(self):
+        self.gone = False                                                         # what a case lays over the files lies in memory
+        self.comes("sign-in")
 
     def comes(self, page):
         kdes = self.gone and "a way back" not in self.lacks or f"the page {page}" in self.lacks
@@ -2713,7 +2717,7 @@ class WaysIn:
         right = {"lab-open": "", "lab-free": ""}.get(self.who, self.password.get(self.who, ec.PASSWORD))
         if self.at == "sign-in" and self.asked == "question":
             self.asked = ""
-        elif self.at == "sign-in" and "a first try" in self.lacks and self.greeter == 104:
+        elif self.at == "sign-in" and "a first try" in self.lacks and self.greeter == 106:
             self.greeter += 100
         elif self.at == "sign-in":
             german = self.letters == "de" and self.who == "tgos" and "the letters" not in self.lacks
