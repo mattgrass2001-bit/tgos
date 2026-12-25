@@ -2744,6 +2744,8 @@ class WaysIn:
         if "lab-pace.log | tail" in command:
             after = (30, 60, 380) if self.gone else (30, 440) if "a smooth lock" in self.lacks else (30, 50, 150, 170, 190, 210)
             return 0, "\n".join(f"[01:02:{3 + ms / 1000:09.6f}] {{Default Queue}} {what}" for ms, what in ((0, "wl_keyboard#30.key(6, 52, 42, 1)"), *((ms, "-> wl_surface#24.commit()") for ms in after)))
+        if command == ec.HAS_THE_PAGES:
+            return int(self.gone), "" if self.gone else "yes"
         if "/environ | tr" in command:
             return 0, f"LANG={self.language}.UTF-8"
         if got := re.search(r"grep -F 'tgos-([\w-]+): '", command):

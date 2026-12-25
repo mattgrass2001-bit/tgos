@@ -7741,11 +7741,17 @@ def pace(log: str) -> tuple[int, int]:
     return len(at) - 1 if at else 0, max(gaps, default=0)
 
 
+HAS_THE_PAGES = f"test -e {PARTS_OF_THE_PAGES}/Lock.qml && echo yes"
+
+
 def speed(v: Edge) -> tuple[int, int, int]:
     """How long the lock takes until its page stands (the middle of five), how many pictures it draws when a key wakes it, and the longest time without a new one. In ms; the processor draws."""
     took = []
     for _ in range(5):
         took.append(int(v.answer("t=$(date +%s%3N); sudo loginctl lock-sessions; sleep 5; sudo journalctl -b --no-pager -o short-unix _UID=$(id -u) | awk -v t=$t '/tgos-lock: / { x = $1 } END { printf \"%d\", x * 1000 - t }'") or 0))
+        if v.answer(HAS_THE_PAGES) != "yes":
+            keys(v, 0.1, "shift")                          # KDE's page loses a password that is typed while it wakes (KI-637)
+            wait(3)
         typed(v, PASSWORD)
         unlocks(v)
     v.out("systemctl --user reset-failed lab-pace; rm -f lab-pace.log; systemd-run --user --collect --quiet --unit=lab-pace -E WAYLAND_DEBUG=1 -p StandardError=truncate:$HOME/lab-pace.log /usr/libexec/kscreenlocker_greet --testing; sleep 8")
@@ -8030,6 +8036,8 @@ def a_sign_in_or_a_lock_that_fails(v: Edge):
     page = comes(v, "tgos", "lock", before)
     v.r.check(page == OURS and shown(v) == "Class=user LockedHint=yes", f"the program of the lock crashes: the PC stays locked, and there is a new page: {shown(v)}, {page}")
     wait(3)
+    keys(v, 0.1, "shift")                                  # when the screen is dark already, KWin keeps the key that lights it
+    wait(1)
     typed(v, PASSWORD)
     v.r.check(unlocks(v), "and the password opens it")
     signed_out(v)
