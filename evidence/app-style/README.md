@@ -36,7 +36,7 @@ The case fails when a program needs more than 1.2 times the time with Breeze and
 
 In the VM the file `tgos6.so` was replaced by a text. After the next start the desktop, Files, Settings and Terminal drew with Breeze, the administrator's password worked, and nothing crashed.
 
-In the container the file was also missing, cut in half, without one name that it needs from Qt, and marked as made for a newer Qt. Every program and the desktop ran with Breeze each time. This was the state before the repairs of the review.
+In the container the file was also missing, cut in half, without one name that it needs from Qt, and marked as made for a newer Qt. Every program and the desktop ran with Breeze each time, with the style as it is after the repairs of the review ([the output](damaged-files.txt); `whole` is the undamaged file).
 
 ## Two logins that took no password
 
@@ -55,7 +55,6 @@ The style went into `dev`, the channel for untested builds, before these runs:
 
 1. `the-look-of-the-programs`, `the-look-on-the-desktop` and `a-start-without-warnings` on a whole image with the repairs of the review ([started](https://github.com/mattgrass2001-bit/tgos/actions/runs/51708011182), its result is not in this record).
 2. `the-login-screen-takes-the-password`, and `a-start-without-warnings` once more with the wait.
-3. The damaged files of the section above, in the container with the repaired style.
 
 ## What a second review found
 
