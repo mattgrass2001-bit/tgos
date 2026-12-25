@@ -7702,7 +7702,7 @@ def a_pc_with_people(v: Edge) -> None:
 def the_sign_in_and_the_lock(v: Edge):
     """TGOS's pages for signing in and for the lock as people meet them: from the start of the PC to the desktop, on four screens, with ten accounts, long names and other languages, a wrong password three times,
     Caps Lock, the keys on the screen, a password that only a German keyboard can type, an account without a password, the desktop locked and opened twenty times, a white picture of the person's own, somebody
-    else's open desktop, a restart from the sign-in screen, and a second monitor. The pictures are for eyes."""
+    else's open desktop, and a restart from the sign-in screen. The pictures are for eyes."""
     a_pc_with_people(v)
     v.out("".join(f"sudo useradd -m -c '{name}' lab-{n}; echo 'lab-{n}:{PASSWORD}' | sudo chpasswd; " for n, name in enumerate(PEOPLE)) + "sudo useradd -m -c 'No Password' lab-open; sudo passwd -d lab-open; "
           "sudo useradd -m -c 'Nothing at All' lab-free; sudo passwd -d lab-free; sudo sed -i 's/^lab-free:x:/lab-free::/' /etc/passwd")
@@ -7859,20 +7859,43 @@ def the_sign_in_and_the_lock(v: Edge):
     v.click(1790, 934)
     v.another_start(start)
     v.r.check(v.answer(BOOT_ID) != start, "Restart at the sign-in screen restarts the PC")
-    v.off()
-    v.start(f"{front} -device virtio-gpu-pci,id=lab-second -vnc unix:{v.dir}/run/vnc2.sock,display=lab-second")
-    both = Monitor(v.dir / "run/vnc.sock"), Monitor(v.dir / "run/vnc2.sock")      # a monitor whose viewer is gone goes back to its first size
-    both[0].size(1920, 1080)
-    both[1].size(1280, 1024)
-    page = sign_in_page(v)
-    v.picture("front-16-two-screens")
-    second = OUT / "pictures/front-16-the-second-screen.png"
-    v.qmp("screendump", filename=str(second), device="lab-second", format="png")
-    if second.exists():
-        second.chmod(0o644)                                           # QEMU's own files are root's alone
-    typed(v, PASSWORD)
-    v.r.check(page == OURS and signed_in(v), "with two screens of different size the desktop opens")
-    v.r.say(v.out("for x in /sys/class/drm/card*-*; do echo \"$x $(cat $x/status) $(head -1 $x/modes)\"; done"))
+
+
+@case("D-510", 40)
+def the_sign_in_with_two_screens(v: Edge):
+    """Eight cold starts of a PC with two graphics cards and two screens of different size, half of them with the sign-in screen that the start brings and half with one that starts anew. A few seconds after the
+    page stands somebody types the password: it has to open the desktop each time. When it does not, the record says how far it came, and whether the second try works. At the end a restart with Return."""
+    a_pc_with_people(v)
+    v.out("sudo mkdir -p /etc/xdg/QtProject; printf '[Rules]\ndefault.debug=true\n' | sudo tee /etc/xdg/QtProject/qtlogging.ini")      # the sign-in service tells each step
+    sign_in_page(v)
+    first = 0
+    for n in range(8):
+        v.off()
+        v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -device virtio-gpu-pci,id=lab-second -vnc unix:{v.dir}/run/vnc2.sock,display=lab-second")
+        both = Monitor(v.dir / "run/vnc.sock"), Monitor(v.dir / "run/vnc2.sock")      # a monitor whose viewer is gone goes back to its first size
+        both[0].size(1920, 1080)
+        both[1].size(1280, 1024)
+        page = sign_in_page(v) if n % 2 else comes(v, "plasmalogin", "sign-in", 0)
+        if not n:
+            wait(6)
+            v.picture("front-16-two-screens")
+            second = OUT / "pictures/front-16-the-second-screen.png"
+            v.qmp("screendump", filename=str(second), device="lab-second", format="png")
+            if second.exists():
+                second.chmod(0o644)                                   # QEMU's own files are root's alone
+        v.out("sudo rm -f /run/lab-keys; sudo systemd-run -q --collect --unit=lab-keys sh -c 'for f in /dev/input/event*; do cat $f >>/run/lab-keys & done; wait'")
+        typed(v, PASSWORD)
+        wait(3)
+        v.picture(f"front-16-start-{n}")
+        first += (came := page == OURS and signed_in(v))
+        if not came:
+            v.r.say(f"start {n}: {page}, and the password did not open the desktop. " + v.out(
+                "echo \"$(stat -c %s /run/lab-keys) bytes from the keyboard\"; for x in /sys/class/drm/card*-*; do echo \"$x $(cat $x/status) $(head -1 $x/modes)\"; done; "
+                "loginctl; coredumpctl -q --no-pager list 2>/dev/null; sudo journalctl -b --no-pager -o short-precise --no-hostname | grep -E 'plasma|kwin|tgos-|ogind|pam_' | tail -n 120 | cut -c1-300"))
+            v.picture(f"front-16-start-{n}-later")
+            typed(v, PASSWORD)
+            v.r.say(f"start {n}: the second try " + ("opens the desktop" if signed_in(v) else "does not open it either"))
+    v.r.check(first == 8, f"with two screens of different size the first password opens the desktop {first} times of 8")
     start, before = v.answer(BOOT_ID), len(pages_of(v, "tgos", "power"))
     v.out("qdbus-qt6 org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptReboot")
     page = comes(v, "tgos", "power", before)

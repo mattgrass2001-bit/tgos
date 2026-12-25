@@ -2,8 +2,8 @@
 
 What the pages are and how they are built: [packaging/look](../../packaging/look/README.md). Why, and what they leave out: [D-510 to D-512](../../docs/decisions.md#d-510).
 
-**In short:** with the right password people get in, on a real start in a VM (VIRTUAL): after wrong passwords, with ten accounts, with a German keyboard, without a password, on two screens, and after our files were gone, the programs had crashed, or
-the password check did not answer. The desktop was locked and opened 20 times of 20 with the first password. TGOS's lock comes up as quickly as KDE's own. No real PC has shown these pages yet, and nobody independent has looked at their security.
+**In short:** with the right password people get in, on a real start in a VM (VIRTUAL): after wrong passwords, with ten accounts, with a German keyboard, without a password, and after our files were gone, the programs had crashed, or
+the password check did not answer. The desktop was locked and opened 20 times of 20 with the first password. With two screens it worked in two of three runs; why not in the third is open. TGOS's lock comes up as quickly as KDE's own. No real PC has shown these pages yet, and nobody independent has looked at their security.
 
 ## How it was tried
 
@@ -28,6 +28,9 @@ and gives way to KDE's ordinary page. The report for KDE is a [draft](../../docs
 | 1 | `5b76a203` | `a-sign-in-or-a-lock-that-fails` | 18 of 19 checks passed. The right password opened the PC after every fault: our files gone, the lock's program crashed, the sign-in program crashed once and five times, its KWin crashed, a password check that never answers. The failed check: KDE's own page came at the sign-in, but did not say so in the journal. It does now. |
 | [2](https://github.com/mattgrass2001-bit/tgos/actions/runs/51703003782) | `41784ecc` | `the-sign-in-and-the-lock` | 25 of 28 checks passed. The failed ones: the fourth password again, and this time the times in the journal showed where it came from; and German and Arabic. Plasma writes the language of its first start into the settings of the sign-in screen's account and keeps it ([KI-632](../../docs/known-issues.md#defects-in-tgos)). The case removes that now, so that the page starts as after an installation in the language. |
 | 2 | `41784ecc` | `a-sign-in-or-a-lock-that-fails` | All 21 checks passed. TGOS's lock stood after 338 ms and KDE's own after 389 ms (the middle of five each). How smoothly the page wakes was measured twice for the same page by mistake, so that number counts for nothing. |
+| [3](https://github.com/mattgrass2001-bit/tgos/actions/runs/51708328634) | `d45bafe0` | both | Did not begin. The case laid the look's files over a developer build that has them already, and that is refused. Since then the whole image is built from the branch. |
+| [4](https://github.com/mattgrass2001-bit/tgos/actions/runs/51710605724) | `2eb917ed` | `the-sign-in-and-the-lock` | 28 checks passed, three wrong passwords, German and Arabic among them. One failed, and with it the last one: after a cold start with two screens of different size the password was typed about eight seconds after the page stood, and no desktop came. Three minutes later the page stood there as new. The record doesn't say whether the keys or the desktop were lost. |
+| 4 | `2eb917ed` | `a-sign-in-or-a-lock-that-fails` | All 21 checks passed. TGOS's lock stood after 481 ms and KDE's own after 393 ms. When it wakes the longest wait for a picture was 184 ms; KDE's own waited 33 and 77 ms. The limit is 200 ms. |
 
 ## Two reviews
 
@@ -52,4 +55,5 @@ pointer went to another monitor right after Enter. Not found: a sign-in or lock 
 - **A real PC.** No physical PC has shown these pages: how smooth they are on a graphics card, how they look on a real monitor that was asleep, and a fingerprint reader or smart card are open.
 - **The security of these pages has no independent review**, neither at the sign-in nor at the lock. The password check itself is KDE's and PAM's, and KWin holds the lock; both are unchanged. Only the pages that take the password and hand it on are new.
   They were taken into the developer branch knowing this on 2026-12-25. The finished 0.9 waits for such a review ([roadmap](../../docs/roadmap.md#what-version-09-needs-and-what-is-left-for-10)).
+- **Two screens after a cold start.** In a container (UNIT) the password arrived 60 times of 60, with two screens, nothing in memory and a busy processor. The case `the-sign-in-with-two-screens` starts a VM eight times and writes down how far a password comes.
 - Accounts from a network directory were only read about, not tried.
