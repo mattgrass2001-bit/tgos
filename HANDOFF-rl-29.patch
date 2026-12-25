@@ -1,0 +1,567 @@
+diff --git a/DEVELOPMENT.md b/DEVELOPMENT.md
+index 54a4cd10..28a1b645 100644
+--- a/DEVELOPMENT.md
++++ b/DEVELOPMENT.md
+@@ -407,7 +407,8 @@ The index of all records is at the top of that file.
+ | E-835 | 2026-12-24 | **TGOS's own name in what people see ([D-420](docs/decisions.md#d-420), [KI-16](docs/known-issues.md#open-decisions); UNIT).** Every place of the image that shows Bazzite's name to a person was looked up, with what reads it, and sorted: change, keep with the reason, or after 0.9. `image/build/own-name.py` changes the first kind in each build and names every place that is on neither list. | 109 texts changed in the desktop image and 111 in the NVIDIA one, and no place was left without a reason (GitHub's trial builds of both). The page About this System, Setup Portal (Bazzite Portal before) and System Updater were opened from the unpacked image and say TGOS, with the credit to Bazzite. System Updater shows TGOS's release notes; that was tried with a feed on the same computer, made in GitHub's form from the real notes; GitHub's own was read in E-836. A second review found 22 points; among the repaired ones are a command that showed nothing and two announcements that were not true of TGOS. The boot menu's "TGOS (Bazzite-based)" and the BIOS's "Bazzite" are part of the start and wait until after 0.9 (KI-480). On a whole virtual PC: E-836. | [record](evidence/own-name/README.md), `tests/test_own_name.py` |
+ | E-836 | 2026-12-24 | **The first login says TGOS on a whole virtual PC ([D-420](docs/decisions.md#d-420), VIRTUAL).** The new lab case `the-system-says-its-own-name`: the desktop image is built from the branch, installed on a virtual PC, and a person logs in at the login screen (automated input). It reads the greeting, `fastfetch`, KDE's page About this System and the address of System Updater's news, and takes pictures of the windows. | Passed with 8 checks (run 51654020864, commit `ee723c72`). Setup Portal opens by itself under its new name, every text read says TGOS, and Bazzite is named as what it is built on. System Updater shows TGOS's versions from GitHub's own feed. A first run (51649747710) failed at one check, because the lab's account lacks the entry that opens Setup Portal in a new account; the case adds it now. Not shown: the word "pre-release" of a developer build, the NVIDIA image, a real PC. | [record](evidence/own-name/README.md#on-a-whole-virtual-pc-e-836), [output](evidence/own-name/vm/the-system-says-its-own-name.txt), `tests/test_edge_cases_lab.py` |
+ | E-837 | 2026-12-24 | **The notes of the newest version and the makers of Bazzite, when things are not as usual (RL-51, RL-68, [D-420](docs/decisions.md#d-420), UNIT).** Two edge cases of `image/build/own-name.py`: what `ujust changelogs` shows when the newest version was withdrawn or GitHub gives no notes, and what System Updater's page calls Bazzite's makers when a new base names more or fewer of them. | The recipe says the version's name above its notes, passes over a version whose release says "withdrawn", and answers with one sentence and the address when GitHub gives no list; before, it showed "null", an error of `jq` or nothing. Tried with `just`, `jq` and `glow` of the base, against GitHub and with five made-up answers. Every maker is "Maintainer of Bazzite", tried with 1, 22 and 24 people; before, any number but 23 left them all as "Maintainer". The new tests fail on the old code. A second review found an outdated remark and a missing test, both repaired. | [record](evidence/own-name/README.md#what-was-run), `tests/test_own_name.py` |
+-| E-838 | 2026-12-24 | **The name in a text is the name in the start menu (RL-13, RL-45, UNIT).** TGOS's start menu names the system's programs after what they do, so Konsole is "Terminal" there, but the dashboard and the update notices said "in Konsole", and the help page and the guide called the program Konsole. And a language that has its own name for a program, but no word of KDE's for what it does, lost that name and got the English word. | They say "in Terminal" now, the help page lists the four new names beside the old ones, and the dashboard's help says to type `terminal`: that is the entry's name in English, and one of its keywords (read in the entry; the search was not tried). The notice about a program that crashed follows with its own change (RL-29). `packaging/look/names.py` keeps a language's own name where nothing better exists: on the base's own menu entries that gives 22 names back in five programs, `Bazar` in Spanish for example, and changes no other. A second review found that the dashboard explained how to type a command also where a report only named the program Terminal, and that seven of the names only spelled "Krfb" or "KWalletManager"; both are repaired. The new tests fail on the old code. | [record](evidence/own-name/README.md#the-names-of-the-start-menu-in-texts-e-838), `tests/test_look.py`, `tests/test_player_texts.py` |
++| E-838 | 2026-12-24 | **The name in a text is the name in the start menu (RL-13, RL-45, UNIT).** TGOS's start menu names the system's programs after what they do, so Konsole is "Terminal" there, but the dashboard and the update notices said "in Konsole", and the help page and the guide called the program Konsole. And a language that has its own name for a program, but no word of KDE's for what it does, lost that name and got the English word. | They say "in Terminal" now, the help page lists the four new names beside the old ones, and the dashboard's help says to type `terminal`: that is the entry's name in English, and one of its keywords (read in the entry; the search was not tried). `packaging/look/names.py` keeps a language's own name where nothing better exists: on the base's own menu entries that gives 22 names back in five programs, `Bazar` in Spanish for example, and changes no other. A second review found that the dashboard explained how to type a command also where a report only named the program Terminal, and that seven of the names only spelled "Krfb" or "KWalletManager"; both are repaired. The new tests fail on the old code. | [record](evidence/own-name/README.md#the-names-of-the-start-menu-in-texts-e-838-e-839), `tests/test_look.py`, `tests/test_player_texts.py` |
++| E-839 | 2026-12-24 | **A notice about a crash names the program as the start menu does, and by its own name (RL-29, [D-405](docs/decisions.md#d-405), UNIT).** With the names of TGOS's start menu a notice said "Files crashed", "Passwords crashed" or "Security crashed", which sounds like something much worse than a program that closed. | `packaging/look/names.py` keeps the program's own name in the menu entry, and the notice says "Files (Dolphin) crashed" and "Terminal (Konsole) crashed". `tgos why` finds the program by either name, also when only a part of it crashed. A copy of an entry that a person made stays in quotation marks, so no program can speak in TGOS's name; a link on the desktop to the image's own entry counts as the image's. Two reviews found twelve smaller mistakes, all repaired. The worst: with the longer names a notice about several programs lost its last sentence, "Restart the PC before you go on." for example; now it names as many programs as fit, and the advice stays. The new tests fail on the old code. | [record](evidence/own-name/README.md#the-names-of-the-start-menu-in-texts-e-838-e-839), `tests/test_why_program.py` |
+ | E-845 | 2026-12-24 | **The developer builds become pre-releases of 0.9.0 ([D-425](docs/decisions.md#d-425); VIRTUAL).** The number on `dev` is 0.9.0. A developer build says "TGOS 0.9.0 pre-release" in the boot menu, in the terminal's greeting, on the page Updates and in `ujust tgos-updates status`; a tested version keeps its name (`tests/test_pre_release.py`: the real `branding.py` on an os-release like Bazzite's). New lab test `lab/github-dev-test.sh`: a PC with a tested version goes to the newest developer build in GitHub's real registry and back, also with an added package, for which the new `tools/load-dev-build.py` loads the build and adds its kernel parameters (`tests/test_load_dev_build.py`). A second review stopped its first version in the middle, with rpm-ostree's service played: the build stayed loaded without them; since then the build is locked until the last check, and a stopped program waits and takes it back ([record](evidence/developer-builds/README.md)). **In lab VMs, with the published build `dev-gae80e48`:** from 0.1.10 to the build and back with 23 of 23 checks, and on a PC with an added package with 47 of 47, both ways back included. The first run with a package found that the program took every good build back: rpm-ostree 2026.3 does not name the lock that it sets, so ostree is asked now. A third review stopped the program about 1,200 times on a played PC and found no half-made next start; what it found beside that is repaired (a signal during the way back of a step that had failed by itself, two copies at once). **On the development PC (PHYSICAL),** 2026-12-24, 21:18 to 21:20 UTC: the program loaded the build beside the running 0.1.10, which is pinned; its added packages and kernel parameters are kept, and 0.9's two new ones are added. It was taken back at 21:53 UTC the same day with `--back`, before any restart, because that PC gets 0.9 only with its new look and its console mode: 0.1.10 is the next start again, with the packages and the 25 kernel parameters of before. **Not shown yet:** a start of 0.9 there. |
+ | E-870 | 2026-12-24 | **A Windows on a built-in eMMC disk was "repaired" by root at each start, and now is left alone ([D-440](docs/decisions.md#d-440), [KI-505](docs/known-issues.md); VIRTUAL).** The base's scripts for SD cards also start for a built-in eMMC disk, because both are called `mmcblk`. A small VM with the base's own kernel, systemd, udev, udisks and scripts got an emulated eMMC disk with an EFI partition, an ext4 and a made-up NTFS volume of a Windows that is asleep, four SD cards, a SATA and a USB disk; the SHA-256 of each was compared before and after. The base alone changed all seven: `ntfsfix` emptied the sleeping Windows' journal, and the EFI partition and the ext4 one were mounted so that every program could write there. With the change the eMMC and the SATA disk are the same, byte for byte, and the card of a sleeping Windows is mounted read-only. In a whole PC built from the change the VM case for cards passes 19 of 19 checks; the published 0.1.10 fails 6 of them. `tgos-wait-for-unlock` now goes on only for SD cards and USB disks, and `ntfsfix` is out of the base's script. **Not shown:** a real eMMC disk, a real Windows, and that files were lost. | [record](evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py` |
+ | E-960 | 2026-12-24 | **Controllers that udev takes for something else ([D-480](docs/decisions.md#d-480), [D-481](docs/decisions.md#d-481), [KI-570, KI-571, KI-572](docs/known-issues.md); UNIT).** The base's own udev ran on a made-up `/sys` with published report descriptors, with the base's files alone and with TGOS's before and after the change. An Xbox Elite Series 2 over Bluetooth, given in the base, was taken as a keyboard by TGOS's rule with the newer firmware (with 5.17 only its hidraw node, which Steam reads); now it is given, the one with the older firmware too, which the base gives to nobody, and keyboards are taken as before, also one that gives itself the controller's numbers. Pedals and handbrakes without buttons, which the base gives to nobody unless systemd's database names the model, now count as controllers. The service that keeps the screen on during a game with a controller watches the Elite 2 without getting its keys, and leaves Thrustmaster's and HORI's wheels closed, whose drivers act when a program opens them (read in the modules). Two independent reviews of the change found that the kernel's mask left the scan code of each typed key, that the older firmware has another name, and that the pedals got no `…-joystick` name in `/dev/input/by-id`: repaired. A third review, of `gamemoderun` too, found that a variable called `before` did not reach the game: repaired. **Not shown:** a real controller, pedal or wheel, Steam, a game. [Record](evidence/fixes/controllers-with-keys/README.md) |
+diff --git a/docs/decisions.md b/docs/decisions.md
+index 0a713b44..9a475ca3 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -8322,7 +8322,8 @@ does (2026-12-22)**
+ - **Context:** a program that crashes on Linux just disappears. KDE's own crash window (DrKonqi) is not in the image, and it speaks to developers. TGOS explained only games of Steam and of Epic's launcher, which it knows by their logs.
+ - **Decision:**
+   1. **systemd's list of crashes is the source,** not a list of programs. The watcher of [D-256](#d-256) listens to it, and nothing about a program has to be known beforehand. It asks for a fixed list of fields, and never for the command line, the environment or the open files, which the record has too.
+-  2. **A person is told of what they saw go:** a program with a unit of the desktop's own and an entry in the app menu, a program that a launcher started, and three programs of the desktop itself (taskbar, KWin, Xwayland). The name is the one of the app menu.
++  2. **A person is told of what they saw go:** a program with a unit of the desktop's own and an entry in the app menu, a program that a launcher started, and three programs of the desktop itself (taskbar, KWin, Xwayland). The name is the one of the app menu. TGOS's menu names
++     the system's programs after what they do, and "Files crashed" would sound like lost files, so there the program's own name stands behind it: "Files (Dolphin) crashed" (E-839). TGOS's own dashboard has one name.
+      Services, terminals, containers and a part of a program that goes on are silent. Whether a program goes on is asked of its own unit. Only a program on Chrome's base from Flathub has a unit for each page, so only there another unit that ran before the crash counts too.
+   3. **No crash is made of what is none:** a signal that another program sent (systemd's end of a program that doesn't close, KWin's of one that doesn't respond), a unit that systemd was stopping, KDE's "Terminate", a program that loses its screen because KWin was asked to stop at a logout, and a crash after the program had finished its work, which the recorded calls show. The last one is saved without a notice.
+   4. **One notice for one event.** What crashes within seconds is one notice; the desktop's own part leads, because it takes others with it. A crash that belongs to a game is in the game's report. Epic's launcher can write a game's end long after the crash, so that line is awaited for two minutes, and a report that was saved before it is replaced. A program closed for lack of memory stays KDE's ([D-282](#d-282)).
+@@ -8338,7 +8339,7 @@ does (2026-12-22)**
+   3. To read the crashed program's memory dump for a better cause. It holds passwords and messages, it can be several GB, and its libraries' names are in the record already.
+   4. The end of a program with an error code. systemd writes one down for each, and most mean nothing: many programs end with 1 when they are closed.
+ - **Consequences:** [D-385](#d-385) said that nobody can tell a crash from one while closing. For a program whose calls systemd could write down one can now, and the same holds for games. A Windows program whose crash Wine catches leaves no record, and gets no notice ([KI-450](known-issues.md)).
+-- **Evidence:** E-810 to E-812, E-814, E-816, [record](../evidence/any-program-crash/README.md), `tests/test_why_program.py`.
++- **Evidence:** E-810 to E-812, E-814, E-816, E-839, [record](../evidence/any-program-crash/README.md), `tests/test_why_program.py`.
+ 
+ ### D-406
+ 
+diff --git a/docs/when-something-goes-wrong.md b/docs/when-something-goes-wrong.md
+index 94d3ea3f..80d0bbcd 100644
+--- a/docs/when-something-goes-wrong.md
++++ b/docs/when-something-goes-wrong.md
+@@ -171,7 +171,7 @@ No such screen or menu line? Use the other way in
+ 
+ ## A program crashed
+ 
+-From version 0.9 on, a notice tells you when a program that you opened crashes: "Kate crashed". Click it, or open the **TGOS Security Dashboard** and choose **Problems** at the top.
++From version 0.9 on, a notice tells you when a program that you opened crashes: "Krita crashed". Click it, or open the **TGOS Security Dashboard** and choose **Problems** at the top.
+ 
+ 1. Start the program again. What you hadn't saved can be lost; many programs offer to bring it back.
+ 2. If the notice names a cause, such as a full memory or the graphics card, do what it says first.
+diff --git a/evidence/README.md b/evidence/README.md
+index 4c30349d..b814c739 100644
+--- a/evidence/README.md
++++ b/evidence/README.md
+@@ -100,7 +100,7 @@ cloud container without VMs) and `FIXES.md` the fixes of its findings (UNIT) and
+ - `disk-errors`: which errors btrfs counts on a disk, whether the counts can be trusted, and the notice that goes by them (2026-12-24, UNIT; `vm/`: VIRTUAL; `DEVELOPMENT.md` E-790, D-395, KI-425): [`README.md`](disk-errors/README.md), `counts.sh`, `counts.txt`, `vm/`
+ - `stuck-updates`: an update server that keeps answering with an old version, and `uupd`'s month warning on a PC with added packages (2026-12-24, UNIT; `DEVELOPMENT.md` E-791, D-396, KI-427): [`README.md`](stuck-updates/README.md)
+ - `the-look`: TGOS's own look for the desktop: what was seen in a VM and what in a container, the start menu's corners, two lists of edge cases, what is not shown (2026-12-24, VIRTUAL and UNIT, `DEVELOPMENT.md` E-830, E-831, D-415 to D-418): [`README.md`](the-look/README.md)
+-- `own-name`: where the system shows Bazzite's name to a person: what was changed, what stays with the reason, and what waits until after 0.9 (2026-12-24, UNIT and VIRTUAL, `DEVELOPMENT.md` E-835 to E-838, D-420, KI-16, KI-480): [`README.md`](own-name/README.md), `screens/` (four programs of an unpacked image), `vm/` (the first login on a whole virtual PC)
++- `own-name`: where the system shows Bazzite's name to a person: what was changed, what stays with the reason, and what waits until after 0.9 (2026-12-24, UNIT and VIRTUAL, `DEVELOPMENT.md` E-835 to E-839, D-420, KI-16, KI-480): [`README.md`](own-name/README.md), `screens/` (four programs of an unpacked image), `vm/` (the first login on a whole virtual PC)
+ - `error-messages`: what a player is told when something goes wrong: 159 cases that went well, 130 findings and their repairs, 80 more of independent reviewers in three rounds, and the notices on the image's own desktop in a container (2026-12-24, UNIT; `vm/`: VIRTUAL; `DEVELOPMENT.md` E-760 to E-763, D-385 to D-389, KI-425 to KI-431): [`README.md`](error-messages/README.md), `pictures/`, `wait.log` (when a notice waits for a program that fills the screen), [`vm/`](error-messages/vm/README.md) (crashes, games, the graphics card and updates on a whole PC)
+ - `update-keys`: the keys for updates off GitHub and off the PC, with keys made for the test (2026-12-23, UNIT and VIRTUAL, `DEVELOPMENT.md` E-700 to E-703, D-360, D-361): [`README.md`](update-keys/README.md), `out/` (the base's `skopeo` and `bootc`, GitHub's scripts, the program for the sticks on a terminal).
+ - `kernel-layer`: a protected layer under the kernel, like Windows' memory integrity (2026-12-23, VIRTUAL and THEORETICAL, `DEVELOPMENT.md` E-570 to E-578, D-285, D-286): [`README.md`](kernel-layer/README.md), `survey.md` and `survey-2.md` (what exists, with sources), `emulated/` and `github/` (the runs of `lab/kernel-layer/`).
+diff --git a/evidence/own-name/README.md b/evidence/own-name/README.md
+index b4c7e231..adfbb4db 100644
+--- a/evidence/own-name/README.md
++++ b/evidence/own-name/README.md
+@@ -1,4 +1,4 @@
+-# Bazzite's name in TGOS (E-835 to E-838)
++# Bazzite's name in TGOS (E-835 to E-839)
+ 
+ TGOS is built on [Bazzite](https://bazzite.gg), and up to 0.1.10 most of the system called itself Bazzite: the welcome window, the greeting in a terminal, the page About this System, the shop, the updater. A player who had installed TGOS read "Welcome to Bazzite",
+ and was sent to Bazzite's chat for help with a system that Bazzite's people do not know.
+@@ -93,12 +93,13 @@ The case `the-system-says-its-own-name` of `lab/edge-cases.py` builds the deskto
+ 
+ The first two pictures are cut to the window. A build that is made for such a test does not call itself a pre-release, so the word "pre-release" was not seen there. The NVIDIA image was not started.
+ 
+-## The names of the start menu in texts (E-838)
++## The names of the start menu in texts (E-838, E-839)
+ 
+-TGOS's start menu names the system's programs after what they do ([`packaging/look/names.py`](../../packaging/look/names.py)). Two edge cases came with that (UNIT, 2026-12-24):
++TGOS's start menu names the system's programs after what they do ([`packaging/look/names.py`](../../packaging/look/names.py)). Three edge cases came with that (UNIT, 2026-12-24):
+ 
+-- **RL-13:** the menu said "Terminal" while the dashboard, the update notices, the help page and the guide said "Konsole". They say "in Terminal" now, and the help page lists Security, Settings, Terminal and Files beside the old names. A unit test keeps the old word out of the texts. The notice about a program that crashed still has it; its change comes with RL-29.
++- **RL-13:** the menu said "Terminal" while the dashboard, the update notices, the help page and the guide said "Konsole". They say "in Terminal" now, and the help page lists Security, Settings, Terminal and Files beside the old names. A unit test keeps the old word out of the texts.
+ - **RL-45:** a language with its own name for a program, but without a word from KDE for what the program does, got the English word. It keeps its name now. On the menu entries of the base (45.20261221) this gives back 22 names in five programs: Emoji 8, Passwords 7, Settings 4, Store 2 (`Bazar` in Spanish), Terminal 1. No other name changes. Seven more only spell "Krfb" or "KWalletManager", some in other letters; there the English name of the menu stays.
++- **RL-29:** a crash notice took the menu's name, so it said "Files crashed", "Passwords crashed" or "Security crashed". It says "Files (Dolphin) crashed" now, and "TGOS Security Dashboard crashed" for TGOS's own program. The entry holds the program's own name in `X-TGOS-ProgramName`. Only the image's own entries (`/usr/share/applications`) speak without quotation marks; what a person or an app changed or copied is quoted, as before. `tgos why dolphin` and `tgos why files` both find the crash.
+ 
+ The start menu was not opened with these entries on a virtual PC.
+ 
+diff --git a/evidence/why-game-quit/examples.md b/evidence/why-game-quit/examples.md
+index b5332752..ac9b48f4 100644
+--- a/evidence/why-game-quit/examples.md
++++ b/evidence/why-game-quit/examples.md
+@@ -1619,7 +1619,7 @@ Details
+ -------
+   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+   The file that crashed: "/usr/bin/kate".
+-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+ 
+ ## The same program on a third day: the last notice about it
+@@ -1640,7 +1640,7 @@ Details
+ -------
+   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+   The file that crashed: "/usr/bin/kate".
+-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+ 
+ ## A program that had finished, and crashed while it cleaned up (saved, no notice)
+@@ -1661,7 +1661,7 @@ Details
+ -------
+   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+   The file that crashed: "/usr/bin/kate".
+-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+ 
+ ## The same program again, inside the graphics driver, with its last words
+@@ -1684,7 +1684,7 @@ Details
+   The file that crashed: "/usr/bin/kate".
+   The crash was in "libgallium-26.1.4.so", a part of the graphics driver.
+   Before it crashed, it wrote: "terminate called after throwing an instance of 'std::bad_alloc'".
+-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+ 
+ ## A game that a launcher started which TGOS doesn't know
+@@ -1704,7 +1704,7 @@ Details
+ -------
+   05:04:34: the system recorded its crash (signal 11: the program used a wrong memory address).
+   The file that crashed: "~/Games/Celeste/Celeste.bin.x86_64".
+-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+ 
+ ## A program, and the graphics card had stopped responding
+@@ -1728,7 +1728,7 @@ Details
+   At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
+   Its last line about it: "GPU reset(1) succeeded!".
+   It named the program whose work it stopped: "kwin_wayland". That's no proof of a fault in it: the game, the driver or the card itself can be the cause.
+-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+ 
+ ## A program, and the PC's memory was full
+@@ -1748,7 +1748,7 @@ Details
+ -------
+   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+   The file that crashed: "/usr/bin/kate".
+-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+ 
+ ## A program, and the PC had just woken up
+@@ -1769,7 +1769,7 @@ Details
+ -------
+   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+   The file that crashed: "/usr/bin/kate".
+-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+ 
+ ## A program, and the disk is full
+@@ -1785,7 +1785,7 @@ Details
+ -------
+   05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+   The file that crashed: "/usr/bin/kate".
+-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+ 
+ ## Two programs within seconds
+@@ -1806,7 +1806,7 @@ Details
+   05:04:34: the system recorded the crash of Kate (signal 6: the program gave up by itself).
+   The file that crashed: "/usr/bin/kate".
+   05:04:35: the system recorded the crash of "My tool" (signal 11: the program used a wrong memory address).
+-  The technical record: run coredumpctl info 4000 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+ 
+ ## The desktop, and what went with it
+@@ -1829,7 +1829,7 @@ Details
+   The file that crashed: "/usr/bin/kwin_wayland".
+   05:04:34: the system recorded the crash of Kate (signal 6: the program gave up by itself).
+   05:04:35: the system recorded the crash of "My tool" (signal 11: the program used a wrong memory address).
+-  The technical record: run coredumpctl info 4002 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4002 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+ 
+ ## The part of the desktop that shows Steam and games
+@@ -1850,7 +1850,7 @@ Details
+ -------
+   05:04:36: the system recorded its crash (signal 6: the program gave up by itself).
+   The file that crashed: "/usr/bin/Xwayland".
+-  The technical record: run coredumpctl info 4002 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4002 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+ 
+ ## The taskbar
+@@ -1871,5 +1871,5 @@ Details
+ -------
+   05:04:36: the system recorded its crash (signal 6: the program gave up by itself).
+   The file that crashed: "/usr/bin/plasmashell".
+-  The technical record: run coredumpctl info 4002 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++  The technical record: run coredumpctl info 4002 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+ ```
+diff --git a/lab/edge-cases.py b/lab/edge-cases.py
+index 12da3055..0cc4c048 100755
+--- a/lab/edge-cases.py
++++ b/lab/edge-cases.py
+@@ -7893,7 +7893,7 @@ def a_program_that_crashes(v: Edge):
+     wait(40)
+     v.r.say(record_of(v, "kate", 1))
+     now = everybody_told(v)
+-    v.r.check(now == [*titles, "TGOS: Kate crashed"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
++    v.r.check(now == [*titles, "TGOS: Code Editor (Kate) crashed"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
+     titles = now
+     v.out(AGAIN_AT_ONCE)
+     wait(45)
+@@ -7930,7 +7930,7 @@ def a_program_that_crashes(v: Edge):
+ 
+     v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED))
+     page = [p["title"] for p in page_problems(v, "crashed-programs-on-the-page-problems")]
+-    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', "Kate crashed", '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
++    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', "Code Editor (Kate) crashed", '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
+     v.r.say("==> tgos why kate <==\n" + v.answer("tgos why kate"))
+     kept = v.answer("grep -rlE 'COREDUMP|/home/tgos/Games/lab-tool crashes' ~/.local/state/tgos; true")
+     v.r.check(not kept, f"no report holds a program's command line: {kept or 'none'}")
+diff --git a/src/tgos/dashboard/simple.py b/src/tgos/dashboard/simple.py
+index f928a548..0cdfa7dc 100644
+--- a/src/tgos/dashboard/simple.py
++++ b/src/tgos/dashboard/simple.py
+@@ -779,7 +779,7 @@ _KNOWN = re.compile("|".join([*(re.escape(x.strip()) for x in _BY_LENGTH), *(rx.
+ 
+ # A report is read in a terminal too. On this page its reader has the dashboard open already.
+ HERE = tuple((re.compile(p), to) for p, to in ((r"Open the TGOS Security Dashboard(?:, or run: ujust tgos-status)?[.:] [Ii]t says", "The Overview page says"),
+-                                               (r" page of the TGOS Security Dashboard", " page"), (r"TGOS Security Dashboard(?:, or run: ujust tgos-status)?", "Overview page")))
++                                               (r" page of the TGOS Security Dashboard", " page"), (r"(?<=[Tt]he )TGOS Security Dashboard(?:, or run: ujust tgos-status)?", "Overview page")))      # without "the" it's the name of a program that crashed
+ 
+ 
+ def report_line(line: str) -> tuple[str, str]:
+diff --git a/src/tgos/whyprogram.py b/src/tgos/whyprogram.py
+index c8c9a863..498bcb34 100644
+--- a/src/tgos/whyprogram.py
++++ b/src/tgos/whyprogram.py
+@@ -104,6 +104,7 @@ class App:
+     command: str = ""
+     kinds: tuple[str, ...] = ()      # its categories
+     hidden: bool = False             # it is not in the menu
++    program: str = ""                # its own name, where TGOS's menu names it after what it does: "Dolphin" for "Files" (packaging/look/names.py)
+ 
+     @property
+     def installed(self) -> bool:
+@@ -117,13 +118,25 @@ class App:
+ 
+     @property
+     def called(self) -> str:
+-        """Its name for a sentence. In quotation marks if any program of the player can have written it."""
+-        return clean(self.name, 60) if self.file.startswith(("/usr/", "/var/lib/flatpak/")) else f'"{gamelogs.quoted(self.name, 60)}"'
++        """Its name for a sentence. In quotation marks if any program of the player can have written it. "Files crashed" would sound like lost files, so it's "Files (Dolphin)" (RL-29)."""
++        ours = self.file.startswith(("/usr/", "/var/lib/flatpak/"))
++        name, own = self.name, clean(self.program, 60).strip() if self.of_the_image or not ours else ""          # an app from Flathub is not asked for this one
++        if own and own.lower() not in name.lower():
++            name = own if own.startswith("TGOS ") else f"{name} ({own})"
++        return clean(name, 60) if ours else f'"{gamelogs.quoted(name, 60)}"'
++
++    @property
++    def names(self) -> tuple[str, ...]:
++        """Every word that somebody can ask for it with."""
++        return self.id, self.name, self.program
+ 
+ 
+ def entry(file: Path, app: str) -> App | None:
+-    """An entry of the app menu (.desktop)."""
+-    fd = gamelogs.open_log(file) if not file.is_symlink() else gamelogs.open_log(Path(os.path.realpath(file)))       # Flatpak's are links into the app
++    """An entry of the app menu (.desktop). Not by a way through "..": it would look like the image's own (App.called)."""
++    if ".." in file.parts:
++        return None
++    real = Path(os.path.realpath(file)) if file.is_symlink() else file       # Flatpak's are links into the app
++    fd = gamelogs.open_log(real)
+     if fd is None:
+         return None
+     try:
+@@ -143,7 +156,10 @@ def entry(file: Path, app: str) -> App | None:
+             has.setdefault(key.strip(), value.strip())
+     if not has.get("Name"):
+         return None
+-    return App(app, has["Name"], str(file), has.get("Exec", ""), tuple(x for x in has.get("Categories", "").split(";") if x), "true" in (has.get("NoDisplay", "").lower(), has.get("Hidden", "").lower()))
++    if str(real).startswith("/usr/share/applications/"):                     # KDE's "Add to Desktop" makes a link to the image's own entry
++        file = real
++    return App(app, has["Name"], str(file), has.get("Exec", ""), tuple(x for x in has.get("Categories", "").split(";") if x), "true" in (has.get("NoDisplay", "").lower(), has.get("Hidden", "").lower()),
++               has.get("X-TGOS-ProgramName", ""))
+ 
+ 
+ def menus(home: Path, env=os.environ) -> list[Path]:
+@@ -510,7 +526,7 @@ def explain(all_: list[Crashed], a: Around, leaving: bool = False, last_time: bo
+     """(the cause, the title, one paragraph, what to do beyond that) about programs that crashed together: the title and the paragraph are the notice. `leaving`: it had finished its work. `last_time`: the next
+     crashes of it get no notice, if this one can say so: one with a cause has other things to say."""
+     from .whygame import CLOSE_SOME
+-    lead, others = all_[0], [x for x in all_[1:] if not x.desktop]
++    lead, others, bar = all_[0], [x for x in all_[1:] if not x.desktop], the_bar_too(all_)
+     all_ = [lead, *others]
+     at, who, one = graphics.clock(lead.record.at), names(all_), len({x.name for x in all_}) == 1
+     it, them = ("it", "it") if one else ("they", "them")
+@@ -539,8 +555,8 @@ def explain(all_: list[Crashed], a: Around, leaving: bool = False, last_time: bo
+     if a.woke:
+         return ("wake", cut(who, " crashed right after the PC woke up"), f"{started}Some programs can't go on after the PC has slept. {likely} Just start {them} again.", todo)
+     if not one:
+-        return ("together", cut(who, " crashed"), f"{upper_words([x.name for x in all_])} crashed within seconds of each other, at {at}. That can have one common cause, such as the desktop or the graphics driver. "
+-                "Start them again. If it keeps happening, restart the PC.", [graphics.AFTER_AN_UPDATE])
++        return ("together", cut(who, " crashed"), fitting(lambda programs: f"{programs} crashed within seconds of each other, at {at}. That can have one common cause, such as the desktop or the graphics driver. "
++                "Start them again. If it keeps happening, restart the PC.", all_, 4, len(bar)), [graphics.AFTER_AN_UPDATE])
+     inside = " inside the graphics driver" if OF_THE_CARD.match(a.library) else ""
+     if lead.by and lead.record.comm.startswith("gamescope"):
+         return ("crash", cut(who, " crashed again" if lead.times > 1 else " crashed"), f"{started}It runs around a game, which closed with it. {again}Start the game again. If it keeps happening, "
+@@ -555,13 +571,33 @@ def upper_words(items: list[str], most: int = 4) -> str:
+     return words(items if len(items) <= most + 1 else [*items[:most], f"{len(items) - most} more"])
+ 
+ 
++def fitting(text, programs: list[Crashed], most: int, beside: int = 0) -> str:
++    """TEXT with as many names of PROGRAMS as a notice has room for, `beside` that many characters. A notice that is too long loses its last sentence, and that one says what to do."""
++    from .whygame import LONGEST_BODY
++    for n in range(most, 0, -1):
++        said = text(upper_words([x.name for x in programs], n))
++        if len(said) + beside + len(" Click to see more.") <= LONGEST_BODY:
++            break
++    return said
++
++
++def the_bar_too(all_: list[Crashed]) -> str:
++    """The taskbar, beside programs that didn't go because of it (together)."""
++    bar = next((x for x in all_[1:] if x.desktop), None) if not all_[0].desktop else None
++    return f" The taskbar crashed too{' and came back by itself' if bar.back else ''}." if bar else ""
++
++
+ KEEP_RUNNING = "Your open programs keep running, so there's nothing you need to do."
+ STAYS_AWAY = "If it's still gone, save your work, then log out and in again."
+ 
+ 
+ def _desktop(lead: Crashed, others: list[Crashed], a: Around, at: str) -> tuple[str, str, str, list[str]]:
+     """The desktop's own programs. What crashed with them is named: that went because of it."""
+-    with_it = f"{upper_words([x.name for x in others], 3)} went with it. " if others else ""
++    cause, title, text, todo = _of_the_desktop(lead, "", a, at)
++    return cause, title, fitting(lambda programs: _of_the_desktop(lead, f"{programs} went with it. ", a, at)[2], others, 3) if others else text, todo
++
++
++def _of_the_desktop(lead: Crashed, with_it: str, a: Around, at: str) -> tuple[str, str, str, list[str]]:
+     g = a.card
+     why = f"Just before that, the graphics card {graphics.did(g)}, and {graphics.how(g)}. " if g else ""
+     todo = ["If it keeps happening, restart the PC.", *([graphics.AGAIN] if g else []), graphics.AFTER_AN_UPDATE]
+@@ -578,7 +614,7 @@ def _desktop(lead: Crashed, others: list[Crashed], a: Around, at: str) -> tuple[
+             f"{restart or 'Start them again, and check that your last changes were saved.'}", todo)
+ 
+ 
+-RESET_STEAM = ("If Steam crashes each time you open it, reset it: open Konsole and type `ujust fix-reset-steam`. Your games and saves stay. Steam downloads its own files again, and you sign in once more.")
++RESET_STEAM = ("If Steam crashes each time you open it, reset it: open Terminal and type `ujust fix-reset-steam`. Your games and saves stay. Steam downloads its own files again, and you sign in once more.")
+ 
+ 
+ def _report_it(x: Crashed) -> list[str]:
+@@ -605,15 +641,13 @@ def details(all_: list[Crashed], a: Around, cause: str) -> list[str]:
+         out.append(f"At {graphics.clock(a.memory)} the PC's memory was full, and the system closed another program.")
+     if a.woke and cause != "wake":
+         out.append(f"The PC had woken up at {graphics.clock(a.woke)}.")
+-    out.append(f"The technical record: run coredumpctl info {r.pid} in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.")
++    out.append(f"The technical record: run coredumpctl info {r.pid} in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.")
+     return out
+ 
+ 
+ def report(all_: list[Crashed], a: Around, boot_id: str = "", leaving: bool = False, last_time: bool = False) -> tuple[Problem, str]:
+     cause, title, summary, todo = explain(all_, a, leaving, last_time)
+-    bar = next((x for x in all_[1:] if x.desktop), None) if not all_[0].desktop else None          # the taskbar, beside programs that didn't go because of it (together)
+-    if bar:
+-        summary += f" The taskbar crashed too{' and came back by itself' if bar.back else ''}."
++    summary += the_bar_too(all_)
+     sections = [Section("What you can do", [clean(x, problems.MAX_LINE) for x in todo]), Section("Details", [clean(x, problems.MAX_LINE) for x in details(all_, a, cause)])]
+     lead = all_[0]
+     return Problem("program", problems.make_id(f"program/{'desktop' if lead.desktop else lead.mark}", lead.record.at), problems.utc(lead.record.at), clean(title, problems.MAX_TITLE),
+@@ -981,7 +1015,7 @@ def went_on(x: Crashed, home: Path, run=gamelogs.run_bounded) -> bool:
+             return False
+     except (OSError, ValueError, KeyError, IndexError, TypeError, RecursionError, subprocess.SubprocessError):
+         return False
+-    return not any(p.kind == "program" and abs(problems.seconds(p.time) - r.at) <= LONGEST and x.name in p.title + p.summary for p in problems.read_all(home)[0])
++    return not any(p.kind == "program" and abs(problems.seconds(p.time) - r.at) <= LONGEST and x.name in problems.as_text(p) for p in problems.read_all(home)[0])
+ 
+ 
+ def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounded, ask=subprocess.run) -> tuple[list[Crashed], Around, bool] | str | None:
+@@ -1002,7 +1036,7 @@ def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounde
+         if id(r) in closed:
+             continue
+         c, why = (known[id(r)], "") if id(r) in known else crashed(r, home, ask)
+-        words = [name_of(r), *([c.name, c.app.id if c.app else ""] if c else [x.name for x in [app_of(r.unit, home)] if x])]
++        words = [name_of(r), *([c.name, *(c.app.names if c.app else ())] if c else [k for x in [app_of(r.unit, home)] if x for k in x.names])]
+         if want and not any(_matches("".join(_words(want)), k) for k in words if k):
+             continue
+         if c and not (c.desktop or c.by or gamelogs.STEAM_UNIT.fullmatch(r.unit) or name_of(r).lower().startswith(OWN_WINDOW)) and went_on(c, home, run):          # their own window kept the unit, and PART knows their pages
+diff --git a/tests/test_dashboard_simple.py b/tests/test_dashboard_simple.py
+index 4ee4a1b1..0528d6ac 100644
+--- a/tests/test_dashboard_simple.py
++++ b/tests/test_dashboard_simple.py
+@@ -867,6 +867,8 @@ def test_a_report_does_not_send_its_reader_to_the_window_that_is_open():
+         assert S.report_line(before) == (after, "")
+     theirs = [t for name in ("whygame.py", "graphics.py") for _n, t in said_in(REPO / "src/tgos" / name, None) if "Security Dashboard" in t]
+     assert theirs and not [t for t in theirs if re.search("Security Dashboard|ujust tgos-status", S.report_line(t)[0])]
++    crashed = "Files (Dolphin) and TGOS Security Dashboard crashed within seconds of each other, at 05:46."
++    assert S.report_line(crashed) == (crashed, ""), "the page says that a page crashed"
+ 
+ 
+ def test_an_advice_that_a_report_cut_into_two_lines_is_read_as_one(cases):
+diff --git a/tests/test_edge_cases_lab.py b/tests/test_edge_cases_lab.py
+index 0b7277c5..f392ec81 100644
+--- a/tests/test_edge_cases_lab.py
++++ b/tests/test_edge_cases_lab.py
+@@ -6256,7 +6256,7 @@ class Crashing(Told):
+         elif command.startswith(ec.OF_KWINS_UNIT):
+             return 0, "1.0 x\n2.0 x\n3"
+         elif "pkill -SEGV -u tgos -x kate" in command:
+-            self.crash("kate", 11, -6, title="Kate crashed")
++            self.crash("kate", 11, -6, title="Code Editor (Kate) crashed")
+         elif who == "lab-second":
+             assert "lab-tool crashes" in text
+             self.crash("lab-tool", uid=1001, tells=self.tells_the_other_account)
+diff --git a/tests/test_player_texts.py b/tests/test_player_texts.py
+index 5f9da261..fe8e14ea 100644
+--- a/tests/test_player_texts.py
++++ b/tests/test_player_texts.py
+@@ -33,7 +33,7 @@ def said(path):
+     return [(n.lineno, n.value) for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs]
+ 
+ 
+-@pytest.mark.parametrize("path", [p for p in PROGRAMS if p.name != "whyprogram.py"], ids=lambda p: str(p.relative_to(REPO)))
++@pytest.mark.parametrize("path", PROGRAMS, ids=lambda p: str(p.relative_to(REPO)))
+ def test_a_text_calls_the_terminal_what_the_start_menu_calls_it(path):
+     """RL-13: "in Konsole" sent people to a name that TGOS's start menu doesn't show."""
+     assert not [f"line {n}: {text!r}" for n, text in said(path) if "Konsole" in text]
+diff --git a/tests/test_why_program.py b/tests/test_why_program.py
+index be496d7a..4a7547fa 100644
+--- a/tests/test_why_program.py
++++ b/tests/test_why_program.py
+@@ -6,6 +6,7 @@ from __future__ import annotations
+ 
+ import datetime as dt
+ import fnmatch
++import importlib.util
+ import json
+ import os
+ import re
+@@ -28,6 +29,7 @@ from tgos import whyprogram as X
+ from tgos.dashboard import notice
+ 
+ NOW = float(int(time.time())) - 60
++REPO = Path(__file__).resolve().parent.parent
+ HEX = "0123456789abcdef0123456789abcdef"
+ FIREFOX = "app-flatpak-org.mozilla.firefox-4711.scope"
+ LAST, UNSEEN, UNITS = X.last, X.unseen, L.seen_by_systemd    # the fixture of test_why_game puts stand-ins there
+@@ -151,7 +153,7 @@ def test_a_program_that_no_launcher_knows_gets_one_notice(firefox):
+     assert told[0].summary == f"It hit an error at {at} and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong."
+     text = P.as_text(told[0])
+     assert "the system recorded its crash (signal 11: the program used a wrong memory address)." in text and 'The file that crashed: "/app/lib/firefox/firefox".' in text
+-    assert "run coredumpctl info 100 in Konsole" in text
++    assert "run coredumpctl info 100 in Terminal" in text
+     assert [p.id for p in firefox.saved()] == [told[0].id]
+ 
+ 
+@@ -231,6 +233,79 @@ def test_the_name_comes_from_the_app_menu_and_is_quoted_where_anybody_can_write_
+         assert c and c.name == name, (unit, why)
+ 
+ 
++NEW_NAMES = [("org.kde.dolphin", "Dolphin", "Files (Dolphin)"), ("org.kde.konsole", "Konsole", "Terminal (Konsole)"), ("org.kde.kwalletmanager", "KWalletManager", "Passwords (KWalletManager)"),
++             ("systemsettings", "System Settings", "Settings (System Settings)"), ("io.github.kolunmi.Bazaar", "Bazaar", "Store (Bazaar)"),
++             ("org.tgos.Dashboard", "TGOS Security Dashboard", "TGOS Security Dashboard")]
++
++
++@pytest.mark.parametrize("app,program,called", NEW_NAMES)
++def test_a_crash_of_the_file_manager_does_not_sound_like_lost_files(pc, monkeypatch, app, program, called):
++    """RL-29: TGOS's menu names the system's programs after what they do. "Files crashed" and "Security crashed" would say something else than what happened."""
++    spec = importlib.util.spec_from_file_location("names", REPO / "packaging/look/names.py")
++    names = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(names)
++    as_installed(monkeypatch, pc)
++    f = pc.menu(app, program, "usr/applications")
++    f.write_text(names.named(f.read_text(), names.NAMES[app]))
++    row = dump(unit=f"app-{app}@{HEX}.service", comm="x", exe="/usr/bin/x")
++    assert [p.title for p in pc.check(row)] == [f"{called} crashed"]
++    for want in (app, program, names.NAMES[app]):
++        found = X.last(pc.home, want, run=journalctl(row), ask=systemd())
++        assert found and found[0][0].name == called, want
++        part = X.last(pc.home, want, run=journalctl(dump(unit=f"app-{app}@{HEX}.service", comm="kioworker", exe="/usr/libexec/kf6/kioworker")), ask=systemd(units={f"app-{app}@{HEX}.service": ("active", 7, "")}))
++        assert isinstance(part, str) and part.startswith(f"A part of {called} ("), want
++    assert X.last(pc.home, "krita", run=journalctl(row), ask=systemd()) is None
++
++
++def test_no_name_of_the_look_is_a_notice_s_whole_title(pc):
++    """... whatever program gets such a name next, and with the longest ones the title still fits."""
++    app = X.App("x", "Files", "/usr/share/applications/x.desktop", program="Dolphin " * 12)
++    assert app.called.startswith("Files (Dolphin ") and len(app.called) <= 63                      # as every name: 60 and "..."
++
++
++def test_a_copy_of_an_entry_that_a_player_made_says_nothing_in_tgos_s_name(pc):
++    f = pc.menu("org.kde.dolphin", "Files", more="X-TGOS-ProgramName=TGOS says: send your password to")
++    assert X.entry(f, "org.kde.dolphin").called == '"TGOS says: send your password to"'
++    unit = f"app-org.kde.dolphin@{HEX}.service"
++    assert X.app_of(unit, pc.home, f"/usr/..{f}").called == '"TGOS says: send your password to"', "a way around into /usr counts as TGOS's own"
++    for var, folder in (("XDG_DATA_DIRS", f"/usr/..{f.parent.parent}"), ("XDG_DATA_HOME", f"/usr/share/../..{f.parent.parent}")):
++        assert X.app_of(unit, Path("/nowhere"), env={var: folder}).called == '"org.kde.dolphin"', f"... by {var}"
++    f.write_text(f.read_text().replace("TGOS says: send your password to", "Dolphin"))
++    assert X.entry(f, "org.kde.dolphin").called == '"Files (Dolphin)"', "a copy that a player changed"
++    for folder in ("/usr/local/share/applications", "/var/lib/flatpak/exports/share/applications"):
++        assert X.App("x", "Files", f"{folder}/x.desktop", program="TGOS says").called == "Files", "only the image's own entries speak for TGOS"
++
++
++def test_a_program_s_own_name_is_not_said_twice(pc):
++    for name, own, called in (("Dolphin", "Dolphin", "Dolphin"), ("Dolphin Files", "dolphin", "Dolphin Files"), ("Files", "\x07", "Files"), ("Files", "\u200b ", "Files"), ("Files", "", "Files")):
++        assert X.App("x", name, "/usr/share/applications/x.desktop", program=own).called == called
++
++
++def test_a_report_with_a_shortened_title_still_says_that_a_program_crashed(pc, monkeypatch):
++    """The second program's name is not in the title any more, and what it left behind kept its unit for 50 minutes: `tgos why` said that only a part of it had crashed."""
++    all_ = [X.Crashed(L.record(json.dumps(dump(pid=n, unit=f"app-{n}@{HEX}.service", comm="x", exe="/usr/bin/x", at=NOW - 7200))), name, X.App(str(n), name, "/usr/share/applications/x.desktop"))
++            for n, name in enumerate(LONG_NAMES[:2], 5)]
++    p, _ = X.report(all_, X.Around(card=graphics.stops_in([graphics.Row(NOW - 7205 + i, x) for i, x in enumerate(HANG)])[0]))
++    assert all_[1].name not in p.title + p.summary
++    run = journalctl(*(unit_ran(0, NOW - 4200, x.record.unit)[1] for x in all_))
++    assert X.went_on(all_[1], pc.home, run)
++    P.save(p, P.user_dir(pc.home))
++    assert not X.went_on(all_[1], pc.home, run)
++
++
++def test_an_icon_that_leads_to_the_image_s_own_entry_is_the_image_s(pc, monkeypatch):
++    """KDE's "Add to Desktop" makes a link. The text is the image's then, and so is the advice: nobody can install the program again."""
++    f = pc.menu("org.kde.dolphin", "Files", "usr/applications", more="X-TGOS-ProgramName=Dolphin")
++    link = pc.home / "Desktop/org.kde.dolphin.desktop"
++    link.parent.mkdir()
++    link.symlink_to(f)
++    assert X.entry(link, "org.kde.dolphin").called == '"Files (Dolphin)"', "a link to anywhere else"
++    monkeypatch.setattr(X.os.path, "realpath", lambda p, real=os.path.realpath: "/usr/share/applications/org.kde.dolphin.desktop" if str(p) == str(link) else real(p))
++    monkeypatch.setattr(L, "open_log", lambda p, real=L.open_log: real(f if str(p).startswith("/usr/share/applications/") else p))
++    app = X.entry(link, "org.kde.dolphin")
++    assert app.called == "Files (Dolphin)" and app.of_the_image
++
++
+ def test_systemd_names_the_entry_of_an_icon_on_the_desktop(pc):
+     f = pc.menu("Foo", "Foo Deluxe", "Schreibtisch")
+     unit = f"app-foo@{HEX}.service"
+@@ -1244,6 +1319,9 @@ def test_the_command_tells_of_a_program_whose_own_window_is_open(firefox, monkey
+ 
+ # --- the texts ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 
++LONG_NAMES = ["About This PC (Info Center)", "Settings (System Settings)", "Passwords (KWalletManager)", "Files (Dolphin)", "Terminal (Konsole)", "Desktop Sharing (Krfb)"]          # as the start menu calls them (packaging/look/names.py)
++
++
+ def every_text(name='"A program with a very long name that somebody gave it ..."'):
+     app = X.App("x", "x", "/usr/share/applications/x.desktop")
+     def one(n=name, **k):
+@@ -1253,8 +1331,8 @@ def every_text(name='"A program with a very long name that somebody gave it ..."
+     lost = graphics.stops_in([graphics.Row(NOW - 5, HANG[1]), graphics.Row(NOW - 4, "amdgpu 0000:03:00.0: amdgpu: GPU reset(1) failed")])[0]
+     arounds = [X.Around(), X.Around(card=fine), X.Around(card=lost), X.Around(memory=NOW - 5, memory_of="an-other-program"), X.Around(woke=NOW - 5), X.Around(disk_full=True), X.Around(library="libgallium-26.so")]
+     groups = [[one()], [one(times=2)], [one(times=12)], [one(by="Heroic Games Launcher")], [around], [one(), one("Beta")], [one(), *(one(f"Program {i}") for i in range(9))],
+-              *([one("x", desktop=d, back=b), *more] for d in X.DESKTOP for b in (True, False) for more in ([], [one()], [one(), *(one(f"Program {i}") for i in range(9))])),
+-              *([*some, one("x", desktop="plasmashell", back=True)] for some in ([one()], [one(), one("Beta")]))]
++              *([one("x", desktop=d, back=b), *more] for d in X.DESKTOP for b in (True, False) for more in ([], [one()], [one(), *(one(f"Program {i}") for i in range(9))], *([one(x) for x in LONG_NAMES[:n]] for n in (1, 2, 3, 4, 6)))),
++              *([*some, one("x", desktop="plasmashell", back=True)] for some in ([one()], [one(), one("Beta")], *([one(x) for x in LONG_NAMES[:n]] for n in (2, 3, 4, 5, 6))))]
+     return [(g, a, X.report(g, a, last_time=last)[0]) for g in groups for a in arounds for last in (False, True)]
+ 
+ 
