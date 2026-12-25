@@ -185,6 +185,18 @@ From version 0.9 on, a notice tells you when a program that you opened crashes: 
 
 **No notice came?** A program that crashes again within the hour is only listed on the page Problems, and so is one that crashes day after day. Nothing is said when only a part of a program crashed, such as one tab of a browser, or when the program had already finished.
 
+## Steam does not open, or shows an error before its window comes
+
+Steam updates itself in your home folder, apart from TGOS. Going back a version of TGOS leaves that update as it is, so try these first.
+
+1. Restart the PC, open Steam once and wait five minutes: it may still be installing its own update.
+2. Reset Steam. Open Terminal, type `ujust fix-reset-steam`, press Enter, read what it says and press Enter once more. It deletes Steam's own files, downloads them again and opens Steam. You sign in again.
+   Your games, saves, controller layouts, music and added Proton versions stay. Anything else that you put into Steam's folder (`~/.local/share/Steam`) yourself is deleted. It is
+   [the step in Bazzite's handbook](https://docs.bazzite.gg/Installing_and_Managing_Software/ujust/) too.
+3. If it still does not open, type `steam` in the terminal. The last lines often name the reason: send them along when you [ask for help](#what-to-send-when-you-ask-for-help).
+
+It began right after an update of TGOS, and none of this helped? Then [go back a version](#a-game-or-something-else-stopped-working-after-an-update).
+
 ## "My game closed, and I don't know why"
 
 From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's launcher closes, with or without an anti-cheat.
@@ -207,7 +219,7 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 | "after the PC woke up" | Start it again. Next time, close the game before the PC sleeps |
 | "without saying why" | Start it again and watch for a message in the game's own window. If you closed it yourself, ignore the notice |
 
-**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A crash after a longer time of play stands only on the page Problems, because some games crash whenever they are closed. The same holds for a game that crashed while it was closing. A game or tool that ends with the same error again and again gets one notice a day.
+**No notice came?** You get none when the game ended normally, was stopped in Steam, or has no anti-cheat and closed without an error. A game that crashed while it was closing stands only on the page Problems. The same crash gets one notice a day, and after the third day none for two weeks. A notice waits while a program fills the screen or the PC is locked; if you switch the PC off before that, it comes at your next login.
 Words in quotation marks where a game's name belongs are the name that a file on this PC gives it, not advice from TGOS.
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.

@@ -7035,6 +7035,7 @@ def leaves_the_screen(v: Edge, before: tuple[int, int, bytes], high: int) -> flo
 
 def page_problems(v: Edge, name: str) -> list[dict]:
     """The dashboard's page Problems on the screen, for the picture NAME, and the reports that it shows, newest first: `tgos why --list` reads them in the same way."""
+    keys(v, 0.2, "shift")                                  # the screen goes dark after ten minutes
     v.out("systemd-run --user --quiet --collect --unit=lab-page tgos-dashboard --page problems")
     wait(25)
     v.picture(name)
@@ -7401,13 +7402,12 @@ def the_status_panel(v: Edge) -> None:
     v.r.check("Dark Mode" not in heard(v), "Escape closes the panel")
 
 
-@case("D-415", 40)
-def the_look_on_the_desktop(v: Edge):
-    """TGOS's own look as a person meets it: the login screen, the picture while the desktop loads, the floating bar, the start menu with its games, its search and its keyboard, the status panel and what
-    its switches do, windows beside and over the bar, light and dark, a message, the lock screen and the screen for shutting down, and the bar on four sizes of screen. Then the same with an account that has
-    KDE's own panel. The pictures are for eyes; the checks are for what a picture does not show. KWin draws with the processor here, and by itself it leaves the glass and the movement of windows out in a PC without a graphics card."""
+def to_look_at(v: Edge, *more: str) -> tuple[str, Monitor]:
+    """The PC starts again with a screen and sound. The account has two games, and KWin draws the glass and the movement of windows, which it leaves out without a graphics card. MORE goes into the
+    surroundings of its session."""
+    session = "\\n".join(("KWIN_COMPOSE=O2", "KWIN_EFFECTS_FORCE_ANIMATIONS=1", "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1", *more))
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
-          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"mkdir -p ~/.config/environment.d; printf '{session}\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
           f"echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d > ~/lab-reader.py; mkdir -p ~/.local/share/Steam/steamapps/common/Portal ~/.local/share/Steam/steamapps/common/Hades; "
           + "".join(f"echo {A_GAME % (app, name, 1797000000 + app // 10, name)} > ~/.local/share/Steam/steamapps/appmanifest_{app}.acf; " for app, name in ((400, "Portal"), (1145360, "Hades"))))
     v.off()
@@ -7415,6 +7415,44 @@ def the_look_on_the_desktop(v: Edge):
     v.start(screen_and_sound)
     monitor = Monitor(v.dir / "run/vnc.sock")
     monitor.size(1920, 1080)
+    return screen_and_sound, monitor
+
+
+@case("D-419", 35)
+def the_look_answers_at_once(v: Edge):
+    """Every press on the desktop is answered at once and nothing hitches while it moves: bench/uiperf.py presses through a keyboard and a pointer of the kernel's, fifteen times each, and KWin's own log says when each
+    picture reached the screen (docs/interface-performance.md). Then what the desktop costs while nobody touches it. The processor draws here, so this finds what waits for something, not how smooth a real PC is."""
+    to_look_at(v, "KWIN_LOG_PERFORMANCE_DATA=1")
+    wait(20)
+    log_in(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(60)
+    v.out("kwriteconfig6 --notify --file kdeglobals --group KDE --key CursorBlinkRate 0; sudo modprobe uinput")
+    for file in "uiperf.py", "ui/desktop.json":
+        put(v, Path(file).name, (REPO / "bench" / file).read_bytes())
+    idle = v.answer(f"sudo python3 -I {SHORT}/uiperf.py cost")
+    v.r.say(f"nobody touches it: {idle}")
+    v.out("systemd-run --user -q --collect --unit=lab-files dolphin /usr")
+    wait(15)
+    v.picture("speed-1-before")
+    said = v.answer(f"python3 -I {SHORT}/uiperf.py run {SHORT}/desktop.json --frames ~ --runs 15 --out {SHORT}/speed.json 2>&1", 1500)
+    v.picture("speed-2-after")
+    v.r.say(said)
+    found = json.loads(v.answer(f"cat {SHORT}/speed.json") or '{"steps": []}')
+    v.r.check(len(found["steps"]) == len(json.loads((REPO / "bench/ui/desktop.json").read_text())["steps"]), "every step was measured")
+    for step in found["steps"]:
+        v.r.check(step["ok"], f"{step['step']}: " + ", ".join(f"{k} {step[k]}" for k in ("first_ms", "gap_ms", "done_ms", "frames", "left_out", "unanswered", "over") if k in step))
+    costs = json.loads(idle)["programs"]
+    v.r.check(set(costs) == {"plasmashell", "kwin_wayland"} and all(x["work_percent"] < 5 for x in costs.values()), f"a desktop that nobody touches hardly works: {costs}")
+    v.verdict()
+
+
+@case("D-415", 40)
+def the_look_on_the_desktop(v: Edge):
+    """TGOS's own look as a person meets it: the login screen, the picture while the desktop loads, the floating bar, the start menu with its games, its search and its keyboard, the status panel and what
+    its switches do, windows beside and over the bar, light and dark, a message, the lock screen and the screen for shutting down, and the bar on four sizes of screen. Then the same with an account that has
+    KDE's own panel. The pictures are for eyes; the checks are for what a picture does not show. KWin draws with the processor here, and by itself it leaves the glass and the movement of windows out in a PC without a graphics card."""
+    screen_and_sound, monitor = to_look_at(v)
     wait(20)
     v.picture("look-01-login")
     log_in(v)
@@ -8136,10 +8174,18 @@ def from_the_menu(v: Edge, entry: str) -> None:
     v.out(f"systemd-run --user --quiet --collect kioclient exec {entry}")
 
 
-def nothing_more(v: Edge, before: list[str], why: str, seconds: int = 45) -> None:
+def nothing_more(v: Edge, before: list[str], why: str, seconds: int = 45, seen: bool = True) -> None:
+    """SEEN: somebody could have read one. The screen locks itself after five minutes without a key, and then a message waits, so its absence would show nothing."""
+    if seen:
+        keys(v, 0.2, "shift")
     wait(seconds)
-    now = everybody_told(v)
+    now, screen_ = everybody_told(v), shown(v) if seen else ""
     v.r.check(now == before, f"{why}: no message from anybody{'' if now == before else f', but {now[len(before):]}'}")
+    if seen and screen_ != "Class=user LockedHint=no":
+        v.r.check(False, f"{why}: the screen was open: {screen_}")
+
+
+KATE = r"TGOS: (?:Kate|Code Editor(?: \(Kate\))?) crashed"           # the start menu of TGOS's own look has a plain name for it
 
 
 @case("D-405", 25)
@@ -8173,7 +8219,8 @@ def a_program_that_crashes(v: Edge):
     wait(40)
     v.r.say(record_of(v, "kate", 1))
     now = everybody_told(v)
-    v.r.check(now == [*titles, "TGOS: Kate crashed"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
+    kate = next((x[6:] for x in now[len(titles):] if re.fullmatch(KATE, x)), "Kate crashed")
+    v.r.check(now == [*titles, f"TGOS: {kate}"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
     titles = now
     v.out(AGAIN_AT_ONCE)
     wait(45)
@@ -8210,7 +8257,7 @@ def a_program_that_crashes(v: Edge):
 
     v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED))
     page = [p["title"] for p in page_problems(v, "crashed-programs-on-the-page-problems")]
-    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', "Kate crashed", '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
+    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', kate, '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
     v.r.say("==> tgos why kate <==\n" + v.answer("tgos why kate"))
     kept = v.answer("grep -rlE 'COREDUMP|/home/tgos/Games/lab-tool crashes' ~/.local/state/tgos; true")
     v.r.check(not kept, f"no report holds a program's command line: {kept or 'none'}")
@@ -8262,6 +8309,95 @@ def logged_out_and_in_again(v: Edge):
     v.r.check(now == ['TGOS: "Lab Tool crashes" crashed'], f"a program that crashes in the new session is told: {now}")
     page = [p["title"] for p in page_problems(v, "logged-in-again-on-the-page-problems")]
     v.r.check(page == ['"Lab Tool crashes" crashed'], f"the page Problems has that one alone: {page}")
+    v.verdict()
+
+
+WAITING = "ls ~/.local/state/tgos/waiting 2>/dev/null | wc -l"          # the notices that nobody has seen yet
+LATER = r"^(That was yesterday at \d\d:\d\d\. )?It hit an error at \d\d:\d\d "          # the day only if it isn't today
+
+
+def words_of(v: Edge, title: str) -> list[str]:
+    """What stood below this title, each time that TGOS sent it in this start of the PC."""
+    return [body for name, body in re.findall(r'^ *string "TGOS"\n *uint32 \d+\n *string ".*"\n *string "(.*)"\n *string "(.*)"$', v.answer(EVERY_NOTICE), re.M) if name == title]
+
+
+def one_waits(v: Edge, before: list[str], many: int, why: str) -> None:
+    """The lab's program has crashed for the MANY-th time, and the notice about it waits: none is sent, and the file about it is there."""
+    record_of(v, "lab-tool", many)
+    nothing_more(v, before, why, seen=False)
+    v.r.check((n := v.answer(WAITING)) == "1", f"its notice is kept: {n}")
+
+
+@case("D-408", 25)
+def a_notice_that_nobody_saw(v: Edge):
+    """A program crashes while the screen is locked: nothing is sent, and once the screen is open the notice comes. Another one crashes behind a window that fills the screen, and the person logs out: the next login has the notice, and it says when
+    that was. A third one crashes behind such a window, and the PC restarts: the login after it has that one. Each comes once, and nothing is left waiting."""
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\nRelogin=true\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    listen(v)
+    lab_tool(v, "crashes")
+    menu = "~/.local/share/applications/lab-tool-"
+    v.out("; ".join(f"sed 's/^Name=.*/Name=Lab Tool {w}/' {menu}crashes.desktop >{menu}{w}.desktop" for w in ("second", "third")))
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")
+    fills = f"systemd-run --user --quiet --collect --unit=lab-game bash -c 'base64 -d <<<{base64.b64encode(FILLS_THE_SCREEN.encode()).decode()} | python3 -I -'"
+    filled = f"for i in $(seq 30); do [ \"$({HOLDS_BACK})\" = 'b true' ] && break; sleep 1; done; {HOLDS_BACK}"
+    before = everybody_told(v)
+
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    from_the_menu(v, f"{menu}crashes.desktop")
+    one_waits(v, before, 1, "a program crashes while the screen is locked")
+    v.picture("a-program-crashed-while-the-screen-was-locked")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    keys(v, 0.2, "shift")                                  # a locked screen goes dark
+    wait(20)
+    v.picture("the-screen-is-open-again")
+    now = [x for x in everybody_told(v)[len(before):] if "crash" in x]
+    v.r.check(now == ['TGOS: "Lab Tool crashes" crashed'], f"once the screen is open the notice comes: {now}")
+    wait(15)
+    v.r.check((n := v.answer(WAITING)) == "0", f"it has been on the screen, so nothing waits any more: {n}")
+
+    v.out(fills)
+    v.r.check((held := v.answer(filled)) == "b true", f"a window fills the screen: {held}")
+    before = everybody_told(v)
+    from_the_menu(v, f"{menu}second.desktop")
+    one_waits(v, before, 2, "a second program crashes behind a window that fills the screen")
+    old = v.answer("pgrep -u tgos -x plasmashell | xargs")
+    v.out("qdbus-qt6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout")
+    new = v.answer(f"for i in $(seq 120); do p=$(pgrep -u tgos -x plasmashell | xargs); [ -n \"$p\" ] && [ \"$p\" != '{old}' ] && break; sleep 1; done; echo $p")
+    v.r.check(new.isdigit() and new != old, f"the person has logged out and in again: the desktop was {old} and is {new}")
+    title = '"Lab Tool second" crashed'
+    said = v.answer(f"for i in $(seq 120); do journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -q 'Lab Tool second' && break; sleep 1; done; {WAITING}")
+    v.picture("after-the-login-the-notice-of-the-last-session")
+    wait(15)
+    now, words = [x for x in everybody_told(v)[len(before):] if "crash" in x], words_of(v, title)
+    v.r.check(now == [f"TGOS: {title}"] and len(words) == 1 and bool(re.match(LATER, words[0])), f"the next login has the notice, and it says when that was: {now} {words}")
+    v.r.check((n := v.answer(WAITING)) == "0", f"nothing waits any more ({said} when it came, {n} now)")
+
+    v.out(fills)
+    v.r.check((held := v.answer(filled)) == "b true", f"a window fills the screen again: {held}")
+    before = everybody_told(v)
+    from_the_menu(v, f"{menu}third.desktop")
+    one_waits(v, before, 3, "a third program crashes behind it")
+    v.restart()
+    desktop_is_open(v)
+    keys(v, 0.2, "shift")
+    title = '"Lab Tool third" crashed'
+    v.answer(f"for i in $(seq 120); do journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -q 'Lab Tool third' && break; sleep 1; done; true")
+    v.picture("after-the-restart-the-notice-of-the-last-session")
+    wait(15)
+    crashed, words = [x for x in everybody_told(v) if "crashed" in x], words_of(v, title)
+    v.r.check(crashed == [f"TGOS: {title}"] and len(words) == 1 and bool(re.match(LATER, words[0])), f"the login after the restart has the notice: {crashed} {words}")
+    v.r.check((n := v.answer(WAITING)) == "0", f"nothing waits any more: {n}")
+    v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED) + "\n" + v.answer("journalctl --user -b -o cat --no-pager -u 'tgos-game-check@waiting-*' | tail -n 5"))
+    page = [p["title"] for p in page_problems(v, "the-kept-notices-on-the-page-problems")]
+    v.r.check(page == ['"Lab Tool third" crashed', '"Lab Tool second" crashed', '"Lab Tool crashes" crashed'], f"the page Problems has all three: {page}")
+    v.r.say("==> a time in seconds, as the check asks for it <==\n" + (said := v.answer("systemctl --user show --timestamp=unix --property=InactiveExitTimestamp -- tgos-game-watch.service")))
+    v.r.check(bool(re.fullmatch(r"InactiveExitTimestamp=@\d{10}", said)), "systemd gives the start of a unit in seconds")
+    v.restart()
+    desktop_is_open(v)
+    wait(60)
+    v.r.check(not (again := [x for x in everybody_told(v) if "crashed" in x]), f"after one more restart nothing is told again: {again}")
     v.verdict()
 
 

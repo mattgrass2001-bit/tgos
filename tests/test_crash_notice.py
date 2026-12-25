@@ -449,6 +449,19 @@ def test_each_person_is_told_once_also_days_later(pc, tmp_path):
     assert run(pc, anna, now=NOW + 4 * DAY) and not run(pc, anna, now=NOW + 4 * DAY)
 
 
+def test_a_full_disk_does_not_take_the_list_of_what_was_told(pc, tmp_path, monkeypatch):
+    crash(pc)
+    assert run(pc, tmp_path / "anna")
+    file, real = tmp_path / "anna/.local/state/tgos/crash-told", Path.write_text
+    crash(pc, at=DAY)
+
+    def full(path, text, *a, **k):
+        real(path, "")
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(Path, "write_text", full)
+    assert run(pc, tmp_path / "anna", now=NOW + DAY) and file.read_text() == "system-crash-20261222T213754Z\n"
+
+
 def test_a_crash_told_while_the_clock_was_ahead_hides_no_later_one(pc, tmp_path):
     crash(pc, at=5 * DAY)
     assert run(pc, tmp_path / "anna", now=NOW + 5 * DAY)

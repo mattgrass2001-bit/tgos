@@ -30,8 +30,9 @@ REAL_SHOW = notice.show
 
 @pytest.fixture(autouse=True)
 def home(monkeypatch, tmp_path):
-    """A notice about an update that nobody has seen yet is kept in the home folder."""
+    """A notice about an update that nobody has seen yet is kept in the home folder. And the time that a notice waits here isn't added to the next test's."""
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(notice, "away", [0.0])
 
 
 def check(cid, status="pass", title=None, **extra):
@@ -217,10 +218,17 @@ class FakeBus:
     def __init__(self, nid=7, fail=None, caps=("actions", "body", "body-markup", "persistence")):
         self.nid, self.fail, self.caps, self.calls, self.subscribed = nid, fail, list(caps), [], {}
         self.full = []                                  # what the property Inhibited says at each look; then False
+        self.locked, self.away = [], []                 # is the screen locked, and is another person's session in front, at each look; then no
 
     def call_sync(self, name, path, iface, method, *args):
         if self.fail:
             raise self.fail
+        if method == "GetActive":
+            assert (name, path, iface, args[1]) == ("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver", "(b)")
+            return FakeVariant("(b)", (bool(self.locked and self.locked.pop(0)),))
+        if method == "Get" and name == "org.freedesktop.login1":
+            assert path == f"/org/freedesktop/login1/user/_{os.getuid()}" and args[0].value == ("org.freedesktop.login1.User", "State")
+            return FakeVariant("(v)", ("online" if self.away and self.away.pop(0) else "active",))
         if method == "Get":
             assert iface == "org.freedesktop.DBus.Properties" and args[0].value == ("org.freedesktop.Notifications", "Inhibited")
             now = self.full.pop(0) if self.full else False
@@ -230,19 +238,20 @@ class FakeBus:
         if method == "GetCapabilities":
             assert args[0] is None and args[1] == "(as)"
             return FakeVariant("(as)", (self.caps,))
-        assert not self.subscribed or set(self.subscribed) == {"ActionInvoked", "NotificationClosed"}
+        assert set(self.subscribed) in (set(), {"ActionInvoked", "NotificationClosed"}, {"ActionInvoked", "NotificationClosed", "NameOwnerChanged"})
         self.calls.append((name, path, iface, method, *args))
         return FakeVariant("(u)", (self.nid,))
 
     def signal_subscribe(self, sender, iface, member, path, arg0, flags, cb):
-        assert (sender, iface, path) == ("org.freedesktop.Notifications",) * 2 + ("/org/freedesktop/Notifications",)
+        assert (sender, iface, path) == (("org.freedesktop.DBus",) * 2 + ("/org/freedesktop/DBus",) if member == "NameOwnerChanged" else ("org.freedesktop.Notifications",) * 2 + ("/org/freedesktop/Notifications",))
+        assert (arg0 == "org.freedesktop.Notifications") == (member == "NameOwnerChanged")
         self.subscribed.setdefault(member, []).append(cb)
 
 
 def fakes(signals=(), nid=7, fail=None, caps=("actions", "body", "body-markup", "persistence")):
     class Gio:
         class BusType:
-            SESSION = "session"
+            SESSION, SYSTEM = "session", "system"
 
         class DBusCallFlags:
             NONE = 0
@@ -252,7 +261,7 @@ def fakes(signals=(), nid=7, fail=None, caps=("actions", "body", "body-markup", 
 
         @staticmethod
         def bus_get_sync(kind, cancellable):
-            assert kind == "session"
+            assert kind in ("session", "system")
             return glib.bus
 
     class GLib:
@@ -267,6 +276,8 @@ def fakes(signals=(), nid=7, fail=None, caps=("actions", "body", "body-markup", 
         @staticmethod
         def timeout_add_seconds(seconds, fn):
             GLib.timeouts.append(seconds)
+            if seconds in (notice.ANEW, notice.SEEN):
+                fn()
 
     glib = GLib
     glib.bus, glib.signals, glib.timed_out, glib.delivered = FakeBus(nid, fail, caps), list(signals), False, 0
@@ -287,7 +298,7 @@ def test_the_notice_goes_to_the_service_and_a_click_opens_the_dashboard():
     assert actions == ["default", "Open the dashboard", "open", "Open the dashboard"]   # a click, and a button where shown
     assert body == "Not met: &lt;SB-1&gt; &amp; more"                                 # this service reads markup
     assert hints["desktop-entry"].value == "org.tgos.Dashboard" and hints["urgency"].value == 1
-    assert opened == [1] and glib.timeouts == [60]
+    assert opened == [1] and glib.timeouts == [notice.SEEN, 60]
     gio, glib = fakes([("ActionInvoked", (7, "open"))], caps=("actions", "body"))
     assert notice.show(n, (gio, glib), on_open=lambda: opened.append(2)) and opened == [1, 2]
     assert glib.bus.calls[0][4].value[4] == "Not met: <SB-1> & more"                  # a service without markup gets plain text
@@ -361,6 +372,138 @@ def test_when_a_notice_waits(looks, waits):
     assert notice.show(notice.LoginNotice("t", "b"), gi, sleep=slept.append) and len(slept) == waits and len(gi[1].bus.calls) == 1
 
 
+@pytest.mark.parametrize("which", ["locked", "away"])
+@pytest.mark.parametrize("urgent", [False, True])
+def test_a_notice_waits_while_nobody_sees_the_desktop(which, urgent):
+    """The screen is locked, or somebody else's session is in front. A notice of a minute would run out there. An urgent one comes over a full screen, but a lock screen hides it too."""
+    gi, slept = held()
+    setattr(gi[1].bus, which, [True] * 30)
+    told = []
+    assert notice.show(notice.LoginNotice("t", "b", urgent=urgent), gi, on_sent=lambda: told.append(len(slept)), sleep=slept.append) and told == [31]
+
+
+class Desk:
+    """The taskbar over some minutes, with the seconds in which it's gone. Its notices are numbered from 1 after each start, as Plasma's are; `sent` has the second, the number and the time on the screen of each."""
+
+    def __init__(self, gone=(), signals=(), first=1):
+        self.gio, self.glib = fakes(nid=first)
+        self.now, self.sent, self.opened, self.seen, self.first = 0.0, [], [], [], first
+        self.todo = [(at, len(signals) + n, "NameOwnerChanged", ("org.freedesktop.Notifications", old, new)) for n, (left, back) in enumerate(gone)
+                     for at, old, new in ((left, ":1.5", ""), (back, "" if left else ":1.5", f":1.{n}")) if at is not None]
+        self.todo += [(at, n, member, values) for n, (at, member, *values) in enumerate(signals)]
+        self.glib.timeout_add_seconds = lambda seconds, fn: self.todo.append((self.now + seconds, 1000 + len(self.todo), fn, seconds))
+        self.glib.MainLoop = lambda: self
+        self.glib.bus.call_sync = lambda *a, real=self.glib.bus.call_sync: self.answer(real(*a), *a)
+
+    def answer(self, got, *a):
+        if a[3] == "Notify":
+            self.sent.append((self.now, self.glib.bus.nid, a[4].value[1], a[4].value[7]))
+            self.body = a[4].value[4]
+        return got
+
+    def run(self):
+        self.over = False
+        while not self.over:
+            self.todo.sort(key=lambda x: x[:2])
+            at, _n, what, values = self.todo.pop(0)
+            self.now = max(self.now, at)                    # later if a call held everything up
+            if callable(what):
+                if what():                                  # until it says no, as in GLib
+                    self.glib.timeout_add_seconds(values, what)
+                continue
+            if what == "NameOwnerChanged":
+                self.glib.bus.nid = self.first
+            for cb in self.glib.bus.subscribed[what]:
+                cb(None, "", "", "", what, FakeVariant("", values))
+
+    def quit(self):
+        self.over = True
+
+    def shows(self, clock=None, **what):
+        assert REAL_SHOW(notice.LoginNotice("t", "b", **what), (self.gio, self.glib), on_open=lambda: self.opened.append(self.now), on_seen=lambda: self.seen.append(self.now), clock=clock or (lambda: self.now))
+        return [at for at, *_ in self.sent]
+
+
+@pytest.mark.parametrize("gone, on_screen, sent, seen, ends", [
+    ([(3, 6)], 60, [0, 11], [21], 11 + notice.SHOWN), ([(3, 6), (13, 16)], 60, [0, 11], [], 3 + notice.HELD), ([(3, 6), (30, 33)], 60, [0, 11], [21], 30), ([(3, None)], 60, [0], [], 3 + notice.HELD),
+    ([(9, 40)], 60, [0, 45], [55], 45 + notice.SHOWN), ([(None, 4)], 60, [0, 9], [19], 9 + notice.SHOWN), ([(45, 48)], 60, [0], [10], 45), ([(300, 303)], 60, [0], [10], 300), ([(300, 303)], notice.STAYS, [0, 308], [10], 308 + notice.SHOWN)],
+    ids=["the taskbar crashed", "it crashed twice", "and once more much later", "it doesn't come back", "it takes long to come back", "another one took its place", "after everybody has read it", "long after the notice", "a notice that stays"])
+def test_a_notice_that_nobody_could_read_yet_comes_once_more_with_the_next_taskbar(gone, on_screen, sent, seen, ends):
+    """The desktop's crash 45 seconds after another notice brought that one back, right beside the one about the desktop (E-819)."""
+    desk = Desk(gone)
+    assert (desk.shows(on_screen=on_screen), desk.seen, desk.now) == (sent, seen, ends)
+
+
+@pytest.mark.parametrize("which, sent", [("full", [0, 26]), ("locked", [0, 26]), ("away", [0, 26])])
+def test_the_next_taskbar_gets_it_only_when_somebody_sees_it(which, sent):
+    """A simulated evening had the taskbar back three minutes later, behind a game: the notice went there unseen and counted as seen."""
+    desk = Desk([(3, 6)])
+    setattr(desk.glib.bus, which, [False, True, True, True])
+    assert (desk.shows(), desk.seen) == (sent, [36])
+
+
+@pytest.mark.parametrize("looks, sent, body", [(119, 606, "late"), (11, 66, "late"), (9, 56, "b")])
+def test_a_notice_that_comes_once_more_much_later_says_when_it_was(looks, sent, body):
+    desk = Desk([(3, 6)])
+    desk.glib.bus.full = [False] + [True] * looks
+    assert desk.shows(late=lambda: "late") == [0, sent] and desk.body == body
+
+
+def test_a_taskbar_that_crashes_again_before_it_got_the_notice_gets_it_later():
+    desk = Desk([(3, 6), (9, 18)])
+    real = desk.answer
+
+    def answer(got, *a):
+        if a[3] == "Notify" and 9 <= desk.now < 18:
+            raise OSError("no such service")
+        return real(got, *a)
+    desk.answer = answer
+    assert (desk.shows(), desk.seen) == ([0, 21], [31])
+
+
+def test_the_next_taskbar_is_heard_of_only_after_it_got_the_notice():
+    """Sending waits until the service is there, and the signal that it came is read after that. The notice is still ours."""
+    desk = Desk([(3, 6), (9, 12)], [(20, "ActionInvoked", 1, "default")])
+    real = desk.answer
+
+    def answer(got, *a):
+        if a[3] == "Notify" and 9 <= desk.now < 12:
+            desk.now = 12.5
+            desk.glib.bus.nid = 1
+        return real(got, *a)
+    desk.answer = answer
+    assert desk.shows() == [0, 12.5] and (desk.opened, desk.seen, desk.now) == ([20], [20], 20)
+
+
+@pytest.mark.parametrize("looks, sent, ends", [(400, 2011, 2011 + notice.SHOWN), (6000, None, 3 + notice.HELD)])
+def test_a_notice_that_comes_once_more_has_its_whole_time(looks, sent, ends):
+    """The half hour in which a click opens the dashboard began with the first one, and a game of an hour took the second one with it."""
+    desk = Desk([(3, 6)])
+    desk.glib.bus.full = [False] + [True] * looks
+    assert (desk.shows(), desk.seen, desk.now) == ([0, sent] if sent else [0], [sent + 10] if sent else [], ends)
+
+
+def test_the_sleep_of_the_pc_is_no_time_in_which_somebody_read_it():
+    desk = Desk([(3, 6)])
+    assert desk.shows(clock=lambda: desk.now + 5000 * (desk.now >= 3)) == [0, 11] and desk.seen == [21]
+
+
+def test_after_a_crash_of_the_taskbar_another_programs_notice_is_not_taken_for_ours():
+    """The next taskbar numbers its notices from 1 again."""
+    click = ("ActionInvoked", 1, "default")
+    assert (desk := Desk([(3, 6)], [(8, *click), (12, *click)])).shows() == [0, 11] and desk.opened == [12]
+    assert (desk := Desk([(45, 48)], [(50, *click)])).shows() == [0] and desk.opened == []
+
+
+@pytest.mark.parametrize("gone, sent", [((), [(0, 60000), (60, 1000)]), ([(3, 6)], [(0, 60000), (11, 60000), (71, 1000)]), ([(9, 58)], [(0, 60000), (63, 60000), (123, 1000)]), ([(45, 48)], [(0, 60000)])],
+                         ids=["no crash", "it crashed at once", "it's back as the minute ends", "it crashed later"])
+def test_an_urgent_notice_never_stays_on_the_screen_for_good(gone, sent):
+    """Plasma never takes an urgent one away. So after its minute an ordinary one takes the place of the last one that was sent, and only of that."""
+    desk = Desk(gone, first=7)
+    desk.shows(urgent=True, on_screen=60)
+    assert [(at, ms) for at, _n, _of, ms in desk.sent] == sent and [of for *_, of, ms in desk.sent if ms == 1000] == [7] * (sent[-1][1] == 1000)
+
+
 def test_do_not_disturb_that_stays_on_holds_a_notice_not_for_ever():
     """After six hours it goes into the desktop's list, where a person who has it on for good finds it. It was not on the screen, so it does not count as told, and the next login tries again."""
     looks = notice.HELD // notice.LOOK
@@ -376,6 +519,13 @@ def test_a_notice_that_is_no_news_any_more_after_the_wait_is_not_shown():
     told = []
     assert notice.show(notice.LoginNotice("t", "b"), gi, on_sent=lambda: told.append(1), still=lambda: bool(gi[1].bus.full), sleep=slept.append)
     assert gi[1].bus.calls == [] and told == [] and slept
+
+
+def test_whoever_waits_with_old_news_ends_soon():
+    """Else each crash behind a game would leave a program that waits for hours."""
+    gi, slept = held(*[True] * 1000)
+    assert notice.show(notice.LoginNotice("t", "b"), gi, still=lambda: sum(slept) < 100, sleep=slept.append)
+    assert gi[1].bus.calls == [] and 100 <= sum(slept) <= 160
 
 
 @pytest.mark.parametrize("which", ["login", "update", "crash"])
@@ -606,7 +756,7 @@ def test_a_click_on_an_update_notice_opens_the_updates_page(monkeypatch, kind):
     (_name, _path, _iface, method, args, *_), = glib.bus.calls
     app, _replaces, icon, title, _body, actions, _hints, _expire = args.value
     assert method == "Notify" and (app, icon, title) == ("TGOS", "org.tgos.Dashboard", n.title)
-    assert actions == ["default", "Open the dashboard", "open", "Open the dashboard"] and glib.timeouts == [notice.SHOWN]
+    assert actions == ["default", "Open the dashboard", "open", "Open the dashboard"] and glib.timeouts == [notice.SEEN, notice.SHOWN]
     assert ran == [(["/usr/bin/tgos-dashboard", "--page", "updates"], True)]
     assert dash_main.parse_args(ran[0][0][1:]).page == "updates"          # a page that the dashboard has
 
@@ -694,6 +844,38 @@ def test_a_notice_of_an_earlier_start_does_not_speak_of_the_last_shutdown(monkey
     update_login(monkeypatch, tmp_path, "a" * 36, "not_written", [True], off, why="the disk was full")
     update_login(monkeypatch, tmp_path, "b" * 36, "none", left="")
     assert [re.search(r"couldn't be saved at (.*?):", n.body)[1] for n in said if n] == ["the last shutdown", "an earlier shutdown"]
+
+
+@pytest.mark.parametrize("signals,seen", [((), 0), ((("ActionInvoked", (7, "default")),), 1), ((("NotificationClosed", (7, 2)),), 1), ((("NotificationClosed", (7, 1)),), 0), ((("NotificationClosed", (7, 3)),), 0),
+                                          ((("NotificationClosed", (8, 2)),), 0)])
+def test_when_a_notice_counts_as_seen(monkeypatch, signals, seen):
+    """After some seconds on the screen, or at once if somebody clicked or closed it. Not if the desktop ended a moment later."""
+    said, gi = [], fakes(signals)
+    later = []
+    monkeypatch.setattr(gi[1], "timeout_add_seconds", lambda seconds, fn: later.append((seconds, fn)))
+    assert REAL_SHOW(notice.LoginNotice("t", "b", on_screen=60), gi, on_open=lambda: None, on_sent=lambda: said.append("sent"), on_seen=lambda: said.append("seen"))
+    assert said == ["sent", "seen"][:1 + seen]
+    for seconds, fn in later:
+        if seconds == notice.SEEN:
+            fn()
+    assert said == ["sent", "seen"]
+
+
+def test_a_notice_that_went_only_into_the_list_was_not_seen(monkeypatch):
+    said, gi = [], held(*[True] * (notice.HELD // notice.LOOK + 2))[0]
+    assert REAL_SHOW(notice.LoginNotice("t", "b"), gi, on_sent=lambda: said.append("sent"), on_seen=lambda: said.append("seen"), sleep=lambda _: None) and said == [] and len(gi[1].bus.calls) == 1
+
+
+@pytest.mark.parametrize("why,slept,counts", [("locked", 0, 60), ("away", 0, 60), ("full", 0, 0), ("locked", 3600, 3660)])
+def test_the_time_in_which_nobody_could_see_the_desktop_is_counted(monkeypatch, why, slept, counts):
+    """Behind a locked screen or another person's session, also while the PC sleeps. A program that fills the screen is no such time."""
+    now, gi = [0.0], fakes()
+    getattr(gi[1].bus, why).extend([True] * 30)
+    monkeypatch.setattr(notice, "away", [0.0])
+
+    def sleep(seconds):
+        now[0] += seconds + (slept if now[0] == 10 else 0)
+    assert REAL_SHOW(notice.LoginNotice("t", "b"), gi, sleep=sleep, clock=lambda: now[0]) and notice.away == [counts] and len(gi[1].bus.calls) == 1
 
 
 def test_two_logins_at_the_same_time_show_it_once(monkeypatch, tmp_path):

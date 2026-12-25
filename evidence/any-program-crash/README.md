@@ -1,4 +1,4 @@
-# Any program that crashes, and launchers that change their logs (E-810 to E-816)
+# Any program that crashes, and launchers that change their logs (E-810 to E-819)
 
 Levels: UNIT and VIRTUAL; the thirty days are PHYSICAL (read only). No notice of it was seen on a real PC yet **[UNTESTED]**.
 For version 0.9. Decisions: [D-405](../../docs/decisions.md#d-405) (the notice), [D-406](../../docs/decisions.md#d-406) (changed logs), [D-407](../../docs/decisions.md#d-407) (the weekly check).
@@ -117,4 +117,116 @@ Then three others looked at the repairs in the same way, and three tried to refu
 
 Two faults were seen only with the real programs. The base's own systemd 262.2, run in a namespace, doesn't undo the escapes in a pattern of `systemctl show`, so a crashed tab of a browser from Flathub would have brought a notice. And
 `journalctl --output=cat` prints nothing for a record without the field that is asked for, so a whole VM said "The system's log doesn't go back to that time." of a log that does (E-812). Both are repaired.
+
+## The second round of edge cases (E-815, UNIT)
+
+The cases of E-814 that were left. Each has a test that fails on the code before.
+
+| Case | What a player gets now |
+|---|---|
+| The screen is locked, or another person uses the PC | The notice waits until somebody sees this desktop, however long that takes up to six hours. Before, it ran out behind the lock screen and counted as told |
+| The person logs out or switches the PC off while a notice waits | The next login tells it once, and says when it was ("That was yesterday at 21:41"). Not if the game was started again since, and not if the notice asks for a restart that has been made |
+| The taskbar crashes just after it took the notice | The one that takes its place gets the notice once more |
+| The graphics card stopped, the driver couldn't restart it, and a game is started again | "...the graphics card hasn't come back", with the advice to restart the PC, instead of missing files |
+| The graphics card's own memory was full | The notice says so, and doesn't send the player to check the game's files |
+| A wrong word in the game's launch options | "A program in its launch options isn't there, or a file that the game needs is missing", with where to look and what to try next |
+| A program that the player added to Steam by hand | Its name, and advice that fits a program |
+| More than 2,000 lines of the driver after the graphics card stopped | The stop is still found: a second question asks only for the lines that begin one |
+| A second game of Steam's is opened and closed while the first runs on | The watcher still listens to the graphics card |
+| A library of Steam's on a network drive that doesn't answer | The other games are still explained. Steam's own list says where the game is |
+| Steam gives the units of its games another name | The page Problems and `tgos why` say that the memory protection doesn't work until an update of TGOS |
+| The PC itself crashes seconds after a game | The game's report is on the disk by then, with its name |
+| The clock was years ahead when a report was written, or is behind because its battery is empty | The reports stand in the order in which they were written, and none stays the first for years. Those of PC crashes are tidied up by the same rule |
+| A full disk | The list of crashes already told is written beside the old one and put in its place, so it can't be emptied |
+| A new kernel says something in other words | [`tools/kernel-words.py`](../../tools/kernel-words.py) has a list of 59 texts by which TGOS reads the kernel and the graphics drivers, and looks for them in a new base; `compare-bases` runs it. The base of 2026-12-21 (7.3.9) has all of them |
+
+Three reviewers tried to break these repairs, and three others tried to refute what they found: 21 finds, and all 21 held (1 high, 6 medium, 14 low). The worst: a game that crashed after more than two minutes with a full graphics card
+got no notice at all any more. All 21 are repaired.
+
+## A review of the second round (E-818, UNIT)
+
+Five reviewers ran the code of E-815 and E-817 beside the code before it, each with cases of their own, and five others tried to refute each find and every repair that was proposed for it. All held: 27 different faults that a player could meet (2 medium, 25 low), and 31 planted faults that no test noticed.
+All of them are repaired, and 91 of the 130 cases in `tests/test_why_review.py` fail on the code that was reviewed. The planted faults have cases in `tests/test_why_limits.py`. The faults that mattered most:
+
+- A game that crashes whenever it is closed was to be told on three days and then not for two weeks. With gamescope around it, Wine's server or Easy Anti-Cheat the text had no room for the sentence that says so, and the notice came every evening for good. That sentence now takes the place of the one about closing.
+- `tgos why firefox` said that only a part of Firefox had crashed, because Firefox's own window about the crash keeps its unit for as long as it is open.
+- After its last notice a program stayed silent also when the graphics card hadn't come back, the disk was full or the memory was full. These are told now: there is something to do.
+- The desktop crashed and its record was written down after the game had been looked at: no notice at all. Now the game is looked at once more.
+- The graphics card stopped, stayed away and took the desktop and the game with it. The notice said "just start the game again". Now it says to restart the PC.
+- At the next login there were two messages about that evening, the card's own and the one about the game that was left over. Now there is one.
+- A notice about the taskbar that was left over told the person to log out and in again, which they had just done.
+- A stop of the graphics card behind a locked screen was shown to nobody and counted as told. It now waits until the screen is unlocked.
+- A program that crashed in the first seconds after the login could be told twice on a PC with a slow disk. A lock on the file of a notice now says whether its program still runs, whatever the clock does.
+
+For the notices that are kept, a simulator played whole evenings with one clock: it runs the real watcher, the checks and the notices as separate programs, with stand-ins for the journal, Steam's log and the desktop.
+In 800 random evenings with crashes, stops of the card, locked screens, logouts and restarts, no program ended with an error and no crash was told twice. The simulator is not in the repository, and a real desktop is no part of it.
+
+The refuters found more in the repairs than in the finds: one as proposed would have stopped the check with an error when two processes of a game crashed inside gamescope, one brought back a second notice about the desktop, and one gave a Steam game whose log has no command the advice for another launcher. None of the three is in the code, and each has a case.
+
+Three more came from the search for edge cases (`evidence/edge-case-rounds/`, rounds 13 and 14):
+
+- Epic's launcher can ask for something that TGOS has no check for (MX-05). The report then said that the PC isn't fully set up and to restart it, above a list in which each check had passed.
+  It now says that TGOS doesn't check that yet, and sends the person to the Updates page and to Epic's support. A requirement that TGOS does know keeps its steps beside it.
+- Steam itself doesn't open, for example after an update of its own (RR-08). `tgos why` only said that no game had closed. It now names a restart and `ujust fix-reset-steam`, and so do the report of a crash of Steam and
+  [a section of the help page](../../docs/when-something-goes-wrong.md#steam-does-not-open-or-shows-an-error-before-its-window-comes). The command comes from Bazzite, whose handbook names it for this. We read what it deletes, and did not run it on a Steam that was broken.
+- After a crash of the system in the driver of the Wi-Fi, the network, Bluetooth, the sound or USB, the report spoke only of going back a version, of heat and of overclocking (RR-32). It now first says what gets around that driver, such as a network cable.
+
+## The second round on a whole PC (E-819, VIRTUAL)
+
+The same kind of virtual PC as in E-812, with the code of the second round over developer builds of 2026-12-24. Nine cases ran, and eight passed; three ran once more after the repairs, with TGOS's own look. Raw output: [vm/second-round](vm/second-round).
+
+| What happens | File | Checks |
+|---|---|---|
+| A program crashes while the screen is locked, and the notice comes once the screen is open. A second one crashes behind a program in full screen and the person logs out, a third one and the PC restarts: the next login has the notice each time, once | [a-notice-that-nobody-saw](vm/second-round/a-notice-that-nobody-saw.txt), [again](vm/second-round/a-notice-that-nobody-saw-again.txt) | 28 of 28, twice |
+| Ten crashes, as in E-812 | [a-program-that-crashes](vm/second-round/a-program-that-crashes.txt), [again](vm/second-round/a-program-that-crashes-again.txt) | 33 of 33, then 31 of 33: the two compare a name, see below |
+| The person logs out and in again | [logged-out-and-in-again](vm/second-round/logged-out-and-in-again.txt) | 10 of 10 |
+| The taskbar, the part that shows Steam and most games, and KWin crash, one after the other | [before the repair](vm/second-round/a-part-of-the-desktop-crashes-before-the-repair.txt), [after it](vm/second-round/a-part-of-the-desktop-crashes.txt) | 14 of 15, then 15 of 15 |
+| Steam's log has other words, or none | [a-launcher-that-writes-its-log-in-another-way](vm/second-round/a-launcher-that-writes-its-log-in-another-way.txt) | 8 of 8 |
+| What was there before still works: the messages about three games, a program in full screen, a game of another account, and a crash of the whole PC | [games](vm/second-round/what-a-player-is-told-when-a-game-closes.txt), [full screen](vm/second-round/a-notice-waits-for-a-full-screen-program.txt), [another account](vm/second-round/a-game-of-another-account.txt), [the PC](vm/second-round/a-crash-is-kept-and-told.txt) | 73 of 73 |
+
+The ninth case found a fault of the second round: KWin crashed 45 seconds after the part that shows Steam, and the notice about that part came back beside the one about the desktop. A notice whose taskbar crashes was to be shown once more
+if its minute on the screen wasn't over. Now it comes back only if the taskbar was gone within ten seconds, which is also when a notice counts as seen. Four smaller things were repaired with it:
+
+- The next taskbar numbers its notices from 1 again. A click on another program's notice with our old number would have opened the dashboard.
+- A notice that comes back waits until somebody can see it, like any other, and says when the crash was if that takes more than ten minutes. A simulated evening had shown one behind a game.
+- "That was at 23:09. It hit an error at 23:09 and had to stop." is one sentence now, if it was today.
+- KWin's report quoted "The Wayland connection broke" as KWin's own last words. A helper in the same unit writes that when KWin is gone.
+
+The lab's case about ten crashes had a weakness, too: the screen of the lab PC locks itself after five minutes without a key, and since the second round a notice waits for that. So "no message came" could have been true of a locked screen alone. In the first run the saved
+reports and the checks' own words show why each stayed silent. The case now presses a key before each wait, and asks whether the screen was open. It ran like that the second time, and nothing came that shouldn't.
+Two of its checks failed then, because they looked for "Kate crashed": in TGOS's own look the editor is called Code Editor, and the message said "Code Editor crashed". The case knows both names now; it was not run once more for that.
+
+A second review of the part that brings a notice back found four more faults after these runs, all in what happens around a crash of the taskbar. A click on a notice that had come
+back could do nothing, its half hour had begun with the first one, a notice that came back late didn't say when it was, and time that the PC slept counted as time on the screen.
+They are repaired and have tests with a clock of their own (UNIT); no virtual PC ran since.
+
+## An attack on the notices (E-817, UNIT)
+
+Somebody who had not written the notices searched the code of pull request 358 for more that they get wrong: 90 finds, of which 88 held (26 medium, 62 low). 61 are repaired, 13 had been repaired by then, 10 are repaired in part and 4 are left. The table below says what stays.
+What a player would have met first:
+
+- A notice that had waited behind a game and that nobody saw counted as told, and made the same program silent for days.
+- A game that was added to Steam by hand never counted as ended, because Steam writes its number with a sign in that one line.
+- The game was called by the launcher's name, or the launcher by the game's.
+- A game crashed because Wine's server had crashed, or gamescope around it: no notice, or one about the game alone.
+- `tgos why` asked whether the program runs now, not whether it ran on after the crash.
+- Two processes of one program that crashed together, or the desktop and a game, brought two notices.
+
+The search also planted 26 faults, one at a time, that no test noticed. `tests/test_why_limits.py` has a case for each.
+
+What stays as it is:
+
+| What | Why |
+|---|---|
+| A program in a sandbox (Flatpak, Steam's runtime) that crashes while it is closing is told as crashed. The notice says that nothing is wrong if you were just closing it | systemd writes no names of functions for it, and these are the sign |
+| An emulator that is a package of the system and was started by a launcher is not told | It looks like one of the launcher's helpers |
+| A crash of the search bar, of the file window that Flatpaks use, and of Bazaar's window while its background part runs on is not told | The same program also runs without a window, and only the command line would tell the two apart. TGOS doesn't read that |
+| The graphics process of a program on Chrome's base has the program's own name. If it crashes and the person closes the program within 20 seconds, the notice says that the program crashed | Nothing in the record tells the two apart |
+| If the sound service gives up after several crashes, nobody is told | It would need a notice of a new kind ([KI-453](../../docs/known-issues.md)) |
+| If the memory is full and two programs crash within seconds, one notice may name both beside KDE's own message about one of them | Rare. The saved report has both |
+| While the system's log is only in memory, an account without administrator's rights hears of no program's crash | It may not read that log. `tgos why` says so |
+| While a game runs whose start Steam wrote down in a new way, or without its command, a stop of the graphics card is told only after the game | The watcher doesn't know that a game runs |
+| Epic's launcher is closed before its game: the game counts as running until another one has ended or the next login | The launcher writes no end |
+| A start more than 16 MiB back in a log of Epic's launcher, or a log with another name, is not found | A crash is still told by its own record |
+| No build of the image looks whether a later base brings KDE's crash window back, which would be a second message | It is not in today's base |
 
