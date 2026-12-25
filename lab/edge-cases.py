@@ -7504,17 +7504,27 @@ WHAT_THE_DESKTOP_SAID = ("sudo coredumpctl -q --no-pager list 2>/dev/null; login
                          "grep -iE 'plasma|kwin|ksmserver|startplasma|ogind|pam_unix|drm|crash|dumped|segfault|Main process exited|Failed with result' | tail -n 150 | cut -c1-280")
 
 
-def signs_in_at_once(v: Edge, screens: int, starts: int) -> None:
+def signs_in_at_once(v: Edge, screens: int, starts: int, cards: int = 1) -> None:
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf")
     sockets = [v.dir / f"run/vnc{n or ''}.sock" for n in range(screens)]
     more = f"-global virtio-vga.max_outputs={screens} " + " ".join(f"-vnc unix:{s},display=screen,head={n}" for n, s in enumerate(sockets)) if screens > 1 else ""
+    if cards == 2:
+        sockets = [v.dir / "run/vnc.sock", v.dir / "run/vnc1.sock"]
+        more = f"-vnc unix:{sockets[0]},display=screen -device virtio-gpu-pci,id=lab-second -vnc unix:{sockets[1]},display=lab-second"
     took = []
     for n in range(1, starts + 1):
         v.off()
-        v.start(more)
+        v.start(more, wait=cards == 1)
         monitors = [Monitor(s) for s in sockets] if more else []
-        for m in monitors:
-            m.size(1920, 1080)
+        for i, m in enumerate(monitors):
+            if cards == 2 and i == n % 2:
+                m.pull()                                      # before the system looks: no monitor on this card
+            else:
+                m.size(1920, 1080)
+        if cards == 2:
+            v.up()
+            seen = v.answer("for x in /sys/class/drm/card*-Virtual-*/status; do echo \"$(basename $(dirname $x)) $(cat $x)\"; done; ls /dev/dri | xargs").splitlines()
+            v.r.check(len(seen) == 3 and sum(x.endswith(" connected") for x in seen) == 1, f"start {n}: two graphics cards and one monitor: {'; '.join(seen)}")
         there = v.ssh("for i in $(seq 360); do pgrep -u plasmalogin -f plasma-login-greeter >/dev/null && exit 0; sleep 0.5; done; exit 1")[0] == 0
         v.r.check(there, f"start {n}: the login screen is there")
         for tries in range(1, 6):
@@ -7544,6 +7554,12 @@ def a_password_typed_at_once(v: Edge):
 def a_password_typed_at_once_with_two_monitors(v: Edge):
     """The same with two monitors and eight starts of a PC that was off: in some of such starts a desktop ended right after the password was taken."""
     signs_in_at_once(v, 2, 8)
+
+
+@case("KI-611", 30)
+def a_password_typed_at_once_with_two_graphics_cards(v: Edge):
+    """The same on a PC with two graphics cards and one monitor, as a processor with its own graphics beside a card gives it. The monitor hangs on the first card in every other start, else on the second."""
+    signs_in_at_once(v, 1, 8, cards=2)
 
 
 @case("D-415", 40)

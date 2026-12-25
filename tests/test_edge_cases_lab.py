@@ -2683,7 +2683,7 @@ class LoginScreen:
         self.lacks, self.style, self.typed, self.opened = lacks, "", "", 0
         v.qmp = lambda what, **how: self.key(how["keys"][0]["data"])
         if monkeypatch:
-            monkeypatch.setattr(ec, "Monitor", lambda path: type("Cable", (), {"size": lambda *_: None})())
+            monkeypatch.setattr(ec, "Monitor", lambda path: type("Cable", (), {"size": lambda *_: None, "pull": lambda *_: None})())
 
     def key(self, name):
         self.typed = "" if name == "shift" else self.typed + name.replace("ret", "")
@@ -2695,6 +2695,8 @@ class LoginScreen:
             self.style = chosen[1]
         if "plasma-login-greeter" in command:
             return int("a screen" in self.lacks), ""
+        if "/sys/class/drm/card*-Virtual-" in command:
+            return 0, "card0-Virtual-1 connected\ncard1-Virtual-2 disconnected\nby-path card0 card1 renderD128 renderD129"
         if "/maps" in command:
             return 0, "breeze6.so" if self.style == "Breeze" or "the style that was chosen" in self.lacks else "tgos6.so"
         if "session opened for user" in command:
@@ -3368,7 +3370,7 @@ def healthy(name, tmp_path, monkeypatch):
                "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
-               "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), **dict.fromkeys(("a-password-typed-at-once", "a-password-typed-at-once-with-two-monitors"), lambda: LoginScreen(v, monkeypatch=monkeypatch)),
+               "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), **dict.fromkeys(("a-password-typed-at-once", "a-password-typed-at-once-with-two-monitors", "a-password-typed-at-once-with-two-graphics-cards"), lambda: LoginScreen(v, monkeypatch=monkeypatch)),
                "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
