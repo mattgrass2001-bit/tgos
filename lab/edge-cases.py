@@ -8143,7 +8143,8 @@ def the_login_screen_takes_the_password(v: Edge):
     v.out("sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle --delete")
 
 
-# from inside a start: seconds since the kernel began until KWin of the login screen has a style, until the login screen's program runs, and until systemd is done
+# from inside a start: seconds since the kernel began until KWin of the login screen has a style, until the login screen's program runs, and until systemd is done. From then on every
+# key that reaches the kernel is kept with its time
 SEES_THE_LOGIN_SCREEN = """
 up() { cut -d' ' -f1 /proc/uptime; }
 rm -f /var/lib/lab-saw; style= greeter=
@@ -8153,7 +8154,17 @@ for i in $(seq 1500); do
   [ -n "$style" ] && [ -n "$greeter" ] && break
   sleep .2
 done
+rm -f /run/lab-keys
+for f in /dev/input/event*; do cat "$f" >>/run/lab-keys & done
 systemctl is-system-running --wait >/dev/null; echo "done $(up)" >>/var/lib/lab-saw
+wait
+"""
+KEYS_OF_THE_KERNEL = """
+import struct, time
+said = open("/run/lab-keys", "rb").read()
+for at, us, kind, code, value in struct.iter_unpack("qqHHi", said[:len(said) // 24 * 24]):
+    if kind == 1 and value:
+        print(time.strftime("%H:%M:%S", time.localtime(at)) + f".{us:06}", "key", code, "again" * (value == 2))
 """
 
 
@@ -8165,6 +8176,7 @@ def a_password_typed_right_after_a_start(v: Edge):
     for name, text in (("/etc/lab-saw.sh", SEES_THE_LOGIN_SCREEN), ("/etc/systemd/system/lab-saw.service", unit)):
         v.out(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d | sudo tee {name} >/dev/null")
     v.out("sudo systemctl daemon-reload; sudo systemctl enable lab-saw.service")
+    v.out("sudo mkdir -p /etc/xdg/QtProject; printf '[Rules]\ndefault.debug=true\n' | sudo tee /etc/xdg/QtProject/qtlogging.ini")      # the login service tells each step, and why it drops a login
     opened = "sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user tgos\\b'"
     said = []
     for n, style in enumerate(("TGOS", "Breeze") * 6, 1):
@@ -8179,7 +8191,8 @@ def a_password_typed_right_after_a_start(v: Edge):
                 break
             if turn == "first":
                 v.picture(f"early-{n:02}-{style}-not-taken")
-                v.r.say(v.out("sudo journalctl -b --no-pager -o short-monotonic | grep -E 'plasmalogin|plasma-login|kwin_wayland' | tail -n 40"))
+                v.r.say(v.out(f"echo {base64.b64encode(KEYS_OF_THE_KERNEL.encode()).decode()} | base64 -d | sudo python3 -I -"))
+                v.r.say(v.out("sudo journalctl -b --no-pager --no-hostname -o short-precise | grep -E 'plasma|kwin|ogind|pam_|keyboard' | tail -n 120 | cut -c1-300"))
                 type_the_password(v)
         saw = dict(line.split() for line in v.answer("cat /var/lib/lab-saw").splitlines())
         said.append((style, first, saw))
@@ -8189,7 +8202,7 @@ def a_password_typed_right_after_a_start(v: Edge):
         f"{style} {[x[1] for x in said if x[0] == style].count('not taken')} of 6 lost twice" for style in ("TGOS", "Breeze")))
     v.r.check(all(first == "first" for _, first, _ in said), "the password typed right after a start is taken at once: " + "; ".join(
         f"{style} {[x[1] for x in said if x[0] == style].count('first')} of 6" for style in ("TGOS", "Breeze")))
-    v.out("sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle --delete; sudo systemctl disable lab-saw.service")
+    v.out("sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle --delete; sudo systemctl disable lab-saw.service; sudo rm -f /etc/xdg/QtProject/qtlogging.ini")
 
 
 # The same for the windows of programs: argv is a pattern for pgrep -f, then a name to press. GTK calls its action "click" or "activate", Qt "Press",
