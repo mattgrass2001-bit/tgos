@@ -32,8 +32,9 @@ One lab PC on GitHub's machine, with KVM, a screen of 1280 by 800 and a software
 | Restarting and switching off | the shield shows |
 | Work | `plymouthd` used 0.96 s of the processor in a whole start |
 
-The first run of these cases found two faults in the case itself (a line of QEMU's own counted as text, and a screen with the pointer alone counted as the sign-in page) and one in `settings-in-the-start-proof-after-an-update`: it expected the list of libraries to differ after
-the update, and both versions have the same base and the same list. The checks were repaired, nothing of the picture was.
+The first run of these cases found two faults in the case of the picture (a line of QEMU's own counted as text, and a screen with the pointer alone counted as the sign-in page) and one in `settings-in-the-start-proof-after-an-update`: it expected the list of libraries to differ after
+the update, and both versions have the same base and the same list. That check failed once more in the second run, which had begun before its repair; the repaired one passes. Nothing of the picture was changed for any of this. The logs are of two builds of the branch, `43b30afb` for all but the
+last case and `cf5b5e1a` for that one; between them only other parts of the look came in from `dev`.
 
 ## Pictures (1920 by 1080, the small VM)
 
