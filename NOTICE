@@ -36,6 +36,9 @@ source, and the README or record next to it names that source.
 - packaging/look/draw/lines.json: outlines of line icons from Lucide 1.96.0
   (https://lucide.dev), ISC license, some of them from Feather, MIT license
   (packaging/look/draw/LICENSE.lucide).
+- packaging/look/draw/adw-gtk3.css: the rules of the GTK 3 theme adw-gtk3 6.4
+  (https://github.com/lassekongo83/adw-gtk3), LGPL-2.1-or-later
+  (packaging/look/draw/LICENSE.adw-gtk3).
 - packaging/look/taskbar/ToolTipInstance.qml has parts of KDE Plasma's file of
   the same name, LGPL-2.0-or-later, Copyright (C) the authors named in it. The
   build of the image changes more files of KDE Plasma's task manager, which

@@ -1,0 +1,29 @@
+Bazaar 0.10.0 of the pinned base, stopped with gdb while its window did not open (container, 2026-12-24). The main thread waits for a lock that it holds itself:
+input_files_changed() took it, and input_init_finally() runs inside that call because the result was there already.
+
+Thread 1 (LWP 21505 "bazaar"):
+#0  0x00007ff39f7655ed in syscall () from /usr/lib64/libc.so.6
+#1  0x00007ff3a06ec042 in g_mutex_lock_slowpath () from /usr/lib64/libglib-2.0.so.0
+#2  0x000055ed71dcb6ba in input_init_finally ()
+#3  0x00007ff39fdb2874 in dex_block_propagate_within_scheduler_internal () from /usr/lib64/libdex-1.so.1
+#4  0x00007ff39fdb58c4 in dex_block_propagate () from /usr/lib64/libdex-1.so.1
+#5  0x00007ff39fdb0d0e in dex_future_propagate () from /usr/lib64/libdex-1.so.1
+#6  0x00007ff39fdb59bf in dex_block_new () from /usr/lib64/libdex-1.so.1
+#7  0x000055ed71dcaecf in input_files_changed ()
+#8  0x00007ff3a0753c3c in g_closure_invoke () from /usr/lib64/libgobject-2.0.so.0
+#9  0x00007ff3a0772a59 in signal_emit_unlocked_R.isra.0 () from /usr/lib64/libgobject-2.0.so.0
+#10 0x00007ff3a0774c28 in signal_emit_valist_unlocked () from /usr/lib64/libgobject-2.0.so.0
+#11 0x00007ff3a0774eb8 in g_signal_emit_valist () from /usr/lib64/libgobject-2.0.so.0
+#12 0x00007ff3a0774f73 in g_signal_emit () from /usr/lib64/libgobject-2.0.so.0
+#13 0x00007ff3a12d7623 in gtk_map_list_model_items_changed_cb () from /usr/lib64/libgtk-4.so.1
+#14 0x00007ff3a0753c3c in g_closure_invoke () from /usr/lib64/libgobject-2.0.so.0
+#15 0x00007ff3a0772a59 in signal_emit_unlocked_R.isra.0 () from /usr/lib64/libgobject-2.0.so.0
+#16 0x00007ff3a0774c28 in signal_emit_valist_unlocked () from /usr/lib64/libgobject-2.0.so.0
+#17 0x00007ff3a0774eb8 in g_signal_emit_valist () from /usr/lib64/libgobject-2.0.so.0
+#18 0x00007ff3a0774f73 in g_signal_emit () from /usr/lib64/libgobject-2.0.so.0
+#19 0x00007ff3a1364f87 in gtk_string_list_append () from /usr/lib64/libgtk-4.so.1
+#20 0x000055ed71db1b92 in bz_application_command_line.lto_priv ()
+#21 0x00007ff3a0881d39 in _g_cclosure_marshal_INT__OBJECTv () from /usr/lib64/libgio-2.0.so.0
+#22 0x00007ff3a0774d66 in signal_emit_valist_unlocked () from /usr/lib64/libgobject-2.0.so.0
+#23 0x00007ff3a0774eb8 in g_signal_emit_valist () from /usr/lib64/libgobject-2.0.so.0
+#24 0x00007ff3a0774f73 in g_signal_emit () from /usr/lib64/libgobject-2.0.so.0
