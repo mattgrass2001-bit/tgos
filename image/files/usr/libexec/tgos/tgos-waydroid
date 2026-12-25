@@ -4,7 +4,7 @@
 if [[ ! -e /var/lib/waydroid/waydroid.cfg ]]; then
   exec kdialog --title Waydroid --icon waydroid --msgbox "Android apps aren't set up on this PC yet.
 
-Open a terminal and type:
+Open Terminal and type:
 
     ujust configure-waydroid init
 
