@@ -50,7 +50,7 @@ Item {
             id: board
             readonly property var every: list.every.concat(settings)
             readonly property var lines: every.filter(line => line.visible && line.enabled)
-            property int at: 0
+            property int at: -1
 
             implicitWidth: Math.min(Math.max(Math.round(340 * root.letters), ...every.map(line => line.contentItem.implicitWidth + 36)), Screen.width - 48)
             implicitHeight: all.implicitHeight + 16
@@ -61,11 +61,12 @@ Item {
             Accessible.name: title.text
             Keys.onPressed: event => event.accepted = pressed(event)
 
-            // where the screens stand beside each other now, Enter changes nothing. With one screen lit nobody here can tell what the other one does
+            // Where the screens stand beside each other now, Enter changes nothing. Else no line is marked: a key that was meant for something else must not turn a screen off
             function begin(): void {
                 const screens = Array.from(Application.screens), own = screens.find(one => /^(eDP|LVDS|DSI)/.test(one.name)), other = screens.find(one => one !== own);
                 const sign = screens.length !== 2 || !own ? "" : other.virtualX < own.virtualX ? "osd-sbs-left" : other.virtualX > own.virtualX ? "osd-sbs-sright" : "";
-                choose(Math.max(0, list.choices.findIndex(one => one.iconName === sign)));
+                const place = sign === "" ? -1 : list.choices.findIndex(one => one.iconName === sign);
+                if (place >= 0) { choose(place) } else { at = -1; all.forceActiveFocus() }
             }
             function choose(place: int): void {
                 at = place;
@@ -73,6 +74,7 @@ Item {
             }
             // from the last line back to the first, but not while a key is held
             function step(by: int, around: bool): void {
+                if (at < 0) { choose(by > 0 ? 0 : lines.length - 1); return }
                 const next = at + by;
                 if (around || (next >= 0 && next < lines.length)) { choose((next + lines.length) % lines.length) }
             }

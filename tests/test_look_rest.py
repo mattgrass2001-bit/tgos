@@ -146,3 +146,10 @@ def test_the_build_puts_them_where_they_are_found(tmp_path):
     assert all("Sounds" not in f.read_text() for f in (tmp_path / "usr/share/plasma/look-and-feel").glob("org.tgos.*/contents/defaults"))
     assert [(tmp_path / path).read_text() for path in lists] == ["module a\nplugin b\n"] * 2
     assert (tmp_path / CHOICE.relative_to(FILES) / "OsdSelector.qml").stat().st_mode & 0o777 == 0o644
+
+
+def test_enter_changes_nothing_when_nobody_knows_how_the_screens_stand():
+    """The first line turns a screen off. A key that was meant for a game or a letter must not press it: a line is marked at the start only when it is the way it is now."""
+    text = (CHOICE / "OsdSelector.qml").read_text()
+    begin = text.split("function begin(): void {")[1].split("\n            }\n")[0]
+    assert "property int at: -1" in text and "else { at = -1; all.forceActiveFocus() }" in begin and "Math.max(0" not in begin

@@ -12,7 +12,7 @@ Page {
     property string before: ""
     readonly property bool unsaved: entry !== null && field.text !== before
     signal back
-    signal saved(string uuid)
+    signal saved(string old, string text)
 
     fromSide: 24
     implicitHeight: Math.min(room, ground.y + Math.max(100, field.implicitHeight + 4) + 8 + 36)
@@ -28,10 +28,9 @@ Page {
     function save(): void {
         if (!unsaved) { leave(); return }
         if (field.text === "") { return }
-        entry.display = field.text;
-        const uuid = entry.uuid;
+        const old = entry.uuid, text = field.text;
         entry = null;
-        saved(uuid);
+        saved(old, text);
     }
     Keys.onEscapePressed: leave()
     Shortcut { sequences: [StandardKey.Save]; enabled: page.here; onActivated: page.save() }

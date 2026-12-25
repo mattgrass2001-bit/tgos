@@ -162,3 +162,9 @@ def test_the_build_asks_about_both_parts():
     assert {"plasma.applet.org.kde.plasma.devicenotifier", "plasma.applet.org.kde.plasma.mediacontroller", "org.kde.plasma.private.mpris"} <= modules
     assert {"DeviceFilterControl", "unmountAllRemovables", "Mpris2Model", "GlobalConfig"} <= names
     assert {p.readlink().name for p in (LOOK / "files" / check.APPLETS).glob("org.tgos.*.so")} >= {"org.kde.plasma.devicenotifier.so", "org.kde.plasma.mediacontroller.so"}
+
+
+def test_a_stick_that_is_in_use_again_is_not_called_safe():
+    """KDE says "can be removed" of one part of a stick, and does not take it back when another part is opened."""
+    rows = (DEVICES / "contents/ui/Rows.qml").read_text()
+    assert "onMountedChanged: if (mounted) { rows.used(drive) }" in rows and "s.drive !== which && s.drive.safe) { s.drive.heard = true }" in rows

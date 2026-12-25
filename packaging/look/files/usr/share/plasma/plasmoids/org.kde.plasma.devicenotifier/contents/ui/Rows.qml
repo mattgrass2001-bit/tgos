@@ -18,6 +18,9 @@ Column {
     property var slots: []
     function count(): void { slots = [...Array(all.count).keys()].map(i => all.itemAt(i)) }
 
+    // "can be removed" is true until something on the same stick is in use again, and KDE says that only of the part that is used
+    function used(which: Item): void { for (const s of slots) { if (s && s.drive !== which && s.drive.safe) { s.drive.heard = true } } }
+
     // {at: the row that it stands before, device: what was known of it}
     property var parting: []
     property real folded: 0
@@ -94,6 +97,7 @@ Column {
                 device: slot.model
                 shown: rows.shown
                 onOpened: rows.opened()
+                onMountedChanged: if (mounted) { rows.used(drive) }
                 onEnded: well => { if (slot.wanted) { rows.ended(well) } }
             }
             NumberAnimation on opacity { from: 0; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }

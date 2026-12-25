@@ -100,3 +100,17 @@ def test_every_borrowed_text_can_be_looked_up():
     for file in QMLS:
         assert not re.findall(r'\bi18nd(?:c?p?)\((?!"[^"]+", "(?:[^"\\]|\\.)*"(?:, "(?:[^"\\]|\\.)*")?\))[^\n]*', file.read_text()), file.name
     assert {catalog for catalog, _, _ in check.borrowed(QMLS)} > {"klipper", "org.kde.plasma.emojier"}
+
+
+def test_a_changed_entry_is_looked_for_in_kdes_list_and_not_in_what_a_search_left():
+    """After a search the entry falls out of the list as soon as it has its new text. Its name was gone then, and Ctrl+V gave the text that was copied before."""
+    board, change = (next(f for f in QMLS if f.name == name).read_text() for name in ("Board.qml", "Change.qml"))
+    assert "entry.display =" not in change and "saved(old, text)" in change
+    body = board.split("function exchange(")[1].split("\n    }\n")[0]
+    assert "history.sourceModel" in body and "found" not in body and body.index("twin !== undefined") < body.index("all.setData("), "KDE refuses a text that it has already"
+
+
+def test_a_key_that_is_held_takes_one_entry_out():
+    board = next(f for f in QMLS if f.name == "Board.qml").read_text()
+    lines = board.splitlines()
+    assert [line.strip() for line in lines if "remove(list.currentItem)" in line and "event.isAutoRepeat" not in line] == []

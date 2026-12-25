@@ -50,5 +50,9 @@ The tray, the clipboard, the choice of emoji, plugged-in devices, the media play
 **They ran only in the container and in the unit tests (UNIT).** There, with the real base's Plasma 6.8.4 and stand-ins for the disks, the players and the clipboard's content, each of them opened in light and in dark (the list of words only in dark, with a stand-in for the input method), and KDE's log had no complaint about a file of ours. The
 build's own check (`check.py`) found every name and every text in twenty languages in the real base.
 
+**A review by reading and by trying gave six points, all repaired:** an entry of the clipboard that was found with the search and then changed was not on the clipboard afterwards; one that was changed to a text that is there already put the old text there; with the search going from no match to some, the
+first was not marked; Delete that is held took out one entry after another; a stick stayed "safe to remove" while another part of it was opened; and with Meta+P one Enter turned a screen off when the program could not tell how the screens stand. The clipboard's four were tried again in the container
+afterwards, and the choice of screens starts without a marked line there. The stick was only read.
+
 **Not shown:** any of it on a real start. The run on a virtual PC is still owed ([KI-477](../../docs/known-issues.md#defects-in-tgos)) and has to pass before a release: tray menus of real programs, a disk that is plugged in and taken out, a second screen, the clipboard with a password manager,
 the on-screen keyboard with a touch screen, and what the sounds are like.

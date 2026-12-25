@@ -59,6 +59,7 @@ FocusScope {
         board.page = page;
         if (page === "list") { search.forceActiveFocus() } else if (page === "change") { change.take() } else { code.take() }
     }
+    function hit(): void { if (search.asked !== "") { list.currentIndex = list.count > 0 ? 0 : -1 } }
     function first(): Item { search.text = ""; list.forceLayout(); return list.itemAtIndex(0) }
     function choose(entry: Item): void {
         if (!entry) { return }
@@ -75,6 +76,20 @@ FocusScope {
         list.forceLayout();                                      // the next one is there at once, also for the pointer
         if (marked) { mark(Math.min(row, list.count - 1)) }
         if (!search.activeFocus) { back() }
+    }
+    // In KDE's own list: a search leaves the entry out as soon as it has the new text. KDE keeps no text twice, so one that is there already takes the place of the changed entry
+    function exchange(old: string, text: string): void {
+        const all = history.sourceModel, rows = [...Array(all.rowCount()).keys()], name = row => all.data(all.index(row, 0), names);
+        const row = rows.find(i => name(i) === old), twin = rows.find(i => all.data(all.index(i, 0), Qt.DisplayRole) === text);
+        stirs = true;
+        if (twin !== undefined) {
+            const same = name(twin);
+            history.moveToTop(same);
+            if (name(0) === same) { history.remove(old) }
+        } else if (row !== undefined) {
+            all.setData(all.index(row, 0), text, Qt.DisplayRole);
+            history.moveToTop(name(row));
+        }
     }
     function back(): void { search.forceActiveFocus() }
     function clear(): void {
@@ -130,7 +145,7 @@ FocusScope {
             step(event.key === Qt.Key_Down ? 1 : -1);
         } else if (event.key === Qt.Key_Delete) {
             search.forceActiveFocus();
-            remove(list.currentItem);
+            if (!event.isAutoRepeat) { remove(list.currentItem) }
         } else if (event.text.length > 0 && event.text > " " && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
             search.forceActiveFocus();
             search.insert(search.length, event.text);
@@ -205,7 +220,8 @@ FocusScope {
             onAskedChanged: {
                 board.stirs = false;
                 list.positionViewAtBeginning();
-                list.currentIndex = asked !== "" && list.count > 0 ? 0 : -1;
+                list.currentIndex = -1;
+                Qt.callLater(board.hit);         // the list has not always got its new lines yet
             }
             Kirigami.Icon { anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter } width: 16; height: 16; source: "search-symbolic" }
             Push {
@@ -238,7 +254,8 @@ FocusScope {
                     if (text === "") { board.mark(event.key === Qt.Key_Home ? 0 : list.count - 1) } else { event.accepted = false }
                     break;
                 case Qt.Key_Delete:
-                    if (atEnd && list.currentItem) { board.remove(list.currentItem) } else { event.accepted = false }
+                    // one at a time, however long the key is held
+                    if (!atEnd || !list.currentItem) { event.accepted = false } else if (!event.isAutoRepeat) { board.remove(list.currentItem) }
                     break;
                 case ahead:
                     if (atEnd && list.currentItem) { board.awake = false; list.currentItem.enter() } else { event.accepted = false }
@@ -346,6 +363,6 @@ FocusScope {
         titled: board.titled
         room: board.room
         onBack: board.go("list")
-        onSaved: uuid => { board.stirs = true; board.history.moveToTop(uuid); board.go("list") }
+        onSaved: (old, text) => { board.exchange(old, text); board.go("list") }
     }
 }
