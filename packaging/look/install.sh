@@ -176,6 +176,19 @@ for keys in "TabBox", "TabBoxAlternative":
 put("etc/xdg/kwinrc", "Plugins", {"shakecursorEnabled": "false"})
 # what opens from the bar goes back into it as fast as every other window goes
 put("etc/xdg/kwinrc", "Effect-slidingpopups", {"SlideOutTime": "100"})
+# no signs in menus and buttons, thin lines, and signs of 16 in side lists as in bars. Here and not in the looks' defaults, for the same reason
+put("etc/xdg/kdeglobals", "KDE", {"ShowIconsInMenuItems": "false", "ShowIconsOnPushButtons": "false", "frameContrast": "0.1"})
+put("etc/xdg/kdeglobals", "KFileDialog Settings", {"Places Icons Auto-resize": "false", "Places Icons Static Size": "16"})
+put("etc/xdg/dolphinrc", "PlacesPanel", {"IconSize": "16"})
+# the menu of a right click in Files without what few need. All of it stays in Files' settings, "Context Menu"
+put("etc/xdg/dolphinrc", "ContextMenu", {"ShowOpenInSplitView": "false", "ShowCopyLocation": "false", "ShowDuplicateHere": "false"})
+put("etc/xdg/kservicemenurc", "Show", {"filelight": "false", "kactivitymanagerd_fileitem_linking_plugin": "false"})
+# the menu behind one button at the right instead of a menu bar. Ctrl+M shows the bar
+for editor in ("katerc", "kwriterc"):
+    put(f"etc/xdg/{editor}", "General", {"Show Menu Bar": "false"})
+    put(f"etc/xdg/{editor}", "MainWindow", {"MenuBar": "Disabled"})
+put("etc/xdg/katerc", "General", {"Icon size for left and right sidebar buttons": "22"})
+put("etc/xdg/arkrc", "MainWindow", {"MenuBar": "Disabled"})
 put("etc/xdg/kcminputrc", "Mouse", {"cursorTheme": "breeze_cursors"})
 put("etc/xdg/kdeglobals", "Desktop Entry", {"DefaultProfile": "TGOS.profile"})
 dark = "/usr/share/wallpapers/TGOS/contents/images_dark/3840x2160.jxl"

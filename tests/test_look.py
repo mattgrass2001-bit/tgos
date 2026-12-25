@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 
 LOOK = Path(__file__).resolve().parent.parent / "packaging/look"
+DRAWN = [p for p in LOOK.rglob("*.qml") if LOOK / "build" not in p.parents]                              # not KDE's own files with our changes, which stand in a compiled part
 SHARE = LOOK / "files/usr/share"
 LOOKS = SHARE / "plasma/look-and-feel"
 NAMES = "org.tgos.dark.desktop", "org.tgos.light.desktop"
@@ -345,7 +346,7 @@ def translated(texts):
 @functools.cache
 def catalogs():
     found = {}
-    for name, context, text in check.borrowed(sorted(LOOK.rglob("*.qml"))):
+    for name, context, text in check.borrowed(sorted(DRAWN)):
         found.setdefault(name, []).append((context, text))
     return {name: translated(texts) for name, texts in found.items()}
 
@@ -441,10 +442,10 @@ def base(installed, tmp_path):
     root = tmp_path / "base"
     shutil.copytree(installed, root, symlinks=True, ignore=shutil.ignore_patterns("icons"))
     applets, modules = root / check.APPLETS, root / check.MODULES
-    text = "".join(p.read_text() for p in [*LOOK.rglob("*.qml"), NEW_BAR])
+    text = "".join(p.read_text() for p in [*DRAWN, NEW_BAR])
     runners = re.findall('"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", (MENU / "contents/ui/main.qml").read_text())[1])
     for path in [*(root / f"usr/share/krunner/dbusplugins/{x}.desktop" if "-runner-" in x else root / f"usr/lib64/qt6/plugins/kf6/krunner/{x}.so" for x in runners), *(applets / f"{x}.so" for x in set(re.findall(r'addWidget\("([\w.]+)"', text)) | {f"org.kde.plasma.{n}" for n in check.REPLACED}),
-                 *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x not in ("org.tgos.look", *check.INSIDE)),
+                 *(modules / x.replace(".", "/") / "qmldir" for x in re.findall(r"(?m)^import (org\.[\w.]+)", text) if x not in ("org.tgos.look", "org.kde.kwin", *check.INSIDE)),
                  root / "usr/share/fonts/a/AdwaitaSans-Regular.ttf", root / "usr/share/fonts/fira-code/FiraCode-Regular.ttf", root / "usr/share/icons/breeze_cursors/cursors/x",
                  root / check.LOOKS / "org.kde.breeze.desktop/x", root / "usr/lib64/qt6/plugins/org.kde.kdecoration3/org.tgos.frame.so"]:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -455,7 +456,7 @@ def base(installed, tmp_path):
     (root / check.GTKCONFIG).parent.mkdir(parents=True, exist_ok=True)
     (root / check.GTKCONFIG).write_bytes(" ".join(re.findall(r"\w+_breeze", (root / check.GTK3).read_text())).encode() + "/themes/Breeze/window_decorations.css".encode("utf-16le"))
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
-    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted(p for p in LOOK.rglob("*.qml") if check.KWIN not in str(p)))[0] | check.used(sorted((LOOK / "files" / check.MODULES / "org/tgos/look").glob("*.qml")))[0]))
+    (root / check.MODULES / "QtQuick/plugins.qmltypes").write_text("\n".join(check.used(sorted(p for p in DRAWN if check.KWIN not in str(p)))[0] | check.used(sorted((LOOK / "files" / check.MODULES / "org/tgos/look").glob("*.qml")))[0]))
     # KDE's programs behind the look's own items, with the pages that are taken out of them, and what a notice can say of itself
     pages = re.findall(r"qrc:\S+/(\w+\.qml)", "".join(p.read_text() for p in (LOOK / "files").rglob("qmldir")))
     for link in (LOOK / "files" / check.APPLETS).glob("org.tgos.*.so"):

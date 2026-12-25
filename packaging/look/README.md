@@ -30,6 +30,9 @@ rejected: [D-415 to D-419](../../docs/decisions.md#d-415). What was seen where: 
 | The welcome at the first sign-in, and Steam's start after it | `files/usr/libexec/tgos/welcome`, `files/etc/xdg/plasma-workspace/env/tgos-first-sign-in.sh`, `files/usr/lib/systemd/user/tgos-install-heroic.service` | by hand; its two pictures: `draw/welcome.py` |
 | The menu entry "Graphics Cards" on a PC with more than one | `files/etc/xdg/plasma-workspace/env/tgos-graphics-cards.sh` | by hand; the entry: `install.sh` |
 | Accounts from before the look | `files/usr/libexec/tgos/look-for-this-account`, `files/etc/xdg/plasma-workspace/env/tgos-look.sh` | by hand |
+| The style of KDE's programs: buttons, fields, lists, tabs, menus, questions | `build/style`, compiled ([below](#the-style-of-the-programs)) | by hand, from KDE's Breeze and KDE's QML files |
+| Colors of code and text in the editors | `files/usr/share/org.kde.syntax-highlighting/themes` | `draw/editor.py` |
+| The bar and the main menu of Files | `files/usr/share/kxmlgui5/dolphin/dolphinui.rc` | by hand, from KDE's |
 | Terminal profile and colors | `files/usr/share/konsole` | by hand |
 
 Change the drawing program and run it again, never the drawn file: `tests/test_look.py` compares the two. It also checks that every text can be read on
@@ -68,6 +71,56 @@ what a `build.sh` can use. A header that is missing is one more line in `package
 4. Put the `sha256sum` of the first file into the line.
 
 To try it without an image build, the unpacked base (`tools/unpack-base.py`) under an overlay is enough: `run.sh` there, then `COMPILED=OUT packaging/look/install.sh ROOT`.
+
+## The compiled parts
+
+A style for Qt's widgets and a frame for windows can only be compiled programs. Each is a folder in `build/`:
+
+| Part | What it makes | From |
+|---|---|---|
+| `build/style` | the widget style `styles/tgos6.so` | KDE's Breeze 6.8.4 (GPL-2.0-or-later and others, `LICENSES/` in its archive) and our `patches/*.patch` |
+
+The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):
+
+1. `build/fetch.sh DIR` runs before the image build. It fetches the packages of `build/packages.txt` and the archives of `build/*/sources.txt`, each with a checksum.
+   `lab/image-build.sh` and `lab/github/this-checkout.sh` call it.
+2. `build/run.sh` runs in the first stage of `image/Containerfile`, on the same base as the image. It installs the packages there, runs each part's `build.sh` and checks
+   the results: only the files that the parts' `makes.txt` name, no library or symbol that the base lacks, nothing exported but Qt's two names for a plugin, no name of a
+   build folder. Equal inputs give equal bytes.
+3. `install.sh` copies the results, and `check.py` asks for each of them by name. The stage is thrown away.
+
+**A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
+what a `build.sh` can use. A header that is missing is one more line in `packages.txt`.
+
+**After a new base** `run.sh` may stop and name the lines of `packages.txt` that no longer fit. For each of them:
+
+1. Put the new version into the address: `https://kojipkgs.fedoraproject.org/packages/SOURCE/VERSION/RELEASE/x86_64/NAME-VERSION-RELEASE.x86_64.rpm`.
+2. Fetch that file and the signed one, whose address has `data/signed/KEY/` before `x86_64/`. Fedora 45's KEY is `f577861e`.
+3. In the new base, `rpm -Kv SIGNED-FILE` must say `OK` to the signature, and `rpm -qp --nosignature --qf '%{SHA256HEADER}\n'` must say the same for both files.
+4. Put the `sha256sum` of the first file into the line.
+
+When the base has a new Plasma, look whether `style/sources.txt` should follow it, and whether the patches still fit: `patch` takes them without any tolerance.
+
+To try it without an image build, the unpacked base (`tools/unpack-base.py`) under an overlay is enough: `run.sh` there, then `COMPILED=OUT packaging/look/install.sh ROOT`.
+
+## The style of the programs
+
+`build/style` makes one plugin, `tgos6.so`, a Qt style with the name `TGOS` ([D-500](../../docs/decisions.md#d-500), [D-502](../../docs/decisions.md#d-502)). Breeze stays in the image. When Qt cannot find or load
+ours, every program and the desktop draw with Breeze.
+
+| Part | What it is |
+|---|---|
+| `patches/0001-tgos.patch` | our changes to `kstyle` of Breeze. The measures are in `breezemetrics.h`. What a program gets beside its drawing (the order of the save window, the space around pages with tabs, names in titles) is in `tgosadapt.cpp` |
+| `qml/base.patch` | our changes to QML files that the base has as files: controls, Kirigami, the pages of Settings |
+| `qml/whole/` | changed files that the base has only inside a program: Colors and the first page of Settings, the desktop portal's questions, the question for the administrator's password |
+
+To change something: unpack the archive that `sources.txt` names, apply the patch, change the files, and write the patch again with `diff -ru`. The build says which versions of KDE it was made for, and stops with others.
+Then look at every part of it, in light and dark: `lab/edge-cases.py the-look-of-the-programs` takes the pictures and measures how fast programs open.
+
+- **A mistake here shows in every program**, the desktop among them. Nothing in the style may start a program, wait, or write outside of `~/.cache/tgos`.
+- **A program can hold several copies of the style.** What an event filter draws is then drawn more than once, so it must not be see-through.
+- **QML hands over one palette for the state that a control is in.** Its colors for "active" are those of "disabled" when the control is grayed out; `Helper::usableColor` takes the program's then.
+- **Settings and System Monitor get the colors of page and side list exchanged**, through a copy of the person's colors in `~/.cache/tgos`.
 
 ## One set of measures
 
