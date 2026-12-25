@@ -1,0 +1,63 @@
+# Does the interface answer at once? How it is measured
+
+Every press on the desktop has to show an answer at once, and nothing may hitch while it moves. `bench/uiperf.py` measures both, for every part of the interface in the same way: the desktop, console mode,
+the dashboard. It fails when a limit is broken, so a change that makes something slow is seen before it is merged.
+
+(How fast games run is another question: [game-performance-measurement.md](game-performance-measurement.md).)
+
+## How it works
+
+1. A keyboard and a pointer that the kernel hands on like real ones (`/dev/uinput`) press what a person would press, 30 times for each step. The moment of the press is noted. For the start menu it is the
+   moment when the Windows key is let go, for a click the moment when the button goes down.
+2. KWin, which puts every picture on the screen, writes down when each one got there. It does that when it was started with `KWIN_LOG_PERFORMANCE_DATA=1`.
+3. Both use the same clock. So the time from the press to the next picture is the time until a person sees that something happens, and a long pause between two pictures during a movement is a hitch.
+
+The first round of a step is not counted: what is opened for the first time is read from the disk. A press is left out when something else moved within 150 ms before it. When that happens to more than half of
+them, the step fails: nothing was measured.
+
+## The numbers
+
+| Name | What it is | Limit, drawn by the processor (a VM) | Limit on a graphics card |
+|---|---|---|---|
+| `first_ms` | from the press to the first new picture | 100 ms | 50 ms |
+| `gap_ms` | the longest time between two pictures while something moves | 100 ms | - |
+| `late` | pictures that came more than two refreshes after the one before | - | 1 in 100 |
+| `done_ms` | from the press until everything is at rest | - | - |
+| `frames` of a step at rest | pictures in ten seconds in which nobody does anything: a movement that never ends costs battery | 12 | 12 |
+
+Two numbers stand for each: the median and the worst of all runs. The worst one counts. 100 ms is the time up to which people take an answer for immediate. A VM has no graphics card, so its times say nothing
+about how smooth a real PC is. They do show what waits for a file, a program or another process.
+
+## Use
+
+```
+python3 bench/uiperf.py run bench/ui/desktop.json --frames ~ --out result.json          # in the person's session; asks sudo for the keyboard and pointer
+python3 bench/uiperf.py run bench/ui/desktop.json --frames ~ --limits card              # on a PC with a graphics card
+python3 bench/uiperf.py compare before.json after.json                                  # two versions on the same machine
+sudo python3 bench/uiperf.py cost                                                       # memory of the desktop, and its work in a minute in which nobody touches it
+```
+
+`--frames` is the folder in which KWin was started (for a session of Plasma the home folder). The variable has to be there when the session starts: `~/.config/environment.d/90-measure.conf` with
+`KWIN_LOG_PERFORMANCE_DATA=1`. Take it out again afterwards: the log grows with every picture. The cursor in text fields must not blink (`kwriteconfig6 --file kdeglobals --group KDE --key CursorBlinkRate 0`).
+
+## The steps
+
+A file in `bench/ui/` holds the steps of one part. Each step has a name and `press`: what is pressed, in these words.
+
+| Word | What it does |
+|---|---|
+| `key 125`, `down 125`, `up 125` | a key, by its number in `linux/input-event-codes.h` |
+| `move 960 300`, `move -197 -34` | the pointer; a minus sign counts from the right or from the bottom |
+| `click`, `press`, `release` | the left button, where the pointer is |
+| `wheel 3` | the wheel, up; -3 is down |
+| `sleep 0.6` | waits |
+| `!` | the next word is the moment that counts. Without it, the first press is |
+| `run COMMAND` | alone on its line: a command in the person's session |
+
+`moves` is how long the movement lasts in ms. `ready` comes before each press, `back` after it, `before` and `after` once for all of them. `quiet` is how long it waits before the press, `runs` replaces the 30,
+and `limit` replaces a limit for this step; the reason belongs into the file's record. A step with `rest` presses nothing: it counts pictures for so many seconds.
+
+## What only a real graphics card can show
+
+Whether every picture comes in time at 60, 144 or 240 Hz, how the glass behind the bar costs a small graphics card, and what a game in the background does to all of it. These runs are part of
+[the tests on real hardware](physical-validation.md) and have not been done **[UNTESTED]**.

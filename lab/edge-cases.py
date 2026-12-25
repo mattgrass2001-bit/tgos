@@ -7401,13 +7401,12 @@ def the_status_panel(v: Edge) -> None:
     v.r.check("Dark Mode" not in heard(v), "Escape closes the panel")
 
 
-@case("D-415", 40)
-def the_look_on_the_desktop(v: Edge):
-    """TGOS's own look as a person meets it: the login screen, the picture while the desktop loads, the floating bar, the start menu with its games, its search and its keyboard, the status panel and what
-    its switches do, windows beside and over the bar, light and dark, a message, the lock screen and the screen for shutting down, and the bar on four sizes of screen. Then the same with an account that has
-    KDE's own panel. The pictures are for eyes; the checks are for what a picture does not show. KWin draws with the processor here, and by itself it leaves the glass and the movement of windows out in a PC without a graphics card."""
+def to_look_at(v: Edge, *more: str) -> tuple[str, Monitor]:
+    """The PC starts again with a screen and sound. The account has two games, and KWin draws the glass and the movement of windows, which it leaves out without a graphics card. MORE goes into the
+    surroundings of its session."""
+    session = "\\n".join(("KWIN_COMPOSE=O2", "KWIN_EFFECTS_FORCE_ANIMATIONS=1", "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1", *more))
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
-          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"mkdir -p ~/.config/environment.d; printf '{session}\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
           f"echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d > ~/lab-reader.py; mkdir -p ~/.local/share/Steam/steamapps/common/Portal ~/.local/share/Steam/steamapps/common/Hades; "
           + "".join(f"echo {A_GAME % (app, name, 1797000000 + app // 10, name)} > ~/.local/share/Steam/steamapps/appmanifest_{app}.acf; " for app, name in ((400, "Portal"), (1145360, "Hades"))))
     v.off()
@@ -7415,6 +7414,44 @@ def the_look_on_the_desktop(v: Edge):
     v.start(screen_and_sound)
     monitor = Monitor(v.dir / "run/vnc.sock")
     monitor.size(1920, 1080)
+    return screen_and_sound, monitor
+
+
+@case("D-419", 35)
+def the_look_answers_at_once(v: Edge):
+    """Every press on the desktop is answered at once and nothing hitches while it moves: bench/uiperf.py presses through a keyboard and a pointer of the kernel's, fifteen times each, and KWin's own log says when each
+    picture reached the screen (docs/interface-performance.md). Then what the desktop costs while nobody touches it. The processor draws here, so this finds what waits for something, not how smooth a real PC is."""
+    to_look_at(v, "KWIN_LOG_PERFORMANCE_DATA=1")
+    wait(20)
+    log_in(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(60)
+    v.out("kwriteconfig6 --notify --file kdeglobals --group KDE --key CursorBlinkRate 0; sudo modprobe uinput")
+    for file in "uiperf.py", "ui/desktop.json":
+        put(v, Path(file).name, (REPO / "bench" / file).read_bytes())
+    idle = v.answer(f"sudo python3 -I {SHORT}/uiperf.py cost")
+    v.r.say(f"nobody touches it: {idle}")
+    v.out("systemd-run --user -q --collect --unit=lab-files dolphin /usr")
+    wait(15)
+    v.picture("speed-1-before")
+    said = v.answer(f"python3 -I {SHORT}/uiperf.py run {SHORT}/desktop.json --frames ~ --runs 15 --out {SHORT}/speed.json 2>&1", 1500)
+    v.picture("speed-2-after")
+    v.r.say(said)
+    found = json.loads(v.answer(f"cat {SHORT}/speed.json") or '{"steps": []}')
+    v.r.check(len(found["steps"]) == len(json.loads((REPO / "bench/ui/desktop.json").read_text())["steps"]), "every step was measured")
+    for step in found["steps"]:
+        v.r.check(step["ok"], f"{step['step']}: " + ", ".join(f"{k} {step[k]}" for k in ("first_ms", "gap_ms", "done_ms", "frames", "left_out", "unanswered", "over") if k in step))
+    costs = json.loads(idle)["programs"]
+    v.r.check(set(costs) == {"plasmashell", "kwin_wayland"} and all(x["work_percent"] < 5 for x in costs.values()), f"a desktop that nobody touches hardly works: {costs}")
+    v.verdict()
+
+
+@case("D-415", 40)
+def the_look_on_the_desktop(v: Edge):
+    """TGOS's own look as a person meets it: the login screen, the picture while the desktop loads, the floating bar, the start menu with its games, its search and its keyboard, the status panel and what
+    its switches do, windows beside and over the bar, light and dark, a message, the lock screen and the screen for shutting down, and the bar on four sizes of screen. Then the same with an account that has
+    KDE's own panel. The pictures are for eyes; the checks are for what a picture does not show. KWin draws with the processor here, and by itself it leaves the glass and the movement of windows out in a PC without a graphics card."""
+    screen_and_sound, monitor = to_look_at(v)
     wait(20)
     v.picture("look-01-login")
     log_in(v)
