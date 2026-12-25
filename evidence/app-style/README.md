@@ -62,7 +62,7 @@ style come from other runs. The other lab cases wait before they type now.
 The style went into `dev`, the channel for untested builds, before these runs:
 
 1. `the-login-screen-takes-the-password`, twelve logins that wait, with both styles in turns, and `a-start-without-warnings` once more with the wait ([started](https://github.com/mattgrass2001-bit/tgos/actions/runs/51712548973), its result is not in this record).
-2. The same number of real starts, both styles in turns, with the password typed as soon as the PC answers, and a second time when the first was lost. No case does that yet.
+2. `a-password-typed-right-after-a-start`: twelve real starts, both styles in turns. The password is typed as soon as the start is done, and a second time when the first was lost.
 
 ## What a second review found
 

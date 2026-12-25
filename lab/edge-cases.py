@@ -8143,6 +8143,55 @@ def the_login_screen_takes_the_password(v: Edge):
     v.out("sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle --delete")
 
 
+# from inside a start: seconds since the kernel began until KWin of the login screen has a style, until the login screen's program runs, and until systemd is done
+SEES_THE_LOGIN_SCREEN = """
+up() { cut -d' ' -f1 /proc/uptime; }
+rm -f /var/lib/lab-saw; style= greeter=
+for i in $(seq 1500); do
+  [ -n "$style" ] || { p=$(pgrep -u plasmalogin -f '^/usr/bin/kwin_wayland' | head -n 1); [ -n "$p" ] && style=$(grep -oE '(tgos|breeze)6.so' /proc/$p/maps 2>/dev/null | head -n 1) && echo "$style $(up)" >>/var/lib/lab-saw; }
+  [ -n "$greeter" ] || { greeter=$(pgrep -u plasmalogin -f plasma-login-greeter | head -n 1); [ -n "$greeter" ] && echo "greeter $(up)" >>/var/lib/lab-saw; }
+  [ -n "$style" ] && [ -n "$greeter" ] && break
+  sleep .2
+done
+systemctl is-system-running --wait >/dev/null; echo "done $(up)" >>/var/lib/lab-saw
+"""
+
+
+@case("D-500", 50)
+def a_password_typed_right_after_a_start(v: Edge):
+    """Twelve real starts, with TGOS's style and with KDE's in turns. The password is typed as soon as the start is done, and once more when it was not taken: nobody may stay outside (KI-611)."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf")
+    unit = "[Service]\nExecStart=/usr/bin/bash /etc/lab-saw.sh\n[Install]\nWantedBy=multi-user.target\n"
+    for name, text in (("/etc/lab-saw.sh", SEES_THE_LOGIN_SCREEN), ("/etc/systemd/system/lab-saw.service", unit)):
+        v.out(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d | sudo tee {name} >/dev/null")
+    v.out("sudo systemctl daemon-reload; sudo systemctl enable lab-saw.service")
+    opened = "sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user tgos\\b'"
+    said = []
+    for n, style in enumerate(("TGOS", "Breeze") * 6, 1):
+        v.out(f"sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle {style}; sync", 60)
+        v.off()
+        v.start()
+        begun, first = v.answer("cut -d' ' -f1 /proc/uptime"), "not taken"
+        type_the_password(v)
+        for turn in ("first", "second"):
+            if v.answer(f"for i in $(seq 30); do n=$({opened}); [ \"$n\" -gt 0 ] && break; sleep 2; done; echo $n", 150) != "0":
+                first = turn
+                break
+            if turn == "first":
+                v.picture(f"early-{n:02}-{style}-not-taken")
+                v.r.say(v.out("sudo journalctl -b --no-pager -o short-monotonic | grep -E 'plasmalogin|plasma-login|kwin_wayland' | tail -n 40"))
+                type_the_password(v)
+        saw = dict(line.split() for line in v.answer("cat /var/lib/lab-saw").splitlines())
+        said.append((style, first, saw))
+        v.r.say(f"start {n}, {style}: the {first} password was taken; typed from second {begun}; {saw}" if first != "not taken" else f"start {n}, {style}: neither password was taken; typed from second {begun}; {saw}")
+    v.r.check(all(f"{style.lower()}6.so" in saw for style, _, saw in said), "KWin draws the login screen with the style that was chosen at each start")
+    v.r.check(all(first != "not taken" for _, first, _ in said), "nobody stays outside: a password that was lost is taken the second time: " + "; ".join(
+        f"{style} {[x[1] for x in said if x[0] == style].count('not taken')} of 6 lost twice" for style in ("TGOS", "Breeze")))
+    v.r.check(all(first == "first" for _, first, _ in said), "the password typed right after a start is taken at once: " + "; ".join(
+        f"{style} {[x[1] for x in said if x[0] == style].count('first')} of 6" for style in ("TGOS", "Breeze")))
+    v.out("sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle --delete; sudo systemctl disable lab-saw.service")
+
+
 # The same for the windows of programs: argv is a pattern for pgrep -f, then a name to press. GTK calls its action "click" or "activate", Qt "Press",
 # and GTK 4 says "sensitive" of what can be pressed, never "enabled"; its labels have actions too, which copy them
 HOW_TO_PRESS = """
