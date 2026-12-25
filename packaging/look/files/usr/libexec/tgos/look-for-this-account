@@ -227,6 +227,16 @@ def automatic(settings: Settings) -> bool:
     return True
 
 
+def shown_by_the_windows(windows: Settings) -> bool:
+    """Somebody who switched the list of Alt+Tab off sees the choice in the windows themselves, which KWin did without being told. TGOS's pictures do not want that, so it has to be told now."""
+    changed = False
+    for keys in "[TabBox]", "[TabBoxAlternative]":
+        if windows.get(keys, "ShowTabBox") == "false" and not windows.get(keys, "HighlightWindows"):
+            windows.put(keys, "HighlightWindows", "true")
+            changed = True
+    return changed
+
+
 def locked(files: list[Path], texts: list[str]) -> bool:
     """Read-only, or with KDE's own mark for what may not be changed."""
     return any(f.exists() and not os.access(f, os.W_OK) for f in files) or any("[$i]" in line for text in texts for line in text.split("\n"))
@@ -248,9 +258,10 @@ def written(file: Path, text: str) -> None:
 def main(config: Path, system: Path = Path("/etc/xdg")) -> str:
     """What it did, in one line for the journal."""
     # a file that is a link to another place, as in a folder of settings that somebody keeps elsewhere, stays one
-    files = [Path(os.path.realpath(config / name)) for name in ("plasmashellrc", "plasma-org.kde.plasma.desktop-appletsrc", "kdeglobals")]
-    before = [f.read_bytes().decode(errors="surrogateescape") if f.is_file() else "" for f in files]
-    shell, desktop, mine = map(Settings, before)
+    files = [Path(os.path.realpath(config / name)) for name in ("plasmashellrc", "plasma-org.kde.plasma.desktop-appletsrc", "kdeglobals", "kwinrc")]
+    # the last one is there for Alt+Tab alone: one that nobody can read, as after a command with root's rights, must not cost the bar
+    before = [f.read_bytes().decode(errors="surrogateescape") if f.is_file() and (f != files[3] or os.access(f, os.R_OK)) else "" for f in files]
+    shell, desktop, mine, windows = map(Settings, before)
     if locked(files[:2], before[:2]) or twice(shell) or twice(desktop):
         return "left alone: the arrangement is locked or was written by hand"
     usual = system / "kdeglobals"
@@ -263,10 +274,11 @@ def main(config: Path, system: Path = Path("/etc/xdg")) -> str:
     new_picture = ours and picture(desktop)
     menu = ours and short_menu(desktop)
     status = not bar and status_panels(desktop)
-    pair = not (locked(files[2:], before[2:]) or twice(mine)) and automatic(mine)
+    pair = not (locked(files[2:3], before[2:3]) or twice(mine)) and automatic(mine)
+    light = not (locked(files[3:], before[3:]) or twice(windows)) and shown_by_the_windows(windows)
     ready = []
     try:
-        for file, old, now, changed in zip(files, before, (shell, desktop, mine), (bar, bar or new_picture or status or gone or menu, pair)):
+        for file, old, now, changed in zip(files, before, (shell, desktop, mine, windows), (bar, bar or new_picture or status or gone or menu, pair, light)):
             if changed:
                 fresh, kept = (file.with_name(file.name + end) for end in (".new", ".before-tgos-look"))
                 ready.append((fresh, file))
@@ -284,7 +296,7 @@ def main(config: Path, system: Path = Path("/etc/xdg")) -> str:
     # the kept copies first; the arrangement last, because a second try after a cut finds its work in it
     for fresh, file in sorted(ready, key=lambda x: (not x[1].name.endswith(".before-tgos-look"), files.index(x[1]) if x[1] in files else 0)):
         os.replace(fresh, file)
-    return ", ".join(word for word, done in (("the floating bar", bar), ("the status panel beside the tray", status), ("without KDE's own parts for what the status panel shows", gone), ("the new picture", new_picture), ("the desktop's short menu", menu), ("Breeze for light and dark", pair)) if done) or "nothing to change"
+    return ", ".join(word for word, done in (("the floating bar", bar), ("the status panel beside the tray", status), ("without KDE's own parts for what the status panel shows", gone), ("the new picture", new_picture), ("the desktop's short menu", menu), ("Breeze for light and dark", pair), ("Alt+Tab without a list", light)) if done) or "nothing to change"
 
 
 if __name__ == "__main__":

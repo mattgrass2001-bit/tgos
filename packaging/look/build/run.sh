@@ -39,7 +39,7 @@ while read -r name version source; do
   [[ -z $have || "$have " == *" $source "* ]] || old+=("  $name $version is made from $source, the base has$have")
 done <<<"$listed"
 (( ! ${#old[@]} )) || die "The base has other versions than packaging/look/build/packages.txt. These lines have to be renewed (packaging/look/README.md, \"The compiled parts\"):" "${old[@]}"
-rpm -i --nodeps --nosignature --noscripts --notriggers --excludedocs "${rpms[@]}"
+rpm -i --replacepkgs --nodeps --nosignature --noscripts --notriggers --excludedocs "${rpms[@]}"
 
 # --- 3. the parts, one after the other ----------------------------------------------------------------------------------------------------
 work=$(mktemp -d "${TMPDIR:-/tmp}/look-build.XXXXXX"); trap 'rm -rf "$work"' EXIT

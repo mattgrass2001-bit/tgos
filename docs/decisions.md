@@ -329,6 +329,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-500](#d-500) | KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-501](#d-501) | What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-502](#d-502) | Changed copies of KDE's QML files are compiled into the style, which offers them to Qt first; no file of KDE's is replaced | accepted, with [D-500](#d-500); VIRTUAL | 2026-12-24 |
+| [D-505](#d-505) | The frame of windows is a small plugin of our own | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-506](#d-506) | Motion, Alt+Tab and the outline stand in the places of KDE's, under KDE's names | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-507](#d-507) | KDE's pointer stays; the pointer that grows when shaken and the sign that jumps beside it are off | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-515](#d-515) | The notices, their list and the calendar are our own files over KDE's service; the list and the calendar are one panel behind the clock | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-25 |
 | [D-516](#d-516) | The tray, clipboard, devices, media player, choice of screens, on-screen keyboard and sounds are our own files over KDE's programs; the question for a password stays KDE's | accepted, with [D-515](#d-515); UNIT, a run in a VM is owed | 2026-12-25 |
 | [D-520](#d-520) | Programs made with GTK 3 get a theme of our own under the name of KDE's, from the rules of adw-gtk3 | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
@@ -9261,7 +9264,7 @@ does (2026-12-22)**
   5. `check.py` stops the build when the base lacks a part that the look relies on, so that a later KDE cannot leave a hole in the bar unnoticed.
 - **Rejected:** (1) A Plasma update script for old accounts: a part that it takes out leaves the whole bar invisible until the next start (seen). (2) Fonts, pointer and window border in the look's own defaults: Plasma deletes a person's own choice for every key that stands there at each change between light and dark (seen).
   (3) KDE's new style system Union, which is in the base: its makers call it unfinished.
-- **Consequences:** a new base can stop the build because of the look alone. Window frames are still KDE's, in our colors.
+- **Consequences:** a new base can stop the build because of the look alone. Window frames were still KDE's, in our colors, until [D-505](#d-505).
 - **Evidence:** E-830, E-831, [record](../evidence/the-look/README.md).
 
 ### D-416
@@ -9504,6 +9507,55 @@ does (2026-12-22)**
   3. Leaving QML as it is. Settings and the password question would look like another system than Files.
 - **Consequences:** `build.sh` names the versions that `whole/` comes from and stops with any other. The functions run in every program with QML that uses the style, the desktop among them, so a mistake in one of these files shows in all: the lab case asks for the administrator's password, with and without the style.
 - **Evidence:** as D-500.
+
+### D-505
+
+**The frame of windows is a small plugin of our own (2026-12-24)**
+
+- **Status:** accepted, with [D-415](#d-415).
+- **Context:** windows had KDE's Breeze frame in our colors: corners of 5 points, small round buttons. The look needs corners of 12, larger buttons with a clear answer to the pointer and to a press, and one shadow. KWin, the program that draws every window, loads the frame into itself. A mistake in it
+  can end the whole session with all open programs, and Protected Gaming Mode must not become weaker or full-screen games slower.
+- **Decision:**
+  1. `packaging/look/build/frame/frame.cpp`, one file, uses KDE's public interface for frames (KDecoration 3) and Qt, and nothing of KWin's inside. It is compiled in the image build ([D-501](#d-501)).
+  2. Its name stands in one file, `/usr/share/kde-settings/kde-profile/default/xdg/kwinrc`. Only a desktop that somebody has signed in to reads that folder, so the sign-in screen's KWin never loads the frame. The two looks
+     do not name it: Plasma deletes a person's own choice of everything that a look names at each change between light and dark, and a frame that somebody has chosen has to stay.
+  3. It is linked so that a function that the base lacks is found when KWin loads the file. KWin then takes Breeze's frame, as it does when the file is missing.
+  4. The image build opens windows in the finished image's own KWin (`packaging/look/try-windows.py`), and an image whose windows fail is not made. That matters because the third point does not help against every mistake: with a frame that was
+     compiled for another KWin on purpose, the desktop ended with the first window. `lab/release_judge.py` refuses an image in which nobody has opened a window, a developer build too.
+- **Rejected alternatives and why:**
+  1. A theme for Aurorae, KDE's frames made of pictures. The lower corners of a program's content stay square, and tiled windows get holes at the screen's edge (UI-29 in the [list of edge cases](edge-cases.md), seen).
+  2. Breeze's own frame with patches. It is twice as much code, part of it for settings that the look does not have, and each new Plasma would have to be patched again.
+  3. A changed KWin. It is the program that shows games. It would have to be built and repaired by us for every version.
+  4. A KWin effect that cuts all windows round with a shader. It runs for each picture of each window, also of a full-screen game.
+  5. KDE's new style system Union. It has no frames yet.
+- **Consequences:** a new Plasma that changes the interface for frames stops the image build. A person can choose another frame in the settings as before. Programs that draw their own frame keep it.
+  An account that goes from a look of KDE's to TGOS's has KDE's frame until the next login, when `tgos-look.sh` takes out what Plasma has copied; a look of KDE's gets KDE's frame and buttons in the same way.
+- **Evidence:** E-1010, E-1014, [record](../evidence/look-windows/README.md), `tests/test_look_windows.py`.
+
+### D-506
+
+**Motion, Alt+Tab and the outline stand in the places of KDE's, under KDE's names (2026-12-24)**
+
+- **Status:** accepted, with [D-415](#d-415).
+- **Context:** KWin brings a script for each motion of a window (opening, minimizing, maximizing, full screen, pop-ups), a picture for Alt+Tab and one for the place where a dragged window will land. All are files that can be read. Each can be replaced, or a second one be added beside it and chosen by a setting.
+- **Decision:** ours have the names of KDE's and replace the files in the image. No setting names them. So a person's own settings for them keep counting, two motions never run for one window, and an account in a version without the look has KDE's again without any change to its files.
+- **Rejected:** effects and an Alt+Tab with names of our own. The settings that choose them are kept in each account. After a way back they name something that is not there: Alt+Tab then shows nothing but an error.
+- **Consequences:** a later KWin that names something differently would leave Alt+Tab empty. `check.py` compares every name that our files take from KWin with those that the base has, and the image build opens Alt+Tab in the image's own KWin. Somebody who wants KDE's picture for Alt+Tab can choose another one of KDE's, but not
+  this one.
+- **Evidence:** E-1011, [record](../evidence/look-windows/README.md), `tests/test_look_windows.py`.
+
+### D-507
+
+**KDE's pointer stays; two things that it did are off (2026-12-24)**
+
+- **Status:** accepted, with [D-415](#d-415).
+- **Decision:**
+  1. The pointer is KDE's `breeze_cursors`, as before.
+  2. The pointer no longer grows when somebody shakes the mouse. In a game that draws its own pointer the large arrow lies over the game. The switch stays in the settings, under Accessibility.
+  3. The icon that jumps beside the pointer while a program starts is off (RR-57 in the [list of edge cases](edge-cases.md)). The bar shows the start with a ring around the program's icon, so there is one sign for it, and none that can stay over a game.
+- **Rejected:** a set of pointers of our own. One missing shape makes the pointer vanish where a program asks for it (seen), and nothing was found that KDE's does badly.
+- **Consequences:** somebody who starts a program where no bar is on the screen sees nothing until its window opens.
+- **Evidence:** E-1012, [record](../evidence/look-windows/README.md).
 
 ### D-515
 

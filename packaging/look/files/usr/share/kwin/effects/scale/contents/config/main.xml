@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What the settings page of this effect starts with. Duration 0 is the look's own: 200 ms to come, half of it to go. -->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+    <group name="">
+        <entry name="Duration" type="UInt"><default>0</default></entry>
+        <entry name="InScale" type="Double"><default>0.96</default></entry>
+        <entry name="OutScale" type="Double"><default>1</default></entry>
+    </group>
+</kcfg>
