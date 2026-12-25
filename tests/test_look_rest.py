@@ -45,13 +45,15 @@ def test_a_sound_is_short_and_quiet_and_does_not_click(sounds):
         assert max(map(abs, data[:5] + data[-48:])) < max(map(abs, data)) / 100, f"{file.name} begins or ends at once, and that is heard as a click"
 
 
-def test_every_name_of_a_sound_leads_to_one_and_sign_in_and_sign_out_are_silent(sounds):
+def test_every_name_of_a_sound_leads_to_one_and_the_sign_in_never_fails_over_it(sounds):
     names = {f.name for f in (sounds / "stereo").iterdir()}
     assert {"message-new-instant.wav", "dialog-question.wav", "dialog-warning.wav", "dialog-error.wav", "device-added.wav", "device-removed.wav", "audio-volume-change.wav", "screen-capture.wav",
             "trash-empty.wav"} <= names
     assert all(f.exists() for f in (sounds / "stereo").iterdir()), "a link to nothing"
-    # libcanberra asks for the empty file first, and else goes on in Ocean, which has a tune for both
-    assert {n for n in names if n.startswith(("desktop-", "service-"))} == {f"{n}.disabled" for n in ("desktop-login", "desktop-logout", "service-login", "service-logout")}
+    # libcanberra asks for the empty file first, and else goes on in Ocean, which has a tune for each
+    assert {n for n in names if n.startswith("service-")} == {"service-login.disabled", "service-logout.disabled"}
+    # KDE plays these two only when a person has turned them on. A "no" of the theme then makes its service plasma-startupsound fail at every sign-in (seen on a real PC)
+    assert {n for n in names if n.startswith("desktop-")} == {"desktop-login.wav", "desktop-logout.wav"}
     about = configparser.ConfigParser()
     about.read(sounds / "index.theme")
     assert about["Sound Theme"]["Inherits"] == "ocean,freedesktop" and about["Sound Theme"]["Directories"] in about, "an alarm and a call come from there"

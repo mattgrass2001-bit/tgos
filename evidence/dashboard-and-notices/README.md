@@ -160,7 +160,7 @@ The search attacked that version again. Of its next eight finds one belongs to t
 
 ## Whole virtual PCs (VIRTUAL)
 
-Two virtual PCs with an image built from this work, SELinux on, and the lab's cases (`lab/edge-cases.py`):
+Three virtual PCs with an image built from this work, SELinux on, and the lab's cases (`lab/edge-cases.py`):
 
 | Case | Seen |
 |---|---|
@@ -171,7 +171,8 @@ Two virtual PCs with an image built from this work, SELinux on, and the lab's ca
 | [`a-crash-is-kept-and-told`](vm/a-crash-is-kept-and-told.txt) | A crash of the whole system is told at the next login, in both modes |
 | [`a-pc-that-goes-off-without-a-word`](vm/a-pc-that-goes-off-without-a-word.txt) | A PC that was switched off with its button gets a report and no notice |
 | [`another-person-at-the-screen`](vm/another-person-at-the-screen.txt) | A second person logs in and out while the first one's program goes on. Nothing of either fails |
+| [`an-ordinary-restart-right-after-the-first-update`](vm/an-ordinary-restart-right-after-the-first-update.txt) | Five rounds, each with a waiting update that is installed by the restart, and one more restart after it. The update runs each time, a file from before is still there, and the journal of each shutdown is whole. The restarts with the update took 8 seconds each, the others 3. The old version was not timed in the same run |
 
-All seven ran on 2026-12-25 with commit 7c44007a. In the first two, one check each is counted as failed: the lab looked for the orange edge of an urgent message in KDE's color, and the new look has another one (240, 179, 92). The pictures of both runs show the message on the screen, and the lab knows the color now.
+All eight passed on 2026-12-25 with commit dab26b33, which has the dashboard's look and name and the last eight finds. The first seven had run once before, with commit 7c44007a. Then one check each of the first two was counted as failed, because the lab looked for the orange edge of an urgent message in KDE's color, and the new look has another one (240, 179, 92). The lab knows it now.
 
-**Not run yet:** these cases on the state after that commit (the dashboard's look and name, the last eight finds), and an ordinary restart with a waiting update. They are listed in [KI-477](../../docs/known-issues.md).
+**Not run yet:** the notices together with the parts of the look that came into `dev` after that commit (#380, #386, #393, #396, #398, #399). They are listed in [KI-477](../../docs/known-issues.md).

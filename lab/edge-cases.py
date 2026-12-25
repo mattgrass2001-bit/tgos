@@ -27,6 +27,7 @@ import argparse
 import base64
 import calendar
 import collections
+import contextlib
 import functools
 import gzip
 import hashlib
@@ -40,6 +41,7 @@ import re
 import shlex
 import shutil
 import socket
+import statistics
 import struct
 import subprocess
 import sys
@@ -48,6 +50,7 @@ import tempfile
 import threading
 import time
 import traceback
+import zlib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -91,6 +94,18 @@ BY_HAND = {
     "9.9": "lab/github-scripts-test.sh", "9.10": "as 9.9",
     "11.9": "back to Bazzite: lab/image-leave-test.sh",
 }
+
+
+@contextlib.contextmanager
+def a_web_server(handler):
+    """A web server on this machine for as long as the block lasts. Closing its socket is not enough: its thread would then ask the closed socket for new visitors
+    without a pause until the program ends, and a few dozen of them made the unit tests take half an hour."""
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            yield server
+        finally:
+            server.shutdown()
 
 
 class Failed(Exception):
@@ -2022,8 +2037,7 @@ def sleep_while_a_flatpak_is_installed(v: Edge):
     with tempfile.TemporaryDirectory() as folder:
         with tarfile.open(fileobj=io.BytesIO(packed)) as t:
             t.extractall(folder, filter="data")
-        with http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Slowly, directory=folder)) as shop:
-            threading.Thread(target=shop.serve_forever, daemon=True).start()
+        with a_web_server(functools.partial(Slowly, directory=folder)) as shop:
             v.out(f"sudo flatpak remote-add --system --no-gpg-verify lab http://10.0.2.2:{shop.server_port}")
             v.out(f"sudo systemd-run --unit=lab-flatpak --property=RemainAfterExit=yes flatpak install --system -y --noninteractive lab {ref}")
             wait(8)
@@ -6083,15 +6097,21 @@ def settings_found(v: Edge, what: str) -> tuple[list[str], list[list[str]], set[
 @case("KI-375", 20, before=True)
 def settings_in_the_start_proof_after_an_update(v: Edge):
     """A PC whose older version did not measure its settings (D-335), and two that ostree therefore keeps: the lists of libraries and of devices, which systemd wrote again at the
-    first start and which the versions with D-335 bring as it writes them. Its first start with the new version shows them, and the next one no longer."""
+    first start and which the versions with D-335 bring as it writes them. Its first start with the new version shows those of them that differ from the new version's own (the list of
+    libraries is the same when both versions have the same libraries), and the next one none."""
     seen = "stat -c '%y %n' /usr /etc/.updated /etc/ld.so.cache /etc/udev/hwdb.bin; sudo sha256sum /etc/ld.so.cache /usr/etc/ld.so.cache /etc/udev/hwdb.bin /usr/etc/udev/hwdb.bin"
-    v.r.say(v.out(seen))
+
+    def sums() -> dict[str, str]:
+        v.r.say(said := v.out(seen))
+        return {name: value for value, name in re.findall(r"(?m)^([0-9a-f]{64}) +(\S+)$", said)}
+    before = sums()
     v.update("older")
     v.restart()
     v.runs("older", "the update")
+    brought = sums()
+    old = {name for name in ("/etc/ld.so.cache", "/etc/udev/hwdb.bin") if name in before and before[name] != brought.get("/usr" + name)}
     _, _, names = settings_found(v, "the first start")
-    v.r.check(names == {"/etc/ld.so.cache", "/etc/udev/hwdb.bin"}, f"the first start: beside the lab's own changes the initrd found {sorted(names) or 'nothing'}")
-    v.r.say(v.out(seen))
+    v.r.check(bool(before) and names == old, f"the first start: beside the lab's own changes the initrd found {sorted(names) or 'nothing'}; the older version's differ in {sorted(old) or 'nothing'}")
     v.restart()
     words, _, names = settings_found(v, "the next start")
     v.r.check(any(w.startswith("tgos-settings:v1;") for w in words) and not names, f"the next start: beside the lab's own changes the initrd found {sorted(names) or 'nothing'}")
@@ -7562,6 +7582,242 @@ def a_password_typed_at_once_with_two_graphics_cards(v: Edge):
     signs_in_at_once(v, 1, 8, cards=2)
 
 
+class Starting:
+    """What stands on the screen from one moment to another, looked at four times a second, as the pictures of packaging/look/draw/boot.py say it has to look."""
+
+    def __init__(self, v: Edge):
+        sys.path.insert(0, str(REPO / "packaging/look/draw"))
+        spec = importlib.util.spec_from_file_location("boot", REPO / "packaging/look/draw/boot.py")
+        self.boot = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.boot)
+        self.v, self.seen, self.since, self.kept, self.judged = v, [], time.time(), 0, ("", None)
+        size, pixel = self.boot.SHIELD, self.boot.shield()
+        self.shield = [[tuple(round(c * p[3]) for c in p[:3]) for p in (pixel(x, y) for x in range(size))] for y in range(size)]
+        if sum(max(p) for row in self.shield for p in row) < 60 * size * size:
+            raise Failed("the shield that boot.py draws is too dark to be found on a screen, and to be seen")
+        self.ring = self.boot.color("focus")[:3]
+
+    def what(self) -> tuple[str, tuple[int, int, bytes]]:
+        """black (nothing, or a text cursor or a mouse pointer at most), off (the PC sends no picture, and QEMU says so in one line of its own), start (the shield and nothing written), words (the shield with something below it), question (the field), text (the few colors of a text screen),
+        or other; and the picture."""
+        shot = self.v.screen()
+        if shot != self.judged[1]:
+            self.judged = self.kind(shot), shot
+        return self.judged
+
+    def kind(self, shot: tuple[int, int, bytes]) -> str:
+        wide, high, data = shot
+        point = lambda x, y: data[3 * (wide * y + x):3 * (wide * y + x) + 3]
+        if not any(data):
+            return "black"
+        size, b = self.boot.SHIELD, self.boot
+        left, top = (wide - size) // 2, (high - size) // 2
+        off = sum(max(abs(a - c) for a, c in zip(point(left + x, top + y), self.shield[y][x])) for y in range(0, size, 3) for x in range(0, size, 3)) / (size / 3) ** 2
+        if off > 6 or any(data[:3 * wide * (top - 1)]):
+            if len(set(zip(data[::3 * 101], data[1::3 * 101], data[2::3 * 101]))) > 6:
+                return "other"
+            colors = collections.Counter(zip(data[::3], data[1::3], data[2::3]))
+            if wide * high - colors[0, 0, 0] < 400:
+                return "black"
+            if len(colors) == 2 and not any(data[:3 * wide * (high // 2 - 16)]) and not any(data[3 * wide * (high // 2 + 16):]):
+                return "off"
+            return "other" if len(colors) > 6 else "text"
+        middle = high // 2 + b.FIELD_BELOW + b.HIGH // 2
+        if all(max(abs(a - c) for a, c in zip(point(x, middle), self.ring)) < 12 for x in (wide // 2 - b.FIELD // 2, wide // 2 + b.FIELD // 2 - 1)):
+            return "question"
+        return "words" if any(data[3 * wide * (high // 2 + b.BELOW + b.THICK + 1):]) else "start"
+
+    def lit(self, shot: tuple[int, int, bytes], left: int, top: int, right: int, bottom: int) -> bytes:
+        """The points of a part of the picture, counted from the middle of the screen; empty when nothing in it can be seen."""
+        wide, high, data = shot
+        part = b"".join(data[3 * (wide * y + wide // 2 + left):3 * (wide * y + wide // 2 + right)] for y in range(high // 2 + top, high // 2 + bottom))
+        return part if any(value > 24 for value in part) else b""
+
+    def keep(self, name: str, shot: tuple[int, int, bytes]) -> None:
+        """The very picture that was judged."""
+        wide, high, data = shot
+        chunk = lambda kind, body: struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+        rows = b"".join(b"\0" + data[3 * wide * y:3 * wide * (y + 1)] for y in range(high))
+        folder = OUT / "pictures"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{name}.png").write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", wide, high, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows, 1)) + chunk(b"IEND", b""))
+        self.v.r.say(f"picture: {name}.png")
+
+    def until(self, end, seconds: float, name: str) -> str:
+        """Looks until END says so of a kind of picture. Keeps one picture of each new kind, and after a shield the last one with it and up to eight that follow: the change to the sign-in page."""
+        last, before, shield, more, limit = "", b"", None, 0, time.time() + seconds * SLOWER
+        self.seen, self.since, self.kept, self.lines = [], time.time(), 0, []
+        while time.time() < limit:
+            try:
+                kind, shot = self.what()
+            except (OSError, Failed, ValueError):           # the VM's screen changes its size, or QEMU starts again
+                kind, shot = "no picture", None
+            if kind != last:
+                self.seen.append((time.time() - self.since, kind))
+            if shot:
+                changed, before = shot[2] != before, shot[2]
+                if kind == "start":
+                    shield, more = shot, 8
+                    self.lines.append(self.lit(shot, -self.boot.LINE // 2, self.boot.BELOW, self.boot.LINE // 2, self.boot.BELOW + self.boot.THICK))
+                elif shield and self.kept < 24:
+                    self.keep(f"{name}-{self.kept:02}-start-the-last", shield)
+                    self.kept, shield = self.kept + 1, None
+                if (kind != last and kind != "black" or kind != "start" and more and changed) and self.kept < 24:
+                    self.keep(f"{name}-{self.kept:02}-{kind}", shot)
+                    self.kept, more = self.kept + 1, more - (kind != "start")
+            last, self.shown = kind, before if shot else b""
+            if end(kind):
+                break
+            time.sleep(0.25 * min(1, SLOWER))
+        self.v.r.say(f"{name}: " + ", ".join(f"{kind} at {at:.1f} s" for at, kind in self.seen))
+        return last
+
+    def kinds(self) -> list[str]:
+        return [kind for _, kind in self.seen]
+
+    def to_the_sign_in_page(self, name: str, seconds: float) -> bool:
+        """Looks until the program of the sign-in page runs and its picture has stood still for two seconds. The system is asked beside the looking, which does not wait for the answer."""
+        v, says, still = self.v, [], [b"", 0.]
+        rows = lambda a, b: sum(a[n:n + 3 * 1280] != b[n:n + 3 * 1280] for n in range(0, len(a), 3 * 1280)) if len(a) == len(b) else len(a)
+
+        def asks():
+            while not says:
+                if v.ssh("pgrep -f plasma-login-greeter >/dev/null && systemctl is-active plasmalogin.service", 15)[1].split()[-1:] == ["active"]:
+                    says.append(True)
+                time.sleep(2 * min(1, SLOWER))
+        asking = threading.Thread(target=asks, daemon=True)
+        asking.start()
+
+        def end(kind: str) -> bool:
+            if still[0] is not self.shown and (not still[0] or rows(still[0], self.shown) > 60):       # a cursor that blinks in a field is no change
+                still[:] = [self.shown, time.time()]
+            return bool(says) and time.time() - still[1] > 2 and kind not in ("black", "off", "text", "no picture")
+        there = self.until(end, seconds, name)
+        says.append(False)
+        return says[0] and there not in ("", "black", "off", "text", "no picture")
+
+    def judge(self, name: str, asked: bool) -> None:
+        """Every look between the first shield (or, with ASKED, the answer to the question) and the end of Plymouth has to be the picture; after that, until the sign-in page is there, the screen is dark
+        for a moment. The PC's own clock says when its kernel started and when Plymouth was told to end."""
+        v = self.v
+        now, up = time.time(), v.answer("cut -d' ' -f1 /proc/uptime; systemctl show -P ExecMainStartTimestampMonotonic plymouth-quit.service").split()
+        if len(up) != 2 or not up[1].isdigit() or up[1] == "0":
+            raise Failed(f"no time of Plymouth's end: {up}")
+        begun = now - float(up[0]) - self.since                    # all times from here in seconds since the first look
+        ended = begun + int(up[1]) / 1e6
+        spans = [(kind, at, till) for (at, kind), (till, _) in zip(self.seen, [*self.seen[1:], (now - self.since, "")])]
+        first = next((at for kind, at, _ in spans if kind == "start" and at >= begun - 1), None)
+        v.r.check(first is not None and first < ended, f"{name}: the shield stands there before Plymouth ends ({'never' if first is None else f'{first:.1f} s'}, the end at {ended:.1f} s)")
+        if first is None:
+            return
+        lines = [line for line in self.lines if line]
+        v.r.check(len(lines) > 0.7 * len(self.lines) and len(set(lines)) > 1, f"{name}: the line stands below the shield in {len(lines)} of {len(self.lines)} looks, and it moves: {len(set(lines))} different ones")
+        if not asked:
+            v.r.check(first - begun < 20 * SLOWER, f"{name}: the first shield came {first - begun:.1f} s after the kernel's start; until then: "
+                      + (", ".join(f"{kind} for {till - max(at, begun):.1f} s" for kind, at, till in spans if at < first and till > begun) or "nothing"))
+        within = lambda kinds, a, b: sum(min(till, b) - max(at, a) for kind, at, till in spans if kind in kinds and till > a and at < b)
+        wrong = {kind: round(t, 1) for kind in ("text", "other", "words") if (t := within([kind], first, ended - 1)) > 0}
+        v.r.check(not wrong, f"{name}: from the first shield until Plymouth ends nothing else is on the screen: {wrong or 'nothing'}")
+        dark = within(["black", "off", "no picture"], first, ended - 1)
+        v.r.check(dark < 3 * SLOWER, f"{name}: in that time the screen is dark for {dark:.1f} s, less than 3")
+        text = within(["text"], ended - 1, now)
+        gap = within(["black", "off"], ended - 1, now)
+        v.r.check(text < 1, f"{name}: between the picture and the sign-in page text is on the screen for {text:.1f} s, less than 1")
+        v.r.check(gap < 20 * SLOWER, f"{name}: between the picture and the sign-in page the screen is dark for {gap:.1f} s, less than 20")
+
+
+@case("D-525", 30)
+def the_picture_of_the_start(v: Edge):
+    """From the kernel's start to the sign-in page there is one picture: black, the shield in the middle, a line that moves. A second disk, encrypted, asks for its password in the same picture; a wrong password
+    asks again, and Caps Lock is said. Switching off shows the shield too. The start proof is accepted with all of it, and the program that draws it takes little of the processor.
+    The lab's disk names a serial console on the kernel's line, with which Plymouth shows text; an installed PC does not, so the words are taken off first."""
+    passphrase, name = "1357924680", v.dir / "edge-secret.qcow2"
+    disk, device = "/dev/disk/by-id/virtio-labsecret", f"-drive file={name},if=none,id=secret,format=qcow2 -device virtio-blk-pci,drive=secret,serial=labsecret"
+    run("qemu-img", "create", "-q", "-f", "qcow2", name, "1G", check=True)
+    screen = Starting(v)
+    kargs = lambda what: v.out(f"for i in $(seq 60); do said=$(sudo rpm-ostree kargs {what} 2>&1); case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
+
+    def types(text: str) -> None:
+        for key in (*text, "ret"):
+            v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+            time.sleep(0.2 * min(1, SLOWER))
+
+    v.r.check(v.answer("grep ^Theme= /usr/share/plymouth/plymouthd.defaults") == "Theme=tgos", "the picture of the start is TGOS's own")
+    letters = v.answer("sudo lsinitrd /usr/lib/modules/$(uname -r)/initramfs.img 2>/dev/null | grep -E 'share/(fonts|plymouth/themes)/'", 600)
+    v.r.check(bool(re.search(r"fonts/Plymouth.ttf -> \S*adwaita-sans-fonts/AdwaitaSans-Regular.ttf", letters)) and "themes/tgos/tgos.plymouth" in letters and "themes/spinner" not in letters,
+              "the initramfs has TGOS's picture, and Plymouth's letters there are Adwaita Sans")
+    v.out("sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8")
+    v.r.say(f"the console= words go: {kargs('--delete-if-present=console=tty0 --delete-if-present=console=ttyS0')}")
+    v.restart()
+    v.r.check("console=" not in v.answer("cat /proc/cmdline"), "the kernel's line names no console, as on an installed PC")
+
+    old = v.out(BOOT_ID)
+    v.console_from = v.console_length()
+    v.ssh("sudo systemctl reboot", 60)
+    screen.until(lambda kind: re.search("BdsDxe: starting|Booting `", v.console(400)), 120, "1-stopping")
+    v.r.check("start" in screen.kinds(), "a PC that restarts shows the shield")
+    v.r.check(screen.to_the_sign_in_page("2-start", 300), "the sign-in page comes")
+    v.another_start(old)
+    screen.judge("the start", False)
+    v.verdict()
+    used = v.answer("systemctl show -P CPUUsageNSec plymouth-start.service")
+    seconds = int(used) / 1e9 if used.isdigit() else -1
+    v.r.check(0.01 * min(1, SLOWER) < seconds < 3 * max(1, SLOWER), f"the program that draws it took less than 3 seconds of the processor, and more than nothing: {used}")
+
+    v.off()
+    v.start(device)
+    said = v.out(f"printf %s {passphrase} | sudo cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 {disk} - && sudo cryptsetup luksUUID {disk}").split()
+    if not said or not re.fullmatch("[0-9a-f-]{36}", said[-1]):
+        raise Failed(f"no encrypted disk: {said}")
+    v.r.say(f"kernel's line: {kargs(f'--append=rd.luks.uuid=luks-{said[-1]}')}")
+    old = v.out(BOOT_ID)
+    v.console_from = v.console_length()
+    v.ssh("sudo systemctl reboot", 60)
+    v.r.check(screen.until(lambda kind: kind == "question", 300, "3-question") == "question", "the disk's question stands in the same picture: the shield, and the field in the place of the line")
+    wait(3)
+    empty = screen.what()[1]
+    wide, high, data = empty
+    screen.keep("4-question-empty", empty)
+    b = screen.boot
+    parts = {"the lock in the field": (-b.FIELD // 2 + 6, b.FIELD_BELOW + 6, -b.FIELD // 2 + 30, b.FIELD_BELOW + b.HIGH - 6), "the question's words": (-b.FIELD // 2, b.FIELD_BELOW + b.HIGH + 10, b.FIELD // 2, b.FIELD_BELOW + b.HIGH + 38),
+             "the keyboard's layout": (-b.FIELD // 2, b.FIELD_BELOW + b.HIGH + 44, b.FIELD // 2, b.FIELD_BELOW + b.HIGH + 66)}
+    missing = [name for name, place in parts.items() if not screen.lit(empty, *place)]
+    v.r.check(not missing, f"the lock, the question's words and the name of the keyboard's layout can be seen; missing: {missing or 'nothing'}")
+    for key in "2468":
+        v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
+        time.sleep(0.3 * min(1, SLOWER))
+    wait(1)
+    typed = screen.what()[1]
+    v.r.check(typed[2] != data, "each letter typed is a dot in the field")
+    keys(v, 0.1, "caps_lock")
+    wait(1)
+    locked = screen.what()[1]
+    screen.keep("4-question-caps-lock", locked)
+    places = [(n // 3 % wide, n // 3 // wide) for n in range(0, len(data), 3) if locked[2][n:n + 3] != typed[2][n:n + 3]] if len(locked[2]) == len(typed[2]) else []
+    v.r.check(len(places) > 50 and all(x > wide // 2 and y > high // 2 + screen.boot.FIELD_BELOW + screen.boot.HIGH for x, y in places), f"Caps Lock is said below the field, right of the layout's name ({len(places)} points)")
+    keys(v, 0.1, "caps_lock")
+    wait(1)
+    v.r.check(screen.what()[1] == typed, "and no longer when it is off again")
+    types("")
+    for _ in range(30):
+        wait(1)
+        if screen.what()[1] == empty:
+            break
+    again = screen.what()[1]
+    v.r.check(again == empty, "a wrong password asks again, with an empty field")
+    screen.keep("4-question-after-a-wrong-one", again)
+    types(passphrase)
+    v.r.check(screen.to_the_sign_in_page("5-after-the-question", 300), "the sign-in page comes after the right password")
+    v.another_start(old)
+    screen.judge("after the question", True)
+    v.r.check("crypt" in v.out(f"lsblk -nro TYPE {disk}").split(), "the password opened the disk")
+    v.verdict()
+
+    v.ssh("sudo systemctl poweroff", 60)
+    screen.until(lambda kind: not v.running(), 120, "6-off")
+    v.r.check("start" in screen.kinds(), f"a PC that switches off shows the shield: {screen.kinds()}")
+
+
 @case("D-415", 40)
 def the_look_on_the_desktop(v: Edge):
     """TGOS's own look as a person meets it: the login screen, the picture while the desktop loads, the floating bar, the start menu with its games, its search and its keyboard, the status panel and what
@@ -8093,8 +8349,7 @@ def the_everyday_programs_of_a_new_pc(v: Edge):
     small_window(v, STAND_IN, "Not Now")
     v.out(f"sudo nmcli connection modify {shlex.quote(line)} connection.metered no; sudo nmcli device reapply \"$(nmcli -t -f DEVICE,TYPE device | grep ethernet | head -1 | cut -d: -f1)\"")
 
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Hotel) as wifi:
-        threading.Thread(target=wifi.serve_forever, daemon=True).start()
+    with a_web_server(Hotel) as wifi:
         Hotel.agreed, Hotel.loaded, there = False, [], f"http://10.0.2.2:{wifi.server_port}"
         v.out(f"printf '[connectivity]\\nuri={there}/online\\nresponse=OK\\ninterval=300\\n' | sudo tee /etc/NetworkManager/conf.d/99-lab.conf >/dev/null; sudo systemctl reload NetworkManager; sleep 5")
         now = v.answer("sudo nmcli networking connectivity check")
@@ -8488,6 +8743,12 @@ def the_look_of_the_programs(v: Edge):
 
 
 
+def style_of_the_login_screen(v: Edge, style: str = "") -> None:
+    """With which style KWin of the login screen draws from its next start on: TGOS, Breeze, or none for its own choice. Its settings file did not decide that in the VM."""
+    of = "/etc/systemd/user/plasma-login-kwin_wayland.service.d"
+    v.out(f"sudo mkdir -p {of}; printf '[Service]\\nEnvironment=QT_STYLE_OVERRIDE={style}\\n' | sudo tee {of}/lab.conf; sync" if style else f"sudo rm -rf {of}")
+
+
 @case("D-500", 25)
 def the_login_screen_takes_the_password(v: Edge):
     """Twelve logins at the PC's own screen, with TGOS's style and with KDE's in turns. The login screen itself is QML and loads neither, but KWin does, and it hands the keys on: each login takes the password at once."""
@@ -8497,7 +8758,8 @@ def the_login_screen_takes_the_password(v: Edge):
     opened = "sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user tgos\\b'"
     said = []
     for style in ("TGOS", "Breeze") * 6:
-        v.out(f"sudo loginctl terminate-user tgos; sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle {style}; sudo systemctl restart plasmalogin", 60)
+        style_of_the_login_screen(v, style)
+        v.out("sudo loginctl terminate-user tgos; sudo systemctl stop plasmalogin; sudo systemctl stop user@$(id -u plasmalogin); sudo systemctl start plasmalogin", 90)
         wait(5)
         there = v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0
         drawn = v.answer("sudo grep -oE '(tgos|breeze)6.so' /proc/$(pgrep -u plasmalogin -f '^/usr/bin/kwin_wayland' | head -n 1)/maps | sort -u | xargs")
@@ -8508,7 +8770,84 @@ def the_login_screen_takes_the_password(v: Edge):
         wait(10)
     v.r.check([x[1] for x in said] == ["tgos6.so", "breeze6.so"] * 6, f"the login screen is there each time, and KWin draws with the style that was chosen: {[x[1] for x in said]}")
     v.r.check(all(x[2] == "taken" for x in said), "each password was taken at once: " + "; ".join(f"{style} {[x[2] for x in said if x[0] == style].count('taken')} of 6" for style in ("TGOS", "Breeze")))
-    v.out("sudo -u plasmalogin kwriteconfig6 --file /var/lib/plasmalogin/.config/kdeglobals --group KDE --key widgetStyle --delete")
+    style_of_the_login_screen(v)
+
+
+# from inside a start: seconds since the kernel began until KWin of the login screen has a style, until the login screen's program runs, and until systemd is done. Beside it every key that
+# reaches the kernel, by the same clock
+SEES_THE_LOGIN_SCREEN = """
+up() { cut -d' ' -f1 /proc/uptime; }
+rm -f /var/lib/lab-saw /run/lab-keys; style= greeter=
+python3 -I /etc/lab-keys.py &
+for i in $(seq 1500); do
+  [ -n "$style" ] || { p=$(pgrep -u plasmalogin -f '^/usr/bin/kwin_wayland' | head -n 1); [ -n "$p" ] && style=$(grep -oE '(tgos|breeze)6.so' /proc/$p/maps 2>/dev/null | head -n 1) && [ -n "$style" ] && echo "$style $(up)" >>/var/lib/lab-saw; }
+  [ -n "$greeter" ] || { greeter=$(pgrep -u plasmalogin -f plasma-login-greeter | head -n 1); [ -n "$greeter" ] && echo "greeter $(up)" >>/var/lib/lab-saw; }
+  [ -n "$style" ] && [ -n "$greeter" ] && break
+  sleep .2
+done
+systemctl is-system-running --wait >/dev/null; echo "done $(up)" >>/var/lib/lab-saw
+wait
+"""
+KEYS_OF_THE_KERNEL = """
+import fcntl, glob, select, struct
+files = [open(p, "rb", 0) for p in glob.glob("/dev/input/event*")]
+for f in files:
+    fcntl.ioctl(f, 0x400445a0, struct.pack("i", 1))      # EVIOCSCLOCKID, CLOCK_MONOTONIC: the first minutes of a start set the other clock
+with open("/run/lab-keys", "w", 1) as out:
+    while True:
+        for f in select.select(files, [], [])[0]:
+            for at, us, kind, code, value in struct.iter_unpack("qqHHi", f.read(24 * 64)):
+                if kind == 1 and value:
+                    print(f"key {code} {at}.{us:06}", file=out)
+"""
+# KWin of the login screen starts, is ready, and is asked for the first time to show the keyboard of the screen: then the password's field is there. And the first key of the password
+LOGIN_SCREEN_TIMES = ("cat /var/lib/lab-saw; sudo journalctl -b --no-pager -o short-monotonic | tr -d '[]' | awk '/Starting plasma-login-kwin_wayland/ && !a {a = 1; print \"kwin-starts\", $1} "
+                      "/Started plasma-login-kwin_wayland/ && !b {b = 1; print \"kwin-ready\", $1} /Input method is trying to show itself/ && !c {c = 1; print \"field\", $1}'; "
+                      "sudo awk '$2 != 42 && !a {a = 1; print \"typed\", $3}' /run/lab-keys")
+
+
+@case("D-500", 50)
+def a_password_typed_right_after_a_start(v: Edge):
+    """Twelve real starts, with TGOS's style and with KDE's in turns. The password is typed blindly as soon as systemd is done, and once more when it was not taken. What was typed when its field was there is
+    taken at once, the second try always, and the field is there as soon with one style as with the other (KI-611)."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf")
+    unit = "[Service]\nExecStart=/usr/bin/bash /etc/lab-saw.sh\n[Install]\nWantedBy=multi-user.target\n"
+    for name, text in (("/etc/lab-saw.sh", SEES_THE_LOGIN_SCREEN), ("/etc/lab-keys.py", KEYS_OF_THE_KERNEL), ("/etc/systemd/system/lab-saw.service", unit)):
+        v.out(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d | sudo tee {name} >/dev/null")
+    v.out("sudo systemctl daemon-reload; sudo systemctl enable lab-saw.service")
+    v.out("sudo mkdir -p /etc/xdg/QtProject; printf '[Rules]\ndefault.debug=true\n' | sudo tee /etc/xdg/QtProject/qtlogging.ini")      # the login service tells each step, and why it drops a login
+    opened = "sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user tgos\\b'"
+    said = []
+    for n, style in enumerate(("TGOS", "Breeze") * 6, 1):
+        style_of_the_login_screen(v, style)
+        v.off()
+        v.start()
+        type_the_password(v)
+        taken = "never"
+        for turn in ("first", "second"):
+            if v.answer(f"for i in $(seq 30); do n=$({opened}); [ \"$n\" -gt 0 ] && break; sleep 2; done; echo $n", 150) != "0":
+                taken = turn
+                break
+            if turn == "first":
+                v.picture(f"early-{n:02}-{style}-not-taken")
+                v.r.say(v.out("sudo cat /run/lab-keys; sudo journalctl -b --no-pager --no-hostname -o short-monotonic | grep -E 'plasma|kwin|ogind|pam_|keyboard' | grep -vE 'audit|sudo' | tail -n 120 | cut -c1-300"))
+                times = v.answer(LOGIN_SCREEN_TIMES)
+                type_the_password(v)
+        times = dict((*line.split(), "?")[:2] for line in (times if taken != "first" else v.answer(LOGIN_SCREEN_TIMES)).splitlines() if line.strip())
+        field, typed_at, begins = (float(times[x]) if re.fullmatch(r"[0-9.]+", times.get(x, "")) else None for x in ("field", "typed", "kwin-starts"))
+        early = None not in (field, typed_at) and typed_at < field
+        said.append((style, taken, early, field - begins if None not in (field, begins) else 999, f"{style.lower()}6.so" in times))
+        v.r.say(f"start {n}, {style}: typed {'before' if early else 'when'} the field was there; taken: {taken}; {times}")
+    of = lambda style, *want: sum(x[0] == style and x[1:1 + len(want)] == want for x in said)
+    late = {style: [x[1] for x in said if x[0] == style and not x[2]] for style in ("TGOS", "Breeze")}
+    v.r.say("typed before the field was there, and lost: " + "; ".join(f"{style} {sum(x[0] == style and x[2] and x[1] != 'first' for x in said)} of {sum(x[0] == style and x[2] for x in said)}" for style in late))
+    v.r.check(all(x[4] for x in said), "KWin draws the login screen with the style that was chosen at each start")
+    v.r.check(not of("TGOS", "never") + of("Breeze", "never"), "nobody stays outside: a password that was lost is taken the second time: " + "; ".join(f"{style} {of(style, 'never')} of 6 lost twice" for style in late))
+    v.r.check(all(x == "first" for them in late.values() for x in them), "a password typed when its field is there is taken at once: " + "; ".join(f"{style} {them.count('first')} of {len(them)}" for style, them in late.items()))
+    waits = {style: statistics.median(x[3] for x in said if x[0] == style) for style in late}
+    v.r.check(waits["TGOS"] <= waits["Breeze"] + 1 and waits["TGOS"] < 999, "the field is there as soon as with KDE's style, within a second: " + "; ".join(f"{style} {x:.1f} s" for style, x in waits.items()) + " after KWin's start")
+    style_of_the_login_screen(v)
+    v.out("sudo systemctl disable lab-saw.service; sudo rm -f /etc/xdg/QtProject/qtlogging.ini")
 
 
 # The same for the windows of programs: argv is a pattern for pgrep -f, then a name to press. GTK calls its action "click" or "activate", Qt "Press",

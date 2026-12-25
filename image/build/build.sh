@@ -523,6 +523,14 @@ then
   grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' /var/tmp/tgos-initramfs/dracut.log | head -n 20 | cut -c1-300
   exit 1
 fi
+# The same for the picture of the start (D-525): with the theme in the image, the build stops when it did not get into the initramfs, or when nothing is there to look.
+if [[ -e /usr/share/plymouth/themes/tgos ]] &&
+   ! python3 -I -B "$CTX/packaging/look/check.py" initramfs / "$(tail -n 1 "$REPORT_DIR/initramfs-tgos.txt" | awk '{print $2}')"; then
+  set +x
+  echo "## the TGOS initramfs lacks part of the start's picture; dracut's errors and warnings:"
+  grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' /var/tmp/tgos-initramfs/dracut.log | head -n 20 | cut -c1-300
+  exit 1
+fi
 rm -rf /var/tmp/tgos-initramfs
 
 BOOT_AFTER=$(boot_path_digest)
