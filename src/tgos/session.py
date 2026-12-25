@@ -175,7 +175,7 @@ class PlayerSessions:
 
     def may_play(self, connection: Hashable) -> bool:
         """True from the first accepted answer until the connection ends or a question is overdue. So it turns False by itself when nobody
-        calls tick() any more."""
+        calls tick() anymore."""
         with self._lock:
             p = self._players.get(connection)
             asked = p is not None and (p.judging or p.nonce is not None)

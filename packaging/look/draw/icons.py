@@ -164,7 +164,7 @@ def line(drawing, shades, mirrored=False):
 
 
 def tick(points, width):
-    """The outline of the tick with round ends, as one closed path: a hole in the shield needs a shape, not a line."""
+    """The outline of the check mark with round ends, as one closed path: a hole in the shield needs a shape, not a line."""
     (ax, ay), (bx, by), (cx, cy) = points
     r = width / 2
 
@@ -186,7 +186,7 @@ def tick(points, width):
 
 
 def start(shades):
-    """The logo's silhouette with the tick cut out."""
+    """The logo's silhouette with the check mark cut out."""
     shield = "M12 1.600 20.400 4.700V11.600c0 5.300-3.400 9-8.400 11-5-2-8.400-5.700-8.400-11V4.700z"
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.500 -1.400 27 27">{classes({"Text": shades["Text"]})}<g class="ColorScheme-Text" style="color:#232629"><path fill="currentColor" fill-rule="evenodd" '
             f'd="{shield}{tick(((8, 11.9), (10.9, 14.8), (16.1, 9.1)), 2.3)}"/><path d="{shield}" fill="none" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/></g></svg>\n').replace(' style="color:#232629"', "")

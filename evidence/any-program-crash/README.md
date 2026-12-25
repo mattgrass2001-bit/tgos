@@ -141,7 +141,7 @@ The cases of E-814 that were left. Each has a test that fails on the code before
 | A new kernel says something in other words | [`tools/kernel-words.py`](../../tools/kernel-words.py) has a list of 59 texts by which TGOS reads the kernel and the graphics drivers, and looks for them in a new base; `compare-bases` runs it. The base of 2026-12-21 (7.3.9) has all of them |
 
 Three reviewers tried to break these repairs, and three others tried to refute what they found: 21 finds, and all 21 held (1 high, 6 medium, 14 low). The worst: a game that crashed after more than two minutes with a full graphics card
-got no notice at all any more. All 21 are repaired.
+got no notice at all anymore. All 21 are repaired.
 
 ## A review of the second round (E-818, UNIT)
 

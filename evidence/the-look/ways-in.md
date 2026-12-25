@@ -64,7 +64,7 @@ Run 9 has the same words for each of its six lost starts. In one of them the sig
 console is there while it is still changing over, and it sends the signal at the end. We read that and did not measure it; it fits that two screens make it worse, because changing over takes longer with them. A signal that comes that late meets a script that
 does not expect it, and ends it. In a container (UNIT) the base's script ends with 63 on that signal, and the repaired one goes on to the desktop.
 
-Then the screen stayed black. The new sign-in screen comes at once, the KWin of the old one is still ending, and systemd refuses the start of `plasma-login-wayland.target`. KDE's program writes that down and waits for ever.
+Then the screen stayed black. The new sign-in screen comes at once, the KWin of the old one is still ending, and systemd refuses the start of `plasma-login-wayland.target`. KDE's program writes that down and waits forever.
 
 There was a second way to the same black screen, and that one was ours: `tgos-sign-in-again.service` started the sign-in screen anew when the old one ended with an error in the five seconds in which KDE's service keeps it beside the new desktop, and the
 service ended the desktop with it. It waits now while a desktop has the screen.

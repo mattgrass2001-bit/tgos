@@ -15,7 +15,7 @@ log) comes from a **VIRTUAL** platform (OVMF + swtpm) and is used only to show w
 
 ## Method (every key)
 
-1. **Primary source = the owner's own signed artefact**, downloaded over HTTPS (`curl --proto =https`) into a new,
+1. **Primary source = the owner's own signed artifact**, downloaded over HTTPS (`curl --proto =https`) into a new,
    empty directory under `/srv/tgos-lab/keys-src/<distro>/` and treated as data (helpers run with `python3 -I`).
    * Distribution CAs: the distribution's **Microsoft-signed shim** from its official package repository, verified
      with the repository's own chain of trust before unpacking:
@@ -169,7 +169,7 @@ Notes:
 - The file is named akmods-ublue.der but its subject is 'CN=ublue kernel, OU=kernel signing, O=Universal Blue'; Universal Blue replaced its 2023 'ublue akmods' key with this one on 2024-07-19 (ublue-os/akmods commit 20fce9fe, 'Enable Dual Signing for akmods'; history in evidence/keys/logs/second-ublue-akmods-history.log). The old key is listed under 'excluded'.
 - SPKI pin d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9 = the key named in DEVELOPMENT.md D-002.
 - Valid until 2124; Universal Blue keys are MOKs over Fedora's shim, not shim vendor certificates.
-- Leaf (non-CA) certificate kept on purpose: self-signed signing certificate (no CA flag) that users enrol as a MOK; it verifies Bazzite's kernel directly, so it is the MokListRT authority in PCR 7 and an entry of MokList in PCR 14.
+- Leaf (non-CA) certificate kept on purpose: self-signed signing certificate (no CA flag) that users enroll as a MOK; it verifies Bazzite's kernel directly, so it is the MokListRT authority in PCR 7 and an entry of MokList in PCR 14.
 
 ### Debian Secure Boot CA (`debian-secure-boot-ca`)
 
@@ -342,7 +342,7 @@ Notes:
 
 | Field | Value |
 |---|---|
-| Epic owner | -- (not on Epic's list; recognised in reports, NOT counted as well-known) |
+| Epic owner | -- (not on Epic's list; recognized in reports, NOT counted as well-known) |
 | Vendor | Microsoft Corporation (option ROM signing CA) |
 | Subject | `CN=Microsoft Option ROM UEFI CA 2023,O=Microsoft Corporation,C=US` |
 | Issuer | `CN=Microsoft RSA Devices Root CA 2021,O=Microsoft Corporation,C=US` |
@@ -360,7 +360,7 @@ Notes:
   - `https://www.microsoft.com/pkiops/certs/microsoft%20option%20rom%20uefi%20ca%202023.crt`
 
 Notes:
-- NOT on Epic's list: recognised so reports can name it, but NOT counted as well-known. It appears in PCR 7 only when firmware verifies an option ROM (e.g. a GPU GOP driver) signed under it; whether Epic accepts that is open (research/R1, open question 8).
+- NOT on Epic's list: recognized so reports can name it, but NOT counted as well-known. It appears in PCR 7 only when firmware verifies an option ROM (e.g. a GPU GOP driver) signed under it; whether Epic accepts that is open (research/R1, open question 8).
 
 ### AlmaLinux Secure Boot CA (`almalinux-secure-boot-ca`)
 
@@ -442,5 +442,5 @@ Notes:
 | Ubuntu `stonking` (26.10) `InRelease` | no SHA256 section | 26.10 publishes SHA512 only; fetcher now accepts SHA512 (still verified). |
 | openSUSE Leap 16.0 shim RPM | NOKEY with openSUSE keys | it is SUSE's SLE 16 binary, signed by the SUSE 16 key (`FEC28EAF09D9EA69`); verified with that key (confirmed on suse.com). |
 | SUSE SLE-BCI repositories (15-SP7, 16.0) as an SLE source | signatures OK, but no `shim` package | BCI carries container packages only; full SLE repositories need a subscription. Used SUSE-built, SUSE-signed RPMs redistributed by Leap instead (logs `sle-bci-*.log`). |
-| Python rewrite of two helper scripts on Windows | bash failed on `$'\r'` | Windows text mode wrote CRLF; normalised to LF. |
+| Python rewrite of two helper scripts on Windows | bash failed on `$'\r'` | Windows text mode wrote CRLF; normalized to LF. |
 | Background `find /` inside the Bazzite container | too slow on the overlay | replaced by `podman image mount` + targeted paths. |

@@ -76,7 +76,7 @@ def test_two_games_that_ask_at_the_same_time_get_two_decisions(pc, maker, tmp_pa
 
 
 # --- case 08: the rules for new sessions become stricter while the PC sleeps --------------------------------------------------------------------------------------------------------
-# What holds is written in docs/attestation-protocol.md: a result may be relied on until `expires_at` (600 s) and never afterwards, a result belongs to one session (and to one challenge of a relying party), and "the
+# What holds is written in docs/attestation-protocol.md: a result may be relied on until `expires_at` (600 s) and never afterward, a result belongs to one session (and to one challenge of a relying party), and "the
 # verifier cannot be reached" has another exit code (2) than "a check failed" (1).
 
 STRICTER = ("--require-physical",)                      # the verifier's new minimum; this PC's TPM is a software one, so it cannot meet it

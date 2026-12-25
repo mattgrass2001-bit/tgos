@@ -97,7 +97,7 @@ btrfs and ext4 stop writing when they find a fault while saving. After that noth
 **A game fills the screen with the taskbar, and the person writes in a chat on the other screen** ([before](notices/two-screens-before.txt), [after](notices/two-screens-after.txt)). Before, both notices appeared behind the game within six seconds and counted as told. After, nothing was sent while the game was there; it ended after 40 seconds, and both notices were
 on the screen 13 seconds later.
 
-[In fourteen situations](notices/when-a-notice-is-covered.txt) (another window on the same screen, the game minimized, another virtual desktop, no game any more, and so on) the answer was compared with KWin's own order of the windows. They agree in thirteen. The one marked "WRONG" is the desktop being shown ("Peek at Desktop"): the windows are moved away there and
+[In fourteen situations](notices/when-a-notice-is-covered.txt) (another window on the same screen, the game minimized, another virtual desktop, no game anymore, and so on) the answer was compared with KWin's own order of the windows. They agree in thirteen. The one marked "WRONG" is the desktop being shown ("Peek at Desktop"): the windows are moved away there and
 KWin's order doesn't say so; a picture of the screen showed the notice. One look takes KWin about two milliseconds with 13 windows, in pieces of half a millisecond.
 
 **Not shown:** a PC with two monitors, a real game, and a click on the switch in System Settings (the page lists "TGOS Warnings"; the setting itself was written into its file).

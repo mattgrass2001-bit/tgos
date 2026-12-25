@@ -4,7 +4,7 @@
 verifier (`src/tgos/tpm/ekcert.py`) establishes the provenance of a genuine TPM's endorsement key through the
 manufacturer PKI. It is **not** a physical-hardware platform attestation of TGOS: the development PC boots Windows,
 so Linux measured boot, PCR quotes and Protected Gaming Mode on physical hardware remain untested (see
-`DEVELOPMENT.md`, open tasks). Virtual-TPM results elsewhere in `evidence/` are labelled virtual.
+`DEVELOPMENT.md`, open tasks). Virtual-TPM results elsewhere in `evidence/` are labeled virtual.
 
 ## Platform
 - Development host: Intel Core Ultra 7 270K Plus, Gigabyte Z890 board, Intel PTT (firmware TPM).

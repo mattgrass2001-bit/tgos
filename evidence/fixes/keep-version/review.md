@@ -23,7 +23,7 @@ No high finding. The reviewer wrote a model of GRUB, greenboot, bootc, rpm-ostre
 
 | Finding | What was wrong | What was done |
 |---|---|---|
-| Medium | `put_first` used a place in the list that it had read before. An update loaded meanwhile moves the places, and another version would become the default | It reads the list right before, looks again afterwards, and tries once more |
+| Medium | `put_first` used a place in the list that it had read before. An update loaded meanwhile moves the places, and another version would become the default | It reads the list right before, looks again afterward, and tries once more |
 | Medium | `back` stopped at a version that is itself on the list, although an older good one was there | It prefers a version that is not on the list, and names one when it cannot reach it |
 | Medium | A version could be listed although another entry with the same image, without the kernel parameter, works | Nothing is listed while another entry has the same image |
 | Medium | The page and `back` did not say how to stay with the running one of two entries of one version | Both name `sudo ostree admin set-default N` |

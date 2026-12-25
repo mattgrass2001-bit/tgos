@@ -107,7 +107,7 @@ ln -sfn ../tgos-crash-shutdown.service /usr/lib/systemd/system/sysinit.target.wa
 ln -sfn ../tgos-disk-watch.timer /usr/lib/systemd/system/timers.target.wants/tgos-disk-watch.timer
 install -d -m 0755 /usr/lib/systemd/system/greenboot-success.target.wants
 ln -sfn ../tgos-panic-restart-end.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service
-# ... and the next starts are counted from then on, so that a power cut leaves none uncounted (D-176).
+# ... and the next starts are counted from then on, so that a power loss leaves none uncounted (D-176).
 ln -sfn ../tgos-count-after-check.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-count-after-check.service
 for t in hibernate hybrid-sleep suspend-then-hibernate; do   # each wake-up from a hibernation passes GRUB and takes one off the count
   install -d "/usr/lib/systemd/system/$t.target.wants"
@@ -159,7 +159,7 @@ python3 "$CTX/image/build/branding.py" --tgos-version "$TGOS_VERSION" --image-ve
 # --- 6b. where updates come from, and the rule that they must be signed --------------------------------------
 python3 "$CTX/image/build/update-source.py" --source /usr/lib/tgos/data/update-source.json --variant "$TGOS_VARIANT"
 
-# --- 6c. sound: Bazzite's TuneD profiles for "Balanced" and "Performance" also keep the sound chip awake on mains power (D-145) -----
+# --- 6c. sound: Bazzite's TuneD profiles for "Balanced" and "Performance" also keep the sound chip awake on AC power (D-145) -----
 python3 "$CTX/image/build/sound-profiles.py"
 
 # --- 6d. Waydroid: its service of root waits until the owner has set it up; the menu entry says how (KI-267, D-240) --------------------------
@@ -381,7 +381,7 @@ done
 grep -q -- '--skip-ms-2023-cert-check' <<< "$(/usr/bin/bootupctl update --help)" || { echo "bootupctl update has no --skip-ms-2023-cert-check: tgos-boot-loader-update would never update GRUB where db lacks Microsoft UEFI CA 2023 (KI-260, D-217)" >&2; exit 1; }
 # KDE's compositors get tgos-desktop-cache before they start (KI-229). A drop-in for a unit that KDE renamed would do nothing, in silence.
 bash -n /usr/libexec/tgos/tgos-desktop-cache; type chattr lsattr >/dev/null
-for u in plasma-kwin_wayland plasma-login-kwin_wayland; do [[ -f /usr/lib/systemd/user/$u.service ]] || { echo "KDE has no user unit $u.service any more: find the compositor's new name (KI-229)" >&2; exit 1; }; done
+for u in plasma-kwin_wayland plasma-login-kwin_wayland; do [[ -f /usr/lib/systemd/user/$u.service ]] || { echo "KDE has no user unit $u.service anymore: find the compositor's new name (KI-229)" >&2; exit 1; }; done
 # Waydroid's menu entry runs this where Waydroid is not set up (D-240).
 bash -n /usr/libexec/tgos/tgos-waydroid; type kdialog >/dev/null
 # With a full disk the journal stays in memory (KI-235). A drop-in for another unit, or for one that does more than the move to the disk, would be wrong in silence.
@@ -391,7 +391,7 @@ u=/usr/lib/systemd/system/systemd-journal-flush.service
 # greenboot's line for the login goes to memory, or a full disk ends its check before it began (tmpfiles.d/tgos-greenboot-motd.conf, KI-252). For another
 # path that link would do nothing, in silence, and without /run/motd.d greenboot could not write at all.
 grep -qaF '/etc/motd.d/boot-status' /usr/libexec/greenboot/greenboot || { echo "greenboot writes its line for the login somewhere else: adapt tgos-greenboot-motd.conf (KI-252)" >&2; exit 1; }
-grep -rqsE '^d!?[[:space:]]+/run/motd\.d([[:space:]]|$)' /usr/lib/tmpfiles.d || { echo "nothing makes /run/motd.d any more: tgos-greenboot-motd.conf needs it (KI-252)" >&2; exit 1; }
+grep -rqsE '^d!?[[:space:]]+/run/motd\.d([[:space:]]|$)' /usr/lib/tmpfiles.d || { echo "nothing makes /run/motd.d anymore: tgos-greenboot-motd.conf needs it (KI-252)" >&2; exit 1; }
 for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-verity-migrate /usr/libexec/tgos/tgos-kernel-guards \
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
@@ -400,10 +400,10 @@ for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/li
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # The settings for Steam's own unit (KI-327) go by the names that KDE makes from its desktop files. Under another name they would do nothing, in silence.
 [[ -f /usr/share/applications/steam.desktop ]] || { echo "steam.desktop is gone: Steam's unit has another name now, adapt app-steam@.service.d (KI-327)" >&2; exit 1; }
-[[ -f /usr/share/applications/bazzite-steam-bpm.desktop ]] || echo "note: bazzite-steam-bpm.desktop is gone, its copy of app-steam@.service.d has no use any more (KI-327)"
+[[ -f /usr/share/applications/bazzite-steam-bpm.desktop ]] || echo "note: bazzite-steam-bpm.desktop is gone, its copy of app-steam@.service.d has no use anymore (KI-327)"
 f=$(grep -rlE --include='*.desktop' '^Exec=(.*[ /"])?(bazzite-)?steam(-bpm)?([ "]|$)' /usr/share/applications | grep -vE '/(steam|bazzite-steam-bpm)\.desktop$' || true)
 [[ -z $f ]] || echo "note: $f starts Steam too, and its unit does not get the settings of app-steam@.service.d (KI-327)"
-for u in plasma-kwin_wayland plasma-plasmashell; do [[ -f /usr/lib/systemd/user/$u.service ]] || { echo "KDE has no user unit $u.service any more: find its new name, or the kernel may end it before a game (D-280)" >&2; exit 1; }; done
+for u in plasma-kwin_wayland plasma-plasmashell; do [[ -f /usr/lib/systemd/user/$u.service ]] || { echo "KDE has no user unit $u.service anymore: find its new name, or the kernel may end it before a game (D-280)" >&2; exit 1; }; done
 bash -n /usr/lib/systemd/system-sleep/tgos-game-memory; [[ -x /usr/lib/systemd/system-sleep/tgos-game-memory ]]
 # tgos-update-kargs must be able to read this image's own kargs.d (TGOS's file and the base's): a word it refuses would make it change
 # nothing at every update to this version (D-060).

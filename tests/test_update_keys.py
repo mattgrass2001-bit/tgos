@@ -334,7 +334,7 @@ class World:
     def answer(self, question):
         self.asked.append(question)
         if len(self.asked) > 300:
-            raise EOFError                                                                                           # nobody goes on for ever
+            raise EOFError                                                                                           # nobody goes on forever
         if m := re.search(r"Passphrase of the (?:NEW )?(\w+) (?:stick|copy)", question):
             self.wrong -= 1
             return "wrong" if self.wrong >= 0 else self.papers[m[1]].lower().replace("-", " ")
@@ -975,7 +975,7 @@ def test_what_else_stops_a_signature(world):
 
 
 def test_a_repair_of_0_1_10_can_be_signed_before_the_change_of_keys_and_not_after_it(world):
-    """After `finish` GitHub cannot sign any more, and the next version with new keys may be weeks away."""
+    """After `finish` GitHub cannot sign anymore, and the next version with new keys may be weeks away."""
     public = world.make()["public"]
     first = {"main": uk.FIRST["first-main"], "spare": uk.FIRST["first-spare"]}
     world.publish("0.1.11", first)

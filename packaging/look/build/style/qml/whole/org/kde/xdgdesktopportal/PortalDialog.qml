@@ -202,7 +202,7 @@ Kirigami.AbstractApplicationWindow {
                     radius: Kirigami.Units.largeSpacing + 1
                     color: Qt.darker(Kirigami.Theme.backgroundColor, 1.5)
                 }
-                Rectangle { // background colour
+                Rectangle { // background color
                     anchors.fill: parent
                     radius: Kirigami.Units.largeSpacing
                     color: Kirigami.Theme.backgroundColor

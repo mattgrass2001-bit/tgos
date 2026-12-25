@@ -553,7 +553,7 @@ def test_scrub_removes_a_whole_home_in_one_pass(monkeypatch):
             m.setenv("HOME", "/home/alice")                                     # punctuation after a path stays
             assert setup_info.scrub("'/home/alice' \"/home/bob\", /home/alice/x, (/home/bob).") == "'~' \"~\", ~/x, (~)."
             assert setup_info.scrub("/home/o'bob/x /home/[bob]/y") == "~/x ~]/y"          # inside a name: it goes
-            m.setenv("HOME", "/home/staff/a.smith")                             # a full stop after HOME, review of E-128
+            m.setenv("HOME", "/home/staff/a.smith")                             # a period after HOME, review of E-128
             assert setup_info.scrub("saved in /home/staff/a.smith. Then /home/staff/a.smith.old/x") == "saved in ~. Then ~/x"
             m.setenv("HOME", "/u/carol")                                        # a folder named after HOME goes too
             assert setup_info.scrub("/u/carol-games/x and /u/carol.") == "~/x and ~."
@@ -771,7 +771,7 @@ def test_a_run_without_a_log_is_recorded_as_failed(tmp_path):
     assert "/home/" not in json.dumps(sm)
 
 
-# ------------------------------------------------------------------------------------------------ analyse logs by hand
+# ------------------------------------------------------------------------------------------------ analyze logs by hand
 def test_analyze_a_real_log_and_add_a_second_run(tmp_path, capsys):
     out = tmp_path / "res"
     log = FIX / "mangohud-0.6.9.1-vkcube.csv"
@@ -907,13 +907,13 @@ def test_compare_cli_exit_codes_and_files(tmp_path, capsys, monkeypatch):
     gameperf.main(["analyze", "--name", "n", "--scene", "s", "--label", "B", "--out", str(out), log, log, log, log, log])
     a, b = str(out / "n" / "A"), str(out / "n" / "B")
     w = tmp_path / "cmp.md"
-    assert gameperf.main(["compare", a, b, "--write", str(w)]) == 3               # analysed away from the machine: not known
+    assert gameperf.main(["compare", a, b, "--write", str(w)]) == 3               # analyzed away from the machine: not known
     assert "setup:unrecorded" in capsys.readouterr().out
     assert gameperf.main(["compare", a, b, "--vary", "setup:unrecorded", "--write", str(w)]) == 0   # the same log five times: A/A
     text = w.read_text()
     assert str(tmp_path) not in text and "`res/n/A`" in text                 # no absolute path of the machine in the report
     assert "A and B have the same configuration" in text and "no difference found" in text and w.with_suffix(".json").is_file()
-    assert "separate sessions" in text                                           # not interleaved: analysed afterwards
+    assert "separate sessions" in text                                           # not interleaved: analyzed afterward
     gameperf.main(["analyze", "--name", "n", "--scene", "other scene", "--label", "C", "--out", str(out), log, log, log, log, log])
     assert gameperf.main(["compare", a, str(out / "n" / "C"), "--vary", "setup:unrecorded"]) == 3
     assert "NOT COMPARABLE" in capsys.readouterr().out
@@ -1034,7 +1034,7 @@ def test_group_members_skips_zombies_and_other_groups(tmp_path):
     proc = tmp_path / "proc"
     for pid, state, pgrp in ((10, "S", 500), (11, "Z", 500), (12, "S", 600), (13, "R", 500)):
         (proc / str(pid)).mkdir(parents=True)
-        (proc / str(pid) / "stat").write_text(f"{pid} (a b) c) {state} 1 {pgrp} 1 0 0\n")      # a name with spaces and brackets
+        (proc / str(pid) / "stat").write_text(f"{pid} (a b) c) {state} 1 {pgrp} 1 0 0\n")      # a name with spaces and parentheses
     (proc / "self").mkdir()
     assert sorted(capture.group_members(500, str(proc))) == [10, 13]
 
@@ -1270,7 +1270,7 @@ def test_a_cold_cache_is_removed_when_the_command_cannot_start(tmp_path, vm_setu
 
 
 def test_a_p_value_from_random_relabellings_is_marked_in_the_report():
-    a, b = list(range(12)), list(range(4, 16))                 # C(24, 12) = 2.7 million relabellings: sampled, not exact
+    a, b = list(range(12)), list(range(4, 16))                 # C(24, 12) = 2.7 million relabelings: sampled, not exact
     r = abtest.compare_metric(a, b, True, alpha=0.0125)
     assert r["p_method"] == "sampled" and abtest.compare_metric(a[:6], b[:6], True, alpha=0.0125)["p_method"] == "exact"
     ra = _runs(12, 100.0, seed=1)
@@ -1279,7 +1279,7 @@ def test_a_p_value_from_random_relabellings_is_marked_in_the_report():
     text = gpreport.render_compare({**res, "focus": "frames", "a": "a", "b": "b", "variable_text": "", "interleaved": True,
                                     "comparable": {"variable": [], "stray": [], "declared_but_equal": [], "same_configuration": True},
                                     "level_a": None, "level_b": None})
-    assert "*" in text and "random relabellings" in text
+    assert "*" in text and "random relabelings" in text
 
 
 def test_a_boot_that_had_not_finished_is_left_out(tmp_path):

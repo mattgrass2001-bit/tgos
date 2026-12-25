@@ -20,7 +20,7 @@ Conflicts=shutdown.target
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/libexec/tgos/tgos-protected-sysctl
-# /run/tgos for the result file, /run/sysctl.d for the drop-in: systemd creates them if needed (labelled as the
+# /run/tgos for the result file, /run/sysctl.d for the drop-in: systemd creates them if needed (labeled as the
 # SELinux file contexts say: system_conf_t for /run/sysctl.d, the type systemd-sysctl reads) and makes them the only
 # writable places below /run for this unit (ProtectSystem=strict). Preserve: never removed when the unit stops or
 # restarts.

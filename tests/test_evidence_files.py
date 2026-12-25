@@ -706,7 +706,7 @@ def test_no_ima_entry_bound_to_the_quote_fails(tmp_path, capsys, entries):
 @needs_tools
 @pytest.mark.parametrize("kind", ["link", "fifo", "too-large"])
 def test_a_file_that_is_not_a_plain_file_of_a_sane_size_fails(tmp_path, kind):
-    """RE-8. ima.bin as a link (even to the right bytes), a FIFO (a reader would wait for ever) or a file larger than the
+    """RE-8. ima.bin as a link (even to the right bytes), a FIFO (a reader would wait forever) or a file larger than the
     checker reads: each is refused without reading it."""
     import os
     out = genuine(tmp_path)

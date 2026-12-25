@@ -12,7 +12,7 @@ Item {
     id: drive
 
     required property var device                     // a row of KDE's list, or what was written down of one that is gone
-    readonly property var actions: device.deviceActions              // not there any more when the device is gone
+    readonly property var actions: device.deviceActions              // not there anymore when the device is gone
     readonly property int stage: device.deviceState
     readonly property bool busy: device.deviceIsBusy
     readonly property bool mounted: device.deviceMounted

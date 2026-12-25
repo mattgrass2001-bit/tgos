@@ -1,10 +1,10 @@
 """Plain words for the checks that are shown and do not count (K-11, K-12, K-13, K-14, K-15, SB-5), and for a PC without a verifier.
 
 Only words and the look of a row: a check's status, its technical text, the verdict and what a verifier reports stay as they are (D-258).
-Some rows can look milder than their status, and only where the policy engine's own evidence says why, never by a text: K-11, K-13 and K-14 are grey
+Some rows can look milder than their status, and only where the policy engine's own evidence says why, never by a text: K-11, K-13 and K-14 are gray
 when nothing but the missing mark of this TGOS version's initrd keeps them open (`only_unproven`), K-11 also when nothing is open but that a version cannot
 hold the record of its own files (`only_unlisted`, D-380), and K-15 while a repair has not been out for longer than updates normally take (`overdue`
-is False, D-381). K-11 is a note when the system's files have no fs-verity yet and nothing else is wrong (`only_unsealed`), and grey while TGOS is about
+is False, D-381). K-11 is a note when the system's files have no fs-verity yet and nothing else is wrong (`only_unsealed`), and gray while TGOS is about
 to give it to them (`seal_coming`, D-383)."""
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ NOT_PROVEN = "NOT JUDGED"
 NOT_JUDGED = "NOT JUDGED HERE"
 NONE_KNOWN = "NONE KNOWN"
 WITH_UPDATE, WITH_RESTART = "WITH AN UPDATE", "WITH A RESTART"
-ON_ITS_WAY = (WITH_UPDATE, WITH_RESTART)          # grey, and still a fact about this PC: the simple view shows these rows too
+ON_ITS_WAY = (WITH_UPDATE, WITH_RESTART)          # gray, and still a fact about this PC: the simple view shows these rows too
 NO_EFFECT = "It doesn't change this PC's result"
 NOTHING_TO_DO = "You don't need to do anything."
 
@@ -26,7 +26,7 @@ NOTHING_TO_DO = "You don't need to do anything."
 class Plain:
     title: str
     text: str
-    shown: str              # the look of the row: a status of the policy engine; "n/a" is grey
+    shown: str              # the look of the row: a status of the policy engine; "n/a" is gray
     word: str               # the word at the end of the row
 
 
@@ -104,7 +104,7 @@ def old_loader(row) -> tuple[str, str]:
         return f"{NO_EFFECT}.", TO_DO["SB-5", "warn"]
     now = row.evidence.get("refused_now") is True
     return (f"Since {day}, a PC that starts with it doesn't meet the security requirements (K-1)." if now else
-            f"From {day} on, a PC that starts with it won't meet the security requirements (K-1).",
+            f"As of {day}, a PC that starts with it won't meet the security requirements (K-1).",
             "What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the details say what to check next.")
 
 

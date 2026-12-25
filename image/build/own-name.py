@@ -190,7 +190,7 @@ EDITS = [
     ("usr/bin/dnf", "\\aread our documentation\\e", "\\aread the documentation\\e"),
     # --- a link in the menu to Bazzite's forum, which answers questions about Bazzite
     ("usr/share/applications/discourse.desktop", "NoDisplay=false\n", "NoDisplay=true\n"),
-    # --- the shop's button that would lead to another system, Bazzite DX, in place of TGOS
+    # --- the store's button that would lead to another system, Bazzite DX, in place of TGOS
     (SHOP, """          - id: learn-dx
             string:
               en: "Learn about Bazzite DX"
@@ -203,9 +203,9 @@ EDITS = [
               pt_BR: "Saiba mais sobre o Bazzite DX"
 """, ""),
 ]
-# The shop's warnings before three programs are installed, each in nine languages: every "Bazzite" of the file is TGOS in the end
+# The store's warnings before three programs are installed, each in nine languages: every "Bazzite" of the file is TGOS in the end
 SHOP_NAMES = 27
-DX = re.compile(r"\n *\n((?: {12}.*\n)+)")                       # the last paragraph of a language's text in the shop: it offers a change of the system to Bazzite DX
+DX = re.compile(r"\n *\n((?: {12}.*\n)+)")                       # the last paragraph of a language's text in the store: it offers a change of the system to Bazzite DX
 
 # Where people see a text of the base: programs and scripts that print something, menus, notices, settings.
 SEEN = ("etc/profile.d", "etc/skel", "etc/xdg", "usr/bin", "usr/lib/systemd", "usr/lib/tuned", "usr/libexec", "usr/share/applications", "usr/share/bazzite-updater",

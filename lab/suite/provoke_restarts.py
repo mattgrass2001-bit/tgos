@@ -64,7 +64,7 @@ def hang(old_name):
     sync(p); s = begin()
     for i in (1, 2):
         m = s.until(r"emergency mode|Reached target emergency", 260 if i == 1 else 90)
-        if not m: print(f"  after reset {i - 1}: no changed start any more" if i > 1 else "  !! the changed start was not seen"); break
+        if not m: print(f"  after reset {i - 1}: no changed start anymore" if i > 1 else "  !! the changed start was not seen"); break
         print(f"  the changed start {i} hangs; reset", flush=True); time.sleep(3); qmp("system_reset"); s.skip()
     else:
         print("  !! the changed start came again after a reset"); time.sleep(1)

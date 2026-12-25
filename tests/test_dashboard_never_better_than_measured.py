@@ -33,15 +33,15 @@ def shown(st: dict, virtualization: str = BARE):
     return make(st, source="helper", meta={"generated_at": NOW - 10, "boot_id": "b", "virtualization": virtualization}, now=NOW, local_boot_id="b")
 
 
-@pytest.mark.parametrize("change, colour, listed", [
+@pytest.mark.parametrize("change, color, listed", [
     ({}, "pass", ([], [])),
     ({"PM_2": None}, "warn", (["PM-2"], [])),
     ({"K_10": "unknown"}, "warn", ([], ["K-10"])),
 ], ids=["control-all-there", "a-check-is-missing", "a-check-is-unknown"])
-def test_met_is_green_only_when_every_check_that_counts_was_evaluated(change, colour, listed):
+def test_met_is_green_only_when_every_check_that_counts_was_evaluated(change, color, listed):
     """D-009. The status says `met`, as an older tgos does that did not count the check yet."""
     v = shown(protected(**change)).verdict
-    assert v.state == "met" and v.status == colour and (v.not_evaluated, v.unknown) == listed
+    assert v.state == "met" and v.status == color and (v.not_evaluated, v.unknown) == listed
 
 
 @pytest.mark.parametrize("virt_1", [False, True], ids=["no-VIRT-1", "VIRT-1-unknown"])
@@ -116,9 +116,9 @@ def test_a_signed_result_of_another_format_is_not_read():
     assert (a.usable, a.signature, a.status, a.state) == (False, "valid", "fail", "") and a.headline.startswith("Unsupported result format")
 
 
-@pytest.mark.parametrize("issued_ago, colour", [(60, "pass"), (10 ** 6, "unknown")], ids=["control-current", "expired"])
-def test_an_attestation_that_is_not_current_says_nothing_about_this_start(issued_ago, colour):
+@pytest.mark.parametrize("issued_ago, color", [(60, "pass"), (10 ** 6, "unknown")], ids=["control-current", "expired"])
+def test_an_attestation_that_is_not_current_says_nothing_about_this_start(issued_ago, color):
     m = attested(issued_ago)
     text, shown_as, _ = trust_on_this_pc(["attestation"], {c.id: c for c in check_rows(protected()["checks"], "local")}, m.attestation, m.platform, False)
-    assert m.attestation.usable and m.attestation.current is (colour == "pass") and shown_as == colour
-    assert ("checked this boot: MET - physical TPM" in text, "this boot has no current attestation" in text) == (colour == "pass", colour != "pass")
+    assert m.attestation.usable and m.attestation.current is (color == "pass") and shown_as == color
+    assert ("checked this boot: MET - physical TPM" in text, "this boot has no current attestation" in text) == (color == "pass", color != "pass")

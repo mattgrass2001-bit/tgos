@@ -35,7 +35,7 @@ The style has a `widgets/background` of its own now, as large as the other, so t
 A second line of work read the first two states and tried to break them: 40 findings for the look's files, 68 for the interface as it was planned. What was repaired, with a test wherever one can see it:
 
 - **A person's own choices.** Fonts, pointer and window border that somebody had chosen were lost at each change between light and dark: Plasma deletes a person's value for every key that a look's defaults name. Colors that somebody had chosen were lost with an update of the look. An arranged bar was changed.
-- **A disk that is full, a file that is a link, a power cut:** the files of an old account are written beside the old ones and put in place in one step, the arrangement last.
+- **A disk that is full, a file that is a link, a power loss:** the files of an old account are written beside the old ones and put in place in one step, the arrangement last.
 - **Another version.** In a version without the look the account has a look, a picture and a start button; back again, it has TGOS's picture again.
 - **The start menu.** Enter right after typing started the first program of an unfinished list: "kate" and Enter opened the updater. The choice moved because better results came in above it. A game hidden in Steam was shown. A picture that was cut off was shown half.
 - **Another KDE.** A later base that lacks a module, a font, an icon or a part of the bar would have given a desktop with holes. The build stops now.

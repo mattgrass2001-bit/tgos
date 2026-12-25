@@ -31,7 +31,7 @@ source, and the README or record next to it names that source.
   update, Copyright (C) Microsoft Corporation, BSD-2-Clause-Patent
   (tests/fixtures/secureboot-dbx/License.txt). src/tgos/status/dbxlist.py is
   generated from that list and carries the same notice.
-- tests/fixtures/shim/: Fedora 45's signed shim binaries (shim's own licence).
+- tests/fixtures/shim/: Fedora 45's signed shim binaries (shim's own license).
 - evidence/fetched/: files fetched from third parties as evidence.
 - src/tgos/dashboard/icons/: outlines of line icons from Lucide 1.96.0
   (https://lucide.dev), ISC license, some of them from Feather, MIT license
@@ -58,17 +58,17 @@ source, and the README or record next to it names that source.
   are not in this repository, and writes a dated line into each; they keep
   KDE's licenses (packaging/look/taskbar.py).
 - docs/upstream/patches/: drafts of patches for other projects. A patch for
-  the Linux kernel is under the kernel's licence, GPL-2.0-only, and so is the
+  the Linux kernel is under the kernel's license, GPL-2.0-only, and so is the
   kernel test change evidence/upstream-iommu-2026-12-15/test-only-sleep.diff.
   The two experiments experiment-A.diff and experiment-B.diff in
   evidence/fixes/vram-full/kernel-run/ change files of the kernel's TTM and are
-  under those files' licence, GPL-2.0 OR MIT.
-  The change for Mesa is under Mesa's licence, MIT, and the change for KWin
+  under those files' license, GPL-2.0 OR MIT.
+  The change for Mesa is under Mesa's license, MIT, and the change for KWin
   under KWin's, GPL-2.0-or-later. The change for greenboot is under
   greenboot's, BSD-3-Clause.
 
 TGOS's images are built on Bazzite and Fedora, and hold their software under
-its own licences. This notice covers the repository, not those images.
+its own licenses. This notice covers the repository, not those images.
 Fedora's and Bazzite's names and logos are their owners' (docs/known-issues.md,
 KI-16; docs/decisions.md, D-420). The files whose texts TGOS changes are
 listed in the image, in /usr/share/doc/tgos/changed-files.txt.

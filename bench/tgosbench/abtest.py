@@ -42,7 +42,7 @@ MC_SEED = 20261215
 def perm_p(a: list[float], b: list[float], *, max_exact: int = MAX_EXACT, draws: int = MC_DRAWS,
            seed: int = MC_SEED) -> float | None:
     """Two-sided permutation p of |mean(b) - mean(a)|. Exact when C(n+m, n) <= max_exact, else `draws` random
-    relabellings with a fixed seed (the p then counts the observed split as one of the draws)."""
+    relabelings with a fixed seed (the p then counts the observed split as one of the draws)."""
     n, m = len(a), len(b)
     if n < 2 or m < 2:
         return None
@@ -174,7 +174,7 @@ def comparable(ga: dict, gb: dict, vary: list[str]) -> dict:
     diff = differences(ga, gb)
     same = not diff
     if not ga.get("setup") or not gb.get("setup"):
-        # logs analysed away from the machine: nothing says what the machine was. The person must say that they know.
+        # logs analyzed away from the machine: nothing says what the machine was. The person must say that they know.
         diff = sorted(set(diff) | {"setup:unrecorded"})
 
     def declared(k: str) -> bool:

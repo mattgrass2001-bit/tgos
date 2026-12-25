@@ -6,7 +6,7 @@ name: Image checks
 # merged, and every dev build after it stopped at rollback-check.py (DEVELOPMENT.md E-133).
 #
 # A push to a branch "release/..." (a release candidate, pinned at a commit of dev for the lab's release run) gets the same build. It is built the way the tag will
-# be built (no -dev build id), in a group of its own, so a later push to dev can never cancel it; before 2026-12-15 every merge into dev cancelled the dev build of
+# be built (no -dev build id), in a group of its own, so a later push to dev can never cancel it; before 2026-12-15 every merge into dev canceled the dev build of
 # the candidate, and dev had to be held still until one passed (HANDOFF-0.1.8.md, step 7).
 on:
   pull_request:

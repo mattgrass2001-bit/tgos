@@ -87,5 +87,5 @@ An independent review found no HIGH problem ([review/REPORT.md](review/REPORT.md
   above; the lab run shows that the change does not break a protected start. Not on a PC.
 - That the torn read is the only cause of E-273's word. The journal of `tgos-rawio-lock` for that start was not kept. Its
   name for the holder (PID 1, after the check of PID 1 passed) matches this cause, and no other cause was found.
-- Fedora 45's bash in the initrd. The behaviour was read with bash 5.2.21; the fixed scripts ran under Fedora 45's bash in
+- Fedora 45's bash in the initrd. The behavior was read with bash 5.2.21; the fixed scripts ran under Fedora 45's bash in
   the lab VM, but how its `read` seeks was not looked at.

@@ -169,7 +169,7 @@ evidence (`evidence/pinning/E-231/`, its own pull request). The built change is 
    objects get fs-verity only while the setting stays. Without fs-verity on the objects, a protected start that required it
    stopped at `/sbin/init` (case A).
 4. `systemd.tpm2_measured_os=1` ran the PCR 11 phases on a GRUB start, and the TGOS word sat between `enter-initrd` and
-   `leave-initrd`; its digest was the booted `.ostree.cfs`'s SHA-256, and the replayed log equalled the TPM's PCR 11.
+   `leave-initrd`; its digest was the booted `.ostree.cfs`'s SHA-256, and the replayed log equaled the TPM's PCR 11.
    The same switch also started `systemd-tpm2-setup-early` and `systemd-tpm2-setup` (case 5b's console), which make an
    SRK and an EK persistent and allocate NV indexes on a TPM that Windows shares. So the built change keeps systemd's
    measured-OS mode off and forces measuring in its own units only (review B1, D-115 "As built").

@@ -11,7 +11,7 @@ ESC = "\x1b"
 
 
 def test_words_placed_with_cursor_moves_make_one_line():
-    """Claude Code draws 'Welcome to Claude Code' word by word, with colours and cursor moves between the words."""
+    """Claude Code draws 'Welcome to Claude Code' word by word, with colors and cursor moves between the words."""
     text = f"{ESC}[2J{ESC}[1;1H{ESC}[38;2;215;119;87mWelcome{ESC}[39m{ESC}[1Cto{ESC}[1;12H{ESC}[1mClaude{ESC}[22m Code{ESC}[2;3HLet's get started."
     screen = ps.render(text, rows=4, cols=40)
     assert screen[0] == "Welcome to Claude Code" and screen[1] == "  Let's get started." and screen[2:] == ["", ""]

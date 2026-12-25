@@ -23,7 +23,7 @@ Read in the kernel 7.3.9:
 
 ## What that means
 
-- **Damage that stays.** The description on a memory module (SPD) is a small memory chip that can be written. With a broken one a PC may not start any more. An older read-me of OpenRGB ([in a copy of the project](https://github.com/fjardon/OpenRGB);
+- **Damage that stays.** The description on a memory module (SPD) is a small memory chip that can be written. With a broken one a PC may not start anymore. An older read-me of OpenRGB ([in a copy of the project](https://github.com/fjardon/OpenRGB);
   the project's own pages did not answer) calls the probing of this bus "a potentially dangerous operation if you don't know what you're doing", and says that lights or whole boards of one maker broke when certain parts were only read out.
 - **An attack below the system.** [AMD's bulletin on CVE-2024-21944](https://www.amd.com/en/resources/product-security/bulletin/amd-sb-3015.html) ("BadRAM") describes how a changed description makes a module look larger than it is, so that two
   addresses reach the same memory. The bulletin counts on somebody with the module in hand, with the kernel's rights on a PC whose module is not locked, or with control over the firmware's updates, and it is about servers (SEV-SNP). With the base's rule a program needs none of the

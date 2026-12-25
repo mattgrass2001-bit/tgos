@@ -14,7 +14,7 @@ URL: https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-l
 - Epic thanks the Bazzite, CachyOS, Fedora, Nobara, Omarchy and Ubuntu maintainers for feedback, and says it has
   **tested Bazzite, CachyOS, Fedora, Omarchy and Ubuntu** with EAC v2 and Fortnite.
 - Compatibility rule stated in the FAQ: any distribution that meets the published requirements, including Secure Boot
-  with a key Epic recognises, should work; the system must also be configured (player guide, section 2).
+  with a key Epic recognizes, should work; the system must also be configured (player guide, section 2).
 - **No kernel module.** EAC Linux v2 relies on mainline kernel security features, Epic's own **eBPF** logic, and an
   **anti-cheat system service that runs only while Fortnite runs**.
 - **Steam Deck / Steam Machine: not supported** (no usable Secure Boot setup today; Epic says Valve would have to sign
@@ -82,7 +82,7 @@ URL: https://launcher.epicgames.com/#faq-linux (store post: https://store.epicga
 
 ## 6. Re-read on 2026-12-15 (for the first-hand report, [record](../first-hand-reports/fortnite-2026-12-15.md))
 
-The page in section 1 was fetched again on 2026-12-15 with a fetch tool that summarises the page, not in a rendered browser, so
+The page in section 1 was fetched again on 2026-12-15 with a fetch tool that summarizes the page, not in a rendered browser, so
 this is a weaker read than section 1. It says the same: the **Windows build of Fortnite** is available on Linux in **beta** since
 2026-12-02, through **Proton**, installed and launched from the **Epic Games Launcher**, with **Easy Anti-Cheat for Linux v2**;
 **Bazzite, CachyOS, Fedora, Omarchy and Ubuntu** were tested; **tournaments** and the **Steam Deck and Steam Machine** are not supported.

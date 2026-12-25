@@ -38,7 +38,7 @@ recomputed every number of the record from the raw logs; all matched.
 
 | ID | Sev. | Finding | V. | What was done |
 |---|---|---|---|---|
-| C2-1 | fault | A full stop after `HOME` (end of a sentence) kept a nested home's name, and a folder named after `HOME` (`HOME-games`) kept it too; `dev` removed both | C | `HOME` takes the rest of a name, but not a final full stop; tests; S06d |
+| C2-1 | fault | A period after `HOME` (end of a sentence) kept a nested home's name, and a folder named after `HOME` (`HOME-games`) kept it too; `dev` removed both | C | `HOME` takes the rest of a name, but not a final period; tests; S06d |
 | C2-2 | nit | A home's name with a quote, comma or bracket inside was cut there and its tail recorded | C | `_NAME` stops only at the end of a name; test; S06i |
 | C2-3 | nit | `display_path` still wrote other people's homes, `/run/media/NAME` and a `HOME` that is not the person's own as relative paths | C | Now decided by the scrub; tests; R05, R06 |
 | C2-4 | nit | No test for the usual case (a short relative path from inside the home) or for `HOME=/` | C | Tests; R06, S06h |

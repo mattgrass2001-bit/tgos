@@ -3,7 +3,7 @@
 Ran: the two test files (117 passed), mutants.py (16 of 16 caught, as its record says), and my own checks of systemd 255 and of the build lines in bash.
 
 ## What holds
-- Drop-in semantics (systemd 255, `systemd-analyze --user condition` with SYSTEMD_UNIT_PATH): a `[Unit]` ConditionPathExists=! in a drop-in applies; it is still applied when a full copy of the unit sits in a higher-priority directory (so an /etc copy of the unit does not defeat it); a dangling symlink at the path counts as absent. A failed Condition on a service skips it without failure (documented systemd behaviour; I did not run a live user manager here, because no system bus exists in this container).
+- Drop-in semantics (systemd 255, `systemd-analyze --user condition` with SYSTEMD_UNIT_PATH): a `[Unit]` ConditionPathExists=! in a drop-in applies; it is still applied when a full copy of the unit sits in a higher-priority directory (so an /etc copy of the unit does not defeat it); a dangling symlink at the path counts as absent. A failed Condition on a service skips it without failure (documented systemd behavior; I did not run a live user manager here, because no system bus exists in this container).
 - greenboot v0.16.7 grub.rs lines 62-73: pass writes boot_success=1 and unsets boot_counter; fail writes 0. 08_greenboot.cfg only decrements when `boot_success` = "0". Agrees with the claim.
 
 ## Findings

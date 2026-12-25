@@ -75,7 +75,7 @@ The change:
 - 3: an allowlisted shim, an allowlisted GRUB (a local allowlist file) and an allowlisted MokManager that Microsoft revoked fail,
   and the detail says the allowlist is out of date.
 - 1: a Windows boot manager before shim is named as revoked.
-- 5: a PCR 2 driver, a PCR 2 driver relabelled as a firmware blob, a kernel relabelled as a driver, an application after the
+- 5: a PCR 2 driver, a PCR 2 driver relabeled as a firmware blob, a kernel relabeled as a driver, an application after the
   kernel and a UKI started by shim are found by digest.
 - 1 control: a revoked digest in an `EV_NO_ACTION` record changes nothing.
 - 1 control: the genuine protected vector is `met_on_virtual_tpm` at the verifier.

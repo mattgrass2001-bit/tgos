@@ -72,7 +72,7 @@ Line numbers: `v7.3.6-ogc4`, and mainline `c912c0c963` (2026-12-21) in brackets 
 5. **KWin drops a refused picture.** With one commit waiting it logs the line and does not try again (`drm_commit_thread.cpp:198-202`). With more it merges them, tests, and sends the result; if that works, nothing is logged
    (`:185-196`). So the lines are a lower bound of the refusals.
 6. **For the next picture KWin can fall back, without a message.** Its test now carries the refused picture (again for a picture that KWin draws itself). If that one is still off the card, the test with tearing fails, and KWin tests and sends the next picture without tearing
-   (`drm_output.cpp:314-325`; with a variable refresh rate it tries that first). That flip is not refused by this check. It has to pin its picture, which works or fails with `-ENOMEM`. Afterwards tearing is tried again.
+   (`drm_output.cpp:314-325`; with a variable refresh rate it tries that first). That flip is not refused by this check. It has to pin its picture, which works or fails with `-ENOMEM`. Afterward tearing is tried again.
 7. **A picture can also come back by itself:** the compositor's next drawing into it asks for a place on the card. amdgpu does not insist on one while its budget for moving buffers, 8 MB/s for the whole card, is used up (`amdgpu_cs.c:711-790`, `:846-864`).
 
 **So this check alone does not explain a picture that stands still for many seconds.** By steps 5 and 6 it costs single pictures, up to about every second one while they keep being pushed out (read; E-446 saw one refused commit). For a longer standstill the pins have to fail too

@@ -78,7 +78,7 @@ Each fact has one home. Link to it, and do not copy it.
 | What TGOS looks like: colors, icons, bar, start menu, status panel, and how the look is built, tried and left out | [packaging/look/README.md](packaging/look/README.md), the record [evidence/the-look](evidence/the-look/README.md), decisions D-415 to D-419 |
 | Which programs are there for photos, videos, music, PDF files, sums and the web, how they come into the image, which one opens what, and what is hidden | [packaging/apps/README.md](packaging/apps/README.md), the record [evidence/everyday-programs](evidence/everyday-programs/README.md), decisions D-530 to D-534 |
 | Why a game closed or another program crashed: where the explanation (`tgos why`, the notice, the page Problems) gets its facts, and how sure each is | [evidence/why-game-quit/README.md](evidence/why-game-quit/README.md), decisions D-255 to D-257; any other program, and launchers that change their logs: [evidence/any-program-crash/README.md](evidence/any-program-crash/README.md), D-405 to D-407 |
-| What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onwards), section 5 (milestones) |
+| What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onward), section 5 (milestones) |
 | How a user installs, updates and recovers | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
 | What a player does when something breaks (the short page) | [docs/when-something-goes-wrong.md](docs/when-something-goes-wrong.md) |
 | Which key signs the updates, where it is, how a version is signed, and what to do when a key is lost or stolen | [docs/update-keys.md](docs/update-keys.md) |
@@ -124,12 +124,15 @@ The repository map is in the [technical overview](docs/overview.md#repository-ma
 The documents use plain English with short, concrete sentences, exact names in backticks, and links to the evidence.
 They contain no marketing words. Say what was seen, where, and with which version. Say what was not shown, too.
 
-Write in the project's own voice, for a reader who knows nothing about how the work was organised:
+Write in the project's own voice, for a reader who knows nothing about how the work was organized:
 
 - **Use "we" or the passive:** "we measured", "decided on 2026-12-15". Do not write about "the owner", "the project lead" or "the
   user" as a third person. Where a rule needs the role, it is "the maintainer". The PC is "the development PC".
 - **Leave out how the work was scheduled:** no agents, sessions, threads, coordinators or usage limits. Write "a second review
   found". [The method](docs/overview.md#method) says once, for all documents, what a review is and that AI tools did most of them.
+- **Write American English** ([D-435](docs/decisions.md#d-435)): its spelling ("color", "canceled", "license"), its words ("check a box", "a period", "turn the menu
+  around") and its dates ("December 24, 2026"; 2026-12-24 stays as it is). `python3 -I tools/american.py files .` lists what is British, `python3 -I tools/american.py write .`
+  changes what it can, and the unit tests run the check. Names in code and file names, quotations, what other programs print and records keep their spelling.
 - **Keep what a reader needs to judge a result:** its level, the version, the evidence, and what was not shown. Something that was
   observed without a log stays "reported, not recorded"; it has no level and counts for nothing. A review inside the project is
   not an outside audit. Input driven by software is not a human tester: write "automated input". Where style and rule 2

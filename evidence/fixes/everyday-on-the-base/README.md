@@ -26,7 +26,7 @@ This record shows that (for item 14 only that the file is found). It does not sh
 | 6, the Bluetooth headset (opt-in) | WirePlumber 0.5.18, `wpctl settings` | `true` | `false` with the tweak on |
 | 10, sound that pops after a pause (opt-in) | WirePlumber on a made-up device that played two seconds of silence | `suspended` 7 s after the end | `idle` after 10 s with the tweak on |
 | 11, the cursor (opt-in) | systemd's generator | not set | `KWIN_FORCE_SW_CURSOR=1` with the tweak on. KWin did not run |
-| 14, the core dump limit | `systemd-analyze cat-config` | no limit set in any file | `[Coredump]`, `ProcessSizeMax=2G`, `ExternalSizeMax=2G`. The file is found; this command would list a misspelt key too |
+| 14, the core dump limit | `systemd-analyze cat-config` | no limit set in any file | `[Coredump]`, `ProcessSizeMax=2G`, `ExternalSizeMax=2G`. The file is found; this command would list a misspelled key too |
 | 6, 10, 11, the helper `tgos-tweak` | the base's Python 3.15.2 | - | turns each on and off, and leaves no file after "off" |
 
 ## What was read in the base on the way

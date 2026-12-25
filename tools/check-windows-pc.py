@@ -102,7 +102,7 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     if facts.get("firmware") == "uefi":
         add(OK, "Firmware mode", "UEFI")
     else:
-        add(FIX, "Firmware mode", "This PC starts in legacy BIOS (CSM) mode. TGOS needs UEFI: switch CSM off in firmware setup. Windows may not start any more then, "
+        add(FIX, "Firmware mode", "This PC starts in legacy BIOS (CSM) mode. TGOS needs UEFI: switch CSM off in firmware setup. Windows may not start anymore then, "
                                   "because it has to be converted first (mbr2gpt).")
     if "disks" in facts:                            # before the checks that end early: a PC without a TPM needs this line too
         out += assess_disks(facts["disks"])
@@ -374,7 +374,7 @@ def assess_games(rep: games.Report) -> tuple[list[str], dict]:
             lines.append(f"{heading}:")
             for m in group:
                 ac = ", ".join(games.ANTI_CHEAT_NAMES.get(a.lower(), a) for a in m.anti_cheat) or "not named"
-                via = f", played through {games.in_quotes([m.steam_name])}" if m.via else ", recognised by its name" if m.by_name else ""
+                via = f", played through {games.in_quotes([m.steam_name])}" if m.via else ", recognized by its name" if m.by_name else ""
                 lines.append(f"    {m.title} (anti-cheat: {ac}{via})")
     if not rep.listed and not rep.unsure:
         lines.append("None of your installed games is on TGOS's list of games with an anti-cheat.")

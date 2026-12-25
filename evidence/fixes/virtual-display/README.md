@@ -6,7 +6,7 @@
 
 `ujust setup-sunshine` can add an entry "Virtual Monitor" to Sunshine. A stream that is started with it gets a display of its own, with the size of the other device's screen. The base makes that display with KDE's `krfb-virtualmonitor` (`/usr/libexec/sunshine-start-vmon`).
 
-That program could be reached from the network. Nothing in the base uses that: Sunshine takes the picture from the desktop. The makers of the base get the details first. They are added here afterwards.
+That program could be reached from the network. Nothing in the base uses that: Sunshine takes the picture from the desktop. The makers of the base get the details first. They are added here afterward.
 
 ## What was done
 

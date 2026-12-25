@@ -1,4 +1,4 @@
-# Only in the sign-in screen's own account. Without it the screen stays black after an error of the sign-in program or of its KWin, or waits for ever, until somebody turns the PC off
+# Only in the sign-in screen's own account. Without it the screen stays black after an error of the sign-in program or of its KWin, or waits forever, until somebody turns the PC off
 [Unit]
 Description=Start the sign-in screen anew
 ConditionUser=plasmalogin

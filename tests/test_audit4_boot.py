@@ -1,5 +1,5 @@
 """Fourth audit (2026-12-16), part B: K-10's reading of GRUB's commands after the kernel (KI-147), ported from the
-auditor's proof tests (evidence/audit-2026-12-16-4/part-b/). UNIT on the policy's side; the GRUB behaviour is read in
+auditor's proof tests (evidence/audit-2026-12-16-4/part-b/). UNIT on the policy's side; the GRUB behavior is read in
 Fedora 45's GRUB source (rhboot fedora-45) as marked.
 
 B4-1 (KI-149): KI-147's rule rests on one premise: after the kernel's command line, every file that GRUB opens is opened
@@ -69,13 +69,13 @@ after it, exactly the published initrd's digest (from the theme load). Everythin
 Three forms of the same boot are tested:
 - `relabelled`: what a remote attester controlled by the owner sends. PCR 9's label (not digest-bound) is set to the path
   of the 'initrd' command. The log then differs from the genuine 0.1.8 log ONLY by PCR 8 commands before `linux`.
-- `http`: no relabelling at all, the firmware's own log: the initrd and the theme name the same file on the owner's HTTP
+- `http`: no relabeling at all, the firmware's own log: the initrd and the theme name the same file on the owner's HTTP
   server (`http` and `efinet` are built into Fedora's signed GRUB: from memory, THEORETICAL), which answers the first
   request with 404 and the second with the published initrd. The PCR 9 label then equals the 'initrd' argument.
 - `firmware-log`: the firmware's own log with a disk path: the PCR 9 label names the renamed file. K-10 still passes;
   only the label-based boot-path consistency (not digest-bound) notices.
 
-Correct behaviour asserted: K-10 must not pass, and the verdict must not be `met`, for a boot on which no file was given
+Correct behavior asserted: K-10 must not pass, and the verdict must not be `met`, for a boot on which no file was given
 to the kernel as its initrd. THEORETICAL on GRUB's side as marked above; UNIT on the policy's side.
 """
 from __future__ import annotations
@@ -308,7 +308,7 @@ def test_b4_2_control_both_on_root_or_both_on_the_kernels_device_are_accepted():
 # Form B (no gfxterm): an owner's entry `normal_exit; linux <published kernel> <protected line>; initrd <missing>`; the
 # `initrd` fails, normal mode ends, and at `grub rescue>` `load_env -f <renamed published initrd>` (PCR 9 only) and
 # `boot`. Over HTTP (kernel and initrd on the owner's server) the same-device rule holds and the firmware's own log needs
-# no relabelling. THEORETICAL on GRUB's side for the build flags (no --disable-cli) and the built-in modules.
+# no relabeling. THEORETICAL on GRUB's side for the build flags (no --disable-cli) and the built-in modules.
 CONFIG_FIRST, CONFIG_LAST = 38, 90          # the genuine first pass of the configuration (PCR 8 and PCR 9 records)
 KCMD = find(LOG, lambda e: e.pcr == 8 and e.data.startswith(b"kernel_cmdline: "))
 KFILE = [e.index for e in tcg.parse(LOG).by_pcr(9)][-2]           # the kernel file's PCR 9 record

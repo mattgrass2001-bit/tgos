@@ -10,7 +10,7 @@ payload's `ID_LIKE`. That list has `linux-firmware` and the Wi-Fi firmware. It d
 E-229).
 
 This folder holds image-builder v89.0.0's own definition files (`data/distrodefs/` of
-[osbuild/image-builder](https://github.com/osbuild/image-builder) at tag `v89.0.0`, Apache-2.0, the same licence as TGOS):
+[osbuild/image-builder](https://github.com/osbuild/image-builder) at tag `v89.0.0`, Apache-2.0, the same license as TGOS):
 the four files of the root, `fedora/imagetypes.yaml` and `bootc-generic/imagetypes.yaml`. Each was compared with the pinned
 binary and is byte for byte a part of it (E-270). The only change is four lines in `fedora/imagetypes.yaml`, which add four
 firmware packages to `bootc-rpm-installer`: three marked `# TGOS (KI-06)` for the graphics firmware (E-270), and one marked

@@ -12,7 +12,7 @@ an `ok` boot_aggregate seal):
 - an entry is judged by its template and digest, never by its name: a name can be a bare file name (ima_d_path falls
   back to the dentry name) and an entry of another kind can carry any name;
 - a file entry (no buffer field) must be the SHA-256 of a module file listed for the kernel K-10 matched;
-- a module that a release withdrew afterwards (`withdrawn_modules`: the SHA-256 of its file and of its contents, with a
+- a module that a release withdrew afterward (`withdrawn_modules`: the SHA-256 of its file and of its contents, with a
   reason, for a known flaw: TGOS-REV-1, D-134) is named as withdrawn, with the reason, in any list and whatever path a list
   gives it, and fails the check like an unknown module: firm only before anything opens the result;
 - a buffer entry named `init_module` must hold the SHA-256 of a listed module as the kernel received it (the

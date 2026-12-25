@@ -45,7 +45,7 @@ and [the requirements matrix](requirements-matrix.md)):
 |---|---|---|
 | **Technical incompatibility (TI)** | A Windows-only code path (e.g. a kernel-mode anti-cheat driver, the Windows NCrypt/TBS attestation APIs). | Partially: provide the Linux-native equivalent (eBPF LSM + systemd service; TPM quote + EK/AK). The *vendor* must port or accept it. |
 | **Platform security deficiency (PSD)** | A security property Windows has on-by-default that a stock Linux desktop does not *measure* or *enforce* (explicit lockdown, kexec disabled, IOMMU translating, measured command line). | **Yes** — this is TGOS's core work: configure it, and make it provable through measured boot. |
-| **Publisher authorization (PA)** | A decision only the publisher/anti-cheat vendor can make: recognising a distro signing key, accepting Linux-native evidence instead of Windows SIPA events, accepting the absence of an HVCI equivalent. | **No.** TGOS can only make the machine easy to verify and apply for listing. |
+| **Publisher authorization (PA)** | A decision only the publisher/anti-cheat vendor can make: recognizing a distro signing key, accepting Linux-native evidence instead of Windows SIPA events, accepting the absence of an HVCI equivalent. | **No.** TGOS can only make the machine easy to verify and apply for listing. |
 
 TGOS targets PSD in full, provides the Linux-native building blocks for TI, and is explicit that PA is out of
 its hands. A machine whose verdict is `met` (§9) is *configured and measured* to meet Epic's published
@@ -56,7 +56,7 @@ requirements; it is **not** "EAC-approved" — Epic's service makes its own deci
 
 - Never circumvent, patch out, deceive or disable anti-cheat; never fabricate attestation; never hide
   virtualization from software.
-- Virtual-hardware results (OVMF firmware, swtpm vTPM) are labelled **VIRTUAL**. A vTPM proves the software
+- Virtual-hardware results (OVMF firmware, swtpm vTPM) are labeled **VIRTUAL**. A vTPM proves the software
   path works; it does **not** establish physical platform trust ([research/R4 §F10](../research/R4-tpm-measured-boot.md)).
 - No new signing keys in the protected boot path: reuse upstream, already-listed distribution signing
   infrastructure (decision **D-002**). TGOS's own keys for update images (since 0.1.6, §7) are not in that path.
@@ -465,13 +465,13 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   this rule ([log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)), and the rule is in force after the update from 0.1.6,
   on a VM whose `policy.json` the lab had changed ([12 facts](../evidence/M5/0.1.7/judged-update.txt),
   [log](../evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt)). At the real address the rule has since accepted GitHub's signature
-  on an installed system, and refused a signature that matches no key of the PC (for the try, the PC's two public keys were
+  on an installed system, and refused a signature that matches no key of the PC (for this test, the PC's two public keys were
   replaced by another key) **[VERIFIED, virtual]** (E-056, [log](../evidence/M5/0.1.6/github-update.txt); on 0.1.7 again:
   E-059, [log](../evidence/M5/0.1.7/github-update.txt)). Not shown at the real address: that an unsigned image is refused.
   The lab shows that only with a rule of the same kind for its own registry and key (`lab/release-test.sh`, "Tested on
   0.1.7" below).
 - **Publication** **[IMPLEMENTED]** — `.github/workflows/image.yml` rebuilds the image on GitHub, must reach exactly the
-  digest that passed the lab's release test (`release/tested-images.json`), and only then signs it; moving `stable`, forwards
+  digest that passed the lab's release test (`release/tested-images.json`), and only then signs it; moving `stable`, forward
   or back, is a separate, manual step. The build is reproducible: the lab's rebuild with other file times gave the same image
   id ([check](../evidence/M4/0.1.7/desktop/reproducibility.txt)), and GitHub's builds for the tag `v0.1.7` gave the digests
   in `release/tested-images.json` (below). The ISOs are not reproducible. The scripts that sign and move `stable` ran in the
@@ -491,7 +491,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   by HTTPS only, because 0.1.5 does not know the keys) and loaded the tested 0.1.6 (`sha256:6f0df29a…`) from GitHub; after
   the restart it runs 0.1.6, follows `stable` with the rule in force, and `tgos status` says `met_on_virtual_tpm`. In the
   VM, the commands of `lab/github-update-test.sh` ran over ssh as root, not in the desktop. In the desktop, `hold`, its end
-  and the updater app's "Start update" were used by hand afterwards, in the VM installed from the delivered ISO of 0.1.6
+  and the updater app's "Start update" were used by hand afterward, in the VM installed from the delivered ISO of 0.1.6
   ("bootc / ostree" above, [record](../evidence/M5/0.1.6/by-hand-public/README.md)). 0.1.7 was published the same way, the
   same day. GitHub's first run for the tag `v0.1.7` (48595610499) built both images identical to the tested digests but
   uploaded them to the developer address, because of a fault in the workflow's expression for that address; its sign job
@@ -522,7 +522,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   [record](../evidence/M5/0.1.5/by-hand/README.md)). The 0.1.6 ISO is built the same way
   ([artifacts](../evidence/M4/0.1.6/iso/artifacts.txt), [finishing step](../evidence/M4/0.1.6/iso/iso-interactive-finish.txt))
   and was installed by hand as well, on a VM with an empty disk for TGOS and one with the partitions Windows 11 makes: neither
-  disk was ticked, the one not chosen was unchanged bit by bit after the installation and again after the first start,
+  disk was selected, the one not chosen was unchanged bit by bit after the installation and again after the first start,
   `sudo tgos status` said `met_on_virtual_tpm`, the update source is `ghcr.io/mattgrass2001-bit/tgos:stable`, and the installed
   image has the digest that GitHub signed **[VERIFIED, virtual]** (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)).
   The 0.1.7 ISO is built the same way ([artifacts](../evidence/M4/0.1.7/iso/artifacts.txt),
@@ -541,7 +541,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   ([D-114](decisions.md#d-114), [image/README.md](../image/README.md#installation-media)).
   The lab installed the unattended variant of 0.1.7 without a person, in German and with the real MokManager step:
   `met_on_virtual_tpm` locally and remotely **[VERIFIED, virtual]** (E-057,
-  [judgement](../evidence/M5/0.1.7/iso/judged-install.txt), [log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)). Both
+  [judgment](../evidence/M5/0.1.7/iso/judged-install.txt), [log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)). Both
   hands-on sessions (0.1.5 and 0.1.6) were automated input with mouse and keyboard, no human tester.
 - **Tested on 0.1.7** **[VERIFIED, virtual]** (E-057, [summary](../evidence/M5/0.1.7/summary.txt)), with the lab's own
   registry and key: signed update from 0.1.6, rollback and roll-forward, each boot attested `met_on_virtual_tpm`
@@ -549,7 +549,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   ([6 facts](../evidence/M5/0.1.7/judged-negative.txt)); and leaving TGOS with `bootc switch` to stock Bazzite, which removes
   the protected parameters, the TGOS software and the General entries, and coming back with `bootc rollback`, which restores
   them ([10 facts](../evidence/M5/0.1.7/judged-leave.txt)). An update from GitHub's registry is not part of this; it was
-  tested on its own afterwards ("Publication" above).
+  tested on its own afterward ("Publication" above).
 - **Limits that stay in 0.1.7** — the first change of a PC from 0.1.5 to the project's address is protected by HTTPS only,
   because 0.1.5 does not know the keys. An older signed version is accepted, up to 0.1.10; the version after it removes one that an
   update brings ([D-304](decisions.md#d-304)). A PC with local rpm-ostree changes gets an older version only within the same Bazzite base: it is updated by
@@ -584,7 +584,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   [D-112](decisions.md#d-112), UNIT; seen in a lab VM, E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md)).
   Also since 0.1.9, the running version's next starts are counted from the moment when greenboot's check has passed
   ([D-135](decisions.md#d-135), [D-176](decisions.md#d-176), UNIT): `tgos-count-after-check.service` starts the count, and
-  `tgos-failed-updates unfinalized` settles it at every start before greenboot's check, so that a power cut at any moment of the way
+  `tgos-failed-updates unfinalized` settles it at every start before greenboot's check, so that a power loss at any moment of the way
   back does not bring the broken version back. A kernel panic restarts the PC until the start's check has passed
   ([D-130](decisions.md#d-130), VIRTUAL), and after it without being counted ([D-250](decisions.md#d-250), for the version after 0.1.10). Since 0.1.8 (E-087,
   [D-036](decisions.md#d-036)) `tgos-failed-updates` remembers a version that greenboot took back, so that the daily update does not

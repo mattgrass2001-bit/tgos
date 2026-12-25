@@ -5,7 +5,7 @@
 driver was not traced ([what a card showed](../../amdgpu-async-flip-full-card.md#what-a-card-showed-e-446)). The fault, who meets it and what has to be done before sending: [amdgpu-async-flip-full-card.md](../../amdgpu-async-flip-full-card.md). An LLM found the bug by reading and wrote
 the change, the tests and the changelog.
 
-The patch and the two `kunitconfig` files are kernel code under the kernel's licence, GPL-2.0-only, not under this repository's Apache-2.0 ([D-098](../../../decisions.md#d-098)).
+The patch and the two `kunitconfig` files are kernel code under the kernel's license, GPL-2.0-only, not under this repository's Apache-2.0 ([D-098](../../../decisions.md#d-098)).
 
 ## What the patch changes
 

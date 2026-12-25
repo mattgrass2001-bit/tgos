@@ -10,7 +10,7 @@ system.conf with its <include> and <includedir> entries, the files of a folder i
 mandatory in that order, the last rule that fits a message deciding. It then asks, for the methods of these services, whether a caller may send it and own the name:
   * root must be allowed both, and a member of wheel must be allowed to call (otherwise the service stops working for the person at the screen), but for the four of systemd;
   * nobody else may do either: a user in no group but their own, every user and group that a policy names, and anybody at the console.
-It errs towards finding too much: a condition of an <allow> that this check does not know counts as met, and a <deny> with such a condition does not count (dbus-broker, the program
+It errs toward finding too much: a condition of an <allow> that this check does not know counts as met, and a <deny> with such a condition does not count (dbus-broker, the program
 that runs the bus, leaves such a rule out). A <policy> that it cannot place stops the build.
 
 Every other name that an ordinary program may ask for more than reading stands in bus-answers.txt, with who decides there. A new one stops the build until somebody has read it.

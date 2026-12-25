@@ -184,4 +184,4 @@ def test_what_the_desktop_brings_back_is_never_shown_as_the_state_of_the_new_mod
     assert not any(g.attested for g in m.games.items)
     assert old["result"]["boot"]["mode"] == first and old["boot_id"] != pc.boot_id       # it is still there, unchanged
 
-    assert pc.helper("attest").returncode in (0, 1) and attested_in(then)                # normal use afterwards
+    assert pc.helper("attest").returncode in (0, 1) and attested_in(then)                # normal use afterward

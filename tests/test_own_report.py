@@ -80,7 +80,7 @@ def test_a_pc_that_keeps_its_record_back_gets_no_yes(words, kw, why):
 
 def test_a_line_that_switches_the_recording_off_gets_no_yes_either():
     """systemd runs the initrd's measurement only for its own reading of tgos.mode=protected; K-10 takes the kernel's. Between them the
-    initrd records nothing, and root could write the whole sequence afterwards."""
+    initrd records nothing, and root could write the whole sequence afterward."""
     argv = [{"tgos.mode=protected": "tgos.mode=protectedx"}.get(w, w) for w in T.ARGV]
     c, v = judge(boot(), RECORDS, argv=argv)
     assert c["K-10"].status == PASS and v["unverified"] == ["K-5", "IO-1"] and "ConditionKernelCommandLine" in c["IO-1"].detail

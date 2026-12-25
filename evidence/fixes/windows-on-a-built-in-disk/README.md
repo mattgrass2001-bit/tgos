@@ -33,14 +33,14 @@ For an SD card or a USB disk with ext4, btrfs, f2fs, FAT or exFAT nothing change
 - A card or USB disk with NTFS that a sleeping Windows still uses can be read, and not written to, until Windows was shut down completely (Shift and "Shut down"). Before, a card without a sleeping Windows' own memory file on it could be written to,
   at the price of what Windows had not saved.
 - The same holds for one that was pulled out of a running Windows without "Eject". The driver's source (`libntfs-3g/volume.c`) says that Windows leaves the same mark in both cases, version 2.0 of the journal, "when access to the file system is
-  terminated abruptly by unplugging or power cut, so mounting is also rejected after such an event". The way out is to plug it into Windows once more and eject it there **[UNTESTED]**.
+  terminated abruptly by unplugging or power loss, so mounting is also rejected after such an event". The way out is to plug it into Windows once more and eject it there **[UNTESTED]**.
 
 ## What this does not do
 
 - It does not repair what an earlier version did. `ntfsfix`'s manual says that it schedules a check by Windows for its next start.
 - A disk that is opened by hand in the file manager was not looked at here. KDE's file manager mounts through `udisks`, without `ntfsfix`.
 - `ujust` recipes and programs that a person starts to repair a disk are left as they are.
-- A SATA disk with the name `steamgames` that is not at USB (built in, at eSATA, or in a Thunderbolt case) is not mounted by this script any more. With ext4 or btrfs the base's service for built-in drives (`ublue-os-media-automount.service`) mounts it at the
+- A SATA disk with the name `steamgames` that is not at USB (built in, at eSATA, or in a Thunderbolt case) is not mounted by this script anymore. With ext4 or btrfs the base's service for built-in drives (`ublue-os-media-automount.service`) mounts it at the
   next start. With NTFS, exFAT, FAT or f2fs it opens with a click **[UNTESTED]**.
 - That service still mounts the named ext4 and btrfs partitions of built-in SSDs and hard disks at each start. It touches neither NTFS nor FAT.
 - A system that is installed on an SD card is still treated as a card.

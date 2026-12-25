@@ -77,5 +77,5 @@ What is lost is the bare name of a computer that only LLMNR knew.
 
 **Not shown:** a network drive, a printer and a Windows PC in a real network; IPv6; how many people use bare names without a router that knows them.
 
-**Review.** A second reader, who did not write the change, found the setting right: nothing in the base undoes it, and a connection cannot be less strict. Three things were changed after it. The texts had said that no computer is asked any more, which is not true for Samba. They had said that
+**Review.** A second reader, who did not write the change, found the setting right: nothing in the base undoes it, and a connection cannot be less strict. Three things were changed after it. The texts had said that no computer is asked anymore, which is not true for Samba. They had said that
 every name that the router knows stays, which needs the network's domain. And the VM case would have passed on a PC that is silent for another reason; it now also takes the setting away and expects the question.

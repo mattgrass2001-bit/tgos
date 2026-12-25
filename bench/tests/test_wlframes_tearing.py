@@ -256,7 +256,7 @@ class Compositor(threading.Thread):
     def wl_surface_commit(self, obj):
         pending, self.surface = self.surface, {"buffer": None, "frame": None, "feedback": [], "damage": [], "destination": self.surface["destination"], "hint": self.surface["hint"]}
         self.now = {"destination": pending["destination"], "hint": pending["hint"]}
-        if self.first_commit is None:                                         # the window's first commit has no picture; the compositor answers with what the window shall be
+        if self.first_commit is None:                                         # the window's first commit has no picture; the compositor answers with what the window should be
             if pending["buffer"] is not None:
                 raise Refused("a picture was attached before the first configure")
             self.first_commit = len(self.requests)
@@ -360,7 +360,7 @@ def test_a_new_size_is_taken_and_a_window_that_is_no_longer_the_active_one_is_se
     assert lines[-1].endswith(" fullscreen=1 activated=0 width=0 height=0")   # the caller sees that the window is not the active one, and so is not shown with tearing
     lost = next(i for i, x in enumerate(lines) if x.endswith("activated=0 width=2560 height=1440"))
     after = [kind for _, kind in rows(lines[lost + 3:])]
-    assert set(after) == {"7"} and len(after) > 5 and "6" in [kind for _, kind in rows(lines[:lost])]          # with tearing while it was active, at the refresh afterwards
+    assert set(after) == {"7"} and len(after) > 5 and "6" in [kind for _, kind in rows(lines[:lost])]          # with tearing while it was active, at the refresh afterward
     assert r["tearing"] == sum(kind == "6" for _, kind in rows(lines)) == int(lines[-1].split("tearing=")[1].split()[0]) > 10
     assert vramfull.no_tearing(tmp_path / "out.csv", 0) == "no tearing: the test's window is not the active one, and KWin tears only for the active window"
 

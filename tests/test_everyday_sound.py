@@ -1,4 +1,4 @@
-"""Everyday annoyances 17 and 18 of docs/linux-annoyances.md: a PlayStation controller on a USB cable does not take over the PC's sound, and the PC's analog sound chip stays awake on mains power, to avoid a pop
+"""Everyday annoyances 17 and 18 of docs/linux-annoyances.md: a PlayStation controller on a USB cable does not take over the PC's sound, and the PC's analog sound chip stays awake on AC power, to avoid a pop
 after a pause. UNIT: the script runs on a made-up /sys, and the build step on copies of the base's lines. The base's own TuneD and WirePlumber ran with these files on made-up devices in a cloud container
 (evidence/fixes/everyday-sound/on-the-base.sh, E-290); nothing here ran on a PC."""
 from __future__ import annotations

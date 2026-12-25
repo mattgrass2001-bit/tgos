@@ -407,7 +407,7 @@ bool Frame::init()
     const DecoratedWindow *w = window();
     const DecorationSettings *s = settings().get();
 
-    // several things change together when a window is maximized or the settings are read again: the buttons are placed once, afterwards
+    // several things change together when a window is maximized or the settings are read again: the buttons are placed once, afterward
     m_place.setSingleShot(true);
     m_place.setInterval(0);
     connect(&m_place, &QTimer::timeout, this, &Frame::placeButtons);

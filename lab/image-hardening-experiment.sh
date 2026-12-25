@@ -84,7 +84,7 @@ gssh 'sudo bash -s' <<<"$ATTACK"
 step "PROTECTED: gaming-relevant sanity: unprivileged user caps untouched, sudo/pkexec/systemd-run work"
 gssh 'grep -E "Cap(Inh|Prm|Eff|Bnd|Amb)" /proc/self/status; sudo true && echo "sudo ok"; sudo systemd-run --quiet --wait --pipe true && echo "systemd-run ok"'
 
-step "GENERAL (marker removed): unit skipped, stock behaviour"
+step "GENERAL (marker removed): unit skipped, stock behavior"
 gssh 'sudo grubby --update-kernel=ALL --remove-args=tgos.mode=protected'
 reboot_wait || exit 1
 gssh 'sudo systemctl status --no-pager tgos-protected-hardening.service 2>&1 | sed -n "1,4p"'

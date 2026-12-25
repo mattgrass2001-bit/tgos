@@ -54,7 +54,7 @@ check). The tests model both with and without the glued `save_env` line of fact 
 ## Costs and limits (also in D-112)
 
 - **False "did not finish":** a version that works but whose first four starts all end before greenboot's check passes (switched off at
-  the login screen four times, power cuts) is left and skipped like a failed one until the next version. Each pass through GRUB counts,
+  the login screen four times, power losses) is left and skipped like a failed one until the next version. Each pass through GRUB counts,
   also the "UEFI Firmware Settings" entry and TGOS's key entry. Windows does not: TGOS starts it through the firmware.
 - **Same id:** an update that changes only kernel parameters has the running version's id. It is counted, but when the count ends
   greenboot sees its own deployment, the old entry's check passes and clears the count, and the next start is the hanging entry again,

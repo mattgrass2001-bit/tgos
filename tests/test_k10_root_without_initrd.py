@@ -1,6 +1,6 @@
 """KI-150 (E-253, D-125): K-10 passed for a boot whose kernel GRUB started without the published initrd, through a third
 unmeasured reader in GRUB, and the kernel could then run a program of the owner's choice. UNIT on the policy's side; the
-GRUB and kernel behaviour is read in the sources named below (THEORETICAL: not run on any GRUB or kernel).
+GRUB and kernel behavior is read in the sources named below (THEORETICAL: not run on any GRUB or kernel).
 
 The third reader (a search of Fedora 45's signed GRUB, rhboot/grub2 branch fedora-45 at 4f81722a, after KI-149):
 GRUB's `for` loop assigns its variable without measuring anything. grub-core/script/execute.c
@@ -149,7 +149,7 @@ def test_ki150_for_loop_boot_with_a_root_the_kernel_mounts_must_not_pass_k10(for
 
 @pytest.mark.parametrize("label", [None, MISSING])
 def test_ki150_both_labels_must_not_pass_k10(label):
-    """GRUB's own log (the label names command.lst) and a log relabelled by the owner's attester (the label names the
+    """GRUB's own log (the label names command.lst) and a log relabeled by the owner's attester (the label names the
     `initrd` argument): the label is not digest-bound and K-10 does not read it."""
     checks, _, _ = local(boot("root=" + KERNEL_MOUNTS["partuuid"], label=label))
     assert checks["K-10"].status != "pass", checks["K-10"].detail

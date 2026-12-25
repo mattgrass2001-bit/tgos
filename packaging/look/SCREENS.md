@@ -9,7 +9,7 @@ and when the five points at the end hold.
 | **fits** | Another maker's program with TGOS's colors, icons, letters, buttons and frames; nothing in it looks older than the rest |
 | **colors** | It has TGOS's colors and icons, and still the shape that KDE or GNOME gave it |
 | **old** | Nothing of TGOS is in it |
-| **hidden** | Not in the menus of a new installation any more; the program stays |
+| **hidden** | Not in the menus of a new installation anymore; the program stays |
 | **stays** | Another maker's face, on purpose: a store, a launcher, a game, the PC's own firmware |
 
 The numbers in "Part" are the pieces of work that can be done side by side: **1** app style, **2** windows, **3** sign-in and lock, **4** messages and pop-ups, **5** apps not made by KDE, **6** before the desktop, **7** everyday apps and

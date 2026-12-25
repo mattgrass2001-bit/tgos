@@ -43,7 +43,7 @@ the number of starts is smaller.
 
 | Case | Row of the list | Result |
 |---|---|---|
-| [`the-worst-possible-tuesday`](release-build/the-worst-possible-tuesday.txt), five rounds | 11.4 | 45 of 45. In each round the PC slept in the middle of an update on a nearly full disk with a busy memory, over the updater's lock against sleep, then the network and the power went. The version before started healthy, and the next good update arrived |
+| [`the-worst-possible-tuesday`](release-build/the-worst-possible-tuesday.txt), five rounds | 11.4 | 45 of 45. In each round the PC slept in the middle of an update on a nearly full disk with a busy memory, over the updater's lock against sleep, then the network and the power went out. The version before started healthy, and the next good update arrived |
 | [`steam-and-a-windows-program-start`](release-build/steam-and-a-windows-program-start.txt) | D-221, D-222 | 9 of 9. Steam showed its sign-in window and still ran a minute later, a 64-bit and a 32-bit Windows program ran with Proton, and so did a container. No program asked for `io_uring`, and no closed module was loaded. Nobody signed in, and no game was started |
 | [`services-go-and-come`](release-build/services-go-and-come.txt) | 7.2, 7.4, 7.14 | 6 of 6 |
 | [`the-dashboard-ends`](release-build/the-dashboard-ends.txt) | 7.1 | 5 of 5 |
@@ -102,7 +102,7 @@ commit (`g9fc421a`, image id `1836c76d...`). It has no NVIDIA card, so `nvidia-c
 
 | Case | Row of the list | Result |
 |---|---|---|
-| [`a-single-version-that-fails-its-check`](release-build/a-single-version-that-fails-its-check.txt) | 1.3 | 4 of 4. The only version failed its check, and it still started each of the three times it was started by hand afterwards |
+| [`a-single-version-that-fails-its-check`](release-build/a-single-version-that-fails-its-check.txt) | 1.3 | 4 of 4. The only version failed its check, and it still started each of the three times it was started by hand afterward |
 
 ### Hardware that changes or fails
 
@@ -168,7 +168,7 @@ VM did not run the version that the case begins with, although that version had 
 
 ## On the developer build of `6294a11e`
 
-This build has the whole base (kernel 7.3.9, GRUB 2.12-84), but it still called itself 0.1.9, and it lacked the repairs that came afterwards
+This build has the whole base (kernel 7.3.9, GRUB 2.12-84), but it still called itself 0.1.9, and it lacked the repairs that came afterward
 (KI-235 for full disks, TGOS's icon). [Run 51196414541](https://github.com/mattgrass2001-bit/tgos/actions/runs/51196414541), 2026-12-22 and 23. The outputs are in [earlier-build/](earlier-build/): 22 cases. 21 passed. One failed for a reason outside TGOS, `the-worst-possible-tuesday`, below.
 
 Four more answers of this run are not counted, because the run was asked wrongly or a case did not know 0.1.9:
@@ -182,7 +182,7 @@ Four more answers of this run are not counted, because the run was asked wrongly
 ### Why the worst possible Tuesday failed
 
 Five times the PC was to be sent to sleep in the middle of an update, although the updater holds a lock against sleep, and five times it stayed awake
-([output](earlier-build/the-worst-possible-tuesday.txt), 40 checks passed, 5 failed). The power cut, the network that goes and the update that breaks off were
+([output](earlier-build/the-worst-possible-tuesday.txt), 40 checks passed, 5 failed). The power loss, the network that goes and the update that breaks off were
 as expected in every round, and so was the next good update.
 
 The case asks for the sleep as root with `systemctl suspend --check-inhibitors=no`. systemd asks polkit whether the caller may ignore the locks, also for root.

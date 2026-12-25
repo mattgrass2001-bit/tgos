@@ -10,7 +10,7 @@ When the desktop's lock page can't be loaded, `kscreenlocker_greet` shows a smal
 not lock the user out of the system". That page never opens the PC. The right password is typed, Return is pressed, and nothing follows.
 
 `PamAuthenticator::promptInternal()` (`greeter/pamauthenticator.cpp`) emits `promptForSecret` first and keeps the question that the answer
-belongs to afterwards:
+belongs to afterward:
 
 ```cpp
         Q_EMIT promptForSecret(msg);

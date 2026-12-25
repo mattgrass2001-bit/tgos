@@ -428,7 +428,7 @@ def test_a_game_that_went_with_the_desktop_and_the_card_is_one_message_at_the_lo
 
 @pytest.mark.parametrize("says", [X.STAYS_AWAY, X.KEEP_RUNNING])
 def test_a_login_makes_the_advice_about_the_taskbar_old(pc, monkeypatch, says):  # noqa: F811
-    """"Log out and in again" is what the person has just done, and "your open programs keep running" isn't so any more."""
+    """"Log out and in again" is what the person has just done, and "your open programs keep running" isn't so anymore."""
     p = P.Problem("program", P.make_id("program/desktop", time.time() - 600), P.utc(time.time() - 600), "The taskbar crashed", f"The program behind the taskbar crashed. {says}")
     P.save(p, P.user_dir(pc.home))
     with monkeypatch.context() as m:

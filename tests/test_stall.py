@@ -247,7 +247,7 @@ def test_no_descendant_stays_stopped_when_the_tool_is_ended(tmp_path):
 def test_a_process_whose_name_is_no_text_does_not_break_the_tool(tmp_path):
     """The tool reads /proc/PID/stat of every process of the machine, and the name in it is bytes: any 15 of them, also a letter cut in the middle. Seen on 2026-12-23:
     one such process somewhere on the machine ended every run under the tool with a UnicodeDecodeError, and the test runs went on without it."""
-    name = os.fsencode(tmp_path) + b"/\xc3(x)"                # no UTF-8, and with brackets of its own
+    name = os.fsencode(tmp_path) + b"/\xc3(x)"                # no UTF-8, and with parentheses of its own
     os.symlink(sys.executable, name)
     other = subprocess.Popen([name, "-I", "-c", "import time; print(1, flush=True); time.sleep(60)"], stdout=subprocess.PIPE)
     try:

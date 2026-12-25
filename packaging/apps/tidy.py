@@ -113,7 +113,7 @@ def requests(root: Path) -> None:
 
 
 def store(root: Path) -> None:
-    """check.py stops the build when they are not in the list afterwards."""
+    """check.py stops the build when they are not in the list afterward."""
     file = root / "usr/share/ublue-os/bazaar/blocklist.yaml"
     if file.is_file():
         text = file.read_text()

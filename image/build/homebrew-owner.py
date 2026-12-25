@@ -4,7 +4,7 @@
 usage: homebrew-owner.py [ROOT]
 
 The base puts Homebrew into /home/linuxbrew, and gives the folder to the first account. This has three files of the base ask /usr/libexec/tgos/tgos-own-homebrew before they run anything from
-there, and takes the folder out of sudo's list. It also switches off the part of the daily update (uupd) that updates Homebrew's programs: tgos-homebrew-update.service does that afterwards,
+there, and takes the folder out of sudo's list. It also switches off the part of the daily update (uupd) that updates Homebrew's programs: tgos-homebrew-update.service does that afterward,
 and is never root.
 The build stops when one of the three is no longer the one that was read (AS_READ), or when another file of the system names the folder. Whoever stops here reads the file, looks as whom it
 runs what lies there, and writes the new SHA-256 into AS_READ or KNOWN.
@@ -36,7 +36,7 @@ KNOWN = {
     "usr/lib/systemd/system/brew-setup.service": "ad316e350174a0f0bae6123a952cb669a94a0711371ef08da5f3ad2d49599a6e",                   # as root, at the very first start, before the folder belongs to anybody
     "usr/lib/systemd/system/brew-update.service": "2f9c468f514e9f02e156cf5261ffc4c54c9cd17989574fedbd05343dfd353262",                  # as the first account, and not switched on
     "usr/lib/systemd/system/brew-upgrade.service": "6919926f2a4661b1b1777b2706eda1638a6d5fa7241f7277a75ea123d4cc761b",                 # the same
-    "usr/share/ublue-os/bazaar/hooks.py": "8bc295e4d8285e81d5f8d3fad2d7298261840e05df5aa1364e505845ee603145",                          # a click in the shop for programs
+    "usr/share/ublue-os/bazaar/hooks.py": "8bc295e4d8285e81d5f8d3fad2d7298261840e05df5aa1364e505845ee603145",                          # a click in the app store
     "usr/share/ublue-os/just/20-clean.just": "57c61d7bb448922e5bec8f5f62c8b4f65a7c8884c40b77c397ae9c823efdc523",                       # `ujust`
     "usr/share/ublue-os/just/82-bazzite-apps.just": "dda5c6880c472bee165217f2163b182e2b8856b8552db1dda8a71d0f99c90bb7",                # the same
     "usr/share/ublue-os/just/82-bazzite-sunshine.just": "ddb669d79e8bf2f74f22a859b0b93065eb553b3dad2a97bcc5c482e63e979335",            # the same

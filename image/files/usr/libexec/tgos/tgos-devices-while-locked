@@ -120,7 +120,7 @@ def description(device: Path) -> tuple[str, str, str]:
     """What a device says about itself, and the port at which it is."""
     try:
         said = (device / "descriptors").read_bytes()
-        said = said[:12] + said[14:]                                            # without its version: some Bluetooth adapters come back with another one until they have got their program again
+        said = said[:12] + said[14:]                                            # without its version: some Bluetooth adapters come back with another one until they have gotten their program again
     except OSError:
         said = os.urandom(16)                                                   # it has just gone: like no other
     return device.name, hashlib.sha256(said).hexdigest(), read(device / "serial")
@@ -253,7 +253,7 @@ class Bus:
                 elif me not in self.passed:
                     if driver(d) not in ("", *alone):                           # it came before the bus was closed, in a sleep that began with the locking
                         write(d / "driver/unbind", d.name)
-                        print(f"{d.name} ({' '.join(self.description(d)[1:])}) has no driver any more, and waits until the PC is unlocked", flush=True)
+                        print(f"{d.name} ({' '.join(self.description(d)[1:])}) has no driver anymore, and waits until the PC is unlocked", flush=True)
                     if alone:
                         self.give(d, *alone)
 

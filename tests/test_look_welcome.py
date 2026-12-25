@@ -57,7 +57,7 @@ def entry(path):
 
 @pytest.fixture
 def sign_in(tmp_path):
-    """plasma-workspace/env/tgos-first-sign-in.sh as startplasma reads it: in a shell that goes on afterwards."""
+    """plasma-workspace/env/tgos-first-sign-in.sh as startplasma reads it: in a shell that goes on afterward."""
     script, shipped, home = tmp_path / "tgos-first-sign-in.sh", tmp_path / "steam-at-sign-in.desktop", tmp_path / "a home"
     text = (ENV / "tgos-first-sign-in.sh").read_text()
     assert text.count("/usr/share/tgos/steam-at-sign-in.desktop") == 1 and str(welcome.STEAM) == "/usr/share/tgos/steam-at-sign-in.desktop"
@@ -126,10 +126,10 @@ def test_a_button_is_called_by_its_whole_name():
     text = (FILES / "usr/libexec/tgos/welcome").read_text()
     calls = []
     button = type("Button", (), {"reset_relation": lambda self, what: calls.append(what), "update_property": lambda self, what, value: calls.append((*what, *value))})()
-    ns = {"Gtk": type("Gtk", (), {"AccessibleRelation": type("R", (), {"LABELLED_BY": "labelled by"}), "AccessibleProperty": type("P", (), {"LABEL": "label"})})}
+    ns = {"Gtk": type("Gtk", (), {"AccessibleRelation": type("R", (), {"LABELLED_BY": "labeled by"}), "AccessibleProperty": type("P", (), {"LABEL": "label"})})}
     exec(compile(ast.Module([x for x in ast.parse(text).body if getattr(x, "name", "") == "named"], []), "welcome", "exec"), ns)
     ns["named"](button, "Open the Store")
-    assert calls == ["labelled by", ("label", "Open the Store")] and 'named(button, f"Open {what}")' in text and 'named(self.install, "Install Heroic")' in text
+    assert calls == ["labeled by", ("label", "Open the Store")] and 'named(button, f"Open {what}")' in text and 'named(self.install, "Install Heroic")' in text
 
 
 def test_steam_waits_for_the_welcome_and_an_old_account_keeps_its_own(sign_in):

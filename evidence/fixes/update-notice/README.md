@@ -41,7 +41,7 @@ title was a rollback done by hand.
   the note of this start. It reads the note only if root alone could have written it (`sources.read_root_json`), and only if the
   note names this start's boot id. Then it shows one notice, with no button. It shows one notice per start and login, with a
   mark of its own in `$XDG_RUNTIME_DIR`.
-  The status notice's code now shares the wait and the mark with it, and its behaviour is unchanged.
+  The status notice's code now shares the wait and the mark with it, and its behavior is unchanged.
 
 What the person reads:
 

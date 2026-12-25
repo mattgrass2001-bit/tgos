@@ -2,7 +2,7 @@
 Description=TGOS Protected Gaming Mode: IOMMU domain type lock self-test (fresh process after the bounding-set drop)
 Documentation=file:///usr/share/doc/tgos/image-README.md
 # Started only by tgos-protected-hardening.service (`systemctl start`, which reaches PID 1 without D-Bus), so that
-# the test runs in a process PID 1 created after removing CAP_SYS_RAWIO from its bounding set. Read-only towards
+# the test runs in a process PID 1 created after removing CAP_SYS_RAWIO from its bounding set. Read-only toward
 # the IOMMU (see the --selftest branch of /usr/libexec/tgos/tgos-protected-hardening); result in
 # /run/tgos/protected-selftest.txt. Not linked into any target.
 ConditionKernelCommandLine=tgos.mode=protected

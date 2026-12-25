@@ -8,7 +8,7 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # boot_success=0, greenboot's trigger naming it). A start that passes greenboot's check ends the count; after four starts that
 # do not, GRUB starts the previous version and greenboot makes it the default. A loaded update is `arm`'s (D-112), in
 # greenboot's own trigger unit. Since D-176 tgos-count-after-check.service starts the same count as soon as the check has passed, so that
-# a session without a shutdown (a power cut) is covered too; here it is set again for the boot menu as it is at the shutdown.
+# a session without a shutdown (a power loss) is covered too; here it is set again for the boot menu as it is at the shutdown.
 #
 # Ordering: at a shutdown systemd applies the inverse of the After=/Before= ordering: "if a unit is configured with After= on
 # another unit, the former is stopped before the latter if both are shut down" (systemd.unit(5)). The order in which units

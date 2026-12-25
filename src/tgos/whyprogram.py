@@ -15,7 +15,7 @@ Who is told, and of what:
 
 A program that ends with an error code without crashing is not told: a dialog that is canceled does the same. A Windows program can crash without a record, because Wine catches the fault.
 
-Of the PC it reads systemd's journal, the entries of the app menu, and what systemd knows about a unit. As in tgos.whygame, no program is opened, traced or signalled (D-256), every text of a program is
+Of the PC it reads systemd's journal, the entries of the app menu, and what systemd knows about a unit. As in tgos.whygame, no program is opened, traced or signaled (D-256), every text of a program is
 cleaned and stands in quotation marks, and a cause that is only likely is called that."""
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ EARLIER = 60              # seconds before the first one in which the desktop's 
 LOG_LATE = 20             # seconds after the end of a game's unit in which Steam's log must have it too
 ASK = 300                 # seconds between two questions whether the unit of a game still runs; the first ones come sooner
 AT_LOGIN, ANEW = 15, 45   # so many seconds before its own start the watcher looks for crashes: at a login, and when systemd has started it again (RestartSec=30)
-MANY, MANY_SECONDS, QUIET = 6, 600, 60        # after so many checks in ten minutes the next one waits a minute: a service can crash and start again for ever
+MANY, MANY_SECONDS, QUIET = 6, 600, 60        # after so many checks in ten minutes the next one waits a minute: a service can crash and start again forever
 GOING = 5, 4              # seconds between two looks at a program that seems to go on, and how many: its other processes can take a while to end
 AGAIN = 3600              # seconds in which a second crash of the same program is only saved: some crash whenever they are closed
 A_DAY = 3                 # ... and so many of its crashes are told in a day
@@ -51,7 +51,7 @@ TOGETHER = 10             # seconds: several processes of one program that crash
 AT_ONCE = 4               # messages about programs in ten minutes
 ON_DAYS, DAYS = 3, 14     # on the third day of so many that a program is told, the notice says that it is the last: whoever can't do without the program knows it by now
 OPEN = 120                # seconds in which Epic's launcher can still write down that a game has ended: it waits until everything of the game has closed
-STALE = 3600              # a notice that waited behind a full screen for longer than this is not shown any more
+STALE = 3600              # a notice that waited behind a full screen for longer than this is not shown anymore
 CLOSING_TIME = 150        # seconds after systemd was asked to stop a unit in which a crash in it belongs to that
 ENDED = 30                # ... and after somebody ended a program that didn't respond, in which a crash of another process of it does
 WOKE = 60                 # seconds after the PC woke up

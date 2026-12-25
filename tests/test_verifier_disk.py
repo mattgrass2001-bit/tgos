@@ -1,7 +1,7 @@
 """The development verifier's disk use is bounded (threat model section 4.5, "fill the verifier's disk"; D-108, E-217).
 
 Before E-217 the verifier kept every appraised evidence body (up to 32 MiB each) and every signed result in
-<state>/results/ for ever, and appended a line to <state>/audit.jsonl for every refused request: one client address
+<state>/results/ forever, and appended a line to <state>/audit.jsonl for every refused request: one client address
 stored 1.6 GiB in 30 s (evidence/fixes/round4b/protocol/psess_appraisal_load.txt). Now results/ has a size limit (the
 oldest files go first, also those from before a restart), an evidence body larger than the whole limit is not kept, and
 audit.jsonl is rotated at a size limit with a fixed number of old files.

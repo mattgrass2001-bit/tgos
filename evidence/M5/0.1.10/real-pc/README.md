@@ -8,7 +8,7 @@ folder is here: no package names, no UUIDs, no TPM handles, no EK certificate.
 ## The load ([load/go.log](load/go.log), [tools/go-0110.sh](tools/go-0110.sh))
 
 19:24 to 19:31 UTC, with `sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.10` (`bootc switch`
-refuses on a PC with added packages, KI-08). Checked afterwards: the loaded deployment has 0.1.10's reference, digest and version, and the
+refuses on a PC with added packages, KI-08). Checked afterward: the loaded deployment has 0.1.10's reference, digest and version, and the
 same number of added packages; the next start has all 17 words of Protected Gaming Mode and the 25 words that the PC had before, and no
 other new word. `tgos-verity-migrate` then looked through the new files: 197,603 had fs-verity already, 0 were left, 2.3 seconds with 3
 syncs in 0.7 s ([walk-before.txt](start-1/walk-before.txt)). No restart was made by this work.

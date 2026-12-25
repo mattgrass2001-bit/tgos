@@ -267,13 +267,13 @@ def test_a_read_nested_too_deeply_fails_cleanly(tmp_path):
 
 @pytest.mark.parametrize("good", [True, False])
 def test_release_all_stops_when_the_reads_fail(tmp_path, good):
-    """Runs release-all.sh's own lines for the judgement under lab/lib.sh's shell options: a failed judgement must end
+    """Runs release-all.sh's own lines for the judgment under lab/lib.sh's shell options: a failed judgment must end
     the run before step 5 (review of E-284)."""
     if shutil.which("bash") is None:
         pytest.skip("needs bash")
     script = (REPO / "lab" / "release-all.sh").read_text(encoding="utf-8")
     m = re.search(r'^M5="\$REPO/evidence/M5/\$VER"\n.*?\| tee "\$M5/deployments\.txt"\n', script, re.M | re.S)
-    assert m, "release-all.sh's judgement lines moved"
+    assert m, "release-all.sh's judgment lines moved"
     root = tmp_path / "root"
     release_reads(root / "evidence" / "M5", install_cfs=D1 if good else "ee" * 32)
     shell = (f'source "{REPO}/lab/lib.sh"\nREPO="{root}"; L="{REPO}/lab"; VER=0.1.9\n' + m.group(0) + 'echo "step 5 reached"\n')

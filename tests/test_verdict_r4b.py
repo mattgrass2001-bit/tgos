@@ -404,7 +404,7 @@ def test_dv_r05_no_runtime_field_of_any_json_type_crashes_the_evaluation(mode, m
     for name in RuntimeState.__dataclass_fields__:
         for junk in JUNK:
             try:
-                json.dumps([c.to_dict() for c in judge(**{name: junk}).values()])          # the result stays serialisable
+                json.dumps([c.to_dict() for c in judge(**{name: junk}).values()])          # the result stays serializable
             except Exception as exc:  # noqa: BLE001 - every exception is the finding
                 raised.append(f"{name}={junk!r:.40}: {type(exc).__name__}: {exc}")
     assert raised == []

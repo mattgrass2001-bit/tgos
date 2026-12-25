@@ -258,7 +258,7 @@ class Evidence:
 
     @classmethod
     def from_dict(cls, d) -> "Evidence":
-        """Type-check an already parsed evidence bundle (the verifier's request body: no second serialise/parse round
+        """Type-check an already parsed evidence bundle (the verifier's request body: no second serialize/parse round
         trip of a body that can be 32 MiB, review PROTO-1). Same checks and errors as from_json."""
         if not isinstance(d, dict):
             raise ValueError("evidence must be a JSON object")

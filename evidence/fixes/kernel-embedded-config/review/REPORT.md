@@ -41,7 +41,7 @@ One MEDIUM (records not updated) and seven LOW. None of the LOW ones is reachabl
 - `bootfiles.py:613-624` (TemporaryDirectory, write_bytes, Popen); `embedded_kernel_config` and `kernel_config_match_problems` catch only ValueError.
   Probe `test_re3` (ENOSPC, EACCES): traceback. It fails closed, so no silent pass.
 - Fix: `except OSError as exc: raise ValueError(f"the zstd program could not be run ({exc})")`, plus a test.
-- Related: the 120 s limit (`:628`) starts only after stdout reaches EOF, so a hung zstd blocks in `read()` for ever. Use a `threading.Timer(120, proc.kill)`
+- Related: the 120 s limit (`:628`) starts only after stdout reaches EOF, so a hung zstd blocks in `read()` forever. Use a `threading.Timer(120, proc.kill)`
   or `communicate`-style timeout, or drop the "did not finish" claim. No test covers that branch.
 
 ### RE371-5 LOW: two tests fail without the zstd program, and the "neither ... nor" branch is dead

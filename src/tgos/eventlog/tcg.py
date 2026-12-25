@@ -158,7 +158,7 @@ def parse(raw: bytes, max_events: int = 100000) -> EventLog:
     so every caller takes its 'event log rejected' path (review eventlog-2)."""
     try:
         return _parse(raw, max_events)
-    except (struct.error, IndexError) as exc:  # defence in depth: every read below is bounds-checked first
+    except (struct.error, IndexError) as exc:  # defense in depth: every read below is bounds-checked first
         raise EventLogError(f"malformed event log: {exc}") from exc
 
 

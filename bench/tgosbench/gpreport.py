@@ -48,7 +48,7 @@ def level_line(level: dict | None, kind: str = "frames") -> str:
     if soft:
         s += ", **software-rendered** (" + (level.get("software_rendered_reason") or "no graphics card found") + ")"
     note = {"PHYSICAL": "A real machine.", "VIRTUAL": "A virtual machine: says nothing about a player's PC.",
-            "UNKNOWN": "The log was analysed away from the machine that made it, or the machine did not say."}[level.get("level", "UNKNOWN")]
+            "UNKNOWN": "The log was analyzed away from the machine that made it, or the machine did not say."}[level.get("level", "UNKNOWN")]
     if soft:
         note += " The CPU drew the pictures, so the frame times describe the software renderer, not a GPU."
     return s + ". " + note
@@ -251,7 +251,7 @@ def render_compare(res: dict) -> str:
     L += ["", "Rows in bold are the headline metrics that decide the overall word; the others are shown without a verdict "
           "(their p-values are not corrected for the number of tests)."]
     if any(r.get("p_method") == "sampled" for key in ("headline", "info") for r in res[key].values()):
-        L.append("A p-value marked * comes from 100,000 random relabellings (a fixed seed), not from every relabelling: "
+        L.append("A p-value marked * comes from 100,000 random relabelings (a fixed seed), not from every relabeling: "
                  "it has a sampling error of about 0.001 near 0.01.")
     L.append("")
     L += ["## What this does not show", ""] + [f"- {x}" for x in NOT_SHOWN["boot" if foc == "boot" else "frames"]] + [""]

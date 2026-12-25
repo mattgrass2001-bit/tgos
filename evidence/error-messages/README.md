@@ -3,7 +3,7 @@
 For version 0.9. Decisions: [D-385](../../docs/decisions.md#d-385) to [D-389](../../docs/decisions.md#d-389).
 
 On 2026-12-24 we went through every message with which TGOS tells a player that something went wrong: a game that closed, the graphics card, a crash of the PC, a full memory, updates, disks, keyboards, the page Problems, and the commands.
-We looked for three things: does the message come, is it true, and does the reader know what to do afterwards.
+We looked for three things: does the message come, is it true, and does the reader know what to do afterward.
 
 **Level.** UNIT for everything, if a line does not say otherwise. The programs ran in a container, with made-up logs, reports and notes, and with stand-ins for `rpm-ostree`, `bootc`, `pkexec` and the PC's hardware. Some parts were the image's own: `uupd`, `skopeo`, `just`, `bash`,
 and for the notices the whole desktop, Plasma 6.8.4 ([below](#on-the-images-own-desktop-e-762)). One case ran in a small system in QEMU (VIRTUAL). **Nothing of it has run on a real PC [UNTESTED].** [The runs on a whole PC in a VM](vm/README.md) are E-761.
@@ -32,7 +32,7 @@ These cases gave the right answer before anything was changed. "Read" means that
 **Closed games: is the end noticed?**
 
 - No notice for: Steam's Stop button after 20 seconds and after 10 minutes, a game without an anti-cheat that is quit after 30 seconds, an evening of two and a half hours, "Play again" three or five seconds after the end, Steam's own installing step before a first start.
-- The end is told once although Steam's log was moved, copied away and emptied, ends in half a line and 3,000 zero bytes after a power cut, holds 20 MB of other lines, is a folder, or goes away and comes back.
+- The end is told once although Steam's log was moved, copied away and emptied, ends in half a line and 3,000 zero bytes after a power loss, holds 20 MB of other lines, is a folder, or goes away and comes back.
 - The reason still comes with a damaged list of libraries, without `journalctl`, and when the folder for reports cannot be written.
 - Two games at once get a notice each, with their own reasons. Five crashes in a row are held back while the next start runs. A helper that crashes early in a long evening is not called the game's crash.
 - 624 made-up evenings with lines in wrong orders, half lines and wrong codes: no error of the program, no broken sentence.
@@ -41,7 +41,7 @@ These cases gave the right answer before anything was changed. "Read" means that
 **Closed games: the words**
 
 - All 124 titles of the game list, each as blocked, crashed and unexplained: whole sentences, no empty name.
-- Easy Anti-Cheat's own words go before every guess. Unknown numbers are quoted and not explained. Once it has loaded, nothing blames it any more.
+- Easy Anti-Cheat's own words go before every guess. Unknown numbers are quoted and not explained. Once it has loaded, nothing blames it anymore.
 - A message or a crash of another start of the same game is not used, nor is one from before a change of the clock.
 - What only TGOS asks for is never given as the reason, and a failed check is not the reason for a game that does not run on Linux. In a virtual machine the machine itself is named.
 - The warning about BitLocker stands wherever the BIOS settings are advised, and is never cut off.
@@ -66,7 +66,7 @@ These cases gave the right answer before anything was changed. "Read" means that
 
 **Updates and the way back**
 
-- An update that starts, one that dies at each start with the power cut at five moments, one that fails its check, one that GRUB cannot load, an older one, a full disk: each told once, with the right version.
+- An update that starts, one that dies at each start with the power loss at five moments, one that fails its check, one that GRUB cannot load, an older one, a full disk: each told once, with the right version.
 - An older entry chosen by hand in the boot menu stays silent.
 - The page is right for a daily update that is off, stopped, waiting or running, and `0.9.0` comes after `0.1.10`.
 - The rule for signatures comes back when the file is missing. A damaged list of skipped versions is told.
@@ -144,7 +144,7 @@ These cases gave the right answer before anything was changed. "Read" means that
 - A hardware error is told also when an ordinary crash came after it. A crash of another Linux on the same PC is told as that.
 - With an empty clock battery the notice comes all the same, and one start with a clock far ahead no longer deletes the reports.
 - The parts of the system have names that say what they are for ("the graphics driver (amdgpu)"). The advice fits the reason: full memory, a drive, heat, an overclock.
-- The notice says what to do when the next crash will not restart the PC. A crash log that cannot be read is no longer called a power cut.
+- The notice says what to do when the next crash will not restart the PC. A crash log that cannot be read is no longer called a power loss.
 
 **Updates** (`tests/test_failed_updates.py`, `tests/test_edge_recovery.py`, `tests/test_ask_first.py`, `tests/test_update_source.py`)
 
@@ -208,7 +208,7 @@ All are repaired but the ones in the table above. A further reading for words th
 
 **A second round looked only at these repairs.** Three reviewers read and ran them again and reported 21 findings, 2 high. All are repaired. The most important ones:
 
-- A game of Epic's launcher was told as "closed by the system" when the kernel had closed a browser tab. Now the closed program has to be named like the game, or it was closed in the same moment and is no browser, chat or part of the desktop. The other way round, a game of Steam's whose main program was closed counts also when its helpers live on for a while.
+- A game of Epic's launcher was told as "closed by the system" when the kernel had closed a browser tab. Now the closed program has to be named like the game, or it was closed in the same moment and is no browser, chat or part of the desktop. The other way around, a game of Steam's whose main program was closed counts also when its helpers live on for a while.
 - "If it was just this once, you don't need to do anything" still came the day after heat, a hardware error or a freeze, because only crashes were counted. Now every such end of the last week counts, and so do crashes with another version.
 - The rule of one notice a day also hid a different error of the same game, and crashes right at its start.
 - Reports of freezes pushed the logs of real crashes out. They are counted apart now, ten of each.

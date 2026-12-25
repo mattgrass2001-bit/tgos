@@ -33,13 +33,13 @@ keeps the usual monitors.
 (tgos-disk-errors.timer, a user unit; KI-425, D-395). btrfs checks what it reads and counts, for each disk, what the disk could not read or save and what came
 back different. The counts are in /sys, readable by everybody, and stay over a restart. This remembers them for each person and shows a notice when one has
 grown, so a failing disk is told of also where its own health data say nothing. The counts say that there were errors, not how many files are damaged: reading
-one damaged place again counts again. Also a file system that has gone read-only to protect itself is told of, because then nothing is saved any more.
+one damaged place again counts again. Also a file system that has gone read-only to protect itself is told of, because then nothing is saved anymore.
 
 The verdicts, from smartctl's exit status (smartctl(8), "EXIT STATUS") and the disk's own counters of bad sectors:
   failing  bit 3 (the disk's own SMART status says it is failing), the JSON's smart_status.passed false, or bit 4 (an attribute that
            predicts failure is at or below its threshold now)
   warning  bit 5 (some attribute was below its threshold in the past; not for the temperature alone, because a disk that was once too warm says so
-           for ever), the disk did not answer in time, or above 0 in one of
+           forever), the disk did not answer in time, or above 0 in one of
            Reallocated_Sector_Ct, Current_Pending_Sector, Offline_Uncorrectable (by smartctl's name for the attribute, the first number
            of its formatted raw value, so that a drive whose maker uses the id for something else is not misread); bit 2 (some SMART
            command failed) is added as a reason
@@ -356,7 +356,7 @@ def messages(doc: dict, current_boot: str) -> list[tuple[str, str, str]]:
     for d in doc.get("disks") or []:
         if not isinstance(d, dict) or d.get("verdict") not in ("failing", "warning") or not DISK.fullmatch(str(d.get("disk", ""))):
             continue
-        name = f"{m} ({d['disk']})" if (m := clean(d.get("model"))[:40].strip()) else d["disk"]                      # two disks of one model have different names in brackets
+        name = f"{m} ({d['disk']})" if (m := clean(d.get("model"))[:40].strip()) else d["disk"]                      # two disks of one model have different names in parentheses
         reasons = ". ".join(clean(r) for r in (d.get("reasons") or [])[:4])
         if d["verdict"] == "failing":
             out.append(("critical", f"The disk {name} is failing",

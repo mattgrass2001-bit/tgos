@@ -22,7 +22,7 @@ after the other: `loop`, `full` and `soft` with commit `6173dabd`, the next thre
 | Case | Seen | Log |
 |---|---|---|
 | `loop`: three crashes in a row, each a few seconds after the health check | Each restarted the PC after 10 s, and each next start had one more report. In the fourth start nothing was armed (`kernel.panic` 0, store off). After an ordinary restart it was armed again. | [loop.log](small-systems/loop.log) |
-| `shutdown`: a crash while an ordinary service stops at the shutdown | `kernel.panic` was 0 again, so the PC did not restart. The next start's report says "This PC crashed while it was shutting down", without a notice, and the start does not count towards the three. | [shutdown.log](small-systems/shutdown.log) |
+| `shutdown`: a crash while an ordinary service stops at the shutdown | `kernel.panic` was 0 again, so the PC did not restart. The next start's report says "This PC crashed while it was shutting down", without a notice, and the start does not count toward the three. | [shutdown.log](small-systems/shutdown.log) |
 | `full`: a crash, then a disk with 8 KB free | The next start noted which start the dump is about, had no room for the report, kept the dump in the firmware and armed nothing. The start after there was room had the report, with the version that crashed. | [full.log](small-systems/full.log) |
 | `busy`: no crash; the PC is switched off while about 200 MB still wait for a disk that writes 5 MB/s | The note about the shutdown was there at once, before the disk had it. The next start has no report. | [busy.log](small-systems/busy.log) |
 | `hang`: no crash; the program never comes to its answer | Its time limit ended it, nothing was armed in that start, and the shutdown was noted all the same. The next start has no report. | [hang.log](small-systems/hang.log) |
@@ -79,4 +79,4 @@ What the first run showed:
 ## What this does not show
 
 - Any real firmware, graphics driver or game. Every crash was made on purpose, most of them with SysRq, so the reports name that as the cause.
-- A freeze, a hang of the graphics card and a power cut. They leave no dump ([KI-300](../../../docs/known-issues.md)). What TGOS does about a hang of the card came later: [E-580](../graphics-hangs/README.md). Since E-760 the report of such an end has the time at which the PC ran last, what to do, and on a Ryzen the reason that the processor noted ([D-389](../../../docs/decisions.md#d-389)); no real PC has shown that **[UNTESTED]**.
+- A freeze, a hang of the graphics card and a power loss. They leave no dump ([KI-300](../../../docs/known-issues.md)). What TGOS does about a hang of the card came later: [E-580](../graphics-hangs/README.md). Since E-760 the report of such an end has the time at which the PC ran last, what to do, and on a Ryzen the reason that the processor noted ([D-389](../../../docs/decisions.md#d-389)); no real PC has shown that **[UNTESTED]**.

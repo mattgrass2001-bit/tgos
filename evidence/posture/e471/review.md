@@ -28,7 +28,7 @@ Fix: apply the memory check and the driver filter first; report the unread kerne
 6. **Nits.**
 - posture.py `apu_gpu_shape`: `d.bridge == "root" or ...` is redundant; `d.bridge not in ("1002", "?")` is enough.
 - checks.py exemption text says "Linux 7.4 and later whatever force_isolation" also when the exemption applied on 7.3 without force_isolation. IO-1 words the two cases separately.
-- Script comment "The kernel clears the sme flag when SME is not active": as I recall `early_detect_mem_encrypt`, it clears it when the BIOS has not enabled memory encryption, not when the kernel left it inactive (e.g. mem_encrypt=off). Not checked against source. Behaviour matches IO-1 either way.
+- Script comment "The kernel clears the sme flag when SME is not active": as I recall `early_detect_mem_encrypt`, it clears it when the BIOS has not enabled memory encryption, not when the kernel left it inactive (e.g. mem_encrypt=off). Not checked against source. Behavior matches IO-1 either way.
 - D-180 (decisions.md ~5404) still says the word names no device, without pointing to D-216. KI-210's first column still says it in the present tense.
 
 ## Checked and found fine

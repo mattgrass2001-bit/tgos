@@ -39,7 +39,7 @@ KEYS = 3                    # challenges in one session
 MAX_ANSWERS = 8             # answers read from one evidence body
 MAX_MESSAGE = 1024          # bytes of one TPMS_ATTEST or TPMT_SIGNATURE; the genuine ones have 169 and 36
 # A key that signs only what the TPM writes (restricted), needs no authorization value, and whose wrong use never counts
-# towards the TPM's lockout (noDA). It can neither be fixedTPM nor fixedParent, because it comes from outside.
+# toward the TPM's lockout (noDA). It can neither be fixedTPM nor fixedParent, because it comes from outside.
 ATTRIBUTES = OA_SIGN_ENCRYPT | OA_RESTRICTED | OA_NO_DA | OA_USER_WITH_AUTH
 
 

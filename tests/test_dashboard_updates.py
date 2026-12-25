@@ -1,5 +1,5 @@
 """The dashboard's Updates page (src/tgos/dashboard/updates.py, E-310, D-155): what it makes of `tgos-failed-updates status --json`, the command
-it runs to go back, and what it says afterwards. The program's own side is in tests/test_failed_updates.py. No GTK, no rpm-ostree, no polkit."""
+it runs to go back, and what it says afterward. The program's own side is in tests/test_failed_updates.py. No GTK, no rpm-ostree, no polkit."""
 from __future__ import annotations
 
 import ast
@@ -209,7 +209,7 @@ def test_what_is_said_after_going_back():
     ok = upd.interpret_back(v, CommandResult(argv, 0, "Done. ...", ""))
     assert ok.ok and ok.message == "From the next restart on, this PC runs TGOS 0.1.8. Updates skip 0.1.9."
     closed = upd.interpret_back(v, CommandResult(argv, 126))
-    assert not closed.ok and "cancelled" in closed.message
+    assert not closed.ok and "canceled" in closed.message
     assert not upd.interpret_back(v, CommandResult(argv, 127, "", "Not authorized")).ok
     assert not upd.interpret_back(v, CommandResult(argv, None, spawn_error="No such file or directory")).ok
     no = upd.interpret_back(v, CommandResult(argv, 1, "The versions in the boot menu changed since the question (an update?). Nothing changed. "

@@ -1005,7 +1005,7 @@ class DashboardWindow(Adw.ApplicationWindow):
                 at.select_region(*(marks[1:] if marks[0] == at.get_text() else (0, 0)))
 
     def focus_back(self):
-        """A button that cannot be pressed for a while loses the keyboard. Afterwards it is back where it was, or at the button that every view has."""
+        """A button that cannot be pressed for a while loses the keyboard. Afterward it is back where it was, or at the button that every view has."""
         name, way = self.came_from
         if self.get_focus() is None and way and name in self.page_content:
             self.focus_again(self.page_content[name], way)
@@ -1061,7 +1061,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             self.hero.set_text(self.hero_text())
 
     def hero_text(self) -> str:
-        """"Press "Check now"" beside a button that is grey is a step that nobody can take."""
+        """"Press "Check now"" beside a button that is gray is a step that nobody can take."""
         s = self.simple
         return s.text if not self.checking else re.sub(f'Press "{simple.AGAIN}"\\. It takes a few seconds\\.|Check now to see where it stands\\.', CHECKING, s.text)
 
@@ -1079,7 +1079,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         row.set_title(GLib.markup_escape_text(x.title))
         if x.said:
             row.set_subtitle(marked(x.said))
-        if "What to do" in x.said:                                   # something to follow: as easy to read as the rest, not small and grey
+        if "What to do" in x.said:                                   # something to follow: as easy to read as the rest, not small and gray
             row.add_css_class("tgos-read")
         if x.code:
             row.add_suffix(self.code_label(x))
@@ -1359,7 +1359,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         if not lib.read and self.library_waits:
             box.append(waiting_group("Your games on this PC", READING, 3))
         if lib.read:
-            # the same colours as the review status below: only a recorded whole match is green
+            # the same colors as the review status below: only a recorded whole match is green
             advice_status = {"verified": "pass", "open": "warn", "pending": "warn", "windows": "fail", "unknown": "unknown"}
             yours = group("Your games on this PC", lib.message)
             mine = [gm for gm in gv.items if gm.on_this_pc]

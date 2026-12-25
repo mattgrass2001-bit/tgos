@@ -3,7 +3,7 @@
 Infineon's RSA library made keys whose primes have the form k*M + (65537^a mod M), M being a product of the first primes (Nemec, Sys,
 Svenda, Klinec, Matyas: "The Return of Coppersmith's Attack", ACM CCS 2017). The modulus N of such a key, taken mod each small prime p, then
 lies in the subgroup that 65537 generates mod p. `fingerprint()` is the moduli test of the authors' detector (github.com/crocs-muni/roca,
-roca/detect.py, has_fingerprint_moduli; MIT licence): the 38 primes from 3 to 167. The subgroups are computed in
+roca/detect.py, has_fingerprint_moduli; MIT license): the 38 primes from 3 to 167. The subgroups are computed in
 tgos.tpm.structures, which the verifier uses too (D-118); they equal the detector's constants (tests/test_firmware_flaws.py). A modulus from another generator passes all 38 by chance with a probability of
 about 2^-27.8 (one in about 240 million); a modulus built to pass is possible, but this test looks only at the TPM's own certificate.
 
@@ -14,7 +14,7 @@ Credential Profile: the RSA 2048 EK certificate), in three kinds of command, non
   TPM2_NV_ReadPublic   the index's attributes, without authorization
   TPM2_NV_Read         the certificate, with the index's own empty password (TPM_RS_PW), only if the attributes allow reading with it
                        (TPMA_NV_AUTHREAD) and exempt it from the dictionary-attack counter (TPMA_NV_NO_DA): a refused read can then
-                       never count towards a lockout. tpm2_nvread, which the attestation agent uses, reads the same index the same way.
+                       never count toward a lockout. tpm2_nvread, which the attestation agent uses, reads the same index the same way.
 
 The certificate is never printed or stored: only whether its key has the fingerprint.
 """

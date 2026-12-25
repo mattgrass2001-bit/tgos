@@ -168,7 +168,7 @@ def test_a_package_does_not_push_the_version_before_out(pc, capsys):
     assert not capsys.readouterr().out                               # nothing new to say
     restart(pc, "v9")                                                # an update: the version before is enough again
     assert pc.menu() == ["v9*", "v8+htop+vlc"] and not kv.NOTE.exists()
-    assert "45.1-tgos.0.1.7 (" in (out := capsys.readouterr().out) and "is not needed any more" in out
+    assert "45.1-tgos.0.1.7 (" in (out := capsys.readouterr().out) and "is not needed anymore" in out
 
 
 def test_without_the_program_the_version_before_is_gone(pc):

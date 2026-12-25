@@ -69,7 +69,7 @@ UPDATE_FORMAT = "tgos-update-notice/1"
 STAYS = -1                        # LoginNotice.on_screen: until it is closed
 BODY = 345                        # characters of a body that the image's desktop shows, whatever the letters: eight lines (E-760)
 CRASH = re.compile(r"system-crash-[0-9]{8}T[0-9]{6}Z")    # tgos-crash-report names its reports so
-CRASH_DAYS = 7                    # an older crash is not news any more; the page Problems still lists it
+CRASH_DAYS = 7                    # an older crash is not news anymore; the page Problems still lists it
 DISK_DAYS = 30                    # ... but a disk that stopped saving files is still the disk that everybody uses. Not for an account that is made months later
 CRASH_WAIT = 12 * 60 * 60         # how long a click on that notice can open the dashboard
 CRASH_ANSWER = Path("/run/tgos-crash/allow")              # tgos-crash-report's answer for this start: does a crash restart this PC?
@@ -277,7 +277,7 @@ def boot_clock() -> float:
 
 
 def wait_for_the_desktop(held, sleep=time.sleep, still=None, clock=boot_clock) -> bool | None:
-    """Wait while `held()` is true: a program fills the screen, "Do Not Disturb" is on, or nobody sees this desktop (AWAY). False if it still is after HELD seconds, None if it's no news any more by `still()`, asked once a
+    """Wait while `held()` is true: a program fills the screen, "Do Not Disturb" is on, or nobody sees this desktop (AWAY). False if it still is after HELD seconds, None if it's no news anymore by `still()`, asked once a
     minute."""
     why = held()
     if why is not True and why != AWAY:
@@ -594,7 +594,7 @@ def on_the_clock(when: float, day_only: bool = False, now: float | None = None) 
     """`now`: with the year, if it is another one than today's. The PC can have been off for a year."""
     t = dt.datetime.fromtimestamp(when)
     year = "" if now is None or t.year == dt.datetime.fromtimestamp(now).year else f", {t.year}"
-    return f"{MONTHS[t.month - 1]} {t.day}{year}" + ("" if day_only else f" at {t:%H:%M}")
+    return f"{MONTHS[t.month - 1]} {t.day}{year}" + ("" if day_only else f"{',' if year else ''} at {t:%H:%M}")
 
 
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")

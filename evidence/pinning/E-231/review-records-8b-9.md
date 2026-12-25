@@ -2,7 +2,7 @@
 
 Two reviewers (one per step), read-only; a verifier per step tried to refute each finding. 12 findings: 11 confirmed, 1 refuted
 (the verifier saw no need for a change, but its point was taken: the start during the migration was not tried). All acted on; the
-first start's slowness was read afterwards from both VMs' journals (first-start-journal.txt).
+first start's slowness was read afterward from both VMs' journals (first-start-journal.txt).
 
 | # | Severity | Where | Finding | Verifier |
 |---|---|---|---|---|

@@ -622,7 +622,7 @@ def test_stages_need_the_failed_stage_to_pass_and_keep_what_passed_on_the_same_b
     (began("update,fallback", "2026-12-22T17:00:00+00:00") + FIRST + SUITE_OK, None),                            # an aborted try before the whole run
     (SUITE_OK + FIRST, None),                                                                                    # the order in the file does not matter
     (FIRST + again("suite", "security suite: RESULT: PASS (3/3 facts)", "2026-12-22T18:00:00+00:00"), "stage suite: security suite"),
-    (FIRST + again("suite", ""), "stage suite: security suite"),                                                 # no judgement is no pass
+    (FIRST + again("suite", ""), "stage suite: security suite"),                                                 # no judgment is no pass
     (FIRST + again("suite", "security suite: RESULT: PASS (3/3 facts)\nsecurity suite: RESULT: PASS (3/3 facts)"), "stage suite: security suite"),
     (FIRST.replace("0.1.9 release test", "0.1.8 release test") + SUITE_OK, "stage nvidia"),                      # another version's run
     (FIRST.replace("T18:19:14", "T16:00:00") + SUITE_OK, "stage fallback"),                                      # before this build: other images

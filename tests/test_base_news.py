@@ -120,7 +120,7 @@ def test_the_pinned_bases_are_read_from_the_one_place():
 @pytest.mark.parametrize("ours, says", [
     ("7.3.9-ogc1.1.fc45.x86_64", "newest 7.3 is 7.3.11 of 2026-12-23; TGOS's kernel is 2 versions behind"), ("7.3.10-ogc1.1", "TGOS's kernel is 1 version behind"), ("7.3.11-ogc1.1", "TGOS's kernel is that one"), ("7.3.12-ogc1.1", "is that one"),
     ("7.3-ogc1.1", "11 versions behind"), ("6.18.70-ogc1", "newest 6.18 is 6.18.71 of 2026-12-22; TGOS's kernel is 1 version behind; the series has ended and gets no more repairs"),
-    ("7.2.14-ogc1.1", "Linux 7.2, the series of TGOS's kernel, is not listed by kernel.org any more: it gets no more repairs")])
+    ("7.2.14-ogc1.1", "Linux 7.2, the series of TGOS's kernel, is not listed by kernel.org anymore: it gets no more repairs")])
 def test_how_far_the_kernel_is_behind(ours, says):
     assert bn.upstream(ours, {(7, 3): ("7.3.11", "2026-12-23", False), (6, 18): ("6.18.71", "2026-12-22", True)}).endswith(says)
 

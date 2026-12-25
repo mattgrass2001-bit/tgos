@@ -26,9 +26,9 @@ summary's quotation, and the full pages are the sources named in the decision.
 - [`sources/ublue-os-selinux-workarounds.spec`](sources/ublue-os-selinux-workarounds.spec) and [`sources/ublue_os_composefs_execmem.te`](sources/ublue_os_composefs_execmem.te)
   (ublue-os/packages, `main`, fetched 2026-12-15; the commit id was not recorded, and `main` can differ from the package in the base): the package `ublue-os-selinux-workarounds`, which the base lists (0.1-1.fc45 in
   [the base's package list](../../M4/0.1.8/base/logs/compare/rpm-new-desktop.txt)), installs one module,
-  `allow kernel_t self:process execmem;`, a narrow temporary mitigation for a Linux 7.0 composefs problem (the spec's own words). It does not touch `execheap`. The spec says `License: Apache-2.0`; the excerpt of Fedora's policy is under the GPL; the repository has no licence of its own yet (KI-16), and these are short extracts kept as evidence.
+  `allow kernel_t self:process execmem;`, a narrow temporary mitigation for a Linux 7.0 composefs problem (the spec's own words). It does not touch `execheap`. The spec says `License: Apache-2.0`; the excerpt of Fedora's policy is under the GPL; the repository has no license of its own yet (KI-16), and these are short extracts kept as evidence.
 - openSUSE Security, [SELinux: finding an elegant solution for emulated Windows gaming on Tumbleweed](https://security.opensuse.org/2025/06/06/selinux-gaming.html) (2025-06-06): the workaround for Proton and Wine was the boolean `selinuxuser_execmod`;
-  openSUSE rejected turning it on for everybody (as summarised: it would take away a protection mechanism) and made the RPM versions of Steam and Lutris pull in a package that enables it. As summarised, Flatpak apps get nothing.
+  openSUSE rejected turning it on for everybody (as summarized: it would take away a protection mechanism) and made the RPM versions of Steam and Lutris pull in a package that enables it. As summarized, Flatpak apps get nothing.
 
 ## What was not shown
 

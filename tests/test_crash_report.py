@@ -1585,7 +1585,7 @@ def noted_on_boot(pc, *starts: str, at: float = CRASHED, kind: str = "read-only"
 @pytest.mark.parametrize("options, answer", [("ro,ssd,subvol=/var", errno.EROFS), ("ro,ssd,subvol=/var", errno.EIO), ("rw,errors=remount-ro,emergency_ro", errno.EROFS), ("rw,shutdown", errno.EIO)],
                          ids=["btrfs", "btrfs with a disk that answers nothing", "ext4", "ext4 shut down"])
 def test_a_disk_that_stopped_saving_files_is_told_after_the_restart(pc, capsys, options, answer):
-    """Seen on a real btrfs and a real ext4 under the base's systemd: `stop` ended with a traceback, and the next start guessed at a freeze or a power cut."""
+    """Seen on a real btrfs and a real ext4 under the base's systemd: `stop` ended with a traceback, and the next start guessed at a freeze or a power loss."""
     pc.collect()
     with pc.read_only(options, answer):
         assert pc.prog.main(["stop"]) == 0
