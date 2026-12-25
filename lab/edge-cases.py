@@ -7918,10 +7918,18 @@ def from_the_menu(v: Edge, entry: str) -> None:
     v.out(f"systemd-run --user --quiet --collect kioclient exec {entry}")
 
 
-def nothing_more(v: Edge, before: list[str], why: str, seconds: int = 45) -> None:
+def nothing_more(v: Edge, before: list[str], why: str, seconds: int = 45, seen: bool = True) -> None:
+    """SEEN: somebody could have read one. The screen locks itself after five minutes without a key, and then a message waits, so its absence would show nothing."""
+    if seen:
+        keys(v, 0.2, "shift")
     wait(seconds)
-    now = everybody_told(v)
+    now, screen_ = everybody_told(v), shown(v) if seen else ""
     v.r.check(now == before, f"{why}: no message from anybody{'' if now == before else f', but {now[len(before):]}'}")
+    if seen and screen_ != "Class=user LockedHint=no":
+        v.r.check(False, f"{why}: the screen was open: {screen_}")
+
+
+KATE = r"TGOS: (?:Kate|Code Editor(?: \(Kate\))?) crashed"           # the start menu of TGOS's own look has a plain name for it
 
 
 @case("D-405", 25)
@@ -7955,7 +7963,8 @@ def a_program_that_crashes(v: Edge):
     wait(40)
     v.r.say(record_of(v, "kate", 1))
     now = everybody_told(v)
-    v.r.check(now == [*titles, "TGOS: Kate crashed"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
+    kate = next((x[6:] for x in now[len(titles):] if re.fullmatch(KATE, x)), "Kate crashed")
+    v.r.check(now == [*titles, f"TGOS: {kate}"], f"KDE's editor crashes, and one message tells of it: {now[len(titles):]}")
     titles = now
     v.out(AGAIN_AT_ONCE)
     wait(45)
@@ -7992,7 +8001,7 @@ def a_program_that_crashes(v: Edge):
 
     v.r.say("==> what the checks wrote <==\n" + v.answer(CHECKED))
     page = [p["title"] for p in page_problems(v, "crashed-programs-on-the-page-problems")]
-    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', "Kate crashed", '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
+    v.r.check(page == ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', kate, '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed'], f"the page Problems has the crashes of this person's programs, the newest first: {page}")
     v.r.say("==> tgos why kate <==\n" + v.answer("tgos why kate"))
     kept = v.answer("grep -rlE 'COREDUMP|/home/tgos/Games/lab-tool crashes' ~/.local/state/tgos; true")
     v.r.check(not kept, f"no report holds a program's command line: {kept or 'none'}")
@@ -8059,7 +8068,7 @@ def words_of(v: Edge, title: str) -> list[str]:
 def one_waits(v: Edge, before: list[str], many: int, why: str) -> None:
     """The lab's program has crashed for the MANY-th time, and the notice about it waits: none is sent, and the file about it is there."""
     record_of(v, "lab-tool", many)
-    nothing_more(v, before, why)
+    nothing_more(v, before, why, seen=False)
     v.r.check((n := v.answer(WAITING)) == "1", f"its notice is kept: {n}")
 
 

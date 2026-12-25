@@ -39,7 +39,7 @@ import sys
 import textwrap
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 from .. import problems
@@ -336,8 +336,6 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
         covered_until = [0.0]
         began = clock() if since is None else since
         seen = wait_for_the_desktop(held, sleep, still, clock)
-        if notice.late and clock() - began > LATE:
-            notice = replace(notice, body=notice.late())
         if seen is None or still and not still():
             return True
         loop, sent = GLib.MainLoop(), []
@@ -365,51 +363,61 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
             bus.signal_subscribe(name, name, member, path, None, Gio.DBusSignalFlags.NONE, signal)
         caps = bus.call_sync(name, path, name, "GetCapabilities", None, GLib.VariantType("(as)"), Gio.DBusCallFlags.NONE,
                              10000, None).unpack()[0]
-        body = GLib.markup_escape_text(notice.body, -1) if "body-markup" in caps else notice.body
-        hints = {"desktop-entry": GLib.Variant("s", WARNINGS if notice.urgent or notice.warning else "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 2 if notice.urgent else 1)}
-        # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
-        # shows buttons. The last number: 0 is no end. After its time, Plasma keeps the notice in its history.
-        actions = ["default", "Open the dashboard", "open", "Open the dashboard"]
-        args = GLib.Variant("(susssasa{sv}i)", (APP, 0, ICON, notice.title, body, actions, hints,
-                                                  0 if notice.on_screen == STAYS else notice.on_screen * 1000))
-        turn, shown, again = 0, 0.0, False
+        turn, read, again = 0, False, False
+
+        def put(replaces: int, ms: int, urgent: bool) -> int:
+            body = notice.late() if notice.late and clock() - began > (60 if turn else LATE) else notice.body          # what comes once more says earlier when it was
+            hints = {"desktop-entry": GLib.Variant("s", WARNINGS if notice.urgent or notice.warning else "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 2 if urgent else 1)}
+            # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
+            # shows buttons. The last number: 0 is no end. After its time, Plasma keeps the notice in its history.
+            args = GLib.Variant("(susssasa{sv}i)", (APP, replaces, ICON, notice.title, GLib.markup_escape_text(body, -1) if "body-markup" in caps else body,
+                                                      ["default", "Open the dashboard", "open", "Open the dashboard"], hints, ms))
+            return bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]
 
         def send() -> None:
-            nonlocal turn, shown
-            sent[:] = [bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]]
-            turn, shown = turn + 1, clock()
+            nonlocal turn, read
+            sent[:] = [put(0, 0 if notice.on_screen == STAYS else notice.on_screen * 1000, notice.urgent)]
+            turn, read = turn + 1, False
 
         def calm() -> bool:
             """Plasma 6.8.4 shows an urgent one until it is closed, whatever time was asked for (libnotificationmanager), and one that a program closes is gone from its history too. So the same notice takes its place as an
             ordinary one: that is hidden behind a full screen, leaves the screen by itself, and stays in the history, where its button still works."""
             with contextlib.suppress(Exception):
-                bus.call_sync(name, path, name, "Notify", GLib.Variant("(susssasa{sv}i)", (APP, sent[0], ICON, notice.title, body, actions, hints | {"urgency": GLib.Variant("y", 1)}, 1000)), None,
-                              Gio.DBusCallFlags.NONE, 10000, None)
+                put(sent[0], 1000, False)
             return False
+
+        def looked_at() -> bool:                            # by a timer, which stands still while the PC sleeps
+            nonlocal read
+            read = True
+            return was_seen()
 
         def times() -> None:
             """What happens after some seconds on the screen, if it's still there then."""
             mine = turn
-            for after, what in ((SEEN, was_seen if on_seen else None), (notice.on_screen, calm if notice.urgent and notice.on_screen > 0 else None)):
+            for after, what in ((SEEN, looked_at), (notice.on_screen, calm if notice.urgent and notice.on_screen > 0 else None), (seconds, loop.quit)):
                 if what:
                     GLib.timeout_add_seconds(after, lambda what=what: bool(sent) and mine == turn and what())
 
         def once_more() -> bool:
+            """Every ANEW seconds, until it's on a screen that somebody sees."""
             with contextlib.suppress(Exception):
-                send()
-                times()
-            return False
+                if not held():
+                    send()
+                    times()
+                    return False
+            return True
 
         def owner(_conn, _sender, _path, _iface, _member, params, *_user):
-            """The service has ended (no new owner of its name), or another one is there."""
+            """The service has ended (no new owner of its name), or another one is there. That a new one came can be heard late: then it may have the notice already."""
             nonlocal again
-            if sent:
+            _name, old, new = params.unpack()
+            if sent and old:
                 sent.clear()                                # it went with the service
-                if notice.on_screen != STAYS and clock() - shown >= SEEN:
-                    was_seen()
+                if read and notice.on_screen != STAYS:
                     loop.quit()                             # nothing is left that could be clicked
                     return
-            if params.unpack()[2] and not again:
+                GLib.timeout_add_seconds(HELD, lambda: not sent and loop.quit())           # as long as any notice waits
+            if new and not again:
                 again = True
                 GLib.timeout_add_seconds(ANEW, once_more)
         send()
@@ -421,7 +429,6 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
     if on_sent and seen:
         on_sent()
     times()
-    GLib.timeout_add_seconds(seconds, lambda: (loop.quit(), False)[1])
     loop.run()
     return True
 
