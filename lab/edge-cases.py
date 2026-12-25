@@ -7634,7 +7634,7 @@ def the_windows_of_the_look(v: Edge):
     v.picture("windows-01-dark")
     speed = "kwriteconfig6 --notify --file kdeglobals --group KDE --key AnimationDurationFactor {}; sleep 2"
     v.out(speed.format(10))                       # two seconds for each, so that a slow VM sees them too
-    moving = "qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.activeEffects | xargs"
+    moving = "busctl --user get-property org.kde.KWin /Effects org.kde.kwin.Effects activeEffects | tr -d '\"'"
     seen = {}
     for step, motion in (("setMaximize(true, true)", "maximize"), ("setMaximize(false, false)", "maximize"), ("minimized = true", "squash"), ("minimized = false", "squash"), ("fullScreen = true", "fullscreen"), ("fullScreen = false", "fullscreen")):
         code = base64.b64encode(f"workspace.stackingOrder.find(w => w.caption === 'A normal window').{step};".encode()).decode()

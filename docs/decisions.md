@@ -9435,9 +9435,11 @@ does (2026-12-22)**
   can end the whole session with all open programs, and Protected Gaming Mode must not become weaker or full-screen games slower.
 - **Decision:**
   1. `packaging/look/build/frame/frame.cpp`, one file, uses KDE's public interface for frames (KDecoration 3) and Qt, and nothing of KWin's inside. It is compiled in the image build ([D-501](#d-501)).
-  2. Only the two looks name it, so it counts for an account that uses one of them. No file in `/etc` names it: the sign-in screen's KWin would read that too.
+  2. Its name stands in one file, `/usr/share/kde-settings/kde-profile/default/xdg/kwinrc`. Only a desktop that somebody has signed in to reads that folder, so the sign-in screen's KWin never loads the frame. The two looks
+     do not name it: Plasma deletes a person's own choice of everything that a look names at each change between light and dark, and a frame that somebody has chosen has to stay.
   3. It is linked so that a function that the base lacks is found when KWin loads the file. KWin then takes Breeze's frame, as it does when the file is missing.
-  4. The image build opens windows in the finished image's own KWin (`packaging/look/try-windows.py`), and an image whose windows fail is not made.
+  4. The image build opens windows in the finished image's own KWin (`packaging/look/try-windows.py`), and an image whose windows fail is not made. That matters because the third point does not help against every mistake: with a frame that was
+     compiled for another KWin on purpose, the desktop ended with the first window. `lab/release_judge.py` refuses an image in which nobody has opened a window, a developer build too.
 - **Rejected alternatives and why:**
   1. A theme for Aurorae, KDE's frames made of pictures. The lower corners of a program's content stay square, and tiled windows get holes at the screen's edge (UI-29 in the [list of edge cases](edge-cases.md), seen).
   2. Breeze's own frame with patches. It is twice as much code, part of it for settings that the look does not have, and each new Plasma would have to be patched again.
@@ -9445,7 +9447,8 @@ does (2026-12-22)**
   4. A KWin effect that cuts all windows round with a shader. It runs for each picture of each window, also of a full-screen game.
   5. KDE's new style system Union. It has no frames yet.
 - **Consequences:** a new Plasma that changes the interface for frames stops the image build. A person can choose another frame in the settings as before. Programs that draw their own frame keep it.
-- **Evidence:** E-1010, [record](../evidence/look-windows/README.md), `tests/test_look_windows.py`.
+  An account that goes from a look of KDE's to TGOS's has KDE's frame until the next login, when `tgos-look.sh` takes out what Plasma has copied; a look of KDE's gets KDE's frame and buttons in the same way.
+- **Evidence:** E-1010, E-1014, [record](../evidence/look-windows/README.md), `tests/test_look_windows.py`.
 
 ### D-506
 
