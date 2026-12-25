@@ -120,7 +120,7 @@ def test_a_kernel_that_was_examined_already_needs_no_second_sweep(checkout, caps
         (tmp_path / f"fixtures/{kind}-{NEW}.tsv").touch()
     assert nb.main([VERSION]) == 0 and len(checkout) == 4
     said = capsys.readouterr().out
-    assert "compare-bases" in said and "sweep" not in said and "\n3. tools/kernel-fixes.py, with a clone of the CVE records.\n4. The unit tests" in said
+    assert "compare-bases" in said and "sweep" not in said and "\n3. tools/kernel-fixes.py, with a clone of the CVE records.\n4. As root, with podman: the packages of the everyday programs" in said and "\n5. The unit tests" in said
 
 
 @pytest.mark.parametrize("at", range(8))

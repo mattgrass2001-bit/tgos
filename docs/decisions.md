@@ -327,6 +327,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-470](#d-470) | A protected start passes over a line for debugfs in `/etc/fstab` and does not stop at it | accepted, for version 0.9, adds to [D-348](#d-348); VIRTUAL | 2026-12-24 |
 | [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
 | [D-515](#d-515) | The notices, their list and the calendar are our own files over KDE's service; the list and the calendar are one panel behind the clock | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-25 |
+| [D-530](#d-530) | The programs for photos, videos, music, PDF files and sums are KDE's own, as packages of Fedora in a layer of the image of their own | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-531](#d-531) | Firefox comes from Flathub, by itself on a new PC only; until then a button stands in its place | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
+| [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
 
 ## Records
 
@@ -9445,3 +9450,71 @@ does (2026-12-22)**
 - **Consequences:** a new KDE can change the types that these files use. The build looks the names up and does not load the files (KI-475), so such a base needs the lab case `the-notices-of-the-look` too. When a file does not load, KDE's own cards come. A version without the look has KDE's
   notices and clock again, because nothing of KDE's is changed or removed.
 - **Evidence:** `tests/test_look_notices.py`, E-1030 to E-1033, [record](../evidence/notices-and-pop-ups/README.md).
+
+### D-530
+
+**The programs for photos, videos, music, PDF files and sums are KDE's own, as packages of Fedora in a layer of the image of their own (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** a TGOS installed from its ISO has no program for any of these: a photo opens nothing, a video opens nothing (E-1060). Bazzite's own installer brings such programs as Flatpaks, TGOS's does not, and a PC that is offline at its first start could not load them.
+- **Decision:** Koko (Photos), Haruna (Videos), Elisa (Music), Okular (PDF Viewer) and Kalk (Calculator).
+  1. They are in the image, as Fedora's packages: 22 with what they need, 84 MB installed. A PC loads about 75 MB for them, once for each Bazzite: 32 MB are the programs, the rest is rpm's list of all packages, which is one file. They open files at the first sign-in without a connection, take the colors, fonts and buttons of the system, and come and go with its versions.
+  2. The packages have a layer of their own, before all files of TGOS, so an update on the same Bazzite does not load them again.
+  3. The build has no network. `packaging/apps/fetch.sh` brings the packages before it, `rpms.txt` has the checksum of each, and rpm checks Fedora's signature before it installs. The time of the installation is the newest package's, and rpm's list is opened once more, which takes a random number out of its index. So two builds are the same, and a release can be the image that was tested.
+  4. Fedora's mirror drops a package on the day of its next update, and the signed copy on the build server goes a few days later. What stays there is the package without its signature, and the signature. `fetch.sh` puts them together, and the checksum says that it is the same file. So a tagged version can be built again, also for a [take-back](#d-088).
+- **Rejected:** (1) Flatpaks: they need a connection first, keep a look of their own, and the runtime alone is larger than all five. (2) Gwenview: three bars of buttons around a photo. (3) Loupe, Papers, GNOME's calculator, Showtime and Decibels: made with GTK, so they look like guests; Showtime replaces packages of the base (208 MB) and Decibels
+  needs GNOME's JavaScript. (4) KCalc: a menu bar and a line of states above the number. (5) Dragon Player: no subtitles from a file and no list of videos. (6) Okular's version for touch: too few functions. (7) `dnf` in the build with the network: the same commit would give another image tomorrow.
+- **Consequences:** a repair of one of the 22 packages reaches players with a version of TGOS, not by itself. The list is written anew for every new Bazzite, and the build stops when it does not fit. Somebody who adds `mpv` with `rpm-ostree` gets the library of the image beside it ([KI-670](known-issues.md)). An office suite is not in the image; [D-533](#d-533) says where it is.
+- **Evidence:** E-1060, E-1061, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-531
+
+**Firefox comes from Flathub, by itself on a new PC only; until then a button stands in its place (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** without a browser every link in the dashboard opens nothing (IN-06), Plasma drops the browser's place in the bar for good at the first sign-in (UI-26), and the sign-in page of a Wi-Fi cannot be shown, so the PC cannot go online to get one (GL-06).
+- **Decision:**
+  1. Firefox is Mozilla's own Flatpak. It gets its updates from Flathub within hours, which matters more for a browser than for any other program.
+  2. The first account of a PC, if it is an administrator's and there is no browser, leaves a mark. A timer of that account looks every two minutes and installs Firefox when the PC is online. Nothing runs as root: Flatpak's own rule lets an administrator at the PC install from Flathub.
+  3. By itself it comes once: never to a PC that was updated, never over a connection that is marked as metered, never again after somebody canceled or removed it.
+  4. Until a browser is there, `zz.tgos.Browser.desktop` takes links. Its window says what is happening, shows how far the download is, can be canceled, and shows the sign-in page of a Wi-Fi in a view that keeps nothing. Because of its name every real browser counts before it, whatever its maker calls it, and the place in the bar changes to that browser by itself.
+- **Rejected:** (1) Fedora's package in the image: repairs of a browser would wait for a version of TGOS. (2) The Flatpak in the image or on the ISO: about 400 MB more in each, and old at the first start. (3) A service of the system that installs it: a program that runs as root for something that the person may do anyway. (4) A stand-in with Firefox's own name:
+  it would stand in front of the real one in accounts where the order differs. (5) A small browser in the image for good: a second one to keep safe.
+- **Consequences:** the first download is up to about 700 MB, and 1.1 GB with NVIDIA graphics, because the parts that all Flatpaks share come with it; later ones share them. A network that keeps NetworkManager's question from Fedora's server counts as offline: there the window has **Try Anyway**, and nothing comes by itself. A PC whose first account is not an administrator's gets the button and no download by itself.
+- **Evidence:** E-1062, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-532
+
+**A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose (2026-12-24)**
+
+- **Status:** accepted, with [D-530](#d-530); UNIT.
+- **Context:** KDE asks an account's own list first and the system's after it. Most people never write their own: a player from the Store opened their videos because it was the only one. With five programs in the image and a list of the system, that player would lose its files with an update.
+- **Decision:** `kde-mimeapps.list` names the programs for 100 kinds of files. Before the desktop of an account from before starts for the first time with it, `apps-for-this-account` works out what opened each kind until now, as KDE does it, and writes that into the account's own list, behind what is there. An account in Japanese, Korean or Chinese gets IBus, which is in the
+  base and which nothing starts there, as its way of typing, once for each language; one that has chosen another way, or none, keeps it. A language that the account gets later is added to IBus's list, which IBus writes only once. Korean begins with Hangul and
+  not with Latin letters: a keyboard from elsewhere has no key to change that, and English is one press of the Windows key and the space bar away. Somebody who has used Kate, which [D-534](#d-534) takes out of sight, keeps it for text files and in the start menu.
+- **Rejected:** (1) Only the system's list: it takes files away from programs that people use. (2) To ask at the first sign-in: a question about something that worked. (3) No list, so that KDE goes by the alphabet: then a program that somebody adds later can take over all photos, as an editor does. (4) Fcitx5: it is no longer in the base.
+- **Consequences:** an account from before sees the new programs in the start menu and under "Open With", and its files open as they did. The first new kind of file is the exception: what nothing opened before opens in the new program.
+- **Evidence:** E-1063, E-1065, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-533
+
+**A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** the first thing that people from Windows do is to download an installer and open it. An `.exe` opened a list of programs to choose from, a `.deb` and a `.docx` opened as an archive, and no page of TGOS said how programs are installed (RR-10, RR-11).
+- **Decision:** a small window says what the file is and has one button to what works here: the page of that program in the Store for about thirty known names, Steam, Heroic or Lutris for game launchers, a search in the Store for others, LibreOffice for office files. It reads the file's name only, runs nothing and changes nothing. A program that somebody adds for such
+  files is asked before it.
+- **Rejected:** (1) To run an `.exe` in Wine with a click: a downloaded file would run by one press, and most installers of launchers fail there without the settings that Lutris brings. (2) To install a `.deb` or `.rpm`: it changes the system for one program and can stop the updates. (3) LibreOffice in the image: about 800 MB for people who came to play.
+- **Consequences:** KDE asks "Would you like to launch this file?" before it opens an `.exe`; that question stays, because one switch turns it off for every kind of program. The names in the list grow old and are checked against Flathub when the list is changed.
+- **Evidence:** E-1064, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-534
+
+**What a player has no use for is taken out of sight and stays in the system (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** the start menu had two text editors, two viewers of logs, an editor for menus and a tool for Homebrew, and Settings offered the looks of Valve, Fedora and KDE's old versions, pages for cameras that do not show up as a drive and for copying audio CDs.
+- **Decision:** `tidy.py` marks them as hidden with KDE's own means, or takes away the one file by which KDE lists them. KDE's request for donations in December is off; the credit to KDE with the way to its site is in "About This PC".
+- **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
+- **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
+- **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
