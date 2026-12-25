@@ -417,11 +417,13 @@ def test_the_buttons_of_the_bar_are_kdes_with_our_changes(tmp_path):
     link = tmp_path / check.TASKBAR[1]
     assert link.is_symlink() and os.readlink(link) == "org.kde.plasma.taskmanager.so", "Plasma takes KDE's types from it"
     for name, changes in taskbar.CHANGES.items():
-        assert all(taskbar.changed("", new) in (ui / name).read_text() for _, new in changes if new), name
+        now = (ui / name).read_text()
+        assert now.startswith("// Changed for TGOS on 20"), "KDE's licenses ask for it"
+        assert all(re.sub("^// Changed.*\n", "", taskbar.changed("", new)) in now for _, new in changes if new), name
     for name in taskbar.OURS:
         assert (ui / name).read_text() == (LOOK / "taskbar" / name).read_text()
     kde = '"plasma_applet_org.kde.plasma.taskmanager"'
-    assert (ui / "PlayerController.qml").read_text() == f'Text {{ text: i18ndc({kde}, "a", "b") + i18nd({kde}, "c") + i18ndcp({kde}, "d", "e", "f", 2) + i18nd("x", "y") }}'
+    assert (ui / "PlayerController.qml").read_text().split("\n", 1)[1] == f'Text {{ text: i18ndc({kde}, "a", "b") + i18nd({kde}, "c") + i18ndcp({kde}, "d", "e", "f", 2) + i18nd("x", "y") }}'
     assert (package / "contents/config/main.xml").is_file() and (package / "contents/config/config.qml").is_file() and (ui / "words.js").read_text() == words.read_text()
 
 
@@ -730,6 +732,15 @@ def test_what_a_person_arranged_stays(what, text, tmp_path):
     assert shell.text() == SHELL and not (tmp_path / "plasmashellrc.before-tgos-look").exists()
 
 
+def test_a_bar_without_a_tray_keeps_a_place_for_the_network(tmp_path):
+    """Its owner put KDE's signs for the network and the battery into the bar one by one. Without them and without a tray nothing would be left to choose a network with."""
+    parts = {n: k for n, k in BASE.items() if k != "systemtray"}
+    desktop, _ = start(tmp_path, panel({**parts, 30: "networkmanagement", 31: "battery", 32: "panelspacer"}, order=[3, 5, 32, 30, 31]))
+    kinds = bar(desktop)
+    assert kinds.count("volume") == 1 and kinds.index("volume") == 3 and not {"networkmanagement", "battery"} & set(kinds)
+    assert not account.without_the_gone(desktop), "once"
+
+
 @pytest.mark.parametrize("kind", ["networkmanagement", "bluetooth", "battery", "brightness"])
 def test_a_part_that_the_status_panel_replaces_leaves_no_empty_square(kind, tmp_path):
     """Inside the tray KDE leaves it out by itself, and takes it back in a version without the look."""
@@ -1020,7 +1031,7 @@ def test_an_old_account_is_changed_once(login):
     file.write_text(panel(BASE))
     login()
     assert file.read_text() == panel(BASE), "the account's first start had passed"
-    (config / "tgos/look-1").unlink()
+    (config / "tgos/look-2").unlink()
     login()
     assert "panelspacer" in file.read_text() and "the floating bar, the desktop's short menu (exit 0)" in login.log()
     file.write_text(panel(BASE))
@@ -1191,7 +1202,7 @@ def test_a_folder_that_cannot_be_written_does_not_stop_the_login(login):
     login()
     (config / "tgos").unlink()
     (config / "tgos").mkdir()
-    (config / "tgos/look-1.tries").mkdir()                      # as in a folder of root's: the folder is there, and nothing can be written
+    (config / "tgos/look-2.tries").mkdir()                      # as in a folder of root's: the folder is there, and nothing can be written
     (login.system / "log").unlink()
     login()
     assert not (login.system / "log").exists(), "nothing is changed that would be changed again at each login"
@@ -1199,7 +1210,7 @@ def test_a_folder_that_cannot_be_written_does_not_stop_the_login(login):
 
 def test_a_folder_for_settings_that_is_no_whole_path_counts_as_none(login):
     config = login(XDG_CONFIG_HOME=".cfg")
-    assert (config / "tgos/look-1").exists() and not (config.parent / ".cfg").exists() and not Path(".cfg").exists()
+    assert (config / "tgos/look-2").exists() and not (config.parent / ".cfg").exists() and not Path(".cfg").exists()
 
 
 def test_a_program_that_fails_or_hangs_does_not_stop_the_login_and_is_tried_three_times(login):
@@ -1207,16 +1218,16 @@ def test_a_program_that_fails_or_hangs_does_not_stop_the_login_and_is_tried_thre
     script = login.system / "etc/xdg/plasma-workspace/env/tgos-look.sh"
     script.write_text(re.sub(r"timeout \d+ ", "timeout 1 ", script.read_text()))
     for line, code in ("echo no room; exit 1", 1), ("exec sleep 60", 124):
-        (config / "tgos/look-1").unlink()
+        (config / "tgos/look-2").unlink()
         (login.system / "usr/libexec/tgos/look-for-this-account").write_text(f"#!/bin/sh\n{line}\n")
         (login.system / "log").unlink()
         started = time.monotonic()
         there = []
         for _ in range(4):
             login()
-            there.append((config / "tgos/look-1").exists())
+            there.append((config / "tgos/look-2").exists())
         assert there == [False, False, True, True] and login.log().count(f"(exit {code})") == 3 and time.monotonic() - started < 30
-        assert not (config / "tgos/look-1.tries").exists()
+        assert not (config / "tgos/look-2.tries").exists()
 
 
 def test_the_login_waits_for_nothing_without_an_end():
@@ -1861,10 +1872,10 @@ def test_a_language_keeps_the_name_that_only_its_own_name_says():
     """RL-45: Spanish has a name for Bazaar and no word for what it is. The English one in its place would be worse than before."""
     names = program(LOOK / "names.py")
     entry = "[Desktop Entry]\nName=Bazaar\nName[es]=Bazar\nName[ar]=بازار\nName[de]=Basar\nName[fr]=Bazaar\nName[en_GB]=Bazar\nGenericName=App Store\nGenericName[de]=Programmverwaltung\n"
-    said = names.named(entry, "Store")
+    said = names.named(entry, "Code Editor")                    # a name for which TGOS has no words of its own
     assert dict(re.findall(r"^Name\[(\w+)\]=(.*)$", said, re.M)) == {"es": "Bazar", "ar": "بازار", "de": "Programmverwaltung"}, "French says the English name and gets the new one"
-    assert "Name[" not in names.named("[Desktop Entry]\nName=KWalletManager\nName[sa]=KWalletManager इति\n", "Passwords"), "a name with the English one in it says no more than that"
-    assert "Name[" not in names.named("[Desktop Entry]\nName=Krfb\nName[nds]=KRfb\nName[hi]=केआरएफबी\n", "Desktop Sharing"), "K-R-F-B in other letters is no name"
+    assert "Name[sa]" not in names.named("[Desktop Entry]\nName=KWalletManager\nName[sa]=KWalletManager इति\n", "Passwords"), "a name with the English one in it says no more than that"
+    assert "केआरएफबी" not in names.named("[Desktop Entry]\nName=Krfb\nName[nds]=KRfb\nName[hi]=केआरएफबी\n", "Desktop Sharing"), "K-R-F-B in other letters is no name"
     assert "Name[es]=Captura de pantalla\n" in names.named("[Desktop Entry]\nName=Spectacle\nName[es]=Espectáculo\n", "Screenshot"), "TGOS's own word goes first"
 
 

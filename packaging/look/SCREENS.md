@@ -26,7 +26,7 @@ tidying up. **0** is the start menu, the status panel, the bar and the parts tha
 | Start menu, search | own | the second list of edge cases | 0 |
 | Status panel: network, Bluetooth, sound, power, brightness | own | the second list of edge cases | 0 |
 | Message for volume, brightness, keyboard layout | own | nothing | 0 |
-| Programs on the bar: buttons, previews, right-click menu | colors | an answer to the press, previews, the menu | 0 |
+| Programs on the bar: buttons, previews, right-click menu | own | the shape of the right-click menu comes from part 1 | 0 |
 | Desktop: icons, right-click menu, selection | colors | the menu comes from part 1; a look at the rest | 0 |
 | Search bar (Alt+Space) | colors | the shape of the start menu's search | 0 |
 | Clock and calendar | colors | a pop-up of our own | 4 |

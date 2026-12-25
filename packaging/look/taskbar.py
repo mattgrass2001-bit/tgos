@@ -52,7 +52,8 @@ CHANGES = {
         ("(toolTipDelegate.tooltipInstanceMaximumWidth + Kirigami.Units.gridUnit) - Kirigami.Units.gridUnit\n", "toolTipDelegate.tooltipInstanceMaximumWidth\n"),
         ("(Plasmoid.configuration.showToolTips ? (toolTipDelegate.tooltipInstanceMaximumWidth / 2 + Kirigami.Units.gridUnit) : Kirigami.Units.gridUnit * 2) - Kirigami.Units.gridUnit\n",
          "(Plasmoid.configuration.showToolTips ? 183 : 40)\n"),
-        # as far from the bar as every other pop-up
+        # as far from the bar as every other pop-up, and from the edges of the screen
+        ("maximumWidth: Screen.desktopAvailableWidth - 2 * Kirigami.Units.smallSpacing\n", "maximumWidth: Screen.desktopAvailableWidth - 2 * Kirigami.Units.smallSpacing - 16\n"),
         ("    asynchronous: true\n\n    sourceComponent: isGroup", """    asynchronous: true
 
     Binding {
@@ -108,12 +109,15 @@ OURS = "ToolTipInstance.qml", "PipeWireThumbnail.qml", "TaskBadgeOverlay.qml", "
 
 
 def changed(name: str, text: str) -> str:
+    kdes = text
     for old, new in CHANGES.get(name, []):
         if old not in text:
             raise SystemExit(f"taskbar.py: KDE's {name} no longer has these lines, so look at what is new there:\n{old}")
         text = text.replace(old, new)
     # the texts stay in KDE's catalog, whatever the package is called
-    return re.sub(r"\bi18n(c|p|cp)?\((?!\s*\))", lambda m: f'i18nd{m[1] or ""}("{DOMAIN}", ', text)
+    now = re.sub(r"\bi18n(c|p|cp)?\((?!\s*\))", lambda m: f'i18nd{m[1] or ""}("{DOMAIN}", ', text)
+    # KDE's licenses ask that a changed file says so, with the date
+    return now if now == kdes else "// Changed for TGOS on 2026-12-24 while its image was built, by packaging/look/taskbar.py of https://github.com/mattgrass2001-bit/tgos\n" + now
 
 
 def package(root: Path) -> None:
