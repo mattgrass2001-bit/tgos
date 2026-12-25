@@ -58,7 +58,7 @@ check `outdir()` again before check_ek_template runs.
 ## F4 (low) ek_checker's choice is not pinned by any test
 tools/first-start-report.py:160-180. Two planted faults survive all 183 tests (reviewer's scratch script, not kept): removing the
 `hasattr(mod, "check_endorsement_key") and hasattr(mod, "parse_public")` test (then a 0.1.8 installed structures.py would be
-returned, the key would be made, and only afterwards an AttributeError would be caught as "the public area ... was not read"), and
+returned, the key would be made, and only afterward an AttributeError would be caught as "the public area ... was not read"), and
 dropping the fallback to /usr/lib/tgos/src. test_the_check_is_this_checkouts_loaded_under_its_own_name only covers the checkout
 path, and test_without_check_endorsement_key_no_key_is_made replaces ek_checker with a stub. A test with a temporary tree holding a
 structures.py without check_endorsement_key (we checked by hand: origin/main's structures.py in (reviewer's scratch script, not kept) gives ("", None))
@@ -67,7 +67,7 @@ would pin "no key without the check" end to end.
 ## F5 (low) Smaller docstring claims that are not exactly true
 - Line 53: "tpm2_createek's output ... [is] never written": the first line of its stderr (200 chars) is written in the NOT SEEN row
   when it fails (line 654-655, the `first` line). Nothing secret is in it, but the sentence should say "stdout" (as create_ek_area's docstring does).
-- Line 49-50: ek.pub and ek.ctx are "deleted afterwards": only if Python ends normally or by an exception. SIGTERM or SIGHUP
+- Line 49-50: ek.pub and ek.ctx are "deleted afterward": only if Python ends normally or by an exception. SIGTERM or SIGHUP
   (closing the terminal during the up to 120 s call) ends the process without running TemporaryDirectory's cleanup, and
   /tmp/tgos-ek-template-*/ek.pub and ek.ctx (root-only, tmpfs on Bazzite) stay until tmpfiles cleanup or the next start.
 - Line 38 "It only reads, and writes nothing outside OUTDIR" and line 42 "no object, session or handle is created" are
@@ -88,7 +88,7 @@ would pin "no key without the check" end to end.
 - Precheck format: tpm2-tools 5.8 tpm2_getcap.c:30 `prop_str(val) val ? "1" : "0"`, lines 276/284/300 print
   "  endorsementAuthSet:        %s" etc.; the regex `^\s+{k}:\s+([01])\s*$` matches exactly; the saved sources are byte-identical to
   upstream tag 5.8.
-- Exponent offset: 20 000 random RSA areas (policy 0-69 bytes, null/aes/other symmetric, null/rsaes/rsassa/rsapss/oaep, sized and
+- Exponent offset: 20,000 random RSA areas (policy 0-69 bytes, null/aes/other symmetric, null/rsaes/rsassa/rsapss/oaep, sized and
   bare) give the written exponent every time (reviewer's scratch script, not kept), run with python3 -I).
 - Loading by path: works under `python3 -I`; a checkout whose structures.py lacks check_endorsement_key gives ("", None) and no key.
 - Default run: origin/dev's own test file passes against the new tool except the 3 test_usage cases whose usage line changed
@@ -123,7 +123,7 @@ Verdict: not ready
 4. low, tools/first-start-report.py:160-180: ek_checker's hasattr test and its fallback to /usr/lib/tgos/src are not pinned; removing
    either survives all tests (reviewer's scratch script, not kept). Without the hasattr test a 0.1.8-only setup would make the key and then fail.
 5. low, tools/first-start-report.py:38, 42, 49-50, 53: "tpm2_createek's output ... never written" (its stderr's first line is, on
-   failure, line 654); "deleted afterwards" does not hold on SIGTERM/SIGHUP during the call; "changes one thing" when it changes
+   failure, line 654); "deleted afterward" does not hold on SIGTERM/SIGHUP during the call; "changes one thing" when it changes
    three (key, sessions, temporary files).
 
 ## Answers (E-228)

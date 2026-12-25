@@ -19,7 +19,7 @@ PICTURES = Path("/usr/share/tgos/welcome")
 LOOKS = {"light": "org.tgos.light.desktop", "dark": "org.tgos.dark.desktop"}
 HEROIC, HEROIC_UNIT = "com.heroicgameslauncher.hgl", "tgos-install-heroic.service"
 STEAM_UNIT = "app-steam@autostart.service"                         # the name that systemd gives to the autostart file steam.desktop
-SHOWN_AT_MOST = 3                                                  # sign-ins that end without an answer, for example with a power cut
+SHOWN_AT_MOST = 3                                                  # sign-ins that end without an answer, for example with a power loss
 
 
 # --- what needs no window ---------------------------------------------------------------------------------------------------------------------------

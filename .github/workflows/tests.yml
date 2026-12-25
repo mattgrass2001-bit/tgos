@@ -12,7 +12,7 @@ name: Unit tests
 # Debian 13 (its systemd is new enough for `udevadm verify`, which Debian 12's is not). The run fails when a test still skips itself because a
 # program is missing, so the next such test is noticed instead of passing in silence. What is still skipped needs the lab (its packages and kernels,
 # CAP_SYS_RAWIO) or a user who is not root.
-# The tests run in four processes (pytest-xdist); the runner has four processors. A test that takes five minutes has its place in the code printed (faulthandler_timeout): on 2026-12-23 one waited for ever,
+# The tests run in four processes (pytest-xdist); the runner has four processors. A test that takes five minutes has its place in the code printed (faulthandler_timeout): on 2026-12-23 one waited forever,
 # and the run ended at its limit twice without a word about which.
 # This is the unit tests only: it says nothing about real hardware (PHYSICAL) and replaces neither the release test in the lab nor docs/build-and-test.md.
 on:
@@ -23,7 +23,7 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request replaces the run in progress. Runs on main are never cancelled.
+# A newer push to the same pull request replaces the run in progress. Runs on main are never canceled.
 concurrency:
   group: tgos-tests-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

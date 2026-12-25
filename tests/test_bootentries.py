@@ -1108,7 +1108,7 @@ def test_nothing_at_the_temporary_names_is_followed_or_used(system, esp, tmp_pat
     os.symlink(victim, esp / "TGOS-KERNEL-KEY.tmp")
     os.symlink(victim, esp / ".TGOS-KERNEL-KEY.left.tmp")
     (esp / ".TGOS-KERNEL-KEY.dir.tmp").mkdir()
-    (esp / ".TGOS-KERNEL-KEY.power-cut.tmp").write_bytes(CERT[:100])      # a run that a power cut stopped
+    (esp / ".TGOS-KERNEL-KEY.power-cut.tmp").write_bytes(CERT[:100])      # a run that a power loss stopped
     res = regen(system)
     assert res.key_file["state"] == "written" and victim.read_bytes() == b"precious data\n"
     f = esp / KEY_FILE
@@ -1270,7 +1270,7 @@ def test_the_model_of_pcr8_is_what_grub_measured_in_0_1_8(system):
     """The genuine 0.1.8 Protected Gaming Mode boot (tests/vectors/tgos-0.1.8-protected, the release run's VM; the key
     entry's code is the same on dev) holds exactly the four lines that grub_measures predicts, one after the other, after
     the last General entry and before the default entry's own commands. The tests above that add these lines to the 0.1.1
-    log therefore measure what Fedora's GRUB 2.12-83 really measures (VIRTUAL). It does not show that GRUB honours
+    log therefore measure what Fedora's GRUB 2.12-83 really measures (VIRTUAL). It does not show that GRUB honors
     `set fallback=` (KI-46)."""
     from tgos.eventlog import tcg
 

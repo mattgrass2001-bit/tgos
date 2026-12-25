@@ -20,10 +20,10 @@ installed) that `tgos.mode="protected"` and `tgos.mode=prot''ected` evaluate tru
 **RB1-2 (low): on General starts the cap now really extends PCR 11.** tgos-pcr-cap.sh exports SYSTEMD_FORCE_MEASURE=1 on every
 call, so the non-strict `--graceful` branch measures too (before, measured-OS off made it a no-op). It touches no persistent object
 (extend_pcr_now, pcrextend.c:~300-335, only tpm2_pcr_extend_bytes), but test_elsewhere_the_cap_is_tried... only checks the arguments, not that
-General emergency shells now extend PCR 11. Behaviour change, probably intended; not shown to be harmful. No test.
+General emergency shells now extend PCR 11. Behavior change, probably intended; not shown to be harmful. No test.
 
 **RB1-3 (low, documentation/test): drop-in tests read text only.** test_each_barrier_runs_on_protected_starts_only... asserts the
-exact lines, not systemd's behaviour. The behaviour is right (see sound list), but the claim "fails on old code" rests on text.
+exact lines, not systemd's behavior. The behavior is right (see sound list), but the claim "fails on old code" rests on text.
 
 Nothing found that makes K-11 PASS on a start whose barriers did not run, apart from the quoted cases above for the cap.
 

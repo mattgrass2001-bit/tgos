@@ -48,7 +48,7 @@ def png(path, width, height, pixel):
 # --- an SVG path as polygons, and how much of each pixel they cover -----------------------------------------------------------------------------------------------
 
 def arc(x0, y0, r, large, sweep, x, y, n=24):
-    """The points of a circle's arc. Our tick has round ends only, never an ellipse."""
+    """The points of a circle's arc. Our check mark has round ends only, never an ellipse."""
     dx, dy = (x0 - x) / 2, (y0 - y) / 2
     half = math.hypot(dx, dy)
     r = max(r, half)

@@ -1,4 +1,4 @@
-// The lines of what is plugged in, for the panel and for the card. KDE takes a stick out of its list as soon as it has no power any more, which is the very moment to say
+// The lines of what is plugged in, for the panel and for the card. KDE takes a stick out of its list as soon as it has no power anymore, which is the very moment to say
 // that it can be unplugged: its line stays here for a few seconds more, at the same place, and then closes.
 import QtQuick
 import org.kde.kirigami as Kirigami

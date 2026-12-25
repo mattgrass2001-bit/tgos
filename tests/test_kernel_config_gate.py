@@ -243,7 +243,7 @@ def layer(files: dict[str, bytes | None], links: dict[str, str] | None = None) -
 
 
 def registry(monkeypatch, tool, blob: bytes, own: bytes | None = None) -> str:
-    """Serve one image with one layer labelled rpm/kernel-core (and, with `own`, a layer of TGOS's build after it);
+    """Serve one image with one layer labeled rpm/kernel-core (and, with `own`, a layer of TGOS's build after it);
     return its pinned reference."""
     def sha(b: bytes) -> str:
         return "sha256:" + hashlib.sha256(b).hexdigest()
@@ -285,7 +285,7 @@ def test_control_a_registry_kernel_built_as_d125_needs_has_no_problem(monkeypatc
 @pytest.mark.parametrize("blob, why", [
     (lambda: layer(kernel_files(swap("# CONFIG_CMDLINE_BOOL is not set", "CONFIG_CMDLINE_BOOL=y").encode())),
      "CONFIG_CMDLINE_BOOL=y"),
-    (lambda: layer(kernel_files(None)), "no config next to vmlinuz in the labelled layers"),
+    (lambda: layer(kernel_files(None)), "no config next to vmlinuz in the labeled layers"),
     (lambda: layer(kernel_files(None), {f"usr/lib/modules/{KVER}/config": "/etc/hostname"}), "no regular file"),
     (lambda: layer(kernel_files(GOOD.encode() + b"#" * (4 << 20))), "larger than"),
     (lambda: layer(kernel_files(GOOD.encode(), inside=swap("# CONFIG_CMDLINE_BOOL is not set", "CONFIG_CMDLINE_BOOL=y").encode())),
@@ -297,7 +297,7 @@ def test_a_registry_kernel_built_otherwise_is_named(monkeypatch, tool, blob, why
 
 
 def test_a_tgos_layer_that_replaces_the_kernel_but_not_its_config_is_named(monkeypatch, tool):
-    """E-371: the config file is compared with the kernel that the image ends up with, not the labelled layer's."""
+    """E-371: the config file is compared with the kernel that the image ends up with, not the labeled layer's."""
     from kernel_image import bzimage
     other = bzimage(swap("# CONFIG_CMDLINE_BOOL is not set", "CONFIG_CMDLINE_BOOL=y").encode())
     got = tool.registry_boot_files(registry(monkeypatch, tool, layer(kernel_files()),

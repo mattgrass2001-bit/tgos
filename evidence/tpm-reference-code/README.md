@@ -57,7 +57,7 @@ seen on the development PC before `stable` moves to 0.9 ([roadmap](../../docs/ro
 
 ## A second review, and what it changed
 
-It looked from four sides (the verifier's judgement, time and protocol, the notes about firmware, the claims in the documents) and found no way to get a wrong `met`. It found these faults, all repaired, each with a test where a program was wrong:
+It looked from four sides (the verifier's judgment, time and protocol, the notes about firmware, the claims in the documents) and found no way to get a wrong `met`. It found these faults, all repaired, each with a test where a program was wrong:
 
 - **The agent's TPM took any key that the verifier sent.** The verifier's answer is not signed, so whoever sits on an unprotected line could have made the TPM count one wrong try for each attestation, up to a lockout. Now the agent accepts only a key of exactly the kind that
   TGOS's verifier makes; with the software TPM a wrong use of such a key counts nothing.

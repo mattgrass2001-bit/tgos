@@ -59,7 +59,7 @@ the same gssh after the stop (`systemctl reboot --no-block`) or have `reboot_wai
 `systemctl is-active rpm-ostreed.service` once more right before. (b) The loop has no outer timeout: 360 x 5 s = 30 min plus bootc's own
 time; fine, but if uupd fails early and bootc has nothing staged (for example `bootc upgrade` finds B already deployed as rollback and
 "No changes"), the case waits 30 min, then prints "nothing" and goes on to restart; the failure text is "bootc loaded the newer, skipped
-version", which is right. Info only: case 2 already depends on the same behaviour of bootc with B in the rollback slot.
+version", which is right. Info only: case 2 already depends on the same behavior of bootc with B in the rollback slot.
 
 **F6 (low) "with E-174's PR" in DEVELOPMENT.md (E-173 row), evidence/fixes/bootc-shutdown/README.md and updates-back/README.md.**
 In DEVELOPMENT.md E-174 is the Anaconda-flags experiment (KI-52, D-087), which has nothing to do with this test. If the PR carrying

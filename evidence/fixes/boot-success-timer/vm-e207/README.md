@@ -35,7 +35,7 @@ and `/boot`'s state during its login are read from the printed lines, not checke
 As root over ssh: `mount -o remount,rw /boot`, `grub2-editenv - set boot_success=0`, and for B-ro `mount -o remount,ro /boot` again.
 Then 40 s without a login, so that the lab user's manager stops. Then one ssh login of the lab user that stays 200 s. Its first lines
 show the timer waiting with no earlier trigger and `boot_success=0`. After 200 s it shows the timer's last trigger, the service's state,
-`journalctl --user -u grub-boot-success.service --since <the login>` and `grub2-editenv list`. Afterwards `boot_success` is set back to
+`journalctl --user -u grub-boot-success.service --since <the login>` and `grub2-editenv list`. Afterward `boot_success` is set back to
 greenboot's value (1) and `/boot` is read-only again.
 
 ## What was seen

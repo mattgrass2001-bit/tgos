@@ -90,4 +90,4 @@ Not shown:
    26.1.
 3. Put `Assisted-by: LLM` or `Generated-by: LLM` in the commit message, as Mesa's rules ask. Do not name the model and do not
    use `Co-authored-by`.
-4. The change is under Mesa's licence (MIT), not under this repository's Apache-2.0.
+4. The change is under Mesa's license (MIT), not under this repository's Apache-2.0.

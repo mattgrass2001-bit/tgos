@@ -4,7 +4,7 @@ Only one physical PC has run TGOS so far: the PC this project is developed on, w
 below). 0.1.7 was installed on it by hand, next to Windows. Step 3 gave `met` there, and so did step 4, but with the verifier
 on the same PC instead of a second machine. Step 5 passed on it. Steps 6 to 8 were not run, so this PC is not "physically validated" yet
 ([evidence](../evidence/physical/first-start-2026-12-10.md), DEVELOPMENT.md E-062 to E-064, E-067).
-Every lab result uses OVMF, swtpm and an emulated IOMMU (virtual) and is labelled
+Every lab result uses OVMF, swtpm and an emulated IOMMU (virtual) and is labeled
 as such. Two links had been validated on the same PC before, under Windows: the EK certificate chain of its Intel PTT
 ([evidence](../evidence/physical/intel-ptt-ek-chain.md)), and that TGOS's parser gets from the log of its firmware exactly the values in its TPM
 ([evidence](../evidence/physical/windows-precheck.md)). This protocol closes the remaining gap on a **dedicated test
@@ -143,7 +143,7 @@ without explicit permission. For that first PC it was given.
    - If the tests end early while the PC runs one of the changed starts, the PC is meant to restart once more by itself, into
      its ordinary start. If it cannot, `summary.txt` says so. The program's warnings are in the journal:
      `journalctl -t tgos-restart-tests`.
-   - **Before you start a game afterwards, check that `tgos status` (or the dashboard) says met.** If it does not, restart once.
+   - **Before you start a game afterward, check that `tgos status` (or the dashboard) says met.** If it does not, restart once.
    - The program stops the daily update's timer at each start and refuses to begin while an update loads; an update that you
      start yourself during the tests ends them at the next start. (Derived from the code and its unit tests, THEORETICAL: not
      yet seen in a start of this version.)
@@ -161,7 +161,7 @@ without explicit permission. For that first PC it was given.
 
    An earlier version ran in a lab VM; this version has run nowhere yet.
 
-   **By hand, at the screen** (* not possible in a lab VM): Secure Boot off; the TPM or the IOMMU* switched off in the firmware; a foreign key enrolled in MokManager* (afterwards remove it
+   **By hand, at the screen** (* not possible in a lab VM): Secure Boot off; the TPM or the IOMMU* switched off in the firmware; a foreign key enrolled in MokManager* (afterward remove it
    with `sudo mokutil --delete <key file>` and confirm in MokManager); kexec from General mode into a protected kernel command line (a graphics card may hang then). The
    [0.1.7 report](../evidence/M6/tgos-dev-0.1.7/security-report.md) of the lab's suite shows the expected outcome of most of them. Undo each change before the next test.
    **Not on a PC that also has Windows:** after a change of Secure Boot or the TPM, Windows may ask for the recovery key of its encrypted disk, and a TPM that is switched off in the

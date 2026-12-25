@@ -20,7 +20,7 @@ install() {
         inst_simple "$file" || { derror "tgos-look: $file is missing"; return 1; }
     done
     # shellcheck disable=SC2154
-    [[ -L "$initdir$link" ]] || { derror "tgos-look: Plymouth's font is not at $link any more"; return 1; }
+    [[ -L "$initdir$link" ]] || { derror "tgos-look: Plymouth's font is not at $link anymore"; return 1; }
     inst_simple "$font" || { derror "tgos-look: $font is missing"; return 1; }
     ln -sfn "$font" "$initdir$link"
 }

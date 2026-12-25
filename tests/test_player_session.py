@@ -506,7 +506,7 @@ def test_slow_rules_hold_up_nobody_else():
 @pytest.mark.parametrize("meanwhile, why", [
     (lambda g: g.sessions.close("c1"), None), (lambda g: g.answer("c1"), "an answer to no question"), (lambda g: g.tick(61), "judging the answer took too long")])
 def test_what_happens_while_an_answer_is_judged(meanwhile, why):
-    """The player leaves, sends a second answer, or the rules take longer than an answer may: the first answer lets nobody in any more."""
+    """The player leaves, sends a second answer, or the rules take longer than an answer may: the first answer lets nobody in anymore."""
     rules = SlowRules()
     g = Game(rules)
     g.open("c1")

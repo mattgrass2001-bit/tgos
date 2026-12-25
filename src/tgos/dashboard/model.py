@@ -19,10 +19,10 @@ Honesty rules implemented here (unit-tested in tests/test_dashboard_model.py):
   attester-reported / measured+attester-reported) and its *provenance* (LOCAL verification on this machine vs.
   attestation by a VERIFIER) so the UI can keep them visually apart.
 * The checks that gate the EAC Linux v2 verdict come from tgos.policy.checks (D-009), never from a copy kept here.
-* Virtual platforms (VIRT-1 WARN/FAIL, vTPM EK chained to a virtual CA) are labelled VIRTUAL everywhere they matter; a
+* Virtual platforms (VIRT-1 WARN/FAIL, vTPM EK chained to a virtual CA) are labeled VIRTUAL everywhere they matter; a
   VIRT-1 UNKNOWN (the attester claims no hypervisor) is shown as that claim, never as proof of bare metal (review L1).
 * A remote result is CURRENT only within its signed lifetime (expires_at; none = never current, review PROTO-2), for this
-  boot and boot mode. The local status is labelled 'Root status helper' only when /run/tgos/status.json and its
+  boot and boot mode. The local status is labeled 'Root status helper' only when /run/tgos/status.json and its
   directory are root-owned and writable by nobody else (review PROTO-3).
 * A game is never presented as playable or supported because platform checks pass: platform readiness and the
   publisher-authorization status are separate fields, and the only positive platform wording is
@@ -408,7 +408,7 @@ class AttestationView:
     freshness_text: str = ""
     mode_matches: bool | None = None
     platform: dict = field(default_factory=dict)
-    platform_text: str = ""       # platform fields, attester-reported ones labelled as such
+    platform_text: str = ""       # platform fields, attester-reported ones labeled as such
     not_set_up: bool = False      # no verifier is configured and nothing is wrong with that (tgos.dashboard.plain, D-258)
     explanation: str = ""         # plain words below the headline
     platform_virtual: bool | None = None   # from the result's VIRT-1: True only for WARN/FAIL (review L1)
@@ -968,7 +968,7 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
                                "on the command line, not from root's files - not checked and not used.",
                                "not-checked", "", path=inp.attestation_path, last_run=inp.attest_run)
     if not isinstance(signed, dict) or not isinstance(signed.get("result"), dict):
-        return AttestationView(True, False, "fail", "Unrecognised attestation file (no signed result) - ignored.",
+        return AttestationView(True, False, "fail", "Unrecognized attestation file (no signed result) - ignored.",
                                "not-checked", "", path=inp.attestation_path, last_run=inp.attest_run)
     sig_ok = _verify_signature(signed)                # against the key EMBEDDED in the file: integrity only
     key = _b64(signed.get("verifier_public_key"))
@@ -1005,7 +1005,7 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     if pinned is False:
         view.headline = "Signed by an untrusted key - the attestation result is ignored."
         return view
-    if pinned is None and not_set_up:      # calm, and never like a pass: grey, and nothing of the result is shown (D-258)
+    if pinned is None and not_set_up:      # calm, and never like a pass: gray, and nothing of the result is shown (D-258)
         view.status, view.headline, view.not_set_up = "n/a", plain.NO_VERIFIER, True
         view.explanation = f"{plain.NO_VERIFIER_TEXT}\n\n{plain.OLD_RESULT}"
         return view
@@ -1076,7 +1076,7 @@ def build_attestation(signed, inp: Inputs, current_mode: str, meta: dict, now: f
     view.boot_mode = _str(boot.get("mode"), "unknown")
 
     # Does this result describe the CURRENT boot? Prefer the TPM reset counter (signed into the quote, increments
-    # on every TPM reset = every boot) over wall-clock comparisons, which depend on synchronised clocks. Results of a
+    # on every TPM reset = every boot) over wall-clock comparisons, which depend on synchronized clocks. Results of a
     # verifier since E-382 carry no counter (it named the TPM at every verifier, D-184): the agent's boot_id decides.
     tpm_clock = meta.get("tpm_clock") if isinstance(meta.get("tpm_clock"), dict) else {}
     q_clock = (r.get("quote") or {}).get("clock") or {}
@@ -1314,7 +1314,7 @@ def build_games(inp: Inputs, local_by: dict[str, CheckRow], att: AttestationView
                 plat.label, plat.status = plat.label + WHEN, not_green(plat.status, stale)
             attested = readiness(req, att_by, "verifier", att_label) if att_by else None
         raw_status = _str(e.get("status"), "not_tested")
-        kind, plabel = PUBLISHER_STATUS.get(raw_status, ("unknown", f"Unrecognised status {raw_status!r}"))
+        kind, plabel = PUBLISHER_STATUS.get(raw_status, ("unknown", f"Unrecognized status {raw_status!r}"))
         if raw_status == "pending_publisher_authorization" and isinstance(e.get("steamos_only"), dict):
             plabel = PENDING_STEAMOS_ONLY
         srcs = [str(s) for s in e.get("sources") or []] if isinstance(e.get("sources"), list) else []

@@ -38,7 +38,7 @@ sudo python3 bench/uiperf.py cost                                               
 ```
 
 `--frames` is the folder in which KWin was started (for a session of Plasma the home folder). The variable has to be there when the session starts: `~/.config/environment.d/90-measure.conf` with
-`KWIN_LOG_PERFORMANCE_DATA=1`. Take it out again afterwards: the log grows with every picture. The cursor in text fields must not blink (`kwriteconfig6 --file kdeglobals --group KDE --key CursorBlinkRate 0`).
+`KWIN_LOG_PERFORMANCE_DATA=1`. Take it out again afterward: the log grows with every picture. The cursor in text fields must not blink (`kwriteconfig6 --file kdeglobals --group KDE --key CursorBlinkRate 0`).
 
 ## The steps
 

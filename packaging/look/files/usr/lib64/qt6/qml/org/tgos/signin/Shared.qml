@@ -9,5 +9,5 @@ QtObject {
     property bool sent: false            // it has its answer and has not decided yet
     property bool early: false           // it has just refused a password, and the next one waits a moment (Lock.qml, answer)
     property bool more: false            // it asked for something besides the password, for example a code
-    property bool held: false            // somebody is choosing with the keyboard: nothing happens by itself any more
+    property bool held: false            // somebody is choosing with the keyboard: nothing happens by itself anymore
 }

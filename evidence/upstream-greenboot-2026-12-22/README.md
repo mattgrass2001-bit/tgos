@@ -72,6 +72,6 @@ line numbers are those of that version. The runs above agree with its findings. 
 | F4: a name stored by a released version does not match when an image follows layered packages | Not changed; written into the draft |
 | F5, F6: bootc's error text was lost, and the same query was there twice | Changed: one function, with the error text |
 | F7: a stand-in without effect in one test, and upstream's VM test cannot see the fault | Changed: the stand-in is gone, and the VM test stops rpm-ostree's service before the restart (never run) |
-| F8: `After=rpm-ostreed.service` has no purpose any more | Left as it is; harmless |
+| F8: `After=rpm-ostreed.service` has no purpose anymore | Left as it is; harmless |
 
 The version after these changes was tested as above, but not reviewed by anybody else.

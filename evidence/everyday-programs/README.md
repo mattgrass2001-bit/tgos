@@ -67,5 +67,5 @@ key that only Korean keyboards have. Both are repaired since then, and the lab c
 
 ## Out of sight (E-1066)
 
-In the container, before and after: KDE's lists have three looks of Breeze and TGOS's two, four Plasma styles, five color schemes, and no pointers or icons of Oxygen any more. Settings finds only "Disks & Cameras" for "camera". An account on the hidden style `oxygen` got the same desktop as before. An account
+In the container, before and after: KDE's lists have three looks of Breeze and TGOS's two, four Plasma styles, five color schemes, and no pointers or icons of Oxygen anymore. Settings finds only "Disks & Cameras" for "camera". An account on the hidden style `oxygen` got the same desktop as before. An account
 could take the page of activities back, and not the two pages that the base locks. KDE's background service did not load the request for donations.

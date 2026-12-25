@@ -230,7 +230,7 @@ class Facts:
     memory: Full | None = None                              # the kernel closed a program shortly before the end, because the PC's memory was full
     card_full: float = 0.0                                  # when the graphics card's driver refused work right before the end, because the card's own memory was full
     woke: float = 0.0                                       # when the PC woke up, if that was shortly before the end
-    drive_gone: bool = False                                # Steam's list has this game on a drive that is not there any more
+    drive_gone: bool = False                                # Steam's list has this game on a drive that is not there anymore
     shut: float = 0.0                                       # when the game shut down in order, by its own log; its launcher can see the end much later
     tries: int = 1                                          # short starts of the same game in a row, this one included (in_a_row)
 
@@ -547,7 +547,7 @@ def explain(f: Facts) -> Why:
         return _desktop(f)
     if f.drive_gone and (failed or f.signal):
         return Why("drive", "likely", closed(f, "its drive is gone"),
-                   f"The drive with this game isn't there any more. {LIKELY} Plug it in again, or restart the PC if it's a built-in drive. Then restart Steam and start the game.",
+                   f"The drive with this game isn't there anymore. {LIKELY} Plug it in again, or restart the PC if it's a built-in drive. Then restart Steam and start the game.",
                    ["Steam's list still has this game on a drive that isn't there."],
                    ["If the drive disappears again, try another cable or USB port. A built-in drive that disappears may be failing: copy your saved games and files to another one."], True, True)
     if f.missing_runtime and early and not let_in and not f.signal and not f.graphics and not stopped and not no_start and (not refused or refused.code in (204, 206)):
@@ -1621,7 +1621,7 @@ def by_its_unit(s: Session, run=gamelogs.run_bounded) -> None:
 
 def tells_the_card(card: graphics.Stop, ended: list[Session], running: list[Session], gone=gamelogs.unit_gone, told=()) -> bool:
     """Does a game run that this stop of the card can have hit? Then the watcher tells it (Card), but of those that ended well only the first of each start (TOLD: graphics.told). The log of a launcher that died, or that
-    writes the end in a new form, has a start without an end for ever."""
+    writes the end in a new form, has a start without an end forever."""
     for s in running:
         if card.fine and any(where == "game" and s.start <= at < card.at - 1 for at, _, where in told):
             continue

@@ -33,7 +33,7 @@ CLAUDE_KEY_FPR=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE   # Anthropic Claude Cod
 # The release check of step 4 (tests/test_setup_verify.py calls these two with keys of its own).
 # claude_manifest_signed KEYFILE MANIFEST SIGNATURE FINGERPRINT: true only if the detached signature is good and was made by the key whose
 # primary fingerprint is FINGERPRINT (gpg's VALIDSIG line ends with it), and gpg reports nothing bad, expired or revoked. It prints gpg's
-# status lines, for the record of a failure. The key is read into a temporary GnuPG folder, whose helpers are stopped afterwards.
+# status lines, for the record of a failure. The key is read into a temporary GnuPG folder, whose helpers are stopped afterward.
 claude_manifest_signed() {
   local key=$1 manifest=$2 sig=$3 fpr=$4 g status
   [[ "$fpr" =~ ^[0-9A-F]{40}$ ]] || return 1

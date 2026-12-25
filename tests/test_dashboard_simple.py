@@ -598,7 +598,7 @@ def test_the_notes_about_the_hardware_and_about_checks_that_do_not_count(cases):
     text = everything(v)
     assert S.NOTES["DBX-OLD"][0] in text and "A new warning." in text and "only information" not in text
     assert v.notes[0].title == S.CHECKS["K-7", "fail"][0] and "technical text of K-9" in text                        # failures first; what has no plain words stands in its own
-    assert plain.TITLES["K-11"] not in text                                                                        # nothing about this PC (grey in the other view)
+    assert plain.TITLES["K-11"] not in text                                                                        # nothing about this PC (gray in the other view)
     assert v.look == "pass"                                                                                        # none of this changes the result
 
 
@@ -644,7 +644,7 @@ def test_what_did_not_work_is_told_in_plain_words_first(what):
     said = S.did_not_work(what, 1, "tgos-status.service failed (exit 1).")
     first, _, rest = said.partition("\n\n")
     assert first == S.DID_NOT_WORK[what] and "estart the PC" in first and rest == "In technical words: tgos-status.service failed (exit 1)." and not [w for w in JARGON if w in first]
-    assert S.did_not_work(what, "cancelled", "Authorization was cancelled.") == S.WHY_NOT["cancelled"]
+    assert S.did_not_work(what, "cancelled", "Authorization was canceled.") == S.WHY_NOT["cancelled"]
     for why in ("not here", "password", "blocked", "armed"):
         assert S.did_not_work(what, why, "polkit") == f"{S.WHY_NOT[why]}\n\nIn technical words: polkit" and not [w for w in JARGON if w in S.WHY_NOT[why]]
     for why in ("blocked", "armed"):                                # it may be writing firmware
@@ -681,7 +681,7 @@ SAID_BY = {"dashboard/simple.py": None, "dashboard/plain.py": None, "dashboard/u
 
 
 def said_in(path: Path, only) -> list[tuple[int, str]]:
-    """The texts of a module, without its notes for programmers. Neighbouring literals are one text, so that "it " "is" is seen too."""
+    """The texts of a module, without its notes for programmers. Neighboring literals are one text, so that "it " "is" is seen too."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     parts = [tree] if only is None else [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name in only or isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) in only]
     assert only is None or len(parts) == len(only), path
@@ -737,7 +737,7 @@ def test_the_gap_of_the_boot_loader_is_told_without_ceremony(cases):
     """What it is, who could use it, what to do, and what to do when that did not help (KI-260)."""
     note, = [n.said for n in S.build(model(cases["met"])).notes if n.code == "SB-5"]
     assert ". Someone who already controls this PC" in note and "real gap" not in note, note
-    assert note.endswith("From January 22, 2027 on, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. "
+    assert note.endswith("As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. "
                          "If this note is still here after that, the Advanced view's details say what to check next."), note
 
 

@@ -213,7 +213,7 @@ def test_tgos_verifier_cli_enforces_the_qualified_signer_by_default(tmp_path, mo
     assert seen[1].qualified_signer == "report" and seen[1].max_connections == 4
 
 
-# === verifier-5 residual: MB-3 never silently absent; attester-reported platform fields are labelled ===============
+# === verifier-5 residual: MB-3 never silently absent; attester-reported platform fields are labeled ===============
 def test_mb3_is_never_silently_absent(tmp_path):
     tpm = QNTPM(tmp_path / "t")
     v = verifier_for(tpm, tmp_path / "v", qualified_signer="enforce")
@@ -248,12 +248,12 @@ def test_platform_fields_from_the_attester_are_labelled_in_the_signed_result(tmp
     assert service.verify_result_signature(signed, v.public_key_b64)            # the labels are inside the signature
     assert plat["virtualization"] == "none" and plat["kernel"] == "6.0-forged"  # reported as given ...
     assert {k: plat["basis"][k] for k in ("virtualization", "kernel", "os")} == dict.fromkeys(
-        ("virtualization", "kernel", "os"), "attester-reported")                # ... and labelled as such
+        ("virtualization", "kernel", "os"), "attester-reported")                # ... and labeled as such
     assert plat["basis"]["tpm_trust"] == "tpm" and set(plat["attester_reported"]) == {"virtualization", "kernel", "os"}
     assert "ATTESTER-REPORTED" in plat["note"]
 
 
-# === verifier-10: a session cannot be burnt by whoever knows its id; bounded concurrency ============================
+# === verifier-10: a session cannot be burned by whoever knows its id; bounded concurrency ============================
 @pytest.fixture
 def http(tmp_path):
     tpm = QNTPM(tmp_path / "t")

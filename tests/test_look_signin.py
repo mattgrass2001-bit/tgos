@@ -226,7 +226,7 @@ def test_the_note_that_brings_kdes_page_is_left_after_an_error_and_only_then(tmp
     assert "/usr/libexec/tgos/sign-in-again desktop || " in line
     subprocess.run(["sh", "-c", line], env={"PATH": os.environ["PATH"], "XDG_RUNTIME_DIR": str(tmp_path), "SERVICE_RESULT": result}, check=True)
     assert [one.name for one in tmp_path.iterdir()] == ["tgos-sign-in-failed"] * note and "/tgos-sign-in-failed" in START.read_text()
-    assert int(page["Unit"]["StartLimitIntervalSec"]) > 0, "0 means that it is started again for ever"
+    assert int(page["Unit"]["StartLimitIntervalSec"]) > 0, "0 means that it is started again forever"
 
 
 def test_the_reason_stays_when_the_daemon_says_twice_that_it_failed():

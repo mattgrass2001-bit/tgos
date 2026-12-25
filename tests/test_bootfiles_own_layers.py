@@ -3,13 +3,13 @@
 `tools/bootfiles.py read|add --registry` streams only the layers whose history names `rpm/kernel-core` or `initramfs.img`
 (how Bazzite's chunked images are cut). A TGOS image is its Bazzite base plus the layers of TGOS's build
 (image/Containerfile), and those carry no such label. Until now TGOS left the kernel and the initramfs alone, so the
-labelled layers held the image's files. Once TGOS builds its own initramfs (D-115), its file sits in TGOS's layer, and
+labeled layers held the image's files. Once TGOS builds its own initramfs (D-115), its file sits in TGOS's layer, and
 the old reader recorded the base's initramfs for a TGOS release without a word (review RG-1 of E-254). Release step 7 would then
 have listed a digest that no PC with that release measures.
 
 The reader now also reads every layer the TGOS build added: the image names its base (label `io.tgos.base.image`, pinned),
 the base's uncompressed layer digests (`rootfs.diff_ids`) must be the first of the image's, and the layers after them are
-TGOS's. A regular file in them replaces the labelled one, in layer order. A whiteout or a non-regular file that would hide
+TGOS's. A regular file in them replaces the labeled one, in layer order. A whiteout or a non-regular file that would hide
 or redirect vmlinuz, initramfs.img or config makes the reader refuse ("mount the image and use --root"): from those, only
 the merged file system tells what a PC boots. A fake registry serves the images; the network is not used.
 Tests named test_control_* pass on the code before the change (dev e2b98ac); every other one fails there
@@ -136,7 +136,7 @@ def test_an_initramfs_the_tgos_build_replaced_is_read_from_its_layer(monkeypatch
     reg = Registry(monkeypatch, tool)
     ref = reg.tgos(layer({f"{MOD}/initramfs.img": TGOS_INITRD, "usr/lib/tgos/x": b"z"}))
     got = tool.registry_boot_files(ref)
-    assert initrd_of(got) == hexsha(TGOS_INITRD), "the base's labelled initramfs was read, not the image's own"
+    assert initrd_of(got) == hexsha(TGOS_INITRD), "the base's labeled initramfs was read, not the image's own"
     assert got[0]["initrd"][0]["size"] == len(TGOS_INITRD)
     assert got[0]["vmlinuz_sha256"] == hexsha(PE)                      # the kernel is still the base's, from its layer
 

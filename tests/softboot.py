@@ -100,7 +100,7 @@ class PC:
          noload  GRUB cannot load its kernel
          unchecked  the system can be used, but greenboot ends before its checks, without a restart (the disk is full: KI-252)
     The state that survives a restart is `state()`: the boot menu, GRUB's environment, TGOS's list, and whether the last start's journal
-    says "Rollback successful" ("earlier": the one of the last start that greenboot ran in says it, and the power went in the starts since)."""
+    says "Rollback successful" ("earlier": the one of the last start that greenboot ran in says it, and the power went out in the starts since)."""
 
     def __init__(self, kinds, menu, env=(), listed=(), rolled_back=False, saves_success=True, pins=(), notes=None):
         """pins: versions that no update takes out of the boot menu (`ostree admin pin`). notes: a directory for what the program notes of the starts, if that counts."""
@@ -147,7 +147,7 @@ class PC:
     def state(self):
         env = dict(self.env)
         if env.get(COUNT, "").startswith("-") and env[COUNT] != "-1":
-            env[COUNT] = "-2"                                                             # a PC at rest: GRUB counts on downwards, and nothing reads how far
+            env[COUNT] = "-2"                                                             # a PC at rest: GRUB counts on downward, and nothing reads how far
         return (tuple(self.menu), tuple(sorted(env.items())),
                 tuple(tuple(sorted(e.items())) for e in sorted(self.listed, key=lambda e: e["digest"])), self.rolled_back)
 
@@ -524,7 +524,7 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
             if dict(s[1])[v] == "ok" and (window or env.get(COUNT, "") != "" and env.get(SUCCESS) == "0"):
                 restore(s)
                 pc.kinds[v] = kind
-                reach(f"{v} does not work any more ({kind})", now(s[2]))
+                reach(f"{v} does not work anymore ({kind})", now(s[2]))
     return came_from, bad, worst
 
 

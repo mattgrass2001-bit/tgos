@@ -601,7 +601,7 @@ GOOD_QUOTE = {"appid": 5, "gid": "7", "title": "Update", "date": "2026-12-09", "
 @pytest.mark.parametrize("record, needle", [
     ([GOOD_QUOTE], None), ([], "non-empty list"), ({}, "non-empty list"), (["x"], "announcement 1"), ([{**GOOD_QUOTE, "quotes": "Linux isn't"}], "quotes must be"),
     ([{**GOOD_QUOTE, "quotes": ["L"]}], "quotes must be"), ([{**GOOD_QUOTE, "quotes": []}], "quotes must be"), ([{**GOOD_QUOTE, "url": "https://example.org/8"}], "ends with the gid"),
-    ([{**GOOD_QUOTE, "appid": None}], "needs appid"), ([{**GOOD_QUOTE, "date": "9 Dec"}], "date must be")])
+    ([{**GOOD_QUOTE, "appid": None}], "needs appid"), ([{**GOOD_QUOTE, "date": "Dec 9"}], "date must be")])
 def test_a_record_that_says_nothing_does_not_pass_as_checked(record, needle):
     errs = sn.record_problems(record)
     assert (errs == []) if needle is None else (errs and needle in errs[0]), errs

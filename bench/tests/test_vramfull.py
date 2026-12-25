@@ -202,7 +202,7 @@ def test_a_run_alternates_restores_and_reports(pc, stand_ins, tmp_path, capsys):
     assert vramfull.run(pc, tmp_path / "out", 1, 2, 512) == 0
     assert pc.low(pc.session) == 12345
     assert [(p, low) for _, p, low in stand_ins] == [("tgosbench.wlframes", 0), ("tgosbench.vkload", 0), ("tgosbench.wlframes", FULL), ("tgosbench.vkload", FULL)]
-    assert [pc.low(pc.app / f"{n}.scope") for n, p, _ in stand_ins if p == "tgosbench.vkload"] == [FULL, FULL]          # favoured, as a game with the focus is
+    assert [pc.low(pc.app / f"{n}.scope") for n, p, _ in stand_ins if p == "tgosbench.vkload"] == [FULL, FULL]          # favored, as a game with the focus is
     a, b = (json.loads((tmp_path / "out" / d / "result.json").read_text()) for d in ("00-A", "01-B"))
     assert a["longest_still_s"] > 1.1 and b["longest_still_s"] < 0.9
     assert a["load_ended_well"] and a["load_mib"] == 128 and a["stopped"] is None and a["seconds_read"] >= 4

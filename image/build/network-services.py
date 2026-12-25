@@ -49,7 +49,7 @@ def main(root: Path) -> str | None:
             return f"{unit} is started in another way than the one that was read: {starts}"
         for f in files:
             if found := NOT_READ.search(f.read_text()):
-                why = "is not root's any more" if found[1] in ("User", "PAMName") else "may stay in init_t, SELinux's domain for systemd itself"
+                why = "is not root's anymore" if found[1] in ("User", "PAMName") else "may stay in init_t, SELinux's domain for systemd itself"
                 return f"{f.relative_to(root)} sets {found[1]}: with it {unit} {why}; read the policy and the program first"
     for name, as_read in SETTINGS.items():
         lines = [line.strip() for line in (root / name).read_text().splitlines() if line.strip() and not line.lstrip().startswith("#")] if (root / name).is_file() else None

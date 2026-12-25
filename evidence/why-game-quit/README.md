@@ -113,7 +113,7 @@ Changed on 2026-12-24 (E-760, D-385), after a review of every sentence and of th
 - **"What you can do"** has only what goes beyond the paragraph. **"Details"** has the facts: the quoted words, the times, the crash, the codes, and TGOS's checks of the PC with the advice for a failed one. Nothing is said twice.
 - **A guess is called one once,** with "most likely" or "can be why" in the paragraph. The section "How sure this is" and the number of passed checks are gone. So is the section on what a game's publisher asks for on Windows, except where this PC lacks it.
 
-The reasons that are new, and how they are recognised:
+The reasons that are new, and how they are recognized:
 
 | Reason | Sign | How sure |
 |---|---|---|
@@ -201,7 +201,7 @@ them no test notices. They were read through: most only turn off a second safegu
 
 On 2026-12-22 at 22:31 UTC the development PC ran out of memory while a game was being played, and the game froze. The kernel's report named a helper script of this work, not a part of TGOS: it read the crash records and logs of that PC to learn the two forms above,
 loaded days of the journal at once, and held about 27 GiB. The rule that all of the project's work on that PC stays within 8 GB was only a sentence, and nothing enforced it. The kernel ended the script, and nothing of this work ran there again. (That the script belonged to this work follows from its folder and its
-times; the script itself was not read afterwards.)
+times; the script itself was not read afterward.)
 
 That was the reason to look at what `tgos why` does with a large journal. `systemd-journal-remote` made one of 1.4 GB in a container: 200,000 entries, 50,000 of them crash records with 24 KB of fields each. One question for the crash of one game, with systemd 255's real
 `journalctl` (**container**, 2026-12-22):
@@ -223,13 +223,13 @@ The old version asked for one message id and three fields too, so it could not h
 - If the clock is set forward while a game runs, the game counts as longer than it was, and a silent close can stay without a notice. If it is set forward after the game, `tgos why` can say that the PC was restarted since then, and names no checks.
 - With two accounts logged in at once, a message about the graphics card can name a program of the other account (KI-419, [record](../fixes/diagnosis/README.md)).
 - After a clock that was ahead was corrected, `tgos why` can show an older start for as long as the clock had been ahead, if the two games were started by different launchers. The notice is not affected.
-- A full memory is recognised only by the kernel's own line. `systemd-oomd`, which can close programs before that, writes another one that was never seen on a PC of ours, so its closing looks like Steam's Stop button. In a Flatpak the process numbers do not fit, so a game that
-  the system closed there is recognised only by its program's name, or by the time ([KI-426](../../docs/known-issues.md)).
+- A full memory is recognized only by the kernel's own line. `systemd-oomd`, which can close programs before that, writes another one that was never seen on a PC of ours, so its closing looks like Steam's Stop button. In a Flatpak the process numbers do not fit, so a game that
+  the system closed there is recognized only by its program's name, or by the time ([KI-426](../../docs/known-issues.md)).
   `tgos why` of an account that may not read the system's log says that a problem with the memory would not show up.
 - When one group of programs reaches a limit, only an app of the desktop's counts as a full memory. A service of the person's own (`ollama.service`) or a program started with `systemd-run` can reach the limit that TGOS sets too, and then the game's end is told without that reason.
 - Whether a drive is gone can be said only in the first two minutes after the end. Later it can have been unplugged since.
 - If a start is over within ten seconds without an error, the watcher waits 15 seconds instead of six: Steam starts some games a second time by itself. If that takes longer, the first start is told as closed.
-- Steam's step that installs things before a first start is recognised by its program's name (`iscriptevaluator.exe`), from reports of others.
+- Steam's step that installs things before a first start is recognized by its program's name (`iscriptevaluator.exe`), from reports of others.
 - `XDG_CONFIG_HOME` and `XDG_STATE_HOME` count only if the player's `systemd --user` knows them too, not if a shell alone sets them.
 - A game that restarts again and again is told three times in ten minutes, all games together six times, and after that only when it has stayed closed for a minute.
 

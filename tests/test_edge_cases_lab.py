@@ -1427,7 +1427,7 @@ class Restored:
     ("the second copy: ends with an error", "the daily update ran to its end"), ("loads the older one", 'the update "older" is not loaded'), ("the second copy: brings the newer one", "brings neither the older version nor anything else"),
     *((w, "TGOS says why") for w in ("says it failed", "says it was left", "does not say taken back", "loaded it first", "names another number", "compares with another", "gives no reason")),
     ("the page speaks of a failure", "the page Updates says the same"), ("the page names another one", "the page Updates says the same"), ("the page gives another number", "the page Updates says the same"), ("no way back", "offers the way back"), ("another way back", "offers the way back"), ("leaves another one", "offers the way back"),
-    ("goes back by itself", "the next start: still that version"), ("is not told", "the person is told at the login"), ("told of a failure", "the person is told at the login"), ("told of another number", "the person is told at the login"), ("does not come: clash", 'the update "clash" is loaded'), ("keeps the list", "no version is skipped any more"),
+    ("goes back by itself", "the next start: still that version"), ("is not told", "the person is told at the login"), ("told of a failure", "the person is told at the login"), ("told of another number", "the person is told at the login"), ("does not come: clash", 'the update "clash" is loaded'), ("keeps the list", "no version is skipped anymore"),
     ("the next one does not start", "the next version (boot menu"), ("brings more", "the update after that brings nothing more"), ("does not stay", "it stays"), ("not healthy at the end", "tgos status: exit 1")])
 def test_the_lab_sees_what_a_restored_disk_does_after_a_withdrawal(wrong, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
@@ -3078,7 +3078,7 @@ class Apps(Look):
     ("one window", "the welcome is there, and it is the only window, beside 4711"), ("a look that changes", "the keys choose Light, and the desktop changes at once"), ("Steam that waits", "the second page asks for Steam, which has not started yet"),
     ("the button for the Portal", "its button opens Setup Portal"), ("Steam after it", "after it Steam starts"), ("one card", "the start menu does not offer the choice between graphics cards"),
     ("disks", "disks opens"), ("a program that stays", "disks is still open after the change to light"), ("the page of a program", "the store opens the page of a program"), ("an installation", "a press on Install installs it"),
-    ("rules that can be read", "no program has anything to say against the look"), ("a store that stays", "none of them has crashed"), ("a Steam that stays away", "nothing opens by itself any more, but 4711"),
+    ("rules that can be read", "no program has anything to say against the look"), ("a store that stays", "none of them has crashed"), ("a Steam that stays away", "nothing opens by itself anymore, but 4711"),
 ])
 def test_a_first_sign_in_and_apps_that_lack_something_do_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
@@ -5996,7 +5996,7 @@ class Cards:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"card_at_once": True}, "nobody has logged in, and the SD card is not mounted: /run/media"), ({"stick_at_once": True}, "with the screen locked the PC sees the disk and does not mount it: /run/media"),
-    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it any more: 77"), ({"no_card": True}, "the PC sees both SD cards"),
+    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it anymore: 77"), ({"no_card": True}, "the PC sees both SD cards"),
     ({"no_lock": True}, "`loginctl lock-sessions`: Class=user LockedHint=no"),
     ({"only_logind": True}, "a disk still waits, because Plasma's lock screen is there: /run/media"),
     ({"remembers": True}, "logind has started again and does not know that the screen is locked: Class=user LockedHint=yes"),
@@ -6108,7 +6108,7 @@ class Usb:
     ({"no_reader": True}, "a program can use the card reader, which lost its power too: no program"), ({"phone_at_once": True}, "its program cannot take it: phone usbfs"),
     ({"phone_lost": 2}, "once the screen is unlocked it has it: phone -"), ({"phone_lost": 3}, "once the screen is unlocked it has it: phone -"),
 ], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "nobody lets in after a failure", "many crashes let in", "a crash lets in", "udev hears nothing", "read all the same", "the service falls over",
-        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver for ever", "a rule takes the keyboard away", "the rule did not run", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
+        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver forever", "a rule takes the keyboard away", "the rule did not run", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
 def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
@@ -6289,7 +6289,7 @@ class Remapper:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"deaf": True}, "the window gets the list of keyboards"), ({"not_root": True}, "the helper runs as root"), ({"writes": True}, "finds a file of root there"), ({"tells": True}, "another account's pipe"), ({"waits": True}, "says so"),
-    ({"breaks": True}, "afterwards the window works again"), ({"saves": True}, "where they are saved"), ({"no_display": True}, "root can ask `xmodmap`"), ({"others": True}, "no other command"),
+    ({"breaks": True}, "afterward the window works again"), ({"saves": True}, "where they are saved"), ({"no_display": True}, "root can ask `xmodmap`"), ({"others": True}, "no other command"),
     ({"another_line": True}, "TGOS's rule lets"), ({"far": True}, "TGOS's rule lets"),
 ], ids=["healthy", "no list", "not root", "writes to the file", "writes to the other pipe", "looks at nothing", "does not come back", "saves the names", "no names", "other commands", "another command line", "not at the screen"])
 def test_the_case_of_input_remappers_helper_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
@@ -6425,7 +6425,7 @@ def test_the_case_of_the_older_version_once_sees_what_is_wrong(wrong, says, tmp_
 @pytest.mark.parametrize("wrong, says", [("", ()), ("the third line goes first", ("for this one start", "the update \"kernel\" is not loaded", "which had never run", "the network are there")),
                                          ("every update", ("the update \"kernel\" is not loaded", "says why", "the network are there")), ("not made up for", ("is made up for",)), ("too soon", ("is made up for",)),
                                          ("the count is gone", ("GRUB counts",)), ("the third line is counted", ("GRUB counts",)), ("nothing was set aside", ("GRUB counts",)),
-                                         ("it stays set aside", ("nothing is set aside any more",)), ("the menu is not used", ("for this one start",))])
+                                         ("it stays set aside", ("nothing is set aside anymore",)), ("the menu is not used", ("for this one start",))])
 def test_the_case_of_the_third_line_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
@@ -7020,7 +7020,7 @@ class Forgotten:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"keyboard": False}, "`e` opens the General (developer) mode line"), ({"rescues": False}, "ssh does not answer"), ({"writes": False}, "the new password is accepted"),
-    ({"old_goes": False}, "the old password is not accepted any more"), ({"labels": False}, "SELinux labels, and root's lock are as before"), ({"protected": False}, "the PC starts protected again"),
+    ({"old_goes": False}, "the old password is not accepted anymore"), ({"labels": False}, "SELinux labels, and root's lock are as before"), ({"protected": False}, "the PC starts protected again"),
 ], ids=["healthy", "GRUB gets no keys", "the word does nothing", "passwd writes nothing", "the old one still works", "another label", "not protected after it"])
 def test_the_case_of_the_forgotten_password_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
@@ -7089,7 +7089,7 @@ def test_the_case_of_the_walk_ends_when_nothing_was_measured(change, says, tmp_p
 
 @pytest.mark.parametrize("name", [n for n, c in ec.CASES.items() if "D-250" in c[1]])
 def test_a_pc_that_keeps_no_crash_does_not_pass(name, tmp_path, monkeypatch):
-    """0.1.10 and before: a panic after the health check stops the PC, and nothing says so afterwards."""
+    """0.1.10 and before: a panic after the health check stops the PC, and nothing says so afterward."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
     v.crashes.here = v.crashes.on = False
@@ -7797,7 +7797,7 @@ def test_the_lab_sees_a_crash_that_is_told_wrongly(case, change, says, tmp_path,
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"shows_at_the_lock": True}, "while the screen is locked: no message from anybody"), ({"never": True}, "once the screen is open the notice comes"), ({"keeps_none": True}, "its notice is kept: 0"),
-    ({"still_waits": True}, "so nothing waits any more: 1"), ({"loses_at_the_logout": True}, "the next login has the notice"), ({"loses_at_the_restart": True}, "the login after the restart has the notice"),
+    ({"still_waits": True}, "so nothing waits anymore: 1"), ({"loses_at_the_logout": True}, "the next login has the notice"), ({"loses_at_the_restart": True}, "the login after the restart has the notice"),
     ({"without_when": True}, "it says when that was"), ({"tells_twice": True}, "the next login has the notice"), ({"again_later": True}, "after one more restart nothing is told again"), ({"other_seconds": True}, "in seconds"),
     ({"stays_locked": True}, "`loginctl unlock-sessions`"), ({"stays_logged_in": True}, "the person has logged out and in again"), ({"no_record": True}, "the system has 1 record of a crash"), ({"loses_reports": True}, "the page Problems has all three"),
     ({"no_compiler": True}, "the lab's program cannot be built")])

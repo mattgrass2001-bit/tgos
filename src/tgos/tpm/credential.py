@@ -84,7 +84,7 @@ def encrypt_seed(ek: PublicArea, label: str) -> tuple[bytes, bytes]:
 
 
 def make_credential(ek: PublicArea, credential: bytes, object_name: bytes) -> tuple[bytes, bytes]:
-    """Return (TPM2B_ID_OBJECT, TPM2B_ENCRYPTED_SECRET), both marshalled with their size prefixes."""
+    """Return (TPM2B_ID_OBJECT, TPM2B_ENCRYPTED_SECRET), both marshaled with their size prefixes."""
     if ek.sym_alg != ALG_AES or ek.sym_mode != ALG_CFB:
         raise TPMParseError("EK symmetric definition must be AES-CFB (TCG EK templates)")
     if len(credential) > DIGEST_SIZES[ek.name_alg]:

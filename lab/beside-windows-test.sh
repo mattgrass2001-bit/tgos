@@ -34,7 +34,7 @@ sgdisk -o -n1:2048:+100M -t1:EF00 -n2:0:+16M -t2:0C01 -n3:0:+8G -t3:0700 -n4:-94
 mkdir -p "$W/m"; part 1; ESPDEV=$P; part 3; WIN=$P; part 4; REC=$P
 dd if="$ESP" of="$ESPDEV" bs=1M status=none
 mkfs.ntfs -Q -q "$WIN"; mkfs.ntfs -Q -q "$REC"
-head -c 64M /dev/urandom | dd of="$WIN" bs=1M seek=4096 conv=notrunc status=none     # something to recognise "Windows" by
+head -c 64M /dev/urandom | dd of="$WIN" bs=1M seek=4096 conv=notrunc status=none     # something to recognize "Windows" by
 mount "$ESPDEV" "$W/m"
 if [[ "$KIND" == clean ]]; then
   cp "$W/m/EFI/Microsoft/Boot/bootmgfw.efi" "$W/m/EFI/Boot/BOOTX64.EFI"

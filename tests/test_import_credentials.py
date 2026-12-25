@@ -80,7 +80,7 @@ def test_a_word_that_switches_the_import_back_on_counts(word, mode):
                                    ["rd.systemd.import_credentials=no", "systemd.import_credentials=yes"],
                                    ['systemd.import_credentials="yes"']])     # (any quote fails a protected line anyway)
 def test_order_and_inits_words_do_not_hide_it(extra):
-    """Which of several words systemd takes is not modelled (fail closed): a word that switches it on counts even where a later
+    """Which of several words systemd takes is not modeled (fail closed): a word that switches it on counts even where a later
     =no wins in systemd. systemd reads the words after '--' from /proc/cmdline too."""
     _, c, v = cs.appraise(cs.STOCK_ARGV + cs.PROTECTED + extra)
     assert c["K-6"].status == FAIL and v["state"] == "not_met", (extra, c["K-6"].detail)

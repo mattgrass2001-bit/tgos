@@ -487,7 +487,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 # that took THIS connection belongs to root or to the agent's own user. TCP has no SO_PEERCRED; the kernel's
 # /proc/net/tcp and tcp6 list every socket with its 4-tuple, state and owner. The other end of a connection is the one
 # entry whose local address is this socket's peer and whose remote address is this socket's own: one socket, fixed
-# while the connection lasts, so a listener that comes or goes afterwards cannot take it over. Its uid is the uid of
+# while the connection lasts, so a listener that comes or goes afterward cannot take it over. Its uid is the uid of
 # the process that created the listening socket (an accepted socket inherits it), and only root can set it to root.
 PROC_NET = "/proc/net"
 TCP_ESTABLISHED, TCP_SYN_RECV = 0x01, 0x03    # live ends only: a TIME_WAIT entry is printed with uid 0 whoever owned it

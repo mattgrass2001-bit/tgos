@@ -93,6 +93,6 @@ No tests exist for type drop-ins, symlinked conf files, or the drop-ins of findi
   exit status are right; an exception gives a non-zero status and stops the build.
 
 ## Unsure / not done
-- I did not download a real TGOS or Bazzite initramfs, and did not run dracut or systemd 262. systemd behaviour is from reading the v262
+- I did not download a real TGOS or Bazzite initramfs, and did not run dracut or systemd 262. systemd behavior is from reading the v262
   source (dropin.c, load-dropin.c, conf-parser.c, main.c, path-lookup.c), not from running it.
 - Which type or unit drop-ins the real initramfs already holds (matters for the fixes to 1 and 2).

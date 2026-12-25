@@ -7,7 +7,7 @@ VM.
 
 K-11 ([D-121](../../../docs/decisions.md#d-121)) passes only for a deployment whose `.ostree.cfs` digest is in
 `data/reference/deployments.json`. That list is inside the image, and so is one of the files the digest covers: a release
-cannot list its own deployment. The release steps therefore add the digest afterwards, on `dev`, from the lab VMs that
+cannot list its own deployment. The release steps therefore add the digest afterward, on `dev`, from the lab VMs that
 the release run installed or updated ([build-and-test.md, Publishing a version](../../../docs/build-and-test.md#publishing-a-version),
 step 4). Until this change there was no tool for that step, and the list was empty with no way to fill it.
 

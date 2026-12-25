@@ -4,7 +4,7 @@
 
 ## Why
 
-A PC takes an update when its signature is good. The signature of an old version stays good for ever, and `bootc` compares only digests: when the address names an older version, the PC loads it like any update ([E-055](../updates/taken-back/README.md)). Somebody who can change what the address names, without having the signing key, could so bring back a version whose flaws are known and repaired. A slip does the same: the run that moves `stable` takes any published version.
+A PC takes an update when its signature is good. The signature of an old version stays good forever, and `bootc` compares only digests: when the address names an older version, the PC loads it like any update ([E-055](../updates/taken-back/README.md)). Somebody who can change what the address names, without having the signing key, could so bring back a version whose flaws are known and repaired. A slip does the same: the run that moves `stable` takes any published version.
 
 This was known since the first review of the update path and left open on purpose ([D-028](../../../docs/decisions.md#d-028)), because moving `stable` back was also the way to take a bad version back.
 

@@ -3,7 +3,7 @@
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <!-- TGOS boot-mode switching (D-003): pkexec /usr/libexec/tgos/tgos-mode ACTION (the helper accepts only status, protected, general and the reboot/json flags).
      An administrator's password every time, for the mode that the question names (KI-415): a yes that is kept would let the same program choose
-     General mode minutes after a yes to Protected Gaming Mode, also when its person has left the screen or is no administrator any more. -->
+     General mode minutes after a yes to Protected Gaming Mode, also when its person has left the screen or is no administrator anymore. -->
 <policyconfig>
   <vendor>TGOS</vendor>
   <action id="org.tgos.mode.switch">

@@ -129,7 +129,7 @@ def sudden_end(pc, *bits, at=0, last=None):
     ((FLOOD,), "This PC stopped because of a hardware error", "That's usually an overclock, a memory profile (XMP or EXPO), heat, the power supply or a failing part. Click to see what to do."),
     ((WATCHDOG, BUTTON), "This PC froze and restarted itself", "Anything you hadn't saved is gone. Click to see what to do."), ((BUTTON,), None, None)])
 def test_a_pc_that_went_off_because_of_its_hardware_is_told(pc, tmp_path, bits, title, body):
-    """E-760, D-389: nobody saw a crash screen, and the page Problems is not where a player looks first. A freeze, a power cut and the power button need no notice (D-251)."""
+    """E-760, D-389: nobody saw a crash screen, and the page Problems is not where a player looks first. A freeze, a power loss and the power button need no notice (D-251)."""
     sudden_end(pc, *bits)
     assert say(pc) == (title and (title, body))
     assert run(pc, tmp_path / "anna") == ([title] if title else []) and run(pc, tmp_path / "anna") == []
@@ -160,7 +160,7 @@ def test_with_two_disks_the_notice_says_which_one(pc):
     longest = body.replace("December 25", "September 25").replace("December 22", "September 22").replace("happened 2", "happened 10")
     assert len(longest) <= 345 and "happened 10 times since September 22" in longest
     said = say(pc, now=NOW + 20 * DAY)[1]                                        # in the new year
-    assert "on December 25, 2026 at about " in said and "since December 22. " in said and len(said) + 3 <= 345                      # with September twice, and 10 times
+    assert "on December 25, 2026, at about " in said and "since December 22. " in said and len(said) + 3 <= 345                      # with September twice, and 10 times
 
 
 def test_a_disk_is_told_however_long_the_pc_was_off(pc, tmp_path):
@@ -168,7 +168,7 @@ def test_a_disk_is_told_however_long_the_pc_was_off(pc, tmp_path):
     noted_on_boot(pc, OLD, at=NOW - 60)
     sudden_end(pc, at=400 * DAY, last=NOW - 120)                                 # the next start, more than a year later
     later = NOW + 400 * DAY
-    assert "on December 22, 2026 at about 15:37, so TGOS" in say(pc, now=later)[1]
+    assert "on December 22, 2026, at about 15:37, so TGOS" in say(pc, now=later)[1]
     assert run(pc, tmp_path / "anna", now=later) == ["The disk stopped saving files"] and run(pc, tmp_path / "anna", now=later) == []
 
 

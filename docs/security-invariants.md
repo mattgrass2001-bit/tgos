@@ -135,7 +135,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   CPU vendor is not trusted. MB-3 (the attester's `/proc/cmdline` against the measured line) can only FAIL or stay
   UNKNOWN, and it is not counted. PM-2 is the one documented exception: its remote PASS rests on the attester's report
   alone, but an attester that reports nothing gets n/a, which the verdict counts the same, so the report can only move
-  the verdict towards `not_met` ([R2](threat-model.md#r2--runtime-iommu-downgrade-on-an-unbound-device--partial-closed-for-a-running-protected-boot-not-attestable),
+  the verdict toward `not_met` ([R2](threat-model.md#r2--runtime-iommu-downgrade-on-an-unbound-device--partial-closed-for-a-running-protected-boot-not-attestable),
   [D-009](decisions.md#d-009)).
 - **Measured states** (E-476, for the version after 0.1.10; [D-219](decisions.md#d-219)): a state that the published initrd
   measured into PCR 11 is not the attester's report. Where K-13 can read it, it decides K-2 to K-5, IO-1 and IO-2: a
@@ -488,9 +488,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   SB-3 accept only keys pinned by the SHA-256 of their public key in `data/wellknown-keys/index.json`; a MOK that is not
   on that list fails SB-3. Labels and device paths never count, only digests. An authority's shape comes from the name of
   its variable, never from its bytes: only shim's own `Shim` entry is a bare certificate, every other one is an
-  `EFI_SIGNATURE_DATA` whose first 16 bytes (the owner GUID) are never read as part of a certificate. Whoever enrols a MOK
+  `EFI_SIGNATURE_DATA` whose first 16 bytes (the owner GUID) are never read as part of a certificate. Whoever enrolls a MOK
   chooses those bytes ([KI-47](known-issues.md), fixed in 0.1.8). Since 0.1.8 (audit, [KI-61](known-issues.md),
-  [KI-64](known-issues.md)): SB-2 and K-1 fail on every PCR 7 event that the policy skips (a relabelled authority hides
+  [KI-64](known-issues.md)): SB-2 and K-1 fail on every PCR 7 event that the policy skips (a relabeled authority hides
   nowhere); after shim's SbatLevel K-1 accepts only a key with the role `shim-vendor`, `mok` or `kernel-signer`, so a
   firmware `db` CA (Microsoft's UEFI CA, the Option ROM CA) never verifies a kernel; and SB-3 accepts a `shim-vendor-db`
   leaf only if the shim that ran carries it (`vendor_certs` in `data/reference/shim-allowlist.json`; no record for that
@@ -534,8 +534,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `tests/test_dbx_verdict_review.py` (49 tests: any logged type, both tables in PCR 2, every hit, a bounded detail; E-155's
   independent review). K-10 (since 0.1.9): `tests/test_boot_files.py`, `tests/test_k10_initrd_command.py`,
   `tests/test_k10_root_without_initrd.py`, `tests/test_audit4_boot.py`.
-  Two cases stay open and THEORETICAL: a `db` authority relabelled as the first `db` configuration event, and a device
-  authority relabelled as the first `devdb` policy ([record](../evidence/audit-2026-12-15/fixes/policy.md)).
+  Two cases stay open and THEORETICAL: a `db` authority relabeled as the first `db` configuration event, and a device
+  authority relabeled as the first `devdb` policy ([record](../evidence/audit-2026-12-15/fixes/policy.md)).
 - **Level:** VIRTUAL: N-01 (Secure Boot off), N-07 (a self-made MOK; the kernel loaded a module signed with it, and only
   SB-3 refuses the boot) and N-10 (a substituted MOK list) end `not_met`
   ([report](../evidence/M6/tgos-dev-0.1.7/security-report.md)). PHYSICAL: the honest path passes on the one real PC, with
@@ -631,7 +631,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   disks just before its own lock (`tgos-initrd-smart.service`, the same sandbox), and `tgos-disk-health` in the real root,
   without the capability, only judges the answers. A task whose user namespace cannot be read
   counts as a holder (fail closed); since 0.1.9 not one that has ended during the scan (ENOENT or ESRCH and no `/proc`
-  entry any more, audit L-3, [KI-103](known-issues.md)). Since [D-129](decisions.md#d-129) (since 0.1.9), TGOS's initramfs makes the same
+  entry anymore, audit L-3, [KI-103](known-issues.md)). Since [D-129](decisions.md#d-129) (since 0.1.9), TGOS's initramfs makes the same
   drop first, before udev and the boot splash, and the real root's unit finds the capability gone.
 - **Why:** [D-009](decisions.md#d-009), [D-015](decisions.md#d-015) (the lock drops `CAP_SYS_RAWIO`);
   [R2](threat-model.md#r2--runtime-iommu-downgrade-on-an-unbound-device--partial-closed-for-a-running-protected-boot-not-attestable),
@@ -935,7 +935,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Rule:** `tgos status` uses no network. The EK and the event log leave the PC only in an explicit `tgos attest` (or a
   start of `tgos-attest.service`), over `https://` or to a loopback socket that root owns unless plain `http://` is
   allowed ([INV-10](#inv-10); since 0.1.9, [D-070](decisions.md#d-070): up to 0.1.8 any local user listening on the loopback
-  port got them). Since 0.1.9, `ONLINE_EK_CERT` asks the TPM maker's service only while it is unset or a clear yes (audit L-5). A file that cannot be read, or that has any problem (a line that is not `KEY=VALUE`, an unknown or misspelt key) without a clear `ONLINE_EK_CERT=yes`, switches it off too (review RL-2); `tgos attest` prints each problem to stderr.
+  port got them). Since 0.1.9, `ONLINE_EK_CERT` asks the TPM maker's service only while it is unset or a clear yes (audit L-5). A file that cannot be read, or that has any problem (a line that is not `KEY=VALUE`, an unknown or misspelled key) without a clear `ONLINE_EK_CERT=yes`, switches it off too (review RL-2); `tgos attest` prints each problem to stderr.
   A signed result names the TPM by a pseudonym, an HMAC of the EK's public key with a secret of that verifier,
   never by the EK. Since 0.1.8 (version 2, [D-041](decisions.md#d-041)) the HMAC input is a label and the DER
   SubjectPublicKeyInfo of the key, so one TPM has one pseudonym whatever the encoding of its request, and every pseudonym

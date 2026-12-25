@@ -982,7 +982,7 @@ def test_a_change_that_was_cut_off_is_finished_by_the_next_try(cut_at, tmp_path,
     steps, safe = [], []
 
     def replace(fresh, file):
-        assert os.stat(fresh).st_ino in safe, "a power cut could leave it empty"
+        assert os.stat(fresh).st_ino in safe, "a power loss could leave it empty"
         os.replace(fresh, file)
         steps.append(file)
         if len(steps) == cut_at:
@@ -1006,7 +1006,7 @@ def test_a_disk_that_is_full_leaves_both_files_as_they_were(full_at, tmp_path, m
 
     def full(path, mode="r", **more):
         if "w" in mode:
-            assert Path(path).name not in FILES, "written in its place, so that a power cut leaves half of it"
+            assert Path(path).name not in FILES, "written in its place, so that a power loss leaves half of it"
             writes.append(path)
             if len(writes) > full_at:
                 raise OSError(28, "No space left on device")

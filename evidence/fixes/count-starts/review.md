@@ -9,7 +9,7 @@ Baseline: `cd <copy> && PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider 
 
 ### Checked and found sound (no finding)
 
-- systemd list semantics (from systemd's documented behaviour, not run here): ExecStop= lines of a drop-in are appended after the unit
+- systemd list semantics (from systemd's documented behavior, not run here): ExecStop= lines of a drop-in are appended after the unit
   file's own, and run one after the other. A failed command without "-" ends the step, so a failed greenboot ExecStop= skips `arm`:
   then no count, the safe side. Needs a VM to see it, as everything about systemd here.
 - Stop order: the trigger unit is `After=ostree-finalize-staged.service`, so at shutdown it stops before ostree's finalization runs
@@ -35,7 +35,7 @@ Baseline: `cd <copy> && PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider 
   the counter is "described there and not built". The diff touches no document.
 - `evidence/fixes/count-starts/` has `mutants.py` and `old-code.txt`, but no `mutants.txt`: the result of the planted faults is not
   recorded, so "the tests catch them" has no evidence yet.
-- The change alters a behaviour that documents mark as verified (F2). CLAUDE.md: a choice gets a decision record, every experiment
+- The change alters a behavior that documents mark as verified (F2). CLAUDE.md: a choice gets a decision record, every experiment
   a row, status.md and the documents that repeat the state get updated, untested instructions get **[UNTESTED]**.
 - Suggested fix: add D-112 (with the costs in F2, F3, F4, F6), the E-224 row (THEORETICAL/UNIT: no VM run), KI-10's new text,
   status.md, the "four starts" places (F2), and `mutants.txt`. Mark the whole chain shutdown -> GRUB count -> previous version ->
@@ -105,7 +105,7 @@ Baseline: `cd <copy> && PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider 
 
 ### F6 (low): the cost of a false "did not finish" is not written in the code
 
-- A version that works but whose first N starts end before greenboot's check finishes (power cut, switching off at the login
+- A version that works but whose first N starts end before greenboot's check finishes (power loss, switching off at the login
   screen, a slow check) is left, put on the list with "why": "count", and skipped by the daily update until the next version.
   Listing on "no check finished" is weaker evidence than listing on a failed check, and the notice says "did not finish starting,
   several times in a row" as a fact. The old record (`evidence/fixes/boot-counting/README.md`, "A way to close the gap") names this
@@ -207,7 +207,7 @@ and the 54 new tests are careful (our ten planted faults: six caught, three miss
 way the verifier refuses. What is missing is mostly the record and some guards: no D-112, no E-224 row, no KI-10 update, no
 mutants output (F1); a verified "four starts" claim that the change makes wrong (F2); no guard for PCs where greenboot's check never
 finishes, where the count would keep the PC on an old version for good without a word (F3); and smaller gaps (F4 to F10). Nothing
-was run on systemd or GRUB; every behaviour claim above is THEORETICAL or UNIT.
+was run on systemd or GRUB; every behavior claim above is THEORETICAL or UNIT.
 
 Verdict: not ready
 Findings: F1 high (D-112, E-224 row, KI-10, status, mutants.txt missing); F2 medium (failed check now 3 starts, verified "four starts" docs wrong); F3 medium (check that never finishes -> stuck on old version silently); F4 low (same-id update: count protects one start); F5 low (stale boot_counter=-1 can list a version that never started); F6 low (false "did not finish" cost not in code); F7 low (attempts() not greenboot's parse); F8 low (unsupported wording); F9 low (build checks file, not merged unit); F10 low (test gaps R2, R7, R9).

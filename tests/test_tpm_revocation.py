@@ -1,12 +1,12 @@
 """E-237, D-119: the TPM trust set's revocation list (data/tpm-roots/revoked.json) and tools/tpm_roots.py add-crl.
 
-Before E-237 the verifier checked no revocation, and the stated defence against a leaked CA key was to take that CA out
+Before E-237 the verifier checked no revocation, and the stated defense against a leaked CA key was to take that CA out
 of data/tpm-roots. That does not stop a copy of the CA that the TPM sends in its own chain: the anchor still issues it.
 The revocation list is made from the makers' CRLs (each checked with a stored CA's key) and is read by the verifier
 from the trust set it loads, without a flag. A certificate on an EK path counts as revoked only if an entry has its
 serial number and the revoking key verifies its signature. A list that cannot be read refuses every EK certificate.
 
-UNIT level: throw-away keys for the behaviour; the real list was made from 122 CRLs fetched on 2026-12-22
+UNIT level: throw-away keys for the behavior; the real list was made from 122 CRLs fetched on 2026-12-22
 (evidence/fetched/tpm-crls-2026-12-22/, for 0.1.9; first on 2026-12-16). Record: evidence/fixes/tpm-revocation/README.md.
 """
 from __future__ import annotations
@@ -174,7 +174,7 @@ def test_a_revoked_ca_the_tpm_sends_is_refused_too(world, ek):
     leaf = _leaf(ek, ik)
     sent = [ica.public_bytes(DER)]
     without_list = _check(root, ek, leaf, sent)
-    assert without_list.ok and without_list.trust == "physical", without_list.problems   # the old defence fails here
+    assert without_list.ok and without_list.trust == "physical", without_list.problems   # the old defense fails here
     _write_list(root, [(k.public_key(), 0x5001)])
     with_list = _check(root, ek, leaf, sent)
     assert not with_list.ok and with_list.trust == "untrusted"
@@ -474,7 +474,7 @@ def test_add_crl_refuses_an_issuer_key_the_verifier_cannot_use(world):
 
 
 def test_a_pem_crl_under_another_label_is_read(world):
-    """ST serves its CRLs as PEM labelled `root.crl`."""
+    """ST serves its CRLs as PEM labeled `root.crl`."""
     root, k, _ik, _ica = world
     pem = _crl(k).public_bytes(serialization.Encoding.PEM).replace(b"X509 CRL", b"root.crl")
     assert _add(root, pem)["entries"] == 1

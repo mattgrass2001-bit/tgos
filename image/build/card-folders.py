@@ -25,7 +25,7 @@ MAKES = f"""    if [[ "${{ID_FS_TYPE}}" == "btrfs" ]]; then
 """
 PARTS = f"""        {PROGRAM} part "${{mount_point}}" || true
 """
-# Below the mount point nothing may be named any more, but by TGOS's program. The mount point itself, and the file of GNOME's indexer on another edition, are the only exceptions.
+# Below the mount point nothing may be named anymore, but by TGOS's program. The mount point itself, and the file of GNOME's indexer on another edition, are the only exceptions.
 BELOW = re.compile(r'\$\{?mount_point\}?"?/|\$\{?DECK_HOME')
 NOT_HERE = 'touch "${mount_point}/.trackerignore"'
 

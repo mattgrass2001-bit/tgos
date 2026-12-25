@@ -2,7 +2,7 @@
 
 This never restarts anything: it reads the boot that is running now. Do the restarts yourself (and say in the
 record which kind each boot was); run `gameperf.py boot` once after each. The first boot after an update or an
-installation does extra work (finalising a deployment, labelling files) and is a different kind of boot: record it
+installation does extra work (finalizing a deployment, labeling files) and is a different kind of boot: record it
 with --boot-kind and leave it out of the comparison.
 """
 from __future__ import annotations

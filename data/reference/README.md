@@ -129,7 +129,7 @@ variables are consumed, so the next boot goes straight from shim to GRUB. Source
 fetched with provenance in `evidence/fixes/round4/bootpath/r4b/fetch_sources.log`.
 
 An entry may therefore list `mokmanager`: the Authenticode digests of the MokManager image(s) of the **same package**,
-each proven by `tools/refvalues.py add-mokmanager`: the image is recognised by content (x86-64 PE, shim's SBAT component,
+each proven by `tools/refvalues.py add-mokmanager`: the image is recognized by content (x86-64 PE, shim's SBAT component,
 no `.vendor_cert` section, the UTF-16 menu title "Perform MOK management"), and an embedded Authenticode signature over
 exactly its digest verifies and is directly issued by a vendor CA that this shim build embeds (`vendor_certs`) - so this
 shim accepts it. `measured.tgos_boot_path` accepts it only right after the shim build it is listed with, at most once, and
@@ -251,7 +251,7 @@ Every entry of these extra files must pass the structural checks of `refvalues.p
 `signed_under` a non-empty subset of the shim vendor CAs of `data/wellknown-keys`, `package`, `version`, `package_url`,
 `package_sha256`, `package_verified`, `files` and `sbat` present, a `grub,` SBAT component, and core-image objects without
 `disable_shim_lock`/`disable_tpm_string_pcr`. A file with any failing entry is skipped as a whole and named in the problem
-text. Builds listed this way are labelled with where they were listed. Limits: a deployment whose tgos code predates
+text. Builds listed this way are labeled with where they were listed. Limits: a deployment whose tgos code predates
 0.1.2 does not read other deployments; a remote verifier (no `/run/ostree-booted`, or an explicit `--wellknown` data
 directory) uses its own file only; `/etc` is per deployment in ostree (it merges `/etc` changes into a NEW deployment only
 when that is created: ostree v2026.4 `ostree-sysroot-deploy.c merge_configuration_from`), so a drop-in written while a

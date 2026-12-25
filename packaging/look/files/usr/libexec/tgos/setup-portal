@@ -81,7 +81,7 @@ class Thing:
     token: str | None = None         # what its status script said; "" when it failed, None while nobody has asked
     asked: float = 0
     busy: str = ""                   # what is said while it runs
-    said: str = ""                   # and afterwards
+    said: str = ""                   # and afterward
     last: Choice | None = None       # what was pressed last
     times: int = 0                   # how often something was started here
 

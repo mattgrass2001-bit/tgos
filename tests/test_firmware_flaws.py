@@ -96,7 +96,7 @@ class FakeTpm:
 # =============================================================================================================================================
 # ROCA
 # =============================================================================================================================================
-# The constants of the authors' detector (github.com/crocs-muni/roca, roca/detect.py, RocaFingerprinter.prints; MIT licence).
+# The constants of the authors' detector (github.com/crocs-muni/roca, roca/detect.py, RocaFingerprinter.prints; MIT license).
 DETECTOR_PRINTS = [
     6, 30, 126, 1026, 5658, 107286, 199410, 8388606, 536870910, 2147483646, 67109890, 2199023255550, 8796093022206, 140737488355326,
     5310023542746834, 576460752303423486, 1455791217086302986, 147573952589676412926, 20052041432995567486, 6041388139249378920330,
@@ -190,7 +190,7 @@ def test_an_infineon_tpm_with_a_good_key_gets_an_information_note():
 
 
 @pytest.mark.parametrize("attrs, why", [
-    (AUTHREAD_NO_DA & ~NO_DA, "outside the lockout counter"),          # a refused read could count towards a lockout
+    (AUTHREAD_NO_DA & ~NO_DA, "outside the lockout counter"),          # a refused read could count toward a lockout
     (AUTHREAD_NO_DA & ~AUTHREAD, "outside the lockout counter"),       # only the owner could read it
     (AUTHREAD_NO_DA | READLOCKED, "locked for reading"),
     (AUTHREAD_NO_DA & ~WRITTEN, "never written"),

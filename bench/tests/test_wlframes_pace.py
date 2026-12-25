@@ -43,7 +43,7 @@ def test_with_a_pace_n_pictures_take_n_times_the_pace(tmp_path, monkeypatch):
         shown, head = vramfull.read_shown(tmp_path / "out.csv")
         gaps = [b - a for a, b in zip(shown, shown[1:])]
         late, rest = [g for g in gaps if g >= 0.09], [g for g in gaps if g < 0.09]
-        lost = (sum(late) - len(late) * 0.05) / 0.05                                              # as many pictures did not fit into the second any more
+        lost = (sum(late) - len(late) * 0.05) / 0.05                                              # as many pictures did not fit into the second anymore
         in_time = len(late) <= 2 and max(gaps) < 0.2 and r["drawn"] >= 17 - lost and len(shown) >= 16 - lost and min(gaps) > 0.04   # never two pictures closer than the pace
         in_time = in_time and sum(rest) == pytest.approx(len(rest) * 0.05, rel=0.08)              # N pictures take N * pace
         if in_time and len(waits) < 12 * r["drawn"]:                                              # it sleeps until the next picture is due and does not spin

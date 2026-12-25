@@ -447,7 +447,7 @@ WRONG = "Error executing command as another user: Not authorized\n\nThis inciden
 
 
 @pytest.mark.parametrize("rc, out, err, heading, says, exactly", [
-    (126, "", "", "Nothing was changed", "You closed the password prompt, so nothing was changed.", "Authorization was cancelled."), (127, "", "", "Nothing was changed", "polkit", "polkit"),
+    (126, "", "", "Nothing was changed", "You closed the password prompt, so nothing was changed.", "Authorization was canceled."), (127, "", "", "Nothing was changed", "polkit", "polkit"),
     (127, "", WRONG, "Nothing was changed", "It needs the password of an administrator on this PC. Try again, and type it carefully.", "Not authorized by polkit"),
     (1, "0.1.8 starts next, but the list of skipped versions couldn't be written.", "", "Going back didn't finish", "0.1.8 starts next, but the list", "0.1.8 starts next, but the list")])
 def test_what_went_wrong_is_said_and_no_restart_offered(screen, rc, out, err, heading, says, exactly):
@@ -564,7 +564,7 @@ def test_a_status_file_is_not_this_machine(screen, tmp_path):
 
 
 def test_the_release_run_gets_the_number_of_pictures_it_counts():
-    """lab/release-all.sh stops at another number: two pictures of each page that lab/dashboard-shots.sh asks for, in the light and in the dark colours, in both views."""
+    """lab/release-all.sh stops at another number: two pictures of each page that lab/dashboard-shots.sh asks for, in the light and in the dark colors, in both views."""
     runs = [dash_main.parse_args(x.replace("~", "").split()) for x in re.findall(r"-- tgos-dashboard (.*?) 2>&1", (REPO / "lab/dashboard-shots.sh").read_text())]
     assert sorted((a.view, a.dark) for a in runs) == [("advanced", False), ("advanced", True), ("simple", False), ("simple", True)] and len({a.screenshot for a in runs}) == 4
     counted = re.findall(r"\(\( n == (\d+) \)\) \|\| die \"dashboard pictures", (REPO / "lab/release-all.sh").read_text())
@@ -633,7 +633,7 @@ def test_an_open_window_does_not_go_on_showing_what_is_no_longer_true(app, scree
     assert watch() is True and not built                                          # nothing changed: only the ages in the text move on
     monkeypatch.setattr(app, "root_files", lambda: "another snapshot")
     s.win.get_mapped = lambda: False
-    assert watch() is True and not built                                          # minimised: `on_return` does it
+    assert watch() is True and not built                                          # minimized: `on_return` does it
     s.win.get_mapped = lambda: True
     s.click("Go back to")
     assert watch() is True and not built                                          # not behind an open question
@@ -857,7 +857,7 @@ def test_the_technical_part_is_closed_and_the_steps_are_easy_to_read(screen, hom
     details = [w for w in labels(box) if type(w).__name__ == "Expander"]
     assert [w.text() for w in details] == [["Details", "Driver line."]] * 2 and all(("set_expanded", (False,)) in w.calls for w in details)
     for text in ("Do this.", "More."):
-        found = [w for w in labels(box) if type(w).__name__ == "Label" and w.text() == [text]]                       # a paragraph of its own, not the small grey line of a row, in both reports
+        found = [w for w in labels(box) if type(w).__name__ == "Label" and w.text() == [text]]                       # a paragraph of its own, not the small gray line of a row, in both reports
         assert len(found) == 2 and not [a for w in found for n, a in w.calls if n == "add_css_class"]
     for p in (problems.user_dir(home, {})).glob("*.txt"):
         p.unlink()
@@ -1340,7 +1340,7 @@ def test_games_on_a_disk_that_sleeps_are_told_on_the_page_games(app, screen, mon
 
 
 def test_while_a_check_runs_the_page_says_so(app, screen, measured, monkeypatch):
-    """"Press "Check now"" beside a grey button is a step that nobody can take."""
+    """"Press "Check now"" beside a gray button is a step that nobody can take."""
     for name, age, before in ((None, 20, 'Press "Check now". It takes a few seconds.'), ("met", 4000, "Check now to see where it stands.")):
         measured.now, measured.age = name, age
         s = screen("--page", "overview")
@@ -1664,7 +1664,7 @@ def test_the_window_does_not_wait_for_a_disk(app, screen, slow_disk):
     for f, args in list(slow_disk.later):
         f(*args)
     assert "No games are installed yet." in page(s, "games") and "Looking for" not in page(s, "games") and not s.win.library_waits
-    assert not [ms for ms, _f in filter(None, slow_disk.after) if ms == 3000][1:]                     # nothing says "too late" afterwards
+    assert not [ms for ms, _f in filter(None, slow_disk.after) if ms == 3000][1:]                     # nothing says "too late" afterward
 
 
 def test_games_that_come_late_come_onto_the_page_by_themselves(screen, slow_disk):
@@ -1825,7 +1825,7 @@ def test_a_finger_that_scrolls_for_a_minute_is_a_hand_at_work(app, screen, clock
         clock.after(25)
         s.win.hears(Event(app, "TOUCH_UPDATE"))
     assert done == []
-    clock.after(31)                                                                                        # no word of it any more
+    clock.after(31)                                                                                        # no word of it anymore
     assert done == [1]
 
 

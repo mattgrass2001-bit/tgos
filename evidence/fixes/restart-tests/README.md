@@ -157,5 +157,5 @@ boot id stays the same, so `boot()` would end at once without a word and leave t
   extra restart (`limit`, `damaged`), a hang and a reset during the series, and the cases of the hand-off's section 5 were
   seen in a lab VM. Not run there: a closed terminal (S1), an update during the series (S3), a failed attestation (S4), a full
   disk (S6), the unit's condition in the deployment before an update, and a login attempt while the login is locked.
-- Whether a start that logs in by itself (autologin) honours `/run/nologin` **[UNVERIFIED]**.
+- Whether a start that logs in by itself (autologin) honors `/run/nologin` **[UNVERIFIED]**.
 - The real PC (E-070 is kept for that run).

@@ -20,10 +20,10 @@ a list of the versions that failed here, by the digest of their image:
                 --pending), and the journal says why. At a shutdown without rpm-ostree's service (the bootc path), bootc says what was
                 loaded, and ostree is told not to write it into the boot menu (ostree admin lock-finalization; E-173, D-086). What was loaded before (by hand, to try it once more) stays. Another change
                 that was loaded before (`rpm-ostree install`, kernel parameters) was replaced by the update and is not loaded
-                afterwards either: the journal names it, so that it can be made again (KI-92).
+                afterward either: the journal names it, so that it can be made again (KI-92).
                 The same for a version with a lower number than the one that runs, at the same address (KI-350, D-304): the signature of an
                 old version stays good, so whoever can change what the address names could otherwise bring its repaired flaws back.
-                Afterwards it notes in /var/lib/tgos/update-tries.json whether this run worked, by uupd's own lines, and why not (E-760, D-387):
+                Afterward it notes in /var/lib/tgos/update-tries.json whether this run worked, by uupd's own lines, and why not (E-760, D-387):
                 when none has worked for two weeks, `record` tells the person, with the reason and one thing to do, at most once a week.
   offered TOOL  runs in between, right before the updater's `bootc upgrade` or `rpm-ostree upgrade` (tgos-ask-first-bootc and -rpm-ostree; KI-351,
                 D-305): it asks the registry which version the address names now, a few kilobytes. When `after` would have to remove that version
@@ -36,7 +36,7 @@ a list of the versions that failed here, by the digest of their image:
                 an update again when the question had no answer (not at a shutdown without rpm-ostree's service: nobody can say then what starts next).
   in-use        runs a quarter of an hour after each start while a note says that updates have waited (tgos-in-use.timer; D-430). In the version that starts by itself: that one
                 is in use again, so the seven days begin anew with the next wait. If the daily update has not run since the start, it runs now.
-                A shorter start does not count: who picks the older version every day and misses that once would otherwise get no update any more.
+                A shorter start does not count: who picks the older version every day and misses that once would otherwise get no update anymore.
 
   unfinalized   runs right before greenboot's health check (a drop-in of greenboot-healthcheck.service; KI-116, D-089). At every
                 shutdown with a loaded update, greenboot 0.16.4 to 0.16.7 notes in GRUB's environment that this update starts next
@@ -77,7 +77,7 @@ a list of the versions that failed here, by the digest of their image:
                 When greenboot set no trigger although an update is loaded, this sets it too, with the name that bootc gives the update
                 (KI-186, D-162): on a PC with layered packages greenboot asks rpm-ostree, whose service ends itself after a minute and
                 cannot be started during a shutdown, and the update would start without greenboot's way back.
-                The cost: a version that works but whose first four starts all end before the check passes (the power cut, or the PC
+                The cost: a version that works but whose first four starts all end before the check passes (the power loss, or the PC
                 switched off at the login screen each time) is left and skipped like a failed one. The limit: an update that changes
                 only kernel parameters has the running version's id for greenboot, so after the count it starts once more and
                 greenboot sees nothing to go back from (as before this count: KI-10).
@@ -120,7 +120,7 @@ usual. This program never stops a start or an update: whatever goes wrong in it 
                 both versions and asks first, then runs itself again as root (pkexec) for `back-now`. Such an entry ("by": "user") comes
                 off the list when that version starts as the next start, after it was loaded again by hand, not when it is started once
                 from the boot menu: a person who left it did not leave it for a failed health check. The starts of the version that is first in
-                the boot menu now are counted at once (`arm-next`), also when a power cut comes before the restart.
+                the boot menu now are counted at once (`arm-next`), also when a power loss comes before the restart.
 
   put-first     as root, for `ujust tgos-updates` and its `hold` (D-376): the running version becomes the boot menu's first entry. The place is read
                 here, after the password, and nothing is done when an update or rpm-ostree runs, or something is loaded: ostree would drop it. Its next starts
@@ -168,7 +168,7 @@ KEEP = 20                                                  # the newest entries;
 SETTLE = 120                                               # s: at shutdown, the wait for an update that outlived the updater
 SELF = "/usr/libexec/tgos/tgos-failed-updates"            # run again as root for back-now
 # Said after `ostree admin set-default` put another entry first: the list changed while ostree waited for its lock, and a loaded version went with it.
-MEANWHILE = "What was loaded at that moment isn't loaded any more: the next daily update loads an update again, and a package has to be added again."
+MEANWHILE = "What was loaded at that moment isn't loaded anymore: the next daily update loads an update again, and a package has to be added again."
 UPDATERS = ["uupd.service", "uupd-manual.service", "bootc-fetch-apply-updates.service"]   # bootc's update is no rpm-ostree transaction
 # What rpm-ostree says when it gives up at once: "Transaction in progress: ..." while its own service works for another client, and "System
 # transaction in progress" while another program holds ostree's lock (rpm-ostree 2026.3, rpmostreed-sysroot.cxx and rpmostreed-transaction.cxx).
@@ -202,7 +202,7 @@ UNNAMED = "unnamed"                                         # ... or instead of 
 # it while `record` has not yet told that GRUB ended the count of its starts.
 LEFT = "tgos_left"
 ENDED = "ended:"
-TOLD = "told:"                                              # ... and instead of it afterwards, for a version whose next starts were counted
+TOLD = "told:"                                              # ... and instead of it afterward, for a version whose next starts were counted
 # And a third (KI-490, D-430): greenboot's count, `fallback` and its trigger, "4,1,sha256:...", as they were before somebody picked the boot menu's third
 # line, or one below it, while that start runs (`set_aside`, `put_back`).
 PICKED = "tgos_picked"
@@ -430,7 +430,7 @@ def put_first() -> None:
     step did not (KI-192, D-158). greenboot has bootc or rpm-ostree go back. bootc refuses when the version that did not start has local
     rpm-ostree changes: that version stays first, and the next restart ends in it again. rpm-ostree takes the entry AFTER the running
     one, which is an even older version when there is one. An error changes nothing else here. The list is read right before, and a second
-    time if the running version is not first afterwards: an update that is loaded while ostree waits for its lock moves every place.
+    time if the running version is not first afterward: an update that is loaded while ostree waits for its lock moves every place.
     `put-first` does the same for a person who started this version from the boot menu."""
     for _ in range(2):
         try:
@@ -965,7 +965,7 @@ def replaced(info: dict) -> str:
                      "nvidia): run that command again." + again,
            "update": "It was another version that an earlier update had loaded: the next version that is published is loaded as usual."
                      + again}.get(info.get("kind"), "Make it again, then restart.")
-    return (f"what was loaded for the next start before this update, {what}, is not loaded any more either: the update replaced it, and "
+    return (f"what was loaded for the next start before this update, {what}, is not loaded anymore either: the update replaced it, and "
             f"removing the update does not bring it back. {how}")
 
 
@@ -1019,7 +1019,7 @@ def remember(note: dict) -> None:
 
 
 def forget_still(gone: str = "") -> None:
-    """No listed version is loaded by an update any more. The note for the next start (`unchecked`) goes too if a failed removal wrote it. GONE: the digest that
+    """No listed version is loaded by an update anymore. The note for the next start (`unchecked`) goes too if a failed removal wrote it. GONE: the digest that
     `after` has just removed. An updater that began before that noted it as loaded before its own update, and would keep it when it loads it again."""
     refused = still_note().get("refused")
     (BEFORE / STILL).unlink(missing_ok=True)
@@ -1136,7 +1136,7 @@ def keep_out(new: dict) -> bool:
         return LOCKED.exists()                              # bootc cannot tell now: the mark that the command writes
     now = loaded(again)
     if now is None:
-        return True                                         # nothing is loaded any more: nothing listed starts
+        return True                                         # nothing is loaded anymore: nothing listed starts
     if digest(now) != digest(new):
         try:
             run(["ostree", "admin", "lock-finalization", "--unlock"], LOCK_WAIT)
@@ -1202,7 +1202,7 @@ def unsaid(e: dict | None, now: dict | None) -> bool:
 
 
 def forget_older() -> None:
-    """The update brought a version that is not older, so an older one that came before is no news any more."""
+    """The update brought a version that is not older, so an older one that came before is no news anymore."""
     entries = load()
     if len(kept := failed_here(entries)) < len(entries):
         save(kept)
@@ -1581,12 +1581,12 @@ def edit_env(*args: str) -> None:
 
 
 def to_disk(path: Path) -> None:
-    """GRUB reads ext4 without its journal. A changed file is in that journal alone for about half a minute, so after a power cut GRUB would
+    """GRUB reads ext4 without its journal. A changed file is in that journal alone for about half a minute, so after a power loss GRUB would
     read the old one, and count in it, while the kernel then takes the new one again. This writes the file system's own places now."""
     try:
         run(["sync", "-f", str(path)], EDITENV_WAIT)
     except (OSError, subprocess.SubprocessError) as exc:
-        log(5, f"{path} is written, but not yet in the place where GRUB reads it after a power cut ({exc!r})")
+        log(5, f"{path} is written, but not yet in the place where GRUB reads it after a power loss ({exc!r})")
 
 
 def clear_trigger(counted: bool = False, picked: bool = False) -> None:
@@ -1656,7 +1656,7 @@ def unfinalized() -> int:
     if not counting:
         try:
             if expected and version(counted) == expected:
-                edit_env("unset", *TRIGGER)                 # that version passed: greenboot cleared the count, and the power went before it
+                edit_env("unset", *TRIGGER)                 # that version passed: greenboot cleared the count, and the power went out before it
                 expected = ""                               # cleared its trigger, which would make a choice in the boot menu the default
             went_back(counted)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
@@ -1758,13 +1758,13 @@ def went_back(counted: str, third: bool = False) -> None:
 
 def first_again(ident: str, first: str) -> None:
     """A count has ended, IDENT runs as the boot menu's second entry, and nothing says that the first one does not work: the boot menu was
-    turned round, and the power went before the count was cleared. GRUB would start IDENT at every start until it passes the check. The first
+    turned around, and the power went out before the count was cleared. GRUB would start IDENT at every start until it passes the check. The first
     entry starts next. It may be the version that came back, or one that never starts: another deployment of the same image (a kernel
     parameter), or the older version after `ujust tgos-updates back`. Counted, it cannot hold the PC either way."""
     n = attempts() + 1
     edit_env("set", f"{COUNT[0]}={n}", f"{COUNT[1]}=0", f"{COUNTED}={RUNNING}{first}")
     log(4, f"{ident[:19]} runs as the boot menu's second entry because a count of starts had ended, and nothing says that the first entry, "
-           f"{first[:19]}, does not work: the boot menu was turned round, and the power went before the count was cleared. The first entry "
+           f"{first[:19]}, does not work: the boot menu was turned around, and the power went out before the count was cleared. The first entry "
            f"starts next, and its starts are counted ({COUNT[0]}={n}; D-176)")
 
 
@@ -1789,7 +1789,7 @@ def rest() -> int:
     that did pass here once and then used up a whole count of starts (TGOS's "ended:" and "told:"): it may never start again. One that greenboot
     itself went back from had reached the check, so it can be used too, and it keeps its turn.
 
-    boot_counter=-2: GRUB starts the first entry and counts on downwards, so no power cut changes that (tried with the real GRUB), and
+    boot_counter=-2: GRUB starts the first entry and counts on downward, so no power loss changes that (tried with the real GRUB), and
     greenboot takes it for an ended count: it does not restart the PC again. A check that passes removes it. It is written after the first
     failed check, so the PC restarts once and not three times: there is nothing that more restarts could lead to."""
     if not OSTREE_BOOTED.exists():
@@ -1853,11 +1853,11 @@ def never_written(expected: str, ident: str, manager: str, count: str) -> str:
 def settle(expected: str, counting: str, counted: str, left: str) -> int:
     """At a start while a count that TGOS started is in GRUB's environment, before greenboot reads it (D-176). GRUB acts on the count at
     every start until a check passes, and at its end (boot_counter 0 or -1) it starts the boot menu's SECOND entry. greenboot's way back
-    makes the running version the first entry and leaves the count, so without this a power cut before the check passed made GRUB
+    makes the running version the first entry and leaves the count, so without this a power loss before the check passed made GRUB
     start the version that does not work again, at every start, for good (KI-207).
 
     The version counted runs: nothing to do, except when GRUB's count had ended and it runs all the same, as the second entry, because the
-    boot menu was turned round before the count was cleared: then the first entry is counted. Another one runs as the boot menu's first entry: the way back is done, or the update was
+    boot menu was turned around before the count was cleared: then the first entry is counted. Another one runs as the boot menu's first entry: the way back is done, or the update was
     never written into the menu; the trigger and the count go, in one write. Another one runs as the second entry: greenboot makes it
     the first one next, when its trigger is set. Until that is done the count must bring the PC back here, and once it is done it must
     not count against this version: both hold when the count starts again now. GRUB then starts the first entry that many times
@@ -1877,7 +1877,7 @@ def settle(expected: str, counting: str, counted: str, left: str) -> int:
     ident, default, first, other = now
     taken = expected not in ("", version(counted))          # the count that ended was another version's: its end says nothing about this one
     if taken:
-        # greenboot wrote its trigger for a loaded update at the last shutdown, and `arm` did not get to writing its name (a power cut).
+        # greenboot wrote its trigger for a loaded update at the last shutdown, and `arm` did not get to writing its name (a power loss).
         if ident == version(counted) and default is True:
             edit_env("unset", *TRIGGER)
             log(4, never_written(expected, ident, "bootc", ""))
@@ -1940,7 +1940,7 @@ def settle(expected: str, counting: str, counted: str, left: str) -> int:
              *([] if taken else [f"{LEFT}={ENDED if ended else ''}{counted}"]))              # taken: it never got a start
     log(5, f"{ident[:19]} runs instead of {whose[:19]} " + ("because the count of its starts ended" if ended else
            "(a kernel that GRUB could not start, or a choice in the boot menu)") + f": greenboot makes it the default now. The count starts "
-           f"again ({COUNT[0]}={n}), so that a power cut before greenboot's check has passed does not start {whose[:19]} for good (KI-207, "
+           f"again ({COUNT[0]}={n}), so that a power loss before greenboot's check has passed does not start {whose[:19]} for good (KI-207, "
            "D-176)")
     return 0
 
@@ -2025,7 +2025,7 @@ def arm() -> int:
     n = attempts() + 1                                      # the first start and greenboot's own count after it
     edit_env("set", *trigger, f"{COUNT[0]}={n}", f"{COUNT[1]}=0", f"{COUNTED}={expected}")
     if PICKED in env:
-        edit_env("unset", PICKED)                           # afterwards: with both, the next start keeps the update's (`put_back`)
+        edit_env("unset", PICKED)                           # afterward: with both, the next start keeps the update's (`put_back`)
     log(5, f"the update {expected[:19]} is written into the boot menu now: greenboot counts its starts (boot_counter={n}). A start "
            f"that passes greenboot's check ends the count; if none of {n} starts does, GRUB starts the previous version (KI-10, D-112)")
     return 0
@@ -2083,7 +2083,7 @@ def booted_by_bootc() -> tuple[str, bool | None, str | None, str | None] | None:
 
 def arm_next(turning_to: dict | None = None) -> int:
     """Once this start has passed greenboot's check, and again at every shutdown with nothing loaded: start greenboot's count for the next
-    starts. Right after the check, because the next start may follow a power cut or the reset button instead of a shutdown, and a file
+    starts. Right after the check, because the next start may follow a power loss or the reset button instead of a shutdown, and a file
     system damaged by just that is what stops a start (KI-208, D-176). Again at the shutdown, because another version may be the
     boot menu's first entry by then. Anything unclear leaves GRUB's environment as it is: then the next start is not counted, as before.
     TURNING_TO: the deployment that `back_now` makes the first entry right after this (`count_next`)."""
@@ -2099,9 +2099,9 @@ def arm_next(turning_to: dict | None = None) -> int:
             put_back(env)
         return 0
     if PICKED in env and turning_to is not None:
-        env = put_back(env)                                 # `count_next` leaves the count of an update as it is: it holds until the menu is turned round, and the next start of this version ends it
+        env = put_back(env)                                 # `count_next` leaves the count of an update as it is: it holds until the menu is turned around, and the next start of this version ends it
         if env.get(COUNT[0], "") not in ("", str(attempts() + 1)) and not at_rest(env[COUNT[0]]):
-            edit_env("set", f"{COUNT[0]}={attempts() + 1}")  # at its end GRUB starts the second line, which is the update once the menu is turned round
+            edit_env("set", f"{COUNT[0]}={attempts() + 1}")  # at its end GRUB starts the second line, which is the update once the menu is turned around
         edit_env("unset", PICKED)
         del env[PICKED]
     elif PICKED in env:                                     # after each wake-up too: GRUB has taken one off again
@@ -2137,7 +2137,7 @@ def read_afresh(path: Path) -> None:
 
 def count_next(env: dict[str, str], turning_to: dict | None = None) -> int:
     """Count the next starts of the boot menu's first entry, or of TURNING_TO, which becomes that in a moment. Counted before the menu is turned
-    round, no power cut leaves it uncounted; one in between leaves the running version first, and that start clears the count (`settle`)."""
+    around, no power loss leaves it uncounted; one in between leaves the running version first, and that start clears the count (`settle`)."""
     ours = env.get(COUNTED, "").startswith(RUNNING) and env.get(COUNT[0], "") != "" or PICKED in env    # counted since this start's check passed, or put back then
     if not ours and (env.get(COUNT[0], "") != "" or env.get(TRIGGER[0], "")):
         log(5, f"a count of starts or greenboot's trigger is in GRUB's environment ({COUNT[0]}={env.get(COUNT[0], '')!r}, "
@@ -2163,7 +2163,7 @@ def count_next(env: dict[str, str], turning_to: dict | None = None) -> int:
         return 0
     if version(env.get(LEFT, "")) == ident:
         edit_env("unset", LEFT)                             # it passed greenboot's check now
-    elif version(env.get(LEFT, "")) == other and default is True and turning_to is None:   # before the menu is turned round they are counted: until then the version that was left may be the first entry
+    elif version(env.get(LEFT, "")) == other and default is True and turning_to is None:   # before the menu is turned around they are counted: until then the version that was left may be the first entry
         if ours:
             clear_trigger(True, PICKED in env)
         log(6, f"the next starts are not counted: at the end of a count GRUB starts {other[:19]}, which this PC left before it passed "
@@ -2213,8 +2213,8 @@ def drop_loaded(new: dict, wait: float) -> dict | None:
     """Remove NEW, the loaded (staged) update, and nothing else. rpm-ostree's `cleanup --pending` removes every deployment that comes before the
     running one, which is only the loaded update when the running one starts next. Otherwise ostree's own rule is used: a loaded
     deployment that is not first when the boot menu is written is dropped, so the version that starts next is put first again by its
-    index in the whole list (`ostree admin set-default`). The list is read right before, and nothing is done once NEW's image is not loaded any
-    more: unlike the cleanup, the same call on an old list would move another entry (review S-2). A small gap stays: ostree itself waits for its
+    index in the whole list (`ostree admin set-default`). The list is read right before, and nothing is done once NEW's image is not loaded
+    anymore: unlike the cleanup, the same call on an old list would move another entry (review S-2). A small gap stays: ostree itself waits for its
     lock, up to the 120 s here, and uses the index then.
     rpm-ostree does not wait for ostree's lock, and every `bootc status` holds it while it reads. greenboot asks bootc at the shutdown, in the same
     moment as this program removes the update there, so a refusal for that reason is tried again for WAIT seconds, each time on a list read anew (KI-283); so is
@@ -2736,7 +2736,7 @@ def count_again(turning_to: dict | None = None) -> None:
 
 
 def keep_running_one() -> None:
-    """`put_first` as a person's wish. In the third line the count of the first line may be at its end, and with that GRUB starts the second line, which the first one is once the menu is turned round: so the
+    """`put_first` as a person's wish. In the third line the count of the first line may be at its end, and with that GRUB starts the second line, which the first one is once the menu is turned around: so the
     starts are counted anew before it and after it, as in `back_now`."""
     try:
         deps = patiently(2)
@@ -2778,7 +2778,7 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
         # does for the running one. Nothing is loaded and no image is switched. The index counts a loaded update too, as rpm-ostree's list
         # does; ostree drops a loaded update that is not first. Right before, the status is read and planned again, and no update may
         # run, so that the index is the one planned (review R-4, S-1). The count comes before that look, because it asks bootc, which takes a while.
-        count_again(good)                                   # before the menu is turned round, and again after it, whatever became of it (D-176)
+        count_again(good)                                   # before the menu is turned around, and again after it, whatever became of it (D-176)
         try:
             doc = status()
         except UNREAD:

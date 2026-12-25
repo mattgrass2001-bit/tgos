@@ -57,7 +57,7 @@ python3 evidence/audit-2026-12-15/review/verifier/my_mutants.py
 
 `test_rv_bind_old_vs_new.py` needs the `src/` of `e091fe0` in `old_src/` next to it, which is not kept:
 `mkdir -p evidence/audit-2026-12-15/review/verifier/old_src && git archive e091fe0 src | tar -x -C evidence/audit-2026-12-15/review/verifier/old_src`.
-Delete it afterwards.
+Delete it afterward.
 
 ## Changes to the files
 

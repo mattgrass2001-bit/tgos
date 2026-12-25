@@ -11,7 +11,7 @@
 # variables (shim's fallback makes the boot entry at the first start). bootupd's own state file is missing, so `bootupctl` knows of no installation.
 #
 # For the lab: user tgos (wheel, sudo without a password) and root with the lab's SSH key, the names ghcr.io and registry.tgos.lab for 10.0.2.2 with the CA of lab/cloud/registry.py,
-# time limits ten times as long, and no desktop, no man-page and app-catalogue jobs, which take minutes here.
+# time limits ten times as long, and no desktop, no man-page and app-catalog jobs, which take minutes here.
 set -euo pipefail
 STORE=$(realpath "$1") NAME=$2 IMG=$(realpath "$3") DISK=$(realpath -m "$4") SIZE=${5:-44G}
 REF=ghcr.io/mattgrass2001-bit/tgos:stable

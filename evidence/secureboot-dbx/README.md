@@ -11,7 +11,7 @@ dbx is the firmware's list of boot programs and certificates that Secure Boot re
 - **Microsoft's list.** `src/tgos/status/dbxlist.py` is made by `tools/gen-dbx-list.py` from
   `PreSignedObjects/DBX/dbx_info_msft_latest.json` in `microsoft/secureboot_objects`, commit `81b51ff1a4bc` (dated 2026-12-01; still the
   head of `main` on 2026-12-15; its x64 hashes last changed on 2026-09-01). The generator refuses a file with another SHA-256, so the data
-  changes only on purpose. A copy of the file, and of Microsoft's licence (BSD-2-Clause-Patent), is in `tests/fixtures/secureboot-dbx/`; a
+  changes only on purpose. A copy of the file, and of Microsoft's license (BSD-2-Clause-Patent), is in `tests/fixtures/secureboot-dbx/`; a
   test checks that the module is exactly what the generator makes of it.
 - **Required and optional.** The list has 445 Authenticode hashes for x64. It marks 154 of them `"isOptional": "true"`: 151 Windows boot
   managers signed under Windows Production PCA 2011 and three Canonical GRUB files. Microsoft's signed dbx update for x64 under the 2023

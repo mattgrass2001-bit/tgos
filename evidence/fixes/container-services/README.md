@@ -61,4 +61,4 @@ A reviewer who did not write the change read it, systemd's source of this versio
 - `sockets-check.py` read some units differently from systemd: comments that end in a backslash, a drop-in without its section, the order of folders, modes that systemd passes over, instances of templates, sockets that another unit starts, groups and owners. It follows systemd's own code now (`config_parse()`, `unit_file_find_dropin_paths()`), and finds what a start brings by
   following the links and lines from the desktop's target on. For the base of 0.1.10 it finds the same as the list, which was made by hand.
 - `systemd-machined` opens two sockets of its own while it runs, and `ssh machine/NAME` belongs to those who use the services. Both stand above.
-- Twelve of its 31 planted faults, here and in the change for Wi-Fi, went unnoticed. Tests were added; of 33 faults planted afterwards in the two changes, their checks and their VM cases, all were noticed.
+- Twelve of its 31 planted faults, here and in the change for Wi-Fi, went unnoticed. Tests were added; of 33 faults planted afterward in the two changes, their checks and their VM cases, all were noticed.

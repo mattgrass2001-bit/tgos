@@ -180,7 +180,7 @@ def test_what_a_program_costs(capsys):
 
 
 def test_a_program_that_has_ended_costs_nothing(capsys):
-    """Its folder in /proc is there until its parent has asked for its end, and what it held can't be read any more."""
+    """Its folder in /proc is there until its parent has asked for its end, and what it held can't be read anymore."""
     name = Path("/proc/self/comm").read_text().strip()
     child = os.fork()
     if child == 0:

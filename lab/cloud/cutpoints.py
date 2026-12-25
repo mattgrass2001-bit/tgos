@@ -14,7 +14,7 @@ second one, or --first-sector and --sectors) three disks are looked at:
 and each disk in two ways, because they differ: GRUB reads ext4 without its journal (mount -o ro,noload), Linux replays it.
 
 GRUB's view must hold at least one entry whose kernel and initramfs are whole, in the menu that /boot/loader leads to, and a readable
-environment. Otherwise a power cut at that moment leaves a PC that does not start.
+environment. Otherwise a power loss at that moment leaves a PC that does not start.
 """
 import argparse
 import collections

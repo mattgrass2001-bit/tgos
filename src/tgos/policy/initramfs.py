@@ -334,7 +334,7 @@ def read(path: Path, keep: Callable[[str], bool] = wanted) -> tuple[dict[str, En
 
 
 def _manager_settings(text: str) -> list[tuple[str, str]]:
-    """The [Manager] assignments of one file, in order, for MANAGER's keys, normalised as systemd v262 parses them;
+    """The [Manager] assignments of one file, in order, for MANAGER's keys, normalized as systemd v262 parses them;
     a value systemd would refuse is left out (it keeps the earlier setting)."""
     out, section, carried = [], None, ""
     for line in text.removeprefix("\ufeff").splitlines() + [""]:     # a continued last line counts too

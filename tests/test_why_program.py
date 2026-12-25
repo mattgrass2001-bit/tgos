@@ -485,7 +485,7 @@ AT_EXIT = ("                #0  0x0000000000401136 n/a (tool + 0x1136)\n        
 
 
 A_LIBRARY = "".join(f"                #{n}  0x00007f0000000000 {call} ({lib} + 0x1)\n" for n, (call, lib) in enumerate([
-    ("n/a", "core.so"), ("__cxa_finalize", "libc.so.6"), ("_dl_close_worker", "ld-linux-x86-64.so.2"), ("dlclose", "libc.so.6"), ("main", "tool")]))       # it puts away a part that it doesn't need any more, and goes on
+    ("n/a", "core.so"), ("__cxa_finalize", "libc.so.6"), ("_dl_close_worker", "ld-linux-x86-64.so.2"), ("dlclose", "libc.so.6"), ("main", "tool")]))       # it puts away a part that it doesn't need anymore, and goes on
 
 
 @pytest.mark.parametrize("one,other,told", [(IN_USE, IN_USE, 1), (AT_EXIT, IN_USE, 0), (IN_USE, AT_EXIT, 0), (IN_USE.replace("draw", "exit_menu"), IN_USE, 1), (A_LIBRARY, IN_USE, 1)])
@@ -1060,12 +1060,12 @@ def test_the_watcher_hands_over_what_comes_together(monkeypatch):
     assert got == [f"program-{int(NOW + 1)}-{int(NOW + 4)}"]
     assert after(3, dump(sig=X.SIGQUIT)) == 1 and after(20) == 1
     n = len(got)
-    for i in range(int(X.LONGEST / 3)):                                              # it goes on and on: the first ones are not kept waiting for ever
+    for i in range(int(X.LONGEST / 3)):                                              # it goes on and on: the first ones are not kept waiting forever
         after(3, dump(at=NOW + 100 + 3 * i))
     assert len(got) == n and after(3, dump(at=NOW + 200)) == n + 1
     clock[0] += X.MANY_SECONDS
     n = len(got)
-    for i in range(400):                                                             # a service that crashes and starts again for ever
+    for i in range(400):                                                             # a service that crashes and starts again forever
         after(3, dump(at=NOW + 300 + 3 * i) if i % 4 == 0 else dump(sig=X.SIGQUIT))
     assert len(got) - n <= X.MANY + 1200 / X.QUIET + 1
 
@@ -1100,7 +1100,7 @@ def test_a_waiting_journalctl_is_started_again(monkeypatch):
     for _ in range(12):
         lines.rows()
         time.sleep(0.02)
-    assert len(started) == 3                                                         # not for ever
+    assert len(started) == 3                                                         # not forever
     lines.began -= graphics.NewLines.LONG                                            # but once in a while: it couldn't read anything, and nobody else hears of a crash
     for _ in range(6):
         lines.rows()

@@ -90,7 +90,7 @@ _PCI_ADDRESS = re.compile(r"[0-9a-f]{4,}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]")
 
 
 def iommu_group_identity(group: Path) -> dict:
-    """One /sys/kernel/iommu_groups/<n>: its default-domain type and, per device, what IO-1 needs to recognise the
+    """One /sys/kernel/iommu_groups/<n>: its default-domain type and, per device, what IO-1 needs to recognize the
     kernel's AMD APU iGPU identity quirk (review policy-8): vendor/device/class, the upstream bridge (the parent PCI
     device in the sysfs hierarchy, as pci_upstream_bridge(); none on a root bus) and its vendor, the bound driver,
     the IOMMU unit (dmarN = Intel VT-d, ivhdN = AMD-Vi) and the removable/external-facing state."""
@@ -186,7 +186,7 @@ def collect_sysctl_values(raw_cmdline: bytes, root: str = "/") -> dict[str, str 
     paths += [p for p in kcmd.sysctl_assignments(kcmd.parse(raw_cmdline, strip_image=False)) if p not in paths]
     out: dict[str, str | None] = {}
     for p in paths[:MAX_SYSCTLS]:
-        if p.startswith("/") or ".." in p.split("/"):     # defence in depth: sysctl_path() never yields these
+        if p.startswith("/") or ".." in p.split("/"):     # defense in depth: sysctl_path() never yields these
             continue
         out[p] = _read(r("/proc/sys/" + p))
     return out
@@ -234,7 +234,7 @@ def _has_cap(mask: str | None, bit: int = CAP_SYS_RAWIO) -> bool:
 
 
 def _is_kernel_thread(stat: str) -> bool | None:
-    """PF_KTHREAD from /proc/<pid>/stat (field 9, counted after the parenthesised comm); None if unparseable."""
+    """PF_KTHREAD from /proc/<pid>/stat (field 9, counted after the parenthesized comm); None if unparseable."""
     try:
         return bool(int(stat.rsplit(")", 1)[1].split()[6]) & PF_KTHREAD)
     except (IndexError, ValueError):
@@ -259,7 +259,7 @@ def rawio_holders(root: str = "/", *, uncapped: bool = False) -> tuple[list[dict
     full capability set, but cap_capable() never grants it in an ancestor namespace, and the IOMMU type write checks
     the initial one (an unprivileged `unshare -U` or a sandbox would otherwise look like a holder). A task whose
     namespace cannot be read counts (fail closed), unless it has ended meanwhile: ENOENT or ESRCH and no /proc entry
-    any more (audit L-3). Returns (holders, total, error); holders is capped at
+    anymore (audit L-3). Returns (holders, total, error); holders is capped at
     MAX_RAWIO_HOLDERS (the report), unless `uncapped` (the dashboard helper's wait, which reports none of them)."""
     r = lambda p: os.path.join(root, p.lstrip("/"))  # noqa: E731
     try:

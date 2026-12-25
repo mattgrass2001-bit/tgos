@@ -1156,7 +1156,7 @@ def test_ki90_the_on_die_purpose_issues_nothing_under_any_other_anchor(tmp_path,
                                      "2.23.133.5.4.100.12"])
 def test_ki90_no_other_purpose_issues_ek_certificates_even_under_intels_on_die_anchor(tmp_path, ek, as_intel_on_die,
                                                                                         purpose):
-    """Only 2.23.133.8.12 itself: not its neighbours in TCG's key-purpose arc, not a longer or shorter OID, not the DICE
+    """Only 2.23.133.8.12 itself: not its neighbors in TCG's key-purpose arc, not a longer or shorter OID, not the DICE
     ECA purpose (RE-1 stays closed under Intel's anchor too)."""
     _, rootc, chain, pk = on_die_chain(ptt_eku=[x509.ObjectIdentifier(purpose)])
     as_intel_on_die(rootc)
@@ -1473,7 +1473,7 @@ def test_control_ki62_residual_a_ca_without_an_eku_or_a_dice_extension_still_iss
 @pytest.mark.parametrize("oid", ["2.23.133.5.40.1", "2.23.133.5.4", "2.23.133.5.1", "1.3.6.1.4.1.11129.2.1.240",
                                  "1.3.6.1.4.1.11129.2.1.2", "1.3.6.1.4.1.311.21.43"])
 def test_control_ki62_other_extensions_do_not_make_a_dice_layer_ca(tmp_path, ek, oid):
-    """Neighbours of the two DICE arcs (a longer number at the same level, the arc itself, a sibling) and Microsoft's
+    """Neighbors of the two DICE arcs (a longer number at the same level, the arc itself, a sibling) and Microsoft's
     extension that stored CAs carry."""
     _, rootc, chain, lk = dice_layer_chain(x509.ObjectIdentifier(oid))
     res = validate(ek_leaf("Layer1 CA", ek[0], lk), ek, physical_store(tmp_path, rootc), chain)
