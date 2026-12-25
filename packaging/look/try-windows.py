@@ -232,7 +232,7 @@ def main() -> int:
     if not SHIM and not os.path.exists("/dev/udmabuf"):
         print("windows: not tried, because this machine has no /dev/udmabuf, and KWin cannot draw without a graphics card then", file=sys.stderr)
         return 3
-    with tempfile.TemporaryDirectory() as home:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:          # a program that the bus has started can still be writing there
         run, settings = Path(home) / "run", Path(home) / ".config"
         run.mkdir(mode=0o700)
         settings.mkdir()

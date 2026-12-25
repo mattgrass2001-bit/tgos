@@ -7702,6 +7702,8 @@ def the_windows_of_the_look(v: Edge):
 
     in_kwin(v, f"workspace.activeWindow = workspace.stackingOrder.find(w => w.caption === '{normal}');")
     x, y = back["frame"][0] + 200, back["frame"][1] + 20
+    pointer(v, x, y)
+    wait(1)
     pointer(v, x, y, True)
     for i in range(1, 21):
         pointer(v, x - i * x / 20, y + (500 - y) * i / 20)
