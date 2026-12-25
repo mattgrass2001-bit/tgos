@@ -145,6 +145,44 @@ def test_a_build_that_is_held_is_followed_by_its_digest(pc, monkeypatch, capsys)
     assert go(monkeypatch, "--digest", NEW, "--hold") == 1 and pc.deps[0]["booted"] and "Taken back" in capsys.readouterr().out
 
 
+THIRD = "sha256:" + "3" * 64
+
+
+def a_build_runs(pc, **tested):
+    pc.deps = [version(f"{IMAGE}-dev@{THIRD}", THIRD, booted=True), version(f"{IMAGE}:0.1.10", OLD, **{"pinned": True} | tested)]
+    pc.kargs += ADDED
+
+
+def test_the_next_build_is_loaded_while_one_runs(pc, monkeypatch, capsys):
+    a_build_runs(pc)
+    pc.toml.append("new.word=1")
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 0
+    assert [ldb.digest(d) for d in pc.deps] == [NEW, THIRD, OLD] and [bool(d.get("pinned")) for d in pc.deps] == [False, False, True]
+    assert not [c for c in changed(pc) if "admin pin" in c] and pc.kargs[-3:] == [*ADDED, "new.word=1"]
+    said = capsys.readouterr().out
+    assert "45-tgos.0.1.10 stays in the boot menu" in said and "choose 45-tgos.0.1.10 in the boot menu and run there at once: ujust tgos-updates hold\n" in said
+    assert go(monkeypatch, "--back") == 0 and ldb.digest(pc.deps[0]) == OLD and not any(d.get("staged") for d in pc.deps)
+
+
+def test_without_a_pinned_tested_version_no_second_build_is_loaded(pc, monkeypatch, capsys):
+    a_build_runs(pc, pinned=False)
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 1 and changed(pc) == [] and "no way back" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("what", ["unlock", "the pin", "packages"])
+def test_a_second_build_that_fails_leaves_the_first(pc, monkeypatch, capsys, what):
+    a_build_runs(pc)
+    loads = pc.loads
+    if what == "the pin":
+        pc.loads = lambda: (loads(), pc.deps[-1].update(pinned=False))
+    elif what == "packages":
+        pc.build = {"requested-packages": []}
+    else:
+        pc.fail = what
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 1
+    assert [ldb.digest(d) for d in pc.deps] == [THIRD, OLD] and pc.deps[0]["booted"] and "Taken back: 45-tgos.0.9.0" in capsys.readouterr().out
+
+
 def test_the_way_back_that_it_names_is_the_one_of_the_address(pc, monkeypatch, capsys):
     """0.1.10's `ujust tgos-updates` makes the running version the next start only when it follows the address that is asked for (run in the review: it offers bootc switch else)."""
     pc.deps[0]["container-image-reference"] = f"{SIGNED}{IMAGE}:stable"

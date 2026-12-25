@@ -2,7 +2,7 @@
 # From a tested version to the newest developer build and back, the way a person does it (VIRTUAL lab, but GitHub's real registry and the real keys). D-425: the look at a developer build
 # before the development PC gets it. It is short on purpose: the build starts, it passes its checks, and the way back works. It is no release test.
 #
-#   lab/github-dev-test.sh VM OLD [PACKAGE [BUILD]]
+#   lab/github-dev-test.sh VM OLD [PACKAGE [BUILD [FIRST]]]
 #
 # VM runs the published version OLD (for example 0.1.10), follows the address of the tested versions and is off (lab/github/run.sh, "developer-0.1.10"). OLD is pinned first, so that it
 # stays in the boot menu however many developer builds follow.
@@ -11,12 +11,13 @@
 #                     the development PC, which follows OLD's own address (D-140). Two ways back: OLD chosen in the boot menu, as when a build does not start, and `ujust tgos-updates hold`
 #                     there, which makes it the next start; then the build once more, and `load-dev-build.py --back` in it
 #                     BUILD (for example dev-g1234567): that build instead of the newest. With PACKAGE the build is held by its digest, so that no newer one comes by itself (E-847)
+#                     FIRST (another build): that one is loaded and runs before, and BUILD is loaded from it
 # Evidence: evidence/developer-builds/BUILD[-PACKAGE].txt, which ends in RESULT: PASS or FAIL. The helper runs as root (sudo ujust), as in lab/github-update-test.sh: over ssh, pkexec has no agent.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need python3 skopeo
-usage="usage: github-dev-test.sh VM OLD [PACKAGE [BUILD]]"
-VM="${1:?$usage}" OLD="${2:?$usage}" PKG="${3:-}" ONLY="${4:-}"
-[[ "$OLD" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$PKG" =~ ^[A-Za-z0-9-]*$ && "$ONLY" =~ ^(dev-g[0-9a-f]{7})?$ ]] || die "$usage"
+usage="usage: github-dev-test.sh VM OLD [PACKAGE [BUILD [FIRST]]]"
+VM="${1:?$usage}" OLD="${2:?$usage}" PKG="${3:-}" ONLY="${4:-}" FIRST="${5:-}"
+[[ "$OLD" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$PKG" =~ ^[A-Za-z0-9-]*$ && "$ONLY" =~ ^(dev-g[0-9a-f]{7})?$ && "$FIRST" =~ ^(dev-g[0-9a-f]{7})?$ ]] || die "$usage"
 VER=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO/src/tgos/__init__.py")
 read -r TESTED DEV < <(python3 -I -c 'import json, sys; s = json.load(open(sys.argv[1])); print(s["desktop"] + ":" + s["tag"], s["dev"]["desktop"] + ":" + s["dev"]["tag"])' "$REPO/data/update-source.json")
 [[ -z "$ONLY" ]] || DEV="${DEV%:*}:${ONLY#dev-}"
@@ -64,7 +65,7 @@ d = json.load(sys.stdin); print(d["Digest"], d["Labels"]["org.opencontainers.ima
 done
 [[ "$BUILD" =~ ^dev-g[0-9a-f]{7}$ ]] || die "$DEV is no developer build: '$BUILD'"
 [[ -z "$PKG" ]] || DEV="${DEV%:*}@$DIGEST"
-OUT="$REPO/evidence/developer-builds/$BUILD${PKG:+-$PKG}.txt"
+OUT="$REPO/evidence/developer-builds/$BUILD${PKG:+-$PKG}${FIRST:+-after-${FIRST#dev-}}.txt"
 mkdir -p "${OUT%/*}"
 {
 step "the newest developer build, read without a login as a PC does"
@@ -87,8 +88,8 @@ expect "$s" "^--- 0: booted .*-tgos\.${OLD//./\\.} .*$TESTED packages: ${PKG:-no
 healthy "$s"
 if [[ -n "$PKG" ]] && ! grep -q "^--- 0: booted .* packages: $PKG\$" <<<"$s"; then echo "+++ FAILED: the package could not be added, so the rest would say nothing"; timeout 300 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1; exit 1; fi
 
-load_build() {  # the PC with the package
-  local o; o=$(gssh "python3 -I /var/tmp/load-dev-build.py --digest $DIGEST --hold 2>&1; echo rc=\$?")
+load_build() {  # the PC with the package: DIGEST
+  local o; o=$(gssh "python3 -I /var/tmp/load-dev-build.py --digest ${1:-$DIGEST} --hold 2>&1; echo rc=\$?")
   echo "$o"; expect "$o" "^rc=0\$" "it was loaded"
 }
 step "the developer build"
@@ -97,7 +98,15 @@ if [[ -n "$PKG" ]]; then
   # 0.1.10 gives new files their fs-verity two minutes into the start and after each load, and holds ostree's lock at the end of that, which rpm-ostree does not wait for.
   quiet() { gssh 'sleep 20; for _ in $(seq 1 240); do s=$(systemctl show -P ActiveState tgos-verity-migrate.service); [[ $(cut -d. -f1 /proc/uptime) -gt 180 && $s == @(inactive|failed) ]] && break; sleep 5; done; echo "tgos-verity-migrate: $s"'; }
   quiet
-  gssh "sudo rpm-ostree rebase ostree-image-signed:docker://${TESTED%:*}:stable 2>&1 | tail -1"        # a copy that follows "stable" waits for the restart, as after a release (D-140)
+  if [[ -n "$FIRST" ]]; then
+    was=$(skopeo inspect --no-creds --no-tags --format '{{.Digest}}' "docker://${DEV%@*}:${FIRST#dev-}")
+    load_build "$was"; reboot_wait
+    s=$(state); echo "$s"
+    expect "$s" "^--- 0: booted .* ${was:0:19} .*${DEV%@*}@$was packages: $PKG\$" "$FIRST runs before, with the package $PKG"
+    healthy "$s"
+  else
+    gssh "sudo rpm-ostree rebase ostree-image-signed:docker://${TESTED%:*}:stable 2>&1 | tail -1"        # a copy that follows "stable" waits for the restart, as after a release (D-140)
+  fi
   quiet
   o=$(gssh "DIGEST=$DIGEST bash -s" <<'SH' 2>&1 || true
 python3 -I /var/tmp/load-dev-build.py --digest "$DIGEST" --hold >/var/tmp/stopped.txt 2>&1 & p=$!
@@ -106,10 +115,10 @@ for _ in $(seq 1 150); do
   [[ -z $now ]] || break; sleep 2
 done
 sleep 10; echo "rpm-ostree at work: ${now:+yes}"; kill -TERM $p; rc=0; wait $p || rc=$?; cat /var/tmp/stopped.txt; echo "rc=$rc"
-echo "builds that would start next: $(rpm-ostree status --json | grep -c tgos-dev@sha256)"
+echo "builds that would start next: $(rpm-ostree status --json | python3 -c 'import json, sys; print(sum(bool(d.get("staged")) and "tgos-dev@" in d["container-image-reference"] for d in json.load(sys.stdin)["deployments"]))')"
 SH
 )
-  echo "$o"; expect "$o" "^  0: staged: .*${TESTED%:*}:stable, " "a copy of $OLD was loaded before, as on the development PC"
+  echo "$o"; [[ -n "$FIRST" ]] || expect "$o" "^  0: staged: .*${TESTED%:*}:stable, " "a copy of $OLD was loaded before, as on the development PC"
   expect "$o" "^rpm-ostree at work: yes" "the program is stopped while rpm-ostree loads"; expect "$o" "^rc=143\$" "it ends because of that"
   expect "$o" "^Taken back: " "it takes the build back"; expect "$o" "start next: 0\$" "and the build does not start next"
   load_build
@@ -125,31 +134,33 @@ expect "$s" "^--- 0: booted .*-tgos\.${VER//./\\.} ${DIGEST:0:19} .*$DEV package
 expect "$s" "^BUILD_ID=\"TGOS ${VER//./\\.} $BUILD " "os-release names the build"
 expect "$s" "^PRETTY_NAME=\"TGOS ${VER//./\\.} pre-release " "the system calls itself a pre-release of $VER"
 expect "$s" "^title TGOS ${VER//./\\.} pre-release .*\(ostree:0\)" "so does its line in the boot menu"
-expect "$s" "^--- 1: pinned .*-tgos\.${OLD//./\\.} " "$OLD stays in the boot menu"
+AT=$(( ${#FIRST} ? 2 : 1 ))
+[[ -z "$FIRST" ]] || expect "$s" "^--- 1: - .* ${was:0:19} " "$FIRST, which ran before, is the second line of the boot menu"
+expect "$s" "^--- $AT: pinned .*-tgos\.${OLD//./\\.} " "$OLD stays in the boot menu"
 healthy "$s"
 o=$(gssh 'ujust tgos-updates status 2>&1 | head -4; echo "warnings and worse in the log of this start: $(sudo journalctl -b -p warning -o cat --no-pager | wc -l)"; systemd-analyze 2>&1 | head -1'); echo "$o"
 expect "$o" "^Running: TGOS ${VER//./\\.} pre-release \(build ${DIGEST:7:12}\)" "the page Updates names the pre-release and its build"
 
 if [[ -n "$PKG" ]]; then
   step "back: $OLD chosen in the boot menu (as grub2-reboot does it), then ujust tgos-updates hold there"
-  o=$(gssh 'sudo python3 -I -' <<'PY' 2>&1 || true
+  o=$(gssh "sudo python3 -I - $AT" <<'PY' 2>&1 || true
 import glob, os, sys
 sys.path.insert(0, "/usr/lib/tgos/src")
 from tgos import mode as m
 ids = [os.path.basename(f)[:-5] for f in sorted(glob.glob("/boot/loader/entries/*.conf"))
-       if any(ln.startswith("title ") and ln.rstrip().endswith("(ostree:1)") for ln in open(f))]
+       if any(ln.startswith("title ") and ln.rstrip().endswith(f"(ostree:{sys.argv[1]})") for ln in open(f))]
 if len(ids) != 1:
-    sys.exit(f"no single entry of ostree:1: {ids}")
+    sys.exit(f"no single entry of ostree:{sys.argv[1]}: {ids}")
 p = m.grubenv_path(); e = m.read_grubenv(p); e["next_entry"] = ids[0]
 for note in m.write_grubenv(p, e):
     print("   ", note)
-print("chosen: the entry of ostree:1, for the next start only")
+print(f"chosen: the entry of ostree:{sys.argv[1]}, for the next start only")
 PY
 )
   echo "$o"; expect "$o" "^chosen: " "the line of $OLD is chosen for the next start"
   reboot_wait
   s=$(state); echo "$s"
-  expect "$s" "^--- 1: booted pinned .*-tgos\.${OLD//./\\.} " "$OLD runs, and the developer build still starts next"
+  expect "$s" "^--- $AT: booted pinned .*-tgos\.${OLD//./\\.} " "$OLD runs, and the developer build still starts next"
   healthy "$s"
   o=$(gssh "yes | sudo ujust tgos-updates hold 2>&1 | tail -4; echo rc=\${PIPESTATUS[1]}"); echo "$o"
   expect "$o" "^rc=0\$" "ujust tgos-updates hold ends without an error"
