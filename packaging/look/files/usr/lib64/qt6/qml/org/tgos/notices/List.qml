@@ -45,6 +45,8 @@ FocusScope {
             font: board.any ? Fonts.title : Kirigami.Theme.defaultFont
             color: board.any ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
             horizontalAlignment: Text.AlignLeft
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text                // that there is nothing is said too
         }
         Push {
             id: clear

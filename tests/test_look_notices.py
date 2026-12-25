@@ -225,6 +225,7 @@ def test_while_the_list_is_open_no_card_lies_on_it_or_on_the_bar():
     assert "onClicked: Store.empty()" in board and re.search(r"function empty\(\): void \{[^}]*cleared\(\);\s*clear\(\);", store) and "function onCleared()" in popup
     assert "if (at === who) { at = null }" in store, "of two clocks the second one opens before the first one closes"
     assert "Keys.enabled: listed\n" in card, "Delete closes a notice also from its button"
+    assert re.search(r"Accessible\.role: Accessible\.StaticText\s+Accessible\.name: text", board), "a screen reader says that there is nothing"
 
 
 @pytest.mark.parametrize("file", QMLS, ids=lambda f: f"{f.parts[-4][-12:]}-{f.stem}")

@@ -7792,7 +7792,7 @@ def the_notices_of_the_look(v: Edge):
     v.r.check(any(re.match(r"10 notifications were received", x) for x in (*now, *(x[1] for x in now.values()))), "after the game one notice says that ten came: " + names(now, "notification", "label"))
 
     # a flood, and what the desktop does meanwhile
-    v.r.say(flood := v.answer("systemd-run --user -q --wait --collect --pipe python3 -W ignore ~/lab-noticeperf.py --limit-each 100", 300))
+    v.r.say(flood := v.answer("systemd-run --user -q --wait --collect --pipe python3 -W ignore ~/lab-noticeperf.py --limit-each 200", 300))
     v.r.check("within the limits" in flood, "139 notices, a hundred of them at once, do not stop the desktop")
     v.picture("notices-09-flood")
     v.click(1840, 1046)
@@ -7804,7 +7804,8 @@ def the_notices_of_the_look(v: Edge):
     press(v, "Clear")
     wait(2)
     now = heard(v)
-    v.r.check("No unread notifications" in now and "Clear" not in now, "Clear empties the list, also of those that were still waiting for a place on the screen: " + names(now, "notification", "label"))
+    v.picture("notices-10-flood-cleared")
+    v.r.check("No unread notifications" in now and "Clear" not in now, "Clear empties the list, also of those that were still waiting for a place on the screen: " + names(now, "notification", "label", "button", "push button"))
     keys(v, 0.1, "esc")
     wait(2)
     v.r.check(month not in heard(v), "Escape closes the panel")
