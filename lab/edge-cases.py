@@ -7199,6 +7199,15 @@ def type_the_password(v: Edge) -> None:
         time.sleep(5 if key == "shift" else 0.3)
 
 
+def log_in(v: Edge, who: str = "tgos") -> None:
+    """As a person does who sees that the login screen took nothing: once more. Only when no session was opened: one that was opened and is gone is a failure."""
+    type_the_password(v)
+    opened = f"sudo journalctl -b --no-pager -o short | grep -c 'plasmalogin.*session opened for user {who}\\b'"
+    if v.answer(f"for i in $(seq 45); do n=$({opened}); [ \"$n\" -gt 0 ] && break; sleep 2; done; echo $n", 200) == "0":
+        v.r.say("the login screen took no password: typed again")
+        type_the_password(v)
+
+
 def desktops_of(v: Edge, who: str) -> list[str]:
     """The process numbers of WHO's desktops, once one is there."""
     return v.out(f"for i in $(seq 180); do pgrep -u {who} -x plasmashell >/dev/null && break; sleep 1; done; sleep 20; pgrep -u {who} -x plasmashell").split()
@@ -7408,7 +7417,7 @@ def the_look_on_the_desktop(v: Edge):
     monitor.size(1920, 1080)
     wait(20)
     v.picture("look-01-login")
-    type_the_password(v)
+    log_in(v)
     for i in range(6):
         v.picture(f"look-02-loading-{i}")
         time.sleep(1.5)
@@ -7507,11 +7516,11 @@ def the_look_on_the_desktop(v: Edge):
 
     v.off()
     v.start(screen_and_sound)
-    v.out(f"cd ~/.config; rm -f plasmashellrc tgos/look-1; echo {base64.b64encode(OLD_PANEL.encode()).decode()} | base64 -d > plasma-org.kde.plasma.desktop-appletsrc")
+    v.out(f"cd ~/.config; rm -f plasmashellrc tgos/look-[0-9]*; echo {base64.b64encode(OLD_PANEL.encode()).decode()} | base64 -d > plasma-org.kde.plasma.desktop-appletsrc")
     monitor = Monitor(v.dir / "run/vnc.sock")
     monitor.size(1920, 1080)
     wait(20)
-    type_the_password(v)
+    log_in(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "an account with KDE's own panel: the desktop is open")
     wait(20)
     v.picture("look-14-old-account")
@@ -7537,7 +7546,7 @@ def the_look_on_the_desktop(v: Edge):
     v.r.check(other != BAR and "kickoff" in other, f"KDE's own desktop comes back when somebody chooses it: {other}")
     v.off()
     v.start(screen_and_sound)
-    type_the_password(v)
+    log_in(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "with KDE's own desktop: the desktop is open after a restart")
     wait(15)
     v.r.check(v.answer(THE_BAR) == other, "and the look leaves it alone")

@@ -4,8 +4,10 @@
 The look names parts of KDE that are nobody's promise: modules of its panels, fonts, a window switcher, and the file that Plasma reads before a login. A new base that has renamed one
 would give a desktop with a hole in it, and nothing would say so before somebody logs in. So install.sh asks here before it changes something and at its end, and the build stops.
 A folder without Plasma, as in the unit tests, has nothing to be asked for. With "compiled" the compiled parts have to be there too, wherever it is."""
+import gettext
 import hashlib
 import re
+import runpy
 import sys
 from pathlib import Path
 
@@ -15,7 +17,9 @@ LOOKS = "usr/share/plasma/look-and-feel"
 # what startplasma has to know for plasma-workspace/env/tgos-look.sh to work; Qt keeps some of its words with two bytes for each letter
 WORDS = {"startplasma-wayland": ("plasma-workspace/env", "/kdedefaults", "/package", "LookAndFeelPackage"),
          "plasmashell": ("org.kde.plasma.workspace.osd", "osdValue", "osdMaxValue", "osdAdditionalText", "showingProgress")}   # and plasmashell for our Osd.qml
-OSD = f"{MODULES}/org/kde/plasma/workspace/osd"
+LANGUAGES = "cs", "da", "de", "es", "fi", "fr", "it", "ja", "ko", "nb", "nl", "pl", "pt", "pt_BR", "ru", "sv", "tr", "uk", "zh_CN", "zh_TW"
+OSD, TIPS = f"{MODULES}/org/kde/plasma/workspace/osd", f"{MODULES}/org/kde/plasma/core"
+TASKBAR = f"{PACKAGES}/org.kde.plasma.icontasks", f"{APPLETS}/org.tgos.taskbar.so"
 GTK = "etc/skel/.config/gtk-4.0"
 # the file of Bazzite that plasma-workspace/env/tgos-look.sh exchanges in accounts that have it as it came
 GEOMETRY = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b"
@@ -35,12 +39,13 @@ def used(files: list[Path]) -> tuple[set[str], set[str]]:
     # and what is asked of an object of KDE's by the name that we gave it
     objects = {x or y for x, y in re.findall(rf"\b(?:{'|'.join(filter(None, modules.values()))})\.\w+(?:\s*\{{[^{{}}]*?\bid: (\w+)| (\w+):)", text)}
     names |= set(re.findall(rf"\b(?:{'|'.join(objects)})(?=\??\.(\w+))", text))
+    names |= set(re.findall(r"\b(?:toolTipDelegate|parentTask|task|tasks|tasksModel|pulseAudio\.item)(?=\??\.(\w+))", text))       # KDE's own names in the files of the bar's buttons
     names = {name[2].lower() + name[3:].removesuffix("Changed") if re.match("on[A-Z]", name) else name for name in names}
     ours = {f.stem for f in files} | set(re.findall(r"\b(?:property\s+[\w.<>]+|signal|function|id:|component)\s+(\w+)", text))
     return names - ours, {m for m in modules if not m.startswith("org.tgos.")}
 
 
-def unknown(root: Path, files: list[Path]) -> list[str]:
+def unknown(root: Path, files: list[Path], beside: list[Path] = ()) -> list[str]:
     """What KDE has renamed or taken out: a file that names it is not loaded at all, and the bar has a hole where the start button was."""
     names, modules = used(files)
     known, code = {"NormalVolume"}, b""                          # a number of PulseAudioQt's that stands in no list
@@ -52,7 +57,39 @@ def unknown(root: Path, files: list[Path]) -> list[str]:
                 known |= {file.stem, *re.findall(r"\b(?:property\s+[\w.<>]+|signal|function)\s+(\w+)", file.read_text())}
             elif file.suffix == ".so":
                 code += file.read_bytes()                       # a few names are given to QML by the program alone
+    for file in beside:                                          # KDE's files that ours stand among
+        known |= {file.stem, *re.findall(r"\b(?:property\s+[\w.<>]+|signal|function|id:)\s+(\w+)", file.read_text())}
     return [f'"{name}", which our QML files use and no module of KDE has' for name in sorted(names - known) if name.encode() not in code]
+
+
+def borrowed(files: list[Path]) -> set[tuple[str, str, str]]:
+    """Every text that our files take from KDE's catalogs: catalog, context, text."""
+    found = set()
+    for file in files:
+        text = file.read_text()
+        own = re.search(r'\bdomain(?:: | = )"([^"]+)"', text)
+        for kind, catalog, words in re.findall(r'\bi18nd(c?p?)\(\s*("[^"]+"|(?:page\.)?domain),\s*("(?:[^"\\]|\\.)*"(?:,\s*"(?:[^"\\]|\\.)*")?)', text):
+            said = re.findall(r'"((?:[^"\\]|\\.)*)"', words)
+            found.add((catalog.strip('"') if catalog[0] == '"' else own[1], said[0] if "c" in kind else "", said["c" in kind]))
+        for words in re.findall(r'\["([\w.-]+)", "([^"]*)", "([^"]+)"\]', text if file.name == "words.js" else ""):
+            found.add(words)
+    return found
+
+
+def untranslated(root: Path, files: list[Path]) -> list[str]:
+    """What KDE says in English to somebody who reads another of our languages. A text that KDE has changed is English for everybody, and nothing else would show it."""
+    gone, texts = [], borrowed(files)
+    named = {(context, text) for f in files if f.name == "words.js" for _, context, text in borrowed([f])}        # our own table has these languages
+    ours = {lang: set(re.findall(r'"([^"]+)": "', words)) for f in files if f.name == "Say.qml" for lang, words in re.findall(r'(?s)"(\w+)": \{(.*?)\}', f.read_text())}
+    for language in LANGUAGES:
+        for catalog in sorted({c for c, _, _ in texts}):
+            file = root / f"usr/share/locale/{language}/LC_MESSAGES/{catalog}.mo"
+            said = gettext.GNUTranslations(file.open("rb"))._catalog if file.is_file() else {}
+            for _, context, text in sorted(t for t in texts if t[0] == catalog):
+                key = f"{context}\x04{text}" if context else text
+                if not (said.get(key) or said.get((key, 0))) and text not in ours.get(language, ()) and (context, text) not in named:
+                    gone.append(f'"{text}" of {catalog} in {language}')
+    return gone
 
 
 def before(root: Path) -> list[str]:
@@ -77,15 +114,20 @@ def after(root: Path) -> list[str]:
     for program, words in WORDS.items():
         code = (root / "usr/bin" / program).read_bytes()
         gone += [f'"{word}" in {program}' for word in words if word.encode() not in code and word.encode("utf-16le") not in code]
-    types, own = ("".join(f.read_text() for f in (root / OSD).glob(name)) for name in ("*.qmltypes", "qmldir"))
-    if "/OsdWindow " not in types or re.search(r"(?m)^prefer ", own):
-        gone.append(f"the window for short messages in {OSD}, open for a file of our own")
+    for module, kind, what in (OSD, "OsdWindow", "the window for short messages"), (TIPS, "ToolTipArea", "the small window beside the pointer"):
+        types, own = ("".join(f.read_text() for f in (root / module).glob(name)) for name in ("*.qmltypes", "qmldir"))
+        if f"/{kind} " not in types or re.search(r"(?m)^prefer ", own):
+            gone.append(f"{what} in {module}, open for a file of our own")
+    package, program = (root / x for x in TASKBAR)
+    if '"X-Plasma-RootPath": "org.tgos.taskbar"' not in (package / "metadata.json").read_text() or not program.is_file():
+        gone.append(f"the buttons of the bar in {TASKBAR[0]}")
 
-    ours = [root / OSD / "Osd.qml"] + [f for name in ("kickoff", "volume") for f in (root / PACKAGES / f"org.kde.plasma.{name}").rglob("*.qml")] + list((root / MODULES / "org/tgos/look").glob("*.qml"))
+    ours = [root / OSD / "Osd.qml", root / TIPS / "DefaultToolTip.qml", *(package / "contents/ui" / f.name for f in Path(__file__).with_name("taskbar").glob("*.qml"))] + [f for name in ("kickoff", "volume") for f in (root / PACKAGES / f"org.kde.plasma.{name}").rglob("*.qml")] + list((root / MODULES / "org/tgos/look").glob("*.qml"))
     for module in sorted({m for f in ours for m in re.findall(r"(?m)^import (org\.[\w.]+)", f.read_text())}):
         need(f"the QML module {module}", f"{MODULES}/{module.replace('.', '/')}/qmldir")
 
-    gone += unknown(root, ours)
+    gone += unknown(root, ours, [f for f in (package / "contents/ui").glob("*.qml") if f not in ours])
+    gone += untranslated(root, ours + list((root / PACKAGES / "org.kde.plasma.volume").rglob("*.js")))
     menu = (root / PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml").read_text()
     for part in re.findall(r'"([^"]+)"', re.search(r"(?s)\brunners: \[(.*?)\]", menu)[1]):
         need(f"the part {part} of the search", f"usr/lib64/qt6/plugins/kf6/krunner/{part}.so", f"usr/share/krunner/dbusplugins/{part}.desktop")
@@ -97,6 +139,13 @@ def after(root: Path) -> list[str]:
 
     if "@import 'kde_window_geometry.css';" not in (root / GTK / "gtk.css").read_text():
         gone.append(f"the line in {GTK}/gtk.css that reads the colors for programs made with GTK 4")
+
+    names = runpy.run_path(str(Path(__file__).with_name("names.py")))["NAMES"]
+    for name, said in names.items():
+        file = root / f"usr/share/applications/{name}.desktop"
+        if said != "Security" and file.is_file():                    # the dashboard itself speaks English only
+            known = re.findall(r"(?m)^Name\[([\w@]+)\]", file.read_text().split("\n[Desktop Action")[0])
+            gone += [f'a name for "{said}" in {language}, in names.py' for language in LANGUAGES if language not in known]
 
     layout = (root / "usr/share/plasma/layout-templates/org.tgos.bar/contents/layout.js").read_text()
     for part in sorted(set(re.findall(r'addWidget\("([\w.]+)"\)', layout))):
