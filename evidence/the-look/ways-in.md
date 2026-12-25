@@ -55,7 +55,7 @@ After a cold start with two screens the right password often opened no desktop. 
 | [9](https://github.com/mattgrass2001-bit/tgos/actions/runs/51734907128), before the repair | two graphics cards with a screen each | 7 of 8 | 2 of 4 |
 | 9, before the repair | one graphics card with two screens | 5 of 8 | 4 of 4 |
 | [10](https://github.com/mattgrass2001-bit/tgos/actions/runs/51735656318), `9865b9cc`, repaired | one graphics card with two screens | 8 of 8 | 4 of 4 |
-RUN11TWO
+| [11](https://github.com/mattgrass2001-bit/tgos/actions/runs/51740167844), `02a0d3ec`, repaired | two graphics cards with a screen each | 8 of 8 | 4 of 4 |
 
 The developer build's run has the journal (05:10:56 UTC): the session opens, `startplasma-wayland` starts, and 0.24 seconds after the opening the session is closed with "plasmalogin-helper exited with 63". No program crashed, and the desktop's KWin never began.
 Run 9 has the same words for each of its six lost starts. In one of them the signal ended the new sign-in screen in the same way, a seventh of a second after the desktop.
