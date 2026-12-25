@@ -2673,7 +2673,7 @@ def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_pat
 class Apps(Look):
     """The same desktop with a new account's welcome and the programs of other makers."""
 
-    STEPS = ["check box|Light||{}|", "check box|Dark||{}|", "button|Next|||"], ["check box|Open Steam at sign-in||on|", "button|Next|||"], ["button|Open Setup Portal|||", "button|Done|||"]
+    STEPS = ["radio button|Light||{}|", "label|Light|||", "radio button|Dark||{}|", "label|Dark|||", "button|Next|||"], ["check box|Open Steam at sign-in||on|", "button|Next|||"], ["button|Open Setup Portal|||", "button|Done|||"]
 
     def __init__(self, v, monkeypatch, *lacks):
         super().__init__(v, monkeypatch, *lacks)
@@ -2681,6 +2681,11 @@ class Apps(Look):
 
     def reader(self, name, value):
         return "button|Cardwire|||" if not name and self.typed == "cardwire" and "one card" in self.lacks else super().reader(name, value)
+
+    def keys(self, names):
+        super().keys(names)
+        if self.step == 0 and names in (("left",), ("right",)) and "a look that changes" not in self.lacks:
+            self.light = names == ("left",)
 
     def in_app(self, which, name):
         if "welcome" not in which:
@@ -2692,9 +2697,7 @@ class Apps(Look):
             return "False" if name else ""
         if not name:
             return "\n".join(self.STEPS[self.step]).format("on" * self.light, "on" * (not self.light))
-        if name in ("Light", "Dark") and "a look that changes" not in self.lacks:
-            self.light = name == "Light"
-        elif name in ("Next", "Done"):
+        if name in ("Next", "Done"):
             self.step += 1
             self.steam = self.steam or self.step == 3 and "Steam after it" not in self.lacks
         elif name == "Open Setup Portal":
@@ -2734,7 +2737,7 @@ class Apps(Look):
 
 
 @pytest.mark.parametrize("lacks, said", [
-    ("one window", "the welcome is there, and it is the only window, beside 4711"), ("a look that changes", "a press on Light changes the desktop at once"), ("Steam that waits", "the second page asks for Steam, which has not started yet"),
+    ("one window", "the welcome is there, and it is the only window, beside 4711"), ("a look that changes", "the keys choose Light, and the desktop changes at once"), ("Steam that waits", "the second page asks for Steam, which has not started yet"),
     ("the button for the Portal", "its button opens Setup Portal"), ("Steam after it", "after it Steam starts"), ("one card", "the start menu does not offer the choice between graphics cards"),
     ("disks", "disks opens"), ("a program that stays", "disks is still open after the change to light"), ("the page of a program", "the store opens the page of a program"), ("an installation", "a press on Install installs it"),
     ("rules that can be read", "no program has anything to say against the look"), ("a store that stays", "none of them has crashed"), ("a Steam that stays away", "nothing opens by itself any more, but 4711"),

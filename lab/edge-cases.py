@@ -7557,11 +7557,20 @@ def the_look_on_the_desktop(v: Edge):
     v.r.check(bar == BAR, f"and TGOS's own desktop comes back the same way: {bar}")
 
 
-# The same for the windows of programs: argv is a pattern for pgrep -f, then a name to press. GTK calls its action "click" or "activate", Qt "Press"
-APP_READER = SCREEN_READER.replace("import sys\n", "import subprocess\nimport sys\nPIDS = set(map(int, subprocess.run(['pgrep', '-u', 'tgos', '-f', sys.argv.pop(1)], capture_output=True, text=True).stdout.split()))\n").replace(
-    'program and "plasmashell" in (program.get_name() or "")', "program and program.get_process_id() in PIDS").replace(
-    'x.do_action([x.get_action_name(i).lower() for i in range(x.get_n_actions())].index("press"))',
-    'x.do_action(next(i for i in range(x.get_n_actions()) if x.get_action_name(i).lower() in ("press", "click", "activate", "toggle")))')
+# The same for the windows of programs: argv is a pattern for pgrep -f, then a name to press. GTK calls its action "click" or "activate", Qt "Press",
+# and GTK 4 says "sensitive" of what can be pressed, never "enabled"; its labels have actions too, which copy them
+HOW_TO_PRESS = """
+def press(x):
+    for i in range(x.get_n_actions()):
+        if x.get_action_name(i).lower() in ("press", "click", "activate", "toggle"):
+            return i
+
+desktop, seen ="""
+APP_READER = SCREEN_READER.replace("import sys\n", "import subprocess\nimport sys\nPIDS = set(map(int, subprocess.run(['pgrep', '-u', 'tgos', '-f', sys.argv.pop(1)], capture_output=True, text=True).stdout.split()))\n")
+for old, new in (('"plasmashell" in (program.get_name() or "")', "program.get_process_id() in PIDS"), ("StateType.ENABLED", "StateType.SENSITIVE"), ("\ndesktop, seen =", HOW_TO_PRESS),
+                 ("and x.get_n_actions()", "and press(x) is not None"), ('[x.get_action_name(i).lower() for i in range(x.get_n_actions())].index("press")', "press(x)")):
+    assert APP_READER.count(old) in (1, 2), old
+    APP_READER = APP_READER.replace(old, new)
 # what a person opens that is not made by KDE: name of the picture, command, what the window's process is called, a word that must be in it, seconds until it is ready
 OTHER_APPS = [
     ("store", "gtk4-launch io.github.kolunmi.Bazaar", "[b]azaar", "", 40),
@@ -7574,6 +7583,7 @@ OTHER_APPS = [
     ("lutris", "lutris", "[l]utris", "", 60),
     ("dashboard", "tgos-dashboard", "[t]gos-dashboard", "Overview", 15),
 ]
+ASKS_FOR_THE_PASSWORD = "firewall", "input-remapper"
 # boxes as scripts of the base open them
 BOXES = [
     ("zenity", "zenity --question --title=Steam --text='Close Steam and start it again?' --ok-label=Restart --cancel-label=Later"),
@@ -7588,7 +7598,11 @@ def in_app(v: Edge, which: str, name: str = "", *value: float) -> dict[str, tupl
     if name:
         wait(2)
         return said == "True"
-    return {x[1]: (x[0], *x[2:5]) for x in (line.split("|") for line in said.splitlines()) if len(x) == 5}
+    found: dict[str, tuple[str, str, str, str]] = {}
+    for x in (line.split("|") for line in said.splitlines()):
+        if len(x) == 5 and not (x[0] == "label" and x[1] in found):                       # the word on a button is a label of the same name
+            found[x[1]] = (x[0], *x[2:5])
+    return found
 
 
 @case("D-520 D-521 D-522 D-523", 45)
@@ -7598,6 +7612,7 @@ def the_apps_that_are_not_kdes(v: Edge):
     welcome, state = "[t]gos/welcome$", "cat ~/.local/state/tgos/welcome; ls ~/.config/autostart"
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
           "cp -rT /etc/skel ~; mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; "
+          "rm -f ~/.local/state/tgos/welcome; kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false; for x in DimDisplayWhenIdle TurnOffDisplayWhenIdle; do kwriteconfig6 --file powerdevilrc --group AC --group Display --key $x false; done; "
           "kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "                 # the lab's account is made without /etc/skel; this is what a new one has
           f"echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d > ~/lab-reader.py; echo {base64.b64encode(APP_READER.encode()).decode()} | base64 -d > ~/lab-app-reader.py")
     v.off()
@@ -7617,11 +7632,13 @@ def the_apps_that_are_not_kdes(v: Edge):
     now = in_app(v, welcome)
     v.r.check(all(x in now for x in ("Light", "Dark", "Next")), "a screen reader finds the two looks and the way on: " + "; ".join(k for k, x in now.items() if x[0] not in ("label", "panel", "filler")))
     scheme = "grep -h ^ColorScheme= ~/.config/kdedefaults/kdeglobals ~/.config/kdeglobals | tail -1"
-    for name in "Light", "Dark":
-        pressed = in_app(v, welcome, name)
+    for name, pressed in (("Light", ("tab", "left")), ("Dark", ("right",))):                         # GTK 4 offers a screen reader no press for one of several choices, so by the keyboard
+        for key in pressed:
+            keys(v, 0.1, key)
         wait(6)
         v.picture(f"apps-01-welcome-{name.lower()}")
-        v.r.check(pressed and f"TGOS{name}" in v.answer("grep -h ColorScheme= ~/.config/kdedefaults/kdeglobals ~/.config/kdeglobals"), f"a press on {name} changes the desktop at once: {v.answer(scheme)}")
+        now = in_app(v, welcome)
+        v.r.check(now.get(name, ("",) * 4)[2] == "on" and f"TGOS{name}" in v.answer(scheme), f"the keys choose {name}, and the desktop changes at once: {v.answer(scheme)}")
     in_app(v, welcome, "Next")
     v.picture("apps-02-welcome-play")
     now = in_app(v, welcome)
@@ -7652,8 +7669,12 @@ def the_apps_that_are_not_kdes(v: Edge):
     keys(v, 0.1, "esc")
 
     choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "
+    opened = "systemd-run --user -q --collect -p ExitType=cgroup"                                       # gtk-launch and webapp-manager start the program and end: it must not end with them
     for name, command, process, word, seconds in OTHER_APPS:
-        v.out(f"systemd-run --user -q --collect --unit=lab-app-{name} {command}")
+        v.out(f"{opened} --unit=lab-app-{name} {command}")
+        if name in ASKS_FOR_THE_PASSWORD:
+            wait(8)
+            type_the_password(v)
         for _ in range(seconds):
             if (now := in_app(v, process)) and (not word or word in now):
                 break
@@ -7671,7 +7692,7 @@ def the_apps_that_are_not_kdes(v: Edge):
         wait(2)
 
     app, store = "org.gnome.Calculator", "[b]azaar"
-    v.out(f"systemd-run --user -q --collect --unit=lab-store gtk4-launch io.github.kolunmi.Bazaar appstream://{app}")
+    v.out(f"{opened} --unit=lab-store gtk4-launch io.github.kolunmi.Bazaar appstream://{app}")
     for _ in range(40):
         if "Install" in (now := in_app(v, store)):
             break
@@ -7772,7 +7793,7 @@ def the_system_says_its_own_name(v: Edge):
     """A person logs in for the first time. The window for the first steps, the greeting in a terminal, the page About this System and System Updater say TGOS, and that it is built on Bazzite; the updater's news
     are TGOS's, from GitHub (D-420). The pictures are for a person to look at."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; "
-          "mkdir -p ~/.config/autostart ~/.local/state/tgos; cp /etc/skel/.config/autostart/bazzite-portal.desktop ~/.config/autostart/ 2>/dev/null || echo waiting >~/.local/state/tgos/welcome")
+          "mkdir -p ~/.config/autostart; rm -f ~/.local/state/tgos/welcome; cp /etc/skel/.config/autostart/bazzite-portal.desktop ~/.config/autostart/; true")
     # what a new account has; the lab's own is made without /etc/skel. With the look it is the welcome, without it Setup Portal
     v.off()
     v.start(MOUSE)

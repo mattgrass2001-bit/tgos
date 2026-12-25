@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 """The welcome: one window at an account's first sign-in, in place of Setup Portal, Steam and their boxes all at once.
 
-plasma-workspace/env/tgos-welcome.sh decides before the desktop starts whether an account is new, and writes the answer into ~/.local/state/tgos/welcome: "waiting" or
+plasma-workspace/env/tgos-first-sign-in.sh decides before the desktop starts whether an account is new, and writes the answer into ~/.local/state/tgos/welcome: "waiting" or
 "done". This program is started at every sign-in and ends at once unless the word is "waiting". Closing the window counts as done, at any step.
 
 Steam waits for it: a new account has no autostart file for Steam. The end of the welcome puts the system's own one there, if the switch is on, and starts it the way every
@@ -153,6 +153,12 @@ def ask(name: str, path: str, interface: str, method: str, values, then=None) ->
 
 def systemd(method: str, values=None, then=None) -> None:
     ask("org.freedesktop.systemd1", "/org/freedesktop/systemd1", "org.freedesktop.systemd1.Manager", method, values, then)
+
+
+def named(button, name: str) -> None:
+    """What a screen reader says of a button. Its own word goes before the name in GTK, unless it is told that the word isn't its label."""
+    button.reset_relation(Gtk.AccessibleRelation.LABELLED_BY)
+    button.update_property([Gtk.AccessibleProperty.LABEL], [name])
 
 
 class Look:
@@ -366,7 +372,7 @@ class Welcome:
             return Gtk.Label(label="Installed", css_classes=["dimmed"])
         self.heroic_end = Gtk.Stack(hhomogeneous=True, vhomogeneous=True, valign=Gtk.Align.CENTER, transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=100)
         self.install = Gtk.Button(label="Install", halign=Gtk.Align.END)
-        self.install.update_property([Gtk.AccessibleProperty.LABEL], ["Install Heroic"])
+        named(self.install, "Install Heroic")
         self.install.connect("clicked", self.install_heroic)
         busy = Gtk.Box(spacing=8, halign=Gtk.Align.END)
         busy.append(Adw.Spinner(width_request=16, height_request=16))
@@ -423,7 +429,7 @@ class Welcome:
     def set_page(self):
         def button(what, pressed):
             button = Gtk.Button(label="Open", valign=Gtk.Align.CENTER)
-            button.update_property([Gtk.AccessibleProperty.LABEL], [f"Open {what}"])
+            named(button, f"Open {what}")
             button.connect("clicked", lambda _: pressed())
             return button
 

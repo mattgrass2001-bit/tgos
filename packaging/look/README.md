@@ -25,7 +25,7 @@ rejected: [D-415 to D-419](../../docs/decisions.md#d-415). What was seen where: 
 | The store's front page and its picture | `files/usr/share/ublue-os/bazaar/content.yaml`, `files/usr/share/tgos/store` | the list by hand (the selection is Bazzite's work), the picture: `draw/store.py` |
 | Setup Portal, in the place of Bazzite's own Portal | `files/usr/libexec/tgos/setup-portal`, and `files/usr/bin/yafti_gtk.py` that leads to it | by hand |
 | Names after what a program does ("Files", "Terminal") | the programs' `.desktop` files | `names.py` |
-| The welcome at the first sign-in, and Steam's start after it | `files/usr/libexec/tgos/welcome`, `files/etc/xdg/plasma-workspace/env/tgos-welcome.sh`, `files/usr/lib/systemd/user/tgos-install-heroic.service` | by hand; its two pictures: `draw/welcome.py` |
+| The welcome at the first sign-in, and Steam's start after it | `files/usr/libexec/tgos/welcome`, `files/etc/xdg/plasma-workspace/env/tgos-first-sign-in.sh`, `files/usr/lib/systemd/user/tgos-install-heroic.service` | by hand; its two pictures: `draw/welcome.py` |
 | The menu entry "Graphics Cards" on a PC with more than one | `files/etc/xdg/plasma-workspace/env/tgos-graphics-cards.sh` | by hand; the entry: `install.sh` |
 | Accounts from before the look | `files/usr/libexec/tgos/look-for-this-account`, `files/etc/xdg/plasma-workspace/env/tgos-look.sh` | by hand |
 | Terminal profile and colors | `files/usr/share/konsole` | by hand |
@@ -121,10 +121,11 @@ replaces `yafti_gtk.py` under the same name, so the entry in the menu, KDE's sea
 A new account got three things at once from the base: Setup Portal, Steam with a box that somebody had to press away before the download began, and notices. Now it gets one
 window with three steps: the look, the launchers, and where the rest is. Closing it at any step counts as done.
 
-- **Who gets it.** `tgos-welcome.sh` decides once, before the desktop starts, and writes one word into `~/.local/state/tgos/welcome`: `waiting` or `done`. A new account
+- **Who gets it.** `tgos-first-sign-in.sh` decides once, before the desktop starts, and writes one word into `~/.local/state/tgos/welcome`: `waiting` or `done`. A new account
   has none of the files that Plasma and KWin write at their first start (`plasma-org.kde.plasma.desktop-appletsrc`, `plasmashellrc`, `kwinoutputconfig.json`), and
   `/etc/skel` has none of them either. An account that has seen a desktop, in whichever version, has them. No other sign is as sure: the age of the home folder says
-  nothing after a move to another disk, and what `look-for-this-account` writes is there in new accounts too.
+  nothing after a move to another disk. The name of the script matters: startplasma reads the folder in the order of the names, and `tgos-look.sh` writes the bar's
+  settings into a new account, which looks used from then on ([E-1044](../../evidence/the-look/apps/README.md#on-a-whole-pc-e-1044)).
 - **When it opens.** On Plasma's desktop only: not in console mode, not in a system that runs from a stick, not for an account of the system. A second start brings the open
   window to the front. Signing out while it is open is no answer, so it comes back; after three sign-ins without an answer it stays away, and Steam starts as usual.
 - **Steam.** `install.sh` moves Bazzite's autostart file from `/etc/skel` to `/usr/share/tgos/steam-at-sign-in.desktop`. The end of the welcome copies it into the account,

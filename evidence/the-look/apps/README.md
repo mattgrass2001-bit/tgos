@@ -1,4 +1,4 @@
-# The look of the programs of other makers: what was seen where (E-1040 to E-1043, 2026-12-24)
+# The look of the programs of other makers: what was seen where (E-1040 to E-1044, 2026-12-24 and 2026-12-25)
 
 How it is built: [packaging/look](../../../packaging/look/README.md). Why: [D-520](../../../docs/decisions.md#d-520). The desktop itself: [the record of the look](../README.md).
 
@@ -53,3 +53,20 @@ a window of 800 by 560.
 - **It stopped answering** several times in the busy container. The [stack](store-freeze.txt) shows a lock that the program waits for and holds itself ([KI-652](../../../docs/known-issues.md)). For the pictures a small library made that lock harmless; the image has nothing of it.
 
 Not seen: a program installed to its end, and the window with KWin's frame.
+
+## On a whole PC (E-1044)
+
+Level: VIRTUAL. The case `the-apps-that-are-not-kdes` of `lab/edge-cases.py`, with the image built from the branch.
+
+**First run, 2026-12-25 01:19 UTC, commit `8ff0cb01`** ([the run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51694790321)): 15 checks passed, 19 failed.
+
+| What failed | Why | Now |
+|---|---|---|
+| The welcome did not open, and Steam did not start after it | A fault of TGOS. startplasma reads the scripts of `plasma-workspace/env` in the order of their names. `tgos-look.sh` wrote the bar's settings into the new account, and then `tgos-welcome.sh` took the account for a used one | The script is called `tgos-first-sign-in.sh` and runs before. A test holds the order |
+| The store, Setup Portal, System Updater and Web Apps did not open | A fault of the case: their launchers start the program and end, and systemd ended the program with them | The case waits for the last process |
+| Firewall said "Did not receive a reply", Input Remapper had no window | Nobody typed the password that both ask for | The case types it |
+| No picture after eight minutes | The screen had locked itself | The case switches that off |
+
+A rehearsal of the welcome in the unpacked base with the case's own screen reader showed two more things (UNIT). In GTK 4 a button's own word goes before the name that the program
+gives it, so three buttons were called "Open"; now they are "Open the Store", "Open Setup Portal" and "Open the start menu". And one of several choices can be picked by the keyboard
+(Tab, then Left or Right), but offers a screen reader no press of its own.

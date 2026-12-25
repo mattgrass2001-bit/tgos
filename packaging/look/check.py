@@ -43,7 +43,7 @@ except GLib.Error as why:
     print(why.message)
 """
 
-# what the first sign-in relies on (usr/libexec/tgos/welcome, plasma-workspace/env/tgos-welcome.sh and tgos-graphics-cards.sh, and what install.sh changes for them):
+# what the first sign-in relies on (usr/libexec/tgos/welcome, plasma-workspace/env/tgos-first-sign-in.sh and tgos-graphics-cards.sh, and what install.sh changes for them):
 # a file of the base, and words in it. The first of several names that is there counts
 STEAM = "etc/skel/.config/autostart/steam.desktop usr/share/tgos/steam-at-sign-in.desktop"
 WELCOME = {

@@ -57,9 +57,9 @@ def entry(path):
 
 @pytest.fixture
 def sign_in(tmp_path):
-    """plasma-workspace/env/tgos-welcome.sh as startplasma reads it: in a shell that goes on afterwards."""
-    script, shipped, home = tmp_path / "tgos-welcome.sh", tmp_path / "steam-at-sign-in.desktop", tmp_path / "a home"
-    text = (ENV / "tgos-welcome.sh").read_text()
+    """plasma-workspace/env/tgos-first-sign-in.sh as startplasma reads it: in a shell that goes on afterwards."""
+    script, shipped, home = tmp_path / "tgos-first-sign-in.sh", tmp_path / "steam-at-sign-in.desktop", tmp_path / "a home"
+    text = (ENV / "tgos-first-sign-in.sh").read_text()
     assert text.count("/usr/share/tgos/steam-at-sign-in.desktop") == 1 and str(welcome.STEAM) == "/usr/share/tgos/steam-at-sign-in.desktop"
     script.write_text(text.replace("/usr/share/tgos/steam-at-sign-in.desktop", str(shipped)))
     shipped.write_text(STEAM)
@@ -111,6 +111,27 @@ def test_a_home_that_cannot_be_written_stops_nothing(sign_in):
     assert sign_in() is None
 
 
+def test_the_welcome_is_decided_before_the_look_writes_the_new_accounts_settings(sign_in):
+    """startplasma reads the folder in the order of the names. tgos-look.sh writes the bar's settings into a new account, and with them it looks like one that has been used."""
+    order = sorted((x.name for x in ENV.glob("*.sh")), key=str.lower)
+    assert order.index("tgos-first-sign-in.sh") < order.index("tgos-look.sh")
+    sign_in.config.mkdir()
+    (sign_in.config / "kdeglobals").write_text("[KDE]\nLookAndFeelPackage=org.tgos.dark.desktop\n")           # as /etc/xdg says it on a PC
+    done = subprocess.run([sys.executable, "-I", "-B", FILES / "usr/libexec/tgos/look-for-this-account", sign_in.config], capture_output=True, text=True, timeout=20)
+    assert done.returncode == 0 and (sign_in.config / "plasma-org.kde.plasma.desktop-appletsrc").exists() and sign_in() is None, "why the order matters"
+
+
+def test_a_button_is_called_by_its_whole_name():
+    """GTK takes a button's own word, "Open" three times, before the name that a program gives it, unless the button is told that the word is not its label."""
+    text = (FILES / "usr/libexec/tgos/welcome").read_text()
+    calls = []
+    button = type("Button", (), {"reset_relation": lambda self, what: calls.append(what), "update_property": lambda self, what, value: calls.append((*what, *value))})()
+    ns = {"Gtk": type("Gtk", (), {"AccessibleRelation": type("R", (), {"LABELLED_BY": "labelled by"}), "AccessibleProperty": type("P", (), {"LABEL": "label"})})}
+    exec(compile(ast.Module([x for x in ast.parse(text).body if getattr(x, "name", "") == "named"], []), "welcome", "exec"), ns)
+    ns["named"](button, "Open the Store")
+    assert calls == ["labelled by", ("label", "Open the Store")] and 'named(button, f"Open {what}")' in text and 'named(self.install, "Install Heroic")' in text
+
+
 def test_steam_waits_for_the_welcome_and_an_old_account_keeps_its_own(sign_in):
     mine = sign_in.config / "autostart/steam.desktop"
     mine.parent.mkdir(parents=True)
@@ -139,7 +160,7 @@ def test_setup_portal_opens_by_itself_only_for_who_switched_it_on(sign_in):
     file.parent.mkdir(parents=True)
     (sign_in.config / "plasmashellrc").touch()
     for text in PORTAL, tgos:
-        assert hashlib.sha256(text.encode()).hexdigest() in (ENV / "tgos-welcome.sh").read_text()
+        assert hashlib.sha256(text.encode()).hexdigest() in (ENV / "tgos-first-sign-in.sh").read_text()
         file.write_text(text)
         sign_in()
         assert not file.exists()
