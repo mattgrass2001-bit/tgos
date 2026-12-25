@@ -349,16 +349,22 @@ def cost(a) -> int:
                 continue
             if name in [x[:15] for x in a.programs.split(",")]:
                 pids.setdefault(name, []).append(int(p.name))
-    before = {n: sum(map(used, ps)) for n, ps in pids.items()}
+
+    def now(pid: int) -> tuple[int, float] | None:
+        """Memory in KB and work so far. None for a program that has ended, also while its parent has not heard of it yet: its folder is still there."""
+        try:
+            return sum(int(line.split()[1]) for line in Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines() if line.startswith("Pss:")), used(pid)
+        except (FileNotFoundError, ProcessLookupError):
+            return None
+
+    before = {n: {p: x[1] for p in ps if (x := now(p))} for n, ps in pids.items()}
     began = time.monotonic()
     time.sleep(a.seconds)
     took = time.monotonic() - began
     out = {}
-    for name, ps in pids.items():
-        if not (ps := [p for p in ps if Path(f"/proc/{p}").exists()]):
-            continue                                      # it ended meanwhile
-        memory = sum(int(line.split()[1]) for p in ps for line in Path(f"/proc/{p}/smaps_rollup").read_text().splitlines() if line.startswith("Pss:"))
-        out[name] = {"memory_mb": round(memory / 1024, 1), "work_percent": round((sum(map(used, ps)) - before[name]) / took * 100, 2)}
+    for name, ps in before.items():
+        if after := {p: x for p in ps if (x := now(p))}:
+            out[name] = {"memory_mb": round(sum(x[0] for x in after.values()) / 1024, 1), "work_percent": round(sum(x[1] - ps[p] for p, x in after.items()) / took * 100, 2)}
     print(json.dumps({"format": "tgos-uiperf-cost/1", "seconds": round(took, 1), "programs": out}))
     return 0 if out else 1
 

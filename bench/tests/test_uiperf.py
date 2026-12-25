@@ -177,3 +177,19 @@ def test_what_a_program_costs(capsys):
     assert uiperf.main() == 0
     said = json.loads(capsys.readouterr().out)["programs"][name[:15]]
     assert said["memory_mb"] > 1 and said["work_percent"] >= 0 and os.getpid() and time.monotonic()
+
+
+def test_a_program_that_has_ended_costs_nothing(capsys):
+    """Its folder in /proc is there until its parent has asked for its end, and what it held can't be read any more."""
+    name = Path("/proc/self/comm").read_text().strip()
+    child = os.fork()
+    if child == 0:
+        os._exit(0)
+    try:
+        while Path(f"/proc/{child}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z":
+            time.sleep(0.01)
+        sys.argv = ["uiperf.py", "cost", "--seconds", "0.1", "--programs", name]
+        assert uiperf.main() == 0
+        assert json.loads(capsys.readouterr().out)["programs"][name[:15]]["memory_mb"] > 1
+    finally:
+        os.waitpid(child, 0)
