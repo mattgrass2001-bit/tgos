@@ -1,0 +1,108 @@
+# The windows of TGOS's look: what was seen where (E-1010 to E-1015, 2026-12-24 and 2026-12-25)
+
+Frames, motion, Alt+Tab, the outline when a window is dragged to an edge, and the pointer. What they are: [packaging/look](../../packaging/look/README.md). Why they are made this way:
+[D-505](../../docs/decisions.md#d-505), [D-506](../../docs/decisions.md#d-506), [D-507](../../docs/decisions.md#d-507).
+
+**In short:** the KWin of the pinned base (Plasma 6.8.4, Bazzite 45.20261221) draws the frames, the motion and Alt+Tab as designed, in a container (UNIT) and, on 2026-12-25, in a VM that had started a whole build (VIRTUAL). Without the frame's file the same
+desktop opens with KDE's frame. No PC has shown them yet, so nothing is known about how smooth they are on a graphics card.
+
+## How it was tried
+
+The base is unpacked and gets this folder's files with its own `install.sh`. Its `kwin_wayland` and `plasmashell` then run in a container with a made-up screen, and draw with the processor. The pointer and the keys come from KWin's own interface for tests
+(automated input). That harness is [described here](../edge-case-rounds/README.md). It shows what KWin does and what it draws. It does not show a login, a graphics card, or how even the motion is.
+
+| What | How |
+|---|---|
+| The lab case `the-windows-of-the-look` (`lab/edge-cases.py`) | its own steps ran against that KWin, all but the last, a second start without the frame's file, for which a session was opened by hand; [the output](the-lab-case-without-a-vm.txt). In a VM all of it ran: [below](#in-a-vm-e-1014) |
+| `packaging/look/try-windows.py` | opens, moves, maximizes and closes windows in the KWin of an image. The image build runs it, and a build whose windows fail stops. `lab/release_judge.py` refuses an image in which no window was opened, a developer build too. Ten faults were planted in the frame, the motions, Alt+Tab and the outline, among them a frame that paints nothing, one without buttons and one that is missing: each stopped it. On GitHub it ran in the builds of both editions |
+| The unit tests | `tests/test_look_windows.py` (measures, names, places, colors, and the frame compiled where a compiler is), the class `Windows` of `tests/test_edge_cases_lab.py`: 14 planted faults, each found by the lab case |
+
+## Protected Gaming Mode, the proof of a start, and games
+
+This was looked at before anything was built, because KWin draws every window of a person and a frame is a program inside it.
+
+- **A full-screen window has no frame.** KWin takes it off, so no line of `frame.cpp` runs for a full-screen game. The lab case checks it: outside and inside of the window are the same rectangle.
+- **Nothing of ours touches a game's picture.** The five motions are KWin's own scripts for windows, replaced by ours, and end after 200 ms. They hold no window while nothing moves, so KWin can hand a full-screen game's picture to the graphics card as before. That hand-over was read in KWin's
+  source and not seen: the container has no graphics card.
+- **The start proof is the same.** The frame is a file of the image like each other one: it is in the image's checksum, and changing it changes what the PC proves. No kernel module, no service, no right and no program with special rights came with it.
+- **The sign-in screen's KWin never loads the frame.** Its name stands in one file, in a folder that only a desktop reads that somebody has signed in to, and in no file in `/etc`.
+- **A bad file does not take the desktop along.** The frame is linked so that a function that the base lacks is found when the file is loaded. KWin then takes KDE's frame. So it does when the file is missing.
+
+## The frame (E-1010)
+
+Each window has a title bar of 40 points, corners of 12 and a line of one pixel around it. The title is at the start, the three buttons (32 points, 4 from the edge) are at the end. Title bars of windows without the keyboard are gray.
+
+Tried: a normal window, a dialog, a window that cannot be resized, one of 120 by 80 points, a title that does not fit, a Hebrew title; maximized, as high as the screen, side by side, full screen; 1, 1.25, 1.5 and 2 for the size of everything, two screens with different ones; light, dark and the change
+between them; programs for X11; opening and closing 1000 windows (KWin's memory does not grow); sixty changes in three seconds.
+
+What it costs, in processor time of KWin for 200 changes, the least of three runs, drawn by the processor:
+
+| | TGOS's frame | KDE's Breeze |
+|---|---|---|
+| Changing a window's size | 1550 ms | 1590 ms |
+| Giving the keyboard to another window | 2730 ms | 2990 ms |
+
+**Found on the way:** Plasma writes the colors of a window's inside into the group for title bars without the keyboard whenever it applies a color scheme (KDE bug [516396](https://bugs.kde.org/show_bug.cgi?id=516396), `colorsapplicator.cpp`). What a scheme says there itself is lost. Our schemes say the same
+now, so a title bar looks the same before and after the first change of colors.
+
+## Motion, Alt+Tab and the outline (E-1011)
+
+Everything comes in 200 ms and goes in 100. Nothing swings past its place. A motion that is interrupted turns around where it is. With animations switched off in the settings nothing moves.
+
+A window that snaps to a half or a quarter of the screen moves there too. KWin has no motion for it and tells scripts only that the window's place has changed, so ours takes a change for a snap when nobody is pulling the window and its new place lies along a side. A program that changes its own size
+is not animated.
+
+**Alt+Tab** shows a picture of every window, with a cross for closing under the pointer. From the key to the first frame, with five windows, drawn by the processor:
+
+| | TGOS's | KDE's grid |
+|---|---|---|
+| The first time after a login | 531 to 622 ms | 329 to 347 ms |
+| After that | 145 to 170 ms | 150 to 161 ms |
+
+90 ms of each are KDE's own wait, so that a short press changes the window without showing the list. The first time is slower because the pictures have round corners, for which Qt sets up a second way of drawing ([KI-620](../../docs/known-issues.md)). Without round corners it is 329 ms.
+
+## In a VM (E-1014)
+
+A whole build of the branch (commit `e1f0092f`, base 45.20261221, before the floating bar came in) was installed in a VM with a screen of 1920 by 1080 and signed in to. [The output](the-lab-case-in-a-vm.txt): 25 checks passed, 1 failed.
+
+- **Passed:** the desktop opens and KWin has loaded the frame; windows move when they open, close, grow and go to the bar, each step with the motion that was made for it; maximized, as high as the screen, side by side and full screen; sixty changes in three seconds; Alt+Tab
+  with its cross and with its preview in the settings; light and dark; an account that has chosen another frame keeps it; KWin ran from the login to the end and wrote nothing against our files.
+- **Without the frame's file**, as after going back to an older version, the desktop opens too, and the windows have KDE's frame.
+- **Failed:** a window that was dragged to the left edge stayed where it was. The test had pressed the button in the same moment in which it moved the pointer, so KWin saw the press at the old place. The test moves first now. The repaired step has not run in a VM; in the container it passes.
+- **The cost**, as [above](#the-frame-e-1010), least of three runs: 1760 ms for 200 changes of the size (KDE's frame: 1930 ms), 5570 ms for 200 changes of the keyboard (5780 ms).
+
+`the-look-on-the-desktop`, the case for the rest of the look, passed in the same VM with all 38 checks.
+
+Before it, two independent reviews ([what a review is here](../../docs/overview.md#method)) and a first round of odd situations looked for mistakes. What they found is repaired, each with a test, among it: a slow machine on which the check in the image build could miss a motion, an account whose
+`kwinrc` cannot be read or is a link, and the way back for an account that uses only the frame of the look.
+
+## A ghost on the way back from maximized (E-1015)
+
+On the development PC (developer build of `e6ac8ea9`, a graphics card of AMD's) ghosts of windows were seen sometimes when a maximized window became a normal one. That is a report without a record. The cause was looked for in the container (UNIT), because a picture that KWin takes of the
+screen is drawn anew and cannot show such a fault: KWin was stopped in the middle of a motion, and the buffers that it had put on the screen were read.
+
+- **What it was:** the motion laid the picture of the maximized window over the smaller one and faded it out within 200 ms. The title bar and the borders of the two are in different places. A program that draws its own frame has a shadow only as long as it is not maximized, and KWin
+  stretches the old picture over the shadow of now. So a see-through second window stood around the first: [before](ghost-before.png).
+- **Now** a window that gets smaller, or that draws its own frame, shows at once what it shows now: [after](ghost-after.png). Until the program has answered, its old picture stays as before. A window with the system's frame that grows to the whole screen still fades.
+- **Counted:** a press on the button, a pull at the title bar, and a press in the middle of the motion, 14 times each, with a program that has the system's frame, one with its own, and one with its own that takes 60 ms longer to draw. Before, 30 of the 126 pictures had more than 10,000 points
+  of the see-through second window, up to 277,091; now none has. The largest number now is 8,648, the soft line between the title bar and the content.
+- **Nothing is left behind:** after each motion the buffer on the screen was compared with a picture drawn anew. They were the same but for the pointer, and once a sign beside the clock, before the repair too.
+
+The test `test_a_window_that_gets_smaller_is_seen_once` fails with the old motion. The way back from full screen, which has a motion of its own, had no ghost in 42 pictures. The repair has not been seen on a PC yet.
+
+## Runs that are still to be made
+
+1. `the-windows-of-the-look` and `the-look-on-the-desktop` on a build in which the floating bar, the notices and the frame are together, with the repaired step for the left edge.
+2. The rest of the odd situations: a window that cannot be resized in the lab case, a window that loses the keyboard for less than 100 ms (its shadow blinks).
+3. On a PC with a graphics card: how even the motion is, and two screens.
+
+## The pointer (E-1012)
+
+It stays KDE's `breeze_cursors`: a dark arrow with a light edge, which stands out on light and on dark. The base's set was compared with the names that programs may ask for: 34 of the 36 shapes of CSS and Wayland are there, and each also as a drawing without fixed pixels, so it is sharp at every size. The two newest
+(`dnd-ask`, `all-resize`) are missing in KDE's own set too. With a small test theme in the base's KWin, a shape that is missing made the pointer vanish at that place. A set of our own would have to have all of them for no gain that we could name.
+
+## Not shown
+
+- A graphics card, a real PC, and how even the motion is there.
+- A match on an anti-cheat's server with the frame loaded. Nothing of it is in a game, and no anti-cheat's published rule names a window's frame; that is reasoning and not a test.
+- Programs that draw their own frame keep it: Steam, most launchers, browsers with their own title bar.

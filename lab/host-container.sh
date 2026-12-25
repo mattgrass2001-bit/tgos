@@ -59,8 +59,9 @@ case "${1:-}" in
         [[ "$used" != *" $n "* || ( $major == 7 && ! -e /sys/block/loop$n/loop/backing_file ) ]] && rules+=(--device-cgroup-rule "b $major:$n rmw")
       done
     done
+    udmabuf=(); [[ ! -e /dev/udmabuf ]] || udmabuf=(--device /dev/udmabuf)      # KWin draws with it where there is no graphics card (packaging/look/try-windows.py)
     podman run -d --name "$NAME" --hostname "$NAME" --systemd=always --cap-add=ALL --security-opt label=disable --security-opt seccomp=unconfined --security-opt unmask=ALL \
-      --device /dev/kvm --device /dev/net/tun --device /dev/fuse --device /dev/loop-control "${rules[@]}" \
+      --device /dev/kvm --device /dev/net/tun --device /dev/fuse --device /dev/loop-control "${udmabuf[@]}" "${rules[@]}" \
       --memory "${limit}m" --memory-swap "${limit}m" --oom-score-adj=1000 --pids-limit=-1 --shm-size=2g --stop-timeout=60 \
       -e LAB_MEM_RESERVE_MB="$reserve" \
       -v "$DIR:/srv/tgos-lab" -v "$DIR/containers:/var/lib/containers" -v "$DIR/var-tmp:/var/tmp" -v "$REPO:/work/tgos" "$IMAGE" >/dev/null

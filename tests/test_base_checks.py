@@ -189,8 +189,11 @@ def test_nothing_is_built_on_a_base_that_was_not_checked(tmp_path, skopeo_says, 
     for name in ("podman", "skopeo"):
         (tmp_path / "bin" / name).write_text(STAND_IN)
         (tmp_path / "bin" / name).chmod(0o755)
+    for part in ("lab", "image", "src/tgos", "data", "packaging"):
+        shutil.copytree(REPO / part, tmp_path / "repo" / part, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.rmtree(tmp_path / "repo/packaging/look/build", ignore_errors=True)   # its packages would come from the network (tests/test_look_build.py has that step)
     env = os.environ | {"PATH": f"{tmp_path}/bin:{os.environ['PATH']}", "ASKED": str(tmp_path / "log"), "SKOPEO": str(skopeo_says), "LAB_ROOT": str(tmp_path)}
-    r = subprocess.run(["bash", str(REPO / "lab/image-build.sh"), "--evidence", str(tmp_path / "ev"), *args], env=env, capture_output=True, text=True)
+    r = subprocess.run(["bash", str(tmp_path / "repo/lab/image-build.sh"), "--evidence", str(tmp_path / "ev"), *args], env=env, capture_output=True, text=True)
     log = (tmp_path / "log").read_text() if (tmp_path / "log").exists() else ""
     assert r.returncode != 0 and ("nothing is built" in r.stderr) == (not builds), r.stderr
     if builds:
@@ -692,7 +695,7 @@ def test_a_hardware_database_that_sets_a_command_stops_the_build(tmp_path):
 @linux
 def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
     """KNOWN holds the whole text of a rule. If a later base changes it, somebody has to read it again."""
-    assert len(uc.KNOWN) == 53 and {f for f, _ in uc.KNOWN} == {
+    assert len(uc.KNOWN) == 54 and {f for f, _ in uc.KNOWN} == {
         "50-udev-default.rules", "99-fanatec-wheel-perms.rules", "99-hori-wheel.rules", "60-steam-input.rules", "71-powera-gdu.rules", "71-seat.rules", "80-iio-sensor-proxy.rules",
         "80-libinput-device-groups.rules", "90-libinput-fuzz-override.rules", "99-input-remapper.rules", "70-logitech-trueforce.rules", "60-fido-id.rules", "99-systemd.rules",
         # read on 2026-12-15, from the first builds on GitHub
@@ -702,6 +705,7 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
         "69-vhba.rules",                                                                                # 2026-12-22: its driver is closed (KI-263)
         "72-tgos-vm-devices.rules",                                                                     # TGOS's own (KI-214)
         "72-tgos-ai-processor.rules",                                                                   # TGOS's own (KI-319)
+        "60-input-tgos-pedals.rules",                                                                         # TGOS's own (KI-571)
         "72-tgos-input-access.rules"}                                                                   # TGOS's own (KI-83)
     assert all(reason for reason in uc.KNOWN.values())
     for n, (name, text) in enumerate(uc.KNOWN):
@@ -715,7 +719,8 @@ def test_every_rule_that_was_read_is_named_as_it_stands_there(tmp_path):
                 shutil.copy(FILES / "usr/lib/udev/rules.d" / uc.TAKEN_BACK[name, text][0], root / "usr/lib/udev/rules.d")
             (root / "usr/lib/udev/hwdb.d").mkdir(parents=True, exist_ok=True)                          # as libgphoto2's: cameras by their interface class too
             (root / "usr/lib/udev/hwdb.d/20-camera.hwdb").write_text("usb:v*p*d*dc*dsc*dp*ic06isc01ip01*\n ID_GPHOTO2=1\n")
-            found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f]    # (00-first's import: RI-4)
+            found = [f for f in uc.check(root) if " changes a property that 72-tgos-input-access.rules reads" not in f
+                     or name == "60-input-tgos-pedals.rules" and name in f]                                    # (00-first's import: RI-4; the pedals' rule does nothing else)
             assert bool(found) == bool(expect) and len(uc.found(root)) >= 1, (name, change)
 
 

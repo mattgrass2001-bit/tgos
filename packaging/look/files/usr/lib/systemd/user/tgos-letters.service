@@ -1,0 +1,8 @@
+[Unit]
+Description=Tell the sign-in screen which keyboard layout this account uses
+After=plasma-core.target
+ConditionUser=!@system
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/letters tell
+Slice=background.slice

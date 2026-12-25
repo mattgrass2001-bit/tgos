@@ -271,7 +271,7 @@ Protected is the default; you only act to leave it.
   ```
   Without `--reboot` the choice applies to the next restart. `ujust tgos-mode general` and `ujust tgos-mode protected` run
   the commands with `--reboot`.
-- **In the TGOS Security Dashboard**: the restart buttons run the same commands after asking for an administrator
+- **In TGOS Security**: the restart buttons run the same commands after asking for an administrator
   password ([pictures](../evidence/M5/0.1.4/by-hand/README.md)).
 - **In the boot menu**: select the entry that ends in "General (developer) mode". The entry without that ending is
   Protected Gaming Mode. Since 0.1.5 the menu stays for five seconds; press an arrow key to stop the countdown. (Bazzite's own setting is one second. TGOS replaces

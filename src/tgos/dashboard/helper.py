@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import fcntl
+import grp
 import io
 import json
 import os
@@ -29,8 +30,9 @@ from pathlib import Path
 
 from .. import __version__
 from ..evidence import strict_json_loads
+from ..status import accounts
 from .model import SNAPSHOT_FORMAT
-from .sources import ATTEST_RUN, ATTESTATION_CONF, RUN_DIR, STATUS_SNAPSHOT, load_attestation_conf, measured_from_now
+from .sources import ACCOUNTS, ATTEST_RUN, ATTESTATION_CONF, RUN_DIR, STATUS_SNAPSHOT, load_attestation_conf, measured_from_now
 
 # The check during the start and the processes from before the capability drop (DEVELOPMENT.md E-064). PM-2 fails while one
 # of them is alive, and that stays so: it can still change an IOMMU group's type. But the boot splash is such a process, and
@@ -129,7 +131,7 @@ def build_snapshot(runner=run_tgos_status, meta_fn=collect_meta) -> dict:
     return status
 
 
-def write_atomic(path: Path, obj: dict, mode: int = 0o644) -> None:
+def write_atomic(path: Path, obj: dict, mode: int = 0o644, group: str = "") -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
@@ -137,6 +139,8 @@ def write_atomic(path: Path, obj: dict, mode: int = 0o644) -> None:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(obj, f, indent=2)
             f.write("\n")
+        if group:
+            os.chown(tmp, -1, grp.getgrnam(group).gr_gid)
         os.chmod(tmp, mode)
         os.replace(tmp, path)
     except BaseException:
@@ -153,6 +157,8 @@ def write_snapshot(path: Path) -> dict:
     try:
         fcntl.flock(lock, fcntl.LOCK_EX)
         snap = build_snapshot()
+        with contextlib.suppress(OSError, KeyError):      # shown only (KI-07), and for administrators alone: everybody can read the snapshot
+            write_atomic(path.with_name(ACCOUNTS.name), {"without_password": accounts.without_password()}, 0o640, "wheel")
         write_atomic(path, snap)
         return snap
     finally:

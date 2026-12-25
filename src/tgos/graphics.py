@@ -19,6 +19,7 @@ The lines are those of the drivers in the image's kernel (7.3.9: amdgpu, i915, x
 public reports, and so is NVIDIA's number 8; the number 109 stands in the strings of NVIDIA's firmware (evidence/fixes/graphics-hangs/README.md). None was seen on a PC with TGOS."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -35,7 +36,7 @@ from .games import clean
 from .problems import Problem, Section
 
 LINES = 2000              # kernel lines that are read at once, the newest first
-PICK = "amdgpu|i915|xe [0-9a-f]{4}:|NVRM|nvidia|Killed process|oom-kill:constraint=CONSTRAINT_MEMCG|PM: suspend exit"       # ... of these only: a card that hangs can come with thousands of lines about its slot
+PICK = "amdgpu|i915|xe [0-9a-f]{4}:|NVRM|nvidia|Not enough memory for command submission|Killed process|oom-kill:constraint=|PM: suspend exit"       # ... of these only: a card that hangs can come with thousands of lines about its slot
 GAP = 60                  # seconds: lines about one card that come closer than this belong to the same stop
 AROUND = 180              # what is read around a stop to know how it went on
 DAY = 24 * 3600
@@ -82,6 +83,7 @@ RULES = {
         (r"\bGT\d+: reset done", "ok card"),
     )),
 }
+FULL = re.compile(r"\bNot enough memory for command submission!|\bFailed to pin framebuffer: (?:-ENOMEM|-12\b)")     # amdgpu refuses work: the card's own memory is full. Nothing has stopped (KI-82)
 FLIP = re.compile(r"\bflip_done timed out")                       # the driver waited in vain for the screen to show the next picture
 FAULT = re.compile(r"\bpage fault \(")                           # after it amdgpu names a program in the same words as after a stop, and nothing need have stopped
 NAMED = (re.compile(r"^\s*Process (.{0,40}?) pid (\d{1,10}) thread "), re.compile(r"\bin (.{1,40}?) ?\[(\d{1,10})\]\s*$"), re.compile(r"\] (?=\S)(.{1,40}?)\[(\d{1,10})\] context reset due to"))
@@ -177,7 +179,12 @@ def kernel_rows(since: float, until: float, run=gamelogs.run_bounded, notable: b
     if r.returncode not in (0, None):
         return None
     lines = r.stdout.splitlines()[:LINES]
-    return [x for x in map(row, lines if onwards else reversed(lines)) if x and since - 1 <= x.at <= until + 1]
+    found = [x for x in map(row, lines if onwards else reversed(lines)) if x and since - 1 <= x.at <= until + 1]
+    if (len(lines) == LINES or r.returncode is None) and not onwards and found:            # None: that was too much to read. A card that is gone can write thousands of lines after the one that says so
+        with contextlib.suppress(OSError, ValueError, subprocess.SubprocessError):
+            r = ask(f"--lines=+{LINES}", f"--grep={OPENS}")
+            found = [x for x in map(row, r.stdout.splitlines()[:LINES]) if x and since - 1 <= x.at < found[0].at] + found
+    return found
 
 
 def meaning(text: str) -> tuple[str, str, set[str]] | None:
@@ -195,6 +202,10 @@ def meaning(text: str) -> tuple[str, str, set[str]] | None:
                 ("begin lost card all gone" if re.search(r"\bto 0x0*[1-9a-fA-F]", m[5]) else "") if n == XID_NEEDS else "")
         return ("nvidia", m[1].lower(), set(what.split())) if what else None
     return ("nvidia", "", {"screen"}) if NVIDIA_FLIP.search(text) else None
+
+
+# The words of all lines that say that a card stopped, was lost, or came back, for journalctl.
+OPENS = "|".join([*(p.pattern.lstrip("^") for rules in RULES.values() for p, _ in rules), rf"NVRM: Xid \([^)]*\): (?:{'|'.join(map(str, (*XID_ONE, *XID_ERROR, *XID_LOST, *XID_WAITS, XID_NEEDS)))}),"])
 
 
 def begins(text: str) -> bool:
@@ -286,13 +297,15 @@ def touches(s: Stop, pids: set[int]) -> bool | None:
 
 
 class NewLines:
-    """The kernel's records as they come, while a game runs. journalctl waits for them, so nothing is read again and again."""
+    """The kernel's records as they come, while a game runs. journalctl waits for them, so nothing is read again and again. ARGV and PARSE: for other records (whyprogram.Programs)."""
 
     ARGV = ("journalctl", "--quiet", "--no-pager", "--follow", "--lines=0", "--output=json", "--output-fields=MESSAGE", "_TRANSPORT=kernel")
     MOST = 256 * 1024                                        # bytes at one look; more are read at the next
+    LONG = 600                                               # seconds: a journalctl that ran for so long is started again as often as the first one
 
-    def __init__(self, popen=subprocess.Popen, allowed=None):
+    def __init__(self, popen=subprocess.Popen, allowed=None, argv: tuple[str, ...] = (), parse=row):
         self.popen, self.allowed, self.p, self.rest, self.left = popen, allowed, None, b"", 3
+        self.argv, self.parse, self.began = argv or self.ARGV, parse, 0.0
 
     def close(self) -> None:
         if self.p is not None:
@@ -303,10 +316,13 @@ class NewLines:
 
     def rows(self) -> list[Row]:
         if self.p is None:
+            if self.left <= 0 and time.monotonic() - self.began > self.LONG:       # after that it's tried once in a while: the disk may have been full, and nobody else listens
+                self.left = 1
             if self.left <= 0 or not (self.allowed or can_read)():
                 return []
+            self.began = time.monotonic()
             try:
-                self.p = self.popen(list(self.ARGV), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+                self.p = self.popen(list(self.argv), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
             except OSError:
                 self.left = 0
                 return []
@@ -317,14 +333,14 @@ class NewLines:
                 data = os.read(self.p.stdout.fileno(), 1 << 16)
             except BlockingIOError:
                 break
-            if not data:                                     # it ended by itself: it is started again a few times, not forever
-                self.left -= 1
+            if not data:                                     # it ended by itself: it is started again a few times, and then only every LONG seconds
+                self.left = 2 if time.monotonic() - self.began > self.LONG else self.left - 1
                 self.close()
                 break
             got += data
         *whole, self.rest = (self.rest + got).split(b"\n")
         self.rest = self.rest[-4 * gamelogs.MAX_LINE:]
-        return [x for x in map(row, whole) if x]
+        return [x for x in map(self.parse, whole) if x]
 
 
 # --- what a player is told -----------------------------------------------------------------------------------------------------------------------
@@ -375,8 +391,8 @@ def seen(s: Stop, of_game: bool = False) -> list[str]:
 AFTER_THAT = "This can happen once in a while on any system, and you don't need to fix anything."
 AGAIN = ("If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the "
          "cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it "
-         "afterward. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.")
-AFTER_AN_UPDATE = "If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back."
+         "afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.")
+AFTER_AN_UPDATE = "If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back."
 ONCE = f"{KEYS}, once, and wait two minutes: the PC should close everything and restart."      # not twice: the second press restarts at once (D-290)
 OR_ELSE = "Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button."
 RESTART = f"Restart the PC before you play again. If the screen stays black, {ONCE} {OR_ELSE}"
@@ -436,12 +452,12 @@ def told_path(home: Path) -> Path:
 
 
 def told(home: Path) -> list[tuple[float, float, str]]:
-    """(when, its last line then, where: "game" or "login") of the stops that a notice was about."""
+    """(when, its last line then, where: "game", "login" or "program") of the stops that a notice was about. One about a program that crashed with the card doesn't stand for the game that went too."""
     try:
         rows = [x.split() for x in told_path(home).read_text("ascii", "replace")[-4096:].splitlines()]
     except OSError:
         return []
-    return [(float(r[0]), float(r[1]), r[2]) for r in rows if len(r) == 3 and all(re.fullmatch(r"[0-9]{1,12}", x) for x in r[:2]) and r[2] in ("game", "login")]
+    return [(float(r[0]), float(r[1]), r[2]) for r in rows if len(r) == 3 and all(re.fullmatch(r"[0-9]{1,12}", x) for x in r[:2]) and r[2] in ("game", "login", "program")]
 
 
 def was_told(home: Path, s: Stop, where: tuple[str, ...] = ("game", "login")) -> bool:
@@ -449,12 +465,13 @@ def was_told(home: Path, s: Stop, where: tuple[str, ...] = ("game", "login")) ->
     return any(w in where and s.at - 1 <= at <= s.last + 1 and s.begun < last + 1 for at, last, w in told(home))
 
 
-def note(home: Path, s: Stop, where: str) -> None:
+def note(home: Path, s: Stop | tuple[float, float], where: str) -> None:
+    at, last = s if isinstance(s, tuple) else (s.at, s.last)
     path = told_path(home)
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         new = path.with_name(".graphics-told.new")
-        new.write_text("".join(f"{int(at)} {int(last)} {w}\n" for at, last, w in [*told(home), (s.at, s.last, where)][-KEEP:]), "ascii")
+        new.write_text("".join(f"{int(at)} {int(last)} {w}\n" for at, last, w in [*told(home), (at, last, where)][-KEEP:]), "ascii")
         os.replace(new, path)
     except OSError as exc:
         print(f"tgos why: not noted, so it can be told twice ({exc})", file=sys.stderr)
@@ -495,7 +512,7 @@ def after_a_login(home: Path, boot: str, tell, now: float | None = None, run=gam
         if was_told(home, s, ("login",)):
             break                                            # what is older belongs to a login that had its message
         same = s.boot == here
-        if (was_told(home, s) and (s.fine or same)) or end - s.seen > SOON:
+        if (was_told(home, s, ("game", "login", "program")) and (s.fine or same)) or end - s.seen > SOON:
             continue
         p = at_the_login(s, same)
         save(p, home)

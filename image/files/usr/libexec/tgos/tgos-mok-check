@@ -73,7 +73,7 @@ def main() -> int:
                 what = f"certificate {a.subject} (spki sha256 {a.spki_sha256})" if a.is_certificate else \
                     f"non-certificate entry {a.variable} (e.g. an enrolled hash)"
                 log(4, f"MOK NOT on the well-known key list: {what}. EAC Linux v2 platform requirement not met while it "
-                       "stays enrolled; remove it with 'mokutil --delete' if you did not enroll it on purpose.")
+                       "stays enrolled; remove it with 'mokutil --delete' if you did not enroll it on purpose (with an encrypted disk, have its passphrase ready first).")
         if doc["result"] != "error":
             doc["result"] = "ok" if not doc["not_well_known"] else "not-well-known"
             log(6 if doc["result"] == "ok" else 4,

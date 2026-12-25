@@ -32,7 +32,7 @@ STAY = re.compile(r"^(?:evidence/(?!.*\.md$)|evidence/.*/security-report\.md$"
                   r"|evidence/fixes/initrd-crash-reboot/review/REPORT\.md$|evidence/secureboot-certs/review/REPORT\.md$|evidence/games-refresh-2026-12-22/review-REPORT\.md$"
                   r"|evidence/first-hand-reports/fortnite-2026-12-15\.md$"
                   r"|tests/fixtures/|tests/vectors/|data/reference/.*\.json$|data/wellknown-keys/.*\.(?:pem|der)$"
-                  r"|docs/project-brief\.md$|docs/upstream/patches/.*\.(?:txt|patch|diff)$|LICENSE$|image/files/usr/lib/dracut/|image/installer/bib-defs/(?!README\.md$)"
+                  r"|docs/project-brief\.md$|docs/upstream/patches/.*\.(?:txt|patch|diff)$|(?:.*/)?LICENSE(?:\.[^/]+)?$|image/files/usr/lib/dracut/|image/installer/bib-defs/(?!README\.md$)"
                   r"|tools/american\.py$|tests/test_american_english\.py$)|\.(?:log|patch|diff)$")
 
 # Proper names, and words quoted from somebody else or read on a screen: they keep their spelling. ("" for every file, else the file they stand in.)
@@ -69,7 +69,18 @@ KEEP = [("", "Behaviour Interactive"),                                   # a gam
         ("bench/tests/test_ki82_gentle_run.py", "DO NOT RUN ANY MORE WITH THE SAME PROCESS ID"),      # evidence/…/gemwatch.py
         ("bench/tests/test_ki82_trace_analyze.py", "no file has them any more."),                    # evidence/…/analyze.py
         ("evidence/fixes/restart-tests/rehearsal-2026-12-15/README.md", "no changed start any more"),
-        ("evidence/fixes/keep-version/vm/README.md", "is not needed any more: it leaves this PC")]
+        ("evidence/fixes/keep-version/vm/README.md", "is not needed any more: it leaves this PC"),
+        ("evidence/edge-case-rounds/round-8-memory-graphics-sleep.md", "has no limit any more"),
+        ("evidence/edge-case-rounds/round-11-games-and-devices.md", "Nobody gets a name from the router any more"),
+        ("evidence/the-look/apps/README.md", "nothing opens by itself any more"),
+        ("evidence/edge-case-rounds/round-8-memory-graphics-sleep.md", "'a power cut then loses the update'"),
+        ("evidence/edge-case-rounds/round-10-dashboard-notices-accounts.md", '"Dialog cancelled"'),                                                     # polkit's message
+        ("evidence/edge-case-rounds/round-11-games-and-devices.md", "for honour"),                                                             # what was typed, to try the British spelling
+        ("evidence/edge-case-rounds/round-11-games-and-devices.md", "recognised by its name"),                                                 # what the command printed then
+        # Names in code.
+        ("packaging/look/build/frame/frame.cpp", "inwards"),
+        ("packaging/look/files/usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/Menu.qml", "afterwards"),
+        ("packaging/look/files/usr/share/plasma/plasmoids/org.kde.plasma.volume/contents/ui/Panel.qml", "afterwards")]
 
 
 def _words() -> dict[str, str]:
@@ -384,6 +395,53 @@ def _held(text: str, kind: str, comments: list[tuple[int, int]], kept: list[tupl
             if text[a:b].lower() in WORDS and _case(text[a:b], WORDS[text[a:b].lower()]) and not _inside(comments, a, b) and not _meets(kept, a, b)]
 
 
+# Texts in other languages, which have words that are spelled like British ones ("connexion", "Utilisation"). They are never changed.
+# Desktop entries name the language in square brackets. Word lists of programs have it as a key; such a list has many languages, which tells
+# it from a key that only happens to be two letters long.
+LANGUAGES = "bg|ca|cs|da|de|el|es|et|eu|fi|fr|ga|gl|hr|hu|it|ja|ka|ko|lt|lv|nb|nl|nn|pl|pt|ro|ru|sk|sl|sr|sv|tr|uk|vi|zh"
+BRACKET = rf"\[(?:{LANGUAGES})(?:_[A-Z]{{2}})?(?:\.[\w-]+)?(?:@\w+)?\]"
+LOCALIZED = re.compile(rf"(?m)^[ \t]*[A-Za-z][\w-]*{BRACKET}[ \t]*=[^\n]*"                     # a desktop entry's line
+                       rf'|"[A-Za-z][\w-]*{BRACKET}"[ \t]*:[ \t]*"(?:[^"\\\n]|\\.)*"')              # the same key in a JSON file's metadata
+BY_LANGUAGE = re.compile(rf"(?<![\w-])([\"']?)((?:{LANGUAGES})(?:_[A-Z]{{2}})?)\1[ \t]*:\s*(?=[\"'`\[{{])")
+MANY_LANGUAGES = 5
+
+
+def _literal_end(text: str, i: int) -> int:
+    """Where the string, list or object that begins at `i` ends."""
+    depth, quote = 0, ""
+    while i < len(text):
+        c = text[i]
+        if quote:
+            if c == "\\":
+                i += 1
+            elif c == quote:
+                quote = ""
+        elif c in "\"'`":
+            quote = c
+        elif c in "[{":
+            depth += 1
+        elif c in "]}":
+            depth -= 1
+        i += 1
+        if not quote and depth <= 0:
+            break
+    return i
+
+
+def _translations(text: str) -> list[tuple[int, int]]:
+    spans = [m.span() for m in LOCALIZED.finditer(text)]
+    keys = list(BY_LANGUAGE.finditer(text))
+    if len({m[2] for m in keys}) >= MANY_LANGUAGES:
+        spans += [(m.end(), _literal_end(text, m.end())) for m in keys]
+    return spans
+
+
+def _kept(text: str, name: str) -> list[tuple[int, int]]:
+    """The places that keep their words: what KEEP lists, and what is in another language."""
+    spans = [m.span() for where, phrase in KEEP if not where or where == name for m in re.finditer(re.escape(phrase), text)]
+    return spans + _translations(text)
+
+
 def places(text: str, name: str = "") -> list[tuple[int, int, str, bool]]:
     """[(start, end, the American form, whether `write` may change it)] of what `text`, the content of the file `name`, writes the British way."""
     seen = set(LETTERS.findall(text.lower()))
@@ -412,10 +470,7 @@ def places(text: str, name: str = "") -> list[tuple[int, int, str, bool]]:
         comments = [m.span() for m in re.finditer(r"(?s)//[^\n]*|/\*.*?\*/", text)]
     if kind in ("python", "settings", "c"):
         names |= {m[1].lower() for m in re.finditer(r"\$\{?([A-Za-z]+)", text)}
-    kept = []
-    for where, phrase in KEEP:
-        if not where or where == name:
-            kept += [(m.start(), m.end()) for m in re.finditer(re.escape(phrase), text)]
+    kept = _kept(text, name)
     stay = _merged(stay + kept)
     found = []
     british = re.compile(r"(?i)(?:(?<![A-Za-z])|(?<=\\[ntr]))(?:" + "|".join(sorted(words, key=len, reverse=True)) + r")(?![A-Za-z])") if words else None
@@ -563,7 +618,7 @@ def write(root: pathlib.Path) -> list[str]:
                for w in collections.Counter(LETTERS.findall(texts[name].lower())) - collections.Counter(LETTERS.findall(new[name].lower())) if w in WORDS}
     return [f"{name}:{text.count(chr(10), 0, a) + 1}: {w!r} stays, quoted: see what it is compared with"
             for name, text in new.items() if (kind := _kind(name, text)) in ("python", "settings", "c")
-            for a, _, w in _held(text, kind, [], _merged([m.span() for where, phrase in KEEP if not where or where == name for m in re.finditer(re.escape(phrase), text)]))
+            for a, _, w in _held(text, kind, [], _merged(_kept(text, name)))
             if w.lower() in changed]
 
 

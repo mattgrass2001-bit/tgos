@@ -16,6 +16,7 @@ from .. import games as _games
 from .. import whygame
 from ..policy import measured
 from ..policy.checks import BITLOCKER_NOTE, IMA_NEEDED, REMEDIATION, SB5_NO_UEFI_CA_2023, STATE_NOT_IN_EFFECT
+from ..status import accounts
 from . import plain
 from .model import CheckRow, DashboardModel, SourceView, fmt_age, not_green
 from .updates import PROJECT
@@ -25,8 +26,8 @@ ADVANCED_MARK = Path("tgos/dashboard-advanced")            # below the settings 
 
 AGAIN = "Check now"
 TO_PROTECTED = "Restart into Protected Gaming Mode..."
-BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward."
-BITLOCKER_AGAIN = "If this PC also has Windows, get its BitLocker recovery key first here too."
+BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too."
+BITLOCKER_AGAIN = "If this PC also has Windows, get its BitLocker recovery key first here too, and keep an encrypted disk's passphrase ready."
 BIOS_HELP = ("The BIOS settings", "These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. "
                                   "Some PCs use a different key: check the manual.")
 BLUE_HELP = ("The blue screen", "It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down "
@@ -37,7 +38,8 @@ BLUE_CHECKS = ("The blue screen", "It shows up once, right after the restart, an
                                   "blue screen shows up, press a key within 10 seconds, or the request is dropped. Choose \"Change Secure Boot state\" with the arrow keys. It asks for three "
                                   "characters of your password by their numbers: type each one and press Enter. When it asks \"Enable Secure Boot\" press the down arrow once for Yes, then Enter, and "
                                   "Enter once more for Reboot. The keys are those of a US keyboard.")
-KONSOLE_HELP = ("The commands", "Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. "
+TERMINAL_HELP = ("The commands", "Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your "
+                                "password, you won't see it while you type. "
                                 "If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.")
 REPORT_HELP = ("Reporting it", f"Go to {PROJECT}/issues and press \"New issue\". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.")
 
@@ -69,19 +71,19 @@ def set_advanced(home: Path, on: bool, env=os.environ) -> None:
 
 RESTART = "Restart into Protected Gaming Mode, the normal start of TGOS."
 GUIDE = f"{PROJECT}/blob/main/docs/install-and-recovery.md"
-RESTORE = ("The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Konsole, run `ujust tgos-restore-parameters`. "
+RESTORE = ("The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Terminal, run `ujust tgos-restore-parameters`. "
            "Then restart.")
-RESTORE_IF = ("Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then "
+RESTORE_IF = ("Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Terminal, run `ujust tgos-restore-parameters`. Then "
               "restart.")
 IOMMU_BIOS = "Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU."
-START_FILES = "Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Konsole, then restart."
+START_FILES = "Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Terminal, then restart."
 START_AGAIN = "Restart the PC normally."
 REPORT = "If this comes back, report it to TGOS."
-PRINTED = "Include what `sudo tgos status --json` prints in Konsole."
+PRINTED = "Include what `sudo tgos status --json` prints in Terminal."
 AFTER = f"{START_AGAIN} If this comes back, a program may have changed the record after the start. Report it to TGOS. {PRINTED}"
 NO_RECORD = "TGOS can only check this once the problem with the record of the PC's start is fixed."
 NO_CHIP = "TGOS can only check this once the security chip (TPM) works."                  # ... when that is the reason why there is no record
-BOOT_ORDER = "Restart. If this comes back, run `sudo bootupctl update` in Konsole, and make sure in the BIOS settings that TGOS comes first in the boot order."
+BOOT_ORDER = "Restart. If this comes back, run `sudo bootupctl update` in Terminal, and make sure in the BIOS settings that TGOS comes first in the boot order."
 
 ENFORCE = "The PC's firmware has to enforce it."
 
@@ -108,9 +110,9 @@ SENTENCES = {
                             "something out of the record. Install the newest BIOS. On an AMD PC that offers both, choose \"AMD fTPM\" and not \"Pluton\" in the BIOS settings. "
                             "Report it to the PC's maker.",
     REMEDIATION["pcrs_unreadable"]: "Make sure in the BIOS settings that the TPM is on, and its \"SHA-256 PCR bank\" too. Then restart.",
-    REMEDIATION["unsigned_module"]: "Find out which driver was loaded without a valid signature: think about what you installed lately that comes with its own driver. In Konsole, "
+    REMEDIATION["unsigned_module"]: "Find out which driver was loaded without a valid signature: think about what you installed lately that comes with its own driver. In Terminal, "
                                     "`grep -l E /sys/module/*/taint` names such a driver while it's loaded. Remove it, or the program that loads it. Then restart.",
-    REMEDIATION["secureboot"]: "In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with "
+    REMEDIATION["secureboot"]: "In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with "
                                "Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.",
     REMEDIATION["pk_test_key"]: "The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot "
                                 "keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.",
@@ -119,18 +121,19 @@ SENTENCES = {
     REMEDIATION["no_mark"]: RESTORE_IF,
     REMEDIATION["no_record"]: "Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.",
     REMEDIATION["no_import_word"]: RESTORE,
-    REMEDIATION["old_grub"]: "In Konsole, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.",
+    REMEDIATION["old_grub"]: "In Terminal, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.",
     SB5_NO_UEFI_CA_2023.strip(): "If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. On many PCs that also run Windows, "
-                                 "Windows Update installs it. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can install it, and a newer BIOS can include it.",
+                                 "Windows Update installs it. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Terminal can install it, and a newer BIOS can include it.",
     REMEDIATION["mok"]: "Remove the key that TGOS doesn't know, and only that one: without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on. You, or a program "
-                        "such as a driver's installer, added it. In Konsole, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. "
+                        "such as a driver's installer, added it. In Terminal, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. "
+                        "If this PC's disk is encrypted, have its passphrase ready first: the next start may ask for it. "
                         f"The guide shows how to find the right file, and what to do on the blue screen: {GUIDE}#73-removing-an-extra-secure-boot-key-sb-3",
     REMEDIATION["mok_unread"]: f"{START_AGAIN} {REPORT} {PRINTED} Don't delete a key because of this.",
     REMEDIATION["bpf"]: "Use TGOS's own kernel. If you added the start option lsm= yourself, remove it.",
     REMEDIATION["measured"]: START_FILES,
     REMEDIATION["tamper"]: AFTER,
     REMEDIATION["tamper"] + IMA_NEEDED: f"{START_AGAIN} If this comes back, TGOS can't seal the record when the system starts. A start option that was added can be the reason: "
-                                        f"`sudo rpm-ostree kargs --delete=NAME` in Konsole removes it, with the option in place of NAME. Then restart. If that doesn't help, report it to TGOS. {PRINTED}",
+                                        f"`sudo rpm-ostree kargs --delete=NAME` in Terminal removes it, with the option in place of NAME. Then restart. If that doesn't help, report it to TGOS. {PRINTED}",
     STATE_NOT_IN_EFFECT: f"{START_AGAIN} It's nothing you changed. {REPORT}",
     BITLOCKER_NOTE: BITLOCKER,
     measured._R_ACTION_ON_PATH: BOOT_ORDER,
@@ -144,14 +147,14 @@ SENTENCES = {
     measured._R_DIRECT: START_FILES,
     measured._R_NOT_GRUB: "Start TGOS through its own boot menu.",
     measured._R_GRUB_UNLISTED: "This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates.",
-    measured._R_MOKMANAGER: "Restart once. If this comes back at every start, there's still a request waiting to change the Secure Boot keys. In Konsole, `sudo mokutil --revoke-import` and "
+    measured._R_MOKMANAGER: "Restart once. If this comes back at every start, there's still a request waiting to change the Secure Boot keys. In Terminal, `sudo mokutil --revoke-import` and "
                             "`sudo mokutil --revoke-delete` cancel it.",
     measured._R_PRESHIM: "Restart once, without opening the BIOS settings or a boot menu. If this comes back at every start, another program starts before TGOS, for example from a USB "
                          "stick or the network. Remove it, or put TGOS first in the boot order. On some business laptops the PC's own firmware starts one (Absolute or "
                          "Computrace): turn it off in the BIOS settings, under Security. If you can't, this PC can't meet the requirements.",
     measured._R_REVOKED: "A boot program or driver that Microsoft has blocked was part of this start. The Advanced view names it. Take it out of the boot order, or remove the device "
-                         "that brings it. Then run `sudo bootupctl update` and `fwupdmgr update` in Konsole, and restart.",
-    measured._R_SHIM_VALIDATION: "In Konsole, run `sudo mokutil --enable-validation`. Then restart and confirm it on the blue screen.",
+                         "that brings it. Then run `sudo bootupctl update` and `fwupdmgr update` in Terminal, and restart.",
+    measured._R_SHIM_VALIDATION: "In Terminal, run `sudo mokutil --enable-validation`. Then restart and confirm it on the blue screen.",
     "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the boot menu entries) with Secure Boot enabled and enforced by "
     "the firmware; a kernel or UKI started from a firmware boot entry is not accepted.":
         f"Start TGOS through its own boot menu, with Secure Boot on. {ENFORCE}",
@@ -160,12 +163,12 @@ SENTENCES = {
     "Use exactly lockdown=integrity (not confidentiality) on the protected entry.":
         "The start option lockdown=confidentiality was added to TGOS. It has to be lockdown=integrity.",
     "Remove the listed parameters from the default (Protected Gaming Mode) boot entry with sudo rpm-ostree kargs --delete=<parameter>, then reboot.":
-        "A start option was added to TGOS that weakens the protection. The Advanced view names it. In Konsole, `sudo rpm-ostree kargs --delete=NAME` removes it. Then restart.",
+        "A start option was added to TGOS that weakens the protection. The Advanced view names it. In Terminal, `sudo rpm-ostree kargs --delete=NAME` removes it. Then restart.",
     "Boot an unchanged TGOS release in Protected Gaming Mode. An initramfs built on this PC is not the release's: `rpm-ostree initramfs --disable` (and `rpm-ostree "
     "initramfs-etc --untrack-all`), then reboot. An encrypted disk that opens with the TPM needs none (KI-135); have its passphrase ready all the same. Name the root file "
     "system by UUID (root=UUID=..., as TGOS's installer does) and leave out initrd=, initrdmem= and a rootfstype= other than btrfs, xfs or ext4 (D-125). A verifier must "
     "know the release: update its TGOS package (data/reference/boot-files.json).":
-        "Use an unchanged TGOS version. If this PC builds start files of its own, stop that in Konsole: run `rpm-ostree initramfs --disable`, then "
+        "Use an unchanged TGOS version. If this PC builds start files of its own, stop that in Terminal: run `rpm-ostree initramfs --disable`, then "
         "`rpm-ostree initramfs-etc --untrack-all`, then restart. If your disk is encrypted, have its passphrase ready first. The Advanced view says more.",
     "plymouthd (the boot splash) started before the capability drop and normally exits when the login screen appears: run tgos status again after logging in.":
         f"The PC hadn't finished starting yet. Press \"{AGAIN}\".",
@@ -188,14 +191,14 @@ PATTERNS = tuple((re.compile(p, re.S), to) for p, to in (
      r"the protected entry needs none of them\.", None),
     (r"The parameter [^\n]+? needs quotes, and a protected start must not have any: [^\n]+? Remove it with (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\. What it was for, such as "
      r"a laptop workaround, then does not work in Protected Gaming Mode\.",
-     "A start option with quotation marks was added to TGOS, and Protected Gaming Mode doesn't allow those. In Konsole, run `{cmd}`. Then restart. If you needed the option to make something work on this PC, that "
+     "A start option with quotation marks was added to TGOS, and Protected Gaming Mode doesn't allow those. In Terminal, run `{cmd}`. Then restart. If you needed the option to make something work on this PC, that "
      "won't work in Protected Gaming Mode anymore."),
     (r"Unmask the units \((?P<cmd>sudo systemctl unmask [^;)\n]+); remove any systemd\.mask= from the kernel command line\) and reboot into Protected Gaming Mode\.",
-     "A part of Protected Gaming Mode was switched off on this PC. In Konsole, run `{cmd}`. If the start option systemd.mask= was added, remove it. Then restart."),
+     "A part of Protected Gaming Mode was switched off on this PC. In Terminal, run `{cmd}`. If the start option systemd.mask= was added, remove it. Then restart."),
     (r"Reboot into Protected Gaming Mode and check `systemctl status [^`\n]+` and `journalctl -b -u tgos-protected-hardening\.service`\.",
      f"{START_AGAIN} {REPORT}"),
 ))
-OPTION = "A start option was added to TGOS that weakens the protection. In Konsole, run `{cmd}`. Then restart."
+OPTION = "A start option was added to TGOS that weakens the protection. In Terminal, run `{cmd}`. Then restart."
 _BY_LENGTH = sorted(SENTENCES, key=len, reverse=True)          # one sentence can stand inside a longer one
 
 
@@ -247,15 +250,15 @@ def needs_the_key(do: str) -> bool:
 # --- what is good to know: checks and notes that do not change the result ---------------------------------------------------------------------
 
 NEWEST_BIOS = "Install the newest BIOS from your PC or board maker's support page."
-FWUPD = ("On {} PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no such "
+FWUPD = ("On {} PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Terminal. If that finds nothing, there's no such "
          "update for this PC yet. A newer BIOS can include it too.")
 FWUPD, FWUPD_KEK = FWUPD.format("most"), FWUPD.format("many")
 # (check, status): (title, what it means, what to do). A status that is missing here is shown in the check's own words.
 CHECKS = {
-    ("SB-4", "warn"): ("The PC's list of withdrawn boot programs is old", "Boot programs with known flaws may still run.", "Install TGOS updates, and run `fwupdmgr update` in Konsole."),
+    ("SB-4", "warn"): ("The PC's list of withdrawn boot programs is old", "Boot programs with known flaws may still run.", "Install TGOS updates, and run `fwupdmgr update` in Terminal."),
     ("IO-2", "warn"): ("The memory protection isn't in its strictest setting", "For a brief moment, a device could still reach memory that it already gave back.", ""),
     ("K-7", "fail"): ("SELinux, the guard between programs, isn't active", "Someone switched it off. If a program gets taken over, it could do more harm.",
-                      "If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. If not, write "
+                      "If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. If not, write "
                       "`SELINUX=enforcing` in the file /etc/selinux/config. Then restart. Files that were written while it was off may need new labels."),
     ("K-8", "fail"): ("Programs sit in predictable places in memory", "That makes them easier to attack.",
                       "If you added the start options nokaslr or norandmaps, or changed kernel.randomize_va_space, undo that. Then restart."),
@@ -265,7 +268,7 @@ CHECKS = {
     ("SB-2", "warn"): ("A device was checked with a different kind of key", "While starting up, the PC checked a device, for example a graphics card, with a key that isn't meant for operating systems. "
                        "TGOS itself started the right way. Epic hasn't said whether it accepts that key.", ""),
     ("K-6", "warn"): ("A start option was added to TGOS", "The Advanced view names it and says what it does.",
-                      "If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. Then restart."),
+                      "If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. Then restart."),
 }
 REF_CODE = ("The security chip is missing a security fix", "Two flaws in the chip's software came out in August 2026. Someone with administrator rights on this PC could make the chip "
             "vouch for a key that's not in it, so an anti-cheat may turn this PC away.")
@@ -477,12 +480,16 @@ def _message(n, here: bool) -> Item:
         return Item(look, "The last check broke off", _technical(_here(n.text.removeprefix("The last check broke off: "))), again)
     if n.kind == "unreadable":
         return Item(look, "The saved result can't be read", _technical(_here(n.text)), again)
+    if n.kind.startswith("account "):
+        title, do = accounts.ADVICE[n.kind.removeprefix("account ")]
+        return Item(look, title, accounts.MEANS, f"What to do: {do}" + (f" Then press \"{AGAIN}\"." if here else ""))
     return Item(look, _here(n.text))
 
 
 def attention(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> tuple[list[Item], int, int]:
     """(the lines, how many of them are findings about this PC's checks, how many protections General mode has switched off)."""
-    out = [_message(n, m.source.kind not in ("file", "testing")) for n in m.notices if n.kind not in ("stale", "no_status")]
+    out = [_message(n, m.source.kind not in ("file", "testing")) for n in m.notices if n.kind not in ("stale", "no_status") and not n.kind.startswith("account ")]
+    last = [_message(n, True) for n in m.notices if n.kind.startswith("account ")]
     unproven = c.unproven
     roots = [i for i in _in_order(c.failed + c.open) if i not in unproven]
     off = [i for i in roots if _off(i, c)]
@@ -510,7 +517,7 @@ def attention(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> 
         ids = [i for i, w in unproven.items() if w == why]
         found.append(Item("unknown", f"{len(ids)} more {'check has' if len(ids) == 1 else 'checks have'} no proof yet",
                           f"That's because {why if len(ids) == 1 else why.replace('prove it', 'prove them')}. Fix that first, then check again. The Advanced view names {'it' if len(ids) == 1 else 'them'}."))
-    return out + found, count, sum(i in c.failed for i in off)            # K-10 is not compared there, and nothing of it is off
+    return out + found + last, count, sum(i in c.failed for i in off)            # K-10 is not compared there, and nothing of it is off
 
 
 PARTS = (
@@ -648,9 +655,12 @@ def counted(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
 
+SENT = re.compile(r"\b(?:[Ii]n|[Oo]pen) Terminal\b(?! [A-Z(])")          # not the name of the program that crashed, nor a game such as Terminal Velocity
+
+
 def help_for(said: str) -> list[tuple[str, str]]:
     """How to do what a page asks for with these words, in the order of the steps. A report says itself how to get to the BIOS settings."""
-    return [h for h, there in ((KONSOLE_HELP, "Konsole" in said), (BLUE_HELP, "enroll-secure-boot-key" in said), (BLUE_CHECKS, "--enable-validation" in said), (BIOS_HELP, "BIOS settings" in said and "keep tapping Del or F2" not in said),
+    return [h for h, there in ((TERMINAL_HELP, SENT.search(said)), (BLUE_HELP, "enroll-secure-boot-key" in said), (BLUE_CHECKS, "--enable-validation" in said), (BIOS_HELP, "BIOS settings" in said and "keep tapping Del or F2" not in said),
                                (REPORT_HELP, "eport it to TGOS" in said)) if there]
 
 
@@ -666,6 +676,7 @@ def build(m: DashboardModel) -> SimpleView:
     this = f"The {pc} in this file" if other else f"This {pc}"
     last = " when it was last checked" if old else ""
     met = v.state in ("met", "met_on_virtual_tpm") and not (c.failed or c.open)
+    count += met and any(n.kind.startswith("account ") for n in m.notices)         # no check asks about the account, so its line isn't counted among what a game may refuse
     needs = f"{counted(count, 'thing needs', 'things need')} your attention: see below." if count else ""
     refuse = "Until that's fixed, games that check this may refuse to start."
     now = " Check now to see where it stands."          # only with an old result, and a file is never called old
@@ -773,8 +784,9 @@ _KNOWN = re.compile("|".join([*(re.escape(x.strip()) for x in _BY_LENGTH), *(rx.
 
 
 # A report is read in a terminal too. On this page its reader has the dashboard open already.
-HERE = tuple((re.compile(p), to) for p, to in ((r"Open the TGOS Security Dashboard(?:, or run: ujust tgos-status)?[.:] [Ii]t says", "The Overview page says"),
-                                               (r" page of the TGOS Security Dashboard", " page"), (r"TGOS Security Dashboard(?:, or run: ujust tgos-status)?", "Overview page")))
+HERE = tuple((re.compile(p.replace("NAME", "TGOS Security(?: Dashboard)?")), to) for p, to in (                       # its name up to version 0.1.10 stands in older reports
+    (r"Open (?:the )?NAME(?:, or run: ujust tgos-status)?[.:] [Ii]t says", "The Overview page says"), (r" page of (?:the )?NAME", " page"),
+    (r"(?<![a-z,] )(?:The )?NAME(?:, or run: ujust tgos-status)?", "The Overview page"), (r"(?:the )?NAME(?:, or run: ujust tgos-status)?", "the Overview page")))
 
 
 def report_line(line: str) -> tuple[str, str]:
@@ -818,9 +830,9 @@ WHY_NOT = {                                                          # actions.O
     "password": "The system didn't allow it. It needs the password of an administrator on this PC. Try again, and type it carefully.",
     "blocked": f"{BLOCKED} Nothing was changed.",
     "lost": RESTORE,
-    "other": "The next start of this PC is another system, not TGOS. To go back to TGOS, run `sudo bootc rollback` in Konsole. Then restart.",
-    "loaded": "What's loaded for the next start isn't Protected Gaming Mode. The Updates page shows what it is. If it's TGOS, run `ujust tgos-restore-parameters` in Konsole. Then restart. If it's another system, `sudo rpm-ostree cleanup -p` drops it.",
-    "armed": f"{BLOCKED} General mode stays chosen for the next start. If you don't want that, run `sudo tgos mode protected` in Konsole.",
+    "other": "The next start of this PC is another system, not TGOS. To go back to TGOS, run `sudo bootc rollback` in Terminal. Then restart.",
+    "loaded": "What's loaded for the next start isn't Protected Gaming Mode. The Updates page shows what it is. If it's TGOS, run `ujust tgos-restore-parameters` in Terminal. Then restart. If it's another system, `sudo rpm-ostree cleanup -p` drops it.",
+    "armed": f"{BLOCKED} General mode stays chosen for the next start. If you don't want that, run `sudo tgos mode protected` in Terminal.",
 }
 RESTARTS = "Restarting now..."
 

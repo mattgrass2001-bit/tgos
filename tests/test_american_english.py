@@ -99,6 +99,28 @@ def test_a_program_that_cannot_be_read_is_told():
     assert "not read" in american.report("colour = (\n", "a.py")[0]
 
 
+# A French "connexion" or "utilisation" is not British English. What is in another language keeps its words; the English entry does not.
+WORD_LIST = ('.pragma library\nconst WORDS = {\n    en: ["The colour of the connexion."],\n    cs: ["Barva"],\n    de: ["Programme"],\n'
+             '    es: ["Color"],\n    fr: ["Connexion impossible", "Utilisation"],\n    pt_BR: ["x"],\n};\n'
+             'const NAMES = { fr: { "Only this screen": "Utiliser cet écran" } };\n')
+
+
+@pytest.mark.parametrize("name,before,after", [
+    ("words.js", WORD_LIST, WORD_LIST.replace("The colour of the connexion.", "The color of the connection.")),
+    ("a.py", '{"cs": "x", "da": "y", "de": "Programme", "es": "z", "fr": "Utilisation du disque"}  # the colour\n',
+             '{"cs": "x", "da": "y", "de": "Programme", "es": "z", "fr": "Utilisation du disque"}  # the color\n'),
+    ("a.desktop", "Name[fr]=Utilisation du disque\nName[de]=Programme\n# the colour\n", "Name[fr]=Utilisation du disque\nName[de]=Programme\n# the color\n"),
+    ("metadata.json", '{\n  "Description[fr]": "Utilisation du disque, connexion",\n  "Description": "The colour"\n}\n',
+                      '{\n  "Description[fr]": "Utilisation du disque, connexion",\n  "Description": "The color"\n}\n'),
+    ("a.yaml", 'de: the key of one entry\n# the colour\n', 'de: the key of one entry\n# the color\n'),
+    ("a.py", 'x = {"it": "the word it"}  # the colour\n', 'x = {"it": "the word it"}  # the color\n'),
+])
+def test_other_languages_keep_their_words(tmp_path, name, before, after):
+    (tmp_path / name).write_text(before, encoding="utf-8")
+    american.write(tmp_path)
+    assert (tmp_path / name).read_text(encoding="utf-8") == after
+
+
 def test_write_follows_a_heading_in_the_links_of_other_files(tmp_path):
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "a.md").write_text("## Behaviour\n\n## Behaviour\n")

@@ -414,6 +414,7 @@ def test_bazzites_rollback_and_rebase_helper_explains_the_tgos_way(tmp_path, arg
     r = subprocess.run(["bash", str(BRH), *args], stdin=subprocess.DEVNULL, capture_output=True, text=True)
     assert r.returncode == rc and "ujust tgos-updates hold" in r.stdout and "rpm-ostree" not in r.stderr, r.stdout + r.stderr
     assert "go back to the previous version:  run   ujust tgos-updates back   in a terminal, and restart;" in r.stdout    # E-170
+    assert "A rebase to another system's image would replace TGOS." in r.stdout and "also stays" not in r.stdout
 
 
 @linux
@@ -864,8 +865,9 @@ def test_a_pull_request_runs_the_image_builds_checks_and_gets_nothing_else():
     assert "secrets." not in json.dumps(check) and "github.token" not in json.dumps(check) and "TOKEN" not in json.dumps(check)
     assert job["strategy"]["matrix"] == JOBS["build"]["strategy"]["matrix"]
     runs = [s.get("run") for s in job["steps"]]
-    assert runs == [s.get("run") for s in JOBS["build"]["steps"] if "upload.sh" not in s.get("run", "")]
-    assert job["steps"][0] == JOBS["build"]["steps"][0] and job["steps"][-1]["env"]["MUST_MATCH"] == "0" and job["steps"][-1]["env"]["DEV"] == "0"
+    assert runs == [s.get("run") for s in JOBS["build"]["steps"] if "upload.sh" not in s.get("run", "")] + ["bash .github/scripts/window.sh"]                       # E-981: the dashboard's window
+    build = next(s for s in job["steps"] if "build.sh" in s.get("run", ""))
+    assert job["steps"][0] == JOBS["build"]["steps"][0] and build["env"]["MUST_MATCH"] == "0" and build["env"]["DEV"] == "0"
     assert check["concurrency"]["group"].startswith("tgos-image-check-") and check["concurrency"]["cancel-in-progress"] is True
     for step in job["steps"]:
         assert "${{" not in step.get("run", "")
@@ -887,7 +889,8 @@ def test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it():
         assert bool(gh_eval(job["if"], ctx)) is (name != "fork"), name
         group = check["concurrency"]["group"].replace("${{ github.ref }}", ctx["github.ref"])
         assert group not in (_gh("dev", WORKFLOW["concurrency"]["group"]), _gh("tag", WORKFLOW["concurrency"]["group"])), name
-    assert job["steps"][-1]["env"]["DEV"] == "0" and job["steps"][-1]["env"]["MUST_MATCH"] == "0"                    # the build id of a release, nothing compared yet
+    build = next(s for s in job["steps"] if "build.sh" in s.get("run", ""))
+    assert build["env"]["DEV"] == "0" and build["env"]["MUST_MATCH"] == "0"                                          # the build id of a release, nothing compared yet
     assert not [s for s in job["steps"] if "upload" in s.get("run", "") or "sign" in s.get("run", "")]
 
 

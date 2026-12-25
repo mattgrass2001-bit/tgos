@@ -72,6 +72,7 @@ A PC that is locked and falls asleep in the same moment may reach the program on
 ## What this does not do
 
 - **HID devices still reach the kernel**, with the parts that every keyboard needs. A device that says it is a keyboard can also type. The lock screen has to withstand that.
+- A rule of the base's took Razer keyboards away from the plain driver, and they were dead until the unlocking. That is repaired since 2026-12-24 ([E-921](../razer-while-locked/README.md)).
 - **Three drivers take whole devices**, not their parts, and the kernel's switch does not hold them back: `apple-mfi-fastcharge`, `usbip-host` (which takes a device only when somebody has named it) and the small part of `r8152` that chooses how a network adapter by
   Realtek works. The adapter itself waits like any other. This was read in the kernel's source and not tried.
 - The kernel itself still reads the description of every device, and `udev` still loads the driver's module. The module's own start runs, without a device. Root, and a program that may open the device's file, can still send some requests to a device that waits (the kernel checks only those that go to a part of

@@ -58,7 +58,7 @@ Open faults and residual risks are in [known-issues.md](known-issues.md).
 
 - **Boot chain.** Microsoft's UEFI CA, Fedora's shim, Fedora's signed GRUB, and the kernel and modules signed by Universal Blue,
   all byte for byte unchanged ([image](../image/README.md)). Since 0.1.9 TGOS builds its own initramfs, with a dracut module of
-  its own ([D-115](decisions.md#d-115)).
+  its own ([D-115](decisions.md#d-115)); from 0.9 on a second one brings the pictures of the start ([D-525](decisions.md#d-525)).
 - **Protected Gaming Mode**, the default start. Kernel parameters for lockdown, module signatures, kexec, the IOMMU and the BPF
   LSM ship in the image and are measured into the TPM at every start. A second boot entry, General (developer) mode, starts the
   same system without them. The measurements tell the two apart. Some parameters that tuning guides recommend
@@ -126,7 +126,7 @@ decisions, never for an exception. Please report a weakness in private ([SECURIT
 |---|---|
 | [src/tgos/](../src/tgos) | Agent, verifier, policy, TPM and event-log parsers, collectors, dashboard, tools for modes and boot entries, the games check |
 | [data/](../data) | Protected kernel parameters, well-known Secure Boot keys, reference digests of shim, GRUB, kernel and initrd, TPM manufacturers' roots, revoked TPM certificates, the update source, the game list |
-| [image/](../image), [packaging/](../packaging) | The bootc Containerfile, build and installer configuration; packaging of the dashboard |
+| [image/](../image), [packaging/](../packaging) | The bootc Containerfile, build and installer configuration; packaging of the dashboard, and TGOS's own look ([packaging/look](../packaging/look/README.md)) |
 | [lab/](../lab) | The test lab in one container: QEMU/KVM with OVMF Secure Boot and software TPMs, VM lifecycle, image and ISO builds, release build and test, tests with real games |
 | [tools/](../tools) | Tools for a user's PC (`check-windows-pc.py`, `switch-from-bazzite.py`, `write-usb.ps1`, `first-start-report.py` and others), for maintenance (reference values, TPM roots, key lists, the link check, `stall.py` that finds unit tests which depend on a quiet machine), and for other verifiers (`evidence-files.py`, `check-evidence-files.py`: TGOS's evidence as files for tpm2-tools, checked without TGOS's code) |
 | [.github/](../.github) | The workflows that build both images again, compare their digests with `release/tested-images.json`, sign them and move `stable` |
@@ -135,4 +135,4 @@ decisions, never for an exception. Please report a weakness in private ([SECURIT
 | [examples/](../examples) | For makers of games and anti-cheats: a game server and a player whose proof is tied to their connection ([one-pc-one-player.md](one-pc-one-player.md)) |
 | [research/](../research), [docs/](.) | Research R1 to R9 with sources; the documents listed above |
 | [evidence/](../evidence) | The raw output behind the results |
-| [LICENSE](../LICENSE), [NOTICE](../NOTICE) | The Apache License 2.0 ([D-098](decisions.md#d-098)), and the files that keep other terms. The names and logos of Fedora and Bazzite in the image are an open question ([KI-16](known-issues.md#open-decisions)) |
+| [LICENSE](../LICENSE), [NOTICE](../NOTICE) | The Apache License 2.0 ([D-098](decisions.md#d-098)), and the files that keep other terms. Where the image names Fedora and Bazzite is decided in [D-420](decisions.md#d-420); their logos in it are an open question ([KI-16](known-issues.md#open-decisions)) |

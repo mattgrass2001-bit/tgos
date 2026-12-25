@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Authors": [ { "Name": "TGOS" } ],
+        "Description": "Pictures of the open windows in one panel",
+        "Icon": "preferences-system-windows-switcher-thumbnail-grid",
+        "Id": "thumbnail_grid",
+        "License": "Apache-2.0",
+        "Name": "TGOS"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}

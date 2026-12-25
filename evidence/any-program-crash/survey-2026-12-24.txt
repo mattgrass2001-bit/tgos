@@ -1,0 +1,28 @@
+== 30 days, 2026-12-24
+units of Steam's games: 88 with a start: 88 with an end: 88 with both: 88
+lines: [('Started UNITN', 88), ('UNIT: Consumed Nmin Ns CPU time over Nmin Ns wall clock time, NG memory peakN', 42), ('UNIT: Consumed Ns CPU time over Ns wall clock time, NG memory peakN', 9), ('UNIT: Consumed Nh Nmin Ns CPU time over Nmin Ns wall clock time, NG memory peakN', 9), ('UNIT: Consumed Ns CPU time over Ns wall clock time, NM memory peakN', 6), ('UNIT: Consumed Nmin Ns CPU time over Nmin Ns wall clock time, NG memory peak, NM memory swap peakN', 4), ('UNIT: Consumed Nh Nmin Ns CPU time over Nmin Ns wall clock time, NG memory peak, NM memory swap peakN', 4), ('UNIT: Consumed Nms CPU time over Nmin Ns wall clock time, NM memory peakN', 2)]
+starts in Steam's log: 88 without a unit: 0 with more than one unit: 16 guests or found running: 0
+unit's start minus the log's (s): n=88 least=-59.6 middle=0.6 most=1.1 | unit's end minus the log's (s): n=88 least=-0.2 middle=0.4 most=1732.5
+units that no start in the log has: 0 | how long they ran (s): none
+Steam's log: 0 lines, unknown: 0 []
+Steam's log: 4221 lines, unknown: 657 [('[N-N-N N:N:N] SSGL: LONG indicates change to games list\r', 304), ('[N-N-N N:N:N] SSGL: change [N] LCT N->N\r', 76), ('[N-N-N N:N:N] SSGL: persona state flags\r', 45), ('[N-N-N N:N:N] SSGL: UI mode (N->N)\r', 36), ('[N-N-N N:N:N] Client version: N\r', 34), ('[N-N-N N:N:N] SSGL: local game data change [N]\r', 32), ('[N-N-N N:N:N] SSGL: change [N] NSCC N->N\r', 29), ('[N-N-N N:N:N] SSGL: change [N] WFI N->N\r', 29), ('[N-N-N N:N:N] SSGL: change [N] PCT -N->N\r', 28), ('[N-N-N N:N:N] SSGL: change [N] PCSer\r', 28), ('[N-N-N N:N:N] SSGL: change [N] LCT -N->N\r', 11), ('[N-N-N N:N:N] SSGL: Game server change [N]\r', 2)]
+Epic's logs: {'lines': 23732, 'with a time': 21515, 'EAC readiness': 7, 'EAC readiness, read': 7, 'Spawning game process': 9, 'Spawning game process, read': 9, 'Game session ended': 7, 'Game session ended, read': 7} without a time: [('... (last message repeated N times: DEBU', 1484), ('... (last message repeated N times so fa', 555), ('========================================', 14), ('... (last message repeated N times:  WAR', 12), (' Epic Games Launcher', 7), ('Session Start Date:   N-N-N N:N:N UTC', 7)]
+crashes of this account: 29 | written down after (s): n=29 least=0.3 middle=2.6 most=12.8
+  10  scope  P6  6  it ran in the background, in a terminal or in a container  
+   6  desktop entry  P9  5  goes on  
+   3  Flatpak  P2  11  goes on  
+   2  Flatpak  P8  6  goes on  
+   1  Flatpak  P1  11  goes on  
+   1  Flatpak  P3  5  goes on  
+   1  Plasma  P4  6  told  desktop
+   1  Steam's game  P5  11  a game's own report  
+   1  app scope  P6  6  goes on  
+   1  desktop entry  P7  11  a game's own report  
+   1  Steam's game  P10  6  a game's own report  
+   1  Flatpak  P3  6  goes on  
+days with something to tell: 1 | crashes of such programs on one day: n=1 least=1.0 middle=1.0 most=1.0
+  the crash was in: a library | last words: 0
+  the crash was in: a library | last words: 0
+  the crash was in: a library | last words: 0
+  the crash was in: a library | last words: 0
+  the crash was in: a library | last words: 1

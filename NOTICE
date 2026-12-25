@@ -33,6 +33,30 @@ source, and the README or record next to it names that source.
   generated from that list and carries the same notice.
 - tests/fixtures/shim/: Fedora 45's signed shim binaries (shim's own license).
 - evidence/fetched/: files fetched from third parties as evidence.
+- src/tgos/dashboard/icons/: outlines of line icons from Lucide 1.96.0
+  (https://lucide.dev), ISC license, some of them from Feather, MIT license
+  (src/tgos/dashboard/icons/LICENSE.lucide).
+- packaging/look/draw/lines.json: outlines of line icons from Lucide 1.96.0
+  (https://lucide.dev), ISC license, some of them from Feather, MIT license
+  (packaging/look/draw/LICENSE.lucide).
+- packaging/look/build/style/: our build of KDE's Breeze style, which is under
+  GPL-2.0-or-later and other licenses (LICENSES/ in the archive that
+  sources.txt names). Patches in patches/ are under the license of the file
+  that they change. qml/base.patch changes files of KDE's Kirigami,
+  qqc2-desktop-style and KCMUtils, and qml/whole/ holds changed files of
+  Plasma (plasma-desktop, plasma-workspace, polkit-kde-agent) and
+  xdg-desktop-portal-kde. Each file names its authors and its license at its
+  top: LGPL-2.0-only, LGPL-2.0-or-later, LGPL-3.0-only or the GPL.
+- packaging/look/files/usr/share/kxmlgui5/dolphin/dolphinui.rc: the bars and
+  menus of KDE's Dolphin 26.12.0, GPL-2.0-or-later, with our changes.
+- packaging/look/draw/adw-gtk3.css: the rules of the GTK 3 theme adw-gtk3 6.4
+  (https://github.com/lassekongo83/adw-gtk3), LGPL-2.1-or-later
+  (packaging/look/draw/LICENSE.adw-gtk3).
+- packaging/look/taskbar/ToolTipInstance.qml has parts of KDE Plasma's file of
+  the same name, LGPL-2.0-or-later, Copyright (C) the authors named in it. The
+  build of the image changes more files of KDE Plasma's task manager, which
+  are not in this repository, and writes a dated line into each; they keep
+  KDE's licenses (packaging/look/taskbar.py).
 - docs/upstream/patches/: drafts of patches for other projects. A patch for
   the Linux kernel is under the kernel's license, GPL-2.0-only, and so is the
   kernel test change evidence/upstream-iommu-2026-12-15/test-only-sleep.diff.
@@ -46,4 +70,5 @@ source, and the README or record next to it names that source.
 TGOS's images are built on Bazzite and Fedora, and hold their software under
 its own licenses. This notice covers the repository, not those images.
 Fedora's and Bazzite's names and logos are their owners' (docs/known-issues.md,
-KI-16).
+KI-16; docs/decisions.md, D-420). The files whose texts TGOS changes are
+listed in the image, in /usr/share/doc/tgos/changed-files.txt.

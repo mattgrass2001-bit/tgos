@@ -220,7 +220,7 @@ elif confirm "   There is no web browser yet. Install Firefox now (from Flathub,
     echo "   Firefox could not be installed now."
   fi
 fi
-BAZAAR="Open Bazaar (the store icon in the bar at the bottom), search for Firefox and install it"
+BAZAAR="Open the Store (Bazaar, the icon with a bag in the bar at the bottom), search for Firefox and install it"
 [[ -n "$browser" ]] || echo "   No web browser, so the sign-ins cannot open: $BAZAAR, then run this script again."
 
 bold "7. GitHub's command-line tool (gh)"

@@ -124,7 +124,7 @@ def me_version(pattern: str = "/sys/class/mei/mei*/fw_ver") -> tuple[int, int, i
 WHAT = ("Two flaws of the code that most TPM makers build on (CVE-2026-6726 and CVE-2026-6727, published on 2026-08-11) let a PC's "
         "administrator make its TPM vouch for a key that is not in it. Nobody can use them without administrator rights on the PC, but an "
         "anti-cheat may refuse a TPM that has them. ")
-KEY_FIRST = " Such an update can reset the TPM: if Windows with BitLocker is on this PC, have its recovery key ready first."
+KEY_FIRST = " Such an update can reset the TPM: have any BitLocker recovery key and disk passphrase ready first."
 AMD_LISTS = " AMD's notice lists processors by series; for one that is not in it, for example a desktop Ryzen 1000 or 2000, it names no repair."
 # Intel's notices ask for the maker's CSME update and name no BIOS. Boards before Intel's 800 series often have it as a download of its own
 # (for example ASUS: https://www.asus.com/global/support/faq/1047868/).

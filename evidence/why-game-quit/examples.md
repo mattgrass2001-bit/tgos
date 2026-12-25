@@ -50,7 +50,7 @@ Its anti-cheat, RICOCHET, only runs on Windows. That's most likely why the game 
 
 What you can do
 ---------------
-  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -109,7 +109,7 @@ Secure Boot isn't on. That's most likely why the game closed. You can turn it on
 
 What you can do
 ---------------
-  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -158,11 +158,11 @@ Fortnite closed after 14 seconds: this PC isn't fully set up for its anti-cheat
 ===============================================================================
 2026-12-16 05:03
 
-Epic's launcher found a problem with the memory protection (IOMMU) and "SomethingNew" on this PC. That's most likely why the game closed. Restart the PC and start the game again.
+Epic's launcher found a problem with the memory protection (IOMMU) and "SomethingNew" on this PC. That's most likely why the game closed. TGOS doesn't check all of that yet: look for an update on the Updates page, or ask Epic's support.
 
 What you can do
 ---------------
-  If restarting the PC doesn't help, ask the game's support, and send them the words that are quoted below.
+  The Updates page of TGOS Security says whether there's a newer TGOS. If it doesn't help, ask Epic's support about "SomethingNew", and send them the words that are quoted below.
 
 Details
 -------
@@ -212,7 +212,7 @@ The memory protection (IOMMU) isn't on. That's most likely why the game closed. 
 
 What you can do
 ---------------
-  How to turn on the memory protection (IOMMU): If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
+  How to turn on the memory protection (IOMMU): If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -307,7 +307,7 @@ Easy Anti-Cheat's Linux part didn't load. Start the game again. If a small windo
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -316,7 +316,7 @@ Details
   Epic doesn't publish what these numbers mean. The explanation above is from reports of other players.
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   (14 lines: Passed)
   Measured at 04:48 on 2026-12-16.
 ```
@@ -334,7 +334,7 @@ Easy Anti-Cheat's Linux part didn't load. Secure Boot isn't on. That's most like
 
 What you can do
 ---------------
-  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -380,11 +380,11 @@ Game X crashed after 70 seconds
 ===============================
 2026-12-16 05:04
 
-Easy Anti-Cheat had already let it start, so this looks like an ordinary crash. Start it again. If it keeps crashing, check the game's files in Steam.
+Easy Anti-Cheat had already let it start, so this looks like an ordinary crash. Start it again. If it keeps crashing, check the game's files in Steam. If you were just closing it, nothing's wrong: some games crash on the way out.
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -393,7 +393,7 @@ Details
   It ran from 05:03:44 to 05:04:54.
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   (14 lines: Passed)
   Measured at 04:48 on 2026-12-16.
 ```
@@ -407,13 +407,13 @@ Game X crashed after 70 seconds
 ===============================
 2026-12-16 05:04
 
-Start it again. If it keeps crashing, check the game's files in Steam. Also: the memory protection (IOMMU) isn't on. Easy Anti-Cheat needs that.
+Start it again. If it keeps crashing, check the game's files in Steam. If you were just closing it, nothing's wrong: some games crash on the way out. Also: the memory protection (IOMMU) isn't on. Easy Anti-Cheat needs that.
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
-  How to turn on the memory protection (IOMMU): If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
+  How to turn on the memory protection (IOMMU): If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -429,7 +429,7 @@ Details
 
 ## A crash at the end of an evening
 
-Reason from: recorded. Saved, no notice.
+Reason from: recorded. Saved, with a notice.
 
 ```
 Game X crashed after 3 hours
@@ -440,7 +440,7 @@ If you were just closing it, nothing's wrong: some games crash on the way out. I
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -466,7 +466,7 @@ That code usually means a crash. Start it again. If it keeps happening, check th
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
 
 Details
 -------
@@ -490,7 +490,7 @@ Easy Anti-Cheat had already let it start. Start it again. If it keeps happening,
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -636,11 +636,11 @@ Reason from: recorded. Saved, with a notice.
 =================================
 2026-12-16 05:04
 
-Start it again. If it keeps crashing, check the game's files in Steam.
+Start it again. If it keeps crashing, check the game's files in Steam. If you were just closing it, nothing's wrong: some games crash on the way out.
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -663,6 +663,10 @@ Reason from: recorded. Saved, with a notice.
 
 A file that it needs is most likely missing or damaged. Start it again. If that doesn't help, install the game again.
 
+What you can do
+---------------
+  If you use mods, switch them off first: they're often the reason, and installing the game again can remove them.
+
 Details
 -------
   It ran from 05:03:44 to 05:03:45 (1 second).
@@ -683,7 +687,7 @@ A file that it needs is most likely missing or damaged. Start it again. If that 
 What you can do
 ---------------
   This is the game's Linux version. To use its Windows version instead, open the game's Properties > Compatibility in Steam and choose a Proton version.
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
 
 Details
 -------
@@ -709,6 +713,7 @@ What you can do
 ---------------
   In Steam, open the game's Properties > Shortcut and check that its program is still in that place.
   Check that Proton is there: search for "Proton" in your Steam Library. If no version is installed, install one.
+  If you use mods, switch them off first: they're often the reason, and installing the game again can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -753,7 +758,7 @@ It left no error and no crash report. Start it again and watch for a message in 
 
 What you can do
 ---------------
-  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -766,7 +771,7 @@ Details
   Measured at 04:48 on 2026-12-16.
 ```
 
-## No reason found, for a game whose launcher runs in a Flatpak
+## No reason found, and the system's list of crashes can't be read
 
 Reason from: unknown. Saved, with a notice.
 
@@ -779,13 +784,13 @@ It left no error. Start it again and watch for a message in the game's own windo
 
 What you can do
 ---------------
-  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
 -------
   It ran from 05:03:44 to 05:03:58.
-  Its launcher runs as a Flatpak. TGOS can't see crashes of games in there.
+  TGOS couldn't read the system's list of crashes.
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
@@ -805,13 +810,13 @@ It left no error. Start it again and watch for a message in the game's own windo
 
 What you can do
 ---------------
-  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
 -------
   It ran from 05:03:44 to 05:03:58.
-  This account couldn't read the system's list of crashes.
+  TGOS couldn't read the system's list of crashes.
   These are TGOS's own security checks of this PC, not the game's.
   ? Not clear: "Only signed drivers can be loaded" (K-2)
   (14 lines: Passed)
@@ -830,7 +835,7 @@ It left no error and no crash report. Start it again and watch for a message in 
 
 What you can do
 ---------------
-  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -855,7 +860,7 @@ Start it again. If it keeps happening, check the game's files in Steam. If you c
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -880,7 +885,7 @@ The publisher hasn't turned on Linux support for its anti-cheat, Easy Anti-Cheat
 
 What you can do
 ---------------
-  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -929,8 +934,8 @@ Its anti-cheat, RICOCHET, only runs on Windows. That's most likely why the game 
 
 What you can do
 ---------------
-  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
-  On Windows, this game (or a part of it) also needs a security chip (TPM 2.0). That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first here too. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
+  On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  On Windows, this game (or a part of it) also needs a security chip (TPM 2.0). That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first here too, and keep an encrypted disk's passphrase ready. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -940,7 +945,7 @@ Details
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
   ✘ Failed: No working TPM 2.0 security chip was found (TPM-1).
   ✘ Failed: Secure Boot is off or not set up (SB-1).
-  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first here too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart. TGOS can only check this once the security chip (TPM) works.
+  ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first here too, and keep an encrypted disk's passphrase ready. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart. TGOS can only check this once the security chip (TPM) works.
   ? Not proven, because without the security chip (TPM) nothing can prove it: "The start of the PC was recorded in the security chip" (MB-1)
   ? Not proven, because without the security chip (TPM) nothing can prove it: "Only signed drivers can be loaded" (K-2)
   ? Not proven, because without the security chip (TPM) nothing can prove it: "The kernel is locked against changes from the start (lockdown)" (K-3)
@@ -968,7 +973,7 @@ General mode switches off protections that Easy Anti-Cheat needs. That's most li
 
 What you can do
 ---------------
-  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -1015,7 +1020,7 @@ Game X closed after 14 seconds: its anti-cheat needs Secure Boot
 ================================================================
 2026-12-16 05:03
 
-Secure Boot isn't on. That's most likely why the game closed. Open the TGOS Security Dashboard and press "Check now". The Overview page then says what to do.
+Secure Boot isn't on. That's most likely why the game closed. Open TGOS Security and press "Check now". The Overview page then says what to do.
 
 Details
 -------
@@ -1061,7 +1066,7 @@ That's 3 times in a row. It left no error and no crash report. Start it again an
 
 What you can do
 ---------------
-  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -1086,7 +1091,7 @@ That can be why the game closed. Start it again. If it keeps happening, check th
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -1153,7 +1158,7 @@ It left no error and no crash report. Start it again and watch for a message in 
 
 What you can do
 ---------------
-  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -1176,6 +1181,10 @@ Game X crashed after 14 seconds
 
 This looks like an ordinary crash, not like a failed security check. Start it again. If it keeps crashing, install the game again.
 
+What you can do
+---------------
+  If you use mods, switch them off first: they're often the reason, and installing the game again can remove them.
+
 Details
 -------
   The game's launcher recorded the crash (signal 11: the program used a wrong memory address).
@@ -1188,7 +1197,7 @@ Details
 
 ## A crash an hour after Easy Anti-Cheat had not reached its server
 
-Reason from: recorded. Saved, no notice.
+Reason from: recorded. Saved, with a notice.
 
 ```
 Game X crashed after 67 minutes
@@ -1199,7 +1208,7 @@ If you were just closing it, nothing's wrong: some games crash on the way out. I
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -1225,8 +1234,8 @@ Game X closed after 50 minutes: the graphics card stopped responding
 
 What you can do
 ---------------
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1253,8 +1262,8 @@ Game X closed after 5 minutes: the graphics card stopped responding
 
 What you can do
 ---------------
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1282,8 +1291,8 @@ Reason from: recorded. Saved, with a notice.
 What you can do
 ---------------
   If the screen stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1310,7 +1319,7 @@ Start it again. If it keeps happening, check the game's files in Steam. If you c
 
 What you can do
 ---------------
-  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity.
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
   Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
 
 Details
@@ -1338,11 +1347,138 @@ It shut down normally, by its own log. Start it again and watch for a message in
 What you can do
 ---------------
   If there's no message, install the game again.
+  If you use mods, switch them off first: they're often the reason, and installing the game again can remove them.
 
 Details
 -------
   It ran from 05:03:44 to 05:04:14.
   A process that was left over crashed at 05:53:34.
+  Easy Anti-Cheat left no message for this start.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## The part of the desktop that shows the game crashed
+
+Reason from: recorded. Saved, with a notice.
+
+```
+Game X closed after 50 minutes: a part of the desktop crashed
+=============================================================
+2026-12-16 05:53
+
+2 seconds before that, the part of the desktop that shows Steam and most games (Xwayland) crashed, and the game lost its window. The desktop starts it again by itself, so just start the game again. If it keeps happening, restart the PC.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+
+Details
+-------
+  The system recorded that crash at 05:53:42.
+  It ran from 05:03:44 to 05:53:44.
+  Its launcher noted the code 1. A normal end is 0.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## The game crashed while it was cleaning up, after its work
+
+Reason from: recorded. Saved, no notice.
+
+```
+Game X crashed while it was closing
+===================================
+2026-12-16 05:05
+
+The game had already finished when it hit an error, so there's nothing you need to do. If it closed while you were playing, start it again. If it keeps happening, check the game's files in Steam.
+
+What you can do
+---------------
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+  Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
+
+Details
+-------
+  The system recorded the crash (signal 11: the program used a wrong memory address).
+  It ran from 05:03:44 to 05:05:14 (90 seconds).
+  Easy Anti-Cheat left no message for this start.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## The program around the game crashed, which a player puts there
+
+Reason from: recorded. Saved, with a notice.
+
+```
+Game X closed after 90 seconds: "gamescope-wl" crashed
+======================================================
+2026-12-16 05:05
+
+"gamescope-wl", which runs around the game, crashed and took the game with it. If you were just closing it, nothing's wrong. If not, start it again. If it keeps happening, try it without that: in Steam, open the game's Properties > General and look at its launch options.
+
+Details
+-------
+  The system recorded the crash of "gamescope-wl" (signal 11: the program used a wrong memory address).
+  It ran from 05:03:44 to 05:05:14.
+  Easy Anti-Cheat left no message for this start.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## The rest of a game that had crashed was stopped with Steam's button
+
+Reason from: recorded. Saved, no notice.
+
+```
+Game X closed after 11 minutes: a part of it had crashed
+========================================================
+2026-12-16 05:14
+
+What was left of it was closed after that. Start it again. If it keeps happening, check the game's files in Steam.
+
+What you can do
+---------------
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+  Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
+
+Details
+-------
+  It ran from 05:03:44 to 05:14:24.
+  One of its processes crashed at 05:10:24. That can also have been a helper that the game doesn't need.
+  Its launcher noted the code 143. A normal end is 0.
+  Easy Anti-Cheat left no message for this start.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## Steam's log has no exit code, and the PC records no crashes
+
+Reason from: unknown. Saved, with a notice.
+
+```
+Game X closed after 40 seconds without saying why
+=================================================
+2026-12-16 05:04
+
+Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+  Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
+
+Details
+-------
+  It ran from 05:03:44 to 05:04:24.
+  Recording crashes is switched off on this PC.
+  Steam didn't write down how it ended.
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
@@ -1368,8 +1504,8 @@ What you can do
 ---------------
   If Game X is frozen, close it with Alt+F4 and start it again. If it doesn't close, press Stop in Steam, or say yes if the system asks whether to end it. The same goes for any other program that froze or closed.
   This can happen once in a while on any system, and you don't need to fix anything.
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1397,8 +1533,8 @@ What you can do
 ---------------
   Save what you can in other programs.
   Restart the PC before you play again. If the screen stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1426,8 +1562,8 @@ What happened
 What you can do
 ---------------
   This can happen once in a while on any system, and you don't need to fix anything.
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
@@ -1455,12 +1591,285 @@ What happened
 What you can do
 ---------------
   If the screen ever stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. Pressed again, the keys restart it at once, and what's not saved is lost. If they do nothing, hold the power button.
-  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
-  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
 Details
 -------
   At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
   Its last line about it: "GPU Recovery Failed: -110".
   The driver named the program whose work it stopped. Its name isn't shown here, because the program can have been another person's.
+```
+
+## Any program that crashes (from here on: programs, not games)
+
+```
+Kate crashed
+============
+2026-12-16 05:04
+
+It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, restart the PC. If you were just closing it, nothing's wrong.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+```
+
+## The same program on a third day: the last notice about it
+
+```
+Kate crashed
+============
+2026-12-16 05:04
+
+It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, restart the PC. For the next two weeks, crashes like this only show up under Problems.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+```
+
+## A program that had finished, and crashed while it cleaned up (saved, no notice)
+
+```
+Kate crashed while closing
+==========================
+2026-12-16 05:04
+
+It had already finished when it hit an error at 05:04, so there's nothing you need to do. If it closed while you were using it, start it again. If it keeps happening, restart the PC.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+```
+
+## The same program again, inside the graphics driver, with its last words
+
+```
+Kate crashed again
+==================
+2026-12-16 05:04
+
+It hit an error inside the graphics driver at 05:04 and had to stop. That's the second time in a day. Start it again. If it keeps crashing, restart the PC. If you were just closing it, nothing's wrong.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The crash was in "libgallium-26.1.4.so", a part of the graphics driver.
+  Before it crashed, it wrote: "terminate called after throwing an instance of 'std::bad_alloc'".
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+```
+
+## A game that a launcher started which TGOS doesn't know
+
+```
+"Celeste.bin.x86_64" crashed
+============================
+2026-12-16 05:04
+
+Lutris had started it. It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong.
+
+What you can do
+---------------
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "~/Games/Celeste/Celeste.bin.x86_64".
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+```
+
+## A program, and the graphics card had stopped responding
+
+```
+Kate crashed: the graphics card stopped responding
+==================================================
+2026-12-16 05:04
+
+Just before that, the card stopped responding, and the driver restarted it. That's most likely why it crashed. Start it again: this can happen once in a while, and you don't need to fix anything.
+
+What you can do
+---------------
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
+  Its last line about it: "GPU reset(1) succeeded!".
+  It named the program whose work it stopped: "kwin_wayland". That's no proof of a fault in it: the game, the driver or the card itself can be the cause.
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+```
+
+## A program, and the PC's memory was full
+
+```
+Kate crashed: the PC's memory was full
+======================================
+2026-12-16 05:04
+
+Just before that, the system had to close "chrome" because the PC's memory (RAM) was full. That's most likely why it crashed. Before you start it again, close programs you don't need, web browsers first.
+
+What you can do
+---------------
+  To see which programs use the most memory, open System Monitor from the app menu.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+```
+
+## A program, and the PC had just woken up
+
+```
+Kate crashed right after the PC woke up
+=======================================
+2026-12-16 05:04
+
+Some programs can't go on after the PC has slept. That's most likely why it crashed. Just start it again.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+```
+
+## A program, and the disk is full
+
+```
+Kate crashed: the disk is full
+==============================
+2026-12-16 05:04
+
+There's no room left on the disk. That's most likely why it crashed. Make some room, for example by uninstalling a game you don't play. Then start it again.
+
+Details
+-------
+  05:04:34: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+```
+
+## Two programs within seconds
+
+```
+Kate and "My tool" crashed
+==========================
+2026-12-16 05:04
+
+Kate and "My tool" crashed within seconds of each other, at 05:04. That can have one common cause, such as the desktop or the graphics driver. Start them again. If it keeps happening, restart the PC.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+
+Details
+-------
+  05:04:34: the system recorded the crash of Kate (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kate".
+  05:04:35: the system recorded the crash of "My tool" (signal 11: the program used a wrong memory address).
+  The technical record: run coredumpctl info 4000 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+```
+
+## The desktop, and what went with it
+
+```
+The desktop crashed and came back
+=================================
+2026-12-16 05:04
+
+The program that draws all windows (KWin) crashed at 05:04, and the system started it again. Kate and "My tool" went with it. Start them again, and check that your last changes were saved.
+
+What you can do
+---------------
+  If it keeps happening, restart the PC.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+
+Details
+-------
+  05:04:36: the system recorded the crash of kwin_wayland (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/kwin_wayland".
+  05:04:34: the system recorded the crash of Kate (signal 6: the program gave up by itself).
+  05:04:35: the system recorded the crash of "My tool" (signal 11: the program used a wrong memory address).
+  The technical record: run coredumpctl info 4002 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+```
+
+## The part of the desktop that shows Steam and games
+
+```
+A part of the desktop crashed: Steam and games may have closed
+==============================================================
+2026-12-16 05:04
+
+The part that shows Steam, most games and some other programs (Xwayland) crashed at 05:04. Programs that use it close with it. Just start them again.
+
+What you can do
+---------------
+  If it keeps happening, restart the PC.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+
+Details
+-------
+  05:04:36: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/Xwayland".
+  The technical record: run coredumpctl info 4002 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+```
+
+## The taskbar
+
+```
+The taskbar crashed and came back
+=================================
+2026-12-16 05:04
+
+The program behind the taskbar and the wallpaper crashed at 05:04, and the system started it again. Your open programs keep running, so there's nothing you need to do.
+
+What you can do
+---------------
+  If it keeps happening, restart the PC.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+
+Details
+-------
+  05:04:36: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/plasmashell".
+  The technical record: run coredumpctl info 4002 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
 ```

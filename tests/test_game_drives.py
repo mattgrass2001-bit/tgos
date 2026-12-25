@@ -141,6 +141,24 @@ def test_read_only_is_found_in_the_mount_options_and_in_the_file_system_options(
         assert done.returncode == 1 and "mounted read-only" in done.stdout and "READ-ONLY" in done.stdout, (opts, sup, done.stdout)
 
 
+@pytest.mark.parametrize("fstype", ["ntfs3", "ntfs-3g", "fuseblk"])
+def test_a_read_only_windows_drive_says_first_that_windows_did_not_let_go_of_it(box, fstype):
+    """Fast Startup is on by default: TGOS opens such a drive read-only, and nothing else said why (IN-24)."""
+    for opts, sup in (("ro,relatime", "rw"), ("rw,relatime", "ro")):
+        done = box.run([box.lib], [mount_line(str(box.real), fstype, opts, sup)])
+        assert done.returncode == 1 and levels(done.stdout) == ["PROBLEM", "PROBLEM"], done.stdout
+        first = next(l for l in done.stdout.splitlines() if l.startswith("  PROBLEM: "))
+        assert "did not let go of it" in first and "Fast Startup" in first and "hibernation" in first and "Start Windows" in first and "Do not force" in first, done.stdout
+        assert "pulled out of a running Windows" in first and "eject it there" in first, done.stdout
+        assert done.stdout.count("mounted read-only") == 1, done.stdout
+
+
+@pytest.mark.parametrize("fstype", ["ext4", "btrfs", "exfat"])
+def test_a_read_only_drive_that_is_not_windows_own_does_not_blame_windows(box, fstype):
+    done = box.run([box.lib], [mount_line(str(box.real), fstype, "ro,relatime")])
+    assert "mounted read-only" in done.stdout and "Fast Startup" not in done.stdout and "did not let go" not in done.stdout, done.stdout
+
+
 def test_noexec_is_a_problem_and_nosuid_is_not(box):
     done = box.run([box.lib], [mount_line(str(box.real), "ext4", "rw,nosuid,nodev,noexec,relatime")])
     assert done.returncode == 1 and "`noexec`" in done.stdout and "noexec" in done.stdout.split("Drive:")[1].splitlines()[0]

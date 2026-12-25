@@ -21,7 +21,9 @@ import sys
 import tarfile
 import threading
 import time
+import time as real_time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -29,7 +31,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from test_ask_first import Net
 from test_failed_updates import NORMAL, dep, grub_says
 from test_failed_updates import module as failed_updates
-from tgos import cli, gamelogs, graphics
+from tgos import bootentries, cli, gamelogs, graphics
 from tgos.verifier.service import canonical
 
 REPO = Path(__file__).resolve().parents[1]
@@ -69,7 +71,7 @@ def test_no_name_of_the_lab_stands_for_two_things():
 def test_every_case_that_the_page_leaves_to_a_vm_has_a_place():
     page = {no: (where, state) for no, where, state in rows()}
     assert len(page) > 90
-    here = {no for _, numbers, *_ in [*ec.CASES.values(), *ic.CASES.values(), *kc.CASES.values()] for no in numbers if not no.startswith(("KI-", "D-"))}
+    here = {no for _, numbers, *_ in [*ec.CASES.values(), *ic.CASES.values(), *kc.CASES.values()] for no in numbers if not no.startswith(("KI-", "D-", "IN-"))}
     assert here <= set(page) and set(ec.BY_HAND) <= set(page), "a number that the page does not have"
     assert not here & set(ec.BY_HAND)
     left = {no for no, (where, state) in page.items() if "V" in where and not state.startswith(("**shown**", "**open**"))}
@@ -1064,7 +1066,7 @@ class Dry(ec.Edge):
     def qmp(self, command, **arguments):
         self.asked.append((command, arguments))
         self.awake = self.awake or command in ("send-key", "set_link")
-        if isinstance(self.disks, (DeadScreen, TwoKeyboards, Told)):
+        if isinstance(self.disks, (DeadScreen, TwoKeyboards, Told, Startup)):
             self.disks.qmp(command, **arguments)
         if hasattr(self.disks, "key") and command == "send-key":
             self.disks.key(arguments["keys"][0]["data"])
@@ -2377,6 +2379,16 @@ class Desk:
             return 0, PAGES[next((x for x in self.lacks if x in PAGES), "")]
         if command == ec.ANNOUNCEMENTS:
             return 0, "1 notify-send" if "a quiet login" in self.lacks else ""
+        if command == ec.THE_NAME:
+            return 0, "TGOS 0.9.0 pre-release"
+        if command == ec.THE_GREETING:
+            return 0, "Welcome to Bazzite" if "a greeting" in self.lacks else "Welcome to TGOS Handbook of Bazzite, which TGOS is built on"
+        if command == "/usr/libexec/bazzite-fetch-image":
+            return 0, "TGOS 0.9.0 " if "its number" in self.lacks else "TGOS 0.9.0 pre-release "
+        if command == ec.THE_ABOUT_PAGE:
+            return 0, "Name=TGOS|Variant=" + ("Desktop Edition" if "its credit" in self.lacks else "Version 0.9.0 pre-release, built on Bazzite 45 Desktop Edition")
+        if command == ec.THE_NEWS:
+            return 0, "" if "news" in self.lacks else "<title>TGOS 0.1.10</title> <title>TGOS 0.1.9</title>"
         if command == ec.THE_KEY_REMAPPER:
             return 0, "active not there" if "a rule that sees the service" in self.lacks else "active there"
         if command == ec.THE_SEAL:
@@ -2390,7 +2402,7 @@ A_PAGE = ["This virtual machine passed the checks", "It passed all 15 security c
 PAGES = {"": "\n".join(A_PAGE), "a page": "Traceback (most recent call last):\nImportError: x", "an answer": "\n".join(["This virtual machine couldn't be checked", "x", *A_PAGE[2:4], "[notes]"]),
          "calm notes": "\n".join([*A_PAGE[:-1], "  warn: Security fixes | y"]), "calm parts": "\n".join([*A_PAGE[:4], "  fail: Secure Boot | It's off.", *A_PAGE[5:]]),
          "nothing to do": "\n".join([*A_PAGE[:3], "  warn: Restart the PC | An update waits.", *A_PAGE[3:]]), "a word about the seal": "\n".join([*A_PAGE[:-2], A_PAGE[-1]])}
-DESKS = ("a-start-without-warnings", "a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
+DESKS = ("a-start-without-warnings", "the-system-says-its-own-name", "a-start-without-a-monitor", "two-protons-at-once", "another-person-at-the-screen", "the-sound-devices-go", "hours-at-the-screen-for-the-key")
 
 
 @pytest.mark.parametrize("name, lacks, said", [
@@ -2409,6 +2421,10 @@ DESKS = ("a-start-without-warnings", "a-start-without-a-monitor", "two-protons-a
     ("a-start-without-warnings", "calm notes", "the page has nothing to warn of:   warn: Security fixes | y"),
     ("a-start-without-warnings", "calm parts", "the page has nothing to warn of:   fail: Secure Boot | It's off."),
     ("a-start-without-warnings", "nothing to do", "the page has nothing to warn of:   warn: Restart the PC | An update waits."),
+    ("the-system-says-its-own-name", "a greeting", "the greeting in a terminal: Welcome to Bazzite"),
+    ("the-system-says-its-own-name", "its number", "`fastfetch` calls the image 'TGOS 0.9.0 ', and it is TGOS 0.9.0 pre-release"),
+    ("the-system-says-its-own-name", "its credit", "the page About this System: Name=TGOS|Variant=Desktop Edition"),
+    ("the-system-says-its-own-name", "news", "at the address of the updater's news: nothing"),
     ("two-protons-at-once", "a Proton of its own", "each with a Wine of its own"),
     ("another-person-at-the-screen", "a program that goes on", "and the program goes on drawing"),
     ("another-person-at-the-screen", "a lock that opens", "the first person is at the screen again, in the same desktop: Class=user LockedHint=yes"),
@@ -2548,21 +2564,1167 @@ def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkey
     assert "${LAB_NET:+,$LAB_NET}" in (REPO / "lab/vm-start.sh").read_text()
 
 
+class Look:
+    """The desktop with TGOS's own look, as a screen reader finds it. LACKS: what of it did not come."""
+
+    MENU = "button|Hades|Steam||", "button|Portal|Steam||", "button|Files|||", "button|Settings|||", "button|All apps|||", "button|Power|||"
+    PANEL = "slider|Audio Volume|||", "button|Sound|Line Out||", "button|Network|Wired||", "check box|Do Not Disturb||{}|", "check box|Dark Mode||{}|"
+    PAGES = {"Sound": ("button|Back|||", "check box|Line Out||on|", "button|Settings|||"), "Network": ("button|Back|||", "label|Wired|||", "button|Settings|||")}
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.lacks, self.shows, self.light, self.locked, self.old = lacks, (1280, 800), False, False, False
+        self.open, self.quiet, self.volume, self.kdes, self.typed = "", False, "0.62", False, ""
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
+        monkeypatch.setattr(v, "click", lambda x, y: setattr(self, "open", "" if "the status panel" in lacks else "panel"))
+        monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.keys(names))
+
+    def size(self, width, height):
+        self.shows = (1920, 1080) if "a big screen" in self.lacks and width > 1920 else (width, height)
+
+    def keys(self, names):
+        self.typed = "" if names == ("meta_l",) else self.typed + "".join(names).replace("spc", " ")
+        self.open = {("meta_l",): "menu", ("esc",): self.open if "a panel that closes" in self.lacks else ""}.get(names, self.open)
+
+    def reader(self, name, value):
+        if not name:
+            lines = {"": (), "menu": self.MENU[2 if "the games" in self.lacks else 0:], "all apps": ("button|Pinned|||", "button|Archives|||")[:1 if "all apps" in self.lacks else 2],
+                     "panel": [x.format("on" * (self.quiet if "Disturb" in x else not self.light)) for x in self.PANEL]}
+            if self.typed == "global theme" and "the page that the help names" not in self.lacks:
+                return "button|Global Theme|||"
+            return "\n".join(("button|Start|||", *(self.PAGES.get(self.open) or lines[self.open])))
+        if name in self.PAGES and name not in self.lacks and self.open == "panel":
+            self.open = name
+        elif name == "Back" and "a way back" not in self.lacks:
+            self.open = "panel"
+        elif name in ("All apps", "Pinned"):
+            self.open = "all apps" if name == "All apps" else "menu"
+        elif name == "Do Not Disturb" and "quiet" not in self.lacks:
+            self.quiet = not self.quiet
+        elif name == "Dark Mode" and "the switch for dark" not in self.lacks:
+            self.light = not self.light
+        elif value and "the volume" not in self.lacks:
+            self.volume = f"0.{value}"
+        return "True"
+
+    def ssh(self, command):
+        if asked := re.fullmatch(r"python3 -W ignore ~/lab-reader.py ?(?:'(.*)'|(\w*)) ?(\d*)", command):
+            return 0, self.reader(asked[1] or asked[2], asked[3])
+        if "plasma-org.kde.plasma.desktop-appletsrc" in command and "base64 -d" in command:
+            self.old = True
+        if "--resetLayout" in command and "the way back" not in self.lacks:
+            self.kdes = "breezedark" in command
+            self.old = self.old and not self.kdes
+        if "plasma-apply-lookandfeel" in command:
+            self.light = "org.tgos.light" in command and "light" not in self.lacks
+            return 0, ""
+        if command == ec.THE_BAR and self.kdes:
+            return 0, "bottom | 44 | fill | true | kickoff pager icontasks marginsseparator systemtray digitalclock showdesktop"
+        if command == ec.THE_BAR:
+            lacks = "the bar" in self.lacks or "the bar in light" in self.lacks and self.light or "the bar of an old account" in self.lacks and self.old
+            return 0, "bottom | 46 | fill | false | kickoff pager icontasks" if lacks else ec.BAR
+        if "before-tgos-look" in command:
+            return 0, "0\n1" if "the old pins" in self.lacks else "1\n1"
+        if "wpctl" in command:
+            return 0, f"Volume: {self.volume}"
+        if command.endswith(" Inhibited"):
+            return 0, f"b {'true' if self.quiet else 'false'}"
+        if "--group $1" in command:
+            return 0, "\n".join(["TGOSDark", "breeze-dark" if "icons" in self.lacks else "TGOS-Dark", "org.tgos.dark.desktop", "Adwaita Sans,10,-1,5,400,0,0,0,0,0", "tgos"])
+        if command.startswith("kreadconfig6 --file kdeglobals"):
+            return 0, "TGOSLight" if self.light else "TGOSDark"
+        if "-t plasmashell -t ksplashqml" in command:
+            return 0, "      1 file:///usr/share/plasma/look-and-feel/org.tgos.dark.desktop/contents/splash/Splash.qml:3: Cannot open image" if "a picture of the splash" in self.lacks else ""
+        if "-p NRestarts --value plasma-plasmashell.service" in command:
+            return 0, "Thu 2026-12-24 18:35:01 UTC 2101 1000 1000 SIGSEGV present /usr/bin/plasmashell 9.1M" if "a desktop that stays" in self.lacks else ""
+        if "isEffectLoaded blur" in command:
+            return 0, "false" if "glass" in self.lacks else "true"
+        if command == "pgrep -x konsole":
+            return int("a menu for the keyboard" in self.lacks), ""
+        if command == "pgrep -x ark":
+            return int("a menu for the fast" in self.lacks), ""
+        if "loadedEffects" in command:
+            return 0, json.dumps({"type": "as", "data": ["blur", "scale", "squash", "slidingpopups", "fadingpopups", *["maximize"] * ("movement" not in self.lacks)]})
+        if re.match(r"sudo loginctl (un)?lock-sessions", command):
+            self.locked = "unlock" not in command
+            return 0, ""
+        if command.endswith("-p Class -p LockedHint"):
+            return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass=user"
+        if "-x plasmashell" in command:
+            return 0, "100"
+        return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the bar", "one floating bar in the order of the design"), ("icons", "the account has the look's settings"), ("light", "light is chosen"), ("the bar in light", "the bar is the same in light"),
+    ("a big screen", "the bar is on a screen of 3840x2160 points: 1920x1080"), ("glass", "KWin blurs what is behind the bar"), ("the games", "the start menu shows the games that were played last"),
+    ("movement", "but not by maximize"), ("a menu for the fast", "a fast typist gets the program"), ("all apps", "every program is in the list of all apps"), ("a menu for the keyboard", "with the keyboard alone"), ("the status panel", "a click on the signs in the bar opens the status panel"),
+    ("the volume", "the volume is what the slider says"), ("quiet", "Do Not Disturb goes on and off"), ("Sound", "the page Sound"), ("Network", "the page Network"), ("a way back", "and back"),
+    ("the switch for dark", "a press on Dark Mode gives TGOSLight"), ("a panel that closes", "Escape closes the panel"), ("a picture of the splash", "the desktop has nothing to say against the look's files"),
+    ("a desktop that stays", "no program of the desktop has crashed"), ("the bar of an old account", "its panel is the floating bar"), ("the old pins", "what was pinned there stays"),
+    ("the page that the help names", "the start menu finds the page of the settings"), ("the way back", "KDE's own desktop comes back when somebody chooses it"),
+])
+def test_a_desktop_without_a_part_of_the_look_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Look(v, monkeypatch, lacks)
+    ec.CASES["the-look-on-the-desktop"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+class WaysIn:
+    """The sign-in screen and the lock, as the case finds them: who is in front of which page. LACKS: what does not work there."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.v, self.lacks, self.shows, self.start, self.greeter = v, lacks, (1280, 800), 1, 100
+        self.said, self.at, self.who, self.front, self.inside = {"sign-in": [], "lock": [], "power": []}, "sign-in", "tgos", "tgos", []
+        self.ends = ":"
+        self.gone, self.hung, self.wrong, self.letters, self.password, self.keyboard, self.asked, self.rounds, self.old, self.language = False, False, 0, "", {}, False, "", 0, "", "en_US"
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
+        monkeypatch.setattr(v, "another_start", lambda old: None)
+        monkeypatch.setattr(v, "click", self.click)
+        monkeypatch.setattr(v, "start", lambda *a, **kw: self.turned_on())
+        monkeypatch.setattr(ec, "typed", lambda v, text: self.types(text))
+        monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.types("") if names == ("ret",) else None)
+
+    def size(self, width, height):
+        self.shows = (1920, 1080) if "four screens" in self.lacks and height > 1920 else (width, height)
+
+    def turned_on(self):
+        self.gone = False                                                         # what a case lays over the files lies in memory
+        self.comes("sign-in")
+
+    def comes(self, page):
+        kdes = self.gone and "a way back" not in self.lacks or f"the page {page}" in self.lacks
+        if not (self.gone and "a way back" in self.lacks):
+            self.said[page].append("KDE's own page" if kdes else "the page stands")
+        if page == "sign-in":
+            self.at, self.greeter, self.keyboard, self.asked = "sign-in", self.greeter + 1, False, ""
+
+    def click(self, x, y):
+        if (x, y) == (1828, 1030):
+            self.keyboard = not self.keyboard and "the keys on the screen" not in self.lacks
+        elif (x, y) == (1348, 1036):
+            self.keyboard = "keys that go away" in self.lacks
+        elif (x, y) == (1870, 1030):
+            self.asked = "menu"
+        elif (x, y) == (1790, 934) and self.asked == "menu":
+            self.asked = "question"
+            if not self.inside or "the question" in self.lacks:
+                self.start += 1
+
+    def types(self, text):
+        if self.asked == "restart" and "a restart with Return" not in self.lacks:
+            self.start, self.asked = self.start + 1, ""
+        right = {"lab-open": "", "lab-free": ""}.get(self.who, self.password.get(self.who, ec.PASSWORD))
+        if self.at == "sign-in" and self.asked == "question":
+            self.asked = ""
+        elif self.at == "sign-in" and "a first try" in self.lacks and self.greeter == 106:
+            self.greeter += 100
+        elif self.at == "sign-in":
+            german = self.letters == "de" and self.who == "tgos" and "the letters" not in self.lacks
+            if self.who in self.old:
+                return self.comes("sign-in")
+            if "the lab's own hook" not in self.lacks and (self.ends == "exit 63" or self.ends != ":" and "a desktop after a late signal" in self.lacks):
+                return None if "a screen after a desktop that ended" in self.lacks else self.comes("sign-in")
+            if self.hung or self.gone and "KDE's page" in self.lacks:
+                return
+            if (text.translate(str.maketrans("yz", "zy")) if german else text) == right and "in" not in self.lacks:
+                self.at = "desktop"
+                self.inside.append(self.who)
+            else:
+                self.wrong += 1
+        elif self.at == "locked" and text == right:
+            self.rounds += 1
+            if not ("a lock that opens" in self.lacks and self.rounds == 7):
+                self.at = "desktop"
+
+    def ssh(self, command):
+        if command == ec.BOOT_ID:
+            return 0, f"start-{self.start}"
+        if "date +%s%3N" in command:
+            self.ssh("sudo loginctl lock-sessions")
+            return 0, "900" if self.gone else "4000" if "a quick lock" in self.lacks else "1100"
+        if "lab-pace.log | tail" in command:
+            after = (30, 60, 380) if self.gone else (30, 440) if "a smooth lock" in self.lacks else (30, 50, 150, 170, 190, 210)
+            return 0, "\n".join(f"[01:02:{3 + ms / 1000:09.6f}] {{Default Queue}} {what}" for ms, what in ((0, "wl_keyboard#30.key(6, 52, 42, 1)"), *((ms, "-> wl_surface#24.commit()") for ms in after)))
+        if command == ec.HAS_ENDED:
+            return 0, str(int(self.ends != ":" and "the lab's own hook" not in self.lacks))
+        if "lab-ends" in command:
+            self.ends = re.search(r"~/.lab-ends; (.*?) ;; esac", command)[1]
+            return 0, ""
+        if command == ec.HAS_THE_PAGES:
+            return int(self.gone), "" if self.gone else "yes"
+        if "/environ | tr" in command:
+            return 0, f"LANG={self.language}.UTF-8"
+        if got := re.search(r"grep -F 'tgos-([\w-]+): '", command):
+            return 0, "\n".join(self.said[got[1]])
+        if "PreselectedUser" in command:
+            self.who = re.search(r"PreselectedUser=([\w-]+)", command)[1]
+            if "SwitchToGreeter" in command:
+                self.comes("sign-in")
+            else:
+                self.inside = []
+        elif command == "sudo systemctl start plasmalogin.service":
+            self.comes("sign-in")
+        elif command == ec.SIGN_IN:
+            return int(self.at != "sign-in"), ""
+        elif "Shutdown.logout" in command:
+            self.inside, self.at = [], ""
+        elif "loginctl activate" in command:
+            self.at, self.who = "locked", "tgos"
+        elif command == "sudo loginctl lock-sessions":
+            self.at = "locked"
+            self.comes("lock")
+        elif "org.kde.LogoutPrompt" in command:
+            self.comes("power")
+            self.asked = "restart" * ("promptReboot" in command)
+        elif "-P Name -P Class" in command:
+            return 0, f"{self.inside[-1]} user" if self.at == "desktop" else "plasmalogin greeter"
+        elif "-p Class -p LockedHint" in command:
+            return 0, {"sign-in": "LockedHint=no\nClass=greeter", "locked": "LockedHint=yes\nClass=user"}.get(self.at, "LockedHint=no\nClass=user")
+        elif "kwin.VirtualKeyboard visible" in command:
+            return 0, f"b {str(self.keyboard).lower()}"
+        elif "authentication failure" in command:
+            return 0, "\n".join(["Dec 25 plasmalogin-helper: pam_unix(plasmalogin:auth): authentication failure"] * self.wrong)
+        elif "chpasswd" in command and "zyzzyva9" in command:
+            self.password["tgos"], self.letters = "zyzzyva9", "" if "a word about the letters" in self.lacks else "de"
+        elif "chage -d 0" in command:
+            self.old = command.split()[-1]
+        elif "rm ~/.config/kxkbrc" in command:
+            self.password, self.letters = {}, ""
+        elif "org.tgos.SignIn Letters" in command:
+            return 0, self.letters
+        elif "umount" in command:
+            self.gone = False
+        elif "mount --bind" in command:
+            self.gone = True
+            return 0, "0"
+        elif "kscreenlocker_g" in command:
+            if "a lock that stays" in self.lacks:
+                self.at = "desktop"
+            self.comes("lock")
+        elif command.startswith("sudo pkill -SEGV -u plasmalogin"):
+            if "a new sign-in" in self.lacks:
+                self.at, self.greeter = "", 0
+            else:
+                self.greeter += 1
+        elif "set-locale LANG=" in command:
+            self.language = "en_US" if "the language" in self.lacks else re.search(r"LANG=(\w+)", command)[1]
+        elif "^QML_IMPORT_PATH=" in command:
+            return int("KDE's page after a crash" not in self.lacks), ""
+        elif command.startswith("sudo pgrep -u plasmalogin"):
+            return 0, str(self.greeter or "")
+        elif "rm /etc/pam.d/plasmalogin" in command:
+            self.hung = "an end of the waiting" in self.lacks
+            if not self.hung:
+                self.comes("sign-in")
+        elif "/etc/pam.d/plasmalogin" in command:
+            self.hung = True
+        elif "avc: +denied" in command:
+            return 0, 'avc:  denied  { read } for comm="letters" name="x"' if "SELinux's yes" in self.lacks else ""
+        elif "org/tgos/signin/|" in command:
+            return 0, "      1 file:///usr/lib64/qt6/qml/org/tgos/signin/Front.qml:9: TypeError" if "a clean page" in self.lacks else ""
+        elif "coredumpctl" in command:
+            return 0, "SIGSEGV present /usr/libexec/plasma-login-greeter" if "a program that stays" in self.lacks else ""
+        else:
+            return None
+        return 0, ""
+
+
+IN, FAILS, TWO, CARDS = "the-sign-in-and-the-lock", "a-sign-in-or-a-lock-that-fails", "the-sign-in-with-two-screens", "the-sign-in-with-two-graphics-cards"
+
+
+@pytest.mark.parametrize("name, lacks, said", [
+    (IN, "the page sign-in", "after the start the sign-in screen has TGOS's page"), (IN, "the page lock", "the lock is TGOS's page"), (IN, "four screens", "the screen has 3840x2160 points"),
+    (IN, "the keys on the screen", "the button shows the keys"), (IN, "keys that go away", "and they go away again"), (IN, "in", "the right one opens the desktop"), (IN, "a lock that opens", "with the first password 19 times of 20"),
+    (IN, "the question", "Restart asks first while somebody else is signed in"), (IN, "a word about the letters", "the account has told the sign-in screen its keyboard layout"),
+    (IN, "the letters", "a password that was set with a German keyboard opens the desktop"), (IN, "SELinux's yes", "SELinux refused nothing"), (IN, "a clean page", "nothing to complain of"),
+    (IN, "a program that stays", "nothing has crashed"), (FAILS, "a way back", "the sign-in screen has KDE's own page: no page"), (FAILS, "KDE's page", "the password opens the desktop there"),
+    (FAILS, "a lock that stays", "the PC stays locked"), (FAILS, "a new sign-in", "and there is a new one"), (FAILS, "a new sign-in", "it crashes again and again"), (FAILS, "a new sign-in", "its KWin crashes"),
+    (FAILS, "an end of the waiting", "a password check never answers"), (FAILS, "a quick lock", "TGOS's lock stands after 4000 ms"), (FAILS, "a smooth lock", "the longest wait for one is 410 ms"),
+    (FAILS, "KDE's page after a crash", "the new one has KDE's own page"), (IN, "the language", "the page comes with de_DE"), (TWO, "a restart with Return", "Restart on TGOS's page restarts the PC"),
+    (FAILS, "a desktop after a late signal", "the kernel says late"), (FAILS, "the lab's own hook", "the kernel says late"), (FAILS, "a screen after a desktop that ended", "a desktop ends at once"),
+    (TWO, "a first try", "opens the desktop 7 times of 8"), (CARDS, "in", "opens the desktop 0 times of 8"),
+])
+def test_a_way_in_that_fails_does_not_pass(name, lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = WaysIn(v, monkeypatch, lacks)
+    ec.CASES[name][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+def test_no_case_takes_a_name_that_another_one_uses():
+    """All cases are in one file: a second value or helper under the same name would change the other case without a word."""
+    body = ast.parse(Path(ec.__file__).read_text()).body
+    names = collections.Counter([part.name for part in body if isinstance(part, (ast.FunctionDef, ast.ClassDef))]
+                                + [name.id for part in body if isinstance(part, ast.Assign) for target in part.targets for name in ast.walk(target) if isinstance(name, ast.Name)])
+    assert [name for name, times in names.items() if times > 1 and not name.startswith("_")] == []
+
+
+class LoginScreen:
+    """The PC's login screen. LACKS: the styles with which it takes no password, or "a screen", "the style that was chosen"."""
+
+    def __init__(self, v, *lacks):
+        self.lacks, self.style, self.typed, self.opened = lacks, "", "", 0
+        v.qmp = lambda what, **how: self.key(how["keys"][0]["data"])
+
+    def key(self, name):
+        self.typed = "" if name == "shift" else self.typed + name.replace("ret", "")
+        if name == "ret" and self.typed == ec.PASSWORD and self.style not in self.lacks:
+            self.opened += 1
+
+    def ssh(self, command):
+        if chosen := re.search(r"QT_STYLE_OVERRIDE=(\w+)", command):
+            self.style = chosen[1]
+        if "plasma-login-greeter" in command:
+            return int("a screen" in self.lacks), ""
+        if "/maps" in command:
+            return 0, "breeze6.so" if self.style == "Breeze" or "the style that was chosen" in self.lacks else "tgos6.so"
+        if "session opened for user" in command:
+            return 0, str(self.opened)
+        return None
+
+
+@pytest.mark.parametrize("lacks, found", (((), []), (("TGOS",), ["TGOS 0 of 6; Breeze 6 of 6"]), (("Breeze",), ["TGOS 6 of 6; Breeze 0 of 6"]),
+                                          (("a screen",), ["no login screen"]), (("the style that was chosen",), ["'breeze6.so', 'breeze6.so'"])))
+def test_twelve_logins_with_both_styles(lacks, found, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = LoginScreen(v, *lacks)
+    ec.CASES["the-login-screen-takes-the-password"][0](v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert len(failed) == len(found) and all(words in line for words, line in zip(found, failed)), failed
+
+
+class Starts(LoginScreen):
+    """The same after real starts. LACKS: "TGOS early" loses the first password of each start with that style, "TGOS" every one; "a field" has the login screen come later than the password, "TGOS slow"
+    later than with the other style."""
+
+    def __init__(self, v, *lacks):
+        super().__init__(v, *lacks)
+        self.v, self.tries = v, 0
+
+    def key(self, name):
+        super().key(name)
+        if name == "ret":
+            self.tries += 1
+            if self.tries == 1 and f"{self.style} early" in self.lacks:
+                self.opened = 0
+
+    def ssh(self, command):
+        if "QT_STYLE_OVERRIDE" in command:
+            self.opened = self.tries = 0
+        if command.startswith("cat /var/lib/lab-saw"):
+            drawn, field = "breeze" if "the style that was chosen" in self.lacks else self.style.lower(), 17.5 if f"{self.style} slow" in self.lacks else 14.1
+            return 0, f"{drawn}6.so 9.1\ngreeter 9.8\ndone 14.2\nkwin-starts 9.0\nkwin-ready 9.7\nfield {field}\ntyped {13.9 if 'a field' in self.lacks else 19.4}" if "times" not in self.lacks else "9.1"
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("lacks, found", (((), []), (("TGOS early",), ["TGOS 0 of 6; Breeze 6 of 6"]), (("TGOS",), ["TGOS 6 of 6 lost twice; Breeze 0 of 6", "TGOS 0 of 6; Breeze 6 of 6"]),
+                                          (("Breeze early",), ["TGOS 6 of 6; Breeze 0 of 6"]), (("the style that was chosen",), ["the style that was chosen"]), (("TGOS early", "a field"), []),
+                                          (("TGOS", "a field"), ["TGOS 6 of 6 lost twice"]), (("TGOS slow",), ["TGOS 8.5 s; Breeze 5.1 s"]), (("times",), ["the style that was chosen", "within a second"])))
+def test_twelve_starts_with_the_password_typed_at_once(lacks, found, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Starts(v, *lacks)
+    ec.CASES["a-password-typed-right-after-a-start"][0](v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert len(failed) == len(found) and all(words in line for words, line in zip(found, failed)), failed
+
+
+class Programs:
+    """The desktop and KDE's programs with TGOS's style. LACKS: what is wrong."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.lacks, self.light, self.broken, self.asks, self.typed, self.ended, self.wrong, self.large, self.answer = lacks, False, False, False, "", None, False, False, ""
+        monkeypatch.setattr(ec, "Monitor", lambda path: type("Cable", (), {"size": lambda *_: None})())
+        monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.keys(names))
+        v.qmp = lambda what, **how: self.key(how["keys"][0]["data"])
+
+    def keys(self, names):
+        if names == ("esc",) and self.asks and "Escape" not in self.lacks:
+            self.asks, self.ended = False, "127" if self.wrong else "126"
+        elif names == ("esc",) and not self.asks and "a question that takes no" not in self.lacks:
+            self.answer = "1"
+
+    def window(self, program):
+        """What a screen reader finds."""
+        if program == "polkit" and self.asks:
+            wide = 630 if self.broken != ("a control" in self.lacks) or "the look's password window" in self.lacks else 440
+            return "\n".join((f"window|{wide}|184|Authentication Required", "heading|80|424||Authentication is needed to run a program", *(() if "whose password" in self.lacks else ("label|80|277||Authenticating as tgos",)),
+                              *(("alert|16|424||Authentication failure, please try again.",) if self.wrong and "a word about a wrong password" not in self.lacks else ()), "button|340|424||OK"))
+        if program == "portal" and "a question" not in self.lacks:
+            cut = "cut" if self.large and "words that fit" in self.lacks else ""
+            return f"window|440|248|Remote Control Requested\nheading|80|424||Allow it?\nlabel|16|{569 if cut else 424}|{cut}|It will be able to: Move the pointer\nbutton|340|424||Allow\nbutton|214|334||Deny"
+        return ""
+
+    def key(self, name):
+        if name != "ret":
+            self.typed = "" if name == "shift" else self.typed + name
+            return
+        right = self.typed == ec.PASSWORD and "the right password" not in self.lacks and not (self.broken and "the password without the style" in self.lacks)
+        if self.asks and (right or "a wrong password" in self.lacks):
+            self.asks, self.ended = False, "0"
+        self.wrong = self.asks
+        self.typed = ""
+
+    def ssh(self, command):
+        if "pkexec true" in command:
+            self.asks, self.ended, self.typed, self.wrong = True, None, "", False
+        if said := re.search(r"lab-window.py (\w+)", command):
+            return 0, self.window(said[1])
+        if "--key font" in command:
+            self.large = "--delete" not in command
+        if "lab-asks-control" in command:
+            self.answer = ""
+        if command == "cat ~/lab-answer":
+            return 0, self.answer
+        if "lab-asked 2>/dev/null" in command:
+            return 0, self.ended or "asks"
+        if "mount --bind" in command:
+            self.broken = "a style that is damaged" not in self.lacks
+        if "plasma-apply-lookandfeel" in command:
+            self.light = "org.tgos.light" in command
+        if command.startswith("grep -c 'not a plugin'"):
+            return 0, str(int(self.broken))
+        if asked := re.match(r"p=\$\(pgrep -x (\S+) ", command):
+            if asked[1] in self.lacks or "Files without the style" in self.lacks and self.broken and asked[1] == "dolphin":
+                return 0, "gone"
+            return 0, "Breeze" if self.broken or "the style in light" in self.lacks and self.light and asked[1] == "kate" else "TGOS"
+        if "lab-opens.py 7" in command:
+            slow = 900 if "speed" in self.lacks else 590
+            return 0, f"dolphin TGOS {slow} Breeze 540\nkonsole TGOS 550 Breeze 530" + ("" if "a time" in self.lacks else "\nkwrite TGOS 440 Breeze 410\nsystemsettings TGOS 1900 Breeze 1910")
+        if r"\.qml:[0-9]+" in command:
+            return 0, "      4 qrc:/qt/qml/org/kde/desktop/Button.qml:31: TypeError: Cannot read property 'x' of null" if "a file without errors" in self.lacks else "      1 qrc:/other/Thing.qml:3: TypeError: x"
+        if "coredumpctl" in command:
+            return 0, "Fri 2026-12-25 02:01:00 UTC 900 1000 1000 SIGSEGV present /usr/bin/dolphin 9.1M" if "a program that stays" in self.lacks or "a program that stays without the style" in self.lacks and self.broken else ""
+        if "-x plasmashell" in command:
+            return 0, "" if "a desktop without the style" in self.lacks and self.broken else "100"
+        return None
+
+
+class Apps(Look):
+    """The same desktop with a new account's welcome and the programs of other makers."""
+
+    STEPS = ["radio button|Light||{}|", "label|Light|||", "radio button|Dark||{}|", "label|Dark|||", "button|Next|||"], ["check box|Open Steam at sign-in||on|", "button|Next|||"], ["button|Open Setup Portal|||", "button|Done|||"]
+
+    def __init__(self, v, monkeypatch, *lacks):
+        super().__init__(v, monkeypatch, *lacks)
+        self.step, self.steam, self.portal, self.page, self.app = 0, "Steam that waits" in lacks, False, False, False
+
+    def reader(self, name, value):
+        return "button|Cardwire|||" if not name and self.typed == "cardwire" and "one card" in self.lacks else super().reader(name, value)
+
+    def keys(self, names):
+        super().keys(names)
+        if self.step == 0 and names in (("left",), ("right",)) and "a look that changes" not in self.lacks:
+            self.light = names == ("left",)
+
+    def in_app(self, which, name):
+        if "welcome" not in which:
+            if name == "Install":
+                self.app = "an installation" not in self.lacks
+            buttons = ["Apps", "Overview", *["Install"] * ("azaar" in which and self.page)]
+            return "True" if name else "" if any(x in self.lacks and x[1:] in which for x in ("disks", "firewall")) else "\n".join(f"button|{x}|||" for x in buttons)
+        if self.step == 3:
+            return "False" if name else ""
+        if not name:
+            return "\n".join(self.STEPS[self.step]).format("on" * self.light, "on" * (not self.light))
+        if name in ("Next", "Done"):
+            self.step += 1
+            self.steam = self.steam or self.step == 3 and "Steam after it" not in self.lacks
+        elif name == "Open Setup Portal":
+            self.portal = "the button for the Portal" not in self.lacks
+        return "True"
+
+    def ssh(self, command):
+        if asked := re.fullmatch(r"python3 -W ignore ~/lab-app-reader.py (?:'([^']*)'|(\S+)) ?(?:'(.*)'|(\w*)) ?", command):
+            return 0, self.in_app(asked[1] or asked[2], asked[3] or asked[4])
+        if command.startswith("grep -h") and "ColorScheme=" in command:
+            return 0, "ColorScheme=TGOSLight" if self.light else "ColorScheme=TGOSDark"
+        if "cat ~/.local/state/tgos/welcome" in command:
+            return 0, ("done\nsteam.desktop" if self.steam else "done") if self.step == 3 else "waiting 1"
+        if "rm -f ~/.config/autostart/steam.desktop" in command:
+            self.steam = "a Steam that stays away" in self.lacks
+            return 0, ""
+        if command.startswith("pgrep -u tgos -fa"):
+            return 0, "4711 /usr/bin/python3 /usr/bin/yafti_gtk.py" if "one window" in self.lacks and not self.step or self.step == 3 and self.steam else ""
+        if command == "pgrep -u tgos -x steam":
+            return int(not self.steam), ""
+        if command.startswith("systemctl --user is-active app-steam@autostart.service"):
+            return int(not self.steam), ""
+        if command == "pgrep -u tgos -f '[y]afti_gtk.py'":
+            return int(not self.portal), ""
+        if command.startswith("pgrep -u tgos -f "):
+            return int("a program that stays" in self.lacks and "disks" in command), ""
+        if "appstream://" in command:
+            self.page = "the page of a program" not in self.lacks
+            return 0, ""
+        if "flatpak info" in command:
+            return int(not self.app), ""
+        if "Theme pars" in command:
+            return 0, "      2 Theme parsing error: gtk.css:12:3: 'corner' is not a valid property name" if "rules that can be read" in self.lacks else ""
+        if command.startswith("coredumpctl"):
+            return 0, "Thu 2026-12-24 18:35:01 UTC 2101 1000 1000 SIGSEGV present /usr/bin/bazaar 9.1M" if "a store that stays" in self.lacks else ""
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("one window", "the welcome is there, and it is the only window, beside 4711"), ("a look that changes", "the keys choose Light, and the desktop changes at once"), ("Steam that waits", "the second page asks for Steam, which has not started yet"),
+    ("the button for the Portal", "its button opens Setup Portal"), ("Steam after it", "after it Steam starts"), ("one card", "the start menu does not offer the choice between graphics cards"),
+    ("disks", "disks opens"), ("a program that stays", "disks is still open after the change to light"), ("the page of a program", "the store opens the page of a program"), ("an installation", "a press on Install installs it"),
+    ("rules that can be read", "no program has anything to say against the look"), ("a store that stays", "none of them has crashed"), ("a Steam that stays away", "nothing opens by itself anymore, but 4711"),
+])
+def test_a_first_sign_in_and_apps_that_lack_something_do_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Apps(v, monkeypatch, lacks)
+    ec.CASES["the-apps-that-are-not-kdes"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+class Speed(Look):
+    """The same desktop, and what bench/uiperf.py says of it."""
+
+    def ssh(self, command):
+        if command.endswith("uiperf.py cost"):
+            return 0, json.dumps({"programs": {name: {"work_percent": 40.0 if "rest" in self.lacks else 0.1} for name in ("plasmashell", "kwin_wayland")}})
+        if command.startswith("cat ") and command.endswith("speed.json"):
+            names = [x["step"] for x in json.loads((REPO / "bench/ui/desktop.json").read_text())["steps"]][len(self.lacks) if "a step" in self.lacks else 0:]
+            return 0, json.dumps({"steps": [{"step": x, "ok": "an answer" not in self.lacks, "first_ms": [30, 400 if "an answer" in self.lacks else 60]} for x in names]})
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("lacks, said", [("rest", "a desktop that nobody touches hardly works"), ("an answer", "start menu: open: first_ms [30, 400]"), ("a step", "every step was measured")])
+def test_a_slow_desktop_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Speed(v, monkeypatch, lacks)
+    ec.CASES["the-look-answers-at-once"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+class Windows:
+    """KWin with TGOS's own frame around five windows. LACKS: what of it is not as it should be."""
+
+    PLACES = {"A normal window": (640, 360), "A question": (360, 190), "A very long title": (420, 200), "Small": (150, 120), "\u05e9\u05dc\u05d5\u05dd": (420, 180)}
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.v, self.lacks, self.light, self.library, self.active, self.clock, self.at, self.held = v, lacks, False, "org.tgos.frame", "A normal window", 0, (0, 0), None
+        self.windows = {name: [0, 0, *size] for name, size in self.PLACES.items()}
+        self.big, self.full, self.changes, self.starts = "", False, 0, 0
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(v, "screen", self.screen)
+        monkeypatch.setattr(v, "qmp", self.qmp)
+
+    def size(self, width, height):
+        self.starts += 1
+
+    def screen(self):
+        way = "active" if self.active == "A question" else "inactive"
+        color = {"active": b"\xff\xff\xff", "inactive": b"\xf3\xf5\xf8"}[way] if self.light else {"active": b"\x1a\x1c\x21", "inactive": b"\x20\x23\x2a"}[way]
+        if "a picture that heals" in self.lacks and self.changes:
+            color = b"\1\2\3"
+        return 1920, 1080, color * (1920 * 1080)
+
+    def qmp(self, command, events=(), **what):
+        self.v.asked.append((command, what))
+        for e in events:
+            data = e["data"]
+            if e["type"] == "abs":
+                self.at = (round(data["value"] * 1919 / 32767), self.at[1]) if data["axis"] == "x" else (self.at[0], round(data["value"] * 1079 / 32767))
+            elif e["type"] == "key" and data["key"]["data"] == "alt" and not data["down"] and "Alt+Tab" not in self.lacks:
+                self.active = "Small"
+            elif e["type"] == "btn" and data["down"]:
+                self.held = next((n for n, (x, y, w, _) in self.windows.items() if x <= self.at[0] < x + w and y <= self.at[1] < y + 40), None)
+            elif e["type"] == "btn" and self.held:
+                if self.at[0] == 0 and "the left edge" not in self.lacks:
+                    self.windows[self.held] = [0, 0, 960, 1028]
+                if self.held == "Small" and "the cross" not in self.lacks:
+                    del self.windows["Small"]
+
+    def shown(self, name):
+        frame = self.windows[name]
+        if name == "A normal window":
+            frame = {"Window Maximize": [0, 0, 1920, 1028], "Window Maximize Vertical": [60, 0, 640, 1028], "Window Quick Tile Left": [0, 0, 960, 1028]}.get(self.big, frame)
+        bar = 30 if "the height" in self.lacks else 40
+        if name == "A normal window" and self.full:
+            frame, bar = [0, 0, 1920, 1080], 40 if "a game without a frame" in self.lacks else 0
+        x, y, w, h = frame
+        return json.dumps({"name": name, "frame": frame, "inside": [x, y + bar, w, h - bar], "full": self.full, "active": name == self.active, "minimized": False})
+
+    def script(self, code):
+        """What the case's own lines in KWin do."""
+        if "say(JSON.stringify" in code:
+            return "\n".join(self.shown(name) for name in self.windows)
+        if at := re.search(r"const at = (\{.*?\});", code):
+            for start, (x, y) in json.loads(at[1]).items():
+                for name in self.windows:
+                    if name.startswith(start):
+                        self.windows[name] = [x, y, *((640, 360) if "width: 640" in code else self.windows[name][2:] if self.windows[name][2] != 960 else (640, 360))]
+        elif "setMaximize" in code:
+            self.changes += 1
+            if "a window that stays" in self.lacks:
+                self.windows["A normal window"] = [60, 60, 333, 360]
+        elif "QTimer" in code:
+            self.clock += 200 if self.library == "org.kde.breeze" or "a cheap frame" not in self.lacks else 900
+        elif chosen := re.search(r"w\.caption === '([^']+)'", code):
+            self.active = chosen[1]
+        return ""
+
+    def ssh(self, command):
+        if script := re.match(r"echo (\S+) \| base64 -d > ~/lab-\d+\.js", command):
+            return 0, self.script(base64.b64decode(script[1]).decode())
+        if "activeEffects" in command:
+            step = re.match(r"echo (\S+) \| base64 -d > ~/lab-step\.js", command)
+            name = next(x for part, x in (("setMaximize", "maximize"), ("minimized", "squash"), ("fullScreen", "fullscreen"), ("", "scale")) if part in (base64.b64decode(step[1]).decode() if step else ""))
+            return 0, "blur" if name in self.lacks else f"blur {name}"
+        if command == "cp ~/lab-kwinrc ~/.config/kwinrc; qdbus-qt6 org.kde.KWin /KWin reconfigure; sleep 2":
+            self.library = "org.tgos.frame"
+            return 0, ""
+        if "is-active lab-preview" in command:
+            return 0, "failed" if "the preview" in self.lacks else "active"
+        if "invokeShortcut" in command:
+            name = re.search("invokeShortcut '([^']+)'", command)[1]
+            if name == "Window Fullscreen":
+                self.full = not self.full
+            else:
+                self.big = "" if self.big == name else name
+            return 0, ""
+        if "supportInformation" in command:
+            gone = self.starts > 1 and "the way back" not in self.lacks or "the frame" in self.lacks
+            return 0, "org.kde.breeze" if gone else self.library
+        if "loadedEffects" in command:
+            return 0, json.dumps({"type": "as", "data": ["blur", "scale", "squash", "fullscreen", "fadingpopups", *["maximize"] * ("movement" not in self.lacks)]})
+        if "plasma-apply-lookandfeel" in command:
+            self.light = "light" in command and "light" not in self.lacks
+            self.library = "org.tgos.frame" if "a choice that stays" in self.lacks else self.library
+            return 0, ""
+        if chosen := re.search(r"--key library (org\S+);", command):
+            self.library = chosen[1]
+            return 0, ""
+        if "print ($14 + $15)" in command:
+            return 0, str(self.clock)
+        if "grep -viE 'lab-" in command:
+            return 0, "      1 file:///usr/share/kwin/outline/plasma/outline.qml:3: Type Window unavailable" if "a quiet log" in self.lacks else ""
+        if "NRestarts --value plasma-kwin_wayland" in command:
+            return 0, "Thu 2026-12-24 18:35:01 UTC 2101 1000 1000 SIGSEGV present /usr/bin/kwin_wayland 9.1M" if "a KWin that stays" in self.lacks else ""
+        if "-x plasmashell" in command:
+            return 0, "100"
+        return None
+
+
+class Messages:
+    """The desktop with the notices of TGOS's look, as a screen reader finds it. LACKS: what of them does not work."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.lacks, self.shows, self.there, self.kept, self.said, self.panel, self.typed, self.at = lacks, (1920, 1080), [], [], [], False, None, 0
+        self.game, self.work, self.held, self.over, self.copies, self.time = False, False, 0, 0, False, 1000.0
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(ec, "press_without_end", lambda *a: None)
+        monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.keys(names))
+        monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
+        monkeypatch.setattr(v, "message", lambda before: self.over)
+        monkeypatch.setattr(v, "click", lambda x, y: setattr(self, "panel", (x, y) == (self.shows[0] - 80, self.shows[1] - 34)))
+
+    def size(self, width, height):
+        self.shows = width, height
+
+    def keys(self, names):
+        if names == ("esc",):
+            self.panel = self.panel and "a panel that closes" in self.lacks
+        elif names == ("delete",) and "the keyboard" not in self.lacks:
+            self.kept.pop()
+        elif names == ("ret",):
+            self.said.append((self.time, "NotificationReplied", 2, self.typed if "the answer" not in self.lacks else ""))
+        elif self.typed is not None:
+            self.typed += names[0]
+
+    def reader(self, name):
+        note = next((n for n in self.there if name in n[5]), None)
+        if name == "Reply":
+            self.typed = ""
+        elif name == "Clear" and "clearing" not in self.lacks:
+            self.kept = []
+        elif name == "Cancel":
+            self.copies = "a copy that ends" in self.lacks
+        elif note:
+            self.said.append((self.time, "ActionInvoked", 1, note[5][note[5].index(name) - 1]))
+            self.there = [n for n in self.there if n is not note or "a notice that goes" in self.lacks]
+        elif not name:
+            lines = [x for n in self.there for x in (f"notification|{n[3]}|{n[4]}||", *(f"button|{b}|||" for b in n[5][1::2]))]
+            if self.copies and "a copy" not in self.lacks:
+                lines += "notification|Copying|||", "progress bar|12%|||", "button|Cancel|||"
+            if self.panel:
+                lines += ["button|Clear|||", *(f"notification|{n[3]}|{n[4]}||" for n in self.kept)] if self.kept else ["label|No unread notifications|||"]
+                lines += [] if "the calendar" in self.lacks and len(self.kept) > (100 if self.shows[0] == 1920 else 3) else ["button|Next Month|||"]
+            return "\n".join(lines)
+        return "True"
+
+    def notify(self, notes):
+        for n in notes:
+            self.time += n[0]
+            self.said.append((self.time, "sent", n[3], 1))
+            waits = self.game and not self.work and n[6].get("urgency") != 2 and "the game" not in self.lacks
+            behind = self.work and "two screens" in self.lacks
+            self.held += waits
+            self.over = self.over if waits or behind else 90
+            self.kept.append(n)
+            if n[7] == 0 and not waits:
+                self.there.append(n)
+            if n[3] == "Clicked by mistake":
+                self.there.remove(n)
+                self.said.append((self.time + (0.05 if "the first moment" in self.lacks else 0.6), "ActionInvoked", 3, "default"))
+
+    def ssh(self, command):
+        if asked := re.fullmatch(r"python3 -W ignore ~/lab-reader.py ?(?:'(.*)'|(\w*)) ?", command):
+            return 0, self.reader(asked[1] or asked[2])
+        if command == "echo $HOME":
+            return 0, "/var/home/lab"
+        if command.startswith("systemctl --user stop"):
+            ends, start = command.split(";")[0], command.rsplit("; ", 1)[-1] if "systemd-run" in command else ""
+            if "lab-game" in ends and not start:
+                self.game, self.over = False, 0
+                self.there.append([0, "", "", f"{self.held} notifications were received while Do Not Disturb was active." if "the word after the game" not in self.lacks else "Hello", "", [], {}, 0])
+            if "lab-sender" in ends:
+                self.there = [[*n[:5], n[5] if "a program that quits" in self.lacks else [], *n[6:]] for n in self.there]
+            if start:
+                words = shlex.split(start)
+                self.game, self.over = self.game or "full" in words, 0 if "full" in words else self.over
+                self.copies = self.copies or "dolphin" in words
+                if "lab-sender.py" in start:
+                    self.notify(json.loads(words[-1]))
+            return 0, ""
+        if "lab-place.js" in command:
+            self.work = "lab-work" in command and "if (true)" in command
+            self.over = 0
+            return 0, ""
+        if command == "cat ~/lab-said 2>/dev/null":
+            return 0, "\n".join(map(json.dumps, self.said))
+        if command.startswith("rm -f ~/lab-said"):
+            self.said = []
+            return 0, ""
+        if command == "test -e ~/Holiday.mkv && echo there":
+            return (0, "there") if self.copies else (1, "")
+        if command.startswith("stat -c %s ~/Holiday.mkv.part"):
+            return 0, "9420800"
+        if "lab-noticeperf.py" in command and "systemd-run" in command:
+            self.kept += [[0, "", "", f"Notice {n}", "", [], {}, 5000] for n in range(142)]
+            self.there = []
+            return 0, "100 notices: the desktop stood still for 900 ms, the limit is 250" if "a quick desktop" in self.lacks else "within the limits"
+        if "kscreen-doctor" in command:
+            return 0, "1" if "the second screen" in self.lacks else "2"
+        if "-t plasmashell -t kwin_wayland" in command:
+            return 0, "      3 file:///usr/lib64/qt6/qml/org/tgos/notices/Card.qml:12: TypeError: Cannot read property 'x' of null" if "a quiet log" in self.lacks else ""
+        if "-p NRestarts --value plasma-plasmashell.service" in command:
+            return 0, "Thu 2026-12-24 18:35:01 UTC 2101 1000 1000 SIGSEGV present /usr/bin/plasmashell 9.1M" if "a desktop that stays" in self.lacks else ""
+        if "-x plasmashell" in command:
+            return 0, "100"
+        return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the frame", "KWin has loaded the frame of the look: org.kde.breeze"), ("movement", "but not by maximize"), ("the height", "has a title bar of 40"), ("a game without a frame", "a window has no frame, so nothing of ours runs for a game"),
+    ("a picture that heals", "after sixty changes in three seconds the window looks as before"), ("a window that stays", "after sixty changes in three seconds the window looks as before"), ("Alt+Tab", "Alt+Tab goes to another window"),
+    ("the left edge", "takes the left half"), ("the cross", "a press on the cross closes the window"), ("light", "the title bars of open windows change with light and dark"), ("a cheap frame", "200 changes of its size cost KWin no more"),
+    *((motion, "each of these runs while its step is under way") for motion in ("maximize", "squash", "fullscreen", "scale")), ("the preview", "the settings can show a preview of Alt+Tab"),
+    ("a choice that stays", "somebody who has chosen another frame keeps it"),
+    ("a quiet log", "KWin has nothing to say against the look's files"), ("a KWin that stays", "KWin has run from the login to now"), ("the way back", "and the windows have KDE's own"),
+])
+def test_windows_that_are_not_as_designed_do_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Windows(v, monkeypatch, lacks)
+    ec.CASES["the-windows-of-the-look"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert any(said in line for line in failed), failed
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("plasmashell", "dark: the desktop itself has loaded the look's style"), ("konsole", "dark: every program is open and draws with it"), ("the style in light", "light: every program is open and draws with it"),
+    ("a wrong password", "after a wrong password the question stays and says so: 0"), ("a word about a wrong password", "after a wrong password the question stays and says so: asks"),
+    ("the look's password window", "the question for the password is the look's own window: 630"), ("whose password", "it says whose password it wants"), ("a control", "the question for the password is KDE's: 440"),
+    ("a question", "another program asks for remote control (english), and no word is cut: 0"), ("words that fit", "another program asks for remote control (german-large-letters), and no word is cut"),
+    ("a question that takes no", "Escape says no: "), ("Escape", "Escape says no, and the program stays without the rights: asks"), ("the right password", "the right password lets the program go on: asks"),
+    ("speed", "programs open as fast as with KDE's style"), ("a time", "programs open as fast as with KDE's style"), ("a file without errors", "none of the QML files that the look has changed says an error"),
+    ("a program that stays", "no program has crashed"), ("a desktop without the style", "the desktop is open all the same"), ("a style that is damaged", "(the file is not the style)"),
+    ("Files without the style", "and everything draws with KDE's"), ("the password without the style", "and the administrator's password still works: asks"), ("a program that stays without the style", "and no program has crashed"),
+])
+def test_programs_that_the_style_does_not_fit_do_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Programs(v, monkeypatch, lacks)
+    ec.CASES["the-look-of-the-programs"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("a notice that goes", "and the notice goes"), ("the answer", "what is typed into a notice reaches the program"), ("the first moment", "a new notice opens only after it could be seen: 0.05 s"), ("a copy", "a real copy has a notice"),
+    ("a copy that ends", "Cancel ends the copy"), ("a program that quits", "without buttons that would do nothing"), ("the game", "none of ten notices is on a game"), ("the word after the game", "one notice says that ten came"),
+    ("a quick desktop", "do not stop the desktop"), ("the calendar", "the list and the whole calendar"), ("the calendar", "on a screen of 1280x720"), ("clearing", "Clear empties the list"), ("a panel that closes", "Escape closes the panel"),
+    ("the keyboard", "Delete closes it"), ("a quiet log", "nothing to say against these files"), ("a desktop that stays", "no program of the desktop has crashed"),
+    ("two screens", "it lies above the game"), ("the game", "a notice waits while the game is played"), ("the second screen", "1 screens are on"),
+])
+def test_notices_that_do_something_wrong_do_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Messages(v, monkeypatch, lacks)
+    ec.CASES["a-game-on-one-screen-and-work-on-the-other" if said.startswith(("it lies", "a notice waits", "1 screens")) else "the-notices-of-the-look"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+class FirstEvening(Look):
+    """A new PC with the everyday programs, without a browser and offline at first. LACKS: what of it does not come."""
+
+    TILES = "Files", "Steam", "Lutris", "Store", "Settings", "Photos", "Videos", "Music", "Calculator", "Screenshot", "Security", "All apps", "Power"
+    SEARCH = {"pdf": "PDF Viewer", "text": "Text Editor", "calc": "Calculator", "code": "Kate's page", "bold": "Settings"}
+    INSTALLERS = {"msi": "Play your Epic games with Heroic", "deb": "This app is made for a different Linux", "docx": "LibreOffice opens this file"}
+
+    def __init__(self, v, monkeypatch, *lacks):
+        super().__init__(v, monkeypatch, *lacks)
+        self.online, self.waits, self.metered, self.hotel, self.firefox, self.removed, self.looks, self.window, self.runs, self.files = False, True, False, False, False, False, 0, "", set(), {}
+
+    def reader(self, name, value):
+        if name or self.open not in ("menu", "all apps"):
+            return super().reader(name, value)
+        browsers = ["Firefox"] * self.firefox + ["Web Browser"] * (not self.firefox or "one browser" in self.lacks)
+        names = [self.SEARCH.get(self.typed, "Nothing found"), *["Bold Brew"] * ("programs out of sight" in self.lacks)] if self.typed else (*browsers, *self.TILES)
+        return "\n".join(f"button|{x}|||" for x in names if x not in self.lacks)
+
+    def keys(self, names):
+        self.typed = "" if names in (("meta_l",), ("esc",)) else self.typed + "".join(names)
+        kept, _ = self.typed, super().keys(names)
+        self.typed = kept
+
+    def small_window(self, press):
+        if self.hotel and ec.Hotel.agreed:
+            self.window = "Getting Firefox|Cancel" if "the download after it" not in self.lacks else self.window
+        elif press == "Get Firefox":
+            if self.hotel and "the page of a hotel" not in self.lacks:
+                ec.Hotel.loaded.append(("/", "AppleWebKit"))
+            self.window = "Welcome to the hotel" if self.hotel and "the page of a hotel" not in self.lacks else "Download Firefox?|Not Now" if self.metered and "a question first" not in self.lacks else "Getting Firefox"
+        elif press.startswith("Search the Store") and "the Store" not in self.lacks:
+            self.runs.add("bazaar")
+        return self.window
+
+    def ssh(self, command):
+        if "~/lab-window.py " in command and "base64" not in command:
+            return 0, self.small_window(" ".join(shlex.split(command)[5:]))
+        if opened := re.search(r"--unit=lab-(\w+) (?:kde-open (\S+)|kalk)$", command):
+            program, file = opened[1], opened[2] or ""
+            self.window = self.INSTALLERS.get(file.rpartition(".")[2], "Get Firefox" if self.online or "a word when offline" in self.lacks else "You're offline|Open Network Settings")
+            self.runs |= {program} - set(self.lacks)
+            self.files[program] = f"{program} {file}" if program not in self.lacks else ""
+        if command == ec.FIREFOX:
+            self.looks += self.online
+            if self.looks == 9 and "Firefox by itself" not in self.lacks:
+                self.firefox, self.waits = True, "the link that waited" in self.lacks
+            return int(not (self.firefox or self.removed and "a browser that stays away" in self.lacks)), ""
+        if "flatpak uninstall" in command:
+            self.firefox, self.removed = False, True
+        self.online = self.online or "disable lab-offline.service" in command
+        self.hotel = "99-lab.conf >/dev/null" in command or self.hotel and "rm /etc/NetworkManager" not in command
+        self.metered = "metered yes" in command or self.metered and "metered no" not in command
+        self.runs -= {command.split()[-1]} if command.startswith("pkill") else set()
+        for part, answer in {
+                "pgrep -f /app/lib/firefox": (int(not self.firefox), ""), "test -e ~/.config/tgos/browser-wanted": (int(not self.waits), ""), "is-active tgos-browser.service": (3, "inactive"),
+                "pgrep -nx ": (0, self.files.get((re.search(r"pgrep -nx (\w+)", command) or [0, ""])[1], "")), "pgrep -x ": (int(command.split()[-1] not in self.runs), ""), "connectivity check": (0, "portal" if self.hotel else "full"),
+                "GET /a-link-from-a-program": (0, "0" if "a link from another program" in self.lacks else "1"), "pgrep -f '[b]azaar'": (int("bazaar" not in self.runs), ""), "id -un": (0, "tgos"), "coredumpctl -q": (0, "koko" if "programs that stay" in self.lacks else ""),
+                "grep -h ^launchers=": (0, "launchers=" + "preferred://browser," * ("a place in the bar" not in self.lacks) + "preferred://filemanager,applications:steam.desktop"),
+                "gio mime x-scheme-handler/https": (0, "No default applications" if "links of GTK" in self.lacks else "Default application: zz.tgos.Browser.desktop"), "nmcli -t -f NAME": (0, "Wired connection 1"),
+                "xdg-settings get default-web-browser": (0, "org.mozilla.firefox.desktop\n" + ("zz.tgos.Browser.desktop" if "the browser for links" in self.lacks else "org.mozilla.firefox.desktop")),
+                "Metered": (0, f"u {1 if self.metered else 4}"), "isModuleAutoloaded": (0, "true" if "no question for money" in self.lacks else "false"), "loadedModules": (0, "keyboard mprisservice")}.items():
+            if part in command:
+                return answer
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("lacks, said", [
+    *((x, "the start menu has the two rows and one browser, Web Browser; missing: ['%s']" % x) for x in ("Photos", "Security")), ("one browser", "the start menu has the two rows and one browser, Firefox"),
+    ("a place in the bar", "the browser's place is the first in the bar"), ("a word when offline", "without a connection a link says so"), ("links of GTK", "a link in a program made with GTK"),
+    ("Firefox by itself", "Firefox has come by itself"), ("the link that waited", "and it opened the link that was waiting"), ("the browser for links", "it is the browser for links and pages"),
+    ("a browser that stays away", "a browser that somebody removed doesn't come back"), ("a question first", "a metered connection is asked for first"), ("the page of a hotel", "the page of a Wi-Fi opens without a browser"),
+    ("okular", "letter.pdf opens in PDF Viewer (light)"), ("kalk", "Calculator opens (dark)"), ("the Store", "the button opens the Store"), ("PDF Viewer", "a search for “pdf” in the start menu finds PDF Viewer"), ("the download after it", "and once somebody has agreed there, the download begins"),
+    ("a link from another program", "a link from another program opens in it"), ("programs out of sight", "a search for “bold” in the start menu does not show Bold Brew"), ("no question for money", "KDE doesn't ask for a donation"), ("programs that stay", "no program has crashed: koko")])
+def test_a_new_pc_without_a_part_of_the_everyday_programs_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = FirstEvening(v, monkeypatch, lacks)
+    ec.CASES["the-everyday-programs-of-a-new-pc"][0](v)
+    assert any(said in line.replace("\n", "") for line in (tmp_path / "case.txt").read_text().replace(":\n", ": ").split("\n") if line.startswith("+++ FAILED"))
+
+
+class Writes(Look):
+    """An account in Japanese, Korean or Chinese. LACKS: a language whose letters do not come, or what of the account from before is lost. LATE: the letters come after the key for the next input method only."""
+
+    WORDS = {"ja": "\u65e5\u672c", "ko": "\ud55c\uae00", "zh": "\u4f60\u597d"}
+
+    def __init__(self, v, monkeypatch, *lacks, late=False):
+        super().__init__(v, monkeypatch, *lacks)
+        self.late, self.language, self.switched = late, "", False
+
+    def keys(self, names):
+        self.switched = self.switched or names == ("meta_l", "spc")
+
+    def ssh(self, command):
+        if found := re.search(r"set-locale LANG=(\w\w)_", command):
+            self.language, self.switched = found[1], False
+        if command == "cat ~/typed.txt":
+            return 0, self.WORDS[self.language] if self.language not in self.lacks and (self.switched or not self.late) else "nihonn"
+        if command.startswith("cat ~/lab-player"):
+            return 0, "" if "the player from before" in self.lacks else "/home/tgos/lab/clip.mp4\nvideo/mp4=org.lab.Player.desktop;"
+        if command == "test -e ~/.config/tgos/browser-wanted":
+            return int("no browser" not in self.lacks), ""
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("lacks, late, said", [("", True, ""), ("ko", False, "ko_KR.UTF-8: a word in it can be typed: 'nihonn'"), ("ja", True, "ja_JP.UTF-8: a word in it can be typed"),
+                                               ("the player from before", False, "opens its videos with the program that it had"), ("no browser", False, "and nobody brings it a browser")])
+def test_the_lab_sees_a_language_that_cannot_be_typed(lacks, late, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Writes(v, monkeypatch, lacks, late=late)
+    ec.CASES["typing-japanese-korean-and-chinese"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert len(failed) == bool(said) and said in "".join(failed)
+
+
+class OnTopOfTheImage:
+    """rpm and rpm-ostree on a PC with the everyday programs in its image. LACKS: what goes wrong. MPV: whether the base has the library that Fedora's mpv of today asks for."""
+
+    OURS = "koko", "haruna", "elisa-player", "okular", "kalk", "mpv-libs"
+
+    def __init__(self, lacks="", mpv=True):
+        self.lacks, self.mpv, self.now, self.next = lacks, mpv, set(self.OURS), set(self.OURS)
+
+    def restarted(self):
+        self.now = set(self.next) - {"cowsay" if self.lacks == "an added package" else "kalk" if self.lacks == "a program that comes back" else ""}
+
+    def ssh(self, command):
+        if command.startswith("rpm -q --qf '%{NAME}"):
+            return 0, "\n".join([x for x in re.search(r"\\n' (.*) \| grep", command)[1].split() if x in self.now] + ["end"])
+        if command.startswith("rpm -V "):
+            return 0, "S.5....T.    /usr/share/applications/org.kde.koko.desktop\n" + "S.5....T.    /usr/bin/koko\n" * (self.lacks == "files as Fedora made them") + "end"
+        if "ostree admin status" in command:
+            return 0, "ab12"
+        if command.startswith("rpm-ostree db list ab12 "):
+            return 0, "5" if self.lacks == "the list of the system" else "6"
+        if found := re.match(r"sudo rpm-ostree (install|override remove|override reset) (\S+) ", command):
+            if found[2] == "mpv" and not self.mpv:
+                return 0, "error: Could not depsolve transaction; 1 problem detected:\n - mpv requires mpv-libs = 0.41.0-11.fc45" if self.lacks != "the reason" else "error: it failed"
+            (self.next.discard if "remove" in found[1] else self.next.add)(found[2])
+            return 0, "Staging deployment...done"
+        if command == "test -e /usr/share/applications/org.kde.kalk.desktop":
+            return int("kalk" not in self.now), ""
+        return None
+
+
+@pytest.mark.parametrize("lacks, mpv, said", [
+    ("", False, ""), ("files as Fedora made them", True, "none of their files was changed"), ("the list of the system", True, "rpm-ostree lists them as the system's own: 5 of 6"),
+    ("an added package", True, "added packages stand beside them"), ("a program that comes back", True, "and it comes back"), ("the reason", False, "mpv waits for the next base, and rpm-ostree says why")])
+def test_the_lab_sees_packages_that_do_not_go_together(lacks, mpv, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = OnTopOfTheImage(lacks, mpv)
+    ec.CASES["packages-of-ones-own-beside-the-everyday-programs"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert (not failed if not said else any(said in line for line in failed)), failed
+
+
+class Startup:
+    """A PC that starts with TGOS's own picture, and whose second disk asks for its password in it, with a clock of its own. LACKS: what goes wrong."""
+
+    class Clock:
+        """Time goes on when the case waits or looks. What the case asks beside its looking does not move it."""
+        now = 1000.
+
+        def time(self):
+            return self.now
+
+        def sleep(self, seconds):
+            if threading.current_thread() is threading.main_thread():
+                self.now += seconds
+            else:                                           # who asks beside the looking waits as long as the one who looks
+                till, tries = self.now + seconds, 0
+                while self.now < till and tries < 5000:
+                    real_time.sleep(0.001)
+                    tries += 1
+
+        def __getattr__(self, name):
+            return getattr(real_time, name)
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.lacks, self.typed, self.encrypted, self.caps, self.drawn, self.clock, self.serial, self.on = lacks, "", False, False, {}, self.Clock(), True, True
+        monkeypatch.setattr(ec, "time", self.clock)
+        monkeypatch.setattr(ec, "SLOWER", 1)
+        monkeypatch.setattr(ec, "OUT", v.dir / "out")
+        self.look = ec.Starting(v)
+        self.plays([("page", 0)], 0, 0)
+        monkeypatch.setattr(v, "screen", self.screen)
+        monkeypatch.setattr(v, "running", lambda: self.on)
+        monkeypatch.setattr(v, "console", lambda *_: "BdsDxe: starting Boot0001" if self.clock.now - self.since > 4 else "")
+
+    def plays(self, scenes, kernel, end):
+        """SCENES one after the other, the last one for good; when the kernel started and when Plymouth was told to end, in seconds from now."""
+        self.scenes, self.since, self.kernel, self.end = scenes, self.clock.now, kernel, end
+
+    def starts(self):
+        """The rest of a start, from the kernel on."""
+        text = "text" if self.serial else "start"
+        end = [(text, 3), ("text" if "a dark change" in self.lacks else "off", 2), ("pointer", 1), ("pointer" if "a sign-in page" in self.lacks else "page", 0)]
+        return [("text" if "a quick shield" in self.lacks else "black", 30 if "a quick shield" in self.lacks else 3),
+                (text, 3), *[("words", 1)] * ("a quiet start" in self.lacks), *[("text", 2)] * ("no text" in self.lacks)] + ([("question", 0)] if self.encrypted and "the question" not in self.lacks else end)
+
+    def restarts(self):
+        down = "black" if "the shield at a restart" in self.lacks else "start"
+        scenes = [(down, 2), ("black", 2), ("page", 1), ("text", 2), *self.starts()]
+        self.plays(scenes, 7, sum(t for _, t in scenes) - 2)
+
+    def screen(self):
+        self.clock.now += 0.02
+        at, now = self.clock.now - self.since, self.scenes[-1][0]
+        for kind, seconds in self.scenes[:-1]:
+            if at < seconds:
+                now = kind
+                break
+            at -= seconds
+        dots = len(self.typed) if now == "question" and "dots" not in self.lacks else 0
+        caps = now == "question" and self.caps and "Caps Lock" not in self.lacks
+        if now == "start":
+            dots = 0 if "a moving line" in self.lacks else int(self.clock.now * 5) % 7
+        if (now, dots, caps) not in self.drawn:
+            wide, high, b = 1280, 800, self.look.boot
+            data = bytearray(3 * wide * high) if now != "page" else bytearray(b"".join(bytes((20 + y % 90, 30, 60)) * wide for y in range(high)))
+
+            def put(x, y, color):
+                data[3 * (wide * y + x):3 * (wide * y + x) + 3] = bytes(color)
+            if now in ("start", "words", "question"):
+                for y, row in enumerate(self.look.shield):
+                    for x, color in enumerate(row):
+                        put((wide - b.SHIELD) // 2 + x, (high - b.SHIELD) // 2 + y, color)
+            for n in range(40) if now == "start" and "the line" not in self.lacks else ():
+                put(wide // 2 - 80 + 10 * dots + n, high // 2 + b.BELOW + 1, (240, 240, 240))
+            if now == "question":
+                for what, x, y in ("the lock", -b.FIELD // 2 + 15, b.FIELD_BELOW + 15), ("the words", 0, b.FIELD_BELOW + b.HIGH + 20), ("the layout", 0, b.FIELD_BELOW + b.HIGH + 52):
+                    for n in range(9) if what not in self.lacks else ():
+                        put(wide // 2 + x + n, high // 2 + y, (200, 200, 200))
+                for x in (*(wide // 2 - b.FIELD // 2 + i for i in range(3)), *(wide // 2 + b.FIELD // 2 - 1 - i for i in range(3)), *(wide // 2 - 40 + 8 * n for n in range(dots))):
+                    for y in range(b.HIGH):
+                        put(x, high // 2 + b.FIELD_BELOW + y, self.look.ring)
+            for n in range(100) if caps else ():
+                put(wide // 2 + 60 + n, high // 2 + 180, (200, 160, 40))
+            for n in range(600) if now == "text" else range(1) if now == "words" else ():
+                put(100 + n, high - 40, (170, 170, 170))
+            for n in range(500) if now == "off" else ():        # QEMU's own line in the middle
+                put(wide // 2 - 60 + n % 125, high // 2 - 2 + n // 125, (170, 170, 170))
+            for n in range(200) if now == "pointer" else ():    # with soft edges
+                put(wide // 2 + n % 14, high // 2 + n // 14, (n, n, n))
+            self.drawn[now, dots, caps] = bytes(data)
+        return 1280, 800, self.drawn[now, dots, caps]
+
+    def qmp(self, command, **arguments):
+        pressed = [e["data"]["key"]["data"] for e in arguments.get("events", ()) if e["data"]["down"]]
+        self.caps ^= command == "input-send-event" and pressed == ["caps_lock"]
+
+    def key(self, name):
+        if name != "ret":
+            self.typed += name
+        elif "an Enter key" not in self.lacks:
+            opened, self.typed = self.typed == "1357924680", ""
+            if opened:
+                scenes = [("text" if "a picture after the question" in self.lacks else "start", 4), ("black", 2), ("page", 0)]
+                self.plays(scenes, -30, 4)
+            elif "a second try" in self.lacks:
+                self.plays([("start", 0)], 0, 0)
+
+    def ssh(self, command):
+        if command.startswith("grep ^Theme="):
+            return 0, "Theme=spinner" if "the theme" in self.lacks else "Theme=tgos"
+        if "lsinitrd" in command:
+            font = "google-noto/NotoSans-Regular.ttf" if "the letters" in self.lacks else "adwaita-sans-fonts/AdwaitaSans-Regular.ttf"
+            return 0, f"usr/share/fonts/Plymouth.ttf -> /usr/share/fonts/{font}\nusr/share/plymouth/themes/" + ("spinner/spinner" if "the initramfs" in self.lacks else "tgos/tgos") + ".plymouth"
+        if "--delete-if-present=console=ttyS0" in command:
+            self.serial = "a line without a console" in self.lacks
+            return 0, "Changes queued for next boot."
+        if command == "cat /proc/cmdline":
+            return 0, "quiet rhgb tgos.mode=protected" + " console=tty0 console=ttyS0" * self.serial
+        if "systemctl reboot" in command:
+            self.restarts()
+            return 0, ""
+        if "systemctl poweroff" in command:
+            self.plays([("black" if "the shield at the end" in self.lacks else "start", 0)], 0, 0)
+            self.on = False
+            return 0, ""
+        if "plasma-login-greeter" in command:
+            return (0, "active") if self.clock.now - self.since > self.end + 2 and self.scenes[-1][0] != "question" else (1, "")
+        if "/proc/uptime" in command:
+            return 0, f"{self.clock.now - self.since - self.kernel:.2f}\n{int((self.end - self.kernel) * 1e6)}"
+        if "CPUUsageNSec plymouth-start.service" in command:
+            return 0, "41200000000" if "speed" in self.lacks else "0" if "a measurement" in self.lacks else "412000000"
+        if "cryptsetup luksUUID" in command:
+            return 0, "0a1b2c3d-0000-4000-8000-00000000abcd"
+        if "--append=rd.luks.uuid=" in command:
+            self.encrypted = True
+            return 0, "Kernel arguments updated."
+        if command.startswith("lsblk -nro TYPE"):
+            return 0, "disk" if "an open disk" in self.lacks else "disk\ncrypt"
+        return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the theme", "the picture of the start is TGOS's own"), ("the initramfs", "the initramfs has TGOS's picture"), ("the letters", "the initramfs has TGOS's picture"), ("the shield at a restart", "a PC that restarts shows the shield"),
+    ("a line without a console", "names no console"), ("a line without a console", "the start: the shield stands there"), ("a quick shield", "the first shield came"), ("a sign-in page", "the sign-in page comes"),
+    ("a quiet start", "the start: from the first shield until Plymouth ends nothing else"), ("no text", "the start: from the first shield until Plymouth ends nothing else"), ("a dark change", "text is on the screen for"),
+    ("speed", "less than 3 seconds of the processor"), ("a measurement", "less than 3 seconds of the processor"), ("the question", "the disk's question stands in the same picture"), ("dots", "each letter typed is a dot"),
+    ("the line", "the start: the line stands below the shield in 0 of"), ("a moving line", "and it moves: 1 different ones"), ("the lock", "missing: ['the lock in the field']"), ("the words", "missing: [\"the question's words\"]"),
+    ("the layout", "missing: [\"the keyboard's layout\"]"),
+    ("Caps Lock", "Caps Lock is said"), ("a second try", "a wrong password asks again"), ("an Enter key", "a wrong password asks again"), ("a picture after the question", "after the question: the shield stands there"),
+    ("an open disk", "the password opened the disk"), ("the shield at the end", "a PC that switches off shows the shield"),
+])
+def test_a_start_without_a_part_of_its_picture_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Startup(v, monkeypatch, lacks)
+    ec.CASES["the-picture-of-the-start"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")), (tmp_path / "case.txt").read_text()
+
+
+def test_a_shield_that_nobody_can_see_is_not_looked_for(tmp_path, monkeypatch):
+    """The case compares the screen with the picture that boot.py draws: with a black shield there, a black screen would be right."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    monkeypatch.setattr(ec, "importlib", SimpleNamespace(util=SimpleNamespace(spec_from_file_location=lambda *_: SimpleNamespace(loader=SimpleNamespace(exec_module=lambda _: None)),
+                        module_from_spec=lambda _: SimpleNamespace(SHIELD=90, shield=lambda: lambda x, y: (0, 0, 0, 1.)))))
+    with pytest.raises(ec.Failed, match="too dark"):
+        ec.Starting(v)
+
+
 def healthy(name, tmp_path, monkeypatch):
     """The PC of this case, on which nothing is wrong."""
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "the-older-version-once-and-the-daily-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-after-the-days-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-with-an-added-package": lambda: PickedOnce(v, monkeypatch), "the-older-version-from-the-third-line": lambda: PickedOnce(v, monkeypatch), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-new-passphrase-with-the-pin": lambda: Secret(v), "a-forgotten-login-password": lambda: Forgotten(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
-               "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch),
-               "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
+               "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch), "a-disk-that-stopped-saving-is-told-after-the-restart": lambda: DiskStops(v, monkeypatch),
+               "what-a-player-is-told-when-a-game-closes": lambda: ClosedGames(v, monkeypatch),
+               **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-notice-that-nobody-saw": lambda: Unseen(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
+               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS), lambda: WaysIn(v, monkeypatch)),
+               "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
+               "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
+               "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),
+               "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
@@ -2587,6 +3749,13 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 
 @pytest.mark.parametrize("name, part", [
+    *((IN, part) for part in ("VirtualKeyboard visible", "authentication failure", "org.tgos.SignIn Letters", "coredumpctl", "avc: +denied", "org/tgos/signin/|", "tgos-lock: ")), (FAILS, "tgos-sign-in: "), (FAILS, "sudo pgrep -u plasmalogin"),
+    *(("the-windows-of-the-look", part) for part in ("supportInformation", "loadedEffects", "activeEffects", "is-active lab-preview", "print ($14 + $15)", "NRestarts", "_COMM=kwin_wayland | grep -viE")),
+    *(("the-look-on-the-desktop", part) for part in ("python3 -W ignore", "wpctl", "isEffectLoaded", "loadedEffects", "pgrep -x ark", "NRestarts", "-t ksplashqml", "before-tgos-look")),
+    *(("the-look-of-the-programs", part) for part in ("p=$(pgrep", "lab-asked 2>", "lab-opens.py 7", ".qml:[0-9]+", "coredumpctl")),
+    *(("the-apps-that-are-not-kdes", part) for part in ("lab-app-reader.py '[t]gos/welcome$'", "[s]etup-portal|[z]enity", "cat ~/.local/state", "flatpak info", "Theme pars", "coredumpctl")),
+    *(("the-notices-of-the-look", part) for part in ("python3 -W ignore ~/lab-reader.py", "cat ~/lab-said", "echo $HOME", "--pipe python3", "stat -c %s ~/Holiday.mkv.part", "test -e ~/Holiday.mkv", "-t plasmashell -t kwin_wayland", "NRestarts")),
+    ("a-game-on-one-screen-and-work-on-the-other", "kscreen-doctor"),
     ("fifty-starts", "systemctl --failed --no-legend"), ("a-network-folder-that-is-not-there", "NRestarts"), ("an-update-while-the-files-get-fs-verity", "base64 -d <<<"), ("an-update-while-the-files-get-fs-verity", 'grep "avc:  denied"'), ("a-month-without-the-internet", "/dev/tcp/registry"), ("full-disk", "avc: +denied"), ("services-go-and-come", "ActiveState systemd-journald"),
     ("the-desktop-on-a-full-disk", "test -e /run/systemd/journal/flushed"), ("a-network-folder-that-is-not-there", "findmnt /var/mnt/nas"), ("the-dashboard-ends", "pgrep -f bin/tgos-dashboard"),
     ("what-a-program-can-make-the-kernel-load", MODULES), ("what-a-program-can-make-the-kernel-load", "socket.socket(2"), ("what-a-program-can-make-the-kernel-load", "type bond"), ("networks-that-people-use", "PREROUTING -j TEE"), ("steam-and-a-windows-program-start", MODULES), ("steam-and-a-windows-program-start", CLOSED),
@@ -2617,11 +3786,18 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     *(("a-controller-holds-the-lock-off-and-leaves", part) for part in ("GetActive", "unlock-session", "loginctl lock-session", "cut -d' ' -f1 /proc/uptime", "/run/lab-pad.do", "cat /run/lab-pad.txt", "SimulateUserActivity", "MainPID", "head -c 24")),
     ("a-pc-that-goes-off-without-a-word", "lab-notices.service; journalctl"), ("a-pc-that-goes-off-without-a-word", "-u tgos-crash-report.service"), ("a-pc-that-goes-off-without-a-word", "avc: +denied"),
     ("a-pc-that-goes-off-without-a-word", "[t]gos-dashboard --page problems"), ("a-notice-waits-for-a-full-screen-program", "lab-notices.service; journalctl"), ("a-notice-waits-for-a-full-screen-program", "local/state/tgos/crash-told"),
+    *(("the-older-version-once-and-the-daily-update", part) for part in ("id -u lab-anna", "chpasswd", "status --json")), *(("the-older-version-once-with-an-added-package", part) for part in ("rpm-ostree install cowsay", "chpasswd", "rpm -q --qf")), *(("the-older-version-once-after-the-days-update", part) for part in ("id -u lab-anna", "Finished uupd.service", "tomorrow 04:00")),
+    *(("the-older-version-from-the-third-line", part) for part in ("editenv - list | sort", "ostree admin pin", "rpm-ostree install cowsay", "chpasswd", "id -u lab-anna", "rpm -q --qf", "status --json", "btime")),
     ("a-notice-waits-for-a-full-screen-program", "Inhibited"), ("a-notice-waits-for-a-full-screen-program", "--(update|crash)-notice"), ("a-notice-waits-for-a-full-screen-program", "is-active tgos-crash-notice.service"),
+    ("a-program-that-crashes", "member=Notify$"), ("a-program-that-crashes", "grep ' lab-tool '"), ("a-program-that-crashes", "tgos why --list"), ("a-program-that-crashes", "pgrep -c -u tgos"), ("a-part-of-the-desktop-crashes", "member=Notify$"),
+    ("a-notice-that-nobody-saw", "member=Notify$"), ("a-notice-that-nobody-saw", "tgos/waiting"), ("a-notice-that-nobody-saw", "Inhibited"), ("a-notice-that-nobody-saw", "tgos why --list"), ("a-notice-that-nobody-saw", "--timestamp=unix"),
+    ("a-part-of-the-desktop-crashes", "-x plasmashell | xargs"), ("a-part-of-the-desktop-crashes", "grep ' Xwayland '"), ("a-launcher-that-writes-its-log-in-another-way", "member=Notify$"),
+    ("a-launcher-that-writes-its-log-in-another-way", "tgos why"),
     ("what-a-player-is-told-when-a-game-closes", "lab-notices.service; journalctl"), ("what-a-player-is-told-when-a-game-closes", "tgos why --list"), ("weeks-without-an-update", "lab-notices.service; journalctl"),
     ("weeks-without-an-update", "/run/tgos/update-notice.json"), ("weeks-without-an-update", "update-tries.json"), ("weeks-without-an-update", "/dev/tcp/registry"), ("a-damaged-signature-rule", "sudo cat /etc/containers/policy.json"),
     ("a-disk-that-had-errors-is-told-of", "/devinfo/1/error_stats"), ("a-disk-that-had-errors-is-told-of", "lab-notices.service; journalctl"), ("a-disk-that-had-errors-is-told-of", "findmnt -no SOURCE"), ("a-disk-that-had-errors-is-told-of", "sudo dmsetup load"),
     ("a-damaged-signature-rule", "sudo truncate"), ("a-damaged-signature-rule", "policy.json.damaged"), ("a-damaged-signature-rule", "bootc switch --enforce"), ("a-damaged-signature-rule", "-u tgos-update-rule.service"),
+    ("a-forgotten-login-password", "su -c true"), ("a-forgotten-login-password", "sudo stat -c"), ("a-forgotten-login-password", "journalctl -b -1"), ("a-new-passphrase-with-the-pin", "--test-passphrase"), ("a-new-passphrase-with-the-pin", "luksDump"), ("a-new-passphrase-with-the-pin", "unshare -m"), ("a-new-passphrase-with-the-pin", "mkfs.btrfs"),
     ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
     """KI-411: "no module is loaded" and "nobody answered" were the same to these checks. Each answer to the question is lost once, and the case must not pass then."""
@@ -2902,10 +4078,18 @@ def test_a_version_before_the_settings_word_shows_the_layer_over_usr_as_pinned(t
 
 
 class ChangesOfAnUpdate(Changes):
-    """The same on a PC whose older version did not know D-335."""
-    def __init__(self, lacks=""):
+    """The same on a PC whose older version did not know D-335. SAME: the list of libraries is the same in both versions."""
+    def __init__(self, lacks="", same=False):
         super().__init__(lacks)
-        self.once = {"loader M /etc/ld.so.cache", "devices M /etc/udev/hwdb.bin"}
+        self.once = {"devices M /etc/udev/hwdb.bin"} | ({"loader M /etc/ld.so.cache"} if not same or lacks == "a list that did not change" else set())
+        self.same, self.looks = same, 0
+
+    def ssh(self, command):
+        if command.startswith("stat -c") and "/usr/etc/udev/hwdb.bin" in command:
+            self.looks += 1                                 # each start writes them again; the version that is there brings its own
+            new = {"/etc/ld.so.cache": "a" if self.same or self.looks > 1 else "b", "/usr/etc/ld.so.cache": "a", "/etc/udev/hwdb.bin": "c" if self.looks > 1 else "d", "/usr/etc/udev/hwdb.bin": "c"}
+            return 0, "1970-01-01 00:00:00.000000000 +0000 /usr\n" + "\n".join(f"{letter * 64}  {name}" for name, letter in new.items())
+        return super().ssh(command)
 
 
 def test_lists_that_stay_changed_after_an_update_do_not_pass(tmp_path, monkeypatch):
@@ -2916,6 +4100,18 @@ def test_lists_that_stay_changed_after_an_update_do_not_pass(tmp_path, monkeypat
     ec.CASES["settings-in-the-start-proof-after-an-update"][0](v)
     v.r.file.flush()
     assert v.r.bad == 1 and "+++ FAILED: the next start: beside the lab's own changes the initrd found ['/etc/ld.so.cache', '/etc/udev/hwdb.bin']" in (tmp_path / "case.txt").read_text()
+
+
+@pytest.mark.parametrize("lacks, bad", [("", 0), ("a list that did not change", 1)])
+def test_an_update_with_the_same_libraries_shows_only_the_other_list(tmp_path, monkeypatch, lacks, bad):
+    """From 0.1.10 to a build on the same base (E-1051): the list of libraries is the same file, and the start proof does not name it."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.now = v.next = v.last = "before"
+    v.disks = ChangesOfAnUpdate(lacks, same=True)
+    ec.CASES["settings-in-the-start-proof-after-an-update"][0](v)
+    v.r.file.flush()
+    assert v.r.bad == bad and "the older version's differ in ['/etc/udev/hwdb.bin']" in (tmp_path / "case.txt").read_text()
 
 
 GOOD = Dry.word
@@ -3467,12 +4663,15 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
                 self.load("dev-build" if m[1] else self.stable)
             if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
                 self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1][-1])])
+            if "bootc upgrade" in command:
+                self.load(self.stable)
+                return 0, "" if self.staged else f"error: Upgrading: {kc.OTHER_KEY} ASN.1 encoded signature"
             if command == "sudo cat /etc/containers/policy.json":
                 return 0, kc.rules(kc.VERSIONS[self.now][0], {"transports": {"docker": {"ghcr.io/ublue-os": []}}})[kc.RULE_FILES[0]].decode()
             if "cat tgos-updates.pub" in command:
                 return 0, "".join(f"key {k}\n" for k in kc.VERSIONS[self.now][0]).strip()
             if kc.OLDER in command:                                  # what the journal says of each; test_key_refusals.py asks the real programs
-                return 0, {"unsigned": kc.NO_SIGNATURE, "mixed-up": "Signature for digest sha256:0 does not match"}.get(self.stable, kc.OLDER if self.now == "six" else kc.OTHER_KEY)
+                return 0, {"unsigned": kc.NO_SIGNATURE, "mixed-up": "Signature for digest sha256:0 does not match"}.get(self.stable, kc.OLDER if (self.now, self.stable) in (("six", "four"), ("seven", "one-more")) else kc.OTHER_KEY)
             return (3 if "tgos status" in command else 0), ""
 
         def restart(self):
@@ -4464,6 +5663,7 @@ class Memory:
         if monkeypatch:
             monkeypatch.setattr(ec, "run", self.run)
         self.v, self.guard, self.tries, self.maps, self.wrong, self.crash, self.gdb, self.other, self.refusals, self.inside = v, "on", 0, "yes", {}, "Signal: 11 (SEGV)\n#0  0x00007f string_at (ctypes)", True, None, "", False
+        self.lines = "\n\n".join(f"Result=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/{unit}.mount" for unit in ("sys-kernel-debug", "sys-kernel-debug-tracing"))
         self.drivers, self.unit, self.unmarked, self.windows, self.epic = False, "", "", "RESULT: PASS | xproc_mem pass", "installer exit code: 0\nuninstaller exit code: 0"
         self.__dict__.update(change)
 
@@ -4486,6 +5686,8 @@ class Memory:
             return 0, self.crash
         if "mount -t debugfs" in command:
             return (0, "") if self.drivers or not protected else (32, "mount: /run/lab-debugfs: permission denied.")
+        if "sys-kernel-debug-tracing.mount" in command:
+            return 0, "Current boot: protected\n" + self.lines
         if "sys-kernel-debug.mount" in command:
             return 0, self.unit or ("inactive" if protected else "active")
         if " gdb " in command:
@@ -4506,7 +5708,9 @@ class Memory:
     ({"wrong": {("root in the place of Easy Anti-Cheat", False, True): "EPERM"}}, "in the place of Easy Anti-Cheat reads a game's memory"), ({"wrong": {("root", False, False): "EPERM"}}, "General Mode: root reads a game's memory"),
     ({"maps": "EACCES"}, "sees its maps as crash reports do"), ({"crash": "Signal: 11 (SEGV)\n(no stack)"}, "a crash is reported with its stack"), ({"gdb": False}, "a debugger runs a program that it starts"),
     ({"other": True}, "Protected Gaming Mode: root's debugger with a program that runs already"), ({"drivers": True}, "Protected Gaming Mode: root and the drivers' debugging files"),
-    ({"unit": "failed"}, "systemd mounts them only where that is allowed"),
+    ({"unit": "failed"}, "systemd mounts them only where that is allowed"), ({"lines": "Result=exit-code\nActiveState=failed\nFragmentPath=/run/systemd/generator/sys-kernel-debug.mount\n\nResult=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/sys-kernel-debug-tracing.mount"}, "in /etc/fstab the PC starts, without the two"),
+    ({"lines": "Result=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/sys-kernel-debug.mount\n\nResult=success\nActiveState=inactive\nFragmentPath=/run/systemd/generator/sys-kernel-debug-tracing.mount\n/sys/kernel/debug debugfs debugfs rw"}, "in /etc/fstab the PC starts, without the two"),
+    ({"lines": "Result=success\nActiveState=inactive\nFragmentPath=/usr/lib/systemd/system/sys-kernel-debug.mount\n\nResult=success\nActiveState=inactive\nFragmentPath="}, "in /etc/fstab the PC starts, without the two"),
     ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="kmscon" capability=39  scontext=x tclass=capability2 permissive=0'}, None),
     ({"refusals": 'avc:  denied  { bpf } for  pid=1285 comm="tgos-memory-gua" capability=39  scontext=x tclass=capability2 permissive=0'}, "SELinux refused nothing of it"),
     ({"refusals": 'avc:  denied  { prog_load } for  pid=1 comm="systemd" scontext=x tclass=bpf permissive=0'}, "SELinux refused nothing of it")])
@@ -4736,13 +5940,17 @@ class Cards:
 
     def __init__(self, v, **change):
         self.v, self.locked, self.login, self.stick, self.on, self.waits, self.starts = v, False, False, False, set(), set(), 0
-        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = self.remembers = self.deaf_after = False
+        self.card_at_once = self.stick_at_once = self.never = self.left = self.no_card = self.no_lock = self.only_logind = self.hint = self.remembers = self.deaf_after = self.writable = self.repaired = False
         self.__dict__.update(change)
         v.qmp = self.qmp
 
     def restarted(self):
         self.on, self.waits = set(), set()
         self.come("labcard", self.card_at_once)
+        self.come("labasleep", False)
+        if self.repaired and self.login:
+            with (self.v.dir / "edge-labasleep.raw").open("r+b") as f:
+                f.write(b"repaired")
 
     def come(self, name, at_once):
         (self.on if at_once or self.open() else self.waits).add(name)
@@ -4778,8 +5986,8 @@ class Cards:
             self.on -= {"steamgames"}
         if "findmnt" in command:
             name = re.search("LABEL=([a-z]+)", command)[1]
-            return 0, f"/run/media/tgos/{name} ext4" if name in self.on else ""
-        if command == "test -b /dev/disk/by-label/labcard":
+            return 0, f"/run/media/tgos/{name} {'ext4' if name != 'labasleep' else 'fuseblk rw,nosuid' if self.writable else 'fuseblk ro,nosuid'}" if name in self.on else ""
+        if command.startswith("test -b /dev/disk/by-label/labcard"):
             return int(self.no_card), ""
         if "systemctl list-units --failed" in command and "gos-wait-for-unlock" in command:
             return 0, "77 /usr/bin/bash /usr/libexec/tgos/tgos-wait-for-unlock sda" if "steamgames" in self.waits else ""
@@ -4788,16 +5996,19 @@ class Cards:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"card_at_once": True}, "nobody has logged in, and the SD card is not mounted: /run/media"), ({"stick_at_once": True}, "with the screen locked the PC sees the disk and does not mount it: /run/media"),
-    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it anymore: 77"), ({"no_card": True}, "the PC sees the SD card"),
+    ({"never": True}, "is mounted once the screen is unlocked: before no, after no"), ({"left": True}, "nothing waits for it anymore: 77"), ({"no_card": True}, "the PC sees both SD cards"),
     ({"no_lock": True}, "`loginctl lock-sessions`: Class=user LockedHint=no"),
     ({"only_logind": True}, "a disk still waits, because Plasma's lock screen is there: /run/media"),
     ({"remembers": True}, "logind has started again and does not know that the screen is locked: Class=user LockedHint=yes"),
     ({"deaf_after": True}, "and it is mounted once the screen is unlocked: no"),
+    ({"writable": True}, "the card of the Windows that is asleep is mounted read-only: /run/media/tgos/labasleep fuseblk rw"),
+    ({"repaired": True}, "after three starts, one of them with a login, nothing on that Windows' card has changed"),
 ], ids=["healthy", "a card at the login screen", "a disk while locked", "never mounted again", "the waiting goes on", "no card", "the screen does not lock",
-        "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start"])
+        "logind's word alone counts", "logind keeps the hint", "never mounted again after logind's new start", "the sleeping Windows' card is writable", "the sleeping Windows' card is repaired"])
 def test_the_case_of_the_card_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
+    monkeypatch.setattr(ec.sleeping_windows, "volume", lambda path, name, asleep, mib: path.write_text(f"{name} {asleep}"))
     v = Dry(tmp_path)
     v.disks = Cards(v, **change)
     ec.a_card_waits_until_the_pc_is_unlocked(v)
@@ -4813,7 +6024,7 @@ class Usb:
 
     def __init__(self, v, **change):
         self.v, self.login, self.locked, self.there, self.known, self.masked = v, False, False, {}, set(), False
-        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = self.no_lock = self.swapped = self.no_reader = self.own_at_once = self.plain_for_ever = self.stays_shut = self.crash_opens = self.gives_up = self.silent = False
+        self.at_login = self.while_locked = self.keyboard_waits = self.forgets = self.never = self.no_way_back = self.read = self.falls = self.open_too = self.no_lock = self.swapped = self.no_reader = self.own_at_once = self.plain_for_ever = self.stays_shut = self.crash_opens = self.gives_up = self.silent = self.taken = self.no_rule = False
         self.dead = 0
         self.__dict__.update(change)
         v.qmp = self.qmp
@@ -4868,6 +6079,10 @@ class Usb:
             self.lets_in() if self.dead > 5 and self.gives_up or self.crash_opens else None
         if "lab-added" in command and command.startswith("cat"):
             return 0, "0\n1" if not self.silent else "0"
+        if "cat /run/lab-taken" in command:
+            return 0, "" if self.no_rule else "0003:0627:0001.0004"
+        if "/sys/bus/hid/devices" in command and self.taken and self.locked:
+            return 0, ""
         if "/sys/bus/hid/devices" in command:
             return 0, "cherry" if self.own_at_once or not self.locked and not self.plain_for_ever else "hid-generic"
         if "/dev/disk/by-id" in command:
@@ -4889,10 +6104,11 @@ class Usb:
     ({"crash_opens": True}, "and the sound card still waits: sound card snd-usb-audio"), ({"silent": True}, "and udev heard of it once more"), ({"read": True}, "the kernel has read nothing from the second disk: 1"), ({"falls": True}, "the service did not have to be started again until now"),
     ({"no_lock": True}, "and its screen is locked: Class=user LockedHint=no"), ({"swapped": True}, "a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, sound card snd-usb-audio, changed disk 2 usb-storage"),
     ({"own_at_once": True}, "the keyboard has the plain driver, not the one for its model: cherry"), ({"plain_for_ever": True}, "and the keyboard has the driver for its model: hid-generic"),
+    ({"taken": True}, "the keyboard has the plain driver, not the one for its model: "), ({"no_rule": True}, "although a rule of udev's took it away from that driver: 0"),
     ({"no_reader": True}, "a program can use the card reader, which lost its power too: no program"), ({"phone_at_once": True}, "its program cannot take it: phone usbfs"),
     ({"phone_lost": 2}, "once the screen is unlocked it has it: phone -"), ({"phone_lost": 3}, "once the screen is unlocked it has it: phone -"),
 ], ids=["healthy", "works at the login screen", "waits always", "works while locked", "no keyboard", "a known disk waits", "never let in", "no way back", "nobody lets in after a failure", "many crashes let in", "a crash lets in", "udev hears nothing", "read all the same", "the service falls over",
-        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver forever", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
+        "no lock screen for the sleep", "a changed disk works", "the keyboard's own driver at once", "the plain driver forever", "a rule takes the keyboard away", "the rule did not run", "the reader waits", "a phone that works while locked", "a phone that came back stays dead", "a new phone stays dead"])
 def test_the_case_of_the_usb_devices_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
@@ -5120,6 +6336,115 @@ class OlderUpdate:
             words, held = shlex.split(command), {"entries": [], "offered": [] if self.forgets else [{"by": "older"}]}
             return 0, subprocess.run(words[1:-1], input=json.dumps(held), capture_output=True, text=True, check=True).stdout.strip()
         return None
+
+
+class PickedOnce:
+    """The boot menu of a PC as ostree keeps it, with each version's own settings (KI-490). An update gets those of the version that runs, and what neither runs nor starts next leaves the menu.
+    WRONG: what TGOS or the PC does not do."""
+
+    def __init__(self, v, monkeypatch, wrong=""):
+        self.v, self.wrong, self.home, self.ran, self.said = v, wrong, True, False, ""
+        self.menu, self.loaded, self.runs, self.pinned = [["older", ("no account", "no network", "0ld0ld0ld0ld")]], None, 0, None
+        monkeypatch.setattr(v, "restart", self.restart)
+        monkeypatch.setattr(v, "until_login", self.until_login)
+
+    def restart(self, at=0):
+        if self.loaded:
+            self.menu, self.loaded = [self.loaded, (now := self.menu[self.runs]), *(e for e in self.menu if e is self.pinned and e is not now)], None
+        self.runs, self.home = at, at == 0
+        self.v.now = self.menu[at][0]
+
+    def until_login(self, choose_at=None, down=1, **kw):
+        self.restart(0 if self.wrong == "the menu is not used" else min(down, len(self.menu) + bool(self.loaded) - 1))
+        if self.wrong == "the third line goes first" and down == 2:
+            self.menu.insert(0, self.menu.pop())
+            self.runs, self.home = 0, True
+        return [("second", "third")[down - 1] + " entry chosen", "login"]
+
+    def update(self):
+        name, (first, *_), now = self.v.served, self.menu, self.menu[self.runs]
+        waits = not self.home and self.wrong != "every update" and not (self.wrong == "a newer one" and name != first[0])
+        self.said = "no update was looked for: version" if waits else ""
+        if not waits and name != now[0]:
+            self.loaded = [name, now[1]]
+
+    def ssh(self, command):
+        now = self.menu[self.runs]
+        if command == "rpm-ostree status --json":
+            entries = [(self.loaded, False, True)] * bool(self.loaded) + [(e, n == self.runs, False) for n, e in enumerate(self.menu)]
+            return 0, json.dumps({"deployments": [{"version": "45-tgos.0.1.9", "container-image-reference-digest": IMAGES[e[0]], "booted": b, "staged": s} for e, b, s in entries]})
+        if "start uupd.service" in command:
+            self.update()
+            return 0, "exit 0"
+        if "chpasswd" in command:
+            now[1] = ("1001", "network", "0ld0ld0ld0ld" if self.wrong == "the password does not change" else "4e34e34e34e3")
+            return 0, ""
+        if "id -u lab-anna" in command:
+            return 0, "\n".join(now[1])
+        if "ostree admin pin 1" in command:
+            self.pinned = self.menu[1]
+        if "rpm-ostree install" in command:
+            self.loaded = [*now]
+        if "rpm -q --qf" in command:
+            return 0, "cowsay"
+        if "btime" in command:
+            return 0, {"not made up for": "0\n0\nnot by the timer\nsooner\nit still waits", "too soon": "0\n1\nnot by the timer\nsooner\nnothing waits"}.get(self.wrong, "0\n1\nnot by the timer\nafter a quarter of an hour\nnothing waits")
+        if command == "sudo grub2-editenv - list | sort":
+            return 0, {"the count is gone": "boot_success=1\ntgos_counted=sha256:1", "the third line is counted": "boot_counter=4\nboot_success=0\ngreenboot_next_deployment_id=sha256:3\ntgos_counted=running:sha256:3",
+                       "nothing was set aside": "boot_counter=4\nboot_success=0\nfallback=1\ngreenboot_next_deployment_id=sha256:1\ntgos_counted=sha256:1"}.get(
+                self.wrong, "boot_counter=4\nboot_success=0\nfallback=1\ngreenboot_next_deployment_id=sha256:1\ntgos_counted=sha256:1\ntgos_picked=4,1,sha256:1")
+        if "grep -c '^tgos_picked='" in command:
+            return 0, "1" if self.wrong == "it stays set aside" else "0"
+        if "touch -d '2 days ago'" in command and self.wrong != "the timer":
+            self.update()
+            self.ran = True
+        if "Finished uupd.service" in command:
+            return 0, "0\ninactive\n1" if self.ran else "0\nactivating\n0"
+        if "tomorrow 04:00" in command:                                           # Persistent=true: the time of the last run is on the disk, for every version
+            return 0, "1766800000\n" + {"at once": "1766800300"}.get(self.wrong, "1766876700") + "\n1766876400\n1766790000\nactive\n" + ("1" if self.wrong == "it runs" else "0")
+        if "status --json" in command:
+            return 0, json.dumps({"trouble": "Updates wait for a restart, because an update from this version would lose something. Restart the PC: after seven days ..." if self.said and self.wrong != "the page" else ""})
+        if "tgos-updates back" in command and self.wrong != "back":
+            self.menu, self.runs, self.home = [now, *(e for e in self.menu if e is not now)], 0, True
+        return None
+
+
+@pytest.mark.parametrize("wrong, says", [("", ()), ("every update", ("the update \"good\" is not loaded", "says why", "found nothing newer", "the update \"kernel\" is not loaded", "a newer version out", "had to wait")),
+                                         ("a newer one", ("the update \"kernel\" is not loaded", "had to wait")), ("the page", ("says why",)), ("back", ("the update \"clash\" is loaded", "came at once")),
+                                         ("the menu is not used", ("for this one start",)), ("the password does not change", ("a new password",))])
+def test_the_case_of_the_older_version_once_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = PickedOnce(v, monkeypatch, wrong)
+    ec.the_older_version_once_and_the_daily_update(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert bool(failed) == bool(says) and all(any(s in line for line in failed) for s in says), failed
+
+
+@pytest.mark.parametrize("wrong, says", [("", ()), ("the third line goes first", ("for this one start", "the update \"kernel\" is not loaded", "which had never run", "the network are there")),
+                                         ("every update", ("the update \"kernel\" is not loaded", "says why", "the network are there")), ("not made up for", ("is made up for",)), ("too soon", ("is made up for",)),
+                                         ("the count is gone", ("GRUB counts",)), ("the third line is counted", ("GRUB counts",)), ("nothing was set aside", ("GRUB counts",)),
+                                         ("it stays set aside", ("nothing is set aside anymore",)), ("the menu is not used", ("for this one start",))])
+def test_the_case_of_the_third_line_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = PickedOnce(v, monkeypatch, wrong)
+    ec.the_older_version_from_the_third_line(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert bool(failed) == bool(says) and all(any(s in line for line in failed) for s in says), failed
+
+
+@pytest.mark.parametrize("wrong, says", [("", ()), ("the timer", ("has run by its timer",)), ("at once", ("due at 4 a.m.",)), ("it runs", ("none has run",)), ("the menu is not used", ("for this one start",))])
+def test_the_case_of_the_guides_advice_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = PickedOnce(v, monkeypatch, wrong)
+    ec.the_older_version_once_after_the_days_update(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert bool(failed) == bool(says) and all(any(s in line for line in failed) for s in says), failed
 
 
 @pytest.mark.parametrize("change, says", [({}, ()), ({"asks": False}, ("TGOS asked first",)), ({"removes": False}, ('the update "older" is not loaded', "TGOS removed it")),
@@ -5441,6 +6766,9 @@ class Secret:
         # what may be wrong
         self.keyboard = self.counts = self.pin_kept = self.bound = self.goes = True
         self.builds = self.any_pin = self.bazzites = self.refuses = self.by_line = self.deaf = self.busy = False
+        self.enrols, self.takes, self.old_stays, self.pin_stays = True, True, True, True        # of a new passphrase that the PIN vouches for
+        self.behind_var, self.formatted = True, False
+        self.passphrases = {"1357924680"}
         self.__dict__.update(change)
         (v.dir / "run").mkdir(exist_ok=True)
         self.socket = socket.socket(socket.AF_UNIX)
@@ -5484,7 +6812,7 @@ class Secret:
             if right and not self.open:
                 self.says("Please enter passphrase for disk labsecret:")
         else:
-            self.open = answer == "1357924680"
+            self.open = answer in self.passphrases
 
     def ssh(self, command):
         self.socket.setblocking(False)
@@ -5512,15 +6840,37 @@ class Secret:
             return 0, "#!/usr/bin/bash" if self.bazzites else "#!/usr/bin/python3 -I"
         elif "/usr/libexec/luks-enable-tpm2-autounlock 2>&1" in command:
             answers = re.match("printf '?(.*?)'? \\|", command)[1].split("\\n")
-            assert answers == ["y", ""] if self.bazzites else answers in (["", ""], ["", "n", "WITHOUT PIN", ""])
+            assert answers in (["y", ""], ["yy"]) if self.bazzites else answers in (["", ""], ["", "n", "WITHOUT PIN", ""])
             self.sealed = "without" if "WITHOUT PIN" in answers or self.bazzites or not self.pin_kept else "pin"
             self.own = self.builds
             return 0, "Nothing more was done\nended 1" if self.refuses else "Done.\nended 0"
         elif "/usr/libexec/luks-disable-tpm2-autounlock 2>&1" in command:
             self.sealed = None if self.goes else self.sealed
             return 0, "Done.\nended 0"
+        elif "(.keyslots | length)" in command:
+            return 0, f"[{len(self.passphrases) + bool(self.sealed)},[{'true' if self.sealed == 'pin' else 'false'}]]"
         elif '"tpm2-pin"' in command:
             return 0, "[true]\n" if self.sealed == "pin" else "[false]\n"
+        elif command == "readlink -f /dev/disk/by-id/virtio-labsecret":
+            return 0, "/dev/vdb"
+        elif command.startswith("lsblk -nro PATH,TYPE"):
+            return 0, "/dev/mapper/luks-0a1b2c3d-1111-2222-3333-444455556666" if self.asks and self.open else ""
+        elif command == "sudo mkfs.btrfs -q -f /dev/mapper/luks-0a1b2c3d-1111-2222-3333-444455556666":
+            self.formatted = True
+        elif word := re.match(r"printf '%s\\n' (\d+) \| sudo cryptsetup -v open --test-passphrase --disable-external-tokens /dev/disk/by-id/virtio-labsecret$", command):
+            return (0, "Command successful.") if word[1] in self.passphrases else (2, "No key available with this passphrase.")
+        elif word := re.match(r"sudo env PIN=(\d+) NEWPASSWORD=(\d+) (.*) 2>&1; echo ended \$\?$", command):
+            how, said = shlex.split(word[3]), ""
+            if how[:6] == ["unshare", "-m", "--propagation", "private", "sh", "-c"]:          # no disk named: the one behind /var in that namespace
+                assert self.formatted and how[6:] == ["mount /dev/mapper/luks-0a1b2c3d-1111-2222-3333-444455556666 /var && systemd-cryptenroll --unlock-tpm2-device=auto --password"]
+                said = f"No device specified, defaulting to '{'/dev/vdb' if self.behind_var else '/dev/vda3'}' (backing /var).\n"
+            else:
+                assert how == ["systemd-cryptenroll", "--unlock-tpm2-device=auto", "--password", "/dev/disk/by-id/virtio-labsecret"]
+            if not self.enrols or word[1] != "246810" or self.sealed != "pin":
+                return 0, said + "TPM2 PIN unlock failed\nended 1"
+            self.passphrases = (self.passphrases if self.old_stays else set()) | ({word[2]} if self.takes else {"0" + word[2]})
+            self.sealed = "pin" if self.pin_stays else None
+            return 0, said + "New password enrolled as key slot 2.\nended 0"
         elif "LOCKOUT_COUNTER" in command:
             return 0, f"TPM2_PT_LOCKOUT_COUNTER: {self.wrong:#x}"
         elif "regenerate-initramfs" in command:
@@ -5548,6 +6898,137 @@ def test_the_case_of_the_encrypted_disk_sees_what_is_wrong(change, says, tmp_pat
     try:
         ec.an_encrypted_disk_and_the_security_chip(v)
     except ec.Failed as e:                                                        # as the lab's runner writes it down
+        v.r.check(False, str(e))
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"enrols": False}, "with no disk named"), ({"behind_var": False}, "with no disk named"), ({"takes": False}, "the new passphrase opens the disk"),
+    ({"old_stays": False}, "the old passphrase still opens it"), ({"pin_stays": False}, "the chip's key still asks for a PIN"), ({"pin_kept": False}, "the chip has a key for the disk that asks for a PIN"),
+], ids=["healthy", "the PIN is refused", "another disk behind /var", "the new one opens nothing", "the old one is gone", "the chip's key is gone", "a key without a PIN"])
+def test_the_case_of_the_new_passphrase_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    monkeypatch.setattr(ec, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0, ""))
+    v = Dry(tmp_path)
+    v.disks = Secret(v, **change)
+    try:
+        ec.a_new_passphrase_with_the_pin(v)
+    except ec.Failed as e:
+        v.r.check(False, str(e))
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+class Forgotten:
+    """A PC whose password nobody knows: the boot menu as TGOS writes it, GRUB's editor and the rescue shell as far as the case goes into them, and the keys that are pressed there. GRUB's editor
+    has the line `setparams 'TITLE'` above the entry's own lines and moves by whole lines (grub-core/normal/menu_entry.c, next_line)."""
+    TITLE = "TGOS (Bazzite-based) (ostree:0) - General (developer) mode"
+
+    def __init__(self, v, **change):
+        self.v, self.password, self.place, self.cursor, self.row, self.added, self.said = v, "nobody-knows", "system", 0, 0, "", []
+        self.console_words, self.boot, self.before, self.changed = True, "tgos.mode=protected", "", False
+        self.keyboard = self.writes = self.old_goes = self.labels = self.protected = self.rescues = True
+        self.__dict__.update(change)
+        lab = v.lab
+
+        def press(script, *args, **kw):
+            lab(script, *args, **kw)
+            if script == "vm-display.py":
+                self.pressed(list(args[1:]))
+        v.lab, v.screen = press, lambda: (100, 100, b"\xaa" * 30000)
+        entry = bootentries.GeneralEntry("tgos-general-0", self.TITLE, "ostree-1.conf", "/ostree/x/vmlinuz", ["/ostree/x/initramfs.img"], "root=UUID=0 rw quiet rhgb", [], 0)
+        self.menu = bootentries.render_block([entry])
+
+    def draws(self, text):
+        with (self.v.dir / "logs/serial.log").open("a") as f:
+            f.write(text)
+
+    def pressed(self, words):
+        while words:
+            how, what = words.pop(0), words.pop(0)
+            if how == "key":
+                self.key(what)
+            elif how == "type":
+                self.types(what)
+
+    def key(self, name):
+        if self.place == "menu" and self.keyboard:
+            if name == "home":
+                self.cursor = 0
+            elif name == "down":
+                self.cursor += 1
+            elif name == "e":
+                self.place, self.row, self.added = "editor", 0, ""
+                title = self.TITLE if self.cursor == 3 else "TGOS (Bazzite-based) (ostree:0)"       # two systems, the firmware's settings, then the General lines
+                self.draws(f"\x1b[2J\x1b[4;3Hsetparams '{title[:40]}\\\r\n|{title[40:]}'\r\n")
+        elif self.place == "editor":
+            self.row += name == "down"
+            if name == "ctrl-x":
+                self.place = "rescue" if self.added == " rescue" and self.rescues else "system"
+                self.boot = "rw quiet rhgb" + (self.added if self.row == 5 else "")
+        elif self.place in ("rescue", "shell") and name == "ret":
+            if self.place == "rescue":
+                self.place = "shell"
+            elif len(self.said) == 3 and self.said[0] == "passwd tgos" and self.said[1] == self.said[2] and self.writes:
+                self.password, self.changed = self.said[1], True
+
+    def types(self, text):
+        if self.place == "editor":
+            self.added = text
+        elif self.place == "shell":
+            self.said.append(text)
+
+    def restarted(self):
+        self.before, self.place = self.boot, "system"
+        self.boot = "rw quiet rhgb " + ("tgos.mode=protected" if self.protected or not self.changed else "tgos.mode=general")
+
+    def ssh(self, command):
+        if command == "true":
+            return (255, "") if self.place in ("rescue", "shell") else None
+        if command == "sudo systemctl reboot":
+            self.place = "menu"
+            self.draws("\x1b[H\x1b[J\x1b[2;30HGRUB version 2.12\r\n")      # as the pinned base's GRUB draws it
+        elif command == "id -un":
+            return 0, "tgos"
+        elif "--delete-if-present=console=ttyS0" in command:
+            self.console_words = False
+        elif command == "cat /proc/cmdline":
+            return 0, self.boot + (" console=tty0 console=ttyS0" if self.console_words else "")
+        elif command == "tgos mode status":
+            return 0, "Current boot: " + ("protected" if "tgos.mode=protected" in self.boot else "general")
+        elif command.endswith("sudo chpasswd"):
+            self.password = re.search(r"tgos (\S+) \| sudo chpasswd", command)[1]
+        elif word := re.match(r"printf '%s\\n' (\S+) \| su -c true tgos ", command):
+            return int(word[1] != self.password and not (not self.old_goes and word[1] == "forgotten7word")), ""
+        elif command.startswith("sudo stat -c"):
+            return 0, f"/etc/shadow 0 root:root system_u:object_r:{'shadow_t' if self.labels or not self.changed else 'etc_t'}:s0\nroot L"
+        elif "/boot/loader/entries/*.conf" in command:
+            return 0, "2"
+        elif command == "sudo cat /boot/grub2/custom.cfg":
+            return 0, self.menu
+        elif "journalctl -b -1 -k" in command:
+            return 0, f"Command line: BOOT_IMAGE=/x {self.before}"
+        elif "-u rescue.service" in command:
+            return 0, "Started rescue.service - Rescue Shell." if "rescue" in self.before.split() else "-- No entries --"
+        else:
+            return None
+        return 0, ""
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"keyboard": False}, "`e` opens the General (developer) mode line"), ({"rescues": False}, "ssh does not answer"), ({"writes": False}, "the new password is accepted"),
+    ({"old_goes": False}, "the old password is not accepted anymore"), ({"labels": False}, "SELinux labels, and root's lock are as before"), ({"protected": False}, "the PC starts protected again"),
+], ids=["healthy", "GRUB gets no keys", "the word does nothing", "passwd writes nothing", "the old one still works", "another label", "not protected after it"])
+def test_the_case_of_the_forgotten_password_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = Forgotten(v, **change)
+    try:
+        ec.a_forgotten_login_password(v)
+    except ec.Failed as e:
         v.r.check(False, str(e))
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
@@ -5880,6 +7361,169 @@ class ClosedGames(Told):
         return super().ssh(command)
 
 
+class Crashing(Told):
+    """D-405, D-406: programs that crash, with systemd's records, the desktop that starts its own parts again, and TGOS's messages. `mail` has the sender in front of the title."""
+    FAULTS = ("silent", "kde_too", "twice", "tells_a_part", "tells_leaving", "tells_the_ended", "tells_the_closed", "tells_the_background", "tells_the_other_account", "each_time", "again_after_the_start", "loses_reports", "keeps_the_command", "blind_to_a_flatpak", "tells_the_logout", "stays_logged_in", "falls_silent",
+              "no_watcher", "no_record", "stays_away", "wrong_part", "wrong_editor", "locks_itself", "blind_without_the_log", "calls_the_end_a_crash", "no_times", "no_compiler")
+    SAYS = {"plasmashell": "The taskbar crashed and came back", "Xwayland": "A part of the desktop crashed: Steam and games may have closed", "kwin_wayland": "The desktop crashed and came back"}
+
+    def __init__(self, v, monkeypatch, **change):
+        super().__init__(v, monkeypatch, **change)
+        self.records, self.reports, self.pids, self.runs, self.of, self.checked = [], [], {"plasmashell": 1200, "kwin_wayland": 1100}, "", {}, ""
+
+    def login(self):
+        self.send("KDE Connect: A phone is near")
+        if self.again_after_the_start and self.reports:
+            self.send("TGOS: " + self.reports[0])
+
+    def crash(self, name, signal=11, code=1, uid=1000, title="", tells=True):
+        if not self.no_record:
+            self.records.append(f"{uid} {name} signal {signal} code {code} app-x@1.service")
+        if title:
+            self.reports.append(title)
+        if tells and not self.silent:
+            for _ in range(1 + self.twice):
+                self.send(f"TGOS: {title or name}", 8)
+            if self.kde_too:
+                self.send(f"KWin: {name} has crashed", 1)
+
+    def page(self):
+        return [{"title": t, "summary": "x"} for t in self.reports[::-1]][self.loses_reports:]
+
+    def tool(self, how):
+        if how == "crashes":
+            again = any(t.startswith('"Lab Tool crashes"') for t in self.reports)
+            self.crash("lab-tool", title='"Lab Tool crashes" crashed' + " again" * again, tells=(not again or self.each_time) and not (self.falls_silent and self.records))
+        elif how == "leaves":
+            self.crash("lab-tool", 6, -6, title='"Lab Tool leaves" crashed while closing', tells=self.tells_leaving)
+        elif how == "part":
+            self.crash("lab-tool", tells=self.tells_a_part)
+        self.runs = how if how in ("part", "waits", "slow", "screen") else ""
+
+    def ssh(self, command):
+        who, text = program_in(command)
+        if command == ec.EVERY_NOTICE:
+            return 0, "\n".join(["active" if self.listens else "inactive"] + ['   string "{}"\n   uint32 0\n   string "x"\n   string "{}"\n   string "y"\n--'.format(*title.split(": ", 1)) for title in self.sent()])
+        if ec.CRASHES_OF in command:
+            name = re.search(r"grep ' (\S+) '$", command)[1]
+            return 0, "\n".join(r for r in self.records if f" {name} " in r)
+        if command.startswith("gcc "):
+            return (127, "gcc: command not found") if self.no_compiler else (0, "x")
+        if found := re.search(r"kioclient exec \S*lab-tool-(\w+)\.desktop$", command):
+            self.tool(found[1])
+        elif command.startswith("sleep 5; pkill -ABRT"):
+            assert self.runs == "waits"
+            self.crash("lab-tool", 6, 0, tells=self.tells_the_ended)
+        elif command.startswith("sleep 5; systemctl --user stop 'app-lab*slow@"):
+            assert self.runs == "slow"
+            self.crash("lab-tool", 6, 0, tells=self.tells_the_closed)
+        elif "--unit=lab-behind" in command:
+            self.crash("lab-tool", tells=self.tells_the_background)
+        elif command == ec.AGAIN_AT_ONCE:
+            self.crash("lab-tool", title="" if self.blind_to_a_flatpak else '"Lab Flatpak" crashed', tells=not self.blind_to_a_flatpak)
+        elif command == "systemctl --user is-active app-flatpak-org.tgos.Lab-222.scope":
+            return 0, "active"
+        elif command.endswith("-p Class -p LockedHint"):
+            return 0, f"LockedHint={'yes' if self.locks_itself else 'no'}\nClass=user"
+        elif command.endswith("org.kde.Shutdown.logout"):
+            assert self.runs == "screen"
+            self.pids["plasmashell"] += 1000 * (not self.stays_logged_in)
+            self.crash("lab-tool", 6, -6, title='"Lab Tool screen" crashed' if self.tells_the_logout else "", tells=self.tells_the_logout)
+        elif command == "pgrep -u tgos -x plasmashell | xargs" or "p=$(pgrep -u tgos -x plasmashell | xargs)" in command:
+            return 0, str(self.pids["plasmashell"])
+        elif command.startswith(ec.OF_KWINS_UNIT):
+            return 0, "1.0 x\n2.0 x\n3"
+        elif "pkill -SEGV -u tgos -x kwrite" in command:
+            self.crash("kwrite", 11, -6, title="Editor crashed" if self.wrong_editor else "Text Editor crashed")
+        elif who == "lab-second":
+            assert "lab-tool crashes" in text
+            self.crash("lab-tool", uid=1001, tells=self.tells_the_other_account)
+        elif who:
+            n, seconds, crashes, app = re.match(r"set -- (\d+) (\d+) ([01]) (\d+)\n", text).groups()
+            assert "tracked process" not in text and '\\"event\\"' in text and ("log=/dev/null" in text) == (n == "3")
+            self.of[app] = crashes == "1"
+            if (crashes == "1" or self.calls_the_end_a_crash) and not (self.blind_without_the_log and n == "3"):
+                self.send(f"TGOS: Steam's game {app} crashed after {seconds} seconds", 30)
+        elif found := re.fullmatch(r"tgos why (\d+)", command):
+            return 0, ("crashed after 20 seconds" if self.of[found[1]] else "closed after 20 seconds without saying why") + "\nSteam's own log doesn't have this start, so " + "the times are from the system's records." * (not self.no_times)
+        elif command == "systemctl --user is-active tgos-game-watch.service":
+            return 0, "failed" if self.no_watcher else "active"
+        elif command == "pgrep -c -u tgos -x lab-tool":
+            return 0, "1" if self.runs in ("part", "screen") else "0"
+        elif command.startswith("grep -rlE 'COREDUMP"):
+            return 0, "/home/tgos/.local/state/tgos/problems/x.json" if self.keeps_the_command else ""
+        elif command == "id -u":
+            return 0, "1000"
+        elif "--unit=lab-x11" in command:
+            self.pids["Xwayland"] = 1300
+        elif found := re.fullmatch(r"pgrep -u 1000 -x (\w+) \| xargs", command):
+            return 0, str(self.pids.get(found[1], ""))
+        elif found := re.fullmatch(r"kill -SEGV (\d+)", command):
+            name = next(n for n, pid in self.pids.items() if pid == int(found[1]))
+            self.crash(name, title="The desktop crashed" if self.wrong_part else self.SAYS[name])
+            self.pids[name] = "" if self.stays_away or name == "Xwayland" else self.pids[name] + 1000
+        else:
+            return super().ssh(command)
+        return 0, ""
+
+
+class Unseen(Crashing):
+    """D-408: a notice waits behind the lock or a full screen, and the next login tells what nobody saw."""
+    FAULTS = ("shows_at_the_lock", "never", "loses_at_the_logout", "loses_at_the_restart", "without_when", "tells_twice", "again_later", "still_waits", "keeps_none", "other_seconds", "stays_locked", "stays_logged_in",
+              "no_record", "no_compiler", "loses_reports")
+    locked, kept, bodies, last = False, None, {}, ""
+
+    def tells(self, later=True):
+        if self.kept:
+            title, self.kept = f'"Lab Tool {self.kept}" crashed', self.kept if self.still_waits else None
+            self.bodies = {**self.bodies, title: "It hit an error." if later and self.without_when else "It hit an error at 20:15 and had to stop."}
+            for _ in range(1 + self.tells_twice):
+                self.send(f"TGOS: {title}", 8)
+
+    def login(self):
+        self.last = self.kept or self.last
+        if self.again_later and self.last and not self.kept:
+            self.kept = self.last
+        self.tells()
+
+    def restarted(self):
+        super().restarted()
+        self.kept = None if self.loses_at_the_restart else self.kept
+
+    def ssh(self, command):
+        if command == ec.EVERY_NOTICE:
+            state, said = super().ssh(command)[1].partition("\n")[::2]
+            return 0, "\n".join([state] + [f'   string "TGOS"\n   uint32 0\n   string "x"\n   string "{t[6:]}"\n   string "{self.bodies.get(t[6:], "")}"\n--' for t in self.sent() if t.startswith("TGOS: ")])
+        if command == ec.WAITING:
+            return 0, str(int(self.kept is not None and not self.keeps_none))
+        if "loginctl lock-sessions" in command:
+            self.locked = True
+        elif "loginctl unlock-sessions" in command:
+            self.locked = self.stays_locked
+            if not self.never:
+                self.tells(later=False)
+        elif "-p LockedHint" in command:
+            return 0, f"Class=user\nLockedHint={'yes' if self.locked else 'no'}"
+        elif "--unit=lab-game bash -c" in command:
+            self.window = True
+        elif command.startswith("for i in $(seq 30); do [ \"$(busctl --user get-property"):
+            return 0, "b true" if self.window else "b false"
+        elif found := re.search(r"kioclient exec \S*lab-tool-(\w+)\.desktop$", command):
+            assert self.locked or self.window
+            self.crash("lab-tool", title=f'"Lab Tool {found[1]}" crashed', tells=False)
+            self.kept = found[1]
+            if self.shows_at_the_lock:
+                self.tells()
+        elif command.endswith("org.kde.Shutdown.logout"):
+            self.window, self.kept, self.pids["plasmashell"] = False, None if self.loses_at_the_logout else self.kept, self.pids["plasmashell"] + 1000 * (not self.stays_logged_in)
+            self.tells()
+        elif "--timestamp=unix" in command:
+            return 0, "InactiveExitTimestamp=" + ("Thu 2026-12-24 20:15:00 UTC" if self.other_seconds else "@1798143240")
+        else:
+            return super().ssh(command)
+        return 0, ""
+
+
 class SickDisk(Told):
     """D-395: a second disk whose damaged file is counted at each reading, and a home folder on a third one, which takes no more data from one moment on."""
     ICON = ""                                              # notify-send's icon is among the hints
@@ -5934,6 +7578,54 @@ class SickDisk(Told):
         else:
             return super().ssh(command)
         return 0, ""
+
+
+class DiskStops(Told):
+    """KI-591: the disk of the home folders takes no more data. TGOS notes it on /boot, which nobody else can write to, and tells it after the restart."""
+    FAULTS = "no_timer", "open", "stays_writable", "no_note", "of_a_person", "stays_open", "refused", "says_freeze", "silent", "not_drawn", "not_on_the_page", "keeps_the_note", "each_start"
+    stopped = noted = False
+
+    def login(self):
+        reports = self.v.crashes.reports
+        if self.noted and not reports:
+            title = ec.NOT_SHUT_DOWN if self.says_freeze else ec.STOPPED_SAVING
+            reports.append({"id": "unclean-end-20261224T100000Z", "title": title, "time": "2026-12-24T10:00:00Z", "summary": "It stopped.", "sections": []})
+            if not self.silent:
+                self.send(title, 0, 9999)
+        elif reports and self.each_start:
+            self.send(ec.STOPPED_SAVING, 0, 9999)
+
+    def page(self):
+        return [] if self.not_on_the_page else self.v.crashes.reports
+
+    def qmp(self, command, filename="", **more):
+        super().qmp(command, filename=filename, **more)
+        if command == "screendump" and self.sent() and not self.not_drawn:
+            head, _, pixels = Path(filename).read_bytes().partition(b"255\n")
+            Path(filename).write_bytes(head + b"255\n" + b"\xf6\x74\x00" * (len(pixels) // 3))
+
+    def ssh(self, command):
+        if command.startswith("systemctl is-active tgos-disk-watch.timer"):
+            return 0, f"{'inactive' if self.no_timer else 'active'}\n0\n{'rw' if self.open else 'ro'}"
+        if "sudo dmsetup load lab-dies" in command:
+            self.stopped = not self.stays_writable
+            self.noted = self.stopped and not self.no_note
+            mark = f"{'tgos' if self.of_a_person else 'root'} 0" if self.noted else "stat: cannot statx '/boot/tgos/read-only-1': No such file or directory"
+            return 0, f"home: {'ro' if self.stopped else 'rw'}\nmark: {mark} after 201 s\nboot: {'rw' if self.stays_open else 'ro'}\nrefused: {int(self.refused)}"
+        if command.startswith("sudo ls -A /boot/tgos"):
+            return 0, "read-only-1" if self.keeps_the_note else ""
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"no_timer": True}, "TGOS looks every few minutes"), ({"open": True}, "nobody can write to /boot"), ({"stays_writable": True}, "btrfs makes the home folders read-only"), ({"no_note": True}, "noted it on /boot"),
+    ({"of_a_person": True}, "noted it on /boot"), ({"stays_open": True}, "/boot is as it was"), ({"refused": True}, "SELinux refused TGOS nothing"), ({"says_freeze": True}, "one report"), ({"silent": True}, "the desktop has taken the urgent message"),
+    ({"not_drawn": True}, "the desktop has taken the urgent message"), ({"not_on_the_page": True}, "the page Problems shows it"), ({"keeps_the_note": True}, "the note on /boot is gone"), ({"each_start": True}, "says nothing more")])
+def test_the_lab_sees_a_disk_that_stopped_saving_and_is_told_of_wrongly(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = DiskStops(v, monkeypatch, **change)
+    finds("a-disk-that-stopped-saving-is-told-after-the-restart", v.disks, change, says)
 
 
 @pytest.mark.parametrize("change, says", [
@@ -6080,6 +7772,40 @@ def test_the_lab_sees_what_a_player_is_not_told(change, says, tmp_path, monkeypa
     v = Dry(tmp_path)
     v.disks = ClosedGames(v, monkeypatch, **change)
     finds("what-a-player-is-told-when-a-game-closes", v.disks, change, says)
+
+
+@pytest.mark.parametrize("case, change, says", [
+    ("a-program-that-crashes", {}, None), ("a-program-that-crashes", {"silent": True}, "one message on the screen tells of it"), ("a-program-that-crashes", {"kde_too": True}, "one message on the screen tells of it"),
+    ("a-program-that-crashes", {"twice": True}, "one message on the screen tells of it"), ("a-program-that-crashes", {"draws": False}, "one message on the screen tells of it"), ("a-program-that-crashes", {"no_watcher": True}, "the watcher runs"),
+    ("a-program-that-crashes", {"each_time": True}, "crashes a second time: no message from anybody"), ("a-program-that-crashes", {"tells_a_part": True}, "a part of a program crashes"), ("a-program-that-crashes", {"tells_leaving": True}, "a program had finished"),
+    ("a-program-that-crashes", {"tells_the_ended": True}, "a program is ended from outside"), ("a-program-that-crashes", {"tells_the_closed": True}, "the system closes a program"), ("a-program-that-crashes", {"tells_the_background": True}, "runs in the background"),
+    ("a-program-that-crashes", {"tells_the_other_account": True}, "a program of another account"), ("a-program-that-crashes", {"wrong_editor": True}, "KDE's editor crashes, and one message tells of it"), ("a-program-that-crashes", {"locks_itself": True}, "the same program crashes a second time: the screen was open"), ("a-program-that-crashes", {"again_after_the_start": True}, "after a restart nothing of it is told again"), ("a-program-that-crashes", {"loses_reports": True}, "the page Problems has the crashes"),
+    ("a-program-that-crashes", {"keeps_the_command": True}, "no report holds a program's command line"), ("a-program-that-crashes", {"no_record": True}, "the system has 1 record of a crash of lab-tool"), ("a-program-that-crashes", {"no_compiler": True}, "ended early: the lab's program"),
+    ("a-program-that-crashes", {"blind_to_a_flatpak": True}, "is started again at once, and one message tells of it"),
+    ("logged-out-and-in-again", {}, None), ("logged-out-and-in-again", {"tells_the_logout": True}, "after the login nothing tells of a crash"), ("logged-out-and-in-again", {"stays_logged_in": True}, "the person has logged out and in again"),
+    ("logged-out-and-in-again", {"falls_silent": True}, "a program that crashes in the new session is told"), ("logged-out-and-in-again", {"no_record": True}, "the system has 1 record of a crash of lab-tool"),
+    ("a-part-of-the-desktop-crashes", {}, None), ("a-part-of-the-desktop-crashes", {"silent": True}, "plasmashell crashed, and one message"), ("a-part-of-the-desktop-crashes", {"kde_too": True}, "Xwayland crashed, and one message"),
+    ("a-part-of-the-desktop-crashes", {"wrong_part": True}, "plasmashell crashed, and one message"), ("a-part-of-the-desktop-crashes", {"stays_away": True}, "it runs again"), ("a-part-of-the-desktop-crashes", {"twice": True}, "kwin_wayland crashed, and one message"),
+    ("a-launcher-that-writes-its-log-in-another-way", {}, None), ("a-launcher-that-writes-its-log-in-another-way", {"blind_without_the_log": True}, "game 570 crashes, and there is no log at all"),
+    ("a-launcher-that-writes-its-log-in-another-way", {"calls_the_end_a_crash": True}, "game 730 ends without an error"), ("a-launcher-that-writes-its-log-in-another-way", {"no_times": True}, "says that the times are the system's")])
+def test_the_lab_sees_a_crash_that_is_told_wrongly(case, change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Crashing(v, monkeypatch, **change)
+    finds(case, v.disks, change, says)
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"shows_at_the_lock": True}, "while the screen is locked: no message from anybody"), ({"never": True}, "once the screen is open the notice comes"), ({"keeps_none": True}, "its notice is kept: 0"),
+    ({"still_waits": True}, "so nothing waits anymore: 1"), ({"loses_at_the_logout": True}, "the next login has the notice"), ({"loses_at_the_restart": True}, "the login after the restart has the notice"),
+    ({"without_when": True}, "it says when that was"), ({"tells_twice": True}, "the next login has the notice"), ({"again_later": True}, "after one more restart nothing is told again"), ({"other_seconds": True}, "in seconds"),
+    ({"stays_locked": True}, "`loginctl unlock-sessions`"), ({"stays_logged_in": True}, "the person has logged out and in again"), ({"no_record": True}, "the system has 1 record of a crash"), ({"loses_reports": True}, "the page Problems has all three"),
+    ({"no_compiler": True}, "the lab's program cannot be built")])
+def test_the_lab_sees_a_notice_that_nobody_gets_to_see(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Unseen(v, monkeypatch, **change)
+    finds("a-notice-that-nobody-saw", v.disks, change, says)
 
 
 @pytest.mark.parametrize("change, says", [
@@ -6371,3 +8097,14 @@ def test_single_files_can_lose_their_fs_verity(files, first, without, tmp_path):
     assert "without fs-verity: 0 of 400 files, the first -;" in stopped_walk(tmp_path, "as-it-is", "with", "not-marked")
     said = stopped_walk(tmp_path, "g", "without", "marked", *files)
     assert f"{len(files)} of 400 files, the first {first}" in said and [i for i, x in enumerate(ec.lacks(said)) if x] == without
+
+
+def test_a_web_server_of_a_case_ends_with_its_block():
+    """Its thread went on after the case and asked the closed socket without a pause: the unit tests took half an hour in the place of minutes."""
+    before = set(threading.enumerate())
+    with pytest.raises(ZeroDivisionError), ec.a_web_server(ec.http.server.BaseHTTPRequestHandler) as server:
+        assert [t for t in threading.enumerate() if t not in before], server
+        1 / 0
+    for t in set(threading.enumerate()) - before:
+        t.join(5)
+        assert not t.is_alive()

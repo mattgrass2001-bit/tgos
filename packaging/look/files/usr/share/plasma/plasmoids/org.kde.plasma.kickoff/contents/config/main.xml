@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="icon" type="String"><label>The picture on the button</label><default>tgos-start</default></entry>
+    <entry name="favoritesPortedToKAstats" type="Bool"><label>The pinned programs below were handed to KDE's list</label><default>false</default></entry>
+    <entry name="favorites" type="StringList"><label>What is pinned in a new account</label>
+      <default>preferred://browser,org.kde.dolphin.desktop,steam.desktop,net.lutris.Lutris.desktop,io.github.kolunmi.Bazaar.desktop,systemsettings.desktop,org.kde.koko.desktop,org.kde.haruna.desktop,org.kde.elisa.desktop,org.kde.kalk.desktop,org.kde.spectacle.desktop,org.tgos.Dashboard.desktop</default></entry>
+    <entry name="hiddenGames" type="StringList"><label>Games that somebody took out of the menu, by their address</label></entry>
+    <entry name="games" type="Bool"><label>There were games at the last look, so their place is kept free</label><default>false</default></entry>
+  </group>
+</kcfg>

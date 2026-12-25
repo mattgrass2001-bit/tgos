@@ -114,6 +114,24 @@ def test_what_a_command_answers_stays_its_answer(code):
         assert p.returncode == code
 
 
+@pytest.mark.parametrize("word", [*(f"a{chr(c)}b" for c in (1, 9, 10, 27, 38, 60, 62, 127, 160, 246, 0x200B)), b"\xff", "a" * 401], ids=lambda w: ascii(w)[:20])
+def test_through_pkexec_it_takes_only_words_that_the_password_window_shows(word):
+    """The question for the password names the command (D-074). Anything but short plain text ends before argparse and before the command."""
+    code = "cli._run = lambda argv: print('RAN') or 0"
+    for words in ([word], ["games", "--find", word], ["status", word, "--json"]):
+        p = program(code, *words, env={**os.environ, "PKEXEC_UID": "1000"})
+        out, err = p.communicate(timeout=30)
+        assert (p.returncode, out) == (2, "") and err.count("\n") == 1 and err.startswith("tgos: with pkexec the command can only have 400 plain letters") and p.returncode not in VERDICTS, (out, err)
+        p = program(code, *words, env={k: x for k, x in os.environ.items() if k != "PKEXEC_UID"})                            # a terminal, sudo, a service
+        assert (p.communicate(timeout=30)[0], p.returncode) == ("RAN\n", 0)
+
+
+@pytest.mark.parametrize("words", [["status"], ["mode", "general", "--reboot"], ["attest", "--verifier", "https://a.example:8443/x", "--verifier-key", "AbC+/9="], ["verify-result", "My result 1.json"], ["games", "--find", "a" * 360], []])
+def test_through_pkexec_plain_words_are_taken_as_before(words):
+    p = program("cli._run = lambda argv: print(argv) or 0", *words, env={**os.environ, "PKEXEC_UID": "1000"})
+    assert p.communicate(timeout=30) == (f"{words}\n", "") and p.returncode == 0
+
+
 def test_called_with_its_words_the_error_is_raised(monkeypatch):
     """The dashboard's helper calls main() so and saves the reason, and the fuzzers want to see it."""
     monkeypatch.setattr(cli, "cmd_games", lambda args: (_ for _ in ()).throw(OSError(5, "Input/output error")))
@@ -134,8 +152,9 @@ def test_notices_off_where_nothing_can_be_written(tmp_path, monkeypatch, capsys)
 @pytest.fixture
 def status(monkeypatch, capsys):
     """`status(id=status, ...)`: (exit code, output) of `tgos status` on a PC where every other check passes."""
-    from tgos.status import boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
+    from tgos.status import accounts, boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
     monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(accounts, "without_password", lambda: "")
     monkeypatch.setattr(collectors, "collect_runtime", lambda *a, **k: C.RuntimeState())
     monkeypatch.setattr(collectors, "collect_local_measured_boot", lambda *a, **k: SimpleNamespace(measured=None, context=None))
     monkeypatch.setattr(collectors, "tpm_answers", lambda local: True)
@@ -181,7 +200,7 @@ def test_nothing_is_called_met_on_a_virtual_tpm(status):
 def test_the_terminal_has_nothing_to_click(status, monkeypatch):
     from tgos.dashboard import notice
     monkeypatch.setattr(notice, "notice_for", lambda doc: notice.LoginNotice("TGOS: a title", "What happened. Click to see what to do."))
-    assert last(status(SB_1="fail")[1]) == ["TGOS: a title", "What happened. The TGOS Security Dashboard says what to do."]
+    assert last(status(SB_1="fail")[1]) == ["TGOS: a title", "What happened. TGOS Security says what to do."]
 
 
 def test_the_json_carries_the_result_alone(status):

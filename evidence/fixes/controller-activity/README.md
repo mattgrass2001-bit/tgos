@@ -10,7 +10,7 @@ The change: `image/files/usr/libexec/tgos/tgos-controller-activity` and the user
 | [on-the-pc.txt](on-the-pc.txt) | The run on the development PC with a made-up controller, the D-Bus calls, KWin's idle notifications (PHYSICAL) |
 | [virtual-pad.py](virtual-pad.py) | The made-up controller (`/dev/uinput`) and its script of presses and movements |
 | [idle-watch.py](idle-watch.py) | A passive Wayland client that prints KWin's idle notifications (`ext_idle_notifier_v1`) |
-| [planted-faults.py](planted-faults.py) | 50 faults planted one at a time in the helper; `tests/test_controller_activity.py` catches 50 |
+| [planted-faults.py](planted-faults.py) | 62 faults planted one at a time in the helper (50 until E-960); `tests/test_controller_activity.py` catches all |
 
 ## The independent review (2026-12-15)
 

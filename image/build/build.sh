@@ -97,10 +97,14 @@ for u in uupd uupd-manual rpm-ostreed bootc-fetch-apply-updates; do
 install -d -m 0755 /usr/lib/systemd/system/timers.target.wants /usr/lib/systemd/system/paths.target.wants
 ln -sfn ../tgos-verity-migrate.timer /usr/lib/systemd/system/timers.target.wants/tgos-verity-migrate.timer
 ln -sfn ../tgos-verity-migrate.path /usr/lib/systemd/system/paths.target.wants/tgos-verity-migrate.path
+# A quarter of an hour into each start: whether the version that starts by itself is in use again, where updates have waited for it (D-430).
+ln -sfn ../tgos-in-use.timer /usr/lib/systemd/system/timers.target.wants/tgos-in-use.timer
 # Once greenboot's check has passed, a kernel panic restarts the PC only if a report of it is kept, else it stops the PC (D-130, D-250). The report is
 # made at the next start, and that start also counts the ends without a shutdown; a unit of its own notes that a shutdown began.
 ln -sfn ../tgos-crash-report.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-report.service
 ln -sfn ../tgos-crash-shutdown.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-shutdown.service
+# That the disk stopped saving files can't be noted on that disk: this looks every few minutes and notes it on /boot, for a PC that is switched off with its button.
+ln -sfn ../tgos-disk-watch.timer /usr/lib/systemd/system/timers.target.wants/tgos-disk-watch.timer
 install -d -m 0755 /usr/lib/systemd/system/greenboot-success.target.wants
 ln -sfn ../tgos-panic-restart-end.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service
 # ... and the next starts are counted from then on, so that a power loss leaves none uncounted (D-176).
@@ -256,6 +260,9 @@ python3 "$CTX/image/build/card-folders.py"
 bash -n /usr/libexec/hwsupport/steamos-automount.sh; python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-card-folders
 # Lines of the base that can only fail here, and say so in the log of every start (D-384).
 python3 "$CTX/image/build/quiet-start.py"
+# A desktop does not end with a late signal of the console, and the next sign-in screen waits until the last one is gone (KI-638, D-513).
+python3 "$CTX/image/build/sign-in-session.py"
+sh -n /etc/plasmalogin/wayland-session; sh -n /usr/libexec/tgos/tgos-clear-sign-in; type pgrep timeout >/dev/null
 # No udev rule may give input devices to everybody, or run a program as root for a device that any program can make up (Bazzite 45.20261207 opened /dev/uhid).
 python3 "$CTX/image/build/udev-check.py"
 # 72-tgos-input-access.rules takes the tag "uaccess" from keyboards and mice. udev 260 and older still find a tag that a rule took away when the device has no database entry
@@ -298,6 +305,8 @@ for c in /usr/lib/modules/*/config; do
 done
 # Programs of the base that need no right of root here lose it (D-231, D-268), and the build stops at any other one that nobody has read.
 python3 "$CTX/image/build/root-programs.py"
+# TGOS's own name in what people see, and Bazzite's where it is the credit (D-420). After every check above, because some of them compare a file with the one that was read.
+python3 "$CTX/image/build/own-name.py"
 
 # No start may hold an ordering cycle. systemd breaks one by leaving jobs out of the start, says so only in the journal, and chooses the jobs itself: with one wrong
 # After= planted in a TGOS unit it left out NetworkManager, tuned and greenboot's check (E-321). `systemd-analyze verify` names a cycle and still exits with 0. The
@@ -516,6 +525,14 @@ PY
 then
   set +x
   echo "## the TGOS initramfs could not be read, or lacks part of tgos-pin; dracut's errors and warnings:"
+  grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' /var/tmp/tgos-initramfs/dracut.log | head -n 20 | cut -c1-300
+  exit 1
+fi
+# The same for the picture of the start (D-525): with the theme in the image, the build stops when it did not get into the initramfs, or when nothing is there to look.
+if [[ -e /usr/share/plymouth/themes/tgos ]] &&
+   ! python3 -I -B "$CTX/packaging/look/check.py" initramfs / "$(tail -n 1 "$REPORT_DIR/initramfs-tgos.txt" | awk '{print $2}')"; then
+  set +x
+  echo "## the TGOS initramfs lacks part of the start's picture; dracut's errors and warnings:"
   grep -E 'dracut\[(E|F|W)\]|rror|cannot|No such' /var/tmp/tgos-initramfs/dracut.log | head -n 20 | cut -c1-300
   exit 1
 fi

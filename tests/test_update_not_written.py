@@ -69,7 +69,7 @@ def test_a_full_partition_that_keeps_the_update_out_is_told_at_the_login(desk, r
     assert n.title == "TGOS couldn't install the last update" and n.page == "updates"
     assert "Updates try it again every day" not in n.body                      # not with the daily update off, and not a change made by hand
     assert n.body.startswith(f"This PC still runs 0.1.8. The update couldn't be saved at the last shutdown: {why}. " + (
-        "Delete a game that you don't play" if why == "the disk was full" else "The help page on the Updates page of the TGOS Security Dashboard says what to do."))
+        "Delete a game that you don't play" if why == "the disk was full" else "The help page on the Updates page of TGOS Security says what to do."))
 
 
 def test_a_boot_folder_on_the_disk_is_no_partition(desk, room):  # noqa: F811
@@ -149,15 +149,15 @@ GUIDE = "Section 7 of TGOS's guide \"Installing, updating and recovering TGOS\" 
 
 
 @pytest.mark.parametrize("full, said, again, pinned, words", [
-    ("/sysroot", None, False, False, ", because the disk was full. Delete something big, a game for example, then run `ujust update` in Konsole and restart the PC."),
+    ("/sysroot", None, False, False, ", because the disk was full. Delete something big, a game for example, then run `ujust update` in Terminal and restart the PC."),
     ("/sysroot", None, True, False, ", because the disk was full. Delete something big, a game for example, then restart the PC."),
     ("/boot", None, False, False, ", because the boot partition (/boot) was full. " + GUIDE),
     ("/boot", None, False, True, ", because the boot partition (/boot) was full. TGOS 0.1.7 is pinned, so it stays there and takes up room. If you don't need it, run `sudo "
-                                 "ostree admin pin --unpin 1` and then `ujust update` in Konsole, and restart the PC."),
+                                 "ostree admin pin --unpin 1` and then `ujust update` in Terminal, and restart the PC."),
     ("/boot", None, True, True, ", because the boot partition (/boot) was full. TGOS 0.1.7 is pinned, so it stays there and takes up room. If you don't need it, run `sudo "
-                                "ostree admin pin --unpin 2` in Konsole, then restart the PC."),
+                                "ostree admin pin --unpin 2` in Terminal, then restart the PC."),
     ("", None, False, False, ", because there was no room for it. " + GUIDE),
-    ("", "fsync: Input/output error", False, False, ": fsync: Input/output error. This PC stays on its version until that works. To try again now, run `ujust update` in Konsole, then "
+    ("", "fsync: Input/output error", False, False, ": fsync: Input/output error. This PC stays on its version until that works. To try again now, run `ujust update` in Terminal, then "
                                                       "restart the PC."),
     ("", "fsync: Input/output error", True, False, ": fsync: Input/output error. The next restart tries what's loaded now."),
 ])

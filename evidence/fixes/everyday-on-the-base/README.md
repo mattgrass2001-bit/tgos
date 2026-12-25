@@ -11,6 +11,7 @@ This record shows that (for item 14 only that the file is found). It does not sh
   About 30 seconds, as root, for a throwaway container only. It prints what it sees and judges nothing; the table is the reading of it.
 - It uses the made-up sound devices of [everyday-sound](../everyday-sound/README.md).
 
+- `gamemoderun-settings.txt` (2026-12-24, E-961): `gamemoderun` of 0.1.10 and of 0.9 with settings in front of the program, run by the bash of the base 45.20261221.
 - `review.md`: the independent review and what was done about each finding.
 
 ## What the runs show

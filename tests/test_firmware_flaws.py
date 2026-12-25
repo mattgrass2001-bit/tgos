@@ -746,8 +746,8 @@ def test_the_windows_pci_ids_and_registry_values(monkeypatch):
     assert pc.pci_ids() == [] and reg("x", "BaseBoardProduct") is None
 
 
-def test_every_note_that_names_firmware_setup_warns_about_bitlocker_once_at_its_end():
-    """As every advice of the checks does since E-134 (tests/test_firmware_advice.py)."""
+def test_every_note_that_asks_for_a_change_in_firmware_warns_about_bitlocker_once_at_its_end():
+    """As every advice of the checks does since E-134 (tests/test_firmware_advice.py), and since D-446 also a note that asks for a firmware update."""
     from tgos.policy import checks
     assert T.BITLOCKER_NOTE == checks.BITLOCKER_NOTE
     notes = []
@@ -756,8 +756,8 @@ def test_every_note_that_names_firmware_setup_warns_about_bitlocker_once_at_its_
         for date in ("01/01/2024", "01/01/2026"):
             notes += board(vendor, name, date, acpi={"DMAR": dmar(0), "IVRS": None}).notes
     notes += amd(("AuthenticAMD", 23, 113)).notes + st(73, 4).notes + ifx(certificate(roca_modulus()))[0].notes
-    named = [n for n in notes if "firmware setup" in n.text.lower()]
-    assert len(named) >= 9                                       # PREBOOT-DMA (ASUS, MSI) and every DMA-PROTECTION note
+    named = [n for n in notes if "firmware setup" in n.text.lower() or "Get the TPM firmware update" in n.text]
+    assert len(named) >= 10                                      # PREBOOT-DMA (ASUS, MSI), every DMA-PROTECTION note and ST's update
     for n in named:
         assert n.text.endswith(T.BITLOCKER_NOTE) and n.text.lower().count("bitlocker") == 1, n.text
-    assert all("bitlocker" not in n.text.lower() for n in notes if "firmware setup" not in n.text.lower())
+    assert all("bitlocker" not in n.text.lower() for n in notes if n not in named)

@@ -1,0 +1,323 @@
+#!/usr/bin/python3 -I
+"""The games that were played last, for the start menu: one line of JSON, [{"name", "open", "picture"}], the newest first.
+
+It reads what Steam, Heroic, Lutris and Epic's own launcher write down themselves, with the readers of `tgos games`, and nothing else: no launcher is asked, none
+of its files is changed, nothing is sent. (Lutris's list is a database, read from a copy in memory below /run/user.) "open" is an address that the launcher itself
+has registered with the system (steam://, heroic://, lutris:), made only from an id that has the form the launcher gives it. For Epic's launcher it is the
+launcher's own entry in the menu ("app:NAME", with "through" for its name): that an address starts a game there was seen nowhere yet. A picture is a file that the
+launcher has already fetched. Whatever cannot be read is left out: the menu then shows fewer games, never an error.
+"""
+import json
+import os
+import re
+import sys
+from datetime import datetime
+from hashlib import sha256
+from pathlib import Path
+from threading import Thread
+from time import monotonic, time
+from urllib.parse import quote
+
+sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos import gamelogs, whygame  # noqa: E402
+from tgos import games as G  # noqa: E402
+from tgos import launchers as L  # noqa: E402
+
+MOST = 12                                            # the menu shows three; the others are for the places of games that somebody took out
+PLAIN = re.compile(r"[A-Za-z0-9._-]{1,100}")
+PICTURES = "library_header.jpg", "header.jpg", "library_header_image.jpg"
+LARGEST = 20 * 1024 * 1024
+FIRST_PERSON = 76561197960265728                     # Steam's long number of a person is this and the short one
+HIDDEN = re.compile(r'"id":\s*"hidden"[^{}]{0,400}?"added":\s*\[([\d,\s]{0,200000})\]')
+# Steam sells these, and they are no games: Wallpaper Engine, Lossless Scaling, OBS Studio, Blender, Aseprite, Soundpad, Borderless Gaming, 3DMark, VTube Studio
+NO_GAMES = {431960, 993090, 1905180, 365670, 431730, 629520, 388080, 223850, 1325860}
+# Steam's own tools. `tgos games` leaves out every name with "Proton" in front, and there is a game that begins with it
+TOOLS = re.compile(r"Proton(?:$| \d| -? ?Experimental| Hotfix| Next| EasyAntiCheat| BattlEye)|Steam Linux Runtime\b|Steamworks |SteamVR\b")
+# Heroic's store -> its list of the player's games, the list's name in it, the store's word in heroic://, and the file with what is installed: its list's name, the names of a game's id and folder
+HEROIC_LISTS = (("store_cache/legendary_library.json", "library", "legendary", "legendaryConfig/legendary/installed.json", "", "app_name", "install_path"),
+                ("store_cache/gog_library.json", "games", "gog", "gog_store/installed.json", "installed", "appName", "install_path"),
+                ("store_cache/zoom_library.json", "games", "zoom", "zoom_store/installed.json", "installed", "appName", "install_path"),
+                ("store_cache/nile_library.json", "library", "nile", "nile_config/nile/installed.json", "", "id", "path"),
+                ("sideload_apps/library.json", "games", "sideload", "", "", "", ""))
+HEROIC_LARGEST = 32 * 1024 * 1024                    # it keeps the store's whole record of every add-on: a library with many of them passes 4 MiB
+
+
+def data_folders(home: Path) -> list[Path]:
+    """Where programs enter themselves in the menu, in the order that counts."""
+    env = os.environ
+    named = [env.get("XDG_DATA_HOME") or str(home / ".local/share"), *(env.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")]
+    return [Path(x) for x in dict.fromkeys(named) if x.startswith("/")]
+
+
+def registered(folders: list[Path]) -> dict[str, Path]:
+    """Which program opens a launcher's addresses: "heroic" -> its .desktop file. The base's folder has a list of that; in the others, where programs come and go, every entry is read."""
+    found: dict[str, Path] = {}
+    for folder in folders:
+        apps, cache = folder / "applications", folder / "applications/mimeinfo.cache"
+        try:
+            if folder.as_posix() == "/usr/share" and cache.is_file():
+                for scheme, name in re.findall(r"(?m)^x-scheme-handler/([a-z.]+)=([^;/\n]+)", G.read_small(cache).decode(errors="replace")):
+                    found.setdefault(scheme, apps / name)
+                continue
+            for entry in sorted(apps.glob("*.desktop"))[:1000]:
+                text = G.read_small(entry, 256 * 1024).decode(errors="replace")
+                for scheme in re.findall(r"x-scheme-handler/([a-z.]+)", " ".join(re.findall(r"(?m)^MimeType\s*=(.*)$", text))):
+                    found.setdefault(scheme, entry)
+        except (OSError, G.VdfError):
+            continue
+    return found
+
+
+def of_this_copy(places: tuple[str, ...], program: Path | None) -> list[str]:
+    """A launcher can be there twice, from the system and from Flathub, and each copy counts its games by itself. An address reaches the one that is registered."""
+    if program is None:
+        return list(places)
+    flatpak = "flatpak" in program.parts
+    return [x for x in places if x.startswith(".var/app/") == flatpak]
+
+
+def picture(path: Path) -> str:
+    """The file's address, or nothing when it is no file that a menu should load. A JPEG that was cut off while it was fetched would be gray below."""
+    try:
+        if not path.is_file() or not 0 < (size := path.stat().st_size) <= LARGEST:
+            return ""
+        with path.open("rb") as f:
+            if f.read(2) == b"\xff\xd8":
+                f.seek(max(0, size - 4096))                # some programs write a few words behind the end
+                if b"\xff\xd9" not in f.read():
+                    return ""
+        return path.resolve(strict=True).as_uri()
+    except (OSError, ValueError, RuntimeError):
+        return ""
+
+
+def played(value) -> float:
+    """Seconds since 1970, 0 for never. A time that is still to come is a wrong clock and counts as never."""
+    try:
+        when = datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() if isinstance(value, str) and not value.isdigit() else float(value or 0)
+    except (ValueError, TypeError, OverflowError, AttributeError):
+        return 0.0
+    return when if 0 < when < time() + 86400 else 0.0
+
+
+def changed(file: Path) -> float:
+    try:
+        return file.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def person(root: Path) -> tuple[str, bool]:
+    """Whose Steam it is now, by the number of the folder below userdata, and whether others use it too. Empty when it does not say."""
+    try:
+        users = G.get_ci(G.read_vdf(root / "config/loginusers.vdf"), "users")
+    except (OSError, G.VdfError):
+        return "", False
+    users = {k: v for k, v in users.items() if isinstance(v, dict) and G.DIGITS.fullmatch(k[:10]) and k.isascii() and k.isdigit()} if isinstance(users, dict) else {}
+    now = [k for k, v in users.items() if G.get_ci(v, "MostRecent") == "1"]
+    return (str(int(now[0]) - FIRST_PERSON) if len(now) == 1 and int(now[0]) > FIRST_PERSON else ""), len(users) > 1
+
+
+def hidden(root: Path, who: str) -> set[int]:
+    """The games that somebody hid in Steam: it keeps them as a collection "hidden", in the settings that it shares between PCs and in an older file."""
+    found = set()
+    for file in (*root.glob(f"userdata/{who}/config/cloudstorage/cloud-storage-namespace-1.json"), *root.glob(f"userdata/{who}/config/localconfig.vdf")):
+        try:
+            if file.stat().st_size > LARGEST:
+                continue
+            text = file.read_text(errors="replace")
+        except OSError:
+            continue
+        for ids in HIDDEN.findall(text.replace("\\", "")):               # a text inside a text: the quotes have backslashes before them
+            found |= {int(n) for n in re.findall(r"\d{1,10}", ids)}
+    return found
+
+
+def own_times(root: Path, who: str) -> dict[int, float]:
+    """When this person played each game. A game's own file has one day for everybody who uses this Steam."""
+    try:
+        at = G.read_vdf(root / f"userdata/{who}/config/localconfig.vdf")
+        for name in "UserLocalConfigStore", "Software", "Valve", "Steam", "apps":
+            at = G.get_ci(at, name)
+        return {int(app): played(G.get_ci(v, "LastPlayed")) for app, v in at.items() if isinstance(v, dict) and G.DIGITS.fullmatch(app)}
+    except (OSError, G.VdfError, AttributeError, TypeError):
+        return {}
+
+
+def steam(home: Path, late, programs):
+    seen = set()                                     # a drive can stand in both of Steam's lists, and behind a link
+    for root in G.steam_roots(home):
+        who, shared = person(root)
+        cache, unwanted, own = root / "appcache/librarycache", hidden(root, who or "*"), own_times(root, who) if who and shared else {}
+        yield from added_by_hand(root, who or "*")
+        for folder in G.library_folders(root, [], home)[:G.MAX_LIBRARIES]:
+            apps = G.steamapps_dir(folder)
+            if not apps or late() or (real := apps.resolve()) in seen:
+                continue
+            seen.add(real)
+            for file in sorted(apps.glob("appmanifest_*.acf"), key=changed, reverse=True)[:G.MAX_MANIFESTS]:       # Steam writes the day of playing into it
+                if late():
+                    return
+                try:
+                    state = G.get_ci(G.read_vdf(file), "AppState")
+                except (OSError, G.VdfError):
+                    continue
+                if not isinstance(state, dict):
+                    continue
+                appid, name, flags = G.number(G.get_ci(state, "appid")), G.get_ci(state, "name"), G.number(G.get_ci(state, "StateFlags"))
+                when = played(G.get_ci(state, "LastPlayed"))
+                if own and G.get_ci(state, "LastOwner") != str(int(who) + FIRST_PERSON):
+                    when = own.get(appid, 0)
+                if not when or not appid or appid in unwanted or appid in NO_GAMES or not isinstance(name, str) or TOOLS.match(name) or not (flags or 0) & G.STATE_FULLY_INSTALLED:
+                    continue
+                yield when, name, f"steam://rungameid/{appid}", lambda cache=cache, appid=appid: steams_picture(cache, appid)
+
+
+def added_by_hand(root: Path, who: str):
+    """What somebody added with "Add a Non-Steam Game". Steam gives it a number of its own; its address is that number with a mark behind it."""
+    for file in root.glob(f"userdata/{who}/config/shortcuts.vdf"):
+        try:
+            entries = G.get_ci(L.parse_binary_vdf(G.read_small(file)), "shortcuts")
+        except (OSError, G.VdfError):
+            continue
+        for x in L.dicts(list(entries.values())) if isinstance(entries, dict) else ():
+            appid, name, when = G.get_ci(x, "appid"), L.text(G.get_ci(x, "AppName")), played(G.get_ci(x, "LastPlayTime"))
+            if when and name and isinstance(appid, int) and 0 < appid < 2 ** 32 and not G.get_ci(x, "IsHidden") and not L.is_launcher(name):
+                files = [file.parent / "grid" / f"{appid}{kind}.{end}" for kind in ("", "_hero", "p") for end in ("png", "jpg")]
+                yield when, name, f"steam://rungameid/{appid << 32 | 0x02000000}", lambda files=files: next(filter(None, map(picture, files)), "")
+
+
+def steams_picture(cache: Path, appid: int) -> str:
+    """Steam puts them into a folder for each game, since 2024 with a folder for each version of the picture in between; before 2023 all lay side by side."""
+    places = [cache / str(appid) / name for name in PICTURES] + [p for name in PICTURES for p in sorted((cache / str(appid)).glob(f"*/{name}"))] + [cache / f"{appid}_header.jpg"]
+    return next(filter(None, map(picture, places)), "")
+
+
+def note_of(times: dict, app: str) -> dict:
+    """Heroic's settings library takes a dot in a name for a step into a map: amzn1.adg.product.<id> stands in four of them."""
+    at = times.get(app)
+    for step in () if isinstance(at, dict) else app.split("."):
+        at = (at if isinstance(at, dict) else times).get(step)
+        if not isinstance(at, dict):
+            return {}
+    return at
+
+
+def heroic(home: Path, late, programs):
+    for base in (home / rel for rel in of_this_copy(L.HEROIC, programs.get("heroic"))):
+        times, settings = read(base / "store/timestamp.json"), read(base / "store/config.json")
+        if not isinstance(times, dict) or not times:
+            continue
+        at = settings.get("games") if isinstance(settings, dict) else None
+        unwanted = {L.text(x.get("appName")) for x in L.dicts(at.get("hidden") if isinstance(at, dict) else None)}
+        for file, key, store, installed, inside, its_id, its_folder in HEROIC_LISTS:
+            library, there = read(base / file, HEROIC_LARGEST), None
+            if installed and (data := read(base / installed)) is not None:
+                data = data.get(inside) if inside and isinstance(data, dict) else data
+                there = {L.text(g.get(its_id)): g.get(its_folder) for g in L.dicts(list(data.values()) if isinstance(data, dict) else data) if g.get("is_dlc") is not True}
+            for game in L.dicts(library.get(key) if isinstance(library, dict) else None):
+                app, name = L.text(game.get("app_name")), L.text(game.get("title"))
+                when, install = played(note_of(times, app).get("lastPlayed")), game.get("install")
+                if not when or not name or not PLAIN.fullmatch(app) or app in unwanted:
+                    continue
+                # GOG's list never says that a game is there, only the other file does; an Epic game that another program installs stands in the list alone
+                if app not in (there or {}) and (store == "gog" or game.get("is_installed") is False):
+                    continue
+                if L.there((there or {}).get(app) or (install.get("install_path") if isinstance(install, dict) else None)):
+                    pictures = [game.get("art_cover"), game.get("art_background"), game.get("art_square")]
+                    yield when, name, f"heroic://launch?appName={quote(app)}&runner={store}", lambda base=base, pictures=pictures: heroics_picture(base, pictures)
+
+
+def heroics_picture(base: Path, addresses: list) -> str:
+    """Heroic keeps a picture under the SHA-256 of its address. A game that was added by hand has a file of the player's."""
+    for address in filter(None, map(L.text, addresses)):
+        found = picture(Path(address.removeprefix("file://"))) if address.startswith(("/", "file:///")) else picture(base / "images-cache" / sha256(address.encode()).hexdigest())
+        if found:
+            return found
+    return ""
+
+
+def lutris(home: Path, late, programs):
+    for data in (home / rel for rel in of_this_copy(L.LUTRIS_DATA, programs.get("lutris"))):
+        path = data / "pga.db"
+        if not path.is_file():
+            continue
+        try:
+            with L.database(path, 0.5) as con:
+                if not L.real_table(con, "games"):
+                    continue
+                columns = {row["name"] for row in con.execute("PRAGMA table_info(games)")}
+                aside = " AND id NOT IN (SELECT game_id FROM games_categories JOIN categories ON categories.id = category_id WHERE categories.name = '.hidden')" \
+                    if L.real_table(con, "categories") and L.real_table(con, "games_categories") else ""
+                rows = [dict(r) for r in con.execute("SELECT id, substr(name, 1, 400) AS name, substr(slug, 1, 400) AS slug, runner, lastplayed, "
+                                                     f"{'substr(directory, 1, 4000)' if 'directory' in columns else 'NULL'} AS directory FROM games WHERE installed = 1 "
+                                                     f"AND lastplayed > 0{aside} ORDER BY lastplayed DESC LIMIT 40")]
+        except Exception:  # noqa: BLE001 - the broken list of one Lutris must not hide the other one's
+            continue
+        for row in rows:
+            name, slug, when = L.text(row["name"]), L.text(row["slug"]), played(row["lastplayed"])
+            if when and name and isinstance(row["id"], int) and row["runner"] != "steam" and not L.is_launcher(name) and L.there(row["directory"] or None):
+                files = [data / kind / f"{slug}.{end}" for kind in ("banners", "coverart") for end in ("jpg", "png")] if PLAIN.fullmatch(slug) else []
+                yield when, name, f"lutris:rungameid/{row['id']}", lambda files=files: next(filter(None, map(picture, files)), "")
+
+
+def epic(home: Path, late, programs):
+    """Fortnite and everything else of Epic's own launcher: what is installed stands in one of its files, and when a game was started in its logs."""
+    entry = next((x for x in (folder / "applications" / f"{name}.desktop" for name in ("tgos-epic-games-launcher", "com.epicgames.launcher") for folder in data_folders(home)) if x.is_file()),
+                 programs.get("com.epicgames.launcher"))
+    if not entry or not PLAIN.fullmatch(entry.stem):
+        return
+    there = G.Library()
+    for rel in L.EPIC_LINUX:
+        G.read_epic_log(home / rel, there, [])
+    started: dict[str, float] = {}
+    for log in whygame.epic_logs(home)[:whygame.EPIC_LOGS] if there.others else ():
+        seen = gamelogs.EpicLog()
+        for s in [*filter(None, map(seen.feed, gamelogs.tail(log))), *seen.running.values()]:
+            started[s.app] = max(started.get(s.app, 0), played(max(s.start, s.end or 0)))
+    for app in there.others:
+        if app.fully_installed and (when := started.get(app.id)):
+            yield when, app.name, f"app:{entry.stem}", lambda: "", "Epic Games Launcher"
+
+
+def read(path: Path, limit: int = G.MAX_VDF_BYTES):
+    try:
+        return json.loads(G.read_small(path, limit)) if limit > G.MAX_VDF_BYTES else G.read_json(path)
+    except (OSError, G.VdfError, ValueError, RecursionError):
+        return None
+
+
+def recent(home: Path, seconds: float = 2.0) -> list[dict]:
+    end, found = monotonic() + seconds, []
+    programs = registered(data_folders(home))
+
+    def look(launcher) -> None:
+        try:
+            for game in launcher(home, lambda: monotonic() > end, programs):
+                found.append(game)
+        except Exception:  # noqa: BLE001 - one launcher's broken file must not empty the menu
+            pass
+
+    # Each by itself: a drive that is still waking up, or a file system that does not answer, costs the games on it and no others
+    looks = [Thread(target=look, args=(launcher,), daemon=True) for launcher, scheme in ((heroic, "heroic"), (lutris, "lutris"), (epic, ""), (steam, "steam"))
+             if not scheme or not programs or scheme in programs]          # without its launcher a game's address leads nowhere
+    for thread in looks:
+        thread.start()
+    for thread in looks:
+        thread.join(max(0.0, end + 0.5 - monotonic()))
+    out, seen = [], set()
+    for _, name, address, find, *through in sorted(found, key=lambda g: -g[0]):
+        name = G.clean(name, 80)
+        if name and name.casefold() not in seen and len(out) < MOST:
+            seen.add(name.casefold())
+            try:
+                shown = find()
+            except Exception:  # noqa: BLE001 - a game without its picture is still a game
+                shown = ""
+            out.append({"name": name, "open": address, "picture": shown} | ({"through": through[0]} if through else {}))
+    return out
+
+
+if __name__ == "__main__":
+    print(json.dumps(recent(Path.home())), flush=True)
+    os._exit(0)                                      # a look that still waits for a drive does not hold the answer back

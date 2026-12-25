@@ -1,0 +1,39 @@
+a-disk-that-stopped-saving-is-told-after-the-restart: cases KI-591, D-395. VIRTUAL. 2026-12-25 02:51:15Z, seed 1798167036, dab26b33fbbbc6e73b7b454618b4bdb20b573dfe, as installed
+the PC runs sha256:6bffe82fb108f8b3a0535d7ebeaf50d4156fb64b4a85bb779b14d7cb30396673: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: TGOS looks every few minutes whether the disk saves, and has noted nothing; nobody can write to /boot: ['active', '0', 'ro']
++++ ok: the disk takes no more data, and btrfs makes the home folders read-only: home: ro
+mark: root 0 after 87 s
+boot: ro
+refused: 0
++++ ok: TGOS has noted it on /boot, before anybody restarts the PC
++++ ok: and for everybody else /boot is as it was
++++ ok: SELinux refused TGOS nothing in that start
++++ ok: the desktop is open
++++ ok: after the restart: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 196208 bytes free in the firmware)
++++ ok: one report: ['The disk stopped saving files']
++++ ok: the desktop has taken the urgent message, and it is on the screen: ['The disk stopped saving files']
+picture: the-disk-stopped-saving.png
+picture: the-disk-stopped-saving-the-page-problems.png
++++ ok: the dashboard is open on the page Problems
++++ ok: the page Problems shows it: ['The disk stopped saving files']
++++ ok: the note on /boot is gone: nothing
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 496 in auditd's log, 573 in the journal
++++ ok: SELinux refused none of it; what it refused in this start:
+AVC avc:  denied  { mac_admin } for  pid=1440 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1441 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1853 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1854 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798167335.039:232): avc:  denied  { mac_admin } for  pid=1440 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798167335.072:234): avc:  denied  { mac_admin } for  pid=1441 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798167338.297:272): avc:  denied  { mac_admin } for  pid=1853 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+type=AVC msg=audit(1798167338.330:274): avc:  denied  { mac_admin } for  pid=1854 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: the desktop is open
++++ ok: a start later: a panic is kept and restarts the PC (kernel.panic 10, store efi_pstore, answer: yes, 191952 bytes free in the firmware)
++++ ok: the start after it says nothing more: []
++++ ok: two starts later: no service is started again and again
+two starts later: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 2; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: two starts later (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+RESULT: PASS (21 checks passed, 0 failed)

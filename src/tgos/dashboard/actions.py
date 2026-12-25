@@ -102,7 +102,7 @@ def _spawn_failed(res: CommandResult) -> Outcome | None:
     prog = res.argv[0] if res.argv else "?"
     if prog == PKEXEC:
         return Outcome(False, "pkexec (polkit) isn't available, so the dashboard can't get administrator rights. "
-                              f"Run `sudo {' '.join(res.argv[1:])}` in a terminal instead. ({res.spawn_error})")
+                              f"Run `sudo {' '.join(res.argv[1:])}` in Terminal instead. ({res.spawn_error})")
     return Outcome(False, f"Couldn't start {prog}: {res.spawn_error}")
 
 

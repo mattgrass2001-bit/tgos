@@ -1,0 +1,10 @@
+--- start 33333333-3333-4333-8333-333333333333: running 
+Failed to connect to system scope bus via local transport: No such file or directory
+1 s: tgos-crash-shutdown.service stop tgos-crash-report.service exited var.mount mounted 
+16 s: tgos-crash-shutdown.service stop-watchdog tgos-crash-report.service exited var.mount mounted 
+31 s: tgos-crash-shutdown.service stop-sigkill tgos-crash-report.service exited var.mount mounted 
+46 s: tgos-crash-shutdown.service final-sigterm tgos-crash-report.service exited var.mount mounted 
+61 s: tgos-crash-shutdown.service final-watchdog tgos-crash-report.service exited var.mount mounted 
+76 s: tgos-crash-shutdown.service final-sigkill tgos-crash-report.service exited var.mount mounted 
+the PC was off after 86 s
+tgos-crash-report: noted that a shutdown began; the disk is busy and writes the note later

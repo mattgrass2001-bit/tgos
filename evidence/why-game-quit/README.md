@@ -125,6 +125,8 @@ The reasons that are new, and how they are recognized:
 A line that begins with "Memory cgroup out of memory" is about one group of programs at a limit. It counts if the kernel's line before it names an app of the person's that is no game of Steam's: such a limit comes from TGOS itself, which gives it to the app that fills the memory while a game runs ([D-280](../../docs/decisions.md#d-280)). In the lab 35 of 37 shortages ended with that line, so without it the reason was almost never found; an independent reviewer showed that. A limit that somebody set for a service or a container does not count. The name of the closed program is told only if it belongs to the game or to the same account
 ([D-378](../../docs/decisions.md#d-378)).
 
+Since E-810 the recorded calls of a crash say whether the game had already finished and was cleaning up. Then it is "crashed while it was closing", saved without a notice. What another program ended (exit by a signal from outside) is no crash. What happens when a launcher changes its log, and other programs than games: [the record of E-810](../any-program-crash/README.md).
+
 What gets a notice: what the anti-cheat wrote down, if the game ended in the first five minutes; always a block by Epic's servers, a full memory that closed the game itself, a drive that is gone, a PC that had just woken up, a stop of the graphics card
 that no notice has told yet, and a program that could not be started; a crash in the first two
 minutes, now also of a game without an anti-cheat; an error in the first minute, or in the first two for a game with an anti-cheat. A crash after a longer time is saved for the page Problems without a notice: some games crash whenever they are closed, and nobody can tell

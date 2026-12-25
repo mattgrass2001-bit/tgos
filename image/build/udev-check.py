@@ -101,6 +101,7 @@ NUMBERED = ("idVendor", "idProduct", "bcdDevice", "id/vendor", "id/product", "id
 ORDINARY = ("AT Translated Set 2 keyboard", "Generic USB Keyboard", "USB Keyboard", "HID Keyboard Device", "USB Optical Mouse", "Power Button", "isa0060/serio0/input0",
             "usb-0000:00:14.0-1/input0", "input:b0011v0001p0001eAB41-e0,1,4,11,14,k71,72,ram4,l0,1,2,sfw", "hid:b0003g0001v00001A2Bp00003C4D")
 UNUSUAL = ("0000", "ffff", "1a2b", "e5c7")
+NO_KEYS = re.compile(r"0|(\[[1248]+\]|[1248])0{8,15} 0 0 0 0")         # capabilities/key of a device without a key, or with a single one of a joystick or gamepad (288 to 319)
 BUSES, HID_MAKERS = ("0003", "0005", "0006", "0018", "001F"), ("1A2B:3C4D.0001", "E5C7:9F80.0002")       # a HID device's name: bus, maker, product, number
 COMMON = ("ACTION", "DEV*", "DRIVER", "SUBSYSTEM", "MAJOR", "MINOR", "TAGS", "*SEAT", "ID_BUS", "ID_TYPE", "ID_PATH*", "ID_INPUT", "ID_INPUT_KEY*", "ID_INTEGRATION",
           "ID_USB_DRIVER", "ID_USB_INTERFACE*", "ID_USB_TYPE")
@@ -288,7 +289,7 @@ def picks(token, broad=frozenset()) -> int:
         return -1 if op == "!=" or not any(fnmatch(p, v, nocase) for p in alternatives for v in ("0", "1", "x")) else 0          # ENV{X}=="" or !="1"; ENV{X}=="*" is all
     if key in ("ATTR", "ATTRS"):
         attr = re.sub(r"^(\./|device/)+", "", attr)
-        certain = attr in PRODUCT and narrow(key, attr, value, nocase)
+        certain = attr in PRODUCT and narrow(key, attr, value, nocase) or attr == "capabilities/key" and op == "==" and all(NO_KEYS.fullmatch(p) for p in value.split("|"))
     else:
         certain = key == "KERNELS" and narrow(key, attr, value, nocase)                                     # the maker's number, as in "0003:046D:C2DD.*" and "*28DE:*"
     return 0 if not certain else 1 if op == "==" else -1
@@ -459,6 +460,8 @@ def fields(line: str) -> list[str]:
         return line.split()
 
 
+PEDALS = ('ATTRS{id/bustype}=="0003", ATTRS{properties}=="0", ATTRS{capabilities/rel}=="0", ATTRS{capabilities/abs}=="[1-9a-f]|[1-9a-f][0-9a-f]|[1-7][0-9a-f][0-9a-f]", '
+          'ATTRS{capabilities/key}=="0|' + "|".join(f"[1248]{'0' * n} 0 0 0 0" for n in range(8, 16)) + '", ENV{ID_INPUT_ACCELEROMETER}="", ENV{ID_INPUT_JOYSTICK}="1"')
 TAKER = "72-tgos-input-access.rules"                                           # TGOS's: takes the tag "uaccess" from keyboards and mice (KI-83, D-075)
 TAKEN = ("/dev/hidraw*", "/dev/usb/hiddev*", "/dev/input/event*", "/dev/input/mouse*", "/dev/bus/usb/*")
 # A USB device's own node (/dev/bus/usb/BBB/DDD), which TAKER takes from keyboards and mice. It is not among NODES: the base gives many USB devices to their users, and that
@@ -699,9 +702,11 @@ KNOWN = {
         "number was not seen; without it every input node goes to plugdev, as 50-udev-default.rules gives every input node to the group input. TGOS's installer puts its user "
         "into wheel only; whoever is put into plugdev can read and write those nodes (KI-53)",
     **{("72-tgos-input-access.rules", f'SUBSYSTEM=="{s}", KERNEL=="{k}*", PROGRAM=="/usr/libexec/tgos/tgos-hid-keyboard %S%p", RESULT=="{r}", '
-        'GOTO="tgos_input_access_end"'): "TGOS's own (KI-83, D-075, D-077): reads the report descriptors of the node's HID device in /sys and prints keyboard, none or "
-       "valve-controller; it changes no rights, and unless it prints none (or, for a hidraw node, valve-controller) the next line takes the node away from the person at the "
-       "screen" for s, k, r in (("hidraw", "hidraw", "none|valve-controller"), ("usbmisc", "hiddev", "none"))},
+        'GOTO="tgos_input_access_end"'): "TGOS's own (KI-83, D-075, D-077, D-480): reads the report descriptors of the node's HID device in /sys and prints keyboard, none, "
+       "valve-controller or known-controller; it changes no rights, and unless it prints none (or, for a hidraw node, one of the two controllers) the next line takes the node "
+       "away from the person at the screen" for s, k, r in (("hidraw", "hidraw", "none|valve-controller|known-controller"), ("usbmisc", "hiddev", "none"))},
+    ("60-input-tgos-pedals.rules", PEDALS): "TGOS's own (KI-571, D-481): pedals and handbrakes that udev takes for a motion sensor or for nothing count as game controllers. It asks for "
+       "a USB device with axes 0 to 10 alone, no relative axis, and no key or a single joystick button, so no keyboard, mouse or touch surface is one",
     **{("80-gpu-reset.rules", f'ACTION=="change", ENV{{DEVNAME}}=="/dev/dri/card0", ENV{{RESET}}=="1", {cond}, RUN+="{run}"'): "the GPU's reset event: kills the process that the "
        "event names, or restarts the login screen; it changes no rights on any node. (The check answers its DEVNAME question exactly only while no import can have set it)"
        for cond, run in (('ENV{PID}!="0"', "/sbin/kill -9 %E{PID}"), ('ENV{FLAGS}=="1"', "/usr/sbin/systemctl restart sddm"))},
@@ -731,13 +736,15 @@ KNOWN_GDU = {(f, _GDU_LINE.format(s=s, m=m)): GDU for f, s, m in (
 CONTROLLER = "a game controller that input_id does not recognize as one (systemd's comment names it); no keyboard, so the rule keeps its node as a controller's"
 STILL_KEYS = ("a keyboard that systemd says is no mouse; its node keeps ID_INPUT_KEY and ID_INPUT_KEYBOARD (input_id sets them for its keys; the entry does not touch them), "
               "and the rule takes it by those")
+ELITE = ("a game controller that also declares a keyboard, for the keys that its owner puts on a button; its node keeps ID_INPUT_KEYBOARD, and the rule keeps it as a controller's "
+         "(KI-570, D-480)")
 NO_INPUT = "systemd says this is no input device (it also sets ID_INPUT to 0 or nothing): an LED or RGB controller that reports itself as a mouse or a keyboard"
 KNOWN_HWDB = {("60-input-id.hwdb", f"{m}: {s}"): why for m, s, why in (
     ("id-input:modalias:input:b0003v07C0p1125*", "ID_INPUT_MOUSE=", "Code Mercenaries' 'Virtual RC USB', an adapter for a model's remote control in simulators: " + CONTROLLER),
     ("id-input:modalias:input:b0003v07C0p1125*", "ID_INPUT_JOYSTICK=1", "Code Mercenaries' 'Virtual RC USB': " + CONTROLLER),
     ("id-input:modalias:input:b0003v2516p01C9*", "ID_INPUT_MOUSE=0", "Cooler Master's 'ARGB GEN-2 controller': " + NO_INPUT),
     ("id-input:modalias:input:b0003v1781p0898*", "ID_INPUT_JOYSTICK=1", "'GOLD WARRIOR SIM PhoenixRC 10411R', a simulator's remote-control adapter: " + CONTROLLER),
-    ("id-input:modalias:input:b0005v045Ep0B22e0517*", "ID_INPUT_JOYSTICK=1", "Microsoft's 'XBox Series Elite controller' over Bluetooth: " + CONTROLLER),
+    ("id-input:modalias:input:b0005v045Ep0B22e0517*", "ID_INPUT_JOYSTICK=1", "Microsoft's 'XBox Series Elite controller' over Bluetooth, one firmware: " + ELITE),
     ("id-input:modalias:input:b0003v046DpC098e0111-e0,1,2,3,* | id-input:modalias:input:b0003v046DpC0A9e0111-e0,1,2,3,*", "ID_INPUT_KEYBOARD=0",
      "Logitech's G502 X Lightspeed and PRO X3 SUPERSTRIKE by cable, 'the macro/G-key interface is not a keyboard': the entry leaves ID_INPUT_KEY, which input_id sets "
      "for its keys, and the rule takes the node by that"),
@@ -749,6 +756,8 @@ KNOWN_HWDB = {("60-input-id.hwdb", f"{m}: {s}"): why for m, s, why in (
     ("id-input:modalias:input:b0003v26CEp01A2*", "ID_INPUT_KEY=", "ASRock's 'LED Controller': " + NO_INPUT),
     ("id-input:modalias:input:b0003v06A3p0763*", "ID_INPUT_JOYSTICK=1", "Saitek's PLC Pro Flight Rudder Pedals: " + CONTROLLER),
     ("id-input:modalias:input:b0003v11FFpA701*", "ID_INPUT_JOYSTICK=1", "PXN's HB S handbrake: " + CONTROLLER))}
+KNOWN_HWDB["61-tgos-controllers.hwdb", " | ".join(f"id-input:modalias:input:b0005v045Ep{p}*k*,130,131,*ra0,1,*" for p in ("0B22", "0B05")) + ": ID_INPUT_JOYSTICK=1"] = (
+    "TGOS's own: the Xbox Elite Series 2 over Bluetooth, every firmware, only with the buttons A and B and the left stick: " + ELITE)
 
 
 # Lines of tmpfiles.d that were read: (file, the line with single spaces): why it is all right. The four of CUPS were found by the first build on GitHub (2026-12-15).

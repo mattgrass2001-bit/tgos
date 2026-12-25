@@ -38,7 +38,7 @@ tgos-games *WHAT:
     rc=$?
     [[ $rc == 1 ]] || exit $rc
 
-# Why did my game close? What its anti-cheat wrote, what is known about it, and which security checks this PC passed and failed. Add a word of the game's name, or: list, notices-off, notices-on
+# Why did my game or program close? What the system, the launcher and the anti-cheat wrote, and for a game the security checks this PC passed and failed. Add a word of the name, or: list, notices-off, notices-on
 [group("tgos")]
 [no-exit-message]
 tgos-why *WHAT:
@@ -72,6 +72,8 @@ tgos-mode MODE="":
         protected|general) ;;
         *) echo "There's no mode called '$mode'. Use: ujust tgos-mode protected, or: ujust tgos-mode general" >&2; exit 2 ;;
     esac
+    # The restart ends everybody's programs. If somebody else is still logged in, this says so and asks; it changes nothing itself.
+    /usr/bin/tgos mode --ask-first || exit
     SHELL=/usr/bin/bash pkexec /usr/bin/tgos mode "${mode,,}" --reboot
     rc=$?
     case $rc in

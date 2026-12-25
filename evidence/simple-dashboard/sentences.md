@@ -22,17 +22,17 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **iommu**
 
 - Engine: Enable VT-d / AMD-Vi (IOMMU) in firmware setup and restart into Protected Gaming Mode, the default start of TGOS (adds intel_iommu=on iommu.passthrough=0 iommu.strict=1).
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart into Protected Gaming Mode, the normal start of TGOS.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart into Protected Gaming Mode, the normal start of TGOS.
 
 **iommu_fw**
 
 - Engine: Enable VT-d / AMD-Vi (IOMMU) in firmware setup, then restart.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
 
 **fw_dma**
 
 - Engine: The firmware reports its DMA protection disabled or lowered on this boot: enable 'Kernel DMA Protection' / 'Pre-boot DMA Protection' (and VT-d / AMD-Vi) in firmware setup. The kernel parameters are not the cause.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. The PC's firmware says that its own memory protection is off. Turn on "Kernel DMA Protection" or "Pre-boot DMA Protection" in the BIOS settings, and VT-d or AMD-Vi.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. The PC's firmware says that its own memory protection is off. Turn on "Kernel DMA Protection" or "Pre-boot DMA Protection" in the BIOS settings, and VT-d or AMD-Vi.
 
 **no_cmdline**
 
@@ -41,8 +41,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **sha256_bank**
 
-- Engine: The TPM works, but the firmware's measurement log has no SHA-256 values. Enable the SHA-256 PCR bank in firmware setup (under TPM, Security Device or Trusted Computing) or update the firmware. If Windows with BitLocker is on this PC, have its recovery key ready first.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. The security chip works, but the PC's firmware doesn't record the start in the form that's needed. Turn on the "SHA-256 PCR bank" in the BIOS settings (under TPM, Security Device or Trusted Computing), or install the newest BIOS.
+- Engine: The TPM works, but the firmware's measurement log has no SHA-256 values. Enable the SHA-256 PCR bank in firmware setup (under TPM, Security Device or Trusted Computing) or update the firmware. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. The security chip works, but the PC's firmware doesn't record the start in the form that's needed. Turn on the "SHA-256 PCR bank" in the BIOS settings (under TPM, Security Device or Trusted Computing), or install the newest BIOS.
 
 **key_proof_missing**
 
@@ -51,48 +51,48 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **key_proof_failed**
 
-- Engine: Check this PC again. If it fails again, update TGOS and install the newest BIOS from the maker of the board or PC. If it still fails, report the TPM model and the detail to the verifier's operator.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Check this PC again. If it fails again, update TGOS, and install the newest BIOS from the maker of the board or PC. If it still fails, tell the people who run the check the name of the security chip and what's written here.
+- Engine: Check this PC again. If it fails again, update TGOS and install the newest BIOS from the maker of the board or PC. If it still fails, report the TPM model and the detail to the verifier's operator. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Check this PC again. If it fails again, update TGOS, and install the newest BIOS from the maker of the board or PC. If it still fails, tell the people who run the check the name of the security chip and what's written here.
 
 **no_log**
 
 - Engine: The system has no measurement log of this start (without root it cannot be read: run tgos status with sudo). If this kernel was started by kexec, a fast restart that leaves the firmware out, restart the PC fully. Otherwise the firmware hands over no log: check that the TPM is enabled in firmware setup and that the PC starts in UEFI mode, not CSM or legacy, then update the firmware.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Shut the PC down completely and start it again. If that doesn't help, make sure in the BIOS settings that the TPM is on and that the PC starts in UEFI mode, not CSM or Legacy. Then install the newest BIOS.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Shut the PC down completely and start it again. If that doesn't help, make sure in the BIOS settings that the TPM is on and that the PC starts in UEFI mode, not CSM or Legacy. Then install the newest BIOS.
 
 **log_mismatch**
 
-- Engine: Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every restart, the log of this PC's own firmware is incomplete, which is a firmware bug: update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton. If Windows with BitLocker is on this PC, have its recovery key ready first.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, there's a fault in the PC's own firmware: install the newest BIOS. On an AMD PC that offers both, choose "AMD fTPM" and not "Pluton" in the BIOS settings.
+- Engine: Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every restart, the log of this PC's own firmware is incomplete, which is a firmware bug: update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, there's a fault in the PC's own firmware: install the newest BIOS. On an AMD PC that offers both, choose "AMD fTPM" and not "Pluton" in the BIOS settings.
 
 **log_gap**
 
 - Engine: Restart once, without using the firmware's setup or boot menu. If the same PCR differs after every restart, this PC's firmware most likely leaves measurements out of the log it hands to the system. Update the firmware, and on an AMD PC that offers both choose the AMD fTPM instead of Pluton in firmware setup; report it to the PC's maker. MB-1 cannot pass while the log does not replay, because Epic's requirement asks for a log that replays against the TPM (D-107).
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, the PC's own firmware most likely leaves something out of the record. Install the newest BIOS. On an AMD PC that offers both, choose "AMD fTPM" and not "Pluton" in the BIOS settings. Report it to the PC's maker.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Restart once, without opening the BIOS settings or a boot menu. If this comes back after every restart, the PC's own firmware most likely leaves something out of the record. Install the newest BIOS. On an AMD PC that offers both, choose "AMD fTPM" and not "Pluton" in the BIOS settings. Report it to the PC's maker.
 
 **pcrs_unreadable**
 
-- Engine: The TPM's SHA-256 PCR values cannot be read: check in firmware setup that the TPM is enabled and that its SHA-256 PCR bank is active, then restart. If Windows with BitLocker is on this PC, have its recovery key ready first.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Make sure in the BIOS settings that the TPM is on, and its "SHA-256 PCR bank" too. Then restart.
+- Engine: The TPM's SHA-256 PCR values cannot be read: check in firmware setup that the TPM is enabled and that its SHA-256 PCR bank is active, then restart. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Make sure in the BIOS settings that the TPM is on, and its "SHA-256 PCR bank" too. Then restart.
 
 **unsigned_module**
 
 - Engine: A kernel module without a valid signature was loaded since this start. Remove the driver or program that loads it, then restart.
-- Simple: Find out which driver was loaded without a valid signature: think about what you installed lately that comes with its own driver. In Konsole, `grep -l E /sys/module/*/taint` names such a driver while it's loaded. Remove it, or the program that loads it. Then restart.
+- Simple: Find out which driver was loaded without a valid signature: think about what you installed lately that comes with its own driver. In Terminal, `grep -l E /sys/module/*/taint` names such a driver while it's loaded. Remove it, or the program that loads it. Then restart.
 
 **secureboot**
 
-- Engine: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS and Bazzite start with Secure Boot on only if their kernel key is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. In Konsole, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+- Engine: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
 
 **pk_test_key**
 
-- Engine: The firmware's platform key is a test key (PKfail). The private key of such test keys has been published, so anyone with administrator rights on any system on this PC could enroll new Secure Boot keys with it. Install the board maker's firmware update that replaces the platform key (fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot component verified by a key enrolled that way fails SB-2 and K-1.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.
+- Engine: The firmware's platform key is a test key (PKfail). The private key of such test keys has been published, so anyone with administrator rights on any system on this PC could enroll new Secure Boot keys with it. Install the board maker's firmware update that replaces the platform key (fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot component verified by a key enrolled that way fails SB-2 and K-1. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.
 
 **tpm**
 
 - Engine: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
 
 **no_mark_general**
 
@@ -102,7 +102,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **no_mark**
 
 - Engine: Restart into Protected Gaming Mode, the default start of TGOS. If this was the default start of TGOS, its boot entry has lost the protected parameters: run ujust tgos-restore-parameters, then restart. On another system this verifier has no list to compare with, so it cannot say that the start is known.
-- Simple: Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
+- Simple: Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Terminal, run `ujust tgos-restore-parameters`. Then restart.
 
 **no_record**
 
@@ -112,27 +112,27 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **no_import_word**
 
 - Engine: The default boot entry has lost systemd.import_credentials=no: run ujust tgos-restore-parameters, restart into Protected Gaming Mode and attest again.
-- Simple: The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Konsole, run `ujust tgos-restore-parameters`. Then restart.
+- Simple: The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Terminal, run `ujust tgos-restore-parameters`. Then restart.
 
 **old_grub**
 
 - Engine: Make sure the EFI partition holds that GRUB: `sudo bootupctl status` shows the build there, and `sudo bootupctl update` copies the running version's GRUB to it. On another distribution, install its GRUB update and update the EFI partition's copy the same way.
-- Simple: In Konsole, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.
+- Simple: In Terminal, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.
 
 **a sentence of one check**
 
-- Engine: This PC's firmware db (as the TPM measured it) lacks Microsoft UEFI CA 2023. While Secure Boot is on, bootupd 0.3.2 then refuses `bootupctl update`, because a new shim that only that certificate signed would not start here, and it writes no new GRUB either (KI-260). From TGOS 0.1.9 on (D-217), bootloader-update.service still updates GRUB at the next start when every other boot file stays the same; on older versions and on other systems nothing updates it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then `fwupdmgr update`) where it offers one.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. On many PCs that also run Windows, Windows Update installs it. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Konsole can install it, and a newer BIOS can include it.
+- Engine: This PC's firmware db (as the TPM measured it) lacks Microsoft UEFI CA 2023. While Secure Boot is on, bootupd 0.3.2 then refuses `bootupctl update`, because a new shim that only that certificate signed would not start here, and it writes no new GRUB either (KI-260). From TGOS 0.1.9 on (D-217), bootloader-update.service still updates GRUB at the next start when every other boot file stays the same; on older versions and on other systems nothing updates it here until db holds the certificate. Windows Update adds it on many PCs that also run Windows, a firmware update from the PC's maker may add it, and fwupd can install Microsoft's signed update of db (`fwupdmgr refresh`, then `fwupdmgr update`) where it offers one. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. If that changes nothing: this PC's firmware lacks a newer Secure Boot certificate, and the new boot program may need it. On many PCs that also run Windows, Windows Update installs it. In TGOS, `fwupdmgr refresh` and then `fwupdmgr update` in Terminal can install it, and a newer BIOS can include it.
 
 **mok**
 
-- Engine: Remove Machine Owner Keys that are not on the well-known list (mokutil --export writes the enrolled keys as files; sudo mokutil --delete FILE, restart, confirm on the blue screen), or move personal keys to the firmware db.
-- Simple: Remove the key that TGOS doesn't know, and only that one: without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on. You, or a program such as a driver's installer, added it. In Konsole, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. The guide shows how to find the right file, and what to do on the blue screen: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#73-removing-an-extra-secure-boot-key-sb-3
+- Engine: Remove Machine Owner Keys that are not on the well-known list (mokutil --export writes the enrolled keys as files; sudo mokutil --delete FILE, restart, confirm on the blue screen), or move personal keys to the firmware db. If this PC's disk is encrypted, have its passphrase ready first.
+- Simple: Remove the key that TGOS doesn't know, and only that one: without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on. You, or a program such as a driver's installer, added it. In Terminal, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. If this PC's disk is encrypted, have its passphrase ready first: the next start may ask for it. The guide shows how to find the right file, and what to do on the blue screen: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#73-removing-an-extra-secure-boot-key-sb-3
 
 **mok_unread**
 
 - Engine: The list of the enrolled Machine Owner Keys could not be read or checked, so nothing shows that all of them are well-known. Delete no key because of this. Restart once in the normal way; if this comes back, report it to TGOS with the output of sudo tgos status --json.
-- Simple: Restart the PC normally. If this comes back, report it to TGOS. Include what `sudo tgos status --json` prints in Konsole. Don't delete a key because of this.
+- Simple: Restart the PC normally. If this comes back, report it to TGOS. Include what `sudo tgos status --json` prints in Terminal. Don't delete a key because of this.
 
 **bpf**
 
@@ -142,17 +142,17 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **measured**
 
 - Engine: Boot through the distribution's Microsoft-signed shim and an allowlisted GRUB build, with TPM measurements enabled (TGOS accepts only shim -> GRUB -> kernel); the detail says what failed.
-- Simple: Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Konsole, then restart.
+- Simple: Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Terminal, then restart.
 
 **tamper**
 
 - Engine: Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering.
-- Simple: Restart the PC normally. If this comes back, a program may have changed the record after the start. Report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
+- Simple: Restart the PC normally. If this comes back, a program may have changed the record after the start. Report it to TGOS. Include what `sudo tgos status --json` prints in Terminal.
 
 **tamper, no seal**
 
 - Engine: Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering. The kernel must run IMA with the TPM (its first measurement, boot_aggregate, seals PCRs 0-9).
-- Simple: Restart the PC normally. If this comes back, TGOS can't seal the record when the system starts. A start option that was added can be the reason: `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it, with the option in place of NAME. Then restart. If that doesn't help, report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
+- Simple: Restart the PC normally. If this comes back, TGOS can't seal the record when the system starts. A start option that was added can be the reason: `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it, with the option in place of NAME. Then restart. If that doesn't help, report it to TGOS. Include what `sudo tgos status --json` prints in Terminal.
 
 **STATE_NOT_IN_EFFECT**
 
@@ -161,28 +161,28 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **BITLOCKER_NOTE**
 
-- Engine: If Windows with BitLocker is on this PC, have its recovery key ready first.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward.
+- Engine: With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too.
 
 **_R_ACTION_ON_PATH**
 
 - Engine: An application on the boot path returned to the firmware and the firmware started another boot option. Reboot; if it repeats, restore the boot loader (`sudo bootupctl update`) and check the firmware boot order.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Restart. If this comes back, run `sudo bootupctl update` in Konsole, and make sure in the BIOS settings that TGOS comes first in the boot order.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Restart. If this comes back, run `sudo bootupctl update` in Terminal, and make sure in the BIOS settings that TGOS comes first in the boot order.
 
 **_R_BOOT_ATTEMPT**
 
 - Engine: Reboot cleanly into a TGOS boot menu entry. A firmware boot-attempt marker after the first boot application means that an application returned to the firmware and another boot option ran, or that PCR 4 was extended after boot (treated as tampering). If it repeats, restore the boot loader (`sudo bootupctl update`) and check the firmware boot order.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Restart. If this comes back, run `sudo bootupctl update` in Konsole, and make sure in the BIOS settings that TGOS comes first in the boot order.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Restart. If this comes back, run `sudo bootupctl update` in Terminal, and make sure in the BIOS settings that TGOS comes first in the boot order.
 
 **_R_AFTER_KERNEL**
 
 - Engine: Reboot cleanly into a TGOS boot menu entry. PCR 4 measurements after the kernel's are post-boot extensions (treated as tampering) or a second boot attempt; if this repeats on a clean boot, find the software that extends PCR 4 after boot.
-- Simple: Restart the PC normally. If this comes back, a program may have changed the record after the start. Report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
+- Simple: Restart the PC normally. If this comes back, a program may have changed the record after the start. Report it to TGOS. Include what `sudo tgos status --json` prints in Terminal.
 
 **_R_ANOMALY**
 
 - Engine: Reboot cleanly into a TGOS boot menu entry. The event log shows measurements that the boot components never make in that place (extended after boot, relabeled, duplicated or out of order); a boot whose log shows them is treated as tampering. If it repeats on a clean boot, report the event log (`sudo tgos status --json`) as a TGOS issue.
-- Simple: Restart the PC normally. If this comes back, report it to TGOS. Include what `sudo tgos status --json` prints in Konsole.
+- Simple: Restart the PC normally. If this comes back, report it to TGOS. Include what `sudo tgos status --json` prints in Terminal.
 
 **_R_MOK_MISSING**
 
@@ -197,17 +197,17 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **_R_DEBUG_MODE**
 
 - Engine: Turn the firmware's debugger / debug mode off in firmware setup: Secure Boot guarantees do not hold while it is on.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Turn off the debug mode in the BIOS settings. While it's on, Secure Boot protects nothing.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn off the debug mode in the BIOS settings. While it's on, Secure Boot protects nothing.
 
 **_R_PATH**
 
 - Engine: Boot a TGOS boot menu entry: GRUB must load the kernel itself (shim verifies it) and nothing else may be started on the way. If the ESP's boot files are damaged, `sudo bootupctl update` restores them.
-- Simple: Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Konsole, then restart.
+- Simple: Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Terminal, then restart.
 
 **_R_DIRECT**
 
 - Engine: Boot TGOS through its boot menu (shim -> GRUB -> kernel). A kernel or UKI that shim starts directly from a firmware boot entry with load options (GRUB skipped) is not accepted: make the firmware's TGOS boot entry start \EFI\fedora\shimx64.efi without load options (`sudo bootupctl update` restores TGOS's entry).
-- Simple: Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Konsole, then restart.
+- Simple: Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Terminal, then restart.
 
 **_R_NOT_GRUB**
 
@@ -222,22 +222,22 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **_R_MOKMANAGER**
 
 - Engine: shim ran MokManager on this boot because a MOK request was pending (mokutil --import, --delete, --password, --disable-validation and similar), and TGOS does not list that MokManager build. Reboot once: MokManager deletes the request variables when it runs, so the next boot goes from shim straight to GRUB. If it appears on every boot, something re-creates the request: check `mokutil --list-new` and `mokutil --list-delete`, and withdraw it with `sudo mokutil --revoke-import` / `sudo mokutil --revoke-delete`.
-- Simple: Restart once. If this comes back at every start, there's still a request waiting to change the Secure Boot keys. In Konsole, `sudo mokutil --revoke-import` and `sudo mokutil --revoke-delete` cancel it.
+- Simple: Restart once. If this comes back at every start, there's still a request waiting to change the Secure Boot keys. In Terminal, `sudo mokutil --revoke-import` and `sudo mokutil --revoke-delete` cancel it.
 
 **_R_PRESHIM**
 
 - Engine: Boot TGOS directly: start it from its own firmware boot entry (first in the boot order), not through firmware setup or the one-time boot menu - if you used one, reboot once without it. If this happens on every boot, a boot option earlier in the boot order runs and returns to the firmware (for example removable media or a network boot loader): remove it or move TGOS before it. If the detail shows a path Fv(...)/FvFile(...) on every boot, the program comes from this PC's own firmware, for example the Absolute/Computrace agent of business laptops: look for it in firmware setup under Security and disable it; if that is not possible, this PC cannot meet the requirement. What ran before shim cannot be identified from PCR 4, so such a boot is not accepted.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. Restart once, without opening the BIOS settings or a boot menu. If this comes back at every start, another program starts before TGOS, for example from a USB stick or the network. Remove it, or put TGOS first in the boot order. On some business laptops the PC's own firmware starts one (Absolute or Computrace): turn it off in the BIOS settings, under Security. If you can't, this PC can't meet the requirements.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Restart once, without opening the BIOS settings or a boot menu. If this comes back at every start, another program starts before TGOS, for example from a USB stick or the network. Remove it, or put TGOS first in the boot order. On some business laptops the PC's own firmware starts one (Absolute or Computrace): turn it off in the BIOS settings, under Security. If you can't, this PC can't meet the requirements.
 
 **_R_REVOKED**
 
-- Engine: A program or driver that Microsoft revoked in dbx was measured on this boot (the detail names its PCR, its event and its Authenticode SHA-256). shim measures an image before it checks it (shim 16.1 verify.c), and firmware may too, so it either ran because this PC's dbx lacks the revocation, or it was refused and the firmware went on to the next boot option. Boot TGOS's own entry (shim -> GRUB -> kernel; `sudo bootupctl update` restores its boot files), take the revoked program out of the boot order and the ESP (for PCR 2: the device or the driver that the firmware loaded), and bring the firmware's dbx up to date (`fwupdmgr update`, Windows Update or a firmware update). If the detail says that an allowlist lists it, that allowlist is out of date and the entry must be removed from it.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. A boot program or driver that Microsoft has blocked was part of this start. The Advanced view names it. Take it out of the boot order, or remove the device that brings it. Then run `sudo bootupctl update` and `fwupdmgr update` in Konsole, and restart.
+- Engine: A program or driver that Microsoft revoked in dbx was measured on this boot (the detail names its PCR, its event and its Authenticode SHA-256). shim measures an image before it checks it (shim 16.1 verify.c), and firmware may too, so it either ran because this PC's dbx lacks the revocation, or it was refused and the firmware went on to the next boot option. Boot TGOS's own entry (shim -> GRUB -> kernel; `sudo bootupctl update` restores its boot files), take the revoked program out of the boot order and the ESP (for PCR 2: the device or the driver that the firmware loaded), and bring the firmware's dbx up to date (`fwupdmgr update`, Windows Update or a firmware update). If the detail says that an allowlist lists it, that allowlist is out of date and the entry must be removed from it. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. A boot program or driver that Microsoft has blocked was part of this start. The Advanced view names it. Take it out of the boot order, or remove the device that brings it. Then run `sudo bootupctl update` and `fwupdmgr update` in Terminal, and restart.
 
 **_R_SHIM_VALIDATION**
 
 - Engine: Re-enable shim's image validation: `sudo mokutil --enable-validation`, confirm it in MokManager on the next boot, then boot TGOS.
-- Simple: In Konsole, run `sudo mokutil --enable-validation`. Then restart and confirm it on the blue screen.
+- Simple: In Terminal, run `sudo mokutil --enable-validation`. Then restart and confirm it on the blue screen.
 
 **a sentence of one check**
 
@@ -257,12 +257,12 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **a sentence of one check**
 
 - Engine: Remove the listed parameters from the default (Protected Gaming Mode) boot entry with sudo rpm-ostree kargs --delete=<parameter>, then reboot.
-- Simple: A start option was added to TGOS that weakens the protection. The Advanced view names it. In Konsole, `sudo rpm-ostree kargs --delete=NAME` removes it. Then restart.
+- Simple: A start option was added to TGOS that weakens the protection. The Advanced view names it. In Terminal, `sudo rpm-ostree kargs --delete=NAME` removes it. Then restart.
 
 **a sentence of one check**
 
 - Engine: Boot an unchanged TGOS release in Protected Gaming Mode. An initramfs built on this PC is not the release's: `rpm-ostree initramfs --disable` (and `rpm-ostree initramfs-etc --untrack-all`), then reboot. An encrypted disk that opens with the TPM needs none (KI-135); have its passphrase ready all the same. Name the root file system by UUID (root=UUID=..., as TGOS's installer does) and leave out initrd=, initrdmem= and a rootfstype= other than btrfs, xfs or ext4 (D-125). A verifier must know the release: update its TGOS package (data/reference/boot-files.json).
-- Simple: Use an unchanged TGOS version. If this PC builds start files of its own, stop that in Konsole: run `rpm-ostree initramfs --disable`, then `rpm-ostree initramfs-etc --untrack-all`, then restart. If your disk is encrypted, have its passphrase ready first. The Advanced view says more.
+- Simple: Use an unchanged TGOS version. If this PC builds start files of its own, stop that in Terminal: run `rpm-ostree initramfs --disable`, then `rpm-ostree initramfs-etc --untrack-all`, then restart. If your disk is encrypted, have its passphrase ready first. The Advanced view says more.
 
 **a sentence of one check**
 
@@ -290,39 +290,39 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 ## Advice with something of this PC in it
 
 - Engine (a pattern): `The default boot entry has lost [^\n]+?, and a restart does not bring it back: run ujust tgos-restore-parameters \(or sudo rpm-ostree kargs [^()]*\), then restart\.`
-- Simple: The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Konsole, run `ujust tgos-restore-parameters`. Then restart.
+- Simple: The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Terminal, run `ujust tgos-restore-parameters`. Then restart.
 
 - Engine (a pattern): `The boot entry that was started does not have [^\n]+?\. If it was the default start of TGOS: run ujust tgos-restore-parameters \(or sudo rpm-ostree kargs [^()]*\), then restart\. On another distribution, add [^\n]+? to the kernel command line\.`
-- Simple: Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
+- Simple: Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Terminal, run `ujust tgos-restore-parameters`. Then restart.
 
 - Engine (a pattern): `This start carries no TGOS marker\. If it was the default start of TGOS, its boot entry has lost the protected parameters: run ujust tgos-restore-parameters, then restart\.`
-- Simple: Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
+- Simple: Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Terminal, run `ujust tgos-restore-parameters`. Then restart.
 
 - Engine (a pattern): `Once an update of this system carries a GRUB with these fixes \(the list names [^()\n]+\), install it\.`
 - Simple: Install TGOS updates.
 
 - Engine (a pattern): `Remove [^\n:]+? from the default boot entry: (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\.`
-- Simple: A start option was added to TGOS that weakens the protection. In Konsole, run `{cmd}`. Then restart.
+- Simple: A start option was added to TGOS that weakens the protection. In Terminal, run `{cmd}`. Then restart.
 
 - Engine (a pattern): `Remove [^\n:]+? from TGOS's boot entries: (?P<cmd>sudo rpm-ostree kargs [^\n]+?) \(spelled as 'rpm-ostree kargs' lists it\), then reboot\. TGOS never sets these parameters and the protected entry needs none of them\.`
-- Simple: A start option was added to TGOS that weakens the protection. In Konsole, run `{cmd}`. Then restart.
+- Simple: A start option was added to TGOS that weakens the protection. In Terminal, run `{cmd}`. Then restart.
 
 - Engine (a pattern): `The parameter [^\n]+? needs quotes, and a protected start must not have any: [^\n]+? Remove it with (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\. What it was for, such as a laptop workaround, then does not work in Protected Gaming Mode\.`
-- Simple: A start option with quotation marks was added to TGOS, and Protected Gaming Mode doesn't allow those. In Konsole, run `{cmd}`. Then restart. If you needed the option to make something work on this PC, that won't work in Protected Gaming Mode anymore.
+- Simple: A start option with quotation marks was added to TGOS, and Protected Gaming Mode doesn't allow those. In Terminal, run `{cmd}`. Then restart. If you needed the option to make something work on this PC, that won't work in Protected Gaming Mode anymore.
 
 - Engine (a pattern): `Unmask the units \((?P<cmd>sudo systemctl unmask [^;)\n]+); remove any systemd\.mask= from the kernel command line\) and reboot into Protected Gaming Mode\.`
-- Simple: A part of Protected Gaming Mode was switched off on this PC. In Konsole, run `{cmd}`. If the start option systemd.mask= was added, remove it. Then restart.
+- Simple: A part of Protected Gaming Mode was switched off on this PC. In Terminal, run `{cmd}`. If the start option systemd.mask= was added, remove it. Then restart.
 
 - Engine (a pattern): `Reboot into Protected Gaming Mode and check `systemctl status [^`\n]+` and `journalctl -b -u tgos-protected-hardening\.service`\.`
 - Simple: Restart the PC normally. If this comes back, report it to TGOS.
 
 ## Checks that do not change the result
 
-**SB-4, warn: The PC's list of withdrawn boot programs is old** Boot programs with known flaws may still run. Install TGOS updates, and run `fwupdmgr update` in Konsole.
+**SB-4, warn: The PC's list of withdrawn boot programs is old** Boot programs with known flaws may still run. Install TGOS updates, and run `fwupdmgr update` in Terminal.
 
 **IO-2, warn: The memory protection isn't in its strictest setting** For a brief moment, a device could still reach memory that it already gave back.
 
-**K-7, fail: SELinux, the guard between programs, isn't active** Someone switched it off. If a program gets taken over, it could do more harm. If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. If not, write `SELINUX=enforcing` in the file /etc/selinux/config. Then restart. Files that were written while it was off may need new labels.
+**K-7, fail: SELinux, the guard between programs, isn't active** Someone switched it off. If a program gets taken over, it could do more harm. If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. If not, write `SELINUX=enforcing` in the file /etc/selinux/config. Then restart. Files that were written while it was off may need new labels.
 
 **K-8, fail: Programs sit in predictable places in memory** That makes them easier to attack. If you added the start options nokaslr or norandmaps, or changed kernel.randomize_va_space, undo that. Then restart.
 
@@ -332,7 +332,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **SB-2, warn: A device was checked with a different kind of key** While starting up, the PC checked a device, for example a graphics card, with a key that isn't meant for operating systems. TGOS itself started the right way. Epic hasn't said whether it accepts that key.
 
-**K-6, warn: A start option was added to TGOS** The Advanced view names it and says what it does. If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Konsole removes it. Then restart.
+**K-6, warn: A start option was added to TGOS** The Advanced view names it and says what it does. If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. Then restart.
 
 ## Warnings about the hardware
 
@@ -356,15 +356,15 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **THIRD-PARTY-CA: This PC lets only Windows start with Secure Boot on** With that setting, TGOS wouldn't start. In the BIOS settings, look for "Allow Microsoft 3rd Party UEFI CA" or a similar name, and turn it on.
 
-**UEFI-CA-2023: A newer Secure Boot certificate is missing** TGOS starts without it, but a future version may not start on this PC while Secure Boot is on. On most PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
+**UEFI-CA-2023: A newer Secure Boot certificate is missing** TGOS starts without it, but a future version may not start on this PC while Secure Boot is on. On most PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Terminal. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
 
-**KEK-2023: A newer key for Secure Boot updates is missing** Without it, this PC may no longer get security updates for Secure Boot. On many PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
+**KEK-2023: A newer key for Secure Boot updates is missing** Without it, this PC may no longer get security updates for Secure Boot. On many PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Terminal. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
 
 **DBX-UEFI-CA: This PC's firmware may refuse to start TGOS** Its list of blocked programs names a certificate that TGOS's start is signed with. With Secure Boot on, TGOS may not start. The Advanced view says what you can do, and what the downsides are.
 
 **DBX-PCA-2011: Windows may not start on this PC with Secure Boot on** The PC blocks the old signature of Windows' boot program and doesn't know the new one. TGOS isn't affected. The Advanced view says more.
 
-**DBX-OLD: The PC's list of blocked boot programs is out of date** Old boot programs with known flaws can still run here with Secure Boot on, and malware could use them. On most PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Konsole. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
+**DBX-OLD: The PC's list of blocked boot programs is out of date** Old boot programs with known flaws can still run here with Secure Boot on, and malware could use them. On most PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Terminal. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
 
 ## Titles, modes and games
 
@@ -432,11 +432,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - Restart into Protected Gaming Mode: it uses the strictest setting.
 
-- Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Konsole, run `ujust tgos-restore-parameters`. Then restart.
+- Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Terminal, run `ujust tgos-restore-parameters`. Then restart.
 
 ## How to do it, and when it did not work
 
-- The commands: Open Konsole (the dark icon with a > in the bar at the bottom), type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+- The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 - The blue screen: It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
 
@@ -464,12 +464,12 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - The PC didn't restart: another program won't allow it right now, for example because it's installing new firmware. Don't switch the PC off. Wait until that's done, then try again. Nothing was changed.
 
-- The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Konsole, run `ujust tgos-restore-parameters`. Then restart.
+- The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Terminal, run `ujust tgos-restore-parameters`. Then restart.
 
-- The next start of this PC is another system, not TGOS. To go back to TGOS, run `sudo bootc rollback` in Konsole. Then restart.
+- The next start of this PC is another system, not TGOS. To go back to TGOS, run `sudo bootc rollback` in Terminal. Then restart.
 
-- What's loaded for the next start isn't Protected Gaming Mode. The Updates page shows what it is. If it's TGOS, run `ujust tgos-restore-parameters` in Konsole. Then restart. If it's another system, `sudo rpm-ostree cleanup -p` drops it.
+- What's loaded for the next start isn't Protected Gaming Mode. The Updates page shows what it is. If it's TGOS, run `ujust tgos-restore-parameters` in Terminal. Then restart. If it's another system, `sudo rpm-ostree cleanup -p` drops it.
 
-- The PC didn't restart: another program won't allow it right now, for example because it's installing new firmware. Don't switch the PC off. Wait until that's done, then try again. General mode stays chosen for the next start. If you don't want that, run `sudo tgos mode protected` in Konsole.
+- The PC didn't restart: another program won't allow it right now, for example because it's installing new firmware. Don't switch the PC off. Wait until that's done, then try again. General mode stays chosen for the next start. If you don't want that, run `sudo tgos mode protected` in Terminal.
 
 - Restarting now...

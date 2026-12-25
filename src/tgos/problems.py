@@ -3,7 +3,8 @@
 One report is one JSON file and, beside it, the same or more as plain text (`<id>.txt`). Two programs write them:
 
 * `tgos why --check` (tgos.whygame), as the player: a game that quit at its start or was refused by its anti-cheat. Folder
-  ~/.local/state/tgos/problems, kind "game_quit". And a graphics card that stopped answering (tgos.graphics), in the same folder, kind "graphics".
+  ~/.local/state/tgos/problems, kind "game_quit". And, in the same folder, a graphics card that stopped answering (tgos.graphics), kind "graphics", and any other
+  program that crashed (tgos.whyprogram), kind "program".
 * the PC's crash report, as root: a crash of the whole system. Folder /var/lib/tgos/problems, kind "system_crash". Its text file is the
   cleaned kernel log and only an administrator can read it.
 
@@ -23,6 +24,7 @@ import re
 import stat
 import tempfile
 import time
+import zlib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -30,8 +32,10 @@ from .evidence import strict_json_loads
 from .games import clean, shown_path
 
 FORMAT = "tgos-problem/1"
-KINDS_OF_USER, KINDS_OF_ROOT = ("game_quit", "graphics"), ("system_crash",)
+KINDS_OF_USER, KINDS_OF_ROOT = ("game_quit", "graphics", "program"), ("system_crash",)
 KINDS = KINDS_OF_USER + KINDS_OF_ROOT
+LATER = re.compile(r"[a-z][a-z_]{0,40}")                # a kind that this version doesn't know: a later one wrote it, and somebody went back. It is shown by its title and its words
+LATER_FORMAT = re.compile(r"tgos-problem/[0-9]{1,4}")
 SYSTEM_DIR = Path("/var/lib/tgos/problems")
 USER_DIR = Path(".local/state/tgos/problems")      # below the home directory, or below $XDG_STATE_HOME
 ID = re.compile(r"[A-Za-z0-9-]{1,64}")
@@ -39,6 +43,7 @@ TIME = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", re.
 MAX_FILE = 64 * 1024
 MAX_FILES = 200              # per folder; a folder with more shows the newest by name, which holds the time
 KEEP = 50                    # the player's own reports that stay
+KEEP_PROGRAMS, KEEP_OF_ONE_PROGRAM = 15, 3      # ... and beside them those about other programs: some crash each day, and the reports about games stay
 KEEP_OF_ONE = 10             # ... and of them those about one game: one that restarts again and again does not push the others out
 OLDEST, AHEAD = 1577836800.0, 86400.0      # 2020, and a day from now: a report's time lies between them, or it is not read
 MAX_TITLE, MAX_SUMMARY, MAX_LINE = 160, 800, 600
@@ -47,8 +52,9 @@ SHOWN = 30                   # reports on the dashboard's page; the newest of ro
 SHOWN_OF_ROOT = 5
 CLOSED = "the folder with "      # how the line about a folder that can't be read begins; the other lines are about one report
 NEW = ".new-"                 # how the name of a file begins until it is written whole
-ABOUT = ("When a game closes, TGOS looks for the reason in what Steam or Epic's launcher, the anti-cheat and the graphics driver wrote down, in the system's list of crashes, and in its own security "
-         "checks. It only reads files and never touches a game. Games from other launchers, like Heroic or Lutris, aren't covered: look for a log in the launcher itself. It says so when it's a guess, and when it doesn't know.")
+ABOUT = ("When a program crashes, TGOS reads what the system recorded about it. When a game from Steam or Epic's launcher closes, it also looks at what the launcher, the anti-cheat and the graphics driver "
+         "wrote down, and at its own security checks. It only reads records and never touches a program or a game. A game from another launcher, like Heroic or Lutris, shows up here when the system recorded a crash: "
+         "else look for a log in the launcher itself. Crashes of the system's own services, like Bluetooth or the network, aren't listed. TGOS says so when it's a guess, and when it doesn't know.")
 
 
 @dataclass
@@ -71,10 +77,11 @@ class Problem:
     text_file: str = ""              # where the text beside it lies
     text_readable: bool = True       # False: an administrator can read it (a kernel log)
     by_root: bool = False
+    written: float = 0.0             # when the file was written
 
     def to_json(self) -> dict:
         d = asdict(self)
-        for k in ("text_file", "text_readable", "by_root"):
+        for k in ("text_file", "text_readable", "by_root", "written"):
             d.pop(k)
         return d
 
@@ -83,6 +90,8 @@ def make_id(prefix: str, when: float) -> str:
     """An id that sorts by its time: "game-20261222T213000Z-warzone". `prefix` may hold a word for the end after a "/"."""
     head, _, tail = prefix.partition("/")
     stamp = dt.datetime.fromtimestamp(when, dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    if any(c.isalnum() and not c.isascii() for c in tail):         # nothing or little of such a name is left below, so a number stands for it
+        tail = f"{zlib.crc32(tail.encode('utf-8', 'replace')):08x} {tail}"
     tail = re.sub(r"[^a-z0-9]+", "-", tail.lower()).strip("-")
     return f"{head}-{stamp}{f'-{tail}' if tail else ''}"[:64].rstrip("-")
 
@@ -145,17 +154,17 @@ def as_text(p: Problem) -> str:
 
 def parse(data: object, file_id: str) -> Problem:
     """One report from its JSON object, every text cleaned and cut. ValueError if it is not a report of this format, or not of this file."""
-    if not isinstance(data, dict) or data.get("format") != FORMAT:
+    if not isinstance(data, dict) or not isinstance(data.get("format"), str) or not LATER_FORMAT.fullmatch(data["format"]):
         raise ValueError(f"not a report of the format {FORMAT}")
     if data.get("id") != file_id or not isinstance(file_id, str) or not ID.fullmatch(file_id):
         raise ValueError("its id is not the file's name")
     kind, when = data.get("kind"), data.get("time")
-    if not isinstance(kind, str) or kind not in KINDS:
+    if not isinstance(kind, str) or not LATER.fullmatch(kind):
         raise ValueError("of an unknown kind")
     if not isinstance(when, str) or not TIME.fullmatch(when):
         raise ValueError("it has no time")
     # Root wrote its report on this PC: a time ahead of now means only that the clock was wrong, then or now (E-760).
-    if seconds(when) < OLDEST or kind in KINDS_OF_USER and seconds(when) > time.time() + AHEAD:
+    if seconds(when) < OLDEST or kind not in KINDS_OF_ROOT and seconds(when) > time.time() + AHEAD:
         raise ValueError("its time is not a possible one")
     title, summary = data.get("title"), data.get("summary")
     if not isinstance(title, str) or not isinstance(summary, str) or not clean(title, MAX_TITLE):
@@ -209,12 +218,12 @@ def read_folder(folder: Path, owner: int, by_root: bool = False) -> tuple[list[P
                 if len(raw) > MAX_FILE:
                     raise ValueError("too large")
                 p = parse(strict_json_loads(raw.decode("utf-8")), name[:-5])
-                if p.kind not in (KINDS_OF_ROOT if by_root else KINDS_OF_USER):     # each folder has one writer, and that one writes only its own kinds
+                if p.kind in (KINDS_OF_USER if by_root else KINDS_OF_ROOT):         # each folder has one writer, and that one writes only its own kinds
                     raise ValueError("a report of this kind does not belong in this folder")
             except (OSError, ValueError) as exc:
                 bad.append(f"{clean(name)}: {clean(getattr(exc, 'strerror', None) or str(exc), 120)}")
                 continue
-            p.by_root = by_root
+            p.by_root, p.written = by_root, st.st_mtime
             if f"{p.id}.txt" in names:
                 p.text_file = str(folder / f"{p.id}.txt")
                 p.text_readable = os.access(f"{p.id}.txt", os.R_OK, dir_fd=fd)
@@ -236,7 +245,15 @@ def read_all(home: Path, env=os.environ, system: Path = SYSTEM_DIR, root: int = 
     """The player's own reports and root's, newest first."""
     mine, bad = read_folder(user_dir(home, env), os.geteuid())
     theirs, more = read_folder(system, root, by_root=True)
-    return sorted(mine + theirs, key=lambda p: (p.time, p.id), reverse=True), bad + more
+    now = utc(time.time() + AHEAD)
+    behind = sum(p.time > now >= utc(p.written) for p in theirs) > 1        # the clock is wrong now, as with an empty battery, and not the reports
+
+    def order(p: Problem) -> tuple[str, ...]:
+        """By its time. One from a day when the clock was years ahead would be the newest for years: it stands where its file was written, or last if that was no better."""
+        if behind:
+            return p.time, p.id
+        return next((at for at in (p.time, utc(p.written)) if at <= now), ""), p.time, p.id
+    return sorted(mine + theirs, key=order, reverse=True), bad + more
 
 
 def files(home: Path, env=os.environ) -> list[tuple[str, int]]:
@@ -264,11 +281,22 @@ def _write(folder: Path, name: str, data: bytes, sync: bool = False) -> None:
         raise
 
 
+def sync_folder(folder: Path) -> None:
+    """Wait until the disk has the names of the files in this folder too: a file that is synced is still lost with its name."""
+    with contextlib.suppress(OSError):
+        fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
 def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path:
-    """Write a report and its text (`sync`: and wait for the disk, because the PC may be switched off next), and remove the player's oldest ones beyond `keep`, and beyond KEEP_OF_ONE of the same game. The new one always
+    """Write a report and its text (`sync`: and wait for the disk, because the PC may be switched off next), and remove the player's oldest ones beyond `keep`, and beyond KEEP_OF_ONE of the same game. Those about other programs are
+    counted by themselves. The new one always
     stays, and one with a time in the future goes first. Returns the JSON file."""
-    if not ID.fullmatch(p.id):
-        raise ValueError(f"not an id: {p.id!r}")
+    if not ID.fullmatch(p.id) or p.kind not in KINDS:
+        raise ValueError(f"not an id, or not a kind: {p.id!r}, {p.kind!r}")
     data = json.dumps(p.to_json(), indent=1, ensure_ascii=False).encode("utf-8", "replace")
     parse(strict_json_loads(data.decode("utf-8")), p.id)            # what the reader would refuse is not written
     if len(data) > MAX_FILE:
@@ -276,6 +304,8 @@ def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     _write(folder, f"{p.id}.txt", as_text(p).encode("utf-8", "replace"), sync)   # first, so that a report never names a text that is not there
     _write(folder, f"{p.id}.json", data, sync)
+    if sync:
+        sync_folder(folder)
     p.text_file = str(folder / f"{p.id}.txt")
     names = os.listdir(folder)
     for n in names:
@@ -286,8 +316,12 @@ def save(p: Problem, folder: Path, keep: int = KEEP, sync: bool = False) -> Path
     limit = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(time.time() + AHEAD))
     newest = sorted(ids, key=lambda n: ("" if _age(n) > limit else _age(n), n), reverse=True)
     of = lambda n: n.partition(_age(n))[::2]  # noqa: E731 - what stands before the time and after it: the kind, and the game where its name has Latin letters
+    program = lambda n: n.startswith("program-")  # noqa: E731
+    if program(p.id):
+        keep = min(keep, KEEP_PROGRAMS)
+    newest = [n for n in newest if program(n) == program(p.id)]
     same = [n for n in newest if of(n) == of(p.id)]
-    for old in {*newest[max(0, keep - 1):], *same[KEEP_OF_ONE - 1:]}:
+    for old in {*newest[max(0, keep - 1):], *same[(KEEP_OF_ONE_PROGRAM if program(p.id) else KEEP_OF_ONE) - 1:]}:
         for end in (".json", ".txt"):
             (folder / f"{old}{end}").unlink(missing_ok=True)
     return folder / f"{p.id}.json"

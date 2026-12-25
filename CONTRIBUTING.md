@@ -62,6 +62,7 @@ Each fact has one home. Link to it, and do not copy it.
 | What comes next, and when is it done? | [docs/roadmap.md](docs/roadmap.md) |
 | What must hold before version 0.9: the edge cases, with the state of each, the release criteria, and when testing ends | [docs/release-criteria-0.9.md](docs/release-criteria-0.9.md) |
 | What is left for version 1.0, because it needs real graphics cards, games, accounts or more PCs | [docs/release-criteria-1.0.md](docs/release-criteria-1.0.md) |
+| Which rare and odd situations were found in which TGOS does the wrong thing, worst first, with the state of each | [docs/edge-cases.md](docs/edge-cases.md) |
 | What is broken or unsolved? | [docs/known-issues.md](docs/known-issues.md) |
 | Why is it built this way? What was rejected (for example Keylime, D-004, and a signed UKI, D-019)? | [docs/decisions.md](docs/decisions.md) |
 | What must the code always keep true? | [docs/security-invariants.md](docs/security-invariants.md) |
@@ -72,7 +73,11 @@ Each fact has one home. Link to it, and do not copy it.
 | How can a game server tell that the PC which proved itself is the one the player plays on, what must a maker do for it, and what stays possible? | [docs/one-pc-one-player.md](docs/one-pc-one-player.md), with an example of both sides in [examples/player-session](examples/player-session/README.md) |
 | Which everyday annoyances of Linux gaming (keyboard pop-up, `gamemoderun`, shader stutter, Wi-Fi lag, ...) are fixed in the image, ranked, with the ones left | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
 | How do I measure whether a change makes games faster, smoother or the system quicker to start, and keep the result as evidence? (No tuning change without a measurement.) | [docs/game-performance-measurement.md](docs/game-performance-measurement.md), the tool `bench/gameperf.py` |
-| Why a game closed: where the explanation (`tgos why`, the notice, the page Problems) gets its facts, and how sure each is | [evidence/why-game-quit/README.md](evidence/why-game-quit/README.md), decisions D-255 to D-257 |
+| Does a window of TGOS answer each press at once, and move without a stop? (Every pull request that changes the image is measured.) | the tool `bench/dashboardperf.py`, [D-490](docs/decisions.md#d-490), [record](evidence/dashboard-and-notices/README.md) |
+| Does the interface answer at once and move without a hitch, on the desktop, in console mode and in the dashboard? How that is measured, with limits that fail | [docs/interface-performance.md](docs/interface-performance.md), the tool `bench/uiperf.py` |
+| What TGOS looks like: colors, icons, bar, start menu, status panel, and how the look is built, tried and left out | [packaging/look/README.md](packaging/look/README.md), the record [evidence/the-look](evidence/the-look/README.md), decisions D-415 to D-419 |
+| Which programs are there for photos, videos, music, PDF files, sums and the web, how they come into the image, which one opens what, and what is hidden | [packaging/apps/README.md](packaging/apps/README.md), the record [evidence/everyday-programs](evidence/everyday-programs/README.md), decisions D-530 to D-534 |
+| Why a game closed or another program crashed: where the explanation (`tgos why`, the notice, the page Problems) gets its facts, and how sure each is | [evidence/why-game-quit/README.md](evidence/why-game-quit/README.md), decisions D-255 to D-257; any other program, and launchers that change their logs: [evidence/any-program-crash/README.md](evidence/any-program-crash/README.md), D-405 to D-407 |
 | What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onward), section 5 (milestones) |
 | How a user installs, updates and recovers | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
 | What a player does when something breaks (the short page) | [docs/when-something-goes-wrong.md](docs/when-something-goes-wrong.md) |

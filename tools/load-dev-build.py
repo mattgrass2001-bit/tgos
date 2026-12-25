@@ -4,53 +4,114 @@
     python3 -I tools/load-dev-build.py [--look | --back] [--digest sha256:...]
 
 `ujust tgos-updates dev` is the way for every other PC: it uses `bootc switch`, which does not take added packages along (D-140). This does the same with `rpm-ostree rebase`, and
-what bootc would have done besides: rpm-ostree does not bring the new version's kernel parameters (KI-08), so those of its protected entry are added to its boot entry.
+what bootc would have done besides: rpm-ostree does not bring the new version's kernel parameters (KI-08), so they are added to its boot entry.
 
-  before   the running version is the first entry, or a loaded copy of it, which is dropped; its start is the protected one; no update and no game runs; there is room
+  before   the running version is the next start too, or a loaded copy of it is; its start is the protected one; no update and no game runs; there is room
   then     the running version is pinned (`ostree admin pin`), so that it stays in the boot menu however many developer builds follow
-  after    the loaded version is from that address, has the same added packages and every protected parameter of its own image; tgos-verity-migrate has ended (KI-284)
+  loading  the build is loaded locked: a shutdown in the middle does not start it. It must be from that address, have the same added packages, every parameter that the next start had,
+           and those of its own kargs.d; tgos-verity-migrate has ended (KI-284). Only then it is unlocked
 
-If a step fails after the build was loaded, it is taken back (`rpm-ostree cleanup -p`), and the PC starts the running version as before. --look does the first part only and changes nothing.
---digest: load the build only if the address has this one. --back: the pinned tested version starts next again, with its packages and its settings, whichever version runs now. That is
-better than its line in the boot menu, which is for a build that does not start: an update that is loaded while the older version runs for once would take its settings from there. Package names are never printed: they are nobody's business in a log. Runs as a user who may use sudo."""
+If a step fails or the program is stopped, the build is taken back, which waits until rpm-ostree, whose service goes on without its client (D-061), has ended. --look does the first part
+only and changes nothing. --digest: load the build only if the address has this one. --back: the pinned tested version starts next again, with its packages and its settings, whichever
+version runs now. That is better than its line in the boot menu, which is for a build that does not start: an update that is loaded while the older version runs for once would take its
+settings from there. What a failed command said is kept in a file for this user alone, because it can name packages. Runs as a user who may use sudo."""
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import json
+import os
 import re
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import tomllib
 from pathlib import Path
 
 SIGNED = "ostree-image-signed:docker://"
 SOURCE = Path("/usr/lib/tgos/data/update-source.json")
-PROTECTED = "/usr/lib/bootc/kargs.d/10-tgos-protected.toml"
+KARGS_D = Path("/usr/lib/bootc/kargs.d")
+PROTECTED = "10-tgos-protected.toml"
 # What was asked for on a PC, and what of it is not in the image already.
-CHANGES = ("requested-packages", "requested-local-packages", "requested-base-removals", "requested-base-local-replacements", "requested-local-fileoverride-packages")
-IN_USE = ("packages", "base-removals", "base-local-replacements")
+CHANGES = ("requested-packages", "requested-local-packages", "requested-base-removals", "requested-base-local-replacements", "requested-base-remote-replacements",
+           "requested-local-fileoverride-packages", "regenerate-initramfs", "initramfs-etc", "packages", "base-removals", "base-local-replacements")
 UPDATERS = ("uupd.service", "uupd-manual.service")
 ROOM = {"/boot": 400, "/sysroot": 15000}               # MiB: a kernel's folder and a version with much to spare
+STOPS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+HELD: list[int] = []                                   # a signal that asked this program to stop
 
 
 class Stop(Exception):
     pass
 
 
-def out(cmd: list[str], why: str = "") -> str:
+def say(text: str) -> None:
+    try:
+        print(text, flush=True)
+    except OSError:                                        # the terminal is gone: the work goes on
+        sys.stdout = open(os.devnull, "w")
+
+
+def deaf() -> None:
+    for s in STOPS:
+        signal.signal(s, signal.SIG_IGN)
+
+
+def stopped(number: int, _frame) -> None:
+    """Only noted. The program ends between two commands (E-846): one that is killed in the middle of a command ends its sudo alone, and the rpm-ostree that sudo began goes on, loading a build
+    after everything was looked at."""
+    HELD.append(number)
+    with contextlib.suppress(OSError):                     # not say(): the signal may have come in the middle of a print
+        if len(HELD) == 1:
+            os.write(1, b"\nStopping as soon as the command that runs now has ended ...\n")
+
+
+def may_go_on() -> None:
+    if HELD:
+        sys.exit(128 + HELD[0])
+
+
+def nap(seconds: int) -> None:
+    for _ in range(seconds):
+        may_go_on()
+        time.sleep(1)
+
+
+def call(cmd: list[str]) -> subprocess.CompletedProcess:
+    """Its output goes through pipes. With a file there, sudo takes the terminal's keys for the command alone, and Ctrl+C does not reach this program."""
+    may_go_on()
     p = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    may_go_on()
+    return p
+
+
+def out(cmd: list[str], why: str = "", patience: int = 1200) -> str:
+    """What a command prints. rpm-ostree refuses at once while another program holds ostree's lock, which every `bootc status` does for a moment (KI-283) and `ostree admin post-copy` for
+    minutes: then again."""
+    end, told = time.monotonic() + patience, False
+    while (p := call(cmd)).returncode != 0 and "ransaction in progress" in p.stderr and time.monotonic() < end:
+        if not told:
+            say("Another program is changing the system's versions. Waiting for it, for 20 minutes at most ...")
+        told = True
+        nap(5)
     if p.returncode != 0:
-        raise Stop(f"{why or ' '.join(cmd[:3])}: exit {p.returncode}: {p.stderr.strip()[-300:]}")
+        fd, name = tempfile.mkstemp(prefix="load-dev-build-", suffix=".txt")          # 0600
+        with open(fd, "w") as f:
+            f.write(p.stdout + p.stderr)
+        raise Stop(f"{why or ' '.join(cmd[:4])}: exit {p.returncode}; what it said is in {name}, and can name packages")
     return p.stdout
 
 
-def deployments() -> list[dict]:
-    s = json.loads(out(["rpm-ostree", "status", "--json"]))
-    if s.get("transaction"):
-        raise Stop("rpm-ostree is at work")
+def deployments(patience: int = 0) -> list[dict]:
+    end = time.monotonic() + patience
+    while (s := json.loads(out(["rpm-ostree", "status", "--json"]))).get("transaction"):
+        if time.monotonic() >= end:
+            raise Stop("rpm-ostree is at work")
+        nap(5)
     return s["deployments"]
 
 
@@ -58,14 +119,27 @@ def digest(d: dict) -> str:
     return d.get("container-image-reference-digest") or (d.get("base-commit-meta") or {}).get("ostree.manifest-digest") or ""
 
 
+def follows(d: dict) -> str:
+    return (d.get("container-image-reference") or "").removeprefix(SIGNED)
+
+
+def is_locked() -> bool:
+    """Whether a shutdown leaves the loaded version alone, from ostree itself: rpm-ostree 2026.3 does not name the lock that its own --lock-finalization sets."""
+    deps = json.loads(out(["sudo", "ostree", "admin", "status", "--json"]))["deployments"]
+    return any(d["staged"] and d["finalization-locked"] for d in deps)
+
+
 def show(deps: list[dict]) -> None:
     for n, d in enumerate(deps):
         marks = " ".join(w for w in ("booted", "staged", "pinned") if d.get(w)) or "-"
-        print(f"  {n}: {marks}: {d.get('version')} {digest(d)[:19]} {d.get('container-image-reference')}, changes: {sum(len(d.get(k) or []) for k in CHANGES)}")
+        say(f"  {n}: {marks}: {d.get('version')} {digest(d)[:19]} {follows(d)}, changes: {sum(len(v) for k in CHANGES[:6] if isinstance(v := d.get(k), list))}")
 
 
 def same_changes(a: dict, b: dict) -> bool:
-    return all(sorted(map(str, a.get(k) or [])) == sorted(map(str, b.get(k) or [])) for k in CHANGES + IN_USE)
+    def value(d: dict, k: str):
+        v = d.get(k)
+        return sorted(map(str, v)) if isinstance(v, list) else v or []
+    return all(value(a, k) == value(b, k) for k in CHANGES)
 
 
 def key(word: str) -> str:
@@ -80,16 +154,36 @@ def missing(have: list[str], want: list[str]) -> list[str]:
     return add
 
 
+def words(text: str) -> list[str]:
+    doc = tomllib.loads(text)
+    return [w for e in doc["kargs"] for w in e.split()] if "x86_64" in doc.get("match-architectures", ["x86_64"]) else []
+
+
+def new_words(checksum: str, have: list[str]) -> list[str]:
+    """What the loaded version's kargs.d brings: every protected word, and from the base's own files what the running version's files did not name."""
+    files = [ln.split()[-1] for ln in out(["sudo", "ostree", "ls", checksum, str(KARGS_D)]).splitlines() if ln.endswith(".toml")]
+    new = {Path(f).name: words(out(["sudo", "ostree", "cat", checksum, f])) for f in files}
+    if not new.get(PROTECTED):
+        raise Stop("the build names no protected parameters")
+    known = {w for f in KARGS_D.glob("*.toml") for w in words(f.read_text())}
+    return missing(have, new.pop(PROTECTED)) + sorted({w for ws in new.values() for w in ws} - known - set(have))
+
+
+def kargs() -> list[str]:
+    """The next start's parameters."""
+    return [w for w in out(["rpm-ostree", "kargs"]).split() if not w.startswith("ostree=")]
+
+
 def idle() -> None:
     for u in UPDATERS:
         if (s := out(["systemctl", "show", "-P", "ActiveState", u]).strip()) not in ("inactive", "failed"):
             raise Stop(f"{u} is {s}: an update runs")
 
 
-def before(image: str) -> tuple[dict, bool]:
-    """(the running version, whether a copy of it is loaded for the next start)"""
+def before(image: str) -> tuple[int, dict]:
+    """The running version and its place in the list."""
     idle()
-    if subprocess.run(["pgrep", "-x", "wineserver"], capture_output=True, check=False).returncode == 0 or list(Path("/sys/fs/cgroup/user.slice").rglob("app-steam-app*.scope")):
+    if call(["pgrep", "-x", "wineserver"]).returncode == 0 or list(Path("/sys/fs/cgroup/user.slice").rglob("app-steam-app*.scope")):
         raise Stop("a game runs")
     if "tgos.mode=protected" not in Path("/proc/cmdline").read_text().split():
         raise Stop("this start is not the protected entry")
@@ -98,97 +192,131 @@ def before(image: str) -> tuple[dict, bool]:
             raise Stop(f"{place} has only {free} MiB free")
     deps = deployments()
     show(deps)
-    run = next((d for d in deps if d.get("booted")), None)
-    if run is None or not digest(run) or not (run.get("container-image-reference") or "").startswith(f"{SIGNED}{image}:"):
+    n, run = next(((n, d) for n, d in enumerate(deps) if d.get("booted")), (0, {}))
+    if not digest(run) or not follows(run).startswith(f"{image}:"):
         raise Stop(f"no version of {image} runs")
-    first = deps[0]
-    if first is run:
-        return run, False
-    if first.get("staged") and deps[1] is run and digest(first) == digest(run) and same_changes(first, run):
-        return run, True
-    raise Stop("another version starts next already")
+    if n == 0 or n == 1 and deps[0].get("staged") and digest(deps[0]) == digest(run) and same_changes(deps[0], run):
+        return n, run
+    if deps[0].get("staged") and follows(deps[0]).startswith(f"{image}-dev:"):
+        raise Stop("a developer build is loaded already. If it is one that an earlier run of this program left behind, --back takes it away")
+    raise Stop("the next start is another version than the one that runs, or has other packages")
 
 
-def loaded(run: dict, ref: str, want: str) -> dict:
+def loaded(run: dict, address: str, want: str, locked: bool) -> dict:
     """The version that is loaded for the next start, if it is the one that was wanted."""
-    deps = deployments()
+    deps = deployments(patience=600)
     show(deps)
-    new = deps[0]
+    new, second = deps[0], deps[1] if len(deps) > 1 else {}
     wrong = [text for text, bad in (
-        ("nothing is loaded", not new.get("staged")), (f"it does not follow {ref}", new.get("container-image-reference") != ref),
+        ("nothing is loaded", not new.get("staged")), (f"it does not follow {address}", new.get("container-image-reference") != SIGNED + address),
         ("it is another build", digest(new) != want), ("its added packages are not those of the running version", not same_changes(new, run)),
-        ("the running version is not the entry after it", len(deps) < 2 or not deps[1].get("booted") or digest(deps[1]) != digest(run)),
-        ("the running version is not pinned", len(deps) < 2 or not deps[1].get("pinned"))) if bad]
+        ("it is not locked" if locked else "it is still locked", is_locked() != locked),
+        ("the running version is not the entry after it", not second.get("booted") or digest(second) != digest(run)),
+        ("the running version is not pinned", not second.get("pinned"))) if bad]
     if wrong:
         raise Stop("; ".join(wrong))
     return new
 
 
+def take_back(address: str, seconds: int = 1800) -> list[dict]:
+    """The versions without the build, or nothing if it could not be removed. rpm-ostree may still be loading it, and refuses the removal until it has ended."""
+    end = time.monotonic() + seconds
+    nap(3)                                                 # rpm-ostree's list is renewed at the end of a change that succeeded, and a moment later after one that failed or was canceled
+    while True:
+        try:
+            deps = deployments()
+            if not any(d.get("staged") and follows(d) == address for d in deps):
+                return deps
+            call(["sudo", "rpm-ostree", "cleanup", "-p"])
+        except (Stop, ValueError, KeyError, OSError):
+            pass
+        if time.monotonic() > end:
+            return []
+        nap(5)
+
+
+def no_updates(d: dict, image: str) -> str:
+    return "" if follows(d) == f"{image}:stable" else \
+        f"\nIt follows {follows(d)}, where nothing newer comes. For the tested versions, with the added packages: sudo rpm-ostree rebase {SIGNED}{image}:stable"
+
+
 def load(image: str, address: str, want: str, wait: int) -> None:
-    run, copy = before(image)
-    ref = SIGNED + address
+    n, run = before(image)
     now = json.loads(out(["skopeo", "inspect", "--no-creds", "--no-tags", f"docker://{address}"]))
     version, build = now["Labels"]["org.opencontainers.image.version"], now["Labels"]["org.opencontainers.image.revision"]
-    print(f"{address}: {version} {build} {now['Digest']}")
+    say(f"{address}: {version} {build} {now['Digest']}")
     if want and now["Digest"] != want:
         raise Stop(f"the address has another build than {want}")
-    if copy:
-        print("a copy of the running version was loaded for the next start: it goes")
-        out(["sudo", "rpm-ostree", "cleanup", "-p"])
-    if not (deps := deployments()) or not deps[0].get("booted"):
-        raise Stop("the running version is not the first entry")
-    out(["sudo", "ostree", "admin", "pin", "0"])
+    old = kargs()
+    before_pin = signal.pthread_sigmask(signal.SIG_BLOCK, STOPS)         # not between the two
     try:
-        out(["sudo", "rpm-ostree", "rebase", ref], "the build could not be loaded")
-        new = loaded(run, ref, now["Digest"])
-        toml = tomllib.loads(out(["sudo", "ostree", "cat", new["checksum"], PROTECTED]))
-        words = [w for e in toml["kargs"] for w in e.split()]
-        old = [w for w in out(["rpm-ostree", "kargs"]).split() if not w.startswith("ostree=")]
-        if add := missing(old, words):
-            print("kernel parameters of the new version, added:", *add)
+        if run.get("pinned"):                              # perhaps by tgos-keep-version, which takes its own pin away again
+            out(["sudo", "ostree", "admin", "pin", "--unpin", str(n)])
+        out(["sudo", "ostree", "admin", "pin", str(n)])
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, before_pin)
+        may_go_on()
+    say("Loading it takes some minutes. Leave this window open.")
+    try:
+        out(["sudo", "rpm-ostree", "rebase", "--lock-finalization", SIGNED + address], "the build could not be loaded")
+        new = loaded(run, address, now["Digest"], locked=True)
+        if add := new_words(new["checksum"], old):
+            say(f"kernel parameters of the new version, added: {' '.join(add)}")
             idle()
-            out(["sudo", "rpm-ostree", "kargs", *(f"--append-if-missing={w}" for w in add)])
-            loaded(run, ref, now["Digest"])
-        have = [w for w in out(["rpm-ostree", "kargs"]).split() if not w.startswith("ostree=")]
-        if missing(have, words) or [w for w in have if w not in add] != old:
-            raise Stop("the next start's kernel parameters are not the running version's and the new ones")
-        print(f"the next start has all {len(words)} parameters of the protected entry, and the {len(old)} it had before")
-        time.sleep(wait)                                   # tgos-verity-migrate starts by itself after a version was loaded; a restart in the middle could lose it before 0.1.10
+            out(["sudo", "rpm-ostree", "kargs", "--lock-finalization", *(f"--append-if-missing={w}" for w in add)])
+        have = kargs()
+        if [w for w in have if w not in add] != old or not set(add) <= set(have):
+            raise Stop("the next start's kernel parameters are not those of before and the new ones")
+        say(f"the next start has the {len(old)} kernel parameters of before and {len(add)} new ones")
+        nap(wait)                                          # tgos-verity-migrate starts by itself after a version was loaded; a restart in the middle could lose it before 0.1.10
         end = time.monotonic() + 2400
         while out(["systemctl", "show", "-P", "ActiveState", "tgos-verity-migrate.service"]).strip() in ("active", "activating", "deactivating", "reloading"):
             if time.monotonic() > end:
                 raise Stop("tgos-verity-migrate still works after 40 minutes")
-            time.sleep(5)
+            nap(5)
         idle()
-        loaded(run, ref, now["Digest"])
+        loaded(run, address, now["Digest"], locked=True)
+        out(["sudo", "ostree", "admin", "lock-finalization", "--unlock"])
+        loaded(run, address, now["Digest"], locked=False)
+        may_go_on()
     except BaseException:
-        p = subprocess.run(["sudo", "rpm-ostree", "cleanup", "-p"], capture_output=True, text=True, check=False)
-        print("taken back: the running version starts next, as before" if p.returncode == 0 else
-              f"NOT taken back ({p.stderr.strip()[-300:]}). Before the next restart, run: sudo rpm-ostree cleanup -p", file=sys.stderr)
+        deaf()                                             # also when a step failed by itself: a signal now must not end the way back
+        HELD.clear()
+        say("It did not work. Taking the build back; this can take some minutes ...")
+        if deps := take_back(address):
+            say(f"Taken back: {deps[0].get('version')} starts at the next restart. {run.get('version')} stays pinned.")
+            if not deps[0].get("staged"):
+                say(no_updates(deps[0], image).strip())
+        else:
+            say("NOT taken back. Before the next restart, run: sudo rpm-ostree cleanup -p")
         raise
-    print(f"LOADED: {version} ({build}) starts at the next restart. {run.get('version')} stays in the boot menu.")
+    hold = "" if follows(run) == f"{image}:stable" else " hold"
+    say(f"LOADED: {version} ({build}) starts at the next restart. {run.get('version')} stays in the boot menu.\n"
+        f"Back from it while it runs: this program with --back. If it does not start: choose {run.get('version')} in the boot menu and run there at once: ujust tgos-updates{hold}\n"
+        "If that says that the added packages are not taken along, answer n: the version that runs is the next start already.")
 
 
 def back(image: str) -> None:
     idle()
     deps = deployments()
     show(deps)
-    kept = [d for d in deps if d.get("pinned") and (d.get("container-image-reference") or "").startswith(f"{SIGNED}{image}:")]
-    if len(kept) != 1:
-        raise Stop(f"{len(kept)} pinned versions of {image}, not one")
+    kept = [d for d in deps if d.get("pinned") and follows(d).startswith(f"{image}:")]
+    if not kept:
+        raise Stop(f"no version of {image} is pinned")
+    to = next((d for d in kept if d.get("booted")), kept[0])         # the newest one is first in the list
     if deps[0].get("staged"):                              # a build that was loaded meanwhile would start instead
         out(["sudo", "rpm-ostree", "cleanup", "-p"])
         deps = deployments()
-    n = next((i for i, d in enumerate(deps) if d.get("checksum") == kept[0]["checksum"] and d.get("pinned")), None)
+    n = next((i for i, d in enumerate(deps) if d.get("checksum") == to["checksum"] and d.get("pinned")), None)
     if n is None:
         raise Stop("the pinned version is gone")
     if n:
         out(["sudo", "ostree", "admin", "set-default", str(n)])
     deps = deployments()
     show(deps)
-    if deps[0].get("checksum") != kept[0]["checksum"]:
-        raise Stop("another version starts next")
-    print(f"BACK: {kept[0].get('version')} starts at the next restart")
+    if deps[0].get("checksum") != to["checksum"]:
+        raise Stop(f"{deps[0].get('version')} still starts next")
+    say(f"BACK: {to.get('version')} starts at the next restart.{no_updates(to, image)}")
 
 
 def main() -> int:
@@ -201,19 +329,30 @@ def main() -> int:
     a = ap.parse_args()
     if a.digest and not re.fullmatch(r"sha256:[0-9a-f]{64}", a.digest):
         ap.error("--digest: sha256: and 64 hexadecimal digits")
-    for s in (signal.SIGTERM, signal.SIGHUP):
-        signal.signal(s, lambda n, _: sys.exit(128 + n))    # so that a stopped program takes the build back too
+    for s in STOPS:
+        if signal.getsignal(s) != signal.SIG_IGN:          # nohup
+            signal.signal(s, stopped)
     try:
+        if not a.look:
+            me = open(__file__, "rb")                      # noqa: SIM115: held until the program ends
+            fcntl.flock(me, fcntl.LOCK_EX | fcntl.LOCK_NB)
         source = json.loads(SOURCE.read_text())
         if a.look:
             before(source["desktop"])
-            print("LOOK: everything is as it must be, and nothing was changed")
+            say("LOOK: everything is as it must be, and nothing was changed")
         elif a.back:
             back(source["desktop"])
         else:
             load(source["desktop"], f"{source['dev']['desktop']}:{source['dev']['tag']}", a.digest, a.wait)
+    except BlockingIOError:
+        say("STOP: this program runs already")
+        return 1
+    except SystemExit:
+        if a.back:
+            say("Stopped before it was done. Run --back again.")
+        raise
     except (Stop, KeyError, ValueError, OSError) as e:
-        print(f"STOP: {e}", file=sys.stderr)
+        say(f"STOP: {e}")
         return 1
     return 0
 
