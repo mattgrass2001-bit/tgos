@@ -340,10 +340,8 @@ cloud-lightning: weather-storm weather-storm-day weather-storm-night weather-sho
 
 # the rest that the programs of the base ask for
 minus: window-minimize
-square: window-maximize
-copy: window-restore
 arrow-down-from-line: window-keep-below
-layers-2: window-unmaximize object group-objects
+layers-2: object group-objects
 text-select: edit-select-all edit-select-invert edit-select-none selection selection-end region
 circle-dashed: rating-unrated non-starred contrast
 folder-sync: folder-sync dirsync view-refresh-folder
@@ -411,6 +409,86 @@ activity: ksysguardd
 square-user: tag-people
 thermometer: temperature-normal
 layout-list: view-choose
+
+# what the Store calls by names of its own, and what Adwaita's icons have and Breeze's have not
+star: star-outline-rounded
+compass: explore
+library: library
+sliders-horizontal: sliders-horizontal
+bookmark: bookmark-outline
+bookmark-check: bookmark-filled
+heart: heart-filled heart-outline-thick
+badge-check: verified-checkmark
+check: check-plain
+circle-check-big: app-installed
+shield-check: app-safety-ok
+shield-question-mark: app-safety-unknown
+shield-alert: app-safety-unsafe
+triangle-alert: permissions-warning
+circle-x: cross-large-circle-filled
+info: info-outline
+circle-question-mark: help-faq
+wifi-off: connected-squares-x network-wireless-disabled
+code: code
+code-xml: auditable-code
+lock: proprietary-code
+users: community
+user: person
+contact: contacts
+puzzle: puzzle-piece application-x-addon
+archive: shoe-box
+flask-conical: test
+languages: translations
+list: view-list-bullet
+chart-line: graph2
+thumbs-up: thumbs-up-outline
+hand-heart: hand-openyay
+ghost: ghost
+monitor-x: sad-computer
+monitor: device-support-desktop
+monitor-smartphone: device-support-adaptive
+monitor-check: device-supported
+pointer: device-support-touch
+earth: earth
+map-pin: location-services-active
+map-pin-off: location-services-disabled
+camera-off: camera-disabled
+app-window: permissions-legacy-windowing-system
+box: permissions-sandboxed
+screen-share: permissions-screen-contents
+usb: permissions-system-devices
+mic: permissions-microphone audio-chat
+mic-off: audio-chat-none
+message-circle: messaging
+message-circle-off: messaging-none
+message-square-warning: strong-language
+message-square-off: strong-language-none
+eye: nudity
+eye-off: nudity-none
+swords: violence
+skull: human-remains
+wine: alcohol-use
+wine-off: alcohol-use-none
+pill: drug-use
+cigarette: smoking
+cigarette-off: smoking-none
+dices: gambling
+megaphone: advertising
+megaphone-off: advertising-none
+banknote: money
+banknote-x: money-none
+at-sign: social-info
+gamepad-2: gamepad
+film: video-reel2
+video: meeting
+book-open: open-book
+paintbrush: paintbrush
+zoom-in: zoom-plus
+zoom-out: zoom-minus
+external-link: adw-external-link
+pencil: adw-entry-edit
+check: adw-entry-apply
+send: adw-mail-send
 """
 
 TYPES = """
@@ -575,8 +653,26 @@ class Outlines:
         hole = self.joined([bolt, room])
         return [[TEXT, 1, self.one([*(self.without(p, hole) for p in (*shell, *fill)), bolt])]]
 
+    def crossed(self, name):
+        """The drawing with a line through it, as Lucide has it for others."""
+        slash = self.path("M2 2 22 22")
+        slash.stroke(WEIGHT, self.ops.LineCap.ROUND_CAP, self.ops.LineJoin.ROUND_JOIN, 4)
+        room = self.path("M2 2 22 22")
+        room.stroke(WEIGHT + 3, self.ops.LineCap.BUTT_CAP, self.ops.LineJoin.ROUND_JOIN, 4)
+        return [[TEXT, 1, self.one([*(self.without(p, room) for p in self.shapes(name)), slash])]]
+
     def states(self, known):
         """Name of a drawing -> its layers, and the names it stands for."""
+        # the buttons of a window, as build/frame/frame.cpp draws them: Lucide's square is half as large again as its cross
+        for name, d, names_ in (("one-window", ("M8.25 5.25h7.5a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3h-7.5a3 3 0 0 1-3-3v-7.5a3 3 0 0 1 3-3z",), ["window-maximize"]),
+                                ("two-windows", ("M8.25 8.25h4.5a3 3 0 0 1 3 3v4.5a3 3 0 0 1-3 3h-4.5a3 3 0 0 1-3-3v-4.5a3 3 0 0 1 3-3z", "M9.750 5.250h6a3 3 0 0 1 3 3v6"),
+                                 ["window-restore", "window-unmaximize"])):
+            parts = [self.path(x) for x in d]
+            for p in parts:
+                p.stroke(WEIGHT, self.ops.LineCap.ROUND_CAP, self.ops.LineJoin.ROUND_JOIN, 4)
+            yield name, [[TEXT, 1, self.one(parts)]], names_
+        for name, meant in (("pill", "drug-use"), ("dices", "gambling"), ("swords", "violence")):
+            yield f"{name}-off", self.crossed(name), [f"{meant}-none"]
         lit = {0: 0, 20: 1, 25: 1, 40: 2, 50: 2, 60: 3, 75: 3, 80: 4, 100: 4}
         words = {0: "none", 1: "weak", 2: "ok", 3: "good", 4: "excellent"}
         for n in range(5):

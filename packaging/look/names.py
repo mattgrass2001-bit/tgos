@@ -14,10 +14,15 @@ NAMES = {
     "org.kde.dolphin": "Files", "org.kde.konsole": "Terminal", "systemsettings": "Settings", "io.github.kolunmi.Bazaar": "Store", "org.kde.spectacle": "Screenshot", "org.kde.kwrite": "Text Editor",
     "org.kde.kate": "Code Editor", "org.kde.ark": "Archives", "org.kde.filelight": "Disk Usage", "org.kde.kfind": "Find Files", "org.kde.kinfocenter": "About This PC", "org.kde.khelpcenter": "Help",
     "org.kde.kwalletmanager": "Passwords", "org.kde.krdc": "Remote Desktop", "org.kde.krfb": "Desktop Sharing", "org.kde.plasma.emojier": "Emoji", "org.tgos.Dashboard": "Security",
+    "cardwire-gui": "Graphics Cards",
     "org.kde.koko": "Photos", "org.kde.haruna": "Videos", "org.kde.elisa": "Music", "org.kde.okular": "PDF Viewer", "org.kde.kalk": "Calculator",
 }
+# the line below the name in English, where the program's own says "flatpak". Its translators' words stay
+COMMENTS = {"io.github.kolunmi.Bazaar": "Get, update and remove programs"}
 # tools for the people who write KDE, and a helper that has no window. They still start by their command
 HIDDEN = "org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart"
+# and one that a PC with one graphics card has no use for. install.sh keeps a visible one, which plasma-workspace/env/tgos-graphics-cards.sh adds on a PC with more
+HIDDEN += "cardwire-gui",
 # where nobody has translated the program's purpose, and where KDE's words are a whole sentence ("Dienstprogramm für Bildschirmfotos"), as short as the English name
 SHORT = {
     "Calculator": {"ja": "電卓", "nb": "Kalkulator"},
@@ -27,6 +32,9 @@ SHORT = {
     "Find Files": {"ja": "ファイルを探す", "nb": "Finn filer"},
     "Desktop Sharing": {"ja": "デスクトップの共有", "nb": "Skrivebordsdeling"},
     "Help": {"nb": "Hjelp"},
+    "Graphics Cards": {"cs": "Grafické karty", "da": "Grafikkort", "de": "Grafikkarten", "es": "Tarjetas gráficas", "fi": "Näytönohjaimet", "fr": "Cartes graphiques", "it": "Schede grafiche", "ja": "グラフィックカード", "ko": "그래픽 카드",
+                       "nb": "Grafikkort", "nl": "Grafische kaarten", "pl": "Karty graficzne", "pt": "Placas gráficas", "pt_BR": "Placas de vídeo", "ru": "Видеокарты", "sv": "Grafikkort", "tr": "Ekran kartları",
+                       "uk": "Відеокарти", "zh_CN": "显卡", "zh_TW": "顯示卡"},
     "Screenshot": {
         "cs": "Snímek obrazovky", "da": "Skærmbillede", "de": "Bildschirmfoto", "es": "Captura de pantalla", "fi": "Kuvakaappaus", "fr": "Capture d'écran", "it": "Schermata", "ja": "スクリーンショット", "ko": "스크린샷",
         "nb": "Skjermbilde", "nl": "Schermafdruk", "pl": "Zrzut ekranu", "pt": "Captura de ecrã", "pt_BR": "Captura de tela", "ru": "Снимок экрана", "sv": "Skärmbild", "tr": "Ekran görüntüsü", "uk": "Знімок екрана",
@@ -72,8 +80,12 @@ def hidden(text: str) -> str:
     return re.sub(r"(?m)^NoDisplay\s*=.*\n", "", text).replace("[Desktop Entry]\n", "[Desktop Entry]\nNoDisplay=true\n", 1)
 
 
+def commented(text: str, comment: str) -> str:
+    return re.sub(r"(?m)^Comment\s*=.*$", lambda _: f"Comment={comment}", text, count=1)
+
+
 def main(root: Path) -> None:
-    for name, change in [(n, lambda t, n=n: named(t, NAMES[n])) for n in NAMES] + [(n, hidden) for n in HIDDEN]:
+    for name, change in [(n, lambda t, n=n: named(t, NAMES[n])) for n in NAMES] + [(n, hidden) for n in HIDDEN] + [(n, lambda t, n=n: commented(t, COMMENTS[n])) for n in COMMENTS]:
         path = root / f"usr/share/applications/{name}.desktop"
         if path.is_file():
             path.write_text(change(path.read_text()))

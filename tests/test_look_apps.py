@@ -923,7 +923,8 @@ def test_what_is_out_of_sight_is_exactly_this():
     assert set(tidy.PAGES) == {"kcm_kamera", "kcm_audiocd", "kcm_cddb", "kcm_activities", "kcm_debugsettings"}
     assert not [x for x in tidy.LOOKS if "breeze" in x.lower() or "tgos" in x.lower()] and len(tidy.LOOKS) == 8
     names = program(REPO / "packaging/look/names.py")
-    assert set(names.HIDDEN) == {"org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart"}
+    assert set(names.HIDDEN) == {"org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart",
+                                 "cardwire-gui"}                         # tgos-graphics-cards.sh shows it on a PC with more than one graphics card
 
 
 def test_calculator_has_its_name_in_every_language_that_kalk_leaves_out():

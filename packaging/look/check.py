@@ -6,8 +6,11 @@ would give a desktop with a hole in it, and nothing would say so before somebody
 A folder without Plasma, as in the unit tests, has nothing to be asked for. With "compiled" the compiled parts have to be there too, wherever it is."""
 import gettext
 import hashlib
+import importlib.machinery
+import importlib.util
 import re
 import runpy
+import subprocess
 import sys
 from pathlib import Path
 
@@ -16,14 +19,48 @@ APPLETS, PACKAGES, MODULES = "usr/lib64/qt6/plugins/plasma/applets", "usr/share/
 LOOKS = "usr/share/plasma/look-and-feel"
 # what startplasma has to know for plasma-workspace/env/tgos-look.sh to work; Qt keeps some of its words with two bytes for each letter
 WORDS = {"startplasma-wayland": ("plasma-workspace/env", "/kdedefaults", "/package", "LookAndFeelPackage"),
-         "plasmashell": ("org.kde.plasma.workspace.osd", "osdValue", "osdMaxValue", "osdAdditionalText", "showingProgress")}   # and plasmashell for our Osd.qml
+         "plasmashell": ("org.kde.plasma.workspace.osd", "osdValue", "osdMaxValue", "osdAdditionalText", "showingProgress"),   # and plasmashell for our Osd.qml
+         # programs that look in their own folder, or on the disk, for the page that we put there: the emoji, the keys of the on-screen keyboard, the choice of screens
+         "plasma-emojier": ("org.kde.plasma.emoji.app", "Emojier"),
+         "plasma-keyboard": ("qml_org_kde_plasma_keyboard_main_qml", "panelFillScreenWidth", "soundEnabled", "vibrationEnabled", "vibrationMs"),
+         "../libexec/kscreen_osd_service": ("org.kde.kscreen.osd", "OsdSelector", "actions", "clicked", "moveRight")}
+INSIDE = "org.kde.plasma.keyboard",                  # a module that is in the program that asks for our file, and nowhere on the disk
 LANGUAGES = "cs", "da", "de", "es", "fi", "fr", "it", "ja", "ko", "nb", "nl", "pl", "pt", "pt_BR", "ru", "sv", "tr", "uk", "zh_CN", "zh_TW"
 OSD, TIPS = f"{MODULES}/org/kde/plasma/workspace/osd", f"{MODULES}/org/kde/plasma/core"
 TASKBAR = f"{PACKAGES}/org.kde.plasma.icontasks", f"{APPLETS}/org.tgos.taskbar.so"
 GTK = "etc/skel/.config/gtk-4.0"
+GTK3 = "usr/share/themes/Breeze/gtk-3.0/gtk.css"
+GTKCONFIG = "usr/lib64/qt6/plugins/kf6/kded/gtkconfig.so"               # the part of KDE that writes its colors and window buttons for programs made with GTK
+PORTAL, PORTAL_ENTRY = "usr/libexec/tgos/setup-portal", "io.github.ublue_os.yafti_gtk.desktop"
 FILES = Path(__file__).parent / "files"
 # the file of Bazzite that plasma-workspace/env/tgos-look.sh exchanges in accounts that have it as it came
 GEOMETRY = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b"
+
+# GTK leaves out a rule that it cannot read, and says so where nobody looks. 2 is a file that is not there: the one with KDE's colors comes with the account
+READ = """
+import sys, gi
+gi.require_version("Gtk", sys.argv[1])
+from gi.repository import GLib, Gtk
+css = Gtk.CssProvider()
+css.connect("parsing-error", lambda _, at, why: why.code == 2 or print("line", (at.get_start_line() if sys.argv[1] == "3.0" else at.get_start_location().lines) + 1, why.message))
+try:
+    css.load_from_path(sys.argv[2])
+except GLib.Error as why:
+    print(why.message)
+"""
+
+# what the first sign-in relies on (usr/libexec/tgos/welcome, plasma-workspace/env/tgos-first-sign-in.sh and tgos-graphics-cards.sh, and what install.sh changes for them):
+# a file of the base, and words in it. The first of several names that is there counts
+STEAM = "etc/skel/.config/autostart/steam.desktop usr/share/tgos/steam-at-sign-in.desktop"
+WELCOME = {
+    "usr/lib64/girepository-1.0/Gtk-4.0.typelib": (), "usr/lib64/girepository-1.0/Adw-1.typelib": (), "usr/bin/kreadconfig6": (), "usr/bin/kwriteconfig6": ("notify",), "usr/bin/kstart": ("application",),
+    "usr/bin/plasma-apply-lookandfeel": ("apply", "AutomaticLookAndFeel"), "usr/lib64/qt6/plugins/kf6/kded/lookandfeelautoswitcher.so": ("AutomaticLookAndFeel",),
+    "usr/bin/ksmserver": ("org.kde.KSMServerInterface", "isShuttingDown"), "usr/bin/plasmashell": ("activateLauncherMenu",),
+    "usr/lib/systemd/user-generators/systemd-xdg-autostart-generator": (), STEAM: ("\nExec=/usr/bin/bazzite-steam -silent",), "usr/bin/flatpak": (), "etc/flatpak/remotes.d/flathub.flatpakrepo": (),
+    "usr/share/applications/net.lutris.Lutris.desktop": (), "usr/share/applications/steam.desktop": (), "usr/share/applications/io.github.kolunmi.Bazaar.desktop": (),
+    "usr/share/applications/io.github.ublue_os.yafti_gtk.desktop": (), "usr/share/applications/cardwire-gui.desktop": ("\nExec=cardwire-gui\n",),
+    "usr/bin/kdialog": (), "usr/bin/notify-send": (), "usr/bin/bazzite-steam-firstrun": (), "usr/bin/bazzite-steam-bpm": (), "usr/libexec/bazzite-snapper-config": (),
+}
 
 
 def used(files: list[Path]) -> tuple[set[str], set[str]]:
@@ -73,7 +110,7 @@ def borrowed(files: list[Path]) -> set[tuple[str, str, str]]:
         text = file.read_text()
         own = re.search(r'\bdomain(?:: | = )"([^"]+)"', text)
         for kind, catalog, words in re.findall(r'\bi18nd(c?p?)\(\s*("[^"]+"|(?:page\.)?domain),\s*("(?:[^"\\]|\\.)*"(?:,\s*"(?:[^"\\]|\\.)*")?)', text):
-            said = re.findall(r'"((?:[^"\\]|\\.)*)"', words)
+            said = [x.replace("\\n", "\n") for x in re.findall(r'"((?:[^"\\]|\\.)*)"', words)]
             found.add((catalog.strip('"') if catalog[0] == '"' else own[1], said[0] if "c" in kind else "", said["c" in kind]))
         for words in re.findall(r'\["([\w.-]+)", "([^"]*)", "([^"]+)"\]', text if file.name == "words.js" else ""):
             found.add(words)
@@ -102,14 +139,26 @@ def before(root: Path) -> list[str]:
     if ours.is_file() and "TGOS" in ours.read_text():
         return []                                    # the look is there already
     gone = [f"{APPLETS}/org.kde.plasma.{name}.so, which the look replaces" for name in REPLACED if not (root / f"{APPLETS}/org.kde.plasma.{name}.so").is_file()]
+    if not (root / GTK3).is_file():
+        gone.append(f"{GTK3}: draw/gtk3.py takes its place, because KDE gives its colors to a theme of this name only")
     css = root / GTK / "kde_window_geometry.css"
     if not css.is_file() or hashlib.sha256(css.read_bytes()).hexdigest() != GEOMETRY:
         gone.append(f"{GTK}/{css.name} as it was: with another one, add its checksum in tgos-look.sh, or accounts with it keep it")
     return gone
 
 
-def after(root: Path) -> list[str]:
+def misread(root: Path) -> list[str]:
+    """The rules for GTK programs that the base's own GTK does not understand. A PC that builds the look into a folder may lack GTK, the image has it."""
     gone = []
+    for version, file in ("3.0", GTK3), ("3.0", GTK3.replace("gtk.css", "gtk-dark.css")), ("4.0", f"{GTK}/kde_window_geometry.css"):
+        said = subprocess.run([sys.executable, "-I", "-c", READ, version, root / file], capture_output=True, text=True)
+        if said.returncode == 0 or root == Path("/"):
+            gone += [f"a GTK {version} that understands {file}: {line}" for line in (said.stdout or said.stderr if said.returncode else said.stdout).splitlines()[:9]]
+    return gone
+
+
+def after(root: Path) -> list[str]:
+    gone = misread(root)
 
     def need(what: str, *places: str) -> None:
         if not any(next(root.glob(place), None) for place in places):
@@ -135,7 +184,7 @@ def after(root: Path) -> list[str]:
             program = root / APPLETS / (item.replace("/", ".") + ".so")
             if not program.is_file() or page.encode("utf-16be") not in program.read_bytes():
                 gone.append(f"the page {page} of {program.name}")
-    for module in sorted({m for f in ours for m in re.findall(r"(?m)^import (org\.[\w.]+)", f.read_text())}):
+    for module in sorted({m for f in ours for m in re.findall(r"(?m)^import (org\.[\w.]+)", f.read_text())} - set(INSIDE)):
         need(f"the QML module {module}", f"{MODULES}/{module.replace('.', '/')}/qmldir")
 
     gone += unknown(root, ours, [f for f in (package / "contents/ui").glob("*.qml") if f not in ours])
@@ -154,6 +203,11 @@ def after(root: Path) -> list[str]:
     for name in sorted({n for f in ours for n in re.findall(r'"([a-z0-9]+(?:-[a-z0-9]+)+)"', f.read_text())}):
         if any((root / f"usr/share/icons/TGOS/{part}/{name}.svg").exists() for part in ("lines/22", "places/22", "places/scalable", "apps/scalable", "types/22")):
             need(f"the icon {name} outside TGOS's own icons", *(f"usr/share/icons/{theme}/**/{name}.*" for theme in ("breeze", "hicolor")))
+
+    theme, code = (root / GTK3).read_text(), (root / GTKCONFIG).read_bytes() if (root / GTKCONFIG).is_file() else b""
+    gone += [f"KDE's color {name} for programs made with GTK 3" for name in sorted(set(re.findall(r"@define-color (\w+_breeze) #", theme))) if name.encode() not in code and name.encode("utf-16le") not in code]
+    if "/themes/Breeze/window_decorations.css".encode("utf-16le") not in code:
+        gone.append("the window buttons that KDE hands to the GTK 3 theme Breeze")
 
     if "@import 'kde_window_geometry.css';" not in (root / GTK / "gtk.css").read_text():
         gone.append(f"the line in {GTK}/gtk.css that reads the colors for programs made with GTK 4")
@@ -193,9 +247,70 @@ def not_compiled(root: Path) -> list[str]:
             for path in makes.read_text().splitlines() if not (root / path).is_file()]
 
 
+STORE, STORE_KEYS = "usr/share/ublue-os/bazaar", ("start-on-curated", "hide-auto-update-options", "light-uri", "dark-uri", "can-shrink", "overflow-count")
+
+
+def store_before(root: Path) -> list[str]:
+    """What the front page of the store and its signs rely on: words that the program reads, and that none of our programs is on the list of those that it hides."""
+    program, schema, hides = root / "usr/bin/bazaar", root / "usr/share/glib-2.0/schemas/io.github.kolunmi.Bazaar.gschema.xml", root / STORE / "blocklist.yaml"
+    code = program.read_bytes() if program.is_file() else b""
+    ours = set(re.findall(r"(?m)^ +- ([\w.-]+)$", (Path(__file__).parent / "files" / STORE / "content.yaml").read_text()))
+    hidden = set(re.findall(r"(?m)^ *- ([\w-]+(?:\.[\w-]+)+) *$", hides.read_text())) if hides.is_file() else set()
+    return [f'"{word}" in usr/bin/bazaar' for word in STORE_KEYS if word.encode() not in code] + [f"{app}, which stands on the front page of the store and is hidden by {STORE}/blocklist.yaml" for app in sorted(ours & hidden)] + (
+        [] if schema.is_file() and 'name="force-adwaita-icons"' in schema.read_text() else ["the setting force-adwaita-icons of the store"])
+
+
+def portal_before(root: Path) -> list[str]:
+    """Setup Portal stands in the place of a program of Bazzite's and opens from that program's entry in the menu."""
+    entry = root / f"usr/share/applications/{PORTAL_ENTRY}"
+    return [] if (root / "usr/bin/yafti_gtk.py").is_file() and entry.is_file() and "\nExec=yafti_gtk.py /usr/share/yafti/yafti.yml\n" in entry.read_text() else [
+        f"usr/bin/yafti_gtk.py, which the look replaces, and {entry.name} that starts it with /usr/share/yafti/yafti.yml"]
+
+
+def portal_after(root: Path) -> list[str]:
+    """What Setup Portal is made with, and the list that it shows. What it does not know in the list is no reason to stop: it is left out or gets "Run", and a line says so."""
+    text = (root / PORTAL).read_text()
+    libraries = {name: root / f"usr/lib64/girepository-1.0/{file}.typelib" for name, file in (("Gtk", "Gtk-4.0"), ("Adw", "Adw-1"), ("GLibUnix", "GLibUnix-2.0"))}
+    code = {name: file.read_bytes() if file.is_file() else b"" for name, file in libraries.items()}
+    gone = [f"{module}.{name}, which Setup Portal uses" for module, name in sorted(set(re.findall(r"\b(Gtk|Adw|GLibUnix)\.(\w+)", text))) if not re.search(rf"(?<!\w){name}\0".encode(), code[module])]
+    gone += [f"{place}, which Setup Portal uses" for place in ("usr/bin/xdg-terminal-exec", "usr/lib*/python3*/site-packages/gi/__init__.py", "usr/lib*/python3*/site-packages/yaml/__init__.py")
+             if not next(root.glob(place), None)]
+    # whoever chooses other icons gets these from Breeze, and what Breeze does not have from GTK's own
+    gone += [f"the icon {name} outside TGOS's own icons" for name in sorted(set(re.findall(r'"([a-z]+(?:-[a-z]+)*-symbolic)"', text)))
+             if not any(next(root.glob(f"usr/share/icons/{theme}/**/{name}.*"), None) for theme in ("breeze", "hicolor", "Adwaita"))]
+
+    loader = importlib.machinery.SourceFileLoader("setup_portal", str(root / PORTAL))
+    portal = importlib.util.module_from_spec(importlib.util.spec_from_loader("setup_portal", loader))
+    loader.exec_module(portal)
+    try:
+        data = portal.read(str(root / portal.LIST.lstrip("/")))
+    except ImportError:
+        print("portal-check: NOTE: this Python has no module `yaml`, so nobody has read the list of Setup Portal", file=sys.stderr)
+        return gone
+    except Exception as error:                       # it is missing, or YAML's own errors
+        return gone + [f"{portal.LIST} in a form that can be read: {' '.join(str(error).split())}"]
+    for line in portal.unknown(data):
+        print("portal-check: NOTE: Setup Portal does not know", line, file=sys.stderr)
+    every, here = ({t.id for page in portal.sections(data, known) for t in page.things()} for known in (set(), portal.recipes(root / portal.RECIPES.lstrip("/"))))
+    print(f"portal-check: {len(here)} entries. Left out, because this edition has no recipe for them: {', '.join(sorted(every - here)) or 'none'}")
+    return gone if here else gone + [f"entries in {portal.LIST}"]
+
+
+def first_sign_in(root: Path) -> list[str]:
+    """What the welcome, Steam's start after it and the entry for the graphics cards need of the base."""
+    gone = []
+    for names, words in WELCOME.items():
+        file = next((root / name for name in names.split() if (root / name).is_file()), None)
+        code = file.read_bytes() if file else b""
+        gone += [f"{names.split()[0]}, for the first sign-in"] if not file else [f'"{word.strip()}" in {names.split()[0]}' for word in words if word.encode() not in code and word.encode("utf-16le") not in code]
+    gone += [f"{file.relative_to(root)}: Setup Portal would open by itself at every sign-in" for file in (root / "etc/xdg/autostart").glob("*.desktop") if "yafti" in file.read_text(errors="replace")]
+    return gone
+
+
 if __name__ == "__main__":
     when, root = sys.argv[1], Path(sys.argv[2])
-    gone = {"before": before, "after": after}[when](root) if (root / "usr/bin/startplasma-wayland").is_file() else []
+    asked = {"before": (before, portal_before, store_before, first_sign_in), "after": (after, portal_after)}[when]
+    gone = [line for ask in asked for line in ask(root)] if (root / "usr/bin/startplasma-wayland").is_file() else []
     if "compiled" in sys.argv[3:]:
         gone += not_compiled(root)
     if gone:

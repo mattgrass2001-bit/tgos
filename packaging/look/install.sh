@@ -15,7 +15,7 @@ python3 -I -B "$HERE/check.py" before "${DESTDIR:-/}"
 cd "$HERE/files"
 while IFS= read -r -d '' file; do
   mode=0644
-  case $file in ./usr/libexec/*) mode=0755 ;; esac
+  case $file in ./usr/libexec/org/*) ;; ./usr/libexec/*) mode=0755 ;; esac
   install -D -m "$mode" "$file" "$DESTDIR/$file"
 done < <(find . -name __pycache__ -prune -o -type f -print0)
 while IFS= read -r -d '' link; do
@@ -38,7 +38,12 @@ fi
 # the icons are drawn here: about 700 pictures under 5,000 names, twice
 rm -rf "$DESTDIR/usr/share/icons/TGOS" "$DESTDIR/usr/share/icons/TGOS-Dark"
 python3 -I -B "$HERE/draw/icons.py" "$DESTDIR/usr/share/icons"
+python3 -I -B "$HERE/draw/sounds.py" "$DESTDIR/usr/share/sounds"
 install -D -m 0644 "$HERE/draw/LICENSE.lucide" "$DESTDIR/usr/share/licenses/tgos/LICENSE.lucide"
+
+# the theme for programs made with GTK 3 stands in the place of KDE's, under its name (D-520)
+python3 -I -B "$HERE/draw/gtk3.py" "${DESTDIR:-/}"
+install -D -m 0644 "$HERE/draw/LICENSE.adw-gtk3" "$DESTDIR/usr/share/licenses/tgos/LICENSE.adw-gtk3"
 
 # light and dark are one look in two sets of colors. Plasma does not follow links that lead out of a look, so the light one gets copies
 for part in layouts plasmoidsetupscripts splash; do
@@ -57,20 +62,56 @@ done
 # The other parts of ours stand before KDE's, which stay in the image: a package with a second name (X-Plasma-RootPath) is taken first. Where KDE's program is needed behind
 # it, files/ has a link to it under that name, and KDE then looks for its translations under that name too
 for link in usr/lib64/qt6/plugins/plasma/applets/org.tgos.*.so; do
-  name="${link##*/org.tgos.}"
-  for words in "$DESTDIR"/usr/share/locale/*/LC_MESSAGES/"plasma_applet_org.kde.plasma.${name%.so}.mo"; do
-    [ ! -e "$words" ] || ln -sf "${words##*/}" "${words%/*}/plasma_applet_org.tgos.${name%.so}.mo"
+  kde="$(readlink "$link")" name="${link##*/}"
+  for words in "$DESTDIR"/usr/share/locale/*/LC_MESSAGES/"plasma_applet_${kde%.so}.mo"; do
+    [ ! -e "$words" ] || ln -sf "${words##*/}" "${words%/*}/plasma_applet_${name%.so}.mo"
   done
 done
 
-# Files of ours in one of KDE's modules, as the message for the volume and the small window beside the pointer: Qt takes the ones inside KDE's program as long as this line tells it to
+# Files of ours in one of KDE's modules, as the message for the volume, the small window beside the pointer and the keys of the on-screen keyboard: Qt takes the ones inside KDE's program as long as this line tells it to
 while IFS= read -r -d '' module; do
   [ ! -e "$DESTDIR/$module/qmldir" ] || sed -i '/^prefer /d' "$DESTDIR/$module/qmldir"
-done < <(find usr/lib64/qt6/qml/org/kde -name '*.qml' -printf '%h\0' | sort -zu)
+done < <(find usr/lib64/qt6/qml/org/kde usr/lib64/qt6/qml/QtQuick -name '*.qml' -printf '%h\0' | sort -zu)
 
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
 # the buttons of the bar, out of KDE's program. Not where only the files are installed, for a test without the base
 [ ! -e "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.taskmanager.so" ] || python3 -I -B "$HERE/taskbar.py" "${DESTDIR:-/}"
+
+# the entry for choosing a graphics card is hidden now (names.py). The visible one, for a PC with more than one card (plasma-workspace/env/tgos-graphics-cards.sh)
+card=share/applications/cardwire-gui.desktop
+if [ -e "$DESTDIR/usr/$card" ]; then
+  mkdir -p "$DESTDIR/usr/share/tgos/graphics-cards/applications"
+  sed -e '/^NoDisplay=/d' -e 's/^Icon=.*/Icon=video-card-chooser/' -e 's/^Comment=.*/Comment=Choose which graphics card programs use/' "$DESTDIR/usr/$card" >"$DESTDIR/usr/share/tgos/graphics-cards/applications/cardwire-gui.desktop"
+fi
+
+# The first sign-in (usr/libexec/tgos/welcome): a new account gets Steam's autostart file at the end of the welcome, and Setup Portal opens from the menu only
+skel="$DESTDIR/etc/skel/.config/autostart"
+if [ -e "$skel/steam.desktop" ]; then
+  install -D -m 0644 "$skel/steam.desktop" "$DESTDIR/usr/share/tgos/steam-at-sign-in.desktop"
+  rm -f "$skel/steam.desktop"
+fi
+rm -f "$skel/bazzite-portal.desktop"
+
+# Boxes of the base that open on the desktop. Steam's first start waited for a press on OK before it downloaded anything: a notice says it now, and goes by itself. The other
+# two were GTK's boxes; KDialog's are those of every other program here. check.py knows each line, so a base that has it otherwise stops the build
+change() {  # change FILE [SED-EXPRESSION...]: each expression must find something, and the file says that it was changed
+  local file="$DESTDIR/$1" one; shift
+  [ -e "$file" ] && ! grep -q '^# Changed by The TGOS Authors' "$file" || return 0
+  for one in "$@"; do
+    sed -E "$one" "$file" | cmp -s - "$file" && { echo "packaging/look/install.sh: $file has no line for $one" >&2; exit 1; }
+    sed -E -i "$one" "$file"
+  done
+  sed -i '1a # Changed by The TGOS Authors on 2026-12-24: how it tells people something. The original: https://github.com/ublue-os/bazzite, Apache-2.0.' "$file"
+}
+change usr/bin/bazzite-steam-firstrun \
+  's/kdialog --title=Steam --icon=steam --msgbox="\$info_text"/notify-send --app-name=Steam --icon=steam --hint=string:desktop-entry:steam --expire-time=20000 Steam "$info_text" \&/' \
+  's/curl --http1\.1 -Ls /curl --http1.1 --max-time 10 -Ls /'
+change usr/bin/bazzite-steam-bpm 's/zenity --error --icon=bazzite-logo --text="\$\*"/kdialog --title Steam --icon steam --error "$*"/'
+change usr/libexec/bazzite-snapper-config 's/zenity --info --text=("[^"]*")/kdialog --title Snapshots --icon btrfs-assistant --msgbox \1/'
+
+# the Store opens on its front page. Its own switches for updates go, because uupd updates the programs every day. The rest of the file stays Bazzite's
+store="$DESTDIR/usr/share/ublue-os/bazaar/main.yaml"
+if [ -e "$store" ] && ! grep -q '^start-on-curated:' "$store"; then printf '\nstart-on-curated: true\nhide-auto-update-options: true\n' >>"$store"; fi
 
 # the base's own settings that name another look. /etc/xdg is what every account starts from
 python3 -I - "$DESTDIR" <<'PY'
@@ -143,11 +184,19 @@ put("etc/xdg/kscreenlockerrc", "Greeter][Wallpaper][org.kde.image][General", {"I
 put("etc/xdg/kcm-about-distrorc", "General", {"LogoPath": "/usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg"})
 # where notices come, and without a line that runs out below them. Here and not in the looks' defaults, for the same reason
 put("etc/xdg/plasmanotifyrc", "Notifications", {"PopupPosition": "TopRight", "ShowPopupTimeout": "false"})
+put("etc/xdg/kdeglobals", "Sounds", {"Theme": "tgos"})
 put("etc/xdg/gtk-3.0/settings.ini", "Settings", {"gtk-theme-name": "Breeze"})
 # what is pinned in the start menu of a new account: two rows of six. What is not in the system leaves no gap, and the browser's place shows the one that is there
 put("usr/share/kde-settings/kde-profile/default/xdg/kicker-extra-favoritesrc", "General", {"IgnoreDefaults": "true", "Prepend": ";".join((
     "preferred://browser", "org.kde.dolphin.desktop", "steam.desktop", "net.lutris.Lutris.desktop", "io.github.kolunmi.Bazaar.desktop", "systemsettings.desktop",
     "org.kde.koko.desktop", "org.kde.haruna.desktop", "org.kde.elisa.desktop", "org.kde.kalk.desktop", "org.kde.spectacle.desktop", "org.tgos.Dashboard.desktop")) + ";"})
+# System Updater shows the picture of the system above its button, and takes it from /etc/os-release, which the start's proof covers (KI-480)
+updater = root / "usr/share/bazzite-updater/KAboutData_OS.json"
+if updater.exists():
+    text, count = re.subn(r'("programLogo"\s*:\s*)"[^"]*"', r'\1"org.tgos.Dashboard"', updater.read_text())
+    if not count:
+        sys.exit("usr/share/bazzite-updater/KAboutData_OS.json names its picture in another way than before: System Updater would show Bazzite's")
+    updater.write_text(text)
 gtk2 = root / "etc/xdg/gtk-2.0/gtkrc"
 if gtk2.exists():
     text = re.sub(r'gtk-theme-name\s*=\s*"[^"]*"', 'gtk-theme-name="Breeze"', gtk2.read_text())
