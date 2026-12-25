@@ -14,12 +14,13 @@ NAMES = {
     "org.kde.dolphin": "Files", "org.kde.konsole": "Terminal", "systemsettings": "Settings", "io.github.kolunmi.Bazaar": "Store", "org.kde.spectacle": "Screenshot", "org.kde.kwrite": "Text Editor",
     "org.kde.kate": "Code Editor", "org.kde.ark": "Archives", "org.kde.filelight": "Disk Usage", "org.kde.kfind": "Find Files", "org.kde.kinfocenter": "About This PC", "org.kde.khelpcenter": "Help",
     "org.kde.kwalletmanager": "Passwords", "org.kde.krdc": "Remote Desktop", "org.kde.krfb": "Desktop Sharing", "org.kde.plasma.emojier": "Emoji", "org.tgos.Dashboard": "Security",
-    "org.kde.koko": "Photos", "org.kde.haruna": "Videos", "org.kde.elisa": "Music", "org.kde.okular": "PDF Viewer",
+    "org.kde.koko": "Photos", "org.kde.haruna": "Videos", "org.kde.elisa": "Music", "org.kde.okular": "PDF Viewer", "org.kde.kalk": "Calculator",
 }
 # tools for the people who write KDE, and a helper that has no window. They still start by their command
 HIDDEN = "org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart"
 # where nobody has translated the program's purpose, and where KDE's words are a whole sentence ("Dienstprogramm für Bildschirmfotos"), as short as the English name
 SHORT = {
+    "Calculator": {"ja": "電卓", "nb": "Kalkulator"},
     "Store": {"cs": "Obchod", "da": "Butik", "de": "Store", "es": "Tienda", "fi": "Kauppa", "fr": "Boutique", "it": "Store", "ja": "ストア", "ko": "스토어", "nb": "Butikk", "nl": "Winkel", "pl": "Sklep", "pt": "Loja", "pt_BR": "Loja",
               "ru": "Магазин", "sv": "Butik", "tr": "Mağaza", "uk": "Крамниця", "zh_CN": "应用商店", "zh_TW": "應用程式商店"},
     "Passwords": {"da": "Adgangskoder", "nb": "Passord", "pt": "Palavras-passe"},
@@ -43,7 +44,8 @@ SHORT = {
         "pt_BR": "Fotos", "ru": "Фотографии", "sv": "Foton", "tr": "Fotoğraflar", "uk": "Світлини", "zh_CN": "照片", "zh_TW": "相片"},
     "Videos": {
         "cs": "Videa", "da": "Videoer", "de": "Videos", "es": "Vídeos", "fi": "Videot", "fr": "Vidéos", "it": "Video", "ja": "ビデオ", "ko": "동영상", "nb": "Videoer", "nl": "Video's", "pl": "Filmy", "pt": "Vídeos",
-        "pt_BR": "Vídeos", "ru": "Видео", "sv": "Videor", "tr": "Videolar", "uk": "Відео", "zh_CN": "视频", "zh_TW": "影片"},
+        "pt_BR": "Vídeos", "ru": "Видео", "sv": "Videor", "tr": "Videolar", "uk": "Відео", "zh_CN": "视频", "zh_TW": "影片",
+        "bg": "Видео", "el": "Βίντεο", "et": "Videod", "hu": "Videók"},
     "Music": {
         "cs": "Hudba", "da": "Musik", "de": "Musik", "es": "Música", "fi": "Musiikki", "fr": "Musique", "it": "Musica", "ja": "ミュージック", "ko": "음악", "nb": "Musikk", "nl": "Muziek", "pl": "Muzyka", "pt": "Música",
         "pt_BR": "Música", "ru": "Музыка", "sv": "Musik", "tr": "Müzik", "uk": "Музика", "zh_CN": "音乐", "zh_TW": "音樂"},
@@ -58,8 +60,9 @@ def named(text: str, name: str) -> str:
     """The desktop file with NAME for English, and with the words of GenericName for every other language that has some."""
     head, entry, rest = re.match(r"(?s)(.*?\[Desktop Entry\]\n)(.*?)((?:\n\[.*)?)$", text).groups()
     old = re.search(r"(?m)^Name\s*=\s*(.*)$", entry)[1]
-    if old == name:
-        return text                                             # done before
+    if old == name:                                             # its own name says it already, or this ran before
+        more = "".join(f"Name[{lang}]={said}\n" for lang, said in SHORT.get(name, {}).items() if f"\nName[{lang}]=" not in entry)
+        return text.replace(f"\nName={name}\n", f"\nName={name}\n{more}", 1)
     own, does = ({lang: said for lang, said in re.findall(rf"(?m)^{key}\[([^\]]+)\]\s*=\s*(.*)$", entry) if not lang.startswith("en")} for key in ("Name", "GenericName"))
     words = {lang: said for lang, said in own.items() if old.lower() not in said.lower() and name != "Desktop Sharing"} | {lang: said.removesuffix(" (VNC)") for lang, said in does.items()} | SHORT.get(name, {})
     lines = [line for line in entry.split("\n") if not re.match(r"(Name|GenericName)(\[[^\]]+\])?\s*=", line)]

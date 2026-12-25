@@ -22,6 +22,13 @@ done < <(find . -type l -print0)
 
 python3 -I -B "$HERE/tidy.py" "${DESTDIR:-/}"
 
+# IBus's Korean begins with Latin letters, and a keyboard from elsewhere has no key to change that. English is one press of the Windows key and the space bar away
+if [ -e "$DESTDIR/usr/share/glib-2.0/schemas/org.freedesktop.ibus.engine.hangul.gschema.xml" ]; then
+  glib-compile-schemas --strict "$DESTDIR/usr/share/glib-2.0/schemas"
+fi
+
 # programs made with GTK know only what this list has, and rpm wrote it before our two stand-ins were there
 update-desktop-database -q "$DESTDIR/usr/share/applications"
 grep -q '^x-scheme-handler/https=.*zz\.tgos\.Browser\.desktop' "$DESTDIR/usr/share/applications/mimeinfo.cache"
+
+python3 -I -B "$HERE/check.py" "${DESTDIR:-/}"

@@ -10,6 +10,8 @@ import subprocess
 import sys
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -186,6 +188,27 @@ def test_an_account_from_before_keeps_the_programs_that_opened_its_files(pc):
     assert "nothing to keep" in pc.signs_in(old=True) and own.read_text() == before
 
 
+def test_who_has_used_kate_keeps_it(pc, tmp_path):
+    """The same editor with fewer buttons takes the text files. Who never opened Kate sees no difference, and its file with NoDisplay would leave the others without a way to it."""
+    share = tmp_path / "usr/share"
+    account.LIST.write_text(account.LIST.read_text() + "text/plain=org.kde.kwrite.desktop\ntext/markdown=org.kde.kwrite.desktop\n")
+    put(share, "applications/kde-mimeapps.list", "[Default Applications]\ntext/plain=org.kde.kate.desktop;org.kde.kwrite.desktop\n")
+    app(share, "org.kde.kate", "text/plain;text/markdown;", "NoDisplay=true\n")
+    app(share, "org.kde.kwrite", "text/plain;text/markdown;")
+    copy, own = tmp_path / "home/.local/share/applications/org.kde.kate.desktop", pc.config / "mimeapps.list"
+    pc.signs_in(old=True)
+    assert not copy.exists() and "text/" not in (own.read_text() if own.exists() else "")
+    put(pc.config, "katerc", "[General]\n")
+    pc.signs_in(old=True)
+    assert "text/plain=org.kde.kate.desktop;" in own.read_text() and "text/markdown=org.kde.kate.desktop;" in own.read_text()
+    assert copy.read_text() == (share / "applications/org.kde.kate.desktop").read_text().replace("NoDisplay=true\n", "")
+    own.unlink()
+    app(share, "com.visualstudio.code", "text/plain;")
+    put(pc.config, "mimeapps.list", "[Default Applications]\ntext/plain=com.visualstudio.code.desktop\n")
+    pc.signs_in(old=True)
+    assert "text/plain=org.kde.kate" not in own.read_text(), "what somebody chose stays"
+
+
 def test_an_account_from_before_without_such_programs_gets_ours_and_no_browser(pc):
     assert "nothing to keep" in pc.signs_in(old=True)
     assert not (pc.config / "mimeapps.list").exists() and not (pc.config / "tgos/browser-wanted").exists() and pc.calls == []
@@ -239,6 +262,12 @@ def test_what_counts_as_a_browser(tmp_path):
     assert browser.browsers([tmp_path, tmp_path / "none"]) == ["com.brave.Browser.desktop", "last.desktop"]
 
 
+def test_the_size_of_the_download_counts_the_driver_for_nvidia(monkeypatch):
+    for there, size in (False, "700 MB"), (True, "1.1 GB"):
+        monkeypatch.setattr(Path, "exists", lambda self, there=there: there and str(self) == "/sys/module/nvidia/version")
+        assert browser.most() == size
+
+
 def test_nothing_is_loaded_over_a_metered_connection_without_a_press():
     assert {(c, m, a): browser.next_page(c, m, a) for c in ("none", "portal", "full") for m in (True, False) for a in (True, False)} == {
         ("none", True, True): "offline", ("none", True, False): "offline", ("none", False, True): "offline", ("none", False, False): "offline",
@@ -284,32 +313,74 @@ def test_the_browser_is_only_brought_while_it_is_wanted():
 
 
 # --- an installer of another system
+GAMES = [{"title": "VALORANT", "status": "blocked_proprietary_os_dependency"}, {"title": "PUBG: BATTLEGROUNDS", "other_names": ["PUBG"], "status": "supported_pending_vendor_opt_in"},
+         {"title": "League of Legends", "aliases": ["LoL"], "status": "blocked_proprietary_os_dependency"}]
+
+
 @pytest.mark.parametrize("name, title, button", [
     ("SteamSetup.exe", "Steam is already here", ("app", "steam.desktop")),
-    ("steam_latest.deb", "This program is packed for another Linux", ("search", "steam")),
-    ("EpicInstaller-18.6.0.msi", "Play your Epic games with Heroic", ("store", "com.heroicgameslauncher.hgl")),
-    ("GOG_Galaxy_2.0.exe", "Play your GOG games with Heroic", ("store", "com.heroicgameslauncher.hgl")),
+    ("steam_latest.deb", "Steam is already here", ("app", "steam.desktop")),
+    ("steam.deb", "Steam is already here", ("app", "steam.desktop")),
+    ("SteamTools-1.2.exe", "This app is for Windows", ("search", "SteamTools")),
+    ("lutris_0.5.19_all.deb", "Lutris is already here", ("app", installer.LUTRIS)),
+    ("EpicInstaller-18.6.0.msi", "Play your Epic games with Heroic", ("store", installer.HEROIC)),
+    ("EpicPen.exe", "This app is for Windows", ("search", "EpicPen")),
+    ("GOG_Galaxy_2.0.exe", "Play your GOG games with Heroic", ("store", installer.HEROIC)),
+    ("Heroic-2.18.0-linux-amd64.deb", "Heroic is in the Store", ("store", installer.HEROIC)),
     ("Battle.net-Setup.exe", "Get Battle.net through Lutris", ("app", installer.LUTRIS)),
     ("EAappInstaller.exe", "Get the EA app through Lutris", ("app", installer.LUTRIS)),
+    ("GeForceNOW-release.exe", "GeForce NOW has a version for Linux", ("web", "https://www.nvidia.com/en-us/geforce-now/download/")),
     ("google-chrome-stable_current_amd64.deb", "Chrome is in the Store", ("store", "com.google.Chrome")),
     ("DiscordSetup.exe", "Discord is in the Store", ("store", "com.discordapp.Discord")),
+    ("TeamSpeak3-Client-win64-3.6.2.exe", "TeamSpeak 3 is in the Store", ("store", "com.teamspeak.TeamSpeak3")),
+    ("MicrosoftEdgeSetup.exe", "Edge is in the Store", ("store", "com.microsoft.Edge")),
+    ("MinecraftInstaller.exe", "Minecraft is in the Store", ("store", "com.mojang.Minecraft")),
+    ("MinecraftDungeons.exe", "This app is for Windows", ("search", "MinecraftDungeons")),
+    ("RobloxStudioInstaller.exe", "Roblox Studio is in the Store", ("store", "org.vinegarhq.Vinegar")),
+    ("VSCodeUserSetup-x64-1.99.exe", "Visual Studio Code is in the Store", ("store", "com.visualstudio.code")),
     ("NVIDIA_app_v11.exe", "TGOS brings this itself", None),
+    ("610.12-desktop-win10-win11-64bit-international-dch-whql.exe", "TGOS brings this itself", None),
     ("VC_redist.x64.exe", "TGOS brings this itself", None),
     ("Letter to Bob.DOCX", "LibreOffice opens this file", ("store", "org.libreoffice.LibreOffice")),
-    ("d3d11.dll", "This file belongs to a Windows program", None),
-    ("Acme-Setup-1.2.3-x64.exe", "This program is for Windows", ("search", "Acme")),
-    ("CoolReader-1.0-1.fc45.x86_64.rpm", "This program is packed for another Linux", ("search", "CoolReader")),
-    ("Setup.exe", "This program is for Windows", ("app", installer.STORE)),
-    ("operation7.exe", "This program is for Windows", ("search", "operation7")),
-    ("ZoomIt64.exe", "This program is for Windows", ("search", "ZoomIt64")),
-    ("nvidiaProfileInspector.exe", "This program is for Windows", ("search", "nvidiaProfileInspector")),
-    ("Setup (1).EXE", "This program is for Windows", ("app", installer.STORE)),
-    ("", "Programs come from the Store", ("app", installer.STORE)),
+    ("budget.xlsm", "LibreOffice opens this file", ("store", "org.libreoffice.LibreOffice")),
+    ("a letter without an ending", "LibreOffice opens this file", ("store", "org.libreoffice.LibreOffice")),
+    ("d3d11.dll", "This file belongs to a Windows app", None),
+    ("Acme-Setup-1.2.3-x64.exe", "This app is for Windows", ("search", "Acme")),
+    ("CoolReader-1.0-1.fc45.x86_64.rpm", "This app is made for a different Linux", ("search", "CoolReader")),
+    ("Setup.exe", "This app is for Windows", ("app", installer.STORE)),
+    ("operation7.exe", "This app is for Windows", ("search", "operation7")),
+    ("ZoomIt64.exe", "This app is for Windows", ("search", "ZoomIt64")),
+    ("nvidiaProfileInspector.exe", "This app is for Windows", ("search", "nvidiaProfileInspector")),
+    ("Setup (1).EXE", "This app is for Windows", ("app", installer.STORE)),
+    ("Install VALORANT.exe", "VALORANT needs Windows", ("games", "")),
+    ("Install League of Legends na.exe", "League of Legends needs Windows", ("games", "")),
+    ("PUBG-Installer.exe", "PUBG: BATTLEGROUNDS isn't open to Linux yet", ("games", "")),
+    ("LoLicon.exe", "This app is for Windows", ("search", "LoLicon")),
+    ("", "Apps come from the Store", ("app", installer.STORE)),
 ])
 def test_what_an_installer_is_answered(name, title, button):
-    said = installer.answer(name)
+    said = installer.answer(name, lambda: GAMES)
     assert said["title"] == title and (said["main"] and said["main"][1:]) == button
     assert said["text"].endswith(".") and len(said["text"]) < 230 and (said["main"] is None or len(said["main"][0]) < 60)
+
+
+def test_the_list_of_games_is_the_one_of_tgos(monkeypatch):
+    monkeypatch.setattr(installer, "GAMES", str(REPO / "src"))
+    found = installer.games_of_tgos()
+    assert "VALORANT" in {g["title"] for g in found} and len(found) > 20
+    assert installer.answer("VALORANT.exe", lambda: found)["title"] == "VALORANT needs Windows"
+    monkeypatch.setattr(sys, "path", [x for x in sys.path if not x.endswith("/src")])
+    monkeypatch.setattr(installer, "GAMES", "/nowhere")
+    for name in [x for x in sys.modules if x.partition(".")[0] == "tgos"]:
+        monkeypatch.delitem(sys.modules, name)
+    assert installer.games_of_tgos() == [], "without the list the window still opens"
+
+
+def test_no_answer_leads_to_an_app_that_the_store_hides():
+    """Bazzite's Store leaves out what is in the system already; a page of it stays empty."""
+    ids = {where.rstrip("!") for _, _, where in installer.KNOWN if not where.startswith("https:")}
+    assert not ids & {"com.valvesoftware.Steam", "net.lutris.Lutris", "org.kde.dolphin", "org.kde.kate", "org.kde.kwrite", "org.kde.ark", "org.kde.konsole"}
+    assert "best here" in installer.answer("code_1.99_amd64.deb")["text"], "the Store itself says that this one runs better from elsewhere"
 
 
 def test_the_name_of_a_file_comes_out_of_a_path_and_out_of_an_address():
@@ -391,6 +462,7 @@ def typing(tmp_path):
     config, ibus = tmp_path / ".config", put(tmp_path, "ibus.desktop")
     put(tmp_path, "bin/kwriteconfig6", f"""#!{sys.executable}
 import sys
+from types import SimpleNamespace
 from pathlib import Path
 file, key, value = Path(sys.argv[2]), sys.argv[6], sys.argv[7]
 lines = [x for x in (file.read_text().splitlines() if file.exists() else []) if not x.startswith(key)]
@@ -398,6 +470,10 @@ if "[Wayland]" not in lines: lines.append("[Wayland]")
 lines.insert(lines.index("[Wayland]") + 1, key + "=" + value)
 file.write_text("\\n".join(lines) + "\\n")
 """).chmod(0o755)
+    put(tmp_path, "bin/gsettings", f'''#!/bin/sh
+[ "$1 $2 $3" = "get org.freedesktop.ibus.general preload-engines" ] && {{ cat "{tmp_path}/engines" 2>/dev/null || echo "@as []"; }}
+[ "$1 $2 $3" = "set org.freedesktop.ibus.general preload-engines" ] && echo "$4" > "{tmp_path}/engines"
+''').chmod(0o755)
     script = put(tmp_path, "typing.sh", (ENV / "tgos-typing.sh").read_text().replace(IBUS, str(ibus)))
     assert str(ibus) in script.read_text()
 
@@ -440,6 +516,19 @@ def test_what_somebody_chose_for_typing_stays(typing, tmp_path):
     assert typing("ja_JP.UTF-8", "[Windows]\nPlacement=Smart\n") == ([], ""), "it was set once, and somebody took it out again"
 
 
+def test_a_language_that_the_account_gets_later_can_be_typed_too(typing, tmp_path):
+    engines = tmp_path / "engines"
+    typing("ja_JP.UTF-8")
+    assert not engines.exists(), "IBus writes its first list itself"
+    engines.write_text("['xkb:us::eng', 'anthy']\n")
+    for language, engine in ("ko_KR.UTF-8", "hangul"), ("zh_CN.UTF-8", "libpinyin"):
+        typing(language)
+        assert engines.read_text().strip().endswith(f", '{engine}']")
+    engines.write_text("['xkb:us::eng']\n")
+    typing("ko_KR.UTF-8")
+    assert engines.read_text() == "['xkb:us::eng']\n", "somebody took it out"
+
+
 def test_the_first_sign_in_is_tried_three_times_at_most(tmp_path):
     calls = tmp_path / "calls"
     tool = put(tmp_path, "tool", f"#!/bin/sh\necho x >> {calls}\nexit $(cat {tmp_path}/code)\n")
@@ -454,3 +543,399 @@ def test_the_first_sign_in_is_tried_three_times_at_most(tmp_path):
         assert calls.read_text().count("x") == runs
         calls.unlink()
         shutil.rmtree(tmp_path / ".config")
+
+
+# --- the two windows, with a stand-in for GTK, NetworkManager and Flatpak
+class Net:
+    """What Gio.NetworkMonitor says of the network."""
+    word, there, metered = "FULL", True, False
+
+    def __init__(self):
+        self.tells = []
+
+    def connect(self, _signal, what):
+        self.tells.append(what)
+
+    def get_connectivity(self):
+        return self.word
+
+    def get_network_available(self):
+        return self.there
+
+    def get_network_metered(self):
+        return self.metered
+
+    def turns(self, word, there=True, metered=False):
+        self.word, self.there, self.metered = word, there, metered
+        for tell in self.tells:
+            tell()
+
+
+class FlatpakError(Exception):
+    def __init__(self, message="", already=False):
+        super().__init__(message)
+        self.domain, self.code, self.message, self.already = "flatpak-error-quark", 0, message, already
+
+    def matches(self, *_):
+        return self.already
+
+
+@pytest.fixture
+def desktop(monkeypatch, tmp_path):
+    """Runs main() of one of the two programs. The program's own steps are real; the windows, the network and Flatpak only write down what is asked of them."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / ".config"))
+    for name in "XDG_DATA_HOME", "XDG_DATA_DIRS":
+        monkeypatch.delenv(name, raising=False)
+
+    class Desktop:
+        net, ran, opened, threads, transactions, launched_app, pages, page, closed, checks = Net(), [], [], [], [], None, {}, None, 0, 0
+        apps = {"org.kde.ark.desktop", "io.github.kolunmi.Bazaar.desktop", "net.lutris.Lutris.desktop", "steam.desktop"}
+
+        def start(self, module, *words):
+            """A second start reaches the program that runs already, as D-Bus does it."""
+            if self.launched_app is None or self.launched_app.over:
+                module.main([str(module.__file__)])
+            line = SimpleNamespace(get_arguments=lambda: ["web-browser", *words])
+            self.launched_app.do_command_line(line)
+            return self.launched_app
+
+        def press(self, word):
+            """A press on the button of the page in sight."""
+            (action,) = [button[1] for button in self.pages[self.page][3:5] if button and button[0] == word]
+            self.launched_app.actions[action]()
+
+        def flatpak(self, fails=None):
+            """Lets the download that has begun come to its end."""
+            thread, self.fails = self.threads.pop(0), fails
+            thread()
+            for later in self.later[:]:
+                self.later.remove(later)
+                later()
+
+    d = Desktop()
+    d.later, d.fails, d.net, d.ran, d.opened, d.threads, d.pages = [], None, Net(), [], [], [], {}
+
+    class Application:
+        def __init__(self, **said):
+            self.said, self.actions, self.holds, self.over = said, {}, 0, False
+            d.launched_app = self
+
+        def run(self, argv):
+            return 0
+
+        def add_action(self, action):
+            self.actions[action.name] = lambda: action.what(action, None)
+
+        def hold(self):
+            self.holds += 1
+
+        def release(self):
+            self.holds -= 1
+
+        def quit(self):
+            self.over = True
+
+        def get_active_window(self):
+            return SimpleNamespace(close=lambda: setattr(d, "closed", d.closed + 1))
+
+    class Action:
+        def __init__(self, name):
+            self.name = name
+
+        new = classmethod(lambda cls, name, _: cls(name))
+
+        def connect(self, _signal, what):
+            self.what = what
+
+    class Window:
+        def __init__(self, app, title, icon):
+            self.app, self.title = app, title
+            self.pages = SimpleNamespace(add_named=lambda page, name: d.pages.__setitem__(name, page), add_child=lambda page: d.pages.__setitem__("only", page),
+                                         get_visible_child_name=lambda: d.page, set_visible_child_name=lambda name: setattr(d, "page", name))
+
+        def connect(self, _signal, what):
+            self.leaves = what
+
+        def close(self):
+            self.leaves(self)
+
+        def get_application(self):
+            return self.app
+
+        def present(self):
+            d.page = d.page or "only"
+
+        def set_default_size(self, *size):
+            self.size = size
+
+    class Cancellable:
+        gone = False
+
+        def cancel(self):
+            self.gone = True
+
+        def is_cancelled(self):
+            return self.gone
+
+    class Transaction:
+        def connect(self, *_):
+            pass
+
+        def add_install(self, *what):
+            self.what = what
+
+        def run(self, stop):
+            d.transactions.append((self.what, self.place.quiet))
+            if stop.gone:
+                raise FlatpakError("stopped")
+            if d.fails:
+                raise d.fails
+            app(tmp_path / ".local/share/flatpak/exports/share", "org.mozilla.firefox", "x-scheme-handler/https;")
+
+    def transaction(place, _stop):
+        work = Transaction()
+        work.place = place
+        return work
+
+    def desktop_app(name):
+        return SimpleNamespace(launch_uris=lambda uris, _: d.opened.append((name, *uris)), launch=lambda files, _: d.opened.append((name, *files))) if name in d.apps | {"org.mozilla.firefox.desktop"} else None
+
+    page = lambda icon, title, text, main=None, other=None, extra=None: ((icon, title, text, main, other), SimpleNamespace(set_label=lambda words: setattr(d, "words", words)))  # noqa: E731
+    small = SimpleNamespace(SIZE=(460, 380), SmallWindow=Window, page=page)
+    anything = MagicMock
+    gio = SimpleNamespace(
+        ApplicationFlags=SimpleNamespace(HANDLES_COMMAND_LINE=1, HANDLES_OPEN=2, NON_UNIQUE=4), NetworkMonitor=SimpleNamespace(get_default=lambda: d.net), SimpleAction=Action, Cancellable=Cancellable,
+        NetworkConnectivity=SimpleNamespace(FULL="FULL", PORTAL="PORTAL"), SubprocessFlags=SimpleNamespace(NONE=0), Subprocess=SimpleNamespace(new=lambda words, _: d.ran.append(words)),
+        AppInfo=SimpleNamespace(get_default_for_uri_scheme=lambda _: SimpleNamespace(get_id=lambda: "zz.tgos.Browser.desktop"), launch_default_for_uri=lambda uri, _: d.opened.append(("", uri))),
+        DesktopAppInfo=SimpleNamespace(new=desktop_app), BusType=SimpleNamespace(SYSTEM=1), DBusCallFlags=SimpleNamespace(NONE=0),
+        bus_get_sync=lambda _: SimpleNamespace(call=lambda *what: setattr(d, "checks", d.checks + (what[3] == "CheckConnectivity"))))
+
+    class WebView:
+        def __init__(self, **_):
+            self.loads = []
+            d.view = self
+
+        def connect(self, signal, what):
+            setattr(self, signal.replace("-", "_"), what)
+
+        def load_uri(self, uri):
+            self.loads.append(uri)
+
+    repository = SimpleNamespace(
+        Adw=SimpleNamespace(Application=Application), Gio=gio, Gdk=anything(), Gtk=anything(),
+        GLib=SimpleNamespace(Error=FlatpakError, idle_add=lambda what: d.later.append(what)),
+        Flatpak=SimpleNamespace(Error=SimpleNamespace(quark=lambda: 0, ALREADY_INSTALLED=1), Transaction=SimpleNamespace(new_for_installation=transaction),
+                                Installation=SimpleNamespace(new_system=lambda _: (place := SimpleNamespace(quiet=None), setattr(place, "set_no_interaction", lambda quiet: setattr(place, "quiet", quiet)))[0])),
+        WebKit=SimpleNamespace(WebView=WebView, NetworkSession=anything(), LoadEvent=SimpleNamespace(FINISHED=3)))
+    monkeypatch.setitem(sys.modules, "gi", SimpleNamespace(require_version=lambda *_: None, repository=repository))
+    monkeypatch.setitem(sys.modules, "gi.repository", repository)
+    monkeypatch.setattr(browser, "beside", lambda name: small)
+    monkeypatch.setattr(browser.threading, "Thread", lambda target, daemon: SimpleNamespace(start=lambda: d.threads.append(target)))
+    monkeypatch.setattr(browser, "data_folders", lambda: [tmp_path / ".local/share/flatpak/exports/share"])
+    monkeypatch.setattr(installer.importlib.util, "module_from_spec", lambda _: small)
+    monkeypatch.setattr(installer.importlib.machinery, "SourceFileLoader", lambda name, _: SimpleNamespace(name=name, exec_module=lambda _: None))
+    monkeypatch.setattr(installer.importlib.util, "spec_from_loader", lambda *_: None)
+    d.mark = browser.wanted_mark()
+    return d
+
+
+def wants(d):
+    d.mark.parent.mkdir(parents=True, exist_ok=True)
+    d.mark.touch()
+
+
+INSTALLED = ("flathub", "app/org.mozilla.firefox/x86_64/stable", None)
+
+
+def test_firefox_comes_by_itself_with_the_connection_and_opens_the_link_that_waited(desktop):
+    wants(desktop)
+    desktop.net.word = "LOCAL"
+    desktop.start(browser, "https://example.org/")
+    assert desktop.page == "offline" and not desktop.threads
+    desktop.net.turns("FULL")
+    assert desktop.page == "getting" and len(desktop.threads) == 1
+    desktop.net.turns("FULL")
+    assert len(desktop.threads) == 1, "one download, however often the network says something"
+    desktop.flatpak()
+    assert desktop.transactions == [(INSTALLED, True)], "nobody asked for it, so nobody is asked for a password"
+    assert desktop.opened == [("org.mozilla.firefox.desktop", "https://example.org/")] and not desktop.mark.exists() and desktop.launched_app.over and desktop.launched_app.holds == 0
+
+
+def test_the_timer_brings_it_without_a_window_and_never_over_a_metered_connection(desktop):
+    wants(desktop)
+    desktop.net.metered = True
+    desktop.start(browser, "--by-itself")
+    assert not desktop.threads
+    desktop.net.metered = False
+    desktop.start(browser, "--by-itself")
+    assert desktop.launched_app.holds == 1 and desktop.page is None, "it stays until the download is done"
+    desktop.flatpak()
+    assert desktop.opened == [] and not desktop.mark.exists() and desktop.launched_app.holds == 0
+
+
+def test_the_timer_leaves_a_pc_alone_that_nobody_wants_a_browser_on(desktop):
+    desktop.start(browser, "--by-itself")
+    assert not desktop.threads and desktop.page is None
+
+
+def test_a_closed_window_does_not_stop_the_download(desktop):
+    wants(desktop)
+    desktop.start(browser, "https://example.org/")
+    desktop.launched_app.window.close()
+    desktop.flatpak()
+    assert len(desktop.transactions) == 1 and desktop.opened == [], "and the link of a window that was closed doesn't open an hour later"
+
+
+def test_a_metered_connection_is_asked_for(desktop):
+    desktop.net.metered = True
+    desktop.start(browser)
+    assert desktop.page == "none"
+    desktop.press("Get Firefox")
+    assert desktop.page == "metered" and not desktop.threads and "700 MB" in desktop.pages["metered"][2]
+    desktop.press("Download")
+    assert desktop.page == "getting" and len(desktop.threads) == 1
+    desktop.flatpak()
+    assert desktop.transactions == [(INSTALLED, False)], "who pressed the button may be asked for a password"
+
+
+def test_not_now_closes_the_window_and_nothing_is_loaded(desktop):
+    desktop.net.metered = True
+    desktop.start(browser)
+    desktop.press("Get Firefox")
+    desktop.press("Not Now")
+    assert desktop.launched_app.window is None and not desktop.launched_app.asked
+    desktop.net.turns("FULL")
+    assert not desktop.threads
+
+
+def test_a_network_that_hides_it_is_online_is_no_dead_end(desktop):
+    """Filters for ads and some countries keep the PC from the server that says "online"."""
+    desktop.net.word = "LIMITED"
+    desktop.start(browser)
+    desktop.press("Get Firefox")
+    assert desktop.page == "offline" and not desktop.threads
+    desktop.press("Try Anyway")
+    assert desktop.page == "getting" and len(desktop.threads) == 1
+    desktop.flatpak(FlatpakError("no route"))
+    assert desktop.page == "failed"
+    desktop.press("Try Again")
+    assert desktop.page == "offline", "anyway counts for one try"
+    desktop.press("Open Network Settings")
+    assert desktop.ran == [["systemsettings", "kcm_networkmanagement"]]
+
+
+def test_the_page_of_a_wifi_opens_in_the_window_and_the_download_follows(desktop):
+    desktop.net.word = "PORTAL"
+    desktop.start(browser, "https://example.org/", "http://example.org/plain")
+    desktop.press("Get Firefox")
+    assert desktop.page == "portal" and desktop.view.loads == ["http://example.org/plain"]
+    desktop.view.load_changed(desktop.view, 1)
+    assert desktop.checks == 0
+    desktop.view.load_changed(desktop.view, 3)
+    assert desktop.checks == 1, "NetworkManager would look again only minutes later"
+    desktop.net.turns("FULL")
+    assert desktop.page == "getting"
+
+
+def test_cancel_means_it(desktop):
+    wants(desktop)
+    desktop.start(browser)
+    desktop.press("Cancel")
+    assert not desktop.mark.exists()
+    desktop.flatpak()
+    assert desktop.page == "none" and desktop.opened == [] and desktop.launched_app.holds == 0
+    desktop.net.turns("FULL")
+    assert not desktop.threads
+
+
+def test_a_download_that_fails_says_why_and_comes_again(desktop):
+    wants(desktop)
+    desktop.start(browser)
+    desktop.flatpak(FlatpakError("No space left on device"))
+    assert desktop.page == "failed" and desktop.words == "The disk is full. Free some space, then try again." and desktop.mark.read_text() == "failed\n"
+    desktop.press("Open the Store")
+    assert desktop.opened == [("io.github.kolunmi.Bazaar.desktop", "appstream://org.mozilla.firefox")]
+    desktop.press("Try Again")
+    desktop.flatpak(FlatpakError("there already", already=True))
+    assert desktop.launched_app.over
+
+
+def test_who_wants_another_browser_gets_the_stores_choice(desktop):
+    desktop.start(browser)
+    desktop.press("Open the Store")
+    assert desktop.ran == [["bazaar", "--search-for=browser"]]
+
+
+def test_with_a_browser_the_stand_in_only_hands_over(desktop, tmp_path):
+    app(tmp_path / ".local/share/flatpak/exports/share", "org.mozilla.firefox", "x-scheme-handler/https;")
+    wants(desktop)
+    desktop.start(browser, "https://example.org/", "file:///etc/passwd")
+    assert desktop.opened == [("org.mozilla.firefox.desktop", "https://example.org/")] and desktop.page is None and not desktop.mark.exists()
+
+
+@pytest.mark.parametrize("name, word, opened, ran", [
+    ("SteamSetup.exe", "Open Steam", [("steam.desktop",)], []),
+    ("DiscordSetup.exe", "Show Discord", [("io.github.kolunmi.Bazaar.desktop", "appstream://com.discordapp.Discord")], []),
+    ("GeForceNOW-release.exe", "Open the Page", [("", "https://www.nvidia.com/en-us/geforce-now/download/")], []),
+    ("Acme-Setup.exe", "Search the Store for “Acme”", [], [["bazaar", "--search-for=Acme"]]),
+    ("Acme-Setup.exe", "Open Lutris", [("net.lutris.Lutris.desktop",)], []),
+    ("tool_1.0_amd64.deb", "See What's Inside", [("org.kde.ark.desktop", "file")], []),
+    ("VALORANT.exe", "Show the List of Games", [], [["tgos-dashboard", "--page=games"]]),
+    ("", "Open the Store", [("io.github.kolunmi.Bazaar.desktop",)], []),
+])
+def test_every_button_of_an_answer_opens_what_it_says(desktop, monkeypatch, name, word, opened, ran):
+    monkeypatch.setattr(installer, "GAMES", str(REPO / "src"))
+    installer.main(["open-installer"])
+    monkeypatch.setattr(installer, "file_name", lambda _: name)
+    file = type("File", (str,), {"get_uri": lambda self: ""})("file")
+    desktop.launched_app.do_open([file] if name else [], 1, "")
+    desktop.press(word)
+    assert desktop.opened == opened and desktop.ran == ran and desktop.closed == 1
+
+
+# --- the names in our lists
+def test_the_build_stops_at_a_name_that_the_base_does_not_have(tmp_path):
+    check = program(APPS / "check.py")
+    shutil.copytree(FILES, tmp_path, dirs_exist_ok=True)
+    share, windows = tmp_path / "usr/share", "".join((LIBEXEC / x).read_text() for x in ("web-browser", "open-installer"))
+    kinds = set(re.findall(r"(?m)^([\w.+-]+/[\w.+-]+)=", (FILES / "etc/xdg/kde-mimeapps.list").read_text())) | {k for x in (share / "applications").glob("zz.*") for k in re.findall(r"(?m)^MimeType=(.*)$", x.read_text())[0].split(";") if k}
+    put(share, "mime/types", "\n".join(sorted(kinds)))
+    put(share, "mime/aliases", "audio/x-flac audio/flac\n")
+    gone = check.missing(tmp_path)
+    assert {"the program org.kde.koko.desktop", "the program org.kde.ark.desktop", "the program steam.desktop", "the command bazaar", "the command systemsettings", "the page kcm_networkmanagement of Settings"} <= set(gone)
+    for one in gone:
+        what, name = one.split(" ")[1:3]
+        put(tmp_path, {"program": f"usr/share/applications/{name}", "command": f"usr/bin/{name}", "page": f"usr/lib64/qt6/plugins/plasma/kcms/systemsettings/{name}.so"}[what])
+    assert check.missing(tmp_path) == [] and "kcm_networkmanagement" in windows
+    put(share, "mime/types", "\n".join(sorted(kinds - {"video/mp4"})))
+    assert check.missing(tmp_path) == ["the kind of file video/mp4"]
+
+
+def test_what_is_out_of_sight_is_exactly_this():
+    """A line more hides something that a player looks for. Who adds one says so here too."""
+    assert set(tidy.PROGRAMS) == {"org.kde.kate", "bbrew", "org.kde.kdeconnect.sms"}
+    assert set(tidy.PAGES) == {"kcm_kamera", "kcm_audiocd", "kcm_cddb", "kcm_activities", "kcm_debugsettings"}
+    assert not [x for x in tidy.LOOKS if "breeze" in x.lower() or "tgos" in x.lower()] and len(tidy.LOOKS) == 8
+    names = program(REPO / "packaging/look/names.py")
+    assert set(names.HIDDEN) == {"org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart"}
+
+
+def test_calculator_has_its_name_in_every_language_that_kalk_leaves_out():
+    names = program(REPO / "packaging/look/names.py")
+    file = "[Desktop Entry]\nName=Calculator\nName[de]=Taschenrechner\nExec=kalk\n"
+    once = names.named(file, "Calculator")
+    assert "Name[ja]=電卓\n" in once and "Name[nb]=Kalkulator\n" in once and once.count("Name[de]=") == 1 and names.named(once, "Calculator") == once
+
+
+def test_backspace_and_cancel_are_two_drawings():
+    """Calculator's key for the last digit has the first name, and its × for times looked the same."""
+    names = json.loads((REPO / "packaging/look/draw/lines.json").read_text())["names"]
+    (one,), (two,) = [[drawing for drawing, some in names.items() if x in some] for x in ("edit-clear", "dialog-cancel")]
+    assert one != two and "backspace" in one + str(names[one])
+
+
+def test_the_timer_and_the_service_of_the_browser(tmp_path):
+    units = FILES / "usr/lib/systemd/user"
+    timer, service = (units / "tgos-browser.timer").read_text(), (units / "tgos-browser.service").read_text()
+    assert "ExecStart=/usr/libexec/tgos/web-browser --by-itself" in service and "browser-wanted" in timer + service and re.search(r"(?m)^On\w+=2", timer)

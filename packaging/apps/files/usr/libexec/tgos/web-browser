@@ -23,7 +23,7 @@ TRIES = 8                                                            # by itself
 # what a page says, and what its buttons do: (icon, title, text, main button, other button)
 PAGES = {
     "none": ("internet-web-browser", "No web browser yet", "Get Firefox, or pick another browser in the Store.", ("Get Firefox", "get"), ("Open the Store", "store")),
-    "offline": ("network-offline-symbolic", "You're offline", "Once you're online, Firefox downloads by itself.", ("Open Network Settings", "network"), None),
+    "offline": ("network-offline-symbolic", "You're offline", "Once you're online, Firefox downloads by itself.", ("Open Network Settings", "network"), ("Try Anyway", "anyway")),
     "metered": ("internet-web-browser", "Download Firefox?", "It's up to {size}, and this connection may cost extra.", ("Download", "get"), ("Not Now", "close")),
     "getting": ("internet-web-browser", "Getting Firefox", "You can close this window. The download keeps going.", None, ("Cancel", "cancel")),
     "failed": ("dialog-warning-symbolic", "Firefox didn't download", "", ("Try Again", "get"), ("Open the Store", "store")),
@@ -77,11 +77,11 @@ def web(address: str) -> bool:
     return re.match(r"https?://", address, re.I) is not None
 
 
-def next_page(connected: str, metered: bool, agreed: bool) -> str:
-    """What stands between this PC and the download. CONNECTED is NetworkManager's word: none, portal, full."""
+def next_page(connected: str, metered: bool, agreed: bool, anyway: bool = False) -> str:
+    """What stands between this PC and the download. CONNECTED is NetworkManager's word: none, portal, full. ANYWAY: somebody knows better, on a network that keeps its question from Fedora's server."""
     if connected == "portal":
         return "portal"
-    if connected != "full":
+    if connected != "full" and not anyway:
         return "offline"
     return "metered" if metered and not agreed else "getting"
 
@@ -189,6 +189,7 @@ def main(argv: list[str]) -> int:
             from gi.repository import WebKit
             self.web = WebKit.WebView(network_session=WebKit.NetworkSession.new_ephemeral(), vexpand=True)
             self.web.connect("create", lambda view, action: view.load_uri(action.get_request().get_uri()) and None)          # a new window opens in this one
+            self.web.connect("load-changed", lambda _, step: step == WebKit.LoadEvent.FINISHED and self.get_application().ask_again())
             self.pages.add_named(self.web, "portal")
             self.web.load_uri(self.get_application().check_address())
 
@@ -196,11 +197,11 @@ def main(argv: list[str]) -> int:
         def __init__(self):
             super().__init__(application_id=OURS, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
             self.window = self.getter = None
-            self.links, self.agreed, self.asked, self.part = [], False, False, 0.0
+            self.links, self.agreed, self.asked, self.anyway, self.part = [], False, False, False, 0.0
             self.net = Gio.NetworkMonitor.get_default()
             self.net.connect("network-changed", lambda *_: self.look())
             self.net.connect("notify::connectivity", lambda *_: self.look())
-            for name in "get", "cancel", "store", "network", "close":
+            for name in "get", "anyway", "cancel", "store", "network", "close":
                 action = Gio.SimpleAction.new(name, None)
                 action.connect("activate", lambda _, __, name=name: getattr(self, "do_it_" + name)())
                 self.add_action(action)
@@ -217,8 +218,9 @@ def main(argv: list[str]) -> int:
                     self.look()
                 return 0
             self.links += [w for w in words if web(w)]
-            self.window = self.window or Window(self)
-            self.window.connect("close-request", self.closed)
+            if not self.window:
+                self.window = Window(self)
+                self.window.connect("close-request", self.closed)
             self.look()
             self.window.present()
             return 0
@@ -238,16 +240,20 @@ def main(argv: list[str]) -> int:
             plain = [x for x in self.links if x.lower().startswith("http://")]
             return plain[0] if plain else "http://fedoraproject.org/static/hotspot.txt"
 
+        def ask_again(self):
+            """NetworkManager looks only every few minutes whether the PC is online. After each page of the Wi-Fi it is time to."""
+            Gio.bus_get_sync(Gio.BusType.SYSTEM).call("org.freedesktop.NetworkManager", "/org/freedesktop/NetworkManager", "org.freedesktop.NetworkManager", "CheckConnectivity", None, None, Gio.DBusCallFlags.NONE, -1, None, None)
+
         def look(self, *_):
             """Takes the next step, after anything has changed."""
             if self.getter:
                 return self.show("getting")
             if not (self.asked or wanted_mark().exists()):
                 return self.show("none")
-            page = next_page(self.connected(), self.net.get_network_metered(), self.agreed)
+            page = next_page(self.connected(), self.net.get_network_metered(), self.agreed, self.anyway)
             self.show(page)
             if page == "getting":
-                self.part, self.getter = 0.0, Getter(self.heard, self.asked)
+                self.part, self.getter, self.anyway = 0.0, Getter(self.heard, self.asked), False
                 self.hold()                                          # the download needs no window
                 self.show(page)
 
@@ -291,6 +297,10 @@ def main(argv: list[str]) -> int:
             self.asked = True
             self.agreed = self.agreed or self.net.get_network_metered() and self.window.pages.get_visible_child_name() == "metered"
             self.look()
+
+        def do_it_anyway(self):
+            self.anyway = True
+            self.do_it_get()
 
         def do_it_cancel(self):
             """Who cancels means it: it doesn't start by itself again."""

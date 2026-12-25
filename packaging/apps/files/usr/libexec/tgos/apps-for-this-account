@@ -3,7 +3,7 @@
 
 An account from before keeps the programs that opened its files. Nobody had to choose them: a video player from the Store was simply the only one there. Now TGOS's own would take its place, so
 the one that opened a kind of file until now is written down as this account's choice. What the person has chosen in a file's properties or in Settings is there already, and stays.
-A look or colors that TGOS no longer lists stay as well, in the account's own folder.
+A look or colors that TGOS no longer lists stay as well, in the account's own folder, and so does Kate where somebody has used it.
 
 A new account on a new PC, where there is no web browser yet, asks for one: tgos-browser.timer brings it as soon as the PC is online. Only the first account of the PC does that, and only
 if it is an administrator's. So nothing is downloaded to a PC that has been in use, and a browser that somebody removed doesn't come back with the next account.
@@ -21,6 +21,7 @@ from pathlib import Path
 
 OURS = re.compile(r"org\.kde\.(koko|haruna|elisa|okular)\.desktop|okularApplication_\w+\.desktop|zz\.tgos\.\w+\.desktop")
 LIST = Path("/etc/xdg/kde-mimeapps.list")
+KATE, KWRITE = "org.kde.kate.desktop", "org.kde.kwrite.desktop"
 
 
 def group(text: str, name: str) -> dict[str, list[str]]:
@@ -133,6 +134,18 @@ def looks(config: Path, folders: list[Path]) -> list[str]:
     return got
 
 
+def kate(config: Path, folders: list[Path]) -> bool:
+    """tidy.py takes Kate out of the start menu, and text files open in KWrite. Who has used Kate, which has a settings file then, keeps it in both places."""
+    if not (config / "katerc").is_file():
+        return False
+    there = next((x / "applications" / KATE for x in folders if (x / "applications" / KATE).is_file()), None)
+    copy = folders[0] / "applications" / KATE
+    if there and there != copy:
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_text(re.sub(r"(?m)^NoDisplay\s*=.*\n", "", there.read_text(errors="surrogateescape")), errors="surrogateescape")
+    return bool(there)
+
+
 def first_administrator() -> bool:
     """Whether this is the PC's first account, and one that may add programs."""
     me = pwd.getpwuid(os.getuid())
@@ -150,10 +163,11 @@ def main(config: Path, folders: list[Path] | None = None) -> str:
         activities(config)
         got = looks(config, folders)
         alias = aliases(folders)
-        kinds = [k for k, apps in group(LIST.read_text(), "Default Applications").items() if OURS.fullmatch(apps[0]) and not apps[0].startswith("zz.")]
+        kinds = [k for k, apps in group(LIST.read_text(), "Default Applications").items() if OURS.fullmatch(apps[0]) and not apps[0].startswith("zz.") or apps[0] == KWRITE]
         places = [Path(x) for x in (os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(":") if x.startswith("/")] + [x / "applications" for x in folders]
         lists = [place / name for place in places for name in ("kde-mimeapps.list", "mimeapps.list") if place / name != LIST]
-        kept = keep(config / "mimeapps.list", before(kinds, folders, lists, alias), alias)
+        plain = {KWRITE} if kate(config, folders) else {KWRITE, KATE}                              # KWrite opens them from now on anyway, and nobody misses a Kate that was never used
+        kept = keep(config / "mimeapps.list", {k: app for k, app in before(kinds, folders, lists, alias).items() if app not in plain}, alias)
         said = [f"{len(kept)} kinds of files keep the program that opened them"] * bool(kept) + [f"it keeps {', '.join(got)}"] * bool(got)
         return "an account from before: " + ("; ".join(said) or "nothing to keep")
     if not browser.browsers(folders) and first_administrator():
