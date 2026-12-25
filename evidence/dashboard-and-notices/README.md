@@ -38,7 +38,20 @@ Raw output, with the speeds below: [before](speed/before.txt), [after](speed/aft
 `bench/dashboardperf.py` opens the real window with made-up results, uses it, and measures three things for each step: the time from the press to the next picture, the longest time between two pictures while something moves, and the longest time in which the window did nothing. The limit is 100 ms for each, drawn without a graphics card; 150 ms for a step that makes a
 page anew. A plain window with a list, measured in a program of its own, raises the limits on a slow machine. The program ends with an error when a step is over its limit or a press was lost.
 
-The table with the numbers follows.
+| Step (the longest of the three times, in ms; the worst run) | Simple view, before | after | Advanced view, before | after |
+|---|---|---|---|---|
+| open the window | 1457 | 847 | 2180 | 963 |
+| open Games the first time | 152 | 31 | 1092 | 36 |
+| open Games again | 19 | 29 | 131 | 40 |
+| scroll Games | 17 | 17 | 27 | 24 |
+| press *Check now* | 78 | 8 | 578 | 20 |
+| a new result, with Overview in view | 444 | 43 | 1124 | 100 |
+| ... with Games in view | 520 | 28 | 4523 | 31 |
+| ... with Updates in view | 287 | 22 | 978 | 44 |
+| open the window while a game disk sleeps | 4350 | 749 | 4796 | 868 |
+| a check while a game disk sleeps | not there | 32 | 3809 | 81 |
+
+Of the 75 steps 47 were over their limit or lost a press before; of the 83 steps now none. Measured in the base's own GTK 4.24 on a virtual screen without a graphics card, old and new with two processor cores each ([before](speed/before.txt), [after](speed/after.txt)). Opening the window has a limit of three seconds.
 
 It runs in the built image on every pull request that changes the image (`.github/scripts/window.sh`, in `image-check.yml`), and by hand without a PC: `sudo bash tools/base-window.sh /srv/base bench/dashboardperf.py`.
 
@@ -143,7 +156,7 @@ The search attacked that version again. Of its next eight finds one belongs to t
 | the page Problems was built twice when it came into view | once |
 | the switch "Tell me at login" read a file with blanks before its keys, or with a byte-order mark, otherwise than systemd does | as systemd does |
 
-28 more planted faults, in these repairs (unfinished: the count of what the tests noticed follows).
+28 more planted faults, in these repairs: the tests noticed 27, and the last one, a window that goes on looking for an end that has come, has a test now.
 
 ## Whole virtual PCs (VIRTUAL)
 

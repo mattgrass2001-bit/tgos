@@ -2466,6 +2466,16 @@ def test_an_open_question_asks_for_no_pictures(app, screen, clock, monkeypatch):
     assert done == ["page", "question"] and not s.win.looking and not [1 for ms, _fn in clock.later if ms == app.QUIET_AGAIN]
 
 
+def test_the_window_stops_looking_when_nothing_waits_any_more(app, screen, clock):
+    """Behind an open question it went on looking for its end, twenty times a second, for something that was gone."""
+    s = screen()
+    s.win.alert("Something", "is open")
+    s.win.when_quiet("another question", lambda: None, alone=True)
+    s.win.waiting.clear()
+    clock.after(0.05)
+    assert not s.win.looking and not [1 for ms, _fn in clock.later if ms == app.QUIET_AGAIN]
+
+
 @pytest.mark.parametrize("name", ["overview", "checks"])
 def test_a_check_that_was_opened_stays_open_when_a_new_result_comes(app, screen, measured, name):
     s = screen("--page", name, "--view", "advanced")

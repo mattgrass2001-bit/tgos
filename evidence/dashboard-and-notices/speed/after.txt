@@ -1,19 +1,19 @@
 SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
-{"step": "simple: open the window", "runs": 3, "first_ms": [1185.3, 1292.5], "limit": {"first_ms": 3000.0}, "ok": true}
+{"step": "simple: open the window", "runs": 3, "first_ms": [812.5, 847.2], "limit": {"first_ms": 3000.0}, "ok": true}
 {"step": "simple: draws nothing while nobody does anything", "runs": 3, "lost": 0, "ok": true}
-{"step": "simple: open Games the first time", "runs": 3, "first_ms": [4.9, 7.3], "gap_ms": [23.9, 33.7], "stall_ms": [27.1, 33.7], "frames": 43, "late": 1, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "simple: open Updates the first time", "runs": 3, "first_ms": [7.5, 8.5], "gap_ms": [24.5, 24.8], "stall_ms": [20.6, 24.8], "frames": 81, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "simple: open Problems the first time", "runs": 3, "first_ms": [15.4, 16.3], "gap_ms": [30.4, 38.2], "stall_ms": [33.1, 34.5], "frames": 51, "late": 1, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "simple: back to Overview the first time", "runs": 3, "first_ms": [4.5, 5.0], "gap_ms": [26.9, 31.5], "stall_ms": [21.2, 22.1], "frames": 47, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "simple: open Games again", "runs": 3, "first_ms": [5.5, 5.5], "gap_ms": [30.9, 35.5], "stall_ms": [23.0, 25.2], "frames": 46, "late": 1, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "simple: open Updates again", "runs": 3, "first_ms": [4.2, 7.2], "gap_ms": [27.3, 29.6], "stall_ms": [23.2, 23.5], "frames": 59, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "simple: open Problems again", "runs": 3, "first_ms": [10.2, 16.6], "gap_ms": [26.2, 26.7], "stall_ms": [26.2, 29.0], "frames": 46, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "simple: back to Overview again", "runs": 3, "first_ms": [11.9, 13.7], "gap_ms": [30.7, 32.3], "stall_ms": [22.0, 22.1], "frames": 48, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "simple: scroll Games", "runs": 3, "first_ms": [0.2, 0.3], "gap_ms": [16.8, 16.8], "stall_ms": [5.5, 5.7], "frames": 120, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "simple: press Check now", "runs": 3, "first_ms": [6.5, 7.7], "gap_ms": [0.0, 0.0], "stall_ms": [7.4, 7.9], "frames": 72, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "simple: a new result, with Overview in view", "runs": 3, "first_ms": [42.5, 47.1], "gap_ms": [32.9, 53.0], "stall_ms": [27.7, 34.3], "frames": 41, "late": 1, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "simple: a new result, with Games in view", "runs": 3, "first_ms": [26.2, 27.1], "gap_ms": [23.0, 25.8], "stall_ms": [18.1, 22.3], "frames": 41, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "simple: a new result, with Updates in view", "runs": 3, "first_ms": [27.0, 27.2], "gap_ms": [25.3, 28.9], "stall_ms": [24.5, 28.9], "frames": 41, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "simple: open Games the first time", "runs": 3, "first_ms": [8.5, 10.2], "gap_ms": [26.9, 31.4], "stall_ms": [21.8, 26.3], "frames": 48, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "simple: open Updates the first time", "runs": 3, "first_ms": [8.1, 8.4], "gap_ms": [23.5, 23.6], "stall_ms": [14.7, 18.4], "frames": 81, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "simple: open Problems the first time", "runs": 3, "first_ms": [14.0, 17.9], "gap_ms": [25.5, 25.6], "stall_ms": [20.5, 21.5], "frames": 48, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "simple: back to Overview the first time", "runs": 3, "first_ms": [5.5, 5.5], "gap_ms": [26.3, 26.5], "stall_ms": [16.7, 16.9], "frames": 48, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "simple: open Games again", "runs": 3, "first_ms": [3.5, 3.7], "gap_ms": [28.2, 28.7], "stall_ms": [18.5, 22.5], "frames": 48, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "simple: open Updates again", "runs": 3, "first_ms": [3.8, 3.9], "gap_ms": [28.9, 30.4], "stall_ms": [17.8, 19.5], "frames": 51, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "simple: open Problems again", "runs": 3, "first_ms": [8.5, 9.3], "gap_ms": [22.5, 22.9], "stall_ms": [17.7, 21.2], "frames": 48, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "simple: back to Overview again", "runs": 3, "first_ms": [5.5, 7.5], "gap_ms": [28.1, 29.7], "stall_ms": [19.2, 19.4], "frames": 48, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "simple: scroll Games", "runs": 3, "first_ms": [0.2, 0.2], "gap_ms": [16.8, 16.9], "stall_ms": [5.3, 5.3], "frames": 120, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "simple: press Check now", "runs": 3, "first_ms": [4.8, 5.3], "gap_ms": [0.0, 0.0], "stall_ms": [7.7, 8.3], "frames": 72, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "simple: a new result, with Overview in view", "runs": 3, "first_ms": [31.9, 41.7], "gap_ms": [35.3, 42.7], "stall_ms": [23.3, 26.8], "frames": 42, "late": 3, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "simple: a new result, with Games in view", "runs": 3, "first_ms": [22.2, 28.1], "gap_ms": [21.5, 23.1], "stall_ms": [17.4, 19.8], "frames": 42, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "simple: a new result, with Updates in view", "runs": 3, "first_ms": [15.5, 18.1], "gap_ms": [22.1, 22.4], "stall_ms": [19.7, 22.1], "frames": 42, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
 {"step": "simple: press as the first click into a window that waited a moment", "runs": 1, "lost": 0, "ok": true}
 {"step": "simple: press as the first click into a window that waited a minute", "runs": 1, "lost": 0, "ok": true}
 {"step": "simple: press as the first click into a window that waited an hour", "runs": 1, "lost": 0, "ok": true}
@@ -23,9 +23,11 @@ SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
 {"step": "simple: press 0.05 s after a new result, with the mouse at rest", "runs": 1, "lost": 0, "ok": true}
 {"step": "simple: press 0.15 s after a new result, with the mouse at rest", "runs": 1, "lost": 0, "ok": true}
 {"step": "simple: press 1.0 s after a new result, with the mouse at rest", "runs": 1, "lost": 0, "ok": true}
+{"step": "simple: press in the moment in which the page is built again, with the mouse at rest", "runs": 1, "lost": 0, "ok": true}
 {"step": "simple: press 0.05 s after a new result, with the mouse at rest and no animations", "runs": 1, "lost": 0, "ok": true}
 {"step": "simple: press 0.15 s after a new result, with the mouse at rest and no animations", "runs": 1, "lost": 0, "ok": true}
 {"step": "simple: press 1.0 s after a new result, with the mouse at rest and no animations", "runs": 1, "lost": 0, "ok": true}
+{"step": "simple: press in the moment in which the page is built again, with the mouse at rest and no animations", "runs": 1, "lost": 0, "ok": true}
 {"step": "simple: press while a check ends", "runs": 1, "lost": 0, "ok": true}
 {"step": "simple: press with the key Return while a new result arrives", "runs": 1, "lost": 0, "ok": true}
 {"step": "simple: press with the key space while a new result arrives", "runs": 1, "lost": 0, "ok": true}
@@ -33,29 +35,29 @@ SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
 {"step": "simple: the keyboard goes to no other button of the page when its own is gone", "runs": 1, "lost": 0, "ok": true}
 {"step": "simple: the wheel counts while a new result arrives", "runs": 1, "lost": 0, "ok": true}
 {"step": "simple: marked words stay marked when a new result arrives", "runs": 1, "lost": 0, "ok": true}
-{"step": "simple: open the window with a disk that sleeps", "runs": 1, "first_ms": [1241.9, 1241.9], "limit": {"first_ms": 3000.0}, "ok": true}
-{"step": "simple: the first seconds with a disk that sleeps", "runs": 1, "stall_ms": [53.6, 53.6], "limit": {"stall_ms": 150.0}, "ok": true}
-{"step": "simple: Try again with a disk that sleeps", "runs": 1, "first_ms": [5.4, 5.4], "gap_ms": [36.9, 36.9], "stall_ms": [29.6, 29.6], "frames": 193, "late": 1, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "simple: a check with a disk that sleeps", "runs": 1, "first_ms": [4.3, 4.3], "gap_ms": [32.1, 32.1], "stall_ms": [42.6, 42.6], "frames": 225, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "advanced: open the window", "runs": 3, "first_ms": [1238.2, 1254.9], "limit": {"first_ms": 3000.0}, "ok": true}
+{"step": "simple: open the window with a disk that sleeps", "runs": 1, "first_ms": [749.3, 749.3], "limit": {"first_ms": 3000.0}, "ok": true}
+{"step": "simple: the first seconds with a disk that sleeps", "runs": 1, "stall_ms": [33.2, 33.2], "limit": {"stall_ms": 150.0}, "ok": true}
+{"step": "simple: Try again with a disk that sleeps", "runs": 1, "first_ms": [4.3, 4.3], "gap_ms": [28.9, 28.9], "stall_ms": [20.2, 20.2], "frames": 196, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "simple: a check with a disk that sleeps", "runs": 1, "first_ms": [3.1, 3.1], "gap_ms": [32.0, 32.0], "stall_ms": [31.8, 31.8], "frames": 227, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "advanced: open the window", "runs": 3, "first_ms": [843.8, 962.6], "limit": {"first_ms": 3000.0}, "ok": true}
 {"step": "advanced: draws nothing while nobody does anything", "runs": 3, "lost": 0, "ok": true}
-{"step": "advanced: open Checks the first time", "runs": 3, "first_ms": [12.2, 12.8], "gap_ms": [31.3, 32.6], "stall_ms": [59.8, 65.5], "frames": 36, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "advanced: open Games the first time", "runs": 3, "first_ms": [9.6, 11.4], "gap_ms": [34.2, 41.8], "stall_ms": [65.4, 79.0], "frames": 35, "late": 4, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "advanced: open Updates the first time", "runs": 3, "first_ms": [51.3, 52.3], "gap_ms": [30.7, 31.8], "stall_ms": [35.9, 47.8], "frames": 64, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "advanced: open Problems the first time", "runs": 3, "first_ms": [26.1, 51.4], "gap_ms": [34.1, 38.4], "stall_ms": [44.5, 49.2], "frames": 47, "late": 2, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "advanced: open Attestation the first time", "runs": 3, "first_ms": [13.5, 18.5], "gap_ms": [19.8, 22.2], "stall_ms": [31.5, 32.6], "frames": 48, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "advanced: back to Overview the first time", "runs": 3, "first_ms": [13.2, 14.8], "gap_ms": [21.1, 22.6], "stall_ms": [34.6, 38.8], "frames": 48, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "advanced: open Checks again", "runs": 3, "first_ms": [17.3, 19.1], "gap_ms": [24.4, 25.0], "stall_ms": [45.0, 47.7], "frames": 40, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "advanced: open Games again", "runs": 3, "first_ms": [14.0, 21.3], "gap_ms": [25.7, 31.1], "stall_ms": [47.7, 66.0], "frames": 37, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "advanced: open Updates again", "runs": 3, "first_ms": [21.9, 27.8], "gap_ms": [22.9, 26.0], "stall_ms": [38.1, 40.8], "frames": 57, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "advanced: open Problems again", "runs": 3, "first_ms": [18.5, 18.7], "gap_ms": [31.2, 31.3], "stall_ms": [31.3, 44.9], "frames": 48, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "advanced: open Attestation again", "runs": 3, "first_ms": [19.2, 20.6], "gap_ms": [19.5, 25.4], "stall_ms": [27.4, 30.8], "frames": 47, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "advanced: back to Overview again", "runs": 3, "first_ms": [19.3, 20.4], "gap_ms": [22.0, 24.6], "stall_ms": [39.6, 45.8], "frames": 50, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "advanced: scroll Games", "runs": 3, "first_ms": [14.0, 16.3], "gap_ms": [19.9, 20.0], "stall_ms": [16.0, 16.4], "frames": 180, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "advanced: press Check now", "runs": 3, "first_ms": [24.2, 25.6], "gap_ms": [0.0, 0.0], "stall_ms": [25.2, 25.7], "frames": 72, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
-{"step": "advanced: a new result, with Overview in view", "runs": 3, "first_ms": [113.4, 143.9], "gap_ms": [56.9, 65.9], "stall_ms": [88.5, 118.3], "frames": 46, "late": 3, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "advanced: a new result, with Games in view", "runs": 3, "first_ms": [35.7, 44.2], "gap_ms": [0.0, 0.0], "stall_ms": [33.8, 36.6], "frames": 21, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
-{"step": "advanced: a new result, with Updates in view", "runs": 3, "first_ms": [24.4, 25.5], "gap_ms": [37.3, 52.9], "stall_ms": [37.3, 53.0], "frames": 39, "late": 5, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "advanced: open Checks the first time", "runs": 3, "first_ms": [8.3, 12.1], "gap_ms": [23.9, 31.3], "stall_ms": [44.2, 58.4], "frames": 41, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "advanced: open Games the first time", "runs": 3, "first_ms": [8.3, 9.8], "gap_ms": [25.4, 25.4], "stall_ms": [36.5, 36.5], "frames": 45, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "advanced: open Updates the first time", "runs": 3, "first_ms": [35.5, 37.6], "gap_ms": [18.4, 20.7], "stall_ms": [33.8, 34.9], "frames": 77, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "advanced: open Problems the first time", "runs": 3, "first_ms": [20.1, 28.1], "gap_ms": [28.2, 29.9], "stall_ms": [32.9, 45.6], "frames": 50, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "advanced: open Attestation the first time", "runs": 3, "first_ms": [13.5, 14.4], "gap_ms": [18.9, 20.1], "stall_ms": [18.9, 26.2], "frames": 48, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "advanced: back to Overview the first time", "runs": 3, "first_ms": [12.7, 13.2], "gap_ms": [20.3, 20.4], "stall_ms": [19.6, 20.4], "frames": 48, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "advanced: open Checks again", "runs": 3, "first_ms": [11.8, 15.0], "gap_ms": [27.2, 30.5], "stall_ms": [38.7, 39.5], "frames": 44, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "advanced: open Games again", "runs": 3, "first_ms": [10.8, 15.1], "gap_ms": [25.3, 25.6], "stall_ms": [37.8, 40.3], "frames": 44, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "advanced: open Updates again", "runs": 3, "first_ms": [12.4, 18.6], "gap_ms": [21.0, 25.0], "stall_ms": [21.1, 25.0], "frames": 50, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "advanced: open Problems again", "runs": 3, "first_ms": [13.0, 13.7], "gap_ms": [20.2, 21.3], "stall_ms": [21.9, 27.0], "frames": 48, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "advanced: open Attestation again", "runs": 3, "first_ms": [13.5, 21.6], "gap_ms": [17.1, 19.2], "stall_ms": [19.1, 21.5], "frames": 48, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "advanced: back to Overview again", "runs": 3, "first_ms": [10.5, 11.6], "gap_ms": [19.6, 20.5], "stall_ms": [19.6, 26.8], "frames": 50, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "advanced: scroll Games", "runs": 3, "first_ms": [10.8, 11.1], "gap_ms": [19.3, 23.8], "stall_ms": [13.9, 14.1], "frames": 180, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "advanced: press Check now", "runs": 3, "first_ms": [15.2, 20.0], "gap_ms": [0.0, 0.0], "stall_ms": [16.3, 20.0], "frames": 72, "late": 0, "limit": {"first_ms": 100.0, "gap_ms": 100.0, "stall_ms": 100.0}, "ok": true}
+{"step": "advanced: a new result, with Overview in view", "runs": 3, "first_ms": [70.1, 100.1], "gap_ms": [48.6, 50.1], "stall_ms": [50.2, 79.7], "frames": 42, "late": 3, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "advanced: a new result, with Games in view", "runs": 3, "first_ms": [25.1, 31.1], "gap_ms": [0.0, 0.0], "stall_ms": [24.3, 28.8], "frames": 23, "late": 0, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "advanced: a new result, with Updates in view", "runs": 3, "first_ms": [16.6, 20.6], "gap_ms": [36.3, 43.5], "stall_ms": [33.5, 37.9], "frames": 37, "late": 3, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
 {"step": "advanced: press as the first click into a window that waited a moment", "runs": 1, "lost": 0, "ok": true}
 {"step": "advanced: press as the first click into a window that waited a minute", "runs": 1, "lost": 0, "ok": true}
 {"step": "advanced: press as the first click into a window that waited an hour", "runs": 1, "lost": 0, "ok": true}
@@ -65,9 +67,11 @@ SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
 {"step": "advanced: press 0.05 s after a new result, with the mouse at rest", "runs": 1, "lost": 0, "ok": true}
 {"step": "advanced: press 0.15 s after a new result, with the mouse at rest", "runs": 1, "lost": 0, "ok": true}
 {"step": "advanced: press 1.0 s after a new result, with the mouse at rest", "runs": 1, "lost": 0, "ok": true}
+{"step": "advanced: press in the moment in which the page is built again, with the mouse at rest", "runs": 1, "lost": 0, "ok": true}
 {"step": "advanced: press 0.05 s after a new result, with the mouse at rest and no animations", "runs": 1, "lost": 0, "ok": true}
 {"step": "advanced: press 0.15 s after a new result, with the mouse at rest and no animations", "runs": 1, "lost": 0, "ok": true}
 {"step": "advanced: press 1.0 s after a new result, with the mouse at rest and no animations", "runs": 1, "lost": 0, "ok": true}
+{"step": "advanced: press in the moment in which the page is built again, with the mouse at rest and no animations", "runs": 1, "lost": 0, "ok": true}
 {"step": "advanced: press while a check ends", "runs": 1, "lost": 0, "ok": true}
 {"step": "advanced: press with the key Return while a new result arrives", "runs": 1, "lost": 0, "ok": true}
 {"step": "advanced: press with the key space while a new result arrives", "runs": 1, "lost": 0, "ok": true}
@@ -75,6 +79,6 @@ SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
 {"step": "advanced: the keyboard goes to no other button of the page when its own is gone", "runs": 1, "lost": 0, "ok": true}
 {"step": "advanced: the wheel counts while a new result arrives", "runs": 1, "lost": 0, "ok": true}
 {"step": "advanced: marked words stay marked when a new result arrives", "runs": 1, "lost": 0, "ok": true}
-{"step": "advanced: open the window with a disk that sleeps", "runs": 1, "first_ms": [1395.5, 1395.5], "limit": {"first_ms": 3000.0}, "ok": true}
-{"step": "advanced: the first seconds with a disk that sleeps", "runs": 1, "stall_ms": [97.5, 97.5], "limit": {"stall_ms": 150.0}, "ok": true}
-{"step": "advanced: a check with a disk that sleeps", "runs": 1, "first_ms": [24.7, 24.7], "gap_ms": [77.5, 77.5], "stall_ms": [131.9, 131.9], "frames": 125, "late": 3, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
+{"step": "advanced: open the window with a disk that sleeps", "runs": 1, "first_ms": [868.4, 868.4], "limit": {"first_ms": 3000.0}, "ok": true}
+{"step": "advanced: the first seconds with a disk that sleeps", "runs": 1, "stall_ms": [70.9, 70.9], "limit": {"stall_ms": 150.0}, "ok": true}
+{"step": "advanced: a check with a disk that sleeps", "runs": 1, "first_ms": [20.1, 20.1], "gap_ms": [46.8, 46.8], "stall_ms": [81.1, 81.1], "frames": 129, "late": 1, "limit": {"first_ms": 150.0, "gap_ms": 150.0, "stall_ms": 150.0}, "ok": true}
