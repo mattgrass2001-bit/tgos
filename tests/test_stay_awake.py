@@ -121,13 +121,15 @@ def test_a_download_that_stops_for_some_minutes_is_still_one(pc):
     assert pc.plasma.changes == 1
 
 
-@pytest.mark.parametrize("every", (5, 12, 15, 20, 24))
+# A job of two or three minutes every 5 minutes is work for half of the time, so these two aren't asked together.
+SHARES = {"in a minute": (1,), "over two looks": (0.4, 0.6), "in two minutes": (0.2, 0.45, 0.35), "in three minutes": (0.15, 0.35, 0.35, 0.15)}
+NOW_AND_THEN = [pytest.param(every, shares, id=f"{how}-{every}") for how, shares in SHARES.items() for every in (5, 12, 15, 20, 24) if len(shares) <= 2 or every >= 12]
+
+
+@pytest.mark.parametrize("every, shares", NOW_AND_THEN)
 @pytest.mark.parametrize("job", ({"net": 300_000}, {"net": 5 * MB}, {"disk": 60 * MB}, {"cpu": 14.0}), ids=("a page with pictures", "a large mail", "a look through the disk", "a minute of computing"))
-@pytest.mark.parametrize("shares", ((1,), (0.4, 0.6), (0.2, 0.45, 0.35), (0.15, 0.35, 0.35, 0.15)), ids=("in a minute", "over two looks", "in two minutes", "in three minutes"))
 def test_a_small_job_now_and_then_does_not_keep_it_awake(pc, every, job, shares):
     """With the ten minutes that are looked back and Plasma's fifteen, one such job every 24 minutes would keep it awake for good. And each change of the list makes Plasma count its minutes for the dark screen anew."""
-    if len(shares) > 2 and every < 12:
-        pytest.skip("more than half of the time is work")
     for _ in range(20):
         for share in shares:
             pc.passes(1, **{kind: much * share for kind, much in job.items()})
