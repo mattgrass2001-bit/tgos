@@ -29,13 +29,13 @@ tidying up. **0** is the start menu, the status panel, the bar and the parts tha
 | Programs on the bar: buttons, previews, right-click menu | own | the shape of the right-click menu comes from part 1 | 0 |
 | Desktop: icons, right-click menu, selection | colors | the menu comes from part 1; a look at the rest | 0 |
 | Search bar (Alt+Space) | the look's field, rows and buttons on KDE's layout | nothing | 0 |
-| Clock and calendar | colors | a pop-up of our own | 4 |
-| Notices and their list | colors | cards of our own; "Restart now" asks first | 4 |
-| Clipboard, plugged-in devices, media player, the arrow for more signs | colors | one shape for all of them | 4 |
-| Choice of screens (Meta+P) | colors | the shape of the volume message | 4 |
+| Clock and calendar | own | nothing | 4 |
+| Notices and their list | own | "Restart now" asks first | 4 |
+| Clipboard, plugged-in devices, media player, the arrow for more signs | own | their run on a virtual PC (KI-477) | 4 |
+| Choice of screens (Meta+P) | own | their run on a virtual PC (KI-477) | 4 |
 | Add widgets, edit mode, wallpaper settings | colors | part 1 | 1 |
-| Emoji choice, candidate list for Chinese, Japanese and Korean, on-screen keyboard | colors | a look, and repairs where they do not fit | 4 |
-| Sounds | old | a quiet set of our own, or none at sign-in | 4 |
+| Emoji choice, candidate list for Chinese, Japanese and Korean, on-screen keyboard | own | their run on a virtual PC (KI-477) | 4 |
+| Sounds | own, none at sign-in | their run on a virtual PC (KI-477) | 4 |
 
 ## Windows
 
@@ -47,7 +47,7 @@ tidying up. **0** is the start menu, the status panel, the bar and the parts tha
 | Overview, desktop grid, tiles | colors | they are part of KWin and can't be changed; a look whether they fit | 2 |
 | Dragging a window to an edge | colors | the frame of the outline | 2 |
 | Mouse pointer | colors | a pointer that fits light and dark, or the reason to keep Breeze's | 2 |
-| "Is not responding" and KWin's other questions | colors | part 1 | 1 |
+| "Is not responding" and KWin's other questions | fits | nothing | 1 |
 
 ## Programs and questions made with KDE's parts
 
@@ -55,20 +55,20 @@ One style draws all of these, so part 1 changes them together. Each one still ha
 
 | Screen | Now | What is left | Part |
 |---|---|---|---|
-| Buttons, fields, switches, lists, tabs, menus, bars, tooltips | colors | the style | 1 |
-| Files, with its side bar, properties and copy windows | colors | the style, spacing | 1 |
-| Settings: about 60 pages, 11 of them in an older layout | colors | the style; pages that nobody needs are hidden (part 7) | 1 |
-| Terminal, with the greeting and the menus of `ujust` | colors | the style, the tab bar, the greeting | 1 |
-| Code Editor, Text Editor, Archives, Disk Usage, Find Files | colors | the style | 1 |
-| Screenshot | colors | its own bar over the picture | 1 |
-| System Monitor, About This PC | colors | the style, the graphs' colors | 1 |
-| Opening and saving files | colors | the style, and the same window for GTK 3 programs | 1 |
-| "Open with", colors, fonts, printing, sharing | colors | the style | 1 |
-| Administrator password | colors | words that say what is being done; the style | 1 |
-| Passwords for disks, shares, keys and the password store | colors | the style | 1 |
-| Permission questions: share the screen, take a picture, use the camera | colors | the style | 1 |
-| Bluetooth pairing, Wi-Fi sign-in, VPN and printer windows | colors | the style | 1 |
-| Phone connection (KDE Connect), Remote Desktop, Desktop Sharing | colors | the style | 1 |
+| Buttons, fields, switches, lists, tabs, menus, bars, tooltips | own | nothing | 1 |
+| Files, with its side bar, properties and copy windows | fits | nothing | 1 |
+| Settings: about 60 pages, 11 of them in an older layout | fits | the calendar's dark red (KI-610); pages that nobody needs are hidden (part 7) | 1 |
+| Terminal, with the greeting and the menus of `ujust` | fits | the greeting | 1 |
+| Code Editor, Text Editor, Archives, Disk Usage, Find Files | fits | the first page of Archives names the program Ark (KI-610) | 1 |
+| Screenshot | fits | its own bar over the picture | 1 |
+| System Monitor, About This PC | fits | nothing | 1 |
+| Opening and saving files | fits | the same window for GTK 3 programs | 1 |
+| "Open with", colors, fonts, printing, sharing | fits | nothing | 1 |
+| Administrator password | own | words that say what is being done | 1 |
+| Passwords for disks, shares, keys and the password store | fits | the name "KDE Wallet" (KI-610) | 1 |
+| Permission questions: share the screen, take a picture, use the camera | own | nothing | 1 |
+| Bluetooth pairing, Wi-Fi sign-in, VPN and printer windows | colors | they have the style; a look at each | 1 |
+| Phone connection (KDE Connect), Remote Desktop, Desktop Sharing | fits | nothing | 1 |
 
 ## Programs made by others
 

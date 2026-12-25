@@ -105,9 +105,10 @@ def test_a_base_without_a_file_or_with_other_words_is_named_and_the_build_goes_o
     assert run.returncode == 0 and f"NOTE: /{name} " in run.stderr
 
 
-def test_only_the_notice_of_the_nvidia_image_may_be_missing_without_a_word(tmp_path):
-    made, gone = own.edit(base(tmp_path, without=[own.NVIDIA]))
-    assert not gone and made == len(own.EDITS) + 1 - 2
+@pytest.mark.parametrize("name, edits", [(own.NVIDIA, 2), (own.AUTOSTART, 1)], ids=["only the NVIDIA image has it", "the look takes it away"])
+def test_two_files_may_be_missing_without_a_word(tmp_path, name, edits):
+    made, gone = own.edit(base(tmp_path, without=[name]))
+    assert not gone and made == len(own.EDITS) + 1 - edits
 
 
 @pytest.mark.parametrize("name", [own.PORTAL, own.SHOP])
@@ -119,6 +120,23 @@ def test_a_link_is_not_written_through(tmp_path, name):
     (tmp_path / name).symlink_to(tmp_path / "elsewhere")
     own.edit(tmp_path)
     assert (tmp_path / "elsewhere").read_bytes() == before
+
+
+def test_the_looks_own_portal_needs_no_edit_and_another_link_is_named(tmp_path):
+    """With the look, the Portal's name leads to a program of TGOS's own (packaging/look). Its page in the list still gets TGOS's words."""
+    program, ours = base(tmp_path) / own.PORTAL_PROGRAM, tmp_path / own.LOOKS_PORTAL
+    of_it = sum(name == own.PORTAL_PROGRAM for name, *_ in own.EDITS)
+    program.unlink()
+    program.symlink_to("../libexec/tgos/setup-portal")
+    ours.parent.mkdir(parents=True)
+    ours.write_text("ours\n")
+    made, gone = own.edit(tmp_path)
+    assert not gone and made == len(own.EDITS) + 1 - of_it and of_it == 4
+    assert ours.read_text() == "ours\n" and program.is_symlink() and "title: Setup Portal" in (tmp_path / own.PORTAL).read_text()
+    assert f"/{own.PORTAL_PROGRAM}\n" not in (tmp_path / own.CHANGED).read_text(), "the notice of a change stands only for a file that is there"
+    program.unlink()
+    program.symlink_to("elsewhere")
+    assert len([line for line in own.edit(tmp_path)[1] if line.startswith(f"/{own.PORTAL_PROGRAM} ")]) == of_it
 
 
 def test_the_image_lists_the_files_that_were_changed(tmp_path):

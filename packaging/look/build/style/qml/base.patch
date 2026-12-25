@@ -1,0 +1,1463 @@
+diff --git a/org/kde/desktop/Button.qml b/org/kde/desktop/Button.qml
+index eef8bf8..3d54862 100644
+--- a/org/kde/desktop/Button.qml
++++ b/org/kde/desktop/Button.qml
+@@ -21,7 +21,13 @@ T.Button {
+         implicitBackgroundWidth : implicitHeight) + leftInset + rightInset,
+         implicitContentWidth + leftPadding + rightPadding)
+     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
+-                             implicitContentHeight + topPadding + bottomPadding)
++                             implicitContentHeight + topPadding + bottomPadding,
++                             __inQuestion ? 36 : 0)
++
++    readonly property bool __inQuestion: T.DialogButtonBox.buttonBox !== null
++    // the one that matters in its window: the style draws it in the accent color, and in red when its sign is the one for deleting
++    property bool __matters: Accessible.defaultButton || highlighted
++        || (__inQuestion && (T.DialogButtonBox.buttonRole === T.DialogButtonBox.AcceptRole || T.DialogButtonBox.buttonRole === T.DialogButtonBox.YesRole))
+ 
+     baselineOffset: background ? background.y + background.baselineOffset : 0
+ 
+@@ -52,8 +58,8 @@ T.Button {
+         flat: controlRoot.flat
+         hover: controlRoot.hovered
+         text: controlRoot.Kirigami.MnemonicData.mnemonicLabel
+-        hasFocus: controlRoot.activeFocus || controlRoot.highlighted
+-        activeControl: controlRoot.Accessible.defaultButton ? "default" : ""
++        hasFocus: controlRoot.activeFocus
++        activeControl: controlRoot.__matters ? "default" : ""
+         properties: {
+             "icon": controlRoot.display !== T.AbstractButton.TextOnly
+                 ? (controlRoot.icon.name !== "" ? controlRoot.icon.name : controlRoot.icon.source) : null,
+diff --git a/org/kde/desktop/CheckBox.qml b/org/kde/desktop/CheckBox.qml
+index 4183ce1..e3ab52c 100644
+--- a/org/kde/desktop/CheckBox.qml
++++ b/org/kde/desktop/CheckBox.qml
+@@ -78,7 +78,6 @@ T.CheckBox {
+         bottomPadding: topPadding
+         leftPadding: controlRoot.indicator && !controlRoot.mirrored ? indicatorEffectiveWidth : 0
+         rightPadding: controlRoot.indicator && controlRoot.mirrored ? indicatorEffectiveWidth : 0
+-        opacity: controlRoot.enabled ? 1 : 0.6
+         text: controlRoot.Kirigami.MnemonicData.richTextLabel
+         font: controlRoot.font
+         elide: Text.ElideRight
+diff --git a/org/kde/desktop/CheckDelegate.qml b/org/kde/desktop/CheckDelegate.qml
+index ffb2d1b..b9bcc9f 100644
+--- a/org/kde/desktop/CheckDelegate.qml
++++ b/org/kde/desktop/CheckDelegate.qml
+@@ -25,17 +25,28 @@ T.CheckDelegate {
+ 
+     hoverEnabled: true
+ 
+-    spacing: Kirigami.Units.mediumSpacing
+-    padding: Kirigami.Units.mediumSpacing + Kirigami.Units.smallSpacing
++    // The ground of a chosen line is a light one, so its words keep their color, also where a program asks for the color of chosen words. Kirigami hands a color down only
++    // from an item with colors of its own, so these are the ones of the list
++    Kirigami.Theme.inherit: false
++    Kirigami.Theme.colorSet: parent?.Kirigami.Theme.colorSet ?? Kirigami.Theme.View
++    Kirigami.Theme.textColor: parent?.Kirigami.Theme.textColor
++    Kirigami.Theme.backgroundColor: parent?.Kirigami.Theme.backgroundColor
++    Kirigami.Theme.disabledTextColor: parent?.Kirigami.Theme.disabledTextColor
++    Kirigami.Theme.highlightColor: parent?.Kirigami.Theme.highlightColor
++    Kirigami.Theme.highlightedTextColor: parent?.Kirigami.Theme.textColor
++
++    spacing: 12
++    horizontalPadding: 18
++    verticalPadding: 8
+     // We want an uniform space between the items, including the first.
+     // the delegate will have a space only on top, in the form of a big top padding,
+     // while the bottom one will have a tiny padding and no inset as the spacing between items
+     // will be done by the top inset of the next item
+-    bottomPadding: Kirigami.Units.smallSpacing
++    bottomPadding: 6
+     leftPadding: !mirrored ? horizontalPadding + (indicator ? (controlRoot.display === T.AbstractButton.TextUnderIcon ? 0 : implicitIndicatorWidth) + spacing : 0) : horizontalPadding
+     rightPadding: mirrored ? horizontalPadding + (indicator ? (controlRoot.display === T.AbstractButton.TextUnderIcon ? 0 : implicitIndicatorWidth) + spacing : 0) : horizontalPadding
+ 
+-    readonly property int __iconSize: controlRoot.display === T.AbstractButton.TextUnderIcon ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.smallMedium
++    readonly property int __iconSize: controlRoot.display === T.AbstractButton.TextUnderIcon ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.small
+     icon.width: __iconSize
+     icon.height:__iconSize
+ 
+@@ -44,10 +55,10 @@ T.CheckDelegate {
+     T.ToolTip.delay: Kirigami.Settings.tabletMode ? Qt.styleHints.mousePressAndHoldInterval : Kirigami.Units.toolTipDelay
+ 
+     // inset is padding minus a small spacing
+-    leftInset: TableView.view ? 0 : Math.max(0, padding - Kirigami.Units.smallSpacing)
+-    rightInset: TableView.view ? 0 : Math.max(0, padding - Kirigami.Units.smallSpacing)
+-    topInset: TableView.view ? 0 : Math.max(0, topPadding - Kirigami.Units.smallSpacing)
+-    bottomInset: TableView.view ? 0 : Math.max(0, bottomPadding - Kirigami.Units.smallSpacing)
++    leftInset: TableView.view ? 0 : Math.max(0, horizontalPadding - 10)
++    rightInset: TableView.view ? 0 : Math.max(0, horizontalPadding - 10)
++    topInset: TableView.view ? 0 : Math.max(0, topPadding - 6)
++    bottomInset: TableView.view ? 0 : Math.max(0, bottomPadding - 6)
+ 
+     contentItem: GridLayout {
+         LayoutMirroring.enabled: controlRoot.mirrored
+diff --git a/org/kde/desktop/ComboBox.qml b/org/kde/desktop/ComboBox.qml
+index 040f553..4fcf6a3 100644
+--- a/org/kde/desktop/ComboBox.qml
++++ b/org/kde/desktop/ComboBox.qml
+@@ -31,8 +31,8 @@ T.ComboBox {
+     wheelEnabled: true
+ 
+     padding: 5
+-    leftPadding: editable && mirrored ? 24 : padding
+-    rightPadding: editable && !mirrored ? 24 : padding
++    leftPadding: editable ? (mirrored ? 24 : 8) : padding
++    rightPadding: editable ? (mirrored ? 8 : 24) : padding
+ 
+     delegate: MenuItem {
+         required property var model
+diff --git a/org/kde/desktop/Dialog.qml b/org/kde/desktop/Dialog.qml
+index 5d48cac..88d1a47 100644
+--- a/org/kde/desktop/Dialog.qml
++++ b/org/kde/desktop/Dialog.qml
+@@ -40,7 +40,7 @@ T.Dialog {
+             enabled: Kirigami.Units.longDuration > 0
+             OpacityAnimator {
+                 duration: Kirigami.Units.longDuration
+-                easing.type: Easing.InOutQuad
++                easing.type: Easing.OutCubic
+             }
+         }
+     }
+@@ -50,7 +50,7 @@ T.Dialog {
+             property: "opacity"
+             from: 0
+             to: 1
+-            easing.type: Easing.InOutQuad
++            easing.type: Easing.OutCubic
+             duration: Kirigami.Units.longDuration
+         }
+     }
+@@ -60,8 +60,8 @@ T.Dialog {
+             property: "opacity"
+             from: 1
+             to: 0
+-            easing.type: Easing.InOutQuad
+-            duration: Kirigami.Units.longDuration
++            easing.type: Easing.OutCubic
++            duration: Kirigami.Units.shortDuration
+         }
+     }
+ 
+@@ -72,17 +72,17 @@ T.Dialog {
+         Kirigami.Theme.inherit: false
+ 
+         color: Kirigami.Theme.backgroundColor
+-        radius: !control.hasOwnProperty("popupType") || control.popupType === T.Popup.Item ? Kirigami.Units.cornerRadius : 0
++        radius: !control.hasOwnProperty("popupType") || control.popupType === T.Popup.Item ? 12 : 0
+ 
+         shadow {
+-            size: radius * 2
+-            color: Qt.rgba(0, 0, 0, 0.3)
+-            yOffset: 1
++            size: 48
++            color: Qt.rgba(0, 0, 0, 0.26)
++            yOffset: 8
+         }
+ 
+         border {
+             width: !control.hasOwnProperty("popupType") || control.popupType === T.Popup.Item ? 1 : 0
+-            color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast);
++            color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.1);
+         }
+     }
+ 
+diff --git a/org/kde/desktop/DialogButtonBox.qml b/org/kde/desktop/DialogButtonBox.qml
+index 442b224..9ee74e9 100644
+--- a/org/kde/desktop/DialogButtonBox.qml
++++ b/org/kde/desktop/DialogButtonBox.qml
+@@ -24,6 +24,7 @@ T.DialogButtonBox {
+     spacing: Kirigami.Units.mediumSpacing
+     padding: Kirigami.Units.largeSpacing
+     alignment: Qt.AlignRight
++    buttonLayout: T.DialogButtonBox.GnomeLayout // Cancel at the left, the button that matters at the far right
+ 
+     property Item __style: StylePrivate.StyleItem {
+         id: styleItem
+diff --git a/org/kde/desktop/ItemDelegate.qml b/org/kde/desktop/ItemDelegate.qml
+index e24a1f4..ebdc3a5 100644
+--- a/org/kde/desktop/ItemDelegate.qml
++++ b/org/kde/desktop/ItemDelegate.qml
+@@ -25,18 +25,31 @@ T.ItemDelegate {
+ 
+     hoverEnabled: true
+ 
+-    spacing: Kirigami.Units.mediumSpacing
+-    padding: Kirigami.Units.mediumSpacing + Kirigami.Units.smallSpacing
++    // The ground of a chosen line is a light one, so its words keep their color, also where a program asks for the color of chosen words. Kirigami hands a color down only
++    // from an item with colors of its own, so these are the ones of the list
++    Kirigami.Theme.inherit: false
++    Kirigami.Theme.colorSet: parent?.Kirigami.Theme.colorSet ?? Kirigami.Theme.View
++    Kirigami.Theme.textColor: parent?.Kirigami.Theme.textColor
++    Kirigami.Theme.backgroundColor: parent?.Kirigami.Theme.backgroundColor
++    Kirigami.Theme.disabledTextColor: parent?.Kirigami.Theme.disabledTextColor
++    Kirigami.Theme.highlightColor: parent?.Kirigami.Theme.highlightColor
++    Kirigami.Theme.highlightedTextColor: parent?.Kirigami.Theme.textColor
++
++    // 8 at the side of the line, 10 inside of it, 12 after the sign, 2 between two lines
++    spacing: 12
++    horizontalPadding: TableView.view ? 10 : 18
++    verticalPadding: TableView.view ? 6 : 8
+     // We want an uniform space between the items, including the first.
+     // the delegate will have a space only on top, in the form of a big top padding,
+     // while the bottom one will have a tiny padding and no inset as the spacing between items
+     // will be done by the top inset of the next item
+-    // Give a bigger bottom padding only to the last item, if we detect we are in a listview
+-    bottomPadding: typeof index !== "undefined" && ListView.view?.count === index + 1 ? topPadding : Kirigami.Units.smallSpacing
++    // Give a bigger bottom padding only to the last item, if we detect we are in a listview. The first one gets the same above it, unless the name of a group is there
++    topPadding: TableView.view ? verticalPadding : typeof index !== "undefined" && index === 0 && ListView.view && ListView.section === "" ? 14 : 8
++    bottomPadding: typeof index !== "undefined" && ListView.view?.count === index + 1 ? 14 : 6
+     leftPadding: !mirrored ? horizontalPadding + (indicator ? (controlRoot.display === T.AbstractButton.TextUnderIcon ? 0 : implicitIndicatorWidth) + spacing : 0) : horizontalPadding
+     rightPadding: mirrored ? horizontalPadding + (indicator ? (controlRoot.display === T.AbstractButton.TextUnderIcon ? 0 : implicitIndicatorWidth) + spacing : 0) : horizontalPadding
+ 
+-    readonly property int __iconSize: controlRoot.display === T.AbstractButton.TextUnderIcon ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.smallMedium
++    readonly property int __iconSize: controlRoot.display === T.AbstractButton.TextUnderIcon ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.small
+     icon.width: __iconSize
+     icon.height:__iconSize
+ 
+@@ -45,10 +58,10 @@ T.ItemDelegate {
+     T.ToolTip.delay: Kirigami.Settings.tabletMode ? Qt.styleHints.mousePressAndHoldInterval : Kirigami.Units.toolTipDelay
+ 
+     // inset is padding minus a small spacing
+-    leftInset: TableView.view ? 0 : Math.max(0, leftPadding - Kirigami.Units.smallSpacing)
+-    rightInset: TableView.view ? 0 : Math.max(0, rightPadding - Kirigami.Units.smallSpacing)
+-    topInset: TableView.view ? 0 : Math.max(0, topPadding - Kirigami.Units.smallSpacing)
+-    bottomInset: TableView.view ? 0 : Math.max(0, bottomPadding - Kirigami.Units.smallSpacing)
++    leftInset: TableView.view ? 0 : Math.max(0, leftPadding - 10)
++    rightInset: TableView.view ? 0 : Math.max(0, rightPadding - 10)
++    topInset: TableView.view ? 0 : Math.max(0, topPadding - 6)
++    bottomInset: TableView.view ? 0 : Math.max(0, bottomPadding - 6)
+ 
+     contentItem: GridLayout {
+         LayoutMirroring.enabled: controlRoot.mirrored
+diff --git a/org/kde/desktop/Menu.qml b/org/kde/desktop/Menu.qml
+index 5070fde..967c1c6 100644
+--- a/org/kde/desktop/Menu.qml
++++ b/org/kde/desktop/Menu.qml
+@@ -26,8 +26,7 @@ T.Menu {
+ 
+     rightPadding: (scrollbar.visible &&  !mirrored) ? scrollbar.width : undefined
+     leftPadding: (scrollbar.visible &&  mirrored) ? scrollbar.width : undefined
+-    horizontalPadding: style.pixelMetric("menuhmargin")
+-    verticalPadding: style.pixelMetric("menuvmargin")
++    padding: 8
+ 
+     property Item __style: StylePrivate.StyleItem {
+         id: style
+@@ -110,7 +109,7 @@ T.Menu {
+             property: "opacity"
+             from: 0
+             to: 1
+-            easing.type: Easing.InOutQuad
++            easing.type: Easing.OutCubic
+             duration: Kirigami.Units.shortDuration
+         }
+     }
+@@ -126,16 +125,16 @@ T.Menu {
+     }
+ 
+     background: Kirigami.ShadowedRectangle {
+-        radius: Kirigami.Units.cornerRadius
++        radius: 12
+         implicitWidth: Kirigami.Units.gridUnit * 8
+         color: Kirigami.Theme.backgroundColor
+ 
+-        border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
++        border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.1)
+         border.width: 1
+ 
+         shadow.xOffset: 0
+-        shadow.yOffset: 2
+-        shadow.color: Qt.rgba(0, 0, 0, 0.3)
+-        shadow.size: 8
++        shadow.yOffset: 4
++        shadow.color: Qt.rgba(0, 0, 0, 0.18)
++        shadow.size: 24
+     }
+ }
+diff --git a/org/kde/desktop/MenuItem.qml b/org/kde/desktop/MenuItem.qml
+index a23172c..7888ee0 100644
+--- a/org/kde/desktop/MenuItem.qml
++++ b/org/kde/desktop/MenuItem.qml
+@@ -11,13 +11,15 @@ import QtQuick
+ import QtQuick.Layouts
+ import QtQuick.Templates as T
+ import org.kde.kirigami as Kirigami
+-import org.kde.desktop.private as Private
++import org.tgos.look as Look
+ 
+ T.MenuItem {
+     id: controlRoot
+ 
++    opacity: enabled ? 1 : 0.45
++
+     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
+-                            implicitContentWidth + leftPadding + rightPadding + (arrow ? arrow.implicitWidth : 0))
++                            implicitContentWidth + leftPadding + rightPadding + (subMenu && arrow ? arrow.width + spacing : 0))
+ 
+     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                              implicitContentHeight + topPadding + bottomPadding,
+@@ -30,8 +32,9 @@ T.MenuItem {
+     // properly collapsed, otherwise they will still occupy space inside the menu.
+     height: visible ? undefined : 0
+ 
+-    padding: Kirigami.Units.smallSpacing
+-    verticalPadding: Kirigami.Settings.hasTransientTouchInput ? 8 : 4 // Hardcoded to the Breeze theme value
++    horizontalPadding: 10
++    verticalPadding: Kirigami.Settings.hasTransientTouchInput ? 10 : 6
++    spacing: 6
+     hoverEnabled: !Kirigami.Settings.isMobile
+ 
+     Kirigami.MnemonicData.enabled: enabled && visible
+@@ -51,16 +54,18 @@ T.MenuItem {
+     }
+ 
+     contentItem: RowLayout {
++        spacing: controlRoot.spacing
+         Item {
+-            Layout.preferredWidth: (controlRoot.ListView.view && controlRoot.ListView.view.hasCheckables) || controlRoot.checkable ? controlRoot.indicator.width : Kirigami.Units.smallSpacing
++            // the tick has its place in every line of a menu that has one
++            visible: (controlRoot.ListView.view && controlRoot.ListView.view.hasCheckables) || controlRoot.checkable
++            Layout.preferredWidth: 16
+         }
+         Kirigami.Icon {
+             Layout.alignment: Qt.AlignVCenter
+-            visible: (controlRoot.ListView.view && controlRoot.ListView.view.hasIcons)
+-                || (controlRoot.icon.name !== "" || controlRoot.icon.source.toString() !== "")
++            // a menu is words. A sign stands only where there is no word
++            visible: controlRoot.text === "" && (controlRoot.icon.name !== "" || controlRoot.icon.source.toString() !== "")
+             source: controlRoot.icon.name !== "" ? controlRoot.icon.name : controlRoot.icon.source
+             color: controlRoot.icon.color
+-            selected: controlRoot.pressed
+             Layout.preferredHeight: Kirigami.Settings.hasTransientTouchInput ? Kirigami.Units.iconSizes.smallMedium : Kirigami.Units.iconSizes.small
+             Layout.preferredWidth: Layout.preferredHeight
+         }
+@@ -71,7 +76,7 @@ T.MenuItem {
+ 
+             text: controlRoot.Kirigami.MnemonicData.richTextLabel
+             font: controlRoot.font
+-            color: controlRoot.pressed ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
++            color: Kirigami.Theme.textColor
+             elide: Text.ElideRight
+             visible: controlRoot.text
+             horizontalAlignment: Text.AlignLeft
+@@ -89,17 +94,15 @@ T.MenuItem {
+ 
+             text: visible ? itemShortcut.nativeText : ""
+             font: controlRoot.font
+-            color: label.color
++            color: Kirigami.Theme.disabledTextColor
++            Layout.leftMargin: 24
+             horizontalAlignment: Text.AlignRight
+             verticalAlignment: Text.AlignVCenter
+         }
+-        Item {
+-            Layout.preferredWidth: Kirigami.Units.smallSpacing
+-        }
+     }
+ 
+     arrow: Kirigami.Icon {
+-        x: controlRoot.mirrored ? controlRoot.padding : controlRoot.width - width - controlRoot.padding
++        x: controlRoot.mirrored ? controlRoot.leftPadding : controlRoot.width - width - controlRoot.rightPadding
+         y: controlRoot.topPadding + (controlRoot.availableHeight - height) / 2
+         source: controlRoot.mirrored ? "go-next-symbolic-rtl" : "go-next-symbolic"
+         width: Kirigami.Units.iconSizes.small
+@@ -107,23 +110,31 @@ T.MenuItem {
+         visible: controlRoot.subMenu
+     }
+ 
+-    indicator: Private.CheckIndicator {
++    indicator: Kirigami.Icon {
+         x: controlRoot.mirrored ? controlRoot.width - width - controlRoot.rightPadding : controlRoot.leftPadding
+         y: controlRoot.topPadding + (controlRoot.availableHeight - height) / 2
+-
+-        drawIcon: false // We're drawing it ourselves in this control
+-
+-        visible: controlRoot.checkable
+-        on: controlRoot.checked
+-        control: controlRoot
++        width: 16
++        height: 16
++        source: "checkmark"
++        visible: controlRoot.checkable && controlRoot.checked
+     }
+ 
+-    background: Rectangle {
++    background: Item {
+         implicitWidth: Kirigami.Units.gridUnit * 8
+-        opacity: (controlRoot.highlighted || controlRoot.down) ? 1 : 0
+-        color: controlRoot.pressed ? Kirigami.Theme.focusColor : Qt.alpha(Kirigami.Theme.focusColor, 0.3);
+-        border.color: Kirigami.Theme.focusColor
+-        border.width: 1
+-        radius: Kirigami.Units.cornerRadius
++        implicitHeight: 32
++        opacity: controlRoot.enabled ? 1 : 0
++
++        Rectangle {
++            anchors.fill: parent
++            visible: controlRoot.highlighted
++            radius: 8
++            color: Kirigami.Theme.textColor
++            opacity: 0.1
++        }
++        Look.Press {
++            anchors.fill: parent
++            radius: 8
++            pressed: controlRoot.down && !controlRoot.subMenu
++        }
+     }
+ }
+diff --git a/org/kde/desktop/MenuSeparator.qml b/org/kde/desktop/MenuSeparator.qml
+index bb27754..f9078a8 100644
+--- a/org/kde/desktop/MenuSeparator.qml
++++ b/org/kde/desktop/MenuSeparator.qml
+@@ -23,7 +23,9 @@ T.MenuSeparator {
+     // RESET method so that width would follow implicit width automatically.
+     width: parent?.width
+ 
+-    verticalPadding: Math.round(Kirigami.Units.smallSpacing / 2)
++    // as wide as the words of the lines above and below it
++    horizontalPadding: 10
++    verticalPadding: 4
+     hoverEnabled: false
+     focusPolicy: Qt.NoFocus
+ 
+diff --git a/org/kde/desktop/Popup.qml b/org/kde/desktop/Popup.qml
+index de208c5..f93ffe6 100644
+--- a/org/kde/desktop/Popup.qml
++++ b/org/kde/desktop/Popup.qml
+@@ -21,14 +21,14 @@ T.Popup {
+     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                              contentHeight + topPadding + bottomPadding)
+ 
+-    padding: 12
++    padding: 8
+ 
+     enter: Transition {
+         NumberAnimation {
+             property: "opacity"
+             from: 0
+             to: 1
+-            easing.type: Easing.InOutQuad
++            easing.type: Easing.OutCubic
+             duration: Kirigami.Units.longDuration
+         }
+     }
+@@ -38,21 +38,21 @@ T.Popup {
+             property: "opacity"
+             from: 1
+             to: 0
+-            easing.type: Easing.InOutQuad
+-            duration: Kirigami.Units.longDuration
++            easing.type: Easing.OutCubic
++            duration: Kirigami.Units.shortDuration
+         }
+     }
+ 
+     background: Kirigami.ShadowedRectangle {
+-        radius: Kirigami.Units.cornerRadius
++        radius: 12
+         color: Kirigami.Theme.backgroundColor
+ 
+-        border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
++        border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.1)
+         border.width: 1
+ 
+         shadow.xOffset: 0
+         shadow.yOffset: 4
+-        shadow.color: Qt.rgba(0, 0, 0, 0.3)
+-        shadow.size: 8
++        shadow.color: Qt.rgba(0, 0, 0, 0.18)
++        shadow.size: 24
+     }
+ }
+diff --git a/org/kde/desktop/RadioButton.qml b/org/kde/desktop/RadioButton.qml
+index 5d75eb6..55f3142 100644
+--- a/org/kde/desktop/RadioButton.qml
++++ b/org/kde/desktop/RadioButton.qml
+@@ -82,7 +82,6 @@ T.RadioButton {
+         bottomPadding: topPadding
+         leftPadding: controlRoot.indicator && !controlRoot.mirrored ? indicatorEffectiveWidth : 0
+         rightPadding: controlRoot.indicator && controlRoot.mirrored ? indicatorEffectiveWidth : 0
+-        opacity: controlRoot.enabled ? 1 : 0.6
+         text: controlRoot.Kirigami.MnemonicData.richTextLabel
+         font: controlRoot.font
+         elide: Text.ElideRight
+diff --git a/org/kde/desktop/RadioDelegate.qml b/org/kde/desktop/RadioDelegate.qml
+index d8976c2..9d4c94f 100644
+--- a/org/kde/desktop/RadioDelegate.qml
++++ b/org/kde/desktop/RadioDelegate.qml
+@@ -25,17 +25,28 @@ T.RadioDelegate {
+ 
+     hoverEnabled: true
+ 
+-    spacing: Kirigami.Units.mediumSpacing
+-    padding: Kirigami.Units.mediumSpacing + Kirigami.Units.smallSpacing
++    // The ground of a chosen line is a light one, so its words keep their color, also where a program asks for the color of chosen words. Kirigami hands a color down only
++    // from an item with colors of its own, so these are the ones of the list
++    Kirigami.Theme.inherit: false
++    Kirigami.Theme.colorSet: parent?.Kirigami.Theme.colorSet ?? Kirigami.Theme.View
++    Kirigami.Theme.textColor: parent?.Kirigami.Theme.textColor
++    Kirigami.Theme.backgroundColor: parent?.Kirigami.Theme.backgroundColor
++    Kirigami.Theme.disabledTextColor: parent?.Kirigami.Theme.disabledTextColor
++    Kirigami.Theme.highlightColor: parent?.Kirigami.Theme.highlightColor
++    Kirigami.Theme.highlightedTextColor: parent?.Kirigami.Theme.textColor
++
++    spacing: 12
++    horizontalPadding: 18
++    verticalPadding: 8
+     // We want an uniform space between the items, including the first.
+     // the delegate will have a space only on top, in the form of a big top padding,
+     // while the bottom one will have a tiny padding and no inset as the spacing between items
+     // will be done by the top inset of the next item
+-    bottomPadding: Kirigami.Units.smallSpacing
++    bottomPadding: 6
+     leftPadding: !mirrored ? horizontalPadding + (indicator ? (controlRoot.display === T.AbstractButton.TextUnderIcon ? 0 : implicitIndicatorWidth) + spacing : 0) : horizontalPadding
+     rightPadding: mirrored ? horizontalPadding + (indicator ? (controlRoot.display === T.AbstractButton.TextUnderIcon ? 0 : implicitIndicatorWidth) + spacing : 0) : horizontalPadding
+ 
+-    readonly property int __iconSize: controlRoot.display === T.AbstractButton.TextUnderIcon ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.smallMedium
++    readonly property int __iconSize: controlRoot.display === T.AbstractButton.TextUnderIcon ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.small
+     icon.width: __iconSize
+     icon.height:__iconSize
+ 
+@@ -44,10 +55,10 @@ T.RadioDelegate {
+     T.ToolTip.delay: Kirigami.Settings.tabletMode ? Qt.styleHints.mousePressAndHoldInterval : Kirigami.Units.toolTipDelay
+ 
+     // inset is padding minus a small spacing
+-    leftInset: TableView.view ? 0 : Math.max(0, padding - Kirigami.Units.smallSpacing)
+-    rightInset: TableView.view ? 0 : Math.max(0, padding - Kirigami.Units.smallSpacing)
+-    topInset: TableView.view ? 0 : Math.max(0, topPadding - Kirigami.Units.smallSpacing)
+-    bottomInset: TableView.view ? 0 : Math.max(0, bottomPadding - Kirigami.Units.smallSpacing)
++    leftInset: TableView.view ? 0 : Math.max(0, horizontalPadding - 10)
++    rightInset: TableView.view ? 0 : Math.max(0, horizontalPadding - 10)
++    topInset: TableView.view ? 0 : Math.max(0, topPadding - 6)
++    bottomInset: TableView.view ? 0 : Math.max(0, bottomPadding - 6)
+ 
+     contentItem: GridLayout {
+         LayoutMirroring.enabled: controlRoot.mirrored
+diff --git a/org/kde/desktop/ScrollBar.qml b/org/kde/desktop/ScrollBar.qml
+index 6642c6e..eab5fe0 100644
+--- a/org/kde/desktop/ScrollBar.qml
++++ b/org/kde/desktop/ScrollBar.qml
+@@ -34,7 +34,20 @@ T.ScrollBar {
+     rightPadding: style.rightScrollbarPadding
+     bottomPadding: style.bottomScrollbarPadding
+ 
++    // somebody scrolls, points at the list, or holds the mark
++    readonly property bool __shown: controlRoot.active || controlRoot.pressed || mouseArea.containsMouse || pointer.hovered || lately.running || controlRoot.policy === T.ScrollBar.AlwaysOn
++    Timer {
++        id: lately
++        interval: 1000
++    }
++    HoverHandler {
++        id: pointer
++        parent: controlRoot.parent
++        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
++    }
++
+     onPositionChanged: {
++        lately.restart();
+         if (handleGraphics.visible) {
+             disappearTimer.restart();
+             handleGraphics.handleState = Math.min(1, handleGraphics.handleState + 0.1)
+@@ -256,6 +269,12 @@ T.ScrollBar {
+             visible: controlRoot.size < 1.0
+             opacity: 1
+         }
++        opacity: controlRoot.__shown ? 1 : 0
++        Behavior on opacity {
++            enabled: Kirigami.Units.shortDuration > 1
++            NumberAnimation { duration: controlRoot.__shown ? Kirigami.Units.shortDuration : Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
++        }
++
+         state: "inactive"
+         states: [
+             State {
+@@ -287,8 +306,8 @@ T.ScrollBar {
+             NumberAnimation {
+                 targets: [style, inactiveStyle]
+                 property: "opacity"
+-                duration: Kirigami.Units.longDuration
+-                easing.type: Easing.InOutQuad
++                duration: Kirigami.Units.shortDuration
++                easing.type: Easing.OutCubic
+             }
+         }
+     }
+diff --git a/org/kde/desktop/SwipeDelegate.qml b/org/kde/desktop/SwipeDelegate.qml
+index 4133216..ad9c116 100644
+--- a/org/kde/desktop/SwipeDelegate.qml
++++ b/org/kde/desktop/SwipeDelegate.qml
+@@ -21,18 +21,29 @@ T.SwipeDelegate {
+                              implicitContentHeight + topPadding + bottomPadding,
+                              implicitIndicatorHeight + topPadding + bottomPadding)
+ 
+-    spacing: Kirigami.Units.mediumSpacing
+-    padding: Kirigami.Units.mediumSpacing + Kirigami.Units.smallSpacing
++    // The ground of a chosen line is a light one, so its words keep their color, also where a program asks for the color of chosen words. Kirigami hands a color down only
++    // from an item with colors of its own, so these are the ones of the list
++    Kirigami.Theme.inherit: false
++    Kirigami.Theme.colorSet: parent?.Kirigami.Theme.colorSet ?? Kirigami.Theme.View
++    Kirigami.Theme.textColor: parent?.Kirigami.Theme.textColor
++    Kirigami.Theme.backgroundColor: parent?.Kirigami.Theme.backgroundColor
++    Kirigami.Theme.disabledTextColor: parent?.Kirigami.Theme.disabledTextColor
++    Kirigami.Theme.highlightColor: parent?.Kirigami.Theme.highlightColor
++    Kirigami.Theme.highlightedTextColor: parent?.Kirigami.Theme.textColor
++
++    spacing: 12
++    horizontalPadding: 18
++    verticalPadding: 8
+     // We want an uniform space between the items, including the first.
+     // the delegate will have a space only on top, in the form of a big top padding,
+     // while the bottom one will have a tiny padding and no inset as the spacing between items
+     // will be done by the top inset of the next item
+-    bottomPadding: Kirigami.Units.smallSpacing
++    bottomPadding: 6
+     leftPadding: !mirrored ? horizontalPadding + (indicator ? (controlRoot.display === T.AbstractButton.TextUnderIcon ? 0 : implicitIndicatorWidth) + spacing : 0) : horizontalPadding
+     rightPadding: mirrored ? horizontalPadding + (indicator ? (controlRoot.display === T.AbstractButton.TextUnderIcon ? 0 : implicitIndicatorWidth) + spacing : 0) : horizontalPadding
+ 
+-    icon.width: Kirigami.Units.iconSizes.smallMedium
+-    icon.height: Kirigami.Units.iconSizes.smallMedium
++    icon.width: Kirigami.Units.iconSizes.small
++    icon.height: Kirigami.Units.iconSizes.small
+ 
+     T.ToolTip.visible: (Kirigami.Settings.tabletMode ? down : hovered) && (contentItem.truncated ?? false)
+     T.ToolTip.text: action instanceof Kirigami.Action ? action.tooltip : text
+diff --git a/org/kde/desktop/Switch.qml b/org/kde/desktop/Switch.qml
+index f58c303..d05efc6 100644
+--- a/org/kde/desktop/Switch.qml
++++ b/org/kde/desktop/Switch.qml
+@@ -23,7 +23,7 @@ T.Switch {
+     baselineOffset: contentItem ? contentItem.y + contentItem.baselineOffset : 0
+ 
+     padding: 1
+-    spacing: Kirigami.Units.smallSpacing
++    spacing: 10
+ 
+     hoverEnabled: true
+ 
+@@ -69,7 +69,6 @@ T.Switch {
+         bottomPadding: topPadding
+         leftPadding: control.indicator && !control.mirrored ? control.indicator.width + control.spacing : 0
+         rightPadding: control.indicator && control.mirrored ? control.indicator.width + control.spacing : 0
+-        opacity: control.enabled ? 1 : 0.6
+         text: control.Kirigami.MnemonicData.richTextLabel
+         font: control.font
+         color: Kirigami.Theme.textColor
+diff --git a/org/kde/desktop/SwitchDelegate.qml b/org/kde/desktop/SwitchDelegate.qml
+index c33aa74..53a4b42 100644
+--- a/org/kde/desktop/SwitchDelegate.qml
++++ b/org/kde/desktop/SwitchDelegate.qml
+@@ -24,17 +24,28 @@ T.SwitchDelegate {
+ 
+     hoverEnabled: true
+ 
+-    spacing: Kirigami.Units.mediumSpacing
+-    padding: Kirigami.Units.mediumSpacing + Kirigami.Units.smallSpacing
++    // The ground of a chosen line is a light one, so its words keep their color, also where a program asks for the color of chosen words. Kirigami hands a color down only
++    // from an item with colors of its own, so these are the ones of the list
++    Kirigami.Theme.inherit: false
++    Kirigami.Theme.colorSet: parent?.Kirigami.Theme.colorSet ?? Kirigami.Theme.View
++    Kirigami.Theme.textColor: parent?.Kirigami.Theme.textColor
++    Kirigami.Theme.backgroundColor: parent?.Kirigami.Theme.backgroundColor
++    Kirigami.Theme.disabledTextColor: parent?.Kirigami.Theme.disabledTextColor
++    Kirigami.Theme.highlightColor: parent?.Kirigami.Theme.highlightColor
++    Kirigami.Theme.highlightedTextColor: parent?.Kirigami.Theme.textColor
++
++    spacing: 12
++    horizontalPadding: 18
++    verticalPadding: 8
+     // We want an uniform space between the items, including the first.
+     // the delegate will have a space only on top, in the form of a big top padding,
+     // while the bottom one will have a tiny padding and no inset as the spacing between items
+     // will be done by the top inset of the next item
+-    bottomPadding: Kirigami.Units.smallSpacing
++    bottomPadding: 6
+     leftPadding: !mirrored ? horizontalPadding + (indicator ? (controlRoot.display === T.AbstractButton.TextUnderIcon ? 0 : implicitIndicatorWidth) + spacing : 0) : horizontalPadding
+     rightPadding: mirrored ? horizontalPadding + (indicator ? (controlRoot.display === T.AbstractButton.TextUnderIcon ? 0 : implicitIndicatorWidth) + spacing : 0) : horizontalPadding
+ 
+-    readonly property int __iconSize: controlRoot.display === T.AbstractButton.TextUnderIcon ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.smallMedium
++    readonly property int __iconSize: controlRoot.display === T.AbstractButton.TextUnderIcon ? Kirigami.Units.iconSizes.medium : Kirigami.Units.iconSizes.small
+     icon.width: __iconSize
+     icon.height:__iconSize
+ 
+@@ -43,10 +54,10 @@ T.SwitchDelegate {
+     T.ToolTip.delay: Kirigami.Settings.tabletMode ? Qt.styleHints.mousePressAndHoldInterval : Kirigami.Units.toolTipDelay
+ 
+     // inset is padding minus a small spacing
+-    leftInset: TableView.view ? 0 : Math.max(0, padding - Kirigami.Units.smallSpacing)
+-    rightInset: TableView.view ? 0 : Math.max(0, padding - Kirigami.Units.smallSpacing)
+-    topInset: TableView.view ? 0 : Math.max(0, topPadding - Kirigami.Units.smallSpacing)
+-    bottomInset: TableView.view ? 0 : Math.max(0, bottomPadding - Kirigami.Units.smallSpacing)
++    leftInset: TableView.view ? 0 : Math.max(0, horizontalPadding - 10)
++    rightInset: TableView.view ? 0 : Math.max(0, horizontalPadding - 10)
++    topInset: TableView.view ? 0 : Math.max(0, topPadding - 6)
++    bottomInset: TableView.view ? 0 : Math.max(0, bottomPadding - 6)
+ 
+     contentItem: GridLayout {
+         LayoutMirroring.enabled: controlRoot.mirrored
+diff --git a/org/kde/desktop/TextArea.qml b/org/kde/desktop/TextArea.qml
+index 874c60d..706a903 100644
+--- a/org/kde/desktop/TextArea.qml
++++ b/org/kde/desktop/TextArea.qml
+@@ -31,6 +31,8 @@ T.TextArea {
+                              placeholder.implicitHeight + topPadding + bottomPadding)
+ 
+     padding: 6
++    leftPadding: 8
++    rightPadding: 8
+ 
+     color: Kirigami.Theme.textColor
+     selectionColor: Kirigami.Theme.highlightColor
+diff --git a/org/kde/desktop/TextField.qml b/org/kde/desktop/TextField.qml
+index 4baa7c3..af2eade 100644
+--- a/org/kde/desktop/TextField.qml
++++ b/org/kde/desktop/TextField.qml
+@@ -37,6 +37,8 @@ T.TextField {
+                              placeholder.implicitHeight + topPadding + bottomPadding)
+ 
+     padding: 6
++    leftPadding: 8
++    rightPadding: 8
+ 
+     placeholderTextColor: Kirigami.Theme.disabledTextColor
+     color: enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+diff --git a/org/kde/desktop/ToolTip.qml b/org/kde/desktop/ToolTip.qml
+index fe4c53c..2456876 100644
+--- a/org/kde/desktop/ToolTip.qml
++++ b/org/kde/desktop/ToolTip.qml
+@@ -30,7 +30,8 @@ T.ToolTip {
+                              Math.ceil(contentHeight) + topPadding + bottomPadding)
+ 
+     margins: 6
+-    padding: 6
++    verticalPadding: 6
++    horizontalPadding: 10
+ 
+     visible: {
+         if (!parent || text.length === 0) {
+@@ -52,7 +53,7 @@ T.ToolTip {
+             property: "opacity"
+             from: 0.0
+             to: 1.0
+-            duration: Kirigami.Units.longDuration
++            duration: Kirigami.Units.shortDuration
+             easing.type: Easing.OutCubic
+         }
+     }
+@@ -62,7 +63,7 @@ T.ToolTip {
+             property: "opacity"
+             from: 1.0
+             to: 0.0
+-            duration: Kirigami.Units.longDuration
++            duration: Kirigami.Units.shortDuration
+             easing.type: Easing.OutCubic
+         }
+     }
+@@ -98,7 +99,7 @@ T.ToolTip {
+ 
+     // TODO: Consider replacing this with a StyleItem
+     background: Kirigami.ShadowedRectangle {
+-        radius: Kirigami.Units.cornerRadius
++        radius: 8
+         color: Kirigami.Theme.backgroundColor
+         Kirigami.Theme.colorSet: control.Kirigami.Theme.colorSet
+ 
+@@ -106,12 +107,12 @@ T.ToolTip {
+         // TODO: Find a way to more closely match the user's Breeze settings.
+         shadow.xOffset: 0
+         shadow.yOffset: 4
+-        shadow.size: 16
+-        shadow.color: Qt.rgba(0, 0, 0, 0.2)
++        shadow.size: 24
++        shadow.color: Qt.rgba(0, 0, 0, 0.18)
+ 
+         border.width: 1
+         // TODO: Replace this with a frame or separator color role if that becomes a thing.
+         // Matches the color used by Breeze::Style::drawPanelTipLabelPrimitive()
+-        border.color: Kirigami.ColorUtils.linearInterpolation(color, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
++        border.color: Kirigami.ColorUtils.linearInterpolation(color, Kirigami.Theme.textColor, 0.1)
+     }
+ }
+diff --git a/org/kde/desktop/TreeViewDelegate.qml b/org/kde/desktop/TreeViewDelegate.qml
+index bfebc12..da42332 100644
+--- a/org/kde/desktop/TreeViewDelegate.qml
++++ b/org/kde/desktop/TreeViewDelegate.qml
+@@ -24,7 +24,7 @@ T.TreeViewDelegate {
+ 
+     leftMargin: Kirigami.Units.smallSpacing
+     rightMargin: Kirigami.Units.smallSpacing
+-    spacing:  Kirigami.Units.smallSpacing
++    spacing: 6
+ 
+     leftPadding: !mirrored ? leftMargin + __contentIndent : 0
+     rightPadding: mirrored ? leftMargin + __contentIndent : 0
+@@ -35,16 +35,23 @@ T.TreeViewDelegate {
+     topInset: TableView.view ? 0 : Math.ceil(verticalPadding / 2)
+     bottomInset: TableView.view ? 0 : Math.ceil(verticalPadding / 2)
+ 
+-    Kirigami.Theme.colorSet: highlighted ? Kirigami.Theme.Selection : Kirigami.Theme.View
++    // The ground of a chosen line is a light one, so its words keep their color, also where a program asks for the color of chosen words. Kirigami hands a color down only
++    // from an item with colors of its own, so these are the ones of the list
+     Kirigami.Theme.inherit: false
++    Kirigami.Theme.colorSet: Kirigami.Theme.View
++    Kirigami.Theme.textColor: parent?.Kirigami.Theme.textColor
++    Kirigami.Theme.backgroundColor: parent?.Kirigami.Theme.backgroundColor
++    Kirigami.Theme.disabledTextColor: parent?.Kirigami.Theme.disabledTextColor
++    Kirigami.Theme.highlightColor: parent?.Kirigami.Theme.highlightColor
++    Kirigami.Theme.highlightedTextColor: parent?.Kirigami.Theme.textColor
+ 
+     highlighted: controlRoot.selected || controlRoot.current
+                || ((controlRoot.treeView.selectionBehavior === TableView.SelectRows
+                || controlRoot.treeView.selectionBehavior === TableView.SelectionDisabled)
+                && controlRoot.row === controlRoot.treeView.currentRow)
+ 
+-    icon.width: Kirigami.Units.iconSizes.smallMedium
+-    icon.height: Kirigami.Units.iconSizes.smallMedium
++    icon.width: Kirigami.Units.iconSizes.small
++    icon.height: Kirigami.Units.iconSizes.small
+ 
+     T.ToolTip.visible: (Kirigami.Settings.tabletMode ? down : hovered) && (contentItem.truncated ?? false)
+     T.ToolTip.text: action instanceof Kirigami.Action ? action.tooltip : controlRoot.model.display
+diff --git a/org/kde/desktop/private/DefaultListItemBackground.qml b/org/kde/desktop/private/DefaultListItemBackground.qml
+index 812c310..f7c2a33 100644
+--- a/org/kde/desktop/private/DefaultListItemBackground.qml
++++ b/org/kde/desktop/private/DefaultListItemBackground.qml
+@@ -10,51 +10,31 @@
+ import QtQuick
+ import QtQuick.Templates as T
+ import org.kde.kirigami as Kirigami
+-import org.kde.qqc2desktopstyle.private as StylePrivate
++import org.tgos.look as Look
+ 
+ Item {
+     id: background
+ 
+     property T.ItemDelegate control
+ 
+-    readonly property bool highlight: control.highlighted || control.down
+-    readonly property bool useAlternatingColors: {
+-        if (control.TableView.view?.alternatingRows && row % 2) {
+-            return true
+-        } else if (control.Kirigami.StyleHints.useAlternateBackgroundColor && index % 2) {
+-            return true
+-        }
+-        return false
+-    }
++    readonly property bool inTable: control.TableView.view !== null
++    readonly property bool usable: control.enabled
++    implicitHeight: inTable ? 0 : 32
+ 
+-    // Workaround for QTBUG-113304
+-    readonly property bool reallyFocus: control.visualFocus || (control.activeFocus && control.focusReason === Qt.OtherFocusReason)
+-
+-    StylePrivate.StyleItem {
+-        anchors {
+-            fill: parent
+-            leftMargin: Math.min(0, -background.control.leftInset)
+-            rightMargin: -background.control.rightInset
+-        }
+-        visible: background.control.enabled
+-        control: background.control
+-        elementType: "itemrow"
+-        activeControl: background.useAlternatingColors ? "alternate" : ""
++    // the chosen line: a file or a row of a table in the accent color, a line of a side list in the color of the words
++    Rectangle {
++        anchors.fill: parent
++        visible: background.control.highlighted && background.usable
++        radius: background.inTable ? 0 : 8
++        color: background.inTable ? Qt.alpha(Kirigami.Theme.highlightColor, 0.22) : Qt.alpha(Kirigami.Theme.textColor, 0.1)
+     }
+ 
+-    StylePrivate.StyleItem {
+-        anchors {
+-            fill: parent
+-            leftMargin: Math.min(0, -(background.control.leftPadding - background.control.leftInset))
+-            rightMargin: -(background.control.rightPadding - background.control.rightInset)
+-        }
+-        visible: background.control.enabled
+-        control: background.control
+-        elementType: "item"
+-        hover: background.control.hovered || background.reallyFocus
+-        selected: background.highlight
+-        properties: {
+-            "istable": background.control.TableView.view !== null
+-        }
++    Look.Press {
++        anchors.fill: parent
++        radius: background.inTable ? 0 : 8
++        visible: background.usable
++        hovered: background.control.hovered && !background.control.highlighted
++        pressed: background.control.down
++        chosen: background.control.visualFocus
+     }
+ }
+diff --git a/org/kde/desktop/private/SwitchIndicator.qml b/org/kde/desktop/private/SwitchIndicator.qml
+index 5db68dd..f98027e 100644
+--- a/org/kde/desktop/private/SwitchIndicator.qml
++++ b/org/kde/desktop/private/SwitchIndicator.qml
+@@ -9,87 +9,68 @@ import QtQuick
+ import QtQuick.Templates as T
+ import org.kde.kirigami as Kirigami
+ 
+-Item {
++Rectangle {
+     id: indicator
+-    implicitWidth: implicitHeight * 2
+-    implicitHeight: Kirigami.Units.gridUnit
+-    layer.enabled: control.opacity < 1.0
+ 
+     property T.AbstractButton control
+     property alias handle: handle
+ 
+-    Kirigami.Theme.colorSet: Kirigami.Theme.Button
+-    Kirigami.Theme.inherit: false
++    implicitWidth: 34
++    implicitHeight: 20
++    radius: height / 2
++    opacity: control.enabled ? 1 : 0.45
++    color: control.checked ? usable.highlight : Qt.alpha(usable.windowText, 0.28)
+ 
+-    QtObject { // colors collected in one place so that main code remains clean and these properties are not exposed
+-        id: colorFactory
+-
+-        readonly property color switchBorderColor: indicator.control.checked ? Kirigami.Theme.highlightColor : handleBorderColor
+-
+-        readonly property color handleColor: Kirigami.Theme.backgroundColor
+-        readonly property color handleBorderColor: (indicator.control.hovered || indicator.control.visualFocus) ? Kirigami.Theme.hoverColor : Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, Kirigami.Theme.frameContrast)
++    // the colors of a switch that can be used: one that cannot is the same at 45 %
++    SystemPalette {
++        id: usable
++        colorGroup: SystemPalette.Active
++    }
+ 
+-        function blendBackgroundWithTextColorWithRatio(factor: double): color {
+-            // blending of background color with text color for producing a border color. The usual ratios are 70:30, 80:20 and 75:25. The more the background color, the more the contrast.
+-            return Qt.tint(Kirigami.Theme.textColor, Qt.alpha(Kirigami.Theme.backgroundColor, factor))
+-        }
++    Behavior on color {
++        enabled: Kirigami.Units.shortDuration > 1
++        ColorAnimation { duration: Kirigami.Units.shortDuration }
+     }
+ 
++    // the pointer and the press, on the ground of the switch
+     Rectangle {
+-        id: inactive
+-
+-        anchors {
+-            fill: parent
+-            // margins so that the background is a bit shorter than the handle
+-            topMargin: Math.floor(parent.height / 6)
+-            bottomMargin: Math.floor(parent.height / 6)
++        anchors.fill: parent
++        radius: parent.radius
++        color: Kirigami.Theme.textColor
++        opacity: indicator.control.down ? 0.17 : indicator.control.hovered ? 0.075 : 0
++        Behavior on opacity {
++            enabled: !indicator.control.down && Kirigami.Units.shortDuration > 1
++            NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
+         }
+-
+-        radius: Math.round(height / 2)
+-        color: colorFactory.blendBackgroundWithTextColorWithRatio(0.9)
+-        border.color: colorFactory.switchBorderColor
+     }
+ 
++    // the ring for the keyboard
+     Rectangle {
+-        anchors {
+-            left: inactive.left
+-            top: inactive.top
+-            bottom: inactive.bottom
+-            right: handle.right
+-        }
+-
+-        radius: inactive.radius
+-        color: Qt.alpha(Kirigami.Theme.highlightColor, 0.5)
++        anchors { fill: parent; margins: -3 }
++        radius: height / 2
++        visible: indicator.control.visualFocus
++        color: "transparent"
++        border { width: 1; color: Kirigami.Theme.focusColor }
+     }
+ 
+     Rectangle {
+         id: handle
+ 
+-        x: Math.max(0, Math.min(parent.width - width, indicator.control.visualPosition * parent.width - (width / 2)))
+-
+-        anchors {
+-            top: parent.top
+-            bottom: parent.bottom
+-        }
+-
+-        width: height
+-        radius: Math.floor(width / 2)
+-        color: colorFactory.handleColor
+-        border.color: colorFactory.handleBorderColor
++        // the knob widens under the finger, so the press shows before anything is switched
++        width: indicator.control.pressed ? 19 : 16
++        height: 16
++        radius: 8
++        y: 2
++        x: 2 + indicator.control.visualPosition * (parent.width - width - 4)
++        color: "white"
+ 
+         Behavior on x {
+-            enabled: !indicator.control.pressed && Kirigami.Units.shortDuration > 0
+-            SmoothedAnimation {
+-                duration: Kirigami.Units.shortDuration
+-            }
++            enabled: !indicator.control.pressed && Kirigami.Units.shortDuration > 1
++            NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
+         }
+-
+-        Behavior on color {
+-            enabled: Kirigami.Units.shortDuration > 0
+-            ColorAnimation {
+-                easing.type: Easing.InCubic
+-                duration: Kirigami.Units.shortDuration
+-            }
++        Behavior on width {
++            enabled: Kirigami.Units.shortDuration > 1
++            NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
+         }
+     }
+ }
+diff --git a/org/kde/kcmutils/AbstractKCM.qml b/org/kde/kcmutils/AbstractKCM.qml
+index bf75c47..1d3b205 100644
+--- a/org/kde/kcmutils/AbstractKCM.qml
++++ b/org/kde/kcmutils/AbstractKCM.qml
+@@ -169,7 +169,7 @@ Kirigami.Page {
+     Rectangle {
+         anchors.fill: parent
+         visible: !root.framedView
+-        Kirigami.Theme.colorSet: Kirigami.Theme.View
++        Kirigami.Theme.colorSet: Kirigami.Theme.Window
+         Kirigami.Theme.inherit: false
+         color: Kirigami.Theme.backgroundColor
+     }
+diff --git a/org/kde/kcmutils/GridDelegate.qml b/org/kde/kcmutils/GridDelegate.qml
+index c49486d..13e7353 100644
+--- a/org/kde/kcmutils/GridDelegate.qml
++++ b/org/kde/kcmutils/GridDelegate.qml
+@@ -83,28 +83,11 @@ T.ItemDelegate {
+         width: Math.min(delegate.GridView.view.implicitCellWidth, delegate.width - Kirigami.Units.gridUnit)
+         height: Math.min(delegate.GridView.view.implicitCellHeight - Kirigami.Units.gridUnit * 3,
+                          delegate.height - Kirigami.Units.gridUnit)
+-        radius: Kirigami.Units.cornerRadius
++        radius: 8
+         Kirigami.Theme.inherit: false
+         Kirigami.Theme.colorSet: Kirigami.Theme.View
+ 
+-        shadow.xOffset: 0
+-        shadow.yOffset: 2
+-        shadow.size: 10
+-        shadow.color: Qt.rgba(0, 0, 0, 0.3)
+-
+-        color: {
+-            if (delegate.GridView.isCurrentItem) {
+-                if (delegate.enabled && delegate.GridView.view.neutralHighlight) {
+-                    return Kirigami.Theme.neutralTextColor;
+-                }
+-                return Kirigami.Theme.highlightColor;
+-            }
+-            if (delegate.enabled && delegate.hovered) {
+-                // Match appearance of hovered list items
+-                return Qt.alpha(Kirigami.Theme.highlightColor, 0.5);
+-            }
+-            return Kirigami.Theme.backgroundColor;
+-        }
++        color: "transparent"
+ 
+         // The menu is only used for keyboard navigation, so no need to always load
+         // it. This speeds up the compilation of GridDelegate.
+@@ -123,7 +106,7 @@ T.ItemDelegate {
+         Rectangle {
+             id: thumbnailArea
+ 
+-            radius: Math.round(Kirigami.Units.cornerRadius / 2)
++            radius: 4
+             anchors {
+                 fill: parent
+                 margins: Kirigami.Units.smallSpacing
+@@ -179,6 +162,26 @@ T.ItemDelegate {
+         }
+     }
+ 
++    Rectangle {
++        anchors.fill: thumbnail
++        radius: 8
++        color: "transparent"
++        border { width: 4; color: delegate.Kirigami.Theme.backgroundColor }
++
++        Rectangle {
++            anchors.fill: parent
++            radius: 8
++            color: "transparent"
++            border.width: delegate.GridView.isCurrentItem ? 2 : 1
++            border.color: {
++                if (delegate.GridView.isCurrentItem) {
++                    return delegate.enabled && delegate.GridView.view.neutralHighlight ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor;
++                }
++                return Qt.alpha(Kirigami.Theme.textColor, delegate.down ? 0.35 : delegate.hovered || delegate.visualFocus ? 0.25 : 0.1);
++            }
++        }
++    }
++
+     ColumnLayout {
+         id: labelLayout
+ 
+@@ -201,7 +204,7 @@ T.ItemDelegate {
+             color: enabled ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+             maximumLineCount: 1
+             elide: Text.ElideRight
+-            font.bold: delegate.GridView.isCurrentItem
++            font.weight: delegate.GridView.isCurrentItem ? Font.DemiBold : Font.Normal
+             textFormat: Text.PlainText
+         }
+         QQC2.Label {
+@@ -210,10 +213,10 @@ T.ItemDelegate {
+             Layout.fillWidth: true
+             horizontalAlignment: Text.AlignHCenter
+             visible: delegate.subtitle.length > 0
+-            opacity: 0.6
++            color: Kirigami.Theme.disabledTextColor
+             text: delegate.subtitle
+             font.pointSize: Kirigami.Theme.smallFont.pointSize
+-            font.bold: delegate.GridView.isCurrentItem
++            font.weight: delegate.GridView.isCurrentItem ? Font.DemiBold : Font.Normal
+             maximumLineCount: 1
+             elide: Text.ElideRight
+             textFormat: Text.PlainText
+diff --git a/org/kde/kcmutils/GridView.qml b/org/kde/kcmutils/GridView.qml
+index 901d9b8..7d32fda 100644
+--- a/org/kde/kcmutils/GridView.qml
++++ b/org/kde/kcmutils/GridView.qml
+@@ -44,7 +44,7 @@ QQC2.ScrollView {
+     property bool framedView: true
+ 
+     activeFocusOnTab: false
+-    Kirigami.Theme.colorSet: Kirigami.Theme.View
++    Kirigami.Theme.colorSet: framedView ? Kirigami.Theme.View : Kirigami.Theme.Window
+     Kirigami.Theme.inherit: false
+ 
+     Component.onCompleted: {
+diff --git a/org/kde/kcmutils/ScrollView.qml b/org/kde/kcmutils/ScrollView.qml
+index 3851d86..b8ce3cb 100644
+--- a/org/kde/kcmutils/ScrollView.qml
++++ b/org/kde/kcmutils/ScrollView.qml
+@@ -47,7 +47,7 @@ QQC2.ScrollView {
+     }
+ 
+     activeFocusOnTab: false
+-    Kirigami.Theme.colorSet: Kirigami.Theme.View
++    Kirigami.Theme.colorSet: framedView ? Kirigami.Theme.View : Kirigami.Theme.Window
+     Kirigami.Theme.inherit: false
+ 
+     Component.onCompleted: {
+diff --git a/org/kde/kcmutils/private/GridViewInternal.qml b/org/kde/kcmutils/private/GridViewInternal.qml
+index 4eaaeaa..e95b677 100644
+--- a/org/kde/kcmutils/private/GridViewInternal.qml
++++ b/org/kde/kcmutils/private/GridViewInternal.qml
+@@ -20,6 +20,7 @@ GridView {
+     property bool neutralHighlight: false
+ 
+     onCurrentIndexChanged: positionViewAtIndex(currentIndex, GridView.Contain);
++    onHeightChanged: if (startupTimer.running) positionViewAtIndex(currentIndex, GridView.Contain);
+ 
+     QtObject {
+         id: internal
+diff --git a/org/kde/kirigami/controls/ActionTextField.qml b/org/kde/kirigami/controls/ActionTextField.qml
+index 7b1b2b5..643e38a 100644
+--- a/org/kde/kirigami/controls/ActionTextField.qml
++++ b/org/kde/kirigami/controls/ActionTextField.qml
+@@ -101,8 +101,8 @@ QQC2.TextField {
+     LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
+     LayoutMirroring.childrenInherit: true
+ 
+-    leftPadding: Platform.Units.smallSpacing + (LayoutMirroring.enabled ? rightActionsRow : leftActionsRow).width
+-    rightPadding: Platform.Units.smallSpacing + (LayoutMirroring.enabled ? leftActionsRow : rightActionsRow).width
++    leftPadding: LayoutMirroring.enabled ? Platform.Units.smallSpacing + rightActionsRow.width : leftActionsRow.width > 0 ? Platform.Units.smallSpacing + leftActionsRow.width : 8
++    rightPadding: LayoutMirroring.enabled ? (leftActionsRow.width > 0 ? Platform.Units.smallSpacing + leftActionsRow.width : 8) : Platform.Units.smallSpacing + rightActionsRow.width
+ 
+     Behavior on leftPadding {
+         enabled: Platform.Units.longDuration > 0
+diff --git a/org/kde/kirigami/controls/Heading.qml b/org/kde/kirigami/controls/Heading.qml
+index 7ec9bbb..ad6bf48 100644
+--- a/org/kde/kirigami/controls/Heading.qml
++++ b/org/kde/kirigami/controls/Heading.qml
+@@ -11,28 +11,9 @@ import org.kde.kirigami.templates as KT
+ KT.Heading {
+     id: heading
+ 
+-    font.pointSize: {
+-      let factor = 1;
+-      switch (heading.level) {
+-        case 1:
+-          factor = 1.35;
+-          break;
+-        case 2:
+-          factor = 1.20;
+-          break;
+-        case 3:
+-          factor = 1.15;
+-          break;
+-        case 4:
+-          factor = 1.10;
+-          break;
+-        default:
+-          break;
+-      }
+-      return Platform.Theme.defaultFont.pointSize * factor;
+-    }
++    // two sizes of letters: the name of a page, and everything else
++    font.pointSize: Platform.Theme.defaultFont.pointSize * (level === 1 ? 1.35 : 1)
++    font.weight: type === Heading.Type.Primary || (type === Heading.Type.Normal && level < 5) ? Font.DemiBold : Font.Normal
+ 
+-    font.weight: type === Heading.Type.Primary ? Font.DemiBold : Font.Normal
+-
+-    opacity: type === Heading.Type.Secondary ? 0.75 : 1
++    color: type === Heading.Type.Secondary ? Platform.Theme.disabledTextColor : Platform.Theme.textColor
+ }
+diff --git a/org/kde/kirigami/controls/InlineMessage.qml b/org/kde/kirigami/controls/InlineMessage.qml
+index 04b5b29..6b1b333 100644
+--- a/org/kde/kirigami/controls/InlineMessage.qml
++++ b/org/kde/kirigami/controls/InlineMessage.qml
+@@ -14,48 +14,31 @@ import org.kde.kirigami.templates as KT
+ KT.InlineMessage {
+     id: root
+ 
+-    // a rectangle padded with anchors.margins is used to simulate a border
+-    leftPadding: bgFillRect.anchors.leftMargin + Platform.Units.smallSpacing
+-    topPadding: bgFillRect.anchors.topMargin + Platform.Units.smallSpacing
+-    rightPadding: bgFillRect.anchors.rightMargin + Platform.Units.smallSpacing
+-    bottomPadding: bgFillRect.anchors.bottomMargin + Platform.Units.smallSpacing
+-
+-    background: Rectangle {
+-        id: bgBorderRect
+-
+-        color: switch (root.type) {
+-            case KC.MessageType.Positive: return Platform.Theme.positiveTextColor;
+-            case KC.MessageType.Warning: return Platform.Theme.neutralTextColor;
+-            case KC.MessageType.Error: return Platform.Theme.negativeTextColor;
+-            default: return Platform.Theme.activeTextColor;
++    readonly property bool __inside: position === KT.InlineMessage.Position.Inline
++    readonly property color __color: {
++        switch (type) {
++        case KC.MessageType.Positive: return Platform.Theme.positiveTextColor;
++        case KC.MessageType.Warning: return Platform.Theme.neutralTextColor;
++        case KC.MessageType.Error: return Platform.Theme.negativeTextColor;
++        default: return Platform.Theme.activeTextColor;
+         }
++    }
+ 
+-        radius: root.position === KT.InlineMessage.Position.Inline ? Platform.Units.cornerRadius : 0
+-
+-        Rectangle {
+-            id: bgFillRect
+-
+-            anchors.fill: parent
+-            anchors {
+-                leftMargin: root.position === KT.InlineMessage.Position.Inline ? 1 : 0
+-                topMargin: root.position === KT.InlineMessage.Position.Header ? 0 : 1
+-                rightMargin: root.position === KT.InlineMessage.Position.Inline ? 1 : 0
+-                bottomMargin: root.position === KT.InlineMessage.Position.Footer ? 0 : 1
+-            }
+-
+-            color: Platform.Theme.backgroundColor
++    padding: Platform.Units.smallSpacing + 1
+ 
+-            radius: bgBorderRect.radius * 0.60
+-        }
++    background: Rectangle {
++        color: Qt.tint(Platform.Theme.backgroundColor, Qt.alpha(root.__color, 0.10))
++        radius: root.__inside ? Platform.Units.cornerRadius : 0
++        border.width: root.__inside ? 1 : 0
++        border.color: line.color
+ 
+         Rectangle {
+-            anchors.fill: bgFillRect
+-
+-            color: bgBorderRect.color
+-
+-            opacity: 0.20
+-
+-            radius: bgFillRect.radius
++            id: line
++            visible: !root.__inside
++            width: parent.width
++            height: 1
++            y: root.position === KT.InlineMessage.Position.Header ? parent.height - 1 : 0
++            color: Qt.tint(Platform.Theme.backgroundColor, Qt.alpha(root.__color, 0.40))
+         }
+     }
+ }
+diff --git a/org/kde/kirigami/controls/ListSectionHeader.qml b/org/kde/kirigami/controls/ListSectionHeader.qml
+index fc576df..1bde670 100644
+--- a/org/kde/kirigami/controls/ListSectionHeader.qml
++++ b/org/kde/kirigami/controls/ListSectionHeader.qml
+@@ -62,14 +62,16 @@ QQC2.ItemDelegate {
+     activeFocusOnTab: false
+ 
+     icon {
+-        width: Platform.Units.iconSizes.smallMedium
+-        height: Platform.Units.iconSizes.smallMedium
++        width: Platform.Units.iconSizes.small
++        height: Platform.Units.iconSizes.small
+     }
+ 
+     // we do not need a background
+     background: Item {}
+ 
+-    topPadding: Platform.Units.largeSpacing + Platform.Units.smallSpacing
++    // the words stand where the words of the lines below them begin
++    topPadding: 14
++    bottomPadding: 4
+ 
+     Accessible.role: Accessible.Heading
+ 
+@@ -86,24 +88,18 @@ QQC2.ItemDelegate {
+             visible: valid
+         }
+         KC.Heading {
+-            Layout.maximumWidth: rowLayout.width
++            Layout.fillWidth: true
+             Layout.alignment: Qt.AlignVCenter
+ 
+-            opacity: 0.75
++            color: Platform.Theme.disabledTextColor
+             level: 5
+             type: KC.Heading.Primary
+             text: listSection.text
+             elide: Text.ElideRight
+ 
+-            // we override the Primary type's font weight (DemiBold) for Bold for contrast with small text
+-            font.weight: Font.Bold
+-
+-            Accessible.ignored: true
+-        }
++            font.pointSize: Platform.Theme.smallFont.pointSize
++            font.weight: Font.DemiBold
+ 
+-        Primitives.Separator {
+-            Layout.fillWidth: true
+-            Layout.alignment: Qt.AlignVCenter
+             Accessible.ignored: true
+         }
+     }
+diff --git a/org/kde/kirigami/controls/NavigationTabButton.qml b/org/kde/kirigami/controls/NavigationTabButton.qml
+index f04137f..b5e6b2a 100644
+--- a/org/kde/kirigami/controls/NavigationTabButton.qml
++++ b/org/kde/kirigami/controls/NavigationTabButton.qml
+@@ -20,10 +20,10 @@ KT.NavigationTabButton {
+     readonly property color __foregroundColor: Platform.Theme.textColor
+     readonly property color __highlightForegroundColor: Platform.Theme.textColor
+ 
+-    readonly property color __pressedColor: Qt.alpha(Platform.Theme.highlightColor, 0.3)
+-    readonly property color __hoverSelectColor: Qt.alpha(Platform.Theme.highlightColor, 0.2)
++    readonly property color __pressedColor: Qt.alpha(Platform.Theme.textColor, 0.17)
++    readonly property color __hoverSelectColor: Qt.alpha(Platform.Theme.textColor, checked ? 0.1 : 0.075)
+     readonly property color __borderColor: Platform.Theme.highlightColor
+-    readonly property color __selectedOutlineBorderColor: Qt.alpha(__borderColor, 0.5)
++    readonly property color __selectedOutlineBorderColor: __borderColor
+ 
+     readonly property real __verticalMargins: (display === T.AbstractButton.TextBesideIcon) ? Platform.Units.largeSpacing : 0
+ 
+@@ -67,7 +67,7 @@ KT.NavigationTabButton {
+             color: 'transparent'
+ 
+             border.color: control.visualFocus ? control.__selectedOutlineBorderColor : "transparent"
+-            border.width: 3
++            border.width: 2
+         }
+ 
+         Rectangle {
+@@ -77,11 +77,7 @@ KT.NavigationTabButton {
+             radius: Platform.Units.cornerRadius
+             color: control.down ? control.__pressedColor : (control.checked || control.hovered ? control.__hoverSelectColor : "transparent")
+ 
+-            border.color: (control.checked || control.down) ? control.__borderColor : color
+-            border.width: 1
+-
+             Behavior on color { ColorAnimation { duration: Platform.Units.shortDuration } }
+-            Behavior on border.color { ColorAnimation { duration: Platform.Units.shortDuration } }
+         }
+     }
+ 
+diff --git a/org/kde/kirigami/controls/private/DefaultCardBackground.qml b/org/kde/kirigami/controls/private/DefaultCardBackground.qml
+index 069d92f..a379106 100644
+--- a/org/kde/kirigami/controls/private/DefaultCardBackground.qml
++++ b/org/kde/kirigami/controls/private/DefaultCardBackground.qml
+@@ -47,7 +47,7 @@ Primitives.ShadowedRectangle {
+      */
+     property color pressedColor: Platform.ColorUtils.tintWithAlpha(
+                                      defaultColor,
+-                                     Platform.Theme.highlightColor, 0.3)
++                                     Platform.Theme.textColor, 0.17)
+ 
+     /*!
+       \brief This property holds the color displayed when a hover event is triggered.
+@@ -55,7 +55,7 @@ Primitives.ShadowedRectangle {
+      */
+     property color hoverColor: Platform.ColorUtils.tintWithAlpha(
+                                    defaultColor,
+-                                   Platform.Theme.highlightColor, 0.1)
++                                   Platform.Theme.textColor, 0.075)
+ 
+     /*!
+       \brief This property holds the border width which is displayed at the edge of DefaultCardBackground.
+@@ -67,7 +67,7 @@ Primitives.ShadowedRectangle {
+     /*!
+       \brief This property holds the border color which is displayed at the edge of DefaultCardBackground.
+      */
+-    property color borderColor: Platform.ColorUtils.linearInterpolation(Platform.Theme.backgroundColor, Platform.Theme.textColor, Platform.Theme.frameContrast)
++    property color borderColor: Platform.ColorUtils.linearInterpolation(Platform.Theme.backgroundColor, Platform.Theme.textColor, 0.1)
+ 
+ //END properties
+ 
+@@ -81,30 +81,10 @@ Primitives.ShadowedRectangle {
+         return root.defaultColor
+     }
+ 
+-    radius: Platform.Units.cornerRadius
++    radius: 8
+ 
+     border {
+         width: root.borderWidth
+         color: root.borderColor
+     }
+-    shadow {
+-        size: Platform.Units.gridUnit
+-        color: Qt.rgba(0, 0, 0, 0.05)
+-        yOffset: 2
+-    }
+-
+-    // basic drop shadow
+-    Rectangle {
+-        anchors.left: parent.left
+-        anchors.right: parent.right
+-        anchors.top: parent.top
+-        anchors.topMargin: Math.round(Platform.Units.smallSpacing / 4)
+-
+-        radius: root.radius
+-        height: root.height
+-        color: Qt.darker(Qt.rgba(Platform.Theme.backgroundColor.r, Platform.Theme.backgroundColor.g, Platform.Theme.backgroundColor.b, 0.6), 1.1)
+-        visible: !root.clickFeedback || !(root.parent as KT.AbstractCard)?.down
+-
+-        z: -1
+-    }
+ }
+diff --git a/org/kde/kirigami/forms/private/flat/FormGroup.qml b/org/kde/kirigami/forms/private/flat/FormGroup.qml
+index 6d5dbf6..08f871c 100644
+--- a/org/kde/kirigami/forms/private/flat/FormGroup.qml
++++ b/org/kde/kirigami/forms/private/flat/FormGroup.qml
+@@ -38,7 +38,6 @@ FT.FormGroup {
+         Primitives.Separator {
+             visible: root.parent?.visibleChildren[0] !== root && root.title.length === 0
+             Layout.fillWidth: true
+-            Layout.margins: Platform.Units.largeSpacing
+             Layout.topMargin: root.__formSpacing
+             Layout.bottomMargin: root.__formSpacing
+         }

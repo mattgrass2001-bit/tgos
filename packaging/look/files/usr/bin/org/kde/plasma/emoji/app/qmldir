@@ -1,0 +1,3 @@
+# KDE's program for emoji (/usr/bin/plasma-emojier) has its own QML files inside. Qt looks in the folder of a program first, so this one stands before them
+module org.kde.plasma.emoji.app
+Emojier 254.0 Emojier.qml

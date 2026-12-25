@@ -1,0 +1,195 @@
+
+/* ---- The measures. They are those of every other window of TGOS (packaging/look/README.md). libadwaita's own numbers stay where they differ by a percent. */
+
+/* Edges and what can't be used. Somebody who asked for more contrast keeps the stronger ones of libadwaita */
+@media (prefers-contrast: no-preference) {
+  :root { --border-opacity: 10%; --disabled-opacity: 45%; }
+}
+
+/* Windows, questions and menus: 12, one soft shadow straight down, an edge of 1 in the text's color. The same numbers as in the frame of every other window
+   (build/frame/frame.cpp); this file counts more than libadwaita's whatever the selector is, so every state stands here */
+window.csd { border-radius: 12px; outline: none; box-shadow: 0 8px 36px color-mix(in srgb, black var(--tgos-shadow), transparent), 0 0 0 1px alpha(currentColor, 0.1); transition: box-shadow 100ms; }
+window.csd:backdrop { box-shadow: 0 8px 36px color-mix(in srgb, black var(--tgos-shadow-behind), transparent), 0 0 0 1px alpha(currentColor, 0.1); }
+window.csd.tiled, window.csd.tiled-top, window.csd.tiled-left, window.csd.tiled-right, window.csd.tiled-bottom,
+window.csd.tiled:backdrop, window.csd.tiled-top:backdrop, window.csd.tiled-left:backdrop, window.csd.tiled-right:backdrop, window.csd.tiled-bottom:backdrop { border-radius: 0; box-shadow: 0 0 0 1px alpha(currentColor, 0.1); }
+window.csd.maximized, window.csd.fullscreen, window.csd.maximized:backdrop, window.csd.fullscreen:backdrop { border-radius: 0; box-shadow: none; }
+
+/* The bar of a window is 40 high, its buttons 32 and 4 from the edge: plain signs until the pointer is on them. Without the keyboard signs and title are gray */
+headerbar, window:not(.ssd-frame) > headerbar.titlebar, window:not(.ssd-frame) > .titlebar headerbar { min-height: 40px; }
+headerbar > windowhandle > box { padding: 4px; }
+headerbar:backdrop > windowhandle { filter: none; }
+headerbar:backdrop .title, headerbar:backdrop windowcontrols { color: var(--tgos-muted); }
+windowcontrols { border-spacing: 2px; }
+windowcontrols > button { min-width: 32px; min-height: 32px; padding: 0; border-radius: 8px; }
+windowcontrols > button > image { min-width: 16px; min-height: 16px; padding: 8px; border-radius: 8px; background: none; box-shadow: none; transition: background 100ms cubic-bezier(0.33, 1, 0.68, 1); }
+windowcontrols > button:hover > image { background: alpha(currentColor, 0.075); }
+windowcontrols > button:active > image { background: alpha(currentColor, 0.17); transition: none; }
+windowcontrols > button.close:hover > image { background: var(--error-color); color: var(--window-bg-color); }
+windowcontrols > button.close:active > image { background: alpha(var(--error-color), 0.75); color: var(--window-bg-color); }
+
+floating-sheet > sheet, dialog-host > dialog.alert sheet, window.messagedialog.csd, window.dialog-window.alert.csd { border-radius: 12px; }
+floating-sheet > sheet { box-shadow: 0 8px 36px color-mix(in srgb, black var(--tgos-shadow), transparent), 0 0 0 1px alpha(currentColor, 0.1); }
+popover > contents, popover.menu popover.menu > contents { border-radius: 12px; box-shadow: 0 8px 24px alpha(black, 0.18), 0 0 0 1px alpha(currentColor, 0.1); }
+popover.menu > contents > stack > box, popover.menu > contents > scrolledwindow > viewport > stack > box { padding: 4px; }
+popover.menu separator { margin: 4px 6px; }
+popover.menu modelbutton, popover.menu list > row, popover.menu listview > row { border-radius: 8px; padding: 0 10px; min-height: 32px; box-shadow: none; }
+popover.menu contents > list, popover.menu contents > listview, popover.menu scrolledwindow > viewport > list, popover.menu scrolledwindow > listview { padding: 4px 0; }
+popover.menu contents > list > row, popover.menu contents > listview > row, popover.menu scrolledwindow > viewport > list > row, popover.menu scrolledwindow > listview > row { margin: 0 4px; }
+tooltip { border-radius: 8px; padding: 6px 10px; }
+tooltip.background { background-color: @popover_bg_color; color: @popover_fg_color; border: 1px solid alpha(currentColor, 0.1); }
+toast { border-radius: 12px; background: @popover_bg_color; color: @popover_fg_color; box-shadow: 0 8px 24px alpha(black, 0.18), 0 0 0 1px alpha(currentColor, 0.1); }
+
+/* What is pressed: 32 high, corners of 8, never a pill. It answers in the next picture and lets go in 100 ms */
+button { min-height: 24px; padding: 4px 10px; border-radius: 8px; font-weight: 400; transition: background 100ms cubic-bezier(0.33, 1, 0.68, 1), outline-color 100ms; }
+button:active, toggle-group > toggle:active, row:active, modelbutton:active, switch:active, check:active, radio:active, tab:active { transition: none; }
+button.image-button, menubutton.image-button > button { min-width: 24px; padding-left: 4px; padding-right: 4px; }
+button.pill, menubutton.pill > button { padding: 6px 16px; }
+button.suggested-action, button.destructive-action, menubutton.suggested-action > button, splitbutton.suggested-action > button { font-weight: 600; }
+button.link { padding: 4px 0; }
+button.link > label, link { text-decoration: none; }
+button.link:hover > label, link:hover { text-decoration: underline; }
+buttoncontent > box > label { font-weight: inherit; }
+splitbutton, menubutton.suggested-action, menubutton.opaque, menubutton.suggested-action.circular, menubutton.suggested-action.pill, menubutton.opaque.circular, menubutton.opaque.pill { border-radius: 8px; }
+splitbutton > button:dir(ltr), splitbutton > menubutton > button:dir(rtl) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+splitbutton > button:dir(rtl), splitbutton > menubutton > button:dir(ltr) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.linked:not(.vertical) > button:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.linked:not(.vertical) > button:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* libadwaita puts 12 between the buttons of a question itself; each one 3 wider at its sides makes 6 of them, and 16 around */
+window.messagedialog .response-area, dialog.alert .response-area { padding: 8px 19px 16px; }
+window.messagedialog .response-area > button, dialog.alert .response-area > button { min-height: 28px; margin: 0 -3px; padding: 4px 16px; border-radius: 8px; }
+
+/* A choice of a few: one ground with 8, the chosen one 4 inside it */
+toggle-group, toggle-group.round { border-radius: 8px; padding: 4px; background: alpha(currentColor, 0.07); box-shadow: none; }
+toggle-group > toggle, toggle-group.round > toggle, toggle-group.huge > toggle { min-height: 24px; padding: 0 10px; border-radius: 4px; font-weight: 400; transition: background 100ms cubic-bezier(0.33, 1, 0.68, 1); }
+toggle-group > toggle:checked { box-shadow: 0 0 0 1px alpha(currentColor, 0.1); font-weight: 600; }
+toggle-group > separator { opacity: 0; }
+tabbar tabbox > tabboxchild, tabbar tab { border-radius: 8px; }
+
+/* What is typed into: the ring stands inside the edge */
+entry, spinbutton { min-height: 32px; padding-left: 10px; padding-right: 10px; border-radius: 8px; background-color: alpha(currentColor, 0.07); box-shadow: inset 0 0 0 1px alpha(currentColor, 0.14); transition: outline-color 100ms; }
+entry:focus-within, spinbutton:focus-within { box-shadow: none; outline: 2px solid @accent_bg_color; outline-offset: -2px; }
+entry.flat, entry.flat:focus-within, spinbutton.flat, spinbutton.flat:focus-within, row.spin spinbutton, row.spin spinbutton:focus-within { min-height: 0; background: none; box-shadow: none; outline: none; }
+
+/* A switch is 34 by 20 with a knob of 16; a slider's knob is 16 on a track of 4 */
+switch { padding: 3px; border-radius: 10px; background-color: alpha(currentColor, 0.28); transition: background 100ms cubic-bezier(0.33, 1, 0.68, 1); }
+switch:checked { background-color: @accent_bg_color; }
+switch > image { -gtk-icon-size: 10px; }
+switch > slider { min-width: 14px; min-height: 14px; background-color: white; box-shadow: 0 0 0 1px white, 0 1px 3px 1px alpha(black, 0.2); }
+scale { padding: 8px 10px; }
+scale > trough, progressbar.horizontal > trough, progressbar.horizontal > trough > progress { min-height: 4px; }
+scale > trough, progressbar > trough { background-color: alpha(currentColor, 0.2); box-shadow: none; }
+scale > trough > slider { min-width: 16px; min-height: 16px; margin: -6px; background-color: white; box-shadow: 0 0 0 1px alpha(black, 0.18); }
+check, radio { min-width: 14px; min-height: 14px; padding: 2px; }
+check { border-radius: 4px; }
+check:not(:checked):not(:indeterminate), radio:not(:checked):not(:indeterminate) { box-shadow: inset 0 0 0 1px alpha(currentColor, 0.3); }
+
+/* Lists: at the side the chosen line is gray, in a table blue. A group of lines is a card without a shadow */
+.navigation-sidebar > row { min-height: 32px; padding: 0 10px; margin: 0 8px 2px; border-radius: 8px; box-shadow: none; }
+sidebar .navigation-sidebar > row > box { min-height: 24px; padding: 4px 0; }
+.navigation-sidebar > row.activatable:selected { background-color: alpha(currentColor, 0.1); box-shadow: none; }
+list:not(.navigation-sidebar) > row:selected, listview.view > row:selected, columnview.view > listview > row:selected { background-color: alpha(@accent_bg_color, 0.22); box-shadow: none; }
+list.boxed-list > row, list.content > row, list.boxed-list-separate > row, row.expander list.nested > row { padding: 0; }
+row > box.header { min-height: 39px; margin-left: 12px; margin-right: 12px; }                /* the line below it makes it 40, and 52 with a second row of text */
+row > box.header > box.title { margin-top: 8px; margin-bottom: 8px; }
+.card, list.boxed-list, list.content, list.boxed-list-separate > row { border-radius: 8px; box-shadow: 0 0 0 1px alpha(currentColor, 0.1); }
+list.boxed-list > row:first-child, list.content > row:first-child, list.boxed-list-separate > row.expander row.header { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+list.boxed-list > row:last-child, list.content > row:last-child { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+list.boxed-list-separate > row { margin-bottom: 8px; }
+row.activatable, .card.activatable, button.card { transition: background 100ms cubic-bezier(0.33, 1, 0.68, 1); }
+scrollbar > range > trough > slider { min-width: 8px; min-height: 8px; background-color: alpha(currentColor, 0.35); }
+scrollbar.overlay-indicator:not(.hovering) > range > trough > slider { min-width: 4px; min-height: 4px; }
+scrollbar.overlay-indicator.hovering > range > trough { background: none; }
+
+/* Letters: two weights. The name of a page 1.35 times the text, everything else that is a title at its size. Muted words have the second gray and full strength */
+.title-1, .title-2, .title-3, .large-title, statuspage > scrolledwindow > viewport > box > clamp > box > box > .title { font-size: 135%; font-weight: 600; }
+.title-4, .heading, listview > header, row.button .title, headerbar .title, windowtitle .title, popover.menu label.title { font-size: 100%; font-weight: 600; }
+.caption, .caption-heading, columnview > header > button > box, treeview.view > header > button > box, row label.subtitle, headerbar .subtitle, windowtitle .subtitle { font-size: 90%; }
+.caption-heading, columnview > header > button > box, treeview.view > header > button > box { font-weight: 600; }
+dialog.alert .title-2, dialog.alert .title-4, window.messagedialog .title-2, window.messagedialog .title-4 { font-size: 100%; }
+.dimmed, .dim-label, row label.subtitle, scale > value, progressbar > text, entry > text > placeholder, .search-box > text placeholder { opacity: 1; color: var(--tgos-muted); }
+.suggested-action .dimmed, .suggested-action .dim-label { color: inherit; }
+banner > revealer > widget { background-color: alpha(currentColor, 0.07); }
+banner > revealer > widget label { font-weight: 400; }
+
+/* Words of the store: its check mark and small tags are quiet, its colorful category tiles are cards like the rest */
+.verified { color: var(--tgos-muted); }
+.search-box { border-radius: 8px; padding: 0 10px; background-color: alpha(currentColor, 0.07); box-shadow: inset 0 0 0 1px alpha(currentColor, 0.14); }
+.search-box:focus-within { box-shadow: none; outline: 2px solid @accent_bg_color; outline-offset: -2px; }
+.lozenge, .circular-lozenge, .lozenge-ring-button, .medium-pill { border-radius: 8px; font-weight: 600; }
+.small-pill, .installed-pill, .origin-rounded-box, .circular-download-pill { border-radius: 4px; font-weight: 400; }
+.screenshot, .osd-box, .flathub-page-section, .header-osd box.horizontal { border-radius: 8px; }
+.search-grid > child { border-radius: 8px; }
+.stats-value { font-size: 135%; font-weight: 600; }
+.sp-section-title { font-size: 135%; font-weight: 600; }
+.category-tile, .category-tile:hover, .category-tile:active { font-size: 100%; font-weight: 600; text-shadow: none; padding: 0 16px; color: @card_fg_color; background: none; background-color: @card_bg_color; }
+.category-tile:hover { background-image: image(alpha(currentColor, 0.075)); }
+.category-tile:active { background-image: image(alpha(currentColor, 0.17)); }
+
+/* The same store (Bazaar 0.10.0), page by page. Its classes and nodes stand in its own style sheet and .ui files */
+/* Words that can be selected get the place of the keyboard when a page opens, and then all of them stood in blue */
+curated-list-view label > selection, .app-title > selection { background: none; color: inherit; }
+
+/* Pictures of other makers keep their colors, the ground below them is ours */
+featured-tile { background: @card_bg_color; color: @card_fg_color; border-radius: 8px; box-shadow: 0 0 0 1px alpha(currentColor, 0.1); }
+.flathub-page-section > overlay > button, .featured-carousel button { color: @card_fg_color; }
+.rich-screenshot-box > box { background-color: @card_bg_color; box-shadow: 0 0 0 12px @card_bg_color; }
+.sp-section { background: none; background-color: alpha(currentColor, 0.04); }
+/* its picture of 256 leaves the place to its words */
+.sp-section-image { opacity: 0; margin-top: -128px; margin-bottom: -128px; }
+.sp-section .card { background-color: @card_bg_color; box-shadow: 0 0 0 1px alpha(currentColor, 0.1); }
+.screenshot-carousel.frame { border: none; }
+.carousel-box { background: none; }
+/* the program paints the color of the maker here by itself; the box on top of it covers it */
+.screenshot-carousel > overlay { background-color: @window_bg_color; }
+/* the sign of KDE is white, for the blue tile that it had */
+@media (prefers-color-scheme: light) { .category-tile.category-kde image { -gtk-icon-filter: brightness(0) opacity(0.65); } }
+.icon-dropshadow { -gtk-icon-shadow: none; }
+
+/* The row of facts about a program: one gray, a number at the size of a title, a sign in color only where it warns */
+.lozenge, .lozenge.small, .circular-lozenge, .circular-lozenge.large { min-height: 24px; padding: 4px 10px; font-size: 100%; color: inherit; background: none; background-color: alpha(currentColor, 0.07); }
+.circular-lozenge.large { min-height: 32px; font-size: 135%; }
+/* this one is asked for at 56, all others at 16 */
+.lozenge .wide-image, .wide-image { margin: -20px; -gtk-icon-transform: scale(0.2857); }
+button.context-tile { border-radius: 8px; }
+button.context-tile:hover .lozenge { background-color: alpha(currentColor, 0.12); }
+button.context-tile:active .lozenge { background-color: alpha(currentColor, 0.17); }
+.context-tile-text { font-size: 100%; font-weight: 400; }
+.green > .lozenge image, .circular-lozenge.green { color: var(--success-color); }
+.orange > .lozenge image, .circular-lozenge.yellow, .circular-lozenge.orange { color: var(--warning-color); }
+.red > .lozenge image, .circular-lozenge.red { color: var(--error-color); }
+.circular-lozenge.green, .circular-lozenge.yellow, .circular-lozenge.orange, .circular-lozenge.red { background-color: alpha(@window_fg_color, 0.07); }
+
+/* A page has one blue button, the one that installs or opens. To give money and to remember a program are buttons like others */
+.support, .favorite { --accent-bg-color: @accent_bg_color; --accent-fg-color: @accent_fg_color; --accent-color: @accent_color; }
+button.small-pill { min-height: 24px; padding: 4px 10px; border-radius: 8px; }
+button.suggested-action.support, button.suggested-action.favorite { color: inherit; background-color: alpha(currentColor, 0.09); font-weight: 400; }
+button.flat.suggested-action.support { background-color: transparent; }
+button.suggested-action.support:hover, button.suggested-action.favorite:hover { background-color: alpha(currentColor, 0.15); }
+button.suggested-action.support:active, button.suggested-action.favorite:active { background-color: alpha(currentColor, 0.22); }
+/* While a program is fetched, the program draws its progress around this button, always in half height: the button takes that shape and grows by the four pixels to that line */
+widget > stack > button.pill:not(.suggested-action) { border-radius: 16px; box-shadow: 0 0 0 4px alpha(currentColor, 0.09); }
+widget > stack > button.pill:not(.suggested-action):hover { box-shadow: 0 0 0 4px alpha(currentColor, 0.15); }
+widget > stack > button.pill:not(.suggested-action):active { box-shadow: 0 0 0 4px alpha(currentColor, 0.22); }
+.app-developer link { color: inherit; }
+.installed-pill, .sp-section .installed-pill { color: var(--tgos-muted); background-color: alpha(currentColor, 0.1); }
+.small-pill.dimmed, .small-pill.error, .colored, .card.colored { background-color: alpha(currentColor, 0.07); color: inherit; }
+.small-pill.error { color: var(--error-color); }
+.search-pill, .installed-size, .transaction-tile-title { font-size: 100%; font-weight: 400; }
+.installed-size { font-size: 90%; }
+.user-data-list-view .caption-heading { font-weight: 400; color: var(--tgos-muted); }
+.origin-title, .origin-rounded-box label { text-transform: none; }
+
+/* Lists of programs stand in the same line as the words above them */
+.installed-list-view > row, .full-view-addons > row, .user-data-list-view > row, .transaction-list-view row { min-height: 0; margin: 0 4px 8px; padding: 0; }
+.full-view-addons > row { margin: 0 0 8px; }
+.operations { border-radius: 0 0 8px 8px; background-color: alpha(currentColor, 0.04); }
+
+/* What a page says when it has nothing to show, and the page that asks for a donation */
+statuspage > scrolledwindow > viewport > box > clamp > box > .icon { -gtk-icon-size: 48px; color: var(--tgos-muted); opacity: 1; }
+.bz-donations-dialog { background: @dialog_bg_color; color: @dialog_fg_color; }
+.bz-donations-dialog button:focus { outline-color: alpha(@accent_color, 0.5); }
+
+/* Words of the security dashboard, whose own sizes and weights are from before the look */
+.tgos-hero-title, .tgos-verdict-label { font-size: 135%; font-weight: 600; }
+.tgos-tile-title { font-weight: 600; }
+.tgos-badge, .tgos-prov { border-radius: 4px; font-size: 90%; font-weight: 600; letter-spacing: 0; }
