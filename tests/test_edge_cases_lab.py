@@ -2678,7 +2678,7 @@ class WaysIn:
     def __init__(self, v, monkeypatch, *lacks):
         self.v, self.lacks, self.shows, self.start, self.greeter = v, lacks, (1280, 800), 1, 100
         self.said, self.at, self.who, self.front, self.inside = {"sign-in": [], "lock": [], "power": []}, "sign-in", "tgos", "tgos", []
-        self.ends = ":"
+        self.ends, self.lost, self.moves, self.wallets, self.wallet = ":", False, 0, {}, False
         self.gone, self.hung, self.wrong, self.letters, self.password, self.keyboard, self.asked, self.rounds, self.old, self.language = False, False, 0, "", {}, False, "", 0, "", "en_US"
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
@@ -2686,7 +2686,13 @@ class WaysIn:
         monkeypatch.setattr(v, "click", self.click)
         monkeypatch.setattr(v, "start", lambda *a, **kw: self.turned_on())
         monkeypatch.setattr(ec, "typed", lambda v, text: self.types(text))
-        monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.types("") if names == ("ret",) else None)
+        monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.presses(*names))
+
+    def presses(self, *names):
+        if names == ("ret",):
+            self.types("")
+        elif names == ("shift",) and self.at == "locked" and self.who == "lab-free" and "a lock that waits" in self.lacks:
+            self.at = "desktop"
 
     def size(self, width, height):
         self.shows = (1920, 1080) if "four screens" in self.lacks and height > 1920 else (width, height)
@@ -2703,7 +2709,11 @@ class WaysIn:
             self.at, self.greeter, self.keyboard, self.asked = "sign-in", self.greeter + 1, False, ""
 
     def click(self, x, y):
-        if (x, y) == (1828, 1030):
+        if (x, y) in ((960, 762), (640, 565)):
+            if self.who != "lab-open" or "a button" not in self.lacks:
+                self.types("")
+                self.lost = "a field after the button" in self.lacks and self.at == "sign-in"
+        elif (x, y) == (1828, 1030):
             self.keyboard = not self.keyboard and "the keys on the screen" not in self.lacks
         elif (x, y) == (1348, 1036):
             self.keyboard = "keys that go away" in self.lacks
@@ -2715,9 +2725,12 @@ class WaysIn:
                 self.start += 1
 
     def types(self, text):
+        self.moves += 2 * len(text) + 2
+        if self.at in ("sign-in", "locked") and text != ec.PASSWORD and f"a refusal of {text or 'nothing'}: {self.at}" in self.lacks:
+            text = ec.PASSWORD
         if self.asked == "restart" and "a restart with Return" not in self.lacks:
             self.start, self.asked = self.start + 1, ""
-        right = {"lab-open": "", "lab-free": ""}.get(self.who, self.password.get(self.who, ec.PASSWORD))
+        right = self.password.get(self.who, {"lab-open": "", "lab-free": "", "lab-bare": ""}.get(self.who, ec.PASSWORD))
         if self.at == "sign-in" and self.asked == "question":
             self.asked = ""
         elif self.at == "sign-in" and "a first try" in self.lacks and self.greeter == 106:
@@ -2728,16 +2741,19 @@ class WaysIn:
                 return self.comes("sign-in")
             if "the lab's own hook" not in self.lacks and (self.ends == "exit 63" or self.ends != ":" and "a desktop after a late signal" in self.lacks):
                 return None if "a screen after a desktop that ended" in self.lacks else self.comes("sign-in")
-            if self.hung or self.gone and "KDE's page" in self.lacks:
+            if self.hung or self.lost or self.gone and "KDE's page" in self.lacks:
                 return
-            if (text.translate(str.maketrans("yz", "zy")) if german else text) == right and "in" not in self.lacks:
+            if ((text.translate(str.maketrans("yz", "zy")) if german else text) == right or right == "") and "in" not in self.lacks:
                 self.at = "desktop"
                 self.inside.append(self.who)
+                self.wallet = bool(text) and self.wallets.setdefault(self.who, text) == text and "a wallet that opens" not in self.lacks or "a wallet that is shut" in self.lacks
             else:
                 self.wrong += 1
         elif self.at == "locked" and text == right:
             self.rounds += 1
-            if not ("a lock that opens" in self.lacks and self.rounds == 7):
+            if "all keys" in self.lacks and self.rounds == 7 or "keys, again and again" in self.lacks and self.rounds % 2:
+                self.moves -= 9
+            elif not ("a lock that opens" in self.lacks and self.rounds == 7):
                 self.at = "desktop"
 
     def ssh(self, command):
@@ -2749,6 +2765,14 @@ class WaysIn:
         if "lab-pace.log | tail" in command:
             after = (30, 60, 380) if self.gone else (30, 440) if "a smooth lock" in self.lacks else (30, 50, 150, 170, 190, 210)
             return 0, "\n".join(f"[01:02:{3 + ms / 1000:09.6f}] {{Default Queue}} {what}" for ms, what in ((0, "wl_keyboard#30.key(6, 52, 42, 1)"), *((ms, "-> wl_surface#24.commit()") for ms in after)))
+        if "org.freedesktop.Secret.Collection Locked" in command:
+            return 0, f"b {str(not self.wallet).lower()}"
+        if "org.tgos.SignIn Wallet" in command:
+            return 0, f's "{"yes" if self.who in self.wallets or "a word on the wallet" in self.lacks else "no"}"'
+        if command == ec.WHO_HAS_ONE:
+            return 0, "tgos NP i 2\nlab-open NP i 2" if "a word on who has a password" in self.lacks else "tgos P i 0\nlab-open NP i 2\nroot P"
+        if command == "sudo base64 -w0 /run/lab-keys":
+            return 0, base64.b64encode(b"".join(struct.pack("qqHHi", 0, 0, *one) for n in range(self.moves) for one in ((4, 4, 458782), (1, 2, n % 2), (0, 0, 0)))).decode()
         if command == ec.HAS_ENDED:
             return 0, str(int(self.ends != ":" and "the lab's own hook" not in self.lacks))
         if "lab-ends" in command:
@@ -2788,6 +2812,8 @@ class WaysIn:
             return 0, f"b {str(self.keyboard).lower()}"
         elif "authentication failure" in command:
             return 0, "\n".join(["Dec 25 plasmalogin-helper: pam_unix(plasmalogin:auth): authentication failure"] * self.wrong)
+        elif "'lab-open:" in command:
+            self.password["lab-open"] = ec.PASSWORD
         elif "chpasswd" in command and "zyzzyva9" in command:
             self.password["tgos"], self.letters = "zyzzyva9", "" if "a word about the letters" in self.lacks else "de"
         elif "chage -d 0" in command:
@@ -2833,19 +2859,27 @@ class WaysIn:
         return 0, ""
 
 
+SHUT, WALLET = "an-empty-or-a-wrong-password", "the-wallet-and-the-sign-in"
 IN, FAILS, TWO, CARDS = "the-sign-in-and-the-lock", "a-sign-in-or-a-lock-that-fails", "the-sign-in-with-two-screens", "the-sign-in-with-two-graphics-cards"
 
 
 @pytest.mark.parametrize("name, lacks, said", [
     (IN, "the page sign-in", "after the start the sign-in screen has TGOS's page"), (IN, "the page lock", "the lock is TGOS's page"), (IN, "four screens", "the screen has 3840x2160 points"),
     (IN, "the keys on the screen", "the button shows the keys"), (IN, "keys that go away", "and they go away again"), (IN, "in", "the right one opens the desktop"), (IN, "a lock that opens", "with the first password 19 times of 20"),
+    (IN, "keys, again and again", "with the first password"),
     (IN, "the question", "Restart asks first while somebody else is signed in"), (IN, "a word about the letters", "the account has told the sign-in screen its keyboard layout"),
     (IN, "the letters", "a password that was set with a German keyboard opens the desktop"), (IN, "SELinux's yes", "SELinux refused nothing"), (IN, "a clean page", "nothing to complain of"),
-    (IN, "a program that stays", "nothing has crashed"), (FAILS, "a way back", "the sign-in screen has KDE's own page: no page"), (FAILS, "KDE's page", "the password opens the desktop there"),
+    (IN, "a program that stays", "nothing has crashed"), (IN, "a button", "whose password was taken away has a button"), (IN, "a lock that waits", "the lock stays when a key wakes it"),
+    (IN, "a field after the button", "the button opens nothing: the field comes"), (FAILS, "a way back", "the sign-in screen has KDE's own page: no page"), (FAILS, "KDE's page", "the password opens the desktop there"),
     (FAILS, "a lock that stays", "the PC stays locked"), (FAILS, "a new sign-in", "and there is a new one"), (FAILS, "a new sign-in", "it crashes again and again"), (FAILS, "a new sign-in", "its KWin crashes"),
     (FAILS, "an end of the waiting", "a password check never answers"), (FAILS, "a quick lock", "TGOS's lock stands after 4000 ms"), (FAILS, "a smooth lock", "the longest wait for one is 410 ms"),
     (FAILS, "KDE's page after a crash", "the new one has KDE's own page"), (IN, "the language", "the page comes with de_DE"), (TWO, "a restart with Return", "Restart on TGOS's page restarts the PC"),
     (FAILS, "a desktop after a late signal", "the kernel says late"), (FAILS, "the lab's own hook", "the kernel says late"), (FAILS, "a screen after a desktop that ended", "a desktop ends at once"),
+    (SHUT, "a refusal of nothing: sign-in", "the sign-in (the page stands): Return alone opens nothing"), (SHUT, "a refusal of nothing: locked", "the lock (the page stands): Return alone opens nothing"),
+    (SHUT, "a refusal of 111: sign-in", "the sign-in (KDE's own page): a wrong password opens nothing"), (SHUT, "a refusal of 111: locked", "the lock (KDE's own page): a wrong password opens nothing"),
+    (SHUT, "in", "the password opens the desktop"), (SHUT, "a word on who has a password", "the system knows who has a password"), (SHUT, "the page lock", "the lock (the page stands): Return alone opens nothing"),
+    (WALLET, "a wallet that opens", "a password: the desktop opens, and the wallet is shut"), (WALLET, "a wallet that is shut", "only the button pressed: the desktop opens, and the wallet is open"),
+    (WALLET, "a word on the wallet", 'no wallet: the sign-in screen is told: s "yes"'), (WALLET, "in", "the desktop stays away"), (WALLET, "the page sign-in", "the wallet is open: KDE's own page"),
     (TWO, "a first try", "opens the desktop 7 times of 8"), (CARDS, "in", "opens the desktop 0 times of 8"),
 ])
 def test_a_way_in_that_fails_does_not_pass(name, lacks, said, tmp_path, monkeypatch):
@@ -2854,6 +2888,16 @@ def test_a_way_in_that_fails_does_not_pass(name, lacks, said, tmp_path, monkeypa
     v.disks = WaysIn(v, monkeypatch, lacks)
     ec.CASES[name][0](v)
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+def test_a_round_in_which_the_vm_lost_keys_is_done_once_more(tmp_path, monkeypatch):
+    """QEMU drops keys while its VM stands still. The page never had the password then, and the record says so."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = WaysIn(v, monkeypatch, "all keys")
+    ec.CASES[IN][0](v)
+    said = (tmp_path / "case.txt").read_text()
+    assert "+++ FAILED" not in said and "with the first password 20 times of 20" in said and "round 6: the VM got 13 of 22 moves of the keys" in said
 
 
 def test_no_case_takes_a_name_that_another_one_uses():
@@ -3760,7 +3804,7 @@ def healthy(name, tmp_path, monkeypatch):
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
-               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS), lambda: WaysIn(v, monkeypatch)),
+               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS, SHUT, WALLET), lambda: WaysIn(v, monkeypatch)),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),

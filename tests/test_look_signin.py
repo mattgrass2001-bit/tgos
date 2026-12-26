@@ -239,6 +239,71 @@ def test_a_name_that_is_being_typed_does_not_change_the_letters():
     assert '(typed ? naming ? "" : typedName : person?.name)' in page and "readonly property bool naming: who.activeFocus" in front
 
 
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node, as GitHub's machines have it")
+@pytest.mark.parametrize("what, shows", [
+    ("typed = false, person = {name: 'ana', needsPassword: true}, refused = '', bus = {item: {open: {ben: 'no'}}}", "field"),
+    ("typed = false, person = {name: 'ana', needsPassword: true}, refused = '', bus = {item: {open: {ben: 'yes', ana: 'no'}}}", "button"),
+    ("typed = false, person = {name: 'ana', needsPassword: true}, refused = '', bus = {item: {open: {ana: 'yes'}}}", "both"),
+    ("typed = false, person = {name: 'ana', needsPassword: false}, refused = '', bus = {item: {open: {ana: ''}}}", "both"),
+    ("typed = false, person = {name: 'ana', needsPassword: false}, refused = '', bus = {item: null}", "button"),
+    ("typed = false, person = {name: 'ana', needsPassword: true}, refused = '', bus = {item: null}", "field"),
+    ("typed = false, person = {name: 'ana', needsPassword: false}, refused = 'ana', bus = {item: {open: {ana: 'no'}}}", "field"),
+    ("typed = false, person = {name: 'ana', needsPassword: true}, refused = 'ana', bus = {item: {open: {ana: 'yes'}}}", "field"),
+    ("typed = false, person = {name: 'ana', needsPassword: true}, refused = 'ben', bus = {item: {open: {ana: 'no'}}}", "button"),
+    ("typed = true, person = {name: 'ana', needsPassword: false}, refused = '', bus = {item: {open: {ana: 'yes'}}}", "field"),
+    ("typed = false, person = null, refused = '', bus = {item: {open: {}}}", "field"),
+], ids=["a password", "a password that was taken away", "none, and a wallet", "none, and nobody has said whether there is a wallet", "never had one", "the system says nothing", "the button opened nothing",
+        "the button beside the field opened nothing", "somebody else's button opened nothing", "a typed name", "nobody"])
+def test_without_a_password_there_is_a_button_and_a_field_when_it_is_of_use(what, shows):
+    """An empty field does not say that Return is enough. But a button for somebody who has a password would leave no place to type it, and what is typed opens the wallet of an account without one."""
+    page = (SIGN_IN / "SignIn.qml").read_text()
+    wallet, optional, asks = (re.search(rf"(?m)^    (?:readonly property var )?{name}: (.*)$", page)[1] for name in ("wallet", "optional", "asksSecret"))
+    done = subprocess.run([shutil.which("node"), "-e", f"const {what}; const wallet = {wallet}; const optional = {optional}; const asks = {asks}; console.log(optional && asks ? 'both' : optional ? 'wrong' : asks ? 'field' : 'button')"],
+                          capture_output=True, text=True, timeout=30)
+    assert done.stdout == f"{shows}\n", done.stderr
+    front = (PARTS / "Front.qml").read_text()
+    assert "visible: (!front.asksSecret || front.optional) && front.buttonText" in front and "visible: front.asksSecret\n" in front
+    failed = re.search(r"(?s)function onLoginFailed\(\) \{(.*?)\n        \}", page)[1]
+    assert failed.index("page.refused = page.person?.name") < failed.index("typing"), "the field comes, and with it the keyboard"
+    assert 'refused = "";' in re.search(r"function choose\(.*", page)[0], "somebody else, or the same person once more, gets the button again"
+    says = re.search(r"page\.message = (page\.said\.length .*);", failed)[1]
+    for said, gave, text in ("[]", "true", "wrong password"), ("[]", "false", "failed"), ("['locked']", "false", "locked"):
+        done = subprocess.run([shutil.which("node"), "-e", f"const page = {{said: {said}, gave: {gave}, words: {{wrong: 'wrong password'}}, failed: 'failed'}}; console.log({says})"], capture_output=True, text=True, timeout=30)
+        assert done.stdout == f"{text}\n", "nobody hears of a wrong password who typed none"
+    gave = re.search(r"\bgave = (.*);", page)
+    assert gave.start() < page.index("state.handleLoginRequest(")
+    for asks, optional, secret, answer in ("true", "false", "", "true"), ("true", "true", "", "false"), ("true", "true", "x", "true"), ("false", "false", "", "false"):
+        done = subprocess.run([shutil.which("node"), "-e", f"const asksSecret = {asks}, optional = {optional}, secret = '{secret}'; console.log({gave[1]})"], capture_output=True, text=True, timeout=30)
+        assert done.stdout == f"{answer}\n", done.stderr
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+@pytest.mark.parametrize("words, says", [({}, "Login Failed"), ({"Login Failed": "Anmeldung fehlgeschlagen"}, "Anmeldung fehlgeschlagen"), ({"Authentication failure": "Fehler"}, "Fehler")])
+def test_a_button_that_opens_nothing_says_so_in_plain_words(words, says):
+    """KDE's words, the system's where KDE has none in this language, and never the system's in English."""
+    failed = re.search(r"(?m)^ +failed: (.*)", (SIGN_IN / "SignIn.qml").read_text())[1]
+    done = subprocess.run([shutil.which("node"), "-e", f"const has = {json.dumps(words)}, i18nd = (where, text) => has[text] ?? text, Gaps = {{other: (text, english, also) => text === english ? also : text}}; console.log({failed})"],
+                          capture_output=True, text=True, check=True)
+    assert done.stdout.strip() == says
+
+
+def test_a_lock_that_one_press_opens_does_not_ask_for_a_finger():
+    """The check for fingers is ended with the other one, and without an answer from it kscreenlocker says after two seconds that there is a reader."""
+    hint = re.search(r"(?s)\n        hint: (.*?)\n\n", LOCK.read_text())[1]
+    known = "const access = {slowKeysEnabled: false}, authenticator = {authenticatorTypes: 1}, ScreenLocker = {Authenticator: {Fingerprint: 1}}, words = {finger: 'finger'}"
+    for is_open, text in ("true", ""), ("false", "finger"):
+        done = subprocess.run([shutil.which("node"), "-e", f"{known}, root = {{open: {is_open}}}; console.log({hint})"], capture_output=True, text=True, timeout=30)
+        assert done.stdout == f"{text}\n", done.stderr
+
+
+def test_the_sign_in_asks_the_accounts_service_who_has_no_password():
+    """KDE's list looks only into /etc/passwd, and a password that was taken away is empty in /etc/shadow, which the page can't read and must not."""
+    text = (SIGN_IN / "Bus.qml").read_text()
+    assert 'member: "ListCachedUsers"' in text and "Number(person.PasswordMode) === 2" in text and "[String(person.UserName)]: wallet" in text
+    assert re.search(r'"org\.tgos\.SignIn", own => add\(String\(own\.Wallet\)\), \(\) => add\(""\)\)', text), "an account that has never told of a wallet still gets the button"
+    assert "shadow" not in "".join(f.read_text() for f in (SIGN_IN / "SignIn.qml", START, LETTERS))
+
+
 def test_a_password_check_that_never_answers_gets_words_and_an_end():
     page = (SIGN_IN / "SignIn.qml").read_text()
     waits = [(int(ms), what) for ms, what in re.findall(r"Timer \{ interval: (\d+); running: page\.busy && !page\.gone; onTriggered: (.*)", page)]
@@ -263,6 +328,9 @@ NODE = shutil.which("node")
     ("somebody hammers on the keys", {"open": True, "got": ["right"]}),
     ("the pointer goes to another screen after Return", {"open": False, "got": ["right"], "checked": True, "awake": True, "after": False}),
     ("Return on a page that sleeps", {"open": False, "got": [], "awake": True, "field": ""}),
+    ("no password is set", {"open": True, "got": [], "button": True, "early": False}),
+    ("no password is set, and something was sent at once", {"open": True, "got": []}),
+    ("a finger", {"open": True, "got": []}),
     ("letters typed on another screen", {"open": False, "got": [], "awake": [True, False], "field": "ri"}),
 ], ids=lambda x: x if isinstance(x, str) else "")
 def test_the_lock_opens_with_the_right_password_and_only_then(case, wanted):
@@ -369,7 +437,7 @@ def test_the_words_for_a_wrong_password_are_kdes_where_we_have_none():
     front, words = (PARTS / "Front.qml").read_text(), (PARTS / "words.js").read_text()
     assert re.search(r"return ours\.own \? ours : Object\.assign\(ours, \{ wrong: failed", front) and re.search(r"\bown\b", words)
     for page in LOCK, SIGN_IN / "SignIn.qml":
-        assert re.search(r"(?m)^ +failed: (?:Gaps\.other\()?i18nd", page.read_text()), page.name
+        assert re.search(r"(?m)^ +failed: (?:Gaps\.other\()*i18nd", page.read_text()), page.name
 
 
 # --- who may be told apart, and reached
@@ -415,7 +483,8 @@ case "$*" in
 *FindUserById*) echo '{"data":["/u/me"]}' ;;
 *ListCachedUsers*) jq -n --slurpfile u "$USERS" '{data: [[$u[0] | keys_unsorted[] | "/u/" + .]]}' ;;
 *get-property*) for one in "$@"; do case $one in /u/*) who=${one#/u/} ;; esac; done
-  case "$*" in *UserName*) echo "{\\"data\\":\\"$who\\"}" ;; *) jq --arg who "$who" '{data: ($u[0][$who] // "")}' --slurpfile u "$USERS" -n ;; esac ;;
+  case "$*" in *UserName*) echo "{\\"data\\":\\"$who\\"}" ;; *Wallet*) printf '{"data":"%s"}' "$(cat "$USERS.wallet" 2>/dev/null)" ;; *) jq --arg who "$who" '{data: ($u[0][$who] // "")}' --slurpfile u "$USERS" -n ;; esac ;;
+*Wallet*) printf '%s' "${@: -1}" >"$USERS.wallet"; echo told >>"$USERS.told" ;;
 *set-property*) printf '%s' "${@: -1}" >"$USERS.set" ;;
 esac
 """
@@ -479,6 +548,22 @@ def test_the_desktop_tells_its_letters_and_only_when_they_are_new(letters):
     told.unlink()
     letters("tell", says={"me": "de(nodeadkeys),us"})
     assert not told.exists()
+
+
+def test_the_desktop_tells_whether_there_is_a_wallet_and_only_when_that_is_new(letters):
+    """What is typed at the sign-in opens the wallet, also for an account without a password (D-514)."""
+    said, told = letters.folder / "users.json.wallet", letters.folder / "users.json.told"
+    letters("tell")
+    assert said.read_text() == "no"
+    letters("tell")
+    (letters.folder / ".local/share/kwalletd").mkdir(parents=True)
+    (letters.folder / ".local/share/kwalletd/kdewallet.salt").touch()
+    letters("tell")
+    assert said.read_text() == "no" and told.read_text() == "told\n"
+    (letters.folder / ".local/share/kwalletd/kdewallet.kwl").touch()
+    letters("tell")
+    letters("tell")
+    assert said.read_text() == "yes" and told.read_text() == "told\n" * 2
 
 
 def test_everybody_may_write_only_their_own_letters():
@@ -581,7 +666,7 @@ def test_every_language_has_every_word():
     keys = json.loads(re.search(r"const KEYS = (\[.*?\]);", text)[1])
     lines = {m[0]: json.loads(m[1]) for m in re.findall(r"(?m)^    (\w+): (\[.*\]),$", text)}
     assert len(lines) > 20 and "en" in lines and all(len(words) == len(keys) and all(words) for words in lines.values())
-    used = {key for file in PAGES for key in re.findall(r"\bwords\.(\w+)", file.read_text()) if key != "js"}
+    used = {key for file in PAGES for key in re.findall(r"\bwords\.(\w+)", file.read_text()) if key not in ("js", "own")}
     assert used == set(keys)
 
 

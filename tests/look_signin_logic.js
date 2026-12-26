@@ -32,7 +32,7 @@ const Shared = { secret: "", asked: false, sent: false, more: false, early: fals
 let later = [], out = [], screens = [], quit = false;
 const Qt = { callLater: go => later.push(go), quit: () => { quit = true } };
 const check = {
-    prompt: "", promptForSecret: "", hadPrompt: false, inPasswordDelay: false, unlocked: false, passes: ["right"],
+    prompt: "", promptForSecret: "", hadPrompt: false, authenticatorTypes: 0, blank: false, inPasswordDelay: false, unlocked: false, passes: ["right"],
     running: false, pending: false, at: 0, delay: 0, got: [], lost: 0, hangs: 0, silent: false, takes: 2000, now: 0, refused: -9999, quick: 0, off: false,
     startAuthenticating() { if (!this.running && !this.delay && !this.off) { this.running = true; this.at = 0; this.hadPrompt = false; if (this.hangs > 0) { this.hangs-- } else { this.soon = 100 } } },
     stopAuthenticating() { this.running = this.pending = false; this.soon = 0 },
@@ -63,7 +63,10 @@ const check = {
     count() { this.quick = this.now - this.refused < 2000 ? this.quick + 1 : 0; this.off ||= this.quick > 3; this.refused = this.now },
     pass(ms) {
         this.now += ms;
-        if (this.soon && (this.soon -= ms) <= 0) { this.soon = 0; this.ask() }
+        if (this.soon && (this.soon -= ms) <= 0) {
+            this.soon = 0;
+            if (this.blank) { this.running = false; this.hadPrompt = true; tell("onSucceeded") } else { this.ask() }       // the check for fingers has said something, for example that there is no reader
+        }
         if (this.delay && (this.delay -= ms) <= 0) { this.delay = 0; this.inPasswordDelay = false; this.count(); tell("onFailed", 0) }
     },
 };
@@ -142,9 +145,13 @@ const cases = {
     },
     "the pointer goes to another screen after Return"() { const a = screen(); screen(); type(a, "right"); pass(500); check.silent = true; a.enter(); a.left(); out.checked = check.running; out.awake = a.awake; a.waiting = Shared.sent = false; a.left(); out.after = a.awake },
     "Return on a page that sleeps"() { const a = screen(); a.enter(); pass(1000); out.awake = a.awake; out.field = a.front.secret },
+    "no password is set"() { check.blank = true; const a = screen(); a.wake(); pass(1000); out.button = a.open; out.early = quit; a.enter() },
+    "no password is set, and something was sent at once"() { check.blank = true; const a = screen(); type(a, "x"); a.enter() },
+    "a finger"() { check.blank = true; check.authenticatorTypes = 1; const a = screen(); a.wake() },
     "letters typed on another screen"() { const a = screen(), b = screen(); type(a, "ri"); pass(500); out.awake = [a.awake, b.awake]; out.field = b.front.secret },
 };
 const which = process.argv[3];
 out = {};
 cases[which]();
+pass(200);
 console.log(JSON.stringify({ ...out, open: quit, got: check.got, lost: check.lost }));

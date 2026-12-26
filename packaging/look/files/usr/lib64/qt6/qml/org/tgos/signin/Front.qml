@@ -15,6 +15,7 @@ FocusScope {
     property url picture
     property bool asksName: false
     property bool asksSecret: true       // else there is only a button
+    property bool optional: false        // both: the button is enough
     property string question             // in the empty field
     property string buttonText
     property bool busy: false
@@ -90,7 +91,7 @@ FocusScope {
         readonly property real lowest: front.height - front.edge - corner.height - 16 - height
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(front.width - 2 * front.edge, Math.round(480 * Fonts.grow))
-        readonly property real usual: Math.round(Math.min(lowest, front.height * 0.8 - secret.y))
+        readonly property real usual: Math.round(Math.min(lowest, front.height * 0.8 - (front.asksSecret ? secret : button).y))
         // the keyboard on the screen covers the lower third or a bit more, and KWin moves only ordinary windows out of its way
         property real lift: Keyboards.KWinVirtualKeyboard.visible ? Math.max(0, Math.round(usual + below.y + below.height - front.height * 0.6)) : 0
         Behavior on lift { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
@@ -132,7 +133,8 @@ FocusScope {
             focus: true
             readOnly: front.busy
             busy: front.busy
-            placeholderText: front.question
+            sends: !front.optional
+            placeholderText: front.optional && front.words.own ? front.words.optional : front.question
             sendText: front.buttonText
             eyeText: Gaps.it(shown ? i18ndc("libplasma6", "@action:button in text field, tooltip/accessible only, displays placeholders for characters", "Hide Password")
                            : i18ndc("libplasma6", "@action:button in text field, tooltip/accessible only, reveals password chracters", "Show Password"))
@@ -145,9 +147,10 @@ FocusScope {
         Push {
             id: button
             anchors.horizontalCenter: parent.horizontalCenter
-            visible: !front.asksSecret && front.buttonText !== ""
+            visible: (!front.asksSecret || front.optional) && front.buttonText !== ""
             filled: true
             wordless: false
+            width: Math.max(implicitWidth, Math.round(120 * Fonts.grow))         // the one thing to press here, so it is as wide as one
             text: front.buttonText
             onClicked: front.send()
             Keys.onTabPressed: event => front.next(event)

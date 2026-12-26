@@ -26,8 +26,16 @@ Front {
     asksName: typed
     name: typed ? "" : person?.shownName ?? ""
     picture: typed ? "" : pictureOf(person)
-    asksSecret: typed || (person?.needsPassword ?? true)
-    failed: Gaps.other(i18nd("plasma_login", "Login Failed"), "Login Failed", i18nd("Linux-PAM", "Authentication failure"))
+    // Without a password there is a button: an empty field does not say that Return is enough. KDE's list knows only a few of these accounts, so the system is asked too (Bus.qml).
+    // The password that such a person types opens their KDE wallet all the same, and without it the wallet asks later. So the field stays beside the button, unless they have no wallet (D-514).
+    // When the button opens nothing, there is only the field: nobody is left without a place to type
+    readonly property var wallet: typed || person?.name === refused ? undefined : bus.item?.open[person?.name]
+    optional: wallet !== undefined && wallet !== "no"
+    asksSecret: typed || person?.name === refused || optional || wallet === undefined && (person?.needsPassword ?? true)
+    property string refused
+    property bool gave                   // a password was sent, and not only the button pressed
+    onAsksSecretChanged: { clear(); Qt.callLater(typing) }
+    failed: Gaps.other(Gaps.other(i18nd("plasma_login", "Login Failed"), "Login Failed", i18nd("Linux-PAM", "Authentication failure")), "Authentication failure", "Login Failed")
     question: Gaps.it(Gaps.other(i18nd("plasma_login", "Password"), "Password", i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:placeholder in text field", "Password")))
     buttonText: Gaps.it(i18nd("plasma_login", "Log In"))
     Instantiator {
@@ -50,7 +58,7 @@ Front {
     property double chosen: 0
     // the others move up when somebody was chosen: the second press of a double-click would hit the next one
     function pressed(at: int): void { if (Date.now() - chosen > Application.styleHints.mouseDoubleClickInterval) { chosen = Date.now(); choose(at) } }
-    function choose(at: int): void { state.loginState = 0; state.userListIndex = at; clear(); message = ""; typing() }
+    function choose(at: int): void { state.loginState = 0; state.userListIndex = at; refused = ""; clear(); message = ""; typing() }
     onStepped: by => { if (!typed && people.count > 1) { choose((state.userListIndex + by + people.count) % people.count) } }
     onSent: {
         if (night.opacity > 0.5) { return }                         // Enter only woke the page
@@ -59,6 +67,7 @@ Front {
             message = "";
             said = [];
             busy = true;
+            gave = asksSecret && !(optional && secret === "");
             state.handleLoginRequest(who, asksSecret ? secret : "");
         }
     }
@@ -87,7 +96,8 @@ Front {
         // KDE's daemon says this twice for one try, so the reason stays until the next one
         function onLoginFailed() {
             page.busy = false;
-            page.message = page.said.length ? page.said.join("\n") : page.words.wrong;
+            if (!page.asksSecret || page.optional) { page.refused = page.person?.name ?? "" }
+            page.message = page.said.length ? page.said.join("\n") : page.gave ? page.words.wrong : page.failed;
             page.bad = true;
             page.clear();
             Qt.callLater(page.typing);           // KDE's page below takes the keyboard for itself at the same moment

@@ -8153,10 +8153,19 @@ PEOPLE = ("Maximiliane-Alexandra Constanze von Hohenstein-Wittelsbach zu Bayern"
 
 
 def typed(v: Edge, text: str) -> None:
-    """A password by a quick typist, and Return: QEMU presses one key after the other, each for a tenth of a second."""
+    """A password and Return, faster than anybody types: QEMU presses one key after the other, about fifty in a second."""
     for key in (*text, "ret"):
         v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
     time.sleep(1.5)
+
+
+def writes_the_keys_down(v: Edge) -> None:
+    v.out("sudo rm -f /run/lab-keys; sudo systemd-run -q --collect --unit=lab-keys sh -c 'for f in /dev/input/event*; do cat $f >>/run/lab-keys & done; wait'")
+
+
+def keys_that_came(v: Edge) -> int:
+    """How often the kernel of the VM saw a key go down or come up since writes_the_keys_down(). QEMU's keyboard holds about five keys for a VM that stands still, and drops the rest."""
+    return sum(kind == 1 and value < 2 for *_, kind, _, value in struct.iter_unpack("qqHHi", base64.b64decode(v.answer("sudo base64 -w0 /run/lab-keys"))))
 
 
 def pages_of(v: Edge, who: str, page: str) -> list[str]:
@@ -8194,8 +8203,11 @@ def signed_in(v: Edge, who: str = "tgos") -> bool:
     return False
 
 
+AS_THE_PERSON = "sudo -u {who} env XDG_RUNTIME_DIR=/run/user/$(id -u {who}) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u {who})/bus "
+
+
 def signed_out(v: Edge, who: str = "tgos") -> None:
-    v.out(f"sudo -u {who} env XDG_RUNTIME_DIR=/run/user/$(id -u {who}) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u {who})/bus "
+    v.out(AS_THE_PERSON.format(who=who) +
           f"qdbus-qt6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout; for i in $(seq 60); do pgrep -u {who} -x plasmashell >/dev/null || break; sleep 1; done; sleep 5")
 
 
@@ -8320,18 +8332,26 @@ def the_sign_in_and_the_lock(v: Edge):
     v.picture("front-06-goes-in")
     v.r.check(signed_in(v), "and the right one opens the desktop after them")
 
-    first = 0
-    for n in range(20):
+    first = n = again = 0
+    writes_the_keys_down(v)
+    while n < 20:
         page = locked(v)
+        before = keys_that_came(v)
         time.sleep((1, 4)[n % 2])                                     # half the time somebody is quicker than the password check
         typed(v, PASSWORD)
         first += (came := unlocks(v))
         if not came:
             v.picture(f"front-07-still-locked-{n}")
+            got, all_of_them = keys_that_came(v) - before, 2 * len(PASSWORD) + 2
+            v.r.say(f"round {n}: the VM got {got} of {all_of_them} moves of the keys")
             wait(12)
             typed(v, PASSWORD)
             if page != OURS or not unlocks(v):
                 break
+            if got < all_of_them and again < 3:                       # the VM stood still, and the password never reached the page: this round has shown nothing
+                again += 1
+                continue
+        n += 1
     v.r.check(first == 20, f"the desktop was locked and opened with the first password {first} times of 20, the last time on {page}")
     v.r.check(locked(v) == OURS, "the lock is TGOS's page")
     wait(4)
@@ -8412,9 +8432,27 @@ def the_sign_in_and_the_lock(v: Edge):
     for who, what in ("lab-open", "an account whose password was taken away"), ("lab-free", "an account that never had one"):
         page = sign_in_page(v, who)
         v.picture(f"front-14-no-password-{who}")
+        v.click(960, 762)
+        v.r.check(page == OURS and signed_in(v, who), f"{what} has a button, and a press on it opens the desktop")
+        before = len(pages_of(v, who, "lock"))
+        v.out("sudo loginctl lock-sessions")
+        page = comes(v, who, "lock", before)
+        wait(3)
+        keys(v, 0.1, "shift")
+        wait(3)
+        v.picture(f"front-14-no-password-{who}-lock")
+        stays = shown(v)
         keys(v, 0.1, "ret")
-        v.r.check(page == OURS and signed_in(v, who), f"{what} opens with Return")
+        v.r.check(page == OURS and stays == "Class=user LockedHint=yes" and unlocks(v), f"{what}: the lock stays when a key wakes it, and Return on its button opens it: {page}, {stays}")
         signed_out(v, who)
+    page = sign_in_page(v, "lab-open")
+    v.out(f"echo 'lab-open:{PASSWORD}' | sudo chpasswd")              # the page has the button by now, and it opens nothing anymore
+    v.click(960, 762)
+    wait(6)
+    v.picture("front-14-the-field-comes-back")
+    typed(v, PASSWORD)
+    v.r.check(page == OURS and signed_in(v, "lab-open"), "the button opens nothing: the field comes, and the password opens the desktop")
+    signed_out(v, "lab-open")
 
     refused = "\n".join(x[:300] for x in refused_by_selinux(v).splitlines() if re.search(r'comm="(letters|sign-in|busctl|jq|awk|plasma-login|kscreenlocker|ksmserver)|tgos', x))
     v.r.check(not refused, "SELinux refused nothing of the pages" + (f":\n{refused}" if refused else ""))
@@ -8430,6 +8468,94 @@ def the_sign_in_and_the_lock(v: Edge):
     v.click(1790, 934)
     v.another_start(start)
     v.r.check(v.answer(BOOT_ID) != start, "Restart at the sign-in screen restarts the PC")
+
+
+PASSWORD_OF_ROOT = "8642097531"
+WHO_HAS_ONE = ("for u in tgos lab-open root; do echo $u $(sudo passwd -S $u | cut -d' ' -f2) $(busctl get-property org.freedesktop.Accounts "
+               "/org/freedesktop/Accounts/User$(id -u $u) org.freedesktop.Accounts.User PasswordMode 2>/dev/null); done")
+
+
+@case("D-510 D-514", 20)
+def an_empty_or_a_wrong_password(v: Edge):
+    """An account that has a password stays shut without it, at the sign-in and at the lock, with TGOS's pages and with KDE's: Return alone, a wrong password, root's password, and the right one without its last
+    letter open nothing. Then the right one does. Another account of the PC has none: the system tells the two apart."""
+    a_pc_with_people(v)
+    v.out(f"echo 'root:{PASSWORD_OF_ROOT}' | sudo chpasswd; sudo useradd -m -G wheel -c 'No Password' lab-open; sudo passwd -d lab-open")
+    v.off()
+    v.start(MOUSE)
+    v.ssh(SIGN_IN)
+    told = v.answer(WHO_HAS_ONE)
+    v.r.check(told.splitlines()[:2] == ["tgos P i 0", "lab-open NP i 2"], f"the system knows who has a password:\n{told}")
+    v.r.say("sudo for the account without a password: " + v.out("sudo -u lab-open sh -c 'sudo -k; sudo -n true && echo \"asks for nothing\"' 2>&1"))
+    tries = ("Return alone", ""), ("a wrong password", "111"), ("root's password", PASSWORD_OF_ROOT), ("the password without its last letter", PASSWORD[:-1])
+    for whose in OURS, KDES:
+        if whose == KDES:
+            v.out(f"sudo mkdir -p /run/lab-empty; sudo mount --bind /run/lab-empty {PARTS_OF_THE_PAGES}")
+        page = sign_in_page(v)
+        for what, text in tries:
+            typed(v, text)
+            wait(6)
+            now = shown(v)
+            v.r.check(page == whose and now == "Class=greeter LockedHint=no", f"the sign-in ({whose}): {what} opens nothing: {page}, {now}")
+        typed(v, PASSWORD)
+        v.r.check(signed_in(v), f"the sign-in ({whose}): the password opens the desktop")
+        page = locked(v)
+        wait(3)
+        for what, text in tries:
+            typed(v, text)
+            wait(6)
+            now = shown(v)
+            v.r.check(page == whose and now == "Class=user LockedHint=yes", f"the lock ({whose}): {what} opens nothing: {page}, {now}")
+        typed(v, PASSWORD)
+        v.r.check(unlocks(v), f"the lock ({whose}): the password opens it")
+        signed_out(v)
+    v.r.say(v.out("sudo journalctl -b --no-pager --no-hostname -o short-precise | grep -E 'pam_unix\\((plasmalogin|kde)[^)]*:auth\\)|session opened for user tgos' | cut -c1-200"))
+
+
+def wallet_is_open(v: Edge, who: str) -> bool:
+    """What is typed at the sign-in opens the KDE wallet in the first moments of the desktop, or nothing does until a program asks. Asked is the service that holds it: kwalletd6 only knows which programs have
+    opened it through kwalletd6 itself."""
+    for _ in range(8):
+        said = v.out(AS_THE_PERSON.format(who=who) + "busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/kdewallet org.freedesktop.Secret.Collection Locked 2>&1")
+        if said == "b false":
+            return True
+        wait(2)
+    v.r.say(f"the wallet of {who} is not open: locked: {said}")
+    return False
+
+
+@case("D-514", 25)
+def the_wallet_and_the_sign_in(v: Edge):
+    """What is typed at the sign-in opens the KDE wallet, so that no program asks for its password: with a password, and for an account without one that types something all the same. TGOS's page has a field
+    for that beside the button, unless the account has no wallet: then there is only the button."""
+    a_pc_with_people(v)
+    v.out("sudo useradd -m -c 'No Password' lab-open; sudo passwd -d lab-open; sudo useradd -m -c 'No Wallet' lab-bare; sudo passwd -d lab-bare")
+    v.off()
+    v.start(MOUSE)
+    v.ssh(SIGN_IN)
+    for n, (who, what, text, opens, told) in enumerate((
+            ("tgos", "a password", PASSWORD, True, "yes"), ("tgos", "the password once more", PASSWORD, True, "yes"), ("lab-open", "no password, and something typed the first time", "2468", True, "yes"),
+            ("lab-open", "no password, and the same typed again", "2468", True, "yes"), ("lab-open", "no password, and only the button pressed", None, False, "yes"),
+            ("lab-bare", "no password and no wallet", None, False, "no"), ("lab-bare", "no password and no wallet, the next time", None, False, "no"), ("tgos", "a password on KDE's own page", PASSWORD, True, "yes"))):
+        if n == 7:
+            v.out(f"sudo mkdir -p /run/lab-empty; sudo mount --bind /run/lab-empty {PARTS_OF_THE_PAGES}")
+        page = sign_in_page(v, who)
+        v.picture(f"wallet-{n}-{who}")
+        if text is None:
+            v.click(640, 565)                                        # the button, on a screen of 1280 x 800
+        else:
+            typed(v, text)
+        came = signed_in(v, who)
+        is_open = wallet_is_open(v, who)
+        v.r.check(page == (KDES if n == 7 else OURS) and came and is_open == opens, f"{what}: the desktop {'opens' if came else 'stays away'}, and the wallet is {'open' if is_open else 'shut'}: {page}")
+        says = v.out(f"busctl get-property org.freedesktop.Accounts /org/freedesktop/Accounts/User$(id -u {who}) org.tgos.SignIn Wallet; ls ~{who}/.local/share/kwalletd 2>/dev/null || sudo ls ~{who}/.local/share/kwalletd")
+        v.r.check(says.splitlines()[:1] == [f's "{told}"'], f"{what}: the sign-in screen is told: {says}")
+        if n == 4:                                                    # for the record: what a program that needs the wallet brings to the screen now
+            v.out(AS_THE_PERSON.format(who=who) + "systemd-run --user -q --collect busctl --user --timeout=20 call org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet open sxs kdewallet 0 lab; sleep 6")
+            v.picture("wallet-4-asks")
+            keys(v, 0.1, "esc")
+        signed_out(v, who)
+        v.out(f"sudo pkill -u {who} -x 'ksecretd|kwalletd6'; sleep 2")          # one that stays would still have the wallet open the next time
 
 
 def twelve_starts(v: Edge, *screens: str) -> None:
@@ -8457,7 +8583,7 @@ def twelve_starts(v: Edge, *screens: str) -> None:
             v.qmp("screendump", filename=str(second), format="png", **({"device": "lab-second"} if "lab-second" in screens[-1] else {"device": "screen", "head": 1}))
             if second.exists():
                 second.chmod(0o644)                                   # QEMU's own files are root's alone
-        v.out("sudo rm -f /run/lab-keys; sudo systemd-run -q --collect --unit=lab-keys sh -c 'for f in /dev/input/event*; do cat $f >>/run/lab-keys & done; wait'")
+        writes_the_keys_down(v)
         since = v.answer("date +%s")
         typed(v, PASSWORD)
         wait(3)

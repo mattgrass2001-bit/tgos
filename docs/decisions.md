@@ -330,6 +330,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-511](#d-511) | What these pages do, and what they leave out | accepted, with [D-510](#d-510) | 2026-12-24 |
 | [D-512](#d-512) | The sign-in screen has each person's keyboard layout, from the accounts service | accepted, with [D-510](#d-510) | 2026-12-24 |
 | [D-513](#d-513) | KDE's script that starts a desktop ignores the late signals of the console, and a new sign-in screen waits for the end of the old one | accepted | 2026-12-25 |
+| [D-514](#d-514) | An account without a password gets a button at the sign-in and at the lock, and a field beside it only when it opens a wallet | accepted | 2026-12-25 |
 | [D-470](#d-470) | A protected start passes over a line for debugfs in `/etc/fstab` and does not stop at it | accepted, for version 0.9, adds to [D-348](#d-348); VIRTUAL | 2026-12-24 |
 | [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
 | [D-525](#d-525) | The picture of the start and the question for a disk's password have TGOS's look already in 0.9, although both are in the measured start | accepted for the developer builds of 0.9; what [D-420](#d-420) leaves for later (the names in the start) stays as it is; VIRTUAL | 2026-12-24 |
@@ -9581,6 +9582,24 @@ does (2026-12-22)**
 - **Rejected:** (1) Blocking the signal in the service itself, which would close the last gap: systemd has no setting for that, a program in front of the service would run with other SELinux rights, and every program of the desktop would get the block.
   (2) A changed `plasma-login-manager`: TGOS would have to build and follow it. (3) Only the second repair: the person would still have to type the password again, half of the time with two screens.
 - **Evidence:** E-1021, [record](../evidence/the-look/ways-in.md#a-desktop-that-ends-at-once-ki-638), `tests/test_sign_in_session.py`.
+
+### D-514
+
+**An account without a password gets a button, and a field beside it only when that is of use (2026-12-25)**
+
+- **Status:** accepted, with [D-511](#d-511).
+- **Context:** an account whose password was taken away got the empty password field at the sign-in. Return opened it, and nothing on the screen said so. KDE's list knows only accounts whose password is empty in `/etc/passwd`; `passwd -d` and the settings empty it in `/etc/shadow`. At the lock such an
+  account had no button either: the first touch of the mouse or a key opened the PC ([KI-639](known-issues.md#defects-in-tgos)). The system lets such a person in with whatever they type, and hands it to the KDE wallet, where programs keep their passwords. The wallet is made with what was typed at the first
+  sign-in, and whoever types nothing later is asked for that password as soon as a program needs the wallet. This is so with KDE's page too (read in the base's `/usr/lib/pam.d/plasmalogin` and its `pam_kwallet5`).
+- **Decision:**
+  1. The sign-in page asks the accounts service (`PasswordMode`, which it tells to every program on the PC), and shows "Log In" for an account without a password. Return works as before.
+  2. The field stays above the button, with the words "Password (optional)": what is typed there opens the wallet. It goes away once the person's own desktop has said that there is no wallet (`org.tgos.SignIn`, property `Wallet`, "yes" or "no", written by `/usr/libexec/tgos/letters`).
+  3. When the button opens nothing, for example because the account has a password by now, there is only the field. Without an answer from the accounts service the field is there from the start.
+  4. The lock shows "Unlock" and stays until somebody presses it or Return. The wallet stays open behind it.
+- **Rejected:** only a button, for every such account: the wallet would ask at every start. An empty password for the wallet, set by TGOS: it would open what a person has kept shut, unasked. A small program of the administrator that reads `/etc/shadow` for the page: the accounts service already tells what is
+  needed, and nothing else.
+- **What it gives away:** that an account has no password, to whoever stands at the screen, which a press of Return told before. And to every program on the PC whether an account has a wallet, not what is in it.
+- **Evidence:** E-1022, [record](../evidence/the-look/ways-in.md#an-account-without-a-password-ki-639), `tests/test_look_signin.py`.
 
 ### D-470
 

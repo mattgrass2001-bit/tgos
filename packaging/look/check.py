@@ -35,6 +35,7 @@ OSD, TIPS = f"{MODULES}/org/kde/plasma/workspace/osd", f"{MODULES}/org/kde/plasm
 TASKBAR = f"{PACKAGES}/org.kde.plasma.icontasks", f"{APPLETS}/org.tgos.taskbar.so"
 GTK = "etc/skel/.config/gtk-4.0"
 # our pages for signing in, for the lock and for restarting, and what they need besides Plasma's modules
+PEOPLE = "usr/share/dbus-1/interfaces/org.freedesktop.Accounts.User.xml"          # what the accounts service tells about each account
 SHELL, SIGN_IN, GREETER = "usr/share/plasma/shells/org.kde.plasma.desktop/contents", "usr/share/tgos/sign-in", "usr/libexec/plasma-login-greeter"
 USER = "usr/lib/systemd/user"
 NEEDED = {"the program that shows the sign-in page": GREETER, "the program of the lock": "usr/libexec/kscreenlocker_greet", "the program that asks before a restart": "usr/libexec/ksmserver-logout-greeter",
@@ -308,6 +309,8 @@ def after(root: Path) -> list[str]:
         for name in sorted(set(re.findall(r"required property \w+ (\w+)|\bauthenticator\.(\w+)", page.read_text())) - {("index", ""), ("display", "")}):
             if "".join(name).encode() not in code and "".join(name).encode("utf-16le") not in code:
                 gone.append(f'"{"".join(name)}" in {program}, for {page.name}')
+    if not (root / PEOPLE).is_file() or '<property name="PasswordMode" type="i"' not in (root / PEOPLE).read_text():
+        gone.append("PasswordMode at the accounts service: without it an account that has no password gets a field to type one, and no button")
     said = [set(re.findall(r"(?m)^\s*signal (\w+)", (root / SHELL / f"logout/{name}.qml").read_text())) if (root / SHELL / f"logout/{name}.qml").is_file() else set() for name in ("KDE", "Logout")]
     gone += [f"the wish {name} in our page for restarting, as KDE's has it" for name in sorted(said[0] - said[1])]
     starts = re.findall(r"(?m)^ExecStart=(.*)$", (root / NEEDED["the sign-in page's service"]).read_text()) if (root / NEEDED["the sign-in page's service"]).is_file() else []

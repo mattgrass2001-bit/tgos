@@ -92,7 +92,8 @@ Item {
         }
         function onSucceeded() {
             authenticator.stopAuthenticating();
-            if (!root.way.expectingPrompt || authenticator.hadPrompt) {
+            // A password was asked for or sent, or a finger opened it. KDE's hadPrompt alone does not say so: it is also true when the check for fingers only said that this PC has no reader (KI-639)
+            if (!root.way.expectingPrompt || Shared.asked || Shared.sent || root.waiting || authenticator.hadPrompt && Number(authenticator.authenticatorTypes) !== 0) {
                 Qt.quit();
             } else {
                 root.open = true;            // no password is set: one press opens
@@ -143,7 +144,7 @@ Item {
         id: rest
         interval: 10000
         running: root.awake
-        onTriggered: if (front.secret !== "" || Shared.sent || root.waiting || root.open || front.corner.open || Keyboards.KWinVirtualKeyboard.visible) { restart() } else { root.sleep() }
+        onTriggered: if (front.secret !== "" || Shared.sent || root.waiting || front.corner.open || Keyboards.KWinVirtualKeyboard.visible) { restart() } else { root.sleep() }
     }
 
     Sessions.SessionManagement {
@@ -180,7 +181,7 @@ Item {
         buttonText: asksSecret || root.open ? i18ndc(root.domain, "@action:button no-password unlock", "Unlock") : ""
         failed: i18ndc(root.domain, "@info:status", "Unlocking failed")
         hint: access.slowKeysEnabled ? i18ndc(root.domain, "@info:status", "Slow Keys are enabled")
-            : authenticator.authenticatorTypes & ScreenLocker.Authenticator.Fingerprint ? words.finger : ""
+            : !root.open && authenticator.authenticatorTypes & ScreenLocker.Authenticator.Fingerprint ? words.finger : ""
 
         onWoken: root.wake()
         onSent: {

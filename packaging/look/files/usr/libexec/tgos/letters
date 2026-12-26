@@ -1,7 +1,8 @@
 #!/bin/sh
 # The sign-in screen has only the keyboard layout that was chosen while TGOS was installed. A password set later with another one can't be typed there (RR-33). So every
 # account tells its own layouts, and the sign-in screen has all of them.
-#   letters tell      as a person, after the start of the desktop and after a change in System Settings: kxkbrc goes to the accounts service
+#   letters tell      as a person, after the start of the desktop and after a change in System Settings: kxkbrc goes to the accounts service. So does whether there is a KDE wallet: what is
+#                     typed at the sign-in opens it, also for an account without a password (D-514)
 #   letters collect   as the sign-in screen, before its KWin starts: writes what KWin reads to FILE, and which layout belongs to whom to FILE.who
 # What an account says is checked: a name that xkeyboard-config does not have would leave KWin without any letters, and nobody could sign in. With any mistake here FILE is not
 # there, and KWin has the system's layout, as before.
@@ -17,7 +18,11 @@ tell)
   mine=$(join "$(read_ LayoutList)" "$(read_ VariantList)")
   good "$mine" || mine=
   me=$(busctl --timeout=5 --json=short call $accounts /org/freedesktop/Accounts $accounts FindUserById x "$(id -u)" | jq -er '.data[0]') || exit 0
-  [ "$(busctl --timeout=5 --json=short get-property $accounts "$me" org.tgos.SignIn Letters | jq -r .data)" = "$mine" ] || busctl --timeout=5 set-property $accounts "$me" org.tgos.SignIn Letters s "$mine"
+  tell() { [ "$(busctl --timeout=5 --json=short get-property $accounts "$me" org.tgos.SignIn "$1" | jq -r .data)" = "$2" ] || busctl --timeout=5 set-property $accounts "$me" org.tgos.SignIn "$1" s "$2"; }
+  tell Letters "$mine"
+  wallet=no
+  for one in "${XDG_DATA_HOME:-$HOME/.local/share}"/kwalletd/*.kwl; do [ ! -e "$one" ] || wallet=yes; done
+  tell Wallet $wallet
   ;;
 collect)
   file=$2
