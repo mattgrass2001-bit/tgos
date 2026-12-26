@@ -78,7 +78,7 @@ The page asks the accounts service now.
 
 | Where | What was tried | What it showed |
 |---|---|---|
-| A container (UNIT) | KDE's sign-in program, with an accounts service that says that the account has no password | "Log In" stands where the field was, and has the keyboard |
+| A container (UNIT) | KDE's sign-in program, with an accounts service that says that the account has no password | "Log In" stands there. Above it is a field, "Password (optional)", which has the keyboard, unless the account has said that it has no KDE wallet: then there is only the button, at the same place |
 | the same | one that says nothing like that, and none at all | the field, as before. Without the service the page writes one line about it |
 | the same | KDE's lock program with an account without a password, before the change | the lock was gone after the first key. The check for fingers had said that there is no reader, and KDE's program counts that as a question |
 | the same, after the change | one key, then a press on the button; one key, then Return; one key and 14 seconds of rest, then Return twice | "Unlock" comes and the lock stays. The press opens it, Return opens it. After ten seconds the button goes out of sight; the next Return only wakes the page, and the one after it opens |
@@ -93,8 +93,26 @@ its button stands on the screen.
 | the same | `bb4f3e55` | `a-sign-in-or-a-lock-that-fails`: all 23 checks passed |
 | [14](https://github.com/mattgrass2001-bit/tgos/actions/runs/51862361856) | `e4b10516` | All 31 checks passed, for both accounts. When the button opened nothing, the field came, and the password opened the desktop. The pictures showed two wrong lines: "That password didn't work" though nobody had typed one, and "Or use your fingerprint" at the lock of a PC without a reader |
 | [15](https://github.com/mattgrass2001-bit/tgos/actions/runs/51867045160) | `60267c8b`, without the two wrong lines | 30 of 31 checks passed: the lock opened with the first password 19 times of 20. In the other round the password was refused, and the second try opened it. The VM had stood still while the letters came: its journal is empty for 3.6 seconds, and the lab's `ssh`, which takes a tenth of a second otherwise, came through a second late, at the same moment as the password check. QEMU's keyboard holds about five keys for such a VM and drops the rest, so the page probably never got the whole password. The record of this run can't show that. The case counts the keys that the VM gets now, and repeats a round, three at most, in which some are missing |
-| the same | `60267c8b` | `a-sign-in-or-a-lock-that-fails`: RUN15F |
-| 16 | RUN16STATE | RUN16 |
+| the same | `60267c8b` | `a-sign-in-or-a-lock-that-fails`: all 23 checks passed |
+| [16](https://github.com/mattgrass2001-bit/tgos/actions/runs/51871082243) | `f829d3c6`, with the keys counted | All 31 checks passed. The lock opened with the first password 20 times of 20 |
+| [17](https://github.com/mattgrass2001-bit/tgos/actions/runs/51872199049) | `ee1f49dd`, with the field beside the button | All 31 checks passed. The pictures showed the system's words "Authentication failure" for a button that opens nothing; it is KDE's "Login Failed" now, in English too |
+| the same | `ee1f49dd` | `a-sign-in-or-a-lock-that-fails`: all 23 checks passed |
+| [18](https://github.com/mattgrass2001-bit/tgos/actions/runs/51876603250) | `8cc367fd`, with the plain words | All 31 checks passed. The lock opened with the first password 20 times of 20 |
+
+The case `an-empty-or-a-wrong-password` asks the other way around: an account with a password gets Return alone, a wrong password, root's password and its own password without the last letter, each at the sign-in and at the lock, on TGOS's pages and on KDE's. All 21 checks passed
+([run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51871526660), `ac782a13`): none of them opens anything, and the right password does.
+
+The case `the-wallet-and-the-sign-in` asks what becomes of the KDE wallet, which the password check of the sign-in opens with what was typed (`pam_kwallet5`). All 16 checks passed ([run](https://github.com/mattgrass2001-bit/tgos/actions/runs/51876368196), `ea0c98b8`); the service that holds the wallet was asked each time whether it is locked:
+
+| Account | At the sign-in | The wallet afterward | What the next sign-in shows |
+|---|---|---|---|
+| with a password | the password, twice on TGOS's page and once on KDE's | open, all three times | the field |
+| without one | something typed, and the same at the next sign-in | made with that, and open both times | the field "Password (optional)" and the button |
+| the same | only the button | shut. A program that needs it brings KDE's question for the wallet's password | the same |
+| without one, and without a wallet | only the button, twice | none | only the button |
+
+So TGOS's page opens the wallet as KDE's does, and only whoever types nothing is asked later. The first run of this case ([17](https://github.com/mattgrass2001-bit/tgos/actions/runs/51872199049), `ee1f49dd`) failed in 10 of 16 checks by faults of the lab: it asked `kwalletd6`, which knows only the programs that opened the wallet through it, and it
+pressed beside the button.
 
 "Or use your fingerprint" came because the page ends all checks once the lock is open, and `kscreenlocker` takes a check for fingers without an answer for a reader after two seconds. The page asks for no finger now where one press opens.
 
