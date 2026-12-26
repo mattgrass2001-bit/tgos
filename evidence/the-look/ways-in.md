@@ -92,7 +92,9 @@ its button stands on the screen.
 | [13](https://github.com/mattgrass2001-bit/tgos/actions/runs/51858521546) | `bb4f3e55` | The first account: "Log In" opens the desktop, the lock stays after a key, and Return on "Unlock" opens it. The next presses of the mouse went nowhere, so 4 of 31 checks failed. The fault was the lab's: a click at the place of the last one did not tell a sign-in screen that had started since where the pointer is. `lab/vm-display.py` moves the pointer first now (`tests/test_vm_display.py`) |
 | the same | `bb4f3e55` | `a-sign-in-or-a-lock-that-fails`: all 23 checks passed |
 | [14](https://github.com/mattgrass2001-bit/tgos/actions/runs/51862361856) | `e4b10516` | All 31 checks passed, for both accounts. When the button opened nothing, the field came, and the password opened the desktop. The pictures showed two wrong lines: "That password didn't work" though nobody had typed one, and "Or use your fingerprint" at the lock of a PC without a reader |
-| 15 | RUN15STATE | RUN15 |
+| [15](https://github.com/mattgrass2001-bit/tgos/actions/runs/51867045160) | `60267c8b`, without the two wrong lines | 30 of 31 checks passed: the lock opened with the first password 19 times of 20. In the other round the password was refused, and the second try opened it. The VM had stood still while the letters came: its journal is empty for 3.6 seconds, and the lab's `ssh`, which takes a tenth of a second otherwise, came through a second late, at the same moment as the password check. QEMU's keyboard holds about five keys for such a VM and drops the rest, so the page probably never got the whole password. The record of this run can't show that. The case counts the keys that the VM gets now, and repeats a round, three at most, in which some are missing |
+| the same | `60267c8b` | `a-sign-in-or-a-lock-that-fails`: RUN15F |
+| 16 | RUN16STATE | RUN16 |
 
 "Or use your fingerprint" came because the page ends all checks once the lock is open, and `kscreenlocker` takes a check for fingers without an answer for a reader after two seconds. The page asks for no finger now where one press opens.
 

@@ -8153,10 +8153,19 @@ PEOPLE = ("Maximiliane-Alexandra Constanze von Hohenstein-Wittelsbach zu Bayern"
 
 
 def typed(v: Edge, text: str) -> None:
-    """A password by a quick typist, and Return: QEMU presses one key after the other, each for a tenth of a second."""
+    """A password and Return, faster than anybody types: QEMU presses one key after the other, about fifty in a second."""
     for key in (*text, "ret"):
         v.qmp("send-key", keys=[{"type": "qcode", "data": key}])
     time.sleep(1.5)
+
+
+def writes_the_keys_down(v: Edge) -> None:
+    v.out("sudo rm -f /run/lab-keys; sudo systemd-run -q --collect --unit=lab-keys sh -c 'for f in /dev/input/event*; do cat $f >>/run/lab-keys & done; wait'")
+
+
+def keys_that_came(v: Edge) -> int:
+    """How often the kernel of the VM saw a key go down or come up since writes_the_keys_down(). QEMU's keyboard holds about five keys for a VM that stands still, and drops the rest."""
+    return sum(kind == 1 and value < 2 for *_, kind, _, value in struct.iter_unpack("qqHHi", base64.b64decode(v.answer("sudo base64 -w0 /run/lab-keys"))))
 
 
 def pages_of(v: Edge, who: str, page: str) -> list[str]:
@@ -8320,18 +8329,26 @@ def the_sign_in_and_the_lock(v: Edge):
     v.picture("front-06-goes-in")
     v.r.check(signed_in(v), "and the right one opens the desktop after them")
 
-    first = 0
-    for n in range(20):
+    first = n = again = 0
+    writes_the_keys_down(v)
+    while n < 20:
         page = locked(v)
+        before = keys_that_came(v)
         time.sleep((1, 4)[n % 2])                                     # half the time somebody is quicker than the password check
         typed(v, PASSWORD)
         first += (came := unlocks(v))
         if not came:
             v.picture(f"front-07-still-locked-{n}")
+            got, all_of_them = keys_that_came(v) - before, 2 * len(PASSWORD) + 2
+            v.r.say(f"round {n}: the VM got {got} of {all_of_them} moves of the keys")
             wait(12)
             typed(v, PASSWORD)
             if page != OURS or not unlocks(v):
                 break
+            if got < all_of_them and again < 3:                       # the VM stood still, and the password never reached the page: this round has shown nothing
+                again += 1
+                continue
+        n += 1
     v.r.check(first == 20, f"the desktop was locked and opened with the first password {first} times of 20, the last time on {page}")
     v.r.check(locked(v) == OURS, "the lock is TGOS's page")
     wait(4)
@@ -8475,7 +8492,7 @@ def twelve_starts(v: Edge, *screens: str) -> None:
             v.qmp("screendump", filename=str(second), format="png", **({"device": "lab-second"} if "lab-second" in screens[-1] else {"device": "screen", "head": 1}))
             if second.exists():
                 second.chmod(0o644)                                   # QEMU's own files are root's alone
-        v.out("sudo rm -f /run/lab-keys; sudo systemd-run -q --collect --unit=lab-keys sh -c 'for f in /dev/input/event*; do cat $f >>/run/lab-keys & done; wait'")
+        writes_the_keys_down(v)
         since = v.answer("date +%s")
         typed(v, PASSWORD)
         wait(3)

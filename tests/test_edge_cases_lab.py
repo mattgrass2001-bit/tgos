@@ -2678,7 +2678,7 @@ class WaysIn:
     def __init__(self, v, monkeypatch, *lacks):
         self.v, self.lacks, self.shows, self.start, self.greeter = v, lacks, (1280, 800), 1, 100
         self.said, self.at, self.who, self.front, self.inside = {"sign-in": [], "lock": [], "power": []}, "sign-in", "tgos", "tgos", []
-        self.ends, self.lost = ":", False
+        self.ends, self.lost, self.moves = ":", False, 0
         self.gone, self.hung, self.wrong, self.letters, self.password, self.keyboard, self.asked, self.rounds, self.old, self.language = False, False, 0, "", {}, False, "", 0, "", "en_US"
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         monkeypatch.setattr(v, "screen", lambda: (*self.shows, b""))
@@ -2725,6 +2725,7 @@ class WaysIn:
                 self.start += 1
 
     def types(self, text):
+        self.moves += 2 * len(text) + 2
         if self.asked == "restart" and "a restart with Return" not in self.lacks:
             self.start, self.asked = self.start + 1, ""
         right = self.password.get(self.who, {"lab-open": "", "lab-free": ""}.get(self.who, ec.PASSWORD))
@@ -2747,7 +2748,9 @@ class WaysIn:
                 self.wrong += 1
         elif self.at == "locked" and text == right:
             self.rounds += 1
-            if not ("a lock that opens" in self.lacks and self.rounds == 7):
+            if "all keys" in self.lacks and self.rounds == 7 or "keys, again and again" in self.lacks and self.rounds % 2:
+                self.moves -= 9
+            elif not ("a lock that opens" in self.lacks and self.rounds == 7):
                 self.at = "desktop"
 
     def ssh(self, command):
@@ -2759,6 +2762,8 @@ class WaysIn:
         if "lab-pace.log | tail" in command:
             after = (30, 60, 380) if self.gone else (30, 440) if "a smooth lock" in self.lacks else (30, 50, 150, 170, 190, 210)
             return 0, "\n".join(f"[01:02:{3 + ms / 1000:09.6f}] {{Default Queue}} {what}" for ms, what in ((0, "wl_keyboard#30.key(6, 52, 42, 1)"), *((ms, "-> wl_surface#24.commit()") for ms in after)))
+        if command == "sudo base64 -w0 /run/lab-keys":
+            return 0, base64.b64encode(b"".join(struct.pack("qqHHi", 0, 0, *one) for n in range(self.moves) for one in ((4, 4, 458782), (1, 2, n % 2), (0, 0, 0)))).decode()
         if command == ec.HAS_ENDED:
             return 0, str(int(self.ends != ":" and "the lab's own hook" not in self.lacks))
         if "lab-ends" in command:
@@ -2851,6 +2856,7 @@ IN, FAILS, TWO, CARDS = "the-sign-in-and-the-lock", "a-sign-in-or-a-lock-that-fa
 @pytest.mark.parametrize("name, lacks, said", [
     (IN, "the page sign-in", "after the start the sign-in screen has TGOS's page"), (IN, "the page lock", "the lock is TGOS's page"), (IN, "four screens", "the screen has 3840x2160 points"),
     (IN, "the keys on the screen", "the button shows the keys"), (IN, "keys that go away", "and they go away again"), (IN, "in", "the right one opens the desktop"), (IN, "a lock that opens", "with the first password 19 times of 20"),
+    (IN, "keys, again and again", "with the first password"),
     (IN, "the question", "Restart asks first while somebody else is signed in"), (IN, "a word about the letters", "the account has told the sign-in screen its keyboard layout"),
     (IN, "the letters", "a password that was set with a German keyboard opens the desktop"), (IN, "SELinux's yes", "SELinux refused nothing"), (IN, "a clean page", "nothing to complain of"),
     (IN, "a program that stays", "nothing has crashed"), (IN, "a button", "whose password was taken away has a button"), (IN, "a lock that waits", "the lock stays when a key wakes it"),
@@ -2867,6 +2873,16 @@ def test_a_way_in_that_fails_does_not_pass(name, lacks, said, tmp_path, monkeypa
     v.disks = WaysIn(v, monkeypatch, lacks)
     ec.CASES[name][0](v)
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+def test_a_round_in_which_the_vm_lost_keys_is_done_once_more(tmp_path, monkeypatch):
+    """QEMU drops keys while its VM stands still. The page never had the password then, and the record says so."""
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = WaysIn(v, monkeypatch, "all keys")
+    ec.CASES[IN][0](v)
+    said = (tmp_path / "case.txt").read_text()
+    assert "+++ FAILED" not in said and "with the first password 20 times of 20" in said and "round 6: the VM got 13 of 22 moves of the keys" in said
 
 
 def test_no_case_takes_a_name_that_another_one_uses():
