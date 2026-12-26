@@ -27,4 +27,11 @@ and the start menu opens.
 | `842f3e39` | 2 | signal 11 both times. The second run noted when: at the second arrival, in `removeOldBinding` at the same place in the library as on the real PC |
 | the repair | 1, with 17 arrivals | no crash, and nothing about the tray or the player in the shell's log |
 
-**On a whole virtual PC (VIRTUAL).** The lab case `media-players-that-come-and-go` lets 21 players come and go.
+**On a whole virtual PC (VIRTUAL).** The lab case `media-players-that-come-and-go` signs in, lets one player come and go, then twenty more every two seconds, with a notice every seven seconds.
+
+| Version | Result |
+|---|---|
+| developer build `f4896dde`, as installed | [failed](player-crash/old.txt): the bar crashed four times, and at the end systemd did not start it again, so the bar stayed away |
+| today's developer build with this repair | [passed](player-crash/new.txt), 6 of 6 checks: the same `plasmashell` before and after all players, no crash, nothing in the log |
+
+**Not shown:** the repair on a real PC, and real players such as a browser in place of the stand-in.
