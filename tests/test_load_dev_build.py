@@ -369,7 +369,8 @@ if sys.argv[1] == "status":
     print(json.dumps({"deployments": json.load(open(state)), "transaction": ["rebase"] if at_work else None}))
 elif sys.argv[1] == "kargs":
     print("root=UUID=x tgos.mode=protected")
-elif sys.argv[1] == "service":
+elif sys.argv[1] == "service":                              # it says itself that it is at work: a signal to the client's group must find it in a session of its own
+    open(busy, "w").close(); open(d + "/began", "w").close()
     time.sleep(float(os.environ["TAKES"]))
     s = json.load(open(state)); json.dump([s[0] | {"booted": False, "pinned": False, "staged": True, "finalization-locked": True, "container-image-reference": sys.argv[2],
                                                    "container-image-reference-digest": "sha256:" + "2" * 64}, *s], open(state + ".new", "w"))
@@ -380,9 +381,8 @@ elif sys.argv[1] == "rebase":
     late = float(os.environ["LATE"])
     if late:
         open(d + "/began", "w").close(); time.sleep(late)
-    open(busy, "w").close(); open(d + "/began", "w").close()
     subprocess.Popen([sys.executable, __file__, "service", sys.argv[-1]], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    while os.path.exists(busy):
+    while not os.path.exists(d + "/ended"):
         time.sleep(0.1)
 elif sys.argv[1] == "ostree":
     print(json.dumps({"deployments": [{"staged": bool(x.get("staged")), "finalization-locked": bool(x.get("staged"))} for x in json.load(open(state))]}))
