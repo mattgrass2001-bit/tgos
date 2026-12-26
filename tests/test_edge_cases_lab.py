@@ -2726,6 +2726,8 @@ class WaysIn:
 
     def types(self, text):
         self.moves += 2 * len(text) + 2
+        if self.at in ("sign-in", "locked") and text != ec.PASSWORD and f"a refusal of {text or 'nothing'}: {self.at}" in self.lacks:
+            text = ec.PASSWORD
         if self.asked == "restart" and "a restart with Return" not in self.lacks:
             self.start, self.asked = self.start + 1, ""
         right = self.password.get(self.who, {"lab-open": "", "lab-free": ""}.get(self.who, ec.PASSWORD))
@@ -2762,6 +2764,8 @@ class WaysIn:
         if "lab-pace.log | tail" in command:
             after = (30, 60, 380) if self.gone else (30, 440) if "a smooth lock" in self.lacks else (30, 50, 150, 170, 190, 210)
             return 0, "\n".join(f"[01:02:{3 + ms / 1000:09.6f}] {{Default Queue}} {what}" for ms, what in ((0, "wl_keyboard#30.key(6, 52, 42, 1)"), *((ms, "-> wl_surface#24.commit()") for ms in after)))
+        if command == ec.WHO_HAS_ONE:
+            return 0, "tgos NP i 2\nlab-open NP i 2" if "a word on who has a password" in self.lacks else "tgos P i 0\nlab-open NP i 2\nroot P"
         if command == "sudo base64 -w0 /run/lab-keys":
             return 0, base64.b64encode(b"".join(struct.pack("qqHHi", 0, 0, *one) for n in range(self.moves) for one in ((4, 4, 458782), (1, 2, n % 2), (0, 0, 0)))).decode()
         if command == ec.HAS_ENDED:
@@ -2850,6 +2854,7 @@ class WaysIn:
         return 0, ""
 
 
+SHUT = "an-empty-or-a-wrong-password"
 IN, FAILS, TWO, CARDS = "the-sign-in-and-the-lock", "a-sign-in-or-a-lock-that-fails", "the-sign-in-with-two-screens", "the-sign-in-with-two-graphics-cards"
 
 
@@ -2865,6 +2870,9 @@ IN, FAILS, TWO, CARDS = "the-sign-in-and-the-lock", "a-sign-in-or-a-lock-that-fa
     (FAILS, "an end of the waiting", "a password check never answers"), (FAILS, "a quick lock", "TGOS's lock stands after 4000 ms"), (FAILS, "a smooth lock", "the longest wait for one is 410 ms"),
     (FAILS, "KDE's page after a crash", "the new one has KDE's own page"), (IN, "the language", "the page comes with de_DE"), (TWO, "a restart with Return", "Restart on TGOS's page restarts the PC"),
     (FAILS, "a desktop after a late signal", "the kernel says late"), (FAILS, "the lab's own hook", "the kernel says late"), (FAILS, "a screen after a desktop that ended", "a desktop ends at once"),
+    (SHUT, "a refusal of nothing: sign-in", "the sign-in (the page stands): Return alone opens nothing"), (SHUT, "a refusal of nothing: locked", "the lock (the page stands): Return alone opens nothing"),
+    (SHUT, "a refusal of 111: sign-in", "the sign-in (KDE's own page): a wrong password opens nothing"), (SHUT, "a refusal of 111: locked", "the lock (KDE's own page): a wrong password opens nothing"),
+    (SHUT, "in", "the password opens the desktop"), (SHUT, "a word on who has a password", "the system knows who has a password"), (SHUT, "the page lock", "the lock (the page stands): Return alone opens nothing"),
     (TWO, "a first try", "opens the desktop 7 times of 8"), (CARDS, "in", "opens the desktop 0 times of 8"),
 ])
 def test_a_way_in_that_fails_does_not_pass(name, lacks, said, tmp_path, monkeypatch):
@@ -3789,7 +3797,7 @@ def healthy(name, tmp_path, monkeypatch):
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
-               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS), lambda: WaysIn(v, monkeypatch)),
+               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS, SHUT), lambda: WaysIn(v, monkeypatch)),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),

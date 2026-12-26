@@ -8467,6 +8467,48 @@ def the_sign_in_and_the_lock(v: Edge):
     v.r.check(v.answer(BOOT_ID) != start, "Restart at the sign-in screen restarts the PC")
 
 
+PASSWORD_OF_ROOT = "8642097531"
+WHO_HAS_ONE = ("for u in tgos lab-open root; do echo $u $(sudo passwd -S $u | cut -d' ' -f2) $(busctl get-property org.freedesktop.Accounts "
+               "/org/freedesktop/Accounts/User$(id -u $u) org.freedesktop.Accounts.User PasswordMode 2>/dev/null); done")
+
+
+@case("D-510 D-514", 20)
+def an_empty_or_a_wrong_password(v: Edge):
+    """An account that has a password stays shut without it, at the sign-in and at the lock, with TGOS's pages and with KDE's: Return alone, a wrong password, root's password, and the right one without its last
+    letter open nothing. Then the right one does. Another account of the PC has none: the system tells the two apart."""
+    a_pc_with_people(v)
+    v.out(f"echo 'root:{PASSWORD_OF_ROOT}' | sudo chpasswd; sudo useradd -m -G wheel -c 'No Password' lab-open; sudo passwd -d lab-open")
+    v.off()
+    v.start(MOUSE)
+    v.ssh(SIGN_IN)
+    told = v.answer(WHO_HAS_ONE)
+    v.r.check(told.splitlines()[:2] == ["tgos P i 0", "lab-open NP i 2"], f"the system knows who has a password:\n{told}")
+    v.r.say("sudo for the account without a password: " + v.out("sudo -u lab-open sh -c 'sudo -k; sudo -n true && echo \"asks for nothing\"' 2>&1"))
+    tries = ("Return alone", ""), ("a wrong password", "111"), ("root's password", PASSWORD_OF_ROOT), ("the password without its last letter", PASSWORD[:-1])
+    for whose in OURS, KDES:
+        if whose == KDES:
+            v.out(f"sudo mkdir -p /run/lab-empty; sudo mount --bind /run/lab-empty {PARTS_OF_THE_PAGES}")
+        page = sign_in_page(v)
+        for what, text in tries:
+            typed(v, text)
+            wait(6)
+            now = shown(v)
+            v.r.check(page == whose and now == "Class=greeter LockedHint=no", f"the sign-in ({whose}): {what} opens nothing: {page}, {now}")
+        typed(v, PASSWORD)
+        v.r.check(signed_in(v), f"the sign-in ({whose}): the password opens the desktop")
+        page = locked(v)
+        wait(3)
+        for what, text in tries:
+            typed(v, text)
+            wait(6)
+            now = shown(v)
+            v.r.check(page == whose and now == "Class=user LockedHint=yes", f"the lock ({whose}): {what} opens nothing: {page}, {now}")
+        typed(v, PASSWORD)
+        v.r.check(unlocks(v), f"the lock ({whose}): the password opens it")
+        signed_out(v)
+    v.r.say(v.out("sudo journalctl -b --no-pager --no-hostname -o short-precise | grep -E 'pam_unix\\((plasmalogin|kde)[^)]*:auth\\)|session opened for user tgos' | cut -c1-200"))
+
+
 def twelve_starts(v: Edge, *screens: str) -> None:
     """Twelve cold starts of a PC with two screens of different size, which SCREENS gives it: four with the sign-in screen that the start brings, four with one that starts anew, and four with KDE's own page, to
     compare. A few seconds after the page stands somebody types the password: it has to open the desktop each time. When it does not, the record says how far it came, and whether the second try works. At the end
