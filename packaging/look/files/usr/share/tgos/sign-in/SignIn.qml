@@ -35,7 +35,7 @@ Front {
     property string refused
     property bool gave                   // a password was sent, and not only the button pressed
     onAsksSecretChanged: { clear(); Qt.callLater(typing) }
-    failed: Gaps.other(i18nd("plasma_login", "Login Failed"), "Login Failed", i18nd("Linux-PAM", "Authentication failure"))
+    failed: Gaps.other(Gaps.other(i18nd("plasma_login", "Login Failed"), "Login Failed", i18nd("Linux-PAM", "Authentication failure")), "Authentication failure", "Login Failed")
     question: Gaps.it(Gaps.other(i18nd("plasma_login", "Password"), "Password", i18ndc("plasma_shell_org.kde.plasma.desktop", "@info:placeholder in text field", "Password")))
     buttonText: Gaps.it(i18nd("plasma_login", "Log In"))
     Instantiator {

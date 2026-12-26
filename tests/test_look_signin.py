@@ -277,6 +277,16 @@ def test_without_a_password_there_is_a_button_and_a_field_when_it_is_of_use(what
         assert done.stdout == f"{answer}\n", done.stderr
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+@pytest.mark.parametrize("words, says", [({}, "Login Failed"), ({"Login Failed": "Anmeldung fehlgeschlagen"}, "Anmeldung fehlgeschlagen"), ({"Authentication failure": "Fehler"}, "Fehler")])
+def test_a_button_that_opens_nothing_says_so_in_plain_words(words, says):
+    """KDE's words, the system's where KDE has none in this language, and never the system's in English."""
+    failed = re.search(r"(?m)^ +failed: (.*)", (SIGN_IN / "SignIn.qml").read_text())[1]
+    done = subprocess.run([shutil.which("node"), "-e", f"const has = {json.dumps(words)}, i18nd = (where, text) => has[text] ?? text, Gaps = {{other: (text, english, also) => text === english ? also : text}}; console.log({failed})"],
+                          capture_output=True, text=True, check=True)
+    assert done.stdout.strip() == says
+
+
 def test_a_lock_that_one_press_opens_does_not_ask_for_a_finger():
     """The check for fingers is ended with the other one, and without an answer from it kscreenlocker says after two seconds that there is a reader."""
     hint = re.search(r"(?s)\n        hint: (.*?)\n\n", LOCK.read_text())[1]
@@ -427,7 +437,7 @@ def test_the_words_for_a_wrong_password_are_kdes_where_we_have_none():
     front, words = (PARTS / "Front.qml").read_text(), (PARTS / "words.js").read_text()
     assert re.search(r"return ours\.own \? ours : Object\.assign\(ours, \{ wrong: failed", front) and re.search(r"\bown\b", words)
     for page in LOCK, SIGN_IN / "SignIn.qml":
-        assert re.search(r"(?m)^ +failed: (?:Gaps\.other\()?i18nd", page.read_text()), page.name
+        assert re.search(r"(?m)^ +failed: (?:Gaps\.other\()*i18nd", page.read_text()), page.name
 
 
 # --- who may be told apart, and reached
