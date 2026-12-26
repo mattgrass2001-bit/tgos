@@ -50,4 +50,8 @@ not pinned, is gone from it. Two faults were seen: the user's `plasma-startupsou
 Three hours after the start nothing had crashed, and no service of the system had failed. The start took 45.4 s, 25.2 of them the firmware's and the boot loader's, against 42.8 and 21.4 with 0.1.10; that is one start each. In the first ten minutes the journal had 839 warnings or worse, 81 of them errors,
 against 531 and 197 with 0.1.10. Different programs were open in the two starts; System Settings wrote the most (322). Its TPM gave the new proof of its key ([E-848](../tpm-reference-code/README.md#on-a-real-chip-e-848)). The output stays private, because it can name what is on that PC.
 
-**Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: games, sleep, and a way back from a build that runs.
+The program as it is since E-849 loaded `dev-gf4896dd` from the running `dev-ge6ac8ea` on 2026-12-25, 21:31:42 to 21:33:28 UTC, and the PC started it on 2026-12-26 at 00:26 UTC (E-850). It follows its digest, with the added packages and the 27 kernel parameters of before; `dev-ge6ac8ea` and the pinned 0.1.10 are
+in the boot menu. TGOS's sign-in page came and opened the desktop, once. `tgos status` ends with 0, 25 checks passed and none that counts failed; greenboot's check succeeded; no service of the system or of the user failed, the startup sound's included, and nothing crashed. The start took 40.8 s. The first ten minutes had 471 warnings or
+worse, 78 of them errors, and about 300 of the 471 came from the commands of this check.
+
+**Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the lock and power screens, games, sleep, and a way back from a build that runs.

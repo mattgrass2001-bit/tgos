@@ -136,7 +136,7 @@ pointer went to another monitor right after Enter. Not found: a sign-in or lock 
 
 ## What is not shown
 
-- **A real PC.** No physical PC has shown these pages: how smooth they are on a graphics card, how they look on a real monitor that was asleep, and a fingerprint reader or smart card are open.
+- **A real PC.** The sign-in page opened the desktop once on the development PC (PHYSICAL, [E-850](../developer-builds/README.md)). No physical PC has shown the lock and power pages. How smooth the pages are on a graphics card, how they look on a real monitor that was asleep, and a fingerprint reader or smart card are open.
 - **The security of these pages has no independent review**, neither at the sign-in nor at the lock. The password check itself is KDE's and PAM's, and KWin holds the lock; both are unchanged. Only the pages that take the password and hand it on are new.
   They were taken into the developer branch knowing this on 2026-12-25. The finished 0.9 waits for such a review ([roadmap](../../docs/roadmap.md#what-version-09-needs-and-what-is-left-for-10)).
 - **The few milliseconds before the script's first line.** A signal 63 that comes right then still ends the desktop. The sign-in screen comes back after it, and the password has to be typed again.

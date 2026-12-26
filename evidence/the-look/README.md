@@ -3,7 +3,7 @@
 What it is and how it is built: [packaging/look](../../packaging/look/README.md). Why: [D-415 to D-419](../../docs/decisions.md#d-415).
 The pages for signing in, for the lock and for restarting have a [page of their own](ways-in.md).
 
-**In short:** the desktop with the look runs on a real start in a VM (VIRTUAL): login, loading picture, floating bar, start menu, status panel, windows, light and dark, lock screen, four sizes of screen, and an account that had KDE's own bar. No real PC has shown it yet.
+**In short:** the desktop with the look runs on a real start in a VM (VIRTUAL): login, loading picture, floating bar, start menu, status panel, windows, light and dark, lock screen, four sizes of screen, and an account that had KDE's own bar. The development PC runs it since 2026-12-25 (PHYSICAL, two builds with one start each, [record](../developer-builds/README.md)); no part of it was measured or compared there.
 KWin drew with the processor there, so nothing is known about how smooth it is on a graphics card.
 
 ## How it was tried
