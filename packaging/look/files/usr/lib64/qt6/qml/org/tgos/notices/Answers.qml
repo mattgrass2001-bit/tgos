@@ -46,7 +46,7 @@ ColumnLayout {
         active: answers.owner.ended && String(answers.owner.target) !== ""
         visible: false
         source: "Made.qml"
-        Binding { target: made.item; property: "url"; value: answers.owner.target; when: made.status === Loader.Ready }
+        Binding { target: made.item; property: "url"; value: answers.owner.target; when: made.status === Loader.Ready; restoreMode: Binding.RestoreNone }
     }
 
     // the one that matters stands at the far right, as in every question, and the first one that a program names is that one

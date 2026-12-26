@@ -263,7 +263,9 @@ PlasmaCore.ToolTipArea {
         function onExpandedChanged() { entry.home.changed(entry.applet) }
         function onFullRepresentationItemChanged() { entry.home.board.keep(entry.applet.fullRepresentationItem) }
     }
-    Binding { target: entry.applet; when: entry.applet !== null; property: "opacity"; value: entry.applet?.plasmoid.busy ? 0 : 1 }
-    Binding { target: entry.applet; when: entry.applet !== null; property: "hideOnWindowDeactivate"; value: !Plasmoid.configuration.pin }
-    Binding { target: entry.applet?.compactRepresentationItem ?? null; when: target !== null; property: "activeFocusOnTab"; value: false }
+    // Applets come and go. A Binding that gives a value back keeps the applet's own one, and Qt 6.12 writes to that applet after it is gone: the bar crashed at the second media player (KI-479)
+    Binding { target: entry.applet; when: entry.applet !== null; property: "opacity"; value: entry.applet?.plasmoid.busy ? 0 : 1; restoreMode: Binding.RestoreNone }
+    Binding { target: entry.applet; when: entry.applet !== null; property: "hideOnWindowDeactivate"; value: !Plasmoid.configuration.pin; restoreMode: Binding.RestoreNone }
+    readonly property Item inside: applet?.compactRepresentationItem ?? null
+    onInsideChanged: if (inside) { inside.activeFocusOnTab = false }          // the tray's place takes the Tab key, not the sign in it
 }
