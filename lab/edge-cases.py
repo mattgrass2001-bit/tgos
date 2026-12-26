@@ -8513,11 +8513,14 @@ def an_empty_or_a_wrong_password(v: Edge):
 
 
 def wallet_is_open(v: Edge, who: str) -> bool:
-    """What is typed at the sign-in opens the KDE wallet in the first moments of the desktop, or nothing does until a program asks."""
+    """What is typed at the sign-in opens the KDE wallet in the first moments of the desktop, or nothing does until a program asks. Asked is the service that holds it: kwalletd6 only knows which programs have
+    opened it through kwalletd6 itself."""
     for _ in range(8):
-        if v.out(AS_THE_PERSON.format(who=who) + "busctl --user call org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet isOpen s kdewallet") == "b true":
+        said = v.out(AS_THE_PERSON.format(who=who) + "busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/kdewallet org.freedesktop.Secret.Collection Locked 2>&1")
+        if said == "b false":
             return True
         wait(2)
+    v.r.say(f"the wallet of {who} is not open: locked: {said}")
     return False
 
 
@@ -8539,7 +8542,7 @@ def the_wallet_and_the_sign_in(v: Edge):
         page = sign_in_page(v, who)
         v.picture(f"wallet-{n}-{who}")
         if text is None:
-            v.click(960, 846)
+            v.click(640, 565)                                        # the button, on a screen of 1280 x 800
         else:
             typed(v, text)
         came = signed_in(v, who)

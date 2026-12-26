@@ -2709,7 +2709,7 @@ class WaysIn:
             self.at, self.greeter, self.keyboard, self.asked = "sign-in", self.greeter + 1, False, ""
 
     def click(self, x, y):
-        if (x, y) in ((960, 762), (960, 846)):
+        if (x, y) in ((960, 762), (640, 565)):
             if self.who != "lab-open" or "a button" not in self.lacks:
                 self.types("")
                 self.lost = "a field after the button" in self.lacks and self.at == "sign-in"
@@ -2765,8 +2765,8 @@ class WaysIn:
         if "lab-pace.log | tail" in command:
             after = (30, 60, 380) if self.gone else (30, 440) if "a smooth lock" in self.lacks else (30, 50, 150, 170, 190, 210)
             return 0, "\n".join(f"[01:02:{3 + ms / 1000:09.6f}] {{Default Queue}} {what}" for ms, what in ((0, "wl_keyboard#30.key(6, 52, 42, 1)"), *((ms, "-> wl_surface#24.commit()") for ms in after)))
-        if "org.kde.KWallet isOpen" in command:
-            return 0, f"b {str(self.wallet).lower()}"
+        if "org.freedesktop.Secret.Collection Locked" in command:
+            return 0, f"b {str(not self.wallet).lower()}"
         if "org.tgos.SignIn Wallet" in command:
             return 0, f's "{"yes" if self.who in self.wallets or "a word on the wallet" in self.lacks else "no"}"'
         if command == ec.WHO_HAS_ONE:
