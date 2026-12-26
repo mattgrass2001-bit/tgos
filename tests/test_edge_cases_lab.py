@@ -3309,6 +3309,7 @@ class Messages:
     def __init__(self, v, monkeypatch, *lacks):
         self.lacks, self.shows, self.there, self.kept, self.said, self.panel, self.typed, self.at = lacks, (1920, 1080), [], [], [], False, None, 0
         self.game, self.work, self.held, self.over, self.copies, self.time = False, False, 0, 0, False, 1000.0
+        self.plays, self.bar = False, "100"
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         monkeypatch.setattr(ec, "press_without_end", lambda *a: None)
         monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.keys(names))
@@ -3342,6 +3343,9 @@ class Messages:
             self.there = [n for n in self.there if n is not note or "a notice that goes" in self.lacks]
         elif not name:
             lines = [x for n in self.there for x in (f"notification|{n[3]}|{n[4]}||", *(f"button|{b}|||" for b in n[5][1::2]))]
+            if self.plays:
+                lines.append("button|A song|||")
+                self.plays = "a player that goes" in self.lacks
             if self.copies and "a copy" not in self.lacks:
                 lines += "notification|Copying|||", "progress bar|12%|||", "button|Cancel|||"
             if self.panel:
@@ -3381,6 +3385,9 @@ class Messages:
                 words = shlex.split(start)
                 self.game, self.over = self.game or "full" in words, 0 if "full" in words else self.over
                 self.copies = self.copies or "dolphin" in words
+                if "lab-players.py" in start:
+                    self.plays = "the player" not in self.lacks
+                    self.bar = "200" if "the second player" in self.lacks and int(words[-2]) > 1 else self.bar
                 if "lab-sender.py" in start:
                     self.notify(json.loads(words[-1]))
             return 0, ""
@@ -3408,7 +3415,7 @@ class Messages:
         if "-p NRestarts --value plasma-plasmashell.service" in command:
             return 0, "Thu 2026-12-24 18:35:01 UTC 2101 1000 1000 SIGSEGV present /usr/bin/plasmashell 9.1M" if "a desktop that stays" in self.lacks else ""
         if "-x plasmashell" in command:
-            return 0, "100"
+            return 0, self.bar
         return None
 
 
@@ -3459,6 +3466,17 @@ def test_notices_that_do_something_wrong_do_not_pass(lacks, said, tmp_path, monk
     v = Dry(tmp_path)
     v.disks = Messages(v, monkeypatch, lacks)
     ec.CASES["a-game-on-one-screen-and-work-on-the-other" if said.startswith(("it lies", "a notice waits", "1 screens")) else "the-notices-of-the-look"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the player", "the player is in the tray"), ("a player that goes", "it is gone with its program"), ("the second player", "the same bar is there after twenty more players: 100, now 200"), ("a desktop that stays", "no program of the desktop has crashed"),
+])
+def test_a_bar_that_a_player_ends_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Messages(v, monkeypatch, lacks)
+    ec.CASES["media-players-that-come-and-go"][0](v)
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
@@ -3804,7 +3822,7 @@ def healthy(name, tmp_path, monkeypatch):
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
-               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS, SHUT, WALLET), lambda: WaysIn(v, monkeypatch)),
+               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), "media-players-that-come-and-go": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS, SHUT, WALLET), lambda: WaysIn(v, monkeypatch)),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),

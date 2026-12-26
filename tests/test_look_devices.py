@@ -168,3 +168,13 @@ def test_a_stick_that_is_in_use_again_is_not_called_safe():
     """KDE says "can be removed" of one part of a stick, and does not take it back when another part is opened."""
     rows = (DEVICES / "contents/ui/Rows.qml").read_text()
     assert "onMountedChanged: if (mounted) { rows.used(drive) }" in rows and "s.drive !== which && s.drive.safe) { s.drive.heard = true }" in rows
+
+
+@pytest.mark.parametrize("file", [f for f in sorted((LOOK / "files").rglob("*.qml")) if "Binding {" in f.read_text()], ids=lambda f: f"{f.parts[-4].split('.')[-1]}-{f.stem}")
+def test_a_binding_gives_nothing_back_to_a_thing_that_comes_and_goes(file):
+    """A Binding whose target can change keeps the binding that the first target had, and Qt 6.12 writes it to that target when the next one comes, also when the first one is destroyed.
+    The bar crashed that way when a media player came for the second time (KI-479)."""
+    for one in blocks(file.read_text(), "Binding"):
+        target = re.search(r"\btarget: ([^;\n}]+)", one)
+        if target and not re.fullmatch(r"\w+", target[1].strip()):
+            assert "restoreMode: Binding.RestoreNone" in one, f"{target[1]} can change: {one}"

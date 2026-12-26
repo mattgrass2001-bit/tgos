@@ -10132,6 +10132,54 @@ def a_game_on_one_screen_and_work_on_the_other(v: Edge):
     the_desktop_is_well(v, "tgos|notification|digitalclock")
 
 
+# a media player comes to the session bus and goes again, as often as the first word says; each one stays for the seconds of the second word, and so long there is none
+PLAYERS = r"""
+import sys
+import gi
+from gi.repository import Gio, GLib
+V = GLib.Variant
+PROPS = {"org.mpris.MediaPlayer2": {"CanQuit": V("b", False), "CanRaise": V("b", False), "HasTrackList": V("b", False), "Identity": V("s", "Lab player"), "DesktopEntry": V("s", "lab-player"),
+                                    "SupportedUriSchemes": V("as", []), "SupportedMimeTypes": V("as", [])},
+         "org.mpris.MediaPlayer2.Player": {"PlaybackStatus": V("s", "Playing"), "Metadata": V("a{sv}", {"mpris:trackid": V("o", "/lab/1"), "xesam:title": V("s", "A song"), "mpris:length": V("x", 200000000)}),
+                                           "CanControl": V("b", True), "CanPlay": V("b", True), "CanPause": V("b", True), "CanGoNext": V("b", True), "CanGoPrevious": V("b", True), "CanSeek": V("b", True),
+                                           "Volume": V("d", 1.0), "Position": V("x", 0), "Rate": V("d", 1.0), "MinimumRate": V("d", 1.0), "MaximumRate": V("d", 1.0)}}
+XML = "<node>" + "".join(f'<interface name="{name}">' + "".join(f'<property name="{k}" type="{v.get_type_string()}" access="read"/>' for k, v in props.items()) + "</interface>" for name, props in PROPS.items()) + "</node>"
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+for one in Gio.DBusNodeInfo.new_for_xml(XML).interfaces:
+    bus.register_object("/org/mpris/MediaPlayer2", one, lambda c, s, p, n, m, a, r: r.return_value(None), lambda c, s, p, n, k: PROPS[n][k], None)
+loop = GLib.MainLoop()
+def ask(what, *more):
+    bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", what, V(*more), None, 0, -1)
+def rest(seconds):
+    GLib.timeout_add(int(seconds * 1000), loop.quit); loop.run()
+for n in range(int(sys.argv[1])):
+    ask("RequestName", "(su)", ("org.mpris.MediaPlayer2.labplayer", 4)); rest(float(sys.argv[2]))
+    ask("ReleaseName", "(s)", ("org.mpris.MediaPlayer2.labplayer",)); rest(float(sys.argv[2]))
+    print("came and went", n + 1, flush=True)
+"""
+
+
+@case("D-516", 12)
+def media_players_that_come_and_go(v: Edge):
+    """A browser that plays a video, stops and plays the next one: the tray makes the player's part and throws it away each time, and other parts take its memory in between. The bar crashed at the second player (KI-479)."""
+    a_desktop_to_look_at(v)
+    desktop = v.answer("pgrep -u tgos -x plasmashell | xargs")
+    v.out(f"echo {base64.b64encode(PLAYERS.encode()).decode()} | base64 -d > ~/lab-players.py")
+    script = v.answer("echo $HOME") + "/lab-players.py"
+    in_the_desktop(v, "lab-player", "python3", "-W", "ignore", script, "1", "20")
+    wait(8)
+    now = heard(v)
+    v.picture("players-01-one")
+    v.r.check(any("A song" in x for x in now), "the player is in the tray: " + names(now, "button", "push button"))
+    wait(35)
+    v.r.check(not any("A song" in x for x in heard(v)), "it is gone with its program")
+    in_the_desktop(v, "lab-player", "python3", "-W", "ignore", script, "20", "2")
+    notices(v, *[[7, *HARBOR, f"Message {n}", "Something new takes the memory of what is gone.", [], {}, 1500] for n in range(1, 11)])
+    wait(15)
+    v.r.check((said := v.answer("pgrep -u tgos -x plasmashell | xargs")) == desktop, f"the same bar is there after twenty more players: {desktop}, now {said or 'none'}")
+    the_desktop_is_well(v, "systemtray|mediacontroller")
+
+
 THE_NAME = """. /usr/lib/os-release; case "$PRETTY_NAME" in *" pre-release "*) echo "TGOS $TGOS_VERSION pre-release";; *) echo "TGOS $TGOS_VERSION";; esac"""
 THE_GREETING = r"/usr/libexec/ublue-motd 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tr -s ' \n' ' '"
 THE_ABOUT_PAGE = "grep -hE '^(Name|Variant)=' /etc/xdg/kcm-about-distrorc | paste -sd '|'"

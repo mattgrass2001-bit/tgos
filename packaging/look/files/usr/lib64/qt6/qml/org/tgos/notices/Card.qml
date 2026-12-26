@@ -273,7 +273,7 @@ FocusScope {
             active: (card.note.urls?.length ?? 0) > 0
             visible: status === Loader.Ready
             source: "Preview.qml"
-            Binding { target: preview.item; property: "card"; value: card; when: preview.status === Loader.Ready }
+            Binding { target: preview.item; property: "card"; value: card; when: preview.status === Loader.Ready; restoreMode: Binding.RestoreNone }
         }
 
         Loader {

@@ -1,0 +1,10 @@
+media-players-that-come-and-go: cases D-516. VIRTUAL. 2026-12-26 03:59:42Z, seed 1798257543, ae3b66b72c84bab3322e15d1185c765573314481, as installed
+the PC runs sha256:3c8426297563e6635fca40c77ead7ab3fb279fd2009bbd0f08e0609c23a2f9e9: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g842f3e3 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+picture: players-01-one.png
++++ ok: the player is in the tray: Start, Firefox, Files, Steam, Lutris, Store, Security, Settings, Welcome, Media Player, A song, Show hidden icons, Network: Connected, Status, Saturday, December 26, 2026, 4:01 AM, Saturday, December 26, 2026
++++ ok: it is gone with its program
++++ ok: the same bar is there after twenty more players: 2418, now 2418
++++ ok: the desktop has nothing to say against these files
++++ ok: no program of the desktop has crashed
+RESULT: PASS (6 checks passed, 0 failed)

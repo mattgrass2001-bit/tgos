@@ -13,6 +13,7 @@ import json
 import os
 import re
 import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -378,11 +379,11 @@ def pages(root: Path, wait: float = 60) -> list[str]:
     ours, away = root / MODULES / "org/tgos/signin", root / MODULES / "org/tgos/signin.away"
     gone = started(root, "the page stands", wait)
     if not gone:
-        ours.rename(away)
+        shutil.move(ours, away)              # not rename: a folder that an earlier layer of the image brought cannot be renamed in a build
         try:
             gone = started(root, "KDE's own page", wait)
         finally:
-            away.rename(ours)
+            shutil.move(away, ours)
     return gone
 
 
