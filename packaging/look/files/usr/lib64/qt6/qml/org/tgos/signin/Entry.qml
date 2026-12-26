@@ -95,7 +95,7 @@ T.TextField {
             onClicked: field.accepted()
         }
         Item {
-            visible: field.sends && field.busy
+            visible: field.busy
             width: 28; height: 28
             Busy { anchors.centerIn: parent }
         }

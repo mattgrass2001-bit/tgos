@@ -8203,8 +8203,11 @@ def signed_in(v: Edge, who: str = "tgos") -> bool:
     return False
 
 
+AS_THE_PERSON = "sudo -u {who} env XDG_RUNTIME_DIR=/run/user/$(id -u {who}) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u {who})/bus "
+
+
 def signed_out(v: Edge, who: str = "tgos") -> None:
-    v.out(f"sudo -u {who} env XDG_RUNTIME_DIR=/run/user/$(id -u {who}) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u {who})/bus "
+    v.out(AS_THE_PERSON.format(who=who) +
           f"qdbus-qt6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout; for i in $(seq 60); do pgrep -u {who} -x plasmashell >/dev/null || break; sleep 1; done; sleep 5")
 
 
@@ -8507,6 +8510,49 @@ def an_empty_or_a_wrong_password(v: Edge):
         v.r.check(unlocks(v), f"the lock ({whose}): the password opens it")
         signed_out(v)
     v.r.say(v.out("sudo journalctl -b --no-pager --no-hostname -o short-precise | grep -E 'pam_unix\\((plasmalogin|kde)[^)]*:auth\\)|session opened for user tgos' | cut -c1-200"))
+
+
+def wallet_is_open(v: Edge, who: str) -> bool:
+    """What is typed at the sign-in opens the KDE wallet in the first moments of the desktop, or nothing does until a program asks."""
+    for _ in range(8):
+        if v.out(AS_THE_PERSON.format(who=who) + "busctl --user call org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet isOpen s kdewallet") == "b true":
+            return True
+        wait(2)
+    return False
+
+
+@case("D-514", 25)
+def the_wallet_and_the_sign_in(v: Edge):
+    """What is typed at the sign-in opens the KDE wallet, so that no program asks for its password: with a password, and for an account without one that types something all the same. TGOS's page has a field
+    for that beside the button, unless the account has no wallet: then there is only the button."""
+    a_pc_with_people(v)
+    v.out("sudo useradd -m -c 'No Password' lab-open; sudo passwd -d lab-open; sudo useradd -m -c 'No Wallet' lab-bare; sudo passwd -d lab-bare")
+    v.off()
+    v.start(MOUSE)
+    v.ssh(SIGN_IN)
+    for n, (who, what, text, opens, told) in enumerate((
+            ("tgos", "a password", PASSWORD, True, "yes"), ("tgos", "the password once more", PASSWORD, True, "yes"), ("lab-open", "no password, and something typed the first time", "2468", True, "yes"),
+            ("lab-open", "no password, and the same typed again", "2468", True, "yes"), ("lab-open", "no password, and only the button pressed", None, False, "yes"),
+            ("lab-bare", "no password and no wallet", None, False, "no"), ("lab-bare", "no password and no wallet, the next time", None, False, "no"), ("tgos", "a password on KDE's own page", PASSWORD, True, "yes"))):
+        if n == 7:
+            v.out(f"sudo mkdir -p /run/lab-empty; sudo mount --bind /run/lab-empty {PARTS_OF_THE_PAGES}")
+        page = sign_in_page(v, who)
+        v.picture(f"wallet-{n}-{who}")
+        if text is None:
+            v.click(960, 846)
+        else:
+            typed(v, text)
+        came = signed_in(v, who)
+        is_open = wallet_is_open(v, who)
+        v.r.check(page == (KDES if n == 7 else OURS) and came and is_open == opens, f"{what}: the desktop {'opens' if came else 'stays away'}, and the wallet is {'open' if is_open else 'shut'}: {page}")
+        says = v.out(f"busctl get-property org.freedesktop.Accounts /org/freedesktop/Accounts/User$(id -u {who}) org.tgos.SignIn Wallet; ls ~{who}/.local/share/kwalletd 2>/dev/null || sudo ls ~{who}/.local/share/kwalletd")
+        v.r.check(says.splitlines()[:1] == [f's "{told}"'], f"{what}: the sign-in screen is told: {says}")
+        if n == 4:                                                    # for the record: what a program that needs the wallet brings to the screen now
+            v.out(AS_THE_PERSON.format(who=who) + "systemd-run --user -q --collect busctl --user --timeout=20 call org.kde.kwalletd6 /modules/kwalletd6 org.kde.KWallet open sxs kdewallet 0 lab; sleep 6")
+            v.picture("wallet-4-asks")
+            keys(v, 0.1, "esc")
+        signed_out(v, who)
+        v.out(f"sudo pkill -u {who} -x 'ksecretd|kwalletd6'; sleep 2")          # one that stays would still have the wallet open the next time
 
 
 def twelve_starts(v: Edge, *screens: str) -> None:
