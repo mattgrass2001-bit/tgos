@@ -1,6 +1,7 @@
 """The look's pages for signing in, for the lock and for restarting: with a mistake in one of them KDE's own page comes, and nobody is locked out.
 What a running program shows is seen in the image build (check.py pages) and in the lab, not here."""
 import configparser
+import errno
 import importlib.util
 import json
 import os
@@ -605,6 +606,14 @@ def pages(tmp_path, monkeypatch, **program):
 
 
 def test_a_build_in_which_every_page_stands_goes_on(tmp_path, monkeypatch):
+    assert pages(tmp_path, monkeypatch) == []
+
+
+def test_the_pages_can_be_put_away_when_an_earlier_layer_of_the_image_brought_them(tmp_path, monkeypatch):
+    """The lab puts a checkout over a finished build, and there the kernel answers a rename of such a folder with "Invalid cross-device link"."""
+    def refuses(old, new, **more):
+        raise OSError(errno.EXDEV, "Invalid cross-device link", str(old))
+    monkeypatch.setattr(os, "rename", refuses)
     assert pages(tmp_path, monkeypatch) == []
 
 
