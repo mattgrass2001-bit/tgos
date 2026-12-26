@@ -11,6 +11,7 @@ Each build has a file named after its commit, and a second one, with the package
 | `dev-ge6ac8ea`, the first with the whole look but the startup screens and the sign-in and lock screens (digest `sha256:55e3377ff165...`) | 0.1.10 | | [PASS, 47 checks](dev-ge6ac8ea-cowsay.txt), held by its digest |
 | `dev-g6058851`, with the startup and disk password screens (digest `sha256:92ebc27da6ed...`) | `dev-ge6ac8ea`, and back to 0.1.10 | | [PASS, 53 checks](dev-g6058851-cowsay-after-ge6ac8ea.txt), loaded from the running `dev-ge6ac8ea` |
 | `dev-gf4896dd`, with the sign-in, lock and power screens and the repair of KI-638 (digest `sha256:426340b3040b...`) | `dev-ge6ac8ea`, and back to 0.1.10 | | [PASS, 53 checks](dev-gf4896dd-cowsay-after-ge6ac8ea.txt), loaded from the running `dev-ge6ac8ea`; [again](dev-gf4896dd-cowsay-after-ge6ac8ea-2.txt) with the load program as it is since E-849 |
+| `dev-ge99f33e`, with the repair of the bar (KI-479), the button for an account without a password, and updates that wait in an older version (KI-490) (digest `sha256:d768a0bcff82...`) | `dev-gf4896dd`, and back to 0.1.10 | | [PASS, 53 checks](dev-ge99f33e-cowsay-after-gf4896dd.txt), loaded from the running `dev-gf4896dd` |
 
 What the run with a package shows, step by step: a copy of 0.1.10 waits for the restart, as on the development PC. The load program is stopped 10 seconds after rpm-ostree began to load, and takes the build back. Then it loads the build with the package
 and the two new kernel parameters; the build starts, passes the check of the start, and has every protected parameter. 0.1.10, chosen in the boot menu, runs, and `ujust tgos-updates hold` makes it the next start. The build is loaded and started once more, and
@@ -27,22 +28,22 @@ two new ones; 0.1.10 runs on, unchanged and pinned. At 21:53:12 UTC `load-dev-bu
 packages and the 25 kernel parameters of before; no entry and no line of the boot menu names the build, and the daily update follows `tgos:0.1.10`. A switch to `tgos:stable` that had waited for the restart before the load is gone: the load replaces what is loaded, and `--back` does not bring
 that again, but names the command for it.
 
-## Does the desktop open after the sign-in? (E-847)
+## Does the desktop open after the sign-in? (E-847, E-852)
 
-Before a build with the new look goes to the development PC, exactly that build has to sign in to a desktop on GitHub's machines (VIRTUAL, on 2026-12-25). The cases are in `lab/edge-cases.py`. In the cold starts the password is typed as soon as the login screen is there, and the desktop has to stay
+Before a build with the new look goes to the development PC, exactly that build has to sign in to a desktop on GitHub's machines (VIRTUAL, on 2026-12-25 and, for `dev-ge99f33e`, on 2026-12-26). The cases are in `lab/edge-cases.py`. In the cold starts the password is typed as soon as the login screen is there, and the desktop has to stay
 for 40 seconds.
 
-| What | `dev-ge6ac8ea` | `dev-g6058851` | `dev-gf4896dd` |
-|---|---|---|---|
-| `the-look-on-the-desktop`: three sign-ins and the desktop with all its parts | [38 of 38 checks](sign-in/e6ac8ea-desktop.txt) | [38 of 38 checks](sign-in/6058851-desktop.txt) | [38 of 38 checks](sign-in/f4896dd-desktop.txt) |
-| `a-password-typed-at-once`: one graphics card, one monitor | [4 of 4 starts](sign-in/e6ac8ea-typed-at-once.txt) | not run | not run |
-| `...-with-two-graphics-cards`: two cards and one monitor, on the first card in every other start | 16 of 16 starts ([1](sign-in/e6ac8ea-two-cards-1.txt), [2](sign-in/e6ac8ea-two-cards-2.txt)) | [8 of 8 starts](sign-in/6058851-two-cards.txt) | [8 of 8 starts](sign-in/f4896dd-two-cards.txt) |
-| `...-with-two-monitors`: one card and two monitors | **15 of 16 starts** ([1](sign-in/e6ac8ea-two-monitors-1.txt), [2](sign-in/e6ac8ea-two-monitors-2.txt)) | not run | [8 of 8 starts](sign-in/f4896dd-two-monitors.txt) |
-| `the-picture-of-the-start`: the start, the disk's password and `tgos status` after both | not run | [30 of 30 checks](sign-in/6058851-start.txt) | not run |
-| `the-sign-in-and-the-lock`: the sign-in, lock and power screens, with wrong passwords, other keyboards and languages, and monitors that change | | | [28 of 28 checks](sign-in/f4896dd-sign-in-and-lock.txt) |
+| What | `dev-ge6ac8ea` | `dev-g6058851` | `dev-gf4896dd` | `dev-ge99f33e` |
+|---|---|---|---|---|
+| `the-look-on-the-desktop`: three sign-ins and the desktop with all its parts | [38 of 38 checks](sign-in/e6ac8ea-desktop.txt) | [38 of 38 checks](sign-in/6058851-desktop.txt) | [38 of 38 checks](sign-in/f4896dd-desktop.txt) | [38 of 38 checks](sign-in/e99f33e-desktop.txt) |
+| `a-password-typed-at-once`: one graphics card, one monitor | [4 of 4 starts](sign-in/e6ac8ea-typed-at-once.txt) | not run | not run | not run |
+| `...-with-two-graphics-cards`: two cards and one monitor, on the first card in every other start | 16 of 16 starts ([1](sign-in/e6ac8ea-two-cards-1.txt), [2](sign-in/e6ac8ea-two-cards-2.txt)) | [8 of 8 starts](sign-in/6058851-two-cards.txt) | [8 of 8 starts](sign-in/f4896dd-two-cards.txt) | [8 of 8 starts](sign-in/e99f33e-two-cards.txt) |
+| `...-with-two-monitors`: one card and two monitors | **15 of 16 starts** ([1](sign-in/e6ac8ea-two-monitors-1.txt), [2](sign-in/e6ac8ea-two-monitors-2.txt)) | not run | [8 of 8 starts](sign-in/f4896dd-two-monitors.txt) | [8 of 8 starts](sign-in/e99f33e-two-monitors.txt) |
+| `the-picture-of-the-start`: the start, the disk's password and `tgos status` after both | not run | [30 of 30 checks](sign-in/6058851-start.txt) | not run | not run |
+| `the-sign-in-and-the-lock`: the sign-in, lock and power screens, with wrong passwords, other keyboards and languages, and monitors that change | | | [28 of 28 checks](sign-in/f4896dd-sign-in-and-lock.txt) | [31 of 31 checks](sign-in/e99f33e-sign-in-and-lock.txt), with accounts that have no password |
 
-**The start that failed:** the password was accepted, the desktop ended a tenth of a second later ("plasmalogin-helper exited with 63"), and the next login screen was refused because the old one was still ending. The screen stayed black until the PC was switched off. The first two builds do not have the repair ([KI-638](../../docs/known-issues.md)); `dev-gf4896dd` has it, and its 16 cold starts all opened the desktop. At 1 failure in 16 before, 8 good starts with two monitors alone would not show that; the test of the repair does ([24 of 24](../the-look/ways-in.md#a-desktop-that-ends-at-once-ki-638)).
-No password was lost in these 60 cold starts: each was taken at the first try.
+**The start that failed:** the password was accepted, the desktop ended a tenth of a second later ("plasmalogin-helper exited with 63"), and the next login screen was refused because the old one was still ending. The screen stayed black until the PC was switched off. The first two builds do not have the repair ([KI-638](../../docs/known-issues.md)); `dev-gf4896dd` has it, and its 16 cold starts all opened the desktop, as did the 16 of `dev-ge99f33e`. At 1 failure in 16 before, 8 good starts with two monitors alone would not show that; the test of the repair does ([24 of 24](../the-look/ways-in.md#a-desktop-that-ends-at-once-ki-638)).
+No password was lost in these 76 cold starts: each was taken at the first try.
 
 **On the development PC (PHYSICAL):** the same program loaded `dev-ge6ac8ea` on 2026-12-25, 05:17:15 to 05:19:53 UTC, before the runs with two monitors and two graphics cards had ended. The PC started it at 05:22 UTC. Read five minutes later: the build runs and follows its digest, with the added packages
 and all 27 kernel parameters; `tgos status` ends with 0 and says that the platform requirements of EAC Linux v2 are met (25 checks passed, none failed); greenboot's check succeeded; no system service failed and no program crashed. 0.1.10 is pinned in the boot menu, and 0.1.9, which was
@@ -53,5 +54,8 @@ against 531 and 197 with 0.1.10. Different programs were open in the two starts;
 The program as it is since E-849 loaded `dev-gf4896dd` from the running `dev-ge6ac8ea` on 2026-12-25, 21:31:42 to 21:33:28 UTC, and the PC started it on 2026-12-26 at 00:26 UTC (E-850). It follows its digest, with the added packages and the 27 kernel parameters of before; `dev-ge6ac8ea` and the pinned 0.1.10 are
 in the boot menu. TGOS's sign-in page came and opened the desktop, once. `tgos status` ends with 0, 25 checks passed and none that counts failed; greenboot's check succeeded; no service of the system or of the user failed, the startup sound's included, and nothing crashed. The start took 40.8 s. The first ten minutes had 471 warnings or
 worse, 78 of them errors, and about 300 of the 471 came from the commands of this check.
+
+Two hours and 45 minutes after that start the bar crashed there once and came back ([KI-479](../the-look/player-crash.md)). `dev-ge99f33e` has the repair. **An older version that is picked in the boot menu** changes nothing for the next start in that build either: with three lines, an added package and changed settings,
+[34 of 34 checks](dev-ge99f33e-third-line.txt) passed (E-852, KI-490).
 
 **Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the lock and power screens, games, sleep, and a way back from a build that runs.
