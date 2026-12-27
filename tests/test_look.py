@@ -2053,3 +2053,11 @@ def test_the_bar_draws_the_ground_of_its_buttons_and_the_picture_has_the_dots():
             assert sum(piece[f"mark-{at}{state}-{part}"].count("rx=") for part in ("top", "bottom", "left", "right")) == (not state.endswith("hover") or "-" in state and state != "launcher-hover")
     task = "".join(new for _, new in taskbar.CHANGES["Task.qml"])
     assert 'names.map(name => "mark-" + name), ...names]' in task and "enabled: !icon.pressed" in task, "a press shows at once"
+
+
+def test_the_dot_comes_with_the_window_and_not_with_the_loading_circle():
+    """The circle turns where the dot is, and a dot says that a window is open. A program that starts has the place of a pinned one until then."""
+    when = next(new for old, new in taskbar.CHANGES["Task.qml"] if "when:" in old)
+    assert "IsLauncher || task.model.IsStartup" in when
+    task = "".join(new for _, new in taskbar.CHANGES["Task.qml"])
+    assert "onMarkedChanged: if (marked) { comes.restart() }" in task and task.count("to: 1; duration: Kirigami.Units.longDuration") == 2, "whole at its end, and at once for those who have turned movement off"
