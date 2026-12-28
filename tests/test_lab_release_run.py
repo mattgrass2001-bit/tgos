@@ -193,7 +193,7 @@ esac
 @needs_tools
 @pytest.mark.parametrize("unit, scripts", [(0, 0), (1, 0), (0, 1)])
 def test_what_step_1_checks_before_it_builds(copy, unit, scripts):
-    """The publishing scripts need the tools image, which nothing else loads there; and the machine is gone afterwards, so its log says why a test failed."""
+    """The publishing scripts need the tools image, which nothing else loads there; and the machine is gone afterward, so its log says why a test failed."""
     record = copy / "evidence/M4/9.8.7/unit-tests.txt"
     record.parent.mkdir(parents=True)
     record.write_text("E       AssertionError: a reason\nld: cannot find libasan.so\nFAILED tests/test_a.py::test_one\nSKIPPED [1] tests/test_c.py:1: why\n1 failed, 5 passed, 1 skipped in 9.99s\n")

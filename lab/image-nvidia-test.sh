@@ -10,7 +10,7 @@
 # What is written down after each restart: Protected Gaming Mode's parameters, services that failed, the rule for signed updates, the local status, a remote attestation (verifier on
 # 127.0.0.1:8080), who signed the NVIDIA modules, and what the kernel does when asked to load the driver with module.sig_enforce=1 and lockdown=integrity. Without a GPU the driver's
 # own init must fail ("No such device"); a signature refusal would say "Key was rejected by service" / "Required key not available".
-# Records facts; lab/release_judge.py nvidia and nvidia-update decide. Revert the VM's snapshot afterwards (lab/release-test.sh does).
+# Records facts; lab/release_judge.py nvidia and nvidia-update decide. Revert the VM's snapshot afterward (lab/release-test.sh does).
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need curl python3
 OLD=""; [[ "${1:-}" != update ]] || { OLD="${2:?usage: image-nvidia-test.sh update OLD VERSION [VM]}"; shift 2; }

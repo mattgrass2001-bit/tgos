@@ -8,7 +8,7 @@
 #                                                 `bootc rollback`, reboot and inspect again: TGOS must be back, protected
 #
 # The guest must already resolve registry.tgos.lab (lab/image-update-test.sh guest-trust). The switch is a real user
-# action; the VM should be snapshotted first (lab/vm-snapshot.sh) and reverted afterwards.
+# action; the VM should be snapshotted first (lab/vm-snapshot.sh) and reverted afterward.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need podman skopeo python3
 

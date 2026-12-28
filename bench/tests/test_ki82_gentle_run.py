@@ -274,7 +274,7 @@ ARGUMENTS = {base.IOCTL: "dev=0xffff888105a2c000, data=0xffffc9000f1a7d28, file_
 
 
 def with_arguments(text: str) -> str:
-    """The same trace as the option funcgraph-args prints it (print_function_args in kernel/trace/trace_output.c): the arguments between the brackets, pointers and
+    """The same trace as the option funcgraph-args prints it (print_function_args in kernel/trace/trace_output.c): the arguments between the parentheses, pointers and
     unsigned numbers in hexadecimal, an enum with its name in square brackets, a structure as "(type)[0x..:0x..]". One argument here is even named "ret"."""
     out = []
     for line in text.splitlines(keepends=True):
@@ -695,7 +695,7 @@ def test_an_alarm_in_a_turn_ends_everything_but_the_readings_and_the_summary(des
 
 
 def test_a_result_that_cannot_be_read_counts_as_an_alarm(desk):
-    """An answer that is missing is no good news: the run's exit code is 0 here, as it would be if the file were damaged afterwards."""
+    """An answer that is missing is no good news: the run's exit code is 0 here, as it would be if the file were damaged afterward."""
     p = desk.start()
     assert base.until(lambda: (desk.out / "main/01-tearing-B/result.json").exists(), 30)
     (desk.out / "main/00-tearing-A/result.json").write_text('{"alarm": nul')

@@ -5,7 +5,7 @@
 ## Why
 
 input-remapper changes what the keys and buttons of a device type. Its window has to read keyboards and mice, and on TGOS only root may do that ([D-075](../../../docs/decisions.md#d-075)). So the window starts a helper as root, after the administrator's password. That helper trusted folders that belong to the person. It was read in the source on 2026-12-15
-([record](../../input-devices-2026-12-15/README.md), RI-6) and tried with the base's own files on 2026-12-23. The makers of input-remapper get the details first. They are added here afterwards.
+([record](../../input-devices-2026-12-15/README.md), RI-6) and tried with the base's own files on 2026-12-23. The makers of input-remapper get the details first. They are added here afterward.
 
 ## What was done
 

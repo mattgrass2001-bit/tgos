@@ -4,7 +4,7 @@
 //
 // Each frame touches 1/30 of the HOT memory (so each hot page comes up twice a second at 60 fps), 1/1200 of the WARM memory (each page every 20 s, like the parts of a
 // level that the player comes back to), nothing of the COLD memory, and 1/60 of FILE, which is mapped as program code is. After a late frame the next one starts at once.
-// From AT_SECOND on, it takes MORE memory in five seconds, as a game does that loads the next level. That is WARM memory afterwards.
+// From AT_SECOND on, it takes MORE memory in five seconds, as a game does that loads the next level. That is WARM memory afterward.
 // With BUSY_MS in the environment each frame takes at least so long and keeps a processor busy, as a game does. Without it the stand-in is as idle as a paused one.
 // The times of the frames lie in locked memory and are written at the end, so that the measurement itself waits for nothing.
 //

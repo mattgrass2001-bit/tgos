@@ -1,5 +1,5 @@
 # What tools/personal-data.py finds in this repository and what is not personal data: "KIND: TEXT", and after a tab the folders or files where that holds, from the root of the repository
-# (none: everywhere). The name of a person's folder and an account's name always need a folder. tests/test_personal_data.py says which line nothing needs any more: take it out.
+# (none: everywhere). The name of a person's folder and an account's name always need a folder. tests/test_personal_data.py says which line nothing needs anymore: take it out.
 # Add a line only for a value that is made up, that stands on a public page of another project or a maker, or that belongs to a lab VM. Anything else is taken out of the file instead.
 
 # Names that tests and lab scripts make up. Somebody can really have such a name, so they count in these folders only.

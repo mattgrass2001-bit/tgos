@@ -45,7 +45,7 @@ modules over 96 characters and a kernel release over 48, so that the word stays 
 verifier reads of a PCR 11 word (eventlog/systemd_log.py MAX_WORD).
 
 These are states, not requests: the command line (K-3, K-5, IO-1) says what was asked for, and until now a verifier
-learnt the states only from the attester's report, which can add a failure and never prove a pass (D-023, KI-30). The
+learned the states only from the attester's report, which can add a failure and never prove a pass (D-023, KI-30). The
 word is what the published initrd read, once, after D-129's check found no process with CAP_SYS_RAWIO and before the
 system's root took over. Each stays true for the rest of the
 start: the lockdown level can only rise and the list of security modules is fixed at boot (Linux v7.3); sig_enforce

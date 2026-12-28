@@ -67,8 +67,8 @@ SUMMARY=(); FAILED=0
 result() {       # result STAGE JUDGED-FILE
   local r; r=$(grep -E '^RESULT: ' "$2" | tail -1)
   [[ "$BEGAN" == ok ]] || r="RESULT: FAIL ($BEGAN)"
-  SUMMARY+=("$1: ${r:-RESULT: FAIL (no judgement)}"); [[ "$r" == "RESULT: PASS"* ]] || FAILED=1
-  echo "##### $1: ${r:-no judgement}"
+  SUMMARY+=("$1: ${r:-RESULT: FAIL (no judgment)}"); [[ "$r" == "RESULT: PASS"* ]] || FAILED=1
+  echo "##### $1: ${r:-no judgment}"
 }
 
 KEY=$(curl -fs http://127.0.0.1:8080/v1/verifier | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["public_key"], d["version"])') \

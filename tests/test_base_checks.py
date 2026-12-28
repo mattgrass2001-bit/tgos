@@ -95,7 +95,7 @@ def public(key) -> bytes:
 
 
 def checked_base(tmp: Path, registry: Registry, ref: str, key, key_file: bytes = b"") -> tuple[subprocess.CompletedProcess, list[str]]:
-    """Run checked_base of lab/bases.sh with the real skopeo, for our own key and registry. Returns its answer and the names of the images that are in the storage afterwards."""
+    """Run checked_base of lab/bases.sh with the real skopeo, for our own key and registry. Returns its answer and the names of the images that are in the storage afterward."""
     here = f"127.0.0.1:{registry.server.server_port}"
     (tmp / "bin").mkdir(exist_ok=True)
     (tmp / "key.pub").write_bytes(key_file or public(key))
@@ -189,8 +189,11 @@ def test_nothing_is_built_on_a_base_that_was_not_checked(tmp_path, skopeo_says, 
     for name in ("podman", "skopeo"):
         (tmp_path / "bin" / name).write_text(STAND_IN)
         (tmp_path / "bin" / name).chmod(0o755)
+    for part in ("lab", "image", "src/tgos", "data", "packaging"):
+        shutil.copytree(REPO / part, tmp_path / "repo" / part, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.rmtree(tmp_path / "repo/packaging/look/build", ignore_errors=True)   # its packages would come from the network (tests/test_look_build.py has that step)
     env = os.environ | {"PATH": f"{tmp_path}/bin:{os.environ['PATH']}", "ASKED": str(tmp_path / "log"), "SKOPEO": str(skopeo_says), "LAB_ROOT": str(tmp_path)}
-    r = subprocess.run(["bash", str(REPO / "lab/image-build.sh"), "--evidence", str(tmp_path / "ev"), *args], env=env, capture_output=True, text=True)
+    r = subprocess.run(["bash", str(tmp_path / "repo/lab/image-build.sh"), "--evidence", str(tmp_path / "ev"), *args], env=env, capture_output=True, text=True)
     log = (tmp_path / "log").read_text() if (tmp_path / "log").exists() else ""
     assert r.returncode != 0 and ("nothing is built" in r.stderr) == (not builds), r.stderr
     if builds:
@@ -780,7 +783,7 @@ def words_root(tmp_path: Path, file: str = "", text: str = "") -> Path:
     ("usr/libexec/tool", "#!/bin/bash\nsed -i 's/ lockdown=[a-z]*//' /boot/loader.1/entries/*.conf\n", "`loader.1/entries`"),                           # the boot entry itself
 ])
 def test_a_base_that_takes_protected_parameters_away_stops_the_build(tmp_path, file, text, says):
-    """The base of 0.1.8 brought `ujust check-anticheat --unset-kargs`: one question, and the next start is no Protected Gaming Mode any more."""
+    """The base of 0.1.8 brought `ujust check-anticheat --unset-kargs`: one question, and the next start is no Protected Gaming Mode anymore."""
     found = rc.check(words_root(tmp_path, file, text))
     assert len(found) == 1 and says in found[0] and "KNOWN_WORDS" in found[0], found
 

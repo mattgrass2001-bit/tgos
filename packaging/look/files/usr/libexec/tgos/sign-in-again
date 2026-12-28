@@ -1,0 +1,25 @@
+#!/bin/sh
+# Starts the sign-in screen anew after an error of its program or of its KWin (tgos-sign-in-again.service). KDE's daemon does that when the program that holds the old one ends with INT, and with it goes a password
+# check that never answers. But the daemon also ends the desktop that was opened from this screen: it keeps both for five seconds after somebody has signed in. An error in these seconds must not
+# take the desktop away. So this waits while a desktop has the screen, and stops when the daemon has cleaned up by itself.
+# "sign-in-again desktop" only says whether a desktop has the screen (0) or not.
+desktop() {
+  front=$(timeout 5 loginctl show-seat "${XDG_SEAT:-seat0}" -P ActiveSession 2>/dev/null)
+  [ -n "$front" ] || return 1
+  is=$(timeout 5 loginctl show-session "$front" -p Class -p Type 2>/dev/null)
+  case $is in *Class=user*) ;; *) return 1 ;; esac
+  case $is in *Type=wayland* | *Type=x11*) return 0 ;; *) return 1 ;; esac
+}
+if [ "${1:-}" = desktop ]; then desktop; exit; fi
+
+holds=$(pgrep -U "$(id -u)" -x startplasma-log | head -n 1)
+[ -n "$holds" ] || exit 0
+wait_for_the_desktop() { while desktop; do sleep 2; kill -0 "$holds" 2>/dev/null || exit 0; done; }
+wait_for_the_desktop
+systemctl --user stop plasma-login-wayland.target plasma-login.service plasma-login-kwin_wayland.service
+# without this the fourth new screen in a minute is refused, and systemd does not come here for that (OnFailure= needs a change to "failed")
+systemctl --user reset-failed plasma-login.service plasma-login-kwin_wayland.service
+sleep 1
+wait_for_the_desktop
+kill -INT "$holds" 2>/dev/null
+exit 0

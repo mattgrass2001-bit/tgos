@@ -2,7 +2,7 @@
 
 We started the 0.1.7 stick on the development PC (Gigabyte Z890, Radeon RX 9070 XT and Intel graphics, Secure Boot on) and installed into about 159 GB of
 unallocated space on the Samsung NVMe disk, next to Windows 11, not on the separate disk that the instructions named. Source: a first-hand report, a photo of the screen
-(not published), and a read-only look at the disk from Windows afterwards.
+(not published), and a read-only look at the disk from Windows afterward.
 
 **What worked (the first results of TGOS's installer on a real PC):** the stick started in UEFI mode, the installer's graphical pages worked on this PC, automatic partitioning used the free
 space and left every Windows partition alone, and the image was copied (10.4 GB).
@@ -30,7 +30,7 @@ firmware ([check](../handoff/hardware-support-0.1.7.txt)), and at its first star
 
 **Cleaned up on the PC, as asked** ("so that all that is there is windows, and the empty space is ready for the TGOS install"), by a script that three reviewers had checked, after two
 backups (raw image of the EFI partition, both copies of the partition table, boot entries): the older Linux's 17 files, its entry "Fedora" in the firmware, and the two partitions of the failed
-installation (made at 20:07, last mounted on `/mnt/sysimage/boot`, label `tgos_fedora`). The fallback loader is Windows' boot manager again. Checked afterwards: four Windows partitions at
+installation (made at 20:07, last mounted on `/mnt/sysimage/boot`, label `tgos_fedora`). The fallback loader is Windows' boot manager again. Checked afterward: four Windows partitions at
 their old places, 158.8 GB unallocated, Windows' boot files unchanged, Windows Boot Manager alone in the boot list.
 
 **How it went on:** the same evening a second installation on this PC went through, but its first start stopped at the missing kernel key ([DEVELOPMENT.md](../../DEVELOPMENT.md) E-063). After

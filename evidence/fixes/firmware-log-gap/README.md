@@ -77,7 +77,7 @@ new code ([review/rg1-old-vs-new.txt](review/rg1-old-vs-new.txt)). No case chang
 
 After the fixes the reviewer's tests give 51 passed, 1 failed ([review-tests-after-fixes.txt](review-tests-after-fixes.txt)).
 The failing one, `test_rg4_the_seal_field_replayed_pcr0_9_is_the_replay`, starts by asserting the old content of the
-field ("what it holds now"), which the fix changed; its second assertion, the safe behaviour, is in
+field ("what it holds now"), which the fix changed; its second assertion, the safe behavior, is in
 `tests/test_firmware_log_gap.py::test_remote_a_gap_the_policy_never_reads_keeps_every_other_result`.
 
 ## What is not shown

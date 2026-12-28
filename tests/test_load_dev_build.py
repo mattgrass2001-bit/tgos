@@ -22,6 +22,7 @@ IMAGE = "ghcr.io/mattgrass2001-bit/tgos"
 DEV = f"{IMAGE}-dev:latest"
 SIGNED = "ostree-image-signed:docker://"
 OLD, NEW = "sha256:" + "1" * 64, "sha256:" + "2" * 64
+HELD = f"{IMAGE}-dev@{NEW}"
 WORDS = ["lsm=lockdown,bpf", "tgos.mode=protected"]
 ADDED = ["proc_mem.force_override=ptrace", "module_blacklist=ryzen_smu"]
 
@@ -76,8 +77,9 @@ class PC:
             assert not self.deps[int(cmd[-1])].get("staged")                    # the real one refuses
             self.deps[int(cmd[-1])]["pinned"] = "--unpin" not in cmd
         elif cmd[:3] == ["sudo", "rpm-ostree", "rebase"]:
-            assert cmd[3:] == ["--lock-finalization", SIGNED + DEV]
+            assert cmd[3:] in (["--lock-finalization", SIGNED + DEV], ["--lock-finalization", SIGNED + HELD])
             self.loads()
+            self.deps[0]["container-image-reference"] = cmd[4]
         elif line == "sudo ostree admin lock-finalization --unlock":
             self.locked = not self.unlocks
         elif line == "sudo ostree admin status --json":                  # rpm-ostree 2026.3 does not name the lock; this always does
@@ -99,8 +101,10 @@ class PC:
 def pc(monkeypatch, tmp_path):
     p = PC()
     monkeypatch.setattr(ldb.subprocess, "run", p.run)
+    monkeypatch.setattr(ldb, "HELD", [])
     monkeypatch.setattr(ldb, "SOURCE", ROOT / "data/update-source.json")
     monkeypatch.setattr(ldb, "KARGS_D", tmp_path)
+    monkeypatch.setattr(ldb, "KEPT", tmp_path / "kept-version.json")
     monkeypatch.setattr(ldb, "__file__", str(tmp_path / "program"))      # what it locks
     (tmp_path / "program").touch()
     (tmp_path / "10-bazzite-plymouth.toml").write_text('kargs = ["quiet", "rhgb"]\n')
@@ -131,6 +135,92 @@ def test_it_loads_the_build_with_its_parameters_and_keeps_the_running_version(pc
     assert "LOADED: 45-tgos.0.9.0 (dev-g1234567)" in said and "run there at once: ujust tgos-updates hold\n" in said and "answer n:" in said and "cowsay" not in said
 
 
+def test_a_build_that_is_held_is_followed_by_its_digest(pc, monkeypatch, capsys):
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 0
+    assert ldb.follows(pc.deps[0]) == HELD and f"skopeo inspect --no-creds --no-tags docker://{HELD}" in pc.calls and "stays until you change it" in capsys.readouterr().out
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 1 and "--back takes it away" in capsys.readouterr().out
+    assert go(monkeypatch, "--back") == 0 and pc.deps[0]["booted"] and pc.deps[0]["pinned"]
+    with pytest.raises(SystemExit):
+        go(monkeypatch, "--hold")
+    pc.unlocks = False
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 1 and pc.deps[0]["booted"] and "Taken back" in capsys.readouterr().out
+
+
+THIRD = "sha256:" + "3" * 64
+
+
+def a_build_runs(pc, **tested):
+    pc.deps = [version(f"{IMAGE}-dev@{THIRD}", THIRD, booted=True), version(f"{IMAGE}:0.1.10", OLD, **{"pinned": True} | tested)]
+    pc.kargs += ADDED
+
+
+def test_the_next_build_is_loaded_while_one_runs(pc, monkeypatch, capsys):
+    a_build_runs(pc)
+    pc.toml.append("new.word=1")
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 0
+    assert [ldb.digest(d) for d in pc.deps] == [NEW, THIRD, OLD] and [bool(d.get("pinned")) for d in pc.deps] == [False, False, True]
+    assert not [c for c in changed(pc) if "admin pin" in c] and pc.kargs[-3:] == [*ADDED, "new.word=1"]
+    said = capsys.readouterr().out
+    assert "45-tgos.0.1.10 stays in the boot menu" in said and "without the word pre-release, the upper one if there are two, and run there at once: ujust tgos-updates hold\n" in said
+    assert go(monkeypatch, "--back") == 0 and ldb.digest(pc.deps[0]) == OLD and not any(d.get("staged") for d in pc.deps)
+
+
+def test_without_a_pinned_tested_version_no_second_build_is_loaded(pc, monkeypatch, capsys):
+    a_build_runs(pc, pinned=False)
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 1 and changed(pc) == [] and "no way back" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("what", ["unlock", "the pin", "packages"])
+def test_a_second_build_that_fails_leaves_the_first(pc, monkeypatch, capsys, what):
+    a_build_runs(pc)
+    loads = pc.loads
+    if what == "the pin":
+        pc.loads = lambda: (loads(), pc.deps[-1].update(pinned=False))
+    elif what == "packages":
+        pc.build = {"requested-packages": []}
+    else:
+        pc.fail = what
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 1
+    said = capsys.readouterr().out
+    assert [ldb.digest(d) for d in pc.deps] == [THIRD, OLD] and pc.deps[0]["booted"]
+    assert f"Taken back: the build that runs, {THIRD[:19]}, starts at the next restart. 45-tgos.0.1.10 stays pinned." in said and "nothing newer" not in said
+
+
+def test_a_pin_that_cannot_be_set_again_is_told(pc, monkeypatch, capsys):
+    a_build_runs(pc)
+    kept(pc.deps[1])
+    pc.fail = "admin pin 1"
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 1 and not any("rebase" in c for c in pc.calls)
+    assert "45-tgos.0.1.10 may not be pinned now. Before the next restart, run: sudo ostree admin pin 1" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("copy_waits", [False, True])
+def test_the_address_that_is_followed_already_is_not_loaded(pc, monkeypatch, capsys, copy_waits):
+    """rpm-ostree refuses such a rebase, and taking the build back would remove a copy of the running build that waits for the restart (found in a review)."""
+    a_build_runs(pc)
+    pc.deps[0]["container-image-reference"] = SIGNED + DEV
+    if copy_waits:
+        pc.deps.insert(0, pc.deps[0] | {"booted": False, "staged": True})
+    was = copy.deepcopy(pc.deps)
+    assert go(monkeypatch) == 1 and changed(pc) == [] and pc.deps == was and "the daily update brings the newer ones" in capsys.readouterr().out
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 0
+
+
+def test_a_held_build_goes_on_to_the_newest_one(pc, monkeypatch, capsys):
+    a_build_runs(pc)
+    assert go(monkeypatch) == 0 and ldb.follows(pc.deps[0]) == DEV and "stays until you change it" not in capsys.readouterr().out
+
+
+def test_a_build_that_waits_is_named_with_both_ways_out(pc, monkeypatch, capsys):
+    a_build_runs(pc)
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 0 and go(monkeypatch, "--digest", NEW, "--hold") == 1
+    assert "the build that runs stays the next start: sudo rpm-ostree cleanup -p. --back goes to 45-tgos.0.1.10" in capsys.readouterr().out
+    pc.deps[0] = version(f"{IMAGE}-dev@{THIRD}", THIRD, staged=True, **{"requested-packages": ["cowsay", "sl"]})
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 1
+    said = capsys.readouterr().out
+    assert "has other packages. Restart into it first" in said and "takes it away" not in said          # it is the running build with a package that was just added
+
+
 def test_the_way_back_that_it_names_is_the_one_of_the_address(pc, monkeypatch, capsys):
     """0.1.10's `ujust tgos-updates` makes the running version the next start only when it follows the address that is asked for (run in the review: it offers bootc switch else)."""
     pc.deps[0]["container-image-reference"] = f"{SIGNED}{IMAGE}:stable"
@@ -144,10 +234,24 @@ def test_a_loaded_copy_of_the_running_version_gives_its_parameters(pc, monkeypat
     assert changed(pc)[0] == "sudo ostree admin pin 1" and "my.word=1" in pc.kargs and not [c for c in changed(pc) if "cleanup" in c]
 
 
-def test_a_pin_that_is_there_is_made_anew(pc, monkeypatch):
-    """tgos-keep-version takes a pin of its own away again; one that a person sets stays."""
-    pc.deps[0]["pinned"] = True
-    assert go(monkeypatch) == 0 and changed(pc)[:2] == ["sudo ostree admin pin --unpin 0", "sudo ostree admin pin 0"]
+def kept(d):
+    ldb.KEPT.write_text(json.dumps({"format": "tgos-kept-version/1", "kept": {f"{d['checksum']}.0": 1}}))
+
+
+@pytest.mark.parametrize("build", [False, True])
+def test_a_pin_that_tgos_set_by_itself_is_made_anew(pc, monkeypatch, build):
+    """tgos-keep-version takes a pin of its own away again; one that a person sets stays. With a build running, the tested version would be gone after the restart (found in a review)."""
+    if build:
+        a_build_runs(pc)
+    n = int(build)
+    pc.deps[n]["pinned"] = True
+    kept(pc.deps[n])
+    was = copy.deepcopy(pc.deps), list(pc.kargs)
+    assert go(monkeypatch, "--digest", NEW, "--hold") == 0 and changed(pc)[:2] == [f"sudo ostree admin pin --unpin {n}", f"sudo ostree admin pin {n}"]
+    for text in (None, json.dumps({"format": "tgos-kept-version/1", "kept": {"another.0": 1}})):            # a person's pin
+        ldb.KEPT.unlink() if text is None else ldb.KEPT.write_text(text)
+        (pc.deps, pc.kargs), pc.calls = copy.deepcopy(was), []
+        assert go(monkeypatch, "--digest", NEW, "--hold") == 0 and not [c for c in changed(pc) if "admin pin" in c]
 
 
 def test_only_what_is_new_is_added(pc, monkeypatch):
@@ -189,8 +293,8 @@ def test_a_failure_takes_the_build_back(pc, monkeypatch, capsys, what):
     elif what == "another build":
         pc.build = {"container-image-reference-digest": "sha256:" + "4" * 64}
     elif what == "stopped":
-        once = iter([143])
-        monkeypatch.setattr(ldb.time, "sleep", lambda _: [ldb.sys.exit(n) for n in once])
+        loads = pc.loads
+        pc.loads = lambda: (loads(), ldb.stopped(signal.SIGTERM, None))
     elif what == "not locked":
         pc.locks = False
     elif what == "still locked":
@@ -198,14 +302,26 @@ def test_a_failure_takes_the_build_back(pc, monkeypatch, capsys, what):
     else:
         pc.fail = what
     if what == "stopped":
-        with pytest.raises(SystemExit):
+        with pytest.raises(SystemExit) as end:
             go(monkeypatch)
+        assert end.value.code == 143
     else:
         assert go(monkeypatch) == 1
     assert changed(pc)[-1] == "sudo rpm-ostree cleanup -p"
     assert pc.deps[0]["booted"] and pc.deps[0]["pinned"]
     said = capsys.readouterr().out
     assert "Taken back: 45-tgos.0.1.10" in said and f"sudo rpm-ostree rebase {SIGNED}{IMAGE}:stable" in said and "LOADED" not in said
+
+
+def test_a_stop_while_the_running_version_is_pinned(pc, monkeypatch, capsys):
+    """Ctrl+C at sudo's question for the password ends the command, too. That is a stop and not a step that failed, and nothing is there to be taken back."""
+    pc.fail, real, waits = "admin pin", pc.run, []
+    monkeypatch.setattr(ldb.subprocess, "run", lambda cmd, **k: ("pin" in cmd and waits.append(signal.SIGINT), real(cmd, **k))[1])
+    monkeypatch.setattr(ldb.signal, "pthread_sigmask", lambda how, _: how == signal.SIG_SETMASK and [ldb.stopped(n, None) for n in waits])
+    with pytest.raises(SystemExit) as end:
+        go(monkeypatch)
+    said = capsys.readouterr().out
+    assert end.value.code == 130 and "STOP" not in said and "aken back" not in said and not any("rebase" in c for c in pc.calls)
 
 
 def test_a_build_that_was_left_behind_is_named(pc, monkeypatch, capsys):
@@ -249,56 +365,72 @@ RPM_OSTREE = r"""
 import fcntl, json, os, subprocess, sys, time
 d = os.environ["PLAYED"]; busy, state = d + "/busy", d + "/state.json"
 if sys.argv[1] == "status":
-    print(json.dumps({"deployments": json.load(open(state)), "transaction": ["rebase"] if os.path.exists(busy) else None}))
+    at_work = os.path.exists(busy)                         # first: the real one has the new list before its change counts as ended
+    print(json.dumps({"deployments": json.load(open(state)), "transaction": ["rebase"] if at_work else None}))
 elif sys.argv[1] == "kargs":
     print("root=UUID=x tgos.mode=protected")
-elif sys.argv[1] == "service":
+elif sys.argv[1] == "service":                              # it says itself that it is at work: a signal to the client's group must find it in a session of its own
+    open(busy, "w").close(); open(d + "/began", "w").close()
     time.sleep(float(os.environ["TAKES"]))
     s = json.load(open(state)); json.dump([s[0] | {"booted": False, "pinned": False, "staged": True, "finalization-locked": True, "container-image-reference": sys.argv[2],
                                                    "container-image-reference-digest": "sha256:" + "2" * 64}, *s], open(state + ".new", "w"))
-    os.replace(state + ".new", state); os.unlink(busy)
+    os.replace(state + ".new", state); os.unlink(busy); open(d + "/ended", "w").close()
 elif os.path.exists(busy):
     sys.exit("error: Transaction in progress")
 elif sys.argv[1] == "rebase":
-    open(busy, "w").close(); open(d + "/began", "w").close()
+    late = float(os.environ["LATE"])
+    if late:
+        open(d + "/began", "w").close(); time.sleep(late)
     subprocess.Popen([sys.executable, __file__, "service", sys.argv[-1]], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    while os.path.exists(busy):
+    while not os.path.exists(d + "/ended"):
         time.sleep(0.1)
+elif sys.argv[1] == "ostree":
+    print(json.dumps({"deployments": [{"staged": bool(x.get("staged")), "finalization-locked": bool(x.get("staged"))} for x in json.load(open(state))]}))
 elif sys.argv[1] == "cleanup":
     s = json.load(open(state)); json.dump([x for x in s if not x.get("staged")], open(state, "w"))
 """
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux only")
-@pytest.mark.parametrize("numbers,step", [((signal.SIGTERM,), "loads"), ((signal.SIGHUP, signal.SIGHUP), "loads"), ((signal.SIGINT, signal.SIGINT), "loads"), ((signal.SIGTERM,), "takes back")])
+@pytest.mark.parametrize("numbers,step", [((signal.SIGTERM,), "loads"), ((signal.SIGHUP, signal.SIGHUP), "loads"), ((signal.SIGINT, signal.SIGINT), "loads"), ((signal.SIGTERM,), "takes back"),
+                                          ((signal.SIGTERM,), "begins"), ((signal.SIGTERM,), "is started")])
 def test_a_program_that_is_stopped_waits_for_the_service_and_takes_the_build_back(tmp_path, numbers, step):
     """A closed window sends SIGHUP twice, a person presses Ctrl+C twice. The program as it is, in a process group of its own, with rpm-ostree's service played. "takes back": a step failed by
-    itself (ostree says nothing about the lock), and the signal comes during the way back."""
+    itself (the build names no protected parameters), and the signal comes during the way back. "begins": only the program gets the signal, and rpm-ostree's client, which sudo leaves behind when it
+    is killed, needs 5 seconds more to reach the service. "is started": the same, right after the fork."""
     tools = tmp_path / "bin"
     tools.mkdir()
     (tmp_path / "rpm-ostree.py").write_text(RPM_OSTREE)
-    for name, text in {"rpm-ostree": f'exec {sys.executable} {tmp_path}/rpm-ostree.py "$@"', "sudo": 'exec "$@"', "systemctl": "echo inactive", "pgrep": "exit 1", "ostree": "exit 0",
-                       "skopeo": "echo '" + json.dumps({"Digest": NEW, "Labels": {"org.opencontainers.image.version": "v", "org.opencontainers.image.revision": "r"}}) + "'"}.items():
+    played, build = f"exec {sys.executable} {tmp_path}/rpm-ostree.py", {"org.opencontainers.image.version": "v", "org.opencontainers.image.revision": "r"}
+    for name, text in {"rpm-ostree": f'{played} "$@"', "ostree": f'[ "$2" != status ] || {played} ostree', "systemctl": "echo inactive", "pgrep": "exit 1",
+                       "sudo": '[ -p /dev/stdout ] && [ -p /dev/stderr ] || touch "$PLAYED/no-pipe"; "$@" & wait $!',
+                       "skopeo": "echo '" + json.dumps({"Digest": NEW, "Labels": build}) + "'"}.items():
         (tools / name).write_text(f"#!/bin/sh\n{text}\n")
         (tools / name).chmod(0o755)
     (tmp_path / "state.json").write_text(json.dumps([version(f"{IMAGE}:0.1.10", OLD, booted=True, pinned=True)]))
     start = (f"import runpy, sys, pathlib, shutil, types; g = runpy.run_path({str(ROOT / 'tools/load-dev-build.py')!r}); m = g['main'].__globals__; "
              f"m['SOURCE'] = pathlib.Path({str(ROOT / 'data/update-source.json')!r}); m['ROOM'] = {{}}; m['__file__'] = {str(tmp_path / 'rpm-ostree.py')!r}; read = pathlib.Path.read_text; "
+             + ("import os, signal, subprocess; fork = subprocess.Popen._execute_child; "
+                "subprocess.Popen._execute_child = lambda s, a, *r: (fork(s, a, *r), 'rebase' in a and os.kill(os.getpid(), signal.SIGTERM)); " if step == "is started" else "") +
              "pathlib.Path.read_text = lambda s, *a, **k: 'tgos.mode=protected' if str(s) == '/proc/cmdline' else read(s, *a, **k); sys.argv = ['x']; sys.exit(m['main']())")
-    p = subprocess.Popen([sys.executable, "-c", start], env=os.environ | {"PATH": f"{tools}:{os.environ['PATH']}", "PLAYED": str(tmp_path), "TAKES": "3" if step == "loads" else "0"}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    p = subprocess.Popen([sys.executable, "-c", start], env=os.environ | {"PATH": f"{tools}:{os.environ['PATH']}", "PLAYED": str(tmp_path), "TAKES": "3" if step == "loads" else "0",
+                         "LATE": "5" if step in ("begins", "is started") else "0"}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, start_new_session=True)
     end, first = time.monotonic() + 60, ""
     while not (tmp_path / "began").exists() and time.monotonic() < end:
         time.sleep(0.05)
     while step == "takes back" and "It did not work" not in first and (line := p.stdout.readline()):
         first += line
-    for n in numbers:
-        os.killpg(p.pid, n)
+    for n in numbers if step != "is started" else ():
+        (os.kill if step == "begins" else os.killpg)(p.pid, n)
         time.sleep(0.3)
     said = p.communicate(timeout=90)[0]
+    while step != "takes back" and not (tmp_path / "ended").exists() and time.monotonic() < end:
+        time.sleep(0.05)
     left = json.loads((tmp_path / "state.json").read_text())
     assert not (tmp_path / "busy").exists() and [d.get("staged") for d in left] == [None], said
-    assert "Taken back" in said and "Traceback" not in said and p.returncode == (128 + numbers[0] if step == "loads" else 1), first + said
+    assert "Taken back" in said and "Traceback" not in said and p.returncode == (1 if step == "takes back" else 128 + numbers[0]), first + said
+    assert not (tmp_path / "no-pipe").exists()              # with a file there, the real sudo keeps Ctrl+C from the program
 
 
 @pytest.mark.parametrize("runs", ["build 1", "build 2", "a build with the next one loaded", "the tested version, from the boot menu", "it, with a build loaded"])

@@ -77,7 +77,7 @@ scripts run as written here.
   same; `run bash`, `run lab/vm-stop.sh` and `run lab/vm-ssh.sh` always work). A VM waits until a quarter of the PC's memory stays free beside it
   (`LAB_KEEP_FREE_MB`); it does not shrink for that. When the PC has no memory left, the kernel ends the lab's programs before the person's.
 - Internet for the downloads: Fedora's cloud images, the Bazzite base, bootc-image-builder and Fedora's repositories for the
-  ISOs. The image build itself runs without network (`--network=none`).
+  ISOs, and Fedora's build server and KDE for the image's compile step. The image build itself runs without network (`--network=none`).
 
 ### Commands on the PC itself
 
@@ -199,7 +199,7 @@ sections below say which ones a release runs, and when each procedure last ran.
 | `lab/deploy-tgos.sh` | `VM` | copies `src/tgos` and the well-known key data into a guest, such as the quick start's Fedora VM, and installs its runtime packages |
 | `lab/windows-disk.sh` | `OUT.raw [MIB]` (32768) | a disk with the partitions that Windows 11's setup makes, and no Microsoft software, for tests of the installer |
 | `lab/vm-console.py` | `VM [--user tgos] [--password-file FILE] [--timeout SECS] -- COMMAND...` | logs in on the serial console with the lab console password and runs commands |
-| `lab/vm-display.py` | `VM COMMAND...`: `shot`, `click`, `type`, `typefile`, `key`, `wait`, `until`, `colour` | the screen of a VM: pictures, mouse and keys through QMP |
+| `lab/vm-display.py` | `VM COMMAND...`: `shot`, `click`, `type`, `typefile`, `key`, `wait`, `until`, `color` | the screen of a VM: pictures, mouse and keys through QMP |
 | `lab/mokmanager-enroll.py` | `VM [--password universalblue] [--timeout SECS] [--transcript FILE]` | confirms a queued key in MokManager over the serial console, with the keys a person would press |
 | `lab/pty-drive.py`, `lab/pty-screen.py` | `SECONDS 'REGEX=>ANSWER'... -- COMMAND`, `SECONDS COMMAND` | answer a program's questions, or print the screen it left, for tests on TGOS, which has no `expect` or `script` |
 | `lab/xcheck-credential.sh` | `[VM]` (`fc45-generic`) | the verifier's `TPM2_MakeCredential` checked against a (virtual) TPM |
@@ -234,6 +234,7 @@ guests.
 | `lab/beside-windows-test.sh` | `VM ESP.img stale\|clean ISO [KICKSTART-FRAGMENT]` | installation next to Windows on one disk, sharing its EFI partition (E-062) |
 | `lab/proton-test.sh` | `VM OUTDIR` | Direct3D test programs under Proton, without a GPU |
 | `lab/dashboard-shots.sh` | `VM OUTDIR` | pictures of the dashboard, drawn without a screen |
+| `tools/base-window.sh` (no lab, no VM) | `BASE PROGRAM [ARGS]`; `OUT=DIR` | a program with a window in the real base's GTK on a virtual screen, for example `bench/dashboardperf.py`: how quickly the dashboard answers, and whether every press counts. `BASE` comes from `tools/unpack-base.py` |
 | `lab/eac-service-test.sh` | `[VM]` (`tgos-iso`) | installs Epic's EAC service only; `evidence/M7/eac/eac-service-VM.txt` |
 | `lab/epic-launcher-inspect.sh` | none | a look into Epic's launcher AppImage without running it; `evidence/M7/eac/epic-launcher-appimage.txt` |
 | `lab/games/epic-launcher-check.sh` | `look VM OUT NAME [NOTE]`, `matrix VM OUT`; `EPIC_APPIMAGE=FILE` | what Epic's launcher says about a VM (E-068) |
@@ -256,7 +257,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/github-scripts-test.sh` | `[--scripts DIR] [--tools-root DIR] [--out FILE]` | runs the scripts that sign and publish on GitHub against a throw-away registry, with keys made for it, also a version signed by hand and a change of keys; `--tools-root`: take `skopeo` from an unpacked base instead of the lab's tool image; `evidence/M4/VERSION/github-scripts.txt` |
 | `lab/github-update-test.sh` | `OLD-UNATTENDED-ISO [--by-itself]`, or `--installed VM [--by-itself]` | deletes `tgos-iso`, installs the previous version in it and lets it update from GitHub's registry; with `--installed`, VM has the previous version already; `evidence/M5/VERSION/github-update.txt` |
 | `lab/github-nvidia-test.sh` | `[VM]` (`tgos-iso`) | `ujust tgos-updates nvidia` from GitHub, and back; `evidence/M5/VERSION/github-nvidia.txt` |
-| `lab/github-dev-test.sh` | `VM OLD [PACKAGE]` | from the tested version OLD to the newest developer build on GitHub, and back, also on a PC with an added package; `evidence/developer-builds/BUILD.txt` |
+| `lab/github-dev-test.sh` | `VM OLD [PACKAGE [BUILD [FIRST]]]` | from the tested version OLD to the newest developer build on GitHub (or to BUILD), and back, also on a PC with an added package, where the build is held by its digest; with FIRST, from that developer build to BUILD; `evidence/developer-builds/BUILD.txt` |
 | `lab/bazzite-switch-test.sh` | `[STOCK-UNATTENDED-ISO]` | deletes `tgos-iso`, installs a stock Bazzite in it (builds that ISO if none is given) and runs `tools/switch-from-bazzite.py` as guide §2.1 says, with a refused switch under other keys, and back with `bootc rollback`; `evidence/fixes/first-boot/bazzite-switch.txt`; its first run passed (E-147, VIRTUAL) |
 | `lab/cloud/` ([README](../lab/cloud/README.md)) | see there | the same kinds of cases on a machine without KVM, for example a cloud container: PCs that run the image's real programs in namespaces and can lose their power at any moment (`soft-edge.py`, UNIT), and a whole PC in QEMU's emulation (VIRTUAL, slow); `evidence/update-recovery-edges/`; ran on 2026-12-22 (E-450, E-451) |
 | `lab/small-kernel-vm.py` | `BASE [OUTPUT]` | the kernel of an unpacked base (`tools/unpack-base.py`) with Python and `tgos-kernel-guards`, and nothing else, in QEMU, without a disk or a network, once for each mode: what four kinds of programs get from the parts of the kernel that the guards close (`lab/guest/kernel-doors.py`), before, after and with parts opened again. About a minute, also without KVM; `evidence/fixes/kernel-guards/small-vm.txt` (E-542) |
@@ -274,6 +275,7 @@ their logs hold the player's name and ids and are never published as they are), 
 | `lab/takeback-image.sh` | `OLD-TAG FLOOR` | builds OLD-TAG's code on its own base, dated FLOOR, and pushes it signed to the lab registry as `tgos:VERSION-floor`; `evidence/M5/takeback/OLD-TAG/`; ran on 2026-12-15 (VIRTUAL, E-200) |
 | `lab/count-starts-test.sh` | `--from SNAPSHOT [IMAGE]` | reverts `tgos-dev` to SNAPSHOT, serves three versions made from IMAGE (default `localhost/tgos:dev`, which must have `tgos-failed-updates arm`) at the lab address `tgos:count-test`: one with, LAB ONLY, `systemd.unit=emergency.target` in its kargs.d, whose every start is reset from outside, and one that a lab-only health check fails; checks greenboot's count of starts with `arm` (KI-10, D-112, E-224) and the order at the shutdowns | `evidence/fixes/count-starts/lab-TAG/vm.txt` (TAG: IMAGE's); ran on 2026-12-15 (VIRTUAL, E-204): PASS, 31 checks ([record](../evidence/fixes/count-starts/vm-e204/README.md)) |
 | `tools/unpack-base.py` | `FOLDER [desktop\|nvidia]` | downloads the base pinned in `lab/bases.sh` from its registry, checks every part against the digest and unpacks it (11 GB, up to 15 GB while it runs, about a minute; in FOLDER.partial until it is complete), so that a check can read or run the base's files without a PC or the lab (E-290). Links that lead out of FOLDER may arrive as plain files, and `tar` says so |
+| `tools/kernel-words.py` | `ROOT` | an unpacked base: does its kernel still have the texts by which `tgos why` and the crash report know a graphics card that stopped, a full memory, a wake-up and a reset? Names each one that is gone, and ends with 1 then. A second; `compare-bases` runs it for both kernels (E-815). NVIDIA's driver isn't in the desktop base and isn't looked at |
 | `tools/skips.py` | `LOG` | reads the log of a run of the unit tests with `-rs` and names every test that was left out for a reason that `tests/allowed-skips.txt` does not have ([D-487](decisions.md#d-487)) |
 | `tools/newest-version.py` | `[--finished] [ROOT]` | says which of README, the guide, the help page, the notes, the checksum of the installer and the list of deployments lack the newest version ([Publishing a version](#publishing-a-version) step 10) |
 | `tools/personal-data.py` | `diff` (reads `git log -p --format=fuller` or `git diff`), `files PATH...` | names personal data before it is public ([Recording results](#recording-results)) |
@@ -382,7 +384,7 @@ with the results shown.
 | shim reference list | `python3 -I tools/refvalues.py verify` | `20 allowlisted shim builds`, `OK` |
 | GRUB reference list | `python3 -I tools/refvalues.py verify-grub` | `3 allowlisted GRUB builds`, `OK` |
 | Well-known keys | `python3 -I tools/wellknown_keys.py verify` | `13 keys, 9 Epic owners` and `OK: every SPKI and certificate pin matches; every Epic-listed owner is covered` |
-| Shell syntax | `for f in lab/*.sh lab/*/*.sh lab/suite/guest/*.sh bench/*.sh .github/scripts/*.sh tools/*.sh image/build/*.sh image/files/usr/lib/dracut/modules.d/*/*.sh; do bash -n "$f" \|\| echo "FAIL $f"; done` | no output (94 scripts at 0.1.9, 2026-12-22) |
+| Shell syntax | `for f in lab/*.sh lab/*/*.sh lab/suite/guest/*.sh bench/*.sh .github/scripts/*.sh tools/*.sh image/build/*.sh image/files/usr/lib/dracut/modules.d/*/*.sh packaging/*/files/usr/lib/dracut/modules.d/*/*.sh; do bash -n "$f" \|\| echo "FAIL $f"; done` | no output (94 scripts at 0.1.9, 2026-12-22) |
 | Personal data in a diff | the command in [CONTRIBUTING.md](../CONTRIBUTING.md), rule 4 | last line begins with `0 places`, exit status 0 |
 
 - On 5c9b454, before the documents of the hand-off, the link check without `CLAUDE.md` gave `0 broken links`. Over every
@@ -455,7 +457,7 @@ keys keys all
 | `on-dev-gCOMMIT` | a PC with the developer build of that commit (`g` and seven digits); `updates` may follow |
 | `on-this-checkout` | a PC with the newest developer build and this branch's own files over it (`lab/github/this-checkout.sh`), for a change that has no build yet; `updates` may follow. What the branch takes away from the image stays in it, so it does not replace a run on the real build |
 | `published-VERSION` (alone, no cases after it) | a PC with that published version, which then uses GitHub's real registry: `lab/github-update-test.sh` and `lab/github-nvidia-test.sh`, step 7 of [Publishing a version](#publishing-a-version). The branch must have the version that `stable` gives |
-| `developer-VERSION [PACKAGE]` (alone, no cases after it) | a PC with that published version, which goes to the newest developer build in GitHub's real registry and back: `lab/github-dev-test.sh`, the look at a [developer build](#developer-builds) before the development PC gets it. With PACKAGE, that Fedora package is added to the PC first |
+| `developer-VERSION [PACKAGE [BUILD [FIRST]]]` (alone, no cases after it) | a PC with that published version, which goes to the newest developer build in GitHub's real registry and back: `lab/github-dev-test.sh`, the look at a [developer build](#developer-builds) before the development PC gets it. With PACKAGE, that Fedora package is added to the PC first. With BUILD, that build and not the newest; with FIRST, another build runs before it |
 | `on-this-build` | a PC with the whole image, built on that machine from this branch on the desktop base of `lab/bases.sh`, which comes in with Universal Blue's signature only: for a new base, before it is on `dev`. The digest differs from GitHub's build |
 | `memory` | no PC: a small VM with the Bazzite base's kernel that runs out of memory while stand-ins for a game and the desktop draw frames, for each `SCENARIO.SETTING` that follows ([bench/memshort/run.py](../bench/memshort/run.py)) |
 | `kernel-layer [ROUNDS]` | no PC: a small VM with the base's kernel whose code is sealed from outside, or whose changes are checked one by one, while a stand-in for a broken-into kernel tries to change it, and what that costs ([lab/kernel-layer/run.py](../lab/kernel-layer/run.py), E-571, E-573, E-575) |
@@ -562,7 +564,10 @@ What goes into the image and why: [image/README.md](../image/README.md). How it 
    ```
 
    It builds `localhost/tgos:dev` from a copy of `image/`, `src/tgos`, `data/` and `packaging/`, with `--network=none`, a fixed
-   `SOURCE_DATE_EPOCH` and `--rewrite-timestamp`. `--repro-check` builds it again without cache under a second tag and
+   `SOURCE_DATE_EPOCH` and `--rewrite-timestamp`. Before the build it fetches the packages that the compile step for the look's plugins needs, about 75 MB
+   ([the compiled parts](../packaging/look/README.md#the-compiled-parts)); they stay in `/srv/tgos-lab/build/fetched` for the next time.
+   After the build `packaging/look/try-windows.py` opens, moves and closes windows in the new image's own KWin, for about half a minute (`windows.txt` in the evidence folder); an image whose windows fail
+   is not given out. It needs the kernel's `/dev/udmabuf`; without it the build says that the windows were not tried, and `lab/release_judge.py` refuses such an image. `--repro-check` builds it again without cache under a second tag and
    compares the image ids. Without `--evidence DIR` it replaces the records in `evidence/M4`. A missing base is pulled first.
    In the release build of 0.1.7 the build itself took 34 seconds for the desktop image and 38 for the NVIDIA image
    ([desktop](../evidence/M4/0.1.7/desktop/image-build.txt), [NVIDIA](../evidence/M4/0.1.7/nvidia-open/image-build.txt)).
@@ -676,7 +681,7 @@ bash lab/release-all.sh --start-at STEP          # STEP 3, 4 or 5
   kept in `evidence/M6/VM-VERSION-earlier-N/`.
 - A build made with `lab/release-build.sh --skip-tests` cannot be continued: `release.txt` has to name the unit tests that passed.
 - A continuation starts the lab registry again, and the verifier from the code that step 1 froze.
-- The judgement of the installation and steps 5 and 6 run in every continuation.
+- The judgment of the installation and steps 5 and 6 run in every continuation.
 
 Continuations ran for 0.1.3 (`--start-at 5`, E-048) and 0.1.5 (`--start-at 4`, [log](../evidence/M5/0.1.5/release-run.log),
 line 204). The checks of the images above came later, with the reviews of 0.1.6 and 0.1.7, and have not run in a continuation
@@ -711,8 +716,8 @@ those digests. The images are at `ghcr.io/OWNER/tgos` and `ghcr.io/OWNER/tgos-nv
 | a pushed tag `vX.Y.Z` | `build tgos`, `build tgos-nvidia`: each image built and compared; it must equal the tested digest, or nothing is published; uploaded unsigned as `NAME:build-RUN`. Then `sign and publish`: signs exactly the tested digests as `NAME:VERSION`, and checks that the PCs of this version and of every version before accept the signature, and that another key is refused. A version that ships other keys than 0.1.10 must be signed by hand first ([D-360](decisions.md#d-360), [step 3](#publishing-a-version)): until `release/signatures/VERSION.json` is on `dev`, the job stops and says so | `tgos:VERSION`, `tgos-nvidia:VERSION`, signed. No PC follows them yet |
 | "Run workflow" by hand with `version` | `give VERSION to all PCs`: for each image, that a PC without a login can read it, that it is the tested digest, and that its signature is accepted with that version's keys and with those of the version that `stable` gives now (going back past a change of keys only warns, D-360), and a warning for every earlier version whose PCs refuse it. A lower number than the one that `stable` gives needs that one in the field `back_from`; a commit that does not know that version, a registry that does not say what `stable` gives, and "Re-run" on an old run move nothing ([D-488](decisions.md#d-488)). Then both are copied to `:stable` | every installed PC takes it with its daily update |
 | "Run workflow" by hand without `version` | `build tgos`, `build tgos-nvidia`: built and compared, nothing uploaded | a trial build |
-| a push to `dev` | the builds, uploaded unsigned as `NAME-dev:build-RUN`; then `publish the developer build`: signed as `NAME-dev:latest` and `NAME-dev:gCOMMIT`, when the commit is still the newest of `dev`: "Re-run" on an older run publishes nothing (D-488; a run from before 2026-12-25 still does, KI-581) | developer builds, untested |
-| a pull request into `dev` or `main` from a branch of this repository that changes the image (`image/`, `src/`, `data/`, `packaging/`, the build scripts) | `.github/workflows/image-check.yml`: `build tgos`, `build tgos-nvidia` with every check of the image build (`rollback-check.py`, `udev-check.py`, ...), read access only, no secret, nothing uploaded (since 2026-12-15, E-133) | a pull request whose image does not build shows a failed check |
+| a push to `dev` | the builds, uploaded unsigned as `NAME-dev:build-RUN`; then `publish the developer build`: signed as `NAME-dev:latest` and `NAME-dev:gCOMMIT`, when the commit is still the newest of `dev`: "Re-run" on an older run publishes nothing (D-488; a run from before 2026-12-29 still does, KI-581) | developer builds, untested |
+| a pull request into `dev` or `main` from a branch of this repository that changes the image (`image/`, `src/`, `data/`, `packaging/`, the build scripts) | `.github/workflows/image-check.yml`: `build tgos`, `build tgos-nvidia` with every check of the image build (`rollback-check.py`, `udev-check.py`, ...), read access only, no secret, nothing uploaded (since 2026-12-15, E-133). In the desktop image it then opens the dashboard's window on a virtual screen and uses it (`.github/scripts/window.sh` with `bench/dashboardperf.py`, E-981) | a pull request whose image does not build, or whose window loses a press or stands still for too long, shows a failed check |
 | a pull request that is opened, pushed to or whose title or text is edited | `.github/workflows/pull-request-text.yml`: its title and text must not link to a chat with an AI tool or carry its id ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 4), read with `tools/chatlinks.py`; read access only, no secret | a failed check until the text is corrected, and a warning when a commit message has such a link |
 | a push to a branch `release/...` (a candidate for a release, pinned at a commit of `dev` for the lab's release run) | `.github/workflows/image-check.yml`: the same two builds with every check, built as the tag will be (build id `release`, not `dev-g...`), read access only, no secret, nothing uploaded (since 2026-12-15) | the candidate's GitHub build; a later push to `dev` cannot cancel it, so `dev` need not be held still while it runs |
 | a push to a branch `claude/...` or `wip/...` that changes `lab/github/request.txt` | `.github/workflows/lab.yml`: one machine for each line, with a TGOS PC in a VM ([The lab on GitHub's machines](#the-lab-on-githubs-machines)); read access only, no secret, nothing uploaded | the cases' output in the log |
@@ -970,7 +975,15 @@ python3 -I tools/new-base.py NEXT_VERSION --records RECORDS
 ```
 
 It changes `lab/bases.sh`, the lists of boot files and modules, two of the new kernel's three tables and the list of missing repairs (K-15), in about ten minutes, and refuses a base that is older or whose two editions do not match. Then it prints the lines for `lab/github/request.txt` that
-compare the bases and sweep the new kernel, and what a person has to read. What each part is for, and how to do one alone:
+compare the bases and sweep the new kernel, and what a person has to read.
+
+The packages of the everyday programs are the one part that needs podman and root (D-530): the build stops, and `tests/test_look_apps.py` fails, until their list fits the new base.
+
+```
+. lab/bases.sh; podman run --rm -v "$PWD/packaging/apps:/apps:z" "$DESKTOP_BASE" bash /apps/choose.sh
+```
+
+What each part is for, and how to do one alone:
 
 The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kernel unchanged. It booted the base's initramfs
 too until D-115; since 0.1.9 it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots
@@ -1016,13 +1029,15 @@ already holds for the image.
 
 Before the entries, compare the two bases: a line `NAME compare-bases VERSION` in `lab/github/request.txt` on a `wip/` branch does it on
 GitHub's machines ([the lab there](#the-lab-on-githubs-machines)), and `lab/compare-bases/compare.sh` holds the steps. It ends with an error when something would stop the
-build. Four of its findings need a person, because the build passes with them (E-500):
+build. These of its findings need a person, because the build passes with them (E-500):
 
 - "only old: extra/..." or "hardware ids gone": a driver dropped out of the base. Say so in the notes, and look why ([KI-277](known-issues.md)).
 - "RECORD IS BEHIND": bootupd's record names another boot loader than the base has. The build corrects it ([D-230](decisions.md#d-230)).
 - A new program under "programs that run with more rights than the person who starts them": the build stops until somebody has read it and put it on the list in `image/build/root-programs.py` ([D-231](decisions.md#d-231)).
 - The change logs of the kernel between the two versions, for faults that came as well as for those that went ([KI-276](known-issues.md)). Bazzite's kernel is not the kernel project's:
   a change that is missing in the change log may be in Bazzite's kernel all the same ([KI-191](known-issues.md)).
+- "missing in amdgpu.ko" and the like, at the end of `kernel.txt`: the new kernel says something in other words than `tgos why` knows (`tools/kernel-words.py`, E-815). Nothing breaks, but that cause would no longer be named.
+  Look in the new kernel's source for the new words, and teach the reader both.
 - `flaws.txt`, the published flaws of both kernels by the kernel project's CVE records: how many the new kernel repairs, which it still has, which came with it, and in which part of the kernel each one sits
   (E-541). Begin with the group "programs", and with parts that a program without root can make the kernel load. A module that few people need can be closed ([D-221](decisions.md#d-221)).
 
@@ -1041,7 +1056,7 @@ otherwise, and each new one that says Bazzite ([D-420](decisions.md#d-420)): cha
 When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 
 `data/reference/kernel-fixes.json` says which published repairs each kernel lacks (K-15, [D-340](decisions.md#d-340)). `python3 -I tools/kernel-fixes.py --records RECORDS` writes it again in five seconds. Run it with a new base, before a release run, and before a verifier is updated: with a list older than eight days K-15
-does not pass any more. The records must not be newer than kernel.org's pages; the program stops then.
+does not pass anymore. The records must not be newer than kernel.org's pages; the program stops then.
 
 To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn` of its entries to the reason by hand,
 run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list.
@@ -1068,7 +1083,8 @@ A developer build is a pre-release: it has the number of the version it leads up
 ([where it stands](#the-image-and-the-isos)) is raised as soon as a version has its tag ([Publishing a version](#publishing-a-version), step 4). A pre-release gets no page among GitHub's releases: installed PCs would tell their owners of an update that does not come ([D-396](decisions.md#d-396)).
 The first build with a new number goes through a VM before the development PC gets it: the lines `NAME developer-VERSION` and `NAME developer-VERSION PACKAGE` in [request.txt](#the-lab-on-githubs-machines), with the last tested version, take about an hour.
 On that PC `python3 -I tools/load-dev-build.py` loads it: the PC has added packages, which `ujust tgos-updates dev` would drop. The program pins the running version, so that it stays in the boot menu, adds the new version's kernel parameters (KI-08), takes the
-build back when a check fails, and never restarts the PC. With `--look` it only looks.
+build back when a check fails, and never restarts the PC. With `--look` it only looks. While a developer build runs, it loads the next one if a tested version is pinned, which stays the way back.
+With `--digest sha256:... --hold` the PC follows that one build, and the daily update brings no newer one; without the two options the program loads the newest build and ends that. A PC that follows `tgos-dev:latest` already gets the newer builds by the daily update, and the program loads only a held one there.
 
 Every push to `dev` builds both images and publishes them at once, signed and untested, as `tgos-dev:latest` and
 `tgos-nvidia-dev:latest` (also `:gCOMMIT`). That takes about 45 minutes of GitHub's machines (DEVELOPMENT.md section 5a; the
@@ -1178,7 +1194,7 @@ why, and what was not shown. A choice between alternatives also gets a record in
    `@users.noreply.github.com`), and the last commit gets it with `git commit --amend --reset-author`. An address that is meant to be public can stand among the exceptions.
 
    The exceptions, `tools/personal-data-known.txt`, are what is made up, public or from a lab VM. Add a line there only for such a value; a name that somebody can really have counts only in the folder behind it.
-   `tests/test_personal_data.py` reads every file of the repository in each run of the unit tests, except for machine-ids: one of a lab VM looks like the one of a PC. It also names each exception that nothing needs any more. Then run the link check on the changed documents, and the unit tests if code or data changed.
+   `tests/test_personal_data.py` reads every file of the repository in each run of the unit tests, except for machine-ids: one of a lab VM looks like the one of a PC. It also names each exception that nothing needs anymore. Then run the link check on the changed documents, and the unit tests if code or data changed.
 3. When a fact about the current state changes, update [status.md](status.md) and search the other documents for the old
    wording ([CONTRIBUTING.md](../CONTRIBUTING.md), "Record it").
 

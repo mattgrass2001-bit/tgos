@@ -127,7 +127,7 @@ def as_step(signed: dict) -> dict:
 @pytest.mark.parametrize("name, start, want", [("n09i", "N-03d", "ERROR"), ("n09j", "N-03c", "ERROR"), ("n10", "N-07", "ERROR"),
                                                ("n09b", "N-05", "FAIL"), ("n09c", "N-05", "FAIL"), ("n09g", "N-05", "FAIL")])
 def test_an_attack_that_changed_nothing_does_not_pass(guest, name, start, want, version):
-    """These begin on a PC that is refused already, so an agent whose change is lost would pass for ever. In the honest answer of the first three even the same check fails."""
+    """These begin on a PC that is refused already, so an agent whose change is lost would pass forever. In the honest answer of the first three even the same check fails."""
     honest = {"steps": [as_step(recorded(f"{start}/remote-attestation", version))]}
     assert honest["steps"][0]["verdict"]["state"] == "not_met" and {"n10": "SB-3"}.get(name, "IO-1") in honest["steps"][0]["failing_checks"]
     r = attack(guest(version), name, [honest] * 2)

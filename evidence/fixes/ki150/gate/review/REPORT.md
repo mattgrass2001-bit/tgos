@@ -6,15 +6,15 @@ makes it accept a config Kconfig would read as bad. Findings below are low or in
 tests/test_kernel_config_gate.py and tests/test_boot_files.py. Probes: probes/probe1.py (text rule) and
 probes/probe_registry.py (in-memory fake registry), both run as `python3 -I <probe> <tree copy>`.
 
-## RG-1 (medium-low) The registry path reads only labelled layers; a later layer can replace the config
+## RG-1 (medium-low) The registry path reads only labeled layers; a later layer can replace the config
 tools/bootfiles.py `registry_boot_files` reads `usr/lib/modules/<v>/config` only from layers whose history names
-`rpm/kernel-core` or `initramfs.img`. In an OCI image a later, unlabelled layer overrides a file of an earlier one (or
-whites it out). Probe: labelled layer with vmlinuz, initramfs.img and a good config, then an unlabelled layer with a bad
+`rpm/kernel-core` or `initramfs.img`. In an OCI image a later, unlabeled layer overrides a file of an earlier one (or
+whites it out). Probe: labeled layer with vmlinuz, initramfs.img and a good config, then an unlabeled layer with a bad
 config (`CONFIG_CMDLINE_BOOL=y`): `registry_boot_files` returns `kernel_config_problems == []`, so `add` publishes it.
 The same limit already holds for vmlinuz. Both stay unexposed only because the vmlinuz hash binds the kernel and the
 config comes from the same RPM, and because TGOS's own build runs check_image_root on the final root. A base that
 re-layers `config` without changing vmlinuz would pass `add` and fail the build (fail-closed later, not a silent pass).
-Fix: state it in the tool's docstring/docs, or scan unlabelled layers for any `usr/lib/modules/*/config` or whiteout
+Fix: state it in the tool's docstring/docs, or scan unlabeled layers for any `usr/lib/modules/*/config` or whiteout
 (`.wh.config`) and refuse when one is found.
 
 ## RG-2 (low) "Kconfig names every visible option" is only enforced for four options
@@ -60,11 +60,11 @@ input where the gate says "off" and Kconfig says "on".
 read. K-10's list never matches it either (it needs an initrd digest), so it cannot become a published pair; the gap is
 only that the build does not name it. Also the lstrip("./") in the registry reader treats `.usr/...` as `usr/...`
 (pre-existing); with config it can only add a refusal (probe), not hide one, because a second config raises "in two
-labelled layers".
+labeled layers".
 
 ## RG-7 (low) Tests
 - `test_the_build_gate_reads_the_kernel_config_through_check_image_root` greps the source text of check_image_root and
-  build.sh; it passes if the string is in a comment. Behaviour is covered by the other check_image_root tests, so this
+  build.sh; it passes if the string is in a comment. Behavior is covered by the other check_image_root tests, so this
   is redundant rather than wrong. Suggest asserting through a call with a bad config in a root only.
 - The fixture holds only the 9 relevant lines, so no test runs the rule over a full 300 KB file; that is covered only by
   evidence/fixes/ki150/gate/real-configs.txt. Suggest one test that reads a real config if the repo can hold it, or a
@@ -74,7 +74,7 @@ labelled layers".
   a named test; I did not run mutation tooling.
 
 ## Registry path results (probes/probe_registry.py)
-Good config: `[]`. Duplicate config (bad then good) in one labelled layer: SystemExit "in two labelled layers" (fail
-closed). Hard-link or directory `config`: refused "no regular file". Config only in an unlabelled layer: refused "no
+Good config: `[]`. Duplicate config (bad then good) in one labeled layer: SystemExit "in two labeled layers" (fail
+closed). Hard-link or directory `config`: refused "no regular file". Config only in an unlabeled layer: refused "no
 config next to vmlinuz". Bad config for another kernel version with no vmlinuz: ignored (correct). Bad config in a later
-unlabelled layer: accepted (RG-1).
+unlabeled layer: accepted (RG-1).
