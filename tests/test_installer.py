@@ -651,7 +651,7 @@ def test_the_page_never_holds_up_a_finished_installation(facts, monkeypatch, que
             assert all(f"{n}. {step}" in words for n, step in enumerate(facts.OFF_STEPS, 1))
             assert in_order(words)
         else:
-            assert title == ("window-name", "ONE QUESTION AFTER THE RESTART") and facts.OFF_INTRO not in words
+            assert title == ("window-name", "One question after the restart") and facts.OFF_INTRO not in words
         leave = a.timers[module.MINUTES * 60]
     else:
         assert a.timers == {} and len(a.idle) == 1
@@ -687,7 +687,7 @@ def test_text_mode_says_it_before_the_installation_and_never_waits_without_a_per
     page.refresh()
     words = a.window.add.call_args.args[0]
     assert all(says in words and answer in words for says, answer in facts.STEPS) and facts.HOW in words
-    assert (facts.OFF_INTRO in words and facts.OFF_BITLOCKER in words and page.title == facts.OFF_TITLE.capitalize()) is off
+    assert (facts.OFF_INTRO in words and facts.OFF_BITLOCKER in words and page.title == facts.OFF_TITLE) is off
     assert all(f"{n}. {step}" in words for n, step in enumerate(facts.OFF_STEPS, 1)) is off and in_order(words) is off
     assert page.input(None, "") == "PROCESSED_AND_CLOSE" and page.input(None, "q") == "q"                                # "q" leaves the installer, as on Anaconda's pages
     assert page.input(None, "x") == "DISCARDED"                                                                          # no other word starts the installation

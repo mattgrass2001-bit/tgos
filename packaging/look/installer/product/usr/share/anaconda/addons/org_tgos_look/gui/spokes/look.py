@@ -6,6 +6,7 @@ Nothing in here may stop an installation or take a word of it away: whatever fai
 With tgos.plain among the kernel's start words there is no look at all.
 """
 import functools
+import os
 import re
 import weakref
 
@@ -22,8 +23,8 @@ DISK = 200                              # the width of a disk's card
 LONG = 80                               # letters: the longest line in a question
 SIGNS = {"anaconda-selected-icon": "tgos-chosen", "dialog-warning": "tgos-needed"}      # Anaconda's two little signs on an entry, and ours
 SIDE = .15                              # of the window's width: Anaconda keeps it free for Fedora's sidebar
-FIXED = re.compile(r"""\s*(?:fgcolor|foreground|color|size)=(['"])(black|white|dark grey|grey|gray|red|green|large)\1""")
-MEANT = {"grey": "mute", "gray": "mute", "dark grey": "mute", "red": "bad", "green": "good"}      # and all others are a plain text
+FIXED = re.compile(r"""\s*(?:fgcolor|foreground|color|size)=(['"])(black|white|(?:dark )?gr[ae]y|red|green|blue|large)\1""")
+MEANT = {"red": "bad", "green": "good", "blue": "link"}      # every gray is ours, all other names are plain text
 
 
 def guarded(what):
@@ -75,7 +76,7 @@ def color(widget, name):
 def recolored(widget, markup):
     """Fedora's own colors in a text, in ours."""
     def ours(found):
-        if not (name := MEANT.get(found[2])):
+        if not (name := MEANT.get(found[2]) or found[2].endswith("y") and "mute"):
             return ""
         c = color(widget, name)
         return " foreground='#%02x%02x%02x'" % tuple(round(x * 255) for x in (c.red, c.green, c.blue))
@@ -156,6 +157,8 @@ class Ground:
 
 
 class Look:
+    begun = False           # the installation
+
     def __init__(self, main):
         self.main, self.margins, self.size, self.seen = main, None, None, weakref.WeakSet()
         self.stack = next(w for w in walk(main) if isinstance(w, Gtk.Stack))
@@ -177,6 +180,7 @@ class Look:
         main.connect("button-press-event", self.pointer)
         self.keys(main)
         self.questions()
+        GObject.add_emission_hook(Gtk.Widget, "map", self.later)
 
     # ---- the whole window
 
@@ -217,6 +221,10 @@ class Look:
         if old:
             Gtk.StyleContext.remove_provider_for_screen(Gdk.Screen.get_default(), old)
 
+    def get_size(self):
+        """What a page has for itself in the card."""
+        return tuple(side - 64 for side in Ground.place(*self.size)[2:])
+
     @staticmethod
     @guarded
     def keys(main, *_):
@@ -229,16 +237,26 @@ class Look:
         main.set_property("focus-visible", False)
 
     def questions(self):
-        """Every question that Anaconda asks in a window of its own goes through here before it is shown."""
-        theirs = self.main.enlightbox
+        """Every question in a window of its own goes through here before it is shown: Anaconda's, blivet-gui's and the one after an error in the installer."""
+        theirs, run, error = self.main.enlightbox, Gtk.Dialog.run, MainExceptionWindow.run
 
         def enlightbox(dialog):
             self.question(dialog)
             return theirs(dialog)
-        self.main.enlightbox = enlightbox
+
+        def asked(dialog, *args):
+            self.question(dialog)
+            return run(dialog, *args)
+
+        def failed(window, *args, **kw):
+            self.question(window.main_window)
+            return error(window, *args, **kw)
+        self.main.enlightbox, Gtk.Dialog.run, MainExceptionWindow.run = enlightbox, asked, failed
 
     @guarded
     def question(self, dialog):
+        if dialog.get_style_context().has_class("tgos-question"):
+            return
         if not dialog.get_realized() and (round_corners := dialog.get_screen().get_rgba_visual()):
             dialog.set_visual(round_corners)
         dialog.set_decorated(False)
@@ -260,9 +278,16 @@ class Look:
         window = what if isinstance(what, Gtk.Widget) else stack.get_visible_child()
         if not window:
             return
-        for part in (self.letters, self.top, self.hub, self.button, self.name, self.line, self.disks, self.account, self.clock, self.progress):
+        for part in (self.letters, self.top, self.hub, self.button, self.name, self.line, self.disks, self.by_hand, self.advanced, self.account, self.clock, self.progress):
             guarded(part)(window)
         self.seen.add(window)
+
+    @staticmethod
+    def later(widget):
+        """Some pages make parts of themselves only when they need them."""
+        if isinstance(widget, Gtk.Label):
+            guarded(Look.label)(widget)
+        return True         # and the next one too
 
     # ---- the parts of a page
 
@@ -370,7 +395,7 @@ class Look:
     @staticmethod
     def line(window):
         """Every page before the installation says that nothing is lost yet."""
-        if isinstance(window, (AnacondaWidgets.HubWindow, AnacondaWidgets.SpokeWindow)) or window.get_quit_button().get_visible() and not named(window, "tgos-progress"):
+        if not Look.begun and not (isinstance(window, AnacondaWidgets.StandaloneWindow) and not window.get_quit_button().get_visible()):
             window.tgos_line.set_text(_(NOTHING_YET))
             window.tgos_line.show()
 
@@ -546,6 +571,24 @@ class Look:
                 label.set_attributes(words)
                 looks(box, "tgos-two")
 
+    def by_hand(self, window):
+        """Dividing the disk by hand: closer together, so that all of a partition can be seen without scrolling."""
+        parts = parts_of(window)
+        if "partitionsNotebook" not in parts or window in self.seen:
+            return
+        parts["grid4"].set_row_spacing(8)
+        parts["applyButton"].set_margin_top(6)
+        gone(parts["label4"])           # what every page says below its name
+        parts["partitionsViewport"].get_child().set_border_width(8)
+        for box in parts["availableSpaceViewport"], parts["totalSpaceViewport"]:
+            box.set_shadow_type(Gtk.ShadowType.NONE)
+
+    def advanced(self, window):
+        """How many changes wait stands in a button, as a link in a fixed blue, and is written anew with every change."""
+        waiting = parts_of(window).get("label_actions")
+        if waiting and window not in self.seen:
+            waiting.connect("notify::label", guarded(lambda label, _: FIXED.search(label.get_label()) and Look.label(label)))
+
     @staticmethod
     def clock(window):
         """The button for the time servers has a sign that says nothing."""
@@ -558,6 +601,7 @@ class Look:
         bar, book, step = (parts.get(name) for name in ("progressBar", "progressNotebook", "progressLabel"))
         if not bar or not book or not step or window in self.seen:
             return
+        Look.begun = True
         ring, row, column = parts["progressSpinner"], step.get_parent(), bar.get_parent()
         title = Gtk.Label(label=sentence(window.get_property("window-name")), justify=Gtk.Justification.CENTER, wrap=True, max_width_chars=60, visible=True)
         looks(title, "tgos-page")
@@ -598,6 +642,7 @@ def main():
     window = next((w for w in Gtk.Window.list_toplevels() if type(w).__name__ == "MainWindow"), None)
     if window:
         window.tgos_look = Look(window)
+        os.environ["XDG_CONFIG_HOME"] = OURS        # for the programs that Anaconda starts from here on: gtk-3.0 in there
         log.info("TGOS: the look is on")
 
 
@@ -607,6 +652,7 @@ try:
     for part, version in (("Gdk", "3.0"), ("Gtk", "3.0"), ("AnacondaWidgets", "3.4"), ("Pango", "1.0")):
         gi.require_version(part, version)
     from gi.repository import AnacondaWidgets, Gdk, GdkPixbuf, Gio, GObject, Gtk, Pango
+    from meh.ui.gui import MainExceptionWindow
 except (ImportError, ValueError):
     log.exception("TGOS: the installer has other windows than the look was made for; it goes on without the look")
 else:

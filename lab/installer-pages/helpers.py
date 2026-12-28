@@ -49,7 +49,11 @@ def spoke(name):
 
 def enter(name):
     s = spoke(name).selector
-    if not s.get_sensitive():
+    for _ in range(100):            # after the page about the disks the installer looks at them for a moment
+        if s.get_sensitive():
+            break
+        settle(.1)
+    else:
         return "off"
     s.grab_focus()
     s.emit("button-press-event", Gdk.Event.new(Gdk.EventType.BUTTON_PRESS))
@@ -84,13 +88,25 @@ def ask(what):
     GLib.idle_add(lambda: (what(), False)[1])
 
 
+def question():
+    """The one at the front."""
+    grab = Gtk.grab_get_current()
+    asked = [w for w in tops() if isinstance(w, Gtk.Dialog)]
+    return next((w for w in asked if grab and grab.get_toplevel() is w), asked[0] if asked else None)
+
+
 def close():
-    """Closes the question at the front, as Escape does."""
-    for w in tops():
-        if isinstance(w, Gtk.Dialog):
-            w.response(Gtk.ResponseType.CANCEL)
-            return "closed"
-    return "no question"
+    """Closes the question at the front, as Cancel or Escape does. It goes only when the command that called this is over, and may lead back to the one before: tour.py asks until none is left."""
+    if not (w := question()):
+        return "none left"
+    cancel = [x for x in walk(w) if isinstance(x, Gtk.Button) and x.get_mapped() and plain(x.get_label()) == "Cancel"]
+    cancel[0].clicked() if cancel else w.response(Gtk.ResponseType.CANCEL)
+    return "closed"
+
+
+def answer(which):
+    """Gives the question at the front this response."""
+    question().response(which)
 
 
 def leave():
@@ -152,15 +168,47 @@ def finished():
     p.window.get_quit_button().hide()
 
 
+def kernel_key(off=False):
+    """TGOS's page after the installation, without one: about the blue screen, or with Secure Boot off about how to turn it on."""
+    import sys
+    spokes = next(m for m in list(sys.modules.values()) if hasattr(m, "KernelKeySpoke"))
+    spokes.facts.key_is_queued, spokes.facts.secure_boot_off = lambda: not off, lambda: off
+    hub = main().current_action
+    globals()["KEY"] = p = spokes.KernelKeySpoke(hub.data, hub.storage, hub.payload)
+    p.initialize()
+    p.refresh()
+    main().setCurrentAction(p)
+
+
+def time_servers():
+    from pyanaconda.modules.common.structures.timezone import TimeSourceData
+    from pyanaconda.ui.gui.spokes.lib.ntp_dialog import NTPConfigDialog
+    from pyanaconda.ntp import NTPServerStatusCache
+    server = TimeSourceData()
+    server.hostname = "2.fedora.pool.ntp.org"
+    d = NTPConfigDialog(None, [server], NTPServerStatusCache())
+    d.refresh()
+    with main().enlightbox(d.window):
+        d.run()
+    d.window.destroy()
+
+
 def check():
     """What is wrong on the page that can be seen without eyes: words that are cut or lie outside their window."""
     out = []
     for w in tops():
         ow, oh = w.get_allocated_width(), w.get_allocated_height()
-        for x in walk(w if type(w).__name__ != "MainWindow" else page()):
+        screen = w.get_display().get_monitor(0).get_geometry()
+        if w is main():         # it grows with its page, and a moment later
+            ow, oh = max(ow, page().get_preferred_width()[0]), max(oh, page().get_preferred_height_for_width(screen.width)[0])
+        if ow > screen.width or oh > screen.height:
+            out.append(f"TOO LARGE {type(w).__name__} {ow}x{oh} on {screen.width}x{screen.height}")
+        for x in walk(w if w is not main() else page()):
             if not (x.get_mapped() and isinstance(x, (Gtk.Label, Gtk.Button, Gtk.Entry))):
                 continue
             a = x.get_allocation()
+            if a.x < 0 and a.width == a.height == 1 or x.get_ancestor(Gtk.TreeView):       # in a part that is folded up, or the head of a table that scrolls
+                continue
             at = x.translate_coordinates(w, 0, 0)
             what = f"{type(x).__name__} {Gtk.Buildable.get_name(x) or x.get_name()} {(x.get_text() if not isinstance(x, Gtk.Button) else plain(x.get_label()) or '')[:50]!r}"
             if at and (at[0] < 0 or at[1] < 0 or at[0] + a.width > ow or at[1] + a.height > oh):

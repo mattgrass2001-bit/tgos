@@ -19,10 +19,11 @@ HERE = Path(__file__).resolve().parent.parent / "installer"
 BUSY = "M22 12A10 10 0 1 1 15.09 2.489A1 1 0 0 1 14.472 4.391A8 8 0 1 0 20 12A1 1 0 0 1 22 12Z"
 
 # Anaconda's names for its signs that stand for no drawing on the desktop, and the ones that mean something else here
-SIGNS = {"avatar-default": "user", "network-transmit-receive": "globe", "accessories-character-map": "languages", "object-select": "check", "drive-removable-media": "usb", "drive-harddisk": "hard-drive", "view-conceal": "eye-off", "view-reveal": "eye"}
+SIGNS = {"avatar-default": "user", "network-transmit-receive": "globe", "accessories-character-map": "languages", "object-select": "check", "drive-removable-media": "usb", "drive-harddisk": "hard-drive", "view-conceal": "eye-off", "view-reveal": "eye",
+         "system-run": "pencil"}
 ALSO = """application-exit dialog-error dialog-information dialog-password dialog-question dialog-warning document-edit edit-clear go-down go-up go-next go-previous input-keyboard list-add list-remove
  media-optical network-vpn network-wired network-wired-disconnected network-wireless network-wireless-signal-excellent network-wireless-signal-good network-wireless-signal-ok network-wireless-signal-weak
- network-wireless-signal-none preferences-system-network preferences-system-time system-run view-refresh system-search"""
+ network-wireless-signal-none preferences-system-network preferences-system-time view-refresh system-search edit-delete edit-undo edit-paste media-eject open-menu"""
 THEME = """[Icon Theme]
 Name=TGOS
 Inherits=Adwaita,hicolor
@@ -94,6 +95,10 @@ def main(out: Path, mode="dark", font=None):
     names = {**{k: "#" + v for k, v in c.items() if k != "name"}, "card": "#" + c["window2" if mode == "dark" else "view"], "shade": "rgba(0,0,0,%s)" % (".26" if mode == "dark" else ".18")}
     (ours / "look.css").write_text(f"/* {mode} */\n" + "".join(f"@define-color {name} {value};\n" for name, value in names.items()) + (HERE / "look.css").read_text())
     signs(out / "usr/share/icons/TGOS", c)
+    # what the programs that Anaconda starts beside itself (the settings of a network connection, the report of an error) read as a person's own style
+    (ours / "gtk-3.0").mkdir(exist_ok=True)
+    (ours / "gtk-3.0/gtk.css").write_text('@import url("../look.css");\n')
+    (ours / "gtk-3.0/settings.ini").write_text(f"[Settings]\ngtk-application-prefer-dark-theme={mode == 'dark':d}\ngtk-icon-theme-name=TGOS\n")
     if font:
         (out / "usr/share/fonts/tgos").mkdir(parents=True, exist_ok=True)
         shutil.copyfile(font, out / "usr/share/fonts/tgos/AdwaitaSans-Regular.ttf")

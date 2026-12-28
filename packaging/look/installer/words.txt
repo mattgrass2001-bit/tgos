@@ -72,6 +72,12 @@ GUI|Custom Partitioning|Add Dialog	Desired _Capacity:	Desired _capacity:
 GUI|Custom Partitioning|Add Dialog	Mount _Point:	Mount _point:
 GUI|Custom Partitioning	_Discard All Changes	_Discard all changes
 GUI|Custom Partitioning|Confirm Delete Dialog	_Delete It	_Delete it
+New {name} {version} Installation	New {name} installation
+You haven't created any mount points for your %(product)s %(version)s installation yet.  You can:	There are no mount points for %(product)s yet. You can:
+When you create mount points for your %(name)s %(version)s installation, you'll be able to view their details here.	Details of a mount point show here.
+Standard Partition	Standard partition
+MANUAL PARTITIONING	Custom partitioning
+BLIVET GUI PARTITIONING	Advanced partitioning
 GUI|Blivet Gui Partitioning	_Reset All	_Reset all
 AVAILABLE SPACE	Available space
 TOTAL SPACE	Total space

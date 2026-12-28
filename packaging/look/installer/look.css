@@ -7,6 +7,14 @@ window, dialog, messagedialog { color: @text; font-size: 10pt; background-color:
 
 @define-color warning_color @warn;
 @define-color line alpha(@text, .1);
+/* GTK's own names, for the style sheets of others (blivet-gui's) */
+@define-color theme_fg_color @text;
+@define-color theme_text_color @text;
+@define-color theme_bg_color @window;
+@define-color theme_base_color @view;
+@define-color theme_selected_bg_color @select2;
+@define-color theme_selected_fg_color @text;
+@define-color borders @line;
 
 /* The wallpaper and the card are one picture, which look.py draws once for each size of the screen; the pages lie on it without a ground of their own */
 AnacondaStandaloneWindow, AnacondaHubWindow, AnacondaSpokeWindow { background: none; }
@@ -33,7 +41,7 @@ AnacondaLayoutIndicator, #layout-indicator, #layout-indicator box, #anaconda-lay
 label { text-shadow: none; }
 label link, label link:hover, label link:visited { color: @link; }
 label selection { background: @select; color: #ffffff; }
-label:disabled { color: alpha(@text, .45); }
+label:disabled, #tgos-line:disabled, label.dim-label:disabled { color: alpha(@text, .45); }
 
 /* the entries of the main page */
 AnacondaSpokeSelector { background: @card; color: @text; border: 1px solid @line; border-radius: 8px; box-shadow: none; outline: none; }
@@ -164,5 +172,38 @@ levelbar.discrete trough block.filled.medium { background: @warn; border: none; 
 levelbar.discrete trough block.filled.full, levelbar.discrete trough block.filled.high { background: @good; border: none; }
 spinner { -gtk-icon-source: -gtk-icontheme('process-working-symbolic'); color: @text; min-width: 16px; min-height: 16px; }
 
-/* the way the disk is shown on the pages for people who divide it themselves */
+/* dividing the disk by hand */
+AnacondaMountpointSelector { background: none; color: @text; border-radius: 8px; padding: 6px 10px; }
+AnacondaMountpointSelector:hover { background: alpha(@text, .05); }
+AnacondaMountpointSelector:selected, AnacondaMountpointSelector:selected:hover { background: @select2; color: @text; }
+#anaconda-mountpoint-label, #anaconda-mountpoint-label:selected { font-size: 10pt; font-weight: 600; color: @text; }
+#anaconda-mountpoint-name-label, #anaconda-mountpoint-name-label:selected { font-size: 10pt; font-weight: 400; color: @mute; }
+#anaconda-mountpoint-size-label, #anaconda-mountpoint-size-label:selected { font-size: 10pt; font-weight: 400; color: @text; }
+#anaconda-mountpoint-arrow { opacity: 0; }
 .logo-sidebar label { color: @text; }
+/* ... and with blivet-gui */
+button#bg-button-actions, button#bg-button-actions:hover { background: none; }
+#bg-visualization button { background: @card; border: 1px solid @line; border-radius: 8px; padding: 2px; }
+#bg-visualization button:hover { background: mix(@card, @text, .04); }
+#bg-visualization button:checked { background: @select2; color: @text; }
+#bg-visualization button#bg-parent-rect { border-radius: 8px 8px 0 0; }
+#bg-visualization button#bg-child-rect-inner, #bg-visualization button#bg-child-valid-inner, #bg-visualization button#bg-child-invalid-inner { border-radius: 0; }
+#bg-visualization button#bg-child-rect-first { border-radius: 0 0 0 8px; }
+#bg-visualization button#bg-child-rect-last { border-radius: 0 0 8px 0; }
+#bg-visualization button#bg-child-rect-single { border-radius: 0 0 8px 8px; }
+#bg-visualization button#bg-child-valid-inner, #bg-visualization button#bg-child-valid-first, #bg-visualization button#bg-child-valid-last { border: 2px solid @focus; }
+#bg-visualization button#bg-child-invalid-inner, #bg-visualization button#bg-child-invalid-first, #bg-visualization button#bg-child-invalid-last { background: none; color: alpha(@text, .45); }
+#bg-toolbar { background: none; padding: 4px; }
+
+/* TGOS's own page after the installation: what the blue screen asks */
+#tgos-kernel-key .big, #tgos-kernel-key .answer { font-weight: 600; }
+#tgos-kernel-key .answer { font-family: monospace; }
+#tgos-kernel-key .blue { border-radius: 12px; }
+#tgos-kernel-key .small { color: @mute; }
+
+/* the windows of the programs that the installer starts, such as the settings of a network connection */
+decoration { background: @window; border: 1px solid @line; border-radius: 12px; box-shadow: 0 8px 48px @shade; margin: 24px; }
+.titlebar, headerbar { min-height: 40px; padding: 0 8px; background: @window; color: @text; border: none; border-radius: 12px 12px 0 0; box-shadow: none; }
+.titlebar .title { font-size: 10pt; font-weight: 600; }
+.titlebar button.titlebutton { min-width: 28px; min-height: 28px; padding: 0; background: none; }
+.titlebar button.titlebutton:hover { background: alpha(@text, .13); }

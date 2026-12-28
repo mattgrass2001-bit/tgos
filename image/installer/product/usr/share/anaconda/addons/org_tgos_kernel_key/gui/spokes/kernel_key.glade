@@ -4,7 +4,7 @@
   <requires lib="AnacondaWidgets" version="3.0"/>
   <object class="AnacondaStandaloneWindow" id="kernelKeyWindow">
     <property name="can_focus">False</property>
-    <property name="window_name">TGOS IS INSTALLED</property>
+    <property name="window_name">TGOS is installed</property>
     <child internal-child="main_box">
       <object class="GtkBox" id="kernelKey-main_box">
         <property name="can_focus">False</property>
