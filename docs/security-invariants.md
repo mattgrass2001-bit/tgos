@@ -631,7 +631,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   disks just before its own lock (`tgos-initrd-smart.service`, the same sandbox), and `tgos-disk-health` in the real root,
   without the capability, only judges the answers. A task whose user namespace cannot be read
   counts as a holder (fail closed); since 0.1.9 not one that has ended during the scan (ENOENT or ESRCH and no `/proc`
-  entry any more, audit L-3, [KI-103](known-issues.md)). Since [D-129](decisions.md#d-129) (since 0.1.9), TGOS's initramfs makes the same
+  entry anymore, audit L-3, [KI-103](known-issues.md)). Since [D-129](decisions.md#d-129) (since 0.1.9), TGOS's initramfs makes the same
   drop first, before udev and the boot splash, and the real root's unit finds the capability gone.
 - **Why:** [D-009](decisions.md#d-009), [D-015](decisions.md#d-015) (the lock drops `CAP_SYS_RAWIO`);
   [R2](threat-model.md#r2--runtime-iommu-downgrade-on-an-unbound-device--partial-closed-for-a-running-protected-boot-not-attestable),
@@ -833,7 +833,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `/usr/lib/bootupd`, `/usr/lib/ostree-boot`, `/boot`) except the kernel's `initramfs.img`, so shim, GRUB, the kernel and
   its modules stay the base's, signed by Microsoft, Fedora and Universal Blue. Since [D-115](decisions.md#d-115) (in 0.1.9) the
   initramfs is TGOS's own: the base's dracut procedure with the base's packages plus the dracut module `tgos-pin`
-  (`image/build/build-initramfs.sh`). No signature covers an initramfs in the base either; GRUB measures it into PCR 9, and
+  (`image/build/build-initramfs.sh`) and, with the look in the image, the module `tgos-look` ([D-525](decisions.md#d-525)): the pictures of the start, the font of
+  their words, and what brings the question for a disk's password back as text when Plymouth crashes (a drop-in, two units, a program of six lines). It decides nothing about the start, and it takes nothing of the base's out. No signature covers an initramfs in the base either; GRUB measures it into PCR 9, and
   K-10 accepts only the digests that the list of a release names (`data/reference/boot-files.json`, added before the
   release run builds, [build-and-test.md](build-and-test.md#publishing-a-version)). Where the list does not hold a build's
   initramfs, `image/build/build.sh` adds it to the image's own copy as `image build VERSION`, only for a kernel that the

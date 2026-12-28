@@ -241,7 +241,7 @@ def group_members(pgid: int, proc_root: str = "/proc") -> list[int]:
             continue
         try:
             st = Path(proc_root, d, "stat").read_text()
-            rest = st[st.rindex(")") + 2:].split()      # the name may hold spaces and brackets: cut after the last one
+            rest = st[st.rindex(")") + 2:].split()      # the name may hold spaces and parentheses: cut after the last one
             if int(rest[2]) == pgid and rest[0] != "Z":
                 out.append(int(d))
         except (OSError, ValueError, IndexError):

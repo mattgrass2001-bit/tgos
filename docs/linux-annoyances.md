@@ -244,7 +244,7 @@ has each of them.
   ([NetworkManager.conf(5)](https://networkmanager.dev/docs/api/latest/NetworkManager.conf.html)). The PC then keeps the
   name that os-release gives (`DEFAULT_HOSTNAME`, "tgos", written by `image/build/branding.py`). A name that the person set
   with `hostnamectl set-hostname` is static, and NetworkManager never replaced it, so it stays.
-- **Cost.** Nobody gets a name from the router any more, and two PCs with this image on one network have the same name until
+- **Cost.** Nobody gets a name from the router anymore, and two PCs with this image on one network have the same name until
   one gets another with `hostnamectl set-hostname`. Someone who wants the old behavior writes a file of the same name in
   `/etc/NetworkManager/conf.d` with `hostname-mode=default`.
 - **Not done.** Writing a static name at install (the installer could ask for one) is a bigger change and needs a VM.
@@ -563,7 +563,7 @@ Mouse acceleration and push-to-talk are two things that people miss from Windows
   says that push-to-talk works on Linux when Discord is not in front. Two faults were reported with it that autumn:
   - *Talking stops when another key is pressed* ([CachyOS forum](https://discuss.cachyos.org/t/discord-ptt-broken/38786)). KDE fixed it in `kglobalacceld` 6.8.4 ([change](https://invent.kde.org/plasma/kglobalacceld/-/merge_requests/130)), the version that
     the base of 0.1.8 has; the new function is in the base's library (E-291).
-  - *The key does nothing in the game any more.* KDE keeps a key that is a global shortcut to itself, so a letter that is push-to-talk cannot be typed or used in a game while Discord runs
+  - *The key does nothing in the game anymore.* KDE keeps a key that is a global shortcut to itself, so a letter that is push-to-talk cannot be typed or used in a game while Discord runs
     ([KDE's forum](https://discuss.kde.org/t/allow-letters-to-be-used-as-single-key-global-shortcuts-without-disabling-input-globally/47045)). It was open at KDE in November 2026 (bug 527548, by that thread). Choose a key that the game does not use.
 - **Push-to-talk in a voice program that still runs as an X11 program.** This is for such programs only, not for a Discord that runs on Wayland ([its Flatpak does by default](#needs-hardware-or-work-upstream)). KWin passes on Ctrl, Alt, Shift and Meta, and keys pressed
   together with Ctrl, Alt or Meta, but no mouse buttons (`kwin.kcfg`: `XwaylandEavesdrops` is `Combinations`, `XwaylandEavesdropsMouse` is `false`). So a push-to-talk key of Ctrl, Alt or Shift needs no change. For a side button of the mouse: System Settings,

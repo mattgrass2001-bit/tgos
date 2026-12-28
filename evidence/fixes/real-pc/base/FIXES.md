@@ -241,7 +241,7 @@ From the part's [report](REPORT.md#needs-from-others-documents-lab-scripts-relea
 | `.github/scripts/build-in-container.sh`, line 2 | Done, the comment only, with the proposed words |
 | `docs/requirements-matrix.md`, lines 208 and 257 | Done, `docs/requirements-matrix.md:208` ("not yet run on GitHub" kept) and `:257` ("up to 0.1.7") |
 | DEVELOPMENT.md, a new row | Done: E-074 (the part's work, narrowed as this file proposes), E-078 (this file) |
-| DEVELOPMENT.md, the list in section 6 (then lines 324-328) | Not done: section 6 is a record of 2026-12-11 that "is not updated any more" (`DEVELOPMENT.md:240`) |
+| DEVELOPMENT.md, the list in section 6 (then lines 324-328) | Not done: section 6 is a record of 2026-12-11 that "is not updated anymore" (`DEVELOPMENT.md:240`) |
 | DEVELOPMENT.md line 57 (D-002) | Not done: D-002 records the decision of its day with the evidence of its day; the base of 0.1.8 is in `lab/bases.sh` and in E-074 |
 | `packaging/dashboard/README.md`, line 44 | Done, `packaging/dashboard/README.md:45-47`, with `builds/dashboard-needs.txt` (no window opened) |
 | `docs/architecture.md`, lines 59, 63 and 504 (the old base and kernel) | At the release; section 2 got the signature rule now, `docs/architecture.md:77-79` (not yet run on GitHub) |

@@ -493,7 +493,7 @@ low, rare, shown by a run, 0.1.10 has it
 - **Test:** UNIT: the failed unit with unknown words must give a message and a journal line. The build check must fail on a library without the phrase.
 - **Seen in:** Ran not_written() with the unit in the state failed. Today's words give `'there was no room for it'` and a journal line; other words for the same fault give `'' | journal: []`. The phrase is in the base's libostree-1.so.1 (grep), so the version being built and v0.1.10, which has the same expression, both work today. image/build/build.sh checks uupd's words (the lines before `--- 8. self-checks`) and no words of ostree. The VM case 2.3 (lab/edge-cases.py, full_boot_partition) checks that the PC keeps its version and why, but not the message, so it would not notice either.
 
-### UP-52 The build does not notice when the base has no rpm-ostree or no bootc any more
+### UP-52 The build does not notice when the base has no rpm-ostree or no bootc anymore
 
 low, rare, shown by a run, new since 0.1.10
 

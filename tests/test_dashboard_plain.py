@@ -177,7 +177,7 @@ def test_the_day_on_which_the_old_boot_loader_is_refused_is_told_before_it_comes
     """From that day on K-1 fails (D-332). Before, "it doesn't change this PC's result, install updates when they come out" was all that a player read."""
     day = {"from": "2027-01-22", "release": "0.1.10", "stable_since": "2026-12-23"}
     before, since, never = loader(refusal=day, refused_now=False), loader(refusal=day, refused_now=True), loader()
-    assert "From January 22, 2027, on, a PC that starts with it won't meet the security requirements (K-1)." in before
+    assert "As of January 22, 2027, a PC that starts with it won't meet the security requirements (K-1)." in before
     assert "Since January 22, 2027, a PC that starts with it doesn't meet the security requirements (K-1)." in since
     for text in (before, since):                                            # the version that knows the day brings the newer boot loader itself: the restarts come first
         assert text.endswith("What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the details say what to check next.")

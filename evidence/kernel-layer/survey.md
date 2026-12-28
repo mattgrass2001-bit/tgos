@@ -38,7 +38,7 @@ Not found or not shown:
 - Whether v4 of the memory attributes was posted to the list; we saw only the branch.
 - Any target release. The 7.5 merge window opened 12-20; we found no KVM 7.5 pull request, and did not check linux-next (403).
 - Replies to the August v2 VBS series; LWN's view shows only the author.
-- Nambakam and Bottomley's KVM Forum slides (not read). A keyword search of the Linux Plumbers 2026 contribution list (5-7 October) found no planes or VSM talk; that does not rule one out.
+- Nambakam and Bottomley's KVM Forum slides (not read). A keyword search of the Linux Plumbers 2026 contribution list (October 5-7) found no planes or VSM talk; that does not rule one out.
 - A successor to HEKI v3: patchew flags 'a newer version', which we could not trace.
 - Speed of a Linux guest with sealed kernel text, or games in one: no figures found.
 - Host sleep, or GPU passthrough together with planes: no test report found. The hibernate result concerns the Windows guest only.

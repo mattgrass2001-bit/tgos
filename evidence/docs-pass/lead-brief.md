@@ -71,7 +71,7 @@ lab name `localhost/tgos:0.1.2`.
 
 ## Style
 
-- The reader does not know the review rounds. Explain the fact first; a review ID (D4BP-1, FF3-2) may follow in brackets in the threat
+- The reader does not know the review rounds. Explain the fact first; a review ID (D4BP-1, FF3-2) may follow in parentheses in the threat
   model and the requirements matrix, and nowhere else.
 - Short, plain sentences. Say what happens and what the reader can do. No marketing, no filler, no "comprehensive".
 - Keep the structure of each document and its headings, unless a section is wrong as a whole. Do not let a document grow without need:

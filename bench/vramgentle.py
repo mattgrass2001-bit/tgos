@@ -415,7 +415,7 @@ def trouble(pc: Pc, scope: Path, row: dict | None, app: int | None, app_start: i
     if not covers(pc, low := pc.low(pc.app)):
         return f"dmem.low of app.slice is {low} and no longer the whole card, so the balloon could push the programs in it off the card", grown
     if not pc.low_is(slice_folder(pc), pc.capacity):
-        return f"dmem.low of {SLICE} is {pc.low(slice_folder(pc))} and not the whole card any more", grown
+        return f"dmem.low of {SLICE} is {pc.low(slice_folder(pc))} and not the whole card anymore", grown
     if (more := split(pc, scope)) is None:
         return f"{NOT_COUNTED} (dmem.current of {SLICE} or of the balloon's scope cannot be read)", squeezed
     if more > SPLIT:
@@ -1005,7 +1005,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
         all_of(lambda: end_balloon(kids["balloon"]), lambda: end_window(kids["window"]), lambda: pc.set_low(pc.session, before) if low_set else None,
                lambda: stop_slice(pc) if slice_started else None, lambda: follower.stop() if follower else None)
 
-    # ---- the turn's numbers; nothing of the test runs any more
+    # ---- the turn's numbers; nothing of the test runs anymore
     slice_gone = not slice_folder(pc).exists()
     end = time.monotonic()
     try:

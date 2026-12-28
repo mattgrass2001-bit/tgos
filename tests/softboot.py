@@ -115,7 +115,7 @@ class PC:
          noload  GRUB cannot load its kernel
          unchecked  the system can be used, but greenboot ends before its checks, without a restart (the disk is full: KI-252)
     The state that survives a restart is `state()`: the boot menu, GRUB's environment, TGOS's list, whether the last start's journal
-    says "Rollback successful" ("earlier": the one of the last start that greenboot ran in says it, and the power went in the starts since), TGOS's copy
+    says "Rollback successful" ("earlier": the one of the last start that greenboot ran in says it, and the power went out in the starts since), TGOS's copy
     of the version left, and whether GRUB's environment is damaged now ("was": it has been, and was written anew)."""
 
     def __init__(self, kinds, menu, env=(), listed=(), rolled_back=False, saves_success=True, pins=(), notes=None):
@@ -126,6 +126,7 @@ class PC:
         self.names_updates = True                           # greenboot can ask rpm-ostree at a shutdown (not with layered packages: KI-186)
         self.bootc_silent = False                           # bootc does not answer while the PC shuts down
         self.bootc_misses = 0                               # nor on this many questions of the next start
+        self.record_silent = False                          # `record` gets no answer from rpm-ostree, so this start has no note that its check passed
         self.entries_misses = False                         # ostree's files in the boot menu cannot be read
         self.elsewhere = ()                                 # versions that belong to another system on this PC (another stateroot)
         self.began = []                                     # units that were started
@@ -147,7 +148,7 @@ class PC:
         fu.save = self.save_list
         fu.tell = lambda kind, left, now, why="", lost="", late=None: self.told.append(kind)
         fu.unchecked_file = lambda: Mark()
-        fu.GRUBENV, fu.kept_left, fu.keep_left = Environment(self), lambda: self.kept, self.keep
+        fu.GRUBENV, fu.kept_left, fu.keep_left = Environment(self), lambda: self.kept, self.keep_copy
         fu.take_along, fu.note_ends, fu.only_general = lambda *a: None, lambda env: None, lambda now: False      # tests/test_after_going_back.py
         if notes is None:                                       # this machine's own /var/lib/tgos is not read
             fu.ran_before, fu.tries = lambda: "", lambda: {}
@@ -199,7 +200,7 @@ class PC:
         """GRUB's environment is damaged: GRUB reads nothing from it and starts the boot menu's first entry."""
         self.env, self.damaged = {}, True
 
-    def keep(self, left):
+    def keep_copy(self, left):
         if left != self.kept:
             self.write()
             self.kept = left
@@ -341,8 +342,9 @@ class PC:
             self.tgos_if_there("rest")
             return "unchecked"
         if self.kinds[self.booted] == "ok":
-            self.checked = True
-            self.tgos("record")                                                           # green.d
+            self.checked = not self.record_silent
+            if self.checked:
+                self.tgos("record")                                                       # green.d
             self.set(**{SUCCESS: "1"})
             self.unset(COUNT)
             if ID in env:
@@ -390,6 +392,13 @@ class PC:
             what = self.fu.plan(self.fu.status(), {e["digest"] for e in self.listed})
             return isinstance(what, dict) and self.fu.back_now(digest_of(what["bad"]), self.fu.entry_of(what["good"])) == 0
 
+    def keep(self):
+        """`ujust tgos-updates` (its part that runs as root): the running version becomes the first entry. Returns whether it is that now, by this."""
+        was, self.fu.updating = list(self.menu), lambda: False
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert self.fu.main(["tgos-failed-updates", "put-first"]) == 0
+        return self.menu != was
+
     def shut_down(self, load=None, written=True, locked=False):
         """A restart in order. load: the version that is loaded (staged) for the next start; written: ostree writes it into the boot menu
         (or that fails); locked: its finalization is locked, as `tgos-failed-updates after` does for a listed version."""
@@ -408,7 +417,7 @@ class PC:
 
 
 def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failing_writes=True, window=False, rollback_fails=False, names_updates=True,
-         back=False, by_hand=True, bootc_silent=False, damage=False, pins=()):
+         back=False, keep=False, by_hand=True, bootc_silent=False, damage=False, pins=()):
     """Every state that a PC can be left in, from a first healthy start on, and from each of them whether it finds back by itself.
 
     What can happen: a start, by itself or with the other version chosen in the boot menu, whole or with the power gone before any one of
@@ -418,6 +427,7 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
     cuts: how many starts in a row may be cut off, or spent by hand on a version that does not work, before one passes the check. Four of
     them end a count, whatever version runs (D-112, D-135).
     back: a person goes back to the older version in any healthy session (`ujust tgos-updates back`).
+    keep: a person makes the running version the first entry in any healthy session (`ujust tgos-updates`).
     by_hand: a person also chooses another version in the boot menu.
     pins: versions that stay in the boot menu below the two that an update leaves there.
     damage: once, a power loss also damages GRUB's environment, while the boot menu's first entry is a version that works. (Before an update that never starts
@@ -516,7 +526,7 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                     if (window or not (pc.checked and pc.env.get(SUCCESS) == "1")) and s[2] < cuts:
                         reach(f"{how}: power loss in {pc.booted or 'GRUB'} before write {n + 1}", now(s[2] + 1))
                     continue
-                good = [e["digest"] for e in pc.listed if e.get("by") != "user" and any(digest(v) == e["digest"] and k == "ok" for v, k in dict(s[1]).items())]
+                good = [e["digest"] for e in pc.listed if e.get("by") != "user" and {k for v, k in dict(s[1]).items() if digest(v) == e["digest"]} == {"ok"}]
                 assert not good, ("a version that works is on the list", way(s), how, pc.menu)
                 if choice == 2 and r in ("healthy", "again", "stays") and pc.booted == s[0][0][2]:
                     assert trace(s[0], pc.state()) == [], ("the third line left a trace", trace(s[0], pc.state()), way(s), s)
@@ -541,23 +551,22 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
                     reach(f"{how}: {running} {r}; restart with {load} loaded {x or ''}: power loss before write {n + 1}", now(0 if rested else s[2]))
                     continue
                 reach(f"{how}: {running} {r}; restart with {load} loaded {x or ''}", now(0 if rested else s[2]))
-            for n in range(20) if back and checked else ():
+            for word, n in ((w, n) for w, wanted in (("back", back), ("keep", keep)) if wanted and checked for n in range(20)):
                 restore(session, n)
                 pc.booted, pc.checked = running, checked
                 try:
-                    if pc.back():
+                    if getattr(pc, word)():
                         pc.shut_down()
-                        reach(f"{how}: {running} {r}; back; restart", now(0 if rested else s[2]))
-                    break
+                        reach(f"{how}: {running} {r}; {word}; restart", now(0 if rested else s[2]))
                 except PowerLoss:
-                    reach(f"{how}: {running} {r}; back; restart: power loss before write {n + 1}", now(0 if rested else s[2]))
+                    reach(f"{how}: {running} {r}; {word}; restart: power loss before write {n + 1}", now(0 if rested else s[2]))
         env = dict(s[0][1])
         for v, kind in (turns or {}).items():
             # Only while GRUB counts: the moment without a count is the window above.
             if dict(s[1])[v] == "ok" and (window or env.get(COUNT, "") != "" and env.get(SUCCESS) == "0"):
                 restore(s)
                 pc.kinds[v] = kind
-                reach(f"{v} does not work any more ({kind})", now(s[2]))
+                reach(f"{v} does not work anymore ({kind})", now(s[2]))
     return came_from, bad, worst
 
 

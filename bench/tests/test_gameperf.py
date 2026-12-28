@@ -553,7 +553,7 @@ def test_scrub_removes_a_whole_home_in_one_pass(monkeypatch):
             m.setenv("HOME", "/home/alice")                                     # punctuation after a path stays
             assert setup_info.scrub("'/home/alice' \"/home/bob\", /home/alice/x, (/home/bob).") == "'~' \"~\", ~/x, (~)."
             assert setup_info.scrub("/home/o'bob/x /home/[bob]/y") == "~/x ~]/y"          # inside a name: it goes
-            m.setenv("HOME", "/home/staff/a.smith")                             # a full stop after HOME, review of E-128
+            m.setenv("HOME", "/home/staff/a.smith")                             # a period after HOME, review of E-128
             assert setup_info.scrub("saved in /home/staff/a.smith. Then /home/staff/a.smith.old/x") == "saved in ~. Then ~/x"
             m.setenv("HOME", "/u/carol")                                        # a folder named after HOME goes too
             assert setup_info.scrub("/u/carol-games/x and /u/carol.") == "~/x and ~."
@@ -1034,7 +1034,7 @@ def test_group_members_skips_zombies_and_other_groups(tmp_path):
     proc = tmp_path / "proc"
     for pid, state, pgrp in ((10, "S", 500), (11, "Z", 500), (12, "S", 600), (13, "R", 500)):
         (proc / str(pid)).mkdir(parents=True)
-        (proc / str(pid) / "stat").write_text(f"{pid} (a b) c) {state} 1 {pgrp} 1 0 0\n")      # a name with spaces and brackets
+        (proc / str(pid) / "stat").write_text(f"{pid} (a b) c) {state} 1 {pgrp} 1 0 0\n")      # a name with spaces and parentheses
     (proc / "self").mkdir()
     assert sorted(capture.group_members(500, str(proc))) == [10, 13]
 
@@ -1279,7 +1279,7 @@ def test_a_p_value_from_random_relabellings_is_marked_in_the_report():
     text = gpreport.render_compare({**res, "focus": "frames", "a": "a", "b": "b", "variable_text": "", "interleaved": True,
                                     "comparable": {"variable": [], "stray": [], "declared_but_equal": [], "same_configuration": True},
                                     "level_a": None, "level_b": None})
-    assert "*" in text and "random relabellings" in text
+    assert "*" in text and "random relabelings" in text
 
 
 def test_a_boot_that_had_not_finished_is_left_out(tmp_path):

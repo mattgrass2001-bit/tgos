@@ -79,7 +79,7 @@ that a second stop soon after a first one was not told, and that a later login w
 | left Ctrl, left Alt and Delete for 7 seconds | after 4 seconds nothing, after 5 a shutdown in order, then a start |
 | once more for a second, while the shutdown hangs | the kernel restarted the PC at once |
 | after `systemctl restart tgos-restart-keys.service` | they work as before |
-| after a key was pressed and the same keys were written to the kernel's setting once more | they do nothing any more: a fault of the kernel ([draft](../../../docs/upstream/graphics-hangs.md)). TGOS's unit writes only once |
+| after a key was pressed and the same keys were written to the kernel's setting once more | they do nothing anymore: a fault of the kernel ([draft](../../../docs/upstream/graphics-hangs.md)). TGOS's unit writes only once |
 | after Ctrl+Alt+PrtSc, with Ctrl let go first: Ctrl and Alt for 7 seconds | a restart without Delete: a fault of the kernel (the same draft) |
 | the same, then A, then the three keys for 7 seconds | nothing: the keys are dead until the next start (the same fault) |
 | the three keys where the console reads the keyboard, as at a text login | an ordinary restart in less than 4 seconds: the kernel hands Ctrl+Alt+Del to systemd there. *(Corrected with E-738: this said that systemd forced the restart because the held keys repeat. The log shows an ordinary one, and this keyboard repeats nothing.)* |
@@ -100,7 +100,7 @@ into the kernel's log, and the game was a stand-in in Steam's log. What the PC s
 | The lines of a part that was restarted, while a game runs | the message in the game after ten seconds ([picture](card-came-back.png); its words have changed since, [D-385](../../../docs/decisions.md#d-385)). After a minute an ordinary message takes its place: it leaves the screen ([picture](card-came-back-a-minute-later.png)), and the bell in the bar shows that Plasma's list has one |
 | The game ends | `tgos why` names the graphics card, and there is no second message |
 | The lines of a card that does not come back, while another game runs | the message says that the driver could not restart it, and to restart the PC ([picture](card-is-gone-on-the-screen.png)) |
-| KWin is stopped, so that nothing is drawn any more; a short press of the power button | nothing |
+| KWin is stopped, so that nothing is drawn anymore; a short press of the power button | nothing |
 | The three keys for seven seconds | a shutdown in order, and the desktop again after about a minute (56 to 73 seconds in the four runs). TGOS does not call it a crash |
 | The next login | the message that the card had stopped before the restart, and the three keys for the next time ([picture](card-the-next-login-on-the-screen.png)) |
 | The three keys for seven seconds while a program forbids a shutdown | nothing |

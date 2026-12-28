@@ -43,7 +43,7 @@ the number of starts is smaller.
 
 | Case | Row of the list | Result |
 |---|---|---|
-| [`the-worst-possible-tuesday`](release-build/the-worst-possible-tuesday.txt), five rounds | 11.4 | 45 of 45. In each round the PC slept in the middle of an update on a nearly full disk with a busy memory, over the updater's lock against sleep, then the network and the power went. The version before started healthy, and the next good update arrived |
+| [`the-worst-possible-tuesday`](release-build/the-worst-possible-tuesday.txt), five rounds | 11.4 | 45 of 45. In each round the PC slept in the middle of an update on a nearly full disk with a busy memory, over the updater's lock against sleep, then the network and the power went out. The version before started healthy, and the next good update arrived |
 | [`steam-and-a-windows-program-start`](release-build/steam-and-a-windows-program-start.txt) | D-221, D-222 | 9 of 9. Steam showed its sign-in window and still ran a minute later, a 64-bit and a 32-bit Windows program ran with Proton, and so did a container. No program asked for `io_uring`, and no closed module was loaded. Nobody signed in, and no game was started |
 | [`services-go-and-come`](release-build/services-go-and-come.txt) | 7.2, 7.4, 7.14 | 6 of 6 |
 | [`the-dashboard-ends`](release-build/the-dashboard-ends.txt) | 7.1 | 5 of 5 |

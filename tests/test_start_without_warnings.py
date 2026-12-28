@@ -37,6 +37,8 @@ BASE = {
     "usr/lib/udev/rules.d/99-input-remapper.rules": '# helpful commands:\nACTION=="add", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_PATH}!="platform-sound", ATTRS{phys}!="input-remapper*", '
                                                     'RUN+="/bin/input-remapper-control --command autoload --device $env{DEVNAME}"',
     "usr/share/ublue-os/announcements/fcitx5-flatpak.msg.json": '{\n  "title": "Changes to Fcitx5 on Bazzite",\n  "seeMoreUrl": "appstream://org.fcitx.Fcitx5",\n  "seeMoreLabel": "y",\n  "body": "x"\n}\n',
+    "usr/lib/udev/razer_mount": "#!/usr/bin/sh\n\n# Exit on error\nset -e\n\nmesg() {\n    echo \"$@\"\n}\n\nDRIVER=$1\nDEVICE_ID=$2\n\nmesg \"Driver $DRIVER\"\nmesg \"Device_ID $DEVICE_ID\"\n",
+    "usr/lib/udev/rules.d/72-logitech-g923-rebind.rules": 'LABEL="g923_rebind_apply"\n\nRUN+="/bin/sh -c \'modprobe hid-logitech-dd 2>/dev/null; p=/sys/bus/hid/devices/%k/driver; echo goes on with $$p\'"\n',
 }
 
 
@@ -73,6 +75,42 @@ def test_the_notice_about_fcitx5_comes_only_to_a_person_who_has_used_it(base):
     assert {k: v for k, v in now.items() if k != "if"} == before and asks() == 3
     (base / ".config/fcitx5").mkdir(parents=True)
     assert asks() == 0
+
+
+@pytest.mark.parametrize("name, code", [("usr/lib/udev/razer_mount", 1), ("usr/lib/udev/rules.d/72-logitech-g923-rebind.rules", 1), ("usr/lib/sysusers.d/openrazer.conf", 0), (None, 0)])
+def test_the_build_stops_when_the_base_does_something_else_with_a_new_keyboard(base, name, code, monkeypatch, capsys):
+    if name:
+        (base / name).write_text((base / name).read_text().replace("DEVICE_ID=$2", 'DEVICE_ID="$2"').replace("modprobe", "/usr/sbin/modprobe").replace("plugdev -", "plugdev 46"))
+    monkeypatch.setattr("sys.argv", ["quiet-start.py", "--root", str(base)])
+    assert quiet.main() == code
+    assert (f"NOTE: /{name} has " in capsys.readouterr().err) is (name is not None)
+
+
+@pytest.mark.parametrize("switch, goes_on", [("0\n", True), ("1\n", False), (None, True)], ids=["the PC is unlocked", "it is locked", "no such switch"])
+def test_a_program_of_the_base_leaves_a_new_keyboard_its_plain_driver_while_the_pc_is_locked(base, switch, goes_on):
+    """KI-551. evidence/fixes/razer-while-locked has the whole programs, with the real kernel and openrazer's driver."""
+    assert quiet.LOCKED == "/sys/module/hid/parameters/ignore_special_drivers"       # the kernel's name for it
+    assert f'PLAIN = Path("{quiet.LOCKED}")' in (REPO / "image/files/usr/libexec/tgos/tgos-devices-while-locked").read_text()      # the switch that the program turns
+    quiet.edit(base)
+    if switch:
+        (base / "switch").write_text(switch)
+    here = lambda text: (text.replace(quiet.LOCKED, str(base / "switch")).replace("/sys/bus/hid", str(base / "hid")), quiet.LOCKED in text)
+    script, changed = here((base / "usr/lib/udev/razer_mount").read_text())
+    assert changed and script.startswith("#!/usr/bin/sh\n")
+    done = subprocess.run(["sh", "-s", "razerkbd", "0003:1532:0203.0001"], input=script, capture_output=True, text=True)
+    whole = "Driver razerkbd\nDevice_ID 0003:1532:0203.0001\n"
+    assert (done.returncode, done.stdout) == (0, whole if goes_on else "")
+    (base / "hid/drivers/hid-generic/0003:1532:0203.0001").mkdir(parents=True)        # as a new one has it: only openrazer's own driver counts
+    if not goes_on:
+        assert subprocess.run(["sh", "-s", "razerkbd", "0003:1532:0203.0001"], input=script, capture_output=True, text=True).stdout == ""
+    (base / "hid/drivers/hid-generic/0003:1532:0203.0001").rmdir()
+    (base / "hid/drivers/razerkbd/0003:1532:0203.0001").mkdir(parents=True)           # one that was here before has openrazer's driver also at a locked PC, and the program gives its files to the group
+    assert subprocess.run(["sh", "-s", "razerkbd", "0003:1532:0203.0001"], input=script, capture_output=True, text=True).stdout == whole
+    rule, changed = here((base / "usr/lib/udev/rules.d/72-logitech-g923-rebind.rules").read_text())
+    command = re.search(r"""RUN\+="/bin/sh -c '([^']*)'"$""", rule, re.M)[1]                    # udev takes "$$" for "$", and "%" for a word of its own
+    assert changed and command.replace("%k", "").count("%") == 0 and "$" not in command.replace("$$", "")
+    done = subprocess.run(["sh", "-c", command.replace("$$", "$").replace("modprobe", "true")], capture_output=True, text=True)
+    assert (done.returncode, done.stdout) == (0, f"goes on with {base}/hid/devices/%k/driver\n" if goes_on else "")
 
 
 def test_the_build_makes_the_edits_before_it_reads_the_rules_and_packs_the_initramfs():
@@ -235,3 +273,5 @@ def test_the_lab_names_what_came_back_and_what_nobody_has_read():
         entry("plasmashell | QML error", "3", _SYSTEMD_USER_UNIT="plasma-plasmashell.service"), entry("kwin_wayland | bad", "2", _SYSTEMD_UNIT="user@966.service"), dict(PRIORITY="4", _COMM="x", MESSAGE=[104, 105])])
     assert back == [] and errors == ["chronyd | it is broken"] and others == ["chronyd | it is slow", "plasmashell | QML error", "kwin_wayland | bad", "x | hi"]
     assert owners == {startlog.TGOS: 1, "not read yet": 3, "the desktop's own messages": 2}
+    early = startlog.judge([entry(f"sshd-session | fatal: {x}", "2") for x in ("Access denied for user tgos by PAM account configuration [preauth]", "something else")])
+    assert early[1] == ["sshd-session | fatal: something else"] and early[2] == {startlog.VM: 1, "not read yet": 1}

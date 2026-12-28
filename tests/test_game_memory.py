@@ -919,7 +919,7 @@ def test_the_limit_goes_away(pc, capsys, change, said):
         assert s.limit(HOG) != "max"
         s.steps(1)
     assert (s.limit(HOG), s.limit(HOG, "memory.swap.max"), s.marked(HOG)) == ("max", "max", False)
-    assert capsys.readouterr().out == f"{HOG} has no limit any more: {said}\n"
+    assert capsys.readouterr().out == f"{HOG} has no limit anymore: {said}\n"
 
 
 def test_an_app_that_has_ended_at_its_limit_is_no_news(pc, capsys):

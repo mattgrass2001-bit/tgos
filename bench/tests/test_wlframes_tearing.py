@@ -256,7 +256,7 @@ class Compositor(threading.Thread):
     def wl_surface_commit(self, obj):
         pending, self.surface = self.surface, {"buffer": None, "frame": None, "feedback": [], "damage": [], "destination": self.surface["destination"], "hint": self.surface["hint"]}
         self.now = {"destination": pending["destination"], "hint": pending["hint"]}
-        if self.first_commit is None:                                         # the window's first commit has no picture; the compositor answers with what the window shall be
+        if self.first_commit is None:                                         # the window's first commit has no picture; the compositor answers with what the window should be
             if pending["buffer"] is not None:
                 raise Refused("a picture was attached before the first configure")
             self.first_commit = len(self.requests)

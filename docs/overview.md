@@ -58,7 +58,7 @@ Open faults and residual risks are in [known-issues.md](known-issues.md).
 
 - **Boot chain.** Microsoft's UEFI CA, Fedora's shim, Fedora's signed GRUB, and the kernel and modules signed by Universal Blue,
   all byte for byte unchanged ([image](../image/README.md)). Since 0.1.9 TGOS builds its own initramfs, with a dracut module of
-  its own ([D-115](decisions.md#d-115)).
+  its own ([D-115](decisions.md#d-115)); from 0.9 on a second one brings the pictures of the start ([D-525](decisions.md#d-525)).
 - **Protected Gaming Mode**, the default start. Kernel parameters for lockdown, module signatures, kexec, the IOMMU and the BPF
   LSM ship in the image and are measured into the TPM at every start. A second boot entry, General (developer) mode, starts the
   same system without them. The measurements tell the two apart. Some parameters that tuning guides recommend

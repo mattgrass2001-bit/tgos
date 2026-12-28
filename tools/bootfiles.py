@@ -181,7 +181,7 @@ def registry_boot_files(ref: str) -> list[dict]:
     labelled = {i for i, h in enumerate(history)
                 if any(k in h.get("created_by", "") + " " + h.get("comment", "") for k in _LAYER_LABELS)} - own
     if not labelled:
-        raise SystemExit(f"{ref}: no layer is labelled {' or '.join(_LAYER_LABELS)}; mount the image and use --root")
+        raise SystemExit(f"{ref}: no layer is labeled {' or '.join(_LAYER_LABELS)}; mount the image and use --root")
     found: dict[tuple[str, str], dict] = {}
     links: set[str] = set()                     # links that TGOS's layers made, in layer order (review RR-1)
     for i in sorted(labelled | own):
@@ -201,7 +201,7 @@ def registry_boot_files(ref: str) -> list[dict]:
                         continue
                     key = (parts[3], parts[4])
                     if key in found and not mine and not found[key]["own"]:
-                        raise SystemExit(f"{ref}: /{name} is in two labelled layers; mount the image and use --root")
+                        raise SystemExit(f"{ref}: /{name} is in two labeled layers; mount the image and use --root")
                     if parts[4] == "config":            # the kernel's record of its build (D-125, E-254)
                         if not member.isfile():
                             problems = [f"/{name} is no regular file in the layer; not read"]
@@ -229,7 +229,7 @@ def registry_boot_files(ref: str) -> list[dict]:
     out = []
     for kver in sorted({k for k, f in found if f != "config"}):
         vmlinuz, initrd = found.get((kver, "vmlinuz")), found.get((kver, "initramfs.img"))
-        config_found = found.get((kver, "config"), {"problems": ["no config next to vmlinuz in the labelled layers "
+        config_found = found.get((kver, "config"), {"problems": ["no config next to vmlinuz in the labeled layers "
                                                                  "or TGOS's own, so nothing shows how the kernel was "
                                                                  "built (D-125)"]})
         if vmlinuz and "raw" in config_found:
@@ -240,7 +240,7 @@ def registry_boot_files(ref: str) -> list[dict]:
                         "initrd": [{"sha256": initrd["sha256"], "size": initrd["size"]}],
                         "records_state": initrd["records_state"], "kernel_config_problems": config_found["problems"]})
         else:
-            raise SystemExit(f"{ref}: {kver} has {'no initramfs.img' if vmlinuz else 'no vmlinuz'} in the labelled "
+            raise SystemExit(f"{ref}: {kver} has {'no initramfs.img' if vmlinuz else 'no vmlinuz'} in the labeled "
                              "layers or TGOS's own; mount the image and use --root")
     return out
 

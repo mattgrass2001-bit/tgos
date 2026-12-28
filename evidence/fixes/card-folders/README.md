@@ -32,7 +32,7 @@ Two things are better than before. A subvolume that stayed root's, because the c
 
 ## What a person can lose
 
-- A card on which somebody made `steamapps` itself a link, to another folder on the same card, gets no new folders any more. The old lines followed it. Steam's workaround is then missing on that card, and the journal says so.
+- A card on which somebody made `steamapps` itself a link, to another folder on the same card, gets no new folders anymore. The old lines followed it. Steam's workaround is then missing on that card, and the journal says so.
 
 ## What was not shown
 

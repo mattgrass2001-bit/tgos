@@ -186,7 +186,7 @@ def test_a_failed_set_stops_before_anything_else(tmp_path, capsys, only_setting)
 
 
 def test_the_note_of_the_older_program_goes(tmp_path):
-    """0.1.9 and 0.1.10 wrote down for which deployment `ostree admin post-copy` had been in vain, and left that one alone. Nothing reads it any more."""
+    """0.1.9 and 0.1.10 wrote down for which deployment `ostree admin post-copy` had been in vain, and left that one alone. Nothing reads it anymore."""
     root = _ready(tmp_path)
     for _ in range(2):                                                     # and the second time there is none
         assert m.main(root, Ostree(value="no"), _state("missing")) == 0

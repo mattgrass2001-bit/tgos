@@ -26,6 +26,7 @@ Flickable {
 
     // a line that opens moves the ones below it by itself
     function calm(): void { opening.restart() }
+    function straighten(): void { column.forceLayout() }
 
     anchors.fill: parent
     clip: true

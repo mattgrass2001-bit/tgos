@@ -1,0 +1,41 @@
+a-notice-that-nobody-saw: cases D-408. VIRTUAL. 2026-12-25 00:54:34Z, seed 1798159270, b3301fb46c865d94ad66cbcfb154eced41294b43, as installed
+the PC runs sha256:25ac602fde1cd69de1bea5c4c878e8be0d11f26a5d9e8d7a9a9ed33108b3c6dc: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: the system has 1 record of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@1b3729ae01844ef5afca1d058a04665b.service']
++++ ok: a program crashes while the screen is locked: no message from anybody
++++ ok: its notice is kept: 1
+picture: a-program-crashed-while-the-screen-was-locked.png
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
+picture: the-screen-is-open-again.png
++++ ok: once the screen is open the notice comes: ['TGOS: "Lab Tool crashes" crashed']
++++ ok: it has been on the screen, so nothing waits any more: 0
++++ ok: a window fills the screen: b true
++++ ok: the system has 2 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@1b3729ae01844ef5afca1d058a04665b.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dsecond@ec48e0423fad4160904b6dd3d97ac73e.service']
++++ ok: a second program crashes behind a window that fills the screen: no message from anybody
++++ ok: its notice is kept: 1
++++ ok: the person has logged out and in again: the desktop was 1801 and is 3820
+picture: after-the-login-the-notice-of-the-last-session.png
++++ ok: the next login has the notice, and it says when that was: ['TGOS: "Lab Tool second" crashed'] ['It hit an error at 00:57 and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing&apos;s wrong. Click to see more.']
++++ ok: nothing waits any more (1 when it came, 0 now)
++++ ok: a window fills the screen again: b true
++++ ok: the system has 3 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@1b3729ae01844ef5afca1d058a04665b.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dsecond@ec48e0423fad4160904b6dd3d97ac73e.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dthird@ffb5ef7deddc4adf87ac5430197e8fa9.service']
++++ ok: a third program crashes behind it: no message from anybody
++++ ok: its notice is kept: 1
++++ ok: the desktop is open
+picture: after-the-restart-the-notice-of-the-last-session.png
++++ ok: the login after the restart has the notice: ['TGOS: "Lab Tool third" crashed'] ['It hit an error at 00:59 and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing&apos;s wrong. Click to see more.']
++++ ok: nothing waits any more: 0
+==> what the checks wrote <==
+
+Started tgos-game-check@waiting-1798160431.service - TGOS: why did this game or program close? (waiting-1798160431).
+picture: the-kept-notices-on-the-page-problems.png
++++ ok: the dashboard is open on the page Problems
++++ ok: the page Problems has all three: ['"Lab Tool third" crashed', '"Lab Tool second" crashed', '"Lab Tool crashes" crashed']
+==> a time in seconds, as the check asks for it <==
+InactiveExitTimestamp=@1798160430
++++ ok: systemd gives the start of a unit in seconds
++++ ok: the desktop is open
++++ ok: after one more restart nothing is told again: []
++++ ok: tgos status: exit 3
+RESULT: PASS (28 checks passed, 0 failed)

@@ -316,7 +316,7 @@ def the_stick_is_pulled_out(v: Pc):
         v.r.say(f"{name}: pulled out when {written:.1f} GiB were on the disk, {t - began:.0f} s after the start; after {time.time() - t:.0f} s the PC {'is still on' if v.running() else 'is off'}")
         # DONE is there after an error too; a finished installation turns the PC off. The kernel says "input/output error" or, once it gave the stick up, "no such file".
         log = v.log()
-        v.r.check(v.running() and re.search(r"image deploy .*exited with the code [1-9]\d*:\s+error: .*(input/output error|no such file)", log) is not None, f"{name}: the installer stops and says that it cannot read any more")
+        v.r.check(v.running() and re.search(r"image deploy .*exited with the code [1-9]\d*:\s+error: .*(input/output error|no such file)", log) is not None, f"{name}: the installer stops and says that it cannot read anymore")
         v.r.say("\n".join(log.splitlines()[-25:]))
         if v.running():
             v.picture(f"the-stick-is-pulled-out-{name}")
@@ -421,7 +421,7 @@ def damaged(partition: Path | str) -> None:
 
 @case("KI-606")
 def a_damaged_disk_and_the_stick(v: Pc):
-    """TGOS does not start any more, because its file system is damaged. The person starts the stick, "Rescue a TGOS system" says that there is no Linux, and `tgos-files` still finds the files.
+    """TGOS does not start anymore, because its file system is damaged. The person starts the stick, "Rescue a TGOS system" says that there is no Linux, and `tgos-files` still finds the files.
     One disk is encrypted, a second one is not. The line that the program shows is then typed word for word, to copy the files to another drive, and neither disk has changed by one byte.
     With choice 1 of the installer's menu first, which looks for a Linux itself, and with choice 3 in a second start."""
     password, mine, odd = "1357924680", "3f1e2d4c lab: my only copy", "größe: 1.txt"                      # FAT can't keep the colon, and needs an option for the other letters

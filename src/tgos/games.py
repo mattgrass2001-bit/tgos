@@ -715,7 +715,7 @@ def read_epic_log(folder: Path, lib: Library, problems: list[str], program: str 
         tick()
         app, space, where = (game.get(k) if isinstance(game.get(k), str) else "" for k in ("artifactId", "namespace", "dir"))
         if not app or game.get("parentInstallationId") or game.get("isFab") is True or app.startswith("UE_"):
-            continue                                           # an add-on, an asset of Epic's Fab shop, or Unreal Engine
+            continue                                           # an add-on, an asset of Epic's Fab store, or Unreal Engine
         title, app_name = titles.get((space, app), ("", ""))
         try:
             place = None if not where or "\0" in where else local(where) if local else Path(where) if where.startswith("/") else None
@@ -782,7 +782,8 @@ def load_game_list(explicit: str | None = None) -> tuple[dict | None, str, str]:
     except ImportError:
         return None, str(path), "PyYAML isn't installed; can't read the game list."
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        # The safe loader written in C reads the 124 games in a tenth of the time: the dashboard's window stood still for 0.2 s at each new result (E-981).
+        data = yaml.load(path.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     except FileNotFoundError:
         return None, str(path), f"Game list not found: {path}"
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:

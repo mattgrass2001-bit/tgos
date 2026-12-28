@@ -40,7 +40,7 @@ For an SD card or a USB disk with ext4, btrfs, f2fs, FAT or exFAT nothing change
 - It does not repair what an earlier version did. `ntfsfix`'s manual says that it schedules a check by Windows for its next start.
 - A disk that is opened by hand in the file manager was not looked at here. KDE's file manager mounts through `udisks`, without `ntfsfix`.
 - `ujust` recipes and programs that a person starts to repair a disk are left as they are.
-- A SATA disk with the name `steamgames` that is not at USB (built in, at eSATA, or in a Thunderbolt case) is not mounted by this script any more. With ext4 or btrfs the base's service for built-in drives (`ublue-os-media-automount.service`) mounts it at the
+- A SATA disk with the name `steamgames` that is not at USB (built in, at eSATA, or in a Thunderbolt case) is not mounted by this script anymore. With ext4 or btrfs the base's service for built-in drives (`ublue-os-media-automount.service`) mounts it at the
   next start. With NTFS, exFAT, FAT or f2fs it opens with a click **[UNTESTED]**.
 - That service still mounts the named ext4 and btrfs partitions of built-in SSDs and hard disks at each start. It touches neither NTFS nor FAT.
 - A system that is installed on an SD card is still treated as a card.

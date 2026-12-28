@@ -272,7 +272,7 @@ The registry separates two uses of PCRs: *forward-looking* sealing policy and *b
 - Writes a `PolicyOR` / `PolicyPCR` policy to an NV index (`PolicyAuthorizeNV`, TPM 1.38+).
 - Default PCRs: 0–5, 7, 11, 13–15.
 - Helper verbs: `lock-pe` (PCR 4 digest of a PE binary), `lock-uki` (PCR 4 and 11), `lock-secureboot-policy` / `-authority` (PCR 7), `lock-gpt` (PCR 5), `lock-kernel-cmdline` / `lock-kernel-initrd` (PCR 9), and `cel` (CEL-JSON export).
-- v263 allows up to 32 768 alternatives per PCR (NEWS).
+- v263 allows up to 32,768 alternatives per PCR (NEWS).
 
 **systemd-measure** ([man](https://www.freedesktop.org/software/systemd/man/latest/systemd-measure.html)) pre-computes and signs expected PCR 11 values for a UKI per boot phase. `ukify` calls it. Since v262, `--policyref=` scopes signed policies.
 

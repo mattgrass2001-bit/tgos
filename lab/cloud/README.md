@@ -23,7 +23,7 @@ Both start from a disk that `install-disk.sh` makes with the image's own `bootc 
 | `soft-edge.py` | `list`, `run ... CASE...`, `shell ...` | the cases on soft PCs, several at a time |
 | `vm-disk.sh` | `DISK OUT.raw` | turns a soft PC's disk into one for a whole PC (SELinux labels, `/boot/efi`, the key file): an update is loaded in two minutes, and its starts are seen with the real firmware |
 | `key-screen.py` | `VM VISIT...` | a person at a VM that does not trust the kernel's key: waits at, cancels or uses the blue screen, as often as asked |
-| `cutpoints.py` | `BASE.raw LOG` | looks at every single write of a whole PC's disk log (`LAB_DISK_LOG=FILE lab/vm-start.sh ...`): would the PC still start if the power went there? |
+| `cutpoints.py` | `BASE.raw LOG` | looks at every single write of a whole PC's disk log (`LAB_DISK_LOG=FILE lab/vm-start.sh ...`): would the PC still start if the power went out there? |
 
 ## The whole PC, step by step
 

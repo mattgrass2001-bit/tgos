@@ -1,4 +1,4 @@
-# A version that updates skip is not downloaded any more (E-606, D-305, KI-351)
+# A version that updates skip is not downloaded anymore (E-606, D-305, KI-351)
 
 2026-12-23, for the version after 0.1.10.
 

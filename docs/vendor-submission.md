@@ -111,7 +111,7 @@ A system installed from the ISO of 0.1.6 or 0.1.7 is set to take its updates fro
   restart 0.1.6 ran with the rule that it ships in force, and the local verdict was `met_on_virtual_tpm`. Bazzite's
   updater service, started by hand, asked GitHub, found nothing new, and its own `bootc upgrade` accepted the image
   under the rule. A signature that matches no key of the PC was refused
-  ("cryptographic signature verification failed"; for the try, the PC's two public keys were replaced by another key),
+  ("cryptographic signature verification failed"; for this test, the PC's two public keys were replaced by another key),
   and nothing waited for the next start. 30 checks passed ([log](../evidence/M5/0.1.6/github-update.txt), E-056). This
   used GitHub's real registry, signature and keys, but in a VM, and the commands were given over ssh as root, not by a
   person in the desktop. Afterward automated input ([what that means](overview.md#method), no human tester) used the desktop of

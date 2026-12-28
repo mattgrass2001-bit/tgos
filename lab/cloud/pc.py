@@ -9,7 +9,7 @@ PID 1 in namespaces of its own with the units that matter for updates and recove
 What is NOT real:
   - GRUB: grub() does what tests/softboot.py's grub() does, which was compared with the real one (E-352); it reads and writes the environment on
     the disk itself, past the journal, as GRUB does.
-  - the kernel and the initramfs: this machine's kernel runs. A version that shall not start (kernel parameter systemd.unit=emergency.target)
+  - the kernel and the initramfs: this machine's kernel runs. A version that is meant not to start (kernel parameter systemd.unit=emergency.target)
     ends there: the start counts as stopped.
   - no Secure Boot, TPM, SELinux, udev or desktop; two network cards of a namespace, with lab/cloud/registry.py as ghcr.io at the other end.
   - systemd-detect-virt says "none", because greenboot does nothing in a container; sudo and pkexec ask nothing.

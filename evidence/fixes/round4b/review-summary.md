@@ -90,7 +90,7 @@ Lab: my throwaway VMs fix4b-bp-mokpolicy, fix4b-bp-imaclosure and fix4b-bp-crypt
 
 **Closed:**
 
-- DS-1 (linear-time JSON pre-scan): src/tgos/verifier/service.py: the string token of _JSON_TOKEN now ends at the next unescaped quote OR at the end of the body: rb'"[^"\\]*(?:\\.[^"\\]*)*(?:"|\\?\Z)|[\[\]{}]' with re.DOTALL (the skeptic's candidate). No match attempt can fail any more, so every byte is scanned once.
+- DS-1 (linear-time JSON pre-scan): src/tgos/verifier/service.py: the string token of _JSON_TOKEN now ends at the next unescaped quote OR at the end of the body: rb'"[^"\\]*(?:\\.[^"\\]*)*(?:"|\\?\Z)|[\[\]{}]' with re.DOTALL (the skeptic's candidate). No match attempt can fail anymore, so every byte is scanned once.
 
 Independent verification:
 - Exhaustive over all 12,093,235 strings of up to 9 characters from {quote, backslash, [, ], newline, a}. The token matches at every quote; the round-4 regex fails at 9.9 million of them. json_body_problem() equals a byte state machine, and no valid JSON deeper than max_depth gets through.

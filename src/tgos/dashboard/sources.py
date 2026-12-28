@@ -5,6 +5,7 @@ Nothing here measures the platform. The status always comes from the policy engi
 """
 from __future__ import annotations
 
+import functools
 import os
 import stat
 import time
@@ -22,6 +23,7 @@ from .model import AttestationConfig, Inputs, finite_number
 RUN_DIR = Path("/run/tgos")
 STATUS_SNAPSHOT = RUN_DIR / "status.json"
 ATTEST_RUN = RUN_DIR / "attest-last.json"
+ACCOUNTS = RUN_DIR / "accounts.json"      # who has no password (tgos.status.accounts); only root and wheel can read it
 TESTING_RUN_DIR_ENV = "TGOS_RUN_DIR"
 ATTESTATION_LATEST = Path("/var/lib/tgos/attestation/latest.json")
 ATTESTATION_CONF = Path("/etc/tgos/attestation.conf")
@@ -135,6 +137,20 @@ def find_games_file(explicit: str | None = None) -> Path | None:
 
 
 def load_games(explicit: str | None = None) -> tuple[dict | None, str, str]:
+    """The game list, which is part of the image: an open window reads it again only when the file is another one."""
+    path = _games.find_game_list(explicit)
+    try:
+        st = os.stat(path) if path else None
+    except OSError:
+        st = None
+    found = _load_games(explicit, str(path), st and (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_size))
+    if found[0] is None:                           # a disk that failed once is asked again the next time
+        _load_games.cache_clear()
+    return found
+
+
+@functools.lru_cache(maxsize=1)
+def _load_games(explicit: str | None, _path: str, _file: tuple | None) -> tuple[dict | None, str, str]:
     return _games.load_game_list(explicit)
 
 
@@ -228,6 +244,8 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
         if refusal:
             inp.status_refused = (f"Refused the status snapshot: {refusal}. Only a snapshot written by root "
                                   "(tgos-status.service) is shown; use Refresh to measure this machine again.")
+    if inp.status_source in ("helper", "pkexec"):
+        inp.without_password = (read_root_json(ACCOUNTS)[0] or {}).get("without_password")
     if attestation_file:
         latest, err = read_json(Path(attestation_file))
         inp.attestation, inp.attestation_path, inp.attestation_error = latest, attestation_file, err
@@ -260,29 +278,44 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
 LIBRARY_SECONDS = 3.0
 
 
-def read_library_in_time(library_home: str | None = None, seconds: float = LIBRARY_SECONDS):
-    """(tgos.games.Library | None, note). The window is built in GTK's main thread, and a library on a disk that sleeps, an automount
-    whose disk is gone or a dead network share can block a read for minutes: after `seconds` the page is built with Steam's games alone, or,
-    if Steam's own disk is the slow one, without the library. The reading thread is a daemon; it ends with its read or with the program."""
-    import threading
-    box: dict = {}
+class LibraryRead:
+    """One reading of the player's game libraries, in a thread of its own. A library on a disk that sleeps, an automount whose disk is gone or a
+    dead network share can block a read for minutes, and the window must not wait for it. The thread is a daemon: it ends with its read or with
+    the program. `ended` is called in that thread."""
 
-    def work():
+    def __init__(self, library_home: str | None = None, ended=None):
+        import threading
+        self.home, self.ended, self.lib, self.steam, self.err = Path(library_home) if library_home else Path.home(), ended, None, None, ""
+        self.thread = threading.Thread(target=self._work, name="tgos-games-library", daemon=True)
+        self.thread.start()
+
+    def _work(self):
         try:
-            box["lib"] = _games.read_library(Path(library_home) if library_home else Path.home(), steam_read=lambda lib: box.update(steam=lib))
+            self.lib = _games.read_library(self.home, steam_read=lambda lib: setattr(self, "steam", lib))
         except Exception as exc:              # noqa: BLE001 - files the user controls must never stop the window from opening
-            box["err"] = f"{exc.__class__.__name__}: {_games.shown_path(str(exc), Path(library_home) if library_home else Path.home())}"
+            self.err = f"{exc.__class__.__name__}: {_games.shown_path(str(exc), self.home)}"
+        if self.ended:
+            self.ended()
 
-    t = threading.Thread(target=work, name="tgos-games-library", daemon=True)
-    t.start()
-    t.join(seconds)
-    steam = box["steam"] if "steam" in box and box["steam"].folders else None       # without Steam it would say that no game was found
-    if t.is_alive() and steam:
-        return steam, (f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s "
-                              "(a disk that sleeps or is gone?). `ujust tgos-games` waits longer.")
-    if t.is_alive():
-        return None, f"Your game libraries weren't read: reading them took longer than {seconds:g} s (a disk that sleeps or is gone?)."
-    if "err" in box:
-        return (steam, f"Only Steam's games are shown: the lists of the other launchers couldn't be read: {box['err']}") if steam else (
-            None, f"Your game libraries couldn't be read: {box['err']}")
-    return box.get("lib"), ""
+    def running(self) -> bool:
+        return self.lib is None and not self.err and self.thread.is_alive()
+
+    def answer(self, seconds: float):
+        """(tgos.games.Library | None, note): what is known now. If the reading still runs after `seconds`: Steam's games alone, or, if Steam's own disk is the slow one, nothing."""
+        steam = self.steam if self.steam is not None and self.steam.folders else None       # without Steam it would say that no game was found
+        if self.running() and steam:
+            return steam, (f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s "
+                           "(a disk that sleeps or is gone?). The command ujust tgos-games waits longer.")
+        if self.running():
+            return None, f"Your game libraries weren't read: reading them took longer than {seconds:g} s (a disk that sleeps or is gone?)."
+        if self.err:
+            return (steam, f"Only Steam's games are shown: the lists of the other launchers couldn't be read: {self.err}") if steam else (
+                None, f"Your game libraries couldn't be read: {self.err}")
+        return self.lib, ""
+
+
+def read_library_in_time(library_home: str | None = None, seconds: float = LIBRARY_SECONDS):
+    """(tgos.games.Library | None, note), after `seconds` at most. For a program without a window; the dashboard's window doesn't wait (LibraryRead)."""
+    read = LibraryRead(library_home)
+    read.thread.join(seconds)
+    return read.answer(seconds)

@@ -41,7 +41,7 @@ These cases gave the right answer before anything was changed. "Read" means that
 **Closed games: the words**
 
 - All 124 titles of the game list, each as blocked, crashed and unexplained: whole sentences, no empty name.
-- Easy Anti-Cheat's own words go before every guess. Unknown numbers are quoted and not explained. Once it has loaded, nothing blames it any more.
+- Easy Anti-Cheat's own words go before every guess. Unknown numbers are quoted and not explained. Once it has loaded, nothing blames it anymore.
 - A message or a crash of another start of the same game is not used, nor is one from before a change of the clock.
 - What only TGOS asks for is never given as the reason, and a failed check is not the reason for a game that does not run on Linux. In a virtual machine the machine itself is named.
 - The warning about BitLocker stands wherever the BIOS settings are advised, and is never cut off.

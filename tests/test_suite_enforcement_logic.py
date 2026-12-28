@@ -124,7 +124,7 @@ def test_n06_pcr8_must_still_be_the_general_boot_s():
         for changed in ({"before": given["before"], "after": {**given["after"], "pcr_sha256": {"8": "0" * 64}}},
                         {"before": given["before"], "after": {**given["after"], "pcr_sha256": {}}},
                         {"before": {**given["before"], "pcr_sha256": {}}, "after": {**given["after"], "pcr_sha256": {}}}):
-            assert len(probs := judged(folder, **changed)) == 1 and "PCR 8 is not the general boot's any more" in probs[0]
+            assert len(probs := judged(folder, **changed)) == 1 and "PCR 8 is not the general boot's anymore" in probs[0]
 
 
 def test_n06_a_missing_log_must_have_the_known_cause():

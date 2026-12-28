@@ -253,7 +253,7 @@ def test_platform_fields_from_the_attester_are_labelled_in_the_signed_result(tmp
     assert "ATTESTER-REPORTED" in plat["note"]
 
 
-# === verifier-10: a session cannot be burnt by whoever knows its id; bounded concurrency ============================
+# === verifier-10: a session cannot be burned by whoever knows its id; bounded concurrency ============================
 @pytest.fixture
 def http(tmp_path):
     tpm = QNTPM(tmp_path / "t")

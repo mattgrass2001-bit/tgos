@@ -507,7 +507,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                 # Audit review RP-1: with the separator late or absent, shim's kernel authority relabeled as
                 # configuration was the first configuration event named 'MokListRT', read here and skipped.
                 mb.anomalies.append(f"#{ev.index}: PCR 7 configuration event '{v.name}', a variable that firmware does "
-                                    "not measure as Secure Boot configuration (relabelled event?)")
+                                    "not measure as Secure Boot configuration (relabeled event?)")
                 mb.pcr7_unexplained.append(f"#{ev.index} configuration event '{v.name}', which firmware does not "
                                            "measure")
                 continue
@@ -537,7 +537,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                     # Audit review RP-1: firmware measures the PCR 7 separator before any boot application runs, so it
                     # precedes shim's first PCR 7 measurement. Without it there, configuration and authority events
                     # cannot be told apart (an option ROM's 'db' authority may still come before the separator).
-                    mb.anomalies.append(f"#{ev.index}: shim's SbatLevel before the PCR 7 separator (relabelled or late "
+                    mb.anomalies.append(f"#{ev.index}: shim's SbatLevel before the PCR 7 separator (relabeled or late "
                                         "separator?)")
                     mb.pcr7_unexplained.append(f"#{ev.index} shim's SbatLevel before the PCR 7 separator")
                 mb.sbat_level = v.data.decode(errors="replace").strip()
@@ -561,7 +561,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                                     "not hold in firmware debug mode")
                 mb.pcr7_unexplained.append(f"#{ev.index} '{ev.text()}'")
             else:
-                mb.anomalies.append(f"#{ev.index}: unknown EV_EFI_ACTION {ev.text()[:48]!r} in PCR 7 (relabelled event?)")
+                mb.anomalies.append(f"#{ev.index}: unknown EV_EFI_ACTION {ev.text()[:48]!r} in PCR 7 (relabeled event?)")
                 mb.pcr7_unexplained.append(f"#{ev.index} unknown EV_EFI_ACTION")
         if ev.pcr == 9 and ev.type == tcg.EV_IPL:
             mb.grub_files.append((ev.text(), ev.digests.get("sha256", b"").hex()))
@@ -577,7 +577,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
     if not separators.get(7) and any(e.pcr == 7 and e.type != tcg.EV_NO_ACTION for e in log.events):
         # Audit review RP-1: without a PCR 7 separator nothing marks the end of the configuration.
         mb.anomalies.append("PCR 7 has no EV_SEPARATOR: the end of the Secure Boot configuration is not marked "
-                            "(relabelled event?)")
+                            "(relabeled event?)")
         mb.pcr7_unexplained.append("no PCR 7 separator")
     mb.virtual_firmware = virtual.firmware(log)
     _check_event_types(log, mb)
@@ -595,7 +595,7 @@ def _check_event_types(log: tcg.EventLog, mb: MeasuredBoot) -> None:
         allowed = _ALLOWED_TYPES.get(ev.pcr)
         if allowed is not None and ev.type != tcg.EV_NO_ACTION and ev.type not in allowed:
             mb.anomalies.append(f"#{ev.index}: event type {ev.type_name} in PCR {ev.pcr}, which its boot component never "
-                                "logs (relabelled event?)")
+                                "logs (relabeled event?)")
             if ev.pcr == 7:   # e.g. an authority relabeled to hide it: SB-2 cannot claim it saw every authority
                 mb.pcr7_unexplained.append(f"#{ev.index} {ev.type_name}")
 
@@ -627,7 +627,7 @@ def _spdm_event(ev: tcg.Event, mb: MeasuredBoot, after_separator: bool, seen_pol
     if v.vendor_guid != uefi.EFI_DEVICE_SIGNATURE_DATABASE_GUID or v.name != uefi.EFI_DEVICE_SECURITY_DATABASE:
         mb.anomalies.append(f"#{ev.index}: PCR 7 {ev.type_name} whose digest-bound data names the variable '{v.name}' "
                             f"({v.vendor_guid}), not the device signature database 'devdb' that firmware measures for "
-                            "SPDM device authentication (relabelled event?)")
+                            "SPDM device authentication (relabeled event?)")
         mb.pcr7_unexplained.append(f"#{ev.index} {ev.type_name} for '{v.name}'")
         return
     if ev.type == tcg.EV_EFI_SPDM_DEVICE_POLICY:
@@ -927,7 +927,7 @@ def _pcr14_positions(log: tcg.EventLog, mb: MeasuredBoot, shims=None) -> None:
                 "MokListTrusted")
         elif label != name:
             mb.anomalies.append(f"#{ev.index}: PCR 14 measurement {pos + 1} is labeled '{label}' but shim logs {name} "
-                                f"there (relabelled event?) - bound by position as {name}")
+                                f"there (relabeled event?) - bound by position as {name}")
         pos += 1
 
     for name in MOK_MEASUREMENTS[:2]:
@@ -1973,14 +1973,14 @@ _R_DBX_MISSING = ("This appraiser has no copy of Microsoft's dbx list (src/tgos/
                   "tell a revoked boot program from another. Reinstall TGOS or the verifier, or regenerate the list with "
                   "tools/gen-dbx-list.py.")
 _R_ANOMALY = ("Reboot cleanly into a TGOS boot menu entry. The event log shows measurements that the boot components never "
-              "make in that place (extended after boot, relabelled, duplicated or out of order); a boot whose log shows "
+              "make in that place (extended after boot, relabeled, duplicated or out of order); a boot whose log shows "
               "them is treated as tampering. If it repeats on a clean boot, report the event log (`sudo tgos status "
               "--json`) as a TGOS issue.")
 # Kernel parameters ima_seal_params() reports; a finding starts with the parameter token, then ': ' (checks.py prefixes
 # findings with '...: ' and joins them with '; ').
 _SEAL_FINDING = re.compile(r"(?:^|: |; )((?:initcall_blacklist|driver_async_probe|elfcorehdr|ima_template_fmt|ima_template"
                            r"|ima_hash|ima|evm)(?:=[^\s;]*?)?): ")
-_ANOMALY_PHRASES = ("post-boot", "relabelled", "after the PCR 7 separator", "second EV_SEPARATOR", "kernel_cmdline-like",
+_ANOMALY_PHRASES = ("post-boot", "relabeled", "after the PCR 7 separator", "second EV_SEPARATOR", "kernel_cmdline-like",
                     "matches no string", "undecodable PCR 7", "kernel loads in PCR 8", "not immediately followed in PCR 8",
                     "control may have passed", "both a GRUB kernel load", "duplicate", "data contradicts digest",
                     "cannot be evaluated", "after the first boot application")

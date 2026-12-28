@@ -17,16 +17,22 @@ Item {
     readonly property alias icon: icon
     signal activated
     signal menuWanted(real x, real y)
-    signal pointed
+    // a pinned tile can be dragged to another place
+    property bool movable: false
+    readonly property bool moving: movable && area.dragging
+    signal dragged(real x, real y)
+    signal dropped
 
     Accessible.role: Accessible.Button
     Accessible.name: name
     Accessible.description: about
     Accessible.onPressAction: activated()
 
+    opacity: moving ? 0.3 : 1
+    Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+
     Press {
         anchors { fill: parent; margins: entry.tile ? 2 : 0 }
-        radius: entry.tile ? 12 : 8
         hovered: area.containsMouse
         pressed: area.pressed
         chosen: entry.chosen
@@ -40,8 +46,8 @@ Item {
         height: width
         x: entry.tile ? Math.round((entry.width - width) / 2) : LayoutMirroring.enabled ? entry.width - width - 10 : 10
         y: entry.tile ? 10 : Math.round((entry.height - height) / 2)
-        scale: area.pressed ? 0.9 : 1
-        Behavior on scale { NumberAnimation { duration: area.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: area.pressed ? Easing.OutQuad : Easing.OutBack } }
+        scale: area.pressed ? 0.92 : 1
+        Behavior on scale { NumberAnimation { duration: area.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
     }
 
     // a result of the search can come without a sign of its own
@@ -59,10 +65,12 @@ Item {
         text: entry.name.replace(/\n/g, " ")
         textFormat: Text.PlainText
         color: Kirigami.Theme.textColor
-        font { family: Kirigami.Theme.defaultFont.family; pointSize: Kirigami.Theme.defaultFont.pointSize - (entry.tile ? 1 : 0) }
+        font: entry.tile ? Fonts.small : Kirigami.Theme.defaultFont
         horizontalAlignment: entry.tile ? Text.AlignHCenter : Text.AlignLeft
-        wrapMode: entry.tile ? Text.WordWrap : Text.NoWrap              // a word that is too long for its line ends in dots, not in the middle of the next line
-        maximumLineCount: entry.tile ? 2 : 1
+        // a word that is too long for its line ends in dots, not in the middle of the next line; when it is the first one, there is no second line
+        readonly property bool wide: letters.advanceWidth(text.split(" ")[0]) > width
+        wrapMode: entry.tile && !wide ? Text.WordWrap : Text.NoWrap
+        maximumLineCount: entry.tile && !wide ? 2 : 1
         elide: Text.ElideRight
         renderType: Text.NativeRendering
         // letters of another script are higher than these, and would push the second line out of the tile
@@ -82,7 +90,7 @@ Item {
         text: entry.about.replace(/\n/g, " ")
         textFormat: Text.PlainText
         color: Kirigami.Theme.disabledTextColor
-        font: Kirigami.Theme.smallFont
+        font: Fonts.small
         horizontalAlignment: Text.AlignLeft
         elide: Text.ElideRight
         renderType: Text.NativeRendering
@@ -93,9 +101,22 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onPositionChanged: entry.pointed()
-        onPressed: mouse => { if (mouse.button === Qt.RightButton) entry.menuWanted(mouse.x, mouse.y) }
-        onClicked: mouse => { if (mouse.button === Qt.LeftButton) entry.activated() }
-        onPressAndHold: mouse => { if (mouse.source !== Qt.MouseEventNotSynthesized) entry.menuWanted(mouse.x, mouse.y) }
+        property bool dragging: false
+        property bool finger: false            // onPressAndHold says of every press that Qt made it
+        property point from
+        preventStealing: dragging
+        onPositionChanged: mouse => {
+            if (entry.movable && pressedButtons === Qt.LeftButton && (dragging || Math.abs(mouse.x - from.x) + Math.abs(mouse.y - from.y) > Application.styleHints.startDragDistance)) {
+                dragging = true;
+                entry.dragged(mouse.x, mouse.y);
+            }
+        }
+        onPressed: mouse => { from = Qt.point(mouse.x, mouse.y); finger = mouse.source !== Qt.MouseEventNotSynthesized; if (mouse.button === Qt.RightButton) entry.menuWanted(mouse.x, mouse.y) }
+        // "clicked" comes right after "released", and not at all after a long press
+        function settle(): void { dragging = false }
+        onReleased: if (dragging) { entry.dropped(); Qt.callLater(settle) }
+        onCanceled: { dragging = false; entry.dropped() }
+        onClicked: mouse => { if (mouse.button === Qt.LeftButton && !dragging) entry.activated() }
+        onPressAndHold: mouse => { if (finger && !dragging) entry.menuWanted(mouse.x, mouse.y) }
     }
 }

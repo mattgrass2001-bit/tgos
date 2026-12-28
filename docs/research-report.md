@@ -191,7 +191,7 @@ Game (Windows build) in Proton / pressure-vessel
         └─ BPF LSM programs: deny other processes' access to game memory, monitor loads
 EAC service ─▶ Epic backend: TPM quote + firmware event log + MokListRT (+ nonce)
         └─ well-known key list + policy ─▶ game server admits or refuses the session
-TGOS side: preflight (`tgos status`), development verifier (labelled, never "vendor accepted"),
+TGOS side: preflight (`tgos status`), development verifier (labeled, never "vendor accepted"),
            baseline BPF policy that allowlists the EAC service (planned)
 ```
 

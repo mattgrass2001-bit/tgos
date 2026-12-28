@@ -212,7 +212,7 @@ def test_the_barrier_fails_before_the_system_is_mounted_and_boot_is_found_beside
 
 @pytest.mark.parametrize("line", ["LABEL=boot /boot ext4 defaults 1 2\n", "UUID=0000-0000 /boot ext4 defaults 1 2\n"])
 def test_a_boot_that_the_system_names_in_a_way_that_leads_nowhere_is_found_beside_it(pc, line):
-    """The attack on D-460: GRUB's own word was not looked at any more when /etc/fstab had a line for /boot."""
+    """The attack on D-460: GRUB's own word was not looked at anymore when /etc/fstab had a line for /boot."""
     installed_from_the_iso(pc)
     pc.fstab = line
     assert pc.run() == "tgos-general-0"

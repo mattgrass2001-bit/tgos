@@ -63,7 +63,7 @@ reset button, as a person would do. The parts that TGOS adds ran in the versions
 | combined | The same with other random numbers (seed 2), after the pass | 60 | [text](out/random-lives-seed-2.txt) |
 
 337 of the power losses are copies of the disk that were taken while the PC restarted: whenever `/boot` had changed, and at least every 1.5 seconds. Each was started, and
-restarted once more. In three of the six cases the power went a second time, within 7 seconds of the start after the first cut.
+restarted once more. In three of the six cases the power went out a second time, within 7 seconds of the start after the first cut.
 
 What went wrong during the pass were faults of the test programs, and the cases ran again after the repair: the power button's signal came before systemd listened for signals,
 a mount of one PC lived on in the namespace of another PC's program, and one case was stopped by mistake. An earlier pass with the first version of the fix (PR 219's code

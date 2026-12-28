@@ -1,6 +1,6 @@
-# Bazzite's name in TGOS (E-835 to E-837)
+# Bazzite's name in TGOS (E-835 to E-838)
 
-TGOS is built on [Bazzite](https://bazzite.gg), and up to 0.1.10 most of the system called itself Bazzite: the welcome window, the greeting in a terminal, the page About this System, the shop, the updater. A player who had installed TGOS read "Welcome to Bazzite",
+TGOS is built on [Bazzite](https://bazzite.gg), and up to 0.1.10 most of the system called itself Bazzite: the welcome window, the greeting in a terminal, the page About this System, the app store, the updater. A player who had installed TGOS read "Welcome to Bazzite",
 and was sent to Bazzite's chat for help with a system that Bazzite's people do not know.
 
 The rule, [D-420](../../docs/decisions.md#d-420): what the system says about itself says TGOS. Bazzite's name stays wherever leaving it out would make its work look like ours, and wherever a program goes by it.
@@ -30,7 +30,7 @@ before it was touched. `image/build/own-name.py` now does the changes in each bu
 | `fastfetch`, `sysin` | "bazzite:stable", "bazzite version" | "TGOS 0.1.10", "tgos version" |
 | System Updater, the page Announcements | The news of Bazzite, with versions that TGOS does not have | The release notes of TGOS ([picture](screens/updater-news.png)) |
 | System Updater, the page about the system | "The operating system for the next generation of gamers", home page "Unknown" | "A gaming system built on Bazzite", TGOS's pages, both copyrights, and Bazzite's makers, each as "Maintainer of Bazzite" ([picture](screens/updater-about.png)) |
-| The shop (Bazaar) | "Bazzite recommends ..." in the warnings before JetBrains' programs, Visual Studio Code and VSCodium are installed, in nine languages, and in the one for Visual Studio Code a paragraph and a button about Bazzite DX, another system | "TGOS recommends ...". The button and its text are gone: following them would have replaced TGOS |
+| The app store (Bazaar) | "Bazzite recommends ..." in the warnings before JetBrains' programs, Visual Studio Code and VSCodium are installed, in nine languages, and in the one for Visual Studio Code a paragraph and a button about Bazzite DX, another system | "TGOS recommends ...". The button and its text are gone: following them would have replaced TGOS |
 | Notices and announcements | "Bazzite" as the sender, "Bazzite noticed that ..." | "TGOS" |
 | Two announcements about Bazzite's own past | "Fcitx5 has been removed from the Bazzite image", "Sunshine will soon be removed ..." | "Fcitx5 is not part of TGOS", in four languages. The other is taken out: no version of TGOS ever had Sunshine |
 | `ujust` and other commands | "send them to Bazzite Support", "Update Bazzite with ...", Bazzite's issues | whoever helps you, "Update TGOS with ...", TGOS's issues. `ujust changelogs` shows the notes of TGOS's newest version |
@@ -92,6 +92,15 @@ The case `the-system-says-its-own-name` of `lab/edge-cases.py` builds the deskto
 - System Updater shows the news from GitHub's own feed: TGOS 0.1.10, 0.1.9, 0.1.8 and so on ([picture](vm/updater-news.png)).
 
 The first two pictures are cut to the window. A build that is made for such a test does not call itself a pre-release, so the word "pre-release" was not seen there. The NVIDIA image was not started.
+
+## The names of the start menu in texts (E-838)
+
+TGOS's start menu names the system's programs after what they do ([`packaging/look/names.py`](../../packaging/look/names.py)). Two edge cases came with that (UNIT, 2026-12-24):
+
+- **RL-13:** the menu said "Terminal" while the dashboard, the update notices, the help page and the guide said "Konsole". They say "in Terminal" now, and the help page lists Security, Settings, Terminal and Files beside the old names. A unit test keeps the old word out of the texts. The notice about a program that crashed still has it; its change comes with RL-29.
+- **RL-45:** a language with its own name for a program, but without a word from KDE for what the program does, got the English word. It keeps its name now. On the menu entries of the base (45.20261221) this gives back 22 names in five programs: Emoji 8, Passwords 7, Settings 4, Store 2 (`Bazar` in Spanish), Terminal 1. No other name changes. Seven more only spell "Krfb" or "KWalletManager", some in other letters; there the English name of the menu stays.
+
+The start menu was not opened with these entries on a virtual PC.
 
 ## Limits
 

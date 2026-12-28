@@ -124,7 +124,7 @@ class Reader:
         """A claimed game that its launcher lists under the same id or name is there already. One that it does not list is gone, unless the
         launcher's list does not say that much: then the program's word counts. That is so when the prefix was not or not wholly read, and
         when the launcher lists a game that no claim names. That one may be the claimed game: Lutris takes its ids for Ubisoft and EA games
-        from the shops, which are not the ones in the prefix, and Epic's log has no titles."""
+        from the stores, which are not the ones in the prefix, and Epic's log has no titles."""
         same = lambda o, app: o.launcher == app.launcher and (o.id == app.id or G.name_key(o.name) == G.name_key(app.name))  # noqa: E731
         for key in dict.fromkeys(key for _, key in self.claims):
             claims, games = [app for app, k in self.claims if k == key], self.found_in.get(key)

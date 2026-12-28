@@ -65,7 +65,7 @@ import time
 from pathlib import Path
 
 REPO = "/sysroot/ostree/repo"
-TRIED = "var/lib/tgos/verity-migrate-tried"      # below the root: a note of 0.1.9 and 0.1.10, which nothing reads any more
+TRIED = "var/lib/tgos/verity-migrate-tried"      # below the root: a note of 0.1.9 and 0.1.10, which nothing reads anymore
 TOLD = "run/tgos-verity"                         # what became of each deployment in this start: `sealed NAME` or `left NAME` (see `tell`)
 SETTING = "ex-integrity.fsverity"
 # include/uapi/linux/fsverity.h: FS_IOC_MEASURE_VERITY = _IOWR('f', 134, struct fsverity_digest), the struct being

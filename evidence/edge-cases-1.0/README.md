@@ -21,7 +21,7 @@ was started for this record, and nothing ran on a PC.
 | KI-207 | A power loss in the start that came back from a broken update brought the broken version back, for good | 1.1 |
 | KI-208 | A session that ended with a power loss left no count, so a system damaged by it was started again and again | 1.1, 1.7 |
 | KI-209 | Four starts switched off early on a PC with one version ended in the firmware's settings, at every start from then on | 1.12 |
-| KI-225 | A damaged GRUB environment stayed damaged, and nothing was counted any more | review |
+| KI-225 | A damaged GRUB environment stayed damaged, and nothing was counted anymore | review |
 | KI-226 | Seven of TGOS's programs stopped in the middle of their work when the journal was gone | 7.14 |
 | KI-227 | A single version that fails greenboot's check ended in the firmware's settings at every start, also in 0.1.8; an update that never starts held a PC on which no version passes | review of pull request 216 |
 | KI-228 | On every protected start of `dev` Bazzite's graphics card manager was started again every few seconds | the virtual PC |
@@ -89,11 +89,11 @@ The walk had 12 new cases for this. Before, 56 of 8,508 states in them were stuc
 
 - The running version worked and never starts again, and the older one fails the check. One damaged disk can cause both. GRUB then started the
   version that never starts, at every start.
-- The boot menu was turned around, and the power went before an ended count was cleared, with no note that says whose count it was. The second
+- The boot menu was turned around, and the power went out before an ended count was cleared, with no note that says whose count it was. The second
   entry ran at every start, although the first one works.
 - Neither greenboot nor bootc could name an update at the shutdown. It had no count, and one that never starts held the PC.
 - A person took the older version at the last start of the running version's count, and that ended the count.
-- The power went between the two writes of `ujust tgos-updates back`: the 4 stuck states that D-176 had left.
+- The power went out between the two writes of `ujust tgos-updates back`: the 4 stuck states that D-176 had left.
 
 All are fixed. The walk with 27 more cases and `--wide` ([output](out/recovery-walk-new.txt)): 97,694 states, **none of them stuck**, at most 15 starts
 until the PC is back or at rest. In 71 states the PC stays with a version that fails the check although a good update is there: the person took just that version
@@ -184,7 +184,7 @@ not counted as failed. It was not tried in a VM (`a-month-without-the-internet` 
 
 - **A real PC**; a whole one in a VM is in [vm/](vm/README.md). The simulation knows greenboot, bootc and rpm-ostree only from their sources and from recorded starts. A cut
   "before a write" is exact there; a real disk can also lose or tear a write.
-- **A broken file system.** A power loss that damages files is only "this version does not start any more" here.
+- **A broken file system.** A power loss that damages files is only "this version does not start anymore" here.
 - **Limits that stay**: they are listed in [D-176](../../docs/decisions.md#d-176).
 - The random histories leave one kind of history in which `back` refuses, as before (E-314, [KI-180](../../docs/known-issues.md)), and one in
   which every version on the PC is broken: the model drew the number of an installed package twice and broke it the second time.

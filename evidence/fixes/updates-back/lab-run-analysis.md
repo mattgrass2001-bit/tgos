@@ -121,7 +121,7 @@ Lab: extend case 7 of lab/updates-back-test.sh with the second restart and its t
 
 - Log 218/223: before case 7, '*0.1.8#281381ca53df | 0.1.9#fe1bff60fdd5' (0.1.8 starts next; 0.1.9 is the old finalized rollback deployment from case 5).
 - Log 233: bootc staged sha256:fe1bff... (0.1.9). Log 252: ostree-finalize-staged.service was started, which also starts greenboot-set-rollback-trigger.service (Requires). Log 254: TGOS locked the finalization. Log 256: ostree logged 'Not finalizing; deployment is locked for finalization'. So the boot menu on disk stayed [0.1.8, 0.1.9].
-- Log 241-242: after the restart 0.1.8 runs (GRUB used the unchanged menu), but 0.1.9 is first, so it starts next. Log 276: D-085's note was used up and deleted in this start. Log 286: case 8 begins from '+0.1.10 | 0.1.9 | *0.1.8', which confirms 0.1.9 was still the default. Case 8's first FAILED is a knock-on of this.
+- Log 241-242: after the restart 0.1.8 runs (GRUB used the unchanged menu), but 0.1.9 is first, so it starts next. Log 276: D-085's note was used up and deleted in this start. Log 286: case 8 begins from '+0.1.10 | 0.1.9 | *0.1.8', which confirms 0.1.9 was still the default. Case 8's first FAILED is a side effect of this.
 - greenboot unit, read on the dev PC (/usr/lib/systemd/system/greenboot-set-rollback-trigger.service): After=ostree-finalize-staged.service rpm-ostreed.service; ExecStop=/usr/libexec/greenboot/greenboot set-rollback-trigger; RequiredBy=ostree-finalize-staged.service. It is enabled in the TGOS image: evidence/M4/0.1.8/base/check-logs/6b-image.txt:297.
 - greenboot-rs v0.16.6 (the project's public source at tag `v0.16.6`): main.rs:499-514 (SetRollbackTrigger stores get_staged_deployment_id() as greenboot_next_deployment_id with no check of the lock). handler.rs:75-96 (the id is bootc's .status.staged/booted.image.imageDigest). main.rs:223-248 detect_grub_fallback (expected != booted means fallback). main.rs:298-316 (GrubFallback arm: handle_rollback(RollbackMode::Forced)). handler.rs:151-187 (Forced skips the boot_counter guard and runs `bootc rollback`). main.rs:347-349 (green.d runs after that arm, so TGOS's record() runs after the rollback).
 - TGOS tgos-failed-updates:407-416 and 335-360: the bootc path only locks the finalization (343) and leaves the staged deployment in place, so `bootc status` still names it at greenboot's ExecStop. keep_out() itself checks that bootc still names it (346-360).
@@ -169,7 +169,7 @@ Limits:
 
 The proposed fix is sound. It keys on the note's digest equaling greenboot's 'expected deployment D' and on the running deployment not being the next start, then runs `ostree admin set-default`. The unit test fails on the old code at `next_start()`.
 
-- **case8**: agrees: False; corrected verdict: product_defect (a knock-on of case 7's defect, not a fault of its own. The expectation at updates-back-test.sh:401 is correct; no test change is needed). The analyst's mechanics are right; the label is wrong.
+- **case8**: agrees: False; corrected verdict: product_defect (a side effect of case 7's defect, not a fault of its own. The expectation at updates-back-test.sh:401 is correct; no test change is needed). The analyst's mechanics are right; the label is wrong.
 
 What the analyst got right:
 - Log 286, `+0.1.10 | 0.1.9 | *0.1.8`, is exactly the order of log 242 with the staged entry in front. Staging only prepends, as in case 5 (log 180 → 187).

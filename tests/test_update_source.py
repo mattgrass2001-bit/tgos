@@ -866,8 +866,9 @@ def test_a_pull_request_runs_the_image_builds_checks_and_gets_nothing_else():
     assert "secrets." not in json.dumps(check) and "github.token" not in json.dumps(check) and "TOKEN" not in json.dumps(check)
     assert job["strategy"]["matrix"] == JOBS["build"]["strategy"]["matrix"]
     runs = [s.get("run") for s in job["steps"]]
-    assert runs == [s.get("run") for s in JOBS["build"]["steps"] if "upload.sh" not in s.get("run", "")]
-    assert job["steps"][0] == JOBS["build"]["steps"][0] and job["steps"][-1]["env"]["MUST_MATCH"] == "0" and job["steps"][-1]["env"]["DEV"] == "0"
+    assert runs == [s.get("run") for s in JOBS["build"]["steps"] if "upload.sh" not in s.get("run", "")] + ["bash .github/scripts/window.sh"]                       # E-981: the dashboard's window
+    build = next(s for s in job["steps"] if "build.sh" in s.get("run", ""))
+    assert job["steps"][0] == JOBS["build"]["steps"][0] and build["env"]["MUST_MATCH"] == "0" and build["env"]["DEV"] == "0"
     assert check["concurrency"]["group"].startswith("tgos-image-check-") and check["concurrency"]["cancel-in-progress"] is True
     for step in job["steps"]:
         assert "${{" not in step.get("run", "")
@@ -889,7 +890,8 @@ def test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it():
         assert bool(gh_eval(job["if"], ctx)) is (name != "fork"), name
         group = check["concurrency"]["group"].replace("${{ github.ref }}", ctx["github.ref"])
         assert group not in (_gh("dev", WORKFLOW["concurrency"]["group"]), _gh("tag", WORKFLOW["concurrency"]["group"])), name
-    assert job["steps"][-1]["env"]["DEV"] == "0" and job["steps"][-1]["env"]["MUST_MATCH"] == "0"                    # the build id of a release, nothing compared yet
+    build = next(s for s in job["steps"] if "build.sh" in s.get("run", ""))
+    assert build["env"]["DEV"] == "0" and build["env"]["MUST_MATCH"] == "0"                                          # the build id of a release, nothing compared yet
     assert not [s for s in job["steps"] if "upload" in s.get("run", "") or "sign" in s.get("run", "")]
 
 
@@ -1324,7 +1326,7 @@ def test_the_test_of_the_real_way_judges_what_it_sees():
     assert "echo helper=" in t and 'expect "$o" "^helper=0$"' in t
     # a version that already follows the published address gets the next one with no switch: from the service that the daily timer starts
     assert "--by-itself) BY_ITSELF=1" in t and "sudo systemctl start uupd.service" in t and 'expect "$o" "uupd.service: exit 0"' in t
-    # on GitHub's machines the PC is there already, and it must not know the lab's registry any more: else the test would say nothing about GitHub's
+    # on GitHub's machines the PC is there already, and it must not know the lab's registry anymore: else the test would say nothing about GitHub's
     assert 'if [[ $OLD_ISO == --installed ]]; then OLD_ISO="" VM="${2:?$usage}"; shift; fi' in t
     run = (REPO / "lab/github/run.sh").read_text()
     published = run[run.index("real_registry() {"):run.index("cases() {")]

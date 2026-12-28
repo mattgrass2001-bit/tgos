@@ -1,0 +1,17 @@
+{"what": "The bar, the start menu, the status panel and windows of TGOS's desktop at 1920x1080, with one window of Files open and the bar as a new account has it",
+ "steps": [
+  {"step": "start menu: open", "ready": "move 960 300", "press": "down 125 ! up 125", "moves": 200, "back": "key 1"},
+  {"step": "start menu: close", "ready": "key 125 sleep .6", "press": "key 1", "moves": 200},
+  {"step": "start menu: click on its button", "ready": "move 38 -34", "press": "click", "moves": 200, "back": "key 1"},
+  {"step": "start menu: all apps", "ready": "move 540 -330 sleep .1 key 125 sleep .6", "before": [], "press": "key 15 key 28", "moves": 200, "back": "key 1 sleep .3 key 1"},
+  {"step": "start menu: a letter in the search", "ready": "key 125 sleep .6", "press": "key 31", "moves": 0, "back": "key 1 sleep .3 key 1"},
+  {"step": "a button of the bar: under the pointer", "ready": "move 960 300", "press": "! move 901 -34", "moves": 100, "back": "move 960 300"},
+  {"step": "status panel: open", "ready": "move -197 -34", "press": "click", "moves": 200, "back": "key 1"},
+  {"step": "status panel: close", "ready": "move -197 -34 click sleep .6", "press": "key 1", "moves": 200},
+  {"step": "window: maximize", "press": "down 125 ! key 104 up 125", "moves": 200, "back": "down 125 key 104 up 125"},
+  {"step": "window: minimize", "press": "down 125 ! key 2 up 125", "moves": 200, "back": "down 125 key 2 up 125"},
+  {"step": "window: back from the bar", "ready": "down 125 key 2 up 125", "press": "down 125 ! key 2 up 125", "moves": 200},
+  {"step": "all windows (Overview)", "press": "down 125 ! key 17 up 125", "moves": 200, "back": "key 1"},
+  {"step": "the message for the volume", "press": "key 115", "moves": 100, "quiet": 3.5, "runs": 10},
+  {"step": "at rest after all of it", "rest": 10, "runs": 1, "frames_at_most": 12}
+ ]}

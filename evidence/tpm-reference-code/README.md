@@ -37,8 +37,8 @@ The TPM also certifies its attestation key with three one-time keys ([D-365](../
 decides ([D-367](../../docs/decisions.md#d-367)). The messages are in [attestation-protocol.md](../../docs/attestation-protocol.md) §3.3, §4 and §7.
 
 **Does it lock out good PCs?** The proof needs no list of good firmware. The TCG's profile for PC TPMs makes `TPM2_Import`, `TPM2_Certify` and HMAC keys mandatory
-([1.06](https://cdn.trustedcomputinggroup.org/production/PC_Client_Specific_Platform_TPM_Profile_for_TPM_2p0_Version_1p06_pub_dfe1482304.pdf), also in 1.04 and 1.05). An unknown firmware version leads to a line of text and to nothing else. That a real chip does all three in time has to be
-seen on the development PC before `stable` moves to 0.9 ([roadmap](../../docs/roadmap.md), task 15).
+([1.06](https://cdn.trustedcomputinggroup.org/production/PC_Client_Specific_Platform_TPM_Profile_for_TPM_2p0_Version_1p06_pub_dfe1482304.pdf), also in 1.04 and 1.05). An unknown firmware version leads to a line of text and to nothing else. That a real chip does all three in time was
+seen on the development PC ([below](#on-a-real-chip-e-848)).
 
 ## What was tried
 
@@ -54,6 +54,19 @@ seen on the development PC before `stable` moves to 0.9 ([roadmap](../../docs/ro
 | The makers' versions as tables, on both sides of each border | as in the notices |
 | 42 planted faults ([program](planted-faults.py), [output](runs/planted-faults.txt)) | each makes a test fail |
 | All unit tests | 14,426 passed and 5 failed in the full run before the second review. The five were repaired (one only needs a machine that is not busy) and pass. After the review the files of tests that touch the changed code ran again. Joined with the other changes of that day (#293, #310 to #314, #317): 15,152 passed and 1 failed, a made-up result without the key proof in a test of #312; it is repaired and passes |
+
+## On a real chip (E-848)
+
+On 2026-12-25 the development PC attested twice to a verifier on the same PC, over loopback, with the pre-release `dev-ge6ac8ea` of 0.9 on both sides and the lists of its image (PHYSICAL; the TPM is Intel's PTT). The verifier accepted physical TPMs only.
+
+| | Verdict | `attestation_key` | From the challenges to the answer |
+|---|---|---|---|
+| 1 | `met` | `proof` `certified`, `enforced` true, no problems | 2.26 s |
+| 2 | `met` | `proof` `certified`, `enforced` true, no problems | 2.22 s |
+
+`tgos verify-result --require-met` accepts both signed results. All 15 counted checks passed. The TPM had the same persistent handles before and after each run, a failure counter of 0, no lockout, and no session or object left in it.
+
+The signed results and the verifier's log stay private, because they identify the PC. **Not shown:** any other TPM, a TPM that is known to have one of the flaws, the time of a single decryption, and whether two seconds of work for the TPM can be felt in a game (`tgos session`).
 
 ## A second review, and what it changed
 

@@ -271,7 +271,7 @@ def restart(message: str, *options: str) -> None:
     finally:
         if queued:
             # The shutdown ends this program with SIGTERM (and SIGHUP), by default: start()'s cleanup must not take away what the next start needs. Ctrl+C
-            # stops nothing any more, because the restart comes all the same.
+            # stops nothing anymore, because the restart comes all the same.
             signal.signal(signal.SIGINT, signal.SIG_IGN)
             for s in ph.STOP_SIGNALS[1:]:
                 signal.signal(s, signal.SIG_DFL)

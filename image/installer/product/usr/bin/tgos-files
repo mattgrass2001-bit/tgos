@@ -386,7 +386,7 @@ def copy(name, words):
     if any(d["on"].keys() & set(f["on"]) for f in chosen.values()):
         sys.exit(f"{name} holds one of these folders itself. Plug in another drive, or choose other numbers. {again}")
     if not all(os.path.isdir(f["path"]) for f in chosen.values()):
-        sys.exit(f"These folders are not open any more. {again}")
+        sys.exit(f"These folders are not open anymore. {again}")
 
     os.makedirs(to := os.path.join(AT, "copy"), exist_ok=True)
     for ours in os.path.join(AT, d["short"]), to:

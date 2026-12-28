@@ -108,7 +108,7 @@ a key from `--attestation-conf` to be untrusted), `tests/test_dashboard_packagin
 | The new tests on the old code (`5b17700`, only the test file added) | 38 failed, 4 passed (the two controls, the auditor's own control that the dashboard needs no job mode, and the check that no other action is `yes`, which held before) | [tests-on-old-code.txt](dashboard/tests-on-old-code.txt) |
 | The new tests on the fix | 42 passed | [tests-on-new-code.txt](dashboard/tests-on-new-code.txt) |
 | The auditor's originals on the old code | 4 failed, 1 passed (the auditor's control) | [proof-tests-on-old-code.txt](dashboard/proof-tests-on-old-code.txt) |
-| The auditor's originals on the fix | 3 passed (H-2, both H-3); the two H-1 tests fail because of the fix itself: the rule file they read is deleted, and `refresh_command` has no `interactive` any more | [proof-tests-on-new-code.txt](dashboard/proof-tests-on-new-code.txt) |
+| The auditor's originals on the fix | 3 passed (H-2, both H-3); the two H-1 tests fail because of the fix itself: the rule file they read is deleted, and `refresh_command` has no `interactive` anymore | [proof-tests-on-new-code.txt](dashboard/proof-tests-on-new-code.txt) |
 | The new tests without node (the fallback reads the rules' text) | 42 passed on the fix | last line of [tests-on-new-code.txt](dashboard/tests-on-new-code.txt) |
 | Whole suite on the fix | 3505 passed, 63 skipped | [unit-tests.txt](dashboard/unit-tests.txt) |
 | `systemd-analyze verify` (systemd 255) of both units, `@LIBEXECDIR@` replaced | only "Command /usr/libexec/tgos/tgos-dashboard-helper is not executable" (not installed here) | not saved |
@@ -167,7 +167,7 @@ in the active local session:
 7. The image build's new self-check passes (the trigger refuses a job mode) **[UNTESTED]**.
 
 That systemd 262 (TGOS's) gives polkit no job mode for `manage-units` is the auditor's reading of systemd 255 (THEORETICAL for
-262). The fix does not depend on it: no rule answers for `manage-units` any more.
+262). The fix does not depend on it: no rule answers for `manage-units` anymore.
 
 ## Review
 

@@ -72,6 +72,8 @@ tgos-mode MODE="":
         protected|general) ;;
         *) echo "There's no mode called '$mode'. Use: ujust tgos-mode protected, or: ujust tgos-mode general" >&2; exit 2 ;;
     esac
+    # The restart ends everybody's programs. If somebody else is still logged in, this says so and asks; it changes nothing itself.
+    /usr/bin/tgos mode --ask-first || exit
     SHELL=/usr/bin/bash pkexec /usr/bin/tgos mode "${mode,,}" --reboot
     rc=$?
     case $rc in
@@ -167,7 +169,7 @@ tgos-updates WHAT="":
     [[ $what != back ]] || exec /usr/libexec/tgos/tgos-failed-updates back
     # "status": what updates do on this PC, read only, without a password (E-223, D-111). No word at all follows the tested versions.
     [[ $what != status ]] || exec /usr/libexec/tgos/tgos-failed-updates status
-    # "repair": for an update system that doesn't answer any more. It runs without rpm-ostree, says what it does and asks first (KI-609).
+    # "repair": for an update system that doesn't answer anymore. It runs without rpm-ostree, says what it does and asks first (KI-609).
     [[ $what != repair ]] || exec /usr/libexec/tgos/tgos-repair-updates
     info=/usr/share/tgos/image-info.json
     data=/usr/lib/tgos/data/update-source.json
@@ -295,7 +297,7 @@ tgos-updates WHAT="":
             rc=$?
             allowed $rc
             echo "Nothing changed. The message above says why. Usual reasons: no internet connection; \"unauthorized\" or \"manifest unknown\""
-            echo "(this version isn't published, or not any more); a signature that TGOS's rule refuses."
+            echo "(this version isn't published, or not anymore); a signature that TGOS's rule refuses."
             exit "$rc"
         }
         loaded=$(rpm-ostree status --json | jq -r '.deployments[0].staged == true')

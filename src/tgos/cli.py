@@ -117,12 +117,12 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
 def cmd_status(args) -> int:
     from .policy.checks import eac_v2_verdict, evaluate
     from .policy.wellknown import WellKnownKeys
-    from .status import boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
+    from .status import accounts, boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
 
     if hasattr(os, "geteuid") and os.geteuid() != 0:
         # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
         # made-up evidence (review agent-6).
-        print("`tgos status` needs an administrator's rights. Run `ujust tgos-status` instead, or open the TGOS Security Dashboard.", file=sys.stderr)
+        print("`tgos status` needs an administrator's rights. Run `ujust tgos-status` instead, or open TGOS Security.", file=sys.stderr)
         return EXIT_PRIVILEGE
     rt = collectors.collect_runtime()
     local = collectors.collect_local_measured_boot()
@@ -149,6 +149,8 @@ def cmd_status(args) -> int:
         print("\n" + "\n".join(tpminfo.text_lines(tpm)))
         print("\n" + "\n".join(boardinfo.text_lines(board)))
         print("\n" + "\n".join(sbcerts.text_lines(certs)))
+        if who := accounts.without_password():        # the same (KI-07), and not in the JSON: people put that into a report
+            print("\nAccounts: {}. {} {}".format(accounts.ADVICE[who][0], accounts.MEANS, accounts.ADVICE[who][1]))
         if attestation:
             r = _for_terminal(attestation["result"])
             by = r["verifier"] if isinstance(r.get("verifier"), dict) else {}
@@ -172,7 +174,7 @@ def _in_short(checks, verdict: dict) -> str:
 
     said = notice_for({"checks": [c.to_dict() for c in checks], "verdict": verdict, "meta": {"last_protected_start_not_recorded": not_recorded()}})
     if said:                                            # there is nothing to click in a terminal
-        return said.title + "\n" + re.sub(r"\bClick\b[^.]*\.", "The TGOS Security Dashboard says what to do.", said.body)
+        return said.title + "\n" + re.sub(r"\bClick\b[^.]*\.", "TGOS Security says what to do.", said.body)
     return f"This PC meets the security requirements\n{MEANS}" if verdict["state"] == "met" else ""         # nothing for met_on_virtual_tpm: the note above says what it means
 
 
@@ -247,7 +249,7 @@ def cmd_session(args) -> int:
         check_pinned_key(args.verifier_key or conf.verifier_public_key)
         answer_questions(sys.stdin.buffer, sys.stdout, lambda: Attester(
             args.verifier, args.verifier_key, True if args.allow_insecure_http else None, VERIFIER_PATIENCE))
-    except (AgentError, OSError) as exc:            # a wrong key, or nobody reads the answers any more
+    except (AgentError, OSError) as exc:            # a wrong key, or nobody reads the answers anymore
         print(f"tgos session: {exc}", file=sys.stderr)
         return EXIT_ERROR
     except Exception as exc:  # noqa: BLE001 - a traceback would exit 1, which means 'not met' elsewhere (audit VER-4)
@@ -624,6 +626,10 @@ def main(argv: list[str] | None = None) -> int:
     `argv`, as by the dashboard's helper, it is the command alone, and an error is raised."""
     if argv is not None:
         return _run(argv)
+    # The window that asks for an administrator's password shows the command, every word of it (D-074): so short plain text only, as 49-tgos-ask-first.rules has it, and nothing else happens before this.
+    if "PKEXEC_UID" in os.environ and not re.fullmatch(r"[ -%'-;=?-~]{0,400}", " ".join(["/usr/bin/tgos", *sys.argv[1:]])):
+        print("tgos: with pkexec the command can only have 400 plain letters, digits and signs, without <, > and &. Use sudo instead of pkexec for it.", file=sys.stderr)
+        return EXIT_ERROR
     try:
         try:
             return _run(sys.argv[1:])

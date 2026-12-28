@@ -104,7 +104,7 @@ def old_loader(row) -> tuple[str, str]:
         return f"{NO_EFFECT}.", TO_DO["SB-5", "warn"]
     now = row.evidence.get("refused_now") is True
     return (f"Since {day}, a PC that starts with it doesn't meet the security requirements (K-1)." if now else
-            f"From {day} on, a PC that starts with it won't meet the security requirements (K-1).",
+            f"As of {day}, a PC that starts with it won't meet the security requirements (K-1).",
             "What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the details say what to check next.")
 
 

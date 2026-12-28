@@ -102,7 +102,7 @@ def _spawn_failed(res: CommandResult) -> Outcome | None:
     prog = res.argv[0] if res.argv else "?"
     if prog == PKEXEC:
         return Outcome(False, "pkexec (polkit) isn't available, so the dashboard can't get administrator rights. "
-                              f"Run `sudo {' '.join(res.argv[1:])}` in a terminal instead. ({res.spawn_error})")
+                              f"Run `sudo {' '.join(res.argv[1:])}` in Terminal instead. ({res.spawn_error})")
     return Outcome(False, f"Couldn't start {prog}: {res.spawn_error}")
 
 
@@ -114,7 +114,7 @@ def _pkexec_denied(res: CommandResult) -> Outcome | None:
     if res.argv[:1] != [PKEXEC]:
         return None
     if res.returncode == 126:
-        return Outcome(False, "Authorization was cancelled. Nothing was changed.", why="cancelled")
+        return Outcome(False, "Authorization was canceled. Nothing was changed.", why="cancelled")
     if res.returncode == 127 and re.search(r"authentication agent", res.stderr or "", re.I):
         return Outcome(False, "No polkit authentication agent is available to ask for the administrator password "
                               "(desktop sessions normally run one). Nothing was changed.")

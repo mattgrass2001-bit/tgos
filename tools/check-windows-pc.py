@@ -102,7 +102,7 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     if facts.get("firmware") == "uefi":
         add(OK, "Firmware mode", "UEFI")
     else:
-        add(FIX, "Firmware mode", "This PC starts in legacy BIOS (CSM) mode. TGOS needs UEFI: switch CSM off in firmware setup. Windows may not start any more then, "
+        add(FIX, "Firmware mode", "This PC starts in legacy BIOS (CSM) mode. TGOS needs UEFI: switch CSM off in firmware setup. Windows may not start anymore then, "
                                   "because it has to be converted first (mbr2gpt).")
     if "disks" in facts:                            # before the checks that end early: a PC without a TPM needs this line too
         out += assess_disks(facts["disks"])

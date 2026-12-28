@@ -24,7 +24,7 @@ updates them. The first was tried with the base's own shells, the second was rea
 
 ## What stays
 
-- A second account that asks for a program of Homebrew, with a click in the Bazzite Portal or the shop or with `ujust`, still runs the first account's files.
+- A second account that asks for a program of Homebrew, with a click in the Bazzite Portal or the app store or with `ujust`, still runs the first account's files.
 - When somebody sets up Sunshine from Homebrew, root gives that file of the first account the right to see the screen.
 - A program of an administrator's own account can change that person's `~/.bashrc`, and wait there for the next `sudo`. No Linux desktop prevents that today, and this change does not either.
 

@@ -69,7 +69,7 @@ Add a per-input limit, for example 2 s for the byte targets, flagged as a findin
   (`_EK`, `_LOGS`, `_IMA_LOGS`) are filled once and not mutated afterward. The module-scope `live` fixture is shared by
   two tests; each uses its own fresh sessions, and the limits are raised, so there is no order dependence found.
 - `ima_contract`: the serialize-back check and the SHA-1 check are correct for violations (zero digest skipped) and
-  legacy entries (it hashes `hash_input`, as the parser does). No false positive in the roughly 25 000 inputs I ran.
+  legacy entries (it hashes `hash_input`, as the parser does). No false positive in the roughly 25,000 inputs I ran.
 - The EK last-resort-net check matches the real message (`"EK certificate could not be checked: ..."`, ekcert.py:912).
 - Privacy scan with the CLAUDE.md regex over tests/fuzzing.py, tests/test_fuzz_regression.py and evidence/fixes/parser-fuzz/*:
   no matches. The EK data are simulated (`tgos test EK CA`), and the seeds are the existing lab vectors.

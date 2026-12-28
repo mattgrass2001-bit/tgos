@@ -108,7 +108,7 @@ def check(root: Path, read: dict[str, str] | None = None) -> list[str]:
             where = [GENERATED[unit], *where]
         if place := (ROOT_ONLY | GENERATED).get(unit):
             if own is None and unit in ROOT_ONLY:
-                found.append(f"{unit} is not there any more, or is switched off: read what took its place, then take it out of ROOT_ONLY and its drop-in out of the image")
+                found.append(f"{unit} is not there anymore, or is switched off: read what took its place, then take it out of ROOT_ONLY and its drop-in out of the image")
             elif (mode, where) != (0o600, [place]) or user not in ("", "root", "0"):
                 found.append(f"{unit} has the mode {mode:04o}, belongs to {user or 'root'} and listens at {', '.join(where) or 'nothing'}: only root may ask it (50-tgos-root-only.conf), and it was at {place}")
             continue

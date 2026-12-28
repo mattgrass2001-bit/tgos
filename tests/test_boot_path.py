@@ -297,8 +297,8 @@ def _preloader_logs() -> dict[str, bytes]:
     named = record(4, tcg.EV_EFI_BOOT_SERVICES_APPLICATION, image_event("\\EFI\\fedora\\shimx64.efi"), b"unsigned preloader image")
     out["pre-loader named shimx64.efi logging a db authority"] = build([named, db_rec])
     # The pre-loader's measurement relabeled so a type-based parser skips it (types are not hashed).
-    out["pre-loader relabelled EV_POST_CODE"] = build([relabel(pre, etype=tcg.EV_POST_CODE)])
-    out["pre-loader relabelled as the boot-option action"] = build(
+    out["pre-loader relabeled EV_POST_CODE"] = build([relabel(pre, etype=tcg.EV_POST_CODE)])
+    out["pre-loader relabeled as the boot-option action"] = build(
         [relabel(pre, etype=tcg.EV_EFI_ACTION, data=b"Calling EFI Application from Boot Option")])
     # db authority present: a first stage that firmware accepted but that is not a listed shim build (e.g. another
     # Microsoft-signed loader that chains shim) is still not allowed before shim.
@@ -443,7 +443,7 @@ def test_relabelled_pcr14_events_still_bind_by_position():
     mb = measured.interpret(tcg.parse(swapped), bound_pcrs=set(REQUIRED_BOUND_PCRS))
     assert mb.mok_event_digests == genuine                                             # position, not label, decides
     assert measured.bind_mok_variables(mb, mok_vars()) == {"MokList": "bound", "MokListX": "bound", "MokListTrusted": "bound"}
-    assert any("relabelled" in a for a in mb.anomalies)
+    assert any("relabeled" in a for a in mb.anomalies)
     _, c, verdict = evaluate_log(swapped)
     assert c["MB-2"].status == FAIL and verdict == "not_met"
 
@@ -558,8 +558,8 @@ def test_grub_quoting_is_inverted_when_pairing_the_kernel_cmdline():
 # === PCR 7 event types are not hashed: an authority cannot be hidden behind another type ==============================
 @pytest.mark.parametrize("etype,data", [(None, None), (tcg.EV_EFI_ACTION, None), (tcg.EV_POST_CODE, None),
                                         (tcg.EV_EFI_ACTION, b"DMA Protection Disabled")],
-                         ids=["logged as authority", "relabelled EV_EFI_ACTION", "relabelled EV_POST_CODE",
-                              "relabelled and re-worded as a known PCR 7 action"])
+                         ids=["logged as authority", "relabeled EV_EFI_ACTION", "relabeled EV_POST_CODE",
+                              "relabeled and re-worded as a known PCR 7 action"])
 def test_relabelled_pcr7_authority_cannot_hide_an_unknown_authority(etype, data):
     """A custom 'db' certificate (owner-enrolled) verified part of the boot path. EV_EFI_ACTION keeps the event
     'bound' (its data is what was hashed), EV_POST_CODE escapes data checks altogether, re-wording the data makes the

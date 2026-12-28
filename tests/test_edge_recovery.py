@@ -48,7 +48,7 @@ def test_a_broken_update_followed_by_a_good_one(kind):
 
 
 # --- the boot menu's third line, which a pinned version makes (KI-490, D-430) --------------------------------------------------------------------------------------------
-@pytest.mark.parametrize("how", [{}, {"saves_success": False}, {"names_updates": False}, {"bootc_silent": True}, {"back": True}, {"failing_writes": True}], ids=lambda how: next(iter(how), "as usual"))
+@pytest.mark.parametrize("how", [{}, {"saves_success": False}, {"names_updates": False}, {"bootc_silent": True}, {"back": True}, {"keep": True}, {"failing_writes": True}], ids=lambda how: next(iter(how), "as usual"))
 @pytest.mark.parametrize("kind", ["ok", *BROKEN, "unchecked"])
 def test_a_third_line_leaves_no_trace(kind, how):
     """A person may pick each of the three lines, and the power may go before any write. `walk` compares what is there before and after a whole start of the third line."""
@@ -210,6 +210,55 @@ def test_a_third_line_that_is_kept():
     assert pc.start() == "healthy" and pc.booted == "O"
 
 
+@pytest.mark.parametrize("silent", [False, True], ids=["reset", "bootc is silent at the restart"])
+@pytest.mark.parametrize("starts", [1, 2, 4, 5])
+def test_a_third_line_that_is_kept_at_the_end_of_a_count(starts, silent):
+    """N used up its starts, or some of them. O is picked and made the first line, and the session ends without a clean restart. GRUB must not go on with the old count: at its end it starts the second line,
+    which is N now, and N never gets as far as to end it."""
+    pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"], pins=("O",))
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    if starts == 5:
+        pc.kinds["A"] = "dies"
+    assert [pc.start() for _ in range(starts)] == ["dies"] * starts
+    assert pc.start(2) == "healthy" and pc.booted == "O" and pc.keep() and pc.menu == ["O", "N", "A"]
+    if silent:
+        pc.bootc_silent = True
+        pc.shut_down()
+    assert [(pc.start(), pc.booted) for _ in range(3)] == [("healthy", "O")] * 3
+
+
+@pytest.mark.parametrize("ends", ["reset", "restart", "hibernation"])
+def test_a_third_line_whose_check_nobody_noted(ends):
+    """greenboot's check passed and cleared the count, and `record` got no answer. The starts of N go on from where they were all the same."""
+    pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"], pins=("O",))
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    assert pc.start() == "dies"
+    was, pc.record_silent = dict(pc.env), True
+    assert pc.start(2) == "healthy" and pc.booted == "O" and not pc.checked and {k: pc.env.get(k) for k in was} == was
+    if ends == "hibernation":
+        assert pc.grub() == 0 and pc.env != was
+        pc.tgos("arm-next")
+        assert {k: pc.env.get(k) for k in was} == was
+    elif ends == "restart":
+        pc.shut_down()
+    pc.record_silent = False
+    assert [pc.start() for _ in range(4)] == ["dies"] * 3 + ["healthy"] and pc.booted == "A" and [e["digest"] for e in pc.listed] == [digest("N")]
+
+
+def test_the_second_line_picked_beside_an_update_that_was_not_written():
+    """Two lines. The count was the update's, which never came into the menu, and O is picked at that restart. From here on the starts are A's: A never gets as far as its check anymore, and O fails it. The PC
+    comes to rest in O. When the count was cleared alone, it went on between the two."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.shut_down("N", written=False)
+    pc.kinds.update(A="dies", O="fails")
+    assert pc.start(1) == "again" and pc.booted == "O" and pc.menu == ["A", "O"] and pc.env["tgos_counted"] == "running:" + digest("A")
+    said = [(pc.start(), pc.booted) for _ in range(12)]
+    assert said[-4:] == [("stays", "O")] * 4 and said.count(("dies", "A")) <= 4, said
+
+
 @pytest.mark.parametrize("text, place", [("TGOS 45.20261224-tgos.0.1.10 (ostree:0)", "0"), ("TGOS (Bazzite-based) (ostree:12)", "12"), ("Fedora (ostree:default:2)", "2"), ("Fedora (ostree:2:default)", "2"),
                                          ("TGOS (ostree:2) - General (developer) mode", None), ("TGOS", None)])
 def test_the_place_in_a_title(text, place):
@@ -310,7 +359,7 @@ def test_without_a_choice_in_the_boot_menu_there_is_no_exception(kinds, menu, up
 @pytest.mark.parametrize("bootc_silent", [False, True])
 @pytest.mark.parametrize("first", ["ok", *BROKEN])
 def test_the_first_entry_gets_its_turn_when_nothing_says_that_it_does_not_work(first, bootc_silent):
-    """The release review's finding R219-1: the boot menu was turned around, and the power went before the ended count was cleared. GRUB then
+    """The release review's finding R219-1: the boot menu was turned around, and the power went out before the ended count was cleared. GRUB then
     started the second entry at every start. When that one fails the check, the working version never ran again."""
     pc = PC({"A": first, "N": "fails"}, ["A", "N"], {COUNT: "-1", SUCCESS: "0"})
     pc.bootc_silent = bootc_silent
@@ -457,7 +506,7 @@ def test_a_power_cut_in_the_start_that_came_back_does_not_bring_the_broken_versi
     said = []
     while "healthy" not in said and len(said) < 12:
         said.append(pc.start())
-    # At the worst (the power went before the boot menu was turned around) the broken version gets its four starts once more.
+    # At the worst (the power went out before the boot menu was turned around) the broken version gets its four starts once more.
     assert said in (["healthy"], ["dies"] * 4 + ["healthy"]) and pc.booted == "A" and pc.menu[0] == "A"
     assert [pc.start() for _ in range(3)] == ["healthy"] * 3 and pc.booted == "A"
 
@@ -483,7 +532,7 @@ def test_a_power_cut_that_damages_the_running_version_is_counted_from_the_next_s
     """KI-208. The session ends with a power loss or the reset button, not with a shutdown, and the next starts of the version stop."""
     pc = PC({"N": "ok", "A": "ok"}, ["N", "A"])
     assert pc.start() == "healthy" and pc.env[COUNT] == "4" and pc.env[ID] == digest("N")
-    pc.kinds["N"] = kind                                                       # the power went; no shut_down()
+    pc.kinds["N"] = kind                                                       # the power went out; no shut_down()
     said = []
     while "healthy" not in said and len(said) < 12:
         said.append(pc.start())
@@ -610,7 +659,7 @@ def test_an_older_version_that_passed_here_once_keeps_its_turn():
 
 
 def test_the_end_of_another_versions_count_is_not_charged_to_an_update():
-    """The running version's count had ended, greenboot wrote its trigger for the update that was written into the boot menu, and the power went
+    """The running version's count had ended, greenboot wrote its trigger for the update that was written into the boot menu, and the power went out
     before `arm` had started the update's own count. GRUB passes over the update, which never had a start."""
     pc = PC({"A": "ok", "O": "ok", "M": "ok"}, ["M", "A"], {COUNT: "0", SUCCESS: "0", ID: digest("M"), "fallback": "1", "tgos_counted": "running:" + digest("A")})
     assert pc.start() == "healthy" and pc.booted == "A"
@@ -655,7 +704,7 @@ def test_a_power_cut_after_a_kernel_parameter_that_does_not_start(cut):
 
 @pytest.mark.parametrize("cut", range(9))
 def test_back_and_a_power_cut_instead_of_a_restart(cut):
-    """The older version does not start any more. The person went back to it, and the power went before the restart."""
+    """The older version does not start anymore. The person went back to it, and the power went out before the restart."""
     pc = PC({"N": "ok", "A": "ok"}, ["N", "A"])
     assert pc.start() == "healthy" and pc.back() and pc.menu == ["A", "N"]
     assert pc.env[COUNT] == "4" and pc.env["tgos_counted"] == "running:" + digest("A")

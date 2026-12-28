@@ -91,7 +91,7 @@ A later start checked after the login, General mode, the negative tests that nee
 
 | Brief | Where | Status |
 |---|---|---|
-| Do the research before implementing anything | [research/](../research), [DEVELOPMENT.md](../DEVELOPMENT.md) E-005 to E-014 | partly: research and the first verifier tests both date from 2026-12-01, and the matrix was compiled on 2026-12-02. This cannot be changed any more |
+| Do the research before implementing anything | [research/](../research), [DEVELOPMENT.md](../DEVELOPMENT.md) E-005 to E-014 | partly: research and the first verifier tests both date from 2026-12-01, and the matrix was compiled on 2026-12-02. This cannot be changed anymore |
 | Easy Anti-Cheat Linux v2 requirements | [R1](../research/R1-eac-linux-v2.md), [Epic's beta post and player guide](../evidence/sources/epic-eac-linux-v2-beta-2026-12-03.md) | done |
 | RICOCHET anti-cheat architecture | [R2 §1](../research/R2-ricochet-battleye-others.md). Public sources only; Activision's attestation policy is not public | done |
 | BattlEye Linux compatibility | [R2 §2](../research/R2-ricochet-battleye-others.md), [R7 §1](../research/R7-wine-proton-anticheat.md) | done |

@@ -1,0 +1,5 @@
+chat in front, game on the other screen: Inhibited False
+40.2 s: the game ends
+52.5 s: show() counts its notice as told
+53.3 s: tgos-show-notice ended with 0
+53.7 s: 2 notice(s) to be seen

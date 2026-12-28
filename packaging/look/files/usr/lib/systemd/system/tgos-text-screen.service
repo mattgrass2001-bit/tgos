@@ -1,0 +1,15 @@
+# Started by /usr/libexec/tgos/text-question alone.
+[Unit]
+Description=Bring the text screen back after a fault of the start picture
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+# plymouthd may have left the screen in the mode for pictures and the keyboard switched off: systemd sets both back.
+TTYPath=/dev/tty1
+TTYReset=yes
+StandardInput=tty-force
+# Even so the screen stays black, although text is written to it, until the kernel draws a text screen anew. These are the kernel's own
+# words for "show the second text screen" and "show the first one again" (console_codes(4)); chvt is not in the initramfs.
+# The second one is there only when somebody has opened it.
+ExecStart=/usr/bin/bash -c 'echo >/dev/tty2; printf "\\033[12;2]" >/dev/tty1; sleep 0.5; printf "\\033[12;1]\\033[H\\033[2J" >/dev/tty1'

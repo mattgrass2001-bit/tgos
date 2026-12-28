@@ -197,7 +197,7 @@ From the part's [report](REPORT.md#needs-from-others-documents-lab-scripts-relea
 | Need | State |
 |---|---|
 | DEVELOPMENT.md, a new row | Done: E-073 (the part's work, VIRTUAL), E-077 (this file, UNIT) |
-| DEVELOPMENT.md, the fault in section 5a (then line 290) and the wish in section 6 (then lines 342-343) | Not done: both sections are records of 2026-12-11 that "are not updated any more" (`DEVELOPMENT.md:185-186` and `:240`). The current state is in `docs/known-issues.md` KI-01 and in `docs/status.md` |
+| DEVELOPMENT.md, the fault in section 5a (then line 290) and the wish in section 6 (then lines 342-343) | Not done: both sections are records of 2026-12-11 that "are not updated anymore" (`DEVELOPMENT.md:185-186` and `:240`). The current state is in `docs/known-issues.md` KI-01 and in `docs/status.md` |
 | `evidence/physical/first-start-2026-12-10.md`, a third fault | Done: heading `:34` ("Three faults"), a dated note under fault 1 (`:41-42`), fault 3 (`:52-55`) with the lines of `real-pc.txt` and the remark that `journal.txt` lacks them |
 | `README.md`, lines 66-67 | Done, `README.md:67-68` |
 | `docs/threat-model.md`, R2 and R13 | Done, `docs/threat-model.md:258-260` ("To be fixed in the next version" removed) and `:449` |

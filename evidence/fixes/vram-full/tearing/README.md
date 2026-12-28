@@ -471,8 +471,8 @@ journal of those seconds is a second copy to compare with.
 
 It keeps the open calls per task, because the lines of several CPUs and tasks are mixed and a task can change its CPU inside a call. Without `funcgraph-retval` a call
 has no result: the check's result then comes from the event inside the call, and a commit that reached `drm_atomic_helper_prepare_planes` had passed the check. With the
-tracer `function` it can only count calls. A call that shows its arguments (`funcgraph-args`) is read like one without; a return value is looked for behind the
-brackets only.
+tracer `function` it can only count calls. A call that shows its arguments (`funcgraph-args`) is read like one without; a return value is looked for after the
+parentheses only.
 
 With `--turns DIR`, the folder of a run of `vramgentle.py`, the trace is also cut into the turns, by the begin and end that each `result.json` gives on
 CLOCK_MONOTONIC. For each turn: how many checks ended with -22 and with -12, the refused ones by thread, the tests and commits by result, how many picture-sized buffers were moved off the card and back

@@ -52,7 +52,7 @@ SCENARIOS = {
     "full":     ((0.150, 0.300, 0.190, 0.030), (0.030, 0.020, 0.030, 0.016), 0.00, 0.10, (250, 0.005, 0), dict(web=(0.040, 0.080, 0.080), web_more=(0.060, 20))),
     # only the first seconds in which the kernel takes memory back, with a large game: does it end a program although nearly all of the swap is free? Many short rounds, --seconds 14; not with less memory than 8 GB, where it never happened
     "first":    ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.12, (250, 0.34, 0)),
-    # the same after files of a fifth of the memory were read, which nobody needs any more. A PC always has such files, and the kernel takes them first.
+    # the same after files of a fifth of the memory were read, which nobody needs anymore. A PC always has such files, and the kernel takes them first.
     "first-files": ((0.150, 0.250, 0.100, 0.050), (0.008, 0.004, 0.010, 0.010), 0.00, 0.12, (250, 0.34, 0), dict(old=0.20)),
     # nothing runs away, but the swap is full of what idle programs left there, and the rest of the memory of what the game has read once. A program starts and takes a sixteenth of the memory, then
     # the browser opens pages. All of it fits: nobody may be ended.

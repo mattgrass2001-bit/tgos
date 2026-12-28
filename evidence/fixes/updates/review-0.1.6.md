@@ -19,7 +19,7 @@ where the user or maintainer meets it), **open** (accepted, with the reason).
 | PC-4 | the way from 0.1.5 named a command 0.1.5 does not have, and layered packages vanished without a word | **fixed**: README and guide give the one-time `bootc switch`; the helper names local changes |
 | PC-5 | the updater's "Rebase Helper" takes TGOS for Bazzite and would replace it by stock Bazzite | **fixed**: the page is off (`[Rebase] enabled=false`) |
 | PC-6, UY-4 | the workflow checked "like a PC" while logged in, so private packages looked published | **fixed**: the check before `stable` moves reads without credentials |
-| UY-2 | any run on an old tag moved `stable`; going back on purpose was not prepared | **fixed**: upload and signing only on a tag push; `stable` moves only in a manual run with a version, forwards or back |
+| UY-2 | any run on an old tag moved `stable`; going back on purpose was not prepared | **fixed**: upload and signing only on a tag push; `stable` moves only in a manual run with a version, forward or back |
 | UY-5 | the spare key could not be used, and signing with a new key would lock out every PC | **fixed**: the sign job checks acceptance with the keys of this version and of the version before, and refusal with a foreign key |
 | UY-6 | an older signed version is accepted | **open**, on purpose: it is also the emergency brake ("back"). Threat model §4.6, row "an OLD signed TGOS is given to PCs as stable" |
 | UY-7 | on a real PC hardly anything triggers the automatic way back (a hang or black screen is not counted) | **documented**: guide §6 and protected-gaming-mode.md §6; no active health check added |
@@ -122,7 +122,7 @@ The hands-on session of the same night (DEVELOPMENT.md E-055) is in the last row
 
 After the fifth review's scenarios and fixes were merged (d1f3d5d, which is in 0.1.7), a separate reviewer checked the merged test without changing it: it ran it unchanged
 (PASS, 241 facts in 28 scenarios), put 39 faults into copies of the current helper one at a time, and looked for checks that say ok when the state is wrong.
-**38 of the 39 faults were caught**: all 31 that had got through the old test (adapted to the current helper), the three that the change 62c1fab could bring in
+**38 of the 39 faults were caught**: all 31 that had gotten through the old test (adapted to the current helper), the three that the change 62c1fab could bring in
 (a failed switch that ends with status 0, the ", build" part of a name dropped, the answer not printed), the repaired R5M-01 turned back (g02r), and four more.
 **No false pass** was found; every control that had to fail did. Verdict: good with remarks.
 

@@ -178,7 +178,7 @@ class PC(sb.PC):
         if self.mode == "general":
             self.booted, folder = self.general[entry]
             if folder != self.folder or self.booted not in self.menu:
-                return "leads nowhere"                                                    # the emergency shell: ostree has no such folder any more
+                return "leads nowhere"                                                    # the emergency shell: ostree has no such folder anymore
         old = self.booted == OLD
         self.fu = self.programs[old]
         before, self.rolled_back = self.rolled_back is True, self.rolled_back and "earlier"

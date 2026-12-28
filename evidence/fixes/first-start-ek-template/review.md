@@ -88,7 +88,7 @@ would pin "no key without the check" end to end.
 - Precheck format: tpm2-tools 5.8 tpm2_getcap.c:30 `prop_str(val) val ? "1" : "0"`, lines 276/284/300 print
   "  endorsementAuthSet:        %s" etc.; the regex `^\s+{k}:\s+([01])\s*$` matches exactly; the saved sources are byte-identical to
   upstream tag 5.8.
-- Exponent offset: 20 000 random RSA areas (policy 0-69 bytes, null/aes/other symmetric, null/rsaes/rsassa/rsapss/oaep, sized and
+- Exponent offset: 20,000 random RSA areas (policy 0-69 bytes, null/aes/other symmetric, null/rsaes/rsassa/rsapss/oaep, sized and
   bare) give the written exponent every time (reviewer's scratch script, not kept), run with python3 -I).
 - Loading by path: works under `python3 -I`; a checkout whose structures.py lacks check_endorsement_key gives ("", None) and no key.
 - Default run: origin/dev's own test file passes against the new tool except the 3 test_usage cases whose usage line changed

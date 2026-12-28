@@ -261,7 +261,7 @@ def rawio_holders(root: str = "/", *, uncapped: bool = False) -> tuple[list[dict
     full capability set, but cap_capable() never grants it in an ancestor namespace, and the IOMMU type write checks
     the initial one (an unprivileged `unshare -U` or a sandbox would otherwise look like a holder). A task whose
     namespace cannot be read counts (fail closed), unless it has ended meanwhile: ENOENT or ESRCH and no /proc entry
-    any more (audit L-3). Returns (holders, total, error); holders is capped at
+    anymore (audit L-3). Returns (holders, total, error); holders is capped at
     MAX_RAWIO_HOLDERS (the report), unless `uncapped` (the dashboard helper's wait, which reports none of them)."""
     r = lambda p: os.path.join(root, p.lstrip("/"))  # noqa: E731
     try:

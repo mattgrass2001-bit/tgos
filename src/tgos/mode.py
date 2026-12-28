@@ -29,6 +29,7 @@ import sys
 from pathlib import Path
 
 from . import bootentries as be
+from . import others
 
 GRUBENV_REL = Path("grub2/grubenv")
 SIGNATURE = b"# GRUB Environment Block\n"
@@ -335,7 +336,7 @@ def boot_sync(boot: Path = be.BOOT, cmdline_path: Path = Path("/proc/cmdline"), 
     """At boot: if this boot is a General boot and next_entry still names a TGOS General entry, GRUB could not
     clear it (save_env fails on some /boot filesystems); clear it so the selection really is one-shot.
 
-    A Protected Gaming Mode start that got here was recorded, or it had nothing to record because the firmware names no chip any more. Either way an
+    A Protected Gaming Mode start that got here was recorded, or it had nothing to record because the firmware names no chip anymore. Either way an
     earlier start that was not recorded is no news now (D-460)."""
     here, env_path = mode_from_cmdline(_read_cmdline(cmdline_path)), grubenv_path(boot)
     env = read_grubenv(env_path)
@@ -415,9 +416,13 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
                    help="(used by tgos-bootentries.service) clear a one-shot selection GRUB could not clear")
     p.add_argument("--after-check", action="store_true",
                    help="(used by tgos-count-after-check.service) bring the General entries up to date, and stay in General mode while the security chip gives no answer")
+    p.add_argument("--ask-first", action="store_true",
+                   help="(used by ujust tgos-mode) ask before a restart if somebody else is still logged in; exit code 1: don't restart")
 
 
 def cli_main(args) -> int:
+    if args.ask_first:
+        return others.ask_first()
     boot, sysroot = Path(args.boot), Path(args.sysroot)
     try:
         if args.boot_sync or args.after_check:

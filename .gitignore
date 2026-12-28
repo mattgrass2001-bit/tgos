@@ -4,3 +4,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .claude/settings.local.json
+# what packaging/look/build/fetch.sh brings, when somebody runs it by hand in the repository
+packaging/look/build/fetched/
+# Fedora's packages, brought by packaging/apps/fetch.sh
+packaging/apps/rpms/

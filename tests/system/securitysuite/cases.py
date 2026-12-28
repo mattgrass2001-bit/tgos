@@ -1038,7 +1038,7 @@ def after_kexec_problems(kernel: str, before: dict, after: dict, local: dict, re
     probs = []
     was, now = (state.get("pcr_sha256", {}).get("8") for state in (before, after))
     if not was or was != now:
-        probs.append(f"PCR 8 is not the general boot's any more: {was} before the kexec, {now} after it")
+        probs.append(f"PCR 8 is not the general boot's anymore: {was} before the kexec, {now} after it")
     if not before.get("eventlog_present"):
         probs.append("the general boot had no event log before the kexec, so nothing is shown about the kexec")
     if after.get("eventlog_present"):
