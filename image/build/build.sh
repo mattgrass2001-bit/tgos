@@ -314,7 +314,7 @@ just --justfile /usr/share/ublue-os/just/99-bazzite-fsr4.just --show global-fsr4
 # Three rules of udev load a driver that the base keeps from loading: for Broadcom Wi-Fi, USB Wi-Fi by MediaTek and older Logitech wheels (D-552). They stand on these lines of the base. When one is gone, its rule is
 # superfluous or meets another driver: read it again. The recipe is the one with which somebody chooses Broadcom's own driver.
 while read -r list line; do
-  grep -qx "$line" "$list" || { echo "$list has no line '$line' any more: read the rules of D-552 again"; exit 1; }
+  grep -qx "$line" "$list" || { echo "$list no longer has the line '$line': read the rules of D-552 again"; exit 1; }
 done <<'LINES'
 /usr/lib/modprobe.d/broadcom-wl-blacklist.conf blacklist brcmfmac
 /etc/modprobe.d/default-disable-broadcom-wl.conf blacklist wl

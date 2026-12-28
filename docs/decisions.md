@@ -356,6 +356,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
 | [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-550](#d-550) | FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off | accepted, for version 0.9; UNIT | 2026-12-28 |
+| [D-551](#d-551) | A terminal shows a star for each character of a password | accepted, for version 0.9; UNIT | 2026-12-28 |
+| [D-552](#d-552) | Three drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; UNIT | 2026-12-28 |
+| [D-553](#d-553) | When a setting is on by itself: it gives something that works, the PC can tell that it is right here, nobody loses something, and a choice stays | accepted; the rule for [the list of settings](tweaks.md) | 2026-12-28 |
 
 ## Records
 
@@ -9990,3 +9994,61 @@ does (2026-12-22)**
 - **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
 - **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
 - **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-550
+
+**FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off (2026-12-28)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** Bazzite has a switch for FSR 4 in Windows games (`ujust global-fsr4`, in Setup Portal "Configure FSR 4 Upscaling"). It is off, and nothing tells the owner of a card that it is there. It writes `PROTON_FSR4_UPGRADE` into a file of the account. "Off" deleted that file, so nobody could tell "off" from "never chosen".
+- **Decision:**
+  1. A generator of systemd (`20-tgos-upscaling`) sets `PROTON_FSR4_UPGRADE=1` at each sign-in when the PC has a Radeon RX 9000 card. It comes before the account's own files, so whatever somebody wrote there counts.
+  2. `ujust global-fsr4 disable` writes `0` in the place of deleting the file, and the recipe's status names what counts, also where nothing was chosen. `image/build/fsr4-default.py` changes these places of the recipe and stops the build when they are different.
+  3. Other cards stay as they are. For RX 7000 the same makers ask for a second, separate decision or do it by themselves, and FSR 4 costs those cards more.
+- **Rejected:** (1) A file in `/usr/lib/environment.d`: it would set the variable on every PC. (2) `FSR4_UPGRADE=1` for Valve's Proton: on RX 9000 it makes a game show FSR 4.1.1 and draw with FSR 3 ([KI-700](known-issues.md)). (3) A file in each account: it can't be told from the person's own, and a new version could not change it. (4) To measure first
+  ([D-054](#d-054)): it is a function of the card, a better picture and not a gain in speed. It costs some speed, and how much was not measured here. AMD's driver for Windows has the same switch, which [AMD tells people to turn on](https://gpuopen.com/news/amd-fsr4-over-85-games/).
+- **Consequences:** with Valve's Proton nothing changes, because no setting there gives these cards FSR 4 today. With GE-Proton and Proton-EM a game with FSR 3.1 fetches 66 MB once. One game is reported to stutter heavily with it ([KI-701](known-issues.md)). Somebody who turned it on and off again before this version left no trace, and gets it once.
+- **Evidence:** E-1091, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_fsr4_default.py`.
+
+### D-551
+
+**A terminal shows a star for each character of a password (2026-12-28)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** `sudo` shows nothing while somebody types, which looks as if the keyboard were dead. The guide had to say so twice. Every window that asks for a password shows dots, and so does the question for an encrypted disk. Bazzite has a switch for it, `ujust password-feedback`.
+- **Decision:** the image has the file that this switch writes, `/etc/sudoers.d/enable-pwfeedback`, with the same text, owner and mode (0644). So "off" takes it away, an update does not bring it back, and a PC that had it on has no changed setting. The build checks sudo's rules with `visudo`.
+- **Rejected:** (1) Mode 0440, as sudo's manual advises: a PC that had it on before would count a difference (K-14), and the file holds no secret. (2) A line in `/etc/sudoers`: Bazzite's switch could not take it back.
+- **Consequences:** somebody who looks over a shoulder sees how long the password is, as at the sign-in. The faults of `sudo` with this setting (CVE-2019-18634 and before) are repaired since 1.8.31; the base has 1.9.17.
+- **Evidence:** E-1092, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_tweaks_on_by_default.py`.
+
+### D-552
+
+**Three drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board (2026-12-28)**
+
+- **Status:** accepted, for version 0.9; UNIT, and [UNTESTED] with every one of these devices.
+- **Context:** lists of the base keep drivers from loading, each for the sake of another device. Three times that leaves a device without any driver, although one is in the image: newer Wi-Fi cards by Broadcom (`brcmfmac`, kept away for `wl`, which is kept away too), USB Wi-Fi adapters with MT7612U (`mt76x2u`, for the Xbox dongle), and older Logitech wheels
+  (`hid-logitech` for `hid-logitech-new`, and that one for the G923's driver). Separately, on some Gigabyte boards for AM4 processors the port of the NVMe disk wakes the PC as soon as it sleeps; Bazzite has `ujust toggle-gigabyte-wake-fix`, which is off.
+- **Decision:**
+  1. One rule of udev for each: when such a device is there, `modprobe` loads its driver by name, which a list does not stop. The rules name the devices that no other driver knows.
+  2. A choice counts first. The Broadcom rule does nothing after `ujust configure-broadcom-wl enable`, and the Logitech rule does nothing when the line against `hid-logitech-new` is gone or that driver is loaded. For the adapters, `xone_dongle` is loaded first, so that an Xbox dongle in the same PC stays with it.
+  3. On Gigabyte's B550 and A520 boards the port directly above an NVMe disk loses the right to wake the PC. No other port and no other board changes.
+  4. The build stops when one of the base's lists changes, because a rule is then superfluous or meets another driver.
+- **Rejected:** (1) To take the lines out of the base's lists: where somebody has chosen the other driver, both would load, and the first to come would get the device. Four Broadcom chips are known to both drivers. (2) `hid-logitech-new` for the wheels: it has more effects, but it comes from outside the kernel, takes the G923 too, and is refused in Protected
+  Gaming Mode while Secure Boot is off (PG-01). (3) `/proc/acpi/wakeup` for the port, as guides and Bazzite do it: writing there turns the switch around, so two programs undo each other. (4) All Gigabyte boards: the ones for AM5 need another remedy.
+- **Consequences:** a rule is taken back with a link of its name to `/dev/null` in `/etc/udev/rules.d` ([the page](tweaks.md)). Broadcom's cards can refuse a sleep with `brcmfmac` ([KI-702](known-issues.md)). It also answers the open part of [KI-26](known-issues.md).
+- **Evidence:** E-1092, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_tweaks_on_by_default.py`.
+
+### D-553
+
+**When a setting is on by itself (2026-12-28)**
+
+- **Status:** accepted; the rule for [the list of settings](tweaks.md).
+- **Context:** Bazzite and TGOS bring about 190 settings, and a useful one that is off helps only who knows of it. [D-050](#d-050), [D-054](#d-054) and [D-147](#d-147) each say something about defaults, for one case.
+- **Decision:** a setting is on by itself when all of this is true:
+  1. It gives something that works now: a function that is missing without it, or a fault that goes away. A gain in speed, smoothness or delay is measured first ([D-054](#d-054)).
+  2. The PC can tell whether it is right here, by the hardware that is in it. Every other PC stays as it is.
+  3. Nobody loses something they would miss, no way into the PC opens, and no program of another maker is loaded without a question.
+  4. What a person chose stays, on or off, through every update. Where "off" left no trace, that is repaired first.
+- **Rejected:** (1) Everything on that helps most people: a flicker or a missing microphone on the other PCs looks like a fault of the system, and nobody would look for a switch. (2) A question at the first sign-in for each: a list of 190.
+- **Consequences:** Num Lock from the start failed the third point (some keyboards type digits with letter keys, and then no password can be typed at the sign-in), and `low_latency_layer` waits for a measurement. A new switch of the base is read against these four points when the base changes.
+- **Evidence:** E-1090, [every entry](../evidence/fixes/tweaks-on-by-default/settings.md).

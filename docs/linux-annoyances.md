@@ -75,7 +75,7 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   and a frozen desktop shell) have no known fix in the image.
 - **No network or a lost Windows clock next to Windows:** the installer of 0.1.8 sets the clock chip right (KI-03), and
   `tools/check-windows-pc.py` checks a Windows PC before the install. Windows' Fast Startup can only be turned off in Windows.
-- **NVIDIA runtime in Flatpak apps out of date after an update,** a Gigabyte board that does not wake, HDMI-CEC, a hybrid
+- **NVIDIA runtime in Flatpak apps out of date after an update,** HDMI-CEC, a hybrid
   laptop that runs games on the weak GPU, and the abandoned `iwd` back end: Bazzite has a service or a switch for each
   (its [issues page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
 - **`/dev/ntsync` for Proton:** Bazzite ships it (research note R7-11).
