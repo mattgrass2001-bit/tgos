@@ -1,0 +1,78 @@
+the-sign-in-and-the-lock: cases D-510, D-512. VIRTUAL. 2026-12-26 04:54:14Z, seed 1798260815, 4dda21a12af74219fb62abd729cb58ba81b9c941, as installed
+the PC runs sha256:d768a0bcff821d162a71c5db2fc310976b7d60abe1ba5de533d3e54141d32b0b: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-ge99f33e on Bazzite Stable (F45.20261221)
+picture: front-00-start-0.png
+picture: front-00-start-1.png
+picture: front-00-start-2.png
+picture: front-00-start-3.png
+picture: front-00-start-4.png
+picture: front-00-start-5.png
+picture: front-00-start-6.png
+picture: front-00-start-7.png
+picture: front-00-start-8.png
++++ ok: after the start the sign-in screen has TGOS's page
+picture: front-01-ten-accounts.png
++++ ok: and again when it starts anew: the page stands
+picture: front-02-1280x720.png
++++ ok: the screen has 1280x720 points
+picture: front-02-1080x1920.png
++++ ok: the screen has 1080x1920 points
+picture: front-02-3840x2160.png
++++ ok: the screen has 3840x2160 points
+picture: front-03-caps-lock.png
+picture: front-04-keys-on-the-screen.png
++++ ok: the button shows the keys on the screen
++++ ok: and they go away again
+picture: front-05-wrong-password.png
+picture: front-05-wrong-password.png
+picture: front-05-wrong-password.png
++++ ok: three wrong passwords were asked three times: 3
+  Dec 26 04:56:32.548860 plasmalogin-helper[2888]: pam_unix(plasmalogin:auth): authentication failure; logname= uid=0 euid=0 tty= ruser= rhost=  user=tgos
+  Dec 26 04:56:38.444246 plasmalogin-helper[2891]: pam_unix(plasmalogin:auth): authentication failure; logname= uid=0 euid=0 tty= ruser= rhost=  user=tgos
+  Dec 26 04:56:44.371446 plasmalogin-helper[2933]: pam_unix(plasmalogin:auth): authentication failure; logname= uid=0 euid=0 tty= ruser= rhost=  user=tgos
+picture: front-06-goes-in.png
++++ ok: and the right one opens the desktop after them
++++ ok: the desktop was locked and opened with the first password 20 times of 20, the last time on the page stands
++++ ok: the lock is TGOS's page
+picture: front-08-lock-at-rest.png
+picture: front-08-lock-wrong-password.png
+picture: front-08-lock-caps-lock.png
+picture: front-09-lock-1080x1920.png
+picture: front-09-lock-3840x2160.png
+picture: front-09-lock-1920x1080.png
++++ ok: it opens after a wrong password and after the monitor has changed three times
++++ ok: the lock has a white picture of the person's own
+picture: front-10-lock-white-picture.png
++++ ok: and opens
++++ ok: somebody hammers on the keys for a while, and after that the right password opens it
+picture: front-11-somebody-else-is-signed-in.png
++++ ok: Restart asks first while somebody else is signed in, and Return means Cancel
++++ ok: and their desktop is where they left it
++++ ok: the account has told the sign-in screen its keyboard layout: de
+picture: front-12-german-keyboard.png
+KWIN_XKB_DEFAULT_KEYMAP=1
+XKB_DEFAULT_LAYOUT=us,de
+XKB_DEFAULT_VARIANT=,
+tgos:1
++++ ok: a password that was set with a German keyboard opens the desktop
+picture: front-13-de_DE.png
++++ ok: the page comes with de_DE: the page stands, LANG=de_DE.UTF-8
+picture: front-13-ar_EG.png
++++ ok: the page comes with ar_EG: the page stands, LANG=ar_EG.UTF-8
+picture: front-14-no-password-lab-open.png
++++ ok: an account whose password was taken away has a button, and a press on it opens the desktop
+picture: front-14-no-password-lab-open-lock.png
++++ ok: an account whose password was taken away: the lock stays when a key wakes it, and Return on its button opens it: the page stands, Class=user LockedHint=yes
+picture: front-14-no-password-lab-free.png
++++ ok: an account that never had one has a button, and a press on it opens the desktop
+picture: front-14-no-password-lab-free-lock.png
++++ ok: an account that never had one: the lock stays when a key wakes it, and Return on its button opens it: the page stands, Class=user LockedHint=yes
+picture: front-14-the-field-comes-back.png
++++ ok: the button opens nothing: the field comes, and the password opens the desktop
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 1648 in auditd's log, 1677 in the journal
++++ ok: SELinux refused nothing of the pages
++++ ok: the pages have nothing to complain of
++++ ok: nothing has crashed
+picture: front-15-power.png
++++ ok: Restart at the sign-in screen restarts the PC
+RESULT: PASS (31 checks passed, 0 failed)
