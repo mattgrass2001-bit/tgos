@@ -120,7 +120,7 @@ def own_initramfs() -> bool:
 
 def back_to_the_images() -> None:
     if own_initramfs():
-        print("\nAn earlier setup built a start-up file (initramfs) on this PC. It is not needed any more,\nand Protected Gaming Mode does not accept it.")
+        print("\nAn earlier setup built a start-up file (initramfs) on this PC. It is not needed anymore,\nand Protected Gaming Mode does not accept it.")
         if yes("Go back to the one of TGOS?", True) and subprocess.run(["rpm-ostree", "initramfs", "--disable"]).returncode:
             print("That did not work. Later: sudo rpm-ostree initramfs --disable", file=sys.stderr)
 

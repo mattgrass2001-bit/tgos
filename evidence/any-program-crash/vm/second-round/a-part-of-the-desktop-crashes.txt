@@ -1,0 +1,73 @@
+a-part-of-the-desktop-crashes: cases D-405, KI-306. VIRTUAL. 2026-12-25 01:03:44Z, seed 1798159270, b3301fb46c865d94ad66cbcfb154eced41294b43, as installed
+the PC runs sha256:25ac602fde1cd69de1bea5c4c878e8be0d11f26a5d9e8d7a9a9ed33108b3c6dc: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+KWin's own message about Xwayland: None
++++ ok: plasmashell runs: 1803
++++ ok: the system has 1 record of a crash of plasmashell: ['1000 plasmashell signal 11 code 0 plasma-plasmashell.service']
+1000 plasmashell signal 11 code 0 plasma-plasmashell.service
+picture: a-part-of-the-desktop-crashed-1.png
++++ ok: plasmashell crashed, and one message tells of it: ['TGOS: The taskbar crashed and came back']
++++ ok: it runs again: 2745
++++ ok: Xwayland runs: 1937
++++ ok: the system has 1 record of a crash of Xwayland: ['1000 Xwayland signal 6 code -6 plasma-kwin_wayland.service']
+1000 Xwayland signal 6 code -6 plasma-kwin_wayland.service
+picture: a-part-of-the-desktop-crashed-2.png
++++ ok: Xwayland crashed, and one message tells of it: ['TGOS: A part of the desktop crashed: Steam and games may have closed']
++++ ok: it runs again: 3067
++++ ok: kwin_wayland runs: 1754
++++ ok: the system has 1 record of a crash of kwin_wayland: ['1000 kwin_wayland signal 11 code 0 plasma-kwin_wayland.service']
+1000 kwin_wayland signal 11 code 0 plasma-kwin_wayland.service
+picture: a-part-of-the-desktop-crashed-3.png
++++ ok: kwin_wayland crashed, and one message tells of it: ['TGOS: The desktop crashed and came back']
++++ ok: it runs again: 3345
+==> what the checks wrote <==
+The taskbar crashed and came back
+=================================
+2026-12-25 01:05
+The program behind the taskbar and the wallpaper crashed at 01:05, and the system started it again. Your open programs keep running, so there's nothing you need to do.
+What you can do
+---------------
+  If it keeps happening, restart the PC.
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+Details
+-------
+  01:05:23: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "/usr/bin/plasmashell".
+  The crash was in "plasmashell".
+  The technical record: run coredumpctl info 1803 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+A part of the desktop crashed: Steam and games may have closed
+==============================================================
+2026-12-25 01:06
+The part that shows Steam, most games and some other programs (Xwayland) crashed at 01:06. Programs that use it close with it. Just start them again.
+What you can do
+---------------
+  If it keeps happening, restart the PC.
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+Details
+-------
+  01:06:24: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "/usr/bin/Xwayland".
+  The crash was in "Xwayland".
+  The technical record: run coredumpctl info 1937 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+The desktop crashed and came back
+=================================
+2026-12-25 01:07
+The program that draws all windows (KWin) crashed at 01:07, and the system started it again. Programs that were open may have closed with it. Start them again, and check that your last changes were saved.
+What you can do
+---------------
+  If it keeps happening, restart the PC.
+  If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.
+Details
+-------
+  01:07:15: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "/usr/bin/kwin_wayland".
+  The crash was in "libQt6Gui.so.6".
+  The technical record: run coredumpctl info 1754 in Konsole. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+picture: parts-of-the-desktop-on-the-page-problems.png
++++ ok: the dashboard is open on the page Problems
+==> the page Problems <==
+The desktop crashed and came back: The program that draws all windows (KWin) crashed at 01:07, and the system started it again. Programs that were open may have closed with it. Start them again, and check that your last changes were saved.
+A part of the desktop crashed: Steam and games may have closed: The part that shows Steam, most games and some other programs (Xwayland) crashed at 01:06. Programs that use it close with it. Just start them again.
+The taskbar crashed and came back: The program behind the taskbar and the wallpaper crashed at 01:05, and the system started it again. Your open programs keep running, so there's nothing you need to do.
++++ ok: tgos status: exit 3
+RESULT: PASS (15 checks passed, 0 failed)

@@ -117,7 +117,7 @@ fails and names the value; `sudo systemctl restart tgos-protected-sysctl.service
 
 **Blocked by the IOMMU domain-type lock** (`tgos-protected-hardening`, [threat-model.md R2](threat-model.md)):
 CAP_SYS_RAWIO is removed from the capability bounding set early in every protected boot, so no process started
-afterwards, root included, can switch an IOMMU group to passthrough (`/sys/kernel/iommu_groups/*/type`). Since
+afterward, root included, can switch an IOMMU group to passthrough (`/sys/kernel/iommu_groups/*/type`). Since
 0.1.9 ([D-129](decisions.md#d-129), [record](../evidence/fixes/initrd-rawio-lock/vm-e264/README.md)) TGOS's initramfs removes it first, before udev and
 the boot splash. Under lockdown
 most other uses of CAP_SYS_RAWIO are blocked anyway. What is lost on top:
@@ -271,7 +271,7 @@ Protected is the default; you only act to leave it.
   ```
   Without `--reboot` the choice applies to the next restart. `ujust tgos-mode general` and `ujust tgos-mode protected` run
   the commands with `--reboot`.
-- **In the TGOS Security Dashboard**: the restart buttons run the same commands after asking for an administrator
+- **In TGOS Security**: the restart buttons run the same commands after asking for an administrator
   password ([pictures](../evidence/M5/0.1.4/by-hand/README.md)).
 - **In the boot menu**: select the entry that ends in "General (developer) mode". The entry without that ending is
   Protected Gaming Mode. Since 0.1.5 the menu stays for five seconds; press an arrow key to stop the countdown. (Bazzite's own setting is one second. TGOS replaces
@@ -345,7 +345,7 @@ Since 0.1.9 (not for the update from 0.1.8, which runs 0.1.8's code) TGOS starts
 counted too, with four starts as before ([D-112](decisions.md#d-112), [record](../evidence/fixes/count-starts/vm-e204/README.md)).
 Also since 0.1.9, so that a version that ran well and then stops at every start is left too ([D-135](decisions.md#d-135),
 [D-176](decisions.md#d-176)): once a start's check has passed, the same count begins for the running version, also when the
-session then ends with a power cut. After four starts that stop before the check, the previous version returns and becomes the default. A kernel panic restarts the PC
+session then ends with a power outage. After four starts that stop before the check, the previous version returns and becomes the default. A kernel panic restarts the PC
 after 30 s until the check has passed ([D-130](decisions.md#d-130)), and after 10 s from then on, at most three times without a shutdown in between
 ([D-250](decisions.md#d-250), for version 0.9; not counted). A protected start
 that cannot check or measure the system's files restarts too ([D-115](decisions.md#d-115)), so these starts are

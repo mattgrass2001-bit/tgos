@@ -72,6 +72,8 @@ tgos-mode MODE="":
         protected|general) ;;
         *) echo "There's no mode called '$mode'. Use: ujust tgos-mode protected, or: ujust tgos-mode general" >&2; exit 2 ;;
     esac
+    # The restart ends everybody's programs. If somebody else is still logged in, this says so and asks; it changes nothing itself.
+    /usr/bin/tgos mode --ask-first || exit
     SHELL=/usr/bin/bash pkexec /usr/bin/tgos mode "${mode,,}" --reboot
     rc=$?
     case $rc in
@@ -296,7 +298,7 @@ tgos-updates WHAT="":
             rc=$?
             allowed $rc
             echo "Nothing changed. The message above says why. Usual reasons: no internet connection; \"unauthorized\" or \"manifest unknown\""
-            echo "(this version isn't published, or not any more); a signature that TGOS's rule refuses."
+            echo "(this version isn't published, or not anymore); a signature that TGOS's rule refuses."
             exit "$rc"
         }
         loaded=$(rpm-ostree status --json | jq -r '.deployments[0].staged == true')

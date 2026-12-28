@@ -24,7 +24,7 @@ Done when:
   write the fixes has read the final diff;
 - the final version passed a whole series in a lab VM, and a series with one change left out failed where it should
   (VIRTUAL, evidence linked);
-- every bad case of `lab/suite/provoke_restarts.py` ran, and afterwards `/etc`, `/boot`, the GRUB environment and
+- every bad case of `lab/suite/provoke_restarts.py` ran, and afterward `/etc`, `/boot`, the GRUB environment and
   `/var/lib/tgos` were as before, apart from the results the tool writes (VIRTUAL, evidence linked);
 - `lab/suite/physical.py` (the tests without a restart) ran again on the real PC after its refactoring, with no restart
   and with the results of E-067 or an explanation of each difference (PHYSICAL);
@@ -62,7 +62,7 @@ with its level today:
 - **Suspend and resume on the real PC, with the monitor off** (by hand). The development PC's journal shows five
   suspends and resumes on 0.1.8 without an amdgpu or drm error (PHYSICAL, E-340, [record](../evidence/physical/journal-starts-0.1.8-2026-12-22.md)).
   It does not show whether the monitor was off, whether a picture came back, or what the AMD card's `power/control` read
-  afterwards. After a resume with the monitor off the screen must come back, and `power/control` must still read `on`. The
+  afterward. After a resume with the monitor off the screen must come back, and `power/control` must still read `on`. The
   rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it also covers the resume path
   through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
 - **Independent review of what the release run changed.** The final reviews ran up to candidate 3
@@ -94,7 +94,7 @@ needs special equipment (a PCIe DMA test card) and a safety plan.
 ### 5. A whole match with an anti-cheat — by hand
 
 **Done on 2026-12-15 for Fortnite** (E-122, [record](../evidence/physical/fortnite-2026-12-13-and-14.md)): the matches
-of 2026-12-13 and 14 on the development PC, played by hand, TGOS 0.1.7 in Protected Gaming Mode, read afterwards from the PC's logs;
+of 2026-12-13 and 14 on the development PC, played by hand, TGOS 0.1.7 in Protected Gaming Mode, read afterward from the PC's logs;
 two whole online matches were won in Easy Anti-Cheat sessions. Fortnite is the matrix's first `fully_verified` row
 ([matrix](game-compatibility-matrix.md)). What is left: other titles (the quickest is one full round of Goose Goose Duck,
 E-065), and a match with `tgos status` run before and after, so that the verdict at match time is recorded too.
@@ -222,9 +222,9 @@ Done when they do, a test start with GRUB 2.12-83 fails K-1 with the judge's day
 
 ### 15. The TPM's own word about its key: on a real chip, and against the second flaw
 
-For 0.9 the verifier asks the TPM to certify its attestation key ([D-365](decisions.md#d-365), [KI-405](known-issues.md)). That ran with a software TPM only.
+For 0.9 the verifier asks the TPM to certify its attestation key ([D-365](decisions.md#d-365), [KI-405](known-issues.md)). It ran with a software TPM first, and on the development PC since 2026-12-25.
 
-- **Before `stable` moves to 0.9:** `sudo tgos attest` twice on the development PC, with 0.9 and a verifier of 0.9. It makes no change in the TPM. Done when both signed results say `"attestation_key": {"proof": "certified"}`, and the verifier's
+- **Done on 2026-12-25 with the pre-release `dev-ge6ac8ea`** (E-848, [record](../evidence/tpm-reference-code/README.md#on-a-real-chip-e-848)): both results say `certified`, and the answers took 2.26 and 2.22 s. [D-366](decisions.md#d-366)'s limit of 30 s stays for 0.9. What was asked for: `sudo tgos attest` twice on the development PC, with 0.9 and a verifier of 0.9. It makes no change in the TPM. Done when both signed results say `"attestation_key": {"proof": "certified"}`, and the verifier's
   `answer_seconds` (in `audit.jsonl`) are recorded. If they are far below 30, [D-366](decisions.md#d-366)'s limit can go down. If the TPM does not do one of the steps, `stable` waits.
 - **After 0.9:** if the measured time is long enough to disturb a game, a verifier can remember that an attestation key was certified, so that `tgos session` ([D-350](decisions.md#d-350)) does it once and not for each question.
 - **After 0.9:** an elliptic-curve endorsement key against CVE-2026-6727, without giving one TPM two names ([D-123](decisions.md#d-123)). Done when a decision record says how, or why not.
@@ -250,10 +250,12 @@ Each half has a page of its own with the state of each case: [release-criteria-0
 What 0.9 still needs is in one table there, [What is left](release-criteria-0.9.md#what-is-left). In order:
 
 1. the one case that is left, seven days without a restart, which runs on GitHub's machines until about 2026-12-30 ([how](build-and-test.md#the-lab-on-githubs-machines)); no case
-   asks for a change to TGOS any more (since 2026-12-24);
+   asks for a change to TGOS anymore (since 2026-12-24);
 2. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
    faults hold the release;
-3. before `stable` moves to 0.9: two attestations on the development PC, which show the TPM's new proof on a real chip (task 15).
+3. *done with a pre-release (E-848):* two attestations on the development PC, which show the TPM's new proof on a real chip (task 15);
+4. before `stable` moves to 0.9: an independent review of the security of the new pages for signing in and for the lock ([D-510](decisions.md#d-510)). Everything else about them was reviewed. Done when somebody who did not write them has looked at
+   what happens to a typed password and whether the lock can be passed, and what was found is repaired.
 
 Done when: every case of 0.9's page says **shown**, its release criteria hold on the version that is released (the seven days without a restart are not repeated on it), and the notes name what only 1.0 can show.
 
@@ -274,7 +276,7 @@ Decisions still to be made, and actions only the maintainer can take. None of th
 | Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
 | Make the new update keys on two USB sticks: `python3 -I tools/update-keys.py make`, about ten minutes, before the next version is frozen. With one stick: `make --one-stick`, and a cloud drive for the second copy ([D-361](decisions.md#d-361)). Nothing is deleted | A stolen key is a stolen update channel (threat-model R8). Without this step the next version ships the old keys, and the gap stays | [update-keys.md](update-keys.md#once-make-the-keys), KI-13 |
 | When the new keys are in the newest developer builds (0.1.10 is on `stable` since 2026-12-23, as it has to be): `update-keys.py finish` from the working stick. It checks both copies and then deletes GitHub's old key. Then delete the old folder on the PC | Until then whoever has a push token can read the main key | [update-keys.md](update-keys.md#once-when-the-developer-builds-have-the-new-keys-take-the-old-key-off-github-and-off-the-pc), KI-14 |
-| Sign each later version from the working stick | GitHub cannot do it any more ([D-360](decisions.md#d-360)) | [update-keys.md](update-keys.md#at-every-release-sign-it) |
+| Sign each later version from the working stick | GitHub cannot do it anymore ([D-360](decisions.md#d-360)) | [update-keys.md](update-keys.md#at-every-release-sign-it) |
 | Fedora's and Bazzite's names and logos in the image | The words are settled for version 0.9 ([D-420](decisions.md#d-420)). Open: the logos and pictures, with TGOS's own look, and the names that the start measures ([KI-480](known-issues.md)) | [known-issues.md](known-issues.md#open-decisions), KI-16 |
 | Whether to file the reports and fixes for other projects, and from which account | Drafts, not filed: two fixes for Mesa and one for KWin, whose text must be written by a person, by hand (their rules forbid text by an AI); a kernel patch for Bluetooth gamepads, which needs a sign-off; a patch for greenboot and one for Xwayland, which need a sign-off; comments on Xwayland and drm/amd issues for KI-80 and KI-82; a report to the board maker. Filing needs accounts | [upstream/README.md](upstream/README.md), E-126, E-330 to E-332, E-334, E-400, E-401 |
 | Whether to send the three kernel patches of task 8, under the sender's own name | Only the sender may add the `Signed-off-by` that certifies the patches, and must be able to answer the maintainers' questions; sending puts the name and address on public lists | [upstream/iommu-lockdown-and-measurement.md](upstream/iommu-lockdown-and-measurement.md), E-109 |

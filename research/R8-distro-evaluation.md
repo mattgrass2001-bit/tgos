@@ -30,7 +30,7 @@ Conventions:
   - **Fedora** does not turn on Intel VT-d by default (`CONFIG_INTEL_IOMMU_DEFAULT_ON` is unset) ([S24](https://gitlab.com/cki-project/kernel-ark/-/blob/os-build/redhat/configs/common/generic/x86/CONFIG_INTEL_IOMMU_DEFAULT_ON)).
   - **Bazzite's OGC kernel** has no automatic lockdown under Secure Boot. Its lockdown Kconfig lacks the option, and users report `none` with Secure Boot on ([S12](https://github.com/OpenGamingCollective/linux/blob/ogc-7.2.y/security/lockdown/Kconfig), [S4](https://universal-blue.discourse.group/t/ujust-check-anticheat-output/12704)).
   - Every distribution leaves **kexec enabled** by default.
-- **Projects publicly working towards EAC v2:**
+- **Projects publicly working toward EAC v2:**
   - **Bazzite/Universal Blue**: key accepted, readiness checker shipped ([S2](https://universal-blue.discourse.group/t/bazzite-45-is-here/12702), [S3](https://github.com/ublue-os/bazzite/pull/6065)).
   - **Nobara**: Secure Boot support since October 2026, separate `kernel-eac` signed by a "Nobara EAC CA", developed "while working with Epic" ([S45](https://wiki.nobaraproject.org/secureboot), [S46](https://wiki.nobaraproject.org/FAQ/FAQ)).
   - **CachyOS**: November 2026 release adds `linux-cachyos-eac`, a CachyOS-signed systemd-boot, and `eac-setup`/`eac-status` ([S47](https://wiki.cachyos.org/configuration/easy_anti_cheat/), [S48](https://cachyos.org/blog/2611-november-release/)).
@@ -40,7 +40,7 @@ Conventions:
   - Keep the Universal-Blue-signed kernel, the ublue akmods, and Fedora's shim and GRUB byte-for-byte.
   - Ship the EAC kernel-argument profile through `/usr/lib/bootc/kargs.d` ([S19](https://bootc-dev.github.io/bootc/building/bootc-kernel-arguments.7.html)).
   - Add MOK hygiene, firmware checks and a readiness verifier.
-  - Hedge with a Fedora-kernel flavour built like Aurora/Bluefin, which carries both Fedora and Universal Blue signatures ([S14](https://github.com/ublue-os/akmods/blob/main/fetch-kernel.sh)).
+  - Hedge with a Fedora-kernel flavor built like Aurora/Bluefin, which carries both Fedora and Universal Blue signatures ([S14](https://github.com/ublue-os/akmods/blob/main/fetch-kernel.sh)).
   - Keep Ubuntu 26.04/26.10 as the contingency base, because Canonical signs its NVIDIA modules.
 
 ---
@@ -80,7 +80,7 @@ Conventions:
 |---|---|---|---|---|---|---|
 | Fedora 45 (kernel-ark `os-build`, `fedora-7.2`, `fedora-7.3` / 7.3.7) | **Yes, integrity**: `CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y`; `setup.c` calls lockdown with `LOCKDOWN_INTEGRITY_MAX` when EFI Secure Boot is on | **Yes**: `"lockdown,yama,integrity,selinux,bpf,landlock,ipe"` | **No** (`CONFIG_INTEL_IOMMU_DEFAULT_ON` unset) | Translated, lazy (`DMA_LAZY=y`, passthrough unset) | Enabled (`KEXEC=y`, `KEXEC_FILE=y`, `KEXEC_SIG=y`) | [S22](https://gitlab.com/cki-project/kernel-ark/-/blob/os-build/redhat/configs/common/generic/x86/CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT), [S23](https://gitlab.com/cki-project/kernel-ark/-/blob/os-build/redhat/configs/fedora/generic/CONFIG_LSM), [S24](https://gitlab.com/cki-project/kernel-ark/-/blob/os-build/redhat/configs/common/generic/x86/CONFIG_INTEL_IOMMU_DEFAULT_ON), [S25](https://gitlab.com/cki-project/kernel-ark/-/blob/os-build/arch/x86/kernel/setup.c) |
 | Bazzite 45 (OGC kernel 7.2.15; LTS 6.18.60 for NVIDIA LTS images) | **No**: OGC branches (`ogc-7.2.y`, `ogc-7.3.y`, `ogc-lts`) have no Secure-Boot lockdown option; users see `Lockdown mode is 'none'` with Secure Boot on | **Yes**: OGC overlay sets `"yama,integrity,selinux,bpf,landlock,ipe"`; checker passes | Probably no (Fedora base config; checker suggests `intel_iommu=on`) [inference] | Translated (checker passes on desktops) | Enabled (checker fails by default) | [S11](https://github.com/OpenGamingCollective/kernel-packages/blob/main/config/fedora.config.set), [S12](https://github.com/OpenGamingCollective/linux/blob/ogc-7.2.y/security/lockdown/Kconfig), [S4](https://universal-blue.discourse.group/t/ujust-check-anticheat-output/12704), [S5](https://github.com/ublue-os/bazzite/blob/main/system_files/desktop/shared/usr/share/ublue-os/just/96-bazzite-anticheat.just) |
-| Bluefin / Aurora (Fedora `main`, `coreos-stable` or `coreos-testing` kernels, Fedora signature kept plus ublue signature added; Bluefin `hwe` flavours use the Bazzite kernel instead) | Yes (Fedora kernel) | Yes | No | Translated, lazy | Enabled | [S14](https://github.com/ublue-os/akmods/blob/main/fetch-kernel.sh), [S16](https://github.com/ublue-os/bluefin/blob/main/Containerfile), [S17](https://github.com/ublue-os/aurora/blob/main/Justfile) |
+| Bluefin / Aurora (Fedora `main`, `coreos-stable` or `coreos-testing` kernels, Fedora signature kept plus ublue signature added; Bluefin `hwe` flavors use the Bazzite kernel instead) | Yes (Fedora kernel) | Yes | No | Translated, lazy | Enabled | [S14](https://github.com/ublue-os/akmods/blob/main/fetch-kernel.sh), [S16](https://github.com/ublue-os/bluefin/blob/main/Containerfile), [S17](https://github.com/ublue-os/aurora/blob/main/Justfile) |
 | Ubuntu 26.04 LTS "resolute" (7.0) | **Yes, integrity**: `CONFIG_LOCK_DOWN_IN_SECURE_BOOT=y`; `setup.c` uses `LOCKDOWN_INTEGRITY_MAX` | **No**: `"landlock,lockdown,yama,integrity,apparmor"` (`CONFIG_BPF_LSM=y` but not in the list) | **Yes** (`amd64: y`) | Translated, lazy | Enabled (`KEXEC_SIG=y`) | [S31](https://git.launchpad.net/~ubuntu-kernel/ubuntu/+source/linux/+git/resolute/plain/debian.master/config/annotations), [S33](https://git.launchpad.net/~ubuntu-kernel/ubuntu/+source/linux/+git/resolute/plain/arch/x86/kernel/setup.c) |
 | Ubuntu 26.10 "stonking" (7.3) | Yes | **Yes**: `"landlock,lockdown,yama,integrity,apparmor,bpf"` | Yes | Translated, lazy | Enabled | [S32](https://git.launchpad.net/~ubuntu-kernel/ubuntu/+source/linux/+git/stonking/plain/debian.master/config/annotations) |
 | openSUSE Tumbleweed (SUSE `stable` branch, 7.3.7) | Yes (`CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT=y`) | Yes: `"landlock,lockdown,yama,loadpin,safesetid,integrity,apparmor,selinux,smack,tomoyo,bpf"` | No | **Passthrough** (`CONFIG_IOMMU_DEFAULT_PASSTHROUGH=y`) | Enabled | [S37](https://github.com/SUSE/kernel-source/blob/stable/config/x86_64/default) |
@@ -206,12 +206,12 @@ Notes on the NVIDIA paths:
 #### 2.2 Universal Blue Bluefin and Aurora
 
 - **Bases and kernels.**
-  - Bluefin builds from `ghcr.io/ublue-os/silverblue-main`. Its Justfile picks the kernel flavour by tag ([S16](https://github.com/ublue-os/bluefin/blob/main/Containerfile)):
+  - Bluefin builds from `ghcr.io/ublue-os/silverblue-main`. Its Justfile picks the kernel flavor by tag ([S16](https://github.com/ublue-os/bluefin/blob/main/Containerfile)):
     - `stable` tags: `coreos-stable`
     - other tags: `main`
-    - `hwe` flavours: the `bazzite` akmods flavour, which we assume means the Bazzite/OGC kernel [inference]
+    - `hwe` flavors: the `bazzite` akmods flavor, which we assume means the Bazzite/OGC kernel [inference]
   - Aurora uses `main`, or `coreos-testing` "until coreos-stable moves to Fedora 45" ([S17](https://github.com/ublue-os/aurora/blob/main/Justfile)).
-  - Apart from Bluefin's `hwe` flavours, both use **Fedora-built kernels** that keep Fedora's signature and gain the ublue signature ([S14](https://github.com/ublue-os/akmods/blob/main/fetch-kernel.sh)).
+  - Apart from Bluefin's `hwe` flavors, both use **Fedora-built kernels** that keep Fedora's signature and gain the ublue signature ([S14](https://github.com/ublue-os/akmods/blob/main/fetch-kernel.sh)).
 - **Consequences.**
   - Both keys in the chain (Fedora Secure Boot CA and Universal Blue) are on Epic's list.
   - Fedora's automatic integrity lockdown under Secure Boot applies ([S22](https://gitlab.com/cki-project/kernel-ark/-/blob/os-build/redhat/configs/common/generic/x86/CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT)).
@@ -228,13 +228,13 @@ Notes on the NVIDIA paths:
   - Users confirmed automatic lockdown through GNOME's Device Security report.
   - Fedora Project Leader Jef Spaleta said that with in-tree drivers, Fedora should be "some kernel commandline settings away", for example through a selectable boot entry.
 - **NVIDIA.** Fedora 41's GNOME Software flow has the user sign RPM Fusion's NVIDIA modules with a locally created MOK ([S30](https://fedoraproject.org/wiki/Changes/NvidiaInstallationWithSecureboot)). That key is **not well-known**, so EAC v2 fails for NVIDIA users on Fedora proper.
-- **Atomic flavours and updates** (Silverblue, Kinoite, COSMIC Atomic):
+- **Atomic flavors and updates** (Silverblue, Kinoite, COSMIC Atomic):
   - The Fedora 45 Atomic Desktops still use rpm-ostree.
   - Bootable-container (bootc) images are being readied but are not yet official.
   - "Fedora Remix" container images for easier derivation are in progress ([S27](https://fedoramagazine.org/whats-new-for-fedora-atomic-desktops-in-fedora-linux-45/)).
   - composefs has been the default since F42, and the unofficial container images are cosign-signed ([S28](https://fedoramagazine.org/whats-new-for-fedora-atomic-desktops-in-fedora-42/)).
   - "Sealed" test images (systemd-boot plus a signed UKI plus composefs with fs-verity, managed by bootc) exist but are signed with **test keys, not Fedora's** ([S29](https://fedoramagazine.org/sealed-atomic-desktops-test-images/)).
-  - [inference] Once Fedora signs UKIs, a derivative could not change the initrd or command line inside the UKI without re-signing it. A distribution without a listed key would therefore lose the ability to customise. Today's GRUB and BLS layout keeps the kernel signed while the initramfs and command line are only measured.
+  - [inference] Once Fedora signs UKIs, a derivative could not change the initrd or command line inside the UKI without re-signing it. A distribution without a listed key would therefore lose the ability to customize. Today's GRUB and BLS layout keeps the kernel signed while the initramfs and command line are only measured.
 - **Gaming.** Steam comes from RPM Fusion or Flathub, with no gamescope session by default [general]. Kinoite shipped Plasma 6.7 at release, with 6.8 expected right after ([S27](https://fedoramagazine.org/whats-new-for-fedora-atomic-desktops-in-fedora-linux-45/)).
 
 #### 2.4 Ubuntu 26.04 LTS "Resolute Raccoon" and 26.10 "Stonking Stingray"
@@ -419,7 +419,7 @@ Key on Epic's list: **Y** yes, **N** no.
      - signed OCI delivery with rollback;
      - a documented derivation path ([S18](https://github.com/ublue-os/image-template)) under the list's "derived distros" wording ([S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)).
    - The remaining gaps (R5 to R7) close with kernel arguments TGOS can ship in `kargs.d` ([S19](https://bootc-dev.github.io/bootc/building/bootc-kernel-arguments.7.html)).
-2. **Hedge flavour: a Fedora-kernel image built like Aurora/Bluefin.**
+2. **Hedge flavor: a Fedora-kernel image built like Aurora/Bluefin.**
    - Base on `ghcr.io/ublue-os/aurora*` or `*-main` plus ublue akmods.
    - The kernel carries **both** Fedora and ublue signatures and locks down automatically ([S14](https://github.com/ublue-os/akmods/blob/main/fetch-kernel.sh), [S22](https://gitlab.com/cki-project/kernel-ark/-/blob/os-build/redhat/configs/common/generic/x86/CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT)).
    - This protects TGOS from OGC kernel configuration drift. If the ublue key ever became a problem, AMD/Intel systems would still boot under Fedora's key.
@@ -442,7 +442,7 @@ Notes on the columns:
 | # | Requirement | Required by (URL) | Category | Windows mechanism (background) | Linux equivalent | Default: Fedora 45 / Bazzite 45 / Ubuntu 26.04 (26.10) | How to verify independently |
 |---|---|---|---|---|---|---|---|
 | 1 | Kernel image signed with a key on Epic's list | EAC v2 #1 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | platform_security_deficiency (signing) and publisher_authorization (listing) | Microsoft-signed kernel verified by Secure Boot and winload | PE/Authenticode signature on `vmlinuz`, verified by shim against its vendor cert, MOK or db | Fedora ✔ (Fedora CA) / Bazzite ✔ ("ublue kernel", via MOK) / Ubuntu ✔ (Canonical) | `sbverify --list /usr/lib/modules/$(uname -r)/vmlinuz` (or `/boot/vmlinuz-*`); compare the issuer with Epic's list |
-| 2 | Out-of-tree modules built by an organisation and signed with a listed key; no user-signed modules | EAC v2 #1 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | publisher_authorization and platform_security_deficiency | WHQL/attestation-signed drivers, Driver Signature Enforcement | Distribution-prebuilt signed kmods (Ubuntu `linux-modules-nvidia`, openSUSE `*-signed` KMPs, ublue akmods) | Fedora ✗ for NVIDIA (RPM Fusion, local MOK) / Bazzite ✔ (ublue kmods) / Ubuntu ✔ | `modinfo -F signer <mod>` for each loaded module; kernel taint flag E (unsigned) in `/proc/sys/kernel/tainted` |
+| 2 | Out-of-tree modules built by an organization and signed with a listed key; no user-signed modules | EAC v2 #1 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | publisher_authorization and platform_security_deficiency | WHQL/attestation-signed drivers, Driver Signature Enforcement | Distribution-prebuilt signed kmods (Ubuntu `linux-modules-nvidia`, openSUSE `*-signed` KMPs, ublue akmods) | Fedora ✗ for NVIDIA (RPM Fusion, local MOK) / Bazzite ✔ (ublue kmods) / Ubuntu ✔ | `modinfo -F signer <mod>` for each loaded module; kernel taint flag E (unsigned) in `/proc/sys/kernel/tainted` |
 | 3 | TPM 2.0 present and enabled | EAC v2 #2 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | platform_security_deficiency (user firmware setting) | TPM 2.0 (Windows 11 baseline) | `tpm_crb` / `tpm_tis`, `/dev/tpmrm0` | Firmware-dependent on all three | `cat /sys/class/tpm/tpm0/tpm_version_major` returns 2 |
 | 4 | Secure Boot on, with only listed keys verifying the boot chain | EAC v2 #3 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | platform_security_deficiency and publisher_authorization | UEFI Secure Boot with Microsoft PCA | Microsoft UEFI CA → shim → distribution CA or MOK | ✔ / ✔ (needs ublue MOK) / ✔ | `mokutil --sb-state`; EV_EFI_VARIABLE_AUTHORITY events in `tpm2_eventlog /sys/kernel/security/tpm0/binary_bios_measurements` |
 | 5 | Every enrolled MOK is well-known; custom keys go in db | EAC v2 FAQ [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | platform_security_deficiency (key hygiene) | None (no MOK concept) | `.machine` keyring (`CONFIG_INTEGRITY_MACHINE_KEYRING=y`) | Fedora ✔ unless NVIDIA akmods add a MOK / Bazzite ~ (ublue ✔; stale Ventoy and old keys seen) / Ubuntu ✔ unless DKMS | `mokutil --list-enrolled`; `sudo keyctl show %:.machine` |
@@ -453,7 +453,7 @@ Notes on the columns:
 | 10 | BPF LSM loaded and active | EAC v2 #8 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | platform_security_deficiency | Anti-cheat kernel-driver callbacks (no OS-native equivalent) | `CONFIG_BPF_LSM=y` plus `bpf` in `CONFIG_LSM` or `lsm=` | ✔ / ✔ / ✗ on 26.04 (✔ on 26.10) | `cat /sys/kernel/security/lsm` contains `bpf` |
 | 11 | Module signature enforcement | Implied by #1 and #6; Nobara and CachyOS add `module.sig_enforce=1` [S45](https://wiki.nobaraproject.org/secureboot), [S47](https://wiki.cachyos.org/configuration/easy_anti_cheat/) | platform_security_deficiency | Driver Signature Enforcement | Lockdown `LOCKDOWN_MODULE_SIGNATURE` and/or `module.sig_enforce=1` [S62](https://www.kernel.org/doc/html/latest/admin-guide/kernel-parameters.html) | ✔ (under Secure Boot lockdown) / ✗ unless lockdown or argument / ✔ | `cat /sys/module/module/parameters/sig_enforce` |
 | 12 | EAC settings present on the **measured** command line, with conflicting arguments removed (`iommu=pt`, `amd_iommu=off`, other `lockdown=`) | Inferred from "explicitly at boot" [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2); Nobara strips conflicts [S45](https://wiki.nobaraproject.org/secureboot) | platform_security_deficiency | Measured boot-configuration data (background) | GRUB measures the command line into PCR 8; systemd-boot into PCR 12 | None of the three by default | `/proc/cmdline` plus event-log command-line events |
-| 13 | Distribution key listed, and configuration aligned with Epic | "Join the initiative" [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | publisher_authorization | Microsoft signing programmes (analogy) | Email linux-gaming@epicgames.com; list to be open-sourced | Fedora ✔ / Bazzite ✔ (Universal Blue) / Ubuntu ✔. CachyOS and Nobara ✗ | Compare the boot-chain certificates with Epic's published list; watch for the open-sourced list |
+| 13 | Distribution key listed, and configuration aligned with Epic | "Join the initiative" [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | publisher_authorization | Microsoft signing programs (analogy) | Email linux-gaming@epicgames.com; list to be open-sourced | Fedora ✔ / Bazzite ✔ (Universal Blue) / Ubuntu ✔. CachyOS and Nobara ✗ | Compare the boot-chain certificates with Epic's published list; watch for the open-sourced list |
 | 14 | Per-game opt-in to EAC Linux v2 (Fortnite pilots first) | [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | publisher_authorization | Per-title EAC configuration | n/a | n/a | Epic and game announcements |
 | 15 | Install and run Epic's systemd service plus eBPF programs (only while a protected game runs) | [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | technical_incompatibility (possible on immutable or SELinux systems; unknown) | EAC service plus driver | systemd unit; CAP_BPF/CAP_SYS_ADMIN; BPF LSM | Unknown on all; ostree `/usr` is read-only, `/etc` writable | During play: `systemctl list-units --type=service`, `bpftool prog show`, AVC denials in `journalctl -t setroubleshoot` |
 | 16 | Handhelds: IOMMU exempt; Steam Deck unsupported | [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | technical_incompatibility (Deck firmware) and publisher_authorization (Valve/Epic) | n/a | Deck ships with no Secure Boot keys [S6](https://github.com/ublue-os/bazzite/blob/main/README.md), [S47](https://wiki.cachyos.org/configuration/easy_anti_cheat/) | Bazzite: Deck must not enable Secure Boot; lockdown on handhelds on hold [S2](https://universal-blue.discourse.group/t/bazzite-45-is-here/12702) | DMI `sys_vendor` and `chassis_type` (Epic's own handheld test unknown) |
@@ -489,9 +489,9 @@ Notes on the columns:
    - On first boot and before play: list MOKs and flag any that are not well-known.
    - Confirm a key is unused before suggesting deletion, as in Bazzite PR #6234 ([S4](https://universal-blue.discourse.group/t/ujust-check-anticheat-output/12704)).
    - Teach users to put their own keys in **db**, not MOK, as Epic and CachyOS do ([S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2), [S47](https://wiki.cachyos.org/configuration/easy_anti_cheat/)).
-   - Detect a missing ublue MOK on Fedora-kernel flavours, where the kernel boots but kmods would not load.
+   - Detect a missing ublue MOK on Fedora-kernel flavors, where the kernel boots but kmods would not load.
 6. **Readiness verifier**
-   - Extend or reimplement Bazzite's checker ([S5](https://github.com/ublue-os/bazzite/blob/main/system_files/desktop/shared/usr/share/ublue-os/just/96-bazzite-anticheat.just); check its licence before reuse) with:
+   - Extend or reimplement Bazzite's checker ([S5](https://github.com/ublue-os/bazzite/blob/main/system_files/desktop/shared/usr/share/ublue-os/just/96-bazzite-anticheat.just); check its license before reuse) with:
      - TPM event-log PCR 7 authority checks, like CachyOS `eac-status`;
      - an exact-integrity lockdown check;
      - a check that the arguments are on the measured command line;
@@ -501,10 +501,10 @@ Notes on the columns:
 7. **NVIDIA**
    - Ship only `-nvidia-open` / `-nvidia` derived images.
    - Document that NVIDIA beta drivers and brand-new driver releases may have no signed build yet. Nobara shows the same constraint ([S45](https://wiki.nobaraproject.org/secureboot)).
-8. **Fedora-kernel hedge flavour**
+8. **Fedora-kernel hedge flavor**
    - Keep a TGOS variant built from `aurora*`/`*-main` with the Fedora kernel, which carries Fedora and ublue signatures and auto-lockdown ([S14](https://github.com/ublue-os/akmods/blob/main/fetch-kernel.sh), [S22](https://gitlab.com/cki-project/kernel-ark/-/blob/os-build/redhat/configs/common/generic/x86/CONFIG_LOCK_DOWN_IN_EFI_SECURE_BOOT)).
-   - Test both flavours with the same verifier.
-9. **Authorisation**
+   - Test both flavors with the same verifier.
+9. **Authorization**
    - Email linux-gaming@epicgames.com ([S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)) to confirm three things:
      - that a Universal Blue derivative which does not re-sign anything is covered by the "Universal Blue" entry;
      - what "explicitly enabled" means (command line or sysfs);
@@ -528,7 +528,7 @@ Notes on the columns:
 - **Concentration of trust in Universal Blue's key.**
   - Bazzite's kernel relies on a single self-signed key ("ublue kernel"), held as a GitHub Actions secret and used by GitHub-hosted builds ([S14](https://github.com/ublue-os/akmods/blob/main/fetch-kernel.sh), [S15](https://github.com/ublue-os/akmods/blob/main/certs/public_key.der)).
   - A compromise could lead Epic to delist the key. Rotating a MOK requires every user to interact with MokManager, as Antheas Kapenekakis described in the Fedora thread ([S20b](https://discussion.fedoraproject.org/t/to-what-extent-is-fedora-workstation-good-to-go-for-easy-anti-cheat-v2/204992?page=2)).
-  - Mitigating factors: Universal Blue's tooling supports several active signing keys (`certs/production/signing-keys`, `KSIGN_IDS`), and Fedora-kernel flavours keep Fedora's signature.
+  - Mitigating factors: Universal Blue's tooling supports several active signing keys (`certs/production/signing-keys`, `KSIGN_IDS`), and Fedora-kernel flavors keep Fedora's signature.
 - **OGC kernel divergence.** The kernel lacks automatic lockdown under Secure Boot ([S12](https://github.com/OpenGamingCollective/linux/blob/ogc-7.2.y/security/lockdown/Kconfig)), and its `CONFIG_LSM` overlay omits `lockdown` from the list ([S11](https://github.com/OpenGamingCollective/kernel-packages/blob/main/config/fedora.config.set)). [inference] It works because lockdown is an early LSM, but configuration drift could silently break compliance. Continuous checks are needed.
 - **Epic's verification is undisclosed.**
   - It is unknown whether automatic lockdown counts as "explicit", whether initramfs hashes or the command line are allowlisted, and how handhelds are detected.
@@ -538,7 +538,7 @@ Notes on the columns:
 - **Handhelds.** Lockdown currently conflicts with some TDP and fan tooling ([S2](https://universal-blue.discourse.group/t/bazzite-45-is-here/12702)). The Steam Deck is unsupported ([S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)).
 - **NVIDIA.** Signed builds lag new and beta drivers. Fedora proper may never offer a listed-key NVIDIA path before nova matures ([S20](https://discussion.fedoraproject.org/t/to-what-extent-is-fedora-workstation-good-to-go-for-easy-anti-cheat-v2/204992)).
 - **Shim and Microsoft CA rollover.** Older firmware without the 2023 CA will not boot future 2023-only shims ([S59](https://almalinux.org/blog/2026-07-14-secure-boot-2023-certificates/)). Fedora and Ubuntu dual-signing status was not verified.
-- **Fedora sealed/UKI future.** If Fedora moves Atomic to signed UKIs, derivatives that customise the initramfs or command line would need a listed key [inference from S29].
+- **Fedora sealed/UKI future.** If Fedora moves Atomic to signed UKIs, derivatives that customize the initramfs or command line would need a listed key [inference from S29].
 - **Nobara and CachyOS models.** If Epic lists these keys, competitive alternatives appear. Nobara's local-MOK coexistence model contradicts Epic's public FAQ unless Epic has agreed otherwise [unverified].
 - **Community acceptance.** Strong objections appear in the Fedora and CachyOS threads ([S20](https://discussion.fedoraproject.org/t/to-what-extent-is-fedora-workstation-good-to-go-for-easy-anti-cheat-v2/204992), [S49](https://discuss.cachyos.org/t/new-eac-v2-announcement-brings-better-eac-to-linux-curious-questions/37034)). TGOS should keep EAC mode transparent and reversible.
 - **Research limitations.**
@@ -563,11 +563,11 @@ All accessed 2026-12-01. "Secondary" marks news, blogs and forums; "snippet" mea
 - **S10** https://universal-blue.discourse.group/t/a-brighter-future-for-bazzite/11575: Open Gaming Collective announcement (2026-01-28).
 - **S11** https://github.com/OpenGamingCollective/kernel-packages (and `config/fedora.config.set`, `.github/workflows/fedora.yaml`): OGC kernel build system, configuration overlays, signing and provenance.
 - **S12** https://github.com/OpenGamingCollective/linux/blob/ogc-7.2.y/security/lockdown/Kconfig: OGC kernel lockdown Kconfig (no Secure Boot option); branches `ogc-7.2.y`, `ogc-7.3.y`, `ogc-lts`.
-- **S13** https://github.com/ublue-os/akmods: Universal Blue akmods README (kernel flavours, kmod list, NVIDIA).
+- **S13** https://github.com/ublue-os/akmods: Universal Blue akmods README (kernel flavors, kmod list, NVIDIA).
 - **S14** https://github.com/ublue-os/akmods/blob/main/fetch-kernel.sh: kernel signature stripping and adding logic.
 - **S15** https://github.com/ublue-os/akmods/blob/main/certs/public_key.der: "ublue kernel" certificate (subject, validity, fingerprint parsed locally).
-- **S16** https://github.com/ublue-os/bluefin/blob/main/Containerfile (and Justfile): Bluefin base and akmods flavour.
-- **S17** https://github.com/ublue-os/aurora/blob/main/Justfile (and Containerfile.in): Aurora akmods flavour and upstream image verification.
+- **S16** https://github.com/ublue-os/bluefin/blob/main/Containerfile (and Justfile): Bluefin base and akmods flavor.
+- **S17** https://github.com/ublue-os/aurora/blob/main/Justfile (and Containerfile.in): Aurora akmods flavor and upstream image verification.
 - **S18** https://github.com/ublue-os/image-template: Universal Blue template for derived bootc images (cosign, `bootc switch`, NVIDIA notes).
 - **S19** https://bootc-dev.github.io/bootc/building/bootc-kernel-arguments.7.html: bootc `kargs.d` documentation.
 - **S20** https://discussion.fedoraproject.org/t/to-what-extent-is-fedora-workstation-good-to-go-for-easy-anti-cheat-v2/204992: Fedora thread (Jef Spaleta, Leigh Scott).
@@ -628,4 +628,4 @@ All accessed 2026-12-01. "Secondary" marks news, blogs and forums; "snippet" mea
   - SimpleDeckyTDP
   - Launchpad bug 1980018 comment 37
   - TechSpot SteamOS listing
-  - OGC GitHub organisation listing: https://github.com/OpenGamingCollective
+  - OGC GitHub organization listing: https://github.com/OpenGamingCollective

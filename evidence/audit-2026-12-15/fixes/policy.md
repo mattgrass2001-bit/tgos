@@ -10,7 +10,7 @@ Line numbers are those of the branch after the second round (the last section).
 
 **Level: UNIT.** Everything below was run with Python 3.13.18 in a development container, on recorded lab logs
 (VIRTUAL) and on logs and lists that the tests build. Nothing was run on the development PC or in the lab. Where a
-reason rests on how shim or the firmware behaves, and that behaviour was taken from memory of their source code and
+reason rests on how shim or the firmware behaves, and that behavior was taken from memory of their source code and
 not re-read or observed, it is marked **THEORETICAL**.
 
 ## Summary
@@ -35,11 +35,11 @@ An independent review then found two more residuals and four test gaps. The seco
 (the file now has 87; the whole suite gives `2181 passed, 50 skipped`): see
 [Independent review and second round](#independent-review-and-second-round).
 
-## SB-1: a relabelled PCR 7 authority
+## SB-1: a relabeled PCR 7 authority
 
 **Before.** The event type is not covered by the digest. `interpret()` skipped four kinds of PCR 7 event and only
 recorded an MB-2 anomaly: an `EV_SEPARATOR` with data other than zero, a second PCR 7 separator, a configuration event
-after the separator, and a second configuration event with the same name. An authority relabelled as one of these
+after the separator, and a second configuration event with the same name. An authority relabeled as one of these
 was not read as an authority. SB-2 passed and named only the well-known authorities.
 
 **Change.** [src/tgos/policy/measured.py](../../../src/tgos/policy/measured.py):
@@ -49,7 +49,7 @@ was not read as an authority. SB-2 passed and named only the well-known authorit
 - lines 317-327: a configuration event after the separator, and a second configuration event of the same name, are
   added to `pcr7_unexplained`;
 - lines 433-442: the same for an SPDM device policy (`devdb`) after the separator or a second one. A device authority
-  relabelled as a late policy was hidden in the same way: SB-2 gave `pass` instead of `warn`.
+  relabeled as a late policy was hidden in the same way: SB-2 gave `pass` instead of `warn`.
 
 The existing rule in [checks.py](../../../src/tgos/policy/checks.py) (SB-2 at line 836, K-1 at line 1001) makes SB-2
 and K-1 fail when `pcr7_unexplained` is not empty, and names the events.
@@ -61,22 +61,22 @@ its logged type and then ignored. Over the 106 recorded logs it skips no event (
 
 **Tests.** `test_sb1_an_authority_relabelled_as_configuration_or_separator_fails_sb2` (2 cases),
 `test_sb1_the_real_verifier_signs_an_sb2_failure_for_a_relabelled_authority` (2),
-`test_sb1_firmware_debug_mode_relabelled_as_a_separator_fails_sb2` (control and relabelled),
+`test_sb1_firmware_debug_mode_relabelled_as_a_separator_fails_sb2` (control and relabeled),
 `test_sb1_an_authority_before_the_separator_relabelled_as_a_duplicate_db_configuration_fails_sb2` (control and
-relabelled), `test_sb1_a_device_authority_relabelled_as_a_late_device_policy_is_not_hidden` (control and relabelled),
+relabeled), `test_sb1_a_device_authority_relabelled_as_a_late_device_policy_is_not_hidden` (control and relabeled),
 and the control `test_control_the_owners_own_kernel_key_fails_sb2_under_its_genuine_type`.
 
-**After.** Each relabelled case fails SB-2 and K-1, locally and in the signed result of the real verifier.
+**After.** Each relabeled case fails SB-2 and K-1, locally and in the signed result of the real verifier.
 
 **Not covered.** Two cases remain, both THEORETICAL and absent from every recorded log:
 
-- An authority before the separator, relabelled as the first configuration event of its name, is still taken as
+- An authority before the separator, relabeled as the first configuration event of its name, is still taken as
   configuration. A firmware authority is named `db`. Every recorded log measures a `db` configuration event (106 of
-  106), so a relabelled `db` authority is always the second `db` event, which now fails. In the recorded logs, 0 of
+  106), so a relabeled `db` authority is always the second `db` event, which now fails. In the recorded logs, 0 of
   376 authority events come before the first PCR 7 separator. (The first round said here that the TCG PC Client
   Platform Firmware Profile puts the PCR 7 separator before every authority. That was from memory and too strong: an
   option ROM's authority may come before it. The second round narrowed this case to `db`; see the last section.)
-- A device authority before the separator, relabelled as the first `devdb` policy. It changes only a disclosure: SB-2
+- A device authority before the separator, relabeled as the first `devdb` policy. It changes only a disclosure: SB-2
   names device authorities as `warn`, which already satisfies the verdict.
 
 ## SB-2: a kernel verified by a firmware `db` CA
@@ -252,7 +252,7 @@ CMD-1 and CMD-2. They test `cmdline.py`, which another part fixes; on this branc
 - Nothing here ran on real hardware or in the lab. The fixes are not in an image.
 - shim's mirroring of `vendor_cert` and `vendor_db` into `MokListRT`, and shim logging a `db` CA again after
   `SbatLevel`, are THEORETICAL: taken from memory of shim's source, not re-read or observed in a log.
-- No recorded log contains a relabelled authority, a kernel verified by a `db` CA, an enrolled vendor_db leaf or an
+- No recorded log contains a relabeled authority, a kernel verified by a `db` CA, an enrolled vendor_db leaf or an
   oversized `MokListRT`. These cases are built by the tests.
 - The two SB-1 cases under "Not covered" remain. The second round narrowed the first one (last section).
 
@@ -264,7 +264,7 @@ CMD-1 and CMD-2. They test `cmdline.py`, which another part fixes; on this branc
   names at most 32 entries), INV-21 (an unreadable bound `MokListRT` makes SB-3 fail with the reason), INV-02 (only
   `pass`, `warn` and `n/a` satisfy the verdict). Each with the test names above.
 - `evidence/audit-2026-12-15/README.md`: the State column of SB-1, SB-2, SB-3, SB-4, LOG-1 and CMD-3.
-- `docs/attestation-protocol.md`, the K-1 list (line 429 onwards): the role rule after `SbatLevel`.
+- `docs/attestation-protocol.md`, the K-1 list (line 429 onward): the role rule after `SbatLevel`.
 - `docs/threat-model.md`: the SB-2 and SB-3 rows, and row D of review policy-9 (line 113): an `option-rom` authority
   still never counts as a boot CA, and after `SbatLevel` it now makes K-1 fail.
 - `docs/known-issues.md` (the SB-1 residuals, if kept), `docs/status.md` (the 0.1.8 list), and a new row in
@@ -285,14 +285,14 @@ as above: nothing ran on real hardware or in the lab.
 | RP-2 (low) | Fixed | Every certificate subject and issuer is cut to 256 characters, with its length | `test_rp2_*` (3 tests, 5 cases) |
 | Test gaps (mutants M4, M6, M10, M15) | Fixed | The reviewer's `test_holds_*` tests, ported, and one more for M4 | `test_holds_*` (11 tests, 21 cases) |
 
-### RP-1: a relabelled authority before a late PCR 7 separator
+### RP-1: a relabeled authority before a late PCR 7 separator
 
 **Before.** `interpret()` takes a configuration event before the PCR 7 separator as configuration. It reads
 `SecureBoot`, `PK`, `KEK`, `db` and `dbx` and ignored any other name. The first round made a configuration event after
 the separator, or a second one of the same name, unexplained. If firmware measures the PCR 7 separator late or never,
-shim's kernel authority relabelled as configuration is "before the separator" and the first event named `MokListRT`.
+shim's kernel authority relabeled as configuration is "before the separator" and the first event named `MokListRT`.
 It was read and ignored. In the reviewer's case Microsoft UEFI CA 2011 was enrolled as a MOK and verified the kernel.
-Relabelled, it let SB-2, SB-3, K-1 and MB-2 pass, and the real verifier signed `met_on_virtual_tpm`
+Relabeled, it let SB-2, SB-3, K-1 and MB-2 pass, and the real verifier signed `met_on_virtual_tpm`
 ([policy-review-tests-before.txt](policy-review-tests-before.txt)). No firmware is known to measure the separator so
 late.
 
@@ -320,7 +320,7 @@ late.
   firmware name, and a second `db` configuration event already fails.
 - lines 355-361: shim's first `SbatLevel` before the PCR 7 separator is an anomaly and unexplained. Firmware measures
   the separator before any boot application runs, so a separator after shim's first PCR 7 measurement is late or
-  relabelled, and configuration can no longer be told from authorities.
+  relabeled, and configuration can no longer be told from authorities.
 - lines 396-400: a log with PCR 7 events but no PCR 7 separator: an anomaly, and unexplained ("no PCR 7 separator").
 
 SB-2 and K-1 fail on these through the existing rule ([checks.py](../../../src/tgos/policy/checks.py) lines 836 and
@@ -346,14 +346,14 @@ the kernel authority, or none), `test_rp1_a_kernel_verified_by_microsofts_uefi_c
 `test_rp1_the_real_verifier_signs_not_met_for_microsofts_uefi_ca_relabelled_before_a_late_separator`,
 `test_rp1_a_configuration_event_for_a_variable_firmware_does_not_measure_fails_sb2` (`MokListRT`, `Shim`,
 `vendor_db`, `SbatLevel`, with the separator where firmware put it: the name rule alone),
-`test_rp1_a_pcr7_separator_after_shims_sbatlevel_or_none_fails_sb2_and_k1` (3 cases, nothing relabelled: the separator
+`test_rp1_a_pcr7_separator_after_shims_sbatlevel_or_none_fails_sb2_and_k1` (3 cases, nothing relabeled: the separator
 rules alone), `test_rp1_a_log_without_a_pcr7_separator_fails_sb2_also_without_shims_sbatlevel`, and the control
 `test_control_the_secure_boot_variables_that_firmware_measures_stay_configuration` (`dbt` and `dbr` before the
 separator change nothing).
 
 **After.** Each case fails SB-2 and K-1. The real verifier signs `not_met` where it signed `met_on_virtual_tpm`.
 
-**Not covered (THEORETICAL).** A `db` authority relabelled as the first `db` configuration event still reads as
+**Not covered (THEORETICAL).** A `db` authority relabeled as the first `db` configuration event still reads as
 configuration. That needs firmware that measures no `db` configuration and measures the separator after the option
 ROMs; EDK2, U-Boot and every recorded log measure `db`. Firmware that measures another variable as PCR 7
 configuration, or the separator after the first boot application, would now give `not_met`: it fails closed. None is
@@ -428,7 +428,7 @@ fails); the 4096-certificate test no longer measures time; some names are shorte
 - `docs/threat-model.md`, row "T: relabel measurements" (line 143): the separator rules and the name rule.
 - `docs/attestation-protocol.md` and readers of the signed result: a subject or issuer in SB-2, SB-3, K-1 and
   `boot.authorities` may end with "… [N characters]".
-- `docs/known-issues.md`: the narrowed SB-1 residual (a relabelled `db` authority on firmware without `db`
+- `docs/known-issues.md`: the narrowed SB-1 residual (a relabeled `db` authority on firmware without `db`
   configuration), if kept, and the texts under RP-2 "Not covered".
 - `evidence/audit-2026-12-15/README.md`: a link to the review; and the `DEVELOPMENT.md` section 4 row of this work:
   the review and the second round.

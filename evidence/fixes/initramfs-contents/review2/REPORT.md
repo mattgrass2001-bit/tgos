@@ -2,7 +2,7 @@
 
 Run here (Python 3.13.18): tests 159 passed; planted_faults.py 51/51 caught (on a copy); published dev build: 0 problems.
 Scripts: probe.py, tail.py, mut.py, real.py. "Probe" = good tree of the tests plus the named entries, through pin_problems.
-systemd behaviour is from reading v262 sources, not from running it.
+systemd behavior is from reading v262 sources, not from running it.
 
 ## Status of the first review's 9 findings
 1, 2, 4, 5, 8: fixed. 3: fixed for symlinked files, not for symlinked directories (N1). 6: fixed except data after the

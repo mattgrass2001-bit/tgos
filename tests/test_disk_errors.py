@@ -225,7 +225,7 @@ def test_two_disks_of_one_file_system_are_both_named(pc):
 
 
 def test_the_healthy_disk_is_not_blamed_alone_for_one_that_died(pc):
-    """A disk that is gone has no name below its encrypted device any more. The kernel tells btrfs nothing of it (drivers/md/dm.c opens the disk without a holder), so `missing` stays 0."""
+    """A disk that is gone has no name below its encrypted device anymore. The kernel tells btrfs nothing of it (drivers/md/dm.c opens the disk without a holder), so `missing` stays 0."""
     block(pc.root, "sda", disks.SATA, "GOOD HDD", parts=("sda1",))
     block(pc.root, "dm-1", on=("sda1",))
     block(pc.root, "dm-2")

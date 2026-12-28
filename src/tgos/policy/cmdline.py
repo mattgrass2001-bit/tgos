@@ -50,17 +50,17 @@ LOCKDOWN_RANK = {"integrity": 1, "confidentiality": 2}
 
 @dataclass
 class KernelCmdline:
-    """One command line as parse() read it; nothing changes it afterwards (the views below are computed once per line)."""
+    """One command line as parse() read it; nothing changes it afterward (the views below are computed once per line)."""
     raw: str                                           # the measured string as text (undecodable bytes as U+FFFD; a line
                                                        # longer than LINE_LIMIT is cut there and says so)
     image: str = ""                                    # BOOT_IMAGE= value: GRUB's kernel path "(hd0,gpt3)/boot/vmlinuz-..."
     params: list[tuple[str, str | None]] = field(default_factory=list)   # kernel parameters in order (_normalise_key)
     init_args: list[str] = field(default_factory=list)                   # after a bare "--": init's, not the kernel's
-    data: bytes = b""                                  # the exact bytes that were tokenised (trailing NULs removed, at
+    data: bytes = b""                                  # the exact bytes that were tokenized (trailing NULs removed, at
                                                        # most LINE_LIMIT of them)
     malformed: list[str] = field(default_factory=list)  # reasons the kernel's view of `data` is not certain
     dashes: bool = False                               # a bare "--" ended kernel parameter parsing
-    # Round 4b (DV-R04): `params` as the kernel tokenised them, names NOT normalised ('-' kept), in the same order. What
+    # Round 4b (DV-R04): `params` as the kernel tokenized them, names NOT normalized ('-' kept), in the same order. What
     # init receives is spelled exactly like this (init/main.c unknown_bootoption() hands over the word itself), and so is
     # what `rpm-ostree kargs --delete=` has to name.
     words: list[tuple[str, str | None]] = field(default_factory=list)
@@ -89,18 +89,18 @@ class KernelCmdline:
         return tuple((k, v, r) for (k, v), (r, _) in zip(self.params, raw))
 
     def spelled(self) -> tuple[tuple[str, str | None, str], ...]:
-        """(normalised name, value, name as the line spells it) of every kernel parameter, in order."""
+        """(normalized name, value, name as the line spells it) of every kernel parameter, in order."""
         return self._spelled
 
     @cached_property
     def tokens(self) -> tuple[tuple[str, str | None, str], ...]:
-        """(normalised name, value, the whole parameter as the line spells it) of every kernel parameter, in order. The rules
+        """(normalized name, value, the whole parameter as the line spells it) of every kernel parameter, in order. The rules
         below all read this one list (review D4BP-3: each used to build its own copy)."""
         return tuple((k, v, _tok(r, v)) for k, v, r in self._spelled)
 
     @cached_property
     def spelling(self) -> dict[str, str]:
-        """{"name=value" with the normalised name: the parameter as the line spells it, the first one} - as_written()'s map."""
+        """{"name=value" with the normalized name: the parameter as the line spells it, the first one} - as_written()'s map."""
         out: dict[str, str] = {}
         for k, v, word in self.tokens:
             out.setdefault(_tok(k, v), word)
@@ -159,7 +159,7 @@ class KernelCmdline:
 
     def bootconfig(self) -> bool:
         """lib/bootconfig.c bootconfig_cmdline_requested(): parse_args() + strcmp(param, "bootconfig"), with or without a
-        value, before any "--". Spellings the kernel would not honour (case, '-'/'_') count as well: fail closed."""
+        value, before any "--". Spellings the kernel would not honor (case, '-'/'_') count as well: fail closed."""
         return any(k.lower().replace("_", "").replace("-", "") == "bootconfig" for k, _ in self.params)
 
     @cached_property
@@ -173,7 +173,7 @@ class KernelCmdline:
 
     @cached_property
     def userspace_tokens(self) -> tuple[tuple[str, str | None, str, str], ...]:
-        """(normalised name, value, the word, reader) of every word that a user-space reader takes from /proc/cmdline, in
+        """(normalized name, value, the word, reader) of every word that a user-space reader takes from /proc/cmdline, in
         every reading of USERSPACE_READERS (audit CMD-1); each (name, value) pair once, named with the first reading that
         has it. Names are compared as the kernel's are ('-' equals '_': systemd's proc_cmdline_key_streq() does the same,
         dracut's strcmp() less), and a word splits into name and value at its first '=' (dracut-getarg: as next_arg() does).
@@ -195,7 +195,7 @@ class KernelCmdline:
 
     @cached_property
     def kmod_tokens(self) -> tuple[tuple[str, str | None, str], ...]:
-        """("module.param" normalised, value, the option as "module.param=value") of every module option that modprobe takes
+        """("module.param" normalized, value, the option as "module.param=value") of every module option that modprobe takes
         from /proc/cmdline (audit CMD-2): kmod_kcmdline() gives the options per module, and the kernel's module loader reads
         each option text with parse_args() (kernel/module/main.c load_module()), i.e. with next_arg() once more."""
         out = []
@@ -356,7 +356,7 @@ def parse(raw: str | bytes, strip_image: bool = True) -> KernelCmdline:
     Text is converted back to its UTF-8 bytes; text that lost bytes in decoding (U+FFFD) is marked malformed.
     With strip_image (the default) `raw` is GRUB's string, which the kernel receives as "BOOT_IMAGE=" + raw: its first
     word is the kernel image whatever it looks like. Text already starting with BOOT_IMAGE= (/proc/cmdline) is
-    tokenised as it is. A line longer than the kernel keeps is malformed, and only its first LINE_LIMIT bytes are read."""
+    tokenized as it is. A line longer than the kernel keeps is malformed, and only its first LINE_LIMIT bytes are read."""
     malformed: list[str] = []
     if isinstance(raw, (bytes, bytearray, memoryview)):
         data = bytes(raw)
@@ -540,7 +540,7 @@ def _kmod_kcmdline(line: str) -> list[tuple[str, str, str]]:
     whole line with no '--' stop:
       - a word ends at a C space character (' ', tab, newline, vertical tab, form feed, return: KMOD_SPACE; review RC-1, the
         same since kmod 30) or at the end of the line. 0xA0 is an ordinary character. /proc/cmdline's trailing newline ends the
-        last word as the end of the line does. kmod before 30 (only ' ' separated, other quote rules) is not modelled;
+        last word as the end of the line does. kmod before 30 (only ' ' separated, other quote rules) is not modeled;
       - every '"' toggles quoting. One as the first character of a word is skipped and put back before the value
         ("m.p=a b" becomes p="a b"); one anywhere else before the value makes the word ignored; in the value it stays,
         and a space in a quoted value belongs to it, while a quoted space before the value makes the word ignored;
@@ -586,7 +586,7 @@ def _kmod_kcmdline(line: str) -> list[tuple[str, str, str]]:
 
 
 def as_written(cmd: KernelCmdline | None, token: str) -> str:
-    """`token` ("name=value" with the normalised name a finding shows) as the line spells it: only that spelling deletes
+    """`token` ("name=value" with the normalized name a finding shows) as the line spells it: only that spelling deletes
     it with `rpm-ostree kargs --delete=` (the kernel takes initcall-blacklist=x for initcall_blacklist=x, rpm-ostree does
     not). `token` itself if the line has no such parameter. One lookup in a map built once per line (review S4B-1: a search
     through the whole line for every token made a crafted line cost quadratic time)."""
@@ -653,7 +653,7 @@ def integrity_problems(cmd: KernelCmdline | None) -> list[str]:
 
 # IO-1 (policy-3): iommu=, intel_iommu= and amd_iommu= are comma lists matched with strncmp() PREFIXES (iommu=pt, and
 # iommu=ptx mean passthrough, intel_iommu=offline and amd_iommu=offline switch the IOMMU off, intel_iommu=on,igfx_off
-# leaves the iGPU untranslated) and several switches interact in command-line order. Instead of modelling every
+# leaves the iGPU untranslated) and several switches interact in command-line order. Instead of modeling every
 # spelling, the IOMMU parameters must be exactly these (compared as the kernel does: '-' equals '_' in the name).
 IOMMU_ALLOWED = (("intel_iommu", "on"), ("amd_iommu", "force_isolation"), ("iommu.passthrough", "0"), ("iommu.strict", "1"))
 # iommu.passthrough and iommu.strict are plain booleans: drivers/iommu/iommu.c iommu_set_def_domain_type() and
@@ -705,7 +705,7 @@ def passthrough_disabled(cmd: KernelCmdline) -> bool:
 
 
 def amd_force_isolation(cmd: KernelCmdline | None) -> bool:
-    """amd_iommu=force_isolation in any form the kernel honours: drivers/iommu/amd/init.c parse_amd_iommu_options()
+    """amd_iommu=force_isolation in any form the kernel honors: drivers/iommu/amd/init.c parse_amd_iommu_options()
     (v7.3.5) compares every comma element with strncmp(str, "force_isolation", 15), a prefix, and the flag is sticky.
     IO-1 needs it (D-333), and it withdraws IO-1's AMD iGPU exemption (DV-R08): so exactly as the kernel reads it."""
     if cmd is None:
@@ -745,7 +745,7 @@ def iommu_prevented(cmd: KernelCmdline | None) -> list[str]:
         elif k == "initcall_blacklist":
             hit = [e for e in (v or "").split(",") if any(h in e.lower() for h in ("iommu", "dmar", "ivrs"))]
             if hit:
-                out.append(f"{tok}: the kernel skips {', '.join(hit)}, i.e. (part of) its IOMMU initialisation "
+                out.append(f"{tok}: the kernel skips {', '.join(hit)}, i.e. (part of) its IOMMU initialization "
                            "does not run, so the DMA remapping the line requests is not set up")
     return out
 
@@ -899,7 +899,7 @@ def _debug_unit(v: str | None) -> bool:
 DANGEROUS = {
     "selinux": (lambda v: _kul0(v) == 0, "disables SELinux"),
     "enforcing": (lambda v: _kul0(v) == 0, "puts SELinux in permissive mode"),
-    "nokaslr": (lambda v: v is not None, "disables kernel address space randomisation"),
+    "nokaslr": (lambda v: v is not None, "disables kernel address space randomization"),
     "init": (lambda v: v is not None, "replaces the init process"),
     "rdinit": (lambda v: v is not None, "replaces the initramfs init process"),
     "rd.break": (lambda v: v is not None, "drops to an initramfs shell"),
@@ -991,7 +991,7 @@ K6_REVIEWED = {
     "mem_encrypt": "memory encryption (SME) is off by default and no check rests on it; 'on' withdraws IO-1's iGPU exemption",
     "acpi_rsdp": "the kernel ignores it under lockdown=integrity (LOCKDOWN_ACPI_TABLES), which K-3 requires; the decompressor "
                  "only looks for hot-pluggable memory with it",
-    "hugepages": "reserves huge pages (virtual machines use it); the EFI stub then does not randomise the PHYSICAL load address "
+    "hugepages": "reserves huge pages (virtual machines use it); the EFI stub then does not randomize the PHYSICAL load address "
                  "of the kernel, the virtual one stays random",
     "hugepagesz": "the size of the pages hugepages= reserves",
     "nopentium": "not a parameter: a value of mem=, which counts whatever its value",
@@ -1158,21 +1158,21 @@ def cpu_mitigation_findings(cmd: KernelCmdline) -> list[str]:
 
 
 def user_aslr_findings(cmd: KernelCmdline | None) -> list[str]:
-    """K-6 and K-8 (review DV-R04b): measured words that switch user-space address space randomisation off, the counterpart
+    """K-6 and K-8 (review DV-R04b): measured words that switch user-space address space randomization off, the counterpart
     of nokaslr. mm/memory.c (v7.3.5): __setup("norandmaps", disable_randmaps) - a name without '=', so obsolete_checksetup()
     matches it as a PREFIX of "name=value" - sets randomize_va_space = 0; kernel.randomize_va_space is a proc_dointvec sysctl
     (an optional '-', then base-0 digits). The kernel writes every sysctl occurrence in turn; one that is not a plain integer
-    >= 2 (full randomisation) counts, whatever comes after it (fail closed)."""
+    >= 2 (full randomization) counts, whatever comes after it (fail closed)."""
     out = []
     for k, v, tok in (cmd.tokens if cmd is not None else ()):
-        off = "disables user-space address space randomisation (randomize_va_space 0)"
+        off = "disables user-space address space randomization (randomize_va_space 0)"
         if k.startswith("norandmaps"):
             out.append(f"{tok}: {off}")
         elif sysctl_path(k) == "kernel/randomize_va_space" and v:
             n = _proc_int(v)
             if n is None or n < 2:
-                out.append(f"{tok}: " + (off if n == 0 else "leaves user-space address space randomisation partial "
-                                                  "or unproven (only 2 randomises everything)"))
+                out.append(f"{tok}: " + (off if n == 0 else "leaves user-space address space randomization partial "
+                                                  "or unproven (only 2 randomizes everything)"))
     return list(dict.fromkeys(out))
 
 
@@ -1316,7 +1316,7 @@ def kexec_sysctl_blocked(cmd: KernelCmdline | None) -> list[str]:
 # pages; tests/fixtures/kernel/userspace-keys-*.tsv lists them with the reason for each one that does not count. Not counted by
 # decision, because they name the deployment to boot: ostree=, roothash=, usrhash= and systemd.verity_*. systemd
 # compares names with '-' equal to '_'
-# (proc_cmdline_key_streq; _normalise_key does the same) and honours the 'rd.' form in the initrd, so every spelling
+# (proc_cmdline_key_streq; _normalise_key does the same) and honors the 'rd.' form in the initrd, so every spelling
 # counts, whatever the value: the protected entry carries none of them. On other lines they are not judged (a
 # distribution may boot with systemd.unit=multi-user.target or systemd.mask= of its own units), except systemd.wants= and
 # systemd.unit= naming a debug unit (DEBUG_UNITS), which DANGEROUS counts on every line: the same shells as the debug words
@@ -1368,7 +1368,7 @@ UNIT_CONTROL = {
 # units and drop-ins. The protected entry turns all of it off with systemd.import_credentials=no (data/protected-kargs.conf).
 # systemd reads the word with proc_cmdline_get_bool() and PROC_CMDLINE_STRIP_RD_PREFIX: '-' equals '_', the rd. form counts
 # in the initrd, a bare word is true, and a value parse_boolean() refuses is ignored, so the import goes on. Which of several
-# words wins is not modelled: on the protected entry every spelling whose value is not one of SYSTEMD_FALSE counts (fail
+# words wins is not modeled: on the protected entry every spelling whose value is not one of SYSTEMD_FALSE counts (fail
 # closed). The absence of the word does not count here, because entries of 0.1.8 and before do not have it (D-122);
 # a record that the initrd wrote counts only with it (checks.pcr11_reading(), D-331).
 CREDENTIAL_IMPORT = "systemd.import_credentials"
@@ -1489,7 +1489,7 @@ _MODULE_OPTIONS = ("vfio.enable_unsafe_noiommu_mode", "vfio_pci.disable_denylist
 def userspace_findings(cmd: KernelCmdline) -> list[str]:
     """K-6, every line (audit CMD-1): the words that user space applies (_USERSPACE) in every user-space reading of
     /proc/cmdline (KernelCmdline.userspace_tokens), unless the kernel's reading already judged the same word: as a kernel
-    parameter, or as init's argument after '--' (k6_findings()). Which program applies which word is not modelled: each word
+    parameter, or as init's argument after '--' (k6_findings()). Which program applies which word is not modeled: each word
     is judged in every reading (fail closed)."""
     judged = set(cmd.params)
     for tok in cmd.init_args:

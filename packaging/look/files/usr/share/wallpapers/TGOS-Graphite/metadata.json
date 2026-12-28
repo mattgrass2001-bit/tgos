@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "TGOS"
+            }
+        ],
+        "Id": "TGOS-Graphite",
+        "License": "Apache-2.0",
+        "Name": "TGOS Graphite"
+    }
+}

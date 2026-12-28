@@ -27,7 +27,7 @@ were read in mirrors, and a newer posting may have been missed. The conclusions 
 | v1 got no reply in the ratatoskr archive (43 messages, 1 author). LWN called the patches 'mercilessly undocumented', then noted v2 has better changelogs. | https://ratatoskr.run/kvm/2026/08/17370331/t.md ; https://lwn.net/Articles/1087590/ | 2026-08-11 | read |
 | Woodhouse's 'Hyper-V VSM on VM planes', RFC v1 (55 patches, 10-17) and v2 (31 patches, 11-13). It reports Windows Server 2016-2025 booting with Credential Guard on Intel and AMD, and surviving guest hibernate/resume. v2 is 'largely AI-written with minimal oversight so far', 'not for detailed review'. | https://lwn.net/Articles/1101158/ ; https://ratatoskr.run/linux-hyperv/2026/11/17933019.md | 2026-11-13 | read |
 | Nambakam ran Woodhouse's v1, with fixes, on a v7.3-based tree: Windows showed VBS 'Running'. The report explicitly does not claim Credential Guard, migration or hibernate. One of these fixes is in v2. 'Converging' is inference. | https://ratatoskr.run/linux-hyperv/2026/11/17858430.md ; https://ratatoskr.run/linux-hyperv/2026/11/17933019.md | 2026-11-04 / 11-13 | read |
-| the non-RFC '[PATCH v3 00/15]' adds KVM_CAP_X86_REG_WRITE_FILTER (CR0, CR4, descriptor tables). Its hypercall part was reworked after Sean's feedback. The 12-02 wish to hear Sean or Paolo concerned harmonised return codes, not the whole series. Not in kvm/next. Likeness to Sean's 2024 HEKI suggestion is inference. | https://ratatoskr.run/kvm/2026/11/18039741.md ; https://ratatoskr.run/kvm/2026/12/18067805.md | 2026-11-27 / 12-02 | read |
+| the non-RFC '[PATCH v3 00/15]' adds KVM_CAP_X86_REG_WRITE_FILTER (CR0, CR4, descriptor tables). Its hypercall part was reworked after Sean's feedback. The 12-02 wish to hear Sean or Paolo concerned harmonized return codes, not the whole series. Not in kvm/next. Likeness to Sean's 2024 HEKI suggestion is inference. | https://ratatoskr.run/kvm/2026/11/18039741.md ; https://ratatoskr.run/kvm/2026/12/18067805.md | 2026-11-27 / 12-02 | read |
 | Nested MBEC/GMET merged in v7.2-rc1: 'mbec' and 'gmet' module parameters default on; absent in v7.1. The pull request says KVM also runs with them for non-nested guests. (Source replaced: the cited 2604.3/09886 is a bug-report reply.) | https://lkml.iu.edu/2606.2/05226.html ; torvalds/linux vmx.c and svm.c at v7.1, v7.2-rc1, v7.4 | 2026-06 | read |
 | QEMU has 'vmx-mbec' and 'gmet' since 11.0.0 (2026-04-21). Since 11.1.0 (08-11) new versions of Skylake to DiamondRapids server, SierraForest, ClearwaterForest and EPYC Milan/Genoa/Turin enable them. QEMU master's KVM header has no planes. | qemu/qemu target/i386/cpu.c at v10.2.0, v11.0.0, v11.1.0, v11.2.0; linux-headers/linux/kvm.h | 2026-12-16 (11.2.0) | read |
 | One tester (Windows Server guest, HVCI, RFC v2, synthetic script): VM exits under load fell 92% on Xeon 6426Y and 28% on EPYC 7302P. Exit counts, not speed. | https://lkml.iu.edu/2604.0/09747.html | 2026-04-07 | read |
@@ -38,7 +38,7 @@ Not found or not shown:
 - Whether v4 of the memory attributes was posted to the list; we saw only the branch.
 - Any target release. The 7.5 merge window opened 12-20; we found no KVM 7.5 pull request, and did not check linux-next (403).
 - Replies to the August v2 VBS series; LWN's view shows only the author.
-- Nambakam and Bottomley's KVM Forum slides (not read). A keyword search of the Linux Plumbers 2026 contribution list (5-7 October) found no planes or VSM talk; that does not rule one out.
+- Nambakam and Bottomley's KVM Forum slides (not read). A keyword search of the Linux Plumbers 2026 contribution list (October 5-7) found no planes or VSM talk; that does not rule one out.
 - A successor to HEKI v3: patchew flags 'a newer version', which we could not trace.
 - Speed of a Linux guest with sealed kernel text, or games in one: no figures found.
 - Host sleep, or GPU passthrough together with planes: no test report found. The hibernate result concerns the Windows guest only.
@@ -100,10 +100,10 @@ Not found or not shown:
 | Xen: newest tag is 4.22.1 (4.22.0 was 2026-07-30). PVH dom0: 'Supported, with caveats' (less tested; no passthrough, SR-IOV or MCE handling). x86 host Secure Boot: Experimental. altp2m: Tech Preview, HVM. | github.com/xen-project/xen @db2861eb242f SUPPORT.md, CHANGELOG.md; tag RELEASE-4.22.1 | 2026-12-22 | read |
 | Xen has no ready dom0 text lock: the memory-access call takes only a remote domain, and the default policy makes dom0 'all powerful'. Hyperlaunch is a design document. | xen @db2861eb242f xen/common/mem_access.c, SUPPORT.md, docs/designs/launch/ | 2026-12-22 | read |
 | xen.efi, its config, dom0 kernel and initrd can be joined into one EFI file and signed with one's own key. | https://xenbits.xen.org/docs/unstable/misc/efi.html | no date | read |
-| Lunar Lake (xe driver) glitched under Qubes 4.3's PV dom0; PVH dom0 gave a black screen. Upstream Xen staging was affected too, Linux 7.0-rc1 did not help, and the tester leaned towards an xe driver bug. No fix by the last post found. | https://lists.xen.org/archives/html/xen-devel/2026-02/msg00717.html, msg01296.html; 2026-03/msg00033.html | 2026-02-12 to 2026-03-02 | read |
+| Lunar Lake (xe driver) glitched under Qubes 4.3's PV dom0; PVH dom0 gave a black screen. Upstream Xen staging was affected too, Linux 7.0-rc1 did not help, and the tester leaned toward an xe driver bug. No fix by the last post found. | https://lists.xen.org/archives/html/xen-devel/2026-02/msg00717.html, msg01296.html; 2026-03/msg00033.html | 2026-02-12 to 2026-03-02 | read |
 | Xen S0ix on one Tiger Lake NUC: about 90% residency with extra patches versus over 99% natively. This is 2024 data. A 2026 Qubes user fixed resume with the opt-in suspend-s0ix setting. | https://lists.xen.org/archives/html/xen-devel/2024-03/msg00991.html; https://forum.qubes-os.org/t/suggestion-add-a-section-in-the-docs-related-to-s0-suspend-state/38898 | 2024-03-16; 2026-01-26 | read |
 | Qubes gaming uses a VM with GPU passthrough; one user reports 'about 5%' loss. In 2024 NVIDIA 550.120 failed in dom0 (RTX 3070) once Qubes' Xen patches were dropped; restoring them fixed it. | https://forum.qubes-os.org/t/is-qubes-viable-for-gaming/7572; https://forums.developer.nvidia.com/t/nvidia-driver-incompatibility-with-xen-due-to-dependency-on-linux-pat-configuration/311114 | 2026-08-04; 2024-10-25 | second hand |
-| BitVisor: BSD-style licence, one guest OS, Windows and Linux run. ACPI S3 code exists and disabling it is optional (default off). A search found no Secure Boot text. | github.com/matsu/bitvisor @a6a2c2a41bb2 README.md, LICENSE, Kconfig, core/x86/wakeup.c | 2026-09-18 | read |
+| BitVisor: BSD-style license, one guest OS, Windows and Linux run. ACPI S3 code exists and disabling it is optional (default off). A search found no Secure Boot text. | github.com/matsu/bitvisor @a6a2c2a41bb2 README.md, LICENSE, Kconfig, core/x86/wakeup.c | 2026-09-18 | read |
 | BlueRock's design locks Linux kernel code and read-only data, including modules and BPF, through hypercalls from a patched kernel. The workload VM can be the sole VM. The talk calls the BHV kernel and NOVA open source. | FOSDEM 2025 talk 5255 transcript, ftp.fau.de/fosdem/2025/ud2208/ | 2025-02 | read |
 | BHV patch: Linux 6.12.52 only, 42,635 lines. Its README says KPROBES causes integrity violations, and BHV_LOCKDOWN disables ftrace, kprobes and the BPF JIT and blocks module loading after boot. | github.com/bedrocksystems/linux-bhv-patches @534b19da8deb README.md | 2026-03-16 | read |
 | NOVA: GPLv2, Intel and AMD, self-described experimental. AMD DMA remapping was announced June 2026, aimed at AI infrastructure. Its x86 code handles ACPI sleep states including S3; whether a Linux guest sleeps is unproven. | github.com/udosteinberg/NOVA @89b197813fb5 README.md, inc/x86_64/acpi_fixed.hpp; helpnetsecurity.com/2026/06/10/nova-microhypervisor-amd-dma/ | 2026-12-22 | read |
@@ -120,8 +120,8 @@ Not found or not shown:
 - Any 2026 upstream posting or date for pKVM x86: one search found none.
 - Whether BlueRock's user-mode VMM is public, or its Linux can own a real GPU.
 - S3 with a Xen PVH dom0.
-- Licence and availability of Microsoft's hypervisor for a Linux root outside Azure.
-- Not rechecked: Jailhouse, ACRN, Bareflank and MicroV feature claims (only commit dates matched), BitVisor's lack of a kernel-text lock, BHV's GPL-2.0 licence statement.
+- License and availability of Microsoft's hypervisor for a Linux root outside Azure.
+- Not rechecked: Jailhouse, ACRN, Bareflank and MicroV feature claims (only commit dates matched), BitVisor's lack of a kernel-text lock, BHV's GPL-2.0 license statement.
 
 ## Costs, graphics, sleep, anti-cheats, attestation
 
@@ -165,5 +165,5 @@ Not found or not shown:
 - Current S0ix state on Xen, and the outcome of xe issue 8382 (page not readable).
 - Epic's and BattlEye's written VM policy. Epic's EAC Linux v2 page did not load; R1 lists VMs as an open question for Epic.
 - Microsoft's own post on the October rollout was not opened. Tom's Hardware reads it as clean installs only; gHacks and Help Net Security do not.
-- Except for Riot, mailing lists and source code, pages were read through a summarising tool; recheck quotes before publishing.
+- Except for Riot, mailing lists and source code, pages were read through a summarizing tool; recheck quotes before publishing.
 - No PC was started under a hypervisor.

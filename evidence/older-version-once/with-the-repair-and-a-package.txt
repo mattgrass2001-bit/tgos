@@ -1,0 +1,46 @@
+the-older-version-once-with-an-added-package: cases 12.9, KI-490, D-430. VIRTUAL. 2026-12-25 01:01:29Z, seed 1798159838, 68ce53cb39fba249720bb42318245fa2e174e911, localhost/tgos:pc (id 3130f92a4379a71ec929ae99e5a9b0d63b9bd3fe90b7305a79b86ed9efe1ddab)
+the PC runs sha256:8a5b92700311065208d8b1c24e4fd80da1ccf450d17b521e357b0099a6f374c7: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
+cowsay-3.8.4-6.fc45.noarch
+  perl-File-Find-1.44-527.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | older | 0.9.0)
++++ ok: the newer version: no service is started again and again
+the newer version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the newer version (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:811e2bc785267543b3ecbfc6b65ac9c75ad30fee705e5ae9eb0506a8ea7fe812 greenboot_next_deployment_id=811e2bc785267543b3ecbfc6b65ac9c75ad30fee705e5ae9eb0506a8ea7fe812 boot_counter=4)
++++ ok: tgos status: exit 3
+Connection 'lab-net' (116ec7de-e6af-4a10-9e5e-579cab4c1a55) successfully added.
++++ ok: a new password, an account and a network are there: ['1001', 'network', '39baab221f41']
++++ ok: the second line of the boot menu is picked (['second entry chosen', 'login'])
++++ ok: it is "older", for this one start: good | *older
++++ ok: the older version has none of them: ['no', 'account', 'no', 'network', 'cdbcae15105d']
+uupd.service: exit 0
++++ ok: the daily update ran to its end: exit 0
++++ ok: the update "good" is not loaded (good | *older)
+TGOS said: no update was looked for: version 45.20261221-tgos.0.9.0 (registry.tgos.lab:5000/tgos:edge-cases, sha256:8a5b92700311) was picked in the boot menu, and 45.20261221-tgos.0.9.1 (registry.tgos.lab:5000/tgos:edge-cases, sha256:0eb370bfbacc) starts next. An update from here would take that one's place with the settings of this one, and what was changed there (a password, an account, a Wi-Fi network) would be gone. Updates go on when that one runs again. In this one they go on after 7 days on which one waited.
+{"output": "Updates wait for a restart, because an update from this version would lose the settings that you changed in the one that starts next. Restart the PC: after seven days of waiting updates go on, and those settings are lost."}
++++ ok: the page Updates says why: 'Updates wait for a restart, because an update from this version would lose the settings that you changed in the one that starts next. Restart the PC: after seven days of waiting updates go on, and those settings are lost.'
++++ ok: the next start: no service is started again and again
+the next start: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:811e2bc785267543b3ecbfc6b65ac9c75ad30fee705e5ae9eb0506a8ea7fe812 greenboot_next_deployment_id=811e2bc785267543b3ecbfc6b65ac9c75ad30fee705e5ae9eb0506a8ea7fe812 boot_counter=4)
++++ ok: after the daily update found nothing newer: the password, the account and the network are there: ['1001', 'network', '39baab221f41']
++++ ok: the second line of the boot menu is picked (['second entry chosen', 'login'])
++++ ok: it is "older", for this one start: good | *older
+uupd.service: exit 0
++++ ok: the daily update ran to its end: exit 0
++++ ok: the update "kernel" is not loaded (good | *older)
+TGOS said: no update was looked for: version 45.20261221-tgos.0.9.0 (registry.tgos.lab:5000/tgos:edge-cases, sha256:8a5b92700311) was picked in the boot menu, and 45.20261221-tgos.0.9.1 (registry.tgos.lab:5000/tgos:edge-cases, sha256:0eb370bfbacc) starts next. An update from here would take that one's place with the settings of this one, and what was changed there (a password, an account, a Wi-Fi network) would be gone. Updates go on when that one runs again. In this one they go on after 7 days on which one waited.
+{"output": "Updates wait for a restart, because an update from this version would lose the settings that you changed in the one that starts next. Restart the PC: after seven days of waiting updates go on, and those settings are lost."}
++++ ok: the page Updates says why: 'Updates wait for a restart, because an update from this version would lose the settings that you changed in the one that starts next. Restart the PC: after seven days of waiting updates go on, and those settings are lost.'
++++ ok: the next start, with a newer version out: no service is started again and again
+the next start, with a newer version out: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start, with a newer version out (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:811e2bc785267543b3ecbfc6b65ac9c75ad30fee705e5ae9eb0506a8ea7fe812 greenboot_next_deployment_id=811e2bc785267543b3ecbfc6b65ac9c75ad30fee705e5ae9eb0506a8ea7fe812 boot_counter=4)
++++ ok: after a daily update that had to wait: the password, the account and the network are there: ['1001', 'network', '39baab221f41']
+uupd.service: exit 0
++++ ok: the update "kernel" is loaded (+kernel | *good | older)
++++ ok: the update, loaded by the version that has the settings: no service is started again and again
+the update, loaded by the version that has the settings: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update, loaded by the version that has the settings (boot menu: *kernel | good; check passed: True; grubenv: boot_success=0 tgos_counted=running:6f5af871730d9f4749de0adf4e9178c476bc37ad1c8ccc31588a9337ee34b667 greenboot_next_deployment_id=6f5af871730d9f4749de0adf4e9178c476bc37ad1c8ccc31588a9337ee34b667 boot_counter=4)
++++ ok: after that update: the password, the account and the network are there: ['1001', 'network', '39baab221f41']
++++ ok: the package cowsay is there too
+RESULT: PASS (27 checks passed, 0 failed)

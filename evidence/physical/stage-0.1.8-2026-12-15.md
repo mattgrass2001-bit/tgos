@@ -27,7 +27,7 @@ to `tgos.mode=protected`). They also hold the two `amdgpu` arguments of the depl
 
 **Then, at 13:58 UTC:** `sudo rpm-ostree kargs --deploy-index=0 --delete=amdgpu.runpm=0`, which made the staged deployment again
 from the staged 0.1.8 with that one argument less (0.1.8 has its own fix for the dark screen, D-055, which needs runtime power
-management). Checked afterwards: index 0 is still staged, `45.20261207-tgos.0.1.8`, digest `sha256:f02beaea...`; its kernel
+management). Checked afterward: index 0 is still staged, `45.20261207-tgos.0.1.8`, digest `sha256:f02beaea...`; its kernel
 arguments hold the fifteen protected ones and `amdgpu.ppfeaturemask=0xFFF7FFFF`, and no `amdgpu.runpm=0`; index 1 is the running
 0.1.7 (digest `sha256:2f3b5121...`) with no `amdgpu` argument, as before. Undo: `sudo rpm-ostree kargs --deploy-index=0
 --append=amdgpu.runpm=0`.

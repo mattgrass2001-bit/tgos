@@ -232,7 +232,7 @@ masks a unit for this boot ... (initrd form) - not allowed on the protected entr
 
 **A layered package after the migration** (`rpm-ostree install -y cowsay`, as in E-200, from the protected start;
 [layered-install.txt](c/layered-install.txt)): it worked, exit 0 after 649 s, "Staging deployment...done"; no "Operation not
-permitted". The layered deployment's `.ostree.cfs` has fs-verity, and so does every object afterwards (172,289 `.file`). Its protected
+permitted". The layered deployment's `.ostree.cfs` has fs-verity, and so does every object afterward (172,289 `.file`). Its protected
 start ([layered-protected.txt](c/layered-protected.txt), [layered-collect-boot.txt](c/layered-collect-boot.txt)) mounts `/` with
 `verity=require`, `cowsay-3.8.4-6.fc45` is installed, and PCR 11's word names the layered deployment's own image
 (`cfs-sha256:d37295b108c1...`, the booted `.ostree.cfs`), between `enter-initrd` and `leave-initrd`; the replay equals PCR 11. `dev`'s
@@ -255,7 +255,7 @@ All VIRTUAL, one VM (`tgos-dev`; step 9 a new VM, `e231-iso`), one run of each c
 
 - **Question 3 (migration):** the image has no `fsverity` program and the repository does not do it by itself, but ostree's own
   `ex-integrity.fsverity=maybe` and `ostree admin post-copy` do it (case B), once if the setting is kept. Without the migration the
-  first protected start does not come up (case A); with it, it does (step 5). A layered package works afterwards (case C).
+  first protected start does not come up (case A); with it, it does (step 5). A layered package works afterward (case C).
 - **Question 2 (one digest per image):** for the prototype d1476ef, a fresh `bootc install-to-filesystem` (not started) and the updated
   VM have the same `.ostree.cfs` (step 6); for PR 167's head c4ebea4, an ISO install (step 9, VIRTUAL, one run) and the update from
   0.1.8 (step 8b) have the same `.ostree.cfs` (`c7268343...`), although their commits differ. CI computing the digest was not tried.

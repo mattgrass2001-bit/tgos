@@ -1,0 +1,303 @@
+#!/usr/bin/python3 -I
+"""Gives an account that was made before TGOS had its own look the floating bar and the new picture, once, and every account the short menu of the desktop.
+
+Plasma applies a look's colors, icons and fonts to an old account by itself, but never its panel, and arranges a new one with the look's own script. plasma-workspace/env/tgos-look.sh runs this before the
+desktop starts, because Plasma's own update scripts cannot do it: a part that they take out of a panel leaves the panel invisible until the next start.
+Only a bar in the shape that KDE gave it becomes the floating bar. Whatever a person arranged stays: another number of panels, another edge, height, length or
+place, a spacer, another global theme, a lock. Such a bar gets one part more, the status panel beside its tray, because the tray's own signs for the network,
+the sound and the battery are not in this version. The files as they were are kept beside the new ones.
+"""
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+START = {"org.kde.plasma.kickoff", "org.kde.plasma.kicker", "org.kde.plasma.kickerdash"}
+TASKS = {"org.kde.plasma.icontasks", "org.kde.plasma.taskmanager"}
+SEPARATOR, DESKTOP = "org.kde.plasma.marginsseparator", "org.kde.plasma.showdesktop"
+SPACER, CLOCK, BOTTOM = "org.kde.plasma.panelspacer", "org.kde.plasma.digitalclock", "4"
+TRAY, STATUS = "org.kde.plasma.systemtray", "org.kde.plasma.volume"          # the status panel stands in the place of KDE's volume control
+GONE = {f"org.kde.plasma.{name}" for name in ("networkmanagement", "bluetooth", "battery", "brightness")}      # the status panel shows what they did
+OLD_PICTURES = re.compile(r"(file://)?/usr/share/(wallpapers/convergence|backgrounds/default)[^/]*")
+NEW_PICTURE = "/usr/share/wallpapers/TGOS/"
+DATES = (r"en_US", "ddd MMM d"), (r"ja", "M月d日(ddd)"), (r"zh", "M月d日 ddd"), (r"ko", "M월 d일 (ddd)"), (r"hu", "MMM d., ddd"), (r"", "ddd d MMM")
+LOOK = "[KDE]", "LookAndFeelPackage"
+
+
+class Settings:
+    """A KDE settings file: groups in their order, each with its lines. Whatever is not changed is written back as it was."""
+
+    def __init__(self, text):
+        self.groups = [("", [])]
+        for line in text.removesuffix("\n").split("\n"):              # and no other sign that Python takes for the end of a line
+            if line.startswith("["):
+                self.groups.append((line.rstrip(), []))
+            else:
+                self.groups[-1][1].append(line)
+
+    def text(self):
+        return "\n".join(line for head, lines in self.groups for line in ([head] if head else []) + lines) + "\n"
+
+    def get(self, head, key, default=""):
+        for name, lines in self.groups:
+            if name == head:
+                for line in lines:
+                    if line.partition("=")[0].strip() == key:
+                        return line.partition("=")[2].strip()
+        return default
+
+    def put(self, head, key, value):
+        lines = next((lines for name, lines in self.groups if name == head), None)
+        if lines is None:
+            lines = []
+            if self.groups[-1][1] and self.groups[-1][1][-1].strip():
+                self.groups[-1][1].append("")
+            self.groups.append((head, lines))
+        for i, line in enumerate(lines):
+            if line.partition("=")[0].strip() == key:
+                lines[i] = f"{key}={value}"
+                return
+        end = len(lines)
+        while end and not lines[end - 1].strip():
+            end -= 1
+        lines.insert(end, f"{key}={value}")
+
+    def drop(self, head):
+        """Takes a group out, with every group below it."""
+        self.groups = [g for g in self.groups if not g[0].startswith(head)]
+
+
+def usual_height(thickness: str, letters: float) -> bool:
+    """Whether KDE chose this height for a new panel. It follows the size of the letters: 44 or 46 with 10 points, about 4 to 5 times the size with others. 52 is the
+    floating bar's own: a first try that was cut off has written it."""
+    if letters == 10:
+        return thickness in ("", "44", "46", "52")
+    return not thickness or thickness.isdecimal() and 3.8 * letters <= int(thickness) <= 5.4 * letters
+
+
+class Panels:
+    """What the settings file says of the desktop's panels."""
+
+    def __init__(self, desktop: Settings):
+        self.desktop = desktop
+        kinds = {m[1]: desktop.get(head, "plugin") for head, _ in desktop.groups if (m := re.fullmatch(r"\[Containments\]\[(\d+)\]", head))}
+        self.numbers = [n for n, kind in kinds.items() if kind in ("org.kde.panel", "org.kde.plasma.panel")]
+
+    def parts(self, number: str) -> tuple[dict[int, str], list[int]]:
+        """The parts of a panel by their numbers, and the numbers in the order of the panel."""
+        panel = f"[Containments][{number}]"
+        parts = {int(m[1]): self.desktop.get(head, "plugin") for head, _ in self.desktop.groups if (m := re.fullmatch(re.escape(panel) + r"\[Applets\]\[(\d+)\]", head))}
+        saved = [int(n) for n in self.desktop.get(panel + "[General]", "AppletOrder").split(";") if re.fullmatch("[0-9]+", n)]
+        return parts, [n for n in saved if n in parts] + sorted(n for n in parts if n not in saved)
+
+    def add(self, number: str, kind: str) -> int:
+        # numbers are given out once for all panels and parts together, those inside the system tray too
+        new = max(int(n) for head, _ in self.desktop.groups for n in re.findall(r"\[(?:Containments|Applets)\]\[(\d+)\]", head)) + 1
+        self.desktop.put(f"[Containments][{number}][Applets][{new}]", "immutability", "1")
+        self.desktop.put(f"[Containments][{number}][Applets][{new}]", "plugin", kind)
+        return new
+
+    def put(self, number: str, order: list[int]) -> None:
+        self.desktop.put(f"[Containments][{number}][General]", "AppletOrder", ";".join(map(str, order)))
+
+
+def without_the_gone(desktop: Settings) -> bool:
+    """KDE has the parts that the status panel replaces inside the tray, which leaves them out by itself. One that somebody put into a bar or on the desktop would be an empty square.
+    With neither a tray nor the status panel anywhere, the first of them becomes the status panel: nobody loses the one place where they choose a network."""
+    changed = False
+    alone = not any(desktop.get(head, "plugin") in (TRAY, STATUS) for head, _ in desktop.groups)
+    trays = {n for head, _ in desktop.groups if desktop.get(head, "plugin") == "org.kde.plasma.private.systemtray" for n in re.findall(r"^\[Containments\]\[(\d+)\]$", head)}
+    for head, _ in list(desktop.groups):
+        place = re.fullmatch(r"(\[Containments\]\[(\d+)\])\[Applets\]\[(\d+)\]", head)
+        if not place or place[2] in trays or desktop.get(head, "plugin") not in GONE:
+            continue
+        desktop.drop(head)
+        changed = True
+        if alone:
+            desktop.put(head, "immutability", "1")
+            desktop.put(head, "plugin", STATUS)
+            alone = False
+            continue
+        order = desktop.get(place[1] + "[General]", "AppletOrder").split(";")
+        if place[3] in order:
+            desktop.put(place[1] + "[General]", "AppletOrder", ";".join(n for n in order if n != place[3]))
+    return changed
+
+
+def status_panels(desktop: Settings) -> bool:
+    """Every panel with a system tray gets the status panel beside it."""
+    panels, changed = Panels(desktop), False
+    for number in panels.numbers:
+        parts, order = panels.parts(number)
+        tray = next((i for i, n in enumerate(order) if parts[n] == TRAY), None)
+        if tray is not None and STATUS not in parts.values():
+            order.insert(tray + 1, panels.add(number, STATUS))
+            panels.put(number, order)
+            changed = True
+    return changed
+
+
+def floating_bar(desktop: Settings, shell: Settings, date: str, letters: float) -> bool:
+    panels = Panels(desktop)
+    if len(panels.numbers) != 1 or desktop.get(f"[Containments][{panels.numbers[0]}]", "location") != BOTTOM:
+        return False
+    number = panels.numbers[0]
+    panel, view = f"[Containments][{number}]", f"[PlasmaViews][Panel {number}]"
+    # Plasma writes a length, a place or "floating" down only when somebody has changed them, and 132 is Qt's number for the middle
+    if (shell.get(view, "floating") not in ("", "1") or shell.get(view, "panelLengthMode") not in ("", "0") or shell.get(view, "alignment") not in ("", "132")
+            or not usual_height(shell.get(view + "[Defaults]", "thickness"), letters)):
+        return False
+    parts, order = panels.parts(number)
+    tasks = [n for n in order if parts[n] in TASKS]
+    if len(tasks) != 1 or any("panelspacer" in kind for kind in parts.values()) or not any(parts[n] in START for n in order[:order.index(tasks[0])]):
+        return False
+
+    # two parts of KDE's own panel that the bar does not need, where KDE put them and as KDE made them
+    own = {n for n in parts if any(head.startswith(f"{panel}[Applets][{n}][") for head, _ in desktop.groups)}
+    at = order.index(tasks[0])
+    for n in [n for n in order[at + 1:at + 2] if parts[n] == SEPARATOR] + [n for n in order[-1:] if parts[n] == DESKTOP and n not in own]:
+        desktop.drop(f"{panel}[Applets][{n}]")
+        order.remove(n)
+    order[at:at + 1] = [panels.add(number, SPACER), tasks[0], panels.add(number, SPACER)]
+    if STATUS not in parts.values():
+        # beside the tray, which had these signs until now; without one before the clock
+        order.insert(next((i + (parts.get(n) == TRAY) for kind in (TRAY, CLOCK) for i, n in enumerate(order) if parts.get(n) == kind), len(order)), panels.add(number, STATUS))
+    panels.put(number, order)
+    desktop.put(f"{panel}[Applets][{tasks[0]}][Configuration][General]", "fill", "false")
+
+    for n in order:
+        face = f"{panel}[Applets][{n}][Configuration][Appearance]"
+        if parts.get(n) == CLOCK and not any(desktop.get(face, key) for key in ("dateFormat", "dateDisplayFormat", "autoFontAndSize", "fontFamily")):
+            # somebody who reads large letters keeps the clock that is as large as the bar
+            size = {"autoFontAndSize": "false", "fontFamily": "Adwaita Sans", "fontSize": "10", "fontWeight": "400"} if letters == 10 else {}
+            for key, value in {**size, "dateDisplayFormat": "BesideTime", "dateFormat": "custom", "customDateFormat": date}.items():
+                desktop.put(face, key, value)
+
+    for key, value in ("floating", "1"), ("alignment", "132"), ("panelLengthMode", "0"):
+        shell.put(view, key, value)
+    if int(shell.get(view + "[Defaults]", "thickness") or 0) < 52:
+        shell.put(view + "[Defaults]", "thickness", "52")
+    return True
+
+
+def short_menu(desktop: Settings) -> bool:
+    """The desktop's own menu without locking and shutting down, which are in the start menu. Plasma reads its keys from this file alone. A person who wants them there turns
+    them on in the desktop's settings under Mouse Actions, and then the file has a word about it that counts."""
+    keys, changed = "[ActionPlugins][0]", False
+    if desktop.text().strip() and not any(re.fullmatch(r"\[(Containments|ActionPlugins)\]\[\d+\]", head) for head, _ in desktop.groups):
+        return False                                                 # not a file of Plasma's, or a broken one
+    if all(head != keys for head, _ in desktop.groups):              # Plasma takes its usual keys only while there is no such group
+        for key, value in ("MiddleButton;NoModifier", "org.kde.paste"), ("RightButton;NoModifier", "org.kde.contextmenu"):
+            desktop.put(keys, key, value)
+    elif desktop.get(keys, "RightButton;NoModifier") != "org.kde.contextmenu":
+        return False
+    for line in "_lock_screen", "_logout":
+        if not desktop.get(keys + "[RightButton;NoModifier]", line):
+            desktop.put(keys + "[RightButton;NoModifier]", line, "false")
+            changed = True
+    return changed
+
+
+def picture(desktop: Settings) -> bool:
+    changed = False
+    for head, _ in list(desktop.groups):
+        if re.fullmatch(r"\[Containments\]\[\d+\]\[Wallpaper\]\[org\.kde\.image\]\[General\]", head) and OLD_PICTURES.fullmatch(desktop.get(head, "Image")):
+            desktop.put(head, "Image", NEW_PICTURE)
+            changed = True
+    return changed
+
+
+def day(config: Path) -> str:
+    """How a date is written in the language that the person chose, or else in the system's."""
+    file = config / "plasma-localerc"
+    mine = Settings(file.read_bytes().decode(errors="replace") if file.is_file() else "")
+    names = "LC_ALL", "LC_TIME", "LANG"
+    language = next(filter(None, [mine.get("[Formats]", x) for x in names] + [os.environ.get(x) for x in names]), "")
+    return next(form for start, form in DATES if language.startswith(start))
+
+
+def automatic(settings: Settings) -> bool:
+    """An account that changes between light and dark by itself names its two looks only when they are not KDE's usual ones. Those stay, now that TGOS's are the usual ones."""
+    missing = [k for k in ("Light", "Dark") if not settings.get(LOOK[0], f"Default{k}LookAndFeel")]
+    if settings.get(LOOK[0], "AutomaticLookAndFeel") != "true" or not missing or not settings.get(*LOOK).startswith("org.kde.breeze"):
+        return False
+    for kind in missing:
+        settings.put(LOOK[0], f"Default{kind}LookAndFeel", {"Light": "org.kde.breeze.desktop", "Dark": "org.kde.breezedark.desktop"}[kind])
+    return True
+
+
+def shown_by_the_windows(windows: Settings) -> bool:
+    """Somebody who switched the list of Alt+Tab off sees the choice in the windows themselves, which KWin did without being told. TGOS's pictures do not want that, so it has to be told now."""
+    changed = False
+    for keys in "[TabBox]", "[TabBoxAlternative]":
+        if windows.get(keys, "ShowTabBox") == "false" and not windows.get(keys, "HighlightWindows"):
+            windows.put(keys, "HighlightWindows", "true")
+            changed = True
+    return changed
+
+
+def locked(files: list[Path], texts: list[str]) -> bool:
+    """Read-only, or with KDE's own mark for what may not be changed."""
+    return any(f.exists() and not os.access(f, os.W_OK) for f in files) or any("[$i]" in line for text in texts for line in text.split("\n"))
+
+
+def twice(settings: Settings) -> bool:
+    """KDE joins groups of one name and takes the last word of them. Somebody has written into this file by hand."""
+    names = [head for head, _ in settings.groups]
+    return len(names) != len(set(names))
+
+
+def written(file: Path, text: str) -> None:
+    with open(file, "w", encoding="utf-8", errors="surrogateescape", newline="") as out:
+        out.write(text)
+        out.flush()
+        os.fsync(out.fileno())
+
+
+def main(config: Path, system: Path = Path("/etc/xdg")) -> str:
+    """What it did, in one line for the journal."""
+    # a file that is a link to another place, as in a folder of settings that somebody keeps elsewhere, stays one
+    files = [Path(os.path.realpath(config / name)) for name in ("plasmashellrc", "plasma-org.kde.plasma.desktop-appletsrc", "kdeglobals", "kwinrc")]
+    # the last one is there for Alt+Tab alone: one that nobody can read, as after a command with root's rights, must not cost the bar
+    before = [f.read_bytes().decode(errors="surrogateescape") if f.is_file() and (f != files[3] or os.access(f, os.R_OK)) else "" for f in files]
+    shell, desktop, mine, windows = map(Settings, before)
+    if locked(files[:2], before[:2]) or twice(shell) or twice(desktop):
+        return "left alone: the arrangement is locked or was written by hand"
+    usual = system / "kdeglobals"
+    look = mine.get(*LOOK) or Settings(usual.read_text(errors="replace") if usual.is_file() else "").get(*LOOK)
+    size = (mine.get("[General]", "font").split(",") + [""])[1]
+    letters = float(size) if re.fullmatch(r"\d{1,3}(\.\d+)?", size) and float(size) > 0 else 10
+    ours = look.startswith("org.tgos.")
+    gone = without_the_gone(desktop)
+    bar = ours and floating_bar(desktop, shell, day(config), letters)
+    new_picture = ours and picture(desktop)
+    menu = ours and short_menu(desktop)
+    status = not bar and status_panels(desktop)
+    pair = not (locked(files[2:3], before[2:3]) or twice(mine)) and automatic(mine)
+    light = not (locked(files[3:], before[3:]) or twice(windows)) and shown_by_the_windows(windows)
+    ready = []
+    try:
+        for file, old, now, changed in zip(files, before, (shell, desktop, mine, windows), (bar, bar or new_picture or status or gone or menu, pair, light)):
+            if changed:
+                fresh, kept = (file.with_name(file.name + end) for end in (".new", ".before-tgos-look"))
+                ready.append((fresh, file))
+                written(fresh, now.text())
+                fresh.chmod(file.stat().st_mode & 0o777 if file.exists() else 0o600)
+                if file.exists() and not kept.exists():             # the first copy is the one from before the look
+                    part = file.with_name(file.name + ".part")
+                    ready.append((part, kept))
+                    written(part, old)
+                    shutil.copymode(file, part)
+    except OSError:                                  # a full disk: no file is touched, or the panel and its settings would not fit together
+        for fresh, _ in ready:
+            fresh.unlink(missing_ok=True)
+        raise
+    # the kept copies first; the arrangement last, because a second try after a cut finds its work in it
+    for fresh, file in sorted(ready, key=lambda x: (not x[1].name.endswith(".before-tgos-look"), files.index(x[1]) if x[1] in files else 0)):
+        os.replace(fresh, file)
+    return ", ".join(word for word, done in (("the floating bar", bar), ("the status panel beside the tray", status), ("without KDE's own parts for what the status panel shows", gone), ("the new picture", new_picture), ("the desktop's short menu", menu), ("Breeze for light and dark", pair), ("Alt+Tab without a list", light)) if done) or "nothing to change"
+
+
+if __name__ == "__main__":
+    print("the look for this account:", main(Path(sys.argv[1])))

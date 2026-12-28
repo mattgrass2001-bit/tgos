@@ -27,6 +27,7 @@ import tempfile
 from pathlib import Path
 
 from . import bootentries as be
+from . import others
 
 GRUBENV_REL = Path("grub2/grubenv")
 SIGNATURE = b"# GRUB Environment Block\n"
@@ -96,7 +97,7 @@ def grubenv_path(boot: Path = be.BOOT) -> Path:
 
 
 def read_grubenv(path: Path) -> dict[str, str]:
-    """A damaged block, as after a power cut while it was written, is empty for GRUB, and so it is here: the next write_grubenv makes a whole one of it, as
+    """A damaged block, as after a power loss while it was written, is empty for GRUB, and so it is here: the next write_grubenv makes a whole one of it, as
     tgos-failed-updates does at every start (D-176)."""
     try:
         data = path.read_bytes()
@@ -321,9 +322,13 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--sysroot", default=str(be.SYSROOT), help=argparse.SUPPRESS)
     p.add_argument("--boot-sync", action="store_true",
                    help="(used by tgos-bootentries.service) clear a one-shot selection GRUB could not clear")
+    p.add_argument("--ask-first", action="store_true",
+                   help="(used by ujust tgos-mode) ask before a restart if somebody else is still logged in; exit code 1: don't restart")
 
 
 def cli_main(args) -> int:
+    if args.ask_first:
+        return others.ask_first()
     boot, sysroot = Path(args.boot), Path(args.sysroot)
     try:
         if args.boot_sync:

@@ -106,7 +106,7 @@ def _has_german() -> bool:
 
 @pytest.mark.skipif(not _has_german(), reason="no German messages on this machine (glibc-langpack-de)")
 def test_the_self_test_understands_the_kernel_in_every_language():
-    """Runs the script's own first lines and its own judgement around a write that the kernel refuses with EACCES, also for root."""
+    """Runs the script's own first lines and its own judgment around a write that the kernel refuses with EACCES, also for root."""
     src = HARDENING.read_text(encoding="utf-8")
     head = src[:src.index('mkdir -p -m 0755 "$STATE_DIR"')]
     start = src.index('case "$st_write" in')

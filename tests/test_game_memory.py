@@ -860,7 +860,7 @@ def test_kdes_files_count_without_its_shared_memory(pc):
 
 
 def test_a_limit_is_whole_pages(pc):
-    """The kernel rounds it. With another number in the mark than in the file the limit would count as somebody else's and stay for ever."""
+    """The kernel rounds it. With another number in the mark than in the file the limit would count as somebody else's and stay forever."""
     s = Shortage(pc, packed=0.37, swap_free=1.0123); s.until_a_limit()
     values = [s.limit(HOG), s.limit(HOG, "memory.swap.max")]
     assert [int(x) % 4096 for x in values] == [0, 0] and os.getxattr(pc.apps / HOG, pc.m.CAPPED).decode().split() == values
@@ -919,7 +919,7 @@ def test_the_limit_goes_away(pc, capsys, change, said):
         assert s.limit(HOG) != "max"
         s.steps(1)
     assert (s.limit(HOG), s.limit(HOG, "memory.swap.max"), s.marked(HOG)) == ("max", "max", False)
-    assert capsys.readouterr().out == f"{HOG} has no limit any more: {said}\n"
+    assert capsys.readouterr().out == f"{HOG} has no limit anymore: {said}\n"
 
 
 def test_an_app_that_has_ended_at_its_limit_is_no_news(pc, capsys):
@@ -1078,7 +1078,7 @@ def test_the_file_itself_runs_and_hands_its_result_to_systemd(words, code, said)
 
 @pytest.mark.parametrize("when, value, after", [("pre", "0", "max"), ("post", "0", "0"), ("pre", "max", "max"), ("pre", "1048576", "1048576")])
 def test_before_the_pc_sleeps_the_games_may_go_into_the_swap(tmp_path, when, value, after):
-    """amdgpu moves the card's memory into the main memory first. Afterwards the program itself takes it back."""
+    """amdgpu moves the card's memory into the main memory first. Afterward the program itself takes it back."""
     for name in (GAME, BROWSER):
         (tmp_path / APPS / name).mkdir(parents=True)
         (tmp_path / APPS / name / "memory.swap.max").write_text(value + "\n")

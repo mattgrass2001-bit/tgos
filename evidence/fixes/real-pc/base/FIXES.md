@@ -104,7 +104,7 @@ a second. Without the six new entries it stops at those six rules.
   version is where a false stop would show**: a rule of Bazzite or of a package with `GROUP`, `OWNER`, `RUN`, `PROGRAM` or `IMPORT{program}` on an input,
   hidraw or misc node, a `uaccess` rule whose condition now counts as all products, a `c`, `b` or `C` line in tmpfiles.d, or a Fedora text of the six new
   `KNOWN` rules that differs from systemd's. Each would stop the build with the file and line, and a person reads it and adds it to `KNOWN` or replaces it.
-- Still not modelled, and so not stopped when it matters: what an `IMPORT{program}` prints (such a rule is a stop itself unless it is in `KNOWN`, as
+- Still not modeled, and so not stopped when it matters: what an `IMPORT{program}` prints (such a rule is a stop itself unless it is in `KNOWN`, as
   `fido_id` is), a static node named through a link that `SYMLINK+=` makes (any name that is not a plain `/dev` path is a stop), and how udev reads a value
   with `\` in a pattern without `*?[` (udev compares it as plain text; the check matches it with `fnmatch`, which can only find more).
 
@@ -241,7 +241,7 @@ From the part's [report](REPORT.md#needs-from-others-documents-lab-scripts-relea
 | `.github/scripts/build-in-container.sh`, line 2 | Done, the comment only, with the proposed words |
 | `docs/requirements-matrix.md`, lines 208 and 257 | Done, `docs/requirements-matrix.md:208` ("not yet run on GitHub" kept) and `:257` ("up to 0.1.7") |
 | DEVELOPMENT.md, a new row | Done: E-074 (the part's work, narrowed as this file proposes), E-078 (this file) |
-| DEVELOPMENT.md, the list in section 6 (then lines 324-328) | Not done: section 6 is a record of 2026-12-11 that "is not updated any more" (`DEVELOPMENT.md:240`) |
+| DEVELOPMENT.md, the list in section 6 (then lines 324-328) | Not done: section 6 is a record of 2026-12-11 that "is not updated anymore" (`DEVELOPMENT.md:240`) |
 | DEVELOPMENT.md line 57 (D-002) | Not done: D-002 records the decision of its day with the evidence of its day; the base of 0.1.8 is in `lab/bases.sh` and in E-074 |
 | `packaging/dashboard/README.md`, line 44 | Done, `packaging/dashboard/README.md:45-47`, with `builds/dashboard-needs.txt` (no window opened) |
 | `docs/architecture.md`, lines 59, 63 and 504 (the old base and kernel) | At the release; section 2 got the signature rule now, `docs/architecture.md:77-79` (not yet run on GitHub) |
@@ -288,7 +288,7 @@ cut-off part held. That `udev 262` refuses to set `DEVNAME` itself was not check
 
 The push of `dev` at `37794b8` (the merge of PR 15, run 49467217317) stopped at `udev-check.py` again, and printed the whole list:
 433 rules in 10 files, the same in both jobs ([github-build-2026-12-15-2.txt](github-build-2026-12-15-2.txt)). The rules that remove a
-node and the CUPS lines no longer showed. What changed afterwards:
+node and the CUPS lines no longer showed. What changed afterward:
 
 - 415 rules of `40-usb_modeswitch.rules` ask `ATTR{idVendor}`, an attribute of the USB device itself, and 2 of `80-gpu-reset.rules` ask
   `ENV{DEVNAME}=="/dev/dri/card0"`. For real hardware the check answered "maybe" to every such question. It now answers exactly: the
@@ -327,5 +327,5 @@ all pass after. Whole suite as given in the pull request. The real base is tried
 The push of `dev` at `da185ea` (run 49473766834; PR 16 and PRs 18 and 19 of two other lines of work) passed both build jobs, `tgos` and
 `tgos-nvidia`: `udev-check.py` and `rollback-check.py` let the real base through. In both jobs the step of `base-rule.sh` printed
 "a foreign key is refused" and "this machine loads only images that Universal Blue has signed". The job that publishes the developer
-build was cancelled by the next push to `dev` (PR 20, `f049155`), so nothing of this run was published. `da185ea` is the commit of the
+build was canceled by the next push to `dev` (PR 20, `f049155`), so nothing of this run was published. `da185ea` is the commit of the
 0.1.8 release run, pinned as the branch `release/0.1.8-candidate`.

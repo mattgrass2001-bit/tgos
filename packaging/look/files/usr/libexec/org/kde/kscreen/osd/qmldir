@@ -1,0 +1,3 @@
+# KDE's program for the choice of screens (/usr/libexec/kscreen_osd_service) has its own QML files inside. Qt looks in the folder of a program first, so this one stands before them
+module org.kde.kscreen.osd
+OsdSelector 254.0 OsdSelector.qml

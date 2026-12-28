@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "TGOS"
+            }
+        ],
+        "Description": "One floating bar, glass and quiet colors",
+        "Id": "org.tgos.light.desktop",
+        "License": "Apache-2.0",
+        "Name": "TGOS light",
+        "Version": "1.0"
+    },
+    "X-Plasma-MainScript": "defaults"
+}

@@ -267,7 +267,7 @@ def test_verifier9_result_names_the_tpm_the_challenge_and_an_expiry(tmp_path):
     sess = _session(v, tpm, challenge=_b64(challenge))
     secret = tpm.activate_credential(base64.b64decode(sess["credential"]))
     # a quote over a nonce WITHOUT the relying party's challenge is not accepted for this session (refused, unsigned;
-    # the session stays open, so the correct quote is still accepted afterwards)
+    # the session stays open, so the correct quote is still accepted afterward)
     with pytest.raises(service.VerifierError, match="nonce"):
         v.appraise(sess["session_id"], _evidence(tpm, sess["session_id"], derive_nonce(sess["session_id"], secret)))
     r = v.appraise(sess["session_id"], _evidence(tpm, sess["session_id"],
@@ -399,7 +399,7 @@ def test_agent7_only_results_for_this_session_and_the_pinned_key_are_accepted():
         agent.check_result(tampered, "s1", None)
     with pytest.raises(agent.AgentError):
         agent.check_result({"error": "x"}, "s1", None)
-    # Without a pinned key a re-signed forgery is only labelled; it is never 'authenticated'.
+    # Without a pinned key a re-signed forgery is only labeled; it is never 'authenticated'.
     assert agent.check_result(forged, "s1", None) == "unauthenticated"
 
 

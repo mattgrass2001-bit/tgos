@@ -1,0 +1,9 @@
+# Only in the sign-in screen's own account. Without it the screen stays black after an error of the sign-in program or of its KWin, or waits forever, until somebody turns the PC off
+[Unit]
+Description=Start the sign-in screen anew
+ConditionUser=plasmalogin
+# as often as it takes: a graphics driver that comes late can stop KWin for many seconds
+StartLimitIntervalSec=0
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/sign-in-again

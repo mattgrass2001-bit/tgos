@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/LayoutTemplate",
+    "KPlugin": {
+        "Description": "Start on the left, programs in the middle, status and time on the right",
+        "Id": "org.tgos.bar",
+        "License": "Apache-2.0",
+        "Name": "TGOS Bar"
+    },
+    "X-Plasma-ContainmentCategories": [
+        "panel"
+    ],
+    "X-Plasma-Shell": "plasmashell"
+}

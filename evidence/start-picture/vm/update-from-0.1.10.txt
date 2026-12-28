@@ -1,0 +1,146 @@
+an-old-version-takes-the-newest: cases 2.6, 11.1. VIRTUAL. 2026-12-25 03:49:52Z, seed 1798169316, 43b30afb27d28b01dc08743094674d31c3f6f76b, localhost/tgos:new (id 166f3ba6d40c5fa796ca9862339cad297b8713c09c969633c3dfe87dc03e8f7e) after localhost/tgos:pc (id 554b39e93eb56c173f72dd2bc8a72e636f9e710081c32764e044cd09d42f426a)
+the PC runs sha256:845a79959c8583da6201226f28299d7c031b4077762d22d2a9ffef6d2d710d94: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 release on Bazzite Stable (F45.20261221)
++++ ok: the clock chip says 2001-01-01, the system Thu Nov  5 00:00:17 UTC 2026; {
+  "name": "TGOS",
+  "tgos_version": "0.1.10",
+  "image_version": "45.20261221-tgos.0.1.10",
+  "build_id": "release",
+  "base_image": "ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c",
+  "base_name": "Bazzite",
+  "base_version": "45.20261221",
+  "base_variant": "KDE",
+  "fedora_version": "45",
+  "variant": "desktop",
+  "update_source": "ghcr.io/mattgrass2001-bit/tgos:stable"
+}
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | 0.1.10)
++++ ok: straight to the newest, with the clock in 2001: no service is started again and again
+straight to the newest, with the clock in 2001: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: straight to the newest, with the clock in 2001 (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:e67ae7c916e23b7629d3e954a76dca1bccfaa5be6c416f3eda391b705ec5680c greenboot_next_deployment_id=sha256:e67ae7c916e23b7629d3e954a76dca1bccfaa5be6c416f3eda391b705ec5680c boot_counter=4)
++++ ok: the right time again: no service is started again and again
+the right time again: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the right time again (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:e67ae7c916e23b7629d3e954a76dca1bccfaa5be6c416f3eda391b705ec5680c greenboot_next_deployment_id=sha256:e67ae7c916e23b7629d3e954a76dca1bccfaa5be6c416f3eda391b705ec5680c boot_counter=4)
++++ ok: tgos status: exit 3
+total 4
+drwxr-xr-x. 1 root root 116 Nov  5 00:00 .
+drwxr-xr-x. 1 root root 786 Dec 25 03:24 ..
+drwxr-xr-x. 1 root root   0 Dec 25 03:24 attestation
+drwxr-xr-x. 1 root root  34 Dec 25 03:56 crash
+-rw-r--r--. 1 root root 154 Nov  5 00:00 last-start.json
+-rw-r--r--. 1 root root   0 Nov  5 00:00 mainboard-bus-asked
+drwxr-xr-x. 1 root root   0 Nov  5 00:00 problems
+* default 86ce605457bd0afee83f1b5c8c7efea73d214a28ffc494399aa5941563cd45ba.0
+    origin: <unknown origin type>
+  default 1218ac57017008cfbf19b7cacf4e9072d90b432e4770bef27e2b521ba187f1bd.0 (rollback)
+    origin: <unknown origin type>
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | before)
++++ ok: the next update stopped at each of its four starts (['stopped', 'stopped', 'stopped', 'stopped', 'login'])
++++ ok: after an update that never starts: no service is started again and again
+after an update that never starts: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after an update that never starts (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:951a0aef6832eac4f6a006156b75bc1e330ea01ca1f5b800dd1b95e609776c83 tgos_left=sha256:951a0aef6832eac4f6a006156b75bc1e330ea01ca1f5b800dd1b95e609776c83)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | hang)
++++ ok: and the one after it: no service is started again and again
+and the one after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and the one after it (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:da1986422b67bcbdbae4c80fd325faec947b6a61b14bc9d90577566a88bf98da tgos_left=sha256:951a0aef6832eac4f6a006156b75bc1e330ea01ca1f5b800dd1b95e609776c83 greenboot_next_deployment_id=sha256:da1986422b67bcbdbae4c80fd325faec947b6a61b14bc9d90577566a88bf98da boot_counter=4)
+RESULT: PASS (14 checks passed, 0 failed)
+
+the-way-back-and-a-game-that-asks-for-more: cases 13.1, D-131, D-176. VIRTUAL. 2026-12-25 04:07:33Z, seed 1798169316, 43b30afb27d28b01dc08743094674d31c3f6f76b, localhost/tgos:new (id 166f3ba6d40c5fa796ca9862339cad297b8713c09c969633c3dfe87dc03e8f7e) after localhost/tgos:pc (id 554b39e93eb56c173f72dd2bc8a72e636f9e710081c32764e044cd09d42f426a)
+the PC runs sha256:845a79959c8583da6201226f28299d7c031b4077762d22d2a9ffef6d2d710d94: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 release on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | 0.1.10)
++++ ok: the newer version: no service is started again and again
+the newer version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the newer version (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:e67ae7c916e23b7629d3e954a76dca1bccfaa5be6c416f3eda391b705ec5680c greenboot_next_deployment_id=sha256:e67ae7c916e23b7629d3e954a76dca1bccfaa5be6c416f3eda391b705ec5680c boot_counter=4)
++++ ok: the version's own list names its initrd (image build 45.20261221-tgos.0.9.0)
++++ ok: with the newer version: the system says that it is TGOS 0.9.0 with the kernel 7.3.9-ogc1.1.fc45.x86_64
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #94, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (image build 45.20261221-tgos.0.9.0, 0.9.0), as published in boot-files.json (9 entries, SHA-256 d907d054dd75a3b8...).
++++ ok: with the newer version: the PC meets every requirement: exit 3, met_on_virtual_tpm, failing: []
++++ ok: with the newer version: the key proof is certified
++++ ok: with the newer version: the signed result names the kernel that runs and its release: 7.3.9-ogc1.1.fc45.x86_64, ['image build 45.20261221-tgos.0.9.0', '0.9.0']
++++ ok: with the newer version: for the verifier it is the same PC as at first: {'5374672f711c8ce4fbf0dfaad7eecde6'}
++++ ok: with the newer version: the game that asks for 0.9.0 says yes: exit 0, signature valid (pinned verifier key); challenge as expected; required: the kernel and initrd of 0.9.0 or later (K-10); valid until 2026-12-25 04:23:40 UTC (599 s left by this machine's clock); note: hardware_trust is 'virtual', and --require-min-release does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
++++ ok: with the newer version: the game that asks for 0.1.10 says yes: exit 0, signature valid (pinned verifier key); challenge as expected; required: the kernel and initrd of 0.1.10 or later (K-10); valid until 2026-12-25 04:23:40 UTC (599 s left by this machine's clock); note: hardware_trust is 'virtual', and --require-min-release does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
+You run version 45.20261221-tgos.0.9.0 (registry.tgos.lab:5000/tgos:edge-cases, sha256:e67ae7c916e2). The older version 45.20261221-tgos.0.1.10 (registry.tgos.lab:5000/tgos:edge-cases, sha256:845a79959c85) is in the boot menu.
+back makes 0.1.10 start from the next restart on, and updates do not load 0.9.0 again.
+Updates go on: the next version that is published is loaded as usual. Until then this PC doesn't have the fixes in 0.9.0. Your files in your home folder are not touched; system settings that changed since the update (a new password, a Wi-Fi network saved for all users) are as they were in 0.1.10.
+Keep 0.1.10 and skip 0.9.0? [y/N] y
+the next starts of sha256:845a79959c85 (the boot menu's first entry; sha256:e67ae7c916e2, which runs, was chosen in the boot menu, or `ujust tgos-updates back` made the other one the next start) are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+Done. Restart the computer now: 45.20261221-tgos.0.1.10 (registry.tgos.lab:5000/tgos:edge-cases, sha256:845a79959c85) starts.
+Updates don't load 45.20261221-tgos.0.9.0 (registry.tgos.lab:5000/tgos:edge-cases, sha256:e67ae7c916e2) again; the next new version is loaded as usual. To try it once more later, run in 0.1.10: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: the question whether to go back says before it what the older version lacks
++++ ok: the older version is the next start: exit 0, before | *older
++++ ok: and updates skip the one that was left on purpose: ["sha256:e67ae7c916e23b7629d3e954a76dca1bccfaa5be6c416f3eda391b705ec5680c"]
++++ ok: after the way back: no service is started again and again
+after the way back: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after the way back (boot menu: *before | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:845a79959c8583da6201226f28299d7c031b4077762d22d2a9ffef6d2d710d94 greenboot_next_deployment_id=sha256:845a79959c8583da6201226f28299d7c031b4077762d22d2a9ffef6d2d710d94 boot_counter=4)
+What updates do on this PC. Nothing is changed.
+Running: TGOS 0.1.10
+Updates follow: registry.tgos.lab:5000/tgos:edge-cases, which is not an address that TGOS publishes to; `ujust tgos-updates` brings the PC back to the tested versions.
+Nothing is loaded for the next start.
+Versions that updates skip:
+  - 0.9.0 (e67ae7c916e2), left with `ujust tgos-updates back` on 2026-12-25
+Daily update: switched off (uupd.timer is disabled); `sudo systemctl enable --now uupd.timer` turns it on again; no run since the PC started (`journalctl -u uupd.service` lists earlier ones).
+To change it: `ujust tgos-updates back`, `hold`, `dev`, `nvidia` or `desktop`, as section 6 of TGOS's guide "Installing, updating and recovering TGOS" says; `ujust tgos-updates` alone follows the tested versions again.
++++ ok: after the way back: the system says that it is TGOS 0.1.10 with the kernel 7.3.9-ogc1.1.fc45.x86_64
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #94, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (0.1.10), as published in boot-files.json (9 entries, SHA-256 d907d054dd75a3b8...).
++++ ok: after the way back: the PC meets every requirement: exit 3, met_on_virtual_tpm, failing: []
++++ ok: after the way back: the key proof is missing
++++ ok: after the way back: the signed result names the kernel that runs and its release: 7.3.9-ogc1.1.fc45.x86_64, ['0.1.10']
++++ ok: after the way back: for the verifier it is the same PC as at first: {'5374672f711c8ce4fbf0dfaad7eecde6'}
++++ ok: after the way back: the game that asks for 0.9.0 refuses, for the release and for nothing else: exit 1, signature valid (pinned key) but K-10 matched the kernel and initrd of 0.1.10, older than the required 0.9.0; signed verdict: met_on_virtual_tpm, hardware_trust: virtual
++++ ok: after the way back: the game that asks for 0.1.10 says yes: exit 0, signature valid (pinned verifier key); challenge as expected; required: the kernel and initrd of 0.1.10 or later (K-10); valid until 2026-12-25 04:24:46 UTC (599 s left by this machine's clock); note: subject.ek_pseudonym_bound is false (the verifier could not tie this pseudonym to the AK; the same TPM can have another pseudonym, or the AK is not shown to be in it); note: attestation_key.proof is 'missing', so it does not show that the key behind it is in the TPM; note: hardware_trust is 'virtual', and --require-min-release does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
++++ ok: tgos status: exit 3
++++ ok: the person has the version loaded that was left: exit 0, +older | *before | older, : ostree-image-signed:docker://registry.tgos.lab:5000/tgos:edge-cases
+  Version: 45.20261221-tgos.0.9.0
+  Digest: sha256:e67ae7c916e23b7629d3e954a76dca1bccfaa5be6c416f3eda391b705ec5680c
+Total new layers: 257   Size: 4.7 GB
+Removed layers:   2     Size: 267.5 MB
+Added layers:     1     Size: 284.2 MB
++++ ok: forward again: no service is started again and again
+forward again: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: forward again (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:e67ae7c916e23b7629d3e954a76dca1bccfaa5be6c416f3eda391b705ec5680c greenboot_next_deployment_id=sha256:e67ae7c916e23b7629d3e954a76dca1bccfaa5be6c416f3eda391b705ec5680c boot_counter=4)
++++ ok: updates skip it no more: []
++++ ok: forward again: the system says that it is TGOS 0.9.0 with the kernel 7.3.9-ogc1.1.fc45.x86_64
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #94, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (image build 45.20261221-tgos.0.9.0, 0.9.0), as published in boot-files.json (9 entries, SHA-256 d907d054dd75a3b8...).
++++ ok: forward again: the PC meets every requirement: exit 3, met_on_virtual_tpm, failing: []
++++ ok: forward again: the key proof is certified
++++ ok: forward again: the signed result names the kernel that runs and its release: 7.3.9-ogc1.1.fc45.x86_64, ['image build 45.20261221-tgos.0.9.0', '0.9.0']
++++ ok: forward again: for the verifier it is the same PC as at first: {'5374672f711c8ce4fbf0dfaad7eecde6'}
++++ ok: forward again: the game that asks for 0.9.0 says yes: exit 0, signature valid (pinned verifier key); challenge as expected; required: the kernel and initrd of 0.9.0 or later (K-10); valid until 2026-12-25 04:27:30 UTC (599 s left by this machine's clock); note: hardware_trust is 'virtual', and --require-min-release does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
++++ ok: forward again: the game that asks for 0.1.10 says yes: exit 0, signature valid (pinned verifier key); challenge as expected; required: the kernel and initrd of 0.1.10 or later (K-10); valid until 2026-12-25 04:27:30 UTC (599 s left by this machine's clock); note: hardware_trust is 'virtual', and --require-min-release does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
++++ ok: tgos status: exit 3
+RESULT: PASS (36 checks passed, 0 failed)
+
+settings-in-the-start-proof-after-an-update: cases KI-375. VIRTUAL. 2026-12-25 04:06:52Z, seed 1798170695, cf5b5e1a8c49860457e83b2dda293846f2296f32, localhost/tgos:new (id 8a1382f9ec91df307024be41524b0558752a5833714d466d2bacaec21995d8ab) after localhost/tgos:pc (id 554b39e93eb56c173f72dd2bc8a72e636f9e710081c32764e044cd09d42f426a)
+the PC runs sha256:845a79959c8583da6201226f28299d7c031b4077762d22d2a9ffef6d2d710d94: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 release on Bazzite Stable (F45.20261221)
+1970-01-01 00:00:00.000000000 +0000 /usr
+1970-01-01 00:00:00.000000000 +0000 /etc/.updated
+2026-12-25 04:06:01.710000000 +0000 /etc/ld.so.cache
+2026-12-25 04:05:52.938000000 +0000 /etc/udev/hwdb.bin
+c65abf9da60d182b0736d66a43c809da0f36d5a112fc14ae55ff12169025213c  /etc/ld.so.cache
+98b92e5a036da155a86e738263a6002ae9f970a5b022db2f0cc58b38ad05ab11  /usr/etc/ld.so.cache
+fa1bf86bfb16feff1ad4195cf1c2ddbcdb8ec3f1857266c48a22f5fc8d60346f  /etc/udev/hwdb.bin
+7b5420a67b5963b218b2ac4e83056ec506ba46659082eba50d19899d9235a391  /usr/etc/udev/hwdb.bin
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | 0.1.10)
++++ ok: the update: no service is started again and again
+the update: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:074ff2ff777f06bf0595eb3db7f38d60b7c93ccb4005c41610378e57f067ad2a greenboot_next_deployment_id=sha256:074ff2ff777f06bf0595eb3db7f38d60b7c93ccb4005c41610378e57f067ad2a boot_counter=4)
+1970-01-01 00:00:00.000000000 +0000 /usr
+1970-01-01 00:00:00.000000000 +0000 /etc/.updated
+2026-12-25 04:12:43.962000000 +0000 /etc/ld.so.cache
+2026-12-25 04:12:31.559000000 +0000 /etc/udev/hwdb.bin
+fca56fbb99ec322678c1a5fbb97e2a744f42637a98a76fe3d3a4922312258502  /etc/ld.so.cache
+fca56fbb99ec322678c1a5fbb97e2a744f42637a98a76fe3d3a4922312258502  /usr/etc/ld.so.cache
+070785279155259276ef4c65e4ddac2e97b3c3d6871815dae74868c2a65b710f  /etc/udev/hwdb.bin
+070785279155259276ef4c65e4ddac2e97b3c3d6871815dae74868c2a65b710f  /usr/etc/udev/hwdb.bin
+TGOS's words in the log of PCR 11: tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on | tgos-settings:v1;services=0;dropins=0;switches=7;loader=1;kernel=0;devices=1;rights=7;scripts=0;programs=0;extensions=0;mounts=0;other=many | tgos-deployment:composefs:cfs-sha256:81cd7cabd729de0cecc3148527f25708d046ebdcd257feeb08d8903ac862fd80
+the first start: the list on the PC: switches A /etc/systemd/system/plasmalogin.service; devices M /etc/udev/hwdb.bin; switches A /etc/systemd/system/multi-user.target.wants/sshd.service; rights M /etc/containers/policy.json; switches A /etc/systemd/system/bazzite-flatpak-manager.service; other M /etc/pki/ca-trust/extracted/pem/email-ca-bundle.pem; other M /etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt; rights A /etc/sudoers.d/90-tgos-lab; other M /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem; rights A /etc/containers/registries.conf.d/50-tgos-lab.conf; other A /etc/pki/ca-trust/extracted/pem/directory-hash/88d8b6aa.0; rights A /etc/ssh/sshd_config.d/40-tgos-lab.conf; switches A /etc/systemd/system/flatpak-add-fedora-repos.service; other M /etc/pki/ca-trust/extracted/pem/objsign-ca-bundle.pem; switches A /etc/systemd/system/brew-setup.service; switches A /etc/systemd/system/fedora-atomic-desktop-mandb-update.service; other A /etc/pki/ca-trust/extracted/pem/directory-hash/32a4a7ed.0; other A /etc/pki/tls/certs/32a4a7ed.0; rights A /etc/containers/registries.d/tgos-lab.yaml; other A /etc/pki/ca-trust/source/anchors/tgos-lab.crt; rights A /etc/pki/containers/tgos-lab-updates.pub; other A /etc/pki/ca-trust/extracted/pem/directory-hash/TGOS_lab.pem; other A /etc/pki/tls/certs/88d8b6aa.0; loader M /etc/ld.so.cache; other M /etc/pki/ca-trust/extracted/edk2/cacerts.bin; switches D /etc/systemd/system/timers.target.wants/uupd.timer; rights A /root/.ssh/authorized_keys
++++ ok: the first start: beside the lab's own changes the initrd found ['/etc/ld.so.cache', '/etc/udev/hwdb.bin']; the older version's differ in ['/etc/ld.so.cache', '/etc/udev/hwdb.bin']
+TGOS's words in the log of PCR 11: tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on | tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=7;scripts=0;programs=0;extensions=0;mounts=0;other=many | tgos-deployment:composefs:cfs-sha256:81cd7cabd729de0cecc3148527f25708d046ebdcd257feeb08d8903ac862fd80
+the next start: the list on the PC: switches A /etc/systemd/system/plasmalogin.service; switches A /etc/systemd/system/multi-user.target.wants/sshd.service; rights M /etc/containers/policy.json; switches A /etc/systemd/system/bazzite-flatpak-manager.service; other M /etc/pki/ca-trust/extracted/pem/email-ca-bundle.pem; other M /etc/pki/ca-trust/extracted/openssl/ca-bundle.trust.crt; rights A /etc/sudoers.d/90-tgos-lab; other M /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem; rights A /etc/containers/registries.conf.d/50-tgos-lab.conf; other A /etc/pki/ca-trust/extracted/pem/directory-hash/88d8b6aa.0; rights A /etc/ssh/sshd_config.d/40-tgos-lab.conf; switches A /etc/systemd/system/flatpak-add-fedora-repos.service; other M /etc/pki/ca-trust/extracted/pem/objsign-ca-bundle.pem; switches A /etc/systemd/system/brew-setup.service; switches A /etc/systemd/system/fedora-atomic-desktop-mandb-update.service; other A /etc/pki/ca-trust/extracted/pem/directory-hash/32a4a7ed.0; other A /etc/pki/tls/certs/32a4a7ed.0; rights A /etc/containers/registries.d/tgos-lab.yaml; other A /etc/pki/ca-trust/source/anchors/tgos-lab.crt; rights A /etc/pki/containers/tgos-lab-updates.pub; other A /etc/pki/ca-trust/extracted/pem/directory-hash/TGOS_lab.pem; other A /etc/pki/tls/certs/88d8b6aa.0; other M /etc/pki/ca-trust/extracted/edk2/cacerts.bin; switches D /etc/systemd/system/timers.target.wants/uupd.timer; rights A /root/.ssh/authorized_keys
++++ ok: the next start: beside the lab's own changes the initrd found nothing
+RESULT: PASS (5 checks passed, 0 failed)

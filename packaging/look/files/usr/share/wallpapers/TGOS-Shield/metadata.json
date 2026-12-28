@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "TGOS"
+            }
+        ],
+        "Id": "TGOS-Shield",
+        "License": "Apache-2.0",
+        "Name": "TGOS Shield"
+    }
+}

@@ -2,6 +2,7 @@
 # TGOS's own initramfs (D-115, research/deployment-pinning.md), run by build.sh section 7c. The base's procedure (Bazzite
 # build_files/build-initramfs.sh at 5273b5e, read 2026-12-16: DRACUT_NO_XATTR=1, --no-hostonly, --reproducible, --add fido2,
 # os-release without its version lines, mode 0600) plus TGOS's dracut module tgos-pin, written over the base's file in place.
+# With packaging/look in the image dracut also takes the module tgos-look by itself: the pictures of the start and their letters (D-525).
 # Two lab builds gave the same file (E-231, VIRTUAL). The last line on stdout is the file's SHA-256, as sha256sum prints it.
 set -euo pipefail
 mapfile -t kvers < <(find /usr/lib/modules -mindepth 1 -maxdepth 1 -type d -printf '%f\n')

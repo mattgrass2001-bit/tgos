@@ -51,7 +51,7 @@ After the take-back the boot menu holds the take-back and 0.1.8 (the run's last 
 ## What to know
 
 - The take-back's version text is the same as the original 0.1.7's: `45.20261125-tgos.0.1.7`. `rpm-ostree status` tells the two apart
-  only by the date in brackets and the digest. A real take-back is a new version with its own number and its own release run (D-088).
+  only by the date in parentheses and the digest. A real take-back is a new version with its own number and its own release run (D-088).
   This lab image reused 0.1.7's number, as `lab/takeback-image.sh` does by design.
 - The step before the take-back has to clear uupd's failed state (`reset-failed`). The refused runs had left the service at
   systemd's start limit. On a PC the next day's timer run is expected to start afresh; that was not shown here.
