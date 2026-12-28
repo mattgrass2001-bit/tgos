@@ -37,8 +37,6 @@ class Pc:
     def disk(self, name, *parts, model="Lab Disk", outside=False, fstype=None, uuid=None):
         self.whole.append(d := self.device(name, fstype, uuid=uuid, kind="disk", model=model, outside=outside))
         d["children"] = list(parts)
-        for x in parts:
-            x["hotplug"] = outside
         return d
 
     def device(self, name, fstype, files=(), size=10**11, uuid=None, kind="part", model=None, outside=False, opens=SOUND, children=()):
@@ -47,7 +45,7 @@ class Pc:
         self.opens[name] = opens
         for x in files:
             self.put(name, x)
-        return {"name": name, "kname": name, "type": kind, "size": size, "fstype": fstype, "uuid": uuid or name, "model": model, "hotplug": outside, "children": list(children)}
+        return {"name": name, "kname": name, "type": kind, "size": size, "fstype": fstype, "uuid": uuid or name, "model": model, "hotplug": False, "subsystems": "block:scsi:usb:pci" if outside else "block:nvme:pci", "children": list(children)}
 
     def there(self, device):
         """The folder that is on a disk."""
@@ -197,6 +195,21 @@ def test_without_a_drive_it_says_to_plug_one_in(pc):
     pc.disk("sda", pc.device("sda2", "ext4", ["home/kid/diary"]))
     assert "plug in a USB stick or a USB disk, wait a few seconds, and type\ntgos-files again." in pc.typed()[1]
     assert pc.typed("sdb1") == (1, "There is no drive with the name sdb1.\nTo copy them, plug in a USB stick or a USB disk, wait a few seconds, and type\ntgos-files again.\n")
+
+
+@pytest.mark.parametrize("name, subsystems, hotplug, kind, offered", [
+    ("sdb", "block:scsi:usb:pci", False, None, True),                       # a USB disk, as the lsblk of Fedora 45 (util-linux 2.42.4) tells it in a VM
+    ("mmcblk0", "block:mmc:mmc_host:pci", False, "SD", True), ("mmcblk0", "block:mmc:mmc_host:pci", False, "MMC", False),          # an SD card, and the built-in disk of a small laptop
+    ("nvme1n1", "block:nvme:pci", True, None, True), ("nvme1n1", "block:nvme:pci", False, None, False), ("sdc", "block:scsi:pci", False, None, False), ("sdc", None, False, None, False)])
+def test_a_drive_that_was_plugged_in_is_offered_whatever_the_mainboard_says_of_its_port(pc, name, subsystems, hotplug, kind, offered):
+    """lsblk's HOTPLUG says no for a USB disk when the mainboard doesn't name its port. The program went by that alone, and in the lab's VM it said "plug in a USB stick" again and again."""
+    pc.disk("nvme0n1", pc.device("nvme0n1p3", "btrfs", ["home/kid/diary"]))
+    pc.disk(name, pc.device(f"{name}p1", "vfat")).update(subsystems=subsystems, hotplug=hotplug)
+    if kind:
+        (at := pc.dir / f"sys/class/block/{name}/device").mkdir(parents=True)
+        (at / "type").write_text(f"{kind}\n")
+    text = pc.typed()[1]
+    assert (f"  tgos-files {name}p1  " in text, "plug in a USB stick" in text) == (offered, not offered)
 
 
 def test_the_copy_comes_after_the_list(pc):

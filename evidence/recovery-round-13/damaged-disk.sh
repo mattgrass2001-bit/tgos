@@ -15,7 +15,7 @@ def device(name, model, outside):
     tag = lambda what: ask("blkid", "-c", "/dev/null", "-p", "-o", "value", "-s", what, name) or None
     parts = [device(f"/dev/{x}", None, outside) for x in sorted(os.listdir("/sys/class/block")) if x.startswith(os.path.basename(name) + "p")] if model else []
     return {"name": name, "kname": name, "type": "disk" if model else "part", "size": int(ask("blockdev", "--getsize64", name)), "fstype": tag("TYPE"), "uuid": tag("UUID"), "model": model and model.replace("_", " "),
-            "hotplug": outside, "mountpoints": ask("findmnt", "-rno", "TARGET", "-S", name).split() or [None], "children": parts}
+            "hotplug": False, "subsystems": "block:scsi:usb:pci" if outside else "block:nvme:pci", "mountpoints": ask("findmnt", "-rno", "TARGET", "-S", name).split() or [None], "children": parts}
 print(json.dumps({"blockdevices": [device(*x.lstrip("+").split("="), x[0] == "+") for x in os.environ["DISKS"].split()]}))
 END
 chmod 755 tools/lsblk; [[ -e /usr/sbin/mount.exfat ]] || ln -s mount.exfat-fuse /usr/sbin/mount.exfat

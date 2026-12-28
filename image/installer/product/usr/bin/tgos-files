@@ -62,18 +62,29 @@ def shown(name):
 
 # --- the disks -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+def from_outside(whole):
+    """Whether this disk was plugged in: at a USB port, or an SD card (the kernel says MMC for a built-in one). lsblk's HOTPLUG alone says no for a USB disk when the mainboard doesn't say what
+    the port is for (KI-505), and then no drive was ever offered for the copy."""
+    try:
+        with open(f"{SYS}/class/block/{os.path.basename(whole['kname'])}/device/type") as f:
+            card = f.read().startswith("SD")
+    except OSError:
+        card = False
+    return card or whole["hotplug"] or "usb" in (whole["subsystems"] or "").split(":")
+
+
 def disks():
     """{name: device} of all disks and what is on them, as lsblk tells it. `on` has the whole disks below a device, also through encryption and volume groups."""
     found = {}
 
     def add(device, whole):
-        d = found.setdefault(device["name"], {**device, "on": {}})
+        d = found.setdefault(device["name"], {**device, "on": {}, "outside": from_outside(whole)})
         d["on"][whole["name"]] = f"{(whole['model'] or 'Disk').strip()}, {size(whole['size'])}"
         for child in device.get("children", ()):
             add(child, whole)
 
     run("udevadm", "settle")
-    for whole in json.loads(run("lsblk", "-Jbpo", "NAME,KNAME,TYPE,SIZE,FSTYPE,UUID,MODEL,HOTPLUG,MOUNTPOINTS").stdout or '{"blockdevices": []}')["blockdevices"]:
+    for whole in json.loads(run("lsblk", "-Jbpo", "NAME,KNAME,TYPE,SIZE,FSTYPE,UUID,MODEL,HOTPLUG,SUBSYSTEMS,MOUNTPOINTS").stdout or '{"blockdevices": []}')["blockdevices"]:
         if whole["type"] not in ("loop", "rom") and not whole["name"].startswith("/dev/zram"):          # the installer's own
             add(whole, whole)
     for d in found.values():
@@ -221,7 +232,7 @@ def look():
 
 def offer(pc, never, folders):
     """What to type next: a line for each drive that was plugged in from outside, has a file system, and is on none of the disks NEVER."""
-    there = [d for d in pc.values() if d["hotplug"] and d["fstype"] in FOR_THE_COPY and not d["parts"] and d["size"] > TINY and not d["on"].keys() & never]
+    there = [d for d in pc.values() if d["outside"] and d["fstype"] in FOR_THE_COPY and not d["parts"] and d["size"] > TINY and not d["on"].keys() & never]
     if not there:
         return "To copy them, plug in a USB stick or a USB disk, wait a few seconds, and type\ntgos-files again."
     homes = any(f["home"] for f in folders)
