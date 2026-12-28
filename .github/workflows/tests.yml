@@ -12,7 +12,7 @@ name: Unit tests
 # Debian 13 (its systemd is new enough for `udevadm verify`, which Debian 12's is not). The run fails when a test still skips itself because a
 # program is missing, so the next such test is noticed instead of passing in silence. What is still skipped needs the lab (its packages and kernels,
 # CAP_SYS_RAWIO) or a user who is not root.
-# The tests run in four processes (pytest-xdist); the runner has four processors. A test that takes five minutes has its place in the code printed (faulthandler_timeout): on 2026-12-23 one waited for ever,
+# The tests run in four processes (pytest-xdist); the runner has four processors. A test that takes five minutes has its place in the code printed (faulthandler_timeout): on 2026-12-23 one waited forever,
 # and the run ended at its limit twice without a word about which.
 # This is the unit tests only: it says nothing about real hardware (PHYSICAL) and replaces neither the release test in the lab nor docs/build-and-test.md.
 on:
@@ -23,7 +23,7 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request replaces the run in progress. Runs on main are never cancelled.
+# A newer push to the same pull request replaces the run in progress. Runs on main are never canceled.
 concurrency:
   group: tgos-tests-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -64,7 +64,8 @@ jobs:
           # versions were not compared.
           # And one test of tests/test_kernel_layer.py: the container may not use userfaultfd. It runs on GitHub's bare machine, before every use of the tool it tests
           # (lab/github/run.sh, the word kernel-layer), where a skipped test is a failure.
-          if grep '^SKIPPED' /tmp/tests.log | grep -vE 'tgos-lab distro|is not in the lab|CAP_SYS_RAWIO|binfmt_misc|loop device|root can search any folder|glibc-langpack|in UKI boots|protocol files are not on this machine|userfaultfd is not for this account'; then
+          # And the one that compiles the window frame: KDE's packages for that are Fedora's. Every image build compiles it, checks the result and opens windows with it (Image checks).
+          if grep '^SKIPPED' /tmp/tests.log | grep -vE 'tgos-lab distro|packages for building KDE programs|is not in the lab|CAP_SYS_RAWIO|binfmt_misc|loop device|root can search any folder|glibc-langpack|in UKI boots|protocol files are not on this machine|userfaultfd is not for this account'; then
             echo "::error::The tests above were skipped, and nobody has said that they may. Install the program they need in the step before this one, or add their reason to the list here."
             exit 1
           fi

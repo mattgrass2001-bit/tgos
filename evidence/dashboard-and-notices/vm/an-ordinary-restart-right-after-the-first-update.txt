@@ -1,0 +1,108 @@
+an-ordinary-restart-right-after-the-first-update: cases 1.7, 12.5. VIRTUAL. 2026-12-25 02:54:42Z, seed 1798166638, dab26b33fbbbc6e73b7b454618b4bdb20b573dfe, localhost/tgos:pc (id 15dbe337b85b49c04c485066c44159a6a536c1a9a36eb18f444ea9cc1e566be9)
+the PC runs sha256:02d5c89d4b132bce58085e67094c382749c0b15a66201422394df2ee6cc942e3: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
+Digest: sha256:02d5c89d4b132bce58085e67094c382749c0b15a66201422394df2ee6cc942e3
+230.99
+active
+before the restart: +older | *0.9.0
+[  129.135460] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  129.157642] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dirty:              1348 kB
+Writeback:             0 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.261752] kernel: CPA detected W^X violation: 8000000000000123 -> 0000000000000123 range: 0xffffffffc0400000 - 0xffffffffc0400fff PFN 100c00
+[    2.261879] kernel: full-width counters, Intel PMU driver.
+[    2.262132] kernel: virt/tdx: TDX not supported by the host platform
+[    2.307037] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  233.362405] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  233.362633] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  233.362793] systemd[1]: tgos-verity-migrate.service: Consumed 31.898s CPU time over 1min 44.227s wall clock time, 514M memory peak.
++++ ok: round 1, the restart took 8 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  122.118908] systemd[1]: Stopping tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  122.580481] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  122.580713] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 1, the restart after that took 3 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:02d5c89d4b132bce58085e67094c382749c0b15a66201422394df2ee6cc942e3
+327.94
+active
+before the restart: +older | *0.9.0
+[  120.887356] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  120.905052] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dirty:              4380 kB
+Writeback:             0 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.282661] kernel: CPA detected W^X violation: 8000000000000123 -> 0000000000000123 range: 0xffffffffc0200000 - 0xffffffffc0200fff PFN 100c00
+[    2.282785] kernel: full-width counters, Intel PMU driver.
+[    2.283098] kernel: virt/tdx: TDX not supported by the host platform
+[    2.334124] kernel: hid_hori: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  329.824950] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  329.825206] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  329.825375] systemd[1]: tgos-verity-migrate.service: Consumed 44.215s CPU time over 3min 28.937s wall clock time, 513.8M memory peak.
++++ ok: round 2, the restart took 8 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  121.474278] systemd[1]: Stopping tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  121.902373] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  121.902618] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 2, the restart after that took 3 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:02d5c89d4b132bce58085e67094c382749c0b15a66201422394df2ee6cc942e3
+228.31
+active
+before the restart: +older | *0.9.0
+[  132.488446] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  132.511698] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dirty:              1416 kB
+Writeback:            32 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.292364] kernel: CPA detected W^X violation: 8000000000000123 -> 0000000000000123 range: 0xffffffffc0400000 - 0xffffffffc0400fff PFN 100c00
+[    2.292493] kernel: full-width counters, Intel PMU driver.
+[    2.292764] kernel: virt/tdx: TDX not supported by the host platform
+[    2.356075] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  230.366422] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  230.366649] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  230.366824] systemd[1]: tgos-verity-migrate.service: Consumed 30.152s CPU time over 1min 37.878s wall clock time, 512.5M memory peak.
++++ ok: round 3, the restart took 8 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  122.155153] systemd[1]: Stopping tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  122.593200] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  122.593440] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 3, the restart after that took 3 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:02d5c89d4b132bce58085e67094c382749c0b15a66201422394df2ee6cc942e3
+321.23
+active
+before the restart: +older | *0.9.0
+[  120.066478] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  120.085587] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dirty:              4232 kB
+Writeback:            84 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.261669] kernel: CPA detected W^X violation: 8000000000000123 -> 0000000000000123 range: 0xffffffffc0400000 - 0xffffffffc0400fff PFN 100c00
+[    2.262222] kernel: full-width counters, Intel PMU driver.
+[    2.262444] kernel: virt/tdx: TDX not supported by the host platform
+[    2.296066] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  324.050172] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  324.050372] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  324.050528] systemd[1]: tgos-verity-migrate.service: Consumed 41.863s CPU time over 3min 23.983s wall clock time, 513.9M memory peak.
++++ ok: round 4, the restart took 8 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  121.508064] systemd[1]: Stopping tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  121.973229] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  121.973444] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 4, the restart after that took 3 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:02d5c89d4b132bce58085e67094c382749c0b15a66201422394df2ee6cc942e3
+224.63
+active
+before the restart: +older | *0.9.0
+[  129.659993] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  129.684533] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dirty:              1432 kB
+Writeback:             0 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.318857] kernel: CPA detected W^X violation: 8000000000000123 -> 0000000000000123 range: 0xffffffffc0200000 - 0xffffffffc0200fff PFN 100c00
+[    2.318979] kernel: full-width counters, Intel PMU driver.
+[    2.319237] kernel: virt/tdx: TDX not supported by the host platform
+[    2.360037] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  227.091521] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  227.091839] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  227.092036] systemd[1]: tgos-verity-migrate.service: Consumed 30.359s CPU time over 1min 37.431s wall clock time, 514M memory peak.
++++ ok: round 5, the restart took 8 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  122.270197] systemd[1]: Stopping tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  122.690042] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  122.690268] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 5, the restart after that took 3 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+RESULT: PASS (10 checks passed, 0 failed)

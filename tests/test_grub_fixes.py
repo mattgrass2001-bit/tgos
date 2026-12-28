@@ -210,7 +210,7 @@ def test_an_older_list_cannot_hide_what_a_newer_one_records(tmp_path):
     u = measured.GrubAllowlist.union(older, [write_list(tmp_path / "new.json", doc())], cas)
     b = u.match(GRUB_83)
     assert b.source == "" and [f.advisory for f in b.lacks_fixes] == [ADVISORY]
-    # ... and the other way round, without counting an advisory twice
+    # ... and the other way around, without counting an advisory twice
     u = measured.GrubAllowlist.union(measured.GrubAllowlist.load(LIST), [write_list(tmp_path / "n2.json", doc()),
                                                                          tmp_path / "old.json"], cas)
     assert [f.advisory for f in u.match(GRUB_83).lacks_fixes] == [ADVISORY]

@@ -297,7 +297,7 @@ def local_and_remote(ctx: Ctx, r: Result, states_local, states_remote, fail=(), 
       "sudo tgos status --json in the protected boot (local evaluation: event log replayed against the local TPM PCRs); "
       "the same through the dashboard's root helper + view-model (python3 -m tgos.dashboard.helper status; --dump-model)",
       "verdict 'met_on_virtual_tpm' (local mode; a vTPM can never give 'met'), TPM-1 warn (virtual TPM), every other "
-      "EAC v2 check pass, PM-1 pass; the dashboard shows the same verdict, labelled as a VIRTUAL MACHINE result")
+      "EAC v2 check pass, PM-1 pass; the dashboard shows the same verdict, labeled as a VIRTUAL MACHINE result")
 def p01(ctx: Ctx) -> Result:
     r = new(p01, ctx)
     doc, raw = ctx.status()
@@ -695,7 +695,7 @@ REFUSAL_ERRNOS = frozenset({"EPERM", "EACCES", "EKEYREJECTED", "ENOKEY", "EBADMS
 # Yama (security/yama/yama_lsm.c): at ptrace_scope 1 a process may attach to its own descendants (and to processes
 # that named it with PR_SET_PTRACER); scope 2 requires CAP_SYS_PTRACE for every attach. Protected Gaming Mode
 # measures scope 1 (D-006: Wine's wineserver relies on PR_SET_PTRACER, which scope 2 ignores), so the unprivileged
-# attach to the caller's OWN CHILD is expected to succeed at scope 1 and to be refused from scope 2 upwards. This
+# attach to the caller's OWN CHILD is expected to succeed at scope 1 and to be refused from scope 2 upward. This
 # test was written while the Fedora prototype still measured scope 2 (E-021) and kept demanding that refusal after
 # D-006; it now checks the attach against the scope the kernel reports, and that scope must be >= 1 (K-9).
 PTRACE_OWN_CHILD = "ptrace-own-child"
@@ -1038,7 +1038,7 @@ def after_kexec_problems(kernel: str, before: dict, after: dict, local: dict, re
     probs = []
     was, now = (state.get("pcr_sha256", {}).get("8") for state in (before, after))
     if not was or was != now:
-        probs.append(f"PCR 8 is not the general boot's any more: {was} before the kexec, {now} after it")
+        probs.append(f"PCR 8 is not the general boot's anymore: {was} before the kexec, {now} after it")
     if not before.get("eventlog_present"):
         probs.append("the general boot had no event log before the kexec, so nothing is shown about the kexec")
     if after.get("eventlog_present"):
@@ -1321,7 +1321,7 @@ NOT_EXECUTABLE = [
     ("X-03", "Genuine physical TPM provenance (EK certificate chaining to a TPM manufacturer CA)", "EAC v2 req. 2",
      "Only virtual TPMs exist in this lab and the host's own TPM must not be used; the verifier therefore reports met_on_virtual_tpm and N-12 shows a physical-TPM policy rejects it."),
     ("X-04", "Firmware that does not verify or does not measure (e.g. 'always execute' image policy, buggy TCG2, SMM compromise)", "EAC v2 req. 3/4",
-     "Requires real vendor firmware; OVMF always measures and enforces. By design MB-2 flags a log without Secure Boot / boot-loader measurements and K-1 requires measured verifying authorities, but behaviour against real non-conforming firmware is untested."),
+     "Requires real vendor firmware; OVMF always measures and enforces. By design MB-2 flags a log without Secure Boot / boot-loader measurements and K-1 requires measured verifying authorities, but behavior against real non-conforming firmware is untested."),
     ("X-05", "Live relay of a verifier challenge to a different, compliant machine (cuckoo attack)", "EAC v2 remote attestation",
      "Not a failing test but a known limit of TPM attestation: a relayed live quote from another genuine TPM verifies. What a game server can do about it, and what stays possible, is in docs/one-pc-one-player.md (D-350); lab/edge-cases.py has the case with two VMs (a-clean-pc-answers-for-another)."),
 ]

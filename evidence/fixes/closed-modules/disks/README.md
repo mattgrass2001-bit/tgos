@@ -40,7 +40,7 @@ same VM the kernel read the partition table, and only then came the question for
 The service can do nothing for programs without root as long as the policy is like this. A later policy that repairs it would open the way without a word, and an owner may have switched SELinux off. So the socket is closed as well; that costs nothing. In the base only `systemd-nspawn`, `systemd-dissect` and other tools of systemd use the service, and only when somebody runs
 them without root; Podman, Distrobox, Flatpak and Waydroid do not (their files do not name it).
 
-**What was done.** A drop-in, `systemd-mountfsd.socket.d/50-tgos-root-only.conf`, gives the socket the mode 0600. Root's tools do not need the service. An empty file of the same name in `/etc` takes it back. The neighbours of this service that also handle disks
+**What was done.** A drop-in, `systemd-mountfsd.socket.d/50-tgos-root-only.conf`, gives the socket the mode 0600. Root's tools do not need the service. An empty file of the same name in `/etc` takes it back. The neighbors of this service that also handle disks
 (`systemd-storage-block`, `systemd-storage-fs`, `systemd-importd`, `systemd-portabled`, `systemd-sysinstall`) ask for the administrator's password first, as their polkit files say.
 
 ## The build's checks

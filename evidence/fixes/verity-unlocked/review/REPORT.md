@@ -18,7 +18,7 @@ No high finding. Nothing was run as root, mounted or unshared. Unit tests run: `
    copy and `--make-rprivate /` stops propagation. The superblock is already rw (RP-1/E-231 review b0 says so), so the host's
    read-only bind mount is untouched. (If /sysroot were ever a read-only *superblock*, the remount would flip it for the host;
    ostree has the same property.) `os.unshare` in the single-threaded main process is fine (CLONE_NEWNS needs no shared fs_struct;
-   Python 3.12+, here 3.13; AttributeError is caught). Afterwards post-copy runs inside the namespace and does its own unshare/remount: harmless.
+   Python 3.12+, here 3.13; AttributeError is caught). Afterward post-copy runs inside the namespace and does its own unshare/remount: harmless.
 3. **Units.** Timer fires once per boot (only OnBootSec; relative to kernel boot, not userspace). If it fires while
    greenboot-healthcheck is still activating, the queued start job waits for it (After= against a unit with a pending job).
    If greenboot/tuned are absent, After= on a nonexistent unit is ignored; boot-complete.target is a systemd unit and was reached

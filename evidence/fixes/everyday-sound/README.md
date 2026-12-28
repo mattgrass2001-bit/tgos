@@ -23,7 +23,7 @@ What the two changes do and why is in [linux-annoyances.md](../../../docs/linux-
 | The owner's empty profile `tgos-sound-awake` in `/etc/tuned/profiles` | the chip stays `auto` |
 | The PC changes to an image without TGOS's profile, with its `/etc` | TuneD applies the saved profile, over two starts. The change of the image was made by hand in the overlay, not by `bootc switch` |
 | The order in TuneD's log | the kernel's parameter is written first, the script runs after it. The kernel gives the chips back to its power saving when that parameter changes to another value above 0 (`param_set_xint`; not on boards of its denylist), so the order matters |
-| SELinux | the base's policy allows `tuned_t` to write `sysfs_t` files, to keep the note in `/run/tuned` and to start the script. Read from the policy: nothing is labelled in the container |
+| SELinux | the base's policy allows `tuned_t` to write `sysfs_t` files, to keep the note in `/run/tuned` and to start the script. Read from the policy: nothing is labeled in the container |
 | WirePlumber without the rule: mainboard, monitor, DualSense | the DualSense becomes the default speaker and microphone |
 | The same with the rule | the mainboard stays the default for both |
 | Both again with the split devices that the base's ALSA profile makes of a DualSense | the same results; a choice by hand wins |
@@ -31,7 +31,7 @@ What the two changes do and why is in [linux-annoyances.md](../../../docs/linux-
 | A USB headset and the DualSense | the headset |
 | Only the DualSense | the DualSense |
 | The DualSense's speaker, then its microphone, chosen with `wpctl set-default` | the choice wins |
-| Names of the DualSense Edge, the DualShock 4 and its USB adaptor | priority 100; Sony's INZONE headset and a HyperX headset keep theirs |
+| Names of the DualSense Edge, the DualShock 4 and its USB adapter | priority 100; Sony's INZONE headset and a HyperX headset keep theirs |
 
 ## How real the runs are
 

@@ -13,7 +13,7 @@ python3 runs the two scripts, as in the build. For each ROOT:
     the terminal tips (tgos_tips) and the greeting templates (tgos_motd), with what each does on this base;
  d) rollback-check.py on a copy of the folders it reads, with TGOS's image/files laid over it and c) applied, in the order of
     image/build/build.sh: what the build would find. On the bare base it also runs (Bazzite's own helper is still there).
-Copies go into a fresh folder under WORK, which is deleted afterwards. The roots and the repo are only read. Files that
+Copies go into a fresh folder under WORK, which is deleted afterward. The roots and the repo are only read. Files that
 rollback-check.py never reads (above 4 MiB, or with a NUL byte in the first 8 KiB: text_of) are not copied.
 """
 import hashlib

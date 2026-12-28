@@ -1,0 +1,59 @@
+--- start 11111111-1111-4111-8111-111111111111: running 
+/var now: ro,relatime,ssd,discard=async,space_cache=v2,subvolid=5,subvol=/; a write: touch: cannot touch '/srv/base/w.X/m/var/x': Input/output error
+Failed to connect to system scope bus via local transport: No such file or directory
+    stop: tgos-crash-report: the shutdown could not be noted: [Errno 5] Input/output error: '/var/lib/tgos/crash/stopping-11111111-1111-4111-8111-111111111111'
+    stop: Traceback (most recent call last):
+    stop:   File "/usr/libexec/tgos/tgos-crash-report", line 891, in stop
+    stop:     fd = os.open(note, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    stop: OSError: [Errno 5] Input/output error: '/var/lib/tgos/crash/stopping-11111111-1111-4111-8111-111111111111'
+    stop: 
+    stop: During handling of the above exception, another exception occurred:
+    stop: 
+    stop: Traceback (most recent call last):
+    stop:   File "/usr/libexec/tgos/tgos-crash-report", line 919, in <module>
+    stop:     sys.exit(main(sys.argv[1:]))
+    stop:              ~~~~^^^^^^^^^^^^^^
+    stop:   File "/usr/libexec/tgos/tgos-crash-report", line 915, in main
+    stop:     return collect() if argv[0] == "collect" else stop()
+    stop:                                                   ~~~~^^
+    stop:   File "/usr/libexec/tgos/tgos-crash-report", line 900, in stop
+    stop:     note.unlink(missing_ok=True)
+    stop:     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+    stop:   File "/usr/lib64/python3.15/pathlib/__init__.py", line 1245, in unlink
+    stop:     os.unlink(self)
+    stop:     ~~~~~~~~~^^^^^^
+    stop: OSError: [Errno 30] Read-only file system: '/var/lib/tgos/crash/stopping-11111111-1111-4111-8111-111111111111'
+after the end of the first start:
+    /srv/base/w.X/m/var/lib/tgos/crash:
+    session.json
+    
+    /srv/base/w.X/m/var/lib/tgos/problems:
+    /boot: ls: cannot access '/srv/base/w.X/m/boot/tgos': No such file or directory;
+--- start 22222222-2222-4222-8222-222222222222: starting 
+tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+tgos-crash-report: automatic restart after a crash of this start: yes
+tgos-crash-report: saved unclean-end-20261224T215236Z
+Failed to connect to system scope bus via local transport: No such file or directory
+    stop: tgos-crash-report: noted that a shutdown began
+after the second start:
+    /srv/base/w.X/m/var/lib/tgos/crash:
+    session.json
+    stopping-22222222-2222-4222-8222-222222222222
+    
+    /srv/base/w.X/m/var/lib/tgos/problems:
+    unclean-end-20261224T215236Z.json
+    unclean-end-20261224T215236Z.txt
+    /boot: ls: cannot access '/srv/base/w.X/m/boot/tgos': No such file or directory;
+== out/unclean-end-20261224T215236Z.txt
+This PC stopped without being shut down
+2026-12-24 21:52
+
+It was started on December 24 at 21:52 and stopped some time after that without shutting down.
+
+What's known
+  No crash log could be saved that time. Most likely the PC crashed, froze, didn't wake up from sleep, lost its power or was turned off with the power button.
+
+What you can do
+  If the power went out, the battery ran empty or you switched the PC off with its button, there's nothing to fix.
+  If the PC froze or went off by itself and that happens again, check that it doesn't get too hot. Turn off any overclock and any memory profile (XMP or EXPO). Those are in the BIOS settings: restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterwards.
+  Next time it freezes, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once, and wait two minutes: the PC should close everything and restart. If that does nothing, hold the power button.

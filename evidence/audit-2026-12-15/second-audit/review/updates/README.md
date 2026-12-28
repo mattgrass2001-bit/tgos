@@ -12,7 +12,7 @@ rpm-ostree, bootc or SELinux. The upstream sources were read, not run.
 | Id | Severity | Finding |
 |---|---|---|
 | RU-1 | medium | Two actions left to the base's yes still let a desktop program keep updates from the next start without a password: `rpm-ostree upgrade --lock-finalization` (action `upgrade`) and the downloads of `repo-refresh` (`DownloadUpdateRpmDiff`). Suggested fix: ask for `upgrade` and `repo-refresh` too |
-| RU-2 | low, new in E-152 | A crafted key file stops `tgos-update-rule` before it repairs the policy: a FIFO at a key path hangs the oneshot unit for ever (uupd waits behind it), a sparse 1 TiB file raises `MemoryError`, which is not an `OSError`, and an `insecureAcceptAnything` rule survives. A FIFO at `policy.json` hangs too (older than E-152). Precondition: root |
+| RU-2 | low, new in E-152 | A crafted key file stops `tgos-update-rule` before it repairs the policy: a FIFO at a key path hangs the oneshot unit forever (uupd waits behind it), a sparse 1 TiB file raises `MemoryError`, which is not an `OSError`, and an `insecureAcceptAnything` rule survives. A FIFO at `policy.json` hangs too (older than E-152). Precondition: root |
 | RU-3 | test gaps | Three planted faults survived the tests of E-152: `polkit-check.py` always exits 0; a link at TGOS's rule passes the check; a key write that fails is not counted (then "signed" and exit 0) |
 
 ## Files

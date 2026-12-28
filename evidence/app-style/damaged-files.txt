@@ -1,0 +1,6 @@
+whole  kwin_wayland:BreezeTGOS plasmashell:TGOS dolphin:TGOS konsole:TGOS kwrite:TGOS systemsettings:TGOS kdialog:TGOS 
+missing  kwin_wayland:Breeze plasmashell:Breeze dolphin:Breeze konsole:Breeze kwrite:Breeze systemsettings:Breeze kdialog:Breeze 
+text  kwin_wayland:Breeze plasmashell:Breeze dolphin:Breeze konsole:Breeze kwrite:Breeze systemsettings:Breeze kdialog:Breeze 
+half  kwin_wayland:Breeze plasmashell:Breeze dolphin:Breeze konsole:Breeze kwrite:Breeze systemsettings:Breeze kdialog:Breeze 
+symbol  kwin_wayland:Breeze plasmashell:Breeze dolphin:Breeze konsole:Breeze kwrite:Breeze systemsettings:Breeze kdialog:Breeze 
+newer  kwin_wayland:Breeze plasmashell:Breeze dolphin:Breeze konsole:Breeze kwrite:Breeze systemsettings:Breeze kdialog:Breeze 

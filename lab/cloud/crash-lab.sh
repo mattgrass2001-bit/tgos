@@ -71,11 +71,11 @@ if [[ $case == off ]]; then       # with a journal that outlives the start, as i
   cp "$base/usr/lib/systemd/system/systemd-journal-flush.service" "$sys/"
   sed -i 's|^ExecStart=.*|&\nExecStartPost=/usr/bin/mkdir -p /var/log/journal|' "$sys/lab-var.service"
   sed -i "s|^NOTED = .*|NOTED = \"Command line: \"|; s|\"$flood\"|\"$flood initrd=initrd\"|" "$r/usr/libexec/tgos/tgos-crash-report"
-  [[ $(grep -cE '^NOTED = "Command line: "$|initrd=initrd": "machine_check"' "$r/usr/libexec/tgos/tgos-crash-report") == 2 ]] || { echo "the program has no such lines any more" >&2; exit 2; }
+  [[ $(grep -cE '^NOTED = "Command line: "$|initrd=initrd": "machine_check"' "$r/usr/libexec/tgos/tgos-crash-report") == 2 ]] || { echo "the program has no such lines anymore" >&2; exit 2; }
 fi
 if [[ $case == hang ]]; then      # just before its answer
   sed -i 's|^    answer(why or "yes")$|    __import__("subprocess").run(["/usr/bin/lab", "hang"])\n&|' "$r/usr/libexec/tgos/tgos-crash-report"
-  [[ $(grep -c '"/usr/bin/lab", "hang"' "$r/usr/libexec/tgos/tgos-crash-report") == 1 ]] || { echo "the program has no such line any more" >&2; exit 2; }
+  [[ $(grep -c '"/usr/bin/lab", "hang"' "$r/usr/libexec/tgos/tgos-crash-report") == 1 ]] || { echo "the program has no such line anymore" >&2; exit 2; }
 fi
 for u in tgos-crash-report tgos-crash-shutdown tgos-panic-restart-end; do mkdir -p "$sys/$u.service.d"; printf '[Service]\nStandardOutput=tty\nStandardError=tty\nTTYPath=/dev/ttyS0\n' >"$sys/$u.service.d/lab.conf"; done
 for t in sysinit.target:systemd-journald.service sysinit.target:systemd-pstore.service sysinit.target:tgos-crash-report.service sysinit.target:tgos-crash-shutdown.service sysinit.target:tgos-panic-restart.service multi-user.target:lab-late.service \

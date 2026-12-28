@@ -4,7 +4,7 @@
 #
 #   lab/games/epic-launcher-check.sh look VM OUT NAME [NOTE]   the VM as it runs now: one line in OUT/table.txt, the system's facts and the log's line in OUT/NAME.txt
 #   lab/games/epic-launcher-check.sh matrix VM OUT             VM = the stock Fedora VM of the README's quick start: one setting at a time, with a restart for each (20 minutes). It changes
-#                                                              the VM's kernel parameters, its TPM and its key list; make a new one afterwards.
+#                                                              the VM's kernel parameters, its TPM and its key list; make a new one afterward.
 #
 # The launcher is not part of this repository: EPIC_APPIMAGE names the file EpicGamesLauncher-x86_64.AppImage from Epic's download page. It runs for 20 seconds with an empty home folder on
 # a screen that nobody sees. Nobody signs in, nothing is accepted or installed, and the program is not changed.

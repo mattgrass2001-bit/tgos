@@ -126,7 +126,7 @@ def test_what_the_older_version_replaced_is_named(fu):
     pc = pc_with(fu)
     pc.update(NEXT, v("0.1.11"))
     daily_update(fu, pc, BAD, OLD)
-    assert pc.next_start() == GOOD and any("0.1.11" in m and "is not loaded any more either" in m for m in said(fu, 4))
+    assert pc.next_start() == GOOD and any("0.1.11" in m and "is not loaded anymore either" in m for m in said(fu, 4))
 
 
 def test_an_older_version_that_cannot_be_removed_is_told_and_tried_again(fu):

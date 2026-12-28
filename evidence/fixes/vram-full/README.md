@@ -14,7 +14,7 @@ card's memory: `dmemcg-booster` and `plasma-foreground-booster-dmemcg`. The kern
 
 `dmemcg-booster` 0.1.3 does this on purpose ("At the user level, the only cgroups that should receive protection are app.slice ... and the user@<id>.service unit", `src/main.rs`).
 
-## 2. Since Linux 7.3 a favoured game pushes the desktop's pictures out (E-441, read in the source; E-443, UNIT)
+## 2. Since Linux 7.3 a favored game pushes the desktop's pictures out (E-441, read in the source; E-443, UNIT)
 
 **Tried with the kernels themselves, without a card** ([kernel-run/](kernel-run/README.md)): with today's settings a game that wants more than the card has pushes out all of KWin's pictures on 7.3.6 and none on 7.2.9.
 With a share for `session.slice` they all stay on 7.3.6 too.
@@ -65,7 +65,7 @@ each of 9 failed pins, and filling the memory alone did not cause the fault: the
 
 ## 4. The test for a real card (E-442)
 
-[`bench/vramfull.py`](../../../bench/vramfull.py) fills the card with a Vulkan program that is favoured as a game with the focus is, and asks the compositor when it showed each picture of a small
+[`bench/vramfull.py`](../../../bench/vramfull.py) fills the card with a Vulkan program that is favored as a game with the focus is, and asks the compositor when it showed each picture of a small
 window. It compares `session.slice` with `dmem.low` 0 and with the whole card, five turns each, about six minutes. It counts the failed pins and records what KWin's group keeps. The program is up to 48 submissions
 ahead of the card, so the wait of section 3 should happen; whether a given game is that far ahead is not known. If no picture is refused in any turn, the report says that the run decides nothing.
 
@@ -106,7 +106,7 @@ are not independent of each other: KWin held 652 MiB before the first turn, and 
 - **KWin seems to keep graphics memory for good after its graphics resets, on average about 110 MiB per reset (KI-246).** All graphics memory in use, without the filling program's part on the card, grew from 2.1 to 3.2 GiB over 10 resets, in turns A only (r² 0.98
   for a straight line, about 112 MiB per reset; after one of the resets nothing stayed). It was still there five minutes later ([readings](pc-run-2026-12-22/after-the-run.txt)). KWin's own numbers can be read only as root, so this points at KWin and does not prove it.
 - An Electron program's graphics process crashed six times (SIGTRAP), in turns A only, and was started again by its program.
-- The kernel's memory numbers per program (`fdinfo`) were wrong afterwards: 3245 MiB for one program while the whole card had 739 MiB in use
+- The kernel's memory numbers per program (`fdinfo`) were wrong afterward: 3245 MiB for one program while the whole card had 739 MiB in use
   ([readings](pc-run-2026-12-22/after-the-run.txt)). Its own warning "VM memory stats ... is non-zero when fini" came 14 times, in both kinds of turns.
 
 ## 6. The change in TGOS (E-445, [D-206](../../../docs/decisions.md#d-206))
@@ -149,7 +149,7 @@ event. In another turn a pin brought a picture back from the PC's memory althoug
 
 | | What happens on a full card | Level | Home |
 |---|---|---|---|
-| 1 | A favoured game pushes the desktop's pictures into the PC's memory | PHYSICAL with a test program (E-444) | sections 2 and 5 |
+| 1 | A favored game pushes the desktop's pictures into the PC's memory | PHYSICAL with a test program (E-444) | sections 2 and 5 |
 | 2 | With tearing on, amdgpu refuses a picture that lies there: "Invalid argument" | PHYSICAL, seen once (E-446: 3 checks in 1 of 6 tearing turns); the reason inside the driver THEORETICAL | [draft for amdgpu](../../../docs/upstream/amdgpu-async-flip-full-card.md) |
 | 3 | KWin drops that frame and does not send it again | THEORETICAL; what was shown around the one refusal fits (E-446, PHYSICAL) | below |
 | 4 | Without tearing amdgpu tries to bring the picture back, and fails if the game holds its lock: "Cannot allocate memory" | UNIT for the reason; the failed pins PHYSICAL | section 3, [kernel-run, section 2](kernel-run/README.md#2-can-kwins-picture-come-back-while-the-game-is-busy) |

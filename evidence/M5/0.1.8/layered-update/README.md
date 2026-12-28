@@ -37,7 +37,7 @@ that start):
 
 `uupd` ended with "1 update module(s) failed: System Update" (exit 1). systemd started it again (restart counter 1 at 13:07:39 and 2
 at 13:09:02, each with the same error), and at the third restart stopped with `start-limit-hit` (13:10:25). The system stays on 0.1.8 with its package.
-[downgrade-refusal.txt](downgrade-refusal.txt) was read in one more start of the same VM afterwards (13:11 UTC): the full refusal
+[downgrade-refusal.txt](downgrade-refusal.txt) was read in one more start of the same VM afterward (13:11 UTC): the full refusal
 from the journal of the start before, `rpm-ostree status`, and `uupd.timer`'s next time. So the system does **not** go back with `stable`: it stays on the newer version. rpm-ostree compares the images' timestamps, so
 its daily update can be expected to fail the same way until `stable` names an image newer than the running one (or someone downgrades
 by hand); only the one day's runs above were seen. uupd's notification to the

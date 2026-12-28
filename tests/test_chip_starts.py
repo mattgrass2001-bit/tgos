@@ -1,5 +1,5 @@
 """No order of starts, restarts, updates and choices, with a security chip that refuses, is silent or works again in between, leaves a PC that restarts without end (KI-535, D-460).
-UNIT: tests/chipboot.py is a simulation around the real programs. Its long walks, with power cuts, are in evidence/no-security-chip/README.md."""
+UNIT: tests/chipboot.py is a simulation around the real programs. Its long walks, with power losses, are in evidence/no-security-chip/README.md."""
 import pytest
 
 import chipboot
@@ -65,7 +65,7 @@ def test_a_version_that_was_picked_by_hand_and_is_not_recorded_leaves_no_trace(t
 
 
 @pytest.mark.parametrize("grub, line, instead", [
-    ("static", 'again measured=again:$known', 'again measured=$known'),                                          # tries once more for ever
+    ("static", 'again measured=again:$known', 'again measured=$known'),                                          # tries once more forever
     ("nocount", '[ "$seen" != "$version:$going" ]', "true"),                                                          # waits for a count that nobody counts
     ("mkconfig", '[ "$counter" = -1 ]', "false")])                                                                    # the end of a count goes over the choice
 def test_the_walk_sees_a_program_that_does_not_end_it(tmp_path, grub, line, instead):

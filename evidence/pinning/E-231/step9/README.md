@@ -10,7 +10,7 @@ installed into a **new** lab VM `e231-iso` with an empty 64 GB disk and a fresh 
 ## Before the first start: the installed disk, read offline and read-only ([3-installed-disk.txt](3-installed-disk.txt))
 
 The installer powered the VM off after 1011 s. The disk, converted to a raw copy and its btrfs root mounted read-only
-(`ro,rescue=nologreplay`, a loop with an offset; the copy deleted afterwards):
+(`ro,rescue=nologreplay`, a loop with an offset; the copy deleted afterward):
 
 - The repository config has **no `[ex-integrity]` section** (only `[core]`, `[sysroot]`, a `remote "default"` to the installer's
   `/run/install/repo/container`), and the config file has no fs-verity.
@@ -49,13 +49,13 @@ The first start's record was taken at 20:47:42, after the migration had ended (2
 the migration; the initrd of that start saw no fs-verity (tgos-pin-config's line, prepare-root "verity=false").
 
 **The first start waited for the migration and ended `degraded`** ([first-start-journal.txt](first-start-journal.txt), read
-afterwards from the VM's journal with [e231-firststart.sh](../step8b/e231-firststart.sh)): as in step 8b, TuneD's start timed out
+afterward from the VM's journal with [e231-firststart.sh](../step8b/e231-firststart.sh)): as in step 8b, TuneD's start timed out
 while `ostree admin post-copy` ran; `tuned`, a `bootc` and a `mount` process it had started were killed with SIGABRT, and the `mount`
 dumped core; the migration ended 3 s later. greenboot's check passed early in this start (10.6 s).
 
 **tgos-verity-migrate** ([5-migration.txt](5-migration.txt)): started 9.1 s into the first start; "ex-integrity.fsverity = maybe (was
 unset)", post-copy, "done; the next protected start mounts the deployment with fs-verity required"; 1 min 4 s of wall clock, 20.4 s of
-CPU, 2 GB memory peak; afterwards `fsverity=maybe` and the `V` flag on `.ostree.cfs`. In the start after it: "the deployment's files
+CPU, 2 GB memory peak; afterward `fsverity=maybe` and the `V` flag on `.ostree.cfs`. In the start after it: "the deployment's files
 have fs-verity already". **A protected start during the migration was not tried** **[UNTESTED]** ([4b-not-possible.txt](4b-not-possible.txt)): the
 script asked only after `systemctl is-system-running --wait` and the first record, and the start finished only after the migration
 (4 s before the record). The guest's clock was about one hour behind when this start began and was corrected during it, so

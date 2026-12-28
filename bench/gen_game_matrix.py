@@ -38,7 +38,7 @@ from tgos.games import LAUNCHERS, name_key  # noqa: E402  - the reader of launch
 SCHEMA = "tgos-games/1"
 STATUSES = OrderedDict([
     ("fully_verified", ("Fully verified",
-                        "TGOS ran the title end-to-end - install, launch, anti-cheat initialised, a whole match "
+                        "TGOS ran the title end-to-end - install, launch, anti-cheat initialized, a whole match "
                         "played in an anti-cheat-protected online session - in Protected Gaming Mode, with saved "
                         "evidence. An executable that merely launches never qualifies, and neither does a room "
                         "that was joined for seconds.")),
@@ -418,7 +418,7 @@ def render(doc: dict, envs: dict | None, games_rel: str, raw: dict[int, dict] | 
             "that step - doing so would be circumvention.",
             "- **platform_requirements_satisfied -> fully_verified**: a TGOS maintainer with a legitimately owned copy "
             "and account runs the title end-to-end on physical TGOS hardware in Protected Gaming Mode (install, "
-            "launch, anti-cheat initialised, a whole match in a protected online session), records the evidence listed in "
+            "launch, anti-cheat initialized, a whole match in a protected online session), records the evidence listed in "
             "docs/performance.md (physical protocol), and adds an `evidence:` list to the YAML entry.",
             "- **blocked_proprietary_os_dependency**: only the vendor can change this (a Linux-native component and a "
             "Linux-aware attestation verifier, as Epic did with EAC Linux v2).",

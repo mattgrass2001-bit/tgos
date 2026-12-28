@@ -31,7 +31,7 @@ TGOS ships ([systemd-source.txt](systemd-source.txt); Fedora's patches were not 
   General entry drops it with the other protected words and imports as before.
 - `src/tgos/policy/cmdline.py`, `unit_control_params()` (K-6, protected lines only): every `systemd.import_credentials`
   word, in any spelling and in the `rd.` form, whose value is not one of systemd's false values counts. Which of several
-  words wins is not modelled (fail closed). The absence of the word does not count yet (D-122, item 4).
+  words wins is not modeled (fail closed). The absence of the word does not count yet (D-122, item 4).
 - `tests/fixtures/kernel/userspace-keys-tgos-0.1.1.tsv` and `-0.1.8.tsv`: the key's decision is now `counted`, which is
   what `evidence/fixes/round4c/engineer/userspace_keys_review.py` writes for it with this K-6.
 

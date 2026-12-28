@@ -1119,7 +1119,7 @@ ALARMS = [
     ({"rm": "proc/78/comm"}, "Xwayland's process is gone or another one"),
     ({"touch": "proc/99/comm", "text": "wineserver\n"}, "Wine or Proton was started"),
     ({"exit": 1}, "the balloon ended by itself with exit code 1; see programs.txt"),
-    ({"exit": 4}, "the balloon ended by itself with exit code 4; see programs.txt"),          # after its first line it is not the wait for its cgroup any more
+    ({"exit": 4}, "the balloon ended by itself with exit code 4; see programs.txt"),          # after its first line it is not the wait for its cgroup anymore
     ({"hang": 1}, "the balloon wrote no line into its log for 1 s"),
 ]
 
@@ -1151,7 +1151,7 @@ DUMP = {"SYSLOG_IDENTIFIER": "systemd-coredump", "MESSAGE": "Process 4321 (anoth
 
 
 def between_the_turns(monkeypatch, do):
-    """`do` happens after the first turn, when nothing of it runs any more."""
+    """`do` happens after the first turn, when nothing of it runs anymore."""
     real, done = vramgentle.gone, []
     monkeypatch.setattr(vramgentle, "gone", lambda name: (real(name), done or done.append(do()))[0])
 
@@ -1656,7 +1656,7 @@ def test_what_is_wrong_with_the_balloon_s_place(pc, root):
     write(world.slice / "dmem.current", f"{REGION} {1000 << 20}\n")
     for wrong in (0, FULL - 4096):
         low(world.slice, wrong)
-        text = f"dmem.low of tgosvramtest.slice is {wrong} and not the whole card any more"
+        text = f"dmem.low of tgosvramtest.slice is {wrong} and not the whole card anymore"
         assert look(row("squeeze")) == (text, True) and look(row("fill", 0)) == (text, False) and look(row("fill")) == (text, True)
     assert look(None) is None                                                # before its first line it holds nothing
     (world.slice / "dmem.low").unlink()
@@ -1698,7 +1698,7 @@ def test_another_program_that_is_pushed_off_the_card_ends_the_run(pc, root, monk
 def test_a_protection_that_changes_during_the_turn_ends_the_run(pc, root, monkeypatch, tmp_path):
     world = install(monkeypatch, World(pc, root, at=[[FREE + 50, {"touch": str(pc.user / "tgosvramtest.slice/dmem.low"), "text": f"{REGION} 0\n"}, None]]))
     assert vramgentle.run(pc, tmp_path / "out", options(plan="vsync:A,vsync:B", hold=30)) == 3
-    assert result(tmp_path / "out", "00-vsync-A")["alarm"] == "dmem.low of tgosvramtest.slice is 0 and not the whole card any more"
+    assert result(tmp_path / "out", "00-vsync-A")["alarm"] == "dmem.low of tgosvramtest.slice is 0 and not the whole card anymore"
     put_back_in_order(world)
 
 
