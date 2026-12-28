@@ -140,7 +140,7 @@ What stands out in both:
 - **`reads`**: In the last run the browser was ended in one of the five rounds, and in the other four nobody was ended and the game lost at most 0.09 s; the setting without the change did not run beside it. In the run before, the browser was ended in two of the five rounds, and the game lost 0.15 and 0.22 s; in the other three nobody was ended, and it lost 25.8 to 26.8 s, as without the change (21.4 to 29.0 s). The three processes of the browser count one by one in the table. How much is lost there without the change differs from machine to machine: 0.6 to 29.0 s of 70 in the three runs that measured it.
 - **`pc`** in the last run: in one of the five rounds the game lost more with the change than in the round without it beside it (0.96 against 0.27 s), and its longest stop was 786 ms. The other four pairs were 0 to 1.4 s against 2.2 to 4.5 s.
 - **`leak`** in the last run: only the leaking program was ended in all five rounds, but in one of them the browser's picture stood still for 3 s.
-- In one round of `over` without the change the kernel ended an idle program at the first moment in which it took memory back, with 3,976 MiB of the swap free. So nothing was short afterwards.
+- In one round of `over` without the change the kernel ended an idle program at the first moment in which it took memory back, with 3,976 MiB of the swap free. So nothing was short afterward.
 - One VM of `huge-game` without the change did not come to its end: the kernel had ended the game, and at the next shortage the VM stood still until its time was up. It is not counted.
 
 ## The way there
@@ -388,7 +388,7 @@ Eight reviews of the versions 5 to 12, a last check of the version 13 and two re
 ## What was not shown
 
 - No real game, no real PC, no real graphics driver. The stand-ins touch memory as a game does; they draw nothing.
-- The driver's part in a sleep was read in the kernel's source, not seen: the VM has no such card. The VM shows that the hook runs, that the game is let go and that it is held again afterwards.
+- The driver's part in a sleep was read in the kernel's source, not seen: the VM has no such card. The VM shows that the hook runs, that the game is let go and that it is held again afterward.
 - With a swap on a disk instead of zram nothing was measured.
 - Files that a game has mapped and no longer needs count as in use. With a full swap an app could be ended although these could go. No stand-in does that.
 - At the first moment in which the kernel takes memory back it can end a program although nearly all of the swap is free, and this change does not prevent that (KI-329). It is rare: 1 of 1,460 short and 1 of 332 longer rounds as shipped until 0.1.10, none of 3,170 short and 1 of 749 longer rounds with the game out of the swap. The last one ended **the game**

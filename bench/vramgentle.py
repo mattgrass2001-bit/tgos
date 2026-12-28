@@ -738,7 +738,7 @@ class Watch:
                 else:
                     self.signed(name)
         still = now - max(self.last_picture or 0.0, self.since)
-        if self.balloon is not None and self.row is not None:                 # only while the balloon is on the card: afterwards the turn's numbers say whether pictures came again
+        if self.balloon is not None and self.row is not None:                 # only while the balloon is on the card: afterward the turn's numbers say whether pictures came again
             if still > ALARM_STILL:
                 self.alarmed(f"no new picture for {ALARM_STILL:g} s")
             elif still > SIGN_STILL and self.sign is None:
@@ -989,7 +989,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                 sample(marks["balloon"][1], csv)                          # once more, so that nothing that happened since the last sample is missed
                 watch.look(time.monotonic())                              # and since the last look
                 if first_sign is None and watch.sign:                     # no pass wrote it down: only this look saw it, or the pass that saw it left the loop for an alarm
-                                                                          # or a request to stop. The balloon is ended now, so nobody is signalled and no command is started
+                                                                          # or a request to stop. The balloon is ended now, so nobody is signaled and no command is started
                     first_sign, sign_at_end = sign_seen(), True
                 watch.balloon = None                                      # from here on its end is this program's doing
                 end_balloon(kids["balloon"])

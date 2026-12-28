@@ -103,7 +103,7 @@ ln -sfn ../tgos-crash-report.service /usr/lib/systemd/system/sysinit.target.want
 ln -sfn ../tgos-crash-shutdown.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-shutdown.service
 install -d -m 0755 /usr/lib/systemd/system/greenboot-success.target.wants
 ln -sfn ../tgos-panic-restart-end.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-panic-restart-end.service
-# ... and the next starts are counted from then on, so that a power cut leaves none uncounted (D-176).
+# ... and the next starts are counted from then on, so that a power loss leaves none uncounted (D-176).
 ln -sfn ../tgos-count-after-check.service /usr/lib/systemd/system/greenboot-success.target.wants/tgos-count-after-check.service
 for t in hibernate hybrid-sleep suspend-then-hibernate; do   # each wake-up from a hibernation passes GRUB and takes one off the count
   install -d "/usr/lib/systemd/system/$t.target.wants"
@@ -156,7 +156,7 @@ python3 "$CTX/image/build/branding.py" --tgos-version "$TGOS_VERSION" --image-ve
 # --- 6b. where updates come from, and the rule that they must be signed --------------------------------------
 python3 "$CTX/image/build/update-source.py" --source /usr/lib/tgos/data/update-source.json --variant "$TGOS_VARIANT"
 
-# --- 6c. sound: Bazzite's TuneD profiles for "Balanced" and "Performance" also keep the sound chip awake on mains power (D-145) -----
+# --- 6c. sound: Bazzite's TuneD profiles for "Balanced" and "Performance" also keep the sound chip awake on AC power (D-145) -----
 python3 "$CTX/image/build/sound-profiles.py"
 
 # --- 6d. Waydroid: its service of root waits until the owner has set it up; the menu entry says how (KI-267, D-240) --------------------------

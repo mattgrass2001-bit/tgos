@@ -4,7 +4,7 @@
 usage: homebrew-owner.py [ROOT]
 
 The base puts Homebrew into /home/linuxbrew, and gives the folder to the first account. This has three files of the base ask /usr/libexec/tgos/tgos-own-homebrew before they run anything from
-there, and takes the folder out of sudo's list. It also switches off the part of the daily update (uupd) that updates Homebrew's programs: tgos-homebrew-update.service does that afterwards,
+there, and takes the folder out of sudo's list. It also switches off the part of the daily update (uupd) that updates Homebrew's programs: tgos-homebrew-update.service does that afterward,
 and is never root.
 The build stops when one of the three is no longer the one that was read (AS_READ), or when another file of the system names the folder. Whoever stops here reads the file, looks as whom it
 runs what lies there, and writes the new SHA-256 into AS_READ or KNOWN.

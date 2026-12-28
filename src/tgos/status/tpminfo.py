@@ -2,7 +2,7 @@
 pre-check). Decisions D-047 and D-048.
 
 One command is sent: TPM2_GetCapability for the fixed properties TPM_PT_MANUFACTURER to TPM_PT_FIRMWARE_VERSION_2 (TPM 2.0 Library,
-Part 2, 6.13). It reads no secret, needs no authorization (so it can never count towards a dictionary-attack lockout) and creates no
+Part 2, 6.13). It reads no secret, needs no authorization (so it can never count toward a dictionary-attack lockout) and creates no
 object, session or handle. On Linux it goes through the kernel's resource manager (/dev/tpmrm0), which needs root; the Windows
 pre-check sends the same bytes through Windows' TPM Base Services. Like the PCR reads of `tgos status`, it waits while another program
 uses the TPM, and at most for the kernel's own command timeouts.

@@ -15,7 +15,7 @@ Who is told, and of what:
 
 A program that ends with an error code without crashing is not told: a dialog that is canceled does the same. A Windows program can crash without a record, because Wine catches the fault.
 
-Of the PC it reads systemd's journal, the entries of the app menu, and what systemd knows about a unit. As in tgos.whygame, no program is opened, traced or signalled (D-256), every text of a program is
+Of the PC it reads systemd's journal, the entries of the app menu, and what systemd knows about a unit. As in tgos.whygame, no program is opened, traced or signaled (D-256), every text of a program is
 cleaned and stands in quotation marks, and a cause that is only likely is called that."""
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ LONGEST = 30              # ... but no longer than this after the first one
 LOG_LATE = 20             # seconds after the end of a game's unit in which Steam's log must have it too
 ASK = 300                 # seconds between two questions whether the unit of a game still runs; the first ones come sooner
 AT_LOGIN, ANEW = 15, 45   # so many seconds before its own start the watcher looks for crashes: at a login, and when systemd has started it again (RestartSec=30)
-MANY, MANY_SECONDS, QUIET = 6, 600, 60        # after so many checks in ten minutes the next one waits a minute: a service can crash and start again for ever
+MANY, MANY_SECONDS, QUIET = 6, 600, 60        # after so many checks in ten minutes the next one waits a minute: a service can crash and start again forever
 GOING = 5, 4              # seconds between two looks at a program that seems to go on, and how many: its other processes can take a while to end
 AGAIN = 3600              # seconds in which a second crash of the same program is only saved: some crash whenever they are closed
 A_DAY = 3                 # ... and so many of its crashes are told in a day

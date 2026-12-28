@@ -22,7 +22,7 @@ session could not. The account, its password and the passphrase exist only in th
 | [10](10-updater-system-part-asked-github.png) | The updater's journal in a terminal, and `rpm-ostree status` | Its system part asked `ghcr.io/mattgrass2001-bit/tgos:stable`: "No changes in: ...", then ran its own update ("System module has completed."). A second run came from a key press that reached the updater window by mistake; it found nothing either |
 | [11](11-portal-verified-image-no-action.png) | Bazzite Portal, "Move to a 'verified' image" (on Bazzite: a rebase from an unsigned to a signed Bazzite image) | "System is either already verified or a custom user image. No action needed." Nothing is changed |
 | [12](12-portal-testing-track-gives-the-tgos-way.png) | Bazzite Portal, "Move to the testing update track" (on Bazzite: a rebase to Bazzite's testing image) | TGOS's explanation with the commands, as for the stable track in the first session. Nothing is rebased |
-| | The VM was switched off from outside afterwards | |
+| | The VM was switched off from outside afterward | |
 
 **What this session adds:** `hold` and its end work by hand in the desktop, each with the desktop's password window; the updater app's "Start update" works with the public packages
 and asks GitHub's address; the daily update is on in a system from the delivered ISO; two more actions of the Bazzite Portal do not take a PC away from TGOS.

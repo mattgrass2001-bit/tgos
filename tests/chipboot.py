@@ -1,5 +1,5 @@
 """softboot's PC with a security chip and both modes: a Protected Gaming Mode start that the chip doesn't record ends in the real `tgos-cannot-measure.sh`, and a start whose check passes runs the real
-`tgos mode --after-check` (KI-535, D-460). For tests/test_chip_starts.py, and by hand for the long walks with power cuts:
+`tgos mode --after-check` (KI-535, D-460). For tests/test_chip_starts.py, and by hand for the long walks with power losses:
 
   PYTHONPATH=src:tests python3 tests/chipboot.py [--grub KIND] [--no-driver N] [--cuts] [--back] [--first VERSION] [--script FILE] UPDATE...
 
@@ -251,7 +251,7 @@ class PC(sb.PC):
         super().shut_down(load, written, locked)
         if self.menu != menu:
             self.folder ^= 1
-        self.regenerate()                                                                 # after ostree has written its menu: a power cut in between leaves the old folder's name
+        self.regenerate()                                                                 # after ostree has written its menu: a power loss in between leaves the old folder's name
 
 
 def walk(folder: Path, first="A", updates=("N",), no_driver=(), grub="static", chip_changes=2, power_cuts=False, back=False, seconds=1e9, script=CANNOT_MEASURE, until_endless=False) -> dict:
@@ -314,7 +314,7 @@ def walk(folder: Path, first="A", updates=("N",), no_driver=(), grub="static", c
                     r = pc.start(choice)
                 except PowerLoss:
                     if power_cuts and cut < 3 and not (pc.checked and pc.env.get(SUCCESS) == "1"):
-                        reach(f"start ({choice or 'by itself'}): power cut in {pc.booted or 'GRUB'} before write {n + 1}", (pc.on_disk(), cut + 1, changes))
+                        reach(f"start ({choice or 'by itself'}): power loss in {pc.booted or 'GRUB'} before write {n + 1}", (pc.on_disk(), cut + 1, changes))
                     continue
                 break
             step = f"start ({choice or 'by itself'}): {pc.booted} {pc.mode} {r} {' '.join(pc.said.splitlines()[1:2])}".strip()
@@ -340,7 +340,7 @@ def walk(folder: Path, first="A", updates=("N",), no_driver=(), grub="static", c
                         pc.shut_down(load)
                     except PowerLoss:
                         if power_cuts:
-                            reach(f"{step2}: power cut before write {n + 1}", (pc.on_disk(), 0, changes))
+                            reach(f"{step2}: power loss before write {n + 1}", (pc.on_disk(), 0, changes))
                         continue
                     reach(step2, (pc.on_disk(), 0, changes))
                     break

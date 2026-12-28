@@ -132,7 +132,7 @@ def test_the_update_that_comes_after_a_week_in_the_older_version_brings_them_fir
 
 @pytest.mark.parametrize("breaks", ["useradd", "usermod", "chpasswd", "chage"])
 def test_what_failed_or_was_cut_off_is_finished_at_the_next_start(home, breaks):
-    """After a power cut right behind useradd, the account was there, locked for good and in none of its groups."""
+    """After a power loss right behind useradd, the account was there, locked for good and in none of its groups."""
     ran_before(home)
     went_back(home)
     home.refuses.add(breaks)

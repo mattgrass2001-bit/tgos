@@ -346,7 +346,7 @@ def test_a_start_that_ends_for_the_chip_is_not_counted_against_the_version(pc, c
 
 
 def test_an_update_that_never_reached_the_menu_is_not_waited_for(pc):
-    """The count starts just before ostree writes the update's entry. After a power cut in between, the one version there is would be counted, and the end of the count is GRUB's second
+    """The count starts just before ostree writes the update's entry. After a power loss in between, the one version there is would be counted, and the end of the count is GRUB's second
     entry, the firmware's settings, at every start from then on (D-176)."""
     (pc.boot / "loader/entries/ostree-1.conf").unlink()
     pc.env.write_bytes(md.render_grubenv({"tgos_start_measured": B, "boot_counter": "3", "boot_success": "0", "tgos_counted": f"sha256:{B}"}))
@@ -457,11 +457,11 @@ def test_no_second_try_where_grub_would_start_another_version_or_there_was_one(p
     assert pc.run() == "tgos-general-0"
 
 
-# --- a power cut while the boot menu was written ------------------------------------------------------------------------------------------
+# --- a power loss while the boot menu was written ------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("of, chosen", [(A, "tgos-general-0"), (B, "tgos-general-1")])
 @pytest.mark.parametrize("now, then", [("1", "0"), ("0", "1")])
 def test_an_entry_of_the_menu_before_gets_the_name_that_ostrees_folder_has_now(pc, of, chosen, now, then):
-    """Third review of D-460: ostree gives its folder the other of two names with each writing of the menu, and TGOS writes its entries right after it. After a power cut in between every one of them led nowhere,
+    """Third review of D-460: ostree gives its folder the other of two names with each writing of the menu, and TGOS writes its entries right after it. After a power loss in between every one of them led nowhere,
     so a PC whose chip gives no answer restarted without end. One digit is written, in place."""
     word = OSTREE.format(of).replace("boot.1", f"boot.{now}")
     pc.cmdline = pc.cmdline.replace(OSTREE.format(A), word)
@@ -530,7 +530,7 @@ def test_what_cannot_be_chosen_is_asked_for(pc, how):
 @pytest.mark.parametrize("damage, stays", [(lambda b: b"", False), (lambda b: bytes(1024), False), (lambda b: b[:900], True), (lambda b: b[:30], False), (lambda b: b"x" + b[1:], False), (lambda b: b"\xff" * 5000, False),
                                            (lambda b: b + b"#" * 1024, True)], ids=["empty", "zeroes", "cut in the filler", "cut in a line", "another first line", "too long and no text", "two blocks"])
 def test_a_damaged_environment_is_made_whole(pc, damage, stays):
-    """The attack on D-460: a power cut can damage it, GRUB then reads nothing from it, and nothing was chosen, at every start again. `tgos mode` makes it whole too, but no system runs here (E-760)."""
+    """The attack on D-460: a power loss can damage it, GRUB then reads nothing from it, and nothing was chosen, at every start again. `tgos mode` makes it whole too, but no system runs here (E-760)."""
     pc.env.write_bytes(damage(md.render_grubenv({"boot_success": "0", "saved_entry": "0"})))
     inode, kept = pc.env.stat().st_ino, {"boot_success": "0", "saved_entry": "0"} if stays else {}
     assert pc.run() == "tgos-general-0"
@@ -764,7 +764,7 @@ def test_the_start_and_the_system_agree_on_which_version_is_waited_for(pc, of, n
 
 
 def test_a_start_that_was_not_recorded_is_no_news_after_one_that_was_or_needed_no_record(system, tmp_path):  # noqa: F811
-    """Third review of D-460: with the TPM switched off afterwards, nothing took the word back, and every General start was told that the chip had not recorded the last one."""
+    """Third review of D-460: with the TPM switched off afterward, nothing took the word back, and every General start was told that the chip had not recorded the last one."""
     boot, _, _ = system
     path = md.grubenv_path(boot)
     sync = lambda mode: md.boot_sync(boot, cmdline(tmp_path, mode), remount=lambda p: p)  # noqa: E731
@@ -785,7 +785,7 @@ def test_a_version_is_known_by_its_kernel_in_every_menu():
 
 # --- what is written for GRUB ------------------------------------------------------------------------------------------------------------
 def test_what_grub_reads_is_on_the_disk_at_once(system, tmp_path, monkeypatch):  # noqa: F811
-    """Third review of D-460: GRUB reads ext4 without its journal, where a new file is for about half a minute. After a power cut in it GRUB went by the old choice, or found the old menu (D-176)."""
+    """Third review of D-460: GRUB reads ext4 without its journal, where a new file is for about half a minute. After a power loss in it GRUB went by the old choice, or found the old menu (D-176)."""
     boot, sysroot, _ = system
     synced = []
     monkeypatch.setattr(be.subprocess, "run", lambda argv, **kw: synced.append((argv, (boot / "grub2" / Path(argv[-1]).name).read_bytes())))
@@ -814,7 +814,7 @@ def test_a_full_boot_does_not_stop_a_choice(tmp_path, monkeypatch, fails):
     md.write_grubenv(env, {"x": "2"}, remount=lambda p: p)
     assert md.read_grubenv(env) == {"x": "2"} and env.stat().st_ino == inode and os.listdir(tmp_path) == ["grubenv"]
     if fails == "mkstemp":
-        with pytest.raises(OSError):                                    # another size would leave a file that is half of each after a power cut
+        with pytest.raises(OSError):                                    # another size would leave a file that is half of each after a power loss
             be.atomic_write(env, b"short")
         assert md.read_grubenv(env) == {"x": "2"}
         full.errno = errno.EIO
@@ -823,7 +823,7 @@ def test_a_full_boot_does_not_stop_a_choice(tmp_path, monkeypatch, fails):
 
 
 def test_protected_gaming_mode_chosen_by_a_person_in_this_start_stays_chosen(system, tmp_path):  # noqa: F811
-    """Second review of D-460: `tgos mode protected` before greenboot's check had passed was turned round by it. The command had promised the try."""
+    """Second review of D-460: `tgos mode protected` before greenboot's check had passed was turned around by it. The command had promised the try."""
     boot, sysroot, _ = system
     chosen = tmp_path / "chosen"
     stay(system, tmp_path, "protected", True)                           # the menu's entries are there
@@ -832,7 +832,7 @@ def test_protected_gaming_mode_chosen_by_a_person_in_this_start_stays_chosen(sys
     assert chosen.exists() and stay(system, tmp_path) == [] and "next_entry" not in md.read_grubenv(md.grubenv_path(boot))
     choose("general", True)
     assert not chosen.exists()
-    choose("protected", False)                                          # the chip answers: nothing would turn it round
+    choose("protected", False)                                          # the chip answers: nothing would turn it around
     assert not chosen.exists()
     assert "chosen=CHOSEN" in Path(md.__file__).read_text() and str(md.CHOSEN).startswith("/run/")       # gone with this start
 

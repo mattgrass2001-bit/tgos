@@ -11,7 +11,7 @@ The units of ROOT_ONLY get the mode 0600 from TGOS's drop-in 50-tgos-root-only.c
 sshd-unix-local.socket is one of them that no file of the image holds: systemd-ssh-generator writes it at each start, for sshd, also while sshd.service is off (GENERATED).
 
 What it does not see: other units that a program writes at the start (of the base's generators only that one makes sockets, and inside a virtual machine one more, for its host), sockets
-that a service makes itself when it runs, and what a folder's mode forbids (it errs towards finding too much). An account's programs reach a socket of any group that somebody puts the
+that a service makes itself when it runs, and what a folder's mode forbids (it errs toward finding too much). An account's programs reach a socket of any group that somebody puts the
 account into; here only the groups of a person from the start count, wheel and users. "on" is what a start of the PC brings, not what a service brings along that somebody starts later.
 """
 import argparse

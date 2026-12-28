@@ -33,7 +33,7 @@ For an SD card or a USB disk with ext4, btrfs, f2fs, FAT or exFAT nothing change
 - A card or USB disk with NTFS that a sleeping Windows still uses can be read, and not written to, until Windows was shut down completely (Shift and "Shut down"). Before, a card without a sleeping Windows' own memory file on it could be written to,
   at the price of what Windows had not saved.
 - The same holds for one that was pulled out of a running Windows without "Eject". The driver's source (`libntfs-3g/volume.c`) says that Windows leaves the same mark in both cases, version 2.0 of the journal, "when access to the file system is
-  terminated abruptly by unplugging or power cut, so mounting is also rejected after such an event". The way out is to plug it into Windows once more and eject it there **[UNTESTED]**.
+  terminated abruptly by unplugging or power loss, so mounting is also rejected after such an event". The way out is to plug it into Windows once more and eject it there **[UNTESTED]**.
 
 ## What this does not do
 

@@ -129,7 +129,7 @@ def test_no_program_reaches_the_memory_of_one_that_it_did_not_start_and_root_is_
     game, other, root = k.process(desktop), k.process(desktop), k.process(k.first, uid=0)
     assert [may(m, k, who, game) for who in (other, root, game)] == [False, False, True]
     assert may(m, k, root, k.process(root, uid=0)) and not may(m, k, root, k.first) and not may(m, k, k.first, root)       # the first process started everybody
-    assert not may(m, k, game, desktop) and not may(m, k, game, k.process(desktop, leader=desktop))        # nor does it work upwards
+    assert not may(m, k, game, desktop) and not may(m, k, game, k.process(desktop, leader=desktop))        # nor does it work upward
 
 
 @pytest.mark.parametrize("mode, answer", [(READ, True), (READ | 8, True), (READ | 0x10, True), (ATTACH, False), (ATTACH | 8, False), (ATTACH | 0x10, False), (ATTACH | READ, False)])

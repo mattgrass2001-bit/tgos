@@ -1,7 +1,7 @@
 # A version that greenboot took back is not loaded again (2026-12-15, UNIT; seen once in a VM since)
 
 `DEVELOPMENT.md` E-087, decision [D-036](../../../docs/decisions.md#d-036), known issue KI-55. Done in a cloud container without a
-VM, a lab or a TPM, on `dev` at `f4b2576`. Everything here was UNIT, and greenboot's behaviour was read in its source. Since then case 8 of E-170's lab run showed the way back
+VM, a lab or a TPM, on `dev` at `f4b2576`. Everything here was UNIT, and greenboot's behavior was read in its source. Since then case 8 of E-170's lab run showed the way back
 once in a VM (VIRTUAL, below).
 
 **The fault.** greenboot, which Bazzite ships and enables, takes a new version back by itself after it failed its start-up health
@@ -43,7 +43,7 @@ tests, a priority prefix only where stdout is the journal, and no claim about a 
 - `tests/test_failed_updates.py`: 37 tests (44 since E-132, below) with a stand-in for `rpm-ostree` and `journalctl` that answers only the exact questions
   the program should ask. The deployments have the keys of rpm-ostree 2026.3's JSON ([helper.txt](../../M4/0.1.7/helper.txt), the
   list of keys). Among them: three days of updates that offer the failed version end with the good one as the next start; without the
-  list the failed version starts next (the old behaviour); the next published version is loaded; a version loaded by hand before the
+  list the failed version starts next (the old behavior); the next published version is loaded; a version loaded by hand before the
   update stays; both updaters at once; a retry of the update after an error; GRUB's choice is not noted; nothing is noted when the
   running version does not start next; an unreadable list skips nothing; a removal that does not work is reported; a wrong call
   changes nothing; errors never reach greenboot or the updater.
@@ -99,7 +99,7 @@ Results:
 - `tests/test_failed_updates.py` now has 44 tests. In the new ones, the stand-in rpm-ostree finishes loading a listed version a few
   questions after the shutdown began:
   - with the wait, the version is removed again;
-  - without it, the version starts next (the old behaviour);
+  - without it, the version starts next (the old behavior);
   - without a shutdown, nothing waits;
   - the wait ends after 120 s;
   - without rpm-ostree's service during a shutdown, also when it goes away during the wait, the journal says what may happen;

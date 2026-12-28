@@ -757,12 +757,12 @@ def test_the_watcher_hands_over_what_comes_together(monkeypatch):
     assert got == [f"program-{int(NOW + 1)}-{int(NOW + 4)}"]
     assert after(3, dump(sig=X.SIGQUIT)) == 1 and after(20) == 1
     n = len(got)
-    for i in range(int(X.LONGEST / 3)):                                              # it goes on and on: the first ones are not kept waiting for ever
+    for i in range(int(X.LONGEST / 3)):                                              # it goes on and on: the first ones are not kept waiting forever
         after(3, dump(at=NOW + 100 + 3 * i))
     assert len(got) == n and after(3, dump(at=NOW + 200)) == n + 1
     clock[0] += X.MANY_SECONDS
     n = len(got)
-    for i in range(400):                                                             # a service that crashes and starts again for ever
+    for i in range(400):                                                             # a service that crashes and starts again forever
         after(3, dump(at=NOW + 300 + 3 * i) if i % 4 == 0 else dump(sig=X.SIGQUIT))
     assert len(got) - n <= X.MANY + 1200 / X.QUIET + 1
 
@@ -784,7 +784,7 @@ def test_a_waiting_journalctl_is_started_again(monkeypatch):
     for _ in range(12):
         lines.rows()
         time.sleep(0.02)
-    assert len(started) == 3                                                         # not for ever
+    assert len(started) == 3                                                         # not forever
     lines.left, lines.began = 3, 0.0
     monkeypatch.setattr(graphics.NewLines, "LONG", -1)
     for _ in range(12):

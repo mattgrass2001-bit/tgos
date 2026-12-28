@@ -62,7 +62,7 @@ did the order in which an answer is refused; the first review also let 12 thread
 | Found | Now |
 |---|---|
 | A game server that is started without the verifier's public key took a result with any key of its own | `PlayerSessions` refuses to start without 32 bytes in base64 |
-| When the loop that asks the questions died, everybody played on for ever | `may_play` turns false by itself once a question, or its answer, is overdue |
+| When the loop that asks the questions died, everybody played on forever | `may_play` turns false by itself once a question, or its answer, is overdue |
 | Rules of the maker that fail with an error left the connection open, and rules that gave no list let the player in | Both end the game, with the reason |
 | Slow rules, as for a look into a list of banned TPMs, held up all players | An answer is judged beside the others; meanwhile the same connection can neither be asked again nor answer twice |
 | A server could be started with rules that no PC can meet, or, in the example, with a name that writes a false line into the log | Both are refused |

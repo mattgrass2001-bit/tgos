@@ -15,7 +15,7 @@ What is NOT real:
   - systemd-detect-virt says "none", because greenboot does nothing in a container; sudo and pkexec ask nothing.
 Level: UNIT, with real programs.
 
-A power cut (cut()) is a btrfs snapshot of the folder with the disk, taken while the system runs. What the system had not sent to its disk is lost, and
+A power loss (cut()) is a btrfs snapshot of the folder with the disk, taken while the system runs. What the system had not sent to its disk is lost, and
 of the last writes some may be there and others not, unless the system had waited for them (a flush): as on a real disk with a cache.
 """
 import contextlib

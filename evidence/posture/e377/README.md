@@ -44,7 +44,7 @@ v7.3 writes them.
 
 [review/REPORT.md](review/REPORT.md) is an independent reviewer's report, and
 [review/test_amd_no_group.py](review/test_amd_no_group.py) is the reviewer's demonstration. The demonstration shows the
-old behaviour, so it fails on the fixed code by design. All five points were taken:
+old behavior, so it fails on the fixed code by design. All five points were taken:
 
 - **RP77-1 (significant).** On AMD PCs the IOMMU's own PCI function and often the host bridge have no IOMMU group, so
   K-13 would have failed on healthy PCs. Devices without a group are now counted by the class they report. Class `0806`

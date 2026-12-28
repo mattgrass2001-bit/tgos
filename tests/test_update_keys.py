@@ -334,7 +334,7 @@ class World:
     def answer(self, question):
         self.asked.append(question)
         if len(self.asked) > 300:
-            raise EOFError                                                                                           # nobody goes on for ever
+            raise EOFError                                                                                           # nobody goes on forever
         if m := re.search(r"Passphrase of the (?:NEW )?(\w+) (?:stick|copy)", question):
             self.wrong -= 1
             return "wrong" if self.wrong >= 0 else self.papers[m[1]].lower().replace("-", " ")

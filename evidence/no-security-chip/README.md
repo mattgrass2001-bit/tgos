@@ -26,7 +26,7 @@ An update whose kernel cannot use the chip gave way to the version before after 
 
 A start without KVM, with a boot entry like the installer's ([output](barrier-without-boot-word.txt)) showed what these PCs hide: `bootc install` names `/boot` on the kernel's line (`boot=UUID=`), the installer does not, and systemd's own barrier fails before the system's disk is mounted. So the program also finds `/boot` by GRUB's word for the partition.
 
-Four independent reviews, and a search for edge cases that attacked the change, then found what no such run shows: a power cut between two writes, the way back to 0.1.10, a menu of `grub2-mkconfig`, a GRUB that does not count, a chip that refuses once. Each find became a unit test in `tests/test_cannot_measure.py`, and the starts were walked through as a whole (section 5).
+Four independent reviews, and a search for edge cases that attacked the change, then found what no such run shows: a power loss between two writes, the way back to 0.1.10, a menu of `grub2-mkconfig`, a GRUB that does not count, a chip that refuses once. Each find became a unit test in `tests/test_cannot_measure.py`, and the starts were walked through as a whole (section 5).
 
 ## 3. The repair as it is now, in whole VMs (E-902)
 
@@ -41,13 +41,13 @@ Four independent reviews, and a search for edge cases that attacked the change, 
 [`tests/chipboot.py`](../../tests/chipboot.py) puts a PC together from the real programs (`tgos-cannot-measure.sh`, `tgos mode`, `tgos-failed-updates`) and models of GRUB, greenboot and ostree's menu. From a healthy start on it goes through everything that can happen next: the chip refuses, is silent or works again; the PC is restarted, with an update, with General mode chosen, with the
 other version chosen in the menu; the power goes before any single write. Each state that is reached is started by itself until the PC runs. The outputs: [simulation.txt](simulation.txt).
 
-| Boot menu | An update that can use the chip, with power cuts | One that cannot, with power cuts | The same and the way back, without power cuts |
+| Boot menu | An update that can use the chip, with power losses | One that cannot, with power losses | The same and the way back, without power losses |
 |---|---|---|---|
 | bootupd's (every new installation) | 20,122 states, **none restarts without end** | 17,111, **none** | 10,205, **none** |
 | `grub2-mkconfig`'s (`ujust regenerate-grub`, an old Bazzite) | 19,048, **none** | 16,142, **none** | 9,957, **none** |
 | one that does not count starts | 8,074, 31 do | 6,736, 14 do | 4,444, **none** |
 
 - The PC is at rest after seven starts at most.
-- The 45 states that restart without end need three things at once: a menu that does not count, no answer from the chip, and a power cut in the seconds between ostree's writing of the menu and TGOS's. The screen then says to choose another entry of the boot menu.
-- With the program as it was before the last repairs, 126 of 878 states with `grub2-mkconfig`'s menu and 54 of 598 where nothing counts restarted without end, already without power cuts. The simulation sees such a program (`tests/test_chip_starts.py` runs it with three broken ones).
+- The 45 states that restart without end need three things at once: a menu that does not count, no answer from the chip, and a power loss in the seconds between ostree's writing of the menu and TGOS's. The screen then says to choose another entry of the boot menu.
+- With the program as it was before the last repairs, 126 of 878 states with `grub2-mkconfig`'s menu and 54 of 598 where nothing counts restarted without end, already without power losses. The simulation sees such a program (`tests/test_chip_starts.py` runs it with three broken ones).
 - A PC with a working chip came back to Protected Gaming Mode by itself in all states with an update that can use the chip. With one that cannot, it stays in General mode where nothing counts the starts, and where the person chose that version or no Protected Gaming Mode start of the other one was ever recorded ([D-460](../../docs/decisions.md#d-460), "What is left").

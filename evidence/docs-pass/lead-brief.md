@@ -26,7 +26,7 @@ and run nothing heavy in the lab: it has 8 GB for everything. Reading files and 
    `evidence/fixes/round4c/review-summary.md`. Also read their "Not closed / notes" and "Known limits", which often belong in a document.
 3. The last patch and the parameter sweep after round 4c: DEVELOPMENT.md E-044 and `evidence/fixes/round4c/lead/`.
 
-Treat them as proposals written at that moment. Later rounds changed some of the behaviour. **The current code decides**
+Treat them as proposals written at that moment. Later rounds changed some of the behavior. **The current code decides**
 (`src/tgos`, `image/`, `data/`), then the evidence. Where a proposal says "D-008" for the verdict, the decision is now **D-009**.
 Skip a change that is already in the document, and one that the code no longer supports; say so in your result.
 

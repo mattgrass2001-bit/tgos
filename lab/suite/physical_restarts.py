@@ -99,7 +99,7 @@ def load() -> dict:
 def save(st: dict) -> None:
     tmp = STATE.with_suffix(".new")
     with open(tmp, "w") as f:
-        f.write(json.dumps(st, indent=1)); f.flush(); os.fsync(f.fileno())                  # a power cut must not leave half a file
+        f.write(json.dumps(st, indent=1)); f.flush(); os.fsync(f.fileno())                  # a power loss must not leave half a file
     os.replace(tmp, STATE)
 
 
@@ -435,7 +435,7 @@ def start_files(a) -> dict:
 
 
 # Nobody may log in while the tests run, so the service comes before the login screen; systemd-user-sessions.service deletes /run/nologin, tgos-bootentries.service reads the boot entries.
-# However the program ends, the login is free again afterwards. No update in the middle: the daily update's timer is stopped before it starts (safety review S3; an update that a
+# However the program ends, the login is free again afterward. No update in the middle: the daily update's timer is stopped before it starts (safety review S3; an update that a
 # person starts is still possible, and then the next start ends the series). Such an update leaves this unit enabled in the deployment before it, whose /etc is its own:
 # the condition makes it do nothing there, because the program's copy in the shared /var is gone by then (second safety review, M3).
 # After greenboot's check: since E-273 (D-135) every shutdown after a passing check starts greenboot's count of the next starts, and four

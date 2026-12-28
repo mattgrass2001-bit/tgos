@@ -9,7 +9,7 @@ lab's key at registry.tgos.lab:5000/tgos:edge-cases: "older" (IMAGE itself), "go
 files), "hang" (each start stops in the emergency shell), "no-driver" (its kernel does not use the TPM, and its initramfs is another one), "big" (1 GB more) and "clash" (it has a file of the package cowsay). The VM tgos-dev is reverted to SNAPSHOT (for example
 m6-protected-0.1.8), follows that address with its daily timer off, and gets the snapshot `edge-base`, from which each case begins and
 which is deleted at the end. One VM runs at a time, with the memory that vm-start.sh gives it; nothing but tgos-dev and new files under
-its folder is changed. `cut` ends QEMU at once, as a power cut does: what the guest had not written to its disk is lost.
+its folder is changed. `cut` ends QEMU at once, as a power loss does: what the guest had not written to its disk is lost.
 
 --before IMAGE: SNAPSHOT runs this one, an older version or the other edition, and stays with it: the PC of the cases that are marked so in `list`,
 and of them alone. It is served as "before", and once more with a newer number as "before-next".
@@ -416,7 +416,7 @@ class Vm:
         return log.stat().st_size if log.exists() else 0
 
     def console(self, most: int = 150, repeats: bool = False) -> str:
-        """What came on the serial console since the last `restart`, without colours, and without the lines that systemd repeats while it waits (unless REPEATS)."""
+        """What came on the serial console since the last `restart`, without colors, and without the lines that systemd repeats while it waits (unless REPEATS)."""
         if not self.console_length():
             return ""
         with (self.dir / "logs/serial.log").open("rb") as f:
@@ -576,21 +576,21 @@ class Edge(Vm):
                                          f"{login:.1f}, in seconds after the kernel's start; 0: it did not come up)")
 
     def random_cuts(self, most: int = 3) -> str:
-        """The restart into a loaded update, with up to MOST power cuts at random moments."""
+        """The restart into a loaded update, with up to MOST power losses at random moments."""
         cuts = [round(self.rng.uniform(0.5, 45), 1) for _ in range(self.rng.randint(1, most))]
         self.ssh("sudo systemctl reboot --no-block", 30)
         for t in cuts:
             wait(t)
             self.cut()
             self.start(wait=False)
-        return f"power cuts after {', '.join(f'{t * SLOWER:g}' for t in cuts)} s"
+        return f"power losses after {', '.join(f'{t * SLOWER:g}' for t in cuts)} s"
 
 
 # --- 1: starts and recovery ---------------------------------------------------------------------------------------------------------
 
 @case("1.1 1.7", 60, p0=True)
 def cuts_with_a_broken_update(v: Edge):
-    """Power cuts at random moments of the shutdown and the starts, with an update that never starts: the version before always comes back."""
+    """Power losses at random moments of the shutdown and the starts, with an update that never starts: the version before always comes back."""
     for n in range(v.rounds):
         v.revert("edge-base")
         v.start()
@@ -622,7 +622,7 @@ def switched_off_at_the_login_after_the_way_back(v: Edge):
         v.start(wait=False)
         again = v.until_login()
         went_back += "stopped" in starts
-        what = f"round {n + 1}, power cuts {first * SLOWER:g} s after the restart ({starts}) and {second * SLOWER:g} s after that login ({again})"
+        what = f"round {n + 1}, power losses {first * SLOWER:g} s after the restart ({starts}) and {second * SLOWER:g} s after that login ({again})"
         v.runs("older", what)
         v.restart()
         v.runs("older", f"round {n + 1}, the next start")
@@ -3794,7 +3794,7 @@ def input_remappers_window_and_its_helper_of_root(v: Edge):
     v.r.check(bool(rule) and any(local == "true" and re.search(rule[1], line) for local, line in lines), f"TGOS's rule lets the command of the window through: {lines[:3]} ({rule[1] if rule else 'there is no such rule'})")
     v.out(f"rm -rf '{folder}'; sudo rm -f /etc/lab-file; systemd-run --user --quiet --collect --unit=lab-remap2 -E PYTHONUNBUFFERED=1 input-remapper-gtk -d")
     got = v.out("for i in $(seq 60); do journalctl --user -b -o cat --no-pager -u lab-remap2.service | grep -m1 -o \"received .*'type': 'groups'.*\" && break; sleep 1; done").strip()
-    v.r.check("groups" in got, f"afterwards the window works again: {got[:120] or 'no'}")
+    v.r.check("groups" in got, f"afterward the window works again: {got[:120] or 'no'}")
     v.verdict()
 
 
@@ -4016,7 +4016,7 @@ def a_restored_backup_is_older_than_the_withdrawal(v: Edge):
     notice = "jq -r '.kind, .left, .now' /run/tgos/update-notice.json | xargs"
 
     def disk(do: str, copy: str = "lab-backup") -> None:
-        """The disk alone, while the PC is off: -c makes a copy, -a puts it in the place of the disk, -d removes it. A copy inside the file takes only the room of what changes afterwards, as `edge-base` does."""
+        """The disk alone, while the PC is off: -c makes a copy, -a puts it in the place of the disk, -d removes it. A copy inside the file takes only the room of what changes afterward, as `edge-base` does."""
         run("qemu-img", "snapshot", do, copy, v.dir / "disk.qcow2", check=True)
 
     def daily(name: str, arrives: bool = False) -> tuple[str, dict]:
@@ -4107,7 +4107,7 @@ NO_SIGNATURE, ANOTHER_KEY = "A signature was required, but no signature exists",
 
 @case("9.8 D-388", 15)
 def a_damaged_signature_rule(v: Edge):
-    """The file that says which images may be loaded is empty, as after a power cut or a slip in an editor, and nothing can be loaded any more. At the next start TGOS's rule is back, and the empty file is kept beside it. Under
+    """The file that says which images may be loaded is empty, as after a power loss or a slip in an editor, and nothing can be loaded any more. At the next start TGOS's rule is back, and the empty file is kept beside it. Under
     TGOS's address a version without a signature and one with another key's are refused; for this PC the lab's registry answers there. Then a right update arrives. TGOS's own keys sign nothing in the lab, so that one comes from
     the lab's address, whose rule is added to the repaired file as it was to the first one."""
     def read(path: str) -> dict:
@@ -4235,7 +4235,7 @@ def homebrews_folder_is_run_only_for_its_owner(v: Edge):
     v.r.check(second not in who, f"nor does one of another account: {who.get(second, 'nothing')}")
     update = "for u in uupd uupd-manual; do systemctl show -p OnSuccess --value $u.service; done; uupd config-dump | jq .modules.brew.disable; sudo uupd --hw-check=false --disable-module-system --disable-module-flatpak 2>&1 | tail -3 | sed 's/^/uupd: /'"
     said = v.out(f"sudo truncate -s 0 /run/lab-who; {update}; cat /run/lab-who")
-    v.r.check(said.split()[:3] == ["tgos-homebrew-update.service", "tgos-homebrew-update.service", "true"] and not re.search(r"^\d+ ", said, re.M), f"the update of the system runs nothing out of it, and has another service do that afterwards: {said[:400]}")
+    v.r.check(said.split()[:3] == ["tgos-homebrew-update.service", "tgos-homebrew-update.service", "true"] and not re.search(r"^\d+ ", said, re.M), f"the update of the system runs nothing out of it, and has another service do that afterward: {said[:400]}")
     who = ran("sudo systemctl start tgos-homebrew-update.service")
     v.r.check(set(who) == {me} and "tgos-homebrew-update" in who[me], f"which works as the owner: {who} {v.out('systemctl show -p Result tgos-homebrew-update.service').strip()}")
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=lab2\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
@@ -7455,7 +7455,7 @@ def the_three_keys_on_a_second_keyboard(v: Edge):
 
 MESSAGE = 60              # points: every message is higher than this (81 to 165 on the image's desktop), and nothing else changes so much of the screen by itself
 HOLDS_BACK = "busctl --user get-property org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications Inhibited"          # Plasma's own word for it
-# A window of one colour that fills the screen, as a game does: whatever is drawn over it is seen. The image has GTK 3.
+# A window of one color that fills the screen, as a game does: whatever is drawn over it is seen. The image has GTK 3.
 FILLS_THE_SCREEN = """
 import gi
 gi.require_version('Gtk', '3.0')
@@ -8261,7 +8261,7 @@ def ends_early(v: Edge, times: int) -> None:
 
 @case("KI-600", 45)
 def four_bad_starts_after_a_lost_boot_memory(v: Edge):
-    """An update never starts, and the PC goes back. Then GRUB's memory file is damaged, as by a power cut, and TGOS writes it anew. Weeks later four starts of the good version end early. The PC has to stay
+    """An update never starts, and the PC goes back. Then GRUB's memory file is damaged, as by a power loss, and TGOS writes it anew. Weeks later four starts of the good version end early. The PC has to stay
     with it: up to 0.1.10 GRUB went to the version that never starts, at every start from then on."""
     left = "sudo grub2-editenv - list | grep ^tgos_left="
     v.update("hang")
@@ -8996,7 +8996,7 @@ def the_unit_ends(v: Edge, what: str) -> None:
 
 def a_big_app_was_there_first(v: Edge) -> None:
     """An app has most of the memory before the game starts, and does nothing with it. The game needs more than what is left: the app has to give up memory, not the game, and nobody may be ended.
-    Then the PC sleeps and wakes with this game open: for the sleep the game may go into the swap, and afterwards it stays out of it again."""
+    Then the PC sleeps and wakes with this game open: for the sleep the game may go into the swap, and afterward it stays out of it again."""
     big, share = "app-org.example.Big-1.scope", "$(awk '/^MemTotal/ {{print int($2 / 1024 * {0})}}' /proc/meminfo)"
     v.ssh(UNTIL_THE_DESKTOP)
     v.out(f"rm -f {SHORT}/*.txt; " + IN_A_SCOPE.format(big, f"{SCORE}{SHORT}/frames big 10 900 100 100 {share.format(0.6)} -", "big")

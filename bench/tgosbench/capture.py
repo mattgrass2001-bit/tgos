@@ -134,7 +134,7 @@ def mangohud_config(*, seconds: int, warmup: int, out_dir: str | Path, fps_limit
 
 def schedule(labels: list[str], rounds: int, cache_mode: str) -> list[dict]:
     """Order of the runs. Variants alternate and the order is reversed every second round (A B, B A, A B ...) so
-    that a slow drift (heat, background work) does not favour one variant. With cache_mode 'cold+warm' a cold run
+    that a slow drift (heat, background work) does not favor one variant. With cache_mode 'cold+warm' a cold run
     is always followed at once by the warm run that reuses the cache it just filled."""
     phases = {"inherit": [None], "cold": ["cold"], "cold+warm": ["cold", "warm"]}[cache_mode]
     out = []

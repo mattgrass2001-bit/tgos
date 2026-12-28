@@ -1,5 +1,5 @@
 """The dashboard's Updates page (src/tgos/dashboard/updates.py, E-310, D-155): what it makes of `tgos-failed-updates status --json`, the command
-it runs to go back, and what it says afterwards. The program's own side is in tests/test_failed_updates.py. No GTK, no rpm-ostree, no polkit."""
+it runs to go back, and what it says afterward. The program's own side is in tests/test_failed_updates.py. No GTK, no rpm-ostree, no polkit."""
 from __future__ import annotations
 
 import ast

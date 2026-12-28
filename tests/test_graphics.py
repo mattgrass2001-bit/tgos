@@ -87,7 +87,7 @@ def rows(lines, at=T0, boot=BOOT, step=0.1):
 
 
 def kernel(*groups, rc=0, last=None):
-    """A stand-in for journalctl with these records of the kernel: it honours the time, the order and the number of lines that are asked for. `last`: when each start's journal ends."""
+    """A stand-in for journalctl with these records of the kernel: it honors the time, the order and the number of lines that are asked for. `last`: when each start's journal ends."""
     asked = []
 
     def run(argv, **k):
@@ -994,7 +994,7 @@ def test_the_whole_log_is_read_for_what_the_first_look_leaves_out(pc, readable):
 def test_how_far_a_login_looks(pc, readable):
     assert login(pc, kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 500}), now=T0 + 20 * 3600) == [BEFORE_RESTART]            # the PC was switched off for the night
     assert login(Pc(pc.home / "b"), kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 1200}), now=T0 + 1500) == []               # it was used for 20 more minutes
-    assert login(Pc(pc.home / "c"), kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 500}), now=T0 + 6 * C.DAY) == [BEFORE_RESTART]             # for somebody who plays at weekends
+    assert login(Pc(pc.home / "c"), kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 500}), now=T0 + 6 * C.DAY) == [BEFORE_RESTART]             # for somebody who plays on weekends
     assert login(Pc(pc.home / "d"), kernel(rows(DEAD, boot=OLD), last={OLD: T0 + 500}), now=T0 + 8 * C.DAY) == [] and C.WEEK == notice.CRASH_DAYS * C.DAY
 
 

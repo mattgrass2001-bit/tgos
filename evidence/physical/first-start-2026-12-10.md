@@ -17,7 +17,7 @@ These are the project's first `met` and the first attestation signed by a physic
 
 **What the attestation adds.** The verifier trusts only the TPM makers' roots ([data/tpm-roots](../../data/tpm-roots)). The TPM's certificate leads through Intel's on-die authorities to
 Intel's *ODCA CA2 CSME Intermediate CA*, the TPM proved that it holds the attestation key, and its quote covers PCR 0 to 15. The event log replays 0 to 9 and 14 exactly, and the kernel's IMA list replays PCR 10. The verifier ran on the
-same PC, as a normal user: this shows the path from the chip to the verdict, not a judgement by a separate machine. SELinux, the sysctls, the CPU's protections, "not a virtual machine" and "the running kernel matches the measured boot" (MB-3) stay
+same PC, as a normal user: this shows the path from the chip to the verdict, not a judgment by a separate machine. SELinux, the sysctls, the CPU's protections, "not a virtual machine" and "the running kernel matches the measured boot" (MB-3) stay
 `unknown` in a remote result by design, because no TPM can vouch for them.
 
 ## What worked
@@ -44,7 +44,7 @@ was set back, otherwise it takes "Refresh". Nothing is less protected meanwhile:
 **2. The clock was six hours ahead, in Windows and at the first start of TGOS.** The installer found Windows and treated the PC's clock chip as Windows does, as local time: it wrote `LOCAL` into `/etc/adjtime` and, as one of
 its last steps, the local time into the chip (`hwclock --systohc --local`). But its time service was still running, and with chrony's `rtcsync` the kernel writes the time into the chip
 again and again, in UTC, because the installer's own system had taken the chip for UTC when it started. At its first start TGOS found UTC in the chip, took it for local time and was six hours ahead for 12 seconds (7.6 to 19.8 s after the kernel's start), until the
-network time corrected it ([journal, parts 2 and 3](first-start-2026-12-10/journal.txt)). The first status check lies in those 12 seconds: its time stamp says 05:30. Read afterwards, the chip holds
+network time corrected it ([journal, parts 2 and 3](first-start-2026-12-10/journal.txt)). The first status check lies in those 12 seconds: its time stamp says 05:30. Read afterward, the chip holds
 local time, as Windows expects. That the kernel did the overwriting follows from the log, the chip's content and the kernel's source; it was not watched happening.
 *Added on 2026-12-15:* the cause was found later in a lab VM: Anaconda's own `hwclock --systohc --local` writes UTC too, because the installer's system has no time zone. Repaired in 0.1.8
 (`image/installer/clock.ks`), shown in a VM so far ([record](../fixes/real-pc/installer/README.md#1-the-clock-chip), E-075).
@@ -57,7 +57,7 @@ changed no verdict. It is missing from [journal.txt](first-start-2026-12-10/jour
 ## What this does not show
 
 - A second start, General mode, or the tests that need a restart ([physical-validation.md](../../docs/physical-validation.md), step 6).
-- A change of version on real hardware. (The daily update that its timer starts by itself ran in the night after, at 04:11 on 11 December: it asked GitHub under the signature rule and found no newer
+- A change of version on real hardware. (The daily update that its timer starts by itself ran in the night after, at 04:11 on December 11: it asked GitHub under the signature rule and found no newer
   version, [log](first-start-2026-12-10/update-by-timer.txt), E-069.)
 - Another PC: AMD, a separate TPM chip, an NVIDIA card.
 - What Easy Anti-Cheat or any other anti-cheat decides. `met` is TGOS's own check of Epic's published list.

@@ -3,7 +3,7 @@
 # verifying after every reboot that the booted deployment is the expected one AND that Protected Gaming Mode
 # survived the update (protected kernel parameters from /usr/lib/bootc/kargs.d on the measured command line,
 # tgos.mode=protected, General-mode GRUB entries regenerated for the new deployment) and that a one-shot General
-# boot returns to Protected Gaming Mode afterwards.
+# boot returns to Protected Gaming Mode afterward.
 #
 # usage: update_reliability.sh TARGET [--dry-run] [--json] [--cycles N] [--image REF] [--timeout SECS] [--no-general]
 #   TARGET: --local | --vm NAME (lab VM, run as root in tgos-lab) | --ssh USER@HOST[:PORT] [--key FILE]

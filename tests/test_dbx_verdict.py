@@ -271,17 +271,17 @@ def test_a_windows_boot_manager_before_shim_is_named_as_revoked():
     assert measured.P_PRESHIM in c["K-1"].detail
 
 
-@pytest.mark.parametrize("case", ["PCR 2 option ROM driver", "PCR 2 relabelled as a firmware blob",
-                                  "kernel relabelled as a driver", "application after the kernel", "UKI started by shim"])
+@pytest.mark.parametrize("case", ["PCR 2 option ROM driver", "PCR 2 relabeled as a firmware blob",
+                                  "kernel relabeled as a driver", "application after the kernel", "UKI started by shim"])
 def test_every_pcr2_and_pcr4_measurement_is_looked_up_by_its_digest(case):
     """Event types are not covered by the digest, so the lookup reads every PCR 2 and PCR 4 extension. A revoked driver ran with the
     firmware's rights before the boot path."""
     raw, where = protected_log(), GEN_KERNEL
     if case == "PCR 2 option ROM driver":
         raw, where = redigest(raw, GEN_DRIVER, X64_SHIM), GEN_DRIVER
-    elif case == "PCR 2 relabelled as a firmware blob":
+    elif case == "PCR 2 relabeled as a firmware blob":
         raw, where = redigest(raw, GEN_DRIVER, X64_SHIM, etype=EV_BLOB), GEN_DRIVER
-    elif case == "kernel relabelled as a driver":
+    elif case == "kernel relabeled as a driver":
         raw = redigest(raw, GEN_KERNEL, X64_SHIM, etype=EV_DRIVER)
     elif case == "application after the kernel":
         where = len(tcg.parse(raw).events) + 1

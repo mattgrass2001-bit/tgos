@@ -119,7 +119,7 @@ class PC:
             moved = [self.deps[i]] + self.deps[:i] + self.deps[i + 1:]
             self.deps = moved[:1] + [d for d in moved[1:] if d.get("staged") is not True]
             return ""
-        if cmd == ["/usr/bin/tgos", "bootentries", "regenerate", "--quiet"]:       # after the menu was turned round (review of D-460)
+        if cmd == ["/usr/bin/tgos", "bootentries", "regenerate", "--quiet"]:       # after the menu was turned around (review of D-460)
             self.general_entries_of = [d["checksum"] for d in self.deps]
             return ""
         if cmd == ["bootc", "status", "--format=json"]:
@@ -2720,7 +2720,7 @@ def test_at_a_shutdown_on_the_bootc_path_a_listed_version_loaded_before_stays(fu
 
 def test_at_a_shutdown_on_the_bootc_path_a_person_s_skip_holds(fu, monkeypatch):
     """Review S-4 of E-170 needed a note because the version could start once more; on the bootc path the lock now keeps it out at the
-    shutdown. greenboot's rollback at the next start (KI-116) is not modelled: this stand-in has no greenboot step."""
+    shutdown. greenboot's rollback at the next start (KI-116) is not modeled: this stand-in has no greenboot step."""
     pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
     ask(fu, monkeypatch, "y")
     fu.main(["x", "back"])

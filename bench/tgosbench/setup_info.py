@@ -214,7 +214,7 @@ def level_of(setup: dict, mangohud_system: dict | None = None) -> dict:
     the CPU. The harness decides this itself; the person who runs it does not get to choose."""
     names = " ".join(str((mangohud_system or {}).get(k, "")) for k in ("gpu", "driver", "raw_line"))
     named = bool(_SOFT_GPU.search(names))
-    if not setup:           # a log analysed away from the machine that made it: nothing is known about the machine
+    if not setup:           # a log analyzed away from the machine that made it: nothing is known about the machine
         return {"level": "UNKNOWN", "software_rendered": named,
                 "software_rendered_reason": "MangoHud names a software renderer" if named else None}
     virt = setup.get("virtualization")

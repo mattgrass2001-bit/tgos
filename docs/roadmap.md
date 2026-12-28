@@ -24,7 +24,7 @@ Done when:
   write the fixes has read the final diff;
 - the final version passed a whole series in a lab VM, and a series with one change left out failed where it should
   (VIRTUAL, evidence linked);
-- every bad case of `lab/suite/provoke_restarts.py` ran, and afterwards `/etc`, `/boot`, the GRUB environment and
+- every bad case of `lab/suite/provoke_restarts.py` ran, and afterward `/etc`, `/boot`, the GRUB environment and
   `/var/lib/tgos` were as before, apart from the results the tool writes (VIRTUAL, evidence linked);
 - `lab/suite/physical.py` (the tests without a restart) ran again on the real PC after its refactoring, with no restart
   and with the results of E-067 or an explanation of each difference (PHYSICAL);
@@ -62,7 +62,7 @@ with its level today:
 - **Suspend and resume on the real PC, with the monitor off** (by hand). The development PC's journal shows five
   suspends and resumes on 0.1.8 without an amdgpu or drm error (PHYSICAL, E-340, [record](../evidence/physical/journal-starts-0.1.8-2026-12-22.md)).
   It does not show whether the monitor was off, whether a picture came back, or what the AMD card's `power/control` read
-  afterwards. After a resume with the monitor off the screen must come back, and `power/control` must still read `on`. The
+  afterward. After a resume with the monitor off the screen must come back, and `power/control` must still read `on`. The
   rule of [D-055](decisions.md#d-055) is written for the card's runtime power-down; that it also covers the resume path
   through ATPX is THEORETICAL ([known-issues.md](known-issues.md), KI-80).
 - **Independent review of what the release run changed.** The final reviews ran up to candidate 3
@@ -94,7 +94,7 @@ needs special equipment (a PCIe DMA test card) and a safety plan.
 ### 5. A whole match with an anti-cheat — by hand
 
 **Done on 2026-12-15 for Fortnite** (E-122, [record](../evidence/physical/fortnite-2026-12-13-and-14.md)): the matches
-of 2026-12-13 and 14 on the development PC, played by hand, TGOS 0.1.7 in Protected Gaming Mode, read afterwards from the PC's logs;
+of 2026-12-13 and 14 on the development PC, played by hand, TGOS 0.1.7 in Protected Gaming Mode, read afterward from the PC's logs;
 two whole online matches were won in Easy Anti-Cheat sessions. Fortnite is the matrix's first `fully_verified` row
 ([matrix](game-compatibility-matrix.md)). What is left: other titles (the quickest is one full round of Goose Goose Duck,
 E-065), and a match with `tgos status` run before and after, so that the verdict at match time is recorded too.

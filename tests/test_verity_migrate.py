@@ -799,7 +799,7 @@ def test_a_deployment_that_goes_before_its_image_is_done_harms_nothing(tmp_path,
 
 
 def test_the_files_are_on_the_disk_before_the_mark(tmp_path, monkeypatch):
-    """A power cut must not leave a mark without the fs-verity that it stands for."""
+    """A power loss must not leave a mark without the fs-verity that it stands for."""
     pc, old = _old_pc(tmp_path)
     marked_at_sync = []
     sync = pc.sync

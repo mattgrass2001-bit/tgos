@@ -423,7 +423,7 @@ def test_a_game_that_epic_installed_in_a_prefix_and_whose_folder_is_gone(tmp_pat
     assert [(m.id, m.fully_installed) for m in rep.listed] == [("rocket-league", False)] and rep.not_listed == ["Alan Wake 2"]
 
 
-# --- recognising a game by its name (D-200) -------------------------------------------------------------------------------------------------
+# --- recognizing a game by its name (D-200) -------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("name, ids", [
     ("Grand Theft Auto V Legacy", []), ("Grand Theft Auto V", []), ("Grand Theft Auto V Enhanced", ["gta-online"]), ("Tom Clancy's The Division", []),
     ("Tom Clancy’s The Division® 2", ["the-division-2"]), ("Tom Clancy's Rainbow Six® Siege", ["rainbow-six-siege-x"]), ("VALORANT", ["valorant"]),

@@ -374,7 +374,7 @@ def assess_games(rep: games.Report) -> tuple[list[str], dict]:
             lines.append(f"{heading}:")
             for m in group:
                 ac = ", ".join(games.ANTI_CHEAT_NAMES.get(a.lower(), a) for a in m.anti_cheat) or "not named"
-                via = f", played through {games.in_quotes([m.steam_name])}" if m.via else ", recognised by its name" if m.by_name else ""
+                via = f", played through {games.in_quotes([m.steam_name])}" if m.via else ", recognized by its name" if m.by_name else ""
                 lines.append(f"    {m.title} (anti-cheat: {ac}{via})")
     if not rep.listed and not rep.unsure:
         lines.append("None of your installed games is on TGOS's list of games with an anti-cheat.")

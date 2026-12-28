@@ -1423,7 +1423,7 @@ def by_its_unit(s: Session, run=gamelogs.run_bounded) -> None:
 
 
 def tells_the_card(card: graphics.Stop, ended: list[Session], running: list[Session], gone=gamelogs.unit_gone) -> bool:
-    """Does a game run that this stop of the card can have hit? Then the watcher tells it (Card). The log of a launcher that died, or that writes the end in a new form, has a start without an end for ever."""
+    """Does a game run that this stop of the card can have hit? Then the watcher tells it (Card). The log of a launcher that died, or that writes the end in a new form, has a start without an end forever."""
     for s in running:
         if s.launched and not s.setup and gamelogs.since_the_pc_started(s.start) and not any(same_game(x, s) and later(x, s) for x in ended) \
                 and graphics.touches(card, set() if s.flatpak else s.pids) is not False:

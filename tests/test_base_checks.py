@@ -95,7 +95,7 @@ def public(key) -> bytes:
 
 
 def checked_base(tmp: Path, registry: Registry, ref: str, key, key_file: bytes = b"") -> tuple[subprocess.CompletedProcess, list[str]]:
-    """Run checked_base of lab/bases.sh with the real skopeo, for our own key and registry. Returns its answer and the names of the images that are in the storage afterwards."""
+    """Run checked_base of lab/bases.sh with the real skopeo, for our own key and registry. Returns its answer and the names of the images that are in the storage afterward."""
     here = f"127.0.0.1:{registry.server.server_port}"
     (tmp / "bin").mkdir(exist_ok=True)
     (tmp / "key.pub").write_bytes(key_file or public(key))

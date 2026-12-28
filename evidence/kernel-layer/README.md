@@ -149,7 +149,7 @@ Nine rounds of each on three of GitHub's machines (all with Intel processors), a
 | The scheduler's statistics are switched on | the VM stops | **goes on**; 222 steps let through |
 | A kprobe is set, or the function tracer is switched on | the VM stops | the VM stops: their switches pass, but the change at `ftrace_call` is in no list |
 
-Without the layer the attack on the hook does work, in a crude way: every file that is opened afterwards gives an error, because nothing stands behind the hook. Switching a hook *off* that is in use, which an attacker would rather want, was not tried; the rule refuses every change at these places.
+Without the layer the attack on the hook does work, in a crude way: every file that is opened afterward gives an error, because nothing stands behind the hook. Switching a hook *off* that is in use, which an attacker would rather want, was not tried; the rule refuses every change at these places.
 
 **The cost** (nine pairs of runs on each machine, `cost-3.jsonl` to `cost-5.jsonl`): no difference seen between none and `check`. In none of these runs did the kernel change its code, so this is the cost of the layer while it waits; what a checked step costs was not measured (the 222 steps for the scheduler's statistics took less than 0.05 s together). On the first machine -0.4 to +0.2 % in the middle for the six kinds of work, with ranges inside ±1.6 %; on the third -0.7 to +1.1 %, with ranges inside ±5 %. The second varied too much to say anything (one range goes
 from 0 to +32 %). `lab/kernel-layer/cost.py FILE check` makes the table.
@@ -203,7 +203,7 @@ An attacker who points the page tables at a changed copy of a *constant* (readin
 
 [survey-2.md](survey-2.md) has the list with sources; a second reading and the review opened them again. In short:
 
-- **Upstream has not come closer.** What was prepared for Linux 7.5 has neither the attributes nor VM planes. The attributes' last version is of 2 November, and it cannot forbid a page to the kernel alone.
+- **Upstream has not come closer.** What was prepared for Linux 7.5 has neither the attributes nor VM planes. The attributes' last version is of November 2, and it cannot forbid a page to the kernel alone.
 - **Nobody publishes a full rule** for the kernel's changes of its own code. Microsoft's own kernel for such a layer leaves out static calls, the function tracer, kprobes and compiled BPF programs. TGOS's kernel uses all of them.
 - **An anti-cheat has refused a Linux guest by now**: Easy Anti-Cheat for Linux v2, "Cannot run under Virtual Machine" (one person's report, an Arm guest on an Arm Mac), and Epic writes that its client part does not support virtual machines. All upstream work makes the gaming PC such a guest.
 - **No setting gives what memory integrity gives.** What is on is on already, where the processor has it; what could be added is small and needs a trial with games first.
@@ -225,7 +225,7 @@ An attacker who points the page tables at a changed copy of a *constant* (readin
   Each row's `how` was added by hand. Left out: two runs of `bench` that had no end in time, and a kprobe on a function that this kernel does not have.
   `guard.jsonl`: E-577, all of it in such a computed PC.
   `after-review.jsonl`: twelve cases once more with the tools as the second review left them, the smaller list of named places included (fourteen runs that ended, all as in the tables). Two more starts of the guest failed before its kernel's first line. Two rows say
-  `stopped: internal-error` although the layer's own word stands beside it: with this KVM, QEMU has other words for a refused write, and `run.py` knew them only afterwards. Before that, the released kernel as the computed PC's own did not bring the guest to its start in two tries (stopped after 9 and 4 minutes, cause not looked for).
+  `stopped: internal-error` although the layer's own word stands beside it: with this KVM, QEMU has other words for a refused write, and `run.py` knew them only afterward. Before that, the released kernel as the computed PC's own did not bring the guest to its start in two tries (stopped after 9 and 4 minutes, cause not looked for).
 - [survey-2.md](survey-2.md): E-578.
 - `github/`: the runs on GitHub's machines, with a real processor's virtualization. [machines.txt](github/machines.txt) names the machine, the run and the commit of the tools for each file. `small-vm.jsonl` and `small-vm-2.jsonl`: each run of E-571. `consoles-1.txt` and `consoles-2.txt`: what the guest and QEMU
   said in the first round of each (first and second round of `machines.txt`). `cost.jsonl` and `cost-2.jsonl`: E-573. `whole-1.txt`, `whole-2.txt` and `whole-2-audit.json`: E-572. `small-vm-3.jsonl` to `small-vm-5.jsonl` and `cost-3.jsonl` to `cost-5.jsonl`: E-575. In `small-vm-3.jsonl` the hook's attack without a layer says `worked: false`; its `after` shows that it did, and `run.py` was repaired after it. The `whole-3` files: E-576. The `.writes` files: what the audit saw, one page write for each line, from the first round. They are the AMD machine's; the later rounds' and the Intel machine's were the same in number, and the tracer's lists (16,201 or 16,202 lines each) stayed in GitHub's logs.

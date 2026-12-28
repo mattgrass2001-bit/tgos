@@ -7,7 +7,7 @@ Paused on 2026-12-24. Nothing of this is on `dev`, and the pull request must not
 
 **Left, in this order:**
 
-1. `tgos-repair-updates` can say "Done" while a folder's list (`.dirtree`) that both versions share is empty, as after a power cut. The next update then lacks that folder's files. Seen in one run with the base's own programs, not checked a second time.
+1. `tgos-repair-updates` can say "Done" while a folder's list (`.dirtree`) that both versions share is empty, as after a power loss. The next update then lacks that folder's files. Seen in one run with the base's own programs, not checked a second time.
    Idea, not tried: compare each `.dirtree` and `.dirmeta` object of the running version with its name (SHA-256) before and after the loading, remove the ones that don't match before it, and say "Done" only when all match. A plain update without the repair does the same with such a list.
 2. With three versions, of which one has a missing list, the same program also removes the third one, which is whole. It should remove only the damaged one.
 3. The second review was stopped: accounts, `tgos-labels`, `tgos-files` and planted faults were not looked at to the end.

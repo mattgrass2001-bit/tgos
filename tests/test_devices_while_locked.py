@@ -1297,7 +1297,7 @@ def test_a_device_without_a_driver_gets_one_in_the_end(pc):
     pc.plug("1-2", KEYS)
     pc.write(pc.root / "drivers_autoprobe", "1")
     assert "1-2:1.0" not in pc.drivers()
-    pc.door.look()                                                                # for the keyboard, and asks for everything afterwards
+    pc.door.look()                                                                # for the keyboard, and asks for everything afterward
     assert "1-2:1.0" in pc.drivers()
     pc.write(pc.root / "drivers_autoprobe", "0")
     pc.plug("1-3", DISK)
@@ -2234,7 +2234,7 @@ def test_a_reader_that_hangs_holds_up_nothing_but_the_readers(readers, monkeypat
 
 @pytest.mark.parametrize("seed", range(int(os.environ.get("TGOS_READER_PCS", 60))))
 def test_cards_that_come_and_go_by_chance(readers, monkeypatch, seed):
-    """While the PC is locked nobody swaps a card in use unseen, and nothing is read of a card that comes into an empty reader. Afterwards everything is as before."""
+    """While the PC is locked nobody swaps a card in use unseen, and nothing is read of a card that comes into an empty reader. Afterward everything is as before."""
     r, program = random.Random(seed), readers.pc
     names = ("sdb", "sdc", "sr0")
     for step in range(60):

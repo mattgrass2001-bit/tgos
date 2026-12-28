@@ -44,7 +44,7 @@ def pc(tmp_path, monkeypatch):
 
     def sleep(seconds):
         m.slept.append(seconds)
-        assert len(m.slept) < 200, "it waits for ever"
+        assert len(m.slept) < 200, "it waits forever"
     monkeypatch.setattr(m.time, "sleep", sleep)
     return m
 

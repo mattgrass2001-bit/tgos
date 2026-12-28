@@ -39,7 +39,7 @@ The verdicts, from smartctl's exit status (smartctl(8), "EXIT STATUS") and the d
   failing  bit 3 (the disk's own SMART status says it is failing), the JSON's smart_status.passed false, or bit 4 (an attribute that
            predicts failure is at or below its threshold now)
   warning  bit 5 (some attribute was below its threshold in the past; not for the temperature alone, because a disk that was once too warm says so
-           for ever), the disk did not answer in time, or above 0 in one of
+           forever), the disk did not answer in time, or above 0 in one of
            Reallocated_Sector_Ct, Current_Pending_Sector, Offline_Uncorrectable (by smartctl's name for the attribute, the first number
            of its formatted raw value, so that a drive whose maker uses the id for something else is not misread); bit 2 (some SMART
            command failed) is added as a reason

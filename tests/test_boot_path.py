@@ -7,7 +7,7 @@ eventlog-1 part 2 (policy facts chosen by event types / GRUB prefixes / PCR 14 n
 Genuine data: tests/vectors/fc45-{generic,uki} (swtpm vTPM + OVMF Secure Boot; shim -> GRUB and shim -> UKI) and the real
 Fedora 45 shim-x64-16.1-7 shimx64.efi those VMs booted (tests/fixtures/shim; byte-identical to the copy in the pinned
 Bazzite image). Every attack is applied to the genuine logs the way root or non-enforcing firmware produces it (extend +
-append, an extra boot application, or a relabelled type/prefix/name, which leaves every digest - and so the replay -
+append, an extra boot application, or a relabeled type/prefix/name, which leaves every digest - and so the replay -
 unchanged) and must now fail closed, while the genuine vector keeps passing. Evaluation is local with the log bound,
 i.e. the TPM holds exactly the replay of the log under test.
 """
@@ -296,7 +296,7 @@ def _preloader_logs() -> dict[str, bytes]:
     # 'db: Microsoft UEFI CA 2011' authority itself - this defeats a fix that only requires a db authority.
     named = record(4, tcg.EV_EFI_BOOT_SERVICES_APPLICATION, image_event("\\EFI\\fedora\\shimx64.efi"), b"unsigned preloader image")
     out["pre-loader named shimx64.efi logging a db authority"] = build([named, db_rec])
-    # The pre-loader's measurement relabelled so a type-based parser skips it (types are not hashed).
+    # The pre-loader's measurement relabeled so a type-based parser skips it (types are not hashed).
     out["pre-loader relabelled EV_POST_CODE"] = build([relabel(pre, etype=tcg.EV_POST_CODE)])
     out["pre-loader relabelled as the boot-option action"] = build(
         [relabel(pre, etype=tcg.EV_EFI_ACTION, data=b"Calling EFI Application from Boot Option")])

@@ -30,7 +30,7 @@ RF-2 (medium) The expectation and lifetime checks are not exercised by the new t
 RF-3 (low) The oracle checks only `canonical(result)`, `signature` and `verifier_public_key`. Everything else is accepted without being flagged.
 - Probes, all exit 0: extra top-level keys, `signature_alg:"none"`, a missing `signature_alg`, a UTF-8 BOM, UTF-16 bytes, trailing whitespace, re-indented JSON, `"result"` as the key.
 - All are consistent with the contract: the unsigned fields are ignored by the code.
-- The BOM and UTF-16 acceptance comes from `json.loads(bytes)`. This is harmless because the signed bytes are re-canonicalised.
+- The BOM and UTF-16 acceptance comes from `json.loads(bytes)`. This is harmless because the signed bytes are re-canonicalized.
 - The docstring should say that unsigned fields are not covered. The oracle would not notice if verify-result began to trust one.
 - Trailing garbage gives exit 2. A key with a leading space gives exit 1.
 
@@ -56,6 +56,6 @@ RF-5 (low, no action) The duplicate-key fixed cases are not vacuous.
 - Temp files: `TemporaryDirectory` is cleaned at garbage collection. `ATTACKER_KEY` is a deterministic cached key. No flakiness found.
 - False positives:
   - The oracle's own `json.loads` hook compares decoded keys, as strict does.
-  - Float spellings such as `1e2` that re-canonicalise the same are accepted by both.
+  - Float spellings such as `1e2` that re-canonicalize the same are accepted by both.
 - Faults G7 (embedded key compare dropped) was caught by both new tests. G8 (NaN), G9 (surrogates), G10 (b64 `validate=False`), G11 (non-finite floats) and G12 (canonical `sort_keys` off) are equivalent mutants or unsigned-field only. I checked only that the new tests do not fail. I did not look for a separate test that covers them.
 - Privacy: the diff scan pattern from CLAUDE.md found nothing. planted-faults.txt holds only test names.

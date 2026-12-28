@@ -1,5 +1,5 @@
 [Unit]
-Description=TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut
+Description=TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power loss
 Documentation=file:///usr/share/doc/tgos/image-README.md
 # E-520, D-250. Static unit, linked into sysinit.target.wants by the image build. Units stop in the opposite order, and nothing is ordered after this one, so its
 # ExecStop= runs as soon as a shutdown begins, together with the end of the desktop: a crash after that is told as a crash during the shutdown.

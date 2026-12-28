@@ -165,7 +165,7 @@ class PC:
     def state(self):
         env = dict(self.env)
         if env.get(COUNT, "").startswith("-") and env[COUNT] != "-1":
-            env[COUNT] = "-2"                                                             # a PC at rest: GRUB counts on downwards, and nothing reads how far
+            env[COUNT] = "-2"                                                             # a PC at rest: GRUB counts on downward, and nothing reads how far
         return (tuple(self.menu), tuple(sorted(env.items())),
                 tuple(tuple(sorted(e.items())) for e in sorted(self.listed, key=lambda e: e["digest"])), self.rolled_back, self.kept, self.damaged)
 
@@ -420,7 +420,7 @@ def walk(kinds, menu, updates=(), turns=None, saves_success=True, cuts=3, failin
     back: a person goes back to the older version in any healthy session (`ujust tgos-updates back`).
     by_hand: a person also chooses another version in the boot menu.
     pins: versions that stay in the boot menu below the two that an update leaves there.
-    damage: once, a power cut also damages GRUB's environment, while the boot menu's first entry is a version that works. (Before an update that never starts
+    damage: once, a power loss also damages GRUB's environment, while the boot menu's first entry is a version that works. (Before an update that never starts
     has been left, the environment is all that brings the PC back from it.)
     window: also cut the power between greenboot's passing check, which clears the count, and `arm-next`, which starts it again.
 

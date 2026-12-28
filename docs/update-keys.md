@@ -87,7 +87,7 @@ What this gives up, compared with a second stick:
 **A second stick later** needs no new keys: [`copy`](#a-new-stick-from-a-copy-that-is-left) makes a safe stick from the file. The file can stay in the cloud drive as a third copy. Deleting it helps only against a thief who comes later:
 a copy that somebody took before stays good, with the same passphrase.
 
-### Afterwards
+### Afterward
 
 - The working stick stays at hand, not in the PC. The safe stick and its paper go to two other places. `to-print.txt` on the safe stick is the same keys
   for paper, in case the stick fails; it is worth nothing without the passphrase. A printed page is the last way out: it has to be typed into files again, `openssl` can open those, and `update-keys.py` cannot, because the page lacks `keys.json`.
@@ -146,7 +146,7 @@ This is 0.1.10 with a new number, the new public keys, and the part of [D-360](d
 The commands were tried with keys made for the test ([record](../evidence/update-keys/README.md#a-way-back-from-the-version-with-the-new-keys-e-704)); no version was made this way yet **[UNTESTED]**.
 
 Then, as for every version ([publishing](build-and-test.md#publishing-a-version)): the date floor when BAD has a newer base ([KI-09](known-issues.md), D-088), the boot files of NEW (with the versions and counts in `tests/test_boot_files.py`, as
-`11b29435` did it for 0.1.10), a release run and its records. The version before it is BAD (one line in `lab/github/release.txt`), so the run also shows the way from BAD's system to that of NEW. Both images of NEW must not be dated before those of BAD: compare them now (`skopeo inspect --format '{{.Created}}'`), because on the day itself the job compares NEW with 0.1.10 only. Commit it all on the branch `release/NEW` and stop there: **no tag, no signature.** A signature is good for ever.
+`11b29435` did it for 0.1.10), a release run and its records. The version before it is BAD (one line in `lab/github/release.txt`), so the run also shows the way from BAD's system to that of NEW. Both images of NEW must not be dated before those of BAD: compare them now (`skopeo inspect --format '{{.Created}}'`), because on the day itself the job compares NEW with 0.1.10 only. Commit it all on the branch `release/NEW` and stop there: **no tag, no signature.** A signature is good forever.
 One that lay ready on GitHub would let whoever has the login give every PC the older content, without the repairs made since, under a number that every PC takes.
 
 The next ordinary version gets the number after NEW, so that NEW can still be published while that one is being tried. When it is `stable`, the branch can go. From then on two versions have the same keys, and `stable` can go back between them.

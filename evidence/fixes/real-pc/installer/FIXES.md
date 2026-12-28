@@ -73,7 +73,7 @@ part's skopeo wording ([../status/fixes/whole-suite.txt](../status/fixes/whole-s
 
 ## F2 (low): Left open
 
-The fix is a choice between a guide line and a change of behaviour (the tester's two options), and the second one cannot be
+The fix is a choice between a guide line and a change of behavior (the tester's two options), and the second one cannot be
 tested here against a real chip. Proposed known-issues text below, and a guide line.
 
 ## F3 (low): Left open

@@ -15,7 +15,7 @@ What it may say comes from the game list's status, never from this PC's measurem
   not_tested                         "Unknown"               the sources disagree; TGOS makes no claim
 
 It never says that a game "works" or "is supported": whether a game lets a player in is decided by its publisher and its anti-cheat's
-servers (the dashboard's NOT_A_GAME_DECISION). A game that is not in the list gets no judgement at all.
+servers (the dashboard's NOT_A_GAME_DECISION). A game that is not in the list gets no judgment at all.
 
 What a publisher or an anti-cheat's maker said about Secure Boot, a TPM or attestation (the list's optional `trust_signals`, decision
 D-095) is shown next to a listed game as the list records it: who said it, when, the words and the source. It changes no advice. What
@@ -1014,7 +1014,7 @@ class Match:
     launcher: str = "steam"   # OtherApp.launcher
     launcher_id: str = ""  # Steam's app id as text, or the id of OtherApp.launcher
     through: str = ""      # the program that lists it, as PROGRAMS names it; "" for Steam's own library
-    by_name: bool = False  # recognised by its name only, because the list has no id of this launcher for it
+    by_name: bool = False  # recognized by its name only, because the list has no id of this launcher for it
     trust: list[TrustStatement] = field(default_factory=list)   # what the publisher said about Secure Boot, a TPM or attestation
 
 
@@ -1147,7 +1147,7 @@ def installed_as(m: Match) -> str:
     """How an installed game was found, for the player: "" for one of Steam's own library."""
     how = [m.through] if m.through else []
     if m.by_name:
-        how.append(f"recognised by its name, {in_quotes([m.steam_name])}" if name_key(m.steam_name) != name_key(m.title) else "recognised by its name")
+        how.append(f"recognized by its name, {in_quotes([m.steam_name])}" if name_key(m.steam_name) != name_key(m.title) else "recognized by its name")
     return "; ".join(how)
 
 
