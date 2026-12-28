@@ -45,6 +45,21 @@ sudo evidence/fixes/tweaks-on-by-default/on-the-base.sh /some/folder
 
 The case `the-settings-that-are-on-by-default` of `lab/edge-cases.py`: a PC with an older version, on which some things were chosen, takes this one, and then another. The PC's own udev and kernel meet hardware that is made up as far as a VM can have it.
 
+## The tests against the old files
+
+Each changed file was put back to its old state alone (or taken away, where it is new), and `tests/test_fsr4_default.py` and `tests/test_tweaks_on_by_default.py` ran again. Each time some of the 93 tests failed or did not start:
+
+| File put back | Failed |
+|---|---|
+| `image/build/build.sh` | 1, and one file of tests does not start |
+| `image/build/fsr4-default.py` | 6, and 11 errors |
+| `20-tgos-upscaling` | 23, and 11 errors |
+| `enable-pwfeedback` | 2 |
+| `72-tgos-broadcom-wifi.rules` | 9 |
+| `72-tgos-mediatek-wifi.rules` | 8 |
+| `72-tgos-logitech-wheels.rules` | 15 |
+| `72-tgos-disk-wakes-nothing.rules` | 11 |
+
 ## What was not shown
 
 - That a game draws with FSR 4 on an RX 9000 card, and what it costs there.
