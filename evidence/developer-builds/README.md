@@ -55,7 +55,11 @@ The program as it is since E-849 loaded `dev-gf4896dd` from the running `dev-ge6
 in the boot menu. TGOS's sign-in page came and opened the desktop, once. `tgos status` ends with 0, 25 checks passed and none that counts failed; greenboot's check succeeded; no service of the system or of the user failed, the startup sound's included, and nothing crashed. The start took 40.8 s. The first ten minutes had 471 warnings or
 worse, 78 of them errors, and about 300 of the 471 came from the commands of this check.
 
-Two hours and 45 minutes after that start the bar crashed there once and came back ([KI-479](../the-look/player-crash.md)). `dev-ge99f33e` has the repair. **An older version that is picked in the boot menu** changes nothing for the next start in that build either: with three lines, an added package and changed settings,
+Two hours and 45 minutes after that start the bar crashed there and came back, and once more on 2026-12-27 ([KI-479](../the-look/player-crash.md)). `dev-ge99f33e` has the repair. **An older version that is picked in the boot menu** changes nothing for the next start in that build either: with three lines, an added package and changed settings,
 [34 of 34 checks](dev-ge99f33e-third-line.txt) passed (E-852, KI-490).
 
-**Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the lock and power screens, games, sleep, and a way back from a build that runs.
+The same program loaded `dev-ge99f33e` from the running `dev-gf4896dd` on 2026-12-27, 15:09:17 to 15:10:55 UTC, with the added packages and the 27 kernel parameters of before (E-853). The PC has started it three times since, first at 19:10 UTC, and was read on 2026-12-28 at 23:05 UTC. In every start
+TGOS's sign-in page came and opened the desktop at the first try, greenboot's check succeeded, and both ended starts were shut down in order. `tgos status` ends with 0, 25 checks passed and none that counts failed; no unit is in a failed state; no program crashed; the kernel's log has no fault, memory shortage
+or read error. A media player came back six times after one had left, without a crash. The last start took 43.2 s; the first ten minutes of the three had 201 to 240 warnings or worse, 108 of them errors each time. Games ran and the PC slept and woke in these starts. **Two faults are reported there, not recorded:** games stutter, and a tiled window that is dragged leaves trails. The logs show no cause for either.
+
+**Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the lock screen, how smooth games run, and a way back from a build that runs.
