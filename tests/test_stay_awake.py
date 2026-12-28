@@ -51,7 +51,8 @@ class Pc:
     def __init__(self, tmp, m, monkeypatch):
         self.m, self.proc, self.sys, self.clock, self.work, self.plasma, self.said = m, tmp / "proc", tmp / "sys", 1000.0, m.Work(), Plasma(), FREE
         self.does = {"net": 5_000.0, "disk": 100_000.0, "cpu": 0.2}                                                 # each second
-        self.has, self.swapped, self.waited = {"rx": 7e9, "disk": 5e9, "cpu": 900.0}, 0.0, 44444                    # swapped: pages that went into the swap; waited: for a disk, which is no work of the processors
+        self.has, self.swapped, self.back, self.waited = {"rx": 7e9, "disk": 5e9, "cpu": 900.0}, 0.0, 0.0, 44444     # swapped, back: pages that went into the swap and came back; waited: for a disk, which is no work of the processors
+        self.kernels = 0.0                                                                                          # seconds of a processor in the kernel and its interrupts
         (self.proc / "self").mkdir(parents=True); (self.sys / "class/net").mkdir(parents=True)
         (self.proc / "self/cgroup").write_text(f"0::/{SLICE}/tgos-stay-awake.service\n")
         self.apps = self.sys / "fs/cgroup" / SLICE; self.apps.mkdir(parents=True)
@@ -68,9 +69,9 @@ class Pc:
 
     def write(self):
         (self.sys / "class/net/eth0/statistics/rx_bytes").write_text(f"{int(self.has['rx'])}\n")
-        (self.proc / "vmstat").write_text(f"nr_free_pages 5\npgpgin {int(self.has['disk']) // 2048}\npgpgout {int(self.has['disk']) // 2048 + int(self.swapped) * 4}\npswpin 3\npswpout {int(self.swapped)}\n")
+        (self.proc / "vmstat").write_text(f"nr_free_pages 5\npgpgin {int(self.has['disk']) // 2048 + int(self.back) * 4}\npgpgout {int(self.has['disk']) // 2048 + int(self.swapped) * 4}\npswpin {int(self.back)}\npswpout {int(self.swapped)}\n")
         ticks = int(self.has["cpu"] * 100)
-        (self.proc / "stat").write_text(f"cpu  {ticks - 3} 1 1 {int(self.clock * 1600)} {int(self.waited)} 1 0 0 55 0\ncpu0 1 2 3 4 5 6 7 0 0 0\nintr 5\n")
+        (self.proc / "stat").write_text(f"cpu  {ticks - 3} 1 {1 + int(self.kernels * 60)} {int(self.clock * 1600)} {int(self.waited)} {1 + int(self.kernels * 20)} {int(self.kernels * 20)} 0 55 0\ncpu0 1 2 3 4 5 6 7 0 0 0\nintr 5\n")
 
     def look(self):
         self.said = self.m.one_look(self.work, self.plasma, self.said)
@@ -168,11 +169,51 @@ def test_the_bound_is_half_of_a_core_and_a_look_that_comes_late_changes_nothing(
     assert held == [True]
 
 
-def test_what_goes_into_the_swap_is_no_work_of_the_disks(pc):
-    """It lies in the memory, packed, and the kernel counts it among what was written to disks."""
+@pytest.mark.parametrize("way", ("swapped", "back"))
+def test_what_goes_into_the_swap_and_comes_back_is_no_work_of_the_disks(pc, way):
+    """It lies in the memory, packed, and the kernel counts it among what was written to disks and read from them."""
     for _ in range(30):
-        pc.swapped += 60 * 2 * MB / 4096
+        setattr(pc, way, getattr(pc, way) + 60 * 2 * MB / 4096)
         assert pc.passes(1) == [False]
+
+
+@pytest.mark.parametrize("does, works", (({"net": 48_000}, False), ({"net": 52_000}, True), ({"disk": 0.97 * MB}, False), ({"disk": 1.03 * MB}, True), ({"cpu": 0.48}, False), ({"cpu": 0.52}, True)))
+def test_what_is_work_begins_where_the_records_say(pc, does, works):
+    """D-475: 30 MB over the network, 600 MB of the disks or five minutes of one processor core in ten minutes."""
+    assert pc.passes(40, **does)[-1] is works
+
+
+def test_what_is_sent_is_work_too(pc):
+    """A video goes up to a cloud."""
+    for n in range(30):
+        (pc.sys / "class/net/eth0/statistics/tx_bytes").write_text(f"{(n + 1) * 60 * 200_000}\n")
+        held = pc.passes(1)
+    assert held == [True]
+
+
+def test_the_kernels_own_time_is_work_too(pc):
+    """A disk that is encrypted, or a file system that checks itself."""
+    for _ in range(30):
+        pc.kernels += 60
+        held = pc.passes(1)
+    assert held == [True]
+
+
+def test_one_large_mail_now_and_then_does_not_hold_what_a_download_began(pc):
+    """To stay awake two of the ten minutes have to have their part."""
+    assert pc.passes(30, net=5 * MB)[-1]
+    for _ in range(12):
+        pc.passes(1, net=MB); held = pc.passes(9, net=5_000)
+    assert held == [False] * 9
+
+
+def test_it_looks_once_a_minute(pc, monkeypatch):
+    waits = []
+    monkeypatch.setattr(pc.m, "Plasma", Plasma)
+    monkeypatch.setattr(pc.m.time, "sleep", lambda s: waits.append(s) if len(waits) < 3 else (_ for _ in ()).throw(KeyboardInterrupt))
+    with pytest.raises(KeyboardInterrupt):
+        pc.m.main()
+    assert waits == [60] * 3
 
 
 def test_a_game_that_is_open_keeps_it_awake_whatever_it_does(pc, capsys):
@@ -226,6 +267,9 @@ class Bus:
 
     def call_sync(self, name, path, interface, method, given, kind, flags, limit, cancel):
         self.calls.append((name, method, given[1]))
+        assert (path, interface, given[1][:2]) in (("/org/freedesktop/DBus", "org.freedesktop.DBus", ("org.freedesktop.PowerManagement.Inhibit",)),
+                                                   ("/org/freedesktop/UPower", "org.freedesktop.DBus.Properties", ("org.freedesktop.UPower", "OnBattery")),
+                                                   ("/org/freedesktop/PowerManagement/Inhibit", "org.freedesktop.PowerManagement.Inhibit", given[1][:2]))          # the names that Plasma and UPower have on the bus
         if method == "GetNameOwner":
             return self.answers(limit, self.owner) if self.owner else self.fails("org.freedesktop.DBus.Error.NameHasNoOwner: no such name")
         if name == "org.freedesktop.UPower":
@@ -364,6 +408,7 @@ def test_it_takes_no_lock_that_would_stop_sleep_from_the_menu():
 def test_the_unit_and_the_build():
     u = configparser.ConfigParser(interpolation=None, strict=False); u.optionxform = str; u.read_string(UNIT.read_text())
     assert u["Service"]["ExecStart"] == "/usr/libexec/tgos/tgos-stay-awake" and u["Unit"]["PartOf"] == u["Unit"]["After"] == "graphical-session.target" and "Install" not in u
+    assert {k: u["Service"][k] for k in ("Restart", "RestartSec", "RestrictAddressFamilies", "MemoryMax")} == {"Restart": "on-failure", "RestartSec": "60", "RestrictAddressFamilies": "AF_UNIX", "MemoryMax": "128M"}          # it needs the bus, and about 20 MB
     text = (REPO / "image/build/build.sh").read_text()
     assert "ln -sfn ../tgos-stay-awake.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-stay-awake.service" in text
     assert re.search(r"for f in ([^;]*tgos-stay-awake[^;]*); do\n\s+python3 -I -c 'import ast", text)

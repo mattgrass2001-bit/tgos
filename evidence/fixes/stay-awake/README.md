@@ -45,18 +45,20 @@ In the first round both show a `Suspend` at the end of the standstill: Plasma's 
 
 ## Tests
 
-`tests/test_stay_awake.py` (116): each kind of work alone and each just below its bound; a download that pauses; short jobs now and then, which are no work; numbers that go up and down around a bound; the swap; a device that comes in between; the battery; the restart of
+`tests/test_stay_awake.py` (127): each kind of work alone and each just below its bound; a download that pauses; short jobs now and then, which are no work; numbers that go up and down around a bound; the swap; a device that comes in between; the battery; the restart of
 Plasma's program at each moment; an answer that is late; no answer; the unit and its link. 68 of them fail with the first version. The lab's case `a-pc-at-work-stays-awake` does the same with a whole PC: without the program it sleeps with a game open, with it the PC stays awake, and after the game it
 sleeps.
 
-## What two reviews found
+## What the reviews found
 
 The first one found eight faults, all repaired: a late answer that left an entry for good (above); a large mail every quarter of an hour kept the PC awake for good, and a load near a bound changed the list again and again; what a game had done kept the PC awake for ten more minutes; the swap counted as work of the
 disks; a look that came a little late cut the ten minutes to nine; a UPS counted as AC power; the help page named the wrong symbol for a PC without a battery and said 15 minutes for a download too. What the review read in Plasma and systemd agreed with the table above, and the unit with its
 restrictions ran under the base's own systemd.
 
 The second one found five more in the repaired version, all repaired: a job of one to four minutes every 10 to 20 minutes, a backup or an indexer for example, still kept the PC awake for good (now five of the ten minutes need their part of the work, and two to stay awake); the journal's last line named the
-first kind of work and not the present one, and the help page points there; three tests about late answers passed with the fault that they were written for, because their stand-in for the bus gave a wrong name; two texts were not exact. 31 of the 116 tests fail with that version.
+first kind of work and not the present one, and the help page points there; three tests about late answers passed with the fault that they were written for, because their stand-in for the bus gave a wrong name; two texts were not exact. 31 of today's 127 tests fail with that version.
+
+A third look found no fault in the program, but in its tests: of 19 faults that were planted in the program and its unit they missed 12, for example a look every ten minutes, a wrong name on the bus, and work of the kernel or bytes sent that didn't count. They notice them now.
 
 ## Limits
 

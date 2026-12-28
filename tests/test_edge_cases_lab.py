@@ -2626,24 +2626,45 @@ def test_the_case_of_a_pc_at_work_sees_what_is_wrong(change, says, tmp_path, mon
 
 
 class Oomd:
-    """A PC whose session stands still for lack of memory, with systemd-oomd (KI-561). CHANGE says what is wrong."""
+    """A PC whose session stands still for lack of memory, with systemd-oomd (KI-561). REFUSED: SELinux refuses it the end of an app, as the base's policy does. CHANGE says what is wrong."""
+    USER = "/user.slice/user-1000.slice/user@1000.service"
+    GAME, OTHER = "app-steam-app236390-4711.scope", "app-org.example.Other-1.scope"
+    REFUSED = "      9 Failed to kill cgroup '{}', ignoring: Permission denied"
 
     def __init__(self, **change):
-        self.watched, self.ends, self.marks, self.desktop_goes, self.missing, self.more = ["system.slice", "app.slice"], True, None, False, False, []
+        self.watched, self.refuses, self.on_record, self.ends, self.marks, self.chooses, self.desktop_goes, self.missing, self.more, self.of = ["/system.slice", f"{self.USER}/app.slice"], True, True, True, None, True, False, False, [], ""
         self.__dict__.update(change)
-        self.unit, self.said, self.pid = "", [], 900
+        self.selinux, self.high, self.sizes, self.rounds, self.said, self.pid, self.steams = "Enforcing", "max", {}, [], [], 900, "on"
+        self.level = "info"
 
     def ssh(self, command):
+        if "service-log-level" in command:
+            self.level = re.search(r"systemd-oomd.service (\w+)", command)[1]
         if "oomctl" in command:
             return 0, "\n".join(self.watched)
+        if "mask" in command:
+            self.steams = "on" if "unmask" in command else "off"
+        if "setenforce" in command:
+            self.selinux = re.search(r"setenforce (\w+)", command)[1]
+            return 0, self.selinux
         if "systemd-run" in command and "/frames" in command:
-            self.unit = "app-org.example.Other-1.scope" if "Other" in command else "app-steam-app236390-4711.scope"
-        if "for h in 1200 1000 800 600" in command and self.ends:
-            self.said += [f"Marked {unit} for killing due to memory pressure for app.slice being 92.92% > 80.00% for > 20s with reclaim activity" for unit in (*self.more, self.marks or self.unit)]
-            self.pid += self.desktop_goes
-            return 0, "at 1000 MB"
+            unit, size = re.search(r"--unit=(\S+) .*/frames \S+ 60 1800 (\d+) ", command).groups()
+            self.sizes[unit] = int(size)
+        if "pkill -TERM -x frames" in command:
+            self.sizes = {}
+        if "echo max | sudo tee $s/memory.high" in command:
+            self.high = "max"
         if "for h in 1200 1000 800 600" in command:
-            return 0, ""
+            assert "s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service;" in command and self.high == "max"
+            self.high, large = "600M", max(self.sizes, key=self.sizes.get)
+            assert self.level == "debug" and f"[ -d $s/app.slice/{large} ]" in command                                      # it waits for the end of the one that fills the memory
+            self.rounds.append((self.selinux, dict(self.sizes), self.steams))
+            if self.chooses:
+                self.said += [f"Marked {unit} for killing due to memory pressure for app.slice being 92.92% > 80.00% for > 20s with reclaim activity" for unit in (*self.more, self.marks or large)]
+            self.pid += self.desktop_goes
+            return 0, "at 1000 MB" if self.ends and self.chooses and not (self.refuses and self.selinux == "Enforcing") else ""
+        if "grep -oE '^Failed to kill cgroup" in command:
+            return 0, self.REFUSED.format(self.of or self.OTHER) if self.refuses and self.on_record else ""
         if "-u systemd-oomd | grep '^Marked '" in command:
             return 0, "\n".join(self.said)
         if "for u in plasma-kwin_wayland plasma-plasmashell" in command:
@@ -2651,16 +2672,27 @@ class Oomd:
         return None
 
 
+SESSION, AS_IT_IS, REPAIRED = Oomd.USER, "SELinux as the image has it", "SELinux refuses nothing"
+
+
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"watched": ["system.slice", "user@1000.service", "app.slice", "session.slice"]}, "systemd-oomd watches"), ({"ends": False}, "an app that fills the memory is ended, and the game goes on (no)"), ({"marks": "dconf.service"}, "an app that fills the memory"), ({"more": ["app-steam-app236390-4711.scope"]}, "an app that fills the memory"), ({"more": ["dconf.service"]}, None),
+    ({}, None), ({"refuses": False}, None), ({"watched": ["/system.slice", f"{SESSION}/app.slice", f"{SESSION}/app.slice/app-tgos\\x2dgame\\x2dcheck.slice"]}, None), ({"more": ["dconf.service"]}, None),
+    ({"watched": ["/system.slice", SESSION, f"{SESSION}/app.slice"]}, "systemd-oomd watches"), ({"watched": ["/system.slice", f"{SESSION}/session.slice", f"{SESSION}/app.slice"]}, "systemd-oomd watches"),
+    ({"watched": ["/system.slice"]}, "systemd-oomd watches"), ({"watched": [f"{SESSION}/app.slice"]}, "systemd-oomd watches"), ({"watched": ["/system.slice", "/user.slice", f"{SESSION}/app.slice"]}, "systemd-oomd watches"),
+    ({"ends": False}, f"{REPAIRED} (Permissive): an app that fills the memory is ended, and the game goes on (no)"), ({"ends": False}, f"{REPAIRED} (Permissive): the game that fills the memory is ended (no)"),
+    ({"on_record": False}, f"{AS_IT_IS} (Enforcing): systemd-oomd chooses an app"), ({"of": "dconf.service"}, f"{AS_IT_IS} (Enforcing): systemd-oomd chooses an app"), ({"refuses": False, "ends": False}, f"{AS_IT_IS} (Enforcing): systemd-oomd chooses an app"),
+    ({"chooses": False}, f"{AS_IT_IS} (Enforcing): systemd-oomd chooses an app"), ({"marks": "dconf.service"}, f"{AS_IT_IS} (Enforcing)"), ({"marks": "dconf.service"}, f"{REPAIRED} (Permissive): an app"),
+    ({"more": [Oomd.GAME]}, f"{AS_IT_IS} (Enforcing)"), ({"more": [Oomd.GAME]}, f"{REPAIRED} (Permissive): an app"),
     ({"desktop_goes": True}, "each part of the desktop is the same"), ({"missing": True}, "each part of the desktop is the same")])
 def test_the_case_of_systemd_oomd_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
-    v.disks = Oomd(**change)
+    v.disks = pc = Oomd(**change)
     ec.CASES["a-long-shortage-ends-an-app-and-not-the-desktop"][0](v)
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed
+    both, alone = {Oomd.GAME: 400, Oomd.OTHER: 1200}, {Oomd.GAME: 1200}
+    assert pc.rounds == [("Enforcing", both, "on"), ("Permissive", both, "on"), ("Permissive", alone, "off")] and (pc.high, pc.selinux, pc.steams, pc.sizes, pc.level) == ("max", "Enforcing", "on", {}, "info")          # and the PC is as before
 
 
 class Look:

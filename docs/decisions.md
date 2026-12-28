@@ -9665,9 +9665,10 @@ does (2026-12-22)**
 
 **systemd-oomd may end a person's apps, and no part of the desktop (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-951). VIRTUAL, with stand-ins for the desktop's programs, the game and the app that fills the memory.
+- **Status:** accepted, for version 0.9 (E-951, E-952). VIRTUAL, with stand-ins for the game and the app that fills the memory. It counts from the day on which Fedora's SELinux policy lets `systemd-oomd` end somebody at all ([KI-567](known-issues.md)).
 - **Context:** `systemd-oomd` ends one program when all of a slice stood still for more than 80 % of 20 seconds for lack of memory. Fedora's default lets it do that in every slice of a person's session. It chooses the control group whose memory the kernel scans most, and never looks at the
-  scores of [D-280](#d-280) ([KI-561](known-issues.md)). In a virtual PC with the base's kernel and systemd, another app filled the memory beside a game: KDE's window manager ended first in three of three rounds, and on a PC the whole session ends with it.
+  scores of [D-280](#d-280) ([KI-561](known-issues.md)). In a virtual PC with the base's kernel and systemd, another app filled the memory beside a game: KDE's window manager ended first in three of three rounds, and with it the whole session would end. SELinux was off in that virtual PC. Where it is on, as on every PC, the base's policy refuses `systemd-oomd` the end of anybody:
+  it chose an app again and again, and nothing ended. A repair of that policy can come with any new base, and nobody would notice it before the first session that is lost.
 - **Decision:** `systemd-oomd` watches a person's apps (`app.slice`), and nothing else of the session: `ManagedOOMMemoryPressure=auto` for `-.slice`, `session.slice` and `background.slice` of a person's systemd (`50-tgos-memory.conf` in their drop-in folders). In the same shortage the app that fills
   the memory ended after 45 to 49 seconds, and the desktop and the game went on.
 - **Rejected alternatives and why:**
@@ -9675,8 +9676,9 @@ does (2026-12-22)**
      desktop's programs start again by themselves. The game was still there after 425 seconds and 13 ends of others.
   2. *`omit` for the desktop's programs.* It does the same as the decision with one mark for each of some twenty programs, and a new one in the next Plasma would have none.
   3. *To switch `systemd-oomd` off for the session.* It is the last help against a standstill that the kernel doesn't end, and [D-280](#d-280)'s limit works only while a Steam game runs.
-- **Consequences:** a program of the desktop that fills the memory by itself is left to the kernel, which ends the largest one when nothing is left. A game that fills the memory by itself ends, as before. KDE shows its notice for apps that it started, not for Steam and its games (`OOMPolicy=continue`).
-- **Evidence:** E-951, [record](../evidence/fixes/oomd-only-apps/README.md), `tests/test_game_memory.py`, the VM case `a-long-shortage-ends-an-app-and-not-the-desktop`.
+  4. *An SELinux module with the two rules that are missing* (`write` on the control groups' files and `dac_override`). It would make the last help work today. But it is a change of the base's policy for every PC, which [D-090](#d-090) and [D-015](#d-015) refuse; it belongs into Fedora's policy, where it is reported.
+- **Consequences:** until that policy is repaired nothing changes on a PC. Then a program of the desktop that fills the memory by itself is left to the kernel, which ends the largest one when nothing is left. A game that fills the memory by itself ends, as before. KDE shows its notice for apps that it started, not for Steam and its games (`OOMPolicy=continue`).
+- **Evidence:** E-951, E-952, [record](../evidence/fixes/oomd-only-apps/README.md), `tests/test_game_memory.py`, the VM case `a-long-shortage-ends-an-app-and-not-the-desktop`.
 
 ### D-525
 

@@ -11076,37 +11076,53 @@ DESKTOP_PARTS = ("for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 p
                  "echo $u $(systemctl --user show -P MainPID $u) $(systemctl --user show -P NRestarts $u); done")
 
 
-@case("KI-561", 25)
+@case("KI-561", 35)
 def a_long_shortage_ends_an_app_and_not_the_desktop(v: Edge):
-    """Everything that a person has open stands still because the memory is short, first through an app beside a game that leaves room, then through the game itself. After its 20 seconds systemd-oomd ends the one that
-    fills the memory, and the desktop is the same as before (D-476). What systemd-oomd watches is the image's, and so are its 20 seconds. The shortage is the lab's: a limit for the whole session, less than the stand-ins
-    and the desktop use all the time, lower every 75 seconds until something ends. All of them standing still for 40 % of the time is enough here, in place of 80 %: a fast PC brings pages back from the swap quickly.
-    A small app may be chosen before it. In the second round tgos-game-memory is off. It lets go of a game that doesn't fit, but goes by the PC's memory for that and not by the lab's limit."""
+    """Everything that a person has open stands still because the memory is short, first through an app beside a game that leaves room, then through the game itself. After its 20 seconds systemd-oomd chooses an app and
+    no part of the desktop, and the desktop is the same as before (D-476). The base's SELinux policy refuses it the end of the app (KI-567), so the first round goes as on a PC: the app is ended, or the refusal is on record.
+    In the next two SELinux writes down and refuses nothing, as after a repair of that policy: the one that fills the memory ends. What systemd-oomd watches is the image's, and so are its 20 seconds. The shortage is the
+    lab's: a limit for the whole session, less than the stand-ins and the desktop use all the time, lower every 75 seconds until something ends. All of them standing still for 40 % of the time is enough here, in place
+    of 80 %: a fast PC brings pages back from the swap quickly. A small app may be chosen first. In the last round tgos-game-memory is off. It lets go of a game that doesn't fit, but goes by the PC's memory for that and
+    not by the lab's limit."""
     other = "app-org.example.Other-1.scope"
     session = "s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; "
     the_desktop_stays_open(v)
     put(v, "frames", compiled("frames"))
     v.out("mkdir -p ~/.config/systemd/user/slice.d; printf '[Slice]\\nManagedOOMMemoryPressureLimit=40%%\\n' >~/.config/systemd/user/slice.d/99-lab.conf")          # for each slice that is watched
-    watched = v.out("systemctl --user daemon-reload; sleep 3; oomctl --no-pager | grep -A60 'Pressure Monitored' | grep -o 'Path: .*' | sed 's|.*/||'").split()
-    v.r.check(sorted(watched) == ["app.slice", "system.slice"], f"systemd-oomd watches the system's services and a person's apps, and no other part of the session ({watched})")
+    watched = [re.sub(r".*/user@\d+\.service", "session", line) for line in
+               v.out("systemctl --user daemon-reload; sleep 3; oomctl --no-pager | grep -A60 'Pressure Monitored' | grep -o 'Path: .*' | sed 's|^Path: ||'").splitlines()]
+    v.r.check({"/system.slice", "session/app.slice"} <= set(watched) and all(re.match(r"/system\.slice$|session/app\.slice(/|$)", path) for path in watched),
+              f"systemd-oomd watches the system's services and a person's apps, and no other part of the session ({watched})")
     marked = "sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*/||g' | cut -c1-200"
-    for who, unit in (("an app", other), ("the game", GAME_UNIT)):
+    refusals = ("{ sudo ausearch --input-logs -m avc -ts boot </dev/null 2>/dev/null; sudo journalctl -b --no-pager -o cat; } | grep -oE '^Failed to kill cgroup .*|denied .*comm=\"systemd-oomd\".*' | "
+                "sed -E 's|/user[^ ]*/||g; s/ (pid|ino|dev)=[^ ]*//g' | sort | uniq -c")
+    v.out("sudo systemctl service-log-level systemd-oomd.service debug")                             # it says only there that it could not end somebody
+    for mode, who, unit in (("Enforcing", "an app", other), ("Permissive", "an app", other), ("Permissive", "the game", GAME_UNIT)):
         sizes = {GAME_UNIT: 400, other: 1200} if unit == other else {GAME_UNIT: 1200}
         if unit == GAME_UNIT:
             v.out("systemctl --user mask --now tgos-game-memory.service")
+        now = v.out(f"sudo setenforce {mode}; getenforce")
         before, known = v.out(f"rm -f {SHORT}/*.txt; {DESKTOP_PARTS}"), len(v.out(marked).splitlines())
         for u, size in sizes.items():
             v.out(IN_A_SCOPE.format(u, f"{SCORE}{SHORT}/frames {u[:9]} 60 1800 {size} 100 100 -", u) + f"; for i in $(seq 90); do [ -e {SHORT}/{u}.txt ] && grep -q ready {SHORT}/{u}.txt && break; sleep 1; done")
+        again = f"[ $({marked} | tail -n +{known + 1} | grep -c '^Marked {unit} ') -lt 3 ] || exit; " if mode == "Enforcing" else ""                  # chosen three times and still there: nobody ends it
         took = v.out(session + "for h in 1200 1000 800 600; do (sudo setsid bash -c \"echo ${h}M >$s/memory.high\" >/dev/null 2>&1 </dev/null &); "
-                     f"for i in $(seq 75); do [ -d $s/app.slice/{unit} ] || {{ echo at ${{h}} MB; exit; }}; sleep 1; done; done")
+                     f"for i in $(seq 75); do [ -d $s/app.slice/{unit} ] || {{ echo at ${{h}} MB; exit; }}; {again}sleep 1; done; done")
         still = v.out(session + "grep -H full $s/memory.pressure $s/*.slice/memory.pressure | sed 's|.*service/||'; echo max | sudo tee $s/memory.high >/dev/null")
         ended = v.out(marked).splitlines()[known:]
         lives = unit == GAME_UNIT or not any(GAME_UNIT in line for line in ended)
-        v.r.check(bool(took) and bool(ended) and ended[-1].startswith(f"Marked {unit} for killing") and lives, f"{who} that fills the memory is ended{'' if unit == GAME_UNIT else ', and the game goes on'} ({took or 'no'}); systemd-oomd said: {ended}\n{still}")
+        goes_on = "" if unit == GAME_UNIT else ", and the game goes on"
+        if mode == "Enforcing":
+            refused = v.out(refusals)
+            v.r.check(now == mode and any(line.startswith(f"Marked {unit} for killing") for line in ended) and lives and (bool(took) or re.search(rf"Failed to kill cgroup '{unit}', ignoring: Permission denied", refused) is not None),
+                      f"SELinux as the image has it ({now}): systemd-oomd chooses {who} that fills the memory{goes_on}. {f'It ended {took}' if took else 'It lives on, for SELinux refused systemd-oomd'}:\n{refused or 'no refusal'}\n{ended}\n{still}")
+        else:
+            v.r.check(now == mode and bool(took) and bool(ended) and ended[-1].startswith(f"Marked {unit} for killing") and lives,
+                      f"SELinux refuses nothing ({now}): {who} that fills the memory is ended{goes_on} ({took or 'no'}); systemd-oomd said: {ended}\n{still}")
         after = v.out(DESKTOP_PARTS)
         v.r.check(after == before and before.count(" 0 ") == 0 and len(before.splitlines()) == 8, f"{who} fills the memory: each part of the desktop is the same as before\n{before}\n{after if after != before else ''}")
         v.out("pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1; done; systemctl --user reset-failed")
-    v.out(f"rm -r {SHORT} ~/.config/systemd/user/slice.d; systemctl --user unmask tgos-game-memory.service; systemctl --user daemon-reload")
+    v.out(f"sudo setenforce Enforcing; sudo systemctl service-log-level systemd-oomd.service info; rm -r {SHORT} ~/.config/systemd/user/slice.d; systemctl --user unmask tgos-game-memory.service; systemctl --user daemon-reload")
 
 
 def hour_without_a_restart(v: Edge, since: dict) -> None:
