@@ -15,12 +15,12 @@ DIGEST = {"runs": "sha256:" + "1" * 64, "noted": "sha256:" + "2" * 64}
 
 
 class Store:
-    """A PC with the versions RUNS (it runs) and OLD. `gone`/`damaged`: whose record is; `pulls`: whether the image comes; `answers`: whether it helps; `theirs`: a list of a
-    folder is gone that only OLD needs."""
+    """A PC with the versions RUNS (it runs), OLD and PINNED. `pulls`: whether the image comes; `answers`: whether it helps; `broken`: versions and layers of which a list of a folder is
+    gone; ostree stops at them until the last one has left."""
 
     def __init__(self, at):
         self.at, self.calls = at, at / "calls"
-        self.names = {who: hashlib.sha256(f"record of {who}".encode()).hexdigest() for who in ("runs", "old")}
+        self.names = {who: hashlib.sha256(f"record of {who}".encode()).hexdigest() for who in ("runs", "old", "pinned")}
         for who, name in self.names.items():
             path = self.record(who)
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -38,15 +38,25 @@ class Store:
         name = self.names[who]
         return self.at / f"repo/objects/{name[:2]}/{name[2:]}.commit"
 
-    def run(self, answer="y\n", pulls=True, answers=True, updating="inactive", server=True, theirs=False):
-        repo, runs, old = self.at / "repo", self.names["runs"], self.names["old"]
+    def object(self, kind, says, content=None):
+        """An object of the store with the name of SAYS, and with CONTENT."""
+        name = hashlib.sha256(says.encode()).hexdigest()
+        path = self.at / f"repo/objects/{name[:2]}/{name[2:]}.{kind}"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(says if content is None else content)
+        return path
+
+    def run(self, answer="y\n", pulls=True, answers=True, updating="inactive", server=True, broken=()):
+        repo, runs, old, pinned = self.at / "repo", self.names["runs"], self.names["old"], self.names["pinned"]
+        lost = {self.names.get(x, f"ostree/container/blob/sha256_3A_{x}"): {"old": "admin undeploy 1", "pinned": "admin undeploy 2"}.get(x, f"--delete.* ostree/container/blob/sha256_3A_{x}") for x in broken}
         tools = {
             "ostree": f'''echo "ostree $*" >>{self.calls}
 case "$*" in
-"admin status") printf '* default {runs}.0\\n    origin: x\\n  default {old}.0 (rollback)\\n    origin: x\\n' ;;
+"admin status") printf '* default {runs}.0\\n    origin: x\\n  default {old}.0 (rollback)\\n    origin: x\\n  default {pinned}.0\\n    origin: x\\n    Pinned: yes\\n' ;;
 "show --repo={repo} --print-metadata-key=ostree.manifest-digest {runs}") echo "'{DIGEST["runs"]}'" ;;
 "refs --repo={repo} --list "*) printf 'ostree/container/blob/sha256_3A_%s\n' aa bb cc ;;
-"prune "*) {f"grep -q 'admin undeploy' {self.calls}" if theirs else ":"} ;;
+"prune "*) {" && ".join(f"grep -q -- '{gone}' {self.calls}" for gone in lost.values()) or ":"} ;;
+"ls --repo={repo} -R "*) case "${{@: -1}}" in {"|".join(lost) or "none"}) exit 1 ;; esac ;;
 "container image pull "*) {f"printf 'record of runs' >{self.record('runs')}" if pulls else "exit 1"} ;;
 esac''',
             "skopeo": f'echo "skopeo $*" >>{self.calls}; echo \'{{"layers": [{{"digest": "sha256:aa"}}, {{"digest": "sha256:bb"}}]}}\'; exit {0 if server else 1}', "bootc": f"exit {0 if answers else 1}", "rpm-ostree": f"exit {0 if answers else 1}",
@@ -63,7 +73,7 @@ esac''',
         self.calls.write_text("")
         r = subprocess.run(["bash", self.at / "program"], input=answer, capture_output=True, text=True, env={**os.environ, "PATH": f"{self.at / 'tools'}:{os.environ['PATH']}"})
         assert not r.stderr, r.stderr
-        return r, [c for c in self.calls.read_text().splitlines() if not re.match("ostree (admin status|show|rev-parse|prune|refs .*--list)", c)]
+        return r, [c for c in self.calls.read_text().splitlines() if not re.match("ostree (admin status|show|rev-parse|prune|ls|refs .*--list)", c)]
 
 
 @pytest.fixture
@@ -93,11 +103,35 @@ def test_another_version_without_a_good_record_goes(pc, damage):
     assert "If the other version on this PC is damaged too, it goes" in r.stdout.split("Repair it?")[0] and "The other version on this PC is damaged too, and goes." in r.stdout
 
 
-def test_a_version_whose_lists_are_not_all_there_goes_last(pc):
+NOTE = "ostree refs --repo={}/repo --delete ostree/container/blob/sha256_3A_cc"
+
+
+@pytest.mark.parametrize("broken, goes", [(("cc", "old"), ["ostree admin undeploy 1"]), (("cc", "pinned"), ["ostree admin undeploy 2"]), (("cc", "old", "pinned"), ["ostree admin undeploy 2", "ostree admin undeploy 1"]), (("cc",), [])])
+def test_a_version_whose_lists_are_not_all_there_goes_last_and_a_whole_one_stays(pc, broken, goes):
     """Its record is good, so nothing says before the image was loaded that the missing piece is its own. Its layers go first, or ostree stops at them while it removes the version."""
-    r, calls = pc.run(theirs=True)
-    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) + [f"ostree refs --repo={pc.at}/repo --delete ostree/container/blob/sha256_3A_cc", "ostree admin undeploy 1"]
-    assert r.stdout.index("The other version on this PC is damaged too, and goes.") < r.stdout.index("Done:")
+    r, calls = pc.run(broken=broken)
+    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) + [NOTE.format(pc.at), *goes]
+    assert r.stdout.count("The other version on this PC is damaged too, and goes.") == len(goes) and r.stdout.endswith("run: ujust update\n")
+
+
+def test_every_other_version_goes_only_when_nothing_less_helps(pc):
+    r, calls = pc.run(answers=False)
+    assert r.returncode == 1 and calls == steps(pc, DIGEST["runs"]) + [NOTE.format(pc.at), "ostree admin undeploy 2", "ostree admin undeploy 1"]
+
+
+def test_a_damaged_list_goes_before_the_image_is_loaded(pc):
+    """ostree takes a list of a folder without content for an empty folder. With one, the next update came without that folder's files, and they were tidied away under the running version,
+    while this program had said "Done" (second review of KI-609). Files stay, whatever is in them."""
+    good = [pc.object(kind, f"a good {kind}") for kind in ("dirtree", "dirmeta", "file")] + [pc.record("old")]
+    bad = [pc.object("dirtree", "a", ""), pc.object("dirtree", "b", "junk"), pc.object("dirmeta", "c", ""), pc.object("commit", "a layer's record", "")]
+    file = pc.object("file", "damaged", "junk")
+    r, calls = pc.run()
+    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) and not [b for b in bad if b.exists()] and all(g.exists() for g in good + [file])
+
+
+def test_without_the_server_a_damaged_list_stays(pc):
+    bad = pc.object("dirtree", "a", "")
+    assert pc.run(server=False)[0].returncode == 1 and bad.exists()
 
 
 def test_with_good_records_the_image_is_loaded_all_the_same(pc):
@@ -124,6 +158,8 @@ def test_added_packages_are_in_no_image(pc):
     """The version that runs was made on this PC then. With a good record the repair works as always; without one it would load 10 GB for nothing."""
     pc.origin.write_text(pc.origin.read_text() + "[packages]\nrequested=htop;\n")
     assert pc.run()[0].returncode == 0
+    r, calls = pc.run(broken=("runs",))                     # a list of a package's own folder: nothing but this PC had it, and the other versions are no way out
+    assert r.returncode == 1 and "because packages were added to TGOS 0.9.0 here" in r.stdout and calls == steps(pc, DIGEST["runs"])
     pc.record("runs").unlink()
     r, calls = pc.run()
     assert r.returncode == 1 and "packages that were added to it" in r.stdout and calls == []
