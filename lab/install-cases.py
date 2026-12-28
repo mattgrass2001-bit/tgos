@@ -37,6 +37,7 @@ DONE = "The installation has finished."                       # Anaconda's log
 WHOLE_DISK = "ignoredisk --only-use={0}\nzerombr\nclearpart --all --initlabel --disklabel=gpt --drives={0}\nautopart --noswap --type=btrfs"
 # Anaconda's text mode: a page with these words waits for an answer. The three pages for the disk with what is marked already, and the list of pages after them.
 PAGE = "{}.*?make a selection from the above.*?\\]:"
+WORD = "a-Lab-password-7"
 AS_MARKED = [("c", PAGE.format(name)) for name in ("Partitioning Options", "Partition Scheme Options", "User creation")]
 FREE_SPACE = "ignoredisk --only-use=vda\nclearpart --none\nautopart --noswap --type=btrfs"
 # What the installer does goes to the serial console, and an error ends the PC instead of waiting for a person.
@@ -61,6 +62,11 @@ def case(numbers: str):
 def once(text: str) -> str:
     """TEXT to compare with what a console said: without the ends of the lines, because the console moves its cursor instead, and each sign once, because in software emulation the serial port has sent one twice."""
     return re.sub(r"(.)\1+", r"\1", "".join(text.split()))
+
+
+def twice(pattern: str) -> str:
+    """The PATTERN with each letter allowed twice, as in once()."""
+    return re.sub("[A-Za-z]", r"\g<0>+", pattern)
 
 
 def sha256(path: Path) -> str:
@@ -165,10 +171,10 @@ class Pc(edge.Vm):
 
     def says(self, what: str, minutes: float = 10) -> str:
         """Waits until the serial console says WHAT (a pattern) after what it had said at the last call. Returns the text up to there."""
-        end, twice = time.time() + minutes * 60 * edge.SLOWER, re.sub("[A-Za-z]", r"\g<0>+", what)          # any letter may come twice, as in once()
+        end, pattern = time.time() + minutes * 60 * edge.SLOWER, twice(what)
         while True:
             new = self.log()[self.heard:]
-            if found := re.search(twice, new, re.S):
+            if found := re.search(pattern, new, re.S):
                 self.heard += found.end()
                 return new[:found.end()]
             if not self.running() or time.time() > end:
@@ -184,7 +190,7 @@ class Pc(edge.Vm):
     def page(self, name: str, *answers: tuple[str, str]) -> str:
         """Opens a page by its NAME in the list. ANSWERS: what to type, and what has to stand there then. Returns what the console said."""
         said = ""
-        for line, then in ((re.findall(rf"(\d+)\) \[.\] {name}", self.log())[-1], PAGE.format(name)), *answers):
+        for line, then in ((re.findall(rf"(\d+)\) \[.\] {twice(name)}", self.log())[-1], PAGE.format(name)), *answers):
             self.type(line + "\r")
             said += self.says(then)
         return said
@@ -380,24 +386,37 @@ def as_before(v: Pc, disk: Path) -> None:
     v.r.check(not changed, f"Windows' own files on the EFI partition are as before{': ' + ', '.join(changed) if changed else ''}")
 
 
-def the_disk_and_a_user(v: Pc) -> str:
-    """Text mode: the pages for the disk with only the answers that are marked already, and an administrator with a password. Returns what the pages for the disk said."""
+def the_disk(v: Pc) -> str:
+    """Text mode: the pages for the disk with only the answers that are marked already. Returns what they said."""
     v.text_mode()
-    said, word = v.page("Installation Destination", *AS_MARKED), "a-Lab-password-7"
-    v.r.say(said + v.page("User creation", ("1", PAGE.format("Full name")), ("2", "new value for 'Full name'"), ("Lab Person", PAGE.format("Lab Person")), ("3", "new value for 'User name'"),
-                          ("power", "User name is reserved for system: power"), ("labperson", PAGE.format("labperson")), ("5", "Password: "), (word, r"\(confirm\): "),
-                          (word, PAGE.format("Password")), ("c", PAGE.format("Installation Destination"))))
+    said = v.page("Installation Destination", *AS_MARKED)
+    v.r.say(said)
     return said
+
+
+def a_user(v: Pc) -> None:
+    """Text mode: an administrator with a password. A name that the system uses itself has to be refused, but an installer that takes it is looked at to its end."""
+    asks = "new value for 'User name'"
+    said = v.page("User creation", ("1", PAGE.format("Full name")), ("2", "new value for 'Full name'"), ("Lab Person", PAGE.format("Lab Person")), ("3", asks),
+                  ("power", f"User name is reserved for system: power.*?{asks}|{PAGE.format('power')}"))
+    if not v.r.check(once("User name is reserved for system: power") in once(said), "a login name that the system uses itself is refused"):
+        v.type("3\r")
+        said += v.says(asks)
+    for line, then in (("labperson", PAGE.format("labperson")), ("5", "Password: "), (WORD, r"\(confirm\): "), (WORD, PAGE.format("Password")), ("c", PAGE.format("Installation Destination"))):
+        v.type(line + "\r")
+        said += v.says(then)
+    v.r.say(said)
 
 
 @case("")
 def text_mode_next_to_windows(v: Pc):
     """Text mode, a disk with Windows and 70 GB of free space, and on the pages for the disk only the answers that are marked already: TGOS goes into the free space and Windows stays."""
     disk = windows_and_free_space(v, 40, 70)
-    said = the_disk_and_a_user(v)
+    said = the_disk(v)
     v.r.check(once("[x] Use Free Space") in once(said) and once("[ ] Use All Space") in once(said), "\"Use Free Space\" is marked at first")
+    a_user(v)
     v.type("b\r")
-    while (page := v.says("Press ENTER to (continue|start)")).endswith("continue"):       # TGOS's own page, because Secure Boot is off in this PC. The console has room for a part of it at a time
+    while once(page := v.says("Press ENTER to (continue|start)")).endswith(once("continue")):       # TGOS's own page, because Secure Boot is off in this PC. The console has room for a part of it at a time
         v.r.say(page)
         v.type("\r")
     v.type("\r")
@@ -405,9 +424,12 @@ def text_mode_next_to_windows(v: Pc):
     v.type("\r")
     v.r.check(v.off_by_itself(), "the installer restarts the PC at the end")
     as_before(v, disk)
-    v.start(wait=False)                                    # no login of the lab in this one: a picture has to do
+    v.start(wait=False)                                    # no login of the lab in this one: pictures have to do, before and after the person's password
     edge.wait(240)
-    v.picture("text-mode-next-to-windows")
+    v.r.check(v.running(), "the installed TGOS runs four minutes after its start")
+    v.picture("text-mode-next-to-windows-1-sign-in")
+    v.hand("type", WORD, "key", "ret", "wait", "90")
+    v.picture("text-mode-next-to-windows-2-signed-in")
     v.cut()
 
 
@@ -420,8 +442,9 @@ def too_little_free_space(v: Pc):
         windows_and_free_space(v, 40, free)
         before = v.work / "before.qcow2"
         shutil.copy(v.dir / "disk.qcow2", before)
-        said = once(the_disk_and_a_user(v))
-        v.r.check((once("lower than required 28 GiB") in said) != enough and once("less than 40 GiB which is lower than recommended") in said, f"{what}: the installer says that it {'recommends 40 GiB' if enough else 'needs 28 GiB'}")
+        said = once(the_disk(v))
+        v.r.check((once("lower than required 27.5 GiB") in said) != enough and once("less than 40 GiB which is lower than recommended") in said, f"{what}: the installer says that it {'recommends 40 GiB' if enough else 'needs 27.5 GiB'}")
+        a_user(v)
         v.type("b\r")
         v.r.say(said := v.says("Please complete all spokes before continuing|Press ENTER to"))
         v.r.check((once("Please complete") in once(said)) != enough, f"{what}: the installation {'could' if enough else 'does not'} begin")          # TGOS's page about Secure Boot comes before the first write

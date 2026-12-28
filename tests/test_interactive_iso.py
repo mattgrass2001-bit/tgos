@@ -121,7 +121,8 @@ def test_the_defaults_take_the_place_of_the_kickstart_file(tmp_path):
     assert len(table) == 1 + len(list(tree.rglob("*"))) and all("root     root" in line and "Jan  1  1970" in line for line in table)          # the same input gives the same file
     head, text = (tree / DEFAULTS).read_text().split("\n%end\n", 1)
     assert head.startswith("# TGOS") and [line for line in head.split("\n%pre\n")[0].splitlines() if not line.startswith("#")] == ["clearpart --none"]      # text mode: "Use Free Space"
-    assert text == BASE + KS.split("\n", 1)[1]                                                                      # every command and script, in the same order
+    own = BASE + KS.split("\n", 1)[1]                                                                                # every command and script, in the same order
+    assert text.startswith(own) and text[len(own):].count("%post --erroronfail\n") == 1 and text.endswith("\nexit 1\n%end\n")      # and TGOS's look at the account after them
     assert extract(out, "/osbuild.ks").decode() == KS and extract(out, "/images/install.img") == extract(iso, "/images/install.img")
 
 
@@ -226,6 +227,20 @@ def test_the_installer_refuses_the_names_that_the_system_uses_itself(tmp_path, c
     assert sorted(p.name for p in ran.top.iterdir() if p.is_dir()) == ([] if "inst.rescue" in cmdline else names) and "power" in names
 
 
+@pytest.mark.parametrize("shadow, good", [
+    ("root:!locked::0:99999:7:::\nlabperson:$y$j9T$abc$def:20450:0:99999:7:::\n", True), ("root:$6$abc$def:20450:0:99999:7:::\n", True),          # only root has one, as it was asked for
+    ("root:!locked::0:99999:7:::\ndaemon:*::0:99999:7:::\nlabperson:!$y$j9T$abc$def:20450:0:99999:7:::\n", False), ("root:!locked::0:99999:7:::\ndaemon:*::0:99999:7:::\n", False), ("", False)],
+    ids=["an account", "only root", "a locked account", "no account", "an empty file"])
+def test_an_installation_without_an_account_does_not_end_as_complete(tmp_path, shadow, good):
+    """Whoever typed a group of the system into the field for groups got a TGOS without an account, and the installer said that it was complete. Anaconda shows these words and ends."""
+    text = (defaults(finish(medium(tmp_path))[1]) / DEFAULTS).read_text()
+    script = text.rsplit("%post --erroronfail\n", 1)[1].split("%end\n")[0]
+    assert script.count("/etc/shadow") == 1
+    (tmp_path / "shadow").write_text(shadow)
+    p = subprocess.run(["bash", "--posix", "-c", script.replace("/etc/shadow", str(tmp_path / "shadow"))], capture_output=True, text=True)
+    assert (p.returncode, p.stderr) == (0 if good else 1, "") and ("install TGOS once more" in p.stdout and "leave the field for groups as it is" in p.stdout) is not good
+
+
 def test_the_boot_menu_for_the_old_bios_way_installs_nothing_and_says_what_to_do(tmp_path):
     """The words are the installer's own, GRUB's screen (80 x 25) and the installer's window (one line less) hold them, and GRUB reads them as they are."""
     lines = WORDS.read_text().splitlines()
@@ -233,8 +248,9 @@ def test_the_boot_menu_for_the_old_bios_way_installs_nothing_and_says_what_to_do
     menu = extract(finish(medium(tmp_path))[1], "/boot/grub2/grub.cfg").decode()
     assert [line for line in menu.splitlines() if not line.startswith("#")] == ["clear", *(f'echo "{line}"' for line in lines), "sleep --interruptible 2", "read key", "reboot"]      # the keys of the two seconds count for nothing
     text = " ".join(" ".join(lines).split())
-    for fact in ("UEFI in its name", "switch CSM off", "Nothing on this PC has been changed", "this PC has no UEFI, and TGOS can't be installed on it", "Press Enter to restart the PC."):
+    for fact in ("UEFI in its name", "switch CSM off", "Nothing on this PC has been changed", "this PC has no UEFI, and TGOS can't be installed on it", "Press Enter to restart the PC.", "F8, F11 or F12", "it doesn't start while CSM is off. Switch CSM on again", "TGOS can't share a disk with such a Windows"):
         assert fact in text, fact
+    assert text.index("have its recovery key ready first") < text.index("switch CSM off")
 
 
 @pytest.mark.parametrize("answer", ["clearpart --all --initlabel", "clearpart --none", "autopart --type=btrfs", "ignoredisk --only-use=vda", "zerombr", "user --name=tgos", "rootpw --lock", "reboot", "text"])

@@ -42,6 +42,9 @@ def base(tmp_path):
     script = tmp_path / "root" / step.SCRIPT
     script.parent.mkdir(parents=True)
     shutil.copy(BASES, script)
+    service = tmp_path / "root" / step.SERVICE
+    service.parent.mkdir(parents=True)
+    shutil.copy(BASES.with_name(service.name), service)
     return tmp_path / "root"
 
 
@@ -86,6 +89,13 @@ def test_the_build_stops_at_another_script_and_at_none(base):
     assert "has changed" in step.main(base)                                       # also at its own work
     script.unlink()
     assert "is not there" in step.main(base)
+
+
+@pytest.mark.parametrize("change", [lambda f: f.unlink(), lambda f: f.write_text(f.read_text().replace("After=local-fs.target\n", ""))], ids=["gone", "another start"])
+def test_the_build_stops_when_the_base_starts_the_script_in_another_way(base, change):
+    """The wait of the cards lets a built-in drive go on only until this service has run, and the service goes by what is mounted then."""
+    change(base / step.SERVICE)
+    assert step.SERVICE in step.main(base) and (base / step.SCRIPT).read_text() == BASES.read_text()
 
 
 def test_what_the_base_chooses_and_how_it_mounts_stays(pc):
@@ -287,6 +297,21 @@ def test_an_ext4_without_a_journal_says_in_another_way_that_it_is_open(pc):
     assert pc.start() == {"nvme0n1p1": "Games", "sdd1": "Closed"} and "sdc1: another Linux on this PC is hibernated" in pc.said
 
 
+def test_a_usb_disk_that_opens_after_the_login_is_left_to_that(pc, tmp_path):
+    """On a PC whose board doesn't say that the port is for plugging, the service took the disk named steamgames first. Then it was not at the place in Steam's list, and the other program found it mounted. With the base's
+    rule switched off nothing else opens it."""
+    pc.drive("sda1", label="steamgames")
+    pc.drive("sdb1", label="steamgames", subsystems="block:scsi:usb:pci")
+    pc.drive("sdc1", label="Games", subsystems="block:scsi:usb:pci")
+    assert pc.start() == {"sda1": "steamgames", "sdc1": "Games"} and "sdb1: a USB disk with this name opens after the login" in pc.said and pc.code == 0
+    rule = "/etc/udev/rules.d/99-framework-steam-automount.rules"
+    text = (pc.folder / "script.py").read_text()
+    assert text.count(rule) == 1
+    (pc.folder / "script.py").write_text(text.replace(rule, str(pc.folder / "off")))
+    (pc.folder / "off").symlink_to("/dev/null")
+    assert pc.start() == {"sda1": "steamgames", "sdb1": "steamgames-sdb1-000", "sdc1": "Games"}
+
+
 def test_an_ordinary_swap_leaves_nothing_out(pc):
     """Without a hibernated Linux an ext4 that was not unmounted is a games drive after a power loss."""
     linux(pc, fstype="swap")
@@ -400,6 +425,26 @@ def test_a_library_that_is_in_the_list_too_is_another_one(player):
     player.mount("b", "SteamLibrary")
     assert f'is at "{player.folder}/b/SteamLibrary". Look' in player.check(GONE, player.folder / "a/SteamLibrary")
     assert f'Libraries that may be this one are at "{player.folder}/a/SteamLibrary" and "{player.folder}/b/SteamLibrary". Look whether your games are in one of them. If they are, add its path in' in player.check(GONE)
+
+
+def test_another_library_at_the_path_of_the_list_is_told_of(player):
+    """Two drives with one name, plugged in the other way around: the path is there, and the games in Steam's list are not. The tool called that library fine."""
+    player.mount("a", "SteamLibrary", number="222")
+    player.mount("b", "SteamLibrary", number="111", source="/dev/sdc1")
+    here, there = player.folder / "a/SteamLibrary", player.folder / "b/SteamLibrary"
+    said = player.check(here, numbers=["111"])
+    assert f'PROBLEM: Another library is in this place now, not the one that Steam\'s list means. That one is at "{there}": add that path in Steam\'s Storage settings.' in said
+    assert "Another library" not in player.check(here, numbers=["222"]) and "Another library" not in player.check(here, numbers=[""])
+    said = player.check(here, numbers=["333"])
+    assert "Another library is in this place now" in said and "Two drives may have the same name." in said
+    said = player.check(here, there, numbers=["111", "222"])                        # each is at the other's path
+    assert said.count("NOTE: Another library is in this place now") == 2 and all(f'That one is at "{x}", and Steam has that path too.' in said for x in (here, there))
+
+
+def test_a_listed_path_with_another_library_does_not_hide_the_right_one(player):
+    player.mount("a", "SteamLibrary", number="111")
+    said = player.check(GONE, player.folder / "a/SteamLibrary", numbers=["111", "222"])
+    assert "old line" not in said and f'"{player.folder}/a/SteamLibrary"' in said.split("Another library")[0]
 
 
 def test_the_old_line_of_a_library_that_was_added_again_is_no_problem(player):

@@ -75,6 +75,8 @@ def on_the_disk(disk: int, folder: int) -> int:
 def free(disk: int) -> bool:
     """Whether this disk is as good as empty, or one for games: Steam has more in its folder there than the two folders that earlier versions made on every card with btrfs."""
     names = {name for name in os.listdir(disk) if not name.startswith(".")} - {"lost+found"}
+    if {"etc", "usr"} <= names:                                  # another Linux, whatever lies beside it: its folders keep their rights
+        return False
     if "steamapps" in names and set(os.listdir(inside(disk, "steamapps"))) - {"downloading", "temp"}:
         return True
     return "SteamLibrary" in names or not names - {"steamapps", "libraryfolder.vdf", "steam.dll"}

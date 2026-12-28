@@ -4662,7 +4662,8 @@ WORDS = (REPO / "image/installer/product/usr/share/anaconda/tgos-needs-uefi.txt"
 
 class TextMode(ic.Pc):
     """A PC with Anaconda's text mode on its console. ANSWERS: what comes after each line that is typed in one start (None: the PC goes off). SHOWN: the stick's menu and the installer in a start the old BIOS way,
-    five seconds after its beginning. FAULT: "writes", every start changes the disk; "early", an Enter from before the words restarts the PC."""
+    five seconds after its beginning. FAULT: "writes", every start changes the disk; "early", an Enter from before the words restarts the PC; "dies", the installed PC goes
+    off."""
     def __init__(self, tmp_path, monkeypatch, answers, shown=("", ""), fault=""):
         super().__init__(ec.Report(tmp_path / "case.txt"), tmp_path / "x.iso")
         self.dir, self.work, self.answers, self.shown = tmp_path, tmp_path / "work", answers, shown
@@ -4684,6 +4685,8 @@ class TextMode(ic.Pc):
             with (self.dir / "logs/serial.log").open("a") as f:
                 f.write(self.shown[1])
             self.on = self.on and not (self.early and self.fault == "early")
+        if self.fault == "dies" and not self.starts[-1][1]:
+            self.on = False
 
     def does(self, *cmd, **kw):
         if "-extract" in cmd:
@@ -4701,6 +4704,7 @@ class TextMode(ic.Pc):
     def running(self): return self.on
     def cut(self): self.on = False
     def picture(self, name): self.r.say("picture: " + name)
+    def hand(self, *commands): self.by_hand = commands
 
     def qmp(self, command, **a):
         if command == "set_link":
@@ -4736,7 +4740,7 @@ class TextMode(ic.Pc):
 
 
 WARNED = "Your / partition is less than 40 GiB which is lower than recommended for a normal TGOS install.\r\n"
-REFUSED = "Your / partition size is lower than required 28 GiB.\r\n" + WARNED
+REFUSED = "Your / partition size is lower than required 27.5 GiB.\r\n" + WARNED
 AGAIN, BEGINS = "Please complete all spokes before continuing\r\n" + ASKS.format("b' to begin installation"), "Secure boot is off\r\n\r\nPress ENTER to continue: "
 A_USER = [USER, USER, "Enter a new value for 'Full name' and press ENTER\r\n: ", USER, "Enter a new value for 'User name' and press ENTER\r\n: ",
           "User name is reserved for system: power\r\nEnter a new value for 'User name' and press ENTER\r\n: ", USER, "Password: ", "Password (confirm): ", USER, LIST]
@@ -4746,8 +4750,8 @@ NAMED = ["1", "2", "Lab Person", "3", "power", "labperson", "5", "a-Lab-password
 NO, WARNS = (REFUSED, AGAIN), (WARNED, BEGINS)
 
 
-@pytest.mark.parametrize("small, large, fault, bad", [(NO, WARNS, "", []), (("", BEGINS), WARNS, "", ["needs 28 GiB", "does not begin"] * 2), ((REFUSED, BEGINS), WARNS, "", ["does not begin"] * 2),
-                                                      ((WARNED, AGAIN), WARNS, "", ["needs 28 GiB"] * 2), (NO, NO, "", ["recommends 40 GiB", "could begin"]), (NO, ("", BEGINS), "", ["recommends 40 GiB"]),
+@pytest.mark.parametrize("small, large, fault, bad", [(NO, WARNS, "", []), (("", BEGINS), WARNS, "", ["needs 27.5 GiB", "does not begin"] * 2), ((REFUSED, BEGINS), WARNS, "", ["does not begin"] * 2),
+                                                      ((WARNED, AGAIN), WARNS, "", ["needs 27.5 GiB"] * 2), (NO, NO, "", ["recommends 40 GiB", "could begin"]), (NO, ("", BEGINS), "", ["recommends 40 GiB"]),
                                                       (tuple(x.replace("required", "reqquired").replace("complete", "commplete") for x in NO), WARNS, "", []),             # a letter that the serial port sends twice
                                                       (NO, WARNS, "writes", ["every byte"] * 3)])
 def test_too_little_free_space_is_refused_before_a_write_and_nothing_else_passes(small, large, fault, bad, tmp_path, monkeypatch):
@@ -4765,10 +4769,33 @@ def test_too_little_free_space_is_refused_before_a_write_and_nothing_else_passes
     assert "inst.stage2=hd:LABEL=TGOS-45 inst.text " in v.starts[0][0] and "rd.live.check" not in v.starts[0][0]
 
 
-def test_an_installer_that_takes_a_name_of_the_system_fails(tmp_path, monkeypatch):
+INSTALLS = [BEGINS, "Write this down now.\r\n\r\nPress ENTER to start the installation, or 'q' to quit: ", "Setting up the installation environment\r\nInstallation complete. Press ENTER to quit: ", None]
+
+
+def test_an_installer_that_takes_a_name_of_the_system_fails_and_shows_the_rest_too(tmp_path, monkeypatch):
+    """0.1.10 did. The case ended there and said nothing about what it is for: the disk with Windows."""
     monkeypatch.setattr(ic, "windows_and_free_space", lambda v, windows, free: "the copy")
-    v = TextMode(tmp_path, monkeypatch, [DISK, OPTIONS, SCHEME, LIST, *A_USER[:5], USER])
-    assert "User name is reserved for system: power" in v.failed("text-mode-next-to-windows")[0] and v.typed[-1] == "power"
+    monkeypatch.setattr(ic, "as_before", lambda v, disk: v.r.check(False, "compared"))
+    v = TextMode(tmp_path, monkeypatch, [DISK, OPTIONS, SCHEME, LIST, *A_USER[:5], USER.replace("labperson", "power"), A_USER[4], *A_USER[6:], *INSTALLS])
+    failed = v.failed("text-mode-next-to-windows")
+    assert len(failed) == 2 and "a login name that the system uses itself is refused" in failed[0] and "compared" in failed[1] and v.typed[9:13] == ["power", "3", "labperson", "5"], failed
+
+
+@pytest.mark.parametrize("double", ["continue", "User creation", "Press ENTER"])
+def test_a_letter_that_the_serial_port_sends_twice_stops_no_case(double, tmp_path, monkeypatch):
+    monkeypatch.setattr(ic, "windows_and_free_space", lambda v, windows, free: "the copy")
+    monkeypatch.setattr(ic, "as_before", lambda v, disk: None)
+    says = [x and x.replace(double, double[:3] + double[2:]) for x in (DISK, OPTIONS, SCHEME, LIST, *A_USER, *INSTALLS)]
+    v = TextMode(tmp_path, monkeypatch, says)
+    assert v.failed("text-mode-next-to-windows") == [] and v.typed == ["3", "c", "c", "c", "6", *NAMED, "b", "", "", ""]
+
+
+def test_a_tgos_beside_windows_that_goes_off_by_itself_fails(tmp_path, monkeypatch):
+    monkeypatch.setattr(ic, "windows_and_free_space", lambda v, windows, free: "the copy")
+    monkeypatch.setattr(ic, "as_before", lambda v, disk: None)
+    v = TextMode(tmp_path, monkeypatch, [DISK, OPTIONS, SCHEME, LIST, *A_USER, *INSTALLS], fault="dies")
+    (failed,) = v.failed("text-mode-next-to-windows")
+    assert "runs four minutes after its start" in failed
 
 
 @pytest.mark.parametrize("marked, good", [("Use Free Space", True), ("Use All Space", False)])
@@ -4777,10 +4804,10 @@ def test_text_mode_next_to_windows_takes_only_what_is_marked(marked, good, tmp_p
     monkeypatch.setattr(ic, "windows_and_free_space", lambda v, windows, free: "the copy")
     monkeypatch.setattr(ic, "as_before", lambda v, disk: compared.append(disk))
     options = OPTIONS.replace("[x]", "[ ]").replace(f"[ ] {marked}", f"[x] {marked}")
-    v = TextMode(tmp_path, monkeypatch, [DISK, options, SCHEME, LIST, *A_USER, BEGINS, "Write this down now.\r\n\r\nPress ENTER to start the installation, or 'q' to quit: ", "Setting up the installation environment\r\nInstallation complete. Press ENTER to quit: ", None])
+    v = TextMode(tmp_path, monkeypatch, [DISK, options, SCHEME, LIST, *A_USER, *INSTALLS])
     failed = v.failed("text-mode-next-to-windows")
     assert (failed == []) is good and compared == ["the copy"], failed
-    assert v.typed == ["3", "c", "c", "c", "6", *NAMED, "b", "", "", ""] and v.starts[0][1] and v.starts[1:] == [("", False, {})]
+    assert v.typed == ["3", "c", "c", "c", "6", *NAMED, "b", "", "", ""] and v.starts[0][1] and v.starts[1:] == [("", False, {})] and v.by_hand[:4] == ("type", ic.WORD, "key", "ret")
 
 
 @pytest.mark.parametrize("menu, installer, enter, fault, bad", [(WORDS, WORDS.replace("\n", "\x1b[5;1H").replace("UEFI in", "UEFFI in"), None, "", []),

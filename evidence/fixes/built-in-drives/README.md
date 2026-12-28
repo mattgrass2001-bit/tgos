@@ -23,8 +23,9 @@ disk that has a label or a partition name, is not in `/etc/fstab`, and cannot be
 - **Each drive for itself.** When `systemd-mount` refuses one, the journal names it, the others go on, and the service counts as failed at the end, as before.
 - **A folder for each.** The first drive with a name is mounted as before, at `/run/media/system/NAME`. Another one with that name gets `/run/media/system/NAME-` and the first eight characters of its file system's UUID. The kernel can find
   the drives in another order at the next start, so `/var/lib/tgos/drive-places.json` keeps which UUID has which folder. A drive that is known comes before a new one. If a new drive with the same name replaces the old one, it gets the old one's folder,
-  as before. The names are compared as `systemd-mount` makes the folder from them (spaces become `_`). A drive that the desktop has mounted below `/run/media/PLAYER` takes no folder away. Neither does a USB disk that `lsblk` calls built-in,
+  as before. That does not hold for a drive that was in the PC beside the old one, for example while the games were copied: it keeps its longer folder. To give it the short one: another name in the app Disks, a restart, the old name again, and one more restart **[UNTESTED]**. The names are compared as `systemd-mount` makes the folder from them (spaces become `_`). A drive that the desktop has mounted below `/run/media/PLAYER` takes no folder away. Neither does a USB disk that `lsblk` calls built-in,
   because neither the disk nor its socket says that it can be unplugged: the base mounts such a disk at the start, so it gets its folder last, and is not kept in the list.
+  One with the name `steamgames` is left out here: the script for cards opens it after the login, at the place that Steam's list has. With that script switched off (`ujust disable-framework-automount`) it is mounted at the start.
 - **One folder for a btrfs over several disks.** Each of its disks has the same name and UUID. The base's script mounted it from the first one and ended at the second; now the others are left out, and the journal says so.
 - **The running system is no drive.** A btrfs that is mounted at `/`, `/sysroot`, `/var` or `/var/home` is left out on its other disks too. A person's own btrfs over several disks in `/etc/fstab` stays as it was, because a library may have been added at the
   second place.
@@ -37,6 +38,7 @@ disk that has a label or a partition name, is not in `/etc/fstab`, and cannot be
 
 `ujust check-game-drives` now looks for these causes when a folder of Steam's list is not there:
 
+- **Another library is at the path of Steam's list,** for example after two drives with one name changed places. The check compares the numbers, says so, and names the place of the right one.
 - **The library is on a mounted drive that has another place now.** It looks on the mounted drives for a folder with the same end of the path and `steamapps` in it. Nearly every library is called `SteamLibrary`, so that proves nothing. Steam gives each
   library a number (`contentid`) and writes it into its list and into the library's own folder (`libraryfolder.vdf`). With the same number the check names the new path. With another number it is another library, and is not named. Without a number to compare
   the check says that this library *may* be the one. Drives from Windows (NTFS, FAT, exFAT) are never named. If Steam's list has the new path already, the old line is a note and no problem.
@@ -53,6 +55,7 @@ script either way.
 - **A hibernation into a swap file is not seen**, and neither is one into an encrypted swap: no partition has the mark then. We looked at one more sign, an ext4 that says `needs_recovery` and was last mounted at `/` or `/home`. It
   is not reliable ([marks.txt](marks.txt)): a power loss leaves exactly the same marks as a sleep, and the kernel writes the new place only once a file is opened. It would take drives away after a power loss, and those are much more common.
 - An ext4 that the other Linux froze for its sleep says nothing ([marks.txt](marks.txt)). Kernels can do that since 2025 (`/sys/power/freeze_filesystems`); it is off unless somebody switches it on. Such a drive is mounted.
+- An ext4 that the sleeping Linux has mounted read-only does not say that it is in use, and is mounted.
 - Drives in `/etc/fstab` are the player's own choice, and are mounted as before.
 - The script's own limits stay: no XFS, NTFS or exFAT, nothing without a partition table.
 - **The script looks once.** A swap on a disk that the kernel finds only after that is not seen. In the first try of start 5 the script ran 26 seconds before the kernel had found the eMMC storage, and the open ext4 was mounted. That was in the small VM,

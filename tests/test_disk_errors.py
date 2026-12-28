@@ -434,6 +434,31 @@ def test_each_look_asks_for_it_first_and_again_while_a_notice_waits(pc):
     assert len(pc.asked) > before + 1
 
 
+def test_a_pc_without_btrfs_is_told_too_that_its_disk_stopped_saving(pc, monkeypatch):
+    """ext4 has no counts, so the look finds no disk at all."""
+    stops_writing(monkeypatch, pc.home)[0] = os.ST_RDONLY
+    monkeypatch.setattr(dh, "file_system", lambda place: "")
+    urgent = []
+    assert dh.error_counts(pc.root) == {}
+    assert not dh.errors(pc.root, {"XDG_RUNTIME_DIR": str(pc.run)}, pc.home, None, lambda: NOW, lambda home, session: dh.tell_read_only(home, session, lambda argv: urgent.append(argv[-2]) or SimpleNamespace(returncode=0)))
+    assert urgent == ["TGOS can't save your files right now"]
+
+
+def test_a_home_folder_over_two_disks_has_one_notice_whichever_counted_the_errors(pc, monkeypatch):
+    """The errors stand with one of the disks, and the notice about the home folder is for both."""
+    stops_writing(monkeypatch, pc.home)[0] = os.ST_RDONLY
+    monkeypatch.setattr(dh, "file_system", lambda place: FS)
+    block(pc.root, "sda", disks.SATA, "EXAMPLE HDD", parts=("sda1",))
+    btrfs(pc.root, on=("nvme0n1p3", "sda1"))
+    btrfs(pc.root, on=(), devid=2, write_errs=3)
+    other = "00000000-2222-3333-4444-555555555555"                                   # a file system for games on the second disk
+    block(pc.root, "sdb", disks.SATA2, "OTHER HDD", parts=("sdb1",))
+    btrfs(pc.root, on=("sdb1",), fs=other, read_errs=1)
+    look = lambda: dh.errors(pc.root, {"XDG_RUNTIME_DIR": str(pc.run)}, pc.home, lambda argv, meanwhile: pc.shown.append(argv[-2]) or 0, lambda: NOW, lambda home, session: True)  # noqa: E731
+    look()
+    assert pc.shown == ["The disk OTHER HDD (sdb) couldn't read some of its data"]
+
+
 @pytest.mark.parametrize("about", ["home", "beside", "other"])
 def test_the_home_disk_stops_while_a_notice_waits_for_a_game_to_end(pc, tmp_path, monkeypatch, about):
     """Through the program itself. The waiting notice about the home folder's disk is taken back and not noted as told. One about another disk waits on, for the person is about to copy files there, and the one about the home

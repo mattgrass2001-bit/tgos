@@ -40,7 +40,7 @@ TELLS = [                                                                       
         # TGOS (D-443): the lock switch of a card. A look that only reads doesn't notice it, and the kernel refuses to open such a card for writing
         [[ "$(blockdev --getro "${DEVICE}" 2>/dev/null)" != 1 ]] || OPTS+=",ro"\n"""),
     ("""        send_steam_url "system/devicemountresult" "${DEVBASE}/${FSCK_ERROR}"\n""", """        send_steam_url "system/devicemountresult" "${DEVBASE}/${FSCK_ERROR}" || true # TGOS: a card is opened also when Steam doesn't listen\n"""),
-    ("""                                 options s "$OPTS")\n""", """                                 options s "$OPTS") || { [[ -z "${TGOS_FOUND:-}" && "${ID_FS_TYPE}" != "ntfs" ]] || /usr/libexec/tgos/tgos-card-check closed "${TGOS_FOUND:-ntfs}" "${ID_FS_LABEL}" "${DEVICE}" || true; exit 1; }
+    ("""                                 options s "$OPTS")\n""", """                                 options s "$OPTS") || { /usr/libexec/tgos/tgos-card-check closed "${TGOS_FOUND:-${ID_FS_TYPE}}" "${ID_FS_LABEL}" "${DEVICE}" || true; exit 1; }
     [[ -z "${TGOS_FOUND:-}" ]] || /usr/libexec/tgos/tgos-card-check open "${TGOS_FOUND}" "${ID_FS_LABEL}" || true\n"""),
 ]
 PLACE = re.compile(r'^( +)(/usr/libexec/hwsupport/steamos-automount\.sh add "\$\{DEVBASE\}")$', re.M)

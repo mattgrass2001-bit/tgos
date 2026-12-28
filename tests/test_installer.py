@@ -556,14 +556,14 @@ def test_too_little_room_is_refused_before_anything_is_written():
     c = configparser.ConfigParser()
     assert c.read(PRODUCT / "etc/anaconda/conf.d/90-tgos.conf")
     error, warning = (dict(line.split(maxsplit=1) for line in c["Storage Constraints"][f"{x}_partition_sizes"].strip().splitlines()) for x in ("req", "min"))      # as Anaconda 45.30 reads it: storage_constraints.py
-    assert error == {"/": "28 GiB"}                                                                                      # a separate /home may have any size
+    assert error == {"/": "27.5 GiB", "/boot": "700 MiB"}                                                                                      # a separate /home may have any size
     assert warning == {"/": "40 GiB", "/usr": "250 MiB", "/tmp": "50  MiB", "/var": "384 MiB", "/home": "100 MiB", "/boot": "1 GiB", "/boot/efi": "500 MiB"}      # but for the first, 45.30's own anaconda.conf
     beside = 600 / 1024 + 2                                                                                              # GiB for /boot/efi and /boot at most (Anaconda's platform.py)
-    assert 64e9 / 2**30 - beside > 40 + 10 and 32e9 / 2**30 - beside < 28                                                # a "64 GB" disk (58 to 59.6 GiB) is large enough as a whole, a "32 GB" one is not
+    assert 64e9 / 2**30 - beside > 40 + 10 and 32e9 / 2**30 - beside < 27.5 < 30e9 / 2**30                                                # a "64 GB" disk (58 to 59.6 GiB) is large enough as a whole, a "32 GB" one is not
     lab = (REPO / "lab/install-cases.py").read_text(encoding="utf-8")
     assert int(re.search(r"^SIZE = (\d+)", lab, re.M)[1]) - beside > 40                                                  # the lab installs from the same medium
     own = re.search(r'first = KEEP\.format\((?:"[^"]*", ){3}"--size=(\d+)"', lab)                                       # with a /home of its own, then once more over itself
-    assert int(own[1]) >= 28 * 1024
+    assert int(own[1]) >= 27.5 * 1024
 
 
 # --- the pages that tell what the blue screen will ask ----------------------------------------------------------------------------------------------------------------------

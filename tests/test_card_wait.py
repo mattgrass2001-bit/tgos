@@ -82,6 +82,7 @@ case "$*" in
   *) echo "asked: $*" >&2; exit 2;;
 esac
 ''')
+    (tmp_path / "bin/id").write_text('#!/bin/bash\n[[ "$*" == "-nu 1000" ]] && echo player\n')
     (tmp_path / "bin/pgrep").write_text(f'''#!/bin/bash
 [[ "$*" == "-u 100"[01]" -x kscreenlocker_g" ]] || exit 2
 [[ $(< {tmp_path}/locks) == hangs ]] && exec sleep 60
@@ -98,7 +99,7 @@ esac
     (tmp_path / "bin/findmnt").write_text(f'#!/bin/bash\n[[ "$1 $2" == "-rno TARGET" && $# == 3 && -s {tmp_path}/mounted ]] && cat {tmp_path}/mounted\n')
     for name, what in (("kind", "ntfs\n"), ("kinds", "\nvfat\next4\nswap\n"), ("pc", "running\n"), ("mounted", "")):
         (tmp_path / name).write_text(what)
-    for name in ("loginctl", "pgrep", "lsblk", "systemctl", "findmnt"):
+    for name in ("loginctl", "pgrep", "id", "lsblk", "systemctl", "findmnt"):
         (tmp_path / "bin" / name).chmod(0o755)
     for program, changes in ((OPEN, ((r"\btimeout 10 ", "timeout 0.3 ", 3),)),
                              (WAITS, (("/sys/class/block/", f"{tmp_path}/class/block/", 2), (r"-b /dev/\$name", f"-e {tmp_path}/dev/$name", 1), (r'-N1 "/dev/', f'-N1 "{tmp_path}/dev/', 1), (r"^  sleep 2$", "  sleep 0.05", 1), ("/usr/libexec/tgos/tgos-screen-open", f"bash {tmp_path}/tgos-screen-open", 1)))):
@@ -220,23 +221,52 @@ def test_a_disk_that_somebody_has_opened_meanwhile_is_left_as_it_is(pc):
     time.sleep(0.6)
     (pc.folder / "mounted").write_text("/run/media/player/CARD\n")
     pc.says(session())
-    assert p.wait(10) == 1 and p.stdout.read() == WAITING + "/run/media/player/CARD\n/dev/mmcblk0p1 is mounted there already\n"
+    assert p.wait(10) == 1 and p.stdout.read() == WAITING + "/dev/mmcblk0p1 is mounted there already: /run/media/player/CARD\n"
+
+
+@pytest.mark.parametrize("where", ["/run/media/system/CARD", "/mnt/card", "/run/media/player/CARD"])
+def test_a_mount_that_is_not_another_persons_ends_the_wait(pc, where):
+    (pc.folder / "mounted").write_text(where + "\n")
+    p = pc(session())
+    assert p.wait(10) == 1 and p.stdout.read() == f"/dev/mmcblk0p1 is mounted there already: {where}\n"
+
+
+def test_a_card_that_another_person_has_opened_waits_for_the_first_account(pc):
+    """The base starts this once for each card. When it ended here, the first account's games on the card stayed away until the card was taken out."""
+    (pc.folder / "mounted").write_text("/run/media/guest/CARD\n")
+    p = pc(session(user=1001))
+    time.sleep(0.6)
+    assert p.poll() is None
+    pc.says(session())                                                              # the first account is there, and the card is still open for the other
+    time.sleep(0.4)
+    assert p.poll() is None
+    (pc.folder / "mounted").write_text("")
+    assert p.wait(10) == 0 and "is open for another person" in p.stdout.read()
+
+
+def test_a_card_waits_while_the_pc_starts(pc):
+    """In that state only a drive with ext4 or btrfs goes on at once."""
+    (pc.folder / "pc").write_text("starting\n")
+    for name in ("mmcblk0p1", "sdb1"):
+        p = pc("\n", name=name)
+        time.sleep(0.6)
+        assert p.poll() is None
+        pc.says(session())
+        assert p.wait(10) == 0
 
 
 def test_for_another_person_the_card_stays_closed_until_the_first_one_comes(pc):
     """The base mounts it for the first account, and then nobody else could read it. It starts this once for each disk, so the end of this would keep the first person's games away until the next start."""
     p = pc(session(user=1001))
-    time.sleep(0.6)
-    assert p.poll() is None
+    said = [p.stdout.readline()]                                                    # it has seen this person, however busy the machine is
     pc.says(session("greeter"))
-    time.sleep(0.4)
+    said.append(p.stdout.readline())
     pc.says(session(user=1001))
     time.sleep(0.4)
     assert p.poll() is None
     pc.says(session())
-    assert p.wait(10) == 0
-    said = p.stdout.read().splitlines()
-    assert len(said) == 2 and "only for the first account" in said[0] and said[1] + "\n" == WAITING                 # each once
+    assert p.wait(10) == 0 and p.stdout.read() == ""                                # each once
+    assert "only for the first account" in said[0] and said[1] == WAITING
 
 
 @pytest.mark.parametrize("state, says", [(session(user=1001), "1001\n"), (session(locked="yes"), ""), (session("greeter"), "")])
@@ -279,12 +309,13 @@ def test_the_build_puts_the_wait_between_the_check_and_the_mount(base):
     assert "has changed" in cw.main(base)                                          # not twice
 
 
-def mounts(base: Path, kind: str, look: int = 0, mount: int = 0, steam: int = 0, disk: str = "x", mended: int = 0, locked: int = 0) -> tuple[int, list[str]]:
-    """What the changed script does with a disk of this KIND, when the look at it, the mount and the message to Steam end like this. DISK is its name, MENDED the end of `fsck.ext4 -p`, LOCKED the switch of the card."""
+def mounts(base: Path, kind: str, look: int = 0, mount: int = 0, steam: int = 0, disk: str = "x", mended: int = 0, locked: int = 0, tells: int = 0) -> tuple[int, list[str]]:
+    """What the changed script does with a disk of this KIND, when the look at it, the mount and the message to Steam end like this. DISK is its name, MENDED the end of `fsck.ext4 -p`, LOCKED the switch of the card, TELLS the
+    end of the notice."""
     tools = base / "tools"
     tools.mkdir(exist_ok=True)
     for name in ("ntfsfix", "fsck.ext4", "fsck.f2fs", "fsck.vfat", "tgos-card-check"):
-        (tools / name).write_text(f'#!/bin/bash\necho "{name} $*"\n[[ $1 != -y ]] || exit 3\n[[ $1 != look ]] || exit {look}\n[[ $1 != -p ]] || exit {mended}\n')
+        (tools / name).write_text(f'#!/bin/bash\necho "{name} $*"\n[[ $1 != -y ]] || exit 3\n[[ $1 != look ]] || exit {look}\n[[ $1 != -p ]] || exit {mended}\n[[ $1 != open && $1 != closed ]] || exit {tells}\n')
         (tools / name).chmod(0o755)
     (tools / "blockdev").write_text(f"#!/bin/bash\n[[ $* != '--getro /dev/{disk}' ]] || echo {locked}\n")
     (tools / "blockdev").chmod(0o755)
@@ -335,13 +366,22 @@ def test_a_card_with_errors_is_mounted_read_only_and_the_notice_says_what_became
     for steam in (0, 1):
         assert mounts(base, kind, look=found, steam=steam) == (0, [*looked, told, f"tgos-card-check open {found} A B", "mounted,ro after 4"])
         assert mounts(base, kind, look=found, mount=1, steam=steam) == (1, [*looked, told, f"tgos-card-check closed {found} A B /dev/x"])
-    assert mounts(base, kind, mount=1) == (1, looked)                                                             # no errors were found, so it says none
+    assert mounts(base, kind, mount=1) == (1, [*looked, f"tgos-card-check closed {kind} A B /dev/x"])               # no errors were found: it says only that the card can't be opened
+
+
+@pytest.mark.parametrize("kind", ["exfat", "vfat"])
+def test_a_notice_that_nobody_takes_changes_nothing(base, kind):
+    """Nobody may be logged in anymore. The script would end there, and Steam would not hear of the card."""
+    assert cw.main(base) is None
+    assert mounts(base, kind, look=4, tells=1) == mounts(base, kind, look=4) and mounts(base, kind, look=4, mount=1, tells=1) == mounts(base, kind, look=4, mount=1)
 
 
 def test_a_card_with_ntfs_that_does_not_open_is_told_of(base):
     """One that was pulled out during a copy can have two first entries that differ. ntfsfix made it open again, but nobody may run that by itself (KI-505), so the notice says who can repair it."""
     assert cw.main(base) is None
-    assert mounts(base, "ntfs", mount=1) == (1, ["tgos-card-check closed ntfs A B /dev/x"]) and mounts(base, "ext4", mount=1)[1][-1].startswith("Steam:")
+    assert mounts(base, "ntfs", mount=1) == (1, ["tgos-card-check closed ntfs A B /dev/x"])
+    for kind in ("btrfs", "ext4", "f2fs"):
+        assert mounts(base, kind, mount=1)[1][-1] == f"tgos-card-check closed {kind} A B /dev/x"
 
 
 @pytest.mark.parametrize("old, new", [('send_steam_url "system', 'send_steam "system'), ('options s "$OPTS")', 'options s "$OPTIONS")')])

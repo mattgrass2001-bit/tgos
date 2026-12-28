@@ -150,8 +150,26 @@ def test_a_windows_that_sleeps_on_this_very_drive_is_not_ended_by_ntfsfix(box):
     said = box.run([box.lib], mounts).stdout
     assert "Only if that Windows is gone for good, close the drive in the file manager and run `sudo ntfsfix /dev/sdb1` once:" in said and "stays read-only" not in said
     (box.real / "hiberfil.sys").touch()
-    said = box.run([box.lib], mounts).stdout
-    assert "Only if that Windows is gone for good, copy your games to a drive with Btrfs or ext4: this one stays read-only." in said and "ntfsfix" not in said
+    (box.real / "Games/SteamLibrary").mkdir(parents=True)
+    for library in (box.lib, box.lib / "Games/SteamLibrary"):                      # the file is at the top of the drive, not in the library
+        said = box.run([library], mounts).stdout
+        assert "Only if that Windows is gone for good, copy your games to a drive with Btrfs or ext4: this one stays read-only." in said and "ntfsfix" not in said
+
+
+@pytest.mark.parametrize("fstype, why", [("exfat", True), ("vfat", True), ("ext4", True), ("btrfs", False)])
+def test_a_card_that_tgos_opened_read_only_says_why(box, monkeypatch, fstype, why):
+    """The notice is gone after a minute, and this tool said only that the drive is read-only."""
+    line = mount_line(str(box.real), fstype, "ro,relatime")
+    for at in (str(box.real), "/mnt/games"):
+        text = HELPER.read_text().replace('"/run/media/"', f'"{box.real.parent}/"' if at == str(box.real) else '"/run/media/"')
+        (box.tmp / "helper").write_text(text)
+        said = subprocess.run([sys.executable, "-I", "-c", WITH_ROOM, str(box.tmp / "helper"), *files(box, [line])], capture_output=True, text=True, env={"PATH": f"{box.tmp / 'no-drives'}:{os.environ['PATH']}", "LC_ALL": "C"}).stdout
+        assert "The drive is mounted read-only" in said and ("Copy what matters to you to another drive first" in said and "its lock switch is on" in said) == (why and at != "/mnt/games"), said
+
+
+def files(box, mounts) -> list[str]:
+    box.run([box.lib], mounts)
+    return ["--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)]
 
 
 def test_a_library_on_built_in_emmc_storage_is_told_apart_from_an_sd_card(box, monkeypatch, tmp_path):

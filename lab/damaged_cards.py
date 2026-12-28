@@ -10,6 +10,7 @@ FAULT is one of
     growing   the last file was being written to when the card was pulled out: its entry has a quarter of the length, and the card has all of it
     start     the first of two copies of something is damaged: FAT32: of the table that says which cluster follows which; exFAT: of the boot sectors
     table     FAT32 only: another part of the first of those two tables is damaged, where a repair takes that one for the good one
+    empty     exFAT only, and no fault for a person: a fourth file, 4.TXT, has no length, and its entry says in the way of some devices that it has no chain of clusters
     entry     exFAT: the last file's entry has a wrong checksum. FAT32: its chain leads into the clusters of the file before it
 FILE is made anew. Each of its files has 32768 bytes: 1.JPG is full of the byte 1, 2.JPG of 2, 3.JPG of 3.
 """
@@ -19,7 +20,7 @@ import sys
 from pathlib import Path
 
 MIB, SIZE = 1 << 20, 32768
-FAULTS = "dirty", "orphan", "short", "growing", "start", "table", "entry"
+FAULTS = "dirty", "orphan", "short", "growing", "start", "table", "entry", "empty"
 
 
 def exfat_entry(name: str, cluster: int, written: int = SIZE) -> bytes:
@@ -28,7 +29,12 @@ def exfat_entry(name: str, cluster: int, written: int = SIZE) -> bytes:
     names = struct.pack("<BB", 0xC1, 0) + name.encode("utf-16-le").ljust(30, b"\0")
     when = (2026 - 1980) << 25 | 12 << 21 | 24 << 16 | 12 << 11
     first = struct.pack("<BBHHHIIIBBBBB7x", 0x85, 2, 0, 0x20, 0, when, when, when, 0, 0, 0, 0, 0)
-    entry, check = bytearray(first + stream + names), 0
+    return checked(bytearray(first + stream + names))
+
+
+def checked(entry: bytearray) -> bytes:
+    """It with its checksum."""
+    check = 0
     for n, byte in enumerate(entry):
         if n not in (2, 3):
             check = ((check << 15 | check >> 1) + byte) & 0xFFFF
@@ -67,6 +73,10 @@ def exfat(image: bytearray, fault: str) -> None:
         place, free = place + 96, chain[-1] + 1
     if fault == "orphan":
         used(free + 5)
+    if fault == "empty":
+        entry = bytearray(exfat_entry("4.TXT", 0, 0))
+        entry[33] = 3                                                           # 1: it may have clusters, 2: they lie side by side and are not in the FAT
+        image[place:place + 96] = checked(entry)
     if fault == "start":
         image[11 * 512] ^= 1                                                    # the checksum of the sectors before it; the second copy starts at sector 12
     if fault:
@@ -111,8 +121,8 @@ def vfat(image: bytearray, fault: str) -> None:
 def card(path: Path, kind: str, name: str, fault: str = "", mib: int = 60) -> None:
     if fault and fault not in FAULTS:
         raise ValueError(f"no such fault: {fault}")
-    if fault == "table" and kind == "exfat":
-        raise ValueError("exFAT has one table")
+    if (fault, kind) in (("table", "exfat"), ("empty", "vfat")):
+        raise ValueError(f"{kind} has no such fault: {fault}")
     with path.open("wb") as f:
         f.truncate(mib * MIB)
     subprocess.run([str(c) for c in (["mkfs.exfat", "-L", name, path] if kind == "exfat" else ["mkfs.fat", "-F", "32", "-n", name, path])], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)

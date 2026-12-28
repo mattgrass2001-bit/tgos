@@ -9486,7 +9486,8 @@ does (2026-12-22)**
   2. While a swap on any disk of the PC holds a hibernated Linux, no btrfs is mounted, and no ext4 that was not closed properly. The journal names the drive and the reason, and so does `ujust check-game-drives`.
   3. A drive that is refused does not stop the others. The second drive with a name gets a folder with eight characters of its file system's UUID. `/var/lib/tgos/drive-places.json` keeps who has which, for built-in drives only.
   4. A btrfs over several disks has one folder, and the file system of the running system has none. A partition may have any number.
-  5. `ujust check-game-drives` looks for a missing library on the mounted drives, by the number that Steam gives each library. It names a drive that needs a name or a partition.
+  5. `ujust check-game-drives` looks for a missing library on the mounted drives, by the number that Steam gives each library. It names a drive that needs a name or a partition, and says when another library is at the path of Steam's list.
+  6. A USB disk with the name `steamgames` is left to the script that opens it after the login ([D-443](#d-443)), also when `lsblk` calls it built-in. Steam's list has the place where that one mounts it.
 - **Rejected alternatives and why:**
   1. A program of our own in the place of the base's. It would repeat the choice of the drives, their options and the unit, and `ujust automounting` switches the base's service.
   2. To look only at the disk that has the swap. The sleeping Linux can have drives on other disks open.
@@ -9494,7 +9495,7 @@ does (2026-12-22)**
   4. To take an ext4 that was last mounted at `/` and is not closed for a sign of a hibernation into a swap file. A power loss leaves the same marks.
   5. To leave out every btrfs that is mounted somewhere already. A person's pool in `/etc/fstab` is mounted a second time today, and Steam's list may have that place.
   6. To call a folder with the same name the missing library. Nearly every library is called `SteamLibrary`.
-- **Consequences:** a hibernation into a swap file or an encrypted swap is not seen, nor a swap on a disk that the kernel finds only after the service has looked. A btrfs games drive stays away while the PC has an old image in a swap; the check names the partition to delete. A drive that is left alone still opens with one click in the
+- **Consequences:** a hibernation into a swap file or an encrypted swap is not seen, nor an ext4 that the sleeping Linux has mounted read-only, nor a swap on a disk that the kernel finds only after the service has looked. A btrfs games drive stays away while the PC has an old image in a swap; the check names the partition to delete. A drive that is left alone still opens with one click in the
   file manager. The second of two drives with one name is at a new place, so its library has to be added to Steam once.
 - **Evidence:** E-871, [record](../evidence/fixes/built-in-drives/README.md), `tests/test_built_in_drives.py`, the VM case `built-in-drives-at-the-start`.
 
@@ -9507,16 +9508,19 @@ does (2026-12-22)**
   when the disk was full. It accepted a login name that the system uses itself, and the new system had no account ([KI-510](known-issues.md)). And it installed on a PC that started the stick the old BIOS way, where TGOS never meets the requirements ([KI-509](known-issues.md)).
 - **Decision:**
   1. The installer's defaults have `clearpart --none`. Text mode then marks "Use Free Space". Whoever wants to erase the disk still can, by choosing it.
-  2. Less than 28 GiB for `/` is an error, and the installation cannot begin. Less than 40 GiB is a warning. Both are Anaconda's own rules in a settings file, and they hold for each way to partition. They count the size of the volume, not its free room: a btrfs that is kept and nearly full passes ([KI-510](known-issues.md)).
+  2. Less than 27.5 GiB for `/` is an error, and the installation cannot begin. Less than 40 GiB is a warning. So is a `/boot` below 1 GiB, and one below 700 MiB is an error. All are Anaconda's own rules in a settings file, and they hold for each way to partition. They count the size of the volume, not its free room: a btrfs that is kept and nearly full passes ([KI-510](known-issues.md)).
+     The first number was 28 GiB for some hours. It refused a TGOS with exactly 30 GB for `/` (27.94 GiB), and 27.5 GiB still refuses a disk sold as "32 GB".
   3. A stick that is started the old BIOS way shows what to do in the place of the entries that install. The installer looks once more by itself before its first page, for a stick with a boot menu of its own. The way for a rescue stays open.
   4. Each of the 89 names of accounts and groups in the image is a folder in `/` of the installer, because Anaconda refuses such names by itself ("User name is reserved for system: power"). The build stops when the image has a name that the list lacks.
+  5. At its end the installer looks whether an account has a password. If none has, it stops with words that say so, and does not say "complete". A group of the system typed into the field for groups ends that way: the name of the account is fine, and Anaconda goes on without the account.
 - **Rejected alternatives and why:**
   1. A changed copy of Anaconda's pages. Each new version of Anaconda would have to be compared with it, and a fault there erases disks.
   2. 40 GiB as an error. It refused installations that work: a TGOS with 30 GB for `/` over itself with its `/home` kept, and a disk sold as "64 GB" with LVM.
   3. A script that looks at the disks and warns by itself. It would guess what the person is about to choose; the check of the finished plan knows it.
   4. To install the old way with a warning. The person would find out after the installation, and turning Secure Boot on then stops both systems.
   5. A list of forbidden names in Anaconda's settings. There is no such setting.
-- **Consequences:** a disk sold as "32 GB" is refused. A PC without UEFI cannot get TGOS from the ISO. The words about too little room are Anaconda's own and short, and in the graphical installer they stand behind a bar at the bottom. "Use All Space" still erases the disk without another question.
+  6. To stop also when only `root` has a password. Whoever sets one has chosen that page, and the installer allows it (IN-71).
+- **Consequences:** a disk sold as "32 GB" is refused. A PC without UEFI cannot get TGOS from the ISO, and neither can the disk of a Windows that starts the old way: Anaconda needs a GPT there. The words about too little room are Anaconda's own and short, and in the graphical installer they stand behind a bar at the bottom. "Use All Space" still erases the disk without another question.
 - **Evidence:** E-872, [record](../evidence/fixes/installer-stops-in-time/README.md), [login names](../evidence/fixes/login-names/README.md), `tests/test_installer.py`, `tests/test_interactive_iso.py`, the cases `text-mode-next-to-windows`, `too-little-free-space` and `started-the-old-bios-way` of `lab/install-cases.py`.
 
 ### D-443
@@ -9529,12 +9533,13 @@ does (2026-12-22)**
   not read their own ([KI-514](known-issues.md)). And D-271 and D-440 had moved a built-in disk with the name `steamgames` away from the place that Steam's list has.
 - **Decision:**
   1. `tgos-card-check` looks at a card with FAT or exFAT with `fsck -n`, which writes nothing. With errors that harm a file the card is opened read-only. So is one whose first of two file tables is damaged: the kernel reads only that one, and new files would go over the old ones. The same goes for a look that broke
-     off or was not done after five minutes. An SD card with ext4 gets `fsck.ext4 -p` in the place of `-y`: it plays the journal back, and stops where a file would have to go; the card is then read-only too. A card with its lock switch on is always opened read-only. A notice comes once it is known whether the card could be mounted, and names the way: copy the files, then repair the card in the app Disks. For a first table that is damaged behind its beginning it says not to repair the card: the repair goes by that table and empties the files. A card that was pulled out while nothing was written to it is opened as usual.
+     off or was not done after five minutes. An SD card with ext4 gets `fsck.ext4 -p` in the place of `-y`: it plays the journal back, and stops where a file would have to go; the card is then read-only too. A card with its lock switch on is always opened read-only. A notice comes once it is known whether the card could be mounted, and names the way: copy the files, then repair the card in the app Disks. For a first table that is damaged behind its beginning it says not to repair the card: the repair goes by that table and empties the files. It names the desktop's own button "Try to Fix" and leads to the help page. After a look that took too long it says only that, and how to open the card for writing. A card that was pulled out while nothing was written to it is opened as usual.
   2. The top folder is opened to everybody, and gets Steam's folders, only when the card is as good as empty or has Steam's games on it (`tgos-card-folders free`).
-  3. While another person than the first account is at the screen, a card stays closed. They open it in the file manager, without a password. It opens by itself when the first account is at the screen.
+  3. While another person than the first account is at the screen, a card stays closed. They open it in the file manager, without a password. It opens by itself when the first account is at the screen and nobody else has it open. The other way around there is no such change: a card that was opened for the first account stays that person's until it is taken out.
   4. A built-in disk with the name `steamgames` and ext4 or btrfs is mounted at the start as in every version before. One that comes later waits for the unlocked screen like a USB disk.
-  5. A card with NTFS is not looked at. When it cannot be opened a notice says so, and that Windows or the app Disks can repair it.
+  5. A card with NTFS is not looked at. When a card cannot be opened a notice says so, whatever is on it, and what can repair it. For btrfs it says not to repair it, and the [help page](when-something-goes-wrong.md) says how to read it.
   6. Beside a hibernated Linux no card and no disk with that name is repaired or mounted by itself, because that Linux may still have it open. An ext4 that was closed properly is. The other built-in drives have the same rule ([D-441](#d-441)).
+  7. For exFAT, too, not every remark is harm: an empty file whose entry has no chain, as some devices write it, holds nothing that could be lost. Every other error is harm, also a wrong checksum of a name, because Linux then cannot open the file.
 - **Rejected alternatives and why:**
   1. A question before the repair. The script runs before anybody can answer, and a player cannot weigh it without knowing which files are concerned. The notice comes when the files can be copied.
   2. Read-only for every card that `fsck.fat -n` finds something on. Its exit code is the same for the mark "was pulled out" and for a damaged file. Many cards have that mark, and all of them would be read-only from then on. So the program goes by the words of dosfstools 4.2.

@@ -87,7 +87,7 @@ def test_no_document_still_waits_for_a_result():
     """While a run goes on, `@@NAME@@` holds the place of its result. None may be left when a pull request merges."""
     documents = [p for p in REPO.rglob("*.md") if not any(part.startswith(".") for part in p.relative_to(REPO).parts)]
     assert len(documents) > 100
-    assert [f"{p.relative_to(REPO)}: {place}" for p in documents for place in re.findall(r"@@[A-Z0-9_]+@@", p.read_text(errors="replace"))] == []
+    assert [f"{p.relative_to(REPO)}: {place}" for p in documents for place in re.findall(r"@@[A-Z0-9_-]+@@", p.read_text(errors="replace"))] == []
 
 
 def test_a_program_points_only_at_sections_that_the_guide_has():

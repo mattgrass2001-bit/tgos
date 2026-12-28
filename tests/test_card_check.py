@@ -83,7 +83,28 @@ def test_the_person_hears_of_it_as_the_first_account(pc):
         assert pc.tell("open", code, "")[-2] == "The card couldn't be checked"
 
 
-@pytest.mark.parametrize("code", [4, 5, 6, "ntfs"])
+def test_a_look_that_took_too_long_calls_nothing_damaged(pc, tmp_path):
+    body = pc.tell("open", 5)[-1]
+    assert "more than" not in body and "longer than five minutes" in body and "close it in the file manager and open it there again" in body and "repair" not in body.lower()
+    (tmp_path / "open").write_text("/run/media/player/CARD\n")
+    assert pc.tell("closed", 5)[-1].endswith("so TGOS doesn't know if the card has errors.")
+
+
+@pytest.mark.parametrize("kind", ["ntfs", "vfat", "exfat", "ext4", "f2fs", "btrfs", "xfs"])
+def test_a_card_that_does_not_open_is_told_of_without_a_claim(pc, kind):
+    """The look found nothing, or there was none. Before, the card was just not there. `btrfs check --repair` behind the button of the app Disks can make a btrfs worse."""
+    *_, title, body = pc.tell("closed", kind)
+    assert title == "The card CARD can't be opened" and "has errors" not in body and "read it" not in body
+    assert ("app Disks" in body) == (kind != "btrfs") and ("don't repair it" in body and "help page" in body) == (kind == "btrfs") and ("Windows" in body) == (kind == "ntfs")
+
+
+def test_no_notice_is_cut_off(pc):
+    """The desktop shows about 280 characters of a short notice."""
+    for how, code in [("open", 6), ("closed", 6), ("open", 5), ("closed", "btrfs"), ("closed", "vfat")]:
+        assert len(pc.tell(how, code)[-1]) <= 280, (how, code)
+
+
+@pytest.mark.parametrize("code", [4, 5, 6, "ntfs", "btrfs", "vfat"])
 def test_a_card_that_was_pulled_out_meanwhile_is_not_called_damaged(pc, tmp_path, code):
     """The look breaks off then as with a card that can't be read, and the mount fails."""
     assert pc.tell("closed", code)
@@ -91,21 +112,22 @@ def test_a_card_that_was_pulled_out_meanwhile_is_not_called_damaged(pc, tmp_path
     assert pc.tell("closed", code) is None
 
 
-@pytest.mark.parametrize("code", [4, 5, 6, "ntfs"])
+@pytest.mark.parametrize("code", [4, 6, "ntfs", "btrfs", "exfat"])
 def test_a_card_that_the_person_has_opened_meanwhile_is_not_called_closed(pc, tmp_path, code):
-    """udisks refuses the second mount. The person can write on it: the notice says not to. NTFS was not looked at, so there is nothing to say."""
+    """udisks refuses the second mount. The person can write on it: the notice says not to. When no look found an error, there is nothing to say."""
     (tmp_path / "open").write_text("/run/media/player/CARD\n")
-    if code == "ntfs":
+    if isinstance(code, str):
         assert pc.tell("closed", code) is None
     else:
         *_, title, body = pc.tell("closed", code)
-        assert title == ("The card CARD couldn't be checked" if code == 5 else "The card CARD has errors") and body.startswith("Nothing on it was changed.") and re.search("[Ss]ave nothing new on", body) and "opened" not in body
+        assert title == "The card CARD has errors" and body.startswith("Nothing on it was changed.") and re.search("[Ss]ave nothing new on", body) and "opened" not in body
 
 
-@pytest.mark.parametrize("how, begins", [("open", "Nothing on it was changed. Copy the files that still open to another drive, save nothing new on the card, and don't repair it"), ("closed", "It can't be opened, and nothing on it was changed. Don't repair it")])
+@pytest.mark.parametrize("how, begins", [("open", "Nothing on it was changed. Copy the files that still open to another drive. Save nothing new on the card, and don't press \"Try to Fix\": a repair can empty the other files for good."),
+                                          ("closed", "It can't be opened, and nothing on it was changed. Don't press \"Try to Fix\": a repair can empty its files for good.")])
 def test_nobody_is_sent_to_a_repair_that_empties_files(pc, how, begins):
     *_, title, body = pc.tell(how, 6)
-    assert title == "The card CARD has errors" and body.startswith(begins) and body.endswith("The program PhotoRec can bring them back. Then format the card." if how == "closed" else "The program PhotoRec can bring those back. Then format the card.") and "Disks" not in body
+    assert title == "The card CARD has errors" and body.startswith(begins) and body.endswith("The help page on the Updates page of TGOS Security says how to get them back.") and "Disks" not in body
 
 
 @pytest.mark.parametrize("how, begins", [("open", "You can read it, and no file on it was deleted. Copy"), ("closed", "It can't be opened, and no file on it was deleted. The app Disks")])
@@ -160,7 +182,7 @@ END, MUCH = "/dev/mmcblk0p1: 3 files, 192/120958 clusters", "/A\n  Contains a fr
     ('Orphaned long file name part "truncated.jpg"\n  Auto-deleting.', 1, 0), ("/unreadable.jpg\n  Bad short file name (a?).", 1, 0),
     ("FATs differ - using second FAT.", 1, 4), ("FATs differ but appear to be intact.\n  Using first FAT.\n/A\n  Contains a free cluster (12). Assuming EOF.", 1, 6), ("FATs differ - using first FAT.\n/A\n  Contains a free cluster (12). Assuming EOF.", 1, 6),
     pytest.param("FATs differ but appear to be intact.\n  Using first FAT.\n" + MUCH, 1, 6, id="400 KB, two tables"), pytest.param(MUCH, 1, 4, id="400 KB"), ("/A\n  Contains a free cluster (12). Assuming EOF.", 1, 4), ("/A\n  Cluster 3 out of range (9 > 7). Setting to EOF.", 1, 4), ("/A\n  Circular cluster chain. Truncating to 3 clusters.", 1, 4),
-    ("/A  and\n/B\n  share clusters.", 1, 4), ("/DIR\n  Has a large number of bad entries. (3/4)", 1, 4), ("/A\n  Duplicate directory entry.\n  First  Size 3 bytes", 1, 4), (" Start does point to root directory. Deleting dir. ", 1, 4),
+    ("/A  and\n/B\n  share clusters.", 1, 4), ("/DIR\n  Has a large number of bad entries. (3/4)", 1, 4), ("/A\n  Duplicate directory entry.\n  First  Size 3 bytes", 1, 4), (" Start does point to root directory. Deleting dir. ", 1, 4), ("/DIR/SUB\n Start does point to containing directory. Deleting entry. ", 1, 4),
     ("Bad FAT32 root directory! (bad start cluster 1)", 1, 4), ("No root directory! Creating a new one.", 1, 4), ("Root directory has zero size", 1, 4), ("  Cluster 7 is unreadable. Skipping it.", 1, 4), ("Got 0 bytes instead of 512 at 0", 1, 4),
     ("Internal error: something", 1, 4), ("", 2, 4), ("anything", 8, 4), ("", 127, 4)])
 def test_what_fsck_fat_says_decides(pc, tmp_path, words, code, want):
@@ -170,11 +192,20 @@ def test_what_fsck_fat_says_decides(pc, tmp_path, words, code, want):
     assert {pc.look("vfat", tmp_path / "card").returncode for _ in range(1 if len(words) < 9000 else 5)} == {want}
 
 
-@pytest.mark.parametrize("words", ["Read 512 bytes at 0:Input/output error", "Both FATs appear to be corrupt. Giving up.", "/A.JPG\n  Bad file name.", ""])
-def test_a_look_that_gave_up_is_no_yes(pc, tmp_path, words):
-    """fsck.fat ends with 1 then too, but without its last line."""
+@pytest.mark.parametrize("words, want", [("Read 512 bytes at 0:Input/output error", 4), ("Both FATs appear to be corrupt. Giving up.", 6), ("/A.JPG\n  Bad file name.", 4), ("", 4)])
+def test_a_look_that_gave_up_is_no_yes(pc, tmp_path, words, want):
+    """fsck.fat ends with 1 then too, but without its last line. When it says itself that it gives up, the app Disks can't repair the card either: it starts the same program."""
     stand_in(tmp_path, "vfat", words, 1)
-    assert pc.look("vfat", tmp_path / "card").returncode == 4
+    assert pc.look("vfat", tmp_path / "card").returncode == want
+
+
+@pytest.mark.parametrize("kind", ["exfat", "vfat"])
+def test_a_look_that_talks_without_end_is_ended(pc, tmp_path, kind):
+    """A garbled table made fsck.fat say gigabytes, and all of it was kept in memory. The stand-in for `timeout` is over after 5 seconds: the look ends sooner."""
+    stand_in(tmp_path, kind, "$(:)", 0)
+    (tmp_path / f"bin/fsck.{kind}").write_text(f"#!/bin/bash\nexec yes '/A  Contains a free cluster (12). Assuming EOF.'\n")
+    p = pc.look(kind, tmp_path / "card")
+    assert p.returncode == 4 and len(p.stdout) < 5000
 
 
 def test_an_error_that_fsck_exfat_names_and_ends_with_0_counts(pc, tmp_path):
@@ -193,6 +224,31 @@ def test_a_folder_or_a_table_that_lost_its_end_counts(pc, tmp_path, words, want)
     """The words of dosfstools 4.2 for a folder whose blocks are zeros, and for a first table that ends too early where the second one is right."""
     stand_in(tmp_path, "vfat", f"{words}\n\nLeaving filesystem unchanged.\n{END}", 1)
     assert pc.look("vfat", tmp_path / "card").returncode == want
+
+
+REMARK = "ERROR: /4.TXT: empty, but has no Fat chain at 0x2031a0. Fix (y/N)? n"
+
+
+def corrupted(n: int) -> str:
+    return f"/x: corrupted. directories 1, files 3\n/x: files corrupted {n}, files fixed 0"
+
+
+@pytest.mark.parametrize("words, code, want", [
+    (f"{REMARK}\n{corrupted(1)}", 4, 0), (f"{REMARK}\n{REMARK}\n{corrupted(2)}", 4, 0), (f"{REMARK}\n/x: clean. directories 1, files 3", 0, 0),
+    (f"{REMARK}\n{corrupted(2)}", 4, 4), (corrupted(1), 4, 4), (REMARK, 4, 4), (corrupted(0), 4, 4),
+    (f"{REMARK}\nERROR: /3.JPG: less clusters are allocated. truncates to 4096 bytes at 0x203140. Truncate (y/N)? n\n{corrupted(1)}", 4, 4),
+    (f"ERROR: /4.TXT: size 0, but the first cluster 0xc8 at 0x2031a0. Truncate (y/N)? n\n{corrupted(1)}", 4, 4), (f"{REMARK} more\n{corrupted(1)}", 4, 4), (f"{REMARK}\n{corrupted(1)}", 8, 4)])
+def test_an_empty_file_written_in_another_way_is_no_fault(pc, tmp_path, words, code, want):
+    """The words of exfatprogs 1.4.5 for a file of no length whose entry says that it has no chain, as some devices write it. Nothing can be lost of it, and the whole card was read-only for it."""
+    stand_in(tmp_path, "exfat", words, code)
+    assert pc.look("exfat", tmp_path / "card").returncode == want
+
+
+def test_a_real_card_with_such_an_empty_file(pc, tmp_path):
+    card = tmp_path / "card"
+    dc.card(card, "exfat", "CARD", "empty", mib=36)
+    p = pc.look("exfat", card)
+    assert p.returncode == 0 and "4.TXT: empty, but has no Fat chain" in p.stdout
 
 
 def test_every_error_of_fsck_exfat_counts(pc, tmp_path):

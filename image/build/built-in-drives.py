@@ -15,10 +15,13 @@ from pathlib import Path
 
 SCRIPT = "usr/libexec/ublue-os-media-automount.py"
 AS_READ = "9763ba22b7322052caf9bb6e9c3129210a03bce34d806e61798aa0d82cd37bf9"         # Bazzite 45.20261221
+SERVICE = "usr/lib/systemd/system/ublue-os-media-automount.service"                   # what starts it, and after what
+SERVICE_AS_READ = "303d758d44172ff3ea944c0048fdf73104c314430fdf1105ed9e3b19c0020efd"
 
 NEW_FUNCTIONS = '''
 # From here to main(): TGOS (image/build/built-in-drives.py)
 PLACES = "/var/lib/tgos/drive-places.json"
+CARDS_RULE_OFF = "/etc/udev/rules.d/99-framework-steam-automount.rules"        # `ujust disable-framework-automount` puts a link there
 
 
 def may_be_in_use(block_dev: dict) -> bool:
@@ -48,6 +51,9 @@ def with_places(blockdevices: list, taken: dict) -> list:
     for dev in sorted(blockdevices, key=lambda x: (x["name"] in usb, x["uuid"] not in known)):
         if dev["fstype"] == "btrfs" and dev["uuid"] in taken.values():
             print(f"Skipping {dev['name']}: its btrfs file system has a folder already, from another disk")
+            continue
+        if dev["name"] in usb and dev["label"] == "steamgames" and not os.path.lexists(CARDS_RULE_OFF):
+            print(f"Skipping {dev['name']}: a USB disk with this name opens after the login, where Steam's list has it")
             continue
         name = "_".join(dev["label"].split()) if dev["label"] else dev["partlabel"]
         plain = name if "/" not in (dev["label"] or "") and name not in (".", "..") else None      # systemd-mount finds no folder for such a name. In a partition's name udev writes the slash in another way
@@ -135,6 +141,9 @@ def main(root: Path) -> str | None:
         return f"/{SCRIPT} is not there: read how the base mounts the built-in drives now"
     if hashlib.sha256(script.read_bytes()).hexdigest() != AS_READ:
         return f"/{SCRIPT} has changed: read it again, and where TGOS's pieces belong in it"
+    service = root / SERVICE
+    if not service.is_file() or hashlib.sha256(service.read_bytes()).hexdigest() != SERVICE_AS_READ:
+        return f"/{SERVICE} has changed or is gone: read when the base starts its script now"
     text = script.read_text()
     for old, new in PIECES:
         if text.count(old) != 1:

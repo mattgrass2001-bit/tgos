@@ -55,7 +55,19 @@ while read -r -t 2 key; do :; done; read -r key
 systemctl reboot; sleep infinity
 %end
 HEAD
-  sed -e '/^%include \/run\/install\/repo\/osbuild-base.ks$/{r '"$W/osbuild-base.ks" -e 'd}' "$W/osbuild.ks"; } >"$D/interactive-defaults.ks"
+  sed -e '/^%include \/run\/install\/repo\/osbuild-base.ks$/{r '"$W/osbuild-base.ks" -e 'd}' "$W/osbuild.ks"
+cat <<'TAIL'
+# TGOS: an installation that nobody could log in to ends with these words instead of "complete". Anaconda goes on when the account could not be made, for example because
+# a group of the system was typed into the field for groups. The page for the account asks for a password, so an account without one counts as none.
+%post --erroronfail
+grep -qE '^[^:]+:[$]' /etc/shadow && exit 0
+echo "TGOS was installed, but your account could not be created, so nobody could log in."
+echo "Start the installer again and install TGOS once more. On the page for the account, choose"
+echo "another user name and leave the field for groups as it is."
+exit 1
+%end
+TAIL
+} >"$D/interactive-defaults.ks"
 find "$W/product" -exec touch -d @0 {} +               # the same input gives the same file
 ( cd "$W/product" && find . -print0 | LC_ALL=C sort -z | cpio --null --quiet --reproducible -H newc -R 0:0 -o | gzip -n9 >"$W/add/images/product.img" )
 

@@ -53,9 +53,17 @@ said=
 say() { [[ $said == *"$1"* ]] || echo "/dev/$name $1"; said+=$1; }
 while [[ -b /dev/$name ]]; do
   if who=$(/usr/libexec/tgos/tgos-screen-open user); then
-    ! findmnt -rno TARGET "/dev/$name" || { echo "/dev/$name is mounted there already"; exit 1; }
-    [[ $who != 1000 ]] || exit 0
-    say "opens by itself only for the first account of this PC, and another person is at the screen. They can open it in the file manager."
+    at=$(findmnt -rno TARGET "/dev/$name")
+    if [[ $at == /run/media/* && $at != /run/media/system/* && $at != "/run/media/$(id -nu 1000)/"* ]]; then
+      say "is open for another person. It opens by itself for the first account once they have closed it."
+    elif [[ $at ]]; then
+      echo "/dev/$name is mounted there already: $at"
+      exit 1
+    elif [[ $who == 1000 ]]; then
+      exit 0
+    else
+      say "opens by itself only for the first account of this PC, and another person is at the screen. They can open it in the file manager."
+    fi
   else
     say "is mounted when somebody has logged in or unlocked the screen"
   fi

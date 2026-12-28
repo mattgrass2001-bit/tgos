@@ -196,7 +196,7 @@ def moved(raw: str, mounts: list[Mount], ids: dict[str, str]) -> tuple[list[str]
     parts = raw.strip("/").split("/")
     ends = ([""] if A_DRIVE.fullmatch(raw.rstrip("/")) else []) + ["/".join(parts[n:]) for n in range(len(parts))]
     points = sorted({m.point for m in mounts if m.source.startswith("/dev/") and m.point not in SYSTEM_MOUNTS and m.fstype not in NTFS | FAT | {"fuseblk"}})
-    listed = {folder_id(x) for x in ids}
+    listed = {folder_id(x) for x in ids if not ids[x] or number_in(x) in ("", ids[x])}           # a path at which Steam expects another library is no place for this one
     certain, perhaps, seen = [], [], set()
     for end in ends:
         here = []
@@ -267,6 +267,13 @@ def check(raw: str, home: str, mounts: list[Mount], ids: dict[str, str] | None =
     elif not os.path.isdir(raw):
         out.append(not_there(raw, mounts, ids or {}))
     else:
+        here, wanted = number_in(raw), (ids or {}).get(raw, "")
+        if here and wanted and here != wanted:
+            certain = moved(raw, mounts, ids)[0]
+            at = " and ".join(f'"{x}"' for x in certain)
+            out.append(Finding("note" if set(certain) & set(ids) else "problem", "Another library is in this place now, not the one that Steam's list means. " + (
+                f"That one is at {at}, and Steam has that path too." if set(certain) & set(ids) else f"That one is at {at}: add that path in Steam's Storage settings." if certain else
+                "Two drives may have the same name. Open the other drive in the file manager and run this again.")))
         if m is not None:
             ro = "ro" in m.options or "ro" in m.super_options
             look = f"{m.source} mounted at {m.point}, file system {m.fstype}, {'READ-ONLY' if ro else 'read-write'}{', noexec' if 'noexec' in m.options else ''}"
@@ -291,7 +298,9 @@ def check(raw: str, home: str, mounts: list[Mount], ids: dict[str, str] | None =
             elif m.fstype == "autofs":
                 out.append(Finding("note", "This folder is on a drive that mounts when it is first used (`autofs`), and it was not mounted when the table was read, so its file system is not known. Run this again."))
             if ro and not windows_left_it:
-                out.append(Finding("problem", "The drive is mounted read-only: Steam cannot install or update games here."))
+                out.append(Finding("problem", "The drive is mounted read-only: Steam cannot install or update games here." + (
+                    " TGOS opens a card or a drive read-only when it has errors or its lock switch is on. Copy what matters to you to another drive first. Then the app Disks can repair it, but not if a notice "
+                    "said that a repair can empty files." if m.fstype in FAT | {"ext4", "f2fs"} and m.point.startswith("/run/media/") else "")))
             if windows_left_it:
                 # A Windows that sleeps on this very disk keeps it read-only by a file, which ntfsfix does not touch: it would empty the journal and change nothing for the person
                 gone = ("copy your games to a drive with Btrfs or ext4: this one stays read-only." if os.path.exists(os.path.join(m.point, "hiberfil.sys")) else

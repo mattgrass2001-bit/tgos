@@ -487,6 +487,26 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 - **"Two disks hold the same TGOS"**: one disk is a copy of the other, for example after you moved to a larger one. The PC cannot tell them apart, so files and updates may go to either one.
   Shut down and unplug the disk that you do not want to use. The notice names both by model and size.
 
+## "A notice says a card has errors, or can't be opened"
+
+From version 0.9 on, TGOS looks at a memory card before it opens it, and deletes nothing on it. With errors it opens the card for reading only, so that nothing new goes over your files.
+
+1. **Save nothing new on the card.** Don't press **Try to Fix** next to it in the desktop's list of devices, and say no when Windows offers to repair it: a repair can delete files.
+2. **Copy the files that still open** to another disk.
+3. Go on with what the notice says:
+   - **It names the app Disks:** open **Disks**, choose the card and its partition, open the menu of the partition and choose **Repair Filesystem**. A damaged file can be gone after that.
+   - **It says not to press "Try to Fix":** don't repair the card at all, or it can lose the other files too. The free program PhotoRec finds photos, videos and documents on such a card and saves them to another disk. It is part of TestDisk, from
+     [its maker's page](https://www.cgsecurity.org/wiki/PhotoRec), for Windows, Mac and Linux. In TGOS, `brew install testdisk` in a terminal installs it. When your files are back, format the card. **[UNTESTED]**
+   - **The card can't be opened, and the notice says not to repair it** (a card with btrfs, the kind that TGOS makes for games): `lsblk -po NAME,SIZE,FSTYPE` names the card, for example `/dev/mmcblk0p1`. Type `sudo mkdir -p /tmp/card`, then
+     `sudo mount -o ro,rescue=all /dev/mmcblk0p1 /tmp/card` with that name. Your files are in `/tmp/card` **[UNTESTED]**. A card with nothing but games is quicker to format, and Steam loads the games again.
+   - **The check took longer than five minutes:** on a very large card that is normal. Close the card in the file manager and open it there again to save something on it.
+
+| What you see | What to do |
+|---|---|
+| Two people use this PC, and a card opens for the wrong one, or for nobody | Take the card out and put it in again. While you are at the screen, open it in the file manager |
+| A card or a drive doesn't open, and another Linux on this PC was hibernated instead of shut down | Start that Linux and shut it down. It can still be using the card, and files on it could be damaged |
+| You can't save on a card that has no errors | Look for the lock switch at the side of an SD card |
+
 ## "Nothing starts at all"
 
 You need a USB stick with the TGOS installer. No stick any more? Make one on another PC:
@@ -497,7 +517,7 @@ its one-time boot menu key (often F8, F11 or F12), with Secure Boot on.
 asks for its passphrase (US keyboard layout). Press Enter again for a command line. Your files are in `/mnt/sysimage/home`.
 Copy them to another disk, not to the stick that you started from. That needs some Linux knowledge, so ask for help. `exit` restarts.
 
-**If it says "No Linux systems found" or that an error occurred while mounting, or if that folder is empty,** the disk may take no more data. Open it for reading only: `lsblk -pf` lists the disks of the PC, and the large line with `btrfs` begins with a name such as `/dev/nvme0n1p3`. Type `mkdir /tmp/files`, then `mount -o ro,rescue=all /dev/nvme0n1p3 /tmp/files` with that name. Your files are in `/tmp/files/home`. With an encrypted disk the large line says `crypto_LUKS` instead: first type `cryptsetup open --readonly /dev/nvme0n1p3 files` with that name and give the passphrase, then take `/dev/mapper/files` for the mount **[UNTESTED]**.
+**If it says "No Linux systems found" or that an error occurred while mounting, or if that folder is empty,** the disk may take no more data. Open it for reading only: `lsblk -po NAME,SIZE,FSTYPE` lists the disks of the PC with their sizes. The largest line with `btrfs` on TGOS's disk begins with a name such as `/dev/nvme0n1p3`, or `/dev/mapper/luks-...` with an encrypted disk that is open already. Type `mkdir /tmp/files`, then `mount -o ro,rescue=all /dev/nvme0n1p3 /tmp/files` with that name. Your files are in `/tmp/files/home`. If there is no such line, only one with `crypto_LUKS`, the encrypted disk is still closed: first type `cryptsetup open --readonly /dev/nvme0n1p3 files` with that line's name and give the passphrase, then take `/dev/mapper/files` for the mount **[UNTESTED]**.
 
 **Reinstalling erases the disk you choose, with all files on it,** also your files in TGOS: they lie on the same partition as the
 system. With Windows on the same disk, delete only TGOS's two partitions; a wrong click can delete Windows. Read [Install from the

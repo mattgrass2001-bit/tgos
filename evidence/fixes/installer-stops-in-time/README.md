@@ -16,21 +16,21 @@
 | Fault | Repair | Where |
 |---|---|---|
 | Text mode | `clearpart --none` in the installer's defaults. Text mode then marks "Use Free Space" | `lab/iso-interactive-finish.sh` |
-| Too little room | Anaconda's own two rules for the size of a partition. With less than 28 GiB for `/` the installation cannot begin. With less than 40 GiB Anaconda warns, and it can. The check runs after the pages for the disk and before the first write, in both modes, for "Automatic", "Custom" and with encryption | `image/installer/product/etc/anaconda/conf.d/90-tgos.conf` |
+| Too little room | Anaconda's own two rules for the size of a partition. With less than 27.5 GiB for `/`, or 700 MiB for a `/boot` of its own, the installation cannot begin. With less than 40 GiB Anaconda warns, and it can. The check runs after the pages for the disk and before the first write, in both modes, for "Automatic", "Custom" and with encryption | `image/installer/product/etc/anaconda/conf.d/90-tgos.conf` |
 | The old BIOS way, stick from our ISO | The stick has two boot menus. The one for BIOS says what to do in place of the entries that install. Enter restarts the PC, but not one from before the words. The one for UEFI is as it was | `lab/iso-interactive-finish.sh`, `image/installer/product/usr/share/anaconda/tgos-needs-uefi.txt` |
 | The old BIOS way, stick with a boot menu of its own | A program that puts several ISOs on one stick can start the installer without our menu. The first script in the installer's defaults looks for `/sys/firmware/efi` and shows the same words when it is missing. Anaconda runs it before it opens a page or looks for disks, in both modes. Enter works as above | the same two files |
 
 **Why the line for text mode is not in `image/installer/interactive.ks`:** the unattended ISO of the lab and `lab/install-cases.py` put that file after their own `clearpart --all`, and the last `clearpart` counts. The script that
 finishes the ISO writes the line into the defaults, and still refuses every `clearpart` in the text that it gets.
 
-**Why 28 GiB and 40 GiB:** one version takes 12 GB on the disk. An update beside it takes as much again if every file in it is new; that is an estimate, no such update was measured. Together they are 24 GB, and Steam comes on the first
-start: below 28 GiB (30 GB) the installation cannot begin. 40 GiB is what Bazzite asks for and what the guide's table says. It is only a warning, because a TGOS with a smaller `/` and a partition of its own for `/home` could not be
+**Why 27.5 GiB and 40 GiB:** one version takes 12 GB on the disk. An update beside it takes as much again if every file in it is new; that is an estimate, no such update was measured. Together they are 24 GB, and Steam comes on the first
+start: below 27.5 GiB the installation cannot begin. The number was 28 GiB in the runs on this page. That refused a TGOS with exactly 30 GB (27.94 GiB) for `/`, which this page promised to let through; "32 GB" disks (27.2 GiB) are refused as before. 40 GiB is what Bazzite asks for and what the guide's table says. It is only a warning, because a TGOS with a smaller `/` and a partition of its own for `/home` could not be
 installed again otherwise without losing `/home`. Anaconda also makes `/boot` (2 GiB) and, on a disk without one, an EFI partition (about 600 MiB). So the installation needs about 30 GiB of free space beside Windows, and from 42 GiB on
 no warning comes; on an empty disk it is 31 and 43 GiB. A disk sold as "64 GB" leaves 55 GiB for `/`. One sold as "32 GB" leaves 27 GiB and is refused.
 
 ## What this does not do
 
-- Anaconda's words are its own: "Your / partition size is lower than required 28 GiB." and "Your / partition is less than 40 GiB which is lower than recommended for a normal TGOS install." In text mode they stand above the list of pages, and "b" (begin the installation) answers "Please complete all spokes before continuing". The
+- Anaconda's words are its own: "Your / partition size is lower than required 27.5 GiB." and "Your / partition is less than 40 GiB which is lower than recommended for a normal TGOS install." In text mode they stand above the list of pages, and "b" (begin the installation) answers "Please complete all spokes before continuing". The
   graphical installer, by its source, shows "Error checking storage configuration" below "Installation Destination", keeps "Begin Installation" off, and opens the sentence from the bar at the bottom of the page.
 - The graphical window "Installation Options" still says that about 600 MiB are needed, because the 500 MB are in Anaconda's code and not in a setting. It opens when there is not even that much free space.
 - So a disk that may be erased, but has between 600 MiB and 30 GiB of free space, gets no such window and no button "Reclaim space" in the graphical installer, only the error. The way out, by the source: open "Installation Destination"
@@ -38,6 +38,8 @@ no warning comes; on an empty disk it is 31 and 43 GiB. A disk sold as "64 GB" l
 - With nothing free at all, text mode says "Not enough free space on selected disks." It does not name the way out: "Use All Space" (it erases the disk), another disk, or a smaller Windows partition.
 - In text mode the first "c" on "Partitioning Options" now says "Reverting previous configuration. This may take a moment..." and looks for the disks once more, although nobody has set anything. Anaconda does that when the plan
   has any other value than its own first one. The marked disk stays marked, and nothing is lost but the moment.
+- With "LVM Thin Provisioning" in text mode, about 52 to 54 GiB of free space are refused although 51 GiB are taken: Anaconda gives `/home` a share from there on. Btrfs, the scheme that is marked, has no such gap.
+- With "Custom" a btrfs that is kept counts with its whole size, also when it is nearly full (KI-510).
 - "Use All Space" can still be chosen in text mode, and it erases the disk without another question.
 - A disk with a file system and no partition table counts as full. Text mode says "No usable disks selected." for it. "Use All Space" takes it, by the source. In the graphical installer nothing changes there.
 - `inst.rescue` still works on a PC that started the old way. The stick's BIOS menu no longer offers "Rescue"; the UEFI menu does.
