@@ -41,7 +41,7 @@ None of these flaws was tried, and nothing here says how one is used.
 - **Kinds of sockets and network devices that the kernel does not have yet** (E-661): not loaded for a program without root, except those that programs and containers use: Bluetooth, what the firewall is spoken to with, the administration of Wi-Fi and WireGuard, and the devices `veth`, `bridge`, `vlan`, `macvlan`, `macvtap`, `ipvlan`, `ipvtap`, `vxlan`, `wireguard`, `dummy` and `netkit`. That stops
   `sit`, `gre`, PPP, `vrf`, `team`, `ifb`, InfiniBand and others, and the module behind NFQUEUE. The lists of sockets that `ss` shows are built into this kernel and need no loading.
 
-Each part is opened by an empty file `/etc/tgos/programs-may-use-NAME` and a restart of the service. If one guard cannot be put in, the others are, and the unit stands as failed with the reason. A guard from an earlier run stays until the new one is in its place. When the kernel was started without BPF (`lsm=`), it would take the guards and never ask them; the program looks for that first and says that no guard is in. The build stops at a kernel that lacks what they need.
+Each part is opened by an empty file `/etc/tgos/programs-may-use-NAME` and a restart of the service. If one guard cannot be put in, the others are, and the unit stands as failed with the reason. A guard from an earlier run stays until the new one is in its place. When the kernel was started without BPF (`lsm=`), it would take the guards and never ask them; the program looks for that first and says that no guard is in. The build stops at a kernel without BPF's part for this, and since E-926 also at one that a single guard does not fit ([record](../names-in-the-base/README.md)).
 
 ## Seen
 

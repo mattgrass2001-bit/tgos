@@ -208,6 +208,12 @@ class EvalContext:
     # K-14 (D-335), local only: the names of the changed settings that the initrd left on this PC (settings.names()); a
     # verifier never gets them.
     changed_settings: list | None = None
+    # PM-1 (KI-552), local only: the parameters that the running version's own protected start has (its kargs.d); None: not read
+    own_words: list | None = None
+    # K-6 (KI-553), local only: the drivers that this start's tgos-keep-blacklist keeps blocked (collectors.kept_drivers()); a verifier never gets them
+    kept_drivers: list | None = None
+    # K-6 (KI-553), local only: the drivers that are part of the running kernel itself (collectors.built_in_drivers()); None: not read
+    built_in: list | None = None
     # Local only, for the dashboard's words about K-11: files without fs-verity are sealed since this start, or will be soon (collectors.seal_is_coming, D-383)
     seal_coming: bool = False
     # The judge's day, which a refusal with a first day is compared with (refusal.py, D-331, D-332). None: today, UTC.
@@ -252,7 +258,9 @@ REMEDIATION = {
                "requirement asks for a log that replays against the TPM (D-107).",
     "pcrs_unreadable": "The TPM's SHA-256 PCR values cannot be read: check in firmware setup that the TPM is enabled and that its SHA-256 PCR bank is active, then restart. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.",
     "unsigned_module": "A kernel module without a valid signature was loaded since this start. Remove the driver or program that loads it, then restart.",
-    "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.",
+    "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. "
+                  # Without Secure Boot the kernel does not read shim's list of enrolled keys, and module.sig_enforce=1 then refuses every module that Universal Blue signed (KI-554).
+                  "Until Secure Boot is on, Protected Gaming Mode does not load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.",
     "pk_test_key": ("The firmware's platform key is a test key (PKfail). The private key of such test keys has been "
                     "published, so anyone with administrator rights on any system on this PC could enroll new Secure "
                     "Boot keys with it. Install the board maker's firmware update that replaces the platform key "
@@ -307,11 +315,40 @@ def _restore(cmd: kcmd.KernelCmdline | None, key: str, params: list[str]) -> str
     if cmd.last("tgos.mode") == "general" or not params:
         return REMEDIATION[key]
     what = " ".join(params)
-    how = ("run ujust tgos-restore-parameters (or sudo rpm-ostree kargs " + " ".join(f"--append-if-missing={p}" for p in params) + "), then restart.")
+    by_hand = "" if any(p.endswith("=") for p in params) else " (or sudo rpm-ostree kargs " + " ".join(f"--append-if-missing={p}" for p in params) + ")"
+    how = f"run ujust tgos-restore-parameters{by_hand}, then restart."
     if cmd.protected:
         return f"The default boot entry has lost {what}, and a restart does not bring it back: {how}"
     return (f"The boot entry that was started does not have {what}. If it was the default start of TGOS: {how} On another distribution, add "
             f"{what} to the kernel command line.")
+
+
+def _restore_protected(cmd: kcmd.KernelCmdline, missing: list[str], later: dict[str, list[str]]) -> str:
+    """What PM-1 asks for: `later` has the words that take one of `missing` back. Those have to go; the recipe adds only what is not on the line."""
+    away, lost = list(dict.fromkeys(t for w in missing for t in later[w])), [w for w in missing if not later[w]]
+    return " ".join(([f"Remove {', '.join(away)} from the default boot entry: {'; '.join(kcmd.removals([t for _, _, t in cmd.tokens], away))}, then reboot."] if away else [])
+                    + ([_restore(cmd, "no_mark", lost)] if lost else []))
+
+
+def missing_protected_words(cmd: kcmd.KernelCmdline, ctx: EvalContext, k10: Check | None) -> list[str] | None:
+    """The parameters of Protected Gaming Mode that this start lacks although its own version's start has them (KI-552, D-472). None: nobody knows which
+    version it is. On this PC the running version's list says what it has. A verifier goes by the release whose kernel and initrd K-10 found in the
+    TPM's record, and never by what the PC says; of several releases that shipped the same files the oldest counts."""
+    wanted = ctx.own_words
+    if ctx.mode != "local":
+        names = (k10.evidence.get("matched") or {}).get("releases") if k10 is not None and k10.status == PASS else None
+        if not names or not all(re.fullmatch(r"[0-9]{1,4}(\.[0-9]{1,4}){2}", n) for n in names):
+            return None
+        release = min(tuple(map(int, n.split("."))) for n in names)
+        wanted = [w for w in protected_words() if kcmd.SINCE.get(w, release) <= release]
+    return None if wanted is None else kcmd.missing_words([w for _, _, w in cmd.tokens], wanted)
+
+
+def protected_words() -> list[str]:
+    """data/protected-kargs.conf's words; `lsm=`, whose value is the kernel's own list, without one."""
+    from ..bootentries import load_canonical
+    own = load_canonical()
+    return own.tokens + [f"{k}=" for k in own.any_value_keys]
 
 
 def _iommu_remedy(cmd: kcmd.KernelCmdline | None, missing: list[str], table: object) -> str:
@@ -361,6 +398,20 @@ def _kargs_delete(tokens: list[str]) -> str:
     toks = list(dict.fromkeys(t for t in tokens if t))
     return ("Remove " + ", ".join(toks) + " from the default boot entry: "
             + "; ".join(kcmd.kargs_delete_command(t) for t in toks) + ", then reboot.")
+
+
+REMOVE_OTHERS = (" Remove the other listed parameters from the default (Protected Gaming Mode) boot entry with sudo rpm-ostree kargs --delete=<parameter>, "
+                 "then reboot.")
+
+
+KEPT_BLOCKED = "TGOS keeps these drivers blocked through modprobe, so nothing needs to be done about them."
+PART_OF_THE_KERNEL = "No list of blocked drivers stops a driver that is part of the kernel itself, so nothing can be done about that with this parameter."
+KEPT_BESIDE = "TGOS keeps the other ones blocked through modprobe, so nothing needs to be done about them."                   # behind PART_OF_THE_KERNEL
+
+
+def _one_blacklist(cmd: kcmd.KernelCmdline, kept: bool) -> str:
+    return KEPT_BLOCKED if kept else ("The kernel reads only the last list of blocked drivers. Add one that names them all: "
+                                      f"{kcmd.one_blacklist_command(cmd, protected_words())}, then reboot.")
 
 
 def _first_token(problem: str) -> str:
@@ -2064,13 +2115,21 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         # a word that holds ': ' itself, and a non-ASCII word is shown misread: the command would name another word (FR-5).
         on_line = {w for _, _, w in cmd.tokens} | set(cmd.x86_words()) | set(cmd.init_args)
         exact = all(t in on_line and t.isascii() and t.isprintable() for t in k6_tokens)
+        # KI-553: where this PC shows that TGOS keeps a person's drivers blocked, there is nothing to do. modprobe's refusal is not enough for TGOS's own name.
+        lost = set(kcmd.unread_blacklist(cmd)) if k6_status == WARN else set()
+        fixed = lost & set(ctx.built_in or ()) if ctx.mode == "local" else set()
+        modules = lost - fixed
+        kept = bool(modules) and ctx.mode == "local" and modules <= set(ctx.kept_drivers or ()) and not modules & set(kcmd.own_blacklist(protected_words()))
+        blacklist = f"{PART_OF_THE_KERNEL} {KEPT_BESIDE}" if fixed and kept else " ".join(([_one_blacklist(cmd, kept)] if modules else []) + ([PART_OF_THE_KERNEL] if fixed else []))
+        if fixed:
+            k6_detail += f" Part of the kernel itself, which no list of blocked drivers stops: {', '.join(sorted(fixed))}."
         add(Check("K-6", "No integrity-weakening or boot-control kernel parameters", k6_status, "measured", k6_detail,
-                  "" if k6_status == PASS else
+                  "" if k6_status == PASS else blacklist + ("" if len(k6.advisory) == 1 else REMOVE_OTHERS) if blacklist else
                   (_kargs_delete(k6_tokens) if k6.gating and exact else
                    next((r for r in (_cmdline_remediation(f) for f in k6.gating if "double-quote characters in" in f) if r),
                         "Remove the listed parameters from the default (Protected Gaming Mode) boot entry with "
                         "sudo rpm-ostree kargs --delete=<parameter>, then reboot.")),
-                  "TGOS-K-6", {"counted": k6.gating, "not_counted": k6.advisory}))
+                  "TGOS-K-6", {"counted": k6.gating, "not_counted": k6.advisory} | ({"unread_blacklist": sorted(lost)} if lost else {}) | ({"kept_blocked": kept} if modules and ctx.mode == "local" else {}) | ({"built_in": sorted(fixed)} if fixed else {})))
     else:
         add(Check("K-6", "No integrity-weakening or boot-control kernel parameters", UNKNOWN, "measured",
                   "No measured kernel command line (no GRUB kernel_cmdline event in the event log), so whether a "
@@ -2162,12 +2221,22 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     # --- Mode & disclosure -------------------------------------------------------------------------------------------
     if cmd is not None:
         mode = cmd.last("tgos.mode")
-        add(Check("PM-1", "Protected Gaming Mode boot entry", PASS if mode == "protected" else WARN, "measured",
-                  f"Measured boot entry marker tgos.mode={mode}.",
-                  "" if mode == "protected" else "Restart the computer to play protected games: TGOS starts in Protected Gaming Mode unless General mode is chosen."
+        missing = missing_protected_words(cmd, ctx, next((c for c in checks if c.id == "K-10"), None)) if mode == "protected" else []
+        said = ""
+        later = {w: kcmd.taken_back([t for _, _, t in cmd.tokens], w) for w in missing or ()}
+        if missing:
+            named = [w + (f" ({', '.join(later[w])} {'takes' if len(later[w]) == 1 else 'take'} it back)" if later[w] else "") for w in missing]
+            said = (f" But this start lacks {len(missing)} of the kernel parameters that its version starts with: {', '.join(named)}. So it is not fully protected. "
+                    "Shown here, and counted in the verdict only where a check of its own asks for one (D-472).")
+        elif missing is None:
+            said = " Whether it has every kernel parameter that its version starts with is not known here: " + (
+                "the running version's list could not be read." if ctx.mode == "local" else "K-10 names no release.")
+        add(Check("PM-1", "Protected Gaming Mode boot entry", PASS if mode == "protected" and not missing else WARN, "measured",
+                  f"Measured boot entry marker tgos.mode={mode}.{said}",
+                  _restore_protected(cmd, missing, later) if missing else "" if mode == "protected" else "Restart the computer to play protected games: TGOS starts in Protected Gaming Mode unless General mode is chosen."
                   if mode == "general" else "This start carries no TGOS marker. If it was the default start of TGOS, its boot entry has lost the protected "
                   "parameters: run ujust tgos-restore-parameters, then restart.", "TGOS-PM-1",
-                  {"mode": mode or "unmarked"}))
+                  {"mode": mode or "unmarked"} | ({"missing": missing} if missing else {})))
     # PM-2 (D-009): always emitted - it counts in the verdict, where missing means not met; n/a off protected boots.
     add(protected_enforcement_check(cmd, rt, ctx))
     # VIRT-1 (threat-model R7: TGOS never hides virtualization; review verifier-5 residual). In remote attestation it is

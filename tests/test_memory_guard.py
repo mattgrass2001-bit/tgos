@@ -260,36 +260,37 @@ def test_a_kernel_with_other_places_stops_the_build(m):
         m.header(m.g, m.g.Btf(btf(structs=STRUCTS, hooks=HOOKS | {"ptrace_access_check": 3}, functions=["security_bpf"])))
 
 
-def packed(types: bytes, section=b".BTF") -> bytes:
-    """A file that the PC starts, with a kernel in it that has the section .BTF."""
+def packed(types: bytes, section=b".BTF", more=(), behind=b"what comes behind it") -> bytes:
+    """A file that the PC starts, with a kernel in it that has the section .BTF, and MORE of them (name, address, bytes)."""
     try:
         from compression.zstd import compress
     except ImportError:
         compress = pytest.importorskip("backports.zstd").compress
-    names = b"\0.text\0" + section + b"\0.shstrtab\0"
-    kernel = bytearray(64) + types + names
-    table = [(0, 0), (1, 64), (7, 64), (12, 64 + len(types))]
+    parts = [(b"", 0, b""), (b".text", 0, b""), (section, 0, types), *more]
+    names = b"".join(name + b"\0" for name, _, _ in parts) + b".shstrtab\0"
+    kernel, table = bytearray(64), b""
+    for name, address, what in (*parts, (b".shstrtab", 0, names)):
+        table += struct.pack("<IIQQQQ", names.index(name + b"\0"), 1, 0, address, len(kernel), len(what)).ljust(64, b"\0")
+        kernel += what
     struct.pack_into("<Q", kernel, 0x28, len(kernel))
-    struct.pack_into("<HHH", kernel, 0x3A, 64, len(table), 3)
-    for name, at in table:
-        kernel += struct.pack("<IIQQQQ", name, 1, 0, 0, at, len(types) if name == 7 else 0).ljust(64, b"\0")
-    inside = compress(bytes(kernel))
+    struct.pack_into("<HHH", kernel, 0x3A, 64, len(parts) + 1, len(parts))
+    inside = compress(bytes(kernel) + table)
     head = bytearray(3 * 512)
     head[0x1F1], head[0x202:0x206] = 2, b"HdrS"
     struct.pack_into("<II", head, 0x248, 16, len(inside))
-    return bytes(head) + bytes(16) + inside + b"what comes behind it"
+    return bytes(head) + bytes(16) + inside + behind
 
 
 def test_the_kernels_types_come_out_of_the_file_that_the_pc_starts(m):
     types = btf(structs=STRUCTS, hooks=HOOKS, functions=["security_bpf"])
     file = packed(types)
-    assert m.types_of(file) == types
+    assert m.types_of(m.unpacked(file)) == types
     with pytest.raises(ValueError, match="no description of its types"):
-        m.types_of(packed(types, b".btf"))
+        m.types_of(m.unpacked(packed(types, b".btf")))
     with pytest.raises(ValueError, match="not a kernel for x86"):
-        m.types_of(bytes(4096))
+        m.unpacked(bytes(4096))
     with pytest.raises(ValueError, match="not packed with zstd"):
-        m.types_of(file.replace(b"\x28\xB5\x2F\xFD", b"\x1F\x8B\x08\x00", 1))
+        m.unpacked(file.replace(b"\x28\xB5\x2F\xFD", b"\x1F\x8B\x08\x00", 1))
 
 
 @pytest.mark.skipif(not shutil.which("gcc") or not os.path.exists("/usr/include/linux/bpf.h"), reason="no C compiler with the kernel's headers")

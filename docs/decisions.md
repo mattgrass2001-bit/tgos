@@ -333,6 +333,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-514](#d-514) | An account without a password gets a button at the sign-in and at the lock, and a field beside it only when it opens a wallet | accepted | 2026-12-25 |
 | [D-470](#d-470) | A protected start passes over a line for debugfs in `/etc/fstab` and does not stop at it | accepted, for version 0.9, adds to [D-348](#d-348); VIRTUAL | 2026-12-24 |
 | [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
+| [D-472](#d-472) | PM-1 warns when a protected start lacks a kernel parameter of its own version, or has it with a value that the kernel ignores; the drivers of an earlier `module_blacklist=` are refused by `modprobe` | accepted, for version 0.9, adds to [D-060](#d-060) and [D-243](#d-243); UNIT, the drivers and the values VIRTUAL | 2026-12-24 |
+| [D-473](#d-473) | `tgos status` and the dashboard say when one of TGOS's two guards without a check may be off (`tgos-kernel-guards`, `tgos-devices-while-locked`); not counted, never while one is only late, and never as a proof that one is on | accepted, for version 0.9, adds to [D-264](#d-264) and [D-371](#d-371); UNIT | 2026-12-24 |
+| [D-474](#d-474) | A YubiKey keeps the USB node and the hidraw nodes that the base gives, by Yubico's vendor number; its event node stays closed, and its nodes go to the account at the screen | accepted, for version 0.9, a further exception to [D-075](#d-075), beside [D-077](#d-077) and [D-480](#d-480); VIRTUAL with made-up keys | 2026-12-24 |
 | [D-525](#d-525) | The picture of the start and the question for a disk's password have TGOS's look already in 0.9, although both are in the measured start | accepted for the developer builds of 0.9; what [D-420](#d-420) leaves for later (the names in the start) stays as it is; VIRTUAL | 2026-12-24 |
 | [D-500](#d-500) | KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-501](#d-501) | What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
@@ -1736,8 +1739,9 @@ Open decisions that only the maintainer can take are not recorded here until the
   boot entry. A PC with local rpm-ostree changes (a package from `rpm-ostree install`, an initramfs that
   `ujust setup-luks-tpm-unlock` rebuilt) cannot use bootc, and the daily update (`uupd` 1.5.9) runs `rpm-ostree upgrade`
   there, which copies the parameters of the next start as they are. A version that adds, changes or drops a protected
-  parameter then starts without that change, and the verdict fails until the user runs `ujust tgos-restore-parameters` and
-  restarts (KI-08). The first real PC is on this path (E-069).
+  parameter then starts without that change, and is not fully protected until `ujust tgos-restore-parameters` and a restart
+  (KI-08). *Corrected on 2026-12-24:* this said that the verdict fails until then. It fails only where a counted check asks
+  for the parameter ([D-472](#d-472)). The first real PC is on this path (E-069).
 - **Decision:** `/usr/libexec/tgos/tgos-update-kargs`, run by drop-ins of `uupd.service` and `uupd-manual.service`
   (`30-tgos-update-kargs.conf`, read after D-036's `20-tgos-failed-updates.conf`), each with its own note. Before the update
   it notes which deployment starts next and which kargs.d its parameters follow: its own if it is the running version, the
@@ -1761,8 +1765,9 @@ Open decisions that only the maintainer can take are not recorded here until the
   version. (5) `bootc upgrade` on these PCs: bootc refuses a deployment with local rpm-ostree changes. (6) `rpm-ostree kargs
   --append` and `--delete`: they fail when the word is already there or already gone; the `-if-` forms can be repeated.
 - **Consequences:** only the two updaters are covered. An update typed by hand (`sudo rpm-ostree upgrade`) and an update
-  cut short by a shutdown keep the parameters that rpm-ostree copied; `tgos status` names a missing one after the restart, as
-  before. Small differences from bootc: rpm-ostree compares whole words on the boot entry, so a parameter that the user wrote
+  cut short by a shutdown keep the parameters that rpm-ostree copied. From version 0.9 on `tgos status` names every missing
+  one after the restart (PM-1, [D-472](#d-472)). *Corrected on 2026-12-24:* this said that it did so already; it named only
+  those that a check asks for. Small differences from bootc: rpm-ostree compares whole words on the boot entry, so a parameter that the user wrote
   with `-` where the kargs.d has `_` is not taken for the same; of a doubled word one copy goes, not all; an image without
   kargs.d keeps the parameters as they are, while bootc adds the old kargs.d's words again; when the running version is not
   the next start, nothing is changed, while bootc still uses the running version's kargs.d. The drop-ins give each stop
@@ -2157,7 +2162,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **Keyboards and mice lose the tag `uaccess` before systemd gives it; a hidraw node by its report descriptor**
 
-- **Status:** accepted. UNIT.
+- **Status:** accepted. UNIT. Since 2026-12-24 with two further exceptions: YubiKeys ([D-474](#d-474)) and single models of controllers ([D-480](#d-480)).
 - **Decided:** 2026-12-15 (E-154, KI-83).
 - **Context:** `openrgb-udev-rules` tags every node below about 120 keyboards and many mice with `uaccess` (`SUBSYSTEMS=="usb|hidraw"` matches the USB
   device as a parent), and Solaar's rule every hidraw node of a Logitech device. systemd's `73-seat-late.rules` then gives the person at the screen
@@ -2197,7 +2202,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   device that OpenRGB names. Nothing of the desktop needs the ACL: KWin and gamescope open these devices through logind (gamescope's `wlserver.cpp`
   creates a wlroots session and its libinput backend; wlroots' side was not read), and Steam reads the DualSense's touchpad through the controller's
   hidraw node, which declares no keys and stays (read in SDL, not run). A program that reads a tablet or touchpad node itself loses it where a base rule
-  gave it; which ones the base has (OpenTabletDriver is not in it) was not checked.
+  gave it; which ones the base has (OpenTabletDriver is not in it) was not checked. (Added on 2026-12-24: Bazzite's recipe installs OpenTabletDriver, and this decision broke it for many tablets until 0.9: [KI-557](known-issues.md).)
 - **Consequences:** a program of the person at the screen can no longer read, grab or type into a keyboard's, mouse's or other pointer's event node,
   or read keys from its hidraw, hiddev or USB node where the descriptor or the boot interface shows keys. Lighting and settings that a device takes on
   an interface that also declares keys stop working in OpenRGB and Solaar: Logitech's G mice, wired and through a Lightspeed receiver, and a Logitech
@@ -2241,7 +2246,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **A Valve controller keeps a hidraw node that also declares lizard mode's keyboard; no other exception by maker**
 
-- **Status:** accepted. UNIT; the devices' side read in the sources, not run.
+- **Status:** accepted. UNIT; the devices' side read in the sources, not run. *Later:* YubiKeys are an exception by Yubico's vendor number too ([D-474](#d-474)).
 - **Decided:** 2026-12-15 (E-154, the independent review's RI-1; [KI-109](known-issues.md)).
 - **Context:** [D-075](#d-075) takes every hidraw node whose report descriptor declares keys. Valve's controllers in "lizard mode" (without Steam)
   make keys and a pointer from their buttons and pads, and their descriptors declare a keyboard for that. By cable, the 2015 Steam Controller, its
@@ -6418,7 +6423,7 @@ names it (2026-12-22).**
      (`measured`, `tpm`, `measured+attester-reported`). The exceptions are named: TPM-1 may warn, which is a virtual TPM,
      and then the state is `met_on_virtual_tpm`, never `met`; SB-2 may warn about a device's option ROM or SPDM
      authentication, which verified a device and not the boot chain; K-6 may warn about words that cannot weaken the
-     start; PM-2's pass is the attester's word in every remote result, as in the verdict. SB-1 must have read the
+     start (*later:* and about a later `module_blacklist=` that takes the place of TGOS's own, [D-243](#d-243), [D-472](#d-472)); PM-2's pass is the attester's word in every remote result, as in the verdict. SB-1 must have read the
      platform key for its test-key check (PKfail, [D-117](#d-117)).
   3. Baseline 1 also has four reports: MB-3, K-7 and CPU-1 must not be `fail`, and VIRT-1 must not warn or fail on the
      attester's word (the attester says it runs under a hypervisor). Only the attester can report these, so they never
@@ -7036,7 +7041,8 @@ does (2026-12-22)**
   4. Both names in one word on every PC. `hid_sensor_hub` drives the sensors that turn the screen of handhelds and convertibles.
   5. Count it in the verdict now. The word is missing on every PC with 0.1.8 to 0.1.10.
 - **Consequences:** `ryzenadj` works in General Mode only, after `sudo modprobe ryzen_smu`. The next signed driver of this kind goes on the same word. Whoever adds a `module_blacklist=` of their own behind it lets the driver in again, on their
-  own PC, and K-6 says so. A Framework laptop with an Intel processor restarts once more after the update.
+  own PC, and K-6 says so. *Later ([D-472](#d-472), E-922):* K-6 then gives a command that adds one word with all names. A word that stands in front of TGOS's, from before the update for example, has no effect in the kernel; the initramfs has `modprobe` refuse its
+  drivers. A start of 0.9 or later without TGOS's word gets a warning of PM-1. A Framework laptop with an Intel processor restarts once more after the update.
 - **Evidence:** E-385, [record](../evidence/fixes/raw-hardware/README.md), `tests/test_closed_modules.py`, `tests/test_update_kargs.py`, `tests/test_framework_keyboard.py`, the VM case `a-driver-that-hands-out-the-processor`.
 
 ### D-244
@@ -7137,7 +7143,7 @@ does (2026-12-22)**
      answer "no such protocol"; and, in a user namespace of its own, sockets for packets by hand (`AF_PACKET`, `AF_XDP`) and changes of traffic control.
   2. In Protected Gaming Mode also the firewall's rules (nftables) in a user namespace. In General Mode they stay open, because containers without root with a network of their own use them.
   3. Each part has its own way back: an empty file, `/etc/tgos/programs-may-use-NAME`, and a restart of the service. So whoever needs one opens one.
-  4. When a guard cannot be put in, the others are, the unit stands as failed with the reason, and the PC starts as usual. The same when the kernel was started without BPF by the option `lsm=`: the kernel would take the guards then and never ask them. The build stops at a kernel that lacks what the guards need.
+  4. When a guard cannot be put in, the others are, the unit stands as failed with the reason, and the PC starts as usual. The same when the kernel was started without BPF by the option `lsm=`: the kernel would take the guards then and never ask them. The build stops at a kernel without BPF's part for this. *Later (E-926, [KI-558](known-issues.md)):* it also stops at a kernel that a single guard does not fit: a hook that is gone or has another number of arguments, or a member of a structure with another name (`image/build/kernel-check.py`). Before that, such a kernel could go through the build.
 - **Rejected alternatives and why:**
   1. `kernel.perf_event_paranoid=3` or higher. Bazzite's kernel does not know the value (4 changed nothing in the small VM): it is a patch of Debian's and Android's.
   2. `net.mptcp.enabled=0`. It holds for one network, and a program that makes a network of its own has it on again (seen in the small VM).
@@ -7149,7 +7155,7 @@ does (2026-12-22)**
   8. The questions about traffic control closed too. Programs without root ask such things to show the network, and the changes are where the flaws are.
 - **Consequences:** profilers (`perf`, `rr`, Tracy's samples) need `sudo` or the file, and inside a container without root only the file helps; Go programs that listen take plain TCP, and `curl --mptcp` fails; DHCP clients, `tcpdump` and `tc` do not work inside containers that have a user namespace of their own, also those that root starts that way (`systemd-nspawn -U`, Incus), and in Protected Gaming Mode podman's own networks (`podman network create`, and so most projects of podman-compose) and Docker without root do not either (podman's seen in a VM). Containers with podman's usual network, Flatpak, Steam and Bluetooth go on. The guards are not measured, and no check of a verifier looks at them. Root can
   take them out.
-- **Evidence:** E-542, [record](../evidence/fixes/kernel-guards/README.md), `tests/test_kernel_guards.py`, `lab/small-kernel-vm.py`, the VM cases `kernel-parts-that-no-game-needs` and `androids-driver-and-programs`.
+- **Evidence:** E-542, E-926, [record](../evidence/fixes/kernel-guards/README.md), [the build's check](../evidence/fixes/names-in-the-base/README.md), `tests/test_kernel_guards.py`, `tests/test_kernel_check.py`, `lab/small-kernel-vm.py`, the VM cases `kernel-parts-that-no-game-needs` and `androids-driver-and-programs`.
 
 ### D-340
 
@@ -7663,7 +7669,7 @@ does (2026-12-22)**
   1. Everything is let in after more failures, or after a longer time. Whoever makes the program fail can wait.
   2. Only HID devices are let in when it fails. That is the program's own work, piece by piece; a second program for it could fail for the same reason.
   3. `tgos-devices-release.service` waits for the unlocking. It would be a second unit that has to be stopped when the first one starts again, and the first one would still be given up.
-- **Price:** while every start fails, what waits comes up to half a minute after an unlocking. When the screen is locked again after that, or was open when the program failed, nothing is held back until a start gets as far as closing the switches, and what was plugged in until then counts as known (UNIT). A program that always fails is started about twice a minute, and `systemctl` shows it as "activating", never as "failed"; the journal has a line for each. When an administrator stops or masks the unit of a locked PC in the pause between two starts, systemd does not run `release`, and what waits goes on waiting, also after the
+- **Price:** while every start fails, what waits comes up to half a minute after an unlocking. When the screen is locked again after that, or was open when the program failed, nothing is held back until a start gets as far as closing the switches, and what was plugged in until then counts as known (UNIT). A program that always fails is started about twice a minute, and `systemctl` shows it as "activating", never as "failed"; the journal has a line for each, and since [D-473](#d-473) `tgos status` and the dashboard say that it is not running. When an administrator stops or masks the unit of a locked PC in the pause between two starts, systemd does not run `release`, and what waits goes on waiting, also after the
   unlocking, until the PC restarts (seen for a stop, UNIT). `sudo /usr/libexec/tgos/tgos-devices-while-locked release` with the screen open lets it in.
 - **Evidence:** E-724, E-608, [record](../evidence/fixes/locked-pc-moments/README.md), `tests/test_devices_while_locked.py`, the end of the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
 
@@ -8048,7 +8054,7 @@ does (2026-12-22)**
   2. They also refuse to be taken out, and refuse a program beside them that could change their answer. (A fourth refuses debugfs: [D-348](#d-348).) They hold until the PC is off. There is no setting that opens them: General Mode is the way out.
   3. The initramfs tries the guard and measures the answer: the start's word is `tgos-posture:v3`, with the field `guard=on` or `guard=off` at its end. `off` fails **PM-2**, which counts, wherever the word is trusted ([D-219](#d-219)'s rule). `on` alone never makes a pass of anything.
   4. If the guard cannot be put in, the start goes on, and the word says so. A PC that does not start is worse than one that says honestly what it lacks.
-  5. The instructions are made in the build from the kernel's own description of its types (`image/build/memory-guard.py`), with the assembler that `tgos-kernel-guards` has. A kernel whose types do not fit stops the build. The loader is a small program in C, because the initramfs has no Python.
+  5. The instructions are made in the build from the kernel's own description of its types (`image/build/memory-guard.py`), with the assembler that `tgos-kernel-guards` has. A kernel whose types do not fit stops the build, and since E-926 one whose `System.map` does not have Yama's list `ptracer_relations` exactly once (`image/build/kernel-check.py`, [KI-558](known-issues.md)). The loader is a small program in C, because the initramfs has no Python.
 - **Rejected alternatives and why:**
   1. `ptrace_scope` 2 or 3. They break Wine (E-029), and root ignores 2.
   2. Protecting only the game. Nothing in Linux says which process is the game: Steam starts a chain of programs, and a cheat would run beside a game that was not recognized. Holding for every process has no such hole, and it costs a debugger its `sudo`.
@@ -9623,7 +9629,7 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9 (E-921). VIRTUAL; **[UNTESTED]** with a real Razer device.
 - **Context:** while the PC is locked, the kernel gives new HID devices the plain driver alone ([D-273](#d-273)). openrazer's program in the base takes Razer's devices away from it and gives them to its own driver, which the kernel refuses then. The device stayed without a driver: a dead keyboard at the lock screen (KI-551).
 - **Decision:**
-  1. `tgos-devices-while-locked` binds a HID device without a driver to `hid-generic` again while the switch is on, up to five times for each device and each locking (the count is lost when the program itself starts again), and says so in the journal. A device that had no driver before the locking stays without one.
+  1. `tgos-devices-while-locked` binds a HID device without a driver to `hid-generic` again while the switch is on, up to five times for each device and each locking (the count is lost when the program itself starts again), and says so in the journal. A device that had no driver before the locking stays without one, also when it leaves and comes back in the same lock, as long as no new keyboard has come before that. What gets the plain driver this way is asked for its own one at the unlocking.
   2. The build changes openrazer's `razer_mount` and the rule for Logitech's wheel G923, so that both leave a new device alone while the switch is on. The second one ran without end at a locked PC. The build stops when a base has other words there, because somebody has to read then what it does with a new keyboard.
 - **Rejected alternatives and why:**
   1. *Let openrazer's drivers in at a locked PC.* Then a device that says it is one of 267 models chooses a driver that few people have read. That is what D-273 closed.
@@ -9632,6 +9638,95 @@ does (2026-12-22)**
   4. *Give the driver back as often as it is taken.* Then such a rule and the program could go on forever. *Only once*, as the first version did, was too little: a second program that takes the keyboard away leaves a PC that nobody can unlock.
 - **Consequences:** no new driver can be reached at a locked PC. After the unlocking the device comes anew, and its own driver has it. This narrows item 6 of D-273: while the switch is on, a HID device that somebody switches off *after* the locking gets the plain driver back too. The program cannot tell that from what openrazer does. Whoever wants a keyboard off for good switches it off while the PC is unlocked, or switches the whole USB device off (its own file `authorized`), which this program never writes.
 - **Evidence:** E-921, [record](../evidence/fixes/razer-while-locked/README.md), `tests/test_devices_while_locked.py`, `tests/test_start_without_warnings.py`.
+
+### D-472
+
+**PM-1 warns when a protected start lacks a kernel parameter of its own version; the drivers of an earlier `module_blacklist=` are refused by `modprobe` (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-922). UNIT; which values the kernel takes, and the part about the drivers, VIRTUAL, in a small VM with the base's kernel, systemd, udev and `modprobe`. It adds to [D-060](#d-060) and [D-243](#d-243).
+- **Context:** four of the 19 parameters in `data/protected-kargs.conf` could be missing and no counted check, and mostly no text, said so ([KI-552](known-issues.md)). PM-1 looked only at the mark `tgos.mode=protected`. The versions up to 0.1.10 never had all of today's parameters, so a comparison
+  with today's list would accuse them wrongly. And the kernel keeps only the last `module_blacklist=` of its line: since D-243 an update puts TGOS's word behind one that a person added, and the driver that they blocked loads again ([KI-553](known-issues.md)).
+- **Decision:**
+  1. **PM-1 warns** when the mark is there and a parameter of that version is missing. It names each one, says that the start is not fully protected, and gives `ujust tgos-restore-parameters`.
+  2. **Each version is asked for its own parameters only.** On the PC they are those in the running version's `/usr/lib/bootc/kargs.d`. A verifier takes the release whose kernel and initrd K-10 found in the TPM's record, and `cmdline.SINCE`, which says with which release a parameter came. Of several releases with the same files the
+     oldest counts. What is compared is the measured command line. Nothing that the PC says about itself is used. If the version is not known, PM-1 says that and does not warn.
+  3. **It is shown and not counted.** The verdict changes only where a check of its own asks for the parameter, as before. Baseline 1 has asked for PM-1 since [D-215](#d-215), so it is not met by such a start.
+  4. **A parameter is there when the kernel takes it.** PM-1 takes each value apart as Linux 7.3.9 does it for that parameter: `efi=`, `module_blacklist=`, `lsm=`, `intel_iommu=` and `amd_iommu=` at a comma, `ima_policy=` at `|` or a space, every other value not at all. A yes or no counts in every spelling that the kernel or systemd takes (`iommu.strict=y`, a bare `module.sig_enforce`), and a sysctl under both of its names, with `.` or with `/`. So `efi=debug,disable_early_pci_dma` is there, and
+     `proc_mem.force_override=ptrace,x`, `efi=disable_early_pci_dma|x`, `ima_policy=critical_data,x` and `module_blacklist=ryzen_smu|x`, which do nothing, are missing. `proc_mem.force_override=never` is stricter than TGOS's `ptrace` and is not called missing. Of `ptrace_scope`, `kptr_restrict`, `dmesg_restrict` and `perf_event_paranoid` the last number on the line counts, because the kernel writes each `sysctl.` word in turn: with
+     `sysctl.kernel.yama.ptrace_scope=0` behind TGOS's `=1` PM-1 names that word and gives the command that removes it (the recipe only adds what is not there). K-6 said nothing about these (the review of all parts together). `ptrace_scope` counts only where the last `lsm=` names `yama`, because without Yama the kernel has no such setting. A later word that takes back another kind is for K-2, K-5, K-6, IO-1 and IO-2.
+  5. **The initramfs keeps a person's blocked drivers blocked.** On a protected start, before udev, `tgos-keep-blacklist` writes the names that only the earlier `module_blacklist=` words have to `/run/modprobe.d`, with `blacklist` (no device brings the driver) and `install NAME /usr/bin/false` (nor does its name or a driver that needs it).
+     TGOS's own word stays as it is, and no boot entry is changed. TGOS's initramfs brings `/usr/bin/false`, which the base's does not have.
+  6. **K-6 asks for something only where something is to be done.** If that file of this start names every one of these drivers and none of them is loaded, K-6 says that TGOS keeps them blocked and that nothing needs to be done. A driver that is part of the kernel itself (`usb_storage`, for example) is named as such, because neither `modprobe` nor the kernel's own list stops it. Without that sign, for TGOS's own `ryzen_smu` behind which another word stands (it is refused because of root, whom
+     `modprobe` does not stop), and at a verifier, which never goes by what the PC says about it, K-6 gives one command: `sudo rpm-ostree kargs --append=module_blacklist=ryzen_smu,NAMES`. It adds a last word with every name and takes nothing away. The kernel then refuses all of them, for root too, in the initramfs and in both modes.
+- **Rejected alternatives and why:**
+  1. Count a missing parameter in the verdict. The verdict stands for Epic's published requirements, and none of them asks for these four.
+  2. Compare every start with today's list. Each start of 0.1.8 to 0.1.10 would lack something that its version never had.
+  3. Let the PC send its list of parameters to the verifier. Root on the PC writes it.
+  4. Put a person's names into TGOS's own word, with a comma, by a program. General mode, the restore recipe, bootc's comparison of two versions and the checks know that word by its exact text. The command of item 6 adds a second word instead and leaves TGOS's alone.
+  5. Change the boot entry in `tgos-update-kargs`. During the update to 0.9 the program of the older version runs, and where bootc makes the entry there is nothing left for that program to do.
+  6. Change the boot entry at the first start. The driver would have loaded already, and the PC would need one more restart.
+  7. Only a text. A person whose PC freezes with that driver may never get to read it.
+  8. Advise `modprobe.blacklist=NAME`, as the first version of this change did. An independent review found that it is weaker than doing nothing: it only keeps a device from bringing the driver, and in the VM `modprobe NAME` and a driver that needs it loaded it again.
+  9. Advise a file in `/etc/modprobe.d`. TGOS's initramfs is part of the image and does not have the PC's `/etc`, so a graphics driver, for example, would load there. K-14 would report the file as a changed setting, and root's `insmod` gets past it.
+- **Consequences:** a new parameter in `data/protected-kargs.conf` needs a line in `cmdline.SINCE`, one with a list for a value also one in `cmdline.LISTS`, one that means yes or no one in `YES_OR_NO`, and a sysctl that can be lowered again one in `LOWERED_AGAIN`; a test fails without the first. `--require-pass PM-1` refuses a start that lacks a parameter, has it with a value that does nothing, or lowers one of those four sysctls again. It does not refuse one on which a later `module_blacklist=` takes
+  `ryzen_smu` away, and neither does baseline 1, which lets K-6 warn: `--require-pass K-6` does. The refusal by `modprobe` is weaker than the kernel's: root can still load the driver with `insmod`. The unit is not there on a PC that builds its own initramfs; K-10 does not pass there anyway, and K-6 gives the command. After that command the kernel refuses `ryzen_smu` in General mode too, so `ryzenadj` has no driver
+  there until the word is removed.
+- **Evidence:** E-922, [record](../evidence/fixes/missing-words/README.md), `tests/test_missing_words.py`, `tests/test_keep_blacklist.py`, `tests/test_dashboard_simple.py`, `tests/test_pin_initrd_scripts.py`, `tests/test_initramfs_contents.py`.
+
+### D-473
+
+**TGOS says when one of its own guards may be off, and never that one is on (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-924). UNIT, with the base's own systemd 262.2. It adds to [D-264](#d-264) and [D-371](#d-371).
+- **Context:** two protections are services that no check reads: `tgos-kernel-guards` closes parts of the kernel to programs without root, and `tgos-devices-while-locked` holds new devices back at the locked PC. When one was masked, failed or hung, only the journal said so ([KI-555](known-issues.md)). PM-2 watches the two services that the verdict rests on, and K-14 counts a masked unit among the changed settings without saying what is off.
+- **Decision:**
+  1. **`tgos status` asks systemd for both services** (`src/tgos/status/guards.py`), with the function and the limit of 10 seconds that PM-2 uses. It is shown like the notes about the TPM and the board: a line in `tgos status`, a note under "Good to know" in the simple view, a card in the Advanced view. No check, verdict or exit code depends on it, and nothing of it goes to a verifier.
+  2. **It speaks only when one may be off:** masked; failed at least once, also while systemd waits for the next try or tries again; or not running although systemd has started the system and no start of the service waits in its queue. A service that was masked while it runs is on until the restart, so nothing is said until then.
+  3. **A service that is only late is not named:** while its start waits in systemd's queue or runs for the first time, and while systemd is still starting the system. A program that hangs is named all the same: systemd gives it up after 30 seconds (the guards of the kernel) or 45 seconds (the other one, the base's default), and from then on it has failed.
+  4. **It never says that a guard is on.** That systemd calls a service active shows that the program ended well or runs, not that the kernel refuses anything. So there is no line then, and the words are "may" in every text.
+  5. **What to do** is one step. A mask is taken back, unless it was on purpose: with `systemctl unmask`, or, where `systemd.mask=` on the kernel's command line set it, by removing that start option, because `systemctl unmask` does nothing there. Otherwise a restart, and a report if it comes back. `tgos-devices-while-locked` starts with the desktop, and the text says so, because on a PC that starts without one a restart changes nothing.
+  6. **Where the services do not exist or systemd gives no answer** (another Linux, an older TGOS, a container), nothing is said; the JSON holds the reason.
+- **Rejected alternatives and why:**
+  1. A check that counts, or a third and fourth unit in PM-2. No requirement of an anti-cheat rests on the two, and the help page names the mask as the way for a PC at whose screen nobody logs in.
+  2. A notice at the login. Whoever masked a service on purpose would be told at every start.
+  3. To name the parts that somebody opened in `/etc/tgos`. They are the administrator's choice, and K-14 names the files.
+  4. To try on the PC whether a program is refused, and to say "on" then. That would be a proof of more, and it needs a trial call for each guard. The lab makes these calls.
+  5. A fixed time after the start of the PC, one minute in the first version. The time at the prompt for a disk's passphrase counts in it, and an independent review found that a PC without a fault then got the warning.
+- **Consequences:** a PC with one of the two masked on purpose keeps the note; the help page says so. A PC that starts without the desktop has the note about the second service, with the reason. The check at the start of the PC belongs to the start itself: it names what is masked or has failed by then. A service that hangs then, or that systemd left out of the start, is named at the next check. While another service hangs and keeps the start from ending, a service that waits for its turn or was left out is not named.
+- **Evidence:** E-924, [record](../evidence/fixes/guards-off/README.md), `tests/test_status_guards.py`.
+
+### D-474
+
+**A YubiKey keeps the USB node and the hidraw nodes that the base gives, by Yubico's vendor number (2026-12-24)**
+
+- **Status:** accepted, for the version after 0.1.10. VIRTUAL with made-up keys; **[UNTESTED]** with a real one.
+- **Decided:** 2026-12-24 (E-925, [KI-556](known-issues.md)).
+- **Context:** [D-075](#d-075) takes the device nodes of keyboards away from the programs of the person at the screen, so that none can read keystrokes or type through them. A YubiKey's interface for one-time codes is a keyboard: it types the codes. Challenge-response, with which KeePassXC opens a database, goes
+  through the same interface: `ykchalresp` and its library use the USB node (`libusb`), `ykman` the hidraw node. The base gives both on purpose (`69-yubikey.rules` marks ten of Yubico's product numbers with `ID_SECURITY_TOKEN`, and systemd's `70-uaccess.rules` gives what has that property). TGOS took both.
+- **What the two nodes give to a hostile program of the same person:**
+  1. *It reads what the key itself types:* one-time codes, and a password stored in a slot. We tried both ways in a VM. At the hidraw node it reads along while the desktop gets the keys too. At the USB node it takes the interface from the kernel's driver and gets a code alone, which is then still unused.
+  2. *It asks the key for answers.* A slot for challenge-response that is set to work without a touch answers any program. That is what the programs above need, and no right on a node can tell them apart.
+  3. *It changes the slots,* where no access code protects them. A changed slot can hold a text of the program's choice, which the key types at the next touch. On keys with a smart-card interface `ykman` writes the slots through `pcscd` too, which the base opens to the person at the screen, so there this is not new
+     (read in `ykman`'s source and the polkit file, not run). The first model of 2008 can be told to type without a touch (`ALLOW_HIDTRIG` in `ykman`'s source, "Yubikey 1 only"), and its USB number is the second model's too. Typing is no new ability for such a program: `/dev/uinput` is open to it for Steam Input.
+  4. *It can keep the key open.* A right on a node counts when a program opens it. A program that has had the USB node open since before another account came to the screen still takes a code that the key types for that account (seen in the VM). Unplugging the key ends it.
+  5. *Nothing of any other keyboard.* The nodes carry only what this one device sends.
+- **Decision:** `72-tgos-input-access.rules` does not take the USB node of a device whose own vendor number is Yubico's (`1050`), nor a hidraw node whose own HID device has that number on USB (`0003:1050:*`). A node still needs the right from a rule of the base. The event node is taken as every keyboard's, and so are, where
+  they declare keys, its hiddev nodes and a hidraw node that does not come over USB.
+  One line gives a tag. The kernel's last event for a new device is `bind`. `69-yubikey.rules` passes it over, so the USB node of a key without a smart-card interface has no tag after it, while the person keeps the right. logind asks for the tag when another account comes to the screen: it passed the node over, and the account before kept it.
+  An independent review found this in the first version. TGOS's file writes `TGOS_YUBIKEY` into the device's own record where the node still has the tag, and the line for `bind` puts the tag back where that stands. (It first asked for the base's `ID_SECURITY_TOKEN`; then it opened a key again that a file of the administrator's had closed, as a second review found. Such a file that is read after TGOS's, `72-zz-close.rules` for example, has to hold for `bind` too, so without a condition on `ACTION`.) So logind closes the node for the account that has left and opens it for the one at the screen. To a device of
+  Yubico's that the base does not know the line gives nothing. Where the record is missing it gives nothing either, and the key has to be plugged in again.
+- **Rejected alternatives and why:**
+  1. *Ask only for the property `ID_SECURITY_TOKEN`, not for the maker.* systemd's `fido_id` gives it to every hidraw node whose own description names FIDO, whoever made the device. A keyboard with such a description would be readable (a planted fault in the tests).
+  2. *Open only the USB node.* KeePassXC and `ykchalresp` would work, `ykman otp` would not. It would protect little: whoever has the USB node can read the codes there.
+  3. *Leave it closed, and write down a rule for those who need it.* The key's owner sees "Access denied" from a program that works on Bazzite, and may be locked out of a password database by an update. What the closed nodes protect is the key's own output, not what the person types.
+  4. *A switch, as for the mainboard's bus ([D-237](#d-237)).* There a wrong write can break the PC, and most PCs with the bus have no use for it. Here only a PC with such a key has the node at all.
+  5. *The base's ten product numbers once more in TGOS's file.* A second list to keep. The base's rule already decides which of Yubico's devices get the right, and the line for `bind` asks what came of it.
+  6. *The vendor number of any device above the node (`ATTRS`).* It would open a keyboard on a hub with that number.
+  7. *At `bind`, the tag for every device of Yubico's with a keyboard interface.* It is shorter by one question, and would open devices that the base's list does not name.
+  8. *Leave the last event as the base has it.* Then a program that an account left running takes the codes that the key types for the next account, as on Bazzite (seen in the VM).
+- **Consequences:** whoever stores a password in a YubiKey should know that programs can read it when the key types it, as on Bazzite. A slot that asks for a touch, and an access code, limit points 2 and 3. On a shared PC, take the key out when somebody else takes over (point 4). A device that claims Yubico's number keeps
+  what a rule of the base gives it, as a YubiKey does; a program cannot make up such a device (`/dev/uhid` is root's), a keyboard with changed firmware can. Security keys of other makers get their FIDO nodes from the base as before. If their interface that types is needed too, the way is a rule of one's own ([linux-annoyances.md](linux-annoyances.md)).
+- **Evidence:** E-925, [record](../evidence/fixes/yubikey-and-tablet-nodes/README.md), `tests/test_input_access.py` (part 7).
 
 ### D-525
 

@@ -29,7 +29,8 @@ from tgos.dashboard import plain, simple as S
 from tgos.dashboard.model import AttestationConfig, Inputs, build_model
 from tgos.dashboard.sources import load_games
 from tgos.eventlog import tcg, uefi
-from tgos.policy import checks as C, measured
+from tgos.policy import checks as C, cmdline as kcmd, measured
+from tgos.status import guards
 
 REPO = Path(__file__).resolve().parents[1]
 FIX = Path(__file__).parent / "fixtures"
@@ -93,6 +94,10 @@ CASES = {
     "an unsigned driver, and no security chip": lambda: WG.status_by_tgos(tpm_present=False, tpm_version=None, tainted=1 << 13),
     "one check gave no answer": lambda: changed(pc(), "K-5", status="unknown", remediation=""),
     "warnings about the hardware": lambda: pc() | HARDWARE,
+    "protection settings were lost": lambda: changed(pc(), "PM-1", status="warn", remediation=C._restore(kcmd.parse("tgos.mode=protected"), "no_mark", LOST), evidence={"mode": "protected", "missing": LOST}),
+    "a second list of blocked drivers": lambda: line(STOCK_ARGV + ["module_blacklist=nouveau"] + PROTECTED),
+    "a second list of blocked drivers, which TGOS keeps blocked": lambda: changed(line(STOCK_ARGV + ["module_blacklist=nouveau"] + PROTECTED), "K-6", remediation=C.KEPT_BLOCKED,
+                                                                                  evidence={"unread_blacklist": ["nouveau"], "kept_blocked": True}),
     "the record doesn't match the security chip": lambda: pc(context={"log_bound": False, "log_detail": "Event log replay mismatch in PCR [4]"}),
     "General mode, and the record does not match": lambda: pc("tgos-0.1.8-general", context={"log_bound": False}),
     "the record was changed after the start": lambda: pc(context={"boot_seal": "mismatch"}),
@@ -103,6 +108,7 @@ CASES = {
         "not_well_known": ["CN=My driver key", "CN=Another key"], "not_well_known_count": 2}),
     "more keys were added than TGOS reads": lambda: pc(context=WG.key_list(minimal_entries(uefi.MAX_SIGNATURE_ENTRIES + 1))),
 }
+LOST = ["proc_mem.force_override=ptrace", "module_blacklist=ryzen_smu"]                               # two that no check asks for (KI-552)
 IN_TECHNICAL_WORDS = ("one check gave no answer", "more keys were added than TGOS reads")          # there the page has no plain words for all of it, and says so
 
 
@@ -147,7 +153,7 @@ def everything(v: S.SimpleView) -> str:
     return "\n".join([v.title, v.text, v.virtual, v.old, *(f"{x.title}\n{x.said}" for x in v.attention + v.parts + v.notes), *(f"{a} {b}" for a, b in v.help)])
 
 
-PROGRAMS = re.compile(r"ujust [a-z-]+[a-z]|rpm-ostree kargs --delete=[^;,` <]+|rpm-ostree initramfs(?:-etc --untrack-all| --disable)|systemctl unmask [^;)`]+|mokutil --[a-z-]+[a-z]|bootupctl [a-z]+|"
+PROGRAMS = re.compile(r"ujust [a-z-]+[a-z]|rpm-ostree kargs --delete=[^;,` <]+|rpm-ostree kargs --append=[\w=,]*\w|rpm-ostree initramfs(?:-etc --untrack-all| --disable)|systemctl unmask [^;)`]+|mokutil --[a-z-]+[a-z]|bootupctl [a-z]+|"
                       r"fwupdmgr [a-z]+|--delete=|tgos status --json")
 
 
@@ -200,15 +206,15 @@ def hides_nothing(m) -> S.SimpleView:
     folded = [int(x.title.split()[0]) for x in v.notes if x.title.endswith(" more checks gave no answer")]
     assert folded == ([len(quiet)] if len(quiet) > 1 else []), (folded, quiet)
     for r in by.values():
-        if r.shown in ("fail", "warn", "unknown") and r.id not in {*wrong, *taken_back, *(quiet if folded else ()), "PM-1"} and not (r.id in ("VIRT-1", "TPM-1") and (m.platform.is_virtual or verdict.virtual or verdict.state == "met_on_virtual_tpm")):
+        if r.shown in ("fail", "warn", "unknown") and r.id not in {*wrong, *taken_back, *(quiet if folded else ()), *(() if r.evidence.get("missing") else ("PM-1",))} and not (r.id in ("VIRT-1", "TPM-1") and (m.platform.is_virtual or verdict.virtual or verdict.state == "met_on_virtual_tpm")):
             x = lines.get(r.id) or noted.get(r.id)
             assert x is not None and x.look == r.shown, (r.id, r.shown, x)
             assert x.said, r.id
             if (r.id, r.status) not in S.CHECKS and not r.plain and not r.remediation:
                 assert r.detail in x.said, r.id
     told = "\n".join(f"{x.title}\n{x.text}" for x in v.notes)
-    for view in (m.tpm, m.board, m.secure_boot_certs):
-        for n in view.notes:
+    for found in (m.guards, m.tpm.notes, m.board.notes, m.secure_boot_certs.notes):
+        for n in found:
             if n["level"] == "warn":
                 assert (S.NOTES[n["id"]][0] if n["id"] in S.NOTES else n["text"]) in told, n["id"]
     said = "\n".join(x.title + "\n" + x.said for x in v.attention)
@@ -556,6 +562,7 @@ def test_every_warning_about_the_hardware_has_plain_words():
     names = ("tpminfo", "tpmrefcode", "boardinfo", "sbcerts", "ekroca")
     source = "\n".join((REPO / f"src/tgos/status/{n}.py").read_text() for n in names)
     warned = set(re.findall(r"(?:Note|return )\(\s*\"([A-Z0-9-]+)\",\s*\"warn\"", source))
+    warned |= {i + masked for i, *_ in guards.GUARDS.values() for masked in ("", "-MASKED", "-MASKED-AT-START")}
     assert warned == set(S.NOTES) and {"TPM-REF-CODE", "TPM-REF-CODE-ME", "TPM-REF-CODE-CHIP"} < warned and len(warned) > 12
     for i, (title, text, do) in S.NOTES.items():
         x = S._known((title, text, do), "warn")

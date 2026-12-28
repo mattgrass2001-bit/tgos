@@ -1,0 +1,56 @@
+== the page before this change (ae80e48f)
+1280x800, Secure Boot is off: the text needs 1050 px; 'Restart now' ends at 1754
+  a click on 'Restart now': not possible, it is below the edge of the screen
+1366x768, Secure Boot is off: the text needs 911 px; 'Restart now' ends at 1680
+  a click on 'Restart now': not possible, it is below the edge of the screen
+== the page now
+1280x800, Secure Boot is off: the text needs 1050 px; 'Restart now' ends at 788
+  the page has a place of 664 px, and its bar is shown
+  Page Down: 386 of 386
+  End: 386 of 386
+  Home: 0 of 386
+  the wheel, eight steps: 386 of 386; the last line ends at 748, the page's place at 748
+  a click on 'Restart now': the page leaves
+1366x768, Secure Boot is off: the text needs 971 px; 'Restart now' ends at 756
+  the page has a place of 632 px, and its bar is shown
+  Page Down: 339 of 339
+  End: 339 of 339
+  Home: 0 of 339
+  the wheel, eight steps: 339 of 339; the last line ends at 716, the page's place at 716
+  a click on 'Restart now': the page leaves
+== now, other sizes and the other page
+1024x768, Secure Boot is off: the text needs 891 px; 'Restart now' ends at 756
+  the page has a place of 632 px, and its bar is shown
+  Page Down: 259 of 259
+  End: 259 of 259
+  Home: 0 of 259
+  the wheel, eight steps: 259 of 259; the last line ends at 716, the page's place at 716
+  a click on 'Restart now': the page leaves
+1920x1080, Secure Boot is off: the text needs 1368 px; 'Restart now' ends at 1068
+  the page has a place of 944 px, and its bar is shown
+  Page Down: 424 of 424
+  End: 424 of 424
+  Home: 0 of 424
+  the wheel, eight steps: 424 of 424; the last line ends at 1028, the page's place at 1028
+  a click on 'Restart now': the page leaves
+1280x800, the question about the key: the text needs 661 px; 'Restart now' ends at 788
+  the page has a place of 664 px, and its bar is not shown
+  Page Down: 0 of 0
+  End: 0 of 0
+  Home: 0 of 0
+  the wheel, eight steps: 0 of 0; the last line ends at 748, the page's place at 748
+  a click on 'Restart now': the page leaves
+1366x768, the question about the key: the text needs 629 px; 'Restart now' ends at 756
+  the page has a place of 632 px, and its bar is not shown
+  Page Down: 0 of 0
+  End: 0 of 0
+  Home: 0 of 0
+  the wheel, eight steps: 0 of 0; the last line ends at 716, the page's place at 716
+  a click on 'Restart now': the page leaves
+1024x768, the question about the key: the text needs 543 px; 'Restart now' ends at 756
+  the page has a place of 632 px, and its bar is not shown
+  Page Down: 0 of 0
+  End: 0 of 0
+  Home: 0 of 0
+  the wheel, eight steps: 0 of 0; the last line ends at 716, the page's place at 716
+  a click on 'Restart now': the page leaves

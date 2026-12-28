@@ -986,6 +986,19 @@ build. These of its findings need a person, because the build passes with them (
 - `flaws.txt`, the published flaws of both kernels by the kernel project's CVE records: how many the new kernel repairs, which it still has, which came with it, and in which part of the kernel each one sits
   (E-541). Begin with the group "programs", and with parts that a program without root can make the kernel load. A module that few people need can be closed ([D-221](decisions.md#d-221)).
 
+The build also stops when a kernel guard does not fit the new kernel, when the kernel no longer has Yama's list or a parameter of Protected Gaming Mode (`image/build/kernel-check.py`, [KI-558](known-issues.md)), and when systemd's logind or KDE's lock screen no longer has a name that
+`tgos-screen-open` reads ([KI-559](known-issues.md)). `kernel-check.py` writes into the build's log what it saw of each parameter:
+
+- The names of `lockdown`, `module.sig_enforce`, `intel_iommu`, `amd_iommu`, `iommu.passthrough`, `iommu.strict`, `efi`, `lsm`, `proc_mem.force_override`, `ima_policy` and `module_blacklist`, as the kernel registers them.
+- The words `integrity`, `on` (of `intel_iommu`), `force_isolation`, `ptrace` and `critical_data`, where the code behind the parameter names them. A kernel that is compiled in another way can stop the build here although the word still works: read that function first.
+- `disable_early_pci_dma` only as a text in the kernel's file. `no_disable_early_pci_dma` is enough for that.
+- Of the six settings `sysctl.*` only the last part of the name (`ptrace_scope`), not the folder.
+- Not looked for: values that are numbers, the list of `lsm=`, the module of `module_blacklist=`, and `systemd.import_credentials=no`, which systemd reads.
+
+Whether the new kernel takes the guards, and whether a locked PC is still seen as locked, shows in a VM: before the new base is on `dev`, run the cases `kernel-parts-that-no-game-needs`, `memory-of-games` and `a-usb-device-waits-until-the-pc-is-unlocked` with its image
+(`NAME on-this-build CASE...`, [the lab there](#the-lab-on-githubs-machines)). These cases do not show what a parameter does. `lab/image-validate.sh` prints the running system's `lockdown`, `module.sig_enforce`, `ptrace_scope`,
+`kptr_restrict` and the types of the IOMMU groups.
+
 The same for any unpacked base, and for a question between two releases, such as how much a waiting kernel update would repair, without a comparison:
 
 ```
@@ -1014,7 +1027,7 @@ For a published flaw with which a program without root can become root or change
 2. `python3 -I tools/new-base.py VERSION`, and the version raised ([above](#the-image-and-the-isos)).
 3. The two bases compared and the kernel swept on GitHub's machines (the lines that the step prints; about 35 minutes with four machines). Every finding is read, and the kernel's change log. A finding that needs more than a line in a list means a version of the usual kind.
 4. The unit tests, and TGOS's own initramfs in the list ([Publishing a version](#publishing-a-version)).
-5. The release run (two and a half to three and a half hours [on GitHub's machines](#the-release-run-on-githubs-machines)), and beside it the VM cases that a kernel can break: `kernel-parts-that-no-game-needs`, `androids-driver-and-programs` and `networks-that-people-use`, where the version has them.
+5. The release run (two and a half to three and a half hours [on GitHub's machines](#the-release-run-on-githubs-machines)), and beside it the VM cases that a kernel, or the systemd and KDE that come with it, can break: `kernel-parts-that-no-game-needs`, `memory-of-games`, `androids-driver-and-programs`, `networks-that-people-use` and `a-usb-device-waits-until-the-pc-is-unlocked`, where the version has them.
 6. Published and tried on one PC before `stable` moves, as every version ([D-140](decisions.md#d-140)).
 
 The change of the base goes to `dev` as well, in a pull request of its own, unless `dev` has it already.

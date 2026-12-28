@@ -154,7 +154,7 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ Secure Boot is off or not set up (SB-1)
-      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
   ? 2 more checks have no proof yet
       That's because with Secure Boot off nothing can prove them. Fix that first, then check again. The Advanced view names them.
 
@@ -198,7 +198,7 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ Secure Boot is off or not set up (SB-1)
-      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
   ✘ Devices could read the PC's memory freely (IO-1)
       What to do: If this PC also has Windows, get its BitLocker recovery key first here too, and keep an encrypted disk's passphrase ready. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   ? 2 more checks have no proof yet
@@ -244,7 +244,7 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ Secure Boot is off or not set up (SB-1)
-      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
   ✘ No working TPM 2.0 security chip was found (TPM-1)
       What to do: If this PC also has Windows, get its BitLocker recovery key first here too, and keep an encrypted disk's passphrase ready. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
   ✘ Devices could read the PC's memory freely (IO-1)
@@ -914,6 +914,116 @@ Good to know
       There's nothing for you to do. The Advanced view names them.
   - Security fixes of the kernel (K-15)
       Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
+```
+
+## Protection settings were lost
+
+The Advanced view says: MET.
+
+```
+✔ This PC meets the security requirements
+It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher.
+Last checked 20 s ago.
+
+How to do it
+  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+
+What was checked
+  ✔ Secure Boot
+      It's on, and this PC booted using only properly signed software.
+  ✔ Security chip (TPM)
+      It's working, and it recorded how this PC started.
+  ✔ The system's core (kernel)
+      It's signed and locked against changes.
+  ✔ Memory protection
+      It's on, so devices can't freely read the PC's memory.
+  ! Protected Gaming Mode
+      It's on. But 2 protection settings are missing. There's a note about it on this page.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! 2 protection settings are missing (PM-1)
+      Protected Gaming Mode is on, but this start lacks: the lock on the memory of running programs (proc_mem.force_override=ptrace); the block on a driver that can change the processor's settings (module_blacklist=ryzen_smu).
+      What to do: The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Terminal, run `ujust tgos-restore-parameters`. Then restart.
+  ? 3 more checks gave no answer
+      There's nothing for you to do. The Advanced view names them.
+  - Security fixes of the kernel (K-15)
+      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
+```
+
+## A second list of blocked drivers
+
+The Advanced view says: MET.
+
+```
+✔ This PC meets the security requirements
+It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher.
+Last checked 20 s ago.
+
+How to do it
+  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+
+What was checked
+  ✔ Secure Boot
+      It's on, and this PC booted using only properly signed software.
+  ✔ Security chip (TPM)
+      It's working, and it recorded how this PC started.
+  ! The system's core (kernel)
+      It's signed and locked against changes. There's a note about it on this page.
+  ✔ Memory protection
+      It's on, so devices can't freely read the PC's memory.
+  ✔ Protected Gaming Mode
+      It's on.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Two start options block drivers, and only the last one counts (K-6)
+      So the kernel (the core of the system) doesn't block: nouveau.
+      What to do: In Terminal, run `sudo rpm-ostree kargs --append=module_blacklist=ryzen_smu,nouveau`. Then restart.
+  ? Security fixes of the kernel (K-15)
+      TGOS can't say whether this kernel has every published security fix. What to do: install TGOS updates when they come out.
+  ? 3 more checks gave no answer
+      There's nothing for you to do. The Advanced view names them.
+```
+
+## A second list of blocked drivers, which TGOS keeps blocked
+
+The Advanced view says: MET.
+
+```
+✔ This PC meets the security requirements
+It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher.
+Last checked 20 s ago.
+
+What was checked
+  ✔ Secure Boot
+      It's on, and this PC booted using only properly signed software.
+  ✔ Security chip (TPM)
+      It's working, and it recorded how this PC started.
+  ! The system's core (kernel)
+      It's signed and locked against changes. There's a note about it on this page.
+  ✔ Memory protection
+      It's on, so devices can't freely read the PC's memory.
+  ✔ Protected Gaming Mode
+      It's on.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Two start options block drivers (K-6)
+      The kernel (the core of the system) reads only the last one, so TGOS blocks these itself: nouveau. You don't need to do anything about them.
+  ? Security fixes of the kernel (K-15)
+      TGOS can't say whether this kernel has every published security fix. What to do: install TGOS updates when they come out.
+  ? 3 more checks gave no answer
+      There's nothing for you to do. The Advanced view names them.
 ```
 
 ## The record doesn't match the security chip

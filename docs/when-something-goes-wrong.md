@@ -242,8 +242,10 @@ The three usual causes of a check that is not met:
 2. **A firmware update switched something off:** Secure Boot, the TPM (the PC's security chip) or the IOMMU (VT-d or AMD-Vi).
    Switch it on again in the firmware setup (BIOS). **If Windows is on this PC, first get its BitLocker recovery key**, usually at
    <https://aka.ms/myrecoverykey>, and have an encrypted disk's passphrase ready. How to get in: [What the PC needs](install-and-recovery.md#1-what-the-pc-needs).
+   Until Secure Boot is on, Protected Gaming Mode does not load some drivers, such as NVIDIA's and those of the Xbox wireless adapter
+   and some steering wheels. General mode does.
 3. **A kernel parameter** (start option) was added or removed, for example by a tuning guide. Do what the dashboard says. If it
-   says a parameter was lost, run `ujust tgos-restore-parameters` and restart.
+   says that a protection setting is missing or was lost, run `ujust tgos-restore-parameters` and restart.
 
 Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
 
@@ -274,12 +276,13 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A firewall script of your own: iptables says that a match or target is missing in the kernel, or nft says "Could not process rule: No such file or directory". Until it is solved, none of the script's rules may be in force | the same, in `/usr/lib/modprobe.d/tgos-closed-firewall.conf`; an empty file of that name in `/etc/modprobe.d` opens all of these parts |
 | Virtual CD drives (CDEmu) | `sudo touch /etc/modprobe.d/tgos-closed-virtual-drives.conf` |
 | OpenRGB does not find your memory modules or your mainboard | `ujust tgos-mainboard-bus on` (every program can then write to these parts; `off` takes it back) |
+| OpenTabletDriver does not find your tablet | from version 0.9 on, `ujust opentabletdriver install`, also when it is installed already; then restart |
 | A disk or stick with a rare file system (NILFS2, HFS of old Macs, Minix, UFS, Amiga, BeOS, OCFS2, GFS2): "unknown filesystem type" | `sudo modprobe nilfs2` (or `hfs`, `minix`, `ufs`, `affs`, `befs`, `ocfs2`, `gfs2`) until the next restart, or `sudo touch /etc/modprobe.d/tgos-closed-file-systems.conf` for good. If such a disk has a line in `/etc/fstab`, make that file before the update, or the PC may not start with the new version and goes back to the old one |
 | An uncommon queue or filter for network traffic (`tc`) | the same, in `/usr/lib/modprobe.d/tgos-closed-traffic-control.conf` |
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
 | A virtual machine that you start without root says that it may not open `/dev/vhost-net` or `/dev/vhost-vsock`, or has a slow network over a bridge, from version 0.9 on (GNOME Boxes and quickemu use neither as they come) | `grep -q '^kvm:' /etc/group \|\| grep '^kvm:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG kvm $USER`, then restart. To take it back: `sudo gpasswd -d $USER kvm` and a restart |
 | A program for AI does not find the PC's AI processor (NPU), or says "permission denied" about `/dev/accel/accel0`, from version 0.9 on | `grep -q '^render:' /etc/group \|\| grep '^render:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG render $USER`, then restart. A container of Podman also needs `--group-add keep-groups`. To take it back: `sudo gpasswd -d $USER render` and a restart. **[UNTESTED]** |
-| A USB or Thunderbolt device or an SD card that you plug in while the PC is locked does nothing, from version 0.9 on | unlock the PC, and it works. Keyboards and mice work at once; if a new one does not, wait half a minute, or restart the PC with it plugged in. After the unlocking a message names a new device that can type: pull it out if you do not know it. For a PC at whose screen nobody logs in: `sudo systemctl mask --now tgos-devices-while-locked.service` |
+| A USB or Thunderbolt device or an SD card that you plug in while the PC is locked does nothing, from version 0.9 on | unlock the PC, and it works. Keyboards and mice work at once; if a new one does not, wait half a minute, or restart the PC with it plugged in. After the unlocking a message names a new device that can type: pull it out if you do not know it. For a PC at whose screen nobody logs in: `sudo systemctl mask --now tgos-devices-while-locked.service`. The dashboard then has a note that new devices may not wait |
 | A program says "Address family not supported" for a "vsock" socket, or `ss --vsock` shows nothing, from version 0.9 on | `sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf`, then `printf '%s\n' vsock_loopback vsock_diag \| sudo tee /etc/modules-load.d/vsock.conf`, then restart |
 | `machinectl`, `importctl`, `portablectl`, `updatectl`, `storagectl` or `ssh .host` says "Permission denied" or "Access denied", from version 0.9 on | put `sudo` before it |
 | A profiler (`perf`, `rr`, Tracy) says "Permission denied" or "Operation not permitted", from version 0.9 on | put `sudo` before it; inside a container that you start without root (Distrobox, podman) that does not help: `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-perf` |

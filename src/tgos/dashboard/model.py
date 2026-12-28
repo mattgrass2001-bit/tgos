@@ -230,6 +230,8 @@ MODE_LABEL = {
 MODE_EXPLANATION = {
     "protected": "The measured kernel command line carries tgos.mode=protected: this boot used the Protected Gaming "
                  "Mode entry (lockdown, kexec off, IOMMU strict, module signatures enforced).",
+    "protected, not whole": "The measured kernel command line carries tgos.mode=protected: this boot used the Protected Gaming "
+                            "Mode entry, but the entry has lost some of the kernel parameters of its version, so it is not fully protected.",
     "general": "The measured kernel command line carries tgos.mode=general: developer boot without the protected "
                "kernel parameters. Protected games will refuse this configuration.",
     "unmarked": "The measured kernel command line has no tgos.mode marker: this is not a TGOS Protected Gaming Mode boot.",
@@ -259,6 +261,7 @@ TPM_NOTE = ("Read by tgos status (the TPM's maker and firmware version, the proc
 BOARD_NOTE = ("Read from the firmware by tgos status (the board's maker and model, the BIOS's version and date) and shown for "
               "information: no check and no verdict depends on it. A note about the pre-boot DMA "
               "flaw goes by the makers' lists of chipsets and the BIOS's date.")
+GUARDS_NOTE = "Asked of systemd by `tgos status` and shown for information: no check and no verdict depends on it."
 SB_CERTS_NOTE = ("Read from the firmware's KEK, db and dbx by tgos status and shown for information: no check and no verdict depends on "
                  "it. A certificate counts when its bytes are exactly Microsoft's, a revocation in dbx when its hash is on Microsoft's list "
                  "(the ones that Microsoft's list marks optional are counted apart and never warned about); other entries are counted, never "
@@ -583,6 +586,7 @@ class DashboardModel:
     tpm: TpmView = field(default_factory=TpmView)
     board: BoardView = field(default_factory=BoardView)
     secure_boot_certs: SbCertsView = field(default_factory=SbCertsView)
+    guards: list[dict] = field(default_factory=list)       # the notes of tgos.status.guards (D-473): only about what may be off
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -840,6 +844,8 @@ def build_mode(by: dict[str, CheckRow]) -> ModeView:
     if raw is None:
         m = re.search(r"tgos\.mode=(\S*?)\.?\s*$", pm.detail)
         raw = m.group(1) if m else None
+    if pm.status == "warn" and raw == "protected" and pm.evidence.get("missing"):              # on, without all of its parameters (KI-552)
+        return ModeView("protected", MODE_LABEL["protected"], pm.status, pm.detail, MODE_EXPLANATION["protected, not whole"])
     if pm.status == "pass":
         current = "protected"
     elif raw in (None, "", "None"):
@@ -1461,7 +1467,7 @@ def build_tpm(status: dict | None) -> TpmView:
 
 
 def _notes(raw: dict) -> list[dict]:
-    """The notes of a `tpm`, `board` or `secure_boot_certs` block, each field checked."""
+    """The notes of a `tpm`, `board`, `secure_boot_certs` or `guards` block, each field checked."""
     notes = []
     for n in raw.get("notes") if isinstance(raw.get("notes"), list) else []:
         if isinstance(n, dict) and n.get("level") in ("warn", "info") and isinstance(n.get("text"), str):
@@ -1513,6 +1519,12 @@ def build_secure_boot_certs(status: dict | None) -> SbCertsView:
     text = raw.get("text") if isinstance(raw.get("text"), str) else ""
     return SbCertsView(True, "warn" if any(n["level"] == "warn" for n in notes) else "info",
                        _short_text(text or "Secure Boot certificates"), lines, notes)
+
+
+def build_guards(status: dict | None) -> list[dict]:
+    """The notes of the `guards` block of `tgos status --json`; a missing or odd block has none."""
+    raw = status.get("guards") if isinstance(status, dict) else None
+    return _notes(raw) if isinstance(raw, dict) else []
 
 
 def _sb_dbx_line(raw: dict) -> str:
@@ -1605,4 +1617,4 @@ def build_model(inp: Inputs) -> DashboardModel:
         format=MODEL_FORMAT, generated_at=now, source=source, platform=platform, verdict=verdict, mode=mode,
         summary=summary, groups=build_groups(rows), problems=build_problems(rows), attestation=att, games=games,
         actions=build_actions(inp, mode), notices=notices, legend=legend(gating), tpm=build_tpm(status),
-        board=build_board(status), secure_boot_certs=build_secure_boot_certs(status))
+        board=build_board(status), secure_boot_certs=build_secure_boot_certs(status), guards=build_guards(status))

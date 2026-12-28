@@ -1,0 +1,14 @@
+FAILED tests/test_input_access.py::test_a_yubikey_keeps_the_nodes_for_challenge_response_and_not_its_event_node[0010-:030101:]
+FAILED tests/test_input_access.py::test_a_yubikey_keeps_the_nodes_for_challenge_response_and_not_its_event_node[0403-:030101:030000:]
+FAILED tests/test_input_access.py::test_a_yubikey_keeps_the_nodes_for_challenge_response_and_not_its_event_node[0407-:030101:030000:0b0000:]
+FAILED tests/test_input_access.py::test_opentabletdrivers_rules_come_after_the_file_that_takes_the_usb_node
+FAILED tests/test_input_access.py::test_the_build_stops_at_another_recipe_for_opentabletdriver[/70-open-/70-Open]
+FAILED tests/test_input_access.py::test_the_build_stops_at_another_recipe_for_opentabletdriver[71--75-]
+FAILED tests/test_input_access.py::test_the_build_stops_at_another_recipe_for_opentabletdriver[echo "Removed"-cd /etc/udev/rules.d && sudo mv 72-zz-opentabletdriver.rules 71-otd.rules]
+FAILED tests/test_input_access.py::test_the_build_stops_at_another_recipe_for_opentabletdriver[echo "Removed"-sudo rm -f /etc/udev/rules.d/70-uinput.rules]
+FAILED tests/test_input_access.py::test_the_build_stops_at_another_recipe_for_opentabletdriver[opentabletdriver ACTION-tablets ACTION]
+FAILED tests/test_input_access.py::test_the_build_stops_at_another_recipe_for_opentabletdriver[sudo cp-sudo install -m 644]
+FAILED tests/test_input_access.py::test_the_build_stops_at_another_recipe_for_opentabletdriver[sudo rm-sudo unlink]
+FAILED tests/test_input_access.py::test_the_build_stops_at_another_recipe_for_opentabletdriver[{{ ACTION }}-{{ ACTION]
+FAILED tests/test_input_access.py::test_the_rule_is_read_after_the_base_and_before_the_helper
+13 failed, 208 passed

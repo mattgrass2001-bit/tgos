@@ -15,7 +15,7 @@ from pathlib import Path
 from .. import games as _games
 from .. import whygame
 from ..policy import measured
-from ..policy.checks import BITLOCKER_NOTE, IMA_NEEDED, REMEDIATION, SB5_NO_UEFI_CA_2023, STATE_NOT_IN_EFFECT
+from ..policy.checks import BITLOCKER_NOTE, IMA_NEEDED, KEPT_BESIDE, KEPT_BLOCKED, PART_OF_THE_KERNEL, REMEDIATION, REMOVE_OTHERS, SB5_NO_UEFI_CA_2023, STATE_NOT_IN_EFFECT
 from ..status import accounts
 from . import plain
 from .model import CheckRow, DashboardModel, SourceView, fmt_age, not_green
@@ -113,7 +113,8 @@ SENTENCES = {
     REMEDIATION["unsigned_module"]: "Find out which driver was loaded without a valid signature: think about what you installed lately that comes with its own driver. In Terminal, "
                                     "`grep -l E /sys/module/*/taint` names such a driver while it's loaded. Remove it, or the program that loads it. Then restart.",
     REMEDIATION["secureboot"]: "In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with "
-                               "Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.",
+                               "Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load "
+                               "some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.",
     REMEDIATION["pk_test_key"]: "The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot "
                                 "keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.",
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.",
@@ -129,6 +130,10 @@ SENTENCES = {
                         "If this PC's disk is encrypted, have its passphrase ready first: the next start may ask for it. "
                         f"The guide shows how to find the right file, and what to do on the blue screen: {GUIDE}#73-removing-an-extra-secure-boot-key-sb-3",
     REMEDIATION["mok_unread"]: f"{START_AGAIN} {REPORT} {PRINTED} Don't delete a key because of this.",
+    KEPT_BLOCKED: "",                                             # the note itself says so
+    PART_OF_THE_KERNEL: "",                                       # the same
+    KEPT_BESIDE: "",
+    REMOVE_OTHERS.strip(): "Another start option was added too, and the Advanced view names it. If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. Then restart.",
     REMEDIATION["bpf"]: "Use TGOS's own kernel. If you added the start option lsm= yourself, remove it.",
     REMEDIATION["measured"]: START_FILES,
     REMEDIATION["tamper"]: AFTER,
@@ -189,6 +194,8 @@ PATTERNS = tuple((re.compile(p, re.S), to) for p, to in (
     (r"Remove [^\n:]+? from the default boot entry: (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\.", None),
     (r"Remove [^\n:]+? from TGOS's boot entries: (?P<cmd>sudo rpm-ostree kargs [^\n]+?) \(spelled as 'rpm-ostree kargs' lists it\), then reboot\. TGOS never sets these parameters and "
      r"the protected entry needs none of them\.", None),
+    (r"The kernel reads only the last list of blocked drivers\. Add one that names them all: (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\.",
+     "In Terminal, run `{cmd}`. Then restart."),
     (r"The parameter [^\n]+? needs quotes, and a protected start must not have any: [^\n]+? Remove it with (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\. What it was for, such as "
      r"a laptop workaround, then does not work in Protected Gaming Mode\.",
      "A start option with quotation marks was added to TGOS, and Protected Gaming Mode doesn't allow those. In Terminal, run `{cmd}`. Then restart. If you needed the option to make something work on this PC, that "
@@ -272,8 +279,19 @@ CHECKS = {
 }
 REF_CODE = ("The security chip is missing a security fix", "Two flaws in the chip's software came out in August 2026. Someone with administrator rights on this PC could make the chip "
             "vouch for a key that's not in it, so an anti-cheat may turn this PC away.")
-# The warnings about the TPM, the board and its certificates, by the id of the note (tpminfo, ekroca, boardinfo, sbcerts).
+KERNEL_GUARDS = ("Programs may reach parts of the system that TGOS closes", "TGOS keeps parts of the kernel (the core of the system) that no game needs away from ordinary programs.")
+LOCKED_PC = ("New devices may not wait while the PC is locked", "When the PC is locked, TGOS holds back most of what someone plugs in, until you unlock it.")
+SWITCHED_OFF = "If you did that on purpose, nothing. If not, run `sudo {}.service` in Terminal, then restart."
+LIMITS = {f"sysctl.kernel.{n}" for n in ("yama.ptrace_scope", "unprivileged_bpf_disabled", "perf_event_paranoid", "kptr_restrict", "dmesg_restrict")}     # the settings of Protected Gaming Mode that K-9 reads
+UNMASK, OPTION_AWAY = "systemctl unmask ", "rpm-ostree kargs --delete-if-present=systemd.mask="
+# The warnings about TGOS's own guards, the TPM, the board and its certificates, by the id of the note (guards, tpminfo, ekroca, boardinfo, sbcerts).
 NOTES = {
+    "KERNEL-GUARDS": (KERNEL_GUARDS[0], f"{KERNEL_GUARDS[1]} Right now, some of that may not work.", f"{START_AGAIN} {REPORT}"),
+    "KERNEL-GUARDS-MASKED": (KERNEL_GUARDS[0], f"{KERNEL_GUARDS[1]} Someone switched that off on this PC.", SWITCHED_OFF.format(UNMASK + "tgos-kernel-guards")),
+    "KERNEL-GUARDS-MASKED-AT-START": (KERNEL_GUARDS[0], f"{KERNEL_GUARDS[1]} Something switched that off for this start of the PC.", SWITCHED_OFF.format(OPTION_AWAY + "tgos-kernel-guards")),
+    "LOCKED-PC": (LOCKED_PC[0], f"{LOCKED_PC[1]} Right now, that may not work.", f"Restart the PC normally, into the desktop. {REPORT}"),
+    "LOCKED-PC-MASKED": (LOCKED_PC[0], f"{LOCKED_PC[1]} Someone switched that off on this PC.", SWITCHED_OFF.format(UNMASK + "tgos-devices-while-locked")),
+    "LOCKED-PC-MASKED-AT-START": (LOCKED_PC[0], f"{LOCKED_PC[1]} Something switched that off for this start of the PC.", SWITCHED_OFF.format(OPTION_AWAY + "tgos-devices-while-locked")),
     "SOFTWARE-TPM": ("The security chip looks like a software one", "It names a maker (IBM) whose code imitated chips use. That's a sign of a virtual machine, so TGOS doesn't count "
                      "it as a real chip.", ""),
     "AMD-FTPM-ATTEST": ("The security chip's firmware has a known problem", "On Windows it can fail when a game checks it, and the game may then turn off features such as ranked play.", NEWEST_BIOS),
@@ -551,6 +569,8 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             out.append(Item("unknown", title, "It couldn't be checked: see above."))
         elif not any(i in c.passed for i in ids):
             out.append(Item("n/a", title, "This kind of PC doesn't need it."))
+        elif ids == ("PM-2",) and (missing := lacks(by)):
+            out.append(Item("warn", title, f"{then}{good} But {'a protection setting is' if len(missing) == 1 else f'{len(missing)} protection settings are'} missing. There's a note about it on this page."))
         elif any(i in c.warned for i in ids):
             virtual = "TPM-1" in ids and c.virtual
             out.append(Item("warn", title, f"{c.vm}." if virtual and c.by_signs else
@@ -558,6 +578,17 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
         else:
             out.append(Item(not_green("pass", m.source.stale), title, then + good))
     return out
+
+
+def lacks(by: dict[str, CheckRow]) -> list[str]:
+    """The kernel parameters that this start in Protected Gaming Mode lacks although its version has them (PM-1, KI-552)."""
+    row = by.get("PM-1")
+    found = row.evidence.get("missing") if row is not None and row.status == "warn" and isinstance(row.evidence, dict) else None
+    return [w for w in found if isinstance(w, str)] if isinstance(found, list) else []
+
+
+def missing_title(missing: list[str]) -> str:
+    return "A protection setting is missing" if len(missing) == 1 else f"{len(missing)} protection settings are missing"
 
 
 def _known(entry: tuple[str, str, str], look: str, code: str = "", bitlocker: bool = False) -> Item:
@@ -578,6 +609,10 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
     for r in by.values():
         look = r.shown or r.status
         coming = r.shown_label in plain.ON_ITS_WAY             # calm, and never left out (D-381, D-383)
+        if r.id == "PM-1" and (missing := lacks(by)):
+            out.append(Item(look, missing_title(missing),
+                            f"Protected Gaming Mode is on, but this start lacks: {plain.settings(missing)}.", todo(r.remediation), r.id))
+            continue
         if (look not in ("fail", "warn", "unknown") and not coming) or r.id in ("PM-1",) or (r.id == "VIRT-1" and m.platform.is_virtual and not c.by_signs):       # said above, in words of their own
             continue
         if r.id in counting and (r.id not in c.warned or r.id in ATTENTION_ANYWAY):
@@ -596,6 +631,18 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             title, text, _ = CHECKS["IO-2", "warn"]
             fix = r.remediation if r.remediation != ADD_STRICT else ""
             out.append(Item(look, title, text, todo(fix) if fix else f"What to do: {STRICT_IN_GENERAL if c.mode == 'general' else RESTORE_IF}", r.id))
+        elif r.id == "K-6" and r.evidence.get("unread_blacklist"):
+            fixed = [str(n) for n in r.evidence["built_in"]] if isinstance(r.evidence.get("built_in"), list) else []
+            names = whygame.clean(", ".join(n for n in map(str, r.evidence["unread_blacklist"]) if n not in fixed), 120)
+            title, text = (("A start option can't block a driver", "") if not names else
+                           ("Two start options block drivers", f"The kernel (the core of the system) reads only the last one, so TGOS blocks these itself: {names}. You don't need to do anything about them.")
+                           if r.evidence.get("kept_blocked") is True else
+                           ("Two start options block drivers, and only the last one counts", f"So the kernel (the core of the system) doesn't block: {names}."))
+            if fixed:
+                text = f"{text} A list of blocked drivers can't stop a driver that's part of the kernel{'' if names else ' (the core of the system)'}: {whygame.clean(', '.join(fixed), 120)}.".strip()
+            out.append(Item(look, title, text, todo(r.remediation), r.id))
+        elif (r.id, r.status) == ("K-9", "warn") and any(w.partition("=")[0] in LIMITS for w in lacks(by)):           # a restart alone does not bring the setting back
+            out.append(_known((*CHECKS["K-9", "warn"][:2], f'Do what the note "{missing_title(lacks(by))}" on this page says.'), look, r.id))
         elif (r.id, r.status) in CHECKS:
             out.append(_known(CHECKS[r.id, r.status], look, r.id))
         else:
@@ -603,8 +650,8 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
     out += no_answer if len(no_answer) < 2 else [Item("unknown", f"{len(no_answer)} more checks gave no answer", "There's nothing for you to do. The Advanced view names them.")]
     if taken_back:
         out.append(Item("unknown", f"{counted(taken_back, 'other check has', 'other checks have')} no proof either", f"That's because of the same record of the start. The Advanced view names {'it' if taken_back == 1 else 'them'}."))
-    for view in (m.tpm, m.board, m.secure_boot_certs):
-        for n in view.notes:
+    for found in (m.guards, m.tpm.notes, m.board.notes, m.secure_boot_certs.notes):
+        for n in found:
             if n["level"] == "warn":
                 known = NOTES.get(n["id"])
                 if known and NOT_OUT_YET in n["text"]:

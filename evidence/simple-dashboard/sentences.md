@@ -81,8 +81,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **secureboot**
 
-- Engine: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+- Engine: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. Until Secure Boot is on, Protected Gaming Mode does not load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
 
 **pk_test_key**
 
@@ -133,6 +133,26 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - Engine: The list of the enrolled Machine Owner Keys could not be read or checked, so nothing shows that all of them are well-known. Delete no key because of this. Restart once in the normal way; if this comes back, report it to TGOS with the output of sudo tgos status --json.
 - Simple: Restart the PC normally. If this comes back, report it to TGOS. Include what `sudo tgos status --json` prints in Terminal. Don't delete a key because of this.
+
+**a sentence of one check**
+
+- Engine: TGOS keeps these drivers blocked through modprobe, so nothing needs to be done about them.
+- Simple: 
+
+**a sentence of one check**
+
+- Engine: No list of blocked drivers stops a driver that is part of the kernel itself, so nothing can be done about that with this parameter.
+- Simple: 
+
+**a sentence of one check**
+
+- Engine: TGOS keeps the other ones blocked through modprobe, so nothing needs to be done about them.
+- Simple: 
+
+**a sentence of one check**
+
+- Engine: Remove the other listed parameters from the default (Protected Gaming Mode) boot entry with sudo rpm-ostree kargs --delete=<parameter>, then reboot.
+- Simple: Another start option was added too, and the Advanced view names it. If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. Then restart.
 
 **bpf**
 
@@ -307,6 +327,9 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine (a pattern): `Remove [^\n:]+? from TGOS's boot entries: (?P<cmd>sudo rpm-ostree kargs [^\n]+?) \(spelled as 'rpm-ostree kargs' lists it\), then reboot\. TGOS never sets these parameters and the protected entry needs none of them\.`
 - Simple: A start option was added to TGOS that weakens the protection. In Terminal, run `{cmd}`. Then restart.
 
+- Engine (a pattern): `The kernel reads only the last list of blocked drivers\. Add one that names them all: (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\.`
+- Simple: In Terminal, run `{cmd}`. Then restart.
+
 - Engine (a pattern): `The parameter [^\n]+? needs quotes, and a protected start must not have any: [^\n]+? Remove it with (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\. What it was for, such as a laptop workaround, then does not work in Protected Gaming Mode\.`
 - Simple: A start option with quotation marks was added to TGOS, and Protected Gaming Mode doesn't allow those. In Terminal, run `{cmd}`. Then restart. If you needed the option to make something work on this PC, that won't work in Protected Gaming Mode anymore.
 
@@ -335,6 +358,18 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **K-6, warn: A start option was added to TGOS** The Advanced view names it and says what it does. If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. Then restart.
 
 ## Warnings about the hardware
+
+**KERNEL-GUARDS: Programs may reach parts of the system that TGOS closes** TGOS keeps parts of the kernel (the core of the system) that no game needs away from ordinary programs. Right now, some of that may not work. Restart the PC normally. If this comes back, report it to TGOS.
+
+**KERNEL-GUARDS-MASKED: Programs may reach parts of the system that TGOS closes** TGOS keeps parts of the kernel (the core of the system) that no game needs away from ordinary programs. Someone switched that off on this PC. If you did that on purpose, nothing. If not, run `sudo systemctl unmask tgos-kernel-guards.service` in Terminal, then restart.
+
+**KERNEL-GUARDS-MASKED-AT-START: Programs may reach parts of the system that TGOS closes** TGOS keeps parts of the kernel (the core of the system) that no game needs away from ordinary programs. Something switched that off for this start of the PC. If you did that on purpose, nothing. If not, run `sudo rpm-ostree kargs --delete-if-present=systemd.mask=tgos-kernel-guards.service` in Terminal, then restart.
+
+**LOCKED-PC: New devices may not wait while the PC is locked** When the PC is locked, TGOS holds back most of what someone plugs in, until you unlock it. Right now, that may not work. Restart the PC normally, into the desktop. If this comes back, report it to TGOS.
+
+**LOCKED-PC-MASKED: New devices may not wait while the PC is locked** When the PC is locked, TGOS holds back most of what someone plugs in, until you unlock it. Someone switched that off on this PC. If you did that on purpose, nothing. If not, run `sudo systemctl unmask tgos-devices-while-locked.service` in Terminal, then restart.
+
+**LOCKED-PC-MASKED-AT-START: New devices may not wait while the PC is locked** When the PC is locked, TGOS holds back most of what someone plugs in, until you unlock it. Something switched that off for this start of the PC. If you did that on purpose, nothing. If not, run `sudo rpm-ostree kargs --delete-if-present=systemd.mask=tgos-devices-while-locked.service` in Terminal, then restart.
 
 **SOFTWARE-TPM: The security chip looks like a software one** It names a maker (IBM) whose code imitated chips use. That's a sign of a virtual machine, so TGOS doesn't count it as a real chip.
 
