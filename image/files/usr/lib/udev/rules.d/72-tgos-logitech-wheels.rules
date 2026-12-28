@@ -1,0 +1,21 @@
+# TGOS: older Logitech wheels, joysticks and pads get the kernel's driver, hid-logitech (D-552, KI-26).
+#
+# Two drivers know them, and the base keeps both from loading: the package of the one from outside the kernel (hid-logitech-new) says "blacklist hid_logitech", and the package of the driver for the G923 says
+# "blacklist hid-logitech-new", in the belief that the kernel's driver takes over. So a G29, G27, G25, Driving Force GT or Driving Force Pro had no force feedback and stayed in the simple mode in which it starts.
+#
+# The numbers are all that hid-logitech of Linux 7.3.9 knows. The wheels that other drivers serve (G920, G923, PRO) are not among them. modprobe loads a driver that is asked for by its name also when a list keeps it
+# from loading by itself. The driver offers constant force and centering; hid-logitech-new has more effects, but it comes from outside the kernel.
+#
+# Somebody who chose hid-logitech-new has taken its line out of the file of /etc below, or loads it by hand: then this does nothing, because the first driver to come gets the wheel.
+# To leave these devices without a driver again: sudo ln -s /dev/null /etc/udev/rules.d/72-tgos-logitech-wheels.rules
+ACTION!="add", GOTO="tgos_logitech_end"
+SUBSYSTEM!="hid", GOTO="tgos_logitech_end"
+KERNEL=="0003:046D:C101.*|0003:046D:C20A.*|0003:046D:C20E.*|0003:046D:C211.*|0003:046D:C215.*|0003:046D:C216.*|0003:046D:C218.*|0003:046D:C219.*", GOTO="tgos_logitech_load"
+KERNEL=="0003:046D:C24F.*|0003:046D:C283.*|0003:046D:C286.*|0003:046D:C287.*|0003:046D:C293.*|0003:046D:C294.*|0003:046D:C295.*|0003:046D:C298.*", GOTO="tgos_logitech_load"
+KERNEL=="0003:046D:C299.*|0003:046D:C29A.*|0003:046D:C29B.*|0003:046D:C29C.*|0003:046D:C30A.*|0003:046D:C50C.*|0003:046D:C512.*|0003:046D:C623.*", GOTO="tgos_logitech_load"
+KERNEL=="0003:046D:C626.*|0003:046D:C704.*|0003:046D:CA03.*|0003:046D:CA04.*", GOTO="tgos_logitech_load"
+GOTO="tgos_logitech_end"
+LABEL="tgos_logitech_load"
+TEST=="/sys/module/hid_logitech_new", GOTO="tgos_logitech_end"
+PROGRAM=="/usr/bin/grep -qsx 'blacklist hid-logitech-new' /etc/modprobe.d/hid-logitech-dd.conf", RUN+="/usr/sbin/modprobe hid-logitech"
+LABEL="tgos_logitech_end"
