@@ -61,7 +61,7 @@ Real hardware: certain for anyone who rolls back across a grub2 update (Fedora s
   - round 3 -> .../falsefail/ff_matrix-round3.txt: "G1 ... VERDICT not_met failing=['MB-2', 'K-1']"
   - round 2 -> .../falsefail/ff_matrix-round2.txt: G1 met_on_virtual_tpm
 - Remediation text: .../falsefail/ff_remediation.py -> .../falsefail/ff_remediation-round3.txt (the MB-2 and K-1 remediation and detail for G1).
-- bootupd behaviour: .../falsefail/image_facts.sh -> .../falsefail/image_facts.txt. Shows bootupd-0.3.2-1.fc45; ExecStart=/usr/bin/bootupctl update; the strings 'Ignoring downgrade' and 'would-downgrade'; EFI.json with timestamp and version.
+- bootupd behavior: .../falsefail/image_facts.sh -> .../falsefail/image_facts.txt. Shows bootupd-0.3.2-1.fc45; ExecStart=/usr/bin/bootupctl update; the strings 'Ignoring downgrade' and 'would-downgrade'; EFI.json with timestamp and version.
 - Where the allowlist lives: .../falsefail/grub_static_facts.sh -> .../falsefail/grub_static_facts.txt. Greenboot 0.16.4 is installed, 08_greenboot.cfg contains `set default=1`, the image's own grub-allowlist.json lists 2.12-81 and 2.12-83, and cli.py:89 / measured.py:478 load it.
 - GRUB commands ruled out: .../falsefail/ff_grubvariants.py -> .../falsefail/ff_grubvariants-round3.txt. V2 (the greenboot fallback commands alone) is met_on_virtual_tpm, so the GRUB build is the only cause.
 
@@ -252,7 +252,7 @@ Real hardware: one boot after a redundant or abandoned MOK request. MokManager c
 
 **Suggested fix:** Preferred: accept MokManager as the only application allowed between shim and GRUB, matched by its Authenticode digest listed with the allowlisted shim package (mmx64.efi from the same shim-x64 build).
 
-Otherwise: recognise it and report 'MokManager ran on this boot (pending MOK request): reboot once', not the UKI/post-boot wording.
+Otherwise: recognize it and report 'MokManager ran on this boot (pending MOK request): reboot once', not the UKI/post-boot wording.
 
 **Skeptic's reasoning:** REPRODUCED. Evidence dir: evidence/fixes/round3/skeptic/falsefail/
 
@@ -319,7 +319,7 @@ Results:
 - Round 2: not_met, by K-1 only (documented in R13).
 - Round 3: also MB-2 FAIL, with the remediation 'Reboot cleanly into the intended entry; extra PCR extensions after boot are treated as tampering.' (checks.py:251). These events are pre-boot firmware measurements, not post-boot extensions.
 
-P1 was synthesised from EDK2 BmBoot/Tcg2Dxe behaviour and was not observed on live OVMF.
+P1 was synthesized from EDK2 BmBoot/Tcg2Dxe behavior and was not observed on live OVMF.
 
 **Repro:** - Matrix: evidence/fixes/round3/review/falsefail/ff_matrix.py (cases P1, P3, P4)
   - round 3 -> .../falsefail/ff_matrix-round3.txt: MB-2 and K-1 fail.
@@ -341,7 +341,7 @@ Results:
 
 Correction to P4: the reviewer kept 'Calling EFI Application from Boot Option' after EV_OMIT_BOOT_DEVICE_EVENTS. Our P4b replaces 'Calling' with OMIT, as PFP firmware logs it. It is still not_met with MB-2 and K-1, but MB-2 then shows REMEDIATION['measured'], which is also unsuitable.
 
-P1 is derived from EDK2 behaviour (UiApp is measured before ReadyToBoot logs 'Calling'). It was not observed on a live boot, as the reviewer says.
+P1 is derived from EDK2 behavior (UiApp is measured before ReadyToBoot logs 'Calling'). It was not observed on a live boot, as the reviewer says.
 
 Impact:
 - not_met is unchanged because K-1 fails closed, as R13 documents.
@@ -390,7 +390,7 @@ Not a round-3 regression. Low.
 
 **Scenario:** The firmware measures EV_EFI_SPDM_DEVICE_POLICY (0x800000E3; UEFI_VARIABLE_DATA 'devdb' under EFI_DEVICE_SECURITY_DATABASE_GUID, as EDK2 DeviceSecurity logs it) before the PCR 7 separator.
 
-- Round 3 and round 2: not_met, with MB-2, SB-2 and K-1 FAIL. The event type is outside _ALLOWED_TYPES, so the event is treated as relabelled or unexplained.
+- Round 3 and round 2: not_met, with MB-2, SB-2 and K-1 FAIL. The event type is outside _ALLOWED_TYPES, so the event is treated as relabeled or unexplained.
 - Already known in R13.
 - Real hardware: rare in consumer PCs in 2026.
 
@@ -472,11 +472,11 @@ This is a text-only defect with no verdict impact. It is the common root of the 
 
 **Skeptic:** CONFIRMED (skeptic severity: low)
 
-**Scenario:** sources.py binds RUN_DIR from the environment (src/tgos/dashboard/sources.py:16-18) and gather() reads the local status snapshot from $TGOS_RUN_DIR/status.json with no signature or provenance check. The installed GUI launcher (packaging/dashboard/launcher.py.in) is `python3 -I`, which clears PYTHON*/site but NOT application env vars like TGOS_RUN_DIR. An unprivileged user launching the dashboard with TGOS_RUN_DIR pointing at a status.json they wrote gets the GUI showing verdict ‘MET’ with source kind ‘helper’ (labelled ‘Root status helper (tgos-status.service)’), path = their file. Reproduced: forged file -> state ‘met’/‘MET’ source helper; control (no override) -> ‘none’/‘unknown’. Impact is limited to the viewer’s own GUI; the signed remote-attestation panel is unaffected (it re-verifies the pinned key, and /etc/tgos/attestation.conf and /var/lib/tgos/attestation/latest.json are root-owned, not env-redirectable), so no cross-user or relying-party trust is crossed — but a screenshot of the GUI is not evidence of the machine’s real local state.
+**Scenario:** sources.py binds RUN_DIR from the environment (src/tgos/dashboard/sources.py:16-18) and gather() reads the local status snapshot from $TGOS_RUN_DIR/status.json with no signature or provenance check. The installed GUI launcher (packaging/dashboard/launcher.py.in) is `python3 -I`, which clears PYTHON*/site but NOT application env vars like TGOS_RUN_DIR. An unprivileged user launching the dashboard with TGOS_RUN_DIR pointing at a status.json they wrote gets the GUI showing verdict ‘MET’ with source kind ‘helper’ (labeled ‘Root status helper (tgos-status.service)’), path = their file. Reproduced: forged file -> state ‘met’/‘MET’ source helper; control (no override) -> ‘none’/‘unknown’. Impact is limited to the viewer’s own GUI; the signed remote-attestation panel is unaffected (it re-verifies the pinned key, and /etc/tgos/attestation.conf and /var/lib/tgos/attestation/latest.json are root-owned, not env-redirectable), so no cross-user or relying-party trust is crossed — but a screenshot of the GUI is not evidence of the machine’s real local state.
 
 **Repro:** evidence/fixes/round3/review/protocol/probe_minor.py (OBS-2) and the faithful isolated-launcher run; output obs2_dashboard_env.txt
 
-**Suggested fix:** In the installed/root paths do not take the trusted status-snapshot location from the environment (read a fixed /run/tgos/status.json; keep TGOS_RUN_DIR only behind an explicit --status-file/testing flag that already disables actions), and/or verify the snapshot was written by root (st_uid==0, not group/other-writable) before labelling the source ‘helper’; otherwise mark an env-overridden source as untrusted in the UI.
+**Suggested fix:** In the installed/root paths do not take the trusted status-snapshot location from the environment (read a fixed /run/tgos/status.json; keep TGOS_RUN_DIR only behind an explicit --status-file/testing flag that already disables actions), and/or verify the snapshot was written by root (st_uid==0, not group/other-writable) before labeling the source ‘helper’; otherwise mark an env-overridden source as untrusted in the UI.
 
 **Skeptic's reasoning:** CONFIRMED on the current tree (src/tgos/dashboard/sources.py sha256 25b8cdf9). sources.py:16-18 binds RUN_DIR/STATUS_SNAPSHOT from $TGOS_RUN_DIR at import, and gather() labels that file source 'helper' with no ownership/signature/provenance check; model.py:851 renders it 'Root status helper (tgos-status.service, /run/tgos/status.json)'. Note: the reviewer's own probe_minor.py OBS-2 does NOT reproduce it (it sets os.environ AFTER the module is imported, so the module-level constant is already bound; its output shows 'none'/'NO DATA') - but the finding is real in a fresh process. We reproduced it faithfully through the REAL entry point: `python3 -I` plus the packaged launcher's sys.path.insert bootstrap (packaging/dashboard/launcher.py.in is '#!python3 -I'; -I ignores PYTHON* but NOT application vars like TGOS_RUN_DIR), running --dump-model as the unprivileged user 'nobody', with TGOS_RUN_DIR pointing at an attacker-written status.json carrying this machine's real boot_id (so it is not flagged stale). Result: status source kind 'helper', label 'Root status helper (tgos-status.service, /run/tgos/status.json)', verdict tile state 'met' / label 'MET'; the file is owned by the caller, never root. Control with no override: 'none' / 'NO DATA' (evidence .../skeptic/protocol/proto3_dashboard_env.txt). Impact is confined to the viewer's own GUI (self-deception): the signed remote-attestation panel re-verifies the pinned key and reads root-owned, non-env-redirectable files, so no cross-user or relying-party trust is crossed. Low severity is correct.
 
@@ -543,7 +543,7 @@ This is a text-only defect with no verdict impact. It is the common root of the 
 **Why low, not medium**
 - The ptrace drift is reported: K-9 WARN shows 'ptrace_scope=0' next to the measured value, and K-9 is a WARN-level TGOS row by design.
 - It needs sudo and lasts only until the next boot (the unit re-applies the value at every boot).
-- It falls back to stock Bazzite behaviour, the EAC verdict excludes these rows by design, and a root owner can lower them anyway (threat-model R10).
+- It falls back to stock Bazzite behavior, the EAC verdict excludes these rows by design, and a root owner can lower them anyway (threat-model R10).
 
 **Still real**
 - The unit fails its stated purpose after a common recipe.
@@ -588,9 +588,9 @@ No actor gains anything. It is still worth the trivial confinement fix, because 
 
 - LIVE clean 'seal=ok + anchor-is-sole-rejecter' could NOT be reproduced on real hardware. The task's realistic variant (replace \EFI\fedora\grubx64.efi with a Fedora-signed vmlinuz so shim starts the kernel DIRECTLY, with initcall_blacklist in LoadOptions to keep IMA off) FAILED TO BOOT: shim 16.1 refused to chainload a bare vmlinuz as its second stage ('Platform does not support this image / Failed to read header: Unsupported / start_image() returned Unsupported'). This is itself a finding - the shim->bare-kernel-direct attack cannot be mounted this way on OVMF (the UKI path CAN, and the anchor handles it). Per the task's fallback clause we proved the seal=ok + anchor-reject case OFFLINE through the real Verifier (decisive: independent-attack.txt + mutation). Evidence: evidence/fixes/round3/prover3/live-fix3-shim-refuses-direct-kernel.txt.
 - On the live fc45-uki attack the run also failed MB-1 (quote/seal binding) in addition to the anchor, because the attack script captures the IMA list before quoting while the live kernel keeps extending PCR 10 - a timing artifact of append-attack-uki.py, not a policy issue. So the live run did not ISOLATE the anchor from the seal; that isolation is shown only offline (where PCR 10 is controllable). The anchor itself fired live regardless.
-- Acknowledged inherent limits, confirmed unchanged (not bypasses, by design): (a) K-5 remote cannot prove CONFIG_BPF_LSM - v5 K5-c (lying attester on a kernel lacking BPF_LSM) stays met, now labelled measured+attester-reported; (b) IO-1 cannot detect firmware that disables VT-d/AMD-Vi WITHOUT logging Microsoft's 'DMA Protection Disabled' event (non-compliant/lying firmware); (c) PCR 14 is anchored by the PCR-4 grammar, not sealed (boot_aggregate covers PCR 0-9 only); (d) PCR 9 labels are not digest-bound - the TGOS guarantee rests on TPM-bound PCR 4 (verified: A3 relabelled-stub-tags attack still not_met via PCR 4).
+- Acknowledged inherent limits, confirmed unchanged (not bypasses, by design): (a) K-5 remote cannot prove CONFIG_BPF_LSM - v5 K5-c (lying attester on a kernel lacking BPF_LSM) stays met, now labeled measured+attester-reported; (b) IO-1 cannot detect firmware that disables VT-d/AMD-Vi WITHOUT logging Microsoft's 'DMA Protection Disabled' event (non-compliant/lying firmware); (c) PCR 14 is anchored by the PCR-4 grammar, not sealed (boot_aggregate covers PCR 0-9 only); (d) PCR 9 labels are not digest-bound - the TGOS guarantee rests on TPM-bound PCR 4 (verified: A3 relabelled-stub-tags attack still not_met via PCR 4).
 - Honest boots where IMA cannot seal for off-cmdline reasons (e.g. TGOS builds tpm_tis_spi/i2c as modules, so IMA runs in TPM-bypass on SPI/I2C-TPM hardware) still fail closed remotely by design (seal=missing -> MB-2 FAIL). P2 shows that on the genuine accepted path a fabricated seal gains the attacker nothing; we confirmed no non-compliant boot can masquerade because the PCR-4 anchor + PCR-8 grammar bind the path and cmdline without IMA.
-- Everything verified is VIRTUAL: swtpm vTPM + OVMF under KVM, EK chaining to the lab CA (labelled VIRTUAL throughout; verdicts are met_on_virtual_tpm, never met). No physical-TPM testing was done or claimed.
+- Everything verified is VIRTUAL: swtpm vTPM + OVMF under KVM, EK chaining to the lab CA (labeled VIRTUAL throughout; verdicts are met_on_virtual_tpm, never met). No physical-TPM testing was done or claimed.
 - The doc_changes in all three reports of the parts (docs/threat-model.md, docs/attestation-protocol.md, docs/vendor-submission.md, DEVELOPMENT.md E-030 and the honesty/protocol E- lines) are PROPOSED text only - docs/ and DEVELOPMENT.md were not verified as applied (out of scope here). They should be applied so the written threat model matches the shipped policy.
 - Availability / fail-closed (not bypasses, flagged for operations): a grub2 update whose Authenticode digest is not in data/reference/grub-allowlist.json will fail MB-2/K-1 until added with tools/refvalues.py add-grub, and every remote verifier operator must update its own allowlist copy. The build/bootupd pipeline should gate on this (the boot-path part's optional item for whoever maintains the image).
 - Lab-hygiene note from the honesty part's own report (not code, not ours to fix): their cleanup `rm -rf /tmp/r3-*` also deleted /tmp/r3-devcheck belonging to another part. It may need to be confirmed that no other round-3 work depended on it.

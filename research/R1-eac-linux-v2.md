@@ -27,7 +27,7 @@ Coverage limit: the last few web searches (Canonical/Ubuntu Discourse, debian-de
 - **How each requirement can be proven.** Read together with kernel, shim, GRUB and systemd sources, the requirements split into two groups:
   - **Firmware/bootloader-measured, so remotely attestable from the TPM event log:**
     - TPM.
-    - Secure Boot state and the certificates that authorised each boot binary (PCR 7).
+    - Secure Boot state and the certificates that authorized each boot binary (PCR 7).
     - Every enrolled MOK (shim measures the MOK lists into PCR 14).
     - Boot binaries (PCR 4).
     - The kernel command line: PCR 8 for GRUB, PCR 12 for systemd-boot and stub overrides, PCR 11 for a UKI's embedded command line, and PCR 9 for the Linux EFI stub's LoadOptions.
@@ -62,7 +62,7 @@ Coverage limit: the last few web searches (Canonical/Ubuntu Discourse, debian-de
 - **Developer choice.** Games already using EAC on Linux can choose between the old implementation ("maximum compatibility") and v2.
 - **Rollout.** Fortnite is the pilot, and other developers follow after validation.
 - **Distributions.** Distribution maintainers are asked to email `linux-gaming@epicgames.com` to get their signing keys added to the well-known list. Epic will maintain the list "to start" and intends to open-source it and accept PRs.
-- **Requirements.** The eight requirements, the nine well-known key owners and the FAQ are as summarised in the brief for this note.
+- **Requirements.** The eight requirements, the nine well-known key owners and the FAQ are as summarized in the brief for this note.
 - **FAQ points with design impact:**
   - A separate boot entry for protected games is fine.
   - The well-known-key rule applies only to the boot session in which the protected game runs.
@@ -101,7 +101,7 @@ Coverage limit: the last few web searches (Canonical/Ubuntu Discourse, debian-de
 | 0-3 | Firmware | Firmware code/config, option ROMs |
 | 4 | Firmware; shim; systemd-stub | Authenticode hash of each PE image loaded (shim, GRUB/systemd-boot, kernel/UKI). Shim extends the binaries it chain-loads or verifies through `shim_lock` [S46]. |
 | 5 | Firmware; systemd-boot | GPT; `loader.conf` [S41] |
-| 7 | Firmware; shim | Secure Boot policy (SecureBoot, PK, KEK, db, dbx). One `EV_EFI_VARIABLE_AUTHORITY` per certificate that authorised a loaded image. Shim logs the matching cert as "db", "vendor_db", "MokListRT" or "Shim" (vendor cert), plus MokSBState and SBAT [S46][S41]. |
+| 7 | Firmware; shim | Secure Boot policy (SecureBoot, PK, KEK, db, dbx). One `EV_EFI_VARIABLE_AUTHORITY` per certificate that authorized a loaded image. Shim logs the matching cert as "db", "vendor_db", "MokListRT" or "Shim" (vendor cert), plus MokSBState and SBAT [S46][S41]. |
 | 8 | GRUB | Every executed command (`grub_cmd:`) and the kernel command line (`kernel_cmdline:`) [S45] |
 | 9 | GRUB; Linux EFI stub | Files GRUB reads (kernel, initrd) [S45]. The EFI stub measures initrds ("Linux initrd") and the kernel's LoadOptions, i.e. its command line, as tagged event "LOADED_IMAGE::LoadOptions" [S36] (current mainline source; first kernel version not checked). |
 | 11 | systemd-stub | All UKI sections, including the embedded `.cmdline` and initrd [S43] |
@@ -115,7 +115,7 @@ Coverage limit: the last few web searches (Canonical/Ubuntu Discourse, debian-de
   - [analysis] A verifier that replays only the firmware log will see PCR mismatches if these services run. TGOS must confirm Epic's verifier handles this, or leave them out of the competitive boot.
 
 **2.1 Signed kernel with a well-known key (Requirement 1).**
-- **Observation.** The certificate that authorised the kernel image appears in PCR 7:
+- **Observation.** The certificate that authorized the kernel image appears in PCR 7:
   - With shim+GRUB, as the shim "Shim" or "MokListRT" authority, or as a db cert.
   - With systemd-boot or direct UKI boot, as the db cert that verified the image [S46][S41].
   - The kernel's PE digest is also in PCR 4.
@@ -160,7 +160,7 @@ Coverage limit: the last few web searches (Canonical/Ubuntu Discourse, debian-de
   - Bazzite: an event log exists and contains events in PCR 8/9 (GRUB) or 11/12 (systemd-boot/stub) [S12][S13].
   - EacReadyChecker: replaying the log reproduces the TPM's PCR values, and the boot manager measured the kernel [S26].
   - CachyOS: the boot manager must verify against db *and* measure. systemd-boot does; Limine does not; rEFInd and GRUB signed with the user's key are not accepted [S15].
-- **Distro status.** Fedora carries the GRUB TPM patches [S46]. Bazzite (Fedora shim+GRUB) passed Bazzite's measured-boot check on `bazzite:unstable` 45.20261016 [S12]. Ubuntu's GRUB measurement behaviour was not verified.
+- **Distro status.** Fedora carries the GRUB TPM patches [S46]. Bazzite (Fedora shim+GRUB) passed Bazzite's measured-boot check on `bazzite:unstable` 45.20261016 [S12]. Ubuntu's GRUB measurement behavior was not verified.
 
 **2.6 IOMMU enabled, passthrough disabled, for non-handheld devices (Requirement 5).**
 - **What "passthrough" means [primary].** The kernel's default DMA domain is either *identity* or *translated*:
@@ -195,7 +195,7 @@ Coverage limit: the last few web searches (Canonical/Ubuntu Discourse, debian-de
   - If the lockdown LSM is not an *early* LSM (`CONFIG_SECURITY_LOCKDOWN_LSM_EARLY` off) and a command-line `lsm=` list omits "lockdown", its hooks are never registered. The `lockdown=` token would then be present but ineffective [S31][S38].
   - Fedora and Ubuntu set LSM_EARLY=y [S47][S48]. A verifier should still check `lsm=`, and TGOS should keep lockdown early.
 - **Integrity vs confidentiality.** Epic says integrity. Bazzite accepts confidentiality as a superset [S13]. EacReadyChecker fails confidentiality [S26]. [analysis] Confidentiality removes `bpf_probe_read_kernel` [S33], which plausibly breaks Epic's eBPF programs. Use exactly `integrity`.
-- **Bazzite specifics [primary].** The OGC kernel used by Bazzite removed `lockdown` from `CONFIG_LSM` on 2026-08-03 ("Disable lockdown until ryzenadj is no longer a requirement for TDP control") for its Fedora, Arch and Ubuntu flavours [S14]. Bazzite tells handheld users to "hold off" enabling lockdown [S11], and its checker suggests adding `lockdown=integrity` [S13].
+- **Bazzite specifics [primary].** The OGC kernel used by Bazzite removed `lockdown` from `CONFIG_LSM` on 2026-08-03 ("Disable lockdown until ryzenadj is no longer a requirement for TDP control") for its Fedora, Arch and Ubuntu flavors [S14]. Bazzite tells handheld users to "hold off" enabling lockdown [S11], and its checker suggests adding `lockdown=integrity` [S13].
   - [analysis] Lockdown blocks the MSR/PCI/devmem paths that TDP tools such as ryzenadj use. This is a real trade-off for handheld gaming.
 
 **2.8 kexec disabled, explicitly at boot (Requirement 7).**
@@ -296,7 +296,7 @@ Coverage limit: the last few web searches (Canonical/Ubuntu Discourse, debian-de
 
 **4.3 CachyOS [primary for CachyOS] [S15][S16][S17][S19].**
 - **Timeline.** Draft announced late October; shipped in the 2026-11-22 release.
-- **Contents:** an opt-in `linux-cachyos-eac` kernel, a CachyOS-signed systemd-boot, the `cachyos-eac-signing-key` package (enrols the "CachyOS EAC CA" in db, *not* MOK), `eac-setup`/`eac-status`, and packaged NVIDIA/ZFS/r8125 modules. DKMS is not supported.
+- **Contents:** an opt-in `linux-cachyos-eac` kernel, a CachyOS-signed systemd-boot, the `cachyos-eac-signing-key` package (enrolls the "CachyOS EAC CA" in db, *not* MOK), `eac-setup`/`eac-status`, and packaged NVIDIA/ZFS/r8125 modules. DKMS is not supported.
 - **Boot path.** The EAC entry is reached by BootNext through the signed systemd-boot. Limine/rEFInd/GRUB users keep their own loader for daily use.
 - **EAC kernel build** forces:
   - Lockdown integrity, early.
@@ -388,7 +388,7 @@ Default columns describe stock installs as of 2026-12-01, from the configs and s
 | 3 | Every enrolled MOK is well-known; custom keys in db, not MOK | Epic FAQ [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | PSD (configuration) + PA | n/a (no MOK; db/KEK managed by OEM/Microsoft) | shim MokList (measured to PCR 14); kernel machine keyring | F: Yes unless a local akmods/DKMS MOK is enrolled. B: Yes if only ublue MOKs. U: Yes unless a DKMS MOK is enrolled | `mokutil --list-enrolled` / `--export` + fingerprint match; PCR 14 "MokList" events [S13][S46] |
 | 4 | Signing CA/key appears on Epic's well-known list (list is Epic-maintained, not yet open source) | Epic "Join the initiative" + FAQ [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | PA | Single Microsoft root; no per-OS list | Email `linux-gaming@epicgames.com`; future PRs to the list | F: Listed. B: Listed ("accepted" per Bazzite [S11]). U: Listed. (CachyOS: claimed, not on public list) | Compare against Epic's page or future repo; third-party fingerprints [S26] |
 | 5 | TPM 2.0 present and enabled in firmware | Epic req. 2 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | PSD (firmware setting) | TPM 2.0 (Windows 11 baseline; EOS requires SB/TPM/HVCI on Windows on Arm [S3]) | tpm_tis/tpm_crb, `/dev/tpmrm0` | All: hardware/firmware dependent; drivers present | `cat /sys/class/tpm/tpm0/tpm_version_major` = 2; `tpm2_getekcertificate` (EK certificate exists) [S13] |
-| 6 | Secure Boot on (not Setup Mode; firmware actually enforcing), only well-known authorities used; shim validation not disabled | Epic req. 3 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2); firmware-enforcement issue [S15](https://wiki.cachyos.org/configuration/easy_anti_cheat/) | PSD (+ PA for the list) | UEFI Secure Boot; Measured Boot | Same UEFI Secure Boot; shim MokSBState | F: supported. B: supported (MOK enrolment step; never on Steam Deck). U: supported | `mokutil --sb-state` (no "validation is disabled"); SecureBoot/SetupMode efivars; PCR 7 SecureBoot=1 + authority events present (missing authority ⇒ firmware not verifying) [S13][S15] |
+| 6 | Secure Boot on (not Setup Mode; firmware actually enforcing), only well-known authorities used; shim validation not disabled | Epic req. 3 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2); firmware-enforcement issue [S15](https://wiki.cachyos.org/configuration/easy_anti_cheat/) | PSD (+ PA for the list) | UEFI Secure Boot; Measured Boot | Same UEFI Secure Boot; shim MokSBState | F: supported. B: supported (MOK enrollment step; never on Steam Deck). U: supported | `mokutil --sb-state` (no "validation is disabled"); SecureBoot/SetupMode efivars; PCR 7 SecureBoot=1 + authority events present (missing authority ⇒ firmware not verifying) [S13][S15] |
 | 7 | Microsoft UEFI CA 2023 in db when boot components are signed under it (2011 CA expired 2026-06-27); option-ROM CA acceptance | Microsoft [S50](https://support.microsoft.com/en-us/topic/windows-secure-boot-certificate-expiration-and-ca-updates-7ff40d33-95dc-4c3c-8725-a9b95457578e); implied by Epic req. 3 | PSD (firmware db update) + PA (whether Epic counts 2023 / Option ROM CAs) | Windows UEFI CA 2023 rollout | db update via firmware/fwupd/OEM | Firmware dependent | `efi-readvar -v db` or `mokutil --db` and look for "UEFI CA 2023"; PCR 7 authority subjects |
 | 8 | Measured boot: boot manager/stub measurements present and event log replayable | Epic req. 4 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | PSD (bootloader choice) | Measured Boot (TCG log) used by health attestation | Firmware TCG2 + shim (PCR 4/7/14) + GRUB (8/9) or systemd-boot/stub (5/11/12/13) + EFI stub (9) | F: Yes (GRUB TPM patches [S46]). B: Yes (PR test [S12]). U: shim Yes; GRUB not verified | `tpm2_eventlog /sys/kernel/security/tpm0/binary_bios_measurements` replay = `tpm2_pcrread`; events in PCR 8/9 or 11/12; avoid SM3-only bank issues [S13][S26] |
 | 9 | IOMMU enabled (firmware + kernel), default domain translated (no passthrough), non-handheld; stays translated at runtime | Epic req. 5 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | PSD | Kernel DMA Protection (VT-d/AMD-Vi), VBS (general knowledge) | `intel_iommu=on`/AMD-Vi, `iommu.passthrough=0`, optionally `iommu.strict=1` | F: AMD Yes (lazy) if firmware on; Intel No by default (`INTEL_IOMMU_DEFAULT_ON` unset; platform opt-in ⇒ identity). B: as Fedora (checker suggests `intel_iommu=on`). U 26.04/26.10: Yes if firmware on (Intel default on, lazy) | All `/sys/kernel/iommu_groups/*/type` ∈ {DMA, DMA-FQ}; dmesg "Default domain type: Translated"; no `iommu=pt` / `iommu.passthrough=1`; re-check at runtime (root can switch unbound groups to identity [S37]) |
@@ -396,7 +396,7 @@ Default columns describe stock installs as of 2026-12-01, from the configs and s
 | 11 | kexec explicitly disabled at boot | Epic req. 7 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | PSD | No direct equivalent in Windows' supported boot paths [analysis] | `sysctl.kernel.kexec_load_disabled=1` on command line, or kernel without `KEXEC`/`KEXEC_FILE` | F/B/U: No (kexec built in, enabled) ⇒ add token (kdump lost) | `/proc/sys/kernel/kexec_load_disabled` = 1 (absent ⇒ built without kexec); measured command-line token [S30][S13] |
 | 12 | BPF LSM loaded and active | Epic req. 8 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | PSD | EAC Windows kernel driver callbacks (driver per Epic; specific APIs general knowledge) | `CONFIG_BPF_LSM=y` + "bpf" in `CONFIG_LSM`/`lsm=` | F: Yes. B: Yes. U 26.04/26.10: Yes (24.04 GA 6.8: No) | `cat /sys/kernel/security/lsm` contains `bpf`; test attach of an LSM program [S13][S39] |
 | 13 | OS lets the player install and run Epic's root systemd service + eBPF programs during play (MAC policy, immutable /usr, polkit) | Epic runtime description [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2); concerns [S9](https://discussion.fedoraproject.org/t/to-what-extent-is-fedora-workstation-good-to-go-for-easy-anti-cheat-v2/204992?page=2) | PSD (OS integration) | EAC service + driver installed by game setup (general knowledge) | systemd unit, BPF LSM via libbpf, SELinux/AppArmor policy | Unknown for all (no client shipped) | Once available: service starts/stops with game; `bpftool prog`/`link` list LSM programs; SELinux AVC log |
-| 14 | Game developer opts the title into v2 (v1 remains available); Epic validates v2 on Fortnite first | Epic [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | PA | Windows EAC is the default target | Developer portal client-module settings | n/a | Per-title announcements; EAC behaviour at launch |
+| 14 | Game developer opts the title into v2 (v1 remains available); Epic validates v2 on Fortnite first | Epic [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) | PA | Windows EAC is the default target | Developer portal client-module settings | n/a | Per-title announcements; EAC behavior at launch |
 | 15 | Server-side enforcement of system requirements by remote attestation (EOS "advanced services" / enterprise agreement) | EOS docs [S4](https://dev.epicgames.com/docs/epic-online-services/whats-new), [S5](https://dev.epicgames.com/docs/epic-online-services/release-notes), [S3](https://dev.epicgames.com/docs/epic-online-services/trust-and-safety/anti-cheat-interfaces/anti-cheat-interfaces) | PA | Same service verifies SB/TPM/HVCI on Windows | Linux v2 attestation (format unpublished) | n/a | `EOS_AntiCheatClient_GetSystemRequirementStatus` (UI-only); real result = whether server admits session |
 | 16 | Handheld/Steam Deck support: firmware Secure Boot keys and Epic/Valve agreement; IOMMU exempt for handhelds | Epic FAQ/req. 5 [S1](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2); Bazzite [S11](https://universal-blue.discourse.group/t/bazzite-45-is-here/12702) | TI (Deck firmware) + PA (Valve/Epic) | n/a | Vendor firmware with SB keys; handheld detection (chassis type?) | Deck: unsupported; must not enable SB (Bazzite) | DMI `chassis_type`/`sys_vendor` (what Epic uses is unknown) |
 
@@ -413,7 +413,7 @@ Default columns describe stock installs as of 2026-12-01, from the configs and s
   - Option 1: a TGOS CA enrolled in db, as CachyOS does. Users need Setup Mode or sbctl.
   - Option 2: a Microsoft-signed TGOS shim via `rhboot/shim-review`. Since June 2026 that is signed under Microsoft UEFI CA 2023 (S50 for the rollover; [analysis] for the signing consequence).
   - In both cases, request Epic listing.
-  - Expect Epic to scrutinise signing infrastructure. Antheas and CachyOS both point to hardware-backed keys (HSM/PKCS#11), SBAT and a revocation plan [S9][S17].
+  - Expect Epic to scrutinize signing infrastructure. Antheas and CachyOS both point to hardware-backed keys (HSM/PKCS#11), SBAT and a revocation plan [S9][S17].
 - **(C) Hybrid.** Daily-driver boot with TGOS's own kernel and keys. Competitive boot with (A) or (B). Epic explicitly endorses separate boot entries [S1].
 
 **E2. Competitive boot entry: make every requirement both measured and enforced.**
@@ -492,10 +492,10 @@ Default columns describe stock installs as of 2026-12-01, from the configs and s
 2. **What Epic actually checks is unverified.** That it checks command-line tokens comes from CachyOS [S17]. Implicit lockdown via distro Secure Boot patches, or build-time-only settings, might pass or fail.
 3. **List governance.** Criteria, turnaround, revocation and publication date are unknown. Universal Blue says it was accepted [S11]. CachyOS claims trust but is not on the public list [S16][S21]. A new distro like TGOS has no documented path beyond email.
 4. **Attestation strength.** Discrete-TPM reset and external TPM substitution are argued feasible at low cost [S23]. Epic's EK root policy and its countermeasures (TPM bans, fTPM-only rules) are unknown. Firmware-TPM-specific attacks were not researched here.
-5. **Signed-but-vulnerable components [analysis].** Any well-known-signed kernel or module with an exploitable bug is a Linux analogue of Windows "bring your own vulnerable driver". How Epic will deny-list kernels (SBAT/dbx, version lists) is unknown [S9].
+5. **Signed-but-vulnerable components [analysis].** Any well-known-signed kernel or module with an exploitable bug is a Linux analog of Windows "bring your own vulnerable driver". How Epic will deny-list kernels (SBAT/dbx, version lists) is unknown [S9].
 6. **IOMMU residual risks [analysis].** Lazy invalidation windows [S29]. Runtime identity switching [S37]. Pre-boot DMA [S36][S29]. PCIe ATS on trusted internal devices (not researched here). The handheld exemption combined with USB4/OCuLink.
 7. **Microsoft CA rollover.** 2011 CAs expired June 2026. The Option ROM CA is now separate [S50], and Epic's list wording is ambiguous.
-8. **Firmware variance.** Non-enforcing Secure Boot defaults (MSI), ASUS/Gigabyte key-enrolment quirks [S15], SM3 banks [S13], and the Steam Deck / Steam Machine lacking Secure Boot keys [S11].
+8. **Firmware variance.** Non-enforcing Secure Boot defaults (MSI), ASUS/Gigabyte key-enrollment quirks [S15], SM3 banks [S13], and the Steam Deck / Steam Machine lacking Secure Boot keys [S11].
 9. **User-facing costs.** No hibernation, kdump, DKMS/akmods modules or VFIO passthrough in the competitive boot [S20][S15][S11]. Handheld TDP tools are blocked by lockdown [S14].
 10. **NVIDIA on Fedora-family systems.** Locally signed akmods fail. RPM Fusion declined to ship signed builds [S9]. TGOS must build NVIDIA modules in-house or rely on listed downstream keys.
 11. **systemd measurement interplay.** Userspace PCR extensions logged outside the firmware log could break naive verifiers [S41][S44].
@@ -536,7 +536,7 @@ Default columns describe stock installs as of 2026-12-01, from the configs and s
    - Is DMA-FQ (lazy) acceptable?
    - Does the agent monitor runtime IOMMU group changes?
    - Is firmware pre-boot DMA protection required?
-10. **VMs.** Is any virtualised configuration supported (vTPM, GPU passthrough)? What exactly happens on bare metal with KVM loaded but unused?
+10. **VMs.** Is any virtualized configuration supported (vTPM, GPU passthrough)? What exactly happens on bare metal with KVM loaded but unused?
 11. **Handheld roadmap.** Steam Deck and Steam Machine plans, and how to reconcile lockdown with TDP tools.
 12. **Service integration:**
     - Package format, install path and self-update mechanism (signed by whom).
@@ -590,7 +590,7 @@ All accessed 2026-12-01.
 - **[S35]** https://github.com/torvalds/linux/blob/master/security/integrity/platform_certs/load_uefi.c; https://github.com/torvalds/linux/blob/master/security/integrity/platform_certs/keyring_handler.c; https://github.com/torvalds/linux/blob/master/security/integrity/Kconfig - db/MOK certificate keyring placement, machine keyring. [primary]
 - **[S36]** https://github.com/torvalds/linux/blob/master/drivers/firmware/efi/libstub/efi-stub-helper.c - EFI stub measures initrd and LoadOptions into PCR 9. [primary]
 - **[S37]** https://github.com/torvalds/linux/blob/master/drivers/iommu/intel/iommu.c and https://github.com/torvalds/linux/blob/master/drivers/iommu/iommu.c - Platform opt-in identity mapping, default domain logging, group type sysfs. [primary]
-- **[S38]** https://github.com/torvalds/linux/blob/master/security/lsm_init.c - Early LSM initialisation (always enabled). [primary]
+- **[S38]** https://github.com/torvalds/linux/blob/master/security/lsm_init.c - Early LSM initialization (always enabled). [primary]
 - **[S39]** https://github.com/torvalds/linux/blob/master/Documentation/bpf/prog_lsm.rst and https://github.com/torvalds/linux/blob/master/Documentation/admin-guide/module-signing.rst - BPF LSM programs; module signing and autogenerated build key. [primary]
 - **[S40]** https://github.com/torvalds/linux/blob/master/mm/process_vm_access.c; https://github.com/torvalds/linux/blob/master/kernel/ptrace.c; https://github.com/torvalds/linux/blob/master/fs/proc/base.c - Memory-access paths through ptrace access checks. [primary]
 - **[S41]** https://uapi-group.org/specifications/specs/linux_tpm_pcr_registry/ - UAPI.7 Linux TPM PCR Registry. [primary/specification]

@@ -313,7 +313,7 @@ def main(argv: list[str]) -> int:
         return 2
     try:
         STATE.mkdir(mode=0o755, parents=True, exist_ok=True)
-        with open(STATE / "kargs.lock", "w") as lock:      # the two updaters one after the other, but never wait for ever
+        with open(STATE / "kargs.lock", "w") as lock:      # the two updaters one after the other, but never wait forever
             # apply: 240 s here, then up to 300 s for rpm-ostree and 50 s of waiting stay within the drop-in's TimeoutStopSec=600. Removing a copy
             # of the running version (`drop_copy`) comes on top; it fits unless all the others took their whole time.
             deadline = time.monotonic() + (60 if argv[1] == "before" else 240)

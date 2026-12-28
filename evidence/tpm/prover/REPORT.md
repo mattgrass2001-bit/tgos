@@ -2,7 +2,7 @@
 
 Worked only in `/tmp/prover3-wt` (worktree at 2bfd1dd, left unchanged: `git status` is empty) and `/tmp/prover3/`.
 Environment: a Docker container (`systemd-detect-virt` says `docker`, kernel 6.18), running as root, with no TPM (`/dev/tpm*` and `/dev/vtpmx` are absent), no Windows and no GTK.
-Nothing here ran against a real TPM. All TPM behaviour below comes from fakes, from kernel source, or from the documents named.
+Nothing here ran against a real TPM. All TPM behavior below comes from fakes, from kernel source, or from the documents named.
 
 Full suite at 2bfd1dd: `PYTHONPATH=src /tmp/venv/bin/python -m pytest -q -p no:cacheprovider tests/ bench/tests/` gave **2312 passed, 58 skipped** (74.6 s).
 `tests/test_tpm_info.py` and `tests/test_check_windows_pc.py` together gave 62 passed.
@@ -44,7 +44,7 @@ b. **The thresholds are not written "in this form" by any source.** The linked f
 c. **"A BIOS update based on AGESA 1.2.0.7 or newer brings the fixed firmware".** The same LKML report shows the opposite case: an MSI B350M MORTAR with "BIOS 1.O7 05/09/2023", which includes "AGESA ComboAm4v2PI 1.2.0.A" (newer than 1.2.0.7). The kernel still flagged its fTPM as `0x3005700000004`, which TGOS shows as 3.87.0.4 with the STUTTER warning.
    A player who follows the advice can update and still see the warning. Also, no cited source ties AGESA 1207 to the 6.x series; our understanding is that 1.2.0.7 is the AM4 AGESA line, but we did not verify that from a primary source.
 
-d. (Judgement, low.) The note is level `warn`, so the dashboard card turns to a warning. Yet the note itself says that Linux 6.5 and newer does not use the AMD fTPM for random numbers, which is the use Linux tied to the stutter. On TGOS the effect is Windows-only, or unmeasured.
+d. (Judgment, low.) The note is level `warn`, so the dashboard card turns to a warning. Yet the note itself says that Linux 6.5 and newer does not use the AMD fTPM for random numbers, which is the use Linux tied to the stutter. On TGOS the effect is Windows-only, or unmeasured.
 
 **Suggested fix.** Word it as: "The Linux kernel 6.3/6.4 treated AMD fTPM firmware below 0x0003005700000005 / 0x0006000000180006 (shown here as 3.87.0.5 / 6.0.24.6; the kernel's comment writes them 3.57.y.5 / 6.0.18.6) as causing the stutter that AMD describes in PA-410 for Windows." Drop "AMD names". Replace the AGESA sentence with "AMD says a BIOS based on AGESA 1207 or newer resolves the stutter (PA-410); a newer BIOS does not always carry firmware above the kernel's threshold." Consider `info` instead of `warn`.
 

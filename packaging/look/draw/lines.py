@@ -33,7 +33,9 @@ sun: brightness-high video-display-brightness redshift-status-day high-brightnes
 sun-dim: brightness-low low-brightness
 moon: redshift-status-on lighttable weather-clear-night preferences-desktop-display-nightcolor system-suspend system-suspend-hibernate system-suspend-uninhibited
 sun-moon: redshift-status-off lighttable-toggle
-keyboard: input-keyboard keyboard-layout input-keyboard-virtual input-keyboard-virtual-on input-keyboard-virtual-show preferences-desktop-keyboard keyboard keyboard-enter fcitx-kbd input-keyboard-color input-keyboard-brightness input-keyboard-battery
+keyboard: input-keyboard keyboard-layout input-keyboard-virtual input-keyboard-virtual-on input-keyboard-virtual-show preferences-desktop-keyboard keyboard fcitx-kbd input-keyboard-color input-keyboard-brightness input-keyboard-battery
+corner-down-left: keyboard-enter
+delete: backspace
 keyboard-off: input-keyboard-virtual-off input-keyboard-virtual-hide
 power: system-shutdown system-shutdown-update standard-connector
 rotate-cw: system-reboot system-reboot-update view-refresh gtk-refresh reload osd-rotate-cw object-rotate-right transform-rotate start-over update-props dialog-transform redo-all
@@ -48,14 +50,14 @@ gauge: battery-profile-performance speedometer dashboard-show performance kt-spe
 scale: battery-profile-balanced license contrast-balance
 battery-warning: battery-missing
 plug: battery-ups ac-adapter plugged
-zap: preferences-system-power-management flash boost quick quickwizard camera-flash
+zap: preferences-system-power-management flash boost quick quickwizard camera-flash utilities-energy-monitor
 coffee: system-suspend-inhibited
 clock: clock player-time preferences-system-time change-date view-history accept_time_event appointment-new document-open-recent folder-open-recent history
-history: document-revert view-restore edit-reset restoration
+history: document-revert view-restore edit-reset restoration kt-restore-defaults
 
 # networks and devices
-ethernet-port: network-wired network-wired-activated
-unplug: network-wired-disconnected network-disconnect network-unavailable network-offline offline network-limited
+ethernet-port: network-wired network-wired-activated network-card
+unplug: network-wired-disconnected network-disconnect network-unavailable network-offline offline network-limited offline-settings
 wifi-off: network-wireless-off network-wireless-disconnected
 bluetooth: network-bluetooth network-wireless-bluetooth preferences-system-bluetooth bluetooth preferences-system-bluetooth-battery
 bluetooth-connected: network-bluetooth-activated bluedevil-sendfile preferences-system-bluetooth-activated
@@ -63,10 +65,10 @@ bluetooth-off: network-bluetooth-inactive preferences-system-bluetooth-inactive
 plane: network-flightmode-on flightmode-on
 plane-takeoff: network-flightmode-off flightmode-off
 radio-tower: network-wireless-hotspot network-modem
-globe: globe internet-services applications-network web-browser-symbolic online preferences-system-network-proxy country locale view-web-browser-dom-tree
+globe: globe internet-services applications-network web-browser-symbolic online preferences-system-network-proxy country locale view-web-browser-dom-tree im-yahoo
 globe-lock: network-vpn
 plug-zap: network-connect
-network: preferences-system-network-remote connection structure
+network: preferences-system-network-remote connection structure preferences-system-network-sharing
 server: network-server server-database repository
 monitor: computer monitor video-display preferences-desktop-display preferences-desktop-display-randr preferences-desktop osd-shutd-laptop org.kde.plasma.icontasks
 laptop: computer-laptop osd-shutd-screen laptop
@@ -77,7 +79,7 @@ smartphone-charging: phone-battery
 tablet: tablet input-tablet
 pen-tool: tool_pen createpath draw-bezier-curves draw-path preferences-desktop-tablet
 mouse: input-mouse input-mouse-battery preferences-desktop-mouse input-mouse-click-middle
-mouse-pointer-2: preferences-desktop-cursors pointer edit-select arrow select followmouse
+mouse-pointer-2: preferences-desktop-cursors pointer edit-select arrow select followmouse cursor-arrow
 mouse-left: input-mouse-click-left
 mouse-right: input-mouse-click-right
 touchpad: input-touchpad-on preferences-desktop-touchpad input-touchpad
@@ -88,10 +90,10 @@ printer: printer cups printer-laser document-print preferences-devices-printer g
 printer-x: printer-error printer-warning
 scan: document-scan scanner
 webcam: camera-web webcam
-camera: camera-photo camera-on camera-ready photo
+camera: camera-photo camera-on camera-ready photo ksnapshot
 camera-off: camera-off
 video: camera-video media-record-video
-cpu: memory video-card-inactive cpu preferences-system-linux view-process-system video-card
+cpu: memory video-card-inactive cpu preferences-system-linux view-process-system video-card preferences-devices-cpu
 hard-drive: drive drive-harddisk drive-harddisk-root drive-harddisk-system drive-multidisk preferences-system-disks disk-quota
 usb: drive-removable-media drive-removable-media-usb drive-removable-media-usb-pendrive device-notifier org.kde.plasma.devicenotifier preferences-desktop-peripherals media-mount
 memory-stick: media-flash media-flash-memory-stick media-flash-sd-mmc media-flash-smart-media
@@ -99,36 +101,36 @@ save: media-floppy document-save gtk-floppy gtk-save
 save-all: document-save-all
 disc-3: drive-optical media-optical media-optical-audio media-optical-blu-ray media-optical-data media-optical-dvd media-optical-mixed-cd media-optical-recordable media-optical-video tools-media-optical-burn tools-media-optical-burn-image tools-media-optical-copy gtk-cdrom
 radio: radio
-fingerprint: fingerprint preferences-desktop-fingerprint
+fingerprint: fingerprint preferences-desktop-fingerprint fingerprint-gui
 cable: preferences-desktop-thunderbolt port
 
 # messages, states
 bell: notification-inactive notifications preferences-desktop-notification preferences-desktop-notification-bell notification-empty bell-window-system
 bell-dot: notification-active notification-progress-active notification-progress-inactive
 bell-off: notifications-disabled notification-disabled kalarm-disabled kalarm-partdisabled
-info: dialog-information data-information emblem-information help-about info documentinfo showinfo hint help-hint gtk-dialog-info
+info: dialog-information data-information emblem-information help-about info documentinfo showinfo hint help-hint gtk-dialog-info kde ktip
 triangle-alert: dialog-warning data-warning emblem-warning emblem-important mail-mark-important security-medium disk-quota-critical disk-quota-high network-error
 circle-x: dialog-error data-error emblem-error error errornext exception
-ban: action-unavailable emblem-unavailable
+ban: action-unavailable emblem-unavailable empty
 circle-help: dialog-question question help-contextual help-whatsthis help-browser-symbolic gtk-help
 circle-check: dialog-positive data-success emblem-success task-complete vcs-normal answer approved
 check: dialog-ok dialog-ok-apply checkmark gtk-apply gtk-ok gtk-yes checkbox itemize-check emblem-default emblem-checked
-x: dialog-cancel dialog-close window-close gtk-cancel gtk-close gtk-no tab-close view-close view-left-close view-right-close document-close edit-none delete-item edit-clear edit-clear-locationbar edit-clear-locationbar-ltr gtk-clear mobile-close-app emblem-remove-tag
+x: dialog-cancel dialog-close window-close gtk-cancel gtk-close gtk-no tab-close view-close view-left-close view-right-close document-close edit-none delete-item edit-clear-locationbar edit-clear-locationbar-ltr gtk-clear mobile-close-app emblem-remove-tag edit-clear-locationbar-rtl
 octagon-x: process-stop gtk-stop project-stop
 shield-check: security-high preferences-security
 shield-alert: security-low
-circle: user-offline notification
+circle: user-offline notification draw-ellipse
 key-round: dialog-password preferences-desktop-user-password password-copy database-change-key preferences-desktop-cryptography password-generate
 eye: password-show-on view-visible visibility view-preview document-preview preview dialog-icon-preview viewimage gtk-preview kaccess document-print-preview document-preview-archive
-eye-off: password-show-off view-hidden view-private hint-hidden
+eye-off: password-show-off view-hidden view-private hint-hidden hide_table_column hide_table_row
 download: download install software-updates-updates software-updates-additional kpackagekit-updates vcs-pull update-high update-low update-medium
 cloud-download: system-upgrade software-updates-release vcs-update-required
 shield-plus: software-updates-security software-updates-important kpackagekit-security kpackagekit-important
 badge-check: update-none software-updates-inactive kpackagekit-inactive installed package-installed-updated
-upload: upload-media document-send document-share share vcs-push emblem-shared gtk-share
+upload: upload-media document-send document-share share vcs-push emblem-shared gtk-share document-send-rtl
 cloud-upload: cloud-upload
 cloud: preferences-online-accounts atmosphere
-loader: process-working task-process-0 task-process-1 task-process-2 task-process-3 task-process-4
+loader: process-working task-process-0 task-process-1 task-process-2 task-process-3 task-process-4 preferences-desktop-launch-feedback
 circle-pause: emblem-pause
 
 # arrows and places
@@ -139,7 +141,7 @@ arrow-down: draw-arrow-down
 chevron-left: arrow-left go-previous
 chevron-right: arrow-right go-next
 chevron-up: arrow-up go-up collapse
-chevron-down: arrow-down go-down expand
+chevron-down: arrow-down go-down expand draw-triangle4-symbolic
 chevrons-left: arrow-left-double go-first sidebar-collapse-left
 chevrons-right: arrow-right-double go-last sidebar-collapse-right
 chevrons-up: arrow-up-double
@@ -147,7 +149,7 @@ chevrons-down: arrow-down-double
 arrow-up-to-line: go-top go-first-view go-first-view-page
 arrow-down-to-line: go-bottom go-last-view go-last-view-page
 house: go-home home
-search: search edit-find system-search go-up-search go-down-search preferences-desktop-search plasma-search krunner folder-saved-search filter-search find-location preferences-desktop-baloo
+search: search edit-find system-search go-up-search go-down-search preferences-desktop-search plasma-search krunner folder-saved-search filter-search find-location preferences-desktop-baloo baloo
 replace: edit-find-replace document-replace
 menu: application-menu show-menu open-menu menu_new preferences-desktop-menu-edit format-justify-fill
 ellipsis: view-more view-more-horizontal overflow-menu
@@ -187,19 +189,20 @@ folder-open: document-open document-open-folder project-open archive-extract gtk
 file-pen: document-save-as document-save-as-template
 file-input: document-import archive-insert archive-insert-directory import
 file-output: document-export document-export-table export
-file-text: document-properties gtk-properties dialog-object-properties viewlog documentation template
-send: mail-send mail-sent message-new-send document-send-mail
+file-text: document-properties gtk-properties dialog-object-properties viewlog documentation template description
+send: mail-send mail-sent message-new-send document-send-mail send_signal-symbolic
 link: insert-link edit-link link emblem-symbolic-link relationship association relation
 unlink: remove-link edit-link-break
-image: insert-image edit-image viewimage-photo view-preview-image preferences-desktop-wallpaper
+image: insert-image edit-image viewimage-photo view-preview-image preferences-desktop-wallpaper show-background
 images: media-album-cover image-stack
-type: draw-text insert-text insert-text-frame preferences-desktop-font edittext font text font-face edit-select-text label-text editor
+type: draw-text insert-text insert-text-frame preferences-desktop-font edittext font text font-face edit-select-text label-text editor font-select-symbolic
 paintbrush: draw-brush paint preferences-desktop-plasma-theme preferences-desktop-theme-applications preferences-desktop-theme draw-calligraphic
 palette: preferences-desktop-color preferences-desktop-theme-global color-management color-profile colormanagement preferences-color applications-graphics
 pipette: color-picker color-picker-white color-picker-black
 paint-bucket: color-fill fill-color format-fill-color
 eraser: draw-eraser
 ratio: zoom-original
+delete: edit-clear
 brush-cleaning: edit-clear-history
 highlighter: draw-highlight
 square: draw-rectangle shapes media-playback-stop media-playback-stopped
@@ -214,20 +217,20 @@ superscript: format-text-superscript
 align-left: format-justify-left
 align-center: format-justify-center
 align-right: format-justify-right
-list: view-list-details format-list-unordered view-list-text itemize list
+list: view-list-details format-list-unordered view-list-text itemize list view-process-all
 list-ordered: format-list-ordered enumerate view-list-ordered
 list-tree: view-list-tree view-sidetree
-list-checks: view-calendar-tasks view-pim-tasks view-task preferences-smart-status
+list-checks: view-calendar-tasks view-pim-tasks view-task preferences-smart-status korg-todo
 indent-increase: format-indent-more
 indent-decrease: format-indent-less
 wrap-text: text-wrap newline
 spell-check: tools-check-spelling autocorrection
-sigma: formula applications-education-mathematics sqrt applications-science
+sigma: formula applications-education-mathematics sqrt applications-science texcompiler
 baseline: format-stroke-color
 a-arrow-up: format-font-size-more
 a-arrow-down: format-font-size-less
 a-large-small: format-text-capitalize format-text-uppercase format-text-lowercase
-code: code-context format-text-code applications-development code-block code-class code-function code-typedef code-variable
+code: code-context format-text-code applications-development code-block code-class code-function code-typedef code-variable class enum quickopen-class
 bug: tools-report-bug debug-run debug-run-cursor
 languages: languages language preferences-desktop-locale set-language applications-education-language fcitx translate
 calendar: view-calendar view-pim-calendar office-calendar calendar
@@ -239,11 +242,11 @@ percent: percent format-number-percent
 
 # windows and views
 layout-grid: view-list-icons view-grid applications-all org.kde.plasma.kickerdash org.kde.plasma.kicker view-app-grid view-group
-grid-3x3: show-grid
+grid-3x3: show-grid pixelate
 sliders-horizontal: configure settings-configure preferences-other gtk-preferences configure-toolbars preferences applications-system adjustlevels
 settings: systemsettings-symbolic preferences-system-symbolic gtk-execute applications-utilities tools applications-accessories
 keyboard-music: configure-shortcuts preferences-desktop-keyboard-shortcut
-wand-sparkles: tools-wizard preferences-desktop-effects preferences-desktop-animations preferences-system-windows-effect-*
+wand-sparkles: tools-wizard preferences-desktop-effects preferences-desktop-animations preferences-system-windows-effect-* kdenlive-custom-effect
 panel-left: sidebar-show view-sidetree-left view-left-new sidebar-expand-left
 panel-right: view-right-new sidebar-expand-right
 panel-bottom: kt-show-statusbar preferences-desktop-plasma containment
@@ -251,7 +254,7 @@ square-split-horizontal: view-split-left-right split view-dual
 square-split-vertical: view-split-top-bottom
 maximize: view-fullscreen window-maximize-full
 minimize: view-restore-fullscreen
-app-window: window preferences-system-windows preferences-system-windows-behavior preferences-system-windows-actions window-list preferences-desktop-theme-windowdecorations tab-new view-window window-restore-symbolic-app
+app-window: window preferences-system-windows preferences-system-windows-behavior preferences-system-windows-actions window-list preferences-desktop-theme-windowdecorations tab-new view-window window-restore-symbolic-app kwin
 layers: virtual-desktops preferences-desktop-virtual layer-new preferences-system-tabbox preferences-tabs swap-panels window-shade activities preferences-desktop-activities layer
 zoom-in: zoom-in zoom zoom-in-map magnifier
 zoom-out: zoom-out zoom-out-map
@@ -266,16 +269,16 @@ funnel: view-filter filter preferences-desktop-filter
 arrow-up-down: view-sort
 arrow-down-a-z: view-sort-ascending sort-name
 arrow-down-z-a: view-sort-descending
-square-terminal: utilities-terminal-symbolic system-run dialog-scripts run-build
+square-terminal: utilities-terminal-symbolic system-run dialog-scripts run-build scriptnew-symbolic
 book-open: view-readermode view-pages-facing help-contents accessories-dictionary documentation-book
 presentation: view-presentation
 swatch-book: preferences-desktop-icons preferences-desktop-emoticons-theme
 qr-code: view-barcode-qr view-barcode
-puzzle: plugins preferences-plugin component subsystem widget-alternatives plasma org.kde.plasma.systemtray preferences-system-session-services services
+puzzle: plugins preferences-plugin component subsystem widget-alternatives plasma org.kde.plasma.systemtray preferences-system-session-services services preferences-system-services
 app-window-mac: preferences-system-splash
 log-in: preferences-system-login
 accessibility: preferences-desktop-accessibility
-message-square-text: preferences-desktop-text-to-speech
+message-square-text: preferences-desktop-text-to-speech text-speak
 megaphone: preferences-desktop-feedback
 file-cog: preferences-desktop-filetype-association
 scroll: preferences-scroll
@@ -302,11 +305,11 @@ chart-pie: office-chart-pie
 circle-stop: chronometer-reset
 
 # people and messages
-user: user-identity user im-user user-properties preferences-desktop-user system-user-prompt actor user-available user-online identity
+user: user-identity user im-user user-properties preferences-desktop-user system-user-prompt actor user-available user-online identity view-process-own
 user-plus: list-add-user contact-new address-book-new
-users: system-users preferences-system-users group system-user-list
+users: system-users preferences-system-users group system-user-list user-others view-process-users
 user-x: user-busy user-away user-away-extended user-invisible
-mail: mail-unread mail-unread-new mail-message-new mail-mark-unread
+mail: mail-unread mail-unread-new mail-message-new mail-mark-unread internet-mail
 mail-open: mail-read mail-mark-read
 reply: mail-reply-sender mail-replied inline-reply
 reply-all: mail-reply-all
@@ -321,7 +324,7 @@ layers-plus: tab-detach
 git-branch: vcs-branch branch
 git-commit-horizontal: vcs-commit
 git-merge: vcs-merge merge
-file-diff: vcs-diff vcs-locally-modified vcs-locally-modified-unstaged
+file-diff: vcs-diff vcs-locally-modified vcs-locally-modified-unstaged kdiff3 kompare
 wallet: wallet-open wallet-closed preferences-desktop-wallet
 file-lock: application-pgp-signature-line document-encrypted-lock
 snowflake: weather-snow weather-snow-day weather-snow-scattered weather-snow-scattered-day weather-snow-scattered-night weather-snow-night weather-snow-storm-day weather-snow-storm-night weather-snow-storm
@@ -337,10 +340,8 @@ cloud-lightning: weather-storm weather-storm-day weather-storm-night weather-sho
 
 # the rest that the programs of the base ask for
 minus: window-minimize
-square: window-maximize
-copy: window-restore
 arrow-down-from-line: window-keep-below
-layers-2: window-unmaximize object group-objects
+layers-2: object group-objects
 text-select: edit-select-all edit-select-invert edit-select-none selection selection-end region
 circle-dashed: rating-unrated non-starred contrast
 folder-sync: folder-sync dirsync view-refresh-folder
@@ -350,7 +351,7 @@ keyboard: dialog-input-devices input-combo-on
 arrow-big-up-dash: input-caps-on keyboard-caps-enabled keyboard-caps-locked
 arrow-big-up: keyboard-caps-disabled
 hash: input-num-on draw-number
-message-square: dialog-messages note
+message-square: dialog-messages note output_win
 star-off: unrequired
 align-start-vertical: align-horizontal-left
 align-center-vertical: align-horizontal-center
@@ -392,10 +393,102 @@ circle-x: tab-close-other
 scan-face: edit-image-face-detect
 globe: preferences-web-browser-shortcuts plasma-browser-integration
 battery-full: battery
-folder: org.kde.plasma.folder
+folder: org.kde.plasma.folder system-file-manager-symbolic
 wifi: network-wireless network-wireless-on network-wireless-available org.kde.plasma.networkmanagement preferences-system-network-wifi network-wireless-acquiring preferences-system-network
 laugh: face-laughing face-smile-big
 terminal: debug-step-into debug-step-out
+clock-alert: appointment-missed-symbolic
+text-cursor-input: auto-type tool-text
+crosshair: crosshairs
+database-zap: database-index-symbolic
+between-horizontal-start: edit-table-insert-row-under
+ungroup: gnumeric-ungroup
+folder-up: go-parent-folder
+contrast: image-invert-symbolic
+activity: ksysguardd
+square-user: tag-people
+thermometer: temperature-normal
+layout-list: view-choose
+
+# what the Store calls by names of its own, and what Adwaita's icons have and Breeze's have not
+star: star-outline-rounded
+compass: explore
+library: library
+sliders-horizontal: sliders-horizontal
+bookmark: bookmark-outline
+bookmark-check: bookmark-filled
+heart: heart-filled heart-outline-thick
+badge-check: verified-checkmark
+check: check-plain
+circle-check-big: app-installed
+shield-check: app-safety-ok
+shield-question-mark: app-safety-unknown
+shield-alert: app-safety-unsafe
+triangle-alert: permissions-warning
+circle-x: cross-large-circle-filled
+info: info-outline
+circle-question-mark: help-faq
+wifi-off: connected-squares-x network-wireless-disabled
+code: code
+code-xml: auditable-code
+lock: proprietary-code
+users: community
+user: person
+contact: contacts
+puzzle: puzzle-piece application-x-addon
+archive: shoe-box
+flask-conical: test
+languages: translations
+list: view-list-bullet
+chart-line: graph2
+thumbs-up: thumbs-up-outline
+hand-heart: hand-openyay
+ghost: ghost
+monitor-x: sad-computer
+monitor: device-support-desktop
+monitor-smartphone: device-support-adaptive
+monitor-check: device-supported
+pointer: device-support-touch
+earth: earth
+map-pin: location-services-active
+map-pin-off: location-services-disabled
+camera-off: camera-disabled
+app-window: permissions-legacy-windowing-system
+box: permissions-sandboxed
+screen-share: permissions-screen-contents
+usb: permissions-system-devices
+mic: permissions-microphone audio-chat
+mic-off: audio-chat-none
+message-circle: messaging
+message-circle-off: messaging-none
+message-square-warning: strong-language
+message-square-off: strong-language-none
+eye: nudity
+eye-off: nudity-none
+swords: violence
+skull: human-remains
+wine: alcohol-use
+wine-off: alcohol-use-none
+pill: drug-use
+cigarette: smoking
+cigarette-off: smoking-none
+dices: gambling
+megaphone: advertising
+megaphone-off: advertising-none
+banknote: money
+banknote-x: money-none
+at-sign: social-info
+gamepad-2: gamepad
+film: video-reel2
+video: meeting
+book-open: open-book
+paintbrush: paintbrush
+zoom-in: zoom-plus
+zoom-out: zoom-minus
+external-link: adw-external-link
+pencil: adw-entry-edit
+check: adw-entry-apply
+send: adw-mail-send
 """
 
 TYPES = """
@@ -560,8 +653,26 @@ class Outlines:
         hole = self.joined([bolt, room])
         return [[TEXT, 1, self.one([*(self.without(p, hole) for p in (*shell, *fill)), bolt])]]
 
+    def crossed(self, name):
+        """The drawing with a line through it, as Lucide has it for others."""
+        slash = self.path("M2 2 22 22")
+        slash.stroke(WEIGHT, self.ops.LineCap.ROUND_CAP, self.ops.LineJoin.ROUND_JOIN, 4)
+        room = self.path("M2 2 22 22")
+        room.stroke(WEIGHT + 3, self.ops.LineCap.BUTT_CAP, self.ops.LineJoin.ROUND_JOIN, 4)
+        return [[TEXT, 1, self.one([*(self.without(p, room) for p in self.shapes(name)), slash])]]
+
     def states(self, known):
         """Name of a drawing -> its layers, and the names it stands for."""
+        # the buttons of a window, as build/frame/frame.cpp draws them: Lucide's square is half as large again as its cross
+        for name, d, names_ in (("one-window", ("M8.25 5.25h7.5a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3h-7.5a3 3 0 0 1-3-3v-7.5a3 3 0 0 1 3-3z",), ["window-maximize"]),
+                                ("two-windows", ("M8.25 8.25h4.5a3 3 0 0 1 3 3v4.5a3 3 0 0 1-3 3h-4.5a3 3 0 0 1-3-3v-4.5a3 3 0 0 1 3-3z", "M9.750 5.250h6a3 3 0 0 1 3 3v6"),
+                                 ["window-restore", "window-unmaximize"])):
+            parts = [self.path(x) for x in d]
+            for p in parts:
+                p.stroke(WEIGHT, self.ops.LineCap.ROUND_CAP, self.ops.LineJoin.ROUND_JOIN, 4)
+            yield name, [[TEXT, 1, self.one(parts)]], names_
+        for name, meant in (("pill", "drug-use"), ("dices", "gambling"), ("swords", "violence")):
+            yield f"{name}-off", self.crossed(name), [f"{meant}-none"]
         lit = {0: 0, 20: 1, 25: 1, 40: 2, 50: 2, 60: 3, 75: 3, 80: 4, 100: 4}
         words = {0: "none", 1: "weak", 2: "ok", 3: "good", 4: "excellent"}
         for n in range(5):

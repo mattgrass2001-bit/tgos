@@ -341,7 +341,7 @@ def test_games_on_general_boot_and_edge_cases():
     assert k.platform.state == "no_profile" and k.publisher_status_kind == "blocked" and "Windows kernel driver" in k.blocker
     assert game(m, "fixture-untested").platform.state == "unknown_profile"
     odd = game(m, "fixture-odd-status")
-    assert odd.publisher_status_kind == "unknown" and odd.publisher_status_label.startswith("Unrecognised status")
+    assert odd.publisher_status_kind == "unknown" and odd.publisher_status_label.startswith("Unrecognized status")
     assert odd.title == "Fixture Odd Status <&> (markup test)"
     assert any("broken-profile" in p for p in m.games.problems) and any("#7" in p for p in m.games.problems)
     assert [x.id for x in m.games.items] == ["fixture-arena", "fixture-royale", "fixture-kernel-ac", "fixture-minimal",

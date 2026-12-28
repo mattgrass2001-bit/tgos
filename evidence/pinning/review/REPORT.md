@@ -72,7 +72,7 @@ systemd-pcrphase-initrd.service (RemainAfterExit, no IgnoreOnIsolate) and its Ex
 initrd.target again and pcrphase-initrd runs `enter-initrd` a second time. The log then reads
 enter, leave, enter, [shell events], TGOS event, leave. The note's K-11 ("exactly enter-initrd, TGOS event,
 leave-initrd") rejects this only if implemented strictly; and a root shell could forge `tgos-deployment:...` words with
-systemd-pcrextend. The `tgos-emergency` marker is a second line of defence; the verifier's strict sequence is the
+systemd-pcrextend. The `tgos-emergency` marker is a second line of defense; the verifier's strict sequence is the
 first. Say so, and add a test: delete .ostree.cfs, exit the shell, check the log has the duplicate enter-initrd.
 ### PF-5 overclaim: "ordering" of the TGOS unit and the barrier (step 3)
 `systemd-pcrphase-initrd.service` has After=tpm2.target but no ordering against ostree-prepare-root.service;

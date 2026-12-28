@@ -5,7 +5,7 @@ fs-verity in its own process without ostree's sysroot lock (the walk), and only 
 `dev`'s head **e921e7f** (#177's squash merge, on 2a1f551 = #174, E-273), built in the lab as `localhost/tgos:pin-e921e7f`
 ([build/](build/), [e231-11-build.sh](e231-11-build.sh); `dev`'s image run on GitHub for e921e7f passed:
 [github-image-run-e921e7f.json](build/github-image-run-e921e7f.json)). The build script's check of PR 177's head failed (that commit is not in
-the lab clone: a squash merge), and its facts step stopped at a quoting error; the facts were made by hand afterwards with
+the lab clone: a squash merge), and its facts step stopped at a quoting error; the facts were made by hand afterward with
 [facts11.sh](build/facts11.sh) ([build/e231-11-build.log](build/e231-11-build.log)). The migration's files are the same in e921e7f as at PR 177's
 head 2b029a7 ([pr177-files-vs-e921e7f.txt](build/pr177-files-vs-e921e7f.txt), compared in a clone that has both). **VIRTUAL**, lab VMs with software TPMs, one run of each case.
 

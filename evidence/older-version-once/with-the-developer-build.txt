@@ -1,0 +1,360 @@
+the-older-version-once-and-the-daily-update: cases KI-490. VIRTUAL. 2026-12-24 18:48:09Z, seed 1798137062, 5439d27a387564cd6fdea58a270b4784d8cfa082, localhost/tgos:pc (id 041b8f0dacf6bdb9b935327ee3003a593f5c3bf7a5eebb18e7d2d9d11b671729)
+the PC runs sha256:2373e9f782a28b3ed78e6513f3730deeaabcc8f42453fa58e93b6b10a087f2e5: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 dev-g59f3635 on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.1.10)
++++ ok: the newer version: no service is started again and again
+the newer version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the newer version (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:9b0af739616b6573f67ee332d874768af62243c9bbd6711176e32550f8b8ddea greenboot_next_deployment_id=sha256:9b0af739616b6573f67ee332d874768af62243c9bbd6711176e32550f8b8ddea boot_counter=4)
+Connection 'lab-net' (37d87ed1-d537-4169-86a2-d1d5f19f0f9b) successfully added.
++++ ok: a new password, an account and a network are there: ['1001', 'network', '68130221c1dc']
++++ ok: the second line of the boot menu is picked (['second entry chosen', 'login'])
++++ ok: it is "older", for this one start: good | *older
++++ ok: the older version has none of them: ['no', 'account', 'no', 'network', 'cdbcae15105d']
+files of /etc that only the first line of the boot menu has in this form:
+passwd-
+passwd
+shadow-
+group-
+group
+gshadow-
+gshadow
+subuid-
+subuid
+subgid-
+subgid
+shadow
+NetworkManager/system-connections/lab-net.nmconnection
+pki/ca-trust/extracted/java/cacerts
+selinux/targeted/active/commit_num
+uupd.service: exit 0
++++ ok: the daily update ran to its end: exit 0
++++ FAILED: the update "good" is not loaded (+good | good | *older)
+TGOS said: 
++++ ok: the next start: no service is started again and again
+the next start: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:9b0af739616b6573f67ee332d874768af62243c9bbd6711176e32550f8b8ddea greenboot_next_deployment_id=sha256:9b0af739616b6573f67ee332d874768af62243c9bbd6711176e32550f8b8ddea boot_counter=4)
++++ FAILED: the password, the account and the network are still there: ['no', 'account', 'no', 'network', 'cdbcae15105d']
++++ ok: the second line of the boot menu is picked (['second entry chosen', 'login'])
++++ ok: it is "older", for this one start: good | *older
+uupd.service: exit 0
++++ ok: the daily update ran to its end: exit 0
++++ FAILED: the update "kernel" is not loaded (+kernel | good | *older)
+TGOS said: 
++++ ok: the next start, with a newer version out: no service is started again and again
+the next start, with a newer version out: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ FAILED: the next start, with a newer version out (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:ba72ff2978a43a3c34222d7f1746376829c79e4865f4f099f96a3b87697ecdf6 greenboot_next_deployment_id=sha256:ba72ff2978a43a3c34222d7f1746376829c79e4865f4f099f96a3b87697ecdf6 boot_counter=4)
+--- start -2:
+[   25.515906] tgos-panic-restart-end[2506]: tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+[   25.573243] tgos-panic-restart-end[2506]: tgos-panic-restart-end: a kernel panic is kept in the firmware (187696 bytes free) and restarts the PC after 10 s
+[   25.575100] systemd[1]: Finished tgos-panic-restart-end.service - TGOS: after this start's health check, a kernel panic restarts the PC only if a report of it is kept (D-130, D-250).
+[   25.936863] tgos-failed-updates[2505]: the next starts of sha256:9b0af739616b are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[   25.945781] systemd[1]: tgos-count-after-check.service: Deactivated successfully.
+[   25.946279] systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+[   30.644597] systemd[1]: tgos-verity-migrate.timer: Deactivated successfully.
+[   30.644639] systemd[1]: Stopped tgos-verity-migrate.timer - TGOS: give the deployment's files fs-verity once the start has finished (D-115, E-263).
+[   30.732976] systemd[1]: Stopping tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+[   30.733182] systemd[1]: Stopping tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+[   30.737778] systemd[1]: Stopping tgos-panic-restart-end.service - TGOS: after this start's health check, a kernel panic restarts the PC only if a report of it is kept (D-130, D-250)...
+[   30.860702] tgos-panic-restart-end[2884]: tgos-panic-restart-end: the shutdown has begun: a kernel panic does not restart the PC any more
+[   30.958051] tgos-crash-report[2883]: tgos-crash-report: noted that a shutdown began
+[   31.220523] systemd[1]: tgos-crash-shutdown.service: Deactivated successfully.
+[   31.220795] systemd[1]: Stopped tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+[   31.221465] systemd[1]: tgos-panic-restart-end.service: Deactivated successfully.
+[   31.221733] systemd[1]: Stopped tgos-panic-restart-end.service - TGOS: after this start's health check, a kernel panic restarts the PC only if a report of it is kept (D-130, D-250).
+[   31.255220] systemd[1]: Stopped target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   31.257114] systemd[1]: Stopping greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   31.354835] systemd[1]: tgos-devices-while-locked.service: Killing process 2213 (gdbus) with signal SIGKILL.
+[   31.359966] systemd[1]: tgos-devices-while-locked.service: Deactivated successfully.
+[   31.360365] systemd[1]: Stopped tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+[   31.550087] systemd[1]: tgos-kernel-guards.service: Deactivated successfully.
+[   31.550230] systemd[1]: Stopped tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs.
+[   31.891685] systemd[1]: greenboot-healthcheck.service: Deactivated successfully.
+[   31.892165] systemd[1]: Stopped greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   32.033865] systemd[1]: tgos-verity-migrate.path: Deactivated successfully.
+[   32.034441] systemd[1]: Stopped tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+[   32.050881] systemd[1]: Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+[   32.075257] systemd[1]: Stopping tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[   32.078342] systemd[1]: Stopping tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more...
+[   32.162395] systemd[1]: tgos-crash-report.service: Deactivated successfully.
+[   32.162444] systemd[1]: Stopped tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown.
+[   32.162615] systemd[1]: tgos-protected-sysctl.service: Deactivated successfully.
+[   32.162655] systemd[1]: Stopped tgos-protected-sysctl.service - TGOS Protected Gaming Mode: re-apply the measured sysctl.* kernel parameters after sysctl.d.
+[   32.190686] systemd[1]: tgos-keep-version.service: Deactivated successfully.
+[   32.191249] systemd[1]: Stopped tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more.
+[   32.214512] systemd[1]: tgos-bootentries-finalize.service: Deactivated successfully.
+[   32.214833] systemd[1]: Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+[   32.735435] systemd[1]: tgos-count-next-starts.service: Deactivated successfully.
+[   32.735775] systemd[1]: Stopped tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+[   32.836991] systemd[1]: tgos-protected-hardening.service: Deactivated successfully.
+[   32.837061] systemd[1]: Stopped tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot).
+[   32.837325] systemd[1]: tgos-disk-health.service: Deactivated successfully.
+[   32.837367] systemd[1]: Stopped tgos-disk-health.service - TGOS Protected Gaming Mode: read the health of SATA disks once, before the capability lock.
+--- start -1:
+[  268.705906] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+[  268.731620] systemd[1]: tgos-verity-migrate.path: Deactivated successfully.
+[  268.732186] systemd[1]: Stopped tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+[  268.792929] systemd[1]: Stopping tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop...
+[  268.796287] systemd[1]: Stopping tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more...
+[  268.851361] systemd[1]: tgos-crash-report.service: Deactivated successfully.
+[  268.851413] systemd[1]: Stopped tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown.
+[  268.851602] systemd[1]: tgos-protected-sysctl.service: Deactivated successfully.
+[  268.851645] systemd[1]: Stopped tgos-protected-sysctl.service - TGOS Protected Gaming Mode: re-apply the measured sysctl.* kernel parameters after sysctl.d.
+[  268.922095] systemd[1]: tgos-count-next-starts.service: Deactivated successfully.
+[  268.922660] systemd[1]: Stopped tgos-count-next-starts.service - TGOS: count the next starts of this version, so that GRUB starts the previous one after starts that stop.
+[  269.317974] systemd[1]: tgos-keep-version.service: Deactivated successfully.
+[  269.318405] systemd[1]: Stopped tgos-keep-version.service - TGOS: keep an older version to go back to when the running one is loaded once more.
+[  269.320345] systemd[1]: Stopping ostree-finalize-staged.service - OSTree Finalize Staged Deployment...
+[  269.457982] ostree[2322]: Finalizing staged deployment
+[  269.968640] ostree[2322]: Copying /etc changes: 22 modified, 1 removed, 41 added
+[  269.968861] ostree[2322]: Copying /etc changes: 22 modified, 1 removed, 41 added
+[  269.996713] ostree[2322]: Refreshing SELinux policy
+[  272.291873] ostree[2322]: Refreshed SELinux policy in 2295 ms
+[  272.298871] ostree[2322]: Finalized deployment
+[  272.538332] ostree[2322]: bootfs is sufficient for calculated new size: 289.2 MB
+[  275.087400] ostree[2322]: Starting syncfs for system repo
+[  275.188084] ostree[2322]: Completed syncfs() for system repo in 101 ms
+[  275.188100] ostree[2322]: Starting freeze/thaw cycle for boot
+[  275.214299] ostree[2322]: Completed freeze/thaw cycle for boot in 26 ms
+[  275.214396] ostree[2322]: Starting freeze/thaw cycle for boot
+[  275.226142] ostree[2322]: Completed freeze/thaw cycle for boot in 12 ms
+[  275.226228] ostree[2322]: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+[  275.226500] ostree[2322]: Bootloader updated; bootconfig swap: yes; bootversion: boot.1.1, deployment count change: 0
+[  275.227073] ostree[2322]: Finished writing deployment
+[  292.124199] ostree[2322]: Starting syncfs for system repo
+[  293.484309] ostree[2322]: Completed syncfs() for system repo in 1360 ms
+[  293.489326] ostree[2322]: Cleanup complete
+[  293.492728] systemd[1]: ostree-finalize-staged.service: Deactivated successfully.
+[  293.493163] systemd[1]: Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+[  293.493520] systemd[1]: ostree-finalize-staged.service: Consumed 11.794s CPU time over 1min 28.205s wall clock time, 578.2M memory peak.
+[  293.496718] systemd[1]: Stopping tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization...
+[  293.594225] tgos[2337]: /boot/grub2/custom.cfg: updated; tgos-general-0 <- ostree-2.conf, tgos-general-1 <- ostree-1.conf
+[  293.594225] tgos[2337]: note: /boot is mounted read-only; remounted read-write in a private mount namespace
+[  293.605460] systemd[1]: tgos-bootentries-finalize.service: Deactivated successfully.
+[  293.605795] systemd[1]: Stopped tgos-bootentries-finalize.service - TGOS: refresh General (developer) mode GRUB entries after staged-deployment finalization.
+[  293.714158] systemd[1]: tgos-protected-hardening.service: Deactivated successfully.
+[  293.714218] systemd[1]: Stopped tgos-protected-hardening.service - TGOS Protected Gaming Mode runtime hardening (IOMMU domain type lock: no CAP_SYS_RAWIO this boot).
+[  293.714521] systemd[1]: tgos-disk-health.service: Deactivated successfully.
+[  293.714563] systemd[1]: Stopped tgos-disk-health.service - TGOS Protected Gaming Mode: read the health of SATA disks once, before the capability lock.
+--- start 0:
+[   24.417689] systemd[1]: tgos-ostree-setting.service: Deactivated successfully.
+[   24.418156] systemd[1]: Finished tgos-ostree-setting.service - TGOS: ostree and bootc leave fs-verity to tgos-verity-migrate.service (D-320).
+[   24.908208] systemd[1]: Starting greenboot-healthcheck.service - Greenboot Health Checks Runner...
+[   25.110912] systemd[1]: Starting tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard)...
+[   25.792446] greenboot[2456]: none
+[   25.948865] tgos-dashboard-helper[2434]: wrote /run/tgos/status.json: EAC v2 local verdict not_met
+[   25.987824] systemd[1]: tgos-status.service: Deactivated successfully.
+[   25.988373] systemd[1]: Finished tgos-status.service - TGOS platform status snapshot (policy engine, for the security dashboard).
+[   26.130610] greenboot[2454]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:ba72ff2978a43a3c34222d7f1746376829c79e4865f4f099f96a3b87697ecdf6","timestamp":"2026-12-23T00:00:00Z","version":"45.20261221-tgos.0.1.14"})
+[   26.385664] greenboot[2454]:  INFO  greenboot          > Kernel booted successfully, disarming GRUB fallback before healthchecks
+[   26.385664] greenboot[2454]:  INFO  greenboot          > Initial /boot mount state: rw
+[   26.385664] greenboot[2454]:  INFO  greenboot          > /boot is already rw; no remount needed
+[   26.445783] greenboot[2454]:  INFO  greenboot::grub    > Clear grubenv: fallback
+[   26.446288] greenboot[2454]:  INFO  greenboot::greenboot > Skipping disabled script: 01_repository_dns_check.sh
+[   26.446288] greenboot[2454]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   26.527917] greenboot[2454]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   26.527917] greenboot[2454]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   26.527917] greenboot[2454]: Identity:      iTCO_wdt [version 2]
+[   26.527917] greenboot[2454]: Timeout:       30 seconds
+[   26.527917] greenboot[2454]: Timeleft:       0 seconds
+[   26.527917] greenboot[2454]: FLAG           DESCRIPTION               STATUS BOOT-STATUS
+[   26.527917] greenboot[2454]: KEEPALIVEPING  Keep alive ping reply          0           0
+[   26.527917] greenboot[2454]: MAGICCLOSE     Supports magic close char      0           0
+[   26.527917] greenboot[2454]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   26.528144] greenboot[2454]:  INFO  greenboot::greenboot > Skipping disabled script: 01_update_platforms_check.sh
+[   26.528240] greenboot[2454]:  INFO  greenboot            > greenboot health-check passed.
+[   26.528312] greenboot[2454]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   26.809505] greenboot[2454]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   26.809743] greenboot[2454]:  INFO  greenboot            > Initial /boot mount state: rw
+[   26.809743] greenboot[2454]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   26.891997] greenboot[2454]:  INFO  greenboot::grub      > Set grubenv: boot_success=1
+[   27.383071] greenboot[2454]:  INFO  greenboot::grub      > Clear grubenv: boot_counter
+[   27.546275] greenboot[2454]:  INFO  greenboot            > Initial /boot mount state: rw
+[   27.546275] greenboot[2454]:  INFO  greenboot            > /boot is already rw; no remount needed
+[   27.624396] greenboot[2454]:  INFO  greenboot::grub      > Clear grubenv: greenboot_next_deployment_id
+[   27.680375] systemd[1]: Finished greenboot-healthcheck.service - Greenboot Health Checks Runner.
+[   27.681528] systemd[1]: Reached target greenboot-success.target - GreenBoot Healthcheck Success Target.
+[   27.683630] systemd[1]: Starting tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted...
+[   27.685570] systemd[1]: Starting tgos-panic-restart-end.service - TGOS: after this start's health check, a kernel panic restarts the PC only if a report of it is kept (D-130, D-250)...
+[   27.720642] tgos-panic-restart-end[2511]: tgos-panic-restart-end: the health check passed; kernel.panic is '0' again (the system's own setting)
+[   27.764439] tgos-panic-restart-end[2511]: tgos-panic-restart-end: a kernel panic is kept in the firmware (179184 bytes free) and restarts the PC after 10 s
+[   27.766347] systemd[1]: Finished tgos-panic-restart-end.service - TGOS: after this start's health check, a kernel panic restarts the PC only if a report of it is kept (D-130, D-250).
+[   28.141231] tgos-failed-updates[2510]: the next starts of sha256:ba72ff2978a4 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[   28.149746] systemd[1]: tgos-count-after-check.service: Deactivated successfully.
+[   28.150186] systemd[1]: Finished tgos-count-after-check.service - TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted.
+--- what went wrong on the console since the last restart:
+[  293.957526] reboot: Restarting system
+Booting `TGOS (Bazzite-based) (ostree:0)'
+tgos-panic-restart.service
+--- the console since the last restart:
+- Accounts Service...
+Starting
+systemd-logind.service
+- User Login Management...
+] Started
+chronyd.service
+- NTP client/server.
+] Finished
+tgos-bootentries.service
+…ntries for the current deployments.
+Starting
+systemd-hostnamed.service
+- Hostname Service...
+] Started
+systemd-logind.service
+- User Login Management.
+Starting
+tgos-devices-while-locked…
+ices back while the PC is locked...
+] Started
+accounts-daemon.service
+- Accounts Service.
+] Started
+upower.service
+- Daemon for power management.
+] Started
+input-remapper.service
+- S…ycodes without the GUI application.
+] Started
+ModemManager.service
+- Modem Manager.
+] Finished
+bootloader-update.service
+- Update bootloader on boot.
+] Started
+systemd-hostnamed.service
+- Hostname Service.
+] Listening on
+systemd-rfkill.socket
+…ll Switch Status /dev/rfkill Watch.
+] Started
+tgos-devices-while-locked.…
+evices back while the PC is locked.
+Starting
+NetworkManager-dispatcher…
+anager Script Dispatcher Service...
+] Started
+NetworkManager.service
+- Network Manager.
+] Reached target
+network.target
+- Network.
+Starting
+NetworkManager-wait-onlin…ce
+- Network Manager Wait Online...
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+Starting
+sshd.service
+- OpenSSH server daemon...
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+Starting
+tuned.service
+- Dynamic System Tuning Daemon...
+] Started
+sshd.service
+- OpenSSH server daemon.
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Started
+NetworkManager-dispatcher.…
+Manager Script Dispatcher Service.
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+tgos-ostree-setting.servi…
+s-verity-migrate.service (D-320)...
+] Finished
+tgos-ostree-setting.servi…
+gos-verity-migrate.service (D-320).
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+ure Bazzite for current hardware...
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+igure Bazzite for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=130fcf43aef945c48b0684d019e504d8;user=root;hostname=tgos-lab;machineid=eb16485c9834474aa566f06f90a65785;bootid=a8367d769387402884c8721a9290a1b3;pid=2432;pidfdid=634;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=5bfc506b30934d139643f7d7d94c4a5e;type=service\P+q6E616
+TGOS (Bazzite-based)
+Kernel 7.3.9-ogc1.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ FAILED: the password, the account and the network are still there: ['no', 'account', 'no', 'network', 'cdbcae15105d']
+uupd.service: exit 0
++++ FAILED: the update "kernel" is loaded (*kernel | older)
++++ ok: the update, loaded by the version that has the settings: no service is started again and again
+the update, loaded by the version that has the settings: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update, loaded by the version that has the settings (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:ba72ff2978a43a3c34222d7f1746376829c79e4865f4f099f96a3b87697ecdf6 greenboot_next_deployment_id=sha256:ba72ff2978a43a3c34222d7f1746376829c79e4865f4f099f96a3b87697ecdf6 boot_counter=4)
++++ FAILED: and it has them too: ['no', 'account', 'no', 'network', 'cdbcae15105d']
++++ ok: the second line of the boot menu is picked (['second entry chosen', 'login'])
++++ FAILED: it is "good", for this one start: kernel | *older
+files of /etc that only the first line of the boot menu has in this form:
+pki/ca-trust/extracted/java/cacerts
+selinux/targeted/active/commit_num
++++ FAILED: nothing was changed in the newer version, so nothing can be lost
+uupd.service: exit 0
++++ ok: the daily update ran to its end: exit 0
++++ ok: the update "clash" is loaded (+clash | kernel | *older)
++++ ok: an update that nothing speaks against comes at once: no service is started again and again
+an update that nothing speaks against comes at once: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an update that nothing speaks against comes at once (boot menu: *clash | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:a1a1d489eade1a3079ac0885904b992ab563ae5dd7fb1cd68944aa2d5f9f0fd8 greenboot_next_deployment_id=sha256:a1a1d489eade1a3079ac0885904b992ab563ae5dd7fb1cd68944aa2d5f9f0fd8 boot_counter=4)
++++ FAILED: with the settings: ['no', 'account', 'no', 'network', 'cdbcae15105d']
++++ ok: tgos status: exit 3
+RESULT: FAIL (22 checks passed, 10 failed)

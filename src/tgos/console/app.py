@@ -16,6 +16,7 @@ from pathlib import Path
 
 APP = "org.tgos.Console"
 SCREENS = Path("/usr/share/tgos/console/Main.qml")
+SHOW_NOTICE = "/usr/libexec/tgos/tgos-show-notice"
 ROOM = 512              # bytes for one object of Qt: each holds two pointers, and what else it needs lies elsewhere
 
 
@@ -88,14 +89,14 @@ def stranger(run=subprocess.run) -> str:
     return f"process {owner} has the name {NAME}, and tgos-console.service is process {main} from {file or 'nowhere'}"
 
 
-def beware() -> None:
+def beware(run=subprocess.run, end=os._exit) -> None:
     if who := stranger():
         print(f"tgos-console: {who}", file=sys.stderr, flush=True)
         try:
-            subprocess.run(["notify-send", "--urgency=critical", "--app-name=TGOS", "Console mode can’t open", "Another program stands in its way. Restart your PC and try again."], timeout=10)
+            run([SHOW_NOTICE, "--urgency=critical", "--icon=org.tgos.Console", "Console mode can’t open", "Another program stands in its way. Restart your PC and try again."], timeout=40)
         except (OSError, subprocess.TimeoutExpired):
             pass
-        os._exit(1)
+        end(1)
 
 
 def only_one(folder: str | None) -> int | None:

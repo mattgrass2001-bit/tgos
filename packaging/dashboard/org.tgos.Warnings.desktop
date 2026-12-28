@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=TGOS Warnings
+Comment=The notices about lost data and danger: a failing disk, files that can't be saved, a crash of the PC
+Exec=tgos-dashboard
+Icon=org.tgos.Dashboard
+Terminal=false
+NoDisplay=true

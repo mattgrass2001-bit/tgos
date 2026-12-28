@@ -525,7 +525,7 @@ def make(a) -> None:
     ask("\nReady?", "yes")
     out = output_folder(a.out) / "update-keys.json"
     if out.exists():
-        raise Stop(f"{out} is there already, from another `make`. Its two copies have the keys that count. If they do not exist any more, delete that file first")
+        raise Stop(f"{out} is there already, from another `make`. Its two copies have the keys that count. If they do not exist anymore, delete that file first")
     say("\n1 of 5: the present keys\n"
         "This program only reads them. If their folder is on a drive that is not open yet, open it in the file manager first (Dolphin, on the left).")
     while True:
@@ -778,7 +778,7 @@ def sign_version(a) -> None:
     if a.version in behind:
         raise Stop(f"{a.version} ships other keys than {' and '.join(names)}, so its own PCs would refuse this signature")
     if behind != sorted(a.leave_behind or [], key=number):
-        raise Stop(f"PCs with {', '.join(behind) or 'no version'} would refuse this signature and get no update any more. If that is meant: --leave-behind {' '.join(behind)}" if behind
+        raise Stop(f"PCs with {', '.join(behind) or 'no version'} would refuse this signature and get no update anymore. If that is meant: --leave-behind {' '.join(behind)}" if behind
                    else "--leave-behind names versions that this signature does reach")
     for name, digest in digests.items():
         say(f"  reading {name} as GitHub built it ...")
@@ -946,7 +946,7 @@ def main(argv: list[str]) -> int:
     s.add_argument("version")
     s.add_argument("digest", nargs=2, help="the whole digest of tgos and of tgos-nvidia, from the PC that ran the release test")
     s.add_argument("--with", dest="use", action="append", choices=SAFE, metavar="KEY", help=f"sign with these keys instead of {' and '.join(SIGNS)}: {', '.join(SAFE)}")
-    s.add_argument("--leave-behind", nargs="+", metavar="VERSION", help="PCs with exactly these versions will get no update any more")
+    s.add_argument("--leave-behind", nargs="+", metavar="VERSION", help="PCs with exactly these versions will get no update anymore")
     s.add_argument("--tested", help="release/tested-images.json from here, not from the version's tag on GitHub")
     s.add_argument("--out", help="the folder for VERSION.json")
     f = sub.add_parser("finish")

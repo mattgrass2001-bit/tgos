@@ -16,6 +16,6 @@ the tests and mutated copies of the unit in a scratch copy. It found nothing hig
 
 What the reviewer checked and found right: the ordering (initrd.target waits for the unit; `initrd-cleanup.service`, which
 isolates to the switch, comes after initrd.target; `reboot-force` ends PID 1's main loop before queued jobs; from its
-knowledge of systemd; afterwards read in v262's source, see the README's "Not shown"); the measurement under `set -u` and `set -f` (`--graceful` kept, one
+knowledge of systemd; afterward read in v262's source, see the README's "Not shown"); the measurement under `set -u` and `set -f` (`--graceful` kept, one
 word, `exit 1` whatever the extension answers); no false restart from the relative links `/sbin -> usr/sbin` and
 `init -> ../lib/systemd/systemd`; the new tests fail on the old script; the lab facts in the changed records.

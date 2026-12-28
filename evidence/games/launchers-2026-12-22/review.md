@@ -40,7 +40,7 @@ Two blockers, five faults, seven smaller points; findings 3 to 6 came with the f
 | 8, 9 | More loops without a look at the clock; 5000 rows of long text took 737 MB | `test_s8`, `test_s9` |
 | 10, 11 | A Steam account's number, a person's name in a prefix or in `/home` against `/var/home`, and control characters in a folder's name reached the output | One function shows every path. `test_s10_and_s11` |
 | 12 | `--find --json` did not tell that a name is unsure | `installed_unsure`. `test_s7_and_s12` |
-| 13 | An Epic game with a listed game's whole title counts although its namespace is not in the list | Kept: a store can sell one game under more than one namespace, and the output says "recognised by its name" |
+| 13 | An Epic game with a listed game's whole title counts although its namespace is not in the list | Kept: a store can sell one game under more than one namespace, and the output says "recognized by its name" |
 | 14 | "Rust+" (a phone app) was taken for "Rust" | `test_s14` |
 
 What held: Steam's games as they are handed over; Epic's log with deleted, moved, updating, doubled and half-written entries; 14 names of betas,

@@ -7,7 +7,7 @@
 #
 # Only the date differs from OLD-TAG's own build: the tag's lab/image-build.sh gets the floor block of today's lab/image-build.sh, copied word for word after its
 # SOURCE_DATE_EPOCH line, with IMAGE_DATE_FLOOR=FLOOR; nothing else of the tag is changed. (Tags before the floor have no lab/bases.sh setting for it.) The build runs in a
-# git worktree of OLD-TAG, which is removed afterwards. Evidence: evidence/M5/takeback/OLD-TAG/.
+# git worktree of OLD-TAG, which is removed afterward. Evidence: evidence/M5/takeback/OLD-TAG/.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need git podman skopeo python3
 OLD="${1:?OLD-TAG, like v0.1.7}"; FLOOR="${2:?FLOOR, like 2026-12-07T04:44:02Z}"; VER="${OLD#v}"

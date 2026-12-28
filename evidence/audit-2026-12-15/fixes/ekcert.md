@@ -374,7 +374,7 @@ period, and TGOS accepts it with a warning. The first round refused it; `e091fe0
 not check the dates of strict intermediates). The EK certificate's own dates were already only a warning, for the same
 reason: TPMs outlive their certificates. TGOS has no trusted time of issuance and checks no revocation, so a leaked CA
 key, expired or not, signs whatever dates it likes; the period of an expired CA bounds only the dates its certificates
-claim. The defence against a leaked CA key is to take it out of `data/tpm-roots`.
+claim. The defense against a leaked CA key is to take it out of `data/tpm-roots`.
 
 **Tests:** `test_re4_an_intermediate_that_expired_after_it_issued_the_ek_certificate_gives_a_warning` (from the TPM and
 from the store), `test_re4_each_intermediate_is_judged_at_the_not_before_of_the_certificate_it_issued` (a top CA that
@@ -469,7 +469,7 @@ evidence/audit-2026-12-15/review/ekcert/`: 16 passed, 2 failed, both on purpose 
   RFC 5280's rule ("valid now") every TPM certified by them is refused from then on.
 - **Risk accepted:** a leaked key of an expired intermediate can issue a certificate dated back into its period, and it
   is accepted with a warning. Without a trusted time of issuance and without revocation (TGOS checks none), dates never
-  bounded what a leaked key can sign; the defence is to take the CA out of `data/tpm-roots`.
+  bounded what a leaked key can sign; the defense is to take the CA out of `data/tpm-roots`.
 - **Rejected:** RFC 5280's rule for intermediates (the first round: false refusals); no check of an intermediate's dates
   at all (`e091fe0`, for strict intermediates: a CA not yet valid, or a child dated outside its issuer's period, was
   accepted).

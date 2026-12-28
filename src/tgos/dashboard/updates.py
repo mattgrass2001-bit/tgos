@@ -106,7 +106,7 @@ def view(res: CommandResult) -> UpdatesView:
     except ValueError:
         doc = None
     if not isinstance(doc, dict) or doc.get("format") != STATUS_FORMAT:
-        return unavailable("TGOS couldn't read what updates do. In Konsole, `ujust tgos-updates status` says more."
+        return unavailable("TGOS couldn't read what updates do. In Terminal, `ujust tgos-updates status` says more."
                            + (f" ({_text(_tail(res.stderr, 2))})" if (res.stderr or "").strip() else ""))
     if doc.get("error"):
         return unavailable(_text(doc["error"]) or "TGOS couldn't read what updates do.")
@@ -130,9 +130,9 @@ def view(res: CommandResult) -> UpdatesView:
     v.skipped = [t for t in (_sentence(_text(e)).replace(LEFT, "left") for e in skipped) if t] if isinstance(skipped, list) else []
     v.skipped_note = {"read": "", "damaged": "The list of skipped versions is damaged; while it is, updates skip nothing."}.get(
         doc.get("skipped_list"), "Only an administrator can read the list of skipped versions on this PC: "
-                                 f"`sudo {PROGRAM} status` in a terminal shows it.")
+                                 f"`sudo {PROGRAM} status` in Terminal shows it.")
     if v.skipped and TAKE.fullmatch(take := _text(doc.get("take"))):
-        v.skipped_do = f"Want the newest version anyway? Run `{take}` in Konsole, then restart the PC."
+        v.skipped_do = f"Want the newest version anyway? Run `{take}` in Terminal, then restart the PC."
     _back(v, doc.get("back"))
     if v.updating or (v.keep and not v.back_restart):       # the running version is the one to keep: no button that leaves it
         v.restart = ""
@@ -141,7 +141,7 @@ def view(res: CommandResult) -> UpdatesView:
 
 def _follows(text: str) -> str:
     if held := HELD.fullmatch(text):
-        return f"This PC is on hold: it stays on {held[1]}{held[3]}. To get updates again, run `{held[2]}` in Konsole."
+        return f"This PC is on hold: it stays on {held[1]}{held[3]}. To get updates again, run `{held[2]}` in Terminal."
     return f"Updates follow: {text}." if text else ""
 
 
@@ -150,7 +150,7 @@ def _back(v: UpdatesView, back) -> None:
     keep, leave = _text(back.get("keep")), _text(back.get("leave"))
     digest, checksum, drop = back.get("digest"), back.get("checksum"), str(back.get("drop_checksum", ""))
     if back.get("possible") is not True:
-        v.back_text = _text(back.get("why")) or "Going back isn't possible from this page right now. In Konsole, `ujust tgos-updates back` says more."
+        v.back_text = _text(back.get("why")) or "Going back isn't possible from this page right now. In Terminal, `ujust tgos-updates back` says more."
         return
     if not (keep and leave and isinstance(digest, str) and DIGEST.fullmatch(digest) and isinstance(checksum, str)
             and CHECKSUM.fullmatch(checksum) and (not drop or CHECKSUM.fullmatch(drop))):

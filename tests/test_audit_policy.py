@@ -194,7 +194,7 @@ def test_sb1_the_real_verifier_signs_an_sb2_failure_for_a_relabelled_authority(v
 @pytest.mark.usefixtures("vector")
 def test_sb1_firmware_debug_mode_relabelled_as_a_separator_fails_sb2(etype):
     """Firmware in debug mode measures EV_EFI_ACTION 'UEFI Debug Mode' first into PCR 7. Under its own type SB-2 fails
-    (control, passes before the fix too); relabelled as EV_SEPARATOR (its data still hashes to its digest) it did not."""
+    (control, passes before the fix too); relabeled as EV_SEPARATOR (its data still hashes to its digest) it did not."""
     log = S.rewrite(GENUINE, insert_before={first7(None): S.tcg_event(7, etype, b"UEFI Debug Mode")})
     assert tcg.check_all(tcg.parse(log)) == []
     c = local(log)
@@ -206,7 +206,7 @@ def test_sb1_firmware_debug_mode_relabelled_as_a_separator_fails_sb2(etype):
 @pytest.mark.usefixtures("vector")
 def test_sb1_an_authority_before_the_separator_relabelled_as_a_duplicate_db_configuration_fails_sb2(etype):
     """A firmware 'db' authority logged before the PCR 7 separator (an option ROM verified during boot device selection)
-    by a key that is not well-known. Under its own type SB-2 fails (control); relabelled as a second 'db' configuration
+    by a key that is not well-known. Under its own type SB-2 fails (control); relabeled as a second 'db' configuration
     event it was only an MB-2 anomaly before the fix."""
     rogue = G.crafted()[1]
     entry = uefi.guid_bytes(uefi.MICROSOFT_OWNER_GUID) + rogue
@@ -221,7 +221,7 @@ def test_sb1_an_authority_before_the_separator_relabelled_as_a_duplicate_db_conf
 @pytest.mark.usefixtures("vector")
 def test_sb1_a_device_authority_relabelled_as_a_late_device_policy_is_not_hidden(etype):
     """An SPDM device authority for 'devdb' after the separator: under its own type SB-2 names it with a WARN (control).
-    Relabelled as a device policy (which firmware measures before the separator) it was skipped, and SB-2 passed without
+    Relabeled as a device policy (which firmware measures before the separator) it was skipped, and SB-2 passed without
     naming it. Now SB-2 fails: the event cannot be evaluated."""
     owner = uuid.UUID("11111111-2222-3333-4444-555555555555").bytes_le
     event = S.tcg_event(7, etype, B.var_data(DEVDB_GUID, "devdb", owner + B.device_cert_der()))
@@ -517,7 +517,7 @@ def without_an_early_separator(log: bytes, where: str) -> bytes:
 @pytest.mark.parametrize("where", LATE)
 @pytest.mark.usefixtures("vector")
 def test_rp1_an_own_mok_relabelled_as_configuration_fails_sb2_without_an_early_separator(where):
-    """Review RP-1. With the PCR 7 separator late or absent, the owner's own kernel key relabelled as a configuration
+    """Review RP-1. With the PCR 7 separator late or absent, the owner's own kernel key relabeled as a configuration
     event was the first configuration event named 'MokListRT': read, skipped and not reported. SB-2 passed and named
     only well-known authorities."""
     _guid, c, _key = G.crafted()
@@ -536,7 +536,7 @@ def test_rp1_an_own_mok_relabelled_as_configuration_fails_sb2_without_an_early_s
 @pytest.mark.usefixtures("vector")
 def test_rp1_a_kernel_verified_by_microsofts_uefi_ca_as_a_mok_is_not_hidden_by_relabelling(where):
     """Review RP-1. Microsoft UEFI CA 2011 enrolled as a MOK verified the kernel (shim logs it under 'MokListRT'). Logged
-    as what it is, K-1's role rule fails (control). Relabelled as a configuration event, SB-2, SB-3 and K-1 all passed."""
+    as what it is, K-1's role rule fails (control). Relabeled as a configuration event, SB-2, SB-3 and K-1 all passed."""
     moklist = GENUINE_MOKLIST + G.esl(MS_OWNER, wk_der("microsoft-uefi-ca-2011"))
 
     def build(etype: int) -> bytes:
@@ -597,7 +597,7 @@ def test_control_the_secure_boot_variables_that_firmware_measures_stay_configura
 @pytest.mark.parametrize("where", ["separator-after-sbatlevel", *LATE])
 @pytest.mark.usefixtures("vector")
 def test_rp1_a_pcr7_separator_after_shims_sbatlevel_or_none_fails_sb2_and_k1(where):
-    """Review RP-1, the separator rule alone (nothing relabelled). Firmware measures the PCR 7 separator before any boot
+    """Review RP-1, the separator rule alone (nothing relabeled). Firmware measures the PCR 7 separator before any boot
     application runs (TCG PFP; EDK2 right after the Secure Boot variables), so shim's SbatLevel follows it. Without that,
     configuration events cannot be told apart from authorities. An option ROM authority before the separator stays
     allowed (tests/test_boot_path.py, test_option_rom_authority_warns_and_is_excluded_from_k1)."""
@@ -722,7 +722,7 @@ def test_holds_other_relabels_of_the_kernel_authority(etype):
 
 @pytest.mark.usefixtures("vector")
 def test_holds_the_genuine_separator_cannot_be_relabelled_away():
-    """Relabelling the genuine PCR 7 separator, so that a later relabelled authority would count as 'before the
+    """Relabeling the genuine PCR 7 separator, so that a later relabeled authority would count as 'before the
     separator'."""
     sep = separator7(GENUINE)
     for etype in (tcg.EV_EFI_ACTION, tcg.EV_EFI_VARIABLE_DRIVER_CONFIG, tcg.EV_EFI_VARIABLE_AUTHORITY, tcg.EV_ACTION,
@@ -733,7 +733,7 @@ def test_holds_the_genuine_separator_cannot_be_relabelled_away():
 
 @pytest.mark.usefixtures("vector")
 def test_holds_a_lone_pcr7_separator_with_data_other_than_zero_fails_sb2():
-    """The only PCR 7 separator carries data other than zero (an error separator, or a relabelled event on firmware that
+    """The only PCR 7 separator carries data other than zero (an error separator, or a relabeled event on firmware that
     measures none): it cannot mark the end of the configuration. Catches the reviewer's mutant M4."""
     sep = separator7(GENUINE)
     log = S.rewrite(GENUINE, replace={sep.index: S.tcg_event(7, tcg.EV_SEPARATOR, b"\x01\x00\x00\x00")})
@@ -744,7 +744,7 @@ def test_holds_a_lone_pcr7_separator_with_data_other_than_zero_fails_sb2():
 
 @pytest.mark.usefixtures("vector")
 def test_holds_microsoft_ca_enrolled_as_a_mok_fails_k1_by_role():
-    """No relabelling: the kernel verified by Microsoft UEFI CA 2011 enrolled as a MOK, logged as 'MokListRT'. Catches
+    """No relabeling: the kernel verified by Microsoft UEFI CA 2011 enrolled as a MOK, logged as 'MokListRT'. Catches
     the reviewer's mutant M10 (role rule only for authorities logged as 'db')."""
     ms = MS_OWNER + wk_der("microsoft-uefi-ca-2011")
     moklist = GENUINE_MOKLIST + G.esl(MS_OWNER, wk_der("microsoft-uefi-ca-2011"))
@@ -779,7 +779,7 @@ def test_holds_a_second_sbatlevel_cannot_hide_a_db_authority():
 @pytest.mark.usefixtures("vector")
 def test_holds_a_device_authority_relabelled_as_a_second_device_policy():
     """Firmware measures the 'devdb' policy once, before the separator. A device authority before the separator,
-    relabelled as a second policy, must not be hidden. Catches the reviewer's mutant M6."""
+    relabeled as a second policy, must not be hidden. Catches the reviewer's mutant M6."""
     owner = uuid.UUID("11111111-2222-3333-4444-555555555555").bytes_le
     policy = S.tcg_event(7, EV_SPDM_POLICY, B.var_data(DEVDB_GUID, "devdb", B.esl(B.device_cert_der())))
     second = S.tcg_event(7, EV_SPDM_POLICY, B.var_data(DEVDB_GUID, "devdb", owner + B.device_cert_der()))

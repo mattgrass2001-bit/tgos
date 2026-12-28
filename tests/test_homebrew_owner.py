@@ -170,7 +170,7 @@ def put(name, text):
     (put("usr/lib/uupd/config.json", '{"modules": {"brew": false}}'), "not as it was"),
     (put("usr/bin/bbrew-helper", KNOWN_TEXT + "/home/linuxbrew/.linuxbrew/bin/y\n"), "usr/bin/bbrew-helper"), (put("usr/share/yafti/yafti.yml", "sudo /home/linuxbrew/.linuxbrew/bin/x"), "usr/share/yafti/yafti.yml"),
     (put("usr/share/ublue-os/bazaar/new.py", "/home/linuxbrew/.linuxbrew/bin/x"), "bazaar/new.py"), (put("usr/libexec/sunshine-postinst", "command -v sunshine\n"), "sunshine-postinst has changed"),
-], ids=["new login file", "new completions", "new fish", "no login file", "sudo in the middle", "sudo twice", "a rule of sudo", "another file of the shells", "another service", "another file of sudo", "zsh", "no settings of the update", "a list", "half a file", "another kind of settings", "a known file with a new line", "the portal", "the shop", "sunshine"])
+], ids=["new login file", "new completions", "new fish", "no login file", "sudo in the middle", "sudo twice", "a rule of sudo", "another file of the shells", "another service", "another file of sudo", "zsh", "no settings of the update", "a list", "half a file", "another kind of settings", "a known file with a new line", "the portal", "the store", "sunshine"])
 def test_the_build_stops_at_what_nobody_has_read(base, change, says):
     change(base)
     before = {f: f.read_bytes() for f in base.rglob("*") if f.is_file()}

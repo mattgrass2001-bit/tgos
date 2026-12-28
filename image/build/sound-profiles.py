@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Bazzite's TuneD profiles for "Balanced" and "Performance" also include tgos-sound-awake, which keeps the sound chip awake on mains power (D-145, docs/linux-annoyances.md item 18).
+"""Bazzite's TuneD profiles for "Balanced" and "Performance" also include tgos-sound-awake, which keeps the sound chip awake on AC power (D-145, docs/linux-annoyances.md item 18).
 
 This changes one line in each of two files of the base, the `include` of usr/lib/tuned/profiles/{balanced,throughput-performance}-bazzite/tuned.conf, and nothing in /etc. The profiles keep Bazzite's names on
 purpose: TuneD saves the name of the running profile in /etc/tuned/active_profile, which goes along when a PC changes to another image, and with a name that the other image does not have TuneD applies no

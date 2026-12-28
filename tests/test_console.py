@@ -4,14 +4,19 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 import pytest
 
-from tgos.console import app, facts as F, service
+from consolebus import Bus
+from test_dashboard_simple import pc
+from tgos.console import app, facts as F, library as Y, service
+from tgos.dashboard import updates as U
 
 ROOT = Path(__file__).resolve().parents[1]
 CONSOLE = ROOT / "packaging/console"
@@ -48,53 +53,168 @@ def test_the_screens_that_are_on():
 class Tv:
     """kscreen-doctor on a PC with one TV."""
 
-    def __init__(self, wait=60.0):
-        self.told = []
-        self.picture = F.Picture(ask=lambda: self.text, tell=self.tell, wait=wait)
+    def __init__(self, wait=60.0, again=0.05):
+        self.told, self.deaf = [], 0                                        # deaf: so many changes that the TV doesn't take
+        self.picture = F.Picture(ask=lambda: self.text, tell=self.tell, wait=wait, again=again)
         self.text = KSCREEN
-        self.changed = threading.Event()
 
     def tell(self, *what):
-        self.told.append(what[0])
-        if m := re.search(r"\.mode\.(\d+)$", what[0]):
-            self.text = re.sub(r"\*!?", "", KSCREEN.split("Output: \x1b[0;0m2")[0])
-            self.text = re.sub(rf"( {m[1]}:\S+)", r"\1*", self.text, count=1)
-        self.changed.set()
+        self.told.append(what[0].removeprefix("output.HDMI-A-1."))
+        if self.deaf:
+            self.deaf -= 1
+            return
+        tv, off = self.text.split("Output: \x1b[0;0m2")
+        key, value = what[0].rsplit(".", 2)[1:]
+        if key == "mode":
+            tv = re.sub(rf"( {value}:\S+)", r"\1*", re.sub(r"\*!?", "", tv), count=1)
+        elif key == "hdrAndWcg":
+            tv = re.sub(r"0;0m(en|dis)abled(\n\t\tSDR)", rf"0;0m{value}d\2", tv)
+        else:
+            tv = re.sub(r"Vrr: \w+", f"Vrr: {value.title()}", tv)
+        self.text = tv + "Output: \x1b[0;0m2" + off
 
 
-def test_a_new_picture_goes_back_by_itself_unless_somebody_sees_it():
+def soon(true, seconds=5.0):
+    end = time.monotonic() + seconds
+    while not true() and time.monotonic() < end:
+        time.sleep(0.01)
+    return true()
+
+
+CHANGES = [({"mode": "4"}, "mode.4", "mode.1"), ({"hdr": False}, "hdrAndWcg.disable", "hdrAndWcg.enable"), ({"vrr": False}, "vrrpolicy.never", "vrrpolicy.automatic")]
+
+
+@pytest.mark.parametrize("value, there, back", CHANGES, ids=["resolution", "HDR", "variable refresh rate"])
+def test_a_new_picture_goes_back_by_itself_unless_somebody_sees_it(value, there, back):
     tv = Tv(wait=0.2)
-    assert tv.picture.change({"name": "HDMI-A-1", "mode": "4"})["mode"] == "4"
-    tv.changed.clear()
-    assert tv.changed.wait(5) and tv.told == ["output.HDMI-A-1.mode.4", "output.HDMI-A-1.mode.1"]
+    [key] = value
+    old = tv.picture.screen()[key]
+    assert tv.picture.change({"name": "HDMI-A-1"} | value)[key] == value[key]
+    assert soon(lambda: tv.picture.back is None) and tv.told == [there, back] and tv.picture.screen()[key] == old
+    assert tv.picture.keep() == {"kept": False}                              # an answer that comes too late is no yes
     tv = Tv(wait=0.2)
-    tv.picture.change({"mode": "4"})
-    tv.picture.keep()
-    tv.changed.clear()
-    assert not tv.changed.wait(0.6) and tv.told == ["output.HDMI-A-1.mode.4"]
+    tv.picture.change(value)
+    assert tv.picture.keep() == {"kept": True}
+    time.sleep(0.5)
+    assert tv.told == [there] and tv.picture.screen()[key] == value[key]
 
 
 def test_a_second_change_before_the_first_is_kept_goes_back_to_what_was_seen_last():
     tv = Tv()
     tv.picture.change({"mode": "4"})
     tv.picture.change({"mode": "3"})
+    tv.picture.change({"hdr": False})
     tv.picture.restore()
     tv.picture.restore()                                                     # there is nothing left to take back
-    assert tv.told == ["output.HDMI-A-1.mode.4", "output.HDMI-A-1.mode.3", "output.HDMI-A-1.mode.1"]
+    assert tv.told[:3] == ["mode.4", "mode.3", "hdrAndWcg.disable"] and sorted(tv.told[3:]) == ["hdrAndWcg.enable", "mode.1"] and tv.picture.screen() == F.screens(KSCREEN)[0]
+
+
+@pytest.mark.parametrize("trouble", ["the TV is off for a moment", "it doesn't take the old picture", "another TV without it"])
+def test_going_back_is_tried_until_the_old_picture_is_there(trouble):
+    """A person who sees nothing switches the TV off and on, or to another input: in that moment it is no screen, and the one try was lost."""
+    tv = Tv()
+    tv.picture.change({"mode": "4"})
+    if trouble == "another TV without it":
+        tv.text = tv.text.replace("1:3840x2160@60.00", "")
+        tv.picture.restore()
+        assert tv.told == ["mode.4"] and tv.picture.back is None             # it has a picture of its own
+        return
+    text = tv.text
+    if "off" in trouble:
+        tv.text = ""
+    else:
+        tv.deaf = 3
+    tv.picture.restore()
+    assert tv.picture.back
+    time.sleep(0.2)
+    tv.text = text if "off" in trouble else tv.text
+    assert soon(lambda: tv.picture.back is None) and tv.picture.screen()["mode"] == "1" and set(tv.told[1:]) == {"mode.1"}
+
+
+def test_the_time_of_the_first_change_does_not_end_the_second_one():
+    """Its timer goes off while the second change is being made, and waits for its turn. It took the new picture away at once."""
+    tv = Tv(wait=0.05)
+    with tv.picture.lock:
+        tv.picture.change({"mode": "4"})
+        time.sleep(0.3)
+        tv.picture.wait = 60
+        tv.picture.change({"mode": "3"})
+    time.sleep(0.3)
+    assert tv.told == ["mode.4", "mode.3"] and tv.picture.back
+
+
+def test_a_change_that_failed_goes_back_at_once():
+    tv = Tv()
+    tv.deaf = 1
+    with pytest.raises(F.Failed):
+        tv.picture.change({"mode": "4"})
+    assert soon(lambda: tv.picture.back is None) and tv.told == ["mode.4"]    # nothing had changed
 
 
 def test_only_what_the_tv_has_can_be_chosen():
     tv = Tv()
-    for value in ({"mode": "9"}, {"mode": "1; rm"}, {"hdr": "yes"}, {"what": 1}):
+    for value in ({"mode": "9"}, {"mode": "1; rm"}, {"hdr": "yes"}, {"what": 1}, {"mode": None}, {"vrr": 1}):
         with pytest.raises(F.Failed):
             tv.picture.change({"name": "HDMI-A-1"} | value)
-    assert tv.told == []
-    tv.picture.change({"hdr": False})
-    tv.picture.change({"vrr": False})
-    assert tv.told == ["output.HDMI-A-1.hdrAndWcg.disable", "output.HDMI-A-1.vrrpolicy.never"]
+    assert tv.told == [] and tv.picture.back is None
+    for name in ("DP-1", "HDMI-A-2"):                                        # off, or not there: never the first one in its place
+        with pytest.raises(F.Failed):
+            tv.picture.screen(name)
+        with pytest.raises(F.Failed):
+            tv.picture.change({"name": name, "mode": "4"})
     tv.text = ""
     with pytest.raises(F.Failed):
-        tv.picture.screen("HDMI-A-1")
+        tv.picture.screen()
+
+
+def test_a_screen_that_kscreen_doctor_did_not_find_is_an_error(monkeypatch):
+    """It writes that, and ends with 0."""
+    monkeypatch.setattr(F, "run", lambda argv, seconds=10: "Output HDMI-A-1 not found.\n")
+    with pytest.raises(F.Failed, match="not found"):
+        F.tell_kscreen("output.HDMI-A-1.mode.1")
+
+
+# --- updates and security ------------------------------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("said, ready, other, after", [
+    ({}, False, False, ""), ({"loaded": {"version": "0.9.1"}}, True, False, "0.9.1"), ({"next": {"version": "0.1.10"}}, False, True, "0.1.10"), ({"updating": True}, False, False, "")],
+    ids=["nothing new", "a new version is loaded", "somebody chose the older version", "an update runs"])
+def test_what_the_page_updates_is_told(monkeypatch, said, ready, other, after):
+    """After somebody went back to an older version, console mode offered "Restart to update"."""
+    doc = {"format": U.STATUS_FORMAT, "running": "0.9.0", "follows": "", "daily": ""} | said
+    monkeypatch.setattr(F.subprocess, "run", lambda argv, **k: subprocess.CompletedProcess(argv, 0, json.dumps(doc), ""))
+    told = F.updates()
+    assert (told["running"], told["ready"], told["other"], told["busy"], told["look"]) == ("0.9.0", ready, other, "updating" in said, False) and after in told["after"] and bool(told["after"]) == bool(after)
+    doc["trouble"] = "The disk is full."
+    assert F.updates()["look"]
+    doc["format"] = "something else"
+    assert "error" in F.answer("updates", {})
+
+
+@pytest.mark.parametrize("age, asks", [(20, 0), (3600, 1), (None, 1)], ids=["fresh", "old", "never measured"])
+def test_the_page_security_measures_again_when_the_last_measurement_is_old(monkeypatch, age, asks):
+    """On a PC that is all right it showed a warning, from a quarter of an hour after the last check."""
+    from tgos.dashboard import actions, model, sources
+    now, ran = time.time(), []
+
+    def gather(**_):
+        got = 5 if ran else age
+        status = None if got is None else pc() | {"meta": {"generated_at": now - got, "boot_id": "b"}}
+        return model.Inputs(status=status, status_source="helper" if status else "none", now=now, local_boot_id="b")
+    monkeypatch.setattr(sources, "gather", gather)
+    monkeypatch.setattr(actions, "unit_startable", lambda unit: unit == actions.STATUS_UNIT)
+    monkeypatch.setattr(F, "run", lambda argv, seconds=10: ran.append(argv) or "")
+    told = F.security()
+    assert len(ran) == asks and all(argv[:2] == ["systemd-run", "--user"] and argv[-3:] == [actions.PKEXEC, actions.TRIGGER, "status"] for argv in ran)       # NoNewPrivileges: pkexec can't work in the service itself
+    assert (told["look"], told["title"]) == ("pass", "This PC meets the security requirements"), told
+
+
+def test_the_page_security_says_what_is_wrong(monkeypatch):
+    from tgos.dashboard import model, sources
+    bad, now = pc(secure_boot=False), time.time()
+    monkeypatch.setattr(sources, "gather", lambda **_: model.Inputs(status=bad | {"meta": {"generated_at": now - 20, "boot_id": "b"}}, status_source="helper", now=now, local_boot_id="b"))
+    told = F.security()
+    assert told["look"] != "pass" and "meets" not in told["title"], told
 
 
 # --- launchers, and opening after signing in -------------------------------------------------------------------------------------------------------------------------
@@ -109,21 +229,85 @@ def test_the_launchers_that_are_here(tmp_path):
     entry(tmp_path / "a", "net.lutris.Lutris.desktop")
     entry(tmp_path / "b", "steam.desktop")
     entry(tmp_path / "b", "com.heroicgameslauncher.hgl.desktop")
+    entry(tmp_path / "b", "com.epicgames.launcher.desktop")
     found = F.launchers([tmp_path / "a", tmp_path / "b"])
-    assert [(x["name"], x["open"]) for x in found] == [("Steam", "steam://open/bigpicture"), ("Heroic", ""), ("Lutris", "")]
-    assert all(x["windows"] and [w.lower() for w in x["windows"]] == x["windows"] for x in found)       # Windows.qml compares them in small letters
+    assert [(x["id"], x["name"], bool(x["about"])) for x in found] == [("steam", "Steam", False), ("heroic", "Heroic", False), ("lutris", "Lutris", True), ("epic", "Epic Games", True)]      # the last two need a mouse
+    windows = (CONSOLE / "qml/Windows.qml").read_text()
+    houses = dict(re.findall(r'(\w+): \{ names: \[([^\]]*)\], unit:', windows))
+    assert set(houses) == {x["id"] for x in found}                          # it knows the windows of each of them
+    assert all(name == name.lower() for names in houses.values() for name in re.findall('"([^"]*)"', names))      # and compares in small letters
 
 
-def test_a_launcher_is_started_by_the_persons_systemd_and_never_by_us(tmp_path, monkeypatch):
+@pytest.fixture
+def started(tmp_path, monkeypatch):
+    """What the person's systemd was asked to start, on a PC with Steam and Lutris."""
+    entry(tmp_path, "steam.desktop")
     entry(tmp_path, "net.lutris.Lutris.desktop")
     monkeypatch.setattr(F, "data_folders", lambda: [tmp_path])
+    monkeypatch.setattr(F, "LISTED", {})
     ran = []
     monkeypatch.setattr(F, "run", lambda argv, seconds=10: ran.append(argv) or "")
-    assert F.answer("launch", {"id": "lutris"}) == {}
-    assert ran[0][:2] == ["systemd-run", "--user"] and ran[0][-3:] == ["kstart", "--application", "net.lutris.Lutris"] and "--scope" not in ran[0]
-    for value in ({"id": "steam"}, {"id": "/bin/sh"}, {}):
+    return ran
+
+
+def test_a_launcher_is_started_by_the_persons_systemd_and_never_by_us(started):
+    assert F.answer("launch", {"id": "lutris"}) == {} and F.answer("launch", {"id": "steam"}) == {}
+    assert all(argv[:2] == ["systemd-run", "--user"] and "--scope" not in argv for argv in started)
+    assert [argv[argv.index("kstart"):] for argv in started] == [["kstart", "--application", "net.lutris.Lutris"], ["kstart", "--application", "steam", "--url", "steam://open/bigpicture"]]
+    for value in ({"id": "heroic"}, {"id": "/bin/sh"}, {}):
         assert "error" in F.answer("launch", value)
-    assert len(ran) == 1
+    assert len(started) == 2
+
+
+def test_a_game_is_started_through_its_launchers_own_entry(started, monkeypatch):
+    """Not through the desktop portal: with two programs for the address that asks with a window for a mouse, and the launcher then runs in the portal's unit, where TGOS's rules for launchers don't reach it."""
+    listed = [Y.Game("steam:400", "Portal", "Steam", "steam://rungameid/400"), Y.Game("steam:620", "Portal 2", "Steam", "steam://rungameid/620", flatpak=True), Y.Game("heroic:legendary:x", "X", "Epic Games", "heroic://launch?appName=x&runner=legendary")]
+    monkeypatch.setattr(Y, "games", lambda home, left_out=None: listed)
+    apps = {}
+    monkeypatch.setattr(F, "handler", lambda address: apps.get(address.partition(":")[0], ""))
+    assert F.answer("play", {"id": "steam:400"}) == {}
+    [argv] = started
+    assert argv[:2] == ["systemd-run", "--user"] and argv[argv.index("kstart"):] == ["kstart", "--application", "steam", "--url", "steam://rungameid/400"]
+    assert "error" in F.answer("play", {"id": "steam:620"})                  # a game of the other Steam, which is not here
+    assert "nothing here opens" in F.answer("play", {"id": "heroic:legendary:x"})["error"]
+    apps["heroic"] = "heroic-made-by-hand.desktop"                          # a launcher that came as a single file has registered itself
+    assert F.answer("play", {"id": "heroic:legendary:x"}) == {} and started[-1][-4:] == ["--application", "heroic-made-by-hand", "--url", listed[2].open]
+    for value in ({"id": "steam:1"}, {"id": "steam://run/1"}, {}, {"id": ["steam:400"]}, {"id": "steam:400", "open": "file:///etc/passwd"}):
+        F.answer("play", value)
+    assert [argv[-1] for argv in started[2:]] == ["steam://rungameid/400"]    # an address is never taken from whoever asks
+
+
+@pytest.mark.parametrize("cgroup, unit", [
+    ("0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-steam-app400-812.scope", "app-steam-app400-812.scope"), ("0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-steam@6f.service/sub", "app-steam@6f.service"),
+    ("0::/user.slice/user-1000.slice/session-2.scope", ""), ("0::/user.slice/user-1000.slice/user@1000.service/init.scope", ""), ("0::/", "")])
+def test_the_unit_of_a_program(monkeypatch, tmp_path, cgroup, unit):
+    (tmp_path / "77").mkdir()
+    (tmp_path / "77/cgroup").write_text(cgroup + "\n")
+    monkeypatch.setattr(F, "Path", lambda path: tmp_path / path.removeprefix("/proc/"))
+    assert F.unit(77) == unit
+    assert [F.unit(x) for x in (78, 1, 0, -5, None, "77", "../77")] == [""] * 7
+
+
+def test_a_game_that_hangs_is_ended_and_nothing_else(monkeypatch):
+    """It is asked politely first. Of Steam's games the whole unit goes; the launcher's own unit never does, and a part of the desktop is not touched."""
+    polite = subprocess.Popen(["sleep", "60"])
+    deaf = subprocess.Popen([sys.executable, "-c", "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(flush=True); time.sleep(60)"], stdout=subprocess.PIPE)
+    desktop = subprocess.Popen(["sleep", "60"])
+    deaf.stdout.readline()
+    units, ran = {polite.pid: "app-steam@6f.service", deaf.pid: "app-steam-app400-812.scope", desktop.pid: "plasma-kwin_wayland.service"}, []
+    monkeypatch.setattr(F, "unit", units.get)
+    monkeypatch.setattr(F, "run", lambda argv, seconds=10: ran.append(argv) or "")
+    try:
+        assert F.stop({"pids": [polite.pid, deaf.pid, desktop.pid, 1, 0, -1, "7", None, 2 ** 30]}, patience=0.3) == {"ended": 2}
+        assert (polite.wait(5), deaf.wait(5)) == (-signal.SIGTERM, -signal.SIGKILL) and desktop.poll() is None
+        assert ran == [["systemctl", "--user", "kill", "--signal=KILL", "app-steam-app400-812.scope"]]
+        assert F.stop({}) == F.stop({"pids": [polite.pid]}) == {"ended": 0}
+    finally:
+        for p in (polite, deaf, desktop):
+            p.kill()
+            p.wait()
+            if p.stdout:
+                p.stdout.close()
 
 
 def test_opening_after_signing_in(tmp_path):
@@ -133,6 +317,8 @@ def test_opening_after_signing_in(tmp_path):
     text = file.read_text()
     assert "\nExec=tgos-console\n" in text and "\nTryExec=tgos-console\n" in text and [p.name for p in file.parent.iterdir()] == [file.name]      # TryExec: a version without console mode opens nothing
     assert F.start({"on": "no"}, file) == {"on": True}                      # only a clear answer changes it
+    file.write_text(text + "Hidden=true\n")                                  # KDE's own switch for it leaves the file there
+    assert F.start({}, file) == {"on": False} and F.start({"on": True}, file) == {"on": True}
     assert F.start({"on": False}, file) == {"on": False} and not file.exists()
     assert F.autostart({"XDG_CONFIG_HOME": str(tmp_path)}) == file
 
@@ -148,8 +334,94 @@ def test_an_answer_is_always_a_dictionary(monkeypatch):
     assert json.loads(service.reply("good", json.dumps({"a": "x" * service.LONGEST}))) == {"got": {}}       # too long to be one of ours
 
 
+def test_the_journal_says_why_a_question_was_not_answered(capsys):
+    """The screens only say that it didn't work. What was asked for stays out of the journal: it can be a password one day."""
+    service.reply("launch", '{"id": "something private"}')
+    said = capsys.readouterr()
+    assert "'launch': Failed: no such launcher here" in said.err and "private" not in said.err + said.out
+
+
+class Ended(BaseException):
+    pass
+
+
+@pytest.fixture
+def serving(monkeypatch):
+    """service.main() on a made-up bus, without controllers. Call it: it runs until the service has ended, and gives back the bus."""
+    def end(code):
+        raise Ended(code)
+    monkeypatch.setattr(service.os, "_exit", end)
+    monkeypatch.setattr(service.pad, "serve", lambda bus, known: None)
+
+    def main(plan):
+        bus = Bus(monkeypatch)
+        plan(bus)
+        with pytest.raises(Ended, match="0"):
+            service.main()
+        return bus
+    return main
+
+
+def test_the_service_answers_and_ends_when_the_screens_are_gone(serving, monkeypatch):
+    monkeypatch.setattr(F, "PICTURE", Tv().picture)
+    got = []
+
+    def plan(bus):
+        bus.at(1, lambda: got.append(bus.call(":1.7", service.PATH, "Ask", "start", "{}")))
+        bus.at(3, lambda: got.append(bus.call(":1.8", service.PATH, "Show")))        # a second start of console mode; it stays for no moment
+        bus.at(60, lambda: got.append("still there"))
+        bus.at(70, bus.leaves, ":1.7")
+    monkeypatch.setitem(F.ANSWERS, "start", lambda v: {"on": False})
+    bus = serving(plan)
+    assert got == [[('{"on": false}',)], [()], "still there"] and bus.names == {service.NAME} and bus.said == [("Wanted",)]
+
+
+def test_a_service_that_nobody_asks_ends(serving):
+    before = time.monotonic()
+    serving(lambda bus: bus.at(5, bus.call, ":1.8", service.PATH, "Show"))
+    assert time.monotonic() - before < 5
+
+
+def test_the_old_picture_is_back_before_the_service_ends(serving, monkeypatch):
+    """Console mode crashed while it asked "Can you see this?", and the TV was off for a moment: the one try to go back failed, and the picture that nobody saw stayed."""
+    tv = Tv()
+    monkeypatch.setattr(F, "PICTURE", tv.picture)
+    monkeypatch.setitem(F.ANSWERS, "screen", tv.picture.change)
+
+    def off():
+        off.text, tv.text = tv.text, ""
+
+    def plan(bus):
+        bus.at(1, bus.call, ":1.7", service.PATH, "Ask", "screen", '{"mode": "4"}')
+        bus.at(5, off)
+        bus.at(6, bus.leaves, ":1.7")
+        bus.at(16, lambda: setattr(tv, "text", off.text))
+    serving(plan)
+    assert tv.told == ["mode.4", "mode.1"] and tv.picture.back is None
+
+
+def test_a_question_that_takes_long_does_not_keep_the_name(serving, monkeypatch):
+    """Otherwise the next console mode asks a service that is ending, and stays without games."""
+    held = threading.Event()
+    monkeypatch.setattr(F, "PICTURE", Tv().picture)
+    monkeypatch.setitem(F.ANSWERS, "games", lambda v: held.wait(20) and {} or {})
+
+    def plan(bus):
+        bus.at(1, bus.call, ":1.7", service.PATH, "Ask", "games", "")
+        bus.at(2, bus.leaves, ":1.7")
+    before = time.monotonic()
+    serving(plan)
+    held.set()
+    assert time.monotonic() - before < 5
+
+
+def test_another_program_has_the_services_name(serving, capsys):
+    serving(lambda bus: setattr(bus, "taken", True))
+    assert "another program has the name org.tgos.ConsoleService" in capsys.readouterr().err
+
+
 def test_the_screens_ask_only_what_the_service_answers():
-    asked = {m for f in QML for m in re.findall(r"""\bask\("(\w+)\"""", f.read_text())} | {"keep", "back"}
+    asked = {m for f in QML for called in re.findall(r"""\bask\(([^,]+),""", f.read_text()) for m in re.findall('"(\\w+)"', called)}
     assert asked == set(F.ANSWERS)
 
 
@@ -168,9 +440,45 @@ def test_one_console_mode_at_a_time(tmp_path, monkeypatch):
     assert app.main([]) == 1
 
 
+OWNER = "/usr/lib/systemd/user/tgos-console.service"
+
+
+@pytest.mark.parametrize("pid, main, file, wrong", [("812", "812", OWNER, False), ("977", "812", OWNER, True), ("977", "0", OWNER, True), ("812", "812", "/home/u/.config/systemd/user/tgos-console.service", True),
+                                                   ("812", "", "", False), ("", "812", OWNER, False)],
+                         ids=["it is the service", "another program", "another program, and ours never ran", "a service of the same name", "systemd says nothing", "nobody has the name"])
+def test_who_answers_the_screens(pid, main, file, wrong):
+    """Any program of the person can take the name on the bus first, and the page Security would show what it says."""
+    asked = []
+
+    def run(argv, **_):
+        asked.append(argv)
+        out = f"u {pid}" if "GetConnectionUnixProcessID" in argv and pid else {"MainPID": main, "FragmentPath": file}.get(argv[-2], "")
+        return subprocess.CompletedProcess(argv, 0 if out or "StartServiceByName" in argv else 1, out + "\n", "")
+    who = app.stranger(run)
+    assert "StartServiceByName" in asked[0] and bool(who) == wrong and (not wrong or pid in who)
+
+
+def test_console_mode_ends_when_somebody_else_answers(monkeypatch, capsys):
+    ran = []
+    monkeypatch.setattr(app, "stranger", lambda: "process 977 has the name")
+    app.beware(lambda argv, **_: ran.append(argv), ran.append)
+    assert ran[0][:2] == [app.SHOW_NOTICE, "--urgency=critical"] and ran[1:] == [1] and "process 977" in capsys.readouterr().err
+    monkeypatch.setattr(app, "stranger", lambda: "")
+    app.beware(lambda argv, **_: ran.append(argv), ran.append)
+    assert len(ran) == 2
+
+
 def test_a_text_for_qt():
     s, kept = app.string("Hé 🎮")
     assert s.length == 5 and kept.raw[:s.length * 2].decode("utf-16-le") == "Hé 🎮"
+
+
+@pytest.mark.parametrize("file", QML, ids=lambda f: f.name)
+def test_no_id_hides_a_property(file):
+    """In QML an id wins over every property of that name, without a word: `id: early` on a timer hid the property `early`, and "Quit Hades?" read "Hades is still starting"."""
+    text = re.sub(r"//.*", "", file.read_text())
+    names = set(re.findall(r"\bproperty (?:alias|\w+(?:<\w+>)?) (\w+)", text)) | set(re.findall(r"\b(?:function|signal) (\w+)", text))
+    assert names & set(re.findall(r"^\s*(?:\w+ \{ )?id: (\w+)", text, re.M)) == set()
 
 
 # --- the files --------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -216,7 +524,7 @@ def base(tmp_path):
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "qmldir").write_text("")
     (tmp_path / "usr/bin").mkdir(parents=True)
-    for program in ("kscreen-doctor", "kde-open", "xdg-open", "kstart"):
+    for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec"):
         (tmp_path / "usr/bin" / program).write_text("")
     return tmp_path
 

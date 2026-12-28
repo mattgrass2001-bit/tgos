@@ -1,0 +1,15 @@
+[{"x":0,"y":0,"width":1280,"height":720,"left":0,"top":0,"right":1280,"bottom":720,"empty":false,"null":false,"valid":true},"1b9636a8-eb64-4800-b8b4-647541e58dfe"]
+nothing open: covered False (1 ms), as a program 1, Inhibited False; the notice is to be seen  
+game in front: covered True (13 ms), as a program 0, Inhibited True; the notice is not to be seen  
+chat on the other screen in front: covered True (12 ms), as a program 0, Inhibited False; the notice is not to be seen  
+chat on the same screen in front: covered False (3 ms), as a program 1, Inhibited False; the notice is to be seen  
+chat back on the other: covered False (6 ms), as a program 1, Inhibited False; the notice is to be seen  
+game minimized: covered False (5 ms), as a program 1, Inhibited False; the notice is to be seen  
+game again: covered True (12 ms), as a program 0, Inhibited False; the notice is not to be seen  
+another virtual desktop, chat on both: covered False (13 ms), as a program 1, Inhibited False; the notice is to be seen  
+back: covered True (24 ms), as a program 0, Inhibited False; the notice is not to be seen  
+the desktop is shown: covered False (13 ms), as a program 1, Inhibited False; the notice is not to be seen <<<<< WRONG ['plasmashell||3|Virtual-0|false|false|0|658|1280|62|true', 'org.kde.plasmashell|plasmashell|4|Virtual-0|false|true|912|541|332|81|true', 'python3|game|5|Virtual-0|true|false|0|0|1280|720|true']
+(True,) ['plasmashell||3|Virtual-0|false|false|0|658|1280|62|true', 'org.kde.plasmashell|plasmashell|4|Virtual-0|false|true|912|541|332|81|true', 'python3|game|5|Virtual-0|true|false|0|0|1280|720|true']
+and no more: covered True (16 ms), as a program 0, Inhibited False; the notice is not to be seen  
+game ended: covered False (3 ms), as a program 1, Inhibited False; the notice is to be seen  
+game on the screen without the taskbar: covered False (17 ms), as a program 1, Inhibited False; the notice is to be seen  

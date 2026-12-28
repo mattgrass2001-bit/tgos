@@ -7,7 +7,7 @@
 # status, remote attestation (verifier on 127.0.0.1:8080), who signed the NVIDIA modules, and what the kernel does when
 # asked to load the driver with module.sig_enforce=1 and lockdown=integrity. Without a GPU the driver's own init must fail
 # ("No such device"); a signature refusal would say "Key was rejected by service" / "Required key not available".
-# Records facts; lab/release_judge.py nvidia decides. Revert the VM's snapshot afterwards (lab/release-test.sh does).
+# Records facts; lab/release_judge.py nvidia decides. Revert the VM's snapshot afterward (lab/release-test.sh does).
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need curl python3
 VER="${1:?usage: image-nvidia-test.sh VERSION [VM]}"; VM="${2:-tgos-dev}"

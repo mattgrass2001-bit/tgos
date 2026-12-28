@@ -24,8 +24,8 @@ that leaves out every controller they drive, the Steam Deck's controls and the W
 rest it opens read-only, without grabbing them, so games see every event as before; after the open it checks the same capabilities again on the
 open file and that it opened the node it looked at.
 
-A button press, a d-pad press, or a stick, trigger or pedal moved by at least a twentieth of its range (a tenth of a centred stick's way to
-one side) from the last position that counted is activity; releases, autorepeat, the jitter of an axis that rests off centre and its first report
+A button press, a d-pad press, or a stick, trigger or pedal moved by at least a twentieth of its range (a tenth of a centered stick's way to
+one side) from the last position that counted is activity; releases, autorepeat, the jitter of an axis that rests off center and its first report
 after the controller came are not. On activity it calls
 org.freedesktop.ScreenSaver.SimulateUserActivity on the session bus with /usr/bin/busctl, at most once every 5 s, and once more at the end
 of those 5 s if there was activity in between. In Plasma 6 that service is KWin, and the call resets the idle time of the whole session

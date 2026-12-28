@@ -88,7 +88,7 @@ partition is removed; `tgos bootentries status` exits 1 for a wrong key file ([F
 ## Different from the plan
 
 - `$cmdpath` is always empty in Fedora's GRUB; the folder is in `fw_path`. The block uses both, one after the other.
-- When the time is over, the menu comes back, not MokManager: that one gives up after ten seconds, and the PC would restart for ever.
+- When the time is over, the menu comes back, not MokManager: that one gives up after ten seconds, and the PC would restart forever.
 - The certificate comes from the image of the system that starts next (`/usr/etc`), and from `/etc` only if it is not there.
 
 ## Limits

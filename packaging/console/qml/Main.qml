@@ -214,7 +214,7 @@ Window {
             window.running = starting.game;
         }
     }
-    Timer { interval: 5000; running: !!window.running && starting.gaveUp && window.page !== "starting"; onTriggered: window.running = null }       // it never opened, and nobody waits for it any more
+    Timer { interval: 5000; running: !!window.running && starting.gaveUp && window.page !== "starting"; onTriggered: window.running = null }       // it never opened, and nobody waits for it anymore
     Connections {                        // a new window of the game belongs in front. KWin does that itself when the start carried the press of the button along, and not every launcher hands it on
         target: windows.item
         function onOpened(): void { if (window.page === "starting" && !window.over) { ahead.restart() } }

@@ -1,11 +1,14 @@
 """The console mode's controller (tgos.console.pad): what the events of a controller mean, and what is heard while a game is in front or the PC is locked."""
+import gc
 import os
 import random
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from consolebus import Bus
 from tgos.console import pad as P
 
 ABOUT = P.helper(Path(__file__).resolve().parents[1] / "image/files/usr/libexec/tgos/tgos-controller-activity")
@@ -51,7 +54,8 @@ def test_the_buttons_of_each_maker(driver, yes, no, more, other):
     assert pad.event(KEY, yes, 1, 0) == [("press", True)] and pad.event(KEY, yes, 2, 0) == [] and pad.event(KEY, yes, 0, 0) == [("press", False)]
     assert pad.event(KEY, no, 1, 0) == [("key", "back")] and pad.event(KEY, no, 0, 0) == []
     assert pad.event(KEY, more, 1, 0) == [("key", "more")] and pad.event(KEY, other, 1, 0) == [("key", "x")]
-    assert pad.event(KEY, P.CENTER, 1, 0) == [("key", "center")]
+    assert pad.event(KEY, P.CENTER, 1, 0) == [("key", "center")] and pad.event(KEY, P.START, 1, 0) == [("key", "start")]
+    assert pad.kind == {"playstation": "playstation", "nintendo": "nintendo"}.get(driver, "xbox")
 
 
 def test_what_was_held_before_we_listen_does_not_count():
@@ -102,7 +106,7 @@ def test_over_a_game_only_the_center_button_is_told_and_the_kernel_is_asked_for_
     room.send(0, (KEY, P.A, 1), (ABS, 0, 32767), (ABS, P.HAT_X, 1), (KEY, P.B, 1), (KEY, P.CENTER, 1))
     room.now = 9
     room.pads.held()
-    assert room.said == [("key", "center")] and room.pads.wait() is None
+    assert room.said == [("kind", "xbox"), ("key", "center")] and room.pads.wait() is None      # whose signs the buttons carry, before the first press
     room.pads.listen("all")
     assert room.masks == [False, True]
 
@@ -132,10 +136,19 @@ def test_a_controller_that_the_system_shows_twice_presses_once():
     room.send(0, (KEY, P.B, 1))
     room.now = 0.004
     room.send(1, (KEY, P.B, 1))
-    assert room.said == [("key", "back")]
+    assert room.said == [("kind", "xbox"), ("key", "back")]
     room.now = 0.5
     room.send(1, (KEY, P.B, 1))
-    assert room.said == [("key", "back")] * 2
+    assert room.said[1:] == [("key", "back")] * 2
+
+
+def test_the_signs_are_those_of_the_controller_that_was_used_last():
+    room = ready(2)
+    room.pads.pads["/dev/input/event1"][1].kind = "playstation"
+    for n in (1, 1, 0, 1):
+        room.now += 1
+        room.send(n, (KEY, P.B, 1))
+    assert room.said == [("kind", "playstation"), ("key", "back"), ("key", "back"), ("kind", "xbox"), ("key", "back"), ("kind", "playstation"), ("key", "back")]
 
 
 def test_two_people_press_a_at_the_same_time():
@@ -145,7 +158,7 @@ def test_two_people_press_a_at_the_same_time():
     room.send(1, (KEY, P.A, 1), (KEY, P.A, 0))
     room.now = 0.2
     room.send(0, (KEY, P.A, 0))
-    assert room.said == [("press", True), ("press", False)]
+    assert room.said == [("kind", "xbox"), ("press", True), ("press", False)]
 
 
 def test_a_controller_that_goes_away_presses_nothing():
@@ -153,7 +166,7 @@ def test_a_controller_that_goes_away_presses_nothing():
     room.send(0, (KEY, P.A, 1))
     os.close(room.ends[0])
     assert room.pads.read("/dev/input/event0") is False
-    assert room.said == [("press", True), ("key", "drop")] and not room.pads.pads and not room.devices
+    assert room.said == [("kind", "xbox"), ("press", True), ("key", "drop")] and not room.pads.pads and not room.devices
 
 
 def test_any_events_at_all_end_with_nothing_held():
@@ -225,11 +238,86 @@ def test_with_the_real_program_that_knows_controllers_and_one_that_types_too(tmp
         os.write(ends[name], ABOUT.EVENT.pack(0, 0, KEY, P.B, 1))
         node = str(tmp_path / name)
         assert pads.read(node)
-    assert said == [("key", "back")]                                           # the second within the same moment is the same press
+    assert said == [("kind", "xbox"), ("key", "back")]                                           # the second within the same moment is the same press
     pads.listen("center")
     assert all(masks[name][KEY] == {P.CENTER} and not masks[name][ABS] for name in caps)
     pads.lock(True)
     assert not watcher.devices
+
+
+@pytest.fixture
+def serving(monkeypatch):
+    """serve() on a made-up bus (consolebus.py) with one controller. Call it with what happens: it runs until the plan ends the loop."""
+    def main(plan, lock=False):
+        bus, room = Bus(monkeypatch, lock), Room()
+        about = SimpleNamespace(Watcher=lambda poke: room, EVENT=ABOUT.EVENT, read_axes=room.read_axes)
+        monkeypatch.setattr(P, "helper", lambda path: about)
+        P.serve(bus)
+        plan(bus, room)
+        bus.run()
+        return bus, room
+    return main
+
+
+def press(room, n, *events):
+    os.write(room.ends[n], b"".join(room.EVENT.pack(0, 0, *e) for e in events))
+
+
+def test_the_program_tells_the_screens_and_only_while_the_screen_is_not_locked(serving):
+    got = {}
+
+    def plan(bus, room):
+        bus.at(1, bus.call, ":1.7", P.PATH, "Listen", "all")
+        bus.at(2, press, room, 0, (KEY, P.START, 1), (ABS, P.HAT_X, 1))
+        bus.at(2.3, press, room, 0, (ABS, P.HAT_X, 0))
+        bus.at(3, lambda: got.update(open=bus.get(P.PATH, "Front")))
+        bus.at(4, bus.locks, True)
+        bus.at(5, lambda: got.update(locked=(bus.get(P.PATH, "Front"), dict(room.devices))))
+        bus.at(6, bus.quit)
+    bus, room = serving(plan)
+    assert bus.said == [("Battery", -1), ("Battery", -1), ("Kind", "xbox"), ("Key", "start"), ("Go", 1, 0)] and got == {"open": True, "locked": (False, {})}
+
+
+@pytest.mark.parametrize("lock", [True, None], ids=["locked", "nobody can say"])
+def test_nothing_is_opened_before_the_lock_says_that_the_pc_is_open(serving, lock):
+    def plan(bus, room):
+        bus.at(1, bus.call, ":1.7", P.PATH, "Listen", "all")
+        bus.at(40, lambda: got.append((room.scans, bus.get(P.PATH, "Front"))))
+        bus.at(41, bus.locks, False)
+        bus.at(42, lambda: got.append((room.scans, bus.get(P.PATH, "Front"))))
+        bus.at(43, bus.quit)
+    got = []
+    bus, room = serving(plan, lock)
+    assert got[0] == (0, False) and got[1][0] > 0 and got[1][1] is True and bus.asked >= 3                 # it asks again: the lock may come later than we do
+
+
+def test_a_controller_that_is_turned_on_now_is_heard_at_once(serving):
+    """The watch on /dev/input was thrown away as garbage, so a new controller did nothing for up to 15 seconds."""
+    def plan(bus, room):
+        def plug():
+            gc.collect()
+            assert bus.monitors[0]() is not None
+            room.plug(1)
+            bus.monitors[0]().changed()
+        bus.at(1, bus.call, ":1.7", P.PATH, "Listen", "all")
+        bus.at(2, plug)
+        bus.at(4, press, room, 1, (KEY, P.B, 1))
+        bus.at(5, bus.quit)
+    bus, _room = serving(plan)
+    assert ("Key", "back") in bus.said
+
+
+def test_a_game_in_front_or_no_screens_leave_only_the_center_button(serving):
+    def plan(bus, room):
+        bus.at(1, bus.call, ":1.7", P.PATH, "Listen", "all")
+        bus.at(2, bus.call, ":1.7", P.PATH, "Listen", "center")
+        bus.at(3, press, room, 0, (KEY, P.B, 1), (KEY, P.CENTER, 1))
+        bus.at(4, bus.call, ":1.7", P.PATH, "Listen", "all")
+        bus.at(5, bus.leaves, ":1.7")                                              # console mode crashed while it was in front
+        bus.at(6, press, room, 0, (KEY, P.B, 1))
+        bus.at(7, bus.quit)
+    bus, _room = serving(plan)
+    assert [said for said in bus.said if said[0] == "Key"] == [("Key", "center")] and bus.said.count(("Kind", "xbox")) == 3      # the signs are told to whoever listens now
 
 
 def test_the_charge_is_the_lowest_one(tmp_path):

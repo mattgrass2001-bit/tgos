@@ -28,7 +28,7 @@ Item {
             Component.onCompleted: {
                 const urgent = model.urgency === Notifications.CriticalUrgency;
                 number = model.notificationId;
-                if (urgent || notices.front && model.desktopEntry === "org.tgos.Dashboard") { notices.waiting = notices.waiting.concat({ id: number, urgent: urgent, title: model.summary.trim(), text: notices.plain(model.body) }) }
+                if (urgent || notices.front && ["org.tgos.Dashboard", "org.tgos.Warnings"].includes(model.desktopEntry)) { notices.waiting = notices.waiting.concat({ id: number, urgent: urgent, title: model.summary.trim(), text: notices.plain(model.body) }) }
             }
             Component.onDestruction: if (notices?.waiting.some(it => it.id === number)) { notices.waiting = notices.waiting.filter(it => it.id !== number) }     // whoever sent it took it back
         }

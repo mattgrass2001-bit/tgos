@@ -1,13 +1,15 @@
 """What root does for a program without a password: TGOS's rule that asks first (KI-266, D-239, E-488), with the base's own rules beside it, and the build's check of the base's rules and .policy files."""
 import importlib.util
+import json
 import os
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
-from test_audit2_updates import PLAYER, evaluate, needs_node
+from test_audit2_updates import NODE_HARNESS, PLAYER, evaluate, needs_node
 
 REPO = Path(__file__).resolve().parents[1]
 RULES = REPO / "image/files/usr/share/polkit-1/rules.d"
@@ -21,6 +23,14 @@ FAR, AWAY = {**PLAYER, "local": False}, {**PLAYER, "active": False}
 GUEST = {"user": "guest", "active": True, "local": True, "groups": ["guest"]}
 NOBODY = {"user": "nobody", "active": False, "local": False, "groups": []}
 OPEN = "default (the .policy file decides)"
+SIGNED = "org.freedesktop.fwupd.update-internal-trusted"
+WAYDROID = [f"org.bazzite.policykit.waydroid.{a}" for a in ("container.start", "container.stop", "container.restart", "fix.controllers")]
+WAYDROID_RULES = """polkit.addRule(function(action, subject) {
+    if ((%s) &&
+         subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});""" % " || ".join(f'action.id == "{a}"' for a in WAYDROID)                      # the base's 30-waydroid.rules
 
 
 def rules(ours: bool = True) -> dict[str, str]:
@@ -64,6 +74,42 @@ def test_what_stays_as_it_was():
                    "org.freedesktop.login1.set-reboot-to-firmware-setup", "org.freedesktop.NetworkManager.network-control"):
         assert evaluate(rules(), [action]) == {action: OPEN}
     assert evaluate(rules(), ["org.projectatomic.rpmostree1.client-management"]) == {"org.projectatomic.rpmostree1.client-management": "yes"}
+
+
+@needs_node
+def test_an_account_without_administrators_rights_is_asked_before_signed_firmware():
+    """An administrator's account keeps the .policy file's answer, a yes at the screen, and so does everybody who is not there: "no" or the password."""
+    assert [evaluate(rules(), [SIGNED], who)[SIGNED] for who in (PLAYER, GUEST, FAR, AWAY, {**GUEST, "local": False}, {**GUEST, "active": False}, NOBODY)] == [OPEN, "auth_admin_keep", *[OPEN] * 5]
+
+
+@needs_node
+def test_waydroid_starts_without_a_password_for_the_person_at_the_screen_only():
+    """Bazzite's waydroid-launcher stops, starts, repairs and stops the container with pkexec, and a menu entry restarts it: the .policy file says yes to that. Others are asked, but for an
+    administrator's account: the base's rule for it is read first."""
+    files = {**rules(), "30-waydroid.rules": WAYDROID_RULES}
+    for who, says in ((GUEST, OPEN), ({**GUEST, "local": False}, "auth_admin"), (NOBODY, "auth_admin"), (PLAYER, "yes"), (FAR, "yes"), (AWAY, "yes")):
+        assert evaluate(files, WAYDROID, who) == {a: says for a in WAYDROID}, who
+    # The launcher of somebody who has switched to another account since: it repairs and stops what it started, and starts nothing.
+    ends = ("container.stop", "fix.controllers")
+    assert evaluate(files, WAYDROID, {**GUEST, "active": False}) == {a: OPEN if a.endswith(ends) else "auth_admin" for a in WAYDROID}
+
+
+@needs_node
+@pytest.mark.parametrize("action, program", [("org.tgos.dashboard.run-tgos", "/usr/bin/tgos"), ("org.tgos.mode.switch", "/usr/libexec/tgos/tgos-mode")])
+def test_the_window_shows_every_word_of_a_command_of_tgos(action, program):
+    """Both questions end with $(command_line). Short plain text gets the question, anything else a no, wherever it stands."""
+    def says(line, who=PLAYER):
+        return evaluate(rules(), [action], who, {"command_line": line, "program": program})[action]
+    for line in (program, program + " general --reboot", program + " attest --verifier https://a.example:8443/x --verifier-key AbC+/9= --challenge 00ff", program + " a 'b' \"c\" [d] ~e #f %20 $g;h|i"):
+        assert {says(line, who) for who in (PLAYER, GUEST, FAR, NOBODY)} == {OPEN}, line
+    plain = {c for c in range(32, 127) if chr(c) not in "&<>"}
+    line, codes = program + " status", (*range(0, 0x180), 0x200B, 0x2028, 0xFEFF)
+    asked = [dict(PLAYER, id=action, details={"program": program, "command_line": line[:n] + chr(c) + line[n:]}) for c in codes for n in (0, len(program) // 2, len(line))]
+    p = subprocess.run([shutil.which("node"), "-e", NODE_HARNESS], input=json.dumps({"files": rules(), "queries": asked}), capture_output=True, text=True, timeout=60)
+    said = json.loads(p.stdout)
+    assert {c for n, c in enumerate(codes) if said[3 * n:3 * n + 3] == [OPEN] * 3} == plain and said.count("no") == 3 * (len(codes) - len(plain))
+    assert {says(chr(9) + line, who) for who in (PLAYER, GUEST, FAR, NOBODY)} == {"no"}
+    assert says(line.ljust(400, "x")) == OPEN and says(line.ljust(401, "x")) == "no"
 
 
 @needs_node
@@ -176,9 +222,9 @@ def test_the_list_of_what_was_read(pc):
     lines = [line for line in pc.ASKS_NOBODY.read_text().splitlines() if line and not line.startswith("#")]
     assert all(re.fullmatch(r"[a-z][\w.-]+( any)?( inactive)?( active)?( self)?", line) and " " in line for line in lines) and len({line.split()[0] for line in lines}) == len(lines) == 167
     asked = pc.ASKS_NOBODY.read_text().split("asks for the password first: 49-tgos-ask-first.rules\n")[1].split("\n\n")[0].splitlines()
-    assert sorted(line.split()[0] for line in asked) == sorted([SPICE, LIST, ENTRY])
+    assert sorted(line.split()[0] for line in asked) == sorted([SPICE, LIST, ENTRY, SIGNED, *WAYDROID])
     ours = (RULES / "49-tgos-ask-first.rules").read_text()
-    assert all(f'"{a}"' in ours for a in (SPICE, LIST, ENTRY)) and not any(f'"{line.split()[0]}"' in ours for line in lines if line not in asked)
+    assert all(f'"{a}"' in ours for a in (SPICE, LIST, ENTRY, SIGNED, *WAYDROID)) and not any(f'"{line.split()[0]}"' in ours for line in lines if line not in asked)
 
 
 def test_who_gets_what_from_tgoss_own_actions(pc, tmp_path):
@@ -195,6 +241,7 @@ def test_who_gets_what_from_tgoss_own_actions(pc, tmp_path):
 
 def test_the_files_that_the_check_has_read_are_the_bases(pc):
     assert {f.name: pc.fingerprint(f.read_text()) for f in BASE.glob("*.rules")} == {n: pc.READ_RULES[n] for n in (f.name for f in BASE.glob("*.rules"))}
+    assert pc.fingerprint(WAYDROID_RULES) == pc.READ_RULES["30-waydroid.rules"]
 
 
 @needs_node

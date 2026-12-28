@@ -36,7 +36,7 @@ the newest line of an `installationId` is the state. The launcher's copy of the 
 
 - The new version lists Fortnite, "[Epic Games Launcher for Linux]"; the old one does not. The Steam games are the same in both.
 - 0.15 to 0.18 s for the whole command, 0.015 s for the reading (18 Steam games, one other).
-- The folders of Epic's launcher and of Lutris were unchanged afterwards (names, sizes, times, inodes).
+- The folders of Epic's launcher and of Lutris were unchanged afterward (names, sizes, times, inodes).
 - Lutris's database was read, but it holds no game there. None of the other launchers is in use on that PC.
 
 ## Tests and review

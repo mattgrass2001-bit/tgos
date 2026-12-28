@@ -1,6 +1,6 @@
 # Rounds of edge cases
 
-The records behind [docs/edge-cases.md](../../docs/edge-cases.md), the ranked list of the cases that are still open. Each file here is one round over one part of TGOS (`DEVELOPMENT.md` E-820 onwards).
+The records behind [docs/edge-cases.md](../../docs/edge-cases.md), the ranked list of the cases that are still open. Each file here is one round over one part of TGOS (`DEVELOPMENT.md` E-820 onward).
 
 ## How a round works
 
@@ -19,7 +19,7 @@ AI tools did all three steps ([the method](../../docs/overview.md#method)). It i
 - **Read in the code:** it follows from the text of the program, and nobody ran it: THEORETICAL.
 - **The claim** in a record is the case as it was first written down, before the second check. Where the check found it overdrawn, the record says so, and the title and "What happens" are the corrected ones.
 - **Smallest repair** is a proposal. It is not built and, unless the case says so, not tried.
-- How bad and how frequent a case is are judgements, not measurements.
+- How bad and how frequent a case is are judgments, not measurements.
 
 ## The rounds
 

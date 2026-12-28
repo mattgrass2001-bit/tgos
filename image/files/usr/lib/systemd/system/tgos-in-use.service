@@ -1,0 +1,11 @@
+[Unit]
+Description=TGOS: whether this version is in use, so that nothing that waited for it is counted any longer
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-490, D-430: in the version that starts by itself, `tgos-failed-updates in-use` forgets on how many days updates have waited, and starts the
+# daily update when it has not run since the start: its one run of the day may have been spent in the other version. Started by tgos-in-use.timer.
+ConditionPathExists=/run/ostree-booted
+ConditionPathExists=/var/lib/tgos/update-waits.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/tgos/tgos-failed-updates in-use

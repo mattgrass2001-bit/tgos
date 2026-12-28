@@ -55,7 +55,7 @@ fs-verity).
 
 Two cases that had lost a good update before were run again with the fix. An update that is loaded and waits through three sleeps now starts
 ([before](../../update-recovery-edges/out/vm/sleep-with-a-loaded-update-before.txt), [now](../../update-recovery-edges/out/vm/sleep-with-a-loaded-update.txt)), and so does the first update after a
-month without the internet ([output](../../update-recovery-edges/out/vm/a-month-without-the-internet.txt)). An update that never starts, with power cuts at random moments of its starts and of the way back, still ends in the version before, five rounds of five
+month without the internet ([output](../../update-recovery-edges/out/vm/a-month-without-the-internet.txt)). An update that never starts, with power losses at random moments of its starts and of the way back, still ends in the version before, five rounds of five
 ([output](../../update-recovery-edges/out/vm/cuts-with-a-broken-update.txt)).
 
 ## Not shown

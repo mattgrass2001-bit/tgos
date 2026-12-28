@@ -11,7 +11,7 @@ The units of ROOT_ONLY get the mode 0600 from TGOS's drop-in 50-tgos-root-only.c
 sshd-unix-local.socket is one of them that no file of the image holds: systemd-ssh-generator writes it at each start, for sshd, also while sshd.service is off (GENERATED).
 
 What it does not see: other units that a program writes at the start (of the base's generators only that one makes sockets, and inside a virtual machine one more, for its host), sockets
-that a service makes itself when it runs, and what a folder's mode forbids (it errs towards finding too much). An account's programs reach a socket of any group that somebody puts the
+that a service makes itself when it runs, and what a folder's mode forbids (it errs toward finding too much). An account's programs reach a socket of any group that somebody puts the
 account into; here only the groups of a person from the start count, wheel and users. "on" is what a start of the PC brings, not what a service brings along that somebody starts later.
 """
 import argparse
@@ -108,7 +108,7 @@ def check(root: Path, read: dict[str, str] | None = None) -> list[str]:
             where = [GENERATED[unit], *where]
         if place := (ROOT_ONLY | GENERATED).get(unit):
             if own is None and unit in ROOT_ONLY:
-                found.append(f"{unit} is not there any more, or is switched off: read what took its place, then take it out of ROOT_ONLY and its drop-in out of the image")
+                found.append(f"{unit} is not there anymore, or is switched off: read what took its place, then take it out of ROOT_ONLY and its drop-in out of the image")
             elif (mode, where) != (0o600, [place]) or user not in ("", "root", "0"):
                 found.append(f"{unit} has the mode {mode:04o}, belongs to {user or 'root'} and listens at {', '.join(where) or 'nothing'}: only root may ask it (50-tgos-root-only.conf), and it was at {place}")
             continue

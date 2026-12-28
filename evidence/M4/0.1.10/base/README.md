@@ -76,6 +76,6 @@ firmware, which is wrong after a kexec ([KI-282](../../../../docs/known-issues.m
 
 ## Not shown
 
-- No PC has run this base. What was seen in VMs stands in [reviews.md](reviews.md#what-the-vms-showed) (updates, power cuts, GRUB), in [closed-modules/wider](../../../fixes/closed-modules/wider/README.md) and in [kernel-surface](../../../fixes/kernel-surface/README.md) (Steam, a Proton).
+- No PC has run this base. What was seen in VMs stands in [reviews.md](reviews.md#what-the-vms-showed) (updates, power losses, GRUB), in [closed-modules/wider](../../../fixes/closed-modules/wider/README.md) and in [kernel-surface](../../../fixes/kernel-surface/README.md) (Steam, a Proton).
 - The change logs were read for flaws that a program without root can use (E-478), not commit by commit.
 - NVIDIA: compared as files only, not started.

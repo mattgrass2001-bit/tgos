@@ -162,7 +162,7 @@ BACKUPS = {
 
 @pytest.mark.parametrize("backup", BACKUPS)
 def test_a_restored_pc_follows_what_the_project_offers_now(desk, backup):                # noqa: F811
-    """While 0.1.10 was the current version, a PC that knows nothing of it took it: the normal update. After the address went back no PC loads 0.1.10 any more, whatever its old list says, and one that runs it
+    """While 0.1.10 was the current version, a PC that knows nothing of it took it: the normal update. After the address went back no PC loads 0.1.10 anymore, whatever its old list says, and one that runs it
     keeps running, is told why nothing came, and can go back to 0.1.9. The new number then reaches every one of them, and stays."""
     versions, holds = BACKUPS[backup]
     runs = versions[0]

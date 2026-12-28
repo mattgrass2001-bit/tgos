@@ -1,0 +1,161 @@
+a-password-typed-at-once-with-two-monitors: cases KI-611. VIRTUAL. 2026-12-25 04:58:06Z, seed 1798174644, 4aeaf505971042acd313ac6c283cdb5daa4aaa72, as installed
+the PC runs sha256:55e3377ff165bb2ffbadf740d49bf3e82cd48f5b6eea941e728e278f3c6ab53e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-ge6ac8ea on Bazzite Stable (F45.20261221)
++++ ok: start 1: the login screen is there
++++ ok: start 1: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-1-desktop.png
++++ ok: start 2: the login screen is there
++++ ok: start 2: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-2-desktop.png
++++ ok: start 3: the login screen is there
++++ ok: start 3: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-3-desktop.png
++++ ok: start 4: the login screen is there
++++ FAILED: start 4: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-4-desktop.png
+1  966 plasmalogin -     1550 manager-early -    no -
+ 3 1000 tgos        -     1721 manager       -    no -
+ 6 1000 tgos        seat0 2032 user          tty2 no -
+ 9 1000 tgos        -     2726 user          -    no -
+c2  966 plasmalogin seat0 2104 greeter       tty1 no -
+Dec 25 05:10:27.480140 kernel: ACPI: bus type drm_connector registered
+Dec 25 05:10:27.482525 kernel: simple-framebuffer simple-framebuffer.0: [drm] Registered 1 planes with drm panic
+Dec 25 05:10:27.482538 kernel: [drm] Initialized simpledrm 1.0.0 for simple-framebuffer.0 on minor 0
+Dec 25 05:10:27.482678 kernel: simple-framebuffer simple-framebuffer.0: [drm] fb0: simpledrmdrmfb frame buffer device
+Dec 25 05:10:28.506607 kernel: [drm] pci: virtio-vga detected at 0000:00:04.0
+Dec 25 05:10:28.537840 kernel: [drm] features: -virgl +edid -resource_blob -host_visible
+Dec 25 05:10:28.537855 kernel: [drm] features: -context_init -blob_alignment
+Dec 25 05:10:28.540311 kernel: [drm] number of scanouts: 2
+Dec 25 05:10:28.540348 kernel: [drm] number of cap sets: 0
+Dec 25 05:10:28.541330 kernel: virtio-pci 0000:00:04.0: [drm] Registered 2 planes with drm panic
+Dec 25 05:10:28.547306 kernel: [drm] Initialized virtio_gpu 0.1.0 for 0000:00:04.0 on minor 1
+Dec 25 05:10:28.549392 kernel: fbcon: virtio_gpudrmfb (fb0) is primary device
+Dec 25 05:10:28.576327 kernel: virtio-pci 0000:00:04.0: [drm] fb0: virtio_gpudrmfb frame buffer device
+Dec 25 05:10:34.359311 systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+Dec 25 05:10:35.597396 systemd[1]: Starting tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown...
+Dec 25 05:10:35.815432 tgos-crash-report[948]: tgos-crash-report: automatic restart after a crash of this start: no: the crash of an earlier start could not be read
+Dec 25 05:10:35.834545 tgos-crash-report[948]: tgos-crash-report: automatic restart after a crash of this start: no: 3 starts in a row ended without a shutdown
+Dec 25 05:10:36.576327 tgos-crash-report[948]: tgos-crash-report: saved unclean-end-20261225T050906Z
+Dec 25 05:10:36.605085 systemd[1]: Finished tgos-crash-report.service - TGOS: keep a report of a crash of the system, and count the starts that ended without a shutdown.
+Dec 25 05:10:36.635451 systemd[1]: Starting tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut...
+Dec 25 05:10:36.692738 systemd[1]: Finished tgos-crash-shutdown.service - TGOS: note that a shutdown began, so that the next start does not count this one as a crash or a power cut.
+Dec 25 05:10:38.195721 systemd[1]: Listening on systemd-logind-varlink.socket - User Login Management Varlink Socket.
+Dec 25 05:10:38.356091 systemd[1]: fedora-kinoite-plasmalogin-workaround.service - Workaround for missing plasmalogin entries in /etc/shadow & /etc/gshadow on Kinoite skipped, unmet condition check ConditionPathExists=!/etc/.fedora-kinoite-plasmalogin-workaround
+Dec 25 05:10:39.332868 systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+Dec 25 05:10:39.341215 systemd[1]: Starting systemd-logind.service - User Login Management...
+Dec 25 05:10:39.814817 systemd-logind[1212]: New seat seat0.
+Dec 25 05:10:39.843438 systemd-logind[1212]: Watching system buttons on /dev/input/event0 (Power Button)
+Dec 25 05:10:39.843476 systemd-logind[1212]: Watching system buttons on /dev/input/event1 (AT Translated Set 2 keyboard)
+Dec 25 05:10:39.844298 systemd[1]: Started systemd-logind.service - User Login Management.
+Dec 25 05:10:39.936183 rtkit-daemon[1059]: Handling system-suspend using logind.
+Dec 25 05:10:41.497405 cardwired[1046]: MESA: error: vdrm_device_connect failed
+Dec 25 05:10:43.054799 systemd[1]: Starting plasmalogin.service - Plasma Login Manager...
+Dec 25 05:10:43.101505 systemd[1]: Started plasmalogin.service - Plasma Login Manager.
+Dec 25 05:10:43.793232 plasmalogin-helper[1523]: Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Dec 25 05:10:43.801915 plasmalogin-helper[1523]: pam_unix(plasmalogin-greeter:session): session opened for user plasmalogin(uid=966) by (uid=0)
+Dec 25 05:10:43.860721 systemd-logind[1212]: New session 'c1' of user 'plasmalogin' with class 'greeter' and type 'wayland'.
+Dec 25 05:10:43.920647 systemd-logind[1212]: New session '1' of user 'plasmalogin' with class 'manager-early' and type 'unspecified'.
+Dec 25 05:10:43.921877 (systemd)[1550]: pam_unix(systemd-user:session): session opened for user plasmalogin(uid=966) by plasmalogin(uid=0)
+Dec 25 05:10:44.158398 systemd[1]: Started session-c1.scope - Session c1 of User plasmalogin.
+Dec 25 05:10:44.161482 plasmalogin-helper[1523]: Starting Wayland user session: "/etc/plasmalogin/wayland-session" "/usr/bin/startplasma-login-wayland"
+Dec 25 05:10:44.299965 dbus-broker-launch[1620]: Service file '/usr/share//dbus-1/services/org.kde.plasma.Notifications.service' is not named after the D-Bus name 'org.freedesktop.Notifications'.
+Dec 25 05:10:44.984120 systemd-logind[1212]: New session '2' of user 'tgos' with class 'user' and type 'tty'.
+Dec 25 05:10:45.047898 systemd-logind[1212]: New session '3' of user 'tgos' with class 'manager' and type 'unspecified'.
+Dec 25 05:10:45.048769 (systemd)[1721]: pam_unix(systemd-user:session): session opened for user tgos(uid=1000) by tgos(uid=0)
+Dec 25 05:10:45.268520 dbus-broker-launch[1751]: Service file '/usr/share//dbus-1/services/org.kde.plasma.Notifications.service' is not named after the D-Bus name 'org.freedesktop.Notifications'.
+Dec 25 05:10:45.325479 systemd-logind[1212]: Session 2 logged out. Waiting for processes to exit.
+Dec 25 05:10:45.328570 systemd-logind[1212]: Removed session 2.
+Dec 25 05:10:45.340319 systemd[1550]: Starting plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+Dec 25 05:10:45.491927 systemd-logind[1212]: New session '4' of user 'tgos' with class 'user' and type 'tty'.
+Dec 25 05:10:45.666361 tgos-panic-restart-end[1803]: tgos-panic-restart-end: no automatic restart after a crash: no: 3 starts in a row ended without a shutdown
+Dec 25 05:10:46.115226 systemd-logind[1212]: Session 4 logged out. Waiting for processes to exit.
+Dec 25 05:10:46.125143 systemd-logind[1212]: Removed session 4.
+Dec 25 05:10:46.205511 kwin_wayland[1786]: KWIN environment variables: QList("KWIN_USE_OVERLAYS=0")
+Dec 25 05:10:46.240140 systemd-logind[1212]: New session '5' of user 'tgos' with class 'user' and type 'tty'.
+Dec 25 05:10:46.483764 kwin_wayland[1786]: No backend specified, automatically choosing drm
+Dec 25 05:10:46.502178 kwin_wayland[1786]: Accepting client connections on sockets: QList("wayland-0")
+Dec 25 05:10:46.638085 kwin_wayland[1786]: MESA: info: could not get caps: Function not implemented
+Dec 25 05:10:46.638085 kwin_wayland[1786]: MESA: error: vdrm_device_connect failed
+Dec 25 05:10:46.638085 kwin_wayland[1786]: radv/amdgpu: failed to initialize device.
+Dec 25 05:10:46.764925 kwin_wayland[1786]: MESA: info: could not get caps: Function not implemented
+Dec 25 05:10:46.764925 kwin_wayland[1786]: MESA: error: vdrm_device_connect failed
+Dec 25 05:10:46.764925 kwin_wayland[1786]: radv/amdgpu: failed to initialize device.
+Dec 25 05:10:47.086191 systemd[1550]: Started plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+Dec 25 05:10:47.088880 systemd[1550]: Started plasma-login.service - Plasma Login.
+Dec 25 05:10:47.090430 systemd[1550]: Started plasma-wallpaper.service - Plasma Wallpaper on Login screen.
+Dec 25 05:10:47.090685 systemd[1550]: Reached target plasma-login-wayland.target.
+Dec 25 05:10:47.136007 kwin_wayland[1786]: XKB: [XKB-107] inet:442:58: unrecognized keysym "XF86ElectronicPrivacyScreenOn"
+Dec 25 05:10:47.136050 kwin_wayland[1786]: XKB: [XKB-107] inet:443:58: unrecognized keysym "XF86ElectronicPrivacyScreenOff"
+Dec 25 05:10:47.136061 kwin_wayland[1786]: XKB: [XKB-107] inet:444:58: unrecognized keysym "XF86ActionOnSelection"
+Dec 25 05:10:47.136068 kwin_wayland[1786]: XKB: [XKB-107] inet:445:58: unrecognized keysym "XF86ContextualInsert"
+Dec 25 05:10:47.136075 kwin_wayland[1786]: XKB: [XKB-107] inet:446:58: unrecognized keysym "XF86ContextualQuery"
+Dec 25 05:10:47.379135 systemd-logind[1212]: Session 5 logged out. Waiting for processes to exit.
+Dec 25 05:10:47.383300 systemd-logind[1212]: Removed session 5.
+Dec 25 05:10:47.636424 plasma-keyboard[1918]: qtvirtualkeyboard currently is not supported at client-side, use QT_IM_MODULES=qtvirtualkeyboard at compositor-side.
+Dec 25 05:10:47.969581 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 25 05:10:47.978373 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 25 05:10:47.978458 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 25 05:10:47.978477 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 25 05:10:47.978486 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 25 05:10:48.316403 systemd[1550]: Starting plasma-kactivitymanagerd.service - KActivityManager Activity manager Service...
+Dec 25 05:10:48.607060 systemd[1550]: Started plasma-kactivitymanagerd.service - KActivityManager Activity manager Service.
+Dec 25 05:10:49.739932 kwin_wayland[1786]: Input method is trying to show itself but without a context. Aborting.
+Dec 25 05:10:49.802619 kwin_wayland[1786]: Input method is trying to show itself but without a context. Aborting.
+Dec 25 05:10:55.958515 plasmalogin-helper[2032]: Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Dec 25 05:10:56.074586 plasmalogin-helper[2032]: pam_kwallet5(plasmalogin:auth): pam_kwallet5: pam_sm_authenticate
+Dec 25 05:10:56.079839 plasmalogin-helper[2032]: pam_kwallet5(plasmalogin:setcred): pam_kwallet5: pam_sm_setcred
+Dec 25 05:10:56.100621 systemd-logind[1212]: New session '6' of user 'tgos' with class 'user' and type 'wayland'.
+Dec 25 05:10:56.108128 plasmalogin-helper[2032]: pam_unix(plasmalogin:session): session opened for user tgos(uid=1000) by tgos(uid=0)
+Dec 25 05:10:56.108134 plasmalogin-helper[2032]: pam_kwallet5(plasmalogin:session): pam_kwallet5: pam_sm_open_session
+Dec 25 05:10:56.182749 plasmalogin-helper[2056]: pam_kwallet5: final socket path: /run/user/1000/kwallet5.socket
+Dec 25 05:10:56.243901 plasmalogin-helper[2032]: Starting Wayland user session: "/etc/plasmalogin/wayland-session" "/usr/libexec/plasma-dbus-run-session-if-needed /usr/bin/startplasma-wayland"
+Dec 25 05:10:56.268824 kwin_wayland[1786]: Atomic commit failed: EACCESS
+Dec 25 05:10:56.295944 plasma-keyboard[1918]: There are no outputs - creating placeholder screen
+Dec 25 05:10:56.319553 plasma-login-wallpaper[1900]: There are no outputs - creating placeholder screen
+Dec 25 05:10:56.350640 plasmalogin-helper[2032]: pam_unix(plasmalogin:session): session closed for user tgos
+Dec 25 05:10:56.350650 plasmalogin-helper[2032]: pam_kwallet5(plasmalogin:session): pam_kwallet5: pam_sm_close_session
+Dec 25 05:10:56.351304 plasmalogin-helper[2032]: pam_kwallet5(plasmalogin:setcred): pam_kwallet5: pam_sm_setcred
+Dec 25 05:10:56.354640 plasmalogin[1492]: Auth: plasmalogin-helper exited with 63
+Dec 25 05:10:56.356804 systemd-logind[1212]: Session 6 logged out. Waiting for processes to exit.
+Dec 25 05:10:56.360819 systemd[1550]: Stopped target plasma-login-wayland.target.
+Dec 25 05:10:56.363876 systemd[1550]: Stopping plasma-login.service - Plasma Login...
+Dec 25 05:10:56.364004 plasmalogin-helper[1523]: pam_unix(plasmalogin-greeter:session): session closed for user plasmalogin
+Dec 25 05:10:56.364346 systemd[1550]: Stopping plasma-wallpaper.service - Plasma Wallpaper on Login screen...
+Dec 25 05:10:56.369477 systemd-logind[1212]: Session c1 logged out. Waiting for processes to exit.
+Dec 25 05:10:56.371301 systemd-logind[1212]: Removed session c1.
+Dec 25 05:10:56.393070 systemd-logind[1212]: New session '7' of user 'tgos' with class 'user' and type 'tty'.
+Dec 25 05:10:56.405806 plasmalogin-helper[2104]: Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+Dec 25 05:10:56.409956 plasmalogin-helper[2104]: pam_unix(plasmalogin-greeter:session): session opened for user plasmalogin(uid=966) by (uid=0)
+Dec 25 05:10:56.418250 systemd-logind[1212]: New session 'c2' of user 'plasmalogin' with class 'greeter' and type 'wayland'.
+Dec 25 05:10:56.433734 systemd[1]: Started session-c2.scope - Session c2 of User plasmalogin.
+Dec 25 05:10:56.435648 plasmalogin-helper[2104]: Starting Wayland user session: "/etc/plasmalogin/wayland-session" "/usr/bin/startplasma-login-wayland"
+Dec 25 05:10:56.449946 systemd[1550]: Stopped plasma-login.service - Plasma Login.
+Dec 25 05:10:56.455892 systemd[1550]: plasma-login.service: Consumed 2.435s CPU time over 9.360s wall clock time, 309.8M memory peak.
+Dec 25 05:10:56.468028 systemd[1550]: Stopped plasma-wallpaper.service - Plasma Wallpaper on Login screen.
+Dec 25 05:10:56.468428 systemd[1550]: plasma-wallpaper.service: Consumed 4.503s CPU time over 9.377s wall clock time, 561.1M memory peak.
+Dec 25 05:10:56.471439 systemd[1550]: Stopping plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+Dec 25 05:10:56.653061 systemd-logind[1212]: Session 7 logged out. Waiting for processes to exit.
+Dec 25 05:10:56.657057 systemd-logind[1212]: Removed session 7.
+Dec 25 05:10:56.707835 systemd[1550]: Requested transaction contradicts existing jobs: Transaction for plasma-login-wayland.target/start is destructive (plasma-login-kwin_wayland.service has 'stop' job queued, but 'start' is included in transaction).
+Dec 25 05:10:56.715444 systemd[1550]: plasma-kactivitymanagerd.service: Main process exited, code=exited, status=1/FAILURE
+Dec 25 05:10:56.715629 systemd[1550]: plasma-kactivitymanagerd.service: Failed with result 'exit-code'.
+Dec 25 05:10:56.737627 systemd[1550]: Stopped plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+Dec 25 05:10:56.737795 systemd[1550]: plasma-login-kwin_wayland.service: Consumed 7.134s CPU time over 11.397s wall clock time, 533.3M memory peak.
+Dec 25 05:10:56.789636 systemd-logind[1212]: New session '8' of user 'tgos' with class 'user' and type 'tty'.
+Dec 25 05:14:18.666535 systemd-logind[1212]: Session 8 logged out. Waiting for processes to exit.
+Dec 25 05:14:18.671159 systemd-logind[1212]: Removed session 8.
+Dec 25 05:14:18.832554 systemd-logind[1212]: New session '9' of user 'tgos' with class 'user' and type 'tty'.
++++ ok: start 5: the login screen is there
++++ ok: start 5: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-5-desktop.png
++++ ok: start 6: the login screen is there
++++ ok: start 6: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-6-desktop.png
++++ ok: start 7: the login screen is there
++++ ok: start 7: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-7-desktop.png
++++ ok: start 8: the login screen is there
++++ ok: start 8: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-8-desktop.png
+typed until it was taken, start by start: [1, 1, 1, 1, 1, 1, 1, 1]
++++ ok: tgos status: exit 3
+RESULT: FAIL (16 checks passed, 1 failed)

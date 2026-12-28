@@ -362,7 +362,7 @@ def serve(bus, known=lambda who: None) -> None:
             pads.hold(next(iter(pads.pads)))
         answer.return_value(None)
 
-    def front(*_):                              # one of our screens is in front: TGOS's notices ask, because a program that fills the screen hides them (tgos-show-notice)
+    def front(*_):                              # one of our screens is in front: TGOS's notices ask, because a program that fills the screen hides them
         return GLib.Variant("b", pads.mode == "all" and not pads.locked)
 
     bus.register_object_with_closures2(PATH, Gio.DBusNodeInfo.new_for_xml(ABOUT).interfaces[0], call, front, None)

@@ -128,7 +128,7 @@ healthy update."
 - Imports: all are used, in the code (`Context`, `anyhow!`, `bail!`, `Path`, `Command`) and in the tests. No unused function is left.
 - clippy: I expect no warning. CI runs `cargo clippy -- -D warnings`, which does not cover test code.
 - The older tests in src/main.rs still fit: their bootc stub ignores its arguments, and without `/run/ostree-booted` the result is still `Unknown`.
-- On the old code: all four tests fail to compile there (new functions). By behaviour:
+- On the old code: all four tests fail to compile there (new functions). By behavior:
   `deployment_id_names_the_deployment_itself`, `deployment_id_needs_no_rpm_ostree` and `unreadable_deployment_id_is_an_error` describe things the old
   code got wrong. `nothing_staged_is_not_an_error` describes what the old code also did; it guards the new error path. None is empty.
 
@@ -155,7 +155,7 @@ healthy update."
 
 **4. The non-zero exit does no harm (high confidence).**
 - systemd ends a stop job as "done" also when the unit ends as failed (src/core/unit.c, `unit_process_job`, `JOB_STOP`:
-  `UNIT_IS_INACTIVE_OR_FAILED` gives `JOB_DONE`). So `ostree-finalize-staged.service` still stops afterwards and writes the update.
+  `UNIT_IS_INACTIVE_OR_FAILED` gives `JOB_DONE`). So `ostree-finalize-staged.service` still stops afterward and writes the update.
   `RequiredBy=` acts on a failed *start*, not on a failed stop. The shutdown goes on. The update goes in without a trigger, as
   before, but the journal now shows a failed unit.
 - The command could already exit non-zero before (a failed `/boot` remount or grub2-editenv).
@@ -186,4 +186,4 @@ choice is the better one.
 - No real shutdown, no GRUB fallback and no rollback was run. The traces in F1 and F3 follow the source.
 - Whether removing the last layered package makes the deployment an image again for bootc (that decides how often layered -> image happens).
 - Whether a system with bootc's composefs backend has `/run/ostree-booted`.
-- systemd's behaviour was read in v258 only.
+- systemd's behavior was read in v258 only.

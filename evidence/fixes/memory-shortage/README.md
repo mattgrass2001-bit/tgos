@@ -140,7 +140,7 @@ What stands out in both:
 - **`reads`**: In the last run the browser was ended in one of the five rounds, and in the other four nobody was ended and the game lost at most 0.09 s; the setting without the change did not run beside it. In the run before, the browser was ended in two of the five rounds, and the game lost 0.15 and 0.22 s; in the other three nobody was ended, and it lost 25.8 to 26.8 s, as without the change (21.4 to 29.0 s). The three processes of the browser count one by one in the table. How much is lost there without the change differs from machine to machine: 0.6 to 29.0 s of 70 in the three runs that measured it.
 - **`pc`** in the last run: in one of the five rounds the game lost more with the change than in the round without it beside it (0.96 against 0.27 s), and its longest stop was 786 ms. The other four pairs were 0 to 1.4 s against 2.2 to 4.5 s.
 - **`leak`** in the last run: only the leaking program was ended in all five rounds, but in one of them the browser's picture stood still for 3 s.
-- In one round of `over` without the change the kernel ended an idle program at the first moment in which it took memory back, with 3,976 MiB of the swap free. So nothing was short afterwards.
+- In one round of `over` without the change the kernel ended an idle program at the first moment in which it took memory back, with 3,976 MiB of the swap free. So nothing was short afterward.
 - One VM of `huge-game` without the change did not come to its end: the kernel had ended the game, and at the next shortage the VM stood still until its time was up. It is not counted.
 
 ## The way there
@@ -305,7 +305,7 @@ second, and the kernel called between 0 and 1,403 of them active (seen in the VM
 On a whole TGOS the game lost 1.7, 0.2, 0.1 and 0.9 s with it, against 10.3, 3.5, 2.6 and 2.4 s ([whole-pc-8.txt](whole-pc-8.txt); two smaller limits ran beside it, `limit-half` and `limit-plus`).
 
 **10. The limit counted again four times a second, with the mapped files** ([tried/limit-renewed.py](tried/limit-renewed.py), [bench-7/limit-renewed.jsonl](bench-7/limit-renewed.jsonl), where it is called `tgos`). Good in the small VM: 0.1 s in the middle in `files`, 1.7 s with the version before beside it. On a whole TGOS not always
-([whole-pc-9.txt](whole-pc-9.txt)): 0.0, 0.1, 6.1 and 2.9 s, against 8.1, 2.4, 5.7 and 3.2 s. The kernel takes the game's files as readily as others there. A file that it has just taken is not mapped any more, so with each of them the limit grew, and the program at the limit took the rest.
+([whole-pc-9.txt](whole-pc-9.txt)): 0.0, 0.1, 6.1 and 2.9 s, against 8.1, 2.4, 5.7 and 3.2 s. The kernel takes the game's files as readily as others there. A file that it has just taken is not mapped anymore, so with each of them the limit grew, and the program at the limit took the rest.
 
 | Scenario and setting | Rounds | Longest frame of the game, ms | The game lost, s | Of the game in the swap, MiB at most | Longest frame of the desktop, ms | Of the browser's video, ms | Ended by the kernel |
 |---|---|---|---|---|---|---|---|
@@ -370,7 +370,7 @@ Eight reviews of the versions 5 to 12, a last check of the version 13 and two re
 - One limit of a minute held for all apps, and stayed when gigabytes were free again. Now each has its own, and it goes as soon as there is room.
 - A limit that the person had set for an app was overwritten. Now it stays.
 - A leak of a few MiB each second never got a limit.
-- One version let every app go on when the kernel ended one of its processes. KDE's notice "Memory Shortage Avoided" would not have come any more, so that is for Steam and its games only ([D-282](../../../docs/decisions.md#d-282)).
+- One version let every app go on when the kernel ended one of its processes. KDE's notice "Memory Shortage Avoided" would not have come anymore, so that is for Steam and its games only ([D-282](../../../docs/decisions.md#d-282)).
 - At the second start of a game its files counted for the group of the first start, which is gone, or for Steam. The program saw a game without files, so the limit was too high. Then it took the number for all of the person's apps and subtracted the other apps, which was wrong when Steam had
   another name or an app had been started before. Now it asks the game's processes how many files are mapped into their memory.
 - The program ended with an error when the kernel had cut the name of a game's process in the middle of a letter outside of ASCII. systemd started it again each time, but the game was not protected in between.
@@ -388,7 +388,7 @@ Eight reviews of the versions 5 to 12, a last check of the version 13 and two re
 ## What was not shown
 
 - No real game, no real PC, no real graphics driver. The stand-ins touch memory as a game does; they draw nothing.
-- The driver's part in a sleep was read in the kernel's source, not seen: the VM has no such card. The VM shows that the hook runs, that the game is let go and that it is held again afterwards.
+- The driver's part in a sleep was read in the kernel's source, not seen: the VM has no such card. The VM shows that the hook runs, that the game is let go and that it is held again afterward.
 - With a swap on a disk instead of zram nothing was measured.
 - Files that a game has mapped and no longer needs count as in use. With a full swap an app could be ended although these could go. No stand-in does that.
 - At the first moment in which the kernel takes memory back it can end a program although nearly all of the swap is free, and this change does not prevent that (KI-329). It is rare: 1 of 1,460 short and 1 of 332 longer rounds as shipped until 0.1.10, none of 3,170 short and 1 of 749 longer rounds with the game out of the swap. The last one ended **the game**
@@ -398,7 +398,7 @@ Eight reviews of the versions 5 to 12, a last check of the version 13 and two re
 - When the kernel takes files while the game gives back some and reads new ones, the program can take one for the other. In 100 made-up level changes with 300 MiB of new files each second 20 browsers were ended that would have fitted ([simulation/run.txt](simulation/run.txt)). This is the one finding of the reviews that is not repaired.
 - Of a game with several processes that use different files only those of the largest one count.
 - A limit helps when the program that gets it is what is too much, and only while a program is growing. In `over` everything else already needs more than there is: the leak was ended at its limit after 17 to 19 s, when it had less than 20 MiB. The shortage stayed, and the game went on stuttering (10.3 s lost in 30).
-  Without the change the kernel ended an idle program after a minute and a half, and the game lost 36.7 s in that round. In three rounds of `reads` nobody was growing any more, so nobody got a limit that it reached, and the game stuttered for as long as we looked (KI-328).
+  Without the change the kernel ended an idle program after a minute and a half, and the game lost 36.7 s in that round. In three rounds of `reads` nobody was growing anymore, so nobody got a limit that it reached, and the game stuttered for as long as we looked (KI-328).
 - The first seconds of a shortage. The kernel takes files of the game as soon as it needs memory, and the limit comes only when less than a tenth of the swap is free. It shows most where the game's files were in the memory before the game started: in `second` the game still lost 1.2 to 4.7 s in the last two runs, against 4.5 to 20.6 s without the change (3.2 to 4.3 against 8.8 to 22.1 on the slowest machine of the runs before).
   On a whole TGOS such a second start lost 0.02 to 0.56 s. The VM is small, and the files are read again from its disk; how it is with a real game's many files is not known (KI-328).
 
