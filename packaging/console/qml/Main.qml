@@ -42,7 +42,8 @@ Window {
         else if (over === "keep") { kept(false) }
         else if (over === "notice") { told() }
         else if (over === "leaving") { if (leaving.long) { over = "" } else { leaving.refuse() } }
-        else if (over === "choice" || over === "typing" || over === "sure") { over = "" }
+        else if (over === "sure") { sure.chosen("stay") }
+        else if (over === "choice" || over === "typing") { over = "" }
         else if (over) { over = over !== "menu" && (over === "power" || !wanted) ? "menu" : "" }
         else if (page === "game") { page = from }
         else if (page === "settings") { if (!settings.back()) { page = "home" } }
@@ -129,10 +130,27 @@ Window {
     }
     function leave(what: string): void {
         const pc = trial ? null : session.item;
+        going = what;
+        asked = false;
         leaving.text = what === "off" ? qsTr("Turning off…") : qsTr("Restarting…");
         over = pc ? "leaving" : "";
         if (!pc && !trial) { host.say(qsTr("That didn’t work."), "circle-alert") }
         if (pc) { what === "off" ? pc.requestShutdown(pc.skip) : pc.requestReboot(pc.skip) }
+    }
+    // KWin asks every window to close before the PC turns off, ours too. As long as another program has not closed, ours stays: behind it there is a desktop, on which nothing can be answered with a controller.
+    property string going                // off or restart
+    property bool asked: false
+    readonly property var others: windows.item?.others ?? []
+    readonly property bool alone: asked && !others.length
+    onClosing: close => { if (over === "leaving" && others.length) { close.accepted = false; asked = true } }
+    onAloneChanged: if (alone) { Qt.quit() }
+    readonly property var held: notices.item?.held ?? null
+    onHeldChanged: {
+        if (!held) { if (over === "sure" && sure.request.held) { over = "leaving" } return }
+        if (over !== "leaving") { return }
+        const one = others.length === 1, off = going === "off", text = one ? qsTr("It may be asking you to save.") : qsTr("%1 and %2 may be asking you to save.").arg(others.slice(0, -1).join(", ")).arg(others.slice(-1)[0]);
+        host.question({ held: true, title: one ? qsTr("%1 isn’t closing").arg(others[0]) : qsTr("Some programs aren’t closing"), text: text + " " + (off ? qsTr("In 2 minutes your PC turns off anyway.") : qsTr("In 2 minutes your PC restarts anyway.")),
+            stay: qsTr("Go back"), go: off ? qsTr("Turn off anyway") : qsTr("Restart anyway"), icon: off ? "power" : "rotate-ccw" }, () => { over = "leaving"; notices.item.go(true) }, () => { asked = false; notices.item.go(false); windows.item.show() });
     }
     function choose(what: string): void {
         const act = {
@@ -167,7 +185,7 @@ Window {
             });
         }
         // One question before something that can't be taken back from the couch. {title, text, stay, go, icon}
-        function question(request: var, done: var): void { sure.request = request; sure.done = done; window.over = "sure" }
+        function question(request: var, done: var, not: var): void { sure.request = request; sure.done = done; sure.not = not ?? null; window.over = "sure" }
         function restart(): void {
             question({ title: qsTr("Restart now?"), text: window.running ? qsTr("%1 is still running. Save first.").arg(window.running.name) : qsTr("It takes about a minute."), stay: qsTr("Not now"), go: qsTr("Restart"), icon: "rotate-ccw" }, () => window.leave("restart"));
         }
@@ -376,13 +394,14 @@ Window {
             id: sure
             property var request: ({ title: "", text: "", stay: "", go: "", icon: "" })
             property var done: null
+            property var not: null
             anchors.fill: parent
             calm: window.calm
             open: window.over === "sure"
             title: request.title
             text: request.text
             answers: [{ text: request.stay, icon: "arrow-left", what: "stay" }, { text: request.go, icon: request.icon, what: "go" }]
-            onChosen: what => { window.over = ""; if (what === "go") { done() } }
+            onChosen: what => { window.over = ""; if (what === "go") { done() } else if (not) { not() } }
         }
         Choice { id: choice; anchors.fill: parent; calm: window.calm; open: window.over === "choice"; onChosen: what => { window.over = ""; what() } }
         Typing { id: typing; property var done: null; anchors.fill: parent; calm: window.calm; open: window.over === "typing"; onChosen: text => { window.over = ""; done(text) } }

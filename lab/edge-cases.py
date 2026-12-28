@@ -10805,6 +10805,10 @@ sleep 3
 iw dev; systemctl is-active lab-router lab-router-addresses
 """
 THE_CONSOLE = "pgrep -f '[/]tgos-console$' | head -1"
+A_GAME = "pgrep -f '[g]ame.py steam_app_' || true"
+# What the screens say, and what the other half says, whatever its lines are like: it says nothing on a good day.
+WHAT_IT_SAYS = ("(journalctl --user -b --no-pager -o cat | grep -E 'tgos/console|tgos-console|org.tgos.Console'; journalctl --user -b --no-pager -o cat -u tgos-console.service)"
+                " | grep -vE 'Started|Stopped|Starting|Stopping|Consumed|Activating|Deactivated' | sort | uniq -c | sort -rn | head -30")
 
 
 class Couch:
@@ -10821,6 +10825,10 @@ class Couch:
                       f"echo {base64.b64encode((REPO / 'lab/console/controller.py').read_bytes()).decode()} | base64 -d | sudo tee /var/lab-controller.py >/dev/null; "
                       "sudo systemd-run --quiet --collect --unit=lab-controller sh -c 'tail -n +1 -f /run/lab-controller | python3 -I /var/lab-controller.py'")
         wait(6)
+
+    def unplug(self) -> None:
+        self.v.answer("sudo systemctl stop lab-controller")
+        wait(3)
 
     def press(self, words: str, after: float = 1.5) -> None:
         """A B X Y center, l r u d, or seconds to wait, one after the other."""
@@ -10865,11 +10873,12 @@ def the_games_life(v: Edge) -> tuple[int, bool]:
 
 
 def not_ours(v: Edge, pattern: str, what: str) -> None:
-    """INV-22: the console and its service are not among the parents of a game or a launcher, it runs in no unit of theirs, and they put nothing into it."""
+    """INV-22: the console and its service are not among the parents of a game or a launcher, it runs in no unit of theirs, and they put nothing into it. The desktop portal is not among them either: it would mean that
+    the address was opened without the launcher's entry in the start menu, and then KDE asks with a window which program to take."""
     chain = v.answer(f"p=$(pgrep -f '{pattern}' | head -1); echo \"unit $(cut -d: -f3 /proc/$p/cgroup | sed 's|.*/||')\"; tr '\\0' '\\n' </proc/$p/environ | grep -E '^(LD_PRELOAD|LD_AUDIT|VK_|SDL_GAMECONTROLLER|SteamDeck)'; "
                      "while [ \"${p:-0}\" -gt 0 ]; do echo \"$p $(tr '\\0' ' ' </proc/$p/cmdline | cut -c1-100)\"; p=$(awk '/^PPid/{print $2}' /proc/$p/status); done")
     v.r.say(chain)
-    v.r.check(len(chain.splitlines()) > 2 and not re.search(r"tgos-console|LD_|VK_|SDL_|SteamDeck", chain), f"{what} belongs to the person's own systemd, and nothing of the console mode is in it")
+    v.r.check(len(chain.splitlines()) > 2 and not re.search(r"tgos-console|xdg-desktop-portal|LD_|VK_|SDL_|SteamDeck", chain), f"{what} belongs to the person's own systemd, and nothing of the console mode is in it")
 
 
 def signed_in_with_games(v: Edge) -> tuple[Couch, str]:
@@ -10879,8 +10888,7 @@ def signed_in_with_games(v: Edge) -> tuple[Couch, str]:
           "mkdir -p ~/.local/share/Steam/steamapps; "
           + "".join(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > ~/.local/share/Steam/steamapps/{file}; " for file, text in
                     [("libraryfolders.vdf", STEAMS_FOLDER)] + [(f"appmanifest_{app}.acf", A_STEAM_GAME % (app, name, 1797000000 - at * 86400)) for at, (app, name) in enumerate(THE_GAMES)])
-          + "sed -i \"s|~|$HOME|\" ~/.local/share/Steam/steamapps/libraryfolders.vdf; printf '[Desktop Entry]\\nType=Application\\nName=Lab launcher\\nExec=%s/lab-console/launcher.sh %%u\\nMimeType=x-scheme-handler/steam;\\nNoDisplay=true\\n' \"$HOME\" > ~/.local/share/applications/lab-launcher.desktop; "
-          "printf '[Default Applications]\\nx-scheme-handler/steam=lab-launcher.desktop\\n' > ~/.config/mimeapps.list")
+          + "sed -i \"s|~|$HOME|\" ~/.local/share/Steam/steamapps/libraryfolders.vdf; printf '[Desktop Entry]\\nType=Application\\nName=Steam\\nExec=%s/lab-console/launcher.sh %%u\\nMimeType=x-scheme-handler/steam;\\n' \"$HOME\" > ~/.local/share/applications/steam.desktop")
     couch = Couch(v)
     v.off()
     hardware = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd"
@@ -10896,10 +10904,10 @@ def at_the_tv(v: Edge, hardware: str, width: int, height: int) -> None:
     v.monitor = Monitor(v.dir / "run/vnc.sock")
     v.monitor.size(width, height)
     wait(20)
-    type_the_password(v)
+    log_in(v)
 
 
-@case("D-450", 45)
+@case("D-450", 60)
 def the_console_mode_with_a_controller(v: Edge):
     """The console mode on the installed system, from the start menu to the way back to the desktop: a made-up controller, made-up Steam games that a stand-in for Steam opens, the menu over a running game, every page of the
     settings with the system's own services behind it, a Wi-Fi network with a wrong and a right password, a resolution that nobody confirms, the lock screen, and opening after signing in. KWin draws with the processor here,
@@ -10950,13 +10958,38 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(the_games_life(v)[1], "B leads back to the game")
     couch.press("l r A u d B", 3)
     v.r.check(the_games_life(v)[1] and v.answer("wc -l < ~/lab-console/asked") == "1", "while the game is in front, the console mode does nothing with the buttons")
+    v.answer("systemd-run --user -q --collect --unit=app-lab-files dolphin")
+    wait(10)
     couch.press("center", 3)
+    v.picture("console-07-menu-over-another-program")
     couch.press("X", 2)
     v.picture("console-07-quit-question")
     couch.choose("Quit game", "r", 5)
-    v.r.check(not v.answer("pgrep -f '[g]ame.py steam_app_' || true"), "the game was asked to close, and it did")
+    v.r.check(not v.answer(A_GAME), "the game was asked to close, and it did")
+    v.r.check(v.answer("systemctl --user is-active app-lab-files || true") == "active", "a program of the desktop that was opened meanwhile stays open")
+    v.answer("systemctl --user stop app-lab-files")
+    wait(3)
+    couch.press("center", 2)
+    couch.press("center", 2)
     v.r.check(couch.at() == "Hades", f"the home screen is back on the game: {couch.at()!r}")
     v.picture("console-08-home-again")
+
+    v.answer("echo stubborn > ~/lab-console/how")
+    couch.press("A", 12)
+    couch.press("center", 3)
+    couch.press("X", 2)
+    couch.choose("Quit game", "r", 14)
+    v.picture("console-08-a-game-that-hangs")
+    v.r.check(bool(v.answer(A_GAME)) and "Force quit" in couch.names(), f"a game that hangs is still there, and can be forced to quit: {couch.names()[-4:]}")
+    couch.choose("Force quit", "r", 10)
+    v.r.check(not v.answer(A_GAME) and couch.at() == "Hades", f"then it is gone, and the home screen is back: {couch.at()!r}")
+    v.answer("rm ~/lab-console/how")
+
+    couch.unplug()
+    couch.plug_in()
+    couch.press("r")
+    v.r.check(couch.at() == "Portal", f"a controller that is plugged in while the console mode is open works: {couch.at()!r}")
+    couch.press("l")
 
     for what, title, by in (("an urgent notice", "Save your files", "notify-send -u critical -a Lab 'Save your files' 'The disk is failing.'"),
                             ("a notice of TGOS's own", "Hades closed by itself", "systemd-run --user -q --collect /usr/libexec/tgos/tgos-show-notice --urgency=normal 'Hades closed by itself' 'It ran out of memory.'")):
@@ -10993,9 +11026,11 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(v.yes("systemd-run --user -q --wait --collect tgos-console") and v.answer(THE_CONSOLE) == me, "a second start brings the first one to the front, and there is still one")
 
     v.r.say(v.answer(f"for p in {me} $(systemctl --user show -P MainPID tgos-console); do grep -hE '^(Name|VmRSS|Threads)' /proc/$p/status | xargs; done; systemctl --user status tgos-console --no-pager | head -12"))
-    said = v.answer("journalctl --user -b --no-pager -o cat | grep -E 'tgos/console|tgos-console|org.tgos.Console' | grep -vE 'Started|Stopped|Starting|Stopping|Consumed' | sort | uniq -c | sort -rn | head -30")
-    v.r.check(not re.search(r"(?i)error|traceback|undefined|cannot|unable|invalid|binding loop|not a type", said), "the console mode's log has no error" + (f":\n{said}" if said else ""))
+    nothing_is_said(v)
     couch.press("center", 2)
+    couch.choose("Desktop", "r", 2)
+    v.picture("console-22-desktop-question")
+    v.r.check(couch.at() == "Stay" and bool(v.answer(THE_CONSOLE)), f"it asks before it goes to the desktop: {couch.at()!r}")
     couch.choose("Desktop", "r", 5)
     v.picture("console-22-desktop")
     v.r.check(not v.answer(THE_CONSOLE) and v.answer("systemctl --user is-active tgos-console || true") == "inactive", "the way to the desktop ends the console mode and its other half")
@@ -11007,6 +11042,7 @@ def the_console_mode_with_a_controller(v: Edge):
     wait(25)
     v.picture("console-23-after-signing-in")
     v.r.check(bool(v.answer(THE_CONSOLE)) and couch.at() == "Hades", f"after signing in the console mode is there, on a screen of 3840x2160: {couch.at()!r}")
+    the_ways_to_turn_it_off(v, couch, hardware)
     fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
     v.r.check(not fell, "nothing has crashed" + (f":\n{fell}" if fell else ""))
     v.verdict()
@@ -11024,12 +11060,45 @@ def random_presses_in_the_console_mode(v: Edge):
         v.r.check(bool(end) and end[3] + end[4] == "home-", f"presses in the order {seed}: " + (f"{end[1]}, and then B {end[2]} times leads home" if end else f"it did not get to the end:\n{said}"))
         wrong = [x for x in said.splitlines() if re.search(r"BAD|TypeError|ReferenceError|undefined|binding loop|Unable to assign", x)]
         v.r.check(not wrong, "no state that nobody should get into, and no error" + "".join("\n" + x for x in wrong[:10]))
+        said = v.answer("journalctl --user -b --no-pager -o cat -u tgos-console.service | grep -E -A8 'Traceback|Error' | head -20 || true")
+        v.r.check(not said, "its other half has said no error" + (f":\n{said}" if said else ""))
         v.picture(f"console-30-after-the-presses-{seed}")
         v.out("pkill -f '[g]ame.py steam_app_'; pkill -f '[/]usr/bin/lutris'; kscreen-doctor output.1.mode.1920x1080@60 >/dev/null 2>&1")
         wait(3)
     fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
     v.r.check(not fell, "nothing has crashed" + (f":\n{fell}" if fell else ""))
     v.verdict()
+
+
+def nothing_is_said(v: Edge) -> None:
+    said = v.answer(WHAT_IT_SAYS)
+    v.r.check(not re.search(r"(?i)error|traceback|undefined|cannot|unable|invalid|binding loop|not a type", said), "the console mode's log has no error" + (f":\n{said}" if said else ""))
+
+
+def the_ways_to_turn_it_off(v: Edge, couch: Couch, hardware: str) -> None:
+    """Restart and Turn off with the controller alone, while a program on the desktop does not close: KWin asks about that in a notice for a mouse, and the console mode has to put the question on the TV."""
+    couch.plug_in()
+    old = v.answer(BOOT_ID)
+    v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small stubborn")
+    wait(8)
+    couch.press("center", 3)
+    for way, name, icon in (("Restart", "Restart anyway", "25"), ("Turn off", "Turn off anyway", "26")):
+        if not (couch.to("Power", "d") and couch.press("A", 2) is None and couch.choose(way, "r", 16)):
+            return
+        v.picture(f"console-{icon}-{way.split()[0].lower()}")
+        v.r.check(name in couch.names() and v.answer(BOOT_ID) == old, f"{way}: a program does not close, and the console mode says so: {couch.names()[-4:]}")
+        if way == "Restart":
+            couch.choose("Go back", "l", 4)
+            v.r.check(bool(v.answer(THE_CONSOLE)) and v.answer("systemctl --user is-active app-lab-editor || true") == "active", "Go back: the PC stays on, with the program")
+            couch.press("center", 3)
+    nothing_is_said(v)
+    couch.choose("Turn off anyway", "r", 5)
+    for _ in range(40):
+        if not v.running():
+            break
+        wait(3)
+    v.r.check(not v.running(), "Turn off anyway: the PC is off")
+    v.start(hardware)
 
 
 def the_settings_of_the_console_mode(v: Edge, couch: Couch, has_wifi: bool) -> None:

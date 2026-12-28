@@ -16,6 +16,9 @@ for module in sorted({m for f in qml.glob("*.qml") for m in re.findall(r"^import
 for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec"):
     if not (root / "usr/bin" / program).is_file():
         wrong.append(f"the base has no {program}")
+kwin = root / "usr/lib64/libkwin.so.6"
+if not kwin.is_file() or not all(x in kwin.read_bytes() for x in (b"cancellogout", b"closeWaylandWindows")):
+    wrong.append("KWin no longer asks what to do when a program does not close as the PC turns off, or asks in another way (Notices.qml, Main.qml)")
 if root == Path("/"):               # inside the image: Qt can be asked itself
     sys.path.insert(0, str(src))
     from tgos.console import app

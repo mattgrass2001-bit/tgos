@@ -2572,9 +2572,11 @@ class Sofa:
         self.v, self.lacks, self.runs, self.locked, self.front, self.page, self.over, self.path = v, lacks, False, False, "", "home", [], []
         self.at = {"home": 0, "page": 0, "line": 0}
         self.game, self.asked, self.drawn, self.typed, self.wifi, self.small, self.old, self.opens, self.inside, self.late, self.menu_keys = "", [], 0, "", "", 0, 0, False, False, False, ""
-        self.told = ""
+        self.pulled = False
+        self.told, self.how, self.files, self.plugged, self.going, self.off = "", "", False, False, "", False
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.key(names[0]))
+        monkeypatch.setattr(v, "running", lambda: not self.off)
 
     # --- the PC
     def size(self, width, height):
@@ -2596,6 +2598,7 @@ class Sofa:
                 self.typed += name
 
     def restarted(self):
+        self.off = self.plugged = False
         self.runs, self.page, self.over, self.at, self.inside = self.opens and "after signing in" not in self.lacks, "home", [], {"home": 0, "page": 0, "line": 0}, False
 
     # --- the screens
@@ -2603,8 +2606,9 @@ class Sofa:
         here = self.over[-1] if self.over else self.page
         if here == "settings":
             return self.lines()
-        return {"home": ["Hades", "Portal", "Celeste"][:1 if "the games" in self.lacks else 3] + ["Library", "Get games", "Settings"], "game": ["Play"], "menu": ["Keep playing", "Home", "Quit"] if self.game else ["Home", "Library", "Desktop"],
-                "change": ["Keep playing", "Quit game"], "stores": ["Steam", "Lutris"], "sizes": ["1920 × 1080", "1280 × 720"], "keep": ["Go back", "Keep it"], "typing": ["q"], "notice": ["OK"]}[here]
+        return {"home": ["Hades", "Portal", "Celeste"][:1 if "the games" in self.lacks else 3] + ["Library", "Get games", "Settings"], "game": ["Play"], "menu": (["Keep playing", "Home", "Quit"] if self.game else ["Home", "Library", "Desktop"]) + ["Power"],
+                "change": ["Keep playing", "Quit game"], "stores": ["Steam", "Lutris"], "sizes": ["1920 × 1080", "1280 × 720"], "keep": ["Go back", "Keep it"], "typing": ["q"], "notice": ["OK"],
+                "hangs": ["Go back", "Force quit"], "desktop": ["Stay", "Desktop"], "power": ["Sleep", "Turn off", "Restart", "Cancel"], "held": ["Go back", "x anyway" if "KWin's question" in self.lacks else self.going + " anyway"]}[here]
 
     def lines(self):
         if not self.inside:
@@ -2616,6 +2620,8 @@ class Sofa:
         return here if here != "settings" else "line" if self.inside else "page"
 
     def press(self, word):
+        if not self.plugged:
+            return
         if self.front:
             if word == "center":
                 self.front, self.over, self.path = "", ["menu"], [self.front]
@@ -2630,7 +2636,9 @@ class Sofa:
         if word in "lrud" and len(word) == 1:
             if k == "page" and word == "r":
                 self.inside, self.at["line"] = True, 0
-            elif (word in "lr") == (k in ("home", "menu", "change", "keep")):
+            elif k == "menu" and word in "ud":
+                self.at[k] = len(items) - 1 if word == "d" else 0
+            elif (word in "lr") == (k in ("home", "menu", "change", "keep", "hangs", "desktop", "power", "held")):
                 self.at[k] = max(0, min(len(items) - 1, i + (1 if word in "rd" else -1)))
         elif word == "A":
             self.act(items[i])
@@ -2663,7 +2671,22 @@ class Sofa:
             self.over = []
             self.front = self.game = "" if "Lutris" in self.lacks else "lutris"
         elif name == "Quit game":
-            self.over, self.path, self.game = [], [], self.game if "a game that closes" in self.lacks else ""
+            if self.how:
+                self.over = [] if "a game that hangs" in self.lacks else ["hangs"]
+                self.at["hangs"] = 0
+                return
+            self.over, self.path, self.game, self.files = [], [], self.game if "a game that closes" in self.lacks else "", self.files and "the other program" not in self.lacks
+        elif name == "Force quit":
+            self.over, self.path, self.game = [], [], self.game if "force" in self.lacks else ""
+        elif name == "Power" or name == "Desktop" and self.over == ["menu"] and "a question first" not in self.lacks:
+            self.over = [name.lower()]
+            self.at[name.lower()] = 0
+        elif name in ("Restart", "Turn off"):
+            self.going, self.over, self.at["held"] = name, ["held"], 0
+        elif name == "Go back" and self.over == ["held"]:
+            self.over, self.runs = [], "the way back from it" not in self.lacks
+        elif name.endswith(" anyway"):
+            self.off = "off" not in self.lacks
         elif name == "OK":
             self.over = self.over if "a notice that closes" in self.lacks else []
         elif name == "Settings":
@@ -2692,6 +2715,17 @@ class Sofa:
             if ("an urgent notice" if urgent else "its own notices") not in self.lacks:
                 self.told, self.over, self.at["notice"] = m[1] or m[2], ["notice"], 0
             return 0, ""
+        if "lab-console/how" in command:
+            self.how = "stubborn" if "echo stubborn" in command else ""
+            return 0, ""
+        if "--unit=lab-controller" in command or "stop lab-controller" in command:
+            self.plugged, self.pulled = "--unit" in command and not ("a controller that comes later" in self.lacks and self.pulled), self.pulled or "stop" in command
+            return 0, ""
+        if "app-lab-files" in command:
+            self.files = "systemd-run" in command or "is-active" in command and self.files
+            return 0, "active" if self.files else "inactive"
+        if "is-active app-lab-editor" in command:
+            return 0, "active"
         if m := re.search(r"echo '([^']*)' \| sudo tee -a /run/lab-controller", command):
             for word in m[1].split():
                 self.press(word)
@@ -2700,6 +2734,8 @@ class Sofa:
             return 0, self.screen_reader() if self.runs else ""
         if command == ec.THE_CONSOLE:
             return 0, "4000" if self.runs else ""
+        if "-u tgos-console.service | grep -E -A8 'Traceback" in command:
+            return 0, "Traceback (most recent call last):" if "a quiet other half" in self.lacks else ""
         if m := re.search(r"-u lab-monkey-(\d)", command):
             bad = {"a state": "1 qml: BAD 77 no such page", "an error": "2 file:///usr/share/tgos/console/Main.qml:9: TypeError: x"}
             return 0, "\n".join([f"      1 qml: END 4000 presses, B 2 times, {'settings menu' if 'the way home' in self.lacks else 'home -'} {{}}"][:"the end" not in self.lacks] + ["      " + line for what, line in bad.items() if what in self.lacks])
@@ -2749,6 +2785,8 @@ class Sofa:
     ("an urgent notice", "an urgent notice is on the TV"), ("its own notices", "a notice of TGOS's own is on the TV"), ("a notice that closes", "A closes an urgent notice"), ("Lutris", "Get games opens Lutris"),
     ("a wrong password", "the wrong password"), ("the old picture", "the old one is back"), ("what was kept", "it was confirmed and stays"), ("the lock", "a locked PC takes nothing from the controller"),
     ("a quiet log", "the console mode's log has no error"), ("the way out", "the way to the desktop ends the console mode"), ("after signing in", "after signing in the console mode is there"), ("a program that stays", "nothing has crashed"),
+    ("the other program", "a program of the desktop that was opened meanwhile stays open"), ("a game that hangs", "a game that hangs is still there"), ("force", "then it is gone"), ("a controller that comes later", "plugged in while the console mode is open"),
+    ("a question first", "it asks before it goes to the desktop"), ("KWin's question", "a program does not close, and the console mode says so"), ("the way back from it", "the PC stays on, with the program"), ("off", "the PC is off"),
 ])
 def test_a_console_mode_with_something_wrong_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
@@ -2758,7 +2796,7 @@ def test_a_console_mode_with_something_wrong_does_not_pass(lacks, said, tmp_path
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
-@pytest.mark.parametrize("lacks, said", [("the end", "it did not get to the end"), ("the way home", "leads home"), ("a state", "BAD 77"), ("an error", "TypeError"), ("a program that stays", "nothing has crashed")])
+@pytest.mark.parametrize("lacks, said", [("the end", "it did not get to the end"), ("the way home", "leads home"), ("a state", "BAD 77"), ("an error", "TypeError"), ("a quiet other half", "its other half has said no error"), ("a program that stays", "nothing has crashed")])
 def test_random_presses_that_find_something_do_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)

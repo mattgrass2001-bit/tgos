@@ -526,6 +526,7 @@ def base(tmp_path):
     (tmp_path / "usr/bin").mkdir(parents=True)
     for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec"):
         (tmp_path / "usr/bin" / program).write_text("")
+    (tmp_path / "usr/lib64/libkwin.so.6").write_text("closeWaylandWindows cancellogout")
     return tmp_path
 
 
@@ -552,3 +553,10 @@ def test_a_base_that_lacks_a_part_stops_the_build(base, gone):
     shutil.rmtree(base / gone) if (base / gone).is_dir() else (base / gone).unlink()
     p = install(base)
     assert p.returncode != 0 and Path(gone).name in p.stderr and not (base / "usr/bin/tgos-console").exists()
+
+
+def test_a_kwin_that_asks_in_another_way_stops_the_build(base):
+    """KWin's question about programs that do not close is known by its name, and console mode puts it on the TV."""
+    (base / "usr/lib64/libkwin.so.6").write_text("closeWaylandWindows")
+    p = install(base)
+    assert p.returncode != 0 and "KWin no longer asks" in p.stderr

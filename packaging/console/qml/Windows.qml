@@ -15,6 +15,8 @@ Item {
     property bool playing: false         // a window of what was started is open
     property bool closing: false         // its last window has closed. A game's first one often closes before its next one opens
     readonly property bool there: { all.count; return of(w => w.name === mine).length > 0 }
+    property var others: []              // what else is open, by the names that a person knows
+    function look(): void { const names = of(w => w.name !== mine).map(called), now = names.filter((n, i) => names.indexOf(n) === i); if (now.join("\n") !== others.join("\n")) { others = now } }
     readonly property string mine: me.toLowerCase()
     readonly property var houses: ({
         steam: { names: ["steam", "steamwebhelper"], unit: /steam/i }, heroic: { names: ["heroic", "com.heroicgameslauncher.hgl"], unit: /heroic/i },
@@ -90,6 +92,7 @@ Item {
     function still(house: string): bool { return of(w => houses[house]?.names.includes(w.name)).length > 0 }      // this store's window is open
 
     function raise(found: var): bool { for (const w of found) { all.requestActivate(all.makeModelIndex(w.index)) } return found.length > 0 }
+    function show(): void { raise(of(w => w.name !== mine).slice(-1)) }           // what holds the PC up
     function front(): void { raise(of(w => w.name === mine)) }
     function forward(): bool { return raise(its()) || raise(asking()) }        // the game, or the launcher's question that holds it up
     function asking(): var { return !start || start.tool ? [] : of(w => houses[start.house].names.includes(w.name) && !old(w)).slice(-1) }
@@ -126,7 +129,7 @@ Item {
             onNameChanged: Qt.callLater(windows.count)
             onFullChanged: Qt.callLater(windows.count)
         }
-        onItemAdded: Qt.callLater(windows.count)
-        onItemRemoved: Qt.callLater(windows.count)
+        onItemAdded: { Qt.callLater(windows.count); Qt.callLater(windows.look) }
+        onItemRemoved: { Qt.callLater(windows.count); Qt.callLater(windows.look) }
     }
 }

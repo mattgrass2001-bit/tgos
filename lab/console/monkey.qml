@@ -31,6 +31,7 @@ Main {
     }
     function shake(): void {             // a stand-in for KDE's list of windows: games open late, never, twice, and close by themselves
         const w = windowsItem, news = noticesItem;
+        if (over === "menu" && !rnd(4)) { choose(["power", "quit", "library", "settings"][rnd(4)]); return }      // the far rows of the menu, more often than the way there leads to them
         if (news && !over && page !== "starting" && !rnd(9)) { news.waiting = news.waiting.concat({ id: -1, urgent: false, title: "Something was found", text: "It is not bad." }); over = "notice"; return }
         if (!w || w.standIn !== true || rnd(3)) { return }
         w.playing = !w.playing;
