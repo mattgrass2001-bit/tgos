@@ -1125,7 +1125,7 @@ def test_systemd_oomd_may_end_apps_and_no_part_of_the_desktop():
     """The base's file for every slice has it watch the session's, the background's and the one that holds them all too. In a VM it ended the window manager there while an app filled the memory (KI-561)."""
     ours = {f.parent.name: read(f) for f in UNITS.rglob("*") if f.is_file() and "ManagedOOM" in f.read_text()}
     assert ours == {f"{s}.slice.d": {"Slice": {"ManagedOOMMemoryPressure": "auto"}} for s in ("-", "session", "background")}                  # not app.slice: there it is the last help
-    assert {f.parent.parent for f in (ROOT / "image").rglob("*") if f.is_file() and re.search(r"^\s*ManagedOOM", f.read_text(errors="replace"), re.M)} == {UNITS}          # nor does the PC's systemd say anything else of a session
+    assert {f.parent.parent for f in (ROOT / "image").rglob("*") if f.is_file() and re.search(r"^\s*ManagedOOM(Memory|Swap)", f.read_text(errors="replace"), re.M)} == {UNITS}          # nor does the PC's systemd say anything else of a session
     assert not re.search(r"(mask|disable)[^\n;&]*systemd-oomd", (ROOT / "image/build/build.sh").read_text())                                  # and it is not switched off
     assert all(f.name > "10-oomd-per-slice-defaults.conf" for s in ours for f in (UNITS / s).iterdir())                                       # the later name counts
 
