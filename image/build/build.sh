@@ -113,6 +113,11 @@ for t in hibernate hybrid-sleep suspend-then-hibernate; do   # each wake-up from
   install -d "/usr/lib/systemd/system/$t.target.wants"
   ln -sfn ../tgos-count-after-check.service "/usr/lib/systemd/system/$t.target.wants/tgos-count-after-check.service"
 done
+# greenboot's check of the watchdog asks rpm-ostree for the date of the last update, and without an answer it called the start a failed one. With a damaged update store no start has an
+# answer, so a PC with a watchdog, as most have, restarted until its count ended, and then left its good version (KI-715, D-565). Without a date there is nothing for it to judge.
+w=/usr/lib/greenboot/check/required.d/02_watchdog.sh
+sed -i 's/^  LAST_DEPLOYMENT_TIMESTAMP=$(rpm-ostree status --json | jq .deployments\[0\].timestamp)$/& || { echo "rpm-ostree gives no answer, so the date of the last update is not known: skipping check"; exit 0; }/' "$w"
+[[ "$(grep -c rpm-ostree "$w")" == 1 ]] && grep -qE '^  LAST_DEPLOYMENT_TIMESTAMP=.* \|\| \{ echo .*; exit 0; \}$' "$w" && bash -n "$w" || { echo "$w asks rpm-ostree in another way: read it again (KI-715)" >&2; exit 1; }
 ln -sfn ../tgos-protected-hardening.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-hardening.service
 ln -sfn ../tgos-protected-sysctl.service /usr/lib/systemd/system/sysinit.target.wants/tgos-protected-sysctl.service
 ln -sfn ../tgos-disk-health.service /usr/lib/systemd/system/sysinit.target.wants/tgos-disk-health.service
