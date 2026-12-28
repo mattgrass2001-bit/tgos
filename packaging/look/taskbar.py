@@ -36,6 +36,16 @@ CHANGES = {
 """, """        readonly property var names: isHovered ? TaskManagerApplet.TaskTools.taskPrefixHovered(basePrefix, Plasmoid.location) : TaskManagerApplet.TaskTools.taskPrefix(basePrefix, Plasmoid.location)
         prefix: [...names.map(name => "mark-" + name), ...names]
         readonly property real ground: !usedPrefix.startsWith("mark-") ? 0 : basePrefix === "attention" ? (isHovered ? 0.3 : 0.22) : basePrefix === "focus" ? (isHovered ? 0.15 : 0.1) : isHovered ? 0.075 : 0
+        // The dot says that a window is open, so it comes with the window: it grows out of the edge of the bar.
+        readonly property bool marked: basePrefix !== ""
+        onMarkedChanged: if (marked) { comes.restart() }
+        Component.onCompleted: comes.start()
+        transformOrigin: ({ [PlasmaCore.Types.TopEdge]: Item.Top, [PlasmaCore.Types.LeftEdge]: Item.Left, [PlasmaCore.Types.RightEdge]: Item.Right })[Plasmoid.location] ?? Item.Bottom
+        ParallelAnimation {
+            id: comes
+            NumberAnimation { target: frame; property: "opacity"; from: frame.usedPrefix.startsWith("mark-") ? 0 : 1; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
+            NumberAnimation { target: frame; property: "scale"; from: frame.usedPrefix.startsWith("mark-") ? 0.4 : 1; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
+        }
 """),
         ("""    Loader {
         id: taskProgressOverlayLoader
@@ -51,6 +61,8 @@ CHANGES = {
     Loader {
         id: taskProgressOverlayLoader
 """),
+        # while a program starts there is the loading circle alone, where the dot will be
+        ("            when: task.model.IsLauncher\n", "            when: task.model.IsLauncher || task.model.IsStartup\n"),
         ("                easing.type: Easing.OutQuad\n                duration: Kirigami.Units.longDuration\n", "                easing.type: Easing.OutCubic\n                duration: Kirigami.Units.longDuration\n"),
     ],
     "ToolTipDelegate.qml": [
