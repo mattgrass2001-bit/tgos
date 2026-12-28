@@ -13,7 +13,7 @@ Main {
     property int n: 0
     property var log: []
     property var seen: ({})
-    readonly property var questions: ({ menu: 1, power: 1, change: 1, quit: 1, choice: 1, typing: 1, keep: 1, notice: 1 })
+    readonly property var questions: ({ menu: 1, power: 1, change: 1, quit: 1, choice: 1, typing: 1, keep: 1, notice: 1, sure: 1, leaving: 1 })
 
     function rnd(k: int): int { seed = (seed * 48271) % 2147483647; return seed % k }
     function bad(what: string): void { console.warn("BAD", n, what, "page", page, "over", over || "-", "running", running?.id ?? "-", "last", log.slice(-14).join(" ")) }
@@ -40,10 +40,10 @@ Main {
         onTriggered: { for (let i = 0; i < 3; i++) {
             if (m.left_-- <= 0) { running = false; end.start(); return }
             m.n++;
-            const k = m.rnd(24), what = k < 4 ? "l" : k < 8 ? "r" : k < 10 ? "u" : k < 13 ? "d" : k < 16 ? "+" : k < 19 ? "-" : k === 19 ? "B" : k === 20 ? "Y" : k === 21 ? "X" : k === 22 ? "C" : "w";
+            const k = m.rnd(25), what = k < 4 ? "l" : k < 8 ? "r" : k < 10 ? "u" : k < 13 ? "d" : k < 16 ? "+" : k < 19 ? "-" : k === 19 ? "B" : k === 20 ? "Y" : k === 21 ? "X" : k === 22 ? "C" : k === 23 ? "S" : "w";
             m.log.push(what);
             if (m.log.length > 40) { m.log.shift() }
-            const act = { l: () => m.go(-1, 0), r: () => m.go(1, 0), u: () => m.go(0, -1), d: () => m.go(0, 1), "+": () => m.press(true), "-": () => m.press(false), B: m.back, Y: m.more, C: m.center, X: m.cross, w: m.shake }[what];
+            const act = { l: () => m.go(-1, 0), r: () => m.go(1, 0), u: () => m.go(0, -1), d: () => m.go(0, 1), "+": () => m.press(true), "-": () => m.press(false), B: m.back, Y: m.more, C: m.center, X: m.cross, S: m.begin, w: m.shake }[what];
             act();
             m.check();
             if (m.n % 2000 === 0) { console.warn("at", m.n) }

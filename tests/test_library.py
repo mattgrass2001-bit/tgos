@@ -166,6 +166,35 @@ def test_odd_words_cost_only_their_own_value(tmp_path):
     assert [g.name for g in Y.games(tmp_path, left_out=left_out)] == ["Night Harbor", "Fernwood", "North Ridge"] and left_out == []
 
 
+@pytest.mark.parametrize("trouble, left", [
+    ("nothing", []), ("a drive that isn't plugged in", ["steam"]), ("a game's file is broken", ["steam"]), ("Heroic is writing its list", ["heroic"]), ("Lutris holds its list", ["lutris"]), ("Epic's file is broken", ["epic"])])
+def test_a_launcher_that_could_not_be_read_whole_is_told(tmp_path, trouble, left):
+    """Otherwise the home screen says "No games yet" to somebody whose drive with the games is still starting."""
+    root = steam(tmp_path, (620, "Night Harbor", 4, 0))
+    heroic(tmp_path, "store_cache/gog_library.json", "games", [{"app_name": "1", "title": "Fernwood", "is_installed": True}])
+    if "drive" in trouble:
+        put(root / "steamapps/libraryfolders.vdf", f'"libraryfolders" {{ "0" {{ "path" "{root}" }} "1" {{ "path" "{tmp_path}/a-drive" }} }}')
+    elif "game's" in trouble:
+        put(root / "steamapps/appmanifest_5.acf", b"\0\xff{{{")
+    elif "Heroic" in trouble:
+        put(tmp_path / HEROIC / "store_cache/legendary_library.json", '{"library": [')
+    elif "Lutris" in trouble:
+        put(tmp_path / LUTRIS / "pga.db", "no database")
+    elif "Epic" in trouble:
+        put(tmp_path / Y.L.EPIC_LINUX[0] / "installations.jsonl", '{"version": 1\n{"version": 1}\n')
+    told = []
+    assert [g.name for g in Y.games(tmp_path, left_out=told)] == ["Fernwood", "Night Harbor"] and told == left
+
+
+def test_which_of_two_launchers_a_game_belongs_to(tmp_path):
+    """The one from Flathub is another program with games of its own: starting the wrong one says that the game isn't installed."""
+    steam(tmp_path, (620, "Night Harbor", 4, 0))
+    steam(tmp_path / ".var/app/com.valvesoftware.Steam", (400, "Portal", 4, 0))
+    for place, app in zip(Y.L.HEROIC, "12"):
+        put(tmp_path / place / "store_cache/gog_library.json", json.dumps({"games": [{"app_name": app, "title": f"Fernwood {app}", "is_installed": True}]}))
+    assert {g.name: g.flatpak for g in Y.games(tmp_path)} == {"Night Harbor": False, "Portal": True, "Fernwood 1": False, "Fernwood 2": True}
+
+
 def test_no_time_left_is_said_and_no_error(tmp_path):
     steam(tmp_path, (620, "Night Harbor", 4, 0))
     left_out = []
