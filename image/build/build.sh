@@ -305,6 +305,10 @@ for c in /usr/lib/modules/*/config; do
 done
 # Programs of the base that need no right of root here lose it (D-231, D-268), and the build stops at any other one that nobody has read.
 python3 "$CTX/image/build/root-programs.py"
+# FSR 4 is on by default for a Radeon RX 9000 card, and an "off" of Bazzite's switch stays off (D-550).
+bash -n /usr/lib/systemd/user-environment-generators/20-tgos-upscaling; [[ -x /usr/lib/systemd/user-environment-generators/20-tgos-upscaling && -x /usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator ]]
+python3 "$CTX/image/build/fsr4-default.py"
+just --justfile /usr/share/ublue-os/just/99-bazzite-fsr4.just --show global-fsr4 >/dev/null
 # TGOS's own name in what people see, and Bazzite's where it is the credit (D-420). After every check above, because some of them compare a file with the one that was read.
 python3 "$CTX/image/build/own-name.py"
 
