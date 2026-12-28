@@ -25,7 +25,7 @@ CHOICE = ".config/environment.d/99-proton-fsr4.conf"
 RX_9070_XT, RX_9060_XT, R9700 = ("0x1002", "0x030000", "0x7550"), ("0x1002", "0x030000", "0x7590"), ("0x1002", "0x038000", "0x7551")
 RX_7900_XTX, RX_7600, RX_6800 = ("0x1002", "0x030000", "0x744c"), ("0x1002", "0x030000", "0x7480"), ("0x1002", "0x030000", "0x73bf")
 RADEON_IN_A_PROCESSOR, INTEL_IN_A_PROCESSOR, NVIDIA = ("0x1002", "0x030000", "0x164e"), ("0x8086", "0x030000", "0x7d67"), ("0x10de", "0x030000", "0x2c02")
-SOUND_OF_THE_CARD, INSTINCT = ("0x1002", "0x040300", "0xab40"), ("0x1002", "0x120000", "0x75a0")
+SOUND_OF_THE_CARD, INSTINCT, INSTINCT_WITH_A_PICTURE = ("0x1002", "0x040300", "0xab40"), ("0x1002", "0x120000", "0x75a0"), ("0x1002", "0x038000", "0x75a0")
 SAME_NUMBER_OTHER_MAKER = ("0x10de", "0x030000", "0x7550")
 SAME_NUMBER_NO_PICTURE = ("0x1002", "0x040300", "0x7550")
 
@@ -57,7 +57,7 @@ def test_beside_the_graphics_of_a_processor_too_and_only_once(tmp_path):
     assert generated(devices(tmp_path / "d", INTEL_IN_A_PROCESSOR, SOUND_OF_THE_CARD, RX_9070_XT, RX_9070_XT)) == ON
 
 
-@pytest.mark.parametrize("card", [RX_7900_XTX, RX_7600, RX_6800, RADEON_IN_A_PROCESSOR, INTEL_IN_A_PROCESSOR, NVIDIA, SOUND_OF_THE_CARD, INSTINCT, SAME_NUMBER_OTHER_MAKER,
+@pytest.mark.parametrize("card", [RX_7900_XTX, RX_7600, RX_6800, RADEON_IN_A_PROCESSOR, INTEL_IN_A_PROCESSOR, NVIDIA, SOUND_OF_THE_CARD, INSTINCT, INSTINCT_WITH_A_PICTURE, SAME_NUMBER_OTHER_MAKER,
                                   SAME_NUMBER_NO_PICTURE])
 def test_every_other_device_leaves_it_off(tmp_path, card):
     assert generated(devices(tmp_path / "d", card)) == ""
@@ -100,11 +100,12 @@ def test_the_step_changes_the_recipe_of_the_base(tmp_path):
     done = step(root)
     assert done.returncode == 0, done.stderr
     text = (root / RECIPE).read_text()
-    assert "write_settings 0 auto" in text and "write_settings '' auto" not in text
+    assert "write_settings 0 auto" in text and "Remove global FSR 4 overrides" not in text and text.count("'Turn FSR 4 off'") == 2           # the line in the menu, and what it does
     assert (root / PORTAL).read_text() == PORTAL_LINE.replace("Remove Global FSR 4 Overrides", "Turn FSR 4 Off")
 
 
-@pytest.mark.parametrize("old, new", [("write_settings '' auto", "write_settings none auto"), ("printf 'legacy-rdna3'\n", "printf 'rdna3'\n"), ("'' | 0) ;;", "'') ;;"),
+@pytest.mark.parametrize("old, new", [("write_settings '' auto", "write_settings none auto"), ("        upgrade=$(get_upgrade)\n", "        upgrade=$(get_provider)\n"),
+                                      ("'Remove global FSR 4 overrides')", "'Remove overrides')"), ("'Remove global FSR 4 overrides' ", "'Remove overrides' "), ("'' | 0) ;;", "'') ;;"),
                                       ("""printf 'PROTON_FSR4_UPGRADE="%s"\\n'""", """printf 'export PROTON_FSR4_UPGRADE="%s"\\n'""")])
 def test_the_step_stops_the_build_when_the_base_changes_its_recipe(tmp_path, old, new):
     text = BASE.read_text()
@@ -160,14 +161,14 @@ class Person:
     def env(self, **more) -> dict:
         return {"PATH": os.environ["PATH"], "LC_ALL": "C", "HOME": str(self.home), **more}
 
-    def ujust(self, *args: str, recipe: Path | None = None) -> str:
+    def ujust(self, *args: str, recipe: Path | None = None, typed: str = "") -> str:
         """The recipe without its first test, which refuses root: the tests run as root in the lab."""
         file = recipe or self.changed
         text = file.read_text()
         assert text.count('[[ "$EUID" != 0 ]] || {') == 1
         run = file.with_suffix(".run.just")
         run.write_text(text.replace('[[ "$EUID" != 0 ]] || {', 'true || {'))
-        done = subprocess.run(["just", "--justfile", str(run), "--working-directory", str(self.home), *args], capture_output=True, text=True, env=self.env(), timeout=60)
+        done = subprocess.run(["just", "--justfile", str(run), "--working-directory", str(self.home), *args], capture_output=True, text=True, env=self.env(), input=typed, timeout=60)
         assert done.returncode == 0, done.stderr
         return done.stdout.strip()
 
@@ -241,6 +242,35 @@ def test_a_model_alone_leaves_the_default_on(pc):
     pc.ujust("global-fsr4", "set-model", "fp8")
     assert pc.session() == "1" and "PROTON_FSR4_MODEL=fp8" in pc.choice()
     assert pc.ujust("global-fsr4", "status", "portal") == "enable-manifest"
+
+
+def test_a_choice_in_another_file_of_the_persons_own_counts_and_no_change_of_the_model_overrides_it(pc):
+    """The switch looks only into its own files. The recipe of the base writes the model there and nothing else."""
+    devices(pc.devices, RX_9070_XT)
+    own = pc.home / ".config/environment.d/50-games.conf"
+    own.parent.mkdir(parents=True)
+    own.write_text("PROTON_FSR4_UPGRADE=0\n")
+    assert pc.session() == "0" and pc.ujust("global-fsr4", "status", "portal") == "disable"
+    pc.ujust("global-fsr4", "set-model", "fp8")
+    assert "UPGRADE" not in pc.choice() and pc.session() == "0" and pc.ujust("global-fsr4", "status", "portal") == "disable"
+    own.write_text("PROTON_FSR4_UPGRADE=4.0.0\n")
+    assert pc.session() == "4.0.0" and pc.ujust("global-fsr4", "status", "portal") == "enable-manifest"
+
+
+def test_off_on_a_card_without_the_default_leaves_nothing_behind_as_in_the_base(pc):
+    """Proton-CachyOS turns FSR 4 on by itself for these cards, and GE-Proton gives one game its own version. A written "0" would take both away."""
+    devices(pc.devices, RX_7900_XTX)
+    pc.ujust("global-fsr4", "enable-manifest")
+    assert pc.session() == "1"
+    assert "have been removed" in pc.ujust("global-fsr4", "disable")
+    assert pc.choice() is None and pc.session() is None
+
+
+def test_the_menu_turns_it_off(pc):
+    """The menu without a word after the command, with the fifth line chosen by its number."""
+    devices(pc.devices, RX_9070_XT)
+    assert "stays off after updates" in pc.ujust("global-fsr4", typed="5\n")
+    assert pc.session() == "0"
 
 
 def test_the_old_names_of_the_file_are_taken_over_by_an_off(pc):

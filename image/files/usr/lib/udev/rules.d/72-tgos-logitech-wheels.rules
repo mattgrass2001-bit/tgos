@@ -1,12 +1,14 @@
 # TGOS: older Logitech wheels, joysticks and pads get the kernel's driver, hid-logitech (D-552, KI-26).
 #
 # Two drivers know them, and the base keeps both from loading: the package of the one from outside the kernel (hid-logitech-new) says "blacklist hid_logitech", and the package of the driver for the G923 says
-# "blacklist hid-logitech-new", in the belief that the kernel's driver takes over. So a G29, G27, G25, Driving Force GT or Driving Force Pro had no force feedback and stayed in the simple mode in which it starts.
+# "blacklist hid-logitech-new", in the belief that the kernel's driver takes over. The kernel's general driver leaves these devices to their own one (hid_have_special_driver in hid-quirks.c). So a G29, G27, G25, Driving
+# Force GT or Driving Force Pro did nothing at all, nor did an Extreme 3D joystick or a Dual Action pad.
 #
 # The numbers are all that hid-logitech of Linux 7.3.9 knows. The wheels that other drivers serve (G920, G923, PRO) are not among them. modprobe loads a driver that is asked for by its name also when a list keeps it
 # from loading by itself. The driver offers constant force and centering; hid-logitech-new has more effects, but it comes from outside the kernel.
 #
-# Somebody who chose hid-logitech-new has taken its line out of the file of /etc below, or loads it by hand: then this does nothing, because the first driver to come gets the wheel.
+# This does nothing for somebody who chose otherwise: a line of one's own against hid-logitech, the line against hid-logitech-new taken out of the file of /etc below (then the base loads that driver at each start), or a
+# unit or rule of one's own that names it. Both drivers have the same name in the kernel, so only one can be there. To change over by hand: sudo modprobe -r hid-logitech, then sudo modprobe hid-logitech-new
 # To leave these devices without a driver again: sudo ln -s /dev/null /etc/udev/rules.d/72-tgos-logitech-wheels.rules
 ACTION!="add", GOTO="tgos_logitech_end"
 SUBSYSTEM!="hid", GOTO="tgos_logitech_end"
@@ -17,5 +19,8 @@ KERNEL=="0003:046D:C626.*|0003:046D:C704.*|0003:046D:CA03.*|0003:046D:CA04.*", G
 GOTO="tgos_logitech_end"
 LABEL="tgos_logitech_load"
 TEST=="/sys/module/hid_logitech_new", GOTO="tgos_logitech_end"
-PROGRAM=="/usr/bin/grep -qsx 'blacklist hid-logitech-new' /etc/modprobe.d/hid-logitech-dd.conf", RUN+="/usr/sbin/modprobe hid-logitech"
+PROGRAM!="/usr/bin/grep -qsx 'blacklist hid-logitech-new' /etc/modprobe.d/hid-logitech-dd.conf", GOTO="tgos_logitech_end"
+PROGRAM=="/usr/bin/grep -rqsxE --include=*.conf '[[:space:]]*blacklist[[:space:]]+hid[-_]logitech[[:space:]]*' /etc/modprobe.d", GOTO="tgos_logitech_end"
+PROGRAM=="/usr/bin/grep -rqsE --exclude=72-tgos-* 'hid[-_]logitech[-_]new' /etc/systemd/system /etc/udev/rules.d", GOTO="tgos_logitech_end"
+RUN+="/usr/sbin/modprobe hid-logitech"
 LABEL="tgos_logitech_end"

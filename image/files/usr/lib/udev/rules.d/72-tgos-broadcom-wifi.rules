@@ -3,14 +3,18 @@
 # Two drivers are for this brand: the kernel's (brcmfmac and three older ones) and Broadcom's own, `wl`. The package of `wl` keeps the kernel's from loading, and Bazzite keeps `wl` from loading, because it takes the
 # cards of other makers too. So no card of the brand had a driver, although brcmfmac and its firmware are in the image, and Fedora loads it by itself.
 #
-# The file of /etc below keeps `wl` away. `ujust configure-broadcom-wl enable` removes it, so where somebody has chosen `wl` this does nothing: four chips are known to both drivers, and the first one to come would get
-# the card. modprobe loads a driver that is asked for by its name also when a list keeps it from loading by itself. brcmfmac takes only the cards that it knows. Older ones, such as BCM4313 and BCM4360, still need
-# the switch: `disable` lets the kernel's older drivers load, `enable` Broadcom's.
+# A line in a file of /etc/modprobe.d keeps `wl` away. `ujust configure-broadcom-wl enable` removes it. Where it is gone, somebody has chosen `wl`, and this does nothing: four chips are known to both drivers, and the
+# first one to come would get the card. A line of one's own against brcmfmac counts too. modprobe loads a driver that is asked for by its name also when a list keeps it from loading by itself, so both are asked here.
+# brcmfmac takes only the cards that it knows. Older ones, such as BCM4313 and BCM4360, still need the switch: `disable` lets the kernel's older drivers load, `enable` Broadcom's.
 # To leave these cards without a driver again: sudo ln -s /dev/null /etc/udev/rules.d/72-tgos-broadcom-wifi.rules
 #
 # 14e4 is Broadcom on PCI, class 02 80 a network card that is no Ethernet; 02d0 is Broadcom on the bus that small tablets use. "add": also the coldplug after the switch from the initramfs.
 ACTION!="add", GOTO="tgos_broadcom_end"
-TEST!="/etc/modprobe.d/default-disable-broadcom-wl.conf", GOTO="tgos_broadcom_end"
-SUBSYSTEM=="pci", ATTR{vendor}=="0x14e4", ATTR{class}=="0x0280*", RUN+="/usr/sbin/modprobe brcmfmac"
-SUBSYSTEM=="sdio", ATTR{vendor}=="0x02d0", RUN+="/usr/sbin/modprobe brcmfmac"
+SUBSYSTEM=="pci", ATTR{vendor}=="0x14e4", ATTR{class}=="0x0280*", GOTO="tgos_broadcom_load"
+SUBSYSTEM=="sdio", ATTR{vendor}=="0x02d0", GOTO="tgos_broadcom_load"
+GOTO="tgos_broadcom_end"
+LABEL="tgos_broadcom_load"
+PROGRAM!="/usr/bin/grep -rqsxE --include=*.conf '[[:space:]]*blacklist[[:space:]]+wl[[:space:]]*' /etc/modprobe.d", GOTO="tgos_broadcom_end"
+PROGRAM=="/usr/bin/grep -rqsxE --include=*.conf '[[:space:]]*blacklist[[:space:]]+brcmfmac[[:space:]]*' /etc/modprobe.d", GOTO="tgos_broadcom_end"
+RUN+="/usr/sbin/modprobe brcmfmac"
 LABEL="tgos_broadcom_end"

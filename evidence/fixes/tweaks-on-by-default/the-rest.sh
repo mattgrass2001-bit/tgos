@@ -21,13 +21,12 @@ device() {                                                 # NAME SUBSYSTEM MODA
   local d=/sys/devices/made-up/$1 a; shift
   rm -rf /sys/devices/made-up; mkdir -p "$d" "/sys/bus/$1/devices"; ln -s "/sys/bus/$1" "$d/subsystem"; echo "$2" >"$d/modalias"; echo "MODALIAS=$2" >"$d/uevent"
   for a in "${@:3}"; do mkdir -p "$(dirname "$d/${a%%=*}")"; echo "${a#*=}" >"$d/${a%%=*}"; done
+  python3 -I /tweaks/answer-the-questions.py
   udevadm test --action=add "$d" >/tmp/said 2>&1 || { cat /tmp/said; exit 1; }
 }
 drivers() {                                                # the same: which drivers it gets. By itself: what udev does for every device, `kmod load $env{MODALIAS}`, which obeys the lists of drivers that are kept from loading (-b). Without the modules that a driver needs
-  local by asks; device "$@"
+  local by; device "$@"
   by=$(comm -12 <(modprobe -R -S "$kernel" "$3" 2>/dev/null | sort -u) <(modprobe -b -n -v -S "$kernel" "$3" 2>/dev/null | sed -nE 's|^insmod .*/([^/ ]+)\.ko.*|\1|p' | tr - _ | sort -u) | tr '\n' ' ')
-  # `udevadm test` starts no program and takes the answer for a yes: the question of a rule is asked here
-  asks=$(sed -n 's/^.*72-tgos-.*: Running command "\(.*\)"$/\1/p' /tmp/said); [ -z "$asks" ] || bash -c "$asks" || : >/tmp/said
   by+=$(sed -nE "s|^.*(/usr/sbin/modprobe [a-z0-9_ -]+).*|\1|p" /tmp/said | sort -u | while read -r p a; do [[ $a = -a* ]] || a="-a $a"; $p -R -S "$kernel" $a; done | sed 's/$/ (by a rule of TGOS)/' | tr '\n' ' ')
   by=${by% }; echo "${by:-none}"
 }
@@ -44,6 +43,8 @@ cp -p /etc/modprobe.d/default-disable-broadcom-wl.conf /tmp/of-the-base
 ujust 50-akmods.just configure-broadcom-wl enable; is "BCM4350 after \`ujust configure-broadcom-wl enable\`" "$(pci 14e4 0280 43A3)" wl
 ujust 50-akmods.just configure-broadcom-wl disable; is "BCM4350 after \`ujust configure-broadcom-wl disable\`" "$(pci 14e4 0280 43A3)" "brcmfmac$([ "$who" = base ] || echo ' brcmfmac (by a rule of TGOS)')"
 rm /etc/modprobe.d/broadcom-wl-blacklist.conf; cp -p /tmp/of-the-base /etc/modprobe.d/default-disable-broadcom-wl.conf
+own() { echo "$1" >/etc/modprobe.d/mine.conf; is "$2 with the line \"$1\" in a file of one's own" "$("${@:3}")" none; rm /etc/modprobe.d/mine.conf; }
+own "blacklist brcmfmac" BCM4350 pci 14e4 0280 43A3; own "blacklist mt76x2u" MT7612U usb 0e8d 7612; own "blacklist hid_logitech" "wheel G29" logitech C24F
 
 is "USB Wi-Fi adapter with MT7612U" "$(usb 0e8d 7612)" "$(new xone_dongle mt76x2u)"
 is "USB Wi-Fi adapter ASUS USB-AC55" "$(usb 0b05 17eb)" "$(new xone_dongle mt76x2u)"
@@ -64,6 +65,8 @@ if [ "$who" = tgos ]; then is "the numbers in the rule" "$(grep '^KERNEL==' /usr
 cp -p /etc/modprobe.d/hid-logitech-dd.conf /tmp/of-the-base; sed -i '/^blacklist hid-logitech-new$/d' /etc/modprobe.d/hid-logitech-dd.conf
 is "wheel G29, when somebody has taken out the line against hid-logitech-new" "$(logitech C24F)" hid_logitech_new
 cp -p /tmp/of-the-base /etc/modprobe.d/hid-logitech-dd.conf
+unit() { mkdir -p /etc/systemd/system; printf '[Service]\nType=oneshot\nExecStart=%s\n[Install]\nWantedBy=multi-user.target\n' "$1" >/etc/systemd/system/mine.service; }
+unit "/usr/sbin/modprobe hid-logitech-new"; is "wheel G29, when a unit of one's own loads hid-logitech-new (what udev does)" "$(logitech C24F)" none; rm /etc/systemd/system/mine.service
 
 echo "== $1: the port above an NVMe disk"
 mkdir -p /sys/class/dmi /sys/devices/virtual/dmi/id; ln -sfn /sys/devices/virtual/dmi/id /sys/class/dmi/id; ln -sfn /sys/class/dmi /sys/devices/virtual/dmi/id/subsystem; echo >/sys/devices/virtual/dmi/id/uevent
@@ -77,5 +80,6 @@ for b in "B550 AORUS ELITE V2" "A520M K V2"; do is "$b" "$(port "$b" "$G" 0108 e
 is "B650 AORUS ELITE AX" "$(port "B650 AORUS ELITE AX" "$G" 0108 enabled)" ""
 is "a board of another maker" "$(port "ROG STRIX B550-F GAMING" "ASUSTeK COMPUTER INC." 0108 enabled)" ""
 is "a network card behind the port" "$(port "B550 AORUS ELITE V2" "$G" 0200 enabled)" ""
+unit "/bin/sh -c 'echo GPP0 > /proc/acpi/wakeup'"; is "B550 AORUS ELITE V2 with the unit from the Arch wiki, which turns the switch around at each start" "$(port "B550 AORUS ELITE V2" "$G" 0108 enabled)" ""; rm /etc/systemd/system/mine.service
 is "a port that may not wake the PC already" "$(port "B550 AORUS ELITE V2" "$G" 0108 disabled)" ""
 exit $bad

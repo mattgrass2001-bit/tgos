@@ -17,7 +17,7 @@ echo "== the base: $(sed -n 's/^OSTREE_VERSION=//p' "$R/usr/lib/os-release")"
 chroot "$R" useradd -M -u 1000 -G wheel -p "$(openssl passwd -6 only-for-this-test)" gamer 2>/dev/null
 # tools/unpack-base.py says why these links can be plain files with their target in them
 for f in "$R"/etc/pam.d/*; do [ -L "$f" ] || [[ $(head -c 100 "$f" | tr -d '\0') != /etc/authselect/* ]] || ln -sf "$(cat "$f")" "$f"; done
-mkdir -p "$R/tweaks/build"; cp "$here"/{fsr4,the-rest}.sh "$here/type-a-password.py" "$R/tweaks/"; cp "$repo/image/build/fsr4-default.py" "$R/tweaks/build/"
+mkdir -p "$R/tweaks/build"; cp "$here"/{fsr4,the-rest}.sh "$here"/{type-a-password,answer-the-questions}.py "$R/tweaks/"; cp "$repo/image/build/fsr4-default.py" "$R/tweaks/build/"
 inside() {                                                 # PROGRAM...: runs as root in the base, with a made-up /sys
   unshare -m -p -n -i -u -f --propagation private bash -c '
     R=$1; shift

@@ -31,15 +31,15 @@ python3 -I tools/unpack-base.py /some/folder        # once: 11 GB
 sudo evidence/fixes/tweaks-on-by-default/on-the-base.sh /some/folder
 ```
 
-[`on-the-base.txt`](on-the-base.txt) is the output: 80 checks, all as expected, first with the base alone and then with TGOS's files in it.
+[`on-the-base.txt`](on-the-base.txt) is the output: 96 checks, all as expected, first with the base alone and then with TGOS's files in it.
 
-- **FSR 4** ([`fsr4.sh`](fsr4.sh)): systemd's own generators put the variables together for a sign-in, with made-up cards in `/sys`. On for RX 9000 cards, also beside a second card; not set for others. `ujust global-fsr4 disable` leaves it off, where Bazzite's recipe deleted its file. A choice from before stays, whatever it is.
+- **FSR 4** ([`fsr4.sh`](fsr4.sh)): systemd's own generators put the variables together for a sign-in, with made-up cards in `/sys`. On for RX 9000 cards, also beside a second card; not set for others. `ujust global-fsr4 disable` leaves it off, where Bazzite's recipe deleted its file; on an RX 7900 XTX it leaves nothing behind, as before. A choice from before stays, whatever it is, also in a file that the switch does not know.
 - **A password in a terminal** ([`the-rest.sh`](the-rest.sh), [`type-a-password.py`](type-a-password.py)): `sudo` shows 18 stars for 18 characters and accepts them. Bazzite's switch turns it off and on, and its file is the same as TGOS's.
 - **Drivers:** the base's `udevadm test` reads TGOS's rules for made-up devices, and its `modprobe` says what would be loaded. The Broadcom cards, all 12 MediaTek adapters and all 28 Logitech numbers have no driver in the base and get theirs with the rules. An Intel card, a network card for a cable, the Xbox dongle, a G920 and a G923 are as before. With
-  Broadcom's own driver chosen, or with the line against `hid-logitech-new` taken out, TGOS's rule does nothing.
-- **The port above an NVMe disk:** the rule writes "disabled" on a B550 and an A520 board by Gigabyte, and nothing on a B650, on another maker's B550, above a network card, or where it is off already.
+  Broadcom's own driver chosen, with the line against `hid-logitech-new` taken out, or with a line of one's own against the driver, TGOS's rule does nothing.
+- **The port above an NVMe disk:** the rule writes "disabled" on a B550 and an A520 board by Gigabyte, and nothing on a B650, on another maker's B550, above a network card, where it is off already, or beside the unit from the Arch wiki.
 
-`udevadm test` starts no program and writes nothing, so the script itself asks the one question that a rule asks with `grep`.
+`udevadm test` starts no program and takes the answer for a yes, so [`answer-the-questions.py`](answer-the-questions.py) asks the questions of the rules first and puts the answers in their place.
 
 ## On a whole PC (E-1093)
 

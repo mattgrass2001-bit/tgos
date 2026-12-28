@@ -11124,6 +11124,7 @@ def the_settings_that_are_on_by_default(v: Edge):
     nothing was chosen the new defaults come. Then the person turns each off, and the next update leaves them off. The hardware is made up (HARDWARE), no game runs, and no real card, wheel or board is tried."""
     fsr4 = "tr '\\0' '\\n' </proc/$(pgrep -u tgos -x plasmashell | head -n 1)/environ | sed -n 's/^PROTON_FSR4_UPGRADE=//p'"      # what a program started from the desktop gets
     chosen, wheels, rules = "~/.config/environment.d/99-proton-fsr4.conf", "/etc/modprobe.d/hid-logitech-dd.conf", "broadcom-wifi mediatek-wifi logitech-wheels disk-wakes-nothing"
+    own_unit = "/etc/systemd/system/lab-no-wake.service"                                                          # as in the Arch wiki, and not enabled: this VM has no port of that name. The rule asks whether it is there
 
     def as_it_is(what: str, card: str, shows: str, drivers: str, port: str) -> None:
         desktop_is_open(v)
@@ -11144,15 +11145,17 @@ def the_settings_that_are_on_by_default(v: Edge):
             "-device qemu-xhci,id=labusb -device usb-mouse,bus=labusb.0,port=1")
     as_it_is("the older version", "", "nothing", "", "enabled")
 
-    v.r.say(v.out(f"mkdir -p ~/.config/environment.d; echo 'PROTON_FSR4_UPGRADE=\"4.0.0\"' >{chosen}; ujust configure-broadcom-wl enable; sudo sed -i '/^blacklist hid-logitech-new$/d' {wheels}; sync"))
+    v.r.say(v.out(f"mkdir -p ~/.config/environment.d; echo 'PROTON_FSR4_UPGRADE=\"4.0.0\"' >{chosen}; ujust configure-broadcom-wl enable; sudo sed -i '/^blacklist hid-logitech-new$/d' {wheels}; "
+                  f"printf '[Service]\\nType=oneshot\\nExecStart=/bin/sh -c \"echo GPP0 > /proc/acpi/wakeup\"\\n[Install]\\nWantedBy=multi-user.target\\n' | sudo tee {own_unit}; sync"))
     v.update("older")
     v.restart()
     v.runs("older", "the version that turns them on")
-    as_it_is("after the update: a fixed version of FSR 4, Broadcom's own driver and the other driver for wheels were chosen and stay, the rest is new", "4.0.0", "****", "mt76x2u", "disabled")
+    as_it_is("after the update: a fixed version of FSR 4, Broadcom's own driver, the other driver for wheels and a unit against the wake were chosen and stay, the rest is new", "4.0.0", "****", "mt76x2u", "enabled")
 
-    v.r.say(v.out(f"rm {chosen}; ujust configure-broadcom-wl disable; echo 'blacklist hid-logitech-new' | sudo tee -a {wheels}; sync"))
+    v.r.say(v.out(f"rm {chosen}; ujust configure-broadcom-wl disable; echo 'blacklist hid-logitech-new' | sudo tee -a {wheels}; sudo rm {own_unit}; "
+                  "echo 'blacklist mt76x2u' | sudo tee /etc/modprobe.d/lab-mine.conf; sync"))
     v.restart()
-    as_it_is("nothing is chosen, so the defaults count", "1", "****", "brcmfmac hid_logitech mt76x2u", "disabled")
+    as_it_is("nothing is chosen but a line against the driver of the USB adapter, so the defaults count for the rest", "1", "****", "brcmfmac hid_logitech", "disabled")
     v.r.check((said := v.answer("ujust global-fsr4 status portal")) == "enable-manifest", f"Setup Portal gets the answer that FSR 4 is on: {said}")
     v.verdict()
 
