@@ -750,7 +750,7 @@ How these updates were tested, and the issues of 0.1.6 with their ways out, are 
 
 Pick its line in the boot menu ([§5](#5-switching-modes)). Each version has system settings of its own: passwords, accounts, Wi-Fi networks saved for all users. What you changed since the update is in the newer version only.
 **An update that is loaded while the older version runs replaces the newer one and takes over the older one's settings,** so those changes are lost ([KI-490](known-issues.md)). Your files in the home folder stay as they are.
-Do it in this order, and the changes are there again afterwards ([how this was tried](../evidence/older-version-once/README.md)):
+Do it in this order, and the changes are there again afterward ([how this was tried](../evidence/older-version-once/README.md)):
 
 1. **Let the day's update run in the newer version first.** It runs once a day: at 4 a.m., or within about 15 minutes after the next start if the PC was off then. The dashboard's page Updates and `ujust tgos-updates status` name the
    next run, or say that it runs now. When it has ended and the next one is shortly after 4 a.m., none comes before that.
@@ -759,7 +759,7 @@ Do it in this order, and the changes are there again afterwards ([how this was t
 3. Restart, and pick the older version in the boot menu.
 4. **Restart into the newer version before 4 a.m.** After midnight that is the same night.
 
-**You switched automatic updates off?** That setting can be missing in the older version, and its daily update runs then. Switch them on for this in the newer version (`sudo systemctl enable --now uupd.timer`), go through the steps, and switch them off again afterwards.
+**You switched automatic updates off?** That setting can be missing in the older version, and its daily update runs then. Switch them on for this in the newer version (`sudo systemctl enable --now uupd.timer`), go through the steps, and switch them off again afterward.
 
 **Leave 0.1.8 out of this.** Once picked, it stays the version that starts next ([D-135](decisions.md#d-135)).
 
