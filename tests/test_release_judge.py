@@ -665,6 +665,7 @@ def test_a_service_that_systemd_gave_up_is_no_running_system(tmp_path, capsys):
     assert failed(rj.judge_restarts(restarts_log(slow=[("a.service", 0, "failed", "failed")]))) == ["after five minutes: no service failed"]
     assert failed(rj.judge_restarts(given_up)) == ["after five minutes: no service failed", "no service was started again more than 2 times"]
     assert rj.judge_restarts(given_up, rj.NO_CARD).ok
+    assert "highest 1; and as in every VM without a card: nvidia-cdi-refresh.service (5 times), then given up" in rj.judge_restarts(given_up, rj.NO_CARD).report()
     cut_off = re.sub(r"--- failed units: .*\n", "", given_up)                            # `systemctl show` names services only: a mount that failed would not be seen
     assert failed(rj.judge_restarts(cut_off, rj.NO_CARD)) == ["after five minutes: no service failed"]
     still = given_up.replace("ActiveState=failed\nSubState=failed", "ActiveState=activating\nSubState=auto-restart")            # it may fail, but not forever

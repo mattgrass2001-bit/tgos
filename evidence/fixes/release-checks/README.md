@@ -1,6 +1,6 @@
 # The checks before and after a release (E-970; D-485 to D-489)
 
-2026-12-24. A search for cases in which something goes wrong and nobody is told found ten in our own tools for a release. We read the cause of each in the code first; all ten were as described. UNIT, except where it says otherwise.
+2026-12-24. A search for cases in which something goes wrong and nobody is told found ten in our own tools for a release. We read the cause of each in the code first; all ten were as described. UNIT, and a rehearsal of the changed stages in VMs (VIRTUAL).
 
 | What went wrong | Now |
 |---|---|
@@ -22,8 +22,20 @@
 - A second review tried to break the change before it was merged. It found 44 things to repair, among them a repeated run that could still move `stable` back after a later move had stopped halfway, and starts of the release run that nobody judged. The tests for these repairs fail on the code from before them.
 - [tests/test_together_releases.py](../../../tests/test_together_releases.py) runs the whole scripts of the release run with stand-ins for VMs and images: a version with a service that fails, and one whose NVIDIA edition does not update, do not get past step 2.
 
-- [rehearsal/desktop.txt](rehearsal/desktop.txt): the stages `update`, `fallback`, `runtime` and `leave` with this change's own desktop image in a VM on one of GitHub's machines (VIRTUAL, commit `5c4f080c`, LAB keys, no release run). The healthy version passes all of them, and each start says "running". Then the same VM got a service that fails at each start (`lab-fails.service`), and the stage `runtime` refused it: "RELEASE TEST: FAIL".
-- The same rehearsal ran the unit tests as step 1 of a release run does, and step 1 stopped: `libasan` and `libubsan` were missing in the lab's container, so 48 tests could not build their program. Both are in it now, and a failed step 1 names the tests. One more test failed there, and that log does not name it. The stages of the NVIDIA edition and the second run of step 1 are not read yet.
+- The stages of the release run with this change's own images, in VMs on two of GitHub's machines (VIRTUAL, commit `5c4f080c`, LAB keys and a LAB registry; no release run, and nothing was published):
+  - [rehearsal/desktop.txt](rehearsal/desktop.txt): `update`, `fallback`, `runtime` and `leave` pass, and each start says "running". Then the same VM got a service that fails at each start (`lab-fails.service`), and the stage `runtime` refused it: "RELEASE TEST: FAIL".
+  - [rehearsal/nvidia.txt](rehearsal/nvidia.txt): `update`, `suite`, `nvidia` and the new `nvidia-update` pass. The last one took the published NVIDIA image of 0.1.10 from GitHub's registry, updated it to this build and went back. After each start only the two units had failed that need a card.
+  - In that log the line about services that start again says "not more than 2 times: highest 5". The five are `nvidia-cdi-refresh.service`, which needs a card and was given up. The line names it now.
+- The unit tests as step 1 runs them, in the lab's container on another of these machines. Step 1 would have stopped the release run of 0.9, twice for a reason in the container and twice for one in a test:
+
+  | What failed there | Cause | Now |
+  |---|---|---|
+  | 48 tests that build a program with `-fsanitize` | `libasan` and `libubsan` were missing in the container | They are in it, and a failed step 1 names the tests |
+  | 37 tests of the look's start at the login | Fedora's bash lists `PIPESTATUS`, its own variable, after a pipe, and Ubuntu's does not. The test took it for a name that our script leaves behind | The test knows the variable |
+  | A `journalctl` that never answers, for `tgos why` | The test allows 5 seconds. Where the account may read the system's journal, as in the container and on a PC, the program asks three times and waits 3 seconds each (20 on a PC). It never uses more memory | The test has a readable journal everywhere, and allows three questions |
+  | The lab's made-up controller | The test used 99 as the number of a file that does not exist. Late in a long run a real file gets that number | A number that no file gets |
+
+  After that, all unit tests passed in a copy of the container in the cloud (UNIT). The second run of step 1 on GitHub's machine showed the last three causes (commit `24caa3a9`).
 
 ## What this does not show
 

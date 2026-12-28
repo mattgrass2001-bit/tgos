@@ -154,7 +154,7 @@ def is_of_a_vm(data: bytes, at: int) -> bool:
 
 
 def known(path: pathlib.Path = HERE / "personal-data-known.txt") -> dict[tuple[str, str], tuple[str, ...]]:
-    """(kind, text) -> the folders or files where it is harmless, from the root of the repository; "" is everywhere."""
+    """(kind, text) -> the folders or files where it is harmless, from the root of the repository; "" is everywhere. The text "*" is every text of that kind, and needs a folder."""
     out: dict = {}
     for number, line in enumerate(path.read_text().splitlines(), 1):
         if line and not line.startswith("#"):
@@ -162,13 +162,15 @@ def known(path: pathlib.Path = HERE / "personal-data-known.txt") -> dict[tuple[s
             kind, colon, text = what.partition(": ")
             if not colon or tab and not where.split():
                 raise ValueError(f"{path.name}, line {number}: has to be `KIND: TEXT`, or that, a tab and at least one folder")
+            if text == "*" and not where.split():
+                raise ValueError(f"{path.name}, line {number}: every text of a kind can be harmless in a folder only")
             out[kind, text] = (*out.get((kind, text), ()), *(where.split() or [""]))
     return out
 
 
 def is_known(harmless: dict, kind: str, text: str, name: str) -> bool:
     places = harmless.get((kind, text), ())
-    return bool(places) and name.startswith((*places, "tools/personal-data-known.txt"))
+    return bool(places) and name.startswith((*places, "tools/personal-data-known.txt")) or name.startswith(harmless.get((kind, "*"), ()))
 
 
 def lines_with(words: tuple, low: bytes, shape: bytes) -> list[tuple[int, int]]:

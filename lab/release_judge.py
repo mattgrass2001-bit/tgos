@@ -526,9 +526,11 @@ def judge_restarts(text: str, known: frozenset[str] = frozenset()) -> Judge:
     last = text.rstrip().rsplit("\n", 1)[-1]
     j.check("the read is whole", last == "end of the services: exit 0", f"last line: {last[:160]}")
     _up(j, "after five minutes", text, known, given_up)
-    loops = {s: n for s, n in sorted(services.items()) if n > RESTARTS_MAX and not (s in known and s in given_up)}
-    j.check(f"no service was started again more than {RESTARTS_MAX} times", not loops,
-            ", ".join(f"{s} ({n} times)" for s, n in loops.items()) or f"highest {max(services.values(), default=0)}")
+    often = {s: n for s, n in sorted(services.items()) if n > RESTARTS_MAX}
+    loops = {s: n for s, n in often.items() if not (s in known and s in given_up)}
+    names = lambda x: ", ".join(f"{s} ({n} times)" for s, n in x.items())       # noqa: E731
+    j.check(f"no service was started again more than {RESTARTS_MAX} times", not loops, names(loops)
+            or f"highest {max((n for s, n in services.items() if s not in often), default=0)}" + (f"; and as in every VM without a card: {names(often)}, then given up" if often else ""))
     j.check("no service that was started again is still waiting for its next try or starting", not waiting,
             ", ".join(f"{s} ({services[s]} times, {state})" for s, state in sorted(waiting.items())) or "none")
     return j

@@ -326,8 +326,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
-| [D-485](#d-485) | A unit of the system that failed in a start of the release run fails its stage; two are allowed on the NVIDIA image, because the VM has no card, and one with Secure Boot off | accepted, from version 0.9 on; UNIT | 2026-12-24 |
-| [D-486](#d-486) | The release run updates the published NVIDIA edition to the new one and goes back | accepted, from version 0.9 on; UNIT | 2026-12-24 |
+| [D-485](#d-485) | A unit of the system that failed in a start of the release run fails its stage; two are allowed on the NVIDIA image, because the VM has no card, and one with Secure Boot off | accepted, from version 0.9 on; UNIT, VIRTUAL | 2026-12-24 |
+| [D-486](#d-486) | The release run updates the published NVIDIA edition to the new one and goes back | accepted, from version 0.9 on; VIRTUAL | 2026-12-24 |
 | [D-487](#d-487) | A unit test may be left out only for a reason that stands in a list; any other stops the release build and the check of a pull request | accepted, from version 0.9 on; UNIT | 2026-12-24 |
 | [D-488](#d-488) | A run of the publishing workflow from before moves nothing back; the way back needs the name of the version that is taken back | accepted, adds to [D-028](#d-028) and [D-304](#d-304); UNIT, and the real skopeo against a lab registry | 2026-12-24 |
 | [D-489](#d-489) | A tool of our own searches for personal data and only names what it finds; the unit tests read the whole repository with it | accepted; UNIT | 2026-12-24 |
@@ -9532,7 +9532,7 @@ does (2026-12-22)**
 
 **A unit of the system that failed in any start of the release run fails its stage (2026-12-24)**
 
-- **Status:** accepted, from version 0.9 on (E-970). UNIT with 0.1.10's own logs. A run of the stages in VMs follows.
+- **Status:** accepted, from version 0.9 on (E-970). UNIT with 0.1.10's own logs, and VIRTUAL: in a rehearsal of the stages on December 24 the healthy version passed, and the same version with a service that fails at each start was refused.
 - **Context:** the release run starts its VMs about thirty times. After each start `systemctl is-system-running` wrote its answer into the log, and nothing judged it. A version in which a service of ours fails at every start passed as long as the start counted as good for the attestation:
   "degraded" stood in the log and the stage said PASS. Only services that systemd starts again and again were found ([KI-228](known-issues.md)).
 - **Decision:** `vm_state` in `lab/lib.sh` asks after each start for systemd's word and for the names of the failed units, and `lab/release_judge.py` wants "running" with no name, exactly once for each start: after the update, the rollback and the roll-forward, after an update that did not come up,
@@ -9549,7 +9549,7 @@ does (2026-12-22)**
 
 **The release run updates the published NVIDIA edition to the new one and goes back (2026-12-24)**
 
-- **Status:** accepted, from version 0.9 on (E-970). UNIT. A run of the stage in a VM follows.
+- **Status:** accepted, from version 0.9 on (E-970). VIRTUAL: the stage passed in a rehearsal on December 24, from the published 0.1.10 to a build of this change and back.
 - **Context:** the stage `nvidia` changes a PC with the desktop edition to the new NVIDIA image. Nobody with an NVIDIA card does that when a version comes out: their PC has the NVIDIA edition already. That way was only tried after the release, with GitHub's own images (`lab/github-nvidia-test.sh`), when every PC could load it already.
   Failed units, services that start again and again, and the rule that updates must be signed were not looked at on the NVIDIA image at all.
 - **Decision:** a new stage `nvidia-update` of `lab/release-test.sh` begins at the snapshot of the version before. The PC gets that version's published NVIDIA image from GitHub's registry, whose digest must be the one in `release/tested-images.json`, then this build's by a signed update, then goes back with `bootc rollback`.
