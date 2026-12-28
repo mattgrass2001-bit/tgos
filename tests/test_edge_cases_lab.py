@@ -1233,10 +1233,12 @@ class SilentChip:
             return 0, "OSTREE_VERSION='45.1-tgos.0.1.10'"
         if command.endswith("| grep ^tgos_start_measured="):
             return 0, "" if self.has("forgets") else "tgos_start_measured=" + ("c" * 64 if self.mode == "protected" else "silent")
+        if command.endswith("| sed -n s/^tgos_start_measured=//p"):
+            return 0, "refused" if self.ended else "silent"
         if "sudo grub2-editenv - list" in command:
             return 0, f"next_entry={self.chosen}" if self.chosen else "" if "grep -v" in command else "boot_success=1"
         if command == "sudo tgos mode status" and self.chip:
-            return 0, "Next boot: protected (default)" + ("" if self.has("no_reason") or not self.ended else " - The security chip (TPM) didn't record the last start in Protected Gaming Mode. If that happens again, the PC says so")
+            return 0, "Next boot: protected (default)" + ("" if self.has("no_reason") else " - The security chip (TPM) didn't record the last start in Protected Gaming Mode. If that happens again, the PC says so")
         if command == "sudo tgos mode status":
             return 0, "Next boot: general" + ("" if self.has("tells_nothing") else " - The BIOS says this PC has a security chip (TPM), but it isn't answering. Protected Gaming Mode needs it")
         if "/boot/loader/entries/*.conf /etc/fstab" in command:
@@ -1268,7 +1270,7 @@ def test_the_lab_sees_an_installation_that_does_not_cope_with_a_silent_chip(name
     if says:
         assert any(says in line for line in said.splitlines() if "FAILED" in line), said
     else:
-        assert "FAILED" not in said and typed[1:] == ["laboratoryret"] * (5 if encrypted else 0), said
+        assert "FAILED" not in said and typed[1:] == ["laborantret"] * (5 if encrypted else 0), said
 
 
 class Players:
@@ -8020,7 +8022,7 @@ def finds(name, stand_in, change, says):
 @pytest.mark.parametrize("name, fault, says", [
     *(("a-security-chip-that-linux-cannot-use", *x) for x in ((None, None), ("loops", "comes to rest at start 8 (3)"), ("gives_up", "comes to rest at start 2 (3)"), ("ignores_the_choice", "chosen by hand: the PC comes to rest at start 1 (2)"), ("ostree_last", "as after an installation from the ISO"), ("goes_back", "the next start is General mode again"), ("tells_nothing", "`tgos mode status` says why"),
                                                                ("goes_on", "it runs in General mode"), ("met", "tgos status says not met"), ("keeps_general", "nothing is chosen for the next start anymore"), ("names_boot", "only /etc/fstab names /boot"), ("forgets", "it is noted that the chip recorded this version's start"),
-                                                               ("no_words", "the start that ends says why"), ("waits", "waits for the chip for 10 s only"),
+                                                               ("no_words", "the start that ends says why"), ("waits", "waits for the chip for 10 s only"), ("no_reason", "says why this is General mode (silent)"),
                                                                ("slow", "it takes 236 s"), ("has_a_chip", "Linux has none"))),
     *(("an-update-that-cannot-use-the-chip", *x) for x in ((None, None), ("keeps_the_update", "the update's four starts end"), ("names_boot", "only /etc/fstab names /boot"), ("silent_tries", "each of the four says so"), ("one_silent_try", "each of the four says so"),
                                                             ("forgets", "before the update: it is noted"))),
@@ -8028,7 +8030,7 @@ def finds(name, stand_in, change, says):
     *(("a-chip-that-stops-with-an-update-under-a-menu-of-grub2-mkconfig", *x) for x in ((None, None), ("over_the_choice", "the PC comes to rest at start 27 (7)"), ("same_menu", "the boot menu is the one that this case needs"), ("goes_back", "the next start is General mode again"))),
     *(("a-chip-that-stops-with-an-update-under-a-menu-that-does-not-count", *x) for x in ((None, None), ("waits_for_the_count", "the PC comes to rest at start 21 (3)"), ("same_menu", "the boot menu is the one that this case needs"))),
     *(("an-old-version-without-a-chip-gets-the-repair", *x) for x in ((None, None), ("loops", "the PC comes to rest"), ("counts", "the PC comes to rest"), ("goes_back", "the next start is General mode again"))),
-    *(("a-security-chip-that-stops-answering", *x) for x in ((None, None), ("no_words", "it says so, and what comes next: TGOS tries one more time"), ("no_restart", "ends with a restart"), ("loops", "the PC comes to rest"), ("no_reason", "says why this is General mode only where"),
+    *(("a-security-chip-that-stops-answering", *x) for x in ((None, None), ("no_words", "it says so, and what comes next: TGOS tries one more time"), ("no_restart", "ends with a restart"), ("loops", "the PC comes to rest"), ("no_reason", "says why this is General mode (refused)"),
                                                               ("gives_up", "what comes next: TGOS tries one more time"), ("always_refused", "what comes next: TGOS starts in General mode instead"),
                                                               ("starts_the_system", "nothing of the system was started"), ("keeps_general", "nothing is chosen for the next start anymore")))])
 def test_the_lab_sees_a_pc_that_does_not_cope_with_a_silent_chip(name, fault, says, tmp_path, monkeypatch):
