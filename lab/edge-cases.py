@@ -9914,15 +9914,15 @@ HARBOR = "Harbor Chat", "internet-chat"
 UPDATE = [0.2, "TGOS", "org.tgos.Dashboard", "An update is ready", "It starts the next time you restart. Your files and games stay as they are.", ["now", "Show the update", "later", "Later"], {"desktop-entry": "org.tgos.Dashboard"}, 0]
 
 
-def a_desktop_to_look_at(v: Edge, screens: int = 1) -> list[Monitor]:
-    """A person logs in at a PC with SCREENS monitors. The glass and the movement are on, which KWin leaves out by itself in a PC without a graphics card, and the desktop tells a screen reader what it shows."""
+def a_desktop_to_look_at(v: Edge, screens: int = 1, more: str = "", sound: str = "none") -> list[Monitor]:
+    """A person logs in at a PC with SCREENS monitors, and with MORE devices. The glass and the movement are on, which KWin leaves out by itself in a PC without a graphics card, and the desktop tells a screen reader what it shows."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
           "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
           + "".join(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > ~/{name}; " for name, text in (
               ("lab-reader.py", SCREEN_READER), ("lab-sender.py", SENDER), ("lab-slow.py", SLOW_FILE), ("lab-window.py", A_WINDOW), ("lab-noticeperf.py", (REPO / "bench/noticeperf.py").read_text()))))
     v.off()
     sockets = [v.dir / f"run/vnc{n or ''}.sock" for n in range(screens)]
-    v.start(f"-global virtio-vga.max_outputs={screens} " + " ".join(f"-vnc unix:{s},display=screen,head={n}" for n, s in enumerate(sockets)) + f" {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd")
+    v.start(f"-global virtio-vga.max_outputs={screens} " + " ".join(f"-vnc unix:{s},display=screen,head={n}" for n, s in enumerate(sockets)) + f" {MOUSE} -audiodev {sound},id=snd -device usb-audio,audiodev=snd {more}")
     monitors = [Monitor(s) for s in sockets]
     for m in monitors:
         m.size(1920, 1080)
@@ -10178,6 +10178,386 @@ def media_players_that_come_and_go(v: Edge):
     wait(15)
     v.r.check((said := v.answer("pgrep -u tgos -x plasmashell | xargs")) == desktop, f"the same bar is there after twenty more players: {desktop}, now {said or 'none'}")
     the_desktop_is_well(v, "systemtray|mediacontroller")
+
+
+# a program with a sign in the bar and a menu behind it, made as most of them are
+A_SIGN = r"""
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("AppIndicator3", "0.1")
+from gi.repository import AppIndicator3 as I, Gtk
+sign = I.Indicator.new("lab-sync", "folder-sync-symbolic", I.IndicatorCategory.APPLICATION_STATUS)
+sign.set_title("Harbor Sync")
+sign.set_status(I.IndicatorStatus.ACTIVE)
+menu = Gtk.Menu()
+for word in ("Sync now", "Pause for one hour", "Quit"):
+    item = Gtk.MenuItem(label=word)
+    item.connect("activate", lambda i: print("chosen:", i.get_label(), flush=True))
+    menu.append(item)
+menu.show_all()
+sign.set_menu(menu)
+Gtk.main()
+"""
+# two fields to write into. It says what stands in them
+A_FORM = r"""
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import GLib, Gtk
+Gtk.init()
+window = Gtk.Window(title="Lab form", default_width=900, default_height=600)
+box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, spacing=24, margin_start=40, margin_end=40)
+for name in ("name", "note"):
+    entry = Gtk.Entry(placeholder_text=name, height_request=60)
+    entry.connect("changed", lambda e, name: print("typed:", name, e.get_text(), flush=True), name)
+    box.append(entry)
+window.set_child(box)
+window.present()
+GLib.MainLoop().run()
+"""
+# where in its window something with this name is, the first one: from the left, from the top, how wide, how high
+WHERE = SCREEN_READER[:SCREEN_READER.index("desktop, seen")] + r"""
+for program in (A.get_desktop(0).get_child_at_index(i) for i in range(A.get_desktop(0).get_child_count())):
+    for x in below(program) if program else ():
+        if x.get_name() == sys.argv[1] and x.get_state_set().contains(A.StateType.SHOWING):
+            at = x.get_component_iface().get_extents(A.CoordType.WINDOW)
+            print(at.x, at.y, at.width, at.height)
+            sys.exit()
+"""
+PASTED = "systemd-run --user -q --wait --collect --pipe timeout 5 wl-paste -n"
+PLAYING = "busctl --user get-property org.mpris.MediaPlayer2.elisa /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player PlaybackStatus"
+
+
+def put(v: Edge, **files: str) -> None:
+    """Programs of the lab, each as ~/lab-NAME.py."""
+    v.out("; ".join(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > ~/lab-{name.replace('_', '-')}.py" for name, text in files.items()))
+
+
+def click_in_the_bar(v: Edge, name: str) -> None:
+    """With the mouse, on a sign in the bar at the lower edge of a screen of 1920 by 1080: a menu of a program opens only where somebody has clicked."""
+    at = v.answer(f"python3 -W ignore ~/lab-where.py {shlex.quote(name)}", 60).split()
+    if len(at) != 4:
+        raise Failed(f"nothing in the bar is called {name}: {names(heard(v), 'button', 'push button')}")
+    v.click(int(at[0]) + int(at[2]) // 2, 1046)
+    wait(2)
+
+
+def copies(v: Edge, *what: str) -> None:
+    """A program of the person copies something: the words of wl-copy."""
+    in_the_desktop(v, "lab-copy", "wl-copy", "--foreground", *what)
+    wait(2)
+
+
+def lines_of(now: dict) -> list[str]:
+    return [k for k, x in now.items() if x[0] == "list item"]
+
+
+def loudest(sound: Path, since: int) -> int:
+    """The loudest point that the PC's loudspeakers got after the first SINCE bytes, 0 for silence."""
+    data = sound.read_bytes()[max(44, since):]
+    return max(map(abs, struct.unpack(f"<{len(data) // 2}h", data[:len(data) // 2 * 2])), default=0)
+
+
+@case("D-516", 25)
+def the_small_windows_of_the_bar(v: Edge):
+    """What opens at the bar and over the desktop, beside the notices and the status panel: the sign of a program with its menu, the list behind the arrow, the clipboard with a password that it must not keep, the choice of
+    emoji, and the player with a song that is heard. In dark and in light."""
+    sound = v.dir / "run/heard.wav"
+    a_desktop_to_look_at(v, sound=f"wav,path={sound}")
+    put(v, sign=A_SIGN, where=WHERE, app_reader=APP_READER)
+    v.r.say(v.out(SAMPLES))
+    home = v.answer("echo $HOME")
+
+    in_the_desktop(v, "lab-sync", "python3", "-W", "ignore", f"{home}/lab-sign.py")
+    wait(5)
+    now = heard(v)
+    v.r.check("Harbor Sync" in now and "Show hidden icons" in now, "a program that starts has its sign in the bar: " + names(now, "button"))
+    click_in_the_bar(v, "Harbor Sync")
+    v.picture("bar-01-menu-dark")
+    keys(v, 0.1, "down")
+    keys(v, 0.1, "ret")
+    wait(2)
+    said = v.answer("journalctl --user -b --no-pager -o cat -u lab-sync | grep ^chosen")
+    v.r.check(said == "chosen: Sync now", f"its menu opens and does what was chosen: {said or 'nothing'}")
+    click_in_the_bar(v, "Show hidden icons")
+    v.picture("bar-02-hidden-dark")
+    now = heard(v)
+    v.r.check(all(x in now for x in ("Hidden Icons", "Clipboard", "Disks & Devices")), "the arrow shows the hidden ones: " + names(now, "button"))
+    keys(v, 0.1, "esc")
+    wait(1)
+    v.r.check("Hidden Icons" not in heard(v), "Escape closes the list")
+    v.out("systemctl --user stop lab-sync")
+    wait(3)
+    v.r.check("Harbor Sync" not in heard(v), "the sign goes with its program")
+
+    copies(v, "Oat milk and bread")
+    copies(v, "https://example.org/a-long-address/with/many/parts?and=a&few=words")
+    in_the_desktop(v, "lab-copy", "sh", "-c", "wl-copy --foreground --type image/jpeg < ~/lab/photo.jpg")
+    wait(3)
+    copies(v, "--sensitive", "hunter2-secret")
+    keys(v, 0.1, "meta_l", "v")
+    wait(3)
+    v.picture("bar-03-clipboard-dark")
+    now = heard(v)
+    v.r.check("Oat milk and bread" in now and "Clear Secret Data" in now and len(lines_of(now)) == 3, f"Meta+V shows what was copied: {lines_of(now)}")
+    v.r.check(not any("hunter2" in x for k, more in now.items() for x in (k, *more)) and not v.yes("grep -rqs hunter2-secret ~/.local/share/klipper"), "a password that a password manager has marked is not in the list, and not on the disk")
+    for letter in "oat":
+        keys(v, 0.05, letter)
+    wait(1)
+    v.picture("bar-04-clipboard-search-dark")
+    v.r.check(lines_of(heard(v)) == ["Oat milk and bread"], f"typing searches: {lines_of(heard(v))}")
+    keys(v, 0.1, "ret")
+    wait(2)
+    v.r.check((said := v.answer(PASTED)) == "Oat milk and bread" and "Clear History" not in heard(v), f"Enter takes it and closes the list; pasted: {said}")
+    keys(v, 0.1, "meta_l", "v")
+    wait(2)
+    keys(v, 0.1, "delete")
+    wait(1)
+    now = lines_of(heard(v))
+    v.r.check(len(now) == 2 and "Oat milk and bread" not in now, f"Delete takes a line out: {now}")
+    keys(v, 0.1, "esc")
+
+    emoji = "[p]lasma-emojier"
+    keys(v, 0.1, "meta_l", "dot")
+    wait(6)
+    v.picture("bar-05-emoji-dark")
+    now = in_app(v, emoji)
+    v.r.check("Smileys and Emotion" in now, "Meta+. shows the emoji: " + names(now, "button", "push button", "page tab")[:300])
+    for letter in "pizza":
+        keys(v, 0.05, letter)
+    wait(2)
+    v.picture("bar-06-emoji-search-dark")
+    keys(v, 0.1, "ret")
+    wait(2)
+    v.r.check((said := v.answer(PASTED)) == "\N{SLICE OF PIZZA}", f"a word and Enter copy one: {said}")
+    keys(v, 0.1, "esc")
+    wait(2)
+    v.r.check(not v.yes(f"pgrep -f '{emoji}'") or not in_app(v, emoji), "and Escape closes the window")
+
+    before = sound.stat().st_size
+    wait(5)
+    v.r.check(loudest(sound, before) == 0, f"the PC is silent: {loudest(sound, before)}")
+    keys(v, 0.1, "volumeup")
+    wait(3)
+    v.picture("bar-07-louder-dark")
+    v.r.check((loud := loudest(sound, before)) > 100, f"a key for the volume gives a sound: {loud}")
+    in_the_desktop(v, "lab-elisa", "elisa", f"{home}/lab/song.flac")
+    wait(15)
+    v.out("busctl --user call org.mpris.MediaPlayer2.elisa /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Play")
+    before = sound.stat().st_size
+    wait(5)
+    now = heard(v)
+    v.r.check("Night Drive" in now and loudest(sound, before) > 500, f"a song that plays has its sign in the bar, and is heard ({loudest(sound, before)}): " + names(now, "button"))
+    click_in_the_bar(v, "Night Drive")
+    v.picture("bar-08-player-dark")
+    now = heard(v)
+    v.r.check(all(any(x in k for k in now) for x in ("The Lab", "Pause", "Next Track")), "a click shows who plays it, and the buttons: " + names(now, "button", "push button", "label", "slider"))
+    press(v, "Pause")
+    wait(2)
+    before = sound.stat().st_size
+    wait(4)
+    v.r.check(v.answer(PLAYING) == 's "Paused"' and loudest(sound, before) == 0 and "Play" in heard(v), f"Pause stops it: {v.answer(PLAYING)}, {loudest(sound, before)}")
+    press(v, "Play")
+    wait(2)
+    v.r.check(v.answer(PLAYING) == 's "Playing"', f"and Play goes on: {v.answer(PLAYING)}")
+
+    v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+    wait(4)
+    v.picture("bar-08-player-light")
+    keys(v, 0.1, "esc")
+    v.out("systemctl --user stop lab-elisa; pkill -x elisa")
+    wait(3)
+    v.r.check("Night Drive" not in heard(v), "the sign goes with the player")
+    in_the_desktop(v, "lab-sync", "python3", "-W", "ignore", f"{home}/lab-sign.py")
+    wait(4)
+    for name, picture in ("Harbor Sync", "01-menu"), ("Show hidden icons", "02-hidden"):
+        click_in_the_bar(v, name)
+        v.picture(f"bar-{picture}-light")
+        keys(v, 0.1, "esc")
+        wait(1)
+    copies(v, "--sensitive", "hunter2-secret")
+    keys(v, 0.1, "meta_l", "v")
+    wait(3)
+    v.picture("bar-03-clipboard-light")
+    keys(v, 0.1, "esc")
+    keys(v, 0.1, "meta_l", "dot")
+    wait(5)
+    v.picture("bar-05-emoji-light")
+    keys(v, 0.1, "esc")
+    the_desktop_is_well(v, "tgos|systemtray|clipboard|mediacontroller|emoji")
+
+
+@case("D-516", 20)
+def a_stick_that_is_plugged_in(v: Edge):
+    """A stick is plugged in while somebody works: a small message above the bar, which leaves the keyboard where it was. It is opened, made safe to pull out while a program still reads from it and after that, and pulled out. Then
+    it is pulled out without a word. In dark and in light."""
+    stick = v.dir / "run/stick.raw"
+    with stick.open("wb") as f:
+        f.truncate(256 << 20)
+    run("mkfs.vfat", "-F", "32", "-n", "HOLIDAY", stick, check=True)
+    run("mcopy", "-i", stick, REPO / "LICENSE", "::LICENSE.txt", check=True)
+    a_desktop_to_look_at(v, more=f"-blockdev driver=raw,node-name=stick,file.driver=file,file.filename={stick}")
+    put(v, where=WHERE)
+    mounted, sign = "findmnt -nro TARGET -S LABEL=HOLIDAY", "Disks & Devices"
+
+    def plug() -> None:
+        v.qmp("device_add", driver="usb-storage", id="stick", drive="stick")
+        wait(6)
+
+    def pull() -> None:
+        v.qmp("device_del", id="stick")
+        wait(4)
+
+    def line() -> str:
+        return " ".join(heard(v).get("HOLIDAY", ("",) * 4)[1:2])
+
+    a_window(v, "lab-work")
+    plug()
+    v.picture("stick-01-came-dark")
+    now = heard(v)
+    v.r.check("HOLIDAY" in now, "a stick that is plugged in says so above the bar: " + "; ".join(f"{k} ({x[1]})" for k, x in now.items() if x[0] in ("button", "push button")))
+    v.r.check(windows_of(v)["lab-work"]["active"], "and the keyboard stays where somebody writes")
+    v.r.check(not v.answer(mounted), "nothing on it was opened by itself")
+    press(v, "HOLIDAY")
+    wait(8)
+    v.picture("stick-02-opened-dark")
+    there = v.answer(mounted)
+    v.r.check(there.endswith("/HOLIDAY") and any("HOLIDAY" in x for x in windows_of(v)), f"a press opens it in Files: {there or 'not mounted'}; {list(windows_of(v))}")
+    v.out("pkill -x dolphin")
+    click_in_the_bar(v, sign)
+    v.picture("stick-03-panel-dark")
+    now = heard(v)
+    v.r.check(" free of " in line(), f"its line says how much room it has: {line()}")
+    away = next((x for x in now if re.search(r"(?i)remove|eject", x) and x != "Remove All"), "")
+    in_the_desktop(v, "lab-reads", "sh", "-c", f"exec 3< {there}/LICENSE.txt; exec sleep 900")
+    wait(1)
+    press(v, away)
+    wait(8)
+    v.picture("stick-04-in-use-dark")
+    v.r.check(bool(v.answer(mounted)) and "sleep" in line(), f"while a program reads from it, it stays, and the line names the program: {line()}")
+    v.out("systemctl --user stop lab-reads")
+    press(v, away)
+    wait(5)
+    v.picture("stick-05-safe-dark")
+    v.r.check(not v.answer(mounted) and "safely" in line(), f"then it can go, and the line says so: {line()}")
+    pull()
+    wait(6)
+    v.r.check("HOLIDAY" not in heard(v), "it goes from the list when it is pulled out")
+    keys(v, 0.1, "esc")
+
+    v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+    wait(4)
+    plug()
+    v.picture("stick-01-came-light")
+    wait(10)
+    v.r.check("HOLIDAY" not in heard(v), "the message goes by itself")
+    click_in_the_bar(v, sign)
+    v.picture("stick-03-panel-light")
+    press(v, "HOLIDAY")
+    wait(6)
+    v.r.check(bool(v.answer(mounted)), "opened from the panel")
+    pull()
+    wait(6)
+    v.r.check(not v.answer(mounted) and "HOLIDAY" not in heard(v), f"pulled out without a word: nothing of it is left: {v.answer(mounted) or 'no folder'}")
+    v.picture("stick-06-pulled-out-light")
+    the_desktop_is_well(v, "tgos|devicenotifier|systemtray")
+
+
+@case("D-516", 15)
+def typing_with_a_finger(v: Edge):
+    """A PC with a touch screen: a finger on a field brings the keys, and they write. A click with the mouse brings none. In dark and in light."""
+    a_desktop_to_look_at(v, more="-device virtio-multitouch-pci")
+    put(v, form=A_FORM)
+
+    def touch(x: int, y: int) -> None:
+        finger = {"slot": 0, "tracking-id": 1}
+        at = [{"type": "mtt", "data": {"type": "data", **finger, "axis": a, "value": n * 32767 // most}} for a, n, most in (("x", x, 1919), ("y", y, 1079))]
+        v.qmp("input-send-event", events=[{"type": "mtt", "data": {"type": "begin", **finger, "axis": "x", "value": 0}}, {"type": "btn", "data": {"down": True, "button": "touch"}}, *at])
+        time.sleep(0.1)
+        v.qmp("input-send-event", events=[{"type": "mtt", "data": {"type": "end", **finger | {"tracking-id": -1}, "axis": "x", "value": 0}}, {"type": "btn", "data": {"down": False, "button": "touch"}}])
+        time.sleep(0.5)
+
+    shown = "qdbus-qt6 org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard.visible"
+    typed = "journalctl --user -b --no-pager -o cat -u lab-form | grep ^typed | tail -1"
+
+    def field(which: int) -> tuple[int, int]:
+        x, y, w, h = windows_of(v)["Lab form"]["frame"]
+        return x + w // 2, y + 40 + (h - 40) // 2 + (-42, 42)[which]
+
+    in_the_desktop(v, "lab-form", "python3", "-W", "ignore", v.answer("echo $HOME") + "/lab-form.py")
+    wait(6)
+    place(v, "Lab form", 0, False, True)
+    v.click(*field(0))
+    wait(4)
+    v.r.check(v.answer(shown) == "false", "a click with the mouse brings no keys on the screen")
+    for color, which, word in ("dark", 0, "tgos"), ("light", 1, "sea"):
+        touch(*field(which))
+        wait(4)
+        v.picture(f"finger-01-keys-{color}")
+        v.r.check(v.answer(shown) == "true", f"a finger on a field does ({color})")
+        top = min(windows_of(v)["Lab form"]["frame"][1] + 640, 1080)
+        v.r.check(top <= 720, f"and the window goes out of their way: its lower edge is at {top}")
+        for letter in word:                                                # where the letters are on a screen of 1920 by 1080
+            row, at = next((n, r.index(letter)) for n, r in enumerate(("qwertyuiop", "asdfghjkl", "zxcvbnm")) if letter in r)
+            touch(round((377, 442, 571)[row] + at * 129.6), 748 + 79 * row)
+        wait(2)
+        said = v.answer(typed)
+        v.picture(f"finger-02-typed-{color}")
+        v.r.check(said.lower() == f"typed: {('name', 'note')[which]} {word}", f"what the keys write is in the field: {said or 'nothing'}")
+        touch(1349, 984)
+        wait(2)
+        v.r.check(v.answer(shown) == "false", "the key at the end takes them away")
+        if color == "dark":
+            v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+            wait(4)
+    the_desktop_is_well(v, "tgos|plasma-keyboard|virtualkeyboard|input ?method")
+
+
+@case("D-516", 15)
+def one_picture_or_two(v: Edge):
+    """Two monitors, and the choice after Meta+P: the same on both, one of them alone, and beside each other again. Escape and a key too many change nothing. In dark and in light."""
+    a_desktop_to_look_at(v, screens=2)
+    put(v, app_reader=APP_READER)
+    program = "[k]screen_osd_service"
+
+    def screens() -> list[str]:
+        """What is on, and where."""
+        said = v.answer("systemd-run --user -q --wait --collect --pipe kscreen-doctor -j")
+        return sorted(f"{x['pos']['x']},{x['pos']['y']}" for x in json.loads(said[said.index("{"):])["outputs"] if x["enabled"] and x["connected"])
+
+    def choice(color: str) -> dict:
+        keys(v, 0.1, "meta_l", "p")
+        wait(4)
+        v.picture(f"screens-01-choice-{color}")
+        return in_app(v, program)
+
+    beside = screens()
+    v.r.check(len(beside) == 2 and len(set(beside)) == 2, f"the two screens are beside each other: {beside}")
+    now = choice("dark")
+    v.r.check("Screen Layout" in now and len([x for x in now.values() if x[0] in ("button", "push button")]) >= 5, "Meta+P asks: " + names(now, "button", "push button"))
+    keys(v, 0.1, "ret")
+    keys(v, 0.1, "esc")
+    wait(2)
+    v.r.check(screens() == beside and not in_app(v, program), f"Enter without a line that was chosen, and Escape: nothing has changed: {screens()}")
+    ways = [k for k, x in now.items() if x[0] in ("button", "push button") and re.search(r"(?i)same|unify|mirror|only|switch|extend|beside|left|right", k)]
+    v.r.say(f"the ways: {ways}")
+    for way in ways:
+        choice("dark")
+        in_app(v, program, way)
+        wait(8)
+        said = screens()
+        v.r.say(f"{way}: {said}")
+        v.picture(f"screens-02-{ways.index(way)}")
+        v.r.check(bool(said) and len(desktops_of(v, "tgos")) == 1, f"{way}: at least one screen shows something: {said}")
+    both = next((x for x in ways if re.search(r"(?i)extend.*right|right", x)), "")
+    choice("dark")
+    in_app(v, program, both)
+    wait(6)
+    v.r.check(len(set(screens())) == 2, f"beside each other again: {screens()}")
+    v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+    wait(4)
+    choice("light")
+    keys(v, 0.1, "esc")
+    the_desktop_is_well(v, "tgos|kscreen")
 
 
 THE_NAME = """. /usr/lib/os-release; case "$PRETTY_NAME" in *" pre-release "*) echo "TGOS $TGOS_VERSION pre-release";; *) echo "TGOS $TGOS_VERSION";; esac"""
