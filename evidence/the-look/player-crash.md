@@ -34,4 +34,11 @@ and the start menu opens.
 | developer build `f4896dde`, as installed | [failed](player-crash/old.txt): the bar crashed four times, and at the end systemd did not start it again, so the bar stayed away |
 | today's developer build with this repair | [passed](player-crash/new.txt), 6 of 6 checks: the same `plasmashell` before and after all players, no crash, nothing in the log |
 
-**Not shown:** the repair on a real PC, and real players such as a browser in place of the stand-in.
+**The repair on a real PC (PHYSICAL, E-853).** The same PC, read on 2026-12-28. The journal names each player that comes and goes, but not its kind; three of the departures fall on the second in which a browser was closed. A return is a player that comes when none is left.
+
+| Developer build | Time | Returns of a player | Crashes of the bar |
+|---|---|---|---|
+| `f4896dde`, without the repair | 2026-12-26 00:26 UTC to 2026-12-27 19:10 UTC | 3 | 2, each in the second of a return: the one above, and one with the same calls on 2026-12-27 at 18:29:14 UTC |
+| `e99f33e9`, with it | 2026-12-27 19:10 UTC to 2026-12-28 23:05 UTC, three starts | 6: 4 in one `plasmashell`, 2 in another | none |
+
+**Not shown:** that each of these players would have crashed the bar without the repair.
