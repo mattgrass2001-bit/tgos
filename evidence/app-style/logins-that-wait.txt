@@ -1,0 +1,19 @@
++++ ok: the version under test runs: no service is started again and again
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
+the-login-screen-takes-the-password: cases D-500. VIRTUAL. 2026-12-25 03:39:55Z, seed 1798169952, 4f8cf1cef8badf62629bdd579a6a31e5acd0283e, as installed
++++ FAILED: the login screen is there each time, and KWin draws with the style that was chosen: ['tgos6.so', 'tgos6.so', 'tgos6.so', 'tgos6.so', 'tgos6.so', 'tgos6.so', 'tgos6.so', 'tgos6.so', 'tgos6.so', 'tgos6.so', 'tgos6.so', 'tgos6.so']
++++ ok: each password was taken at once: TGOS 6 of 6; Breeze 6 of 6
++++ ok: the desktop is open
++++ ok: no service has failed
+    1 times: sshd-session | fatal: Access denied for user tgos by PAM account configuration [preauth]
++++ ok: none of the lines that TGOS has repaired came back (0 of 164)
++++ FAILED: the kernel and the services say no error that nobody has read
+    sshd-session | fatal: Access denied for user tgos by PAM account configuration [preauth]
++++ ok: udisks is told not to ask the SATA disk for its health: DEVNAME=/dev/sda ID_ATA=1 ID_ATA_FEATURE_SET_SMART=1 ID_ATA_SMART_ACCESS=none
++++ ok: the key remapper's service runs, and the rule for new keyboards can see that: active there
++++ ok: the page has nothing to warn of
++++ ok: no notice of Bazzite's waits for a person whom it doesn't concern
++++ ok: the running version's files got their seal in this start, and the program says so (D-383): sealed in this start
++++ ok: and the page still has nothing to warn of
+0 of 2 cases passed; failed: the-login-screen-takes-the-password, a-start-without-warnings

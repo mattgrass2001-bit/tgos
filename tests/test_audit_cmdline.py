@@ -352,7 +352,7 @@ def test_rc4_dracut_reads_proc_cmdline_as_getcmdline_joins_it():
 
 @pytest.mark.parametrize("word", ["systemd.debug-shell=1", "rd.systemd.debug-shell"])
 def test_rc3_dash_spelling_of_a_hidden_systemd_word_is_counted(word):
-    """proc_cmdline_key_streq() takes '-' for '_' (systemd 262 debug-generator.c). Catches planted fault M6 (names not normalised)."""
+    """proc_cmdline_key_streq() takes '-' for '_' (systemd 262 debug-generator.c). Catches planted fault M6 (names not normalized)."""
     found = k6(UNMARKED + ["p='\"'", word, "'\"'"]).gating
     assert any(f.startswith(word + " (in systemd") for f in found), found
 

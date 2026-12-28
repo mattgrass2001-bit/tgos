@@ -2,7 +2,7 @@
 
 Date: 2026-12-22. Experiment E-373, decision [D-133](../docs/decisions.md#d-133) (its list and report built on `dev` in E-374). Level: **UNIT** for the
 match of recorded IMA lists with published images (the lists are VIRTUAL lab recordings), **THEORETICAL** for the kernel's
-behaviour (read in Linux v7.3's source). Evidence: [evidence/ima-modules/](../evidence/ima-modules/README.md).
+behavior (read in Linux v7.3's source). Evidence: [evidence/ima-modules/](../evidence/ima-modules/README.md).
 
 ## The question
 
@@ -10,7 +10,7 @@ Epic's first requirement ([EAC-1](../docs/requirements-matrix.md)) asks that eve
 vendor trusts. TGOS proves the module signature policy (K-2: `module.sig_enforce=1`, lockdown) and shows the MOK list,
 but a verifier cannot tell *which* modules ran: a module signed by an enrolled key, or an older module of the same key
 with a known flaw, passes the policy. Windows answers this with its Runtime Driver Attestation Report
-([WIN-17](../docs/requirements-matrix.md)); the Linux analogue is IMA's measurement list in PCR 10
+([WIN-17](../docs/requirements-matrix.md)); the Linux analog is IMA's measurement list in PCR 10
 ([TGOS-IMA-1](../docs/requirements-matrix.md)). The [trust-gap list](../docs/anti-cheat-trust-gap.md) ranks the gap fourth.
 The verifier already quotes PCR 10 and replays the list, but uses only its first entry, `boot_aggregate`
 ([D-007](../docs/decisions.md#d-007)).
@@ -32,7 +32,7 @@ kernel's own (`/usr/lib/modules/7.3.6-ogc4.1.fc45.x86_64/config`, [facts](../evi
    (label `modules`, name `init_module`, the buffer's SHA-256) only when a `func=CRITICAL_DATA` rule matches. With this
    kernel's options (`INTEGRITY_MACHINE_KEYRING` and `IMA_KEYRINGS_PERMIT_SIGNED_BY_BUILTIN_OR_SECONDARY`) the
    architecture policy has none: its other branch, not built, would measure only `label=ima_policy`. So root can load a
-   signed module from memory without an entry. The kernel parameter `ima_policy=critical_data` adds an unlabelled
+   signed module from memory without an entry. The kernel parameter `ima_policy=critical_data` adds an unlabeled
    `measure func=CRITICAL_DATA` rule; it then also records `kernel_version` once at start, SELinux's state and policy
    hash when they change, device-mapper tables and IMA policy loads.
 3. **The boot rules cannot be replaced unseen by root.** A policy written later must be a file signed by a key of the
@@ -66,7 +66,7 @@ files plus 5 NVIDIA modules) and 0.1.7 `tgos` (5,134) ([match](../evidence/ima-m
   kernel's image.
 
 So on these boots the list named every module read for loading, and a reference set of the release's own module files
-would have recognised each one, and only on its own kernel.
+would have recognized each one, and only on its own kernel.
 
 ## What a verifier could prove, and what not
 

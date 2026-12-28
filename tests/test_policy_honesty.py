@@ -5,7 +5,7 @@ boots are built from the genuine GRUB vector the way tests/test_ima_seal.py and 
 PCR 8 measurements redone with recomputed digests, IMA boot_aggregate and PCR 10 consistent with the log), and the
 end-to-end tests drive the REAL Verifier with a simulated TPM whose EK chains to a VIRTUAL test anchor.
 
-Sources checked for the behaviour relied on here (2026-12-03):
+Sources checked for the behavior relied on here (2026-12-03):
   * Microsoft "Kernel DMA Protection for OEMs": on every boot where VT-d/AMD-Vi or Kernel DMA Protection is disabled or
     lowered, firmware MUST extend EV_EFI_ACTION "DMA Protection Disabled" into PCR 7. TCG PFP 1.06 r52 defines no DMA
     event (Table 30 lists every EV_EFI_ACTION string; PCR 7 otherwise carries Secure Boot variables/authorities,
@@ -14,7 +14,7 @@ Sources checked for the behaviour relied on here (2026-12-03):
     v6.16 (ae5b3500856f). drivers/iommu/iommu.c: iommu.passthrough and iommu.strict are early_params read with
     kstrtobool(); init/main.c do_early_param() only warns when a handler rejects a value.
   * security/lsm_init.c lsm_order_parse(): names in lsm= that are not built in are skipped silently.
-  * security/yama/yama_lsm.c: scope 1 honours PR_SET_PTRACER exceptions, scope 2 requires CAP_SYS_PTRACE for every attach.
+  * security/yama/yama_lsm.c: scope 1 honors PR_SET_PTRACER exceptions, scope 2 requires CAP_SYS_PTRACE for every attach.
 """
 from __future__ import annotations
 
@@ -101,12 +101,12 @@ def test_dma_event_fails_io1_without_a_measured_command_line():
 @pytest.mark.parametrize("label, etype", [
     (b"UEFI Debug Mode", tcg.EV_EFI_ACTION),            # other known action text, digest of the DMA string
     (b"DMA Protection Enabled", tcg.EV_EFI_ACTION),     # unknown action text
-    (DMA, tcg.EV_EFI_VARIABLE_DRIVER_CONFIG),            # event type relabelled
+    (DMA, tcg.EV_EFI_VARIABLE_DRIVER_CONFIG),            # event type relabeled
     (DMA, tcg.EV_EFI_VARIABLE_AUTHORITY),
 ])
 def test_relabelling_the_dma_event_does_not_hide_it(label, etype):
     """Root rewrites the uploaded log so that the firmware's DMA event reads as something else: the digest stays (it is
-    in PCR 7), so the relabelled event is unbound or unexplained and the boot cannot pass."""
+    in PCR 7), so the relabeled event is unbound or unexplained and the boot cannot pass."""
     log_bytes = with_pcr7_action(cs.log_for(PROTECTED_ARGV), label, DMA, etype)
     for mode in ("remote", "local"):
         mb, c, v = evaluate_log(log_bytes, mode)
@@ -186,7 +186,7 @@ def test_local_io1_pass_basis_is_measured_plus_runtime():
 
 def test_malformed_attester_iommu_values_do_not_crash_the_verifier():
     _, c, v = cs.appraise(PROTECTED_ARGV, "remote", iommu_domain_types=7, dmar_or_ivrs_present=["x"])
-    assert c["IO-1"].status == PASS and "DMAR/IVRS value unrecognised" in c["IO-1"].detail
+    assert c["IO-1"].status == PASS and "DMAR/IVRS value unrecognized" in c["IO-1"].detail
 
 
 # === 3. verifier-5 residual: K-5 proves the request; VIRT-1 always emitted remotely ================================
@@ -203,7 +203,7 @@ def test_k5_remote_pass_says_the_measured_lsm_is_only_the_request():
 
 def test_k5_attester_report_can_only_add_a_failure():
     """v5 K5-c: measured lsm=...,bpf on a kernel without CONFIG_BPF_LSM. An honest attester reports no bpf: FAIL. A
-    lying one is labelled for what it is (previous test); one that reports nothing gets UNKNOWN."""
+    lying one is labeled for what it is (previous test); one that reports nothing gets UNKNOWN."""
     _, c, v = cs.appraise(PROTECTED_ARGV, "remote", lsm=["lockdown", "capability", "yama", "selinux", "landlock"])
     assert c["K-5"].status == FAIL and c["K-5"].basis == "runtime" and "CONFIG_BPF_LSM" in c["K-5"].detail
     assert v["state"] == "not_met"

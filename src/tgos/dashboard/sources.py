@@ -5,6 +5,7 @@ Nothing here measures the platform. The status always comes from the policy engi
 """
 from __future__ import annotations
 
+import functools
 import os
 import stat
 import time
@@ -16,12 +17,13 @@ from ..evidence import strict_json_loads
 from .model import AttestationConfig, Inputs, finite_number
 
 # The TRUSTED status location is fixed (review PROTO-3): the root helper (tgos-status.service) writes it, and only a
-# root-owned file that nobody else can write, in a root-owned directory that nobody else can write, is labelled
-# 'Root status helper'. TGOS_RUN_DIR is honoured only behind the explicit testing flag (gather(env_run_dir=True),
+# root-owned file that nobody else can write, in a root-owned directory that nobody else can write, is labeled
+# 'Root status helper'. TGOS_RUN_DIR is honored only behind the explicit testing flag (gather(env_run_dir=True),
 # --testing-env-run-dir): everything read that way is shown as UNTRUSTED test data and privileged actions are off.
 RUN_DIR = Path("/run/tgos")
 STATUS_SNAPSHOT = RUN_DIR / "status.json"
 ATTEST_RUN = RUN_DIR / "attest-last.json"
+ACCOUNTS = RUN_DIR / "accounts.json"      # who has no password (tgos.status.accounts); only root and wheel can read it
 TESTING_RUN_DIR_ENV = "TGOS_RUN_DIR"
 ATTESTATION_LATEST = Path("/var/lib/tgos/attestation/latest.json")
 ATTESTATION_CONF = Path("/etc/tgos/attestation.conf")
@@ -135,6 +137,20 @@ def find_games_file(explicit: str | None = None) -> Path | None:
 
 
 def load_games(explicit: str | None = None) -> tuple[dict | None, str, str]:
+    """The game list, which is part of the image: an open window reads it again only when the file is another one."""
+    path = _games.find_game_list(explicit)
+    try:
+        st = os.stat(path) if path else None
+    except OSError:
+        st = None
+    found = _load_games(explicit, str(path), st and (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_size))
+    if found[0] is None:                           # a disk that failed once is asked again the next time
+        _load_games.cache_clear()
+    return found
+
+
+@functools.lru_cache(maxsize=1)
+def _load_games(explicit: str | None, _path: str, _file: tuple | None) -> tuple[dict | None, str, str]:
     return _games.load_game_list(explicit)
 
 
@@ -228,6 +244,8 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
         if refusal:
             inp.status_refused = (f"Refused the status snapshot: {refusal}. Only a snapshot written by root "
                                   "(tgos-status.service) is shown; use Refresh to measure this machine again.")
+    if inp.status_source in ("helper", "pkexec"):
+        inp.without_password = (read_root_json(ACCOUNTS)[0] or {}).get("without_password")
     if attestation_file:
         latest, err = read_json(Path(attestation_file))
         inp.attestation, inp.attestation_path, inp.attestation_error = latest, attestation_file, err
@@ -260,20 +278,55 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
 LIBRARY_SECONDS = 3.0
 
 
-def read_library_in_time(library_home: str | None = None, seconds: float = LIBRARY_SECONDS):
-    """(tgos.games.Library | None, note). The window is built in GTK's main thread, and a library on a disk that sleeps, an automount
-    whose disk is gone or a dead network share can block a read for minutes: a library folder of Steam's that was not read after five sixths of `seconds` is
-    named, and after `seconds` the page is built with Steam's games alone, or without the library (tgos.games.read_in_time)."""
-    each = seconds * 5 / 6
-    lib, late, error = _games.read_in_time(Path(library_home) if library_home else Path.home(), seconds, each)
+def library_note(lib, late: bool, error: str, seconds: float) -> str:
+    """What the page Games says about a reading that tgos.games.read_in_time ended."""
     if late and lib:
-        return lib, (f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s "
-                     "(a disk that sleeps or is gone?). `ujust tgos-games` waits longer.")
+        return (f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s "
+                "(a disk that sleeps or is gone?). The command ujust tgos-games waits longer.")
     if late:
-        return None, f"Your game libraries weren't read: reading them took longer than {seconds:g} s (a disk that sleeps or is gone?)."
+        return f"Your game libraries weren't read: reading them took longer than {seconds:g} s (a disk that sleeps or is gone?)."
     if error:
-        return (lib, f"Only Steam's games are shown: the lists of the other launchers couldn't be read: {error}") if lib else (
-            None, f"Your game libraries couldn't be read: {error}")
+        return (f"Only Steam's games are shown: the lists of the other launchers couldn't be read: {error}") if lib else f"Your game libraries couldn't be read: {error}"
     if lib and lib.slow:
-        return lib, f"Some of your games aren't shown: reading {_games.in_quotes(lib.slow)} took longer than the page waits (a disk that sleeps or is gone?). `ujust tgos-games` waits longer."
-    return lib, ""
+        return f"Some of your games aren't shown: reading {_games.in_quotes(lib.slow)} took longer than the page waits (a disk that sleeps or is gone?). The command ujust tgos-games waits longer."
+    return ""
+
+
+def read_library_in_time(library_home: str | None = None, seconds: float = LIBRARY_SECONDS):
+    """(tgos.games.Library | None, note), after `seconds` at most. A library on a disk that sleeps, an automount whose disk is gone or a dead network share can block a read
+    for minutes: a library folder of Steam's that was not read after five sixths of `seconds` is named, and after `seconds` there are Steam's games alone, or none
+    (tgos.games.read_in_time). The dashboard's window doesn't wait for this (LibraryRead)."""
+    lib, late, error = _games.read_in_time(Path(library_home) if library_home else Path.home(), seconds, seconds * 5 / 6)
+    return lib, library_note(lib, late, error, seconds)
+
+
+class LibraryRead:
+    """One reading of the player's game libraries beside the window, which must not wait for it, in a thread that ends by itself. What is known after LIBRARY_SECONDS is
+    shown; a disk that only slept gets the time that `tgos games` gives it, and then the rest comes. `ended` is called in that thread each time there is something new."""
+
+    def __init__(self, library_home: str | None = None, ended=None):
+        import threading
+        self.home, self.ended, self.known, self.done = Path(library_home) if library_home else Path.home(), ended or (lambda: None), None, False
+        self.thread = threading.Thread(target=self._work, name="tgos-games-library", daemon=True)
+        self.thread.start()
+
+    def _work(self):
+        try:
+            for seconds, folder_seconds in ((LIBRARY_SECONDS, LIBRARY_SECONDS * 5 / 6), (_games.CLI_SECONDS * 2 + 5, _games.CLI_SECONDS)):
+                lib, late, error = _games.read_in_time(self.home, seconds, folder_seconds)
+                self.known = lib, library_note(lib, late, error, seconds)
+                self.done = not (late or lib and lib.slow)
+                if not self.done:
+                    self.ended()
+                if self.done or not _games.nothing_left(_games.CLI_SECONDS):       # the disk still doesn't answer: a second look would wait for it as well
+                    break
+        finally:
+            self.done = True
+            self.ended()
+
+    def running(self) -> bool:
+        return not self.done and self.thread.is_alive()
+
+    def answer(self, seconds: float):
+        """(tgos.games.Library | None, note): what is known now."""
+        return self.known or (None, library_note(None, self.running(), "" if self.running() else "the reading ended without a result", seconds))

@@ -50,7 +50,7 @@ class Kernel:
 
     def run(self, pid: int, cpu: int, t: int, node: tuple, depth: int = 0) -> tuple[int, int]:
         """A call (function, raw return value, what happens inside, own nanoseconds), an ("event", text), a ("cpu", n): the task goes on there, or a ("sleep", ns).
-        Returns the time and the CPU afterwards."""
+        Returns the time and the CPU afterward."""
         if node[0] == "event":
             self.records.append({"ts": t, "cpu": cpu, "pid": pid, "kind": "event", "text": node[1]})
             return t + 150, cpu
@@ -74,7 +74,7 @@ class Kernel:
         return f"{function} [{MODULE[function]}]" if modules else function
 
     def proc(self, pid: int) -> str:
-        """print_graph_proc: the name cut to 7 characters, centred in 14."""
+        """print_graph_proc: the name cut to 7 characters, centered in 14."""
         text = f"{self.comm.get(pid, '<...>')[:7]}-{pid}"
         spaces = max(0, 14 - len(text))
         return " " * (spaces // 2) + text + " " * (spaces - spaces // 2)
@@ -547,7 +547,7 @@ def test_trace_start_refuses_when_the_kernel_took_the_write_and_no_function(stan
     """Then the tracer would record every function of the kernel, in KWin's threads."""
     before = stand.outside()
     (stand.fresh / "set_ftrace_filter").unlink()
-    (stand.fresh / "set_ftrace_filter").symlink_to("/dev/null")              # takes every write, and holds nothing afterwards
+    (stand.fresh / "set_ftrace_filter").symlink_to("/dev/null")              # takes every write, and holds nothing afterward
     r = stand.trace("start")
     assert r.returncode == 4 and "the list of functions was not taken (set_ftrace_filter)" in r.stderr and not stand.instance.exists() and stand.outside() == before
 

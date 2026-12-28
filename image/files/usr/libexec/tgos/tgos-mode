@@ -4,7 +4,7 @@
     pkexec /usr/libexec/tgos/tgos-mode status|protected|general [--reboot] [--json]
 
 Only this fixed grammar is accepted: internal/test options of `tgos mode` (--boot, --sysroot, --boot-sync) are
-refused so the polkit-authorised path can only touch the real /boot.
+refused so the polkit-authorized path can only touch the real /boot.
 """
 import sys
 

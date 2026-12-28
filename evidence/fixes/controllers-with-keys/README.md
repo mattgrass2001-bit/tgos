@@ -27,7 +27,7 @@ driver names (`tmff2`, `hid-t150`, `hid-hori-control-systems`) were read from th
 
 **On a virtual PC (E-965, VIRTUAL).** The lab's case `controllers-that-also-type` makes six devices with `uinput` and asks, as the person at the screen, which of them can be opened. [The first run](vm/first-run.txt): the
 Elite 2, the pedals and the handbrake can; a keyboard, a keyboard with a knob and an "Elite 2" without buttons can't. Its check of `gamemoderun` with a setting failed, because the image under this one kept TGOS's older script;
-`build.sh` now replaces it.
+`build.sh` now replaces it, and [the second run](vm/second-run.txt), with a build made that way, passed all its checks: `gamemoderun` hands a setting with a space in it to the program (KI-573).
 
 **Not shown:** no real controller, pedal or wheel was used, no Steam and no game. **[UNTESTED]**
 

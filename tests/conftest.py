@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pytest
 
+from tgos.dashboard import notice
 from tgos.eventlog import tcg
 from tgos.policy import bootfiles, measured, refusal, virtual
 
@@ -55,6 +56,12 @@ def _umask_ends_with_the_test():
     before = os.umask(0o022)
     yield
     os.umask(before)
+
+
+@pytest.fixture(autouse=True)
+def _no_notice_has_waited_yet(monkeypatch):
+    """A program counts how long its one notice waited behind a locked screen. The tests share one process, and the time that one test's notices had waited made the notices of a later test too old (E-985)."""
+    monkeypatch.setattr(notice, "away", [0.0])
 
 
 def pytest_configure(config):

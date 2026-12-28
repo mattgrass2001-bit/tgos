@@ -15,7 +15,7 @@ What it may say comes from the game list's status, never from this PC's measurem
   not_tested                         "Unknown"               the sources disagree; TGOS makes no claim
 
 It never says that a game "works" or "is supported": whether a game lets a player in is decided by its publisher and its anti-cheat's
-servers (the dashboard's NOT_A_GAME_DECISION). A game that is not in the list gets no judgement at all.
+servers (the dashboard's NOT_A_GAME_DECISION). A game that is not in the list gets no judgment at all.
 
 What a publisher or an anti-cheat's maker said about Secure Boot, a TPM or attestation (the list's optional `trust_signals`, decision
 D-095) is shown next to a listed game as the list records it: who said it, when, the words and the source. It changes no advice. What
@@ -324,7 +324,7 @@ def read_small(path: Path, limit: int = MAX_VDF_BYTES) -> bytes:
 def read_vdf(path: Path) -> dict:
     """Parse one Steam file (read_small's limits)."""
     data = read_small(path)
-    if data and not data.strip(b"\0"):            # what a power cut can leave of a file that was being written
+    if data and not data.strip(b"\0"):            # what a power loss can leave of a file that was being written
         raise VdfError("the file is damaged: it holds nothing but zeros")
     return parse_vdf(data.decode("utf-8", errors="replace"))
 
@@ -663,6 +663,15 @@ def _ended(pid: int, seconds: float = 0.0) -> bool:
         time.sleep(0.005)
 
 
+def nothing_left(seconds: float) -> bool:
+    """Has every reading process that was left behind ended by now, at the latest after `seconds`? One that waits for a disk that slept ends when the disk is awake."""
+    end = time.monotonic() + seconds
+    for pid in list(_left):
+        if _ended(pid, max(0.0, end - time.monotonic())):
+            _left.pop(pid, None)
+    return not _left
+
+
 def _in_a_process(work) -> tuple[int, int]:
     """(process id, the end of a pipe to read) of a child of this program that runs work(send). It keeps nothing else of this program open: what a drive holds must not hold
     the window's connections or the terminal's output too. send(name, value) writes to the pipe."""
@@ -949,7 +958,7 @@ def read_epic_log(folder: Path, lib: Library, problems: list[str], program: str 
         tick()
         app, space, where = (game.get(k) if isinstance(game.get(k), str) else "" for k in ("artifactId", "namespace", "dir"))
         if not app or game.get("parentInstallationId") or game.get("isFab") is True or app.startswith("UE_"):
-            continue                                           # an add-on, an asset of Epic's Fab shop, or Unreal Engine
+            continue                                           # an add-on, an asset of Epic's Fab store, or Unreal Engine
         title, app_name = titles.get((space, app), ("", ""))
         try:
             place = None if not where or "\0" in where else local(where) if local else Path(where) if where.startswith("/") else None
@@ -1016,7 +1025,8 @@ def load_game_list(explicit: str | None = None) -> tuple[dict | None, str, str]:
     except ImportError:
         return None, str(path), "PyYAML isn't installed; can't read the game list."
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        # The safe loader written in C reads the 124 games in a tenth of the time: the dashboard's window stood still for 0.2 s at each new result (E-981).
+        data = yaml.load(path.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     except FileNotFoundError:
         return None, str(path), f"Game list not found: {path}"
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
@@ -1297,7 +1307,7 @@ class Match:
     launcher: str = "steam"   # OtherApp.launcher
     launcher_id: str = ""  # Steam's app id as text, or the id of OtherApp.launcher
     through: str = ""      # the program that lists it, as PROGRAMS names it; "" for Steam's own library
-    by_name: bool = False  # recognised by its name only, because the list has no id of this launcher for it
+    by_name: bool = False  # recognized by its name only, because the list has no id of this launcher for it
     trust: list[TrustStatement] = field(default_factory=list)   # what the publisher said about Secure Boot, a TPM or attestation
 
 
@@ -1424,7 +1434,7 @@ def installed_as(m: Match) -> str:
     """How an installed game was found, for the player: "" for one of Steam's own library."""
     how = [m.through] if m.through else []
     if m.by_name:
-        how.append(f"recognised by its name, {in_quotes([m.steam_name])}" if name_key(m.steam_name) != name_key(m.title) else "recognised by its name")
+        how.append(f"recognized by its name, {in_quotes([m.steam_name])}" if name_key(m.steam_name) != name_key(m.title) else "recognized by its name")
     return "; ".join(how)
 
 

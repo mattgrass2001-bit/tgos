@@ -9,7 +9,7 @@ keys in any case; spaces around '=' and around the value are dropped; a value in
 them; a key given twice takes its last value. Switches are read safely: ALLOW_INSECURE_HTTP is on only for 1, yes, true or
 on; ONLINE_EK_CERT (default yes, attestation.conf.example) stays on only while it is unset or one of those words, so any
 other value, an empty one included, switches the lookup at the TPM maker's service off. A file that is there but cannot be
-read also switches it off, and so does a file with any problem (a line the parser cannot read, an unknown or misspelt key)
+read also switches it off, and so does a file with any problem (a line the parser cannot read, an unknown or misspelled key)
 unless it says ONLINE_EK_CERT with a clear yes: an opt-out written in a form the parser does not know must not leave the
 lookup on (review RL-2). A UTF-8 byte-order mark at the start of the file is dropped. Standard library only (the dashboard imports it without GTK or TPM tooling).
 """

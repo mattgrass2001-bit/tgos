@@ -105,4 +105,4 @@ def test_back_is_already_done_only_for_the_version_that_a_person_left(fu, monkey
     ask(fu, monkeypatch, "y")
     assert fu.main(["x", "back"]) == 0
     assert ("Already done" in capsys.readouterr().out) is done
-    assert (BAD, "user") in by(fu)                                              # what it says is so afterwards, either way
+    assert (BAD, "user") in by(fu)                                              # what it says is so afterward, either way

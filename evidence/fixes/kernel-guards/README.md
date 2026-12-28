@@ -77,7 +77,7 @@ An independent review read the change, ran the real kernel in small VMs with que
 - **MPTCP was not closed for everybody:** a program that is administrator of its own network could have the kernel open a listener for it. That is closed; the messages themselves still reach the kernel (above).
 - **A failed restart could leave no guard at all.** The new guard takes the place of the old one in one step now, and a failure leaves the old one in.
 - `curl --mptcp` does not take plain TCP; the encryption service does have a setting; the older interface of iptables stays open; containers that root starts with a user namespace, and Docker without root, are affected too. The texts said otherwise or nothing.
-- 10 of its 35 faults went unnoticed, most of them in the lab's own judgement. Tests were added. Afterwards 26 faults were planted, those 10 or their like among them; three went unnoticed at first, and all are noticed now.
+- 10 of its 35 faults went unnoticed, most of them in the lab's own judgment. Tests were added. Afterward 26 faults were planted, those 10 or their like among them; three went unnoticed at first, and all are noticed now.
 
 A second review read the change of E-661, also in small VMs with the real kernel. What it found, and what changed:
 
@@ -87,4 +87,4 @@ A second review read the change of E-661, also in small VMs with the real kernel
 - The record named one kind of socket too many as still loaded, and an old number.
 - **IPsec's rules can also be given to a single socket, as an option of it.** The guard for sockets does not see that. A sixth guard refuses it where the socket's network belongs to a user namespace.
 
-Afterwards 108 faults were planted in the guards, in K-15 and in the tools for a new base, one at a time. 103 are noticed by the tests; the other five change nothing that anybody could see.
+Afterward 108 faults were planted in the guards, in K-15 and in the tools for a new base, one at a time. 103 are noticed by the tests; the other five change nothing that anybody could see.

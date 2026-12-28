@@ -68,7 +68,7 @@ EXPECTED = {
     "microsoft-option-rom-uefi-ca-2023": (None,
                                           "70b05022adf8de3061983894f3be9140205f84aaa49a860734337a45d9d93d4a",
                                           "e5be3e64c6e66a281457ecdece0d6d0787577aad2a3a0144262c10c14ba8d8f1"),
-    # AlmaLinux shim vendor_db leaves (review policy-7): recognised with role shim-vendor-db, never counted as well-known.
+    # AlmaLinux shim vendor_db leaves (review policy-7): recognized with role shim-vendor-db, never counted as well-known.
     "almalinux-ev-codesign-sectigo-2022": (None,
                                            "0415f734007f78aa32ffda0676a264c9dfe1e7029ec770921dc1411e27d64f3f",
                                            "ce56973eebadbc4cee8313064d471026c636b66ea7995f26eb5b47eda8780f38"),
@@ -163,7 +163,7 @@ def test_only_cas_unless_a_leaf_is_justified():
         except x509.ExtensionNotFound:
             ca = False
         assert e["ca"] is ca
-        # Leaves: Universal Blue's self-signed MOK, and the shim vendor_db leaves that are recognised but never counted
+        # Leaves: Universal Blue's self-signed MOK, and the shim vendor_db leaves that are recognized but never counted
         # (review policy-7). Each must say why it is kept.
         if not ca:
             assert e["id"] == "universal-blue-ksign-20240711" or (

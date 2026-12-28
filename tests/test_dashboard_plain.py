@@ -177,7 +177,7 @@ def test_the_day_on_which_the_old_boot_loader_is_refused_is_told_before_it_comes
     """From that day on K-1 fails (D-332). Before, "it doesn't change this PC's result, install updates when they come out" was all that a player read."""
     day = {"from": "2027-01-22", "release": "0.1.10", "stable_since": "2026-12-23"}
     before, since, never = loader(refusal=day, refused_now=False), loader(refusal=day, refused_now=True), loader()
-    assert "From January 22, 2027 on, a PC that starts with it won't meet the security requirements (K-1)." in before
+    assert "As of January 22, 2027, a PC that starts with it won't meet the security requirements (K-1)." in before
     assert "Since January 22, 2027, a PC that starts with it doesn't meet the security requirements (K-1)." in since
     for text in (before, since):                                            # the version that knows the day brings the newer boot loader itself: the restarts come first
         assert text.endswith("What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the details say what to check next.")
@@ -209,7 +209,7 @@ def test_with_a_remote_check_a_missing_record_of_the_start_is_not_called_harmles
         without = row(model(check("K-13", status)), "K-13").plain                                                  # without a remote check none is named
         assert "remote" not in without and plain.NO_EFFECT in without and plain.NOTHING_TO_DO in without
     grey = row(model(check("K-13", "unknown", {"only_unproven": True}), conf=checked), "K-13")
-    assert grey.shown == "n/a" and plain.NO_EFFECT in grey.plain                                                  # grey says nothing about this PC
+    assert grey.shown == "n/a" and plain.NO_EFFECT in grey.plain                                                  # gray says nothing about this PC
     for cid in ("K-11", "K-12", "SB-5"):                                                                           # and no other check is about this record
         assert "remote" not in row(model(check(cid, "unknown"), conf=checked), cid).plain
 

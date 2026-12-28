@@ -35,7 +35,7 @@ _KEEP_WORD = re.compile(
 _UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b", re.I)
 _MAC = re.compile(r"\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b", re.I)
 # a folder name: anything up to a slash, white space or a colon, but not ending in a quote, a comma, a semicolon, a
-# bracket or a full stop, so that the punctuation after a path stays and a name with such a character inside goes whole
+# bracket or a period, so that the punctuation after a path stays and a name with such a character inside goes whole
 # (E-128)
 _NAME = r"[^/\s:]*[^/\s:'\",;()\[\]<>.]"
 _HOME = re.compile(r"(/var/home|/home|/Users)/" + _NAME)
@@ -50,7 +50,7 @@ def _home_pattern() -> re.Pattern:
     At each place HOME itself is tried before the general pattern, so that a HOME below /home/GROUP/NAME goes whole;
     and a path is replaced only from where it starts, so that /home/NAME inside /var/home/NAME cannot leave "/var~".
     Two passes did both wrong, one or the other, depending on their order. HOME takes the rest of a name that goes on
-    after it (HOME-games, HOME.old), but not a full stop that ends a sentence. The longer form goes first: a HOME whose
+    after it (HOME-games, HOME.old), but not a period that ends a sentence. The longer form goes first: a HOME whose
     resolved form is its own parent must go whole."""
     home = os.path.expanduser("~")
     exact = sorted({h.rstrip("/") for h in (home, os.path.realpath(home)) if h and len(h.rstrip("/")) > 1},
@@ -214,7 +214,7 @@ def level_of(setup: dict, mangohud_system: dict | None = None) -> dict:
     the CPU. The harness decides this itself; the person who runs it does not get to choose."""
     names = " ".join(str((mangohud_system or {}).get(k, "")) for k in ("gpu", "driver", "raw_line"))
     named = bool(_SOFT_GPU.search(names))
-    if not setup:           # a log analysed away from the machine that made it: nothing is known about the machine
+    if not setup:           # a log analyzed away from the machine that made it: nothing is known about the machine
         return {"level": "UNKNOWN", "software_rendered": named,
                 "software_rendered_reason": "MangoHud names a software renderer" if named else None}
     virt = setup.get("virtualization")

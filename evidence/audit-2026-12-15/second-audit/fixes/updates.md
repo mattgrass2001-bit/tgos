@@ -159,7 +159,7 @@ recorded rule.
 2. `rpm-ostree cleanup`, with any option (`-p`, `-r`, `-b`, `-m`), without `sudo`.
 3. `rpm-ostree cancel` without `sudo`.
 4. `rpm-ostree install`, `uninstall`, `update --install/--uninstall`, `override`, without `sudo`.
-5. A software centre with an rpm-ostree backend, if one were installed, for package changes and rollback.
+5. A software center with an rpm-ostree backend, if one were installed, for package changes and rollback.
    `plasma-discover` is not in the base's package list, and no other one was found.
 6. The bench's step 2 in [docs/performance.md](../../../../docs/performance.md) now says `sudo`.
 7. `rpm-ostree upgrade`, `rpm-ostree upgrade --check` and `--preview`, typed without `sudo`, or started by any program of the user.
@@ -314,7 +314,7 @@ On a VM with the built image (VIRTUAL), then once on the real PC (PHYSICAL):
    org.projectatomic.rpmostree1.rollback` lists the action.
 2. Logged in to the desktop as the installer's first account (`wheel`):
    - `rpm-ostree rollback` without `sudo` opens the password window;
-   - cancelled, it changes nothing (`rpm-ostree status` shows the same order);
+   - canceled, it changes nothing (`rpm-ostree status` shows the same order);
    - with the password it rolls back, and a second command within a few minutes asks nothing.
    - The same for `rpm-ostree cleanup -p` with an update loaded.
 3. `rpm-ostree status` without `sudo` asks nothing. `rpm-ostree upgrade --check` without `sudo` opens the password window

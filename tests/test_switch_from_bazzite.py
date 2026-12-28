@@ -346,7 +346,7 @@ EPIC = ["lockdown=integrity", "iommu.passthrough=0", "intel_iommu=on", "sysctl.k
 @pytest.mark.parametrize("first", ["bazzite", "tgos"])
 def test_epic_guides_parameters_given_twice_with_tgos_still_meet(mode, first):
     """bootc keeps a Bazzite's own kernel parameters and adds TGOS's kargs.d. A player who set Epic's four (Bazzite's
-    `ujust check-anticheat --set-kargs`) has them twice afterwards, before or after TGOS's; that is still `met`."""
+    `ujust check-anticheat --set-kargs`) has them twice afterward, before or after TGOS's; that is still `met`."""
     from test_cmdline_semantics import PROTECTED, STOCK_ARGV, appraise
     assert set(EPIC) <= set(PROTECTED)
     argv = STOCK_ARGV + (EPIC + PROTECTED if first == "bazzite" else PROTECTED + EPIC)

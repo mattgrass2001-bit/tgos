@@ -14,7 +14,7 @@ skopeo generate-sigstore-key --output-prefix /keys/other --passphrase-file /keys
 OTHER="[\"$(base64 -w0 /keys/other.pub)\"]"
 pcs() { python3 -I -c 'import json, os
 signed = open("/signatures.json").read()
-left = set(json.loads(signed).get("leaves_behind", []) if signed else []) - {os.environ["VER"]}     # versions whose PCs get no update any more, on purpose (docs/update-keys.md); never this one
+left = set(json.loads(signed).get("leaves_behind", []) if signed else []) - {os.environ["VER"]}     # versions whose PCs get no update anymore, on purpose (docs/update-keys.md); never this one
 for versions, keys in json.loads(os.environ["PCS"]): print(" ".join(versions), json.dumps(keys), "left" if set(versions) <= left else "", sep="\t")'; }
 by_hand() {  # by_hand NAME DIGEST: the signatures of /signatures.json next to the image
   local ref="$REGISTRY/$OWNER/$1" list="${2/:/-}.sig" dir="/keys/list-$1" new=""

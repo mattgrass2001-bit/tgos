@@ -190,7 +190,7 @@ def test_the_page_games_shows_the_other_drives_and_names_the_slow_one(three):
     home, silent, wake = three
     lib, note = sources.read_library_in_time(str(home), seconds=0.6)
     assert [a.name for a in lib.apps] == ["Counter-Strike 2", "ELDEN RING"]
-    assert note == f'Some of your games aren\'t shown: reading "{silent}" took longer than the page waits (a disk that sleeps or is gone?). `ujust tgos-games` waits longer.'
+    assert note == f'Some of your games aren\'t shown: reading "{silent}" took longer than the page waits (a disk that sleeps or is gone?). The command ujust tgos-games waits longer.'
     gv = dashboard(lib).games
     assert gv.library.message.endswith(" Something couldn't be read, so games may be missing here: see below.") and gv.library.installed[0] == "counter-strike-2"
     assert [p for p in gv.library.problems if str(silent) in p]
@@ -368,13 +368,13 @@ def test_a_listed_game_with_an_unread_library_beside_it(tmp_path, user, capsys):
 
 
 def test_hundreds_of_damaged_files_are_one_line(tmp_path, user, capsys):  # noqa: F811
-    """A power cut can leave files of nothing but zeros. Each was a line of unreadable text, on the page Games too."""
+    """A power loss can leave files of nothing but zeros. Each was a line of unreadable text, on the page Games too."""
     root = steam(tmp_path)
     for i in range(300):
         (root / f"steamapps/appmanifest_{1000 + i}.acf").write_bytes(b"\0" * 900)
     assert G.read_library(tmp_path).problems == ["~/.local/share/Steam/steamapps: 300 of the 300 files in which Steam keeps its installed games can't be read. The first: "
                                                  "~/.local/share/Steam/steamapps/appmanifest_1000.acf: the file is damaged: it holds nothing but zeros"]
-    assert dashboard(G.read_library(tmp_path)).games.library.message == "No installed game was found. Something couldn't be read, so games may be missing here: see below."
+    assert dashboard(G.read_library(tmp_path)).games.library.message == "No games were found, but not everything could be read. A disk that isn't connected can be the reason."
     manifest(root, 1245620, "ELDEN RING")
     for i in range(3, 300):
         (root / f"steamapps/appmanifest_{1000 + i}.acf").unlink()

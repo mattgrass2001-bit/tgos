@@ -4,7 +4,7 @@ The delivered installer ISO (SHA-256 `b29759b448e05f40a209f02adfe257fb44120129a1
 This was automated input, no human tester ([what that means](../../../../docs/overview.md#method)). VM `tgos-try`: 6 GB memory, 4 CPUs, OVMF with Secure Boot on and only Microsoft's keys, virtual TPM, emulated VT-d, no GPU, the ISO attached as a USB stick.
 
 **The test is about two disks.** Both had the partitions that Windows 11 makes, with our own test files in them (`lab/windows-disk.sh`, no Microsoft software): a 32 GB disk "Windows-SSD" that must stay as it is, and a 64 GB disk for TGOS.
-The earlier installer ticked every disk of a PC by itself. How that was found and repaired: [review](../../../fixes/hands-on/interactive-iso-review.md).
+The earlier installer selected every disk of a PC by itself. How that was found and repaired: [review](../../../fixes/hands-on/interactive-iso-review.md).
 English system, German keyboard, encrypted disk. The account, its password and the passphrase exist only in this VM.
 
 | Picture | Step | Result |
@@ -13,7 +13,7 @@ English system, German keyboard, encrypted disk. The account, its password and t
 | [03](03-language.png) | Language page | English was already chosen. The VM had a network, so the installer had looked up the country |
 | [04](04-add-a-keyboard-layout.png), [05](05-try-the-keyboard-layout.png) | Keyboard: German added, English removed, a text with y and z typed into the test field | Works. As long as the new layout is second in the list, the old one stays active (sign at the top right) |
 | [06](06-time-zone.png) | Time & Date: Europe/Berlin | Works. The page has no orange sign, so a person has to know that it should be opened |
-| [07](07-overview-no-disks-selected.png), [08](08-two-disks-none-marked.png) | Overview and Installation Destination | **"No disks selected": neither disk is ticked** |
+| [07](07-overview-no-disks-selected.png), [08](08-two-disks-none-marked.png) | Overview and Installation Destination | **"No disks selected": neither disk is selected** |
 | [09](09-only-the-disk-for-tgos-marked.png), [10](10-passphrase.png) | The 64 GB disk clicked, "Encrypt my data", passphrase with y and z | Only this disk has the mark |
 | [11](11-installation-options.png), [12](12-delete-all-lists-only-this-disk.png) | Done, "Reclaim space", "Delete all", "Reclaim space" | **The window lists the partitions of the chosen disk and no other.** It claims that 597 MiB are enough, which is wrong (guide) |
 | [13](13-overview-ready.png), [14](14-finished.png) | User, "Begin Installation" | 11 min 19 s |

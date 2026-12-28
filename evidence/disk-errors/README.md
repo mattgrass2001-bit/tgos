@@ -24,7 +24,7 @@ fs-verity's error is in `fs/verity/verify.c` and `fs/btrfs/verity.c`; neither to
 - Damage in btrfs's own lists (metadata) is written to the kernel's log, but it raises no count, neither when it is read nor in a scrub (section 2).
 - Files with the attribute C (no copy-on-write) have no checksums, so damage in them is neither noticed nor counted (section 2). TGOS gives this attribute to `~/.cache`, and to Steam's folders `downloading` and `temp` on a card with btrfs.
 - A program that reads past the cache and changes its buffer during the read, as some programs for virtual machines do, makes a checksum fail although the disk is fine. For writing btrfs prevents it with a copy.
-- A disk that disappears while the PC runs is not told of: Linux 7.3.9 shuts its file system down without making it read-only, no program can be loaded from it any more, and a disk that btrfs calls missing is skipped, also when a second disk still has a copy (read in the source).
+- A disk that disappears while the PC runs is not told of: Linux 7.3.9 shuts its file system down without making it read-only, no program can be loaded from it anymore, and a disk that btrfs calls missing is skipped, also when a second disk still has a copy (read in the source).
 
 ## 2. What do the numbers mean, and who may read them?
 
@@ -34,7 +34,7 @@ fs-verity's error is in `fs/verity/verify.c` and `fs/btrfs/verity.c`; neither to
 - The counts stay after the file system is unmounted and mounted again, and also after the damaged file is deleted.
 - Every account can read them in `/sys`. The command `btrfs device stats` needs an administrator.
 - A damaged file with the attribute C is read without an error, and nothing is counted.
-- A damaged block of btrfs's own lists: some names cannot be listed any more, and a scrub reports it. Nothing is counted.
+- A damaged block of btrfs's own lists: some names cannot be listed anymore, and a scrub reports it. Nothing is counted.
 
 ## 3. Does the notice come?
 

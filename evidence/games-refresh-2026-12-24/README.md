@@ -17,9 +17,9 @@ and not even SIGKILL ends the read. The silent mount is a library beside two oth
 | `ujust check-game-drives`, Steam's own folder is silent | nothing after 60 seconds | after 10 seconds it names the folder |
 
 "Now" is the same in both states, and "before" could not even be killed in the state "taken". A read that waits in the kernel cannot be stopped by the program that made it, and a program with a thread in such a read
-cannot end. So `tgos games`, the page Games and the drive check read in a process of its own, which is left behind if a drive holds it, and go on without the folders that are late. The dashboard does not ask such a
-folder again while that process is still held. `tests/test_games_not_answering.py` and `tests/test_game_drives.py` have the other cases: a library that is not plugged in, one that may not be read, a list full of zeros after a power
-cut, the paths that Steam's Flatpak writes, a disk that needs longer than the page waits.
+cannot end. So `tgos games`, the page Games and the drive check read in a process of its own, which is left behind if a drive holds it, and go on without the folders that are late. The dashboard reads beside its window,
+shows after 3 seconds what is there, and looks once more when the disk has answered; as long as it does not, no second reading asks it. `tests/test_games_not_answering.py` and `tests/test_game_drives.py` have the other cases: a
+library that is not plugged in, one that may not be read, a list full of zeros after a power loss, the paths that Steam's Flatpak writes, a disk that needs longer than the page waits.
 
 **Not shown:** a failing disk, a real server, Windows, the page Games on a screen. **Left:** `tgos why` and the notice about a closed game still read Steam's lists without a limit, so they wait for such a drive.
 

@@ -43,7 +43,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--view", choices=("simple", "advanced"), help="open in this view and leave the saved choice as it is (default: the choice made with the switch in the window, simple at "
                                                                   "first; advanced with --screenshot)")
     p.add_argument("--size", default="1280x900", help="window size WxH")
-    p.add_argument("--dark", action="store_true", help="force the dark colour scheme")
+    p.add_argument("--dark", action="store_true", help="force the dark color scheme")
     p.add_argument("--login-notice", action="store_true",
                    help="show one desktop notice if this start does not meet the anti-cheat requirements, then exit "
                         "(run at the login by org.tgos.LoginNotice.desktop)")
@@ -56,7 +56,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         "(run at the login by tgos-crash-notice.service)")
     args = p.parse_args(argv)
     # RD-2: --now moves the clock the model measures ages and lifetimes against. With root's own files that would make an
-    # expired result "current" and a three-day-old snapshot "fresh", labelled "Root status helper", and a ~/.local/share/applications
+    # expired result "current" and a three-day-old snapshot "fresh", labeled "Root status helper", and a ~/.local/share/applications
     # override can add any option. So it is accepted only where the data is already shown as untrusted test data and the actions
     # are off (--status-file, --testing-env-run-dir). --screenshot is not enough: it renders root's own files.
     if args.now is not None and not (args.status_file or args.testing_env_run_dir):

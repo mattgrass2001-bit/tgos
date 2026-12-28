@@ -132,7 +132,7 @@ Steam package.
 The fix of (1) took three tries; the two reviews below found what was wrong with the first two. The fix
 (`bench/tgosbench/setup_info.py`) is one pattern and one pass from left to right: `HOME` and its resolved form first, the
 longer first, then the usual homes (`/var/home`, `/home`, `/Users`). A path is replaced only from where it starts. `HOME` takes
-the rest of a name that goes on after it (`HOME-games`, `HOME.old`), but not a full stop that ends a sentence; a home's name
+the rest of a name that goes on after it (`HOME-games`, `HOME.old`), but not a period that ends a sentence; a home's name
 may hold a quote or a bracket, and punctuation right after a path stays. The first review also found that `display_path`
 (`bench/tgosbench/gpreport.py`), run from `/` or `/home`, wrote `home/NAME/...` as a relative path; that was there before this
 change. It now writes the scrubbed absolute path whenever the scrub changes the path but not the current folder, which covers
@@ -158,8 +158,8 @@ was done is in [review.md](review.md).
   `tar --owner=0 --group=0 --numeric-owner --mtime=... --sort=name`; its 12 logs are the same bytes, and no header or byte of
   it holds the name. The branch was then squashed and force-pushed, so that no commit on it keeps the old archive; GitHub
   keeps the old commits, reachable only by their ids, until it removes them.
-- **Second round** (two reviewers: the fixes in the code; the record and the archive): 16 findings, all confirmed. A full
-  stop after `HOME` still left a nested home's name; a home's name with punctuation inside lost only part; `display_path` still
+- **Second round** (two reviewers: the fixes in the code; the record and the archive): 16 findings, all confirmed. A period
+  after `HOME` still left a nested home's name; a home's name with punctuation inside lost only part; `display_path` still
   named other people's homes; the record said the branch was squashed before it was; and it blamed MangoHud for the missing
   driver and version line, when the harness never asks MangoHud for its versioned log. All fixed or corrected.
 

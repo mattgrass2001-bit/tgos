@@ -214,7 +214,7 @@ class Last:
         del self.capped[app]
         uncap(app)
         if app.exists():
-            print(f"{app.name} has no limit any more: {why}", flush=True)
+            print(f"{app.name} has no limit anymore: {why}", flush=True)
 
     def renew(self, app: Path, left: int, into_swap: int, much: int) -> None:
         """What is left changes: the kernel puts other programs into the swap, a program is closed, the game needs more of its files. The limit follows, but not what the app has taken itself."""
@@ -250,7 +250,7 @@ class Last:
         return sum(self.files[name][0] for name in most)
 
     def look(self, apps: Path, played: list[Path]) -> None:
-        self.capped = {app: limit for app, limit in self.capped.items() if app.exists()}                                    # one that was ended is not the first any more. Before the numbers: they are still those of the shortage when it ends now
+        self.capped = {app: limit for app, limit in self.capped.items() if app.exists()}                                    # one that was ended is not the first anymore. Before the numbers: they are still those of the shortage when it ends now
         m, now = {name: size * 1024 for name, size in numbers(PROC / "meminfo").items()}, time.monotonic()
         free, swap, much = m["SwapFree"], m["SwapTotal"], m["MemTotal"] // 512
         if free * 2 > swap:

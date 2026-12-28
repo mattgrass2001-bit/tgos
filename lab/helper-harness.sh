@@ -28,7 +28,7 @@ P=ostree-image-signed:docker://$NS
 D=/ostree/deploy/default/deploy
 V6=45.20261125-tgos.0.1.6; V7=45.20261207-tgos.0.1.7; V8=45.20261220-tgos.0.1.8; V9=45.20261220-tgos.0.1.9
 # With --tree, lab/image-helper-test.sh mounts the recipe, tgos-failed-updates and the update data of the working tree at /x. They are copied into place: the normal user who runs the recipe
-# cannot read a file that is mounted from /mnt/c (input/output error; the sceptic of HARN-3).
+# cannot read a file that is mounted from /mnt/c (input/output error; the skeptic of HARN-3).
 if [[ -e /x/60-custom.just ]]; then
     install -m 0644 /x/60-custom.just /usr/share/ublue-os/just/60-custom.just && install -m 0644 /x/update-source.json /usr/lib/tgos/data/update-source.json \
         && install -m 0755 /x/tgos-failed-updates /usr/libexec/tgos/tgos-failed-updates \
@@ -143,7 +143,7 @@ cat > "$W/bin/pkexec" <<'EOF'
 #!/usr/bin/bash
 # Like pkexec: refuses while /var/tmp/w/refuse exists (the password window was closed), refuses a SHELL that is not in /etc/shells (Homebrew's zsh), and starts the command
 # as root with a new environment. PATH is the real pkexec's with the folder of the stand-ins first: ostree starts ostree-finalize-staged.service through systemctl, and a
-# container has only the stand-in for it (the sceptic of R5M-03).
+# container has only the stand-in for it (the skeptic of R5M-03).
 if [[ -e /var/tmp/w/refuse ]]; then echo "[pkexec stand-in] Error executing command as another user: Request dismissed"; exit 126; fi
 if [[ -n ${SHELL+set} ]] && ! grep -qxF -- "$SHELL" /etc/shells; then echo "[pkexec stand-in] The value for the SHELL variable was not found in the /etc/shells file"; exit 127; fi
 echo "[pkexec stand-in, called by uid $(id -u)] runs as root with a new environment: $*"
@@ -153,7 +153,7 @@ EOF
 cat > "$W/bin/as-user" <<'EOF'
 #!/usr/bin/bash
 # The recipe runs as a normal user, as on a PC. D-Bus starts rpm-ostreed when the user's rpm-ostree asks for it (here through dbus-daemon-launch-helper, as on a PC
-# through systemd); it is started before all the same, as the sceptic of HARN-3 tried it, except while a scenario keeps the daemon from starting (nodaemon).
+# through systemd); it is started before all the same, as the skeptic of HARN-3 tried it, except while a scenario keeps the daemon from starting (nodaemon).
 [[ -e /var/tmp/w/nodaemon ]] || /var/tmp/w/start-daemon || exit 1
 exec setpriv --reuid 1000 --regid 1000 --init-groups env HOME=/home/tester USER=tester LOGNAME=tester "$@"
 EOF
@@ -260,7 +260,7 @@ daemon() {  # daemon off|on: rpm-ostree's daemon cannot be started (its D-Bus se
 }
 karg() {  # karg: load the kernel parameter tgos.test=1 for the next start, as `ujust tgos-restore-parameters` loads its parameters. In a container rpm-ostree then ends
           # with an error of its last check ("Sanity-checking final rootfs: bwrap(/usr/bin/true)"): bwrap cannot run here. The change is loaded before that check, which
-          # the facts after it show (the sceptics of R5M-05 and R5M-06).
+          # the facts after it show (the skeptics of R5M-05 and R5M-06).
     echo "--- \$ rpm-ostree kargs --append=tgos.test=1"; timeout 120 rpm-ostree kargs --append=tgos.test=1 2>&1 | tail -4 | sed 's/^/    /'
 }
 
@@ -292,7 +292,7 @@ expect_refused() {  # expect_refused PATTERN TEXT: bootc upgrade, run without th
     echo "--- bootc upgrade, without CONTAINERS_POLICY_JSON (status $u)"; grep -vE "^(Fetching|layers|  )" <<<"$o" | sed 's/^/    /'
     if [[ $u != 0 ]] && grep -qE -- "$1" <<<"$o" && [[ $(state) == "$before" ]]; then ok "$2 (status $u)"; else bad "$2 (status $u; the entries are now '$(state)')"; fi
 }
-expect_karg() {  # expect_karg TEXT: the next start has the kernel parameter that karg loaded (the entries alone cannot show it: the sceptic of R5M-06)
+expect_karg() {  # expect_karg TEXT: the next start has the kernel parameter that karg loaded (the entries alone cannot show it: the skeptic of R5M-06)
     local k; k=$(rpm-ostree kargs 2>&1 | tail -1); if [[ " $k " == *" tgos.test=1 "* ]]; then ok "$1"; else bad "$1 (the next start has: $k)"; fi
 }
 
@@ -429,7 +429,7 @@ nvidia)  # a PC with the NVIDIA image: every word stays with the NVIDIA image, a
     recipe eof desktop; expect_rc 0 "desktop on a held developer build"; expect_out "The developer build you run was held" "the helper says that the hold ends"
     expect_out "Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest " "and it stays on the developer builds"
     restart; expect_state "*0.1.9@tgos-dev:latest#$X9 | 0.1.9@tgos-nvidia-dev@DIGEST#$Y9" "the developer build of the desktop image runs"
-    # the sceptic of R5M-04: the message that a hold ends must not come on a developer build that is not held
+    # the skeptic of R5M-04: the message that a hold ends must not come on a developer build that is not held
     recipe eof nvidia; expect_rc 0 "nvidia on a developer build that is not held"; expect_no_out "was held" "the helper says nothing about a hold"
     expect_out "Updates come from ghcr.io/mattgrass2001-bit/tgos-nvidia-dev:latest " "and it stays on the developer builds"
     ;;
@@ -460,7 +460,7 @@ followmenu)  # a held PC: the newer version is started from the boot menu and is
     expect_out "no restart is needed" "and loads nothing"; expect_state "*0.1.8@tgos:stable | 0.1.6@tgos:0.1.6" "0.1.8 is the next start"
     expect_upgrade "No update available\." "the daily updater finds nothing"
     restart; expect_state "*0.1.8@tgos:stable | 0.1.6@tgos:0.1.6" "after the updater and a restart 0.1.8 runs, and the PC follows the tested versions"
-    say "the NVIDIA image is the next start, the desktop image runs from the boot menu: the plain helper puts it first too (the sceptic of R5M-01)"
+    say "the NVIDIA image is the next start, the desktop image runs from the boot menu: the plain helper puts it first too (the skeptic of R5M-01)"
     recipe eof nvidia; restart; boot 1
     expect_state "0.1.8@tgos-nvidia:stable | *0.1.8@tgos:stable" "the state"
     recipe eof; expect_rc 0 "the plain helper"; expect_out "stays as the previous version" "it puts the running image first"
@@ -486,7 +486,7 @@ dev2)  # two developer builds of one version (HARN-2): the newer one is bad, the
     boot 1; recipe y hold; expect_out "already follows ghcr.io/mattgrass2001-bit/tgos-dev@sha256:" "hold sees that the running build is already held"; expect_rc 0 "hold"
     expect_state "*0.1.9@tgos-dev@DIGEST#$X9 | 0.1.9@tgos-dev:latest#$X9b" "the held developer build is the next start"
     ;;
-devback)  # the way back for a developer build: the second build of the same version is bad, the first one from the boot menu, hold (HARN-2, as its sceptic tried it)
+devback)  # the way back for a developer build: the second build of the same version is bad, the first one from the boot menu, hold (HARN-2, as its skeptic tried it)
     tags D7 N7; dep D7 tgos:stable; boot 0
     recipe y dev; restart; tags D7 N7 X9b; upgrade; restart
     expect_state "*0.1.9@tgos-dev:latest#$X9b | 0.1.9@tgos-dev:latest#$X9" "the second developer build runs, the first is the previous entry"
@@ -533,7 +533,7 @@ kargsheld)  # the same on a PC that is held already: hold again must not drop th
     recipe y hold; expect_rc 0 "hold on a held PC"; expect_state "+0.1.6@tgos:0.1.6 | *0.1.6@tgos:0.1.6" "the loaded change is still there"
     expect_karg "and the next start still has the parameter"
     ;;
-cancelled)  # the password dialog is cancelled (pkexec fails): nothing changes, and the helper does not say that anything did (R5M-02)
+cancelled)  # the password dialog is canceled (pkexec fails): nothing changes, and the helper does not say that anything did (R5M-02)
     tags D8 N8; dep D6 tgos:0.1.6; pin 0; dep D8 tgos:stable; unpin 1; boot 1
     expect_state "0.1.8@tgos:stable | *0.1.6@tgos:0.1.6" "the state"
     touch "$W/refuse"

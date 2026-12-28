@@ -3,7 +3,7 @@
 (
 config="$HOME/.config"
 case ${XDG_CONFIG_HOME:-} in /*) config="$XDG_CONFIG_HOME" ;; esac
-mark="$config/tgos/look-1"
+mark="$config/tgos/look-2"
 looks=/usr/share/plasma/look-and-feel
 
 # An account from before the look: its panel becomes the floating bar, once. A try that fails or is cut off is made again at the next login, three times at most.
@@ -17,15 +17,17 @@ if [ ! -e "$mark" ] && [ -x /usr/libexec/tgos/look-for-this-account ] && mkdir -
     fi
 fi
 
-# A new account without a browser loses the browser's place in the bar: Plasma saves only what it finds. The first browser that is there gets it back, once, in a
-# bar that nobody has arranged. With a browser at the first login, when there is no bar yet, it has its place already
+# An account that had no browser at its first login has lost the browser's place in the bar: Plasma saves only what it finds. It gets the place back once, as soon as something opens
+# web pages, in a bar that nobody has arranged: this look's, or the one of the versions before it. With a browser at the first login, when there is no bar yet, it has its place already
 bar="$config/plasma-org.kde.plasma.desktop-appletsrc"
-rest=applications:steam.desktop,applications:net.lutris.Lutris.desktop,applications:io.github.kolunmi.Bazaar.desktop,applications:org.tgos.Dashboard.desktop,applications:systemsettings.desktop
+games=applications:steam.desktop,applications:net.lutris.Lutris.desktop store=applications:io.github.kolunmi.Bazaar.desktop
+ours="preferred://filemanager,$games,$store,applications:org.tgos.Dashboard.desktop,applications:systemsettings.desktop"
+before="$games,applications:org.kde.konsole.desktop,$store,applications:io.github.ublue_os.yafti_gtk.desktop,preferred://filemanager"
 if [ ! -e "$config/tgos/browser" ] && grep -qsE '^MimeType=(.*;)?x-scheme-handler/http(;|$)' \
         "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/*.desktop "$HOME"/.local/share/flatpak/exports/share/applications/*.desktop \
         /var/lib/flatpak/exports/share/applications/*.desktop /usr/share/applications/*.desktop; then
     mkdir -p "$config/tgos" && : > "$config/tgos/browser" && [ -w "$bar" ] &&
-        sed -i --follow-symlinks "s|^launchers=preferred://filemanager,$rest\$|launchers=preferred://filemanager,preferred://browser,$rest|" "$bar"
+        sed -i -E --follow-symlinks "s#^launchers=($ours|$before)\$#launchers=preferred://browser,\1#" "$bar"
 fi
 
 # back from a version without the look, which had to take another picture (see look-is-gone.sh): each screen gets its own again
@@ -61,17 +63,33 @@ case $name in org.tgos.*.desktop)
         fi
     fi ;;
 esac
+# TGOS's looks name no window frame and no pictures for Alt+Tab, so that somebody who chooses others keeps them. What the look before them named stays in the copied settings:
+# out with it. With a look of KDE's, windows have KDE's frame and buttons
+copied="$kept/kwinrc"
+case $name in
+org.tgos.*.desktop)
+    if grep -qE '^(library|NoPlugin|ButtonsOn(Left|Right)|LayoutName)=' "$copied"; then
+        sed -i --follow-symlinks -e '/^\[org\.kde\.kdecoration2\]$/,/^\[/{/^\(library\|theme\|NoPlugin\|ButtonsOnLeft\|ButtonsOnRight\)=/d}' -e '/^\[TabBox\]$/,/^\[/{/^LayoutName=/d}' "$copied"
+    fi ;;
+?*)
+    if [ -d "$kept" ] && ! grep -q '^ButtonsOnLeft=' "$copied"; then
+        frame() { kwriteconfig6 --file "$copied" --group org.kde.kdecoration2 --key "$1" "$2"; }
+        grep -qE '^(library|NoPlugin)=' "$copied" || { frame library org.kde.breeze; frame theme Breeze; }
+        frame ButtonsOnRight HIAX
+        frame ButtonsOnLeft MSE
+    fi ;;
+esac
 for one in org.tgos.dark.desktop org.tgos.light.desktop; do
     if [ -f "$looks/$one/contents/defaults" ] && ! cmp -s "$looks/$one/contents/defaults" "$config/tgos/$one.defaults" && mkdir -p "$config/tgos"; then
         cp -f "$looks/$one/contents/defaults" "$config/tgos/$one.defaults"
     fi
 done
+# for a version without the look, which somebody may go back to: without this the account would name a look or a window frame that is not there, and the bar would have no signs
+leave="$config/plasma-workspace/env/tgos-look-is-gone.sh"
+if { case $name in org.tgos.*.desktop) ;; *) grep -q '^library=org\.tgos\.frame$' "$config/kwinrc" ;; esac } && ! cmp -s "$leave" /usr/share/tgos/look-is-gone.sh; then
+    mkdir -p "$config/plasma-workspace/env" && cp -f /usr/share/tgos/look-is-gone.sh "$leave"
+fi
 case $name in org.tgos.*.desktop)
-    # for a version without the look, which somebody may go back to: without this the account would name a look that is not there, and the bar would have no signs
-    leave="$config/plasma-workspace/env/tgos-look-is-gone.sh"
-    if ! cmp -s "$leave" /usr/share/tgos/look-is-gone.sh; then
-        mkdir -p "$config/plasma-workspace/env" && cp -f /usr/share/tgos/look-is-gone.sh "$leave"
-    fi
     # programs made with GTK 4 read their colors in the account and nowhere else. Bazzite's file and an older one of TGOS are exchanged, one that somebody has changed stays
     colors="$config/gtk-4.0/kde_window_geometry.css"
     if [ -w "$colors" ] && [ ! -L "$colors" ] && ! cmp -s "$colors" /etc/skel/.config/gtk-4.0/kde_window_geometry.css &&
