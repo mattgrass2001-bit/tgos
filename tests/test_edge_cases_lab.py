@@ -384,7 +384,8 @@ class SelinuxOff:
             self.restart(self.typed)
         elif "\x1b" not in keys:
             word = keys.strip()
-            self.screen = f"[{word}@localhost ~]$" if word != ec.PASSWORD and self.open() else self.screen if self.open() else "Login incorrect"
+            self.screen = "localhost login:" if not word else f"[{self.who}@localhost ~]$" if word == ec.PASSWORD and self.open() else "Login incorrect" if word == ec.PASSWORD else "Password:"
+            self.who = word
 
     def ssh(self, command):
         if not self.open():
@@ -414,7 +415,7 @@ class SelinuxOff:
             return 0, f"user_u:object_r:{'user_home_t' if self.home else 'unlabeled_t'}:s0 lab-while-off\nuser_u:object_r:{'samba_share_t' if self.own else 'user_home_t'}:s0 lab-shared"
         elif command.startswith("test -e /var/lib/tgos/selinux-was-off"):
             return (0 if self.note else 1), ""
-        elif "-u tgos-labels.service | grep label" in command:
+        elif "-t tgos-labels | grep label" in command:
             return 0, "SELinux was off, and files saved meanwhile have no label" if self.worked else ""
         else:
             return None
@@ -507,6 +508,7 @@ class StuckDesktop:
     def __init__(self, v, monkeypatch, helps=True):
         self.v, self.helps, self.stuck = v, helps, False
         monkeypatch.setattr(v, "type", self.typed)
+        monkeypatch.setattr(ec, "at_the_text_login", lambda _v, who, password: True)
 
     def typed(self, text):
         if text == "mv ~/.config ~/.config-old\r":
@@ -568,16 +570,92 @@ def test_a_store_that_stays_damaged_is_told(change, bad, tmp_path, monkeypatch):
     assert all(any(b in x for x in found) for b in bad) and bool(found) == bool(bad), found
 
 
+def test_starts_are_cut_at_grub_and_not_at_an_older_text_on_the_console(tmp_path, monkeypatch):
+    """The first run cut the shutdown before the first start, because "Booting" of the start before stood in the log, and so one start of four was missing."""
+    without_a_vm(tmp_path, monkeypatch)
+    v, cuts, log = Dry(tmp_path), [], tmp_path / "logs/serial.log"
+    log.write_text("Booting `TGOS'\n")
+    waited = []
+
+    def sleep(s):
+        waited.append(s)
+        if len(waited) % 3 == 0:                            # the shutdown and the firmware take their time
+            log.write_text(log.read_text() + f"Booting `TGOS' {len(waited)}\n")
+    monkeypatch.setattr(ec.time, "sleep", sleep)
+    monkeypatch.setattr(ec, "wait", lambda s: None)
+    monkeypatch.setattr(v, "cut", lambda: cuts.append(log.read_text().count("Booting `") - 1))
+    monkeypatch.setattr(v, "start", lambda *a, **kw: None)
+    ec.ends_early(v, 4)
+    assert cuts == [1, 2, 3, 4]
+
+
+@pytest.mark.parametrize("right", [True, False])
+def test_the_text_login_answers_question_by_question(right, tmp_path, monkeypatch):
+    """A name that was typed before the prompt was there was lost, and the password became the name."""
+    without_a_vm(tmp_path, monkeypatch)
+    v, log, ready = Dry(tmp_path), tmp_path / "logs/serial.log", []
+    log.write_text("lab login: \n")
+    says, screen = {"\r": "tgos-lab login: ", "kid\r": "Password: ", f"{ec.PASSWORD}\r": "[kid@tgos-lab ~]$" if right else "Login incorrect\ntgos-lab login: "}, []
+
+    def sleep(s):
+        ready.append(s)
+        if screen and len(ready) % 4 == 0:
+            log.write_text(log.read_text() + "\n" + screen.pop())
+    monkeypatch.setattr(ec.time, "sleep", sleep)
+    monkeypatch.setattr(v, "type", lambda keys: (not screen or pytest.fail("typed before the question"), screen.append(says[keys])))
+    assert ec.at_the_text_login(v, "kid", ec.PASSWORD) is right and not screen
+
+
+class RestartsWithoutAnAnswer:
+    """KI-715: a PC with a damaged store. REPAIRED False: 0.1.10, whose greenboot takes four starts for failed ones and goes to the version before. WATCHDOG False: a PC where nothing shows."""
+
+    def __init__(self, v, monkeypatch, repaired=True, watchdog=True):
+        self.v, self.repaired, self.watchdog, self.broken, self.asks, self.uptime = v, repaired, watchdog, False, 0, 10
+        v.disks = self
+
+    def ssh(self, command):
+        if command == "sudo wdctl":
+            return (0 if self.watchdog else 1), ""
+        if ".checksum'" in command:
+            return 0, "ab" * 32
+        if "rm -v /sysroot/ostree/repo/objects/ab/" in command:
+            self.broken = True
+        if command.startswith("basename $("):
+            return 0, "aaaa"
+        if "; basename $(" in command:
+            self.asks += 1
+            starts = 0 if self.repaired else min(self.asks, 4)
+            self.uptime = self.uptime + 100 if starts in (0, 4) else 10
+            return 0, f"start-{100 + starts}\n{'bbbb' if starts == 4 else 'aaaa'}\n{self.uptime}\nactive"
+        if command.startswith("rpm-ostree status 2>&1"):
+            return 0, "error: No such metadata object\nexit 1" if self.broken else "State: idle\nexit 0"
+        if command == "systemctl is-active -q greenboot-success.target" and self.broken:
+            return (0 if self.repaired else 1), ""
+        return None
+
+
+@pytest.mark.parametrize("change, bad", [({}, ()), ({"repaired": False}, ("the PC starts once, and stays in its version: ['the update', 'the update', 'the update', 'the version before']", "greenboot takes it for a good start")),
+                                         ({"watchdog": False}, ("the PC has a watchdog",))])
+def test_a_pc_that_restarts_without_an_answer_of_rpm_ostree_is_told(change, bad, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = RestartsWithoutAnAnswer(v, monkeypatch, **change)
+    found = failures(v, "a-damaged-update-store-and-a-watchdog")
+    assert all(any(b in x for x in found) for b in bad) and bool(found) == bool(bad), found
+
+
 class StuckMenu:
     """MX-04: a PC whose old menu keeps its old GRUB until the command of the advice has run. ADVICE False: the texts of 0.1.10, which name no command. HELPS False: the command changes nothing."""
 
-    def __init__(self, v, monkeypatch, advice=True, helps=True):
-        self.v, self.advice, self.helps, v.updates_its_boot_loader = v, advice, helps, False
+    def __init__(self, v, monkeypatch, advice=True, helps=True, there=True):
+        self.v, self.advice, self.helps, self.there, v.updates_its_boot_loader = v, advice, helps, there, False
         monkeypatch.setattr(ec, "images_grub", lambda _v: not v.older_grub)
         monkeypatch.setattr(ec, "boot_loader", lambda _v, when: None)
 
     def ssh(self, command):
         bad = self.v.older_grub
+        if command.startswith("sudo sha256sum /boot/efi/"):
+            return 0, ec.GRUB_OF_FEDORA_43[2] if self.there else "sha256sum: No such file or directory"
         if command == "sudo tgos status --json":
             fix = measured._R_GRUB_UNLISTED if self.advice else "boot the newest deployment"
             return 0, json.dumps({"checks": [{"id": i, "status": "fail" if bad else "pass", "detail": "x", "remediation": fix if bad else ""} for i in ("MB-2", "K-1", "K-10", "SB-5")]})
@@ -591,7 +669,7 @@ class StuckMenu:
         return None
 
 
-@pytest.mark.parametrize("change, bad", [({}, ()), ({"advice": False}, ("names one command",)), ({"helps": False}, ("the update service has not failed", "not failed"))])
+@pytest.mark.parametrize("change, bad", [({}, ()), ({"advice": False}, ("names one command",)), ({"helps": False}, ("the update service has not failed", "not failed")), ({"there": False}, ("it is Fedora 43's GRUB",))])
 def test_an_old_menu_that_keeps_an_old_grub_is_told(change, bad, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
@@ -1497,10 +1575,12 @@ class SilentChip:
             return 0, "OSTREE_VERSION='45.1-tgos.0.1.10'"
         if command.endswith("| grep ^tgos_start_measured="):
             return 0, "" if self.has("forgets") else "tgos_start_measured=" + ("c" * 64 if self.mode == "protected" else "silent")
+        if command.endswith("| sed -n s/^tgos_start_measured=//p"):
+            return 0, "refused" if self.ended else "silent"
         if "sudo grub2-editenv - list" in command:
             return 0, f"next_entry={self.chosen}" if self.chosen else "" if "grep -v" in command else "boot_success=1"
         if command == "sudo tgos mode status" and self.chip:
-            return 0, "Next boot: protected (default)" + ("" if self.has("no_reason") or not self.ended else " - The security chip (TPM) didn't record the last start in Protected Gaming Mode. If that happens again, the PC says so")
+            return 0, "Next boot: protected (default)" + ("" if self.has("no_reason") else " - The security chip (TPM) didn't record the last start in Protected Gaming Mode. If that happens again, the PC says so")
         if command == "sudo tgos mode status":
             return 0, "Next boot: general" + ("" if self.has("tells_nothing") else " - The BIOS says this PC has a security chip (TPM), but it isn't answering. Protected Gaming Mode needs it")
         if "/boot/loader/entries/*.conf /etc/fstab" in command:
@@ -1532,7 +1612,7 @@ def test_the_lab_sees_an_installation_that_does_not_cope_with_a_silent_chip(name
     if says:
         assert any(says in line for line in said.splitlines() if "FAILED" in line), said
     else:
-        assert "FAILED" not in said and typed[1:] == ["laboratoryret"] * (5 if encrypted else 0), said
+        assert "FAILED" not in said and typed[1:] == ["laborantret"] * (5 if encrypted else 0), said
 
 
 class Players:
@@ -3079,7 +3159,7 @@ def test_the_files_of_a_damaged_disk_are_saved_from_the_stick(wrong, bad, tmp_pa
     ic.CASES["a-damaged-disk-and-the-stick"][0](v)
     assert v.r.bad == bad, (tmp_path / "case.txt").read_text()
     if not wrong:
-        assert typed[1:] == ["tgos-files", "tgos-files", "tgos-files vda3", "tgos-files vdb", "tgos-files sdb", "grep /mnt/sys /proc/mounts", "tgos-files"]
+        assert [x for x in typed[1:] if not x.startswith("lsblk")] == ["tgos-files", "tgos-files", "tgos-files vda3", "tgos-files vdb", "tgos-files sdb", "grep /mnt/sys /proc/mounts", "tgos-files"]
 
 
 class Look:
@@ -4333,7 +4413,7 @@ def healthy(name, tmp_path, monkeypatch):
     v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "the-older-version-once-and-the-daily-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-after-the-days-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-with-an-added-package": lambda: PickedOnce(v, monkeypatch), "the-older-version-from-the-third-line": lambda: PickedOnce(v, monkeypatch), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-new-passphrase-with-the-pin": lambda: Secret(v), "a-forgotten-login-password": lambda: Forgotten(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "selinux-off-a-new-password-and-on-again": lambda: SelinuxOff(v, monkeypatch), "a-grub-that-the-list-does-not-know": lambda: StuckMenu(v, monkeypatch),
-               "a-damaged-update-store": lambda: DamagedStore(v), "a-setting-that-keeps-the-desktop-away": lambda: StuckDesktop(v, monkeypatch),
+               "a-damaged-update-store": lambda: DamagedStore(v), "a-damaged-update-store-and-a-watchdog": lambda: RestartsWithoutAnAnswer(v, monkeypatch), "a-setting-that-keeps-the-desktop-away": lambda: StuckDesktop(v, monkeypatch),
                "four-bad-starts-after-a-lost-boot-memory": lambda: LostMemory(v, monkeypatch), "an-account-made-after-the-update-comes-along": lambda: LostAccount(v, monkeypatch), "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch), "a-disk-that-stopped-saving-is-told-after-the-restart": lambda: DiskStops(v, monkeypatch),
@@ -8371,7 +8451,7 @@ def finds(name, stand_in, change, says):
 @pytest.mark.parametrize("name, fault, says", [
     *(("a-security-chip-that-linux-cannot-use", *x) for x in ((None, None), ("loops", "comes to rest at start 8 (3)"), ("gives_up", "comes to rest at start 2 (3)"), ("ignores_the_choice", "chosen by hand: the PC comes to rest at start 1 (2)"), ("ostree_last", "as after an installation from the ISO"), ("goes_back", "the next start is General mode again"), ("tells_nothing", "`tgos mode status` says why"),
                                                                ("goes_on", "it runs in General mode"), ("met", "tgos status says not met"), ("keeps_general", "nothing is chosen for the next start anymore"), ("names_boot", "only /etc/fstab names /boot"), ("forgets", "it is noted that the chip recorded this version's start"),
-                                                               ("no_words", "the start that ends says why"), ("waits", "waits for the chip for 10 s only"),
+                                                               ("no_words", "the start that ends says why"), ("waits", "waits for the chip for 10 s only"), ("no_reason", "says why this is General mode (silent)"),
                                                                ("slow", "it takes 236 s"), ("has_a_chip", "Linux has none"))),
     *(("an-update-that-cannot-use-the-chip", *x) for x in ((None, None), ("keeps_the_update", "the update's four starts end"), ("names_boot", "only /etc/fstab names /boot"), ("silent_tries", "each of the four says so"), ("one_silent_try", "each of the four says so"),
                                                             ("forgets", "before the update: it is noted"))),
@@ -8379,7 +8459,7 @@ def finds(name, stand_in, change, says):
     *(("a-chip-that-stops-with-an-update-under-a-menu-of-grub2-mkconfig", *x) for x in ((None, None), ("over_the_choice", "the PC comes to rest at start 27 (7)"), ("same_menu", "the boot menu is the one that this case needs"), ("goes_back", "the next start is General mode again"))),
     *(("a-chip-that-stops-with-an-update-under-a-menu-that-does-not-count", *x) for x in ((None, None), ("waits_for_the_count", "the PC comes to rest at start 21 (3)"), ("same_menu", "the boot menu is the one that this case needs"))),
     *(("an-old-version-without-a-chip-gets-the-repair", *x) for x in ((None, None), ("loops", "the PC comes to rest"), ("counts", "the PC comes to rest"), ("goes_back", "the next start is General mode again"))),
-    *(("a-security-chip-that-stops-answering", *x) for x in ((None, None), ("no_words", "it says so, and what comes next: TGOS tries one more time"), ("no_restart", "ends with a restart"), ("loops", "the PC comes to rest"), ("no_reason", "says why this is General mode only where"),
+    *(("a-security-chip-that-stops-answering", *x) for x in ((None, None), ("no_words", "it says so, and what comes next: TGOS tries one more time"), ("no_restart", "ends with a restart"), ("loops", "the PC comes to rest"), ("no_reason", "says why this is General mode (refused)"),
                                                               ("gives_up", "what comes next: TGOS tries one more time"), ("always_refused", "what comes next: TGOS starts in General mode instead"),
                                                               ("starts_the_system", "nothing of the system was started"), ("keeps_general", "nothing is chosen for the next start anymore")))])
 def test_the_lab_sees_a_pc_that_does_not_cope_with_a_silent_chip(name, fault, says, tmp_path, monkeypatch):

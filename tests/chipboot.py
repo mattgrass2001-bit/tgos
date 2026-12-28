@@ -1,9 +1,9 @@
 """softboot's PC with a security chip and both modes: a Protected Gaming Mode start that the chip doesn't record ends in the real `tgos-cannot-measure.sh`, and a start whose check passes runs the real
 `tgos mode --after-check` (KI-535, D-460). For tests/test_chip_starts.py, and by hand for the long walks with power losses:
 
-  PYTHONPATH=src:tests python3 tests/chipboot.py [--grub KIND] [--no-driver N] [--cuts] [--back] [--first VERSION] [--script FILE] UPDATE...
+  PYTHONPATH=src:tests python3 tests/chipboot.py [--grub KIND] [--no-driver N] [--cuts] [--back] [--pin VERSION] [--first VERSION] [--script FILE] UPDATE...
 
-The versions are O (0.1.10, which has neither the way out nor the note; its own program comes from git's tag), A, N and M, each newer than the one before. --no-driver: the kernel of this version finds no chip.
+The versions are O (0.1.10, which has neither the way out nor the note; its own program is in tests/fixtures), A, N and M, each newer than the one before. --no-driver: the kernel of this version finds no chip. --pin: this version stays in the boot menu, below the two that an update leaves there.
 GRUB comes in three kinds: "static" is bootupd's menu, where TGOS's part of custom.cfg reads the chosen entry last; "mkconfig" is grub2-mkconfig's, where 08_fallback_counting comes after the choice and the end of a count goes over it;
 "nocount" has no greenboot part or cannot write its environment.
 
@@ -84,9 +84,8 @@ class Initramfs:
 
 
 def program_of_0_1_10(folder: Path):
-    """The published version's own `tgos-failed-updates`."""
-    (old := folder / "failed-updates-0.1.10").write_bytes(subprocess.run(["git", "-C", REPO, "show", "v0.1.10:image/files/usr/libexec/tgos/tgos-failed-updates"], capture_output=True, check=True).stdout)
-    now, sb.SCRIPT = sb.SCRIPT, old
+    """The published version's own `tgos-failed-updates`, as it is at the tag v0.1.10 (a checkout on GitHub brings no tags)."""
+    now, sb.SCRIPT = sb.SCRIPT, REPO / "tests/fixtures/tgos-failed-updates-0.1.10"
     try:
         return sb.program()
     finally:
@@ -103,8 +102,8 @@ class Environment(type(Path())):
 class PC(sb.PC):
     """`folder` is the other of ostree's two names (boot.0, boot.1) after each writing of the boot menu; `general` has the General entries as TGOS wrote them last: a version, and the folder that they name."""
 
-    def __init__(self, menu, initramfs: Initramfs, no_driver=()):
-        super().__init__({v: "ok" for v in VERSIONS}, menu)
+    def __init__(self, menu, initramfs: Initramfs, no_driver=(), pins=()):
+        super().__init__({v: "ok" for v in VERSIONS}, menu, pins=pins)
         self.initramfs, self.no_driver, self.chip, self.folder = initramfs, no_driver, "ok", 0
         self.mode = self.measured = None
         self.programs = {False: self.fu}
@@ -141,7 +140,7 @@ class PC(sb.PC):
         return *self.state(), tuple((v, (f - self.folder) % 2) for v, f in self.general), self.chip
 
     def restore(self, s, writes_left=None):
-        menu, env, listed, rolled_back, general, chip = s
+        menu, env, listed, rolled_back, self.kept, self.damaged, general, chip = s
         self.off()
         self.menu, self.env, self.listed, self.rolled_back = list(menu), dict(env), [dict(x) for x in listed], rolled_back
         self.general, self.folder, self.chip, self.writes_left = list(general), 0, chip, writes_left
@@ -166,7 +165,7 @@ class PC(sb.PC):
         return (0 if asked and self.general else entry), "protected"
 
     def start(self, choice=None):
-        """CHOICE: None, or a person's in the boot menu: 0 and 1 for the versions, "general" for General mode of the first one."""
+        """CHOICE: None, or a person's in the boot menu: a number for the versions, "general" for General mode of the first one."""
         self.off()
         self.measured, self.said = None, ""
         entry, self.mode = self.chosen_by_grub()
@@ -254,13 +253,13 @@ class PC(sb.PC):
         self.regenerate()                                                                 # after ostree has written its menu: a power loss in between leaves the old folder's name
 
 
-def walk(folder: Path, first="A", updates=("N",), no_driver=(), grub="static", chip_changes=2, power_cuts=False, back=False, seconds=1e9, script=CANNOT_MEASURE, until_endless=False) -> dict:
+def walk(folder: Path, first="A", updates=("N",), no_driver=(), grub="static", chip_changes=2, power_cuts=False, back=False, seconds=1e9, script=CANNOT_MEASURE, until_endless=False, pins=()) -> dict:
     """Every state in which a PC can be left, from a first healthy start on, and from each of them whether it comes to a running system by itself ("endless": it doesn't within 40 starts), and, with a chip that works,
     into Protected Gaming Mode within five whole sessions ("stays general").
 
-    What can happen: the chip refuses, is silent or works again (CHIP_CHANGES times); a start by itself, with the other version chosen in the menu, or with General mode chosen there; in a session: a restart
+    What can happen: the chip refuses, is silent or works again (CHIP_CHANGES times); a start by itself, with another version chosen in the menu, or with General mode chosen there; in a session: a restart
     with any of UPDATES loaded, with General mode chosen, or after `ujust tgos-updates back`; with POWER_CUTS the power goes before any one of the writes of all of that, in up to three starts in a row before one passes the check."""
-    pc = PC(list(first), Initramfs(folder, grub, script), no_driver)
+    pc = PC(list(first), Initramfs(folder, grub, script), no_driver, pins)
     assert pc.start() == "healthy"
     pc.shut_down()
     begin = pc.on_disk(), 0, 0
@@ -307,7 +306,7 @@ def walk(folder: Path, first="A", updates=("N",), no_driver=(), grub="static", c
 
         for chip in {"ok", "refuses", "silent"} - {disk[-1]} if changes < chip_changes else ():
             reach(f"chip: {chip}", ((*disk[:-1], chip), cut, changes + 1))
-        for choice in (None, *((1,) if len(disk[0]) > 1 else ()), *(("general",) if disk[4] else ())):
+        for choice in (None, *range(1, len(disk[0])), *(("general",) if disk[4] else ())):
             for n in itertools.count():
                 pc.restore(disk, n)
                 try:
@@ -360,11 +359,12 @@ def main() -> int:
     ap.add_argument("--no-driver", nargs="*", default=[])
     ap.add_argument("--cuts", action="store_true")
     ap.add_argument("--back", action="store_true")
+    ap.add_argument("--pin", nargs="*", default=[])
     ap.add_argument("--chip-changes", type=int, default=2)
     ap.add_argument("--script", type=Path, default=CANNOT_MEASURE)
     a = ap.parse_args()
     with tempfile.TemporaryDirectory(dir="/dev/shm" if os.access("/dev/shm", os.W_OK) else None) as d:                   # faster
-        r = walk(Path(d), a.first, a.updates, a.no_driver, a.grub, a.chip_changes, a.cuts, a.back, script=a.script)
+        r = walk(Path(d), a.first, a.updates, a.no_driver, a.grub, a.chip_changes, a.cuts, a.back, script=a.script, pins=a.pin)
     print(" ".join(sys.argv[1:]) + ":", *(f"{k} {len(v) if isinstance(v, list) else v}," for k, v in r.items()))
     for (version, words), n in collections.Counter((end[-1][0], end[-1][-1]) for _, end in r["endless"]).items():
         print(f"  endless, {n} times in {version}: {words}")

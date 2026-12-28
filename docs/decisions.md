@@ -362,6 +362,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
 | [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-565](#d-565) | A start in which rpm-ostree gives no answer is not a failed start | accepted, for version 0.9; UNIT | 2026-12-28 |
 
 ## Records
 
@@ -9528,8 +9529,8 @@ does (2026-12-22)**
     entry itself. (b) When the power goes in the seconds between ostree's writing of the boot menu and TGOS's, at the shutdown that loads an update, that update's own entry is missing; its count ends in the version before, whose entry point 8 repairs. A General mode start that was chosen before (on a PC whose chip is silent, that is each one) and is due just then leads nowhere, once: that start stops in the emergency shell, and the one after a restart goes on as above.
     (c) Four starts in a row that are cut before greenboot's check, on a PC whose other version is 0.1.10 or older, end in that version, which restarts without end as before ([D-135](#d-135)). General mode in the boot menu is the way out. (d) A system on two disks (btrfs), on LVM or on a RAID, without encryption, installed from the ISO: nothing in the initramfs says on which disk `/boot` is before the system is
     mounted. The same holds for a `/boot` that is no ext4 partition of its own. The PC says why and asks for General mode in the boot menu, at every start. (e) A chip that stops recording only after the initramfs: systemd's own measurements in the system restart the PC without a word of TGOS ([KI-537](known-issues.md)). (f) A chip that refuses exactly at a good update's first four starts, and recorded the version before, sends that update back; it is
-    listed as one that did not start and can be loaded again. (g) An update that cannot use the chip stays, in General mode, when nothing says that the version before could: when that one was only ever started in General mode, or when a refusal or a silence that is over by now came in the very session that loaded the update. The way back is `ujust tgos-updates back`.
-    The same holds for any such update on a PC whose GRUB does not count, and there the missing entry of (b) leaves the update asking for another entry of the boot menu at every start.
+    listed as one that did not start and can be loaded again. (g) An update that cannot use the chip stays, in General mode, when nothing says that the version before could: when that one was only ever started in General mode, when somebody picked the update twice in a row in the boot menu after it had been left, or when a refusal or a silence that is over by now came in the very session that loaded the update. The way back is `ujust tgos-updates back`.
+    The same holds for any such update on a PC whose GRUB does not count, and there the missing entry of (b) leaves the update asking for another entry of the boot menu at every start. It is the same where the menu does count, when GRUB's environment is lost together with that entry: nothing counts then, and the version before has to be picked in the boot menu.
 - **Evidence:** E-900 to E-904, [record](../evidence/no-security-chip/README.md), `tests/test_cannot_measure.py`, the cases with the number KI-535 of `lab/edge-cases.py` and `lab/install-cases.py`.
 
 ### D-480
@@ -9651,6 +9652,8 @@ does (2026-12-22)**
 - **Rejected:** (1) `btrfs check --repair` or `btrfs rescue`: they write, and can make it worse. (2) Commands for a person to type, which was the first form: each depends on the one before, and nothing stops a tired person whose `mount` failed. The choice of
   the drive stays the person's: the program never picks one, and never formats one. (3) `cp`: on a FAT drive it writes `save` over `Save` without a word and refuses names with a colon, and on a Linux drive the copy of a private folder belongs to root, so
   that its owner can't open it. (4) To change the installer's own rescue mode: it is Fedora's.
+  (5) To go by lsblk's `HOTPLUG` for the drives that it offers, as the first form did: with util-linux 2.42.4 of Fedora 45 it says 0 for a USB disk when the mainboard doesn't say what the port is for, and then no drive was ever offered (seen in the
+  lab, E-996). It goes by the USB port in the disk's path now, and by the kernel's word for an SD card.
 - **Consequences:** the person types two short lines. The program needs Python, which the installer needs too. A saved file from the last moments before the PC stopped can be missing, and the program says so.
 - **Evidence:** E-992, [output](../evidence/recovery-round-13/a-damaged-disk-in-the-container.txt), `tests/test_tgos_files.py`, the VM case `a-damaged-disk-and-the-stick`.
 
@@ -10134,3 +10137,16 @@ does (2026-12-22)**
 - **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
 - **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
 - **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-565
+
+**A start in which rpm-ostree gives no answer is not a failed start (2026-12-28)**
+
+- **Status:** accepted, for version 0.9. UNIT.
+- **Context:** greenboot's check of the watchdog (`02_watchdog.sh`, from the base) asks rpm-ostree for the date of the running version, and ends with an error when no answer comes. With a damaged update store ([KI-609](known-issues.md)) no start has an
+  answer. So a PC with a watchdog, as most PCs with an Intel or AMD chipset have, took every start for a failed one: it restarted until greenboot's count ended and went to the version before, which has the same store (seen in two lab runs, [KI-715](known-issues.md)).
+- **Decision:** the build changes that one line of the base's script: without an answer the check says so and passes. A base whose script asks in another way stops the build.
+- **Rejected:** (1) To switch the check off in `/etc/greenboot/greenboot.conf`: a PC on which somebody changed that file would keep its own copy, and the check has its use in the first hour of a version. (2) To let the PC go back: every version on it
+  reads the same store, so no other one is better, and the person loses the version that works. (3) To repair the store at the start: it takes up to 10 GB from the network, and a person has to choose it (`ujust tgos-updates repair`).
+- **Consequences:** a version in which rpm-ostree itself is broken passes this check too. It did not before on a PC with a watchdog, and passed on one without. TGOS tells of it at the login after two weeks without an update.
+- **Evidence:** E-996, `tests/test_watchdog_check.py`, the VM case `a-damaged-update-store-and-a-watchdog`.

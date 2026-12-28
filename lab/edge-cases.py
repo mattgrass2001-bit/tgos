@@ -5580,15 +5580,16 @@ def in_general_mode(v: Edge, what: str, at: int, picture: str = "", restart: str
     return True
 
 
-def protected_again(v: Edge, what: str, then=lambda: None, refused: bool = False) -> None:
-    """The chip answers: the General start that was chosen before is the last one, and the next is Protected Gaming Mode. THEN: what that one needs. REFUSED: the chip was there when the last protected start was
-    not recorded."""
+def protected_again(v: Edge, what: str, then=lambda: None) -> None:
+    """The chip answers: the General start that was chosen before is the last one, and the next is Protected Gaming Mode. THEN: what that one needs. The General start says that the last protected start was not
+    recorded where GRUB's environment says so, whether the chip refused it or gave no answer: the next one may end the same way."""
     began, stays = starts_until_it_stays(v, 4, 900)
     if v.r.check(stays and len(began) == 1, f"{what}: the first start ends well; starts began after {began} s"):
         v.r.say(v.out("cat /proc/cmdline; sudo grub2-editenv - list; sudo tgos mode status"))
         v.r.check("next_entry=" not in v.out("sudo grub2-editenv - list | grep -v '^next_entry=$'"), f"{what}: nothing is chosen for the next start anymore")
         if "tgos.mode=general" in v.out("cat /proc/cmdline"):
-            v.r.check(("didn't record the last start in Protected Gaming Mode" in v.out("sudo tgos mode status")) == refused, f"{what}: `tgos mode status` says why this is General mode only where the chip refused")
+            noted = v.out("sudo grub2-editenv - list | sed -n s/^tgos_start_measured=//p")
+            v.r.check(noted in ("refused", "silent", "failed") and "didn't record the last start in Protected Gaming Mode" in v.out("sudo tgos mode status"), f"{what}: `tgos mode status` says why this is General mode ({noted})")
             v.console_from = v.console_length()
             v.ssh("sudo systemctl reboot", 60)
             then()
@@ -5755,7 +5756,7 @@ def a_security_chip_that_stops_answering(v: Edge):
     v.off()
     v.console_from = v.console_length()
     v.start(wait=False)
-    protected_again(v, "after a chip that failed", refused=True)
+    protected_again(v, "after a chip that failed")
 
 
 def refused(v: Edge, what: str, then: str) -> None:
@@ -6749,7 +6750,9 @@ def an_old_boot_menu_and_the_2011_certificates(v: Edge):
 def a_grub_that_the_list_does_not_know(v: Edge):
     """A PC that had an old Bazzite before TGOS: its boot menu is the old kind, bootupd stops at it, and a GRUB stays that TGOS's list does not have. No start meets the requirements then.
     The command of the advice, copied from what the PC says itself, renews both in one go, and the next start meets them."""
+    v.r.say(v.out(EFI_MOUNTED))
     an_older_grub(v, GRUB_OF_FEDORA_43)
+    v.r.check(v.out(f"sudo sha256sum {GRUB_OF_FEDORA_43[1]}").startswith(GRUB_OF_FEDORA_43[2]), "it is Fedora 43's GRUB, as Fedora published it")
     menu_of_an_old_installation(v)
     boot_loader(v, "before")
     for n in (1, 2):
@@ -10667,6 +10670,7 @@ def another_person_at_the_screen(v: Edge):
 
 def ends_early(v: Edge, times: int) -> None:
     """TIMES starts in a row lose the power a few seconds after GRUB has begun them, long before the login. The one after them is under way when this returns."""
+    v.console_from = v.console_length()
     v.ssh("sync; sudo systemctl reboot --no-block", 30)
     for _ in range(times):
         for _ in range(900):
@@ -10693,7 +10697,7 @@ def four_bad_starts_after_a_lost_boot_memory(v: Edge):
     v.runs("older", "after the way back")
     v.r.check(bool(was := v.out(left)), f"GRUB's memory names the version that does not start: {was}")
     v.r.say(v.out(f"{WRITABLE.format('/boot')}; sudo dd if=/dev/zero of=$(sudo readlink -f /boot/grub2/grubenv) bs=1024 count=1 conv=fsync status=none; sync; {AS_BEFORE.format('/boot')}; sudo grub2-editenv - list"))
-    v.r.check(not v.out(left), "the memory file is damaged")
+    v.r.check(not v.out(left).startswith("tgos_left="), "the memory file is damaged")
     for n in (1, 2):
         v.restart()
         v.runs("older", f"start {n} after that")
@@ -10760,6 +10764,7 @@ def a_setting_that_keeps_the_desktop_away(v: Edge):
         v.picture(re.sub("[^a-z]+", "-", when))
         v.r.check(there == comes, f"{when} the desktop {'comes' if comes else 'does not come'}")
     opens_by_itself(v, "tgos")
+    v.out(f"printf 'tgos:{PASSWORD}\n' | sudo chpasswd")
     v.restart()
     desktop(True, "before all this")
     v.out("mkdir -p ~/.config/plasma-workspace/env; printf 'while :; do sleep 1; done\n' >~/.config/plasma-workspace/env/lab.sh; echo mine >~/lab-diary; sync")
@@ -10770,10 +10775,7 @@ def a_setting_that_keeps_the_desktop_away(v: Edge):
     v.restart()
     v.runs("older", "after going back")
     desktop(False, "in the version before")
-    v.type("\rtgos\r")
-    time.sleep(5)
-    v.type(f"{PASSWORD}\r")
-    time.sleep(10)
+    v.r.check(at_the_text_login(v, "tgos", PASSWORD), "the person logs in at the text login")
     v.type(f"{aside}\r")
     time.sleep(3)
     v.r.say("the text login:\n" + v.console(12))
@@ -10838,6 +10840,36 @@ def a_damaged_update_store(v: Edge):
     v.verdict()
 
 
+@case("KI-715", 30)
+def a_damaged_update_store_and_a_watchdog(v: Edge):
+    """The same damage on a PC with a watchdog, as most have: greenboot's own check of the watchdog asks rpm-ostree for the date of the last update, gets no answer, and takes the start for a failed one. Up to
+    0.1.10 the PC restarts then until its count ends, and goes to the version before. It has to start once and stay."""
+    v.r.check(v.ssh("sudo wdctl")[0] == 0, "the PC has a watchdog")
+    v.update("good")
+    v.restart()
+    v.runs("good", "the update")
+    runs = "basename $(sudo readlink -f /sysroot$(grep -o 'ostree=[^ ]*' /proc/cmdline | cut -d= -f2)) | cut -c1-12"          # rpm-ostree can't say it soon
+    was, good = v.out(BOOT_ID), v.answer(runs)
+    loses_its_record(v, 1)
+    v.ssh("sudo systemctl reboot", 60)
+    seen, since = [], time.time()
+    for _ in range(int(240 * SLOWER)):                       # until one start has lasted for five minutes, and greenboot is through with it
+        wait(5)
+        code, said = v.ssh(f"{BOOT_ID}; {runs}; cut -d. -f1 /proc/uptime; systemctl is-active greenboot-healthcheck.service", 15)
+        start, version, up, check, *_ = (*said.split("\n"), "", "", "", "")
+        if code == 255 or start in ("", was) or not up.isdigit():
+            continue
+        if start not in [x[0] for x in seen]:
+            seen.append((start, "the update" if version == good else "the version before"))
+            v.r.say(f"after {time.time() - since:.0f} s: a start of {seen[-1][1]}")
+        if int(up) > 300 and check != "activating":
+            break
+    v.r.say(v.out("sudo journalctl --no-pager -o short-iso --no-hostname -u greenboot-healthcheck.service --since -40min | cut -c1-300 | tail -n 60; sudo grub2-editenv - list; sudo ostree admin status"))
+    v.r.check([x[1] for x in seen] == ["the update"], f"the PC starts once, and stays in its version: {[x[1] for x in seen]}")
+    v.r.check(not store_answers(v), "rpm-ostree gives no answer in it")
+    v.r.check(v.yes("systemctl is-active -q greenboot-success.target"), "greenboot takes it for a good start")
+
+
 ALL_LABELED = "/etc/passwd passwd_file_t\n/etc/shadow shadow_t\n/etc/group passwd_file_t\n/etc/gshadow shadow_t"
 
 
@@ -10851,10 +10883,13 @@ def selinux(v: Edge, word: str) -> None:
 
 def at_the_text_login(v: Edge, who: str, password: str) -> bool:
     """WHO logs in with PASSWORD at the login on the serial console, as at a text login of the PC (Ctrl+Alt+F3)."""
-    v.type(f"\r{who}\r")
-    time.sleep(5)
-    v.type(f"{password}\r")
-    time.sleep(10)
+    for keys, then in (("\r", "login:"), (f"{who}\r", "Password:"), (f"{password}\r", rf"{re.escape(who)}@|incorrect")):          # what is typed before the question is there is lost
+        v.console_from = v.console_length()
+        v.type(keys)
+        for _ in range(90):
+            if re.search(then, v.console(200, repeats=True)):
+                break
+            time.sleep(1)
     said = v.console(12)
     v.r.say(f"the text login of {who}:\n{said}")
     return f"{who}@" in said and "incorrect" not in said
@@ -10922,7 +10957,7 @@ def selinux_off_a_new_password_and_on_again(v: Edge):
     v.r.check("user_home_t" in files and "samba_share_t" in files and not re.search("selinux-was-off|home-without-labels", files),
               f"and people's files have their labels, also the one that a person set on purpose, and no note is left:\n{files}")
     v.restart()
-    v.r.check(not v.out("journalctl -b -o cat -u tgos-labels.service | grep label"), "the next start has nothing to do")
+    v.r.check(not v.out("journalctl -b -o cat -t tgos-labels | grep label"), "the next start has nothing to do")
     v.verdict()
 
 

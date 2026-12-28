@@ -576,6 +576,7 @@ def test_the_scripts_run_no_other_program_from_outside_the_shell():
                 continue
             m = re.search(r"<<-?'?([A-Z]+)'?$", s)
             heredoc = m[1] if m else None
+            s = re.sub(r"^[a-z*?|-]+\)\s*", "", s)               # the label of a `case`: what stands after it is looked at
             if not s or s.startswith(("#", "((")) or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", s):
                 continue
             word = re.split(r"[\s;|&()]", s.lstrip("!({ "), maxsplit=1)[0]
