@@ -227,7 +227,7 @@ def test_off_and_on_again(pc):
 
 
 @pytest.mark.parametrize("lines, what", [
-    ('PROTON_FSR4_UPGRADE="/home/a/.local/share/amd/fsr/4.1.2/amdxcffx64.dll"\nPROTON_FSR4_MODEL=fp8\n', "/home/a/.local/share/amd/fsr/4.1.2/amdxcffx64.dll"),
+    ('PROTON_FSR4_UPGRADE="/games/amd/fsr/4.1.2/amdxcffx64.dll"\nPROTON_FSR4_MODEL=fp8\n', "/games/amd/fsr/4.1.2/amdxcffx64.dll"),
     ('PROTON_FSR4_UPGRADE="4.0.0"\n', "4.0.0"), ("PROTON_FSR4_UPGRADE=1\n", "1"), ("PROTON_FSR4_UPGRADE=0\n", "0")])
 def test_what_somebody_chose_before_the_update_stays(pc, lines, what):
     devices(pc.devices, RX_9070_XT)
