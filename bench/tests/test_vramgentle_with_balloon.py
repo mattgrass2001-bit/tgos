@@ -153,7 +153,7 @@ for unit in units:
         if folder.exists():
             t.remove(root, folder)
     elif not t.stop_unit(root, unit):
-        code = 5                        # systemd does not know it any more; it goes on with the others
+        code = 5                        # systemd does not know it anymore; it goes on with the others
 sys.exit(code)
 """
 
@@ -170,7 +170,7 @@ if "--follow" in args:
     parent = os.getppid()
     with open(path) as f:
         f.seek(0, 2)
-        while os.getppid() == parent:   # the real one (255) ends when nobody reads its output any more
+        while os.getppid() == parent:   # the real one (255) ends when nobody reads its output anymore
             line = f.readline()
             if not line:
                 time.sleep(0.02)

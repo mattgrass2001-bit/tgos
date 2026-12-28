@@ -299,7 +299,7 @@ def load(name: str, code: bytes, hook: int) -> int:
     code_at, license_at, log = ctypes.create_string_buffer(code, len(code)), ctypes.create_string_buffer(LICENSE), ctypes.create_string_buffer(1 << 20)
 
     def attr(level: int, size: int, place: int) -> bytes:
-        """struct bpf_attr for BPF_PROG_LOAD: kind, instructions, their place, licence, log's level, size and place, kernel version, flags, name, network card, attach type, its own types (6), the hook."""
+        """struct bpf_attr for BPF_PROG_LOAD: kind, instructions, their place, license, log's level, size and place, kernel version, flags, name, network card, attach type, its own types (6), the hook."""
         return struct.pack("<IIQQIIQII16sIIIIQIIQII", PROG_TYPE_LSM, len(code) // 8, ctypes.addressof(code_at), ctypes.addressof(license_at), level, size, place, 0, 0,
                            f"tgos_{name}".encode(), 0, LSM_MAC, 0, 0, 0, 0, 0, 0, 0, hook)
     try:

@@ -288,7 +288,7 @@ def test_an_ext4_without_a_journal_says_in_another_way_that_it_is_open(pc):
 
 
 def test_an_ordinary_swap_leaves_nothing_out(pc):
-    """Without a hibernated Linux an ext4 that was not unmounted is a games drive after a power cut."""
+    """Without a hibernated Linux an ext4 that was not unmounted is a games drive after a power loss."""
     linux(pc, fstype="swap")
     assert pc.start() == {"sda1": "root", "sdb1": "home", "nvme0n1p1": "Games"}
 

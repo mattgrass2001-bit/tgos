@@ -24,7 +24,7 @@ Per docs/build-and-test.md "Changing the base": the entries are added with `--re
 change, on `dev`. `NEXT_VERSION` enters `release/tested-images.json` only at step 6 of the release run, committed in "Publishing a
 version" step 1. So between those two points:
 - every push to `dev` builds and publishes developer images whose verifier list accepts the new kernel with no K-6 completeness check
-  (these are labelled untested, and only opt-in PCs follow them, but the verifier code they carry accepts that kernel);
+  (these are labeled untested, and only opt-in PCs follow them, but the verifier code they carry accepts that kernel);
 - the gate first fires on the commit that adds `tested-images.json`, that is after the lab release run. A failure there forces
   fixtures to be made late, with the digests already published, and the pressure is to fix in the release commit. Step 1 also says to
   change nothing in `data/` after that commit, and fixtures are under `tests/`, so this is allowed, but it is not written down.

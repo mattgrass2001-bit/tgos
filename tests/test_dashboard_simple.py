@@ -213,7 +213,7 @@ def hides_nothing(m) -> S.SimpleView:
                 assert (S.NOTES[n["id"]][0] if n["id"] in S.NOTES else n["text"]) in told, n["id"]
     said = "\n".join(x.title + "\n" + x.said for x in v.attention)
     for n in m.notices:
-        assert n.kind in ("stale", "no_status") or n.text.replace("Refresh", f'"{S.AGAIN}"').removeprefix("The last check broke off: ") in said, n.text
+        assert n.kind in ("stale", "no_status") or n.kind.startswith("account ") and S.accounts.ADVICE[n.kind[8:]][0] in said or n.text.replace("Refresh", f'"{S.AGAIN}"').removeprefix("The last check broke off: ") in said, n.text
     # nobody is told which mode this was while the record that names it is not proven
     pm = by.get("PM-1")
     if pm is not None and pm.status == "unknown" and pm.evidence.get("mode") != "general":
@@ -598,7 +598,7 @@ def test_the_notes_about_the_hardware_and_about_checks_that_do_not_count(cases):
     text = everything(v)
     assert S.NOTES["DBX-OLD"][0] in text and "A new warning." in text and "only information" not in text
     assert v.notes[0].title == S.CHECKS["K-7", "fail"][0] and "technical text of K-9" in text                        # failures first; what has no plain words stands in its own
-    assert plain.TITLES["K-11"] not in text                                                                        # nothing about this PC (grey in the other view)
+    assert plain.TITLES["K-11"] not in text                                                                        # nothing about this PC (gray in the other view)
     assert v.look == "pass"                                                                                        # none of this changes the result
 
 
@@ -644,7 +644,7 @@ def test_what_did_not_work_is_told_in_plain_words_first(what):
     said = S.did_not_work(what, 1, "tgos-status.service failed (exit 1).")
     first, _, rest = said.partition("\n\n")
     assert first == S.DID_NOT_WORK[what] and "estart the PC" in first and rest == "In technical words: tgos-status.service failed (exit 1)." and not [w for w in JARGON if w in first]
-    assert S.did_not_work(what, "cancelled", "Authorization was cancelled.") == S.WHY_NOT["cancelled"]
+    assert S.did_not_work(what, "cancelled", "Authorization was canceled.") == S.WHY_NOT["cancelled"]
     for why in ("not here", "password", "blocked", "armed"):
         assert S.did_not_work(what, why, "polkit") == f"{S.WHY_NOT[why]}\n\nIn technical words: polkit" and not [w for w in JARGON if w in S.WHY_NOT[why]]
     for why in ("blocked", "armed"):                                # it may be writing firmware
@@ -676,12 +676,12 @@ ROOTS = "../../image/files/usr/libexec/tgos/"
 SAID_BY = {"dashboard/simple.py": None, "dashboard/plain.py": None, "dashboard/updates.py": None, "dashboard/notice.py": None, "whygame.py": None, "graphics.py": None, "games.py": None, "problems.py": None,
            "dashboard/app.py": ("build_simple_overview", "build_simple_games", "build_updates", "build_problems", "report_body", "on_copy", "did_not_open", "render_page", "on_game_notices", "on_back", "on_restart", "_restart", "on_view", "read_updates", "on_refresh", "_run_mode"),
            "dashboard/sources.py": ("read_library_in_time",), "dashboard/actions.py": ("_spawn_failed", "_pkexec_denied"),
-           ROOTS + "tgos-crash-report": ("REASONS", "OFF", "TITLES", "BITLOCKER", "OVERCLOCK", "SOFTWARE_HELP", "HELP", "THREE_KEYS", "FREEZE_HELP", "DRIVER", "lasted", "noted", "seen", "crash_report", "another_systems", "unclean_end"), ROOTS + "tgos-disk-health": ("judge", "messages"),
+           ROOTS + "tgos-crash-report": ("REASONS", "OFF", "TITLES", "BITLOCKER", "OVERCLOCK", "SOFTWARE_HELP", "HELP", "THREE_KEYS", "AROUND_IT", "FREEZE_HELP", "DRIVER", "lasted", "noted", "seen", "help_for", "crash_report", "another_systems", "unclean_end"), ROOTS + "tgos-disk-health": ("judge", "messages"),
            ROOTS + "tgos-failed-updates": ("back_now", "now_starts", "MEANWHILE")}
 
 
 def said_in(path: Path, only) -> list[tuple[int, str]]:
-    """The texts of a module, without its notes for programmers. Neighbouring literals are one text, so that "it " "is" is seen too."""
+    """The texts of a module, without its notes for programmers. Neighboring literals are one text, so that "it " "is" is seen too."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     parts = [tree] if only is None else [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name in only or isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) in only]
     assert only is None or len(parts) == len(only), path
@@ -737,7 +737,7 @@ def test_the_gap_of_the_boot_loader_is_told_without_ceremony(cases):
     """What it is, who could use it, what to do, and what to do when that did not help (KI-260)."""
     note, = [n.said for n in S.build(model(cases["met"])).notes if n.code == "SB-5"]
     assert ". Someone who already controls this PC" in note and "real gap" not in note, note
-    assert note.endswith("From January 22, 2027 on, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. "
+    assert note.endswith("As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. "
                          "If this note is still here after that, the Advanced view's details say what to check next."), note
 
 
@@ -860,13 +860,16 @@ def test_a_saved_report_is_read_in_plain_words(cases):
 
 def test_a_report_does_not_send_its_reader_to_the_window_that_is_open():
     """The same report is read in a terminal, where the name of the program is what somebody needs."""
-    for before, after in (("Open the TGOS Security Dashboard, or run: ujust tgos-status. It says what to do about this: Secure Boot is off.", "The Overview page says what to do about this: Secure Boot is off."),
-                          ("Open the TGOS Security Dashboard: it says what to do about each failed check.", "The Overview page says what to do about each failed check."),
-                          ("If it began with an update of TGOS, the Updates page of the TGOS Security Dashboard says whether this PC can go back.",
-                           "If it began with an update of TGOS, the Updates page says whether this PC can go back.")):
+    for before, after in (("Open TGOS Security, or run: ujust tgos-status. It says what to do about this: Secure Boot is off.", "The Overview page says what to do about this: Secure Boot is off."),
+                          ("Open TGOS Security: it says what to do about each failed check.", "The Overview page says what to do about each failed check."),
+                          ("If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.",
+                           "If it began with an update of TGOS, the Updates page says whether this PC can go back."),
+                          ("TGOS Security says what to do. To see it, open TGOS Security.", "The Overview page says what to do. To see it, open the Overview page."),
+                          ("The Updates page of the TGOS Security Dashboard says it. Open the TGOS Security Dashboard: it says more. The TGOS Security Dashboard says it.",      # a report of version 0.1.10
+                           "The Updates page says it. The Overview page says more. The Overview page says it.")):
         assert S.report_line(before) == (after, "")
-    theirs = [t for name in ("whygame.py", "graphics.py") for _n, t in said_in(REPO / "src/tgos" / name, None) if "Security Dashboard" in t]
-    assert theirs and not [t for t in theirs if re.search("Security Dashboard|ujust tgos-status", S.report_line(t)[0])]
+    theirs = [t for name in ("whygame.py", "graphics.py") for _n, t in said_in(REPO / "src/tgos" / name, None) if "TGOS Security" in t]
+    assert theirs and not [t for t in theirs if re.search("TGOS Security|ujust tgos-status", S.report_line(t)[0])]
 
 
 def test_an_advice_that_a_report_cut_into_two_lines_is_read_as_one(cases):
@@ -957,6 +960,8 @@ def examples() -> str:
     states = {name: model(MADE[name]) for name in CASES} | {"an old result": model(pc(), age=4000), "not checked yet": model(None, "none")}
     notes = pc() | {"secure_boot_certs": {"read": True, "notes": [{"id": i, "level": "warn", "text": "x"} for i in ("DBX-OLD", "KEK-2023")]}}
     states["the lists of Secure Boot are old"] = model(notes)
+    states["an administrator's account has no password"] = model(pc(), without_password="admin")
+    states["the account root has no password"] = model(pc(), without_password="root")
     return "\n".join(["# What the simple view says: examples\n\nMade by TGOS's real policy from states that were set up for the tests, not seen on a PC (UNIT). `tests/test_dashboard_simple.py` compares this "
                       "file with what the code writes, and says how to write it again.\n"] + [example({"met": "met, with the record of an old TGOS (0.1.8)"}.get(name, name), m) for name, m in states.items()])
 

@@ -170,7 +170,7 @@ def first_section(tmp: Path, cmdline: str, uefi: bool) -> SimpleNamespace:
     (tmp / "bin").mkdir()
     (tmp / "top").mkdir()
     asked = tmp / "asked"
-    for name, does in (("systemctl", f'echo "systemctl $*" >>{asked}'), ("sleep", f'echo "sleep $*" >>{asked}; exit 7')):      # it would wait for the restart for ever
+    for name, does in (("systemctl", f'echo "systemctl $*" >>{asked}'), ("sleep", f'echo "sleep $*" >>{asked}; exit 7')):      # it would wait for the restart forever
         (tmp / "bin" / name).write_text(f"#!/bin/sh\n{does}\n")
         (tmp / "bin" / name).chmod(0o755)
     person, terminal = pty.openpty()

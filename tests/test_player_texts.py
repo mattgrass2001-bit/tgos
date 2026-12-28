@@ -33,7 +33,7 @@ def said(path):
     return [(n.lineno, n.value) for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs]
 
 
-@pytest.mark.parametrize("path", [p for p in PROGRAMS if p.name != "whyprogram.py"], ids=lambda p: str(p.relative_to(REPO)))
+@pytest.mark.parametrize("path", PROGRAMS, ids=lambda p: str(p.relative_to(REPO)))
 def test_a_text_calls_the_terminal_what_the_start_menu_calls_it(path):
     """RL-13: "in Konsole" sent people to a name that TGOS's start menu doesn't show."""
     assert not [f"line {n}: {text!r}" for n, text in said(path) if "Konsole" in text]

@@ -5,7 +5,7 @@
 
 FAULT is one of
     dirty     only the mark that the card was pulled out while it was in use: no file is harmed
-    orphan    that mark, and room that belongs to no file any more, as it stays behind when a copy was cut off
+    orphan    that mark, and room that belongs to no file anymore, as it stays behind when a copy was cut off
     short     the chain of the last file's clusters ends too early, so the file is longer than what the card has of it
     growing   the last file was being written to when the card was pulled out: its entry has a quarter of the length, and the card has all of it
     start     the first of two copies of something is damaged: FAT32: of the table that says which cluster follows which; exFAT: of the boot sectors

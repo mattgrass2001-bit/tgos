@@ -6,7 +6,7 @@ title="Steam or Epic's launcher writes its log in a new way"
 rc=0
 news=$(python3 -I "$(dirname "${BASH_SOURCE[0]}")/launcher-news.py") || rc=$?
 echo "$news"
-(( rc < 2 )) && [[ "$news" == *"its log"* ]] || exit 1          # python also ends with 1 when the program itself is broken
+case $rc-$news in 0-*"reads its log"*|1-*"its log has changed"*) ;; *) exit 1 ;; esac          # python also ends with 1 when the program itself is broken
 issues=repos/$GITHUB_REPOSITORY/issues
 open=$(gh api "$issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" --jq "[.[] | select(.title == \"$title\") | .number] | first // empty")
 if (( rc == 0 )); then

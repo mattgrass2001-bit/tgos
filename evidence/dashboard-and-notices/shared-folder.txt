@@ -1,0 +1,18 @@
+Added user anna.
+--- ls
+note.txt
+
+.
+
+--- cat
+hello from the other PC
+--- write
+save
+--- the button's command
+exit 0
+uid=1000(anna) gid=1000(anna) groups=1000(anna)
+Make Me a Group Member
+You can fix this by making your user a member of that group, then restart the system.
+        text: i18nc("@label", "Restart the computer to apply changes.")
+            icon.name: "system-restart"
+            text: i18nc("@button restart the system", "Restart")

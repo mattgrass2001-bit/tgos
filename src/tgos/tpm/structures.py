@@ -1,8 +1,8 @@
-"""TPM 2.0 structure (un)marshalling needed by an independent attestation verifier.
+"""TPM 2.0 structure (un)marshaling needed by an independent attestation verifier.
 
 Implements, from the TPM 2.0 Library Specification Part 2 (Structures), exactly the subset a verifier needs:
 TPMS_ATTEST (quotes), TPMT_SIGNATURE, TPML_PCR_SELECTION, TPM2B_PUBLIC/TPMT_PUBLIC (RSA + ECC keys) and
-object Names. Everything is big-endian ("canonical") as marshalled by the TPM. No TPM access happens here.
+object Names. Everything is big-endian ("canonical") as marshaled by the TPM. No TPM access happens here.
 """
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ ECC_NIST_P521 = 0x0005
 ECC_CURVES = {ECC_NIST_P256: "secp256r1", ECC_NIST_P384: "secp384r1", ECC_NIST_P521: "secp521r1"}
 
 # Permanent hierarchy handles (TPM 2.0 Part 2, TPM_RH). The Name - and the Qualified Name - of a hierarchy is its
-# handle, marshalled as 4 big-endian bytes (Part 1, "Names" / "Qualified Name").
+# handle, marshaled as 4 big-endian bytes (Part 1, "Names" / "Qualified Name").
 TPM_RH_OWNER = 0x40000001
 TPM_RH_NULL = 0x40000007
 TPM_RH_ENDORSEMENT = 0x4000000B
@@ -226,7 +226,7 @@ class Attest:
 
 
 def parse_attest(data: bytes) -> Attest:
-    """Parse a marshalled TPMS_ATTEST (as output by tpm2_quote -m and tpm2_certify -o). Accepts a TPM2B_ATTEST wrapper too.
+    """Parse a marshaled TPMS_ATTEST (as output by tpm2_quote -m and tpm2_certify -o). Accepts a TPM2B_ATTEST wrapper too.
     The body is read for the two types that TGOS uses, a quote and TPM2_Certify's TPMS_CERTIFY_INFO."""
     data = bytes(data)
     if len(data) >= 6 and struct.unpack(">I", data[:4])[0] != TPM_GENERATED_VALUE:
@@ -301,7 +301,7 @@ class PublicArea:
     ecc_kdf: int = ALG_NULL
     ecc_x: bytes = b""
     ecc_y: bytes = b""
-    raw: bytes = b""  # marshalled TPMT_PUBLIC (input to the Name hash)
+    raw: bytes = b""  # marshaled TPMT_PUBLIC (input to the Name hash)
 
     def has(self, attr: int) -> bool:
         return bool(self.attributes & attr)
@@ -406,7 +406,7 @@ def parse_public(data: bytes, sized: bool | None = None) -> PublicArea:
 # RSA library made primes of the form k*M + (65537^a mod M), M a product of small primes, and the private key of such a
 # key can be computed from its public key. The modulus N then lies, mod each small prime p, in the subgroup that 65537
 # generates mod p. This is the moduli test of the authors' detector (github.com/crocs-muni/roca, roca/detect.py,
-# has_fingerprint_moduli; MIT licence) with its 38 primes from 3 to 167. Another generator's modulus passes all 38 by
+# has_fingerprint_moduli; MIT license) with its 38 primes from 3 to 167. Another generator's modulus passes all 38 by
 # chance with a probability of about 2^-27.8. One definition for the verifier (EK and AK, D-118) and `tgos status` (D-048).
 ROCA_PRIMES = (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103,
                107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167)

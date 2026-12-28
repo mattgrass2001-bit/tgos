@@ -1,4 +1,4 @@
-"""A damaged card with FAT or exFAT is not "repaired" by itself any more, which deleted files (KI-513, D-443): tgos-card-check with the real programs that look, on made-up cards (lab/damaged_cards.py)."""
+"""A damaged card with FAT or exFAT is not "repaired" by itself anymore, which deleted files (KI-513, D-443): tgos-card-check with the real programs that look, on made-up cards (lab/damaged_cards.py)."""
 import hashlib
 import importlib.util
 import os

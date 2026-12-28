@@ -41,7 +41,7 @@ no warning comes; on an empty disk it is 31 and 43 GiB. A disk sold as "64 GB" l
 - "Use All Space" can still be chosen in text mode, and it erases the disk without another question.
 - A disk with a file system and no partition table counts as full. Text mode says "No usable disks selected." for it. "Use All Space" takes it, by the source. In the graphical installer nothing changes there.
 - `inst.rescue` still works on a PC that started the old way. The stick's BIOS menu no longer offers "Rescue"; the UEFI menu does.
-- An Enter that is held down for more than two seconds after the words are there still restarts the PC from the stick's BIOS menu. In the installer the two seconds begin only when no key comes any more.
+- An Enter that is held down for more than two seconds after the words are there still restarts the PC from the stick's BIOS menu. In the installer the two seconds begin only when no key comes anymore.
 - The unattended ISO of the lab has none of this.
 
 ## Seen

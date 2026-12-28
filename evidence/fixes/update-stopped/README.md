@@ -66,7 +66,7 @@ The case that stops the walk itself, restarts, loads an update before the walk h
 ### How to read the outputs
 
 - `FAILED` is what we expect in the three outputs "before". Each check says what should be so, and there it is not.
-- Each round names the way, the seconds and then the moment that was hit; a restart has the moment in quotes. `switch`: the kernel was in the middle of the seal. `written`: the file had just been written, and nobody had asked. In the older outputs the moment of a restart is in brackets, behind the words
+- Each round names the way, the seconds and then the moment that was hit; a restart has the moment in quotes. `switch`: the kernel was in the middle of the seal. `written`: the file had just been written, and nobody had asked. In the older outputs the moment of a restart is in parentheses, behind the words
   "when the big file had just been written": there `(switch)` counts and not the words.
 - The saved file holds the number of its restart. `gone`, `No such file or directory` or the number of an earlier restart ("restart 3 ... kept-2") mean that it was lost.
 - "TGOS's own program was stopped in the middle of the big file" says nothing in the outputs "before" and in the one with 0.8 GB. The file had its seal already there, or the program was stopped at another one.
@@ -74,7 +74,7 @@ The case that stops the walk itself, restarts, loads an update before the walk h
 
 ### What differs between the runs
 
-The last run of the table has the change as it is merged. The one with 62 MB has the same program and units, without what `dev` had got since that morning. In the one with 63 MB the new unit had another limit (`TimeoutStopSec=5` instead of 2), and the test did not know `rpm-ostree`. In the one with 0.8 GB the setting was still written by lines in `uupd.service` and `uupd-manual.service` instead of the unit, and the program found the version of an image in another way.
+The last run of the table has the change as it is merged. The one with 62 MB has the same program and units, without what `dev` had gotten since that morning. In the one with 63 MB the new unit had another limit (`TimeoutStopSec=5` instead of 2), and the test did not know `rpm-ostree`. In the one with 0.8 GB the setting was still written by lines in `uupd.service` and `uupd-manual.service` instead of the unit, and the program found the version of an image in another way.
 
 Two more runs with little room had a fault in the test. `uupd.service` counts as "inactive" while it waits for the new unit, and the test took that for an update that had ended, so it stopped nothing. Their 40 stops of `bootc upgrade` and 18 restarts did count, and none did harm ([one](https://github.com/mattgrass2001-bit/tgos/actions/runs/51374378807),
 [two](https://github.com/mattgrass2001-bit/tgos/actions/runs/51379528348)).

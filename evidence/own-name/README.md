@@ -1,6 +1,6 @@
 # Bazzite's name in TGOS (E-835 to E-838)
 
-TGOS is built on [Bazzite](https://bazzite.gg), and up to 0.1.10 most of the system called itself Bazzite: the welcome window, the greeting in a terminal, the page About this System, the shop, the updater. A player who had installed TGOS read "Welcome to Bazzite",
+TGOS is built on [Bazzite](https://bazzite.gg), and up to 0.1.10 most of the system called itself Bazzite: the welcome window, the greeting in a terminal, the page About this System, the app store, the updater. A player who had installed TGOS read "Welcome to Bazzite",
 and was sent to Bazzite's chat for help with a system that Bazzite's people do not know.
 
 The rule, [D-420](../../docs/decisions.md#d-420): what the system says about itself says TGOS. Bazzite's name stays wherever leaving it out would make its work look like ours, and wherever a program goes by it.
@@ -30,7 +30,7 @@ before it was touched. `image/build/own-name.py` now does the changes in each bu
 | `fastfetch`, `sysin` | "bazzite:stable", "bazzite version" | "TGOS 0.1.10", "tgos version" |
 | System Updater, the page Announcements | The news of Bazzite, with versions that TGOS does not have | The release notes of TGOS ([picture](screens/updater-news.png)) |
 | System Updater, the page about the system | "The operating system for the next generation of gamers", home page "Unknown" | "A gaming system built on Bazzite", TGOS's pages, both copyrights, and Bazzite's makers, each as "Maintainer of Bazzite" ([picture](screens/updater-about.png)) |
-| The shop (Bazaar) | "Bazzite recommends ..." in the warnings before JetBrains' programs, Visual Studio Code and VSCodium are installed, in nine languages, and in the one for Visual Studio Code a paragraph and a button about Bazzite DX, another system | "TGOS recommends ...". The button and its text are gone: following them would have replaced TGOS |
+| The app store (Bazaar) | "Bazzite recommends ..." in the warnings before JetBrains' programs, Visual Studio Code and VSCodium are installed, in nine languages, and in the one for Visual Studio Code a paragraph and a button about Bazzite DX, another system | "TGOS recommends ...". The button and its text are gone: following them would have replaced TGOS |
 | Notices and announcements | "Bazzite" as the sender, "Bazzite noticed that ..." | "TGOS" |
 | Two announcements about Bazzite's own past | "Fcitx5 has been removed from the Bazzite image", "Sunshine will soon be removed ..." | "Fcitx5 is not part of TGOS", in four languages. The other is taken out: no version of TGOS ever had Sunshine |
 | `ujust` and other commands | "send them to Bazzite Support", "Update Bazzite with ...", Bazzite's issues | whoever helps you, "Update TGOS with ...", TGOS's issues. `ujust changelogs` shows the notes of TGOS's newest version |
@@ -75,7 +75,7 @@ Logos, wallpapers and icons are not part of this: they belong to TGOS's new look
 - In GitHub's trial builds of both whole images (2026-12-24, commit `90548f20`): "109 texts changed" in the desktop image and "111 texts changed" in the NVIDIA one, each with "0 not found, 0 place(s) left without a reason".
 - KDE's About this System, Setup Portal and System Updater were opened from the changed files. System Updater got its news from a test server on the same computer: a feed in the form of GitHub's, made from the real release notes. GitHub's own feed was read later, on the virtual PC.
 - In a terminal: the greeting, `fastfetch`, `sysin`, `ujust --list`, `brh rollback`; and the name of the search in KDE's list (`krunner --list`).
-- The command inside `ujust changelogs`, against GitHub: it gave the notes of 0.1.10. Afterwards it got three repairs (RL-68, E-837, UNIT): the version's name stands above its notes, a version whose release says "withdrawn" is passed over, and an answer without notes, such as GitHub's "API rate limit exceeded", gives one sentence with the address. The recipe was run with `just`, `jq` and `glow` of the base, against GitHub and with five made-up answers.
+- The command inside `ujust changelogs`, against GitHub: it gave the notes of 0.1.10. Afterward it got three repairs (RL-68, E-837, UNIT): the version's name stands above its notes, a version whose release says "withdrawn" is passed over, and an answer without notes, such as GitHub's "API rate limit exceeded", gives one sentence with the address. The recipe was run with `just`, `jq` and `glow` of the base, against GitHub and with five made-up answers.
 - The makers of Bazzite on System Updater's page about the system are called "Maintainer of Bazzite" however many a new base names; before, one more or less left them all as "Maintainer" (RL-51, E-837, UNIT).
 - The unit tests.
 

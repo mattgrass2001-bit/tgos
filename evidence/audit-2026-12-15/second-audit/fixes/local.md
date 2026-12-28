@@ -11,7 +11,7 @@ which tests show it, and what is not shown.
   faulty code is in the tag `v0.1.7` (read, not run).
 - **Files changed:** `src/tgos/agent/agent.py`, `src/tgos/evidence.py`, `src/tgos/cli.py`,
   `src/tgos/status/collectors.py`, new `src/tgos/attestconf.py`; `lab/suite/physical.py`; three older tests
-  (see [Other changes in behaviour](#other-changes-in-behaviour)); documents (see [Documents changed](#documents-changed)).
+  (see [Other changes in behavior](#other-changes-in-behavior)); documents (see [Documents changed](#documents-changed)).
   New tests: `tests/test_audit2_local.py`. Not changed, on purpose: `src/tgos/dashboard/*` and `src/tgos/tpm/ekcert.py`
   (other work changes them).
 - **Numbers:** known issues KI-97 and KI-102 to KI-105, experiment E-151, decision D-070, from this work's block.
@@ -36,7 +36,7 @@ which tests show it, and what is not shown.
   ([output](local-proof-tests-on-new.txt)). The 3 are the three cases of
   `test_l5_the_attestation_run_and_tgos_status_pin_different_keys`. They fail with `AttributeError`, because
   `agent._config()` now returns the parsed settings (`attestconf.AttestationConf`), not a dictionary; the test calls
-  `.get("VERIFIER_PUBLIC_KEY")` on it. The behaviour they check is fixed: the adapted copy in the suite reads
+  `.get("VERIFIER_PUBLIC_KEY")` on it. The behavior they check is fixed: the adapted copy in the suite reads
   `agent._config().verifier_public_key` and passes for the same three lines and a fourth, and
   `test_l5_tgos_status_pins_the_key_the_service_pins` checks the same through `tgos status`'s own code.
 - **Planted faults:** 24 changes, each undoing or weakening one part of a fix, in a copy of `src/`: 24 of 24 make the new
@@ -138,7 +138,7 @@ nested 900 deep, gigabytes.
   indent=2)` piece by piece and stops as soon as it would pass the limit.
 - `agent.py:395-397`: an answer is read with `read(MAX_ANSWER + 1)` and refused if it is longer. `agent.py:401-403`: a
   refusal is read up to 64 KiB, and its `error` text is cut. `agent.py:482-483`: the text of a refused session is cut.
-- `agent.py:513-519`: the result, with the agent's annotations, is serialised with `_bounded_json`; over 4 MiB it is
+- `agent.py:513-519`: the result, with the agent's annotations, is serialized with `_bounded_json`; over 4 MiB it is
   refused and nothing is saved, also with `save=False` (then nothing over 4 MiB is printed by `tgos attest --json`).
 - `src/tgos/cli.py:49-60`: `_load_last_attestation` reads at most 4 MiB + 1 byte and reports a larger file as
   "last attestation unreadable (larger than 4194304 bytes)".
@@ -153,7 +153,7 @@ so the snapshot's copy is at most 1.5 times 4 MiB, below the dashboard's 16 MiB.
 documented ([protocol §7b](../../../../docs/attestation-protocol.md#7b-result-authentication-on-the-attester), E-033).
 With a key pinned nothing else is saved; without one no result is ever authenticated, so a saved one replaces nothing
 that counted. `tgos status` shows it as UNAUTHENTICATED and the dashboard ignores it. With the size bound, saving it costs
-at most 4 MiB, so the behaviour, its readers and its documents stay as they are.
+at most 4 MiB, so the behavior, its readers and its documents stay as they are.
 
 **Tests.** `test_l2_the_agent_buffers_an_answer_of_any_size_before_any_check` (80 MiB),
 `test_l2_without_a_pinned_key_a_20_mib_self_signed_answer_is_saved_and_read_back_by_tgos_status`,
@@ -242,7 +242,7 @@ parser's, and every problem it reports reported too), `test_l5_unknown_keys_and_
 **What is not shown.** The dashboard still uses its own parser until it switches (below). No real `/etc/tgos` file, no
 real service run.
 
-## Other changes in behaviour
+## Other changes in behavior
 
 - `http://localhost...` without the allowance is refused (write `127.0.0.1` or `[::1]`).
   `tests/test_protocol_hardening.py::test_plain_http_to_a_non_loopback_verifier_is_refused_unless_allowed` expected it to
@@ -295,7 +295,7 @@ and [their result](../review/local/mutants.txt) (15 of 19 caught), and the test 
 | RL-3 (test gap): nothing checked that an end the kernel does not list is refused | `test_rl3_an_end_the_kernel_does_not_list_is_refused`. The L-2 test of `MAX_ERROR_BODY` compares with `64 * 1024`, not with the constant. The reviewer's two other survivors: `test_l4_exit_0_with_no_output_is_no_answer_either` catches "exit 0 with no output is none"; "localhost refusal case-sensitive" is equivalent (`urlsplit().hostname` is already lower case) and is left out of the run |
 
 - **Tests:** 87 in `tests/test_audit2_local.py`; on the code before round 2, 10 of the new ones fail (the RL-1 and RL-2 ones;
-  RL-3 and the others are tests of existing behaviour).
+  RL-3 and the others are tests of existing behavior).
 - **Planted faults:** [21 of 21 caught](local-mutants-round2.txt) ([script](local_mutants_round2.py): the reviewer's list, the
   equivalent one removed, three added for RL-1 and RL-2). The fault `if uid is None: return None` was missed before.
 - **Not changed, still open:** `src/tgos/dashboard/sources.py` must switch to `attestconf` (it still has its own parser),

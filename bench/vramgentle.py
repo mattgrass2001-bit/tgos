@@ -415,7 +415,7 @@ def trouble(pc: Pc, scope: Path, row: dict | None, app: int | None, app_start: i
     if not covers(pc, low := pc.low(pc.app)):
         return f"dmem.low of app.slice is {low} and no longer the whole card, so the balloon could push the programs in it off the card", grown
     if not pc.low_is(slice_folder(pc), pc.capacity):
-        return f"dmem.low of {SLICE} is {pc.low(slice_folder(pc))} and not the whole card any more", grown
+        return f"dmem.low of {SLICE} is {pc.low(slice_folder(pc))} and not the whole card anymore", grown
     if (more := split(pc, scope)) is None:
         return f"{NOT_COUNTED} (dmem.current of {SLICE} or of the balloon's scope cannot be read)", squeezed
     if more > SPLIT:
@@ -738,7 +738,7 @@ class Watch:
                 else:
                     self.signed(name)
         still = now - max(self.last_picture or 0.0, self.since)
-        if self.balloon is not None and self.row is not None:                 # only while the balloon is on the card: afterwards the turn's numbers say whether pictures came again
+        if self.balloon is not None and self.row is not None:                 # only while the balloon is on the card: afterward the turn's numbers say whether pictures came again
             if still > ALARM_STILL:
                 self.alarmed(f"no new picture for {ALARM_STILL:g} s")
             elif still > SIGN_STILL and self.sign is None:
@@ -989,7 +989,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
                 sample(marks["balloon"][1], csv)                          # once more, so that nothing that happened since the last sample is missed
                 watch.look(time.monotonic())                              # and since the last look
                 if first_sign is None and watch.sign:                     # no pass wrote it down: only this look saw it, or the pass that saw it left the loop for an alarm
-                                                                          # or a request to stop. The balloon is ended now, so nobody is signalled and no command is started
+                                                                          # or a request to stop. The balloon is ended now, so nobody is signaled and no command is started
                     first_sign, sign_at_end = sign_seen(), True
                 watch.balloon = None                                      # from here on its end is this program's doing
                 end_balloon(kids["balloon"])
@@ -1005,7 +1005,7 @@ def turn(pc: Pc, n: int, mode: str, arm: str, folder: Path, o: argparse.Namespac
         all_of(lambda: end_balloon(kids["balloon"]), lambda: end_window(kids["window"]), lambda: pc.set_low(pc.session, before) if low_set else None,
                lambda: stop_slice(pc) if slice_started else None, lambda: follower.stop() if follower else None)
 
-    # ---- the turn's numbers; nothing of the test runs any more
+    # ---- the turn's numbers; nothing of the test runs anymore
     slice_gone = not slice_folder(pc).exists()
     end = time.monotonic()
     try:

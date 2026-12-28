@@ -51,7 +51,7 @@ script either way.
 ## What this does not do
 
 - **A hibernation into a swap file is not seen**, and neither is one into an encrypted swap: no partition has the mark then. We looked at one more sign, an ext4 that says `needs_recovery` and was last mounted at `/` or `/home`. It
-  is not reliable ([marks.txt](marks.txt)): a power cut leaves exactly the same marks as a sleep, and the kernel writes the new place only once a file is opened. It would take drives away after a power cut, and those are much more common.
+  is not reliable ([marks.txt](marks.txt)): a power loss leaves exactly the same marks as a sleep, and the kernel writes the new place only once a file is opened. It would take drives away after a power loss, and those are much more common.
 - An ext4 that the other Linux froze for its sleep says nothing ([marks.txt](marks.txt)). Kernels can do that since 2025 (`/sys/power/freeze_filesystems`); it is off unless somebody switches it on. Such a drive is mounted.
 - Drives in `/etc/fstab` are the player's own choice, and are mounted as before.
 - The script's own limits stay: no XFS, NTFS or exFAT, nothing without a partition table.

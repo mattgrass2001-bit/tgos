@@ -8,7 +8,7 @@ states. All eleven were handled before the merge:
 |---|---|---|
 | F1 | The records that the decisions cite did not exist yet | this folder, and E-450 to E-452 |
 | F2 | ostree leaves its mark also for errors after the boot menu was written; then "could not install the last update" was told while the update ran | nothing is told for ostree's clearing-up errors, nor when another version runs than at the last healthy start |
-| F3 | On a system in another language the C library's "no space" is not English, so a full `/boot` was not recognised | the words are taken from the C library in the system's language |
+| F3 | On a system in another language the C library's "no space" is not English, so a full `/boot` was not recognized | the words are taken from the C library in the system's language |
 | F4 | `/boot` was blamed when the disk was full, and also when it is no partition of its own | the one with less room is named; a `/boot` on the disk is the disk |
 | F5 | "is full" stayed after room was made, and stood beside "0.1.9 is loaded" | "was full", and with an update loaded again: "The next restart tries it with what is loaded now." |
 | F6 | "Updates try it again every day" is false with the daily update off, and for a package installed by hand | the notice says both |

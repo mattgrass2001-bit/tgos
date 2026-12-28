@@ -28,7 +28,7 @@ PARTS = f"""        {PROGRAM} part "${{mount_point}}" || true
 OPENS = '    if ! setpriv --clear-groups --reuid "${DECK_UID}" --regid "${DECK_GID}" test -w "${mount_point}"; then\n        chmod 777 "${mount_point}" || true\n'
 OPENS_FREE = OPENS.replace("    if ! ", f"""    # TGOS (D-443): but only on a card that is empty or has Steam's games. On the card of another system each account could then rename its folders
     if {PROGRAM} free "${{mount_point}}" && ! """)
-# Below the mount point nothing may be named any more, but by TGOS's program. The mount point itself, and the file of GNOME's indexer on another edition, are the only exceptions.
+# Below the mount point nothing may be named anymore, but by TGOS's program. The mount point itself, and the file of GNOME's indexer on another edition, are the only exceptions.
 BELOW = re.compile(r'\$\{?mount_point\}?"?/|\$\{?DECK_HOME')
 NOT_HERE = 'touch "${mount_point}/.trackerignore"'
 

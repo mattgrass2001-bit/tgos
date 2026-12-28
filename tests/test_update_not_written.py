@@ -69,7 +69,7 @@ def test_a_full_partition_that_keeps_the_update_out_is_told_at_the_login(desk, r
     assert n.title == "TGOS couldn't install the last update" and n.page == "updates"
     assert "Updates try it again every day" not in n.body                      # not with the daily update off, and not a change made by hand
     assert n.body.startswith(f"This PC still runs 0.1.8. The update couldn't be saved at the last shutdown: {why}. " + (
-        "Delete a game that you don't play" if why == "the disk was full" else "The help page on the Updates page of the TGOS Security Dashboard says what to do."))
+        "Delete a game that you don't play" if why == "the disk was full" else "The help page on the Updates page of TGOS Security says what to do."))
 
 
 def test_a_boot_folder_on_the_disk_is_no_partition(desk, room):  # noqa: F811

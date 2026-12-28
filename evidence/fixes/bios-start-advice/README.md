@@ -5,7 +5,7 @@
 ## What was wrong
 
 A PC with CSM (Legacy) on can start TGOS's stick, and Bazzite's, the old BIOS way. The system that is installed then has no EFI partition. It never starts by UEFI, and Secure Boot exists only there. `tgos status` said "Enable Secure Boot in firmware
-setup" and "check that the PC starts in UEFI mode" all the same. Whoever does that has a TGOS that would not start any more. That was read, not run. `switch-from-bazzite.py` gave the same advice and switched.
+setup" and "check that the PC starts in UEFI mode" all the same. Whoever does that has a TGOS that would not start anymore. That was read, not run. `switch-from-bazzite.py` gave the same advice and switched.
 
 Read in Anaconda 45.30-1 ([platform.txt](platform.txt)):
 
@@ -19,7 +19,7 @@ A Windows that was installed the old way does not start while CSM is off. There 
 - **On a disk of its own,** Microsoft's `mbr2gpt` converts it ([Microsoft's page](https://learn.microsoft.com/windows/deployment/mbr-to-gpt)). In a running Windows it needs the option `/allowFullOS`, BitLocker has to be suspended first,
   and the conversion cannot be undone. So saving the files stands before it, and the text points to Microsoft's page.
 - **On the same disk as TGOS** it cannot be converted. The installation puts GRUB in the place of Windows' start code, and GRUB's menu has no entry for Windows: seen with the base's own `bootupd` on a file with an MBR
-  ([shared-disk.txt](shared-disk.txt), made with [tools/shared-disk.sh](tools/shared-disk.sh)). So nothing starts that Windows any more, and the tool runs in Windows. `mbr2gpt` also refuses a disk with partitions of a kind that Windows does not know, with an extended partition or with more than three
+  ([shared-disk.txt](shared-disk.txt), made with [tools/shared-disk.sh](tools/shared-disk.sh)). So nothing starts that Windows anymore, and the tool runs in Windows. `mbr2gpt` also refuses a disk with partitions of a kind that Windows does not know, with an extended partition or with more than three
   primary ones (Microsoft's page). A person there has to put Windows' start code back and take TGOS off that disk first. A wrong step can cost that Windows, so the text says to change nothing and to ask first.
 
 ## What was done
@@ -62,4 +62,4 @@ A second review tried to break the first form of this change. What it found, and
 - **"Convert it with mbr2gpt" was not enough to do it.** Held. The texts name Microsoft's page, and in the dashboard it is a link. The command itself is not on the screen: its options and BitLocker need a page, not a sentence.
 - **The tests did not see SB-3 left out of the list, a warning that gets the advice, or a link to a section that the guide does not have.** Held. Each has a test now. This page had claimed the first.
 - **The whole text stood four times in the output of `tgos status`** on a PC whose BIOS keeps a record of its start. Held. Now only SB-1 has it.
-- **"Had a PC that did not start any more" sounded as if somebody had seen it.** Held, corrected above.
+- **"Had a PC that did not start anymore" sounded as if somebody had seen it.** Held, corrected above.

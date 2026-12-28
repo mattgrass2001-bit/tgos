@@ -25,7 +25,7 @@ CSI = re.compile(r"\x1b\[([0-9;?<>=:]*)([ -/]*)([@-~])")
 
 
 def render(text, rows=ROWS, cols=COLS):
-    """The screen after `text`: a list of `rows` strings. Handles what full-screen programs use; colours and modes are ignored."""
+    """The screen after `text`: a list of `rows` strings. Handles what full-screen programs use; colors and modes are ignored."""
     screen = [[" "] * cols for _ in range(rows)]
     r = c = 0
     saved = (0, 0)

@@ -397,7 +397,7 @@ def test_a_record_may_name_only_where_the_flaw_ends():
 
 
 def test_a_version_that_is_repaired_in_one_file_only_does_not_count():
-    """A record can name several products; the flaw is repaired where none of them says "affected" any more."""
+    """A record can name several products; the flaw is repaired where none of them says "affected" anymore."""
     both = record("7.1", "7.3.10", "7.4")
     both["containers"]["cna"]["affected"] += record("7.1", "7.3.11", "7.4")["containers"]["cna"]["affected"]
     assert tool.first_repair(both, (7, 3, 9), DAYS) == (7, 4)

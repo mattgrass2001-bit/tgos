@@ -41,7 +41,7 @@ the E-177 record) handles the case itself: `BootState::UnfinalizedUpdate`, when 
   `crates/lib/src/status.rs`, `get_status`); on rpm-ostree, the first entry that is not a loaded update is the running one. While
   greenboot counts failed starts (`boot_counter` is set) it leaves the trigger, because greenboot goes back at the end of the count only
   while the trigger is set. A read-only `/boot` (the last `/boot` line of `/proc/mounts`, as greenboot 0.16.7 reads it) is made writable
-  with greenboot's own commands and read-only again afterwards. Anything it cannot tell leaves the trigger as it is; a failing command is
+  with greenboot's own commands and read-only again afterward. Anything it cannot tell leaves the trigger as it is; a failing command is
   logged, and greenboot then does what it did before. It says that it cleared the trigger only after the write.
 - The same program: `reply()` flushes the echoed answer, and `back` flushes before it starts pkexec, so that a log shows the answer right
   after the question (E-170's lab run, case 1, [analysis](../updates-back/lab-run-analysis.md#case-1-a-product-defect-severity-low)).

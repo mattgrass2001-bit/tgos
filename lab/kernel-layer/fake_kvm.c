@@ -74,7 +74,7 @@ int main(int argc, char **argv)
 	on[0] = writes(TEXT + 0xffe, "cc", 0, 0); apart = 2 * PAGE; on[1] = writes(TEXT + 0xfff, "1f440000", 0, 0); apart = 0; on[2] = writes(TEXT + 0xfff, "fcf1ffff", 0, 0) && writes(TEXT + 0xffe, "e9", 0, 0);
 	printf("the second page lies elsewhere: %d %d %d\n", on[0], on[1], on[2]);
 	memcpy(was, code, sizeof was);
-	printf("backwards: %d\n", writes(TEXT + 0x100, "cc", 0, 0x400));
+	printf("backward: %d\n", writes(TEXT + 0x100, "cc", 0, 0x400));
 	printf("eleven bytes: %d\n", writes(TEXT + 0x200, "f30f1efab892100000c3cc", 0, 0));
 	printf("no place: %d\n", writes(TEXT + 0x300, "cc", 0, 0));
 	printf("all at once: %d\n", writes(TEXT + 0x100, "6690", 0, 0));

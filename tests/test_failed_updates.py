@@ -223,7 +223,7 @@ def fu(tmp_path, monkeypatch):
     clock = {"now": 1000.0}                                 # the waits at shutdown take no real time
     monkeypatch.setattr(m, "time", type("T", (), {"monotonic": staticmethod(lambda: clock["now"]),
                                                   "sleep": staticmethod(lambda s: clock.__setitem__("now", clock["now"] + s)),
-                                                  "time": staticmethod(time.time), "strftime": staticmethod(time.strftime),
+                                                  "time": staticmethod(time.time), "localtime": staticmethod(time.localtime), "strftime": staticmethod(time.strftime),
                                                   "gmtime": staticmethod(time.gmtime)}))
     m.clock = clock
     return m
@@ -480,7 +480,7 @@ def started(fu, deps, journal=NORMAL):
 def test_the_first_start_of_a_newer_version_is_told_once(desk):
     old, new = dep(v("0.1.8"), GOOD), dep(v("0.1.9"), BAD)
     assert started(desk, [dep(v("0.1.8"), GOOD, booted=True)]) == ("none", "", "0.1.8")
-    assert noted(desk) == {"format": "tgos-last-start/1", "digest": GOOD, "version": v("0.1.8")}
+    assert noted(desk) == {"format": "tgos-last-start/1", "digest": GOOD, "version": v("0.1.8"), "entry": desk.entry_of(old)}
     assert desk.last_file() == desk.STATE.parent / "last-start.json" and stat.S_IMODE(desk.last_file().stat().st_mode) == 0o644
     assert started(desk, [new | {"booted": True}, old]) == ("updated", "0.1.8", "0.1.9")
     assert started(desk, [new | {"booted": True}, old]) == ("none", "", "0.1.9")          # its second start
@@ -1512,7 +1512,7 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
                         "trouble": "The last update didn't run, because this PC wasn't fully online. To try now, run `ujust update` in Terminal."}
     from tgos.dashboard import notice
     n = notice.update_notice_for(said[28])
-    assert (n.title, n.body, n.page) == ("The daily update hasn't worked for 4 weeks", "This PC still runs 0.1.9. " + said[14]["trouble"], "updates")
+    assert (n.title, n.body, n.page) == ("The daily update hasn't worked for 4 weeks", "This PC still runs 0.1.9. " + said[14]["trouble"].replace("`", '"'), "updates")
 
 
 @pytest.mark.parametrize("said, result, why, step", [
@@ -1595,7 +1595,7 @@ def test_a_server_that_goes_on_naming_an_old_version_is_told_after_two_weeks(des
     from tgos.dashboard import notice
     n = notice.update_notice_for(notes[35])
     assert (n.title, n.body) == ("The daily update hasn't worked for 2 weeks", "This PC still runs 0.1.9. A newer version of TGOS is out, but the update server didn't offer it at the last update. "
-                                 "The help page on the Updates page of the TGOS Security Dashboard says how to load it.")
+                                 "The help page on the Updates page of TGOS Security says how to load it.")
     days.shows = {**TIMER_ON, "uupd.service": RAN}
     assert desk.main(["x", "status", "--json"]) == 0
     seen = json.loads(capsys.readouterr().out)
@@ -1730,6 +1730,7 @@ def test_a_pc_that_was_off_or_had_a_wrong_clock_begins_anew(desk, days):
 def test_a_new_version_ends_the_row_and_other_news_of_the_start_go_first(desk, days):
     days.live(14, OFFLINE)
     days.deps = [dep(v("0.1.10"), NEXT, booted=True), dep(v("0.1.9"), GOOD)]
+    desk.note_file().unlink()                                                                   # a new start: /run is empty
     assert kinds(days.live(1, OFFLINE)) == ["updated"] and not desk.tries_file().exists()
     assert set(kinds(days.live(14, OFFLINE))) == {"none"}
     days.journal = BACK
@@ -1811,10 +1812,10 @@ def test_a_start_that_did_not_pass_its_checks_is_told_and_counts_as_none_that_di
     from tgos.dashboard.actions import CommandResult
     n = notice.update_notice_for(told(desk))
     assert (n.title, n.page) == ("This start of TGOS didn't pass its checks", "updates") and n.body == (
-        f"You can use this PC, but one of the checks at its start failed. Restart it once. If this comes again, run `ujust update` in Terminal and restart the PC: a newer version can repair it.{name}")
+        f"You can use this PC, but one of the checks at its start failed. Restart it once. If this comes again, run \"ujust update\" in Terminal and restart the PC: a newer version can repair it.{name}")
     assert desk.main(["x", "status", "--json"]) == 0
     seen = updates.view(CommandResult([], 0, capsys.readouterr().out, ""))
-    assert seen.news() == ["This start didn't pass its checks. " + n.body]
+    assert seen.news() == ["This start didn't pass its checks. " + n.body.replace('"', "`")]
     assert desk.main(["x", "status"]) == 0 and seen.check in capsys.readouterr().out.splitlines()
     desk.main(["x", "record"])                                                               # a healthy start says nothing of it
     assert desk.checked_now() and desk.in_note("trouble", "check_failed") == ""
@@ -2094,10 +2095,10 @@ def test_what_the_update_replaced_is_named_also_when_the_first_removal_failed(fu
     fu.main(["x", "before", "uupd"])
     pc.update(BAD, "0.1.9")
     pc.held = 10 ** 6
-    assert fu.main(["x", "after", "uupd"]) == 1 and not [m for _, m in fu.logged if "is not loaded any more either" in m]
+    assert fu.main(["x", "after", "uupd"]) == 1 and not [m for _, m in fu.logged if "is not loaded anymore either" in m]
     pc.held = 0
     daily_update(fu, pc, BAD, "0.1.9")
-    assert pc.next_start() == GOOD and [m for _, m in fu.logged if "0.1.8" in m and "package cowsay" in m and "is not loaded any more either" in m]
+    assert pc.next_start() == GOOD and [m for _, m in fu.logged if "0.1.8" in m and "package cowsay" in m and "is not loaded anymore either" in m]
 
 
 @pytest.mark.parametrize("when", ["before", "during"])
@@ -2263,7 +2264,7 @@ def test_a_change_loaded_by_hand_that_the_update_replaced_is_named(fu):
     said = [msg for _, msg in fu.logged]
     assert any("It was removed again" in m for m in said)
     assert [p for p, m in fu.logged if m.startswith("what was loaded for the next start before this update, 0.1.8 (")
-            and "with package foo, is not loaded any more" in m and "It was a change of the running version, made by hand" in m
+            and "with package foo, is not loaded anymore" in m and "It was a change of the running version, made by hand" in m
             and "sudo rpm-ostree install NAME" in m] == [4], said                    # a warning (review of E-172, F-9)
 
 
@@ -2549,7 +2550,7 @@ def test_if_another_version_is_loaded_before_the_lock_it_is_unlocked_and_said(fu
 
 @pytest.mark.parametrize("state", ["deactivating", "activating", "reloading", ""])
 def test_a_service_that_is_not_surely_ended_is_not_passed_over(fu, monkeypatch, state):
-    """Review of E-173, L5: only "inactive" and "failed" mean that rpm-ostree's service cannot load anything any more."""
+    """Review of E-173, L5: only "inactive" and "failed" mean that rpm-ostree's service cannot load anything anymore."""
     pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     fu.main(["x", "record"])
     real = pc.ask
@@ -2597,7 +2598,7 @@ def test_a_lock_command_that_cannot_be_run_is_said_and_noted(fu, monkeypatch):
 
 
 def test_a_loaded_version_that_is_gone_after_the_lock_counts_as_kept_out(fu, monkeypatch):
-    """If nothing is loaded any more when bootc is asked again, nothing listed starts."""
+    """If nothing is loaded anymore when bootc is asked again, nothing listed starts."""
     pc = on(fu, PC([dep("0.1.8", GOOD, booted=True), dep("0.1.9", BAD)], journal=BACK))
     fu.main(["x", "record"])
     real = pc.run
@@ -2659,7 +2660,7 @@ def test_at_a_shutdown_on_the_bootc_path_a_listed_version_loaded_before_stays(fu
 
 def test_at_a_shutdown_on_the_bootc_path_a_person_s_skip_holds(fu, monkeypatch):
     """Review S-4 of E-170 needed a note because the version could start once more; on the bootc path the lock now keeps it out at the
-    shutdown. greenboot's rollback at the next start (KI-116) is not modelled: this stand-in has no greenboot step."""
+    shutdown. greenboot's rollback at the next start (KI-116) is not modeled: this stand-in has no greenboot step."""
     pc = on(fu, PC([dep(v("0.1.9"), BAD, booted=True), dep(v("0.1.8"), GOOD)]))
     ask(fu, monkeypatch, "y")
     fu.main(["x", "back"])
@@ -3151,7 +3152,7 @@ def test_a_set_default_that_does_not_take_is_not_called_done(fu, monkeypatch, ca
     assert ("couldn't change the order of the boot menu (error: No space left on device)" in out) is (ostree == "fails") and "Done" not in out and not fu.STATE.exists(), out
     assert ("couldn't be made the next start" in out) is (ostree != "fails"), out
     assert ("The next start runs the loaded 45.20261207-tgos.0.1.9" if staged else "The next start runs 45.20261207-tgos.0.1.9") in out, out
-    assert ("isn't loaded any more" in out) is ("Run it again." in out) is (ostree == "does nothing"), out            # not beside "runs the loaded ..."
+    assert ("isn't loaded anymore" in out) is ("Run it again." in out) is (ostree == "does nothing"), out            # not beside "runs the loaded ..."
 
 
 @pytest.mark.parametrize("other", [{"checksum": "d" * 64}, {"serial": 1}], ids=["a package", "a kernel parameter"])

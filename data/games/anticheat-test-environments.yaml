@@ -2,7 +2,7 @@
 # Rendered into docs/game-compatibility-matrix.md by bench/gen_game_matrix.py. No account was created for TGOS
 # (project rule); items that need one are marked pending.
 intro: >-
-  What anti-cheat vendors and platform owners officially offer for testing anti-cheat behaviour on Linux, and what
+  What anti-cheat vendors and platform owners officially offer for testing anti-cheat behavior on Linux, and what
   access each needs. "Pending" means the environment exists but needs a developer, publisher or paid relationship
   that TGOS does not have; no account was created.
 environments:

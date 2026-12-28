@@ -66,4 +66,4 @@ blanking. None was found by reading, but only `xrandr`'s way of computing and Wi
 2. Two questions to expect. Why not reduced blanking? The answer is above and in the commit message. And what about
    `xwayland-drm-lease.c`, which has the same 32-bit multiplication? Those are the real timings of a leased display, such as a VR
    headset, so blanking must not be left out there. The patch does not touch them.
-3. The patch is under xserver's licence (MIT), not under this repository's Apache-2.0.
+3. The patch is under xserver's license (MIT), not under this repository's Apache-2.0.

@@ -45,7 +45,7 @@ and [the requirements matrix](requirements-matrix.md)):
 |---|---|---|
 | **Technical incompatibility (TI)** | A Windows-only code path (e.g. a kernel-mode anti-cheat driver, the Windows NCrypt/TBS attestation APIs). | Partially: provide the Linux-native equivalent (eBPF LSM + systemd service; TPM quote + EK/AK). The *vendor* must port or accept it. |
 | **Platform security deficiency (PSD)** | A security property Windows has on-by-default that a stock Linux desktop does not *measure* or *enforce* (explicit lockdown, kexec disabled, IOMMU translating, measured command line). | **Yes** — this is TGOS's core work: configure it, and make it provable through measured boot. |
-| **Publisher authorization (PA)** | A decision only the publisher/anti-cheat vendor can make: recognising a distro signing key, accepting Linux-native evidence instead of Windows SIPA events, accepting the absence of an HVCI equivalent. | **No.** TGOS can only make the machine easy to verify and apply for listing. |
+| **Publisher authorization (PA)** | A decision only the publisher/anti-cheat vendor can make: recognizing a distro signing key, accepting Linux-native evidence instead of Windows SIPA events, accepting the absence of an HVCI equivalent. | **No.** TGOS can only make the machine easy to verify and apply for listing. |
 
 TGOS targets PSD in full, provides the Linux-native building blocks for TI, and is explicit that PA is out of
 its hands. A machine whose verdict is `met` (§9) is *configured and measured* to meet Epic's published
@@ -56,7 +56,7 @@ requirements; it is **not** "EAC-approved" — Epic's service makes its own deci
 
 - Never circumvent, patch out, deceive or disable anti-cheat; never fabricate attestation; never hide
   virtualization from software.
-- Virtual-hardware results (OVMF firmware, swtpm vTPM) are labelled **VIRTUAL**. A vTPM proves the software
+- Virtual-hardware results (OVMF firmware, swtpm vTPM) are labeled **VIRTUAL**. A vTPM proves the software
   path works; it does **not** establish physical platform trust ([research/R4 §F10](../research/R4-tpm-measured-boot.md)).
 - No new signing keys in the protected boot path: reuse upstream, already-listed distribution signing
   infrastructure (decision **D-002**). TGOS's own keys for update images (since 0.1.6, §7) are not in that path.
@@ -281,7 +281,7 @@ flowchart TB
 | **Secure Boot certificates** — which of Microsoft's 2011 and 2023 certificates are in the firmware's KEK and db, counted by their exact bytes, and what a missing 2023 certificate means; and whether dbx holds the revocations of Microsoft's signed updates, by Microsoft's list (optional ones apart), and which Microsoft certificates it revokes; shown the same way, never part of the verdict. Microsoft's list itself counts in K-1: a PCR 2 or PCR 4 measurement on it fails the boot path ([D-078](decisions.md#d-078)) | [status/sbcerts.py](../src/tgos/status/sbcerts.py), [status/dbxlist.py](../src/tgos/status/dbxlist.py) | UNIT only (E-105, E-106, E-155, [D-080](decisions.md#d-080), [D-081](decisions.md#d-081)) |
 | **Attestation agent** — gathers TPM-signed evidence (tpm2-tools) | [agent/agent.py](../src/tgos/agent/agent.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
 | **Development verifier** — independent, pure-Python appraiser | [verifier/service.py](../src/tgos/verifier/service.py) | **[VERIFIED, virtual]** E-011/E-014, E-052, E-054 |
-| **TPM core** — quote, MakeCredential, EK-cert, structures; for 0.9 the key proof ([tpm/keyproof.py](../src/tgos/tpm/keyproof.py), [D-365](decisions.md#d-365), UNIT) | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |
+| **TPM core** — quote, MakeCredential, EK-cert, structures; for 0.9 the key proof [D-365](decisions.md#d-365), UNIT, and one physical TPM, E-848) | [tpm/*.py](../src/tgos/tpm/) | **[VERIFIED]** E-008/E-009 |
 | **Event-log core** — TCG crypto-agile parse, replay, data↔digest binding; IMA list and seal; since 0.1.9 systemd's PCR 11 records (`systemd_log.py`, UNIT) | [eventlog/*.py](../src/tgos/eventlog/) | **[VERIFIED]** E-006/E-008, E-023 |
 | **CLI** — `tgos status`, `attest`, `verifier`, `verify-result`, `mode`, `bootentries` | [cli.py](../src/tgos/cli.py) | **[VERIFIED, virtual]** (E-028, E-052, E-054) |
 | **`session`** (for the version after 0.1.10) — a proof that is tied to one player's connection: `tgos session` answers the questions of a game's anti-cheat on the PC, `PlayerSessions` is the judge's part for a game server ([D-350](decisions.md#d-350), [one-pc-one-player.md](one-pc-one-player.md)) | [session.py](../src/tgos/session.py), [examples/player-session](../examples/player-session/README.md) | UNIT (E-680), VIRTUAL (E-681) |
@@ -293,6 +293,7 @@ flowchart TB
 | **`bootentries` / `mode`** — General-entry generator, mode switch | [mode.py](../src/tgos/mode.py), [bootentries.py](../src/tgos/bootentries.py) | **[VERIFIED, virtual]** on the TGOS image (E-028, E-051, E-052, E-054) |
 | **Protected-mode runtime units** — IOMMU domain-type lock, measured-sysctl re-apply, MOK hygiene check | `image/files/usr/libexec/tgos/*` | **[VERIFIED, virtual]** (E-022, E-028, E-029, E-052, E-054) |
 | **TGOS's initramfs module** (since 0.1.9) — deployment pin and PCR 11 word, IOMMU lock, the guard of the memory (D-345, on `dev`), SATA health read, restart on a panic or crash | `image/files/usr/lib/dracut/modules.d/99tgos-pin/`, `image/build/build-initramfs.sh` | **[IMPLEMENTED]**: UNIT; what a lab VM showed of the pin is in [D-115](decisions.md#d-115); [D-129](decisions.md#d-129) and [D-130](decisions.md#d-130) are **[UNTESTED]** in a VM |
+| **The picture of the start** (on `dev`): a Plymouth theme of settings and pictures, the font of its words, and the question as text when Plymouth crashes | `packaging/look/draw/boot.py`, `packaging/look/files/usr/lib/dracut/modules.d/46tgos-look/` | **[IMPLEMENTED]**: what was seen is in [D-525](decisions.md#d-525) |
 
 On one physical PC the collectors, the agent, the verifier and the runtime units worked too **[VERIFIED, physical]** (E-064, §9).
 
@@ -464,13 +465,13 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   this rule ([log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)), and the rule is in force after the update from 0.1.6,
   on a VM whose `policy.json` the lab had changed ([12 facts](../evidence/M5/0.1.7/judged-update.txt),
   [log](../evidence/M5/0.1.7/update-0.1.6-to-0.1.7.txt)). At the real address the rule has since accepted GitHub's signature
-  on an installed system, and refused a signature that matches no key of the PC (for the try, the PC's two public keys were
+  on an installed system, and refused a signature that matches no key of the PC (for this test, the PC's two public keys were
   replaced by another key) **[VERIFIED, virtual]** (E-056, [log](../evidence/M5/0.1.6/github-update.txt); on 0.1.7 again:
   E-059, [log](../evidence/M5/0.1.7/github-update.txt)). Not shown at the real address: that an unsigned image is refused.
   The lab shows that only with a rule of the same kind for its own registry and key (`lab/release-test.sh`, "Tested on
   0.1.7" below).
 - **Publication** **[IMPLEMENTED]** — `.github/workflows/image.yml` rebuilds the image on GitHub, must reach exactly the
-  digest that passed the lab's release test (`release/tested-images.json`), and only then signs it; moving `stable`, forwards
+  digest that passed the lab's release test (`release/tested-images.json`), and only then signs it; moving `stable`, forward
   or back, is a separate, manual step. The build is reproducible: the lab's rebuild with other file times gave the same image
   id ([check](../evidence/M4/0.1.7/desktop/reproducibility.txt)), and GitHub's builds for the tag `v0.1.7` gave the digests
   in `release/tested-images.json` (below). The ISOs are not reproducible. The scripts that sign and move `stable` ran in the
@@ -490,7 +491,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   by HTTPS only, because 0.1.5 does not know the keys) and loaded the tested 0.1.6 (`sha256:6f0df29a…`) from GitHub; after
   the restart it runs 0.1.6, follows `stable` with the rule in force, and `tgos status` says `met_on_virtual_tpm`. In the
   VM, the commands of `lab/github-update-test.sh` ran over ssh as root, not in the desktop. In the desktop, `hold`, its end
-  and the updater app's "Start update" were used by hand afterwards, in the VM installed from the delivered ISO of 0.1.6
+  and the updater app's "Start update" were used by hand afterward, in the VM installed from the delivered ISO of 0.1.6
   ("bootc / ostree" above, [record](../evidence/M5/0.1.6/by-hand-public/README.md)). 0.1.7 was published the same way, the
   same day. GitHub's first run for the tag `v0.1.7` (48595610499) built both images identical to the tested digests but
   uploaded them to the developer address, because of a fault in the workflow's expression for that address; its sign job
@@ -521,7 +522,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   [record](../evidence/M5/0.1.5/by-hand/README.md)). The 0.1.6 ISO is built the same way
   ([artifacts](../evidence/M4/0.1.6/iso/artifacts.txt), [finishing step](../evidence/M4/0.1.6/iso/iso-interactive-finish.txt))
   and was installed by hand as well, on a VM with an empty disk for TGOS and one with the partitions Windows 11 makes: neither
-  disk was ticked, the one not chosen was unchanged bit by bit after the installation and again after the first start,
+  disk was selected, the one not chosen was unchanged bit by bit after the installation and again after the first start,
   `sudo tgos status` said `met_on_virtual_tpm`, the update source is `ghcr.io/mattgrass2001-bit/tgos:stable`, and the installed
   image has the digest that GitHub signed **[VERIFIED, virtual]** (E-055, [record](../evidence/M5/0.1.6/by-hand/README.md)).
   The 0.1.7 ISO is built the same way ([artifacts](../evidence/M4/0.1.7/iso/artifacts.txt),
@@ -540,7 +541,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   ([D-114](decisions.md#d-114), [image/README.md](../image/README.md#installation-media)).
   The lab installed the unattended variant of 0.1.7 without a person, in German and with the real MokManager step:
   `met_on_virtual_tpm` locally and remotely **[VERIFIED, virtual]** (E-057,
-  [judgement](../evidence/M5/0.1.7/iso/judged-install.txt), [log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)). Both
+  [judgment](../evidence/M5/0.1.7/iso/judged-install.txt), [log](../evidence/M5/0.1.7/iso/tgos-iso-install.txt)). Both
   hands-on sessions (0.1.5 and 0.1.6) were automated input with mouse and keyboard, no human tester.
 - **Tested on 0.1.7** **[VERIFIED, virtual]** (E-057, [summary](../evidence/M5/0.1.7/summary.txt)), with the lab's own
   registry and key: signed update from 0.1.6, rollback and roll-forward, each boot attested `met_on_virtual_tpm`
@@ -548,7 +549,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   ([6 facts](../evidence/M5/0.1.7/judged-negative.txt)); and leaving TGOS with `bootc switch` to stock Bazzite, which removes
   the protected parameters, the TGOS software and the General entries, and coming back with `bootc rollback`, which restores
   them ([10 facts](../evidence/M5/0.1.7/judged-leave.txt)). An update from GitHub's registry is not part of this; it was
-  tested on its own afterwards ("Publication" above).
+  tested on its own afterward ("Publication" above).
 - **Limits that stay in 0.1.7** — the first change of a PC from 0.1.5 to the project's address is protected by HTTPS only,
   because 0.1.5 does not know the keys. An older signed version is accepted, up to 0.1.10; the version after it removes one that an
   update brings ([D-304](decisions.md#d-304)). A PC with local rpm-ostree changes gets an older version only within the same Bazzite base: it is updated by
@@ -583,7 +584,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   [D-112](decisions.md#d-112), UNIT; seen in a lab VM, E-204, VIRTUAL, [record](../evidence/fixes/count-starts/vm-e204/README.md)).
   Also since 0.1.9, the running version's next starts are counted from the moment when greenboot's check has passed
   ([D-135](decisions.md#d-135), [D-176](decisions.md#d-176), UNIT): `tgos-count-after-check.service` starts the count, and
-  `tgos-failed-updates unfinalized` settles it at every start before greenboot's check, so that a power cut at any moment of the way
+  `tgos-failed-updates unfinalized` settles it at every start before greenboot's check, so that a power loss at any moment of the way
   back does not bring the broken version back. A kernel panic restarts the PC until the start's check has passed
   ([D-130](decisions.md#d-130), VIRTUAL), and after it without being counted ([D-250](decisions.md#d-250), for the version after 0.1.10). Since 0.1.8 (E-087,
   [D-036](decisions.md#d-036)) `tgos-failed-updates` remembers a version that greenboot took back, so that the daily update does not

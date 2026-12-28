@@ -323,6 +323,9 @@ def listed_boot_files(log: str) -> bool:
         re.search(r"^\d+ entries in /usr/lib/tgos/data/reference/boot-files\.json; 0 problems$", log[step:], re.M))
 
 
+WINDOWS_WORK = "windows: the image's own KWin opens, moves and closes them as designed"          # = the last line of packaging/look/try-windows.py (a test holds them equal)
+
+
 def judge_build(d: Path, repro: bool, release: bool = False) -> Judge:
     j = Judge()
 
@@ -354,6 +357,11 @@ def judge_build(d: Path, repro: bool, release: bool = False) -> Judge:
     j.check("bootupd's records name the image's shim and GRUB (D-230)", bool(versions), ", ".join(f"{k} {v}" for k, v in versions.items()) or str(d / "bootupd-record.txt"))
     programs = [ln for ln in read("root-programs.txt").splitlines() if "root-programs" in ln]
     j.check("every program with root's rights was read (D-231)", len(programs) == 1 and bool(_ALL_READ.fullmatch(programs[0])), (programs or ["root-programs.txt says nothing"])[0][:160])
+    # A frame that does not fit the base's KWin ends the desktop with its first window. lab/image-build.sh stops then; but its try needs the machine's /dev/udmabuf, which GitHub's machines
+    # have, and an image in which nobody has opened a window is given to nobody, developer builds too.
+    if (Path(__file__).resolve().parents[1] / "packaging/look/try-windows.py").exists():
+        said = (read("windows.txt").strip().splitlines() or ["windows.txt says nothing"])[-1]
+        j.check("windows were opened in the image itself (D-505)", said == WINDOWS_WORK, said[:160])
     if repro:
         r = read("reproducibility.txt")
         j.check("bit-identical rebuild", "RESULT: identical image id" in r, (r.strip().splitlines() or ["missing"])[-1][:100])

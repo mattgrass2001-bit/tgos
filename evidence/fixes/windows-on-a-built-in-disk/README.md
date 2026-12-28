@@ -33,8 +33,8 @@ For an SD card or a USB disk with ext4, btrfs or f2fs nothing changes. (For FAT 
 - A card or USB disk with NTFS that a sleeping Windows still uses can be read, and not written to, until Windows was shut down completely (Shift and "Shut down"). Before, a card without a sleeping Windows' own memory file on it could be written to,
   at the price of what Windows had not saved.
 - The same holds for one that was pulled out of a running Windows without "Eject". The driver's source (`libntfs-3g/volume.c`) says that Windows leaves the same mark in both cases, version 2.0 of the journal, "when access to the file system is
-  terminated abruptly by unplugging or power cut, so mounting is also rejected after such an event". The way out is to plug it into Windows once more and eject it there **[UNTESTED]**. If that Windows is gone for good, one `sudo ntfsfix` of the card by hand ends it (tried on a made-up volume).
-- A card with NTFS that is pulled out while TGOS writes many files to it may not open any more, because its two copies of the first entries can differ then. Before, `ntfsfix` made them equal at the next start. Nothing is lost, and since E-875 a notice says who can repair the card: Windows, or the app Disks.
+  terminated abruptly by unplugging or power loss, so mounting is also rejected after such an event". The way out is to plug it into Windows once more and eject it there **[UNTESTED]**. If that Windows is gone for good, one `sudo ntfsfix` of the card by hand ends it (tried on a made-up volume).
+- A card with NTFS that is pulled out while TGOS writes many files to it may not open anymore, because its two copies of the first entries can differ then. Before, `ntfsfix` made them equal at the next start. Nothing is lost, and since E-875 a notice says who can repair the card: Windows, or the app Disks.
 - A Steam library on a partition of its own on a built-in eMMC disk is missing after each start until the drive is opened in the file manager, because the base's service for built-in drives skips such disks.
 
 ## What this does not do
@@ -42,7 +42,7 @@ For an SD card or a USB disk with ext4, btrfs or f2fs nothing changes. (For FAT 
 - It does not repair what an earlier version did. `ntfsfix`'s manual says that it schedules a check by Windows for its next start.
 - A disk that is opened by hand in the file manager was not looked at here. KDE's file manager mounts through `udisks`, without `ntfsfix`.
 - `ujust` recipes and programs that a person starts to repair a disk are left as they are.
-- A SATA disk with the name `steamgames` that is not at USB (built in, at eSATA, or in a Thunderbolt case) and has NTFS, exFAT, FAT or f2fs is not mounted by this script any more. It opens with a click **[UNTESTED]**. With ext4 or btrfs it is mounted as before
+- A SATA disk with the name `steamgames` that is not at USB (built in, at eSATA, or in a Thunderbolt case) and has NTFS, exFAT, FAT or f2fs is not mounted by this script anymore. It opens with a click **[UNTESTED]**. With ext4 or btrfs it is mounted as before
   ([D-443](../damaged-cards/README.md)).
 - That service still mounts the named ext4 and btrfs partitions of built-in SSDs and hard disks at each start. It touches neither NTFS nor FAT.
 - A system that is installed on an SD card is still treated as a card. Its partitions that are mounted already are left alone (E-875).

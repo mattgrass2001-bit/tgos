@@ -44,7 +44,7 @@ TOKENS = re.compile(r""""(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|//[^\n]*|/\*.*?\
 READ_RULES = {
     "11-fedora-kde-policy.rules": "40c164d0b17dbaa8",                # the clock, for wheel
     "20-privileged-ruser.rules": "4a774233c83c9592",                 # Bazzite's script for the first login; its .policy file says yes already
-    "30-waydroid.rules": "70da89bf72263cb6",                         # Bazzite's scripts for Waydroid; the same
+    "30-waydroid.rules": "70da89bf72263cb6",                         # Bazzite's scripts for Waydroid, for wheel. It is read before TGOS's rule, which asks the other accounts away from the screen
     "50-default.rules": "23cb5c705c374509",                         # the administrators are the group wheel
     "empower.rules": "9d383b7ab714ec76",                             # everything, for the group `empower`, which has no member unless root adds one
     "org.a11y.brlapi.rules": "925c7ce2912ffca4",                     # Braille displays, for their group

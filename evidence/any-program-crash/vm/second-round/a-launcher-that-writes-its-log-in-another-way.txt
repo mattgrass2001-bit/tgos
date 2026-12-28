@@ -1,0 +1,113 @@
+a-launcher-that-writes-its-log-in-another-way: cases D-406. VIRTUAL. 2026-12-24 23:05:45Z, seed 1798152254, 0ef45282858d6d8ca06a4b35c0d0b8c6e4185458, as installed
+the PC runs sha256:9cf471addec81a3169873cab045e8a534d10d37791b2541308f1fbbc553c056b: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: game 480 crashes: ["TGOS: Steam's game 480 crashed after 22 seconds"]
+==> tgos why 480 <==
+Steam's game 480 crashed after 22 seconds
+=========================================
+2026-12-24 23:07
+
+Start it again. If it keeps crashing, check the game's files in Steam.
+
+What you can do
+---------------
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+
+Details
+-------
+  The system recorded the crash of "python3" (signal 11: the program used a wrong memory address).
+  It ran from 23:07:24 to 23:07:46.
+  Steam's own log doesn't have this start, so the times are from the system's records.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 23:06 on 2026-12-24.
++++ ok: `tgos why` says that the times are the system's, and what happened
++++ ok: game 730 ends without an error: no message
+==> tgos why 730 <==
+Counter-Strike 2 (Valve matchmaking) closed after 22 seconds without saying why
+===============================================================================
+2026-12-24 23:09
+
+It left no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
+
+What you can do
+---------------
+  If there's no message, check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+
+Details
+-------
+  It ran from 23:09:05 to 23:09:27.
+  Steam's own log doesn't have this start, so the times are from the system's records.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 23:06 on 2026-12-24.
++++ ok: `tgos why` says that the times are the system's, and what happened
++++ ok: game 570 crashes, and there is no log at all: ['TGOS: Dota 2 crashed after 20 seconds']
+==> tgos why 570 <==
+Dota 2 crashed after 20 seconds
+===============================
+2026-12-24 23:11
+
+Start it again. If it keeps crashing, check the game's files in Steam.
+
+What you can do
+---------------
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+
+Details
+-------
+  The system recorded the crash of "python3" (signal 11: the program used a wrong memory address).
+  It ran from 23:10:47 to 23:11:07.
+  Steam's own log doesn't have this start, so the times are from the system's records.
+  These are TGOS's own security checks of this PC, not the game's.
+  This is a virtual machine. The results describe the virtual machine, not a real PC, and anti-cheats may refuse virtual machines.
+  ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1). What to do: Virtual TPM or virtual machine: validates the software path only.
+  ✔ Passed: The start of the PC was recorded in the security chip (MB-1)
+  ✔ Passed: The record names every part that started the PC (MB-2)
+  ✔ Passed: Secure Boot is on (SB-1)
+  ✔ Passed: Only software signed with well-known keys started the PC (SB-2)
+  ✔ Passed: No unknown keys were added to Secure Boot (SB-3)
+  ✔ Passed: The system's kernel is signed with a well-known key (K-1)
+  ✔ Passed: Only signed drivers can be loaded (K-2)
+  ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
+  ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
+  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
+  ✔ Passed: No start option weakens the protection (K-6)
+  ✔ Passed: Protected Gaming Mode is in force (PM-2)
+  ✔ Passed: The system's start files are those of a published TGOS version (K-10)
+  Measured at 23:06 on 2026-12-24.
++++ ok: `tgos why` says that the times are the system's, and what happened
+
++++ ok: tgos status: exit 3
+RESULT: PASS (8 checks passed, 0 failed)

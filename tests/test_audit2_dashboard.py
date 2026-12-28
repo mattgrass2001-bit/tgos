@@ -262,7 +262,7 @@ def test_h1_the_outcome_of_the_trigger_is_explained():
     no = actions.interpret_refresh(CommandResult(st, 127, "", "Error executing command as another user: Not authorized\n\n"
                                                               "This incident has been reported.\n"))
     assert not no.ok and "active local session" in no.message and "Nothing was changed" in no.message
-    assert "cancelled" in actions.interpret_refresh(CommandResult(st, 126)).message
+    assert "canceled" in actions.interpret_refresh(CommandResult(st, 126)).message
     missing = actions.interpret_refresh(CommandResult(st, 5, "", "Failed to start tgos-status.service: Unit "
                                                                  "tgos-status.service not found.\n"))
     assert not missing.ok and "tgos-status.service is not installed" in missing.message
@@ -480,7 +480,7 @@ def test_h3_no_module_of_the_window_looks_pkexec_systemctl_or_tgos_up_in_path():
 def test_h3_the_answers_of_pkexec_at_its_absolute_path_are_still_recognised():
     argv = actions.mode_command(TGOS, "general", None)
     assert argv[0] == PKEXEC
-    assert "cancelled" in actions.interpret_mode("general", CommandResult(argv, 126)).message
+    assert "canceled" in actions.interpret_mode("general", CommandResult(argv, 126)).message
     spawn = actions.interpret_mode("general", CommandResult(argv, None, spawn_error="No such file or directory"))
     assert "pkexec (polkit) isn't available" in spawn.message and f"sudo {TGOS} mode general --reboot" in spawn.message
 

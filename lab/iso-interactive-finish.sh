@@ -5,7 +5,7 @@
 #
 # bootc-image-builder starts Anaconda with a kickstart file (inst.ks=). Anaconda takes that for an automatic installation, even if the file answers no question, and
 #   * PRESELECTS EVERY DISK of the PC (pyanaconda/modules/storage/disk_selection/selection.py: select_default_disks()). A person with a Windows disk and a spare disk gets both
-#     ticked, and "Delete all" in the next window then means both. Without a kickstart file Anaconda selects a disk only if there is just one;
+#     selected, and "Delete all" in the next window then means both. Without a kickstart file Anaconda selects a disk only if there is just one;
 #   * leaves the hardware clock on local time, also without Windows on the PC, and wants every page opened although its value is right.
 # So the same text goes to the place for an installer's defaults, /usr/share/anaconda/interactive-defaults.ks, and inst.ks= is removed from the boot menu. The file gets there through
 # images/product.img, which Anaconda's start program unpacks into the running installer. The files in image/installer/product go the same way, each to the place that it has there:

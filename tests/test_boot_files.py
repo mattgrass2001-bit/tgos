@@ -263,7 +263,7 @@ def test_a_kernel_file_that_is_not_the_published_one_fails():
 
 
 def test_labels_and_event_types_of_pcr9_do_not_count():
-    """Relabelling the genuine initrd measurement changes nothing; relabelling a foreign digest as the initrd passes
+    """Relabeling the genuine initrd measurement changes nothing; relabeling a foreign digest as the initrd passes
     nothing."""
     relabelled = redigest(raw(), INITRD_EV, INITRD_735, data=b"(hd0,gpt3)/boot/evil.img\x00", etype=0x80000001)
     assert k10(relabelled).status == PASS

@@ -1,0 +1,5 @@
+[Global]
+Name=TGOS Warnings
+Comment=The notices about lost data and danger: a failing disk, files that can't be saved, a crash of the PC
+IconName=org.tgos.Dashboard
+DesktopEntry=org.tgos.Warnings

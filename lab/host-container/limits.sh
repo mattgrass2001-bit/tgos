@@ -10,7 +10,7 @@ t "write to /sys" sh -c 'echo 1 > /sys/kernel/mm/ksm/run'
 t "KVM can be opened" python3 -c 'import fcntl,os; print("API", fcntl.ioctl(os.open("/dev/kvm", os.O_RDWR), 0xAE00))'
 f=/srv/tgos-lab/limit-test.img; truncate -s 64M $f; sgdisk -n 1:0:+20M -t 1:ef00 -n 2:0:0 $f >/dev/null; L=$(losetup -fP --show $f); sleep 0.6
 t "loop device $L with partitions" sh -c "ls $L ${L}p1 ${L}p2 | tr '\n' ' '; mkfs.vfat ${L}p1 >/dev/null && echo formatted"; losetup -d $L; rm -f $f; sleep 0.6
-t "partition nodes gone afterwards" sh -c "! ls ${L}p1 2>/dev/null"
+t "partition nodes gone afterward" sh -c "! ls ${L}p1 2>/dev/null"
 t "nested container" podman run --rm registry.fedoraproject.org/fedora:45 cat /etc/fedora-release
 t "nested container with a private devtmpfs opens the NVMe disk" podman run --rm --privileged registry.fedoraproject.org/fedora:45 sh -c 'mount -t devtmpfs d /mnt && head -c 1 /mnt/nvme0n1 >/dev/null'
 # With a container of its own running: if both use the same address range, the network of this container fails for a minute at a time (found on 2026-12-11).

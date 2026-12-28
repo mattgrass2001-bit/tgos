@@ -153,7 +153,7 @@ class Bench:
         return rec
 
     def ensure_mode(self, mode: str, fresh: bool = False, attempts: int = 2) -> dict | None:
-        """Boot into `mode` (unless already there and not `fresh`) and VERIFY the measured mode marker afterwards.
+        """Boot into `mode` (unless already there and not `fresh`) and VERIFY the measured mode marker afterward.
         A boot that comes up in another mode is retried once; if it still is wrong, WrongModeError is raised so the
         caller never files measurements under the wrong mode. Returns the boot record (None = no reboot needed)."""
         if not self.t.can_reboot:

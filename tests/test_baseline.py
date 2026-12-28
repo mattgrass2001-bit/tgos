@@ -309,7 +309,7 @@ def test_sb1_needs_the_platform_key_read_for_the_test_key_check(evidence, met):
 
 @pytest.mark.parametrize("ident", [1, None, ["MB-1"], {"x": 1}, True])
 def test_a_check_whose_id_is_not_text_is_not_a_check(ident):
-    """Review RB-9: an id of another type neither counts nor breaks the judgement."""
+    """Review RB-9: an id of another type neither counts nor breaks the judgment."""
     b = baseline_module()
     assert b.judge(meeting() + [dict(check("MB-1"), id=ident)])["state"] == "met"
     assert b.judge([dict(c, id=ident) if c["id"] == "MB-1" else c for c in meeting()])["missing"] == ["MB-1"]

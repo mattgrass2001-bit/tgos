@@ -9,7 +9,7 @@ nobody else's partitions it finds nothing to do, because TGOS's own file systems
 
 | Partition of the other Linux | What the start of TGOS did with it |
 |---|---|
-| The first swap partition | Switched it on. `swapon` writes a new mark into it, also when it holds a hibernated session. The other Linux then finds no session, starts anew, and what was not saved is lost, as after a power cut |
+| The first swap partition | Switched it on. `swapon` writes a new mark into it, also when it holds a hibernated session. The other Linux then finds no session, starts anew, and what was not saved is lost, as after a power loss |
 | Its home folders, if they have the type "Linux home" | Wanted to mount them at `/home`, when no line of `/etc/fstab` does. In this image `/home` is a link to `/var/home`, and systemd refuses to mount on a link. The mount is one that the start needs, so the start ends in emergency mode |
 | Its server data, if they have the type "Linux server data" | The same at `/srv` |
 
@@ -29,7 +29,7 @@ Together with [the change to the built-in drives](../built-in-drives/README.md):
 |---|---|---|
 | The base's program adds the swap with a hibernated session, the home and the server data partition | UNIT: the base's program in a chroot | [generator.txt](generator.txt) |
 | A start with the partitions of the types "Linux home" and "Linux server data" ends in an emergency: systemd refuses to mount at `/home` and `/srv` ("Mount path /home is not canonical (contains a symlink)", its words in a container, not kept as a log) | VIRTUAL: version 0.1.10 ends in emergency mode after 26 s | [0.1.10](whole-pc-0.1.10.txt) |
-| The build's step: the program is a link to `/dev/null` afterwards, and a base without the program stops the build | UNIT | `tests/test_nothing_by_partition_type.py` |
+| The build's step: the program is a link to `/dev/null` afterward, and a base without the program stops the build | UNIT | `tests/test_nothing_by_partition_type.py` |
 | In the whole image, the other Linux has its hibernated session after two starts of TGOS, no partition is taken by its type, TGOS starts beside the home folders and the server data in 41 s, and a swap that a person has written into `/etc/fstab` is used. With 0.1.10 the session is gone after the first start | VIRTUAL, with KVM. One check of the run with this version failed by itself: it took a warning of `sfdisk` ("Re-reading the partition table failed") for a part of the answer. The case reads only the answer now | [this version](whole-pc-this-version.txt), [0.1.10](whole-pc-0.1.10.txt), the case `another-linux-on-the-disk-of-tgos` of `lab/edge-cases.py` |
 
 ## Not shown

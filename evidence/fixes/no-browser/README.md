@@ -1,5 +1,8 @@
 # A link on a PC without a web browser (IN-06)
 
+**The repair on this page is not in version 0.9.** Before the release Firefox began to come by itself on a new PC, and until it is there a program of TGOS takes every link ([D-531](../../../docs/decisions.md#d-531), [record](../../everyday-programs/README.md)). So the
+question in the dashboard was taken out again. The page stays for what it says about the base.
+
 2026-12-24, for the version after 0.1.10. Level: **UNIT**. The real window was opened too, with the programs of the unpacked base and a stand-in for the updates' program. No VM and no PC.
 
 ## What the base does

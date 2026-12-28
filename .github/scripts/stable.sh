@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Give a published version to all PCs: they follow the tag "stable". Forwards after a new version was tried, or back if one turned out to be bad. It needs no signing key.
+# Give a published version to all PCs: they follow the tag "stable". Forward after a new version was tried, or back if one turned out to be bad. It needs no signing key.
 # Environment: VERSION, OWNER, TOKEN.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "'$VERSION' is not a version number like 0.1.6" >&2; exit 1; }

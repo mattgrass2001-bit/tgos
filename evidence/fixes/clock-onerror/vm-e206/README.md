@@ -19,7 +19,7 @@ new lab VM `clock-onerror`, with `lab/beside-windows-test.sh`. Level: **VIRTUAL*
 - **What prints the result:** both cases add a `%onerror` to the kickstart, after TGOS's (file order) and before the lab's own,
   which powers the VM off. It prints to the serial console: the section's log `/tmp/tgos-ks-clock-onerror.log`, the chip and
   `date -u` read together, the new system's `/etc/adjtime` and zone, which marks exist, and the hwclock lines of `/tmp/program.log`.
-- **The lab afterwards:** `localhost/tgos:dev` is now `dev` at e4595a8 (`f618923e...`); the build before it is kept as
+- **The lab afterward:** `localhost/tgos:dev` is now `dev` at e4595a8 (`f618923e...`); the build before it is kept as
   `localhost/tgos:dev-bca03ec`. The ISO is `/srv/tgos-lab/images/e206/tgos-dev-e4595a8-e206-LAB-unattended.iso`
   ([iso-artifacts.txt](iso-artifacts.txt) names the path it had while it was built). Because the dev image calls itself 0.1.8,
   `lab/image-iso.sh` also overwrote the 0.1.8 LAB-unattended ISO's `.osbuild-manifest.json` and rewrote the folder's `SHA256SUMS`.

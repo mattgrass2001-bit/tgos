@@ -225,7 +225,7 @@ def test_two_disks_of_one_file_system_are_both_named(pc):
 
 
 def test_the_healthy_disk_is_not_blamed_alone_for_one_that_died(pc):
-    """A disk that is gone has no name below its encrypted device any more. The kernel tells btrfs nothing of it (drivers/md/dm.c opens the disk without a holder), so `missing` stays 0."""
+    """A disk that is gone has no name below its encrypted device anymore. The kernel tells btrfs nothing of it (drivers/md/dm.c opens the disk without a holder), so `missing` stays 0."""
     block(pc.root, "sda", disks.SATA, "GOOD HDD", parts=("sda1",))
     block(pc.root, "dm-1", on=("sda1",))
     block(pc.root, "dm-2")
@@ -392,7 +392,7 @@ def test_an_ext4_that_gave_up_is_seen_by_its_own_options(tmp_path, options, stop
 
 
 def test_a_disk_that_stopped_saving_has_one_notice_with_one_order(pc, monkeypatch):
-    """MX-01: "Restart the PC now, then copy your files" came together with "Copy your files now". The copy comes first: after the restart the disk may not start the PC any more, and then the installer's stick is the way to the files."""
+    """MX-01: "Restart the PC now, then copy your files" came together with "Copy your files now". The copy comes first: after the restart the disk may not start the PC anymore, and then the installer's stick is the way to the files."""
     urgent, flag = [], stops_writing(monkeypatch, pc.home)
     monkeypatch.setattr(dh, "file_system", lambda place: FS if place == pc.home else "")
     look = lambda: dh.errors(pc.root, {"XDG_RUNTIME_DIR": str(pc.run)}, pc.home, lambda argv, meanwhile: pc.shown.append(tuple(argv[-2:])) or 0, lambda: NOW,  # noqa: E731
