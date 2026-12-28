@@ -5,7 +5,7 @@
 # exited with code 1", after everything has been copied. It stopped the first installation on a real PC (2026-12-10, DEVELOPMENT.md E-062): the folder
 # EFI/fedora of a Linux that was long gone. TGOS's boot loader configuration is written by bootupd, not by ostree, so ostree gets the setting that
 # `bootc install` uses too: sysroot.bootloader=none. Anaconda runs this section when the partitions are mounted and before it installs the image; its own
-# "init-fs" (the same command) and "config set" afterwards keep the setting.
+# "init-fs" (the same command) and "config set" afterward keep the setting.
 #
 # The installation replaces the folder EFI/fedora. If a Linux that is still on this PC starts from it, stop here, before anything of it is touched.
 #

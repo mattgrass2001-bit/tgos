@@ -20,6 +20,7 @@ ISSUES = f"{PROJECT}/issues"
 APP = "Setup Portal"                    # Bazzite's "Bazzite Portal". The word Portal stays, and so does "bazzite" in the entry's keywords: a guide for Bazzite still leads there
 MENU = "usr/share/applications/io.github.ublue_os.yafti_gtk.desktop"
 PORTAL, PORTAL_PROGRAM, AUTOSTART = "usr/share/yafti/yafti.yml", "usr/bin/yafti_gtk.py", "etc/skel/.config/autostart/bazzite-portal.desktop"
+LOOKS_PORTAL = "usr/libexec/tgos/setup-portal"            # with the look (packaging/look), PORTAL_PROGRAM is a link to this program of our own, which has our name already
 JUST, MOTD, NEWS, SHOP = "usr/share/ublue-os/just", "usr/share/ublue-os/motd", "usr/share/ublue-os/announcements", "usr/share/ublue-os/bazaar/main.yaml"
 SEARCH, UPDATER = "usr/lib64/qt6/plugins/kf6/krunner/krunner-yafti.so", "usr/share/bazzite-updater"
 
@@ -189,7 +190,7 @@ EDITS = [
     ("usr/bin/dnf", "\\aread our documentation\\e", "\\aread the documentation\\e"),
     # --- a link in the menu to Bazzite's forum, which answers questions about Bazzite
     ("usr/share/applications/discourse.desktop", "NoDisplay=false\n", "NoDisplay=true\n"),
-    # --- the shop's button that would lead to another system, Bazzite DX, in place of TGOS
+    # --- the store's button that would lead to another system, Bazzite DX, in place of TGOS
     (SHOP, """          - id: learn-dx
             string:
               en: "Learn about Bazzite DX"
@@ -202,9 +203,9 @@ EDITS = [
               pt_BR: "Saiba mais sobre o Bazzite DX"
 """, ""),
 ]
-# The shop's warnings before three programs are installed, each in nine languages: every "Bazzite" of the file is TGOS in the end
+# The store's warnings before three programs are installed, each in nine languages: every "Bazzite" of the file is TGOS in the end
 SHOP_NAMES = 27
-DX = re.compile(r"\n *\n((?: {12}.*\n)+)")                       # the last paragraph of a language's text in the shop: it offers a change of the system to Bazzite DX
+DX = re.compile(r"\n *\n((?: {12}.*\n)+)")                       # the last paragraph of a language's text in the store: it offers a change of the system to Bazzite DX
 
 # Where people see a text of the base: programs and scripts that print something, menus, notices, settings.
 SEEN = ("etc/profile.d", "etc/skel", "etc/xdg", "usr/bin", "usr/lib/systemd", "usr/lib/tuned", "usr/libexec", "usr/share/applications", "usr/share/bazzite-updater",
@@ -245,7 +246,8 @@ def edit(root: Path) -> tuple[int, list[str]]:
     system["TGOS"] = system["TGOS_VERSION"] + (" pre-release" if re.search(r'^PRETTY_NAME="TGOS [0-9.]+ pre-release ', release, re.M) else "")
     for name, old, new, *times in EDITS:
         path, old, new = root / name, old.encode(), re.sub("@([A-Z_]+)@", lambda m: system[m[1]], new).encode()
-        if name == NVIDIA and not path.exists():
+        # the look puts a program of its own in the Portal's place and takes the Portal's autostart file away: its welcome opens instead (packaging/look/install.sh)
+        if name in (NVIDIA, AUTOSTART) and not path.exists() or name == PORTAL_PROGRAM and path.resolve() == (root / LOOKS_PORTAL).resolve():
             continue
         data = path.read_bytes() if path.is_file() and not path.is_symlink() else b""
         if data.count(old) != 1 and not (times == [EACH] and old in data):

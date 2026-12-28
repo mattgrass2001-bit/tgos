@@ -1,6 +1,6 @@
 # Review of E-470 (TGOS baseline 1), ba168ea1 against 1b7b2f97
 
-No virtual TPM path to `met` found through the real verifier. Fix RB-1 to RB-3 before release, because the criteria cannot change afterwards.
+No virtual TPM path to `met` found through the real verifier. Fix RB-1 to RB-3 before release, because the criteria cannot change afterward.
 Probes: /tmp/scratch470/review-tests/ (probe.py, mut.py, tree/tests/test_zz_probe.py).
 
 ## Findings
@@ -14,7 +14,7 @@ Fix: in judge(), a `fail` in MB-3, K-7 or CPU-1 (absent or unknown allowed) make
 Repro (probe.py): checks meet v1, signed state met, `hardware_trust` = "virtual", "untrusted" or absent: exit 0, printing "required: TGOS baseline 1 met ... hardware_trust: virtual". `--require-met` refuses this. The honest verifier cannot produce it; a faulty or other verifier can, which is what the client-side re-judging is for.
 Fix: also require `verdicts.hardware_trust == "physical"`, with a test.
 
-**RB-3, medium: no test stops the client's own judgement from accepting a virtual TPM.** `cli.py:334`.
+**RB-3, medium: no test stops the client's own judgment from accepting a virtual TPM.** `cli.py:334`.
 Planted `if own["state"] != "met":` changed to `== "not_met":` survives test_baseline.py and test_verify_result_require.py (438 passed). Then signed `met` over TPM-1 `warn` passes. The planted-fault tool changes this line only together with line 329.
 Fix: test signed `met` over checks with TPM-1 warn, expect exit 1.
 

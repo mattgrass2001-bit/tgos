@@ -77,7 +77,7 @@ in db, KEK 2K CA 2023, and Microsoft's dbx updates.
   docs/status.md.
 - `docs/known-issues.md:84` (KI-73) still says "Not covered: dbx".
 - KI-73 should gain the new limits: revocations stored as EFI_CERT_X509_SHA256 (TBS-hash) entries are counted as "other" and never named,
-  although EDK2 honours them; an x86-64 kernel on 32-bit UEFI is compared with the x64 list (finding 12).
+  although EDK2 honors them; an x86-64 kernel on 32-bit UEFI is compared with the x64 list (finding 12).
 
 ### 6. LOW: DBX-PCA-2011 makes a claim about db when db is empty or unreadable
 `sbcerts.py:389`: `lost = readable["db"] and "windows-2023" not in have["db"]`.
@@ -143,7 +143,7 @@ Also:
   Windows log fails with "cannot be read" before any entry is built. A hash counts whatever its owner, duplicates are not counted twice, and
   other SignatureSizes and list types count as "other".
 - Fuzzing (`/tmp/review/scratch/scripts/fuzz.py`): 20,000 mutated, truncated and odd dbx values, machine values, virtualization values,
-  Secure Boot states and setup states. `describe()` never raised. The dashboard's rebuilt line always equalled the status line. No
+  Secure Boot states and setup states. `describe()` never raised. The dashboard's rebuilt line always equaled the status line. No
   non-printable character reached a line except from caller-supplied error strings, and the callers pass fixed texts. The dashboard strips
   `\x1b` and caps lines at 300 characters (tested).
 - "Shown only": the diff touches nothing in src/tgos/policy, data/ or the verifier (0 diff lines). The `tgos status` exit code is unchanged

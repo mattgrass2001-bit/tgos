@@ -27,7 +27,7 @@ corrected here. The shipped files were read where a setting matters (the kernel'
 **AMD** (`drivers/gpu/drm/amd`)
 - Each queue of work has a limit of 2 seconds (`amdgpu_job.c`). First the driver restarts only that queue (GFX9 to GFX12). Other programs' work is written into it again, and only the program that hung is told that it lost the card. If the same work hangs again, all work of that queue is lost. Cards up to the Radeon RX 500 (GFX6 to GFX8) have another first step, a soft reset of the part (`IP block soft reset`).
 - If that fails, the whole card is restarted (MODE1 on RX 6000, 7000 and 9000, MODE2 on chips inside a processor, BACO or MODE1 on older cards). After MODE1 and BACO the driver counts the memory as lost, and every program's connection to the card ends, the desktop's too.
-- If that fails too, the driver sends no event to the desktop, and its last line in the log is all that there is. By the source, the outputs stay off, and a later step can wait for a lock for ever.
+- If that fails too, the driver sends no event to the desktop, and its last line in the log is all that there is. By the source, the outputs stay off, and a later step can wait for a lock forever.
 - `GPU reset(N) failed` and `GPU Recovery Failed` do not prove a dead card: they also come when only the step before the restart had failed. TGOS therefore says "the driver could not restart it" only in a message, and restarts nothing because of it.
 
 **Intel:** i915 (up to Arrow Lake and Arc A) and xe (Lunar Lake, Arc B and later) restart one engine, then the whole graphics unit, and else declare the device "wedged". Neither tells the desktop of a hang that was repaired (i915 sends an event of its own, `RESET`, which KWin does not read).
@@ -79,7 +79,7 @@ that a second stop soon after a first one was not told, and that a later login w
 | left Ctrl, left Alt and Delete for 7 seconds | after 4 seconds nothing, after 5 a shutdown in order, then a start |
 | once more for a second, while the shutdown hangs | the kernel restarted the PC at once |
 | after `systemctl restart tgos-restart-keys.service` | they work as before |
-| after a key was pressed and the same keys were written to the kernel's setting once more | they do nothing any more: a fault of the kernel ([draft](../../../docs/upstream/graphics-hangs.md)). TGOS's unit writes only once |
+| after a key was pressed and the same keys were written to the kernel's setting once more | they do nothing anymore: a fault of the kernel ([draft](../../../docs/upstream/graphics-hangs.md)). TGOS's unit writes only once |
 | after Ctrl+Alt+PrtSc, with Ctrl let go first: Ctrl and Alt for 7 seconds | a restart without Delete: a fault of the kernel (the same draft) |
 | the same, then A, then the three keys for 7 seconds | nothing: the keys are dead until the next start (the same fault) |
 | the three keys where the console reads the keyboard, as at a text login | an ordinary restart in less than 4 seconds: the kernel hands Ctrl+Alt+Del to systemd there. *(Corrected with E-738: this said that systemd forced the restart because the held keys repeat. The log shows an ordinary one, and this keyboard repeats nothing.)* |
@@ -100,7 +100,7 @@ into the kernel's log, and the game was a stand-in in Steam's log. What the PC s
 | The lines of a part that was restarted, while a game runs | the message in the game after ten seconds ([picture](card-came-back.png); its words have changed since, [D-385](../../../docs/decisions.md#d-385)). After a minute an ordinary message takes its place: it leaves the screen ([picture](card-came-back-a-minute-later.png)), and the bell in the bar shows that Plasma's list has one |
 | The game ends | `tgos why` names the graphics card, and there is no second message |
 | The lines of a card that does not come back, while another game runs | the message says that the driver could not restart it, and to restart the PC ([picture](card-is-gone-on-the-screen.png)) |
-| KWin is stopped, so that nothing is drawn any more; a short press of the power button | nothing |
+| KWin is stopped, so that nothing is drawn anymore; a short press of the power button | nothing |
 | The three keys for seven seconds | a shutdown in order, and the desktop again after about a minute (56 to 73 seconds in the four runs). TGOS does not call it a crash |
 | The next login | the message that the card had stopped before the restart, and the three keys for the next time ([picture](card-the-next-login-on-the-screen.png)) |
 | The three keys for seven seconds while a program forbids a shutdown | nothing |
@@ -127,7 +127,7 @@ With a dead screen nobody sees when the five seconds are over, so people will ho
 and a USB keyboard does. Real keyboards repeat.
 
 The cause, seen in the log of the PC: the kernel starts the restart after five seconds, the desktop ends, and the text console behind it reads the keyboard again. It hands the held keys to systemd as Ctrl+Alt+Del about 30 times a second, and systemd's own setting `CtrlAltDelBurstAction=reboot-force` ends everything at once, before most services were stopped, among them the one that finishes an update:
-`Forcibly rebooting: Ctrl-Alt-Del was pressed more than 7 times within 2s`. A changed kernel parameter waited for the restart, as an update does. Whether it was there afterwards says whether an update would have been.
+`Forcibly rebooting: Ctrl-Alt-Del was pressed more than 7 times within 2s`. A changed kernel parameter waited for the restart, as an update does. Whether it was there afterward says whether an update would have been.
 
 | The keys on a USB keyboard | systemd's setting | The restart | The change that waited |
 |---|---|---|---|

@@ -302,7 +302,7 @@ another way to the code: Bad address
 three steps: 1 1 1, eb05, written down
 across two pages: 1 1 1, e9fcf1ffff
 the second page lies elsewhere: 1 0 1
-backwards: 0
+backward: 0
 eleven bytes: 0
 no place: 0
 all at once: 0

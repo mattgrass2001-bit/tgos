@@ -80,7 +80,7 @@ refuse that: `interpret()` makes it an anomaly (MB-2 fails, and K-1 through it),
 its own (`P_NOT_GRUB_LOADED`, the condition `mb.kernel_loads != 1`). With that condition removed, the verdict does not change:
 MB-2, K-1 and K-10 still fail through the anomaly; only K-1's text loses the boot-path reason. The whole suite passed with the
 condition removed ([output](two-kernel-loads.txt), [probe](tools/two_kernel_loads_probe.py)). So this was a missing test of
-defence in depth, not a hole in the verdict.
+defense in depth, not a hole in the verdict.
 
 New: `test_two_grub_kernel_loads_fail_in_the_log_and_on_the_boot_path` in `tests/test_bootpath_r4.py`, on both protected boots,
 with the same line twice and with a weaker second line (`nopti`). It asserts both layers, the local checks and the real

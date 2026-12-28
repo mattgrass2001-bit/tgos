@@ -51,7 +51,7 @@ K-10's own test, which read the protected one from `evidence/`.
   `test_mok_owner_guid.py` runs every test on both protected boots, and the remote tests of `test_dbx_verdict.py` run on
   both, with 0.1.8's kernel event (97). Since E-248 the five files run their protected cases on both boots too
   ([record](../rv18-5/README.md)).
-- The PCR 8 test shows the branch where `mmx64.efi` and the key file are present. It does not show that GRUB honours
+- The PCR 8 test shows the branch where `mmx64.efi` and the key file are present. It does not show that GRUB honors
   `set fallback=` (KI-46).
 
 ## Review
@@ -59,6 +59,6 @@ K-10's own test, which read the protected one from `evidence/`.
 An independent reviewer who did not write the change ([report](review/REPORT.md)): it could not break the claim, found no high
 or medium problem, and five lows. RV18-1 (the docstrings did not say that PM-2 is n/a), RV18-2 (a stale docstring), RV18-3
 (a list filter could drop a vector quietly: a test now asserts both names) and RV18-4 (the mode check read `/proc/cmdline`:
-it now reads the measured line) are fixed. RV18-5 (older tests still read only 0.1.1) is recorded above; the two one-word cases it named were extended afterwards, and the other five files in E-248. Privacy: the
+it now reads the measured line) are fixed. RV18-5 (older tests still read only 0.1.1) is recorded above; the two one-word cases it named were extended afterward, and the other five files in E-248. Privacy: the
 reviewer found nothing personal in the copied vectors; the only e-mail addresses are vendor contacts inside the public Red
 Hat and Universal Blue certificates, and the EK certificate is the lab's software TPM CA's.

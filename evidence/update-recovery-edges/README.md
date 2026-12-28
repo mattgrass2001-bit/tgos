@@ -5,12 +5,12 @@ KVM. The tools are in [lab/cloud](../../lab/cloud/README.md). Two kinds of PC we
 
 - **The soft PC (UNIT, with the real programs).** A disk with TGOS installed by the image's own `bootc install`. The real systemd, greenboot,
   bootc, rpm-ostree, ostree, uupd and NetworkManager of the image run on it in namespaces, with this machine's kernel. GRUB is the
-  simulation that was compared with the real one in [E-352](../edge-cases-1.0/README.md#the-real-grub). A power cut is a copy of the disk at one moment. There
+  simulation that was compared with the real one in [E-352](../edge-cases-1.0/README.md#the-real-grub). A power loss is a copy of the disk at one moment. There
   is no Secure Boot, TPM, SELinux or desktop; [pc.py](../../lab/cloud/pc.py) lists everything that is not real.
 - **The whole PC (VIRTUAL).** QEMU computes every instruction: firmware, Secure Boot, GRUB, TGOS's kernel, the TPM and the desktop.
 - **The same VM as in the lab (VIRTUAL, E-453),** on GitHub's machines, which have KVM ([below](#on-githubs-machines-e-453-virtual)).
 
-Nothing here ran on a real PC, and a power cut here loses no write that the disk had confirmed. What a real disk does is not shown.
+Nothing here ran on a real PC, and a power loss here loses no write that the disk had confirmed. What a real disk does is not shown.
 
 ## What was found and fixed
 
@@ -44,7 +44,7 @@ reset button, as a person would do. The parts that TGOS adds ran in the versions
 | 1.1, 2.1 | Cuts at random moments of the daily update | 15 | [text](out/soft/cuts-while-the-update-loads.txt) |
 | 1.3 | The version before fails its check too, when the PC goes back to it | 6 | [text](out/soft/neither-version-passes.txt) |
 | 1.5 | The older version is chosen in the menu during the count | 6 | [text](out/soft/older-version-chosen-while-the-way-back-is-pending.txt) |
-| 2.1 | The network goes at 99 % of the new piece, then a restart, a power cut, or a server that falls silent | 12 | [text](out/soft/network-goes-at-99-percent.txt) |
+| 2.1 | The network goes at 99 % of the new piece, then a restart, a power loss, or a server that falls silent | 12 | [text](out/soft/network-goes-at-99-percent.txt) |
 | 2.2, 5.8 | No room, 50 MB or 700 MB left when the update comes | 15 | [text](out/soft/full-disk.txt) |
 | 2.2, 1.7 | The disk fills up after the update is loaded | 7 | [text](out/soft/full-disk-at-the-restart.txt) |
 | 2.3 | `/boot` has no room for the new kernel | 7 | [text](out/soft/full-boot-partition.txt) |
@@ -59,11 +59,11 @@ reset button, as a person would do. The parts that TGOS adds ran in the versions
 | 2.13 | A newer version is published while the PC loads the one before | 3 | [text](out/soft/a-release-during-a-download.txt) |
 | 11.1, 2.6 | The signing key changes once, then twice, while the PC is off | 14 | [text](out/soft/forgotten-while-the-key-changed.txt) |
 | criterion | Ten updates, each with a way back | 40 | [text](out/soft/ten-updates-and-ways-back.txt) |
-| combined | Random lives: updates that work and do not, packages, full disks, lost networks, restarts, power cuts, in any order | 39 | [text](out/soft/random-lives.txt) |
+| combined | Random lives: updates that work and do not, packages, full disks, lost networks, restarts, power losses, in any order | 39 | [text](out/soft/random-lives.txt) |
 | combined | The same with other random numbers (seed 2), after the pass | 60 | [text](out/random-lives-seed-2.txt) |
 
-337 of the power cuts are copies of the disk that were taken while the PC restarted: whenever `/boot` had changed, and at least every 1.5 seconds. Each was started, and
-restarted once more. In three of the six cases the power went a second time, within 7 seconds of the start after the first cut.
+337 of the power losses are copies of the disk that were taken while the PC restarted: whenever `/boot` had changed, and at least every 1.5 seconds. Each was started, and
+restarted once more. In three of the six cases the power went out a second time, within 7 seconds of the start after the first cut.
 
 What went wrong during the pass were faults of the test programs, and the cases ran again after the repair: the power button's signal came before systemd listened for signals,
 a mount of one PC lived on in the namespace of another PC's program, and one case was stopped by mistake. An earlier pass with the first version of the fix (PR 219's code
@@ -114,7 +114,7 @@ KI-252 to KI-254; for the row of KI-10 `d6b0eb74`, the first one with the versio
 | 11.3 | A copy of the disk, with a saved attestation, runs in a second PC at the same time | For the verifier they are two PCs, and the original stays the one it was; the saved result does not count in the copy, because it counts only in the start that saved it, on any PC (E-723); both take the same update. The verifier refuses both for K-10 only: its list names the initramfs of released versions, not of a developer build | [text](out/vm/two-identical-computers.txt) |
 | release criterion | Ten updates by `bootc upgrade`, each with a way back by `ujust tgos-updates back` | Each of the 20 restarts ends in the version asked for, with a passed check | [text](out/vm/ten-updates-and-ways-back.txt) |
 
-In the VMs a power cut is a QEMU that is killed, and a sleep is suspend-to-idle for a minute. `tgos status` cannot say `met` in a VM (exit code 3).
+In the VMs a power loss is a QEMU that is killed, and a sleep is suspend-to-idle for a minute. `tgos status` cannot say `met` in a VM (exit code 3).
 
 ## A BIOS update that forgets everything, while a TGOS update is pending (E-451, VIRTUAL)
 

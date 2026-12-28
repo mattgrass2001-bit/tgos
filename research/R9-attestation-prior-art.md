@@ -18,7 +18,7 @@ Conventions: "primary" = vendor/standards/project source; "secondary" = forum/ne
   - Its example measured-boot policy pins per-machine firmware digests, and its bundled EK root store has no AMD or Microsoft (Pluton) roots.
 
   Sources: [releases](https://github.com/keylime/keylime/releases), [GHSA-4jqp-9qjv-57m2](https://github.com/keylime/keylime/security/advisories/GHSA-4jqp-9qjv-57m2), [example policy](https://github.com/keylime/keylime/blob/master/keylime/mba/elchecking/example.py), [cert store](https://github.com/keylime/keylime/tree/master/tpm_cert_store).
-- **systemd changed attestation-relevant behaviour in 2026:**
+- **systemd changed attestation-relevant behavior in 2026:**
   - systemd 261 (2026-06-19) added `systemd-pcrosseparator.service`. On boots where systemd's OS measurements are active, it extends "os-separator" into PCRs 0–7, 9 and 12–14 from the initrd. That event is logged only in systemd's userspace log, so a verifier that replays only the firmware log will see mismatches on those boots.
   - systemd 262 (2026-09-22) added `systemd-report` signing with a TPM2 backend that emits quotes, NvPCR attestations and logs. It also persists an EK that is checked against the EK certificate.
   - systemd 263-rc1 (2026-11-27) adds a caller-supplied `--nonce` for report freshness.
@@ -28,7 +28,7 @@ Conventions: "primary" = vendor/standards/project source; "secondary" = forum/ne
 - **EK roots are fragmented.** Primary sources exist for Infineon, Nuvoton and STMicro. Intel PTT uses an online service (older parts, per go-attestation code) or, per forum reports, on-die-CA chains (newer parts). AMD fTPM certificates are served online. Microsoft's signed `TrustedTpm.cab` is the most complete aggregate. Field reports from 2026 show Intel chains missing from Microsoft's own AIK CA trust pool. See §8.
 - **Privacy trade-off.** AKs created by rust-keylime and `tpm2_createak` sit under the EK (endorsement hierarchy). The TPM spec leaves clock, reset and firmware counters *un*-obfuscated in quotes signed by such keys. go-attestation places AKs under an owner-hierarchy SRK, which gets per-key obfuscation ([TPM Part 1 §31.3, §36.7](https://trustedcomputinggroup.org/wp-content/uploads/TCG_TPM2_r1p59_Part1_Architecture_pub.pdf), [rust-keylime](https://github.com/keylime/rust-keylime/blob/master/keylime/src/tpm.rs), [go-attestation](https://github.com/google/go-attestation/blob/master/attest/wrapped_tpm20.go)).
 - **Recommendation.** Build a small, purpose-built development verifier, `tgos-verify`, on go-attestation / go-eventlog.
-  - Its core jobs: EK-chain validation, credential activation, nonce, strict parsing, a semantic policy keyed to EAC's eight published requirements, reference values derived from signed distro artefacts, and EAR/AR4SI output that is clearly labelled as a local check.
+  - Its core jobs: EK-chain validation, credential activation, nonce, strict parsing, a semantic policy keyed to EAC's eight published requirements, reference values derived from signed distro artifacts, and EAR/AR4SI output that is clearly labeled as a local check.
   - Use Keylime's one-shot endpoint and elchecking policies as a differential oracle, and Keylime itself for continuous monitoring of the lab fleet.
   - Do not ship Keylime server components to gamers.
 
@@ -61,7 +61,7 @@ From [Epic, 2026-10-14](https://onlineservices.epicgames.com/news/introducing-ea
 **RFC 9334 (RATS architecture)** ([RFC 9334](https://www.rfc-editor.org/rfc/rfc9334)):
 
 - **Roles.** Attester, Verifier, Relying Party, Endorser, Reference Value Provider, Verifier Owner, Relying Party Owner.
-- **Artefacts.** Evidence, Endorsements, Reference Values, Attestation Results, and the two Appraisal Policies.
+- **Artifacts.** Evidence, Endorsements, Reference Values, Attestation Results, and the two Appraisal Policies.
 - **Results vs evidence.** Attestation Results are signed by the Verifier, so a Relying Party needs to trust only one entity. Results can be vendor-neutral even when Evidence is device-specific (§8.4).
 - **Reference values.** The RFC says these are not necessarily equality "golden values"; any comparison may be used (§4.2).
 - **Topologies.** "Passport" and "background-check" models (§5).
@@ -78,7 +78,7 @@ From [Epic, 2026-10-14](https://onlineservices.epicgames.com/news/introducing-ea
 - Useful standard values for TGOS:
   - `configuration` 2 (known, approved configuration), 32 (exposes known vulnerabilities), 96.
   - `executables` 2/3/32/33/96.
-  - `hardware` 2 (genuine and supported), 97 (unrecognised although it should be recognised).
+  - `hardware` 2 (genuine and supported), 97 (unrecognized although it should be recognized).
   - `instance-identity` 2/96/97.
   - Generic 99 (cryptographic validation of the evidence failed).
 
@@ -93,9 +93,9 @@ From [Epic, 2026-10-14](https://onlineservices.epicgames.com/news/introducing-ea
 
 **DAA – draft-ietf-rats-daa-09 (March 2026).** Datatracker shows it in WG Last Call and expired (expiry date 2026-09-03). It frames DAA as a group signature in which the DAA Issuer acts as the Endorser ([draft](https://datatracker.ietf.org/doc/draft-ietf-rats-daa/)).
 
-**RFC 9683 (Dec 2024, Informational)** describes TPM-based remote integrity verification for network devices. **RFC 9684 (CHARRA YANG)** standardises a challenge-response TPM attestation data model. Both are prior art for a "TPM quote + log + RIM" workflow ([RFC 9683](https://www.rfc-editor.org/rfc/rfc9683), [RFC 9684](https://www.rfc-editor.org/rfc/rfc9684)).
+**RFC 9683 (Dec 2024, Informational)** describes TPM-based remote integrity verification for network devices. **RFC 9684 (CHARRA YANG)** standardizes a challenge-response TPM attestation data model. Both are prior art for a "TPM quote + log + RIM" workflow ([RFC 9683](https://www.rfc-editor.org/rfc/rfc9683), [RFC 9684](https://www.rfc-editor.org/rfc/rfc9684)).
 
-### 3. TCG artefacts that a verifier depends on
+### 3. TCG artifacts that a verifier depends on
 
 **TPM 2.0 Library, Part 1 r1.59** ([PDF](https://trustedcomputinggroup.org/wp-content/uploads/TCG_TPM2_r1p59_Part1_Architecture_pub.pdf)):
 
@@ -110,13 +110,13 @@ From [Epic, 2026-10-14](https://onlineservices.epicgames.com/news/introducing-ea
 - **qualifyingData (§31.4).** This is the nonce slot for freshness.
 - **ECDAA (§31.5).** Anonymous signing empties `qualifiedSigner`.
 
-**TCG EK Credential Profile 2.5 r1.0 (28 Mar 2022)** ([PDF](https://trustedcomputinggroup.org/wp-content/uploads/EK-Credential-Profile-For-TPM-Family-2.0-Level-0-V2.5-R1.0_28March2022.pdf)):
+**TCG EK Credential Profile 2.5 r1.0 (Mar 28, 2022)** ([PDF](https://trustedcomputinggroup.org/wp-content/uploads/EK-Credential-Profile-For-TPM-Family-2.0-Level-0-V2.5-R1.0_28March2022.pdf)):
 
 - Low-range EK certificate NV indices: RSA-2048 at `0x01c00002`, ECC P-256 at `0x01c0000a`. Nonce and template indices sit alongside them.
 - High-range certificates: `0x01c00012` RSA-2048, `0x01c00014` P-256, `0x01c00016` P-384, and so on.
 - Optional **EK certificate chains** (every certificate except the root) are stored as concatenated DER in `0x01c00100`–`0x01c001ff`.
 
-**TCG PC Client Platform Firmware Profile (PFP) 1.06 r52 (Dec 2023)** defines PCR usage and event types. It is the latest PFP found; the PDF returned HTTP 403/404 to automated fetch, so specifics are taken from implementations below ([TCG resource page](https://trustedcomputinggroup.org/resource/pc-client-specific-platform-firmware-profile-specification/)). The EDK2 reference documentation adds three relevant behaviours ([EDK2 Trusted Boot Chain](https://tianocore-docs.github.io/edk2-TrustedBootChain/draft/3_TCG_Trusted_Boot_Chain_in_EDKII.html)):
+**TCG PC Client Platform Firmware Profile (PFP) 1.06 r52 (Dec 2023)** defines PCR usage and event types. It is the latest PFP found; the PDF returned HTTP 403/404 to automated fetch, so specifics are taken from implementations below ([TCG resource page](https://trustedcomputinggroup.org/resource/pc-client-specific-platform-firmware-profile-specification/)). The EDK2 reference documentation adds three relevant behaviors ([EDK2 Trusted Boot Chain](https://tianocore-docs.github.io/edk2-TrustedBootChain/draft/3_TCG_Trusted_Boot_Chain_in_EDKII.html)):
 
 - Separators are written for PCR 0–6 at ReadyToBoot, and the PCR 7 separator sits between Secure Boot policy and authority measurements.
 - Firmware measures the string "UEFI Debug Mode", and per Microsoft requirements the string "DMA Protection Disabled", as `EV_EFI_ACTION` in PCR 7.
@@ -218,7 +218,7 @@ Sources: search summary of [TCG RIM spec](https://trustedcomputinggroup.org/wp-c
 **The event-log disclosure** ([doc](https://github.com/google/go-attestation/blob/master/docs/event-log-disclosure.md)) is the key lesson for verifier design:
 
 - Replay authenticates only the PCR index and digest, and sometimes the data. **EventType is not authenticated.**
-- An attacker can relabel genuine events to an ignored type (for example `EV_UNUSED`) and append forged events. The relabelled log still replays.
+- An attacker can relabel genuine events to an ignored type (for example `EV_UNUSED`) and append forged events. The relabeled log still replays.
 - An attacker can disguise a required `EV_EFI_BOOT_SERVICES_APPLICATION` as an optional type, because BSA and firmware-blob digests are not hashes of their event data.
 - TCG confirmed that only digests should drive trust decisions; event data is for debugging.
 
@@ -268,11 +268,11 @@ The registry separates two uses of PCRs: *forward-looking* sealing policy and *b
 **systemd-pcrlock** ([man, "systemd 262"](https://www.freedesktop.org/software/systemd/man/latest/systemd-pcrlock.html)), still marked experimental:
 
 - Combines the firmware log, the userspace log, current PCRs and `*.pcrlock` component definitions with variants.
-- Predicts future PCR values only for PCRs whose logs fully match and whose components are all recognised. Unrecognised measurements block prediction.
+- Predicts future PCR values only for PCRs whose logs fully match and whose components are all recognized. Unrecognized measurements block prediction.
 - Writes a `PolicyOR` / `PolicyPCR` policy to an NV index (`PolicyAuthorizeNV`, TPM 1.38+).
 - Default PCRs: 0–5, 7, 11, 13–15.
 - Helper verbs: `lock-pe` (PCR 4 digest of a PE binary), `lock-uki` (PCR 4 and 11), `lock-secureboot-policy` / `-authority` (PCR 7), `lock-gpt` (PCR 5), `lock-kernel-cmdline` / `lock-kernel-initrd` (PCR 9), and `cel` (CEL-JSON export).
-- v263 allows up to 32 768 alternatives per PCR (NEWS).
+- v263 allows up to 32,768 alternatives per PCR (NEWS).
 
 **systemd-measure** ([man](https://www.freedesktop.org/software/systemd/man/latest/systemd-measure.html)) pre-computes and signs expected PCR 11 values for a UKI per boot phase. `ukify` calls it. Since v262, `--policyref=` scopes signed policies.
 
@@ -298,7 +298,7 @@ These are experimental and fast-moving, but they are the most likely future *sta
   - The service issues a challenge.
   - The client sends a JWS containing SRTM and DRTM boot logs *and resume logs*, an `aik_cert` (currently only the "aikcert" type), the AIK public key, `current_claim` (a quote over all PCRs that includes the challenge) and `boot_claim` (PCR state at boot).
   - `rp_data` carries the relying party's nonce.
-- **Policy v1.2** turns parsed TCG events into claims with JmesPath. Its Secure Boot rule requires *exactly one* `SecureBoot` `EV_EFI_VARIABLE_DRIVER_CONFIG` event in PCR 7 with data `AQ` (true), a structural check that relabelling cannot satisfy by appending a single event.
+- **Policy v1.2** turns parsed TCG events into claims with JmesPath. Its Secure Boot rule requires *exactly one* `SecureBoot` `EV_EFI_VARIABLE_DRIVER_CONFIG` event in PCR 7 with data `AQ` (true), a structural check that relabeling cannot satisfy by appending a single event.
 - **Windows boot claims.** Windows boot components log `EV_EVENT_TAG` "trust boundary" events in PCRs 12, 13, 19 and 20, from which MAA derives `codeIntegrityEnabled`, `testSigningDisabled`, `bootDebuggingDisabled`, `vbsEnabled`, `hvciEnabled`, `iommuEnabled`, ELAM and BitLocker claims.
 - **Golden PCR policies** are also possible.
 - **Linux.** MAA accepts IMA events, including non-file measurements from kernel 5.15+.
@@ -311,7 +311,7 @@ These are experimental and fast-moving, but they are the most likely future *sta
 
 - **Timeline.** TPM attestation of physical TPMs and Azure vTPMs, with UEFI and IMA logs, has been GA since Nov 2024. Physical-TPM attestation needs an **ITA-endorsed AK certificate**, provisioned by the client CLI (Sep 2024 notes).
 - **Replay.** Every supplied log must pass replay, otherwise an error is returned.
-- **Policy model.** ITA argues for asserting event data (for example "SecureBoot enabled") over "fragile" PCR values. Its sample Rego policy matches *any* PCR 7 event named SecureBoot with data `AQ==` and does not show a uniqueness constraint. Whether ITA's parser rejects duplicated or relabelled events is not documented.
+- **Policy model.** ITA argues for asserting event data (for example "SecureBoot enabled") over "fragile" PCR values. Its sample Rego policy matches *any* PCR 7 event named SecureBoot with data `AQ==` and does not show a uniqueness constraint. Whether ITA's parser rejects duplicated or relabeled events is not documented.
 - **Banks.** ITA recommends enabling all PCR banks so the log's hash algorithm has a matching bank.
 - **RIMs.** Beta in March 2026, GA in June 2026. RIMs are free-form, ITA-signed JSON referenced from policies. Public RIM "domain" names are first-come and explicitly *not verified*, which is a reference-value provenance trap.
 
@@ -343,7 +343,7 @@ These are experimental and fast-moving, but they are the most likely future *sta
 
 ### 9. Attacks and limits that bound what a verifier can conclude
 
-- **Event relabelling and append attacks** on logs: §5. Root on the machine can extend any non-locality-restricted PCR after boot, so policies must be robust to *appended* events.
+- **Event relabeling and append attacks** on logs: §5. Root on the machine can extend any non-locality-restricted PCR after boot, so policies must be robust to *appended* events.
 - **Empty-PCR firmware bugs (CVE-2021-42299, "TPM Carte Blanche").** If firmware fails to measure into PCRs 0–7, an attacker can extend fake values that match a genuine-looking log and fool remote attestation. fwupd's HSI checks for empty PCRs and PCR 0 reconstruction ([fwupd HSI](https://fwupd.github.io/libfwupdplugin/hsi.html)). A remote verifier cannot detect this on an affected model; it can only deny-list models.
 - **S3 sleep PCR reset (CVE-2018-6622).** A firmware defect clears TPM state on S3 resume, letting local users overwrite static PCRs and defeat remote attestation ([USENIX Sec '18](https://www.usenix.org/conference/usenixsecurity18/presentation/han), [NVD](https://nvd.nist.gov/vuln/detail/CVE-2018-6622)). fwupd also flags S3 and suspend-to-idle settings.
 - **fTPM extraction (faulTPM).** Voltage fault injection on AMD Zen 2/3 exposes the complete internal fTPM state; it needs physical access and inexpensive hardware (press estimates around US$200; secondary) ([arXiv 2304.14717](https://arxiv.org/abs/2304.14717); AMD [AMD-SB-4005](https://www.amd.com/en/corporate/product-security/bulletin/AMD-SB-4005), CVE-2023-20589). An extracted EK seed or AK lets a cheater forge quotes that verify as that TPM.
@@ -372,7 +372,7 @@ Scope: attestation-plumbing requirements a TGOS verifier must satisfy or check. 
 | 10 | Freshness and session binding: verifier nonce in `TPM2_Quote` `qualifyingData`; `resetCount`/`restartCount` tracking; optional AK-certified session key | RFC 9334 §10 ([RFC](https://www.rfc-editor.org/rfc/rfc9334)); TPM Part 1 §31.4 | publisher_authorization (vendor protocol; no OS gap) | MAA challenge plus `rp_data`; `boot_claim` and `current_claim` | `TPM2_Quote` extraData; Keylime push model `TPM2_Certify` proof of possession; `systemd-report --nonce` (263-rc1) | n/a (protocol) | Negative tests: stale quote, wrong nonce, replayed quote |
 | 11 | Userspace PCR measurements accounted for: systemd `tpm2-measure.log`, os-separator in PCRs 0–7/9/12–14 (systemd ≥261, measured-os boots), boot phases in PCR 11 | Correct verification of EAC req 4 on UKI systems ([NEWS](https://github.com/systemd/systemd/blob/main/NEWS)) | platform_security_deficiency (verifier/attester tooling) | n/a (Windows logs OS measurements in the TCG log) | `/run/log/systemd/tpm2-measure.log` ([systemd](https://systemd.io/TPM2_PCR_MEASUREMENTS/)) | GRUB-based defaults likely do not trigger measured-os units (inferred from [unit conditions](https://github.com/systemd/systemd/blob/main/units/systemd-pcrosseparator.service.in)) | `systemd-pcrlock log` (combined replay); `systemctl status systemd-pcrosseparator` |
 | 12 | Measured boot stays meaningful after boot: kexec disabled by a *measured* latch; no S3 PCR-reset firmware bug; no empty-PCR bug | EAC req 7 ([Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)); [CVE-2018-6622](https://nvd.nist.gov/vuln/detail/CVE-2018-6622); CVE-2021-42299 ([fwupd](https://fwupd.github.io/libfwupdplugin/hsi.html)) | platform_security_deficiency | No kexec; MAA receives S3/S4 resume logs | `kexec_load_disabled` latch set from measured config (mechanism **[see R-kexec]**); fwupd HSI | Kexec enabled by default **[unverified]** | `sysctl kernel.kexec_load_disabled`; fwupd HSI suspend and empty-PCR checks |
-| 13 | Privacy-preserving device identity: unlinkable AKs per relying party, minimised event data, explicit consent for EK disclosure | TPM Part 1 §9.4.3.4 and §31.3; RFC 9334 §11 (not an EAC requirement) | publisher_authorization (vendor must accept a privacy-CA or per-RP AK model) | Microsoft identity CA; per-scenario AIKs ([MS Learn](https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/how-windows-uses-the-tpm)) | None by default; SRK-parented AKs (go-attestation); DAA not deployed | n/a | Inspect the attester payload; confirm the AK hierarchy (`tpm2_readpublic`) |
+| 13 | Privacy-preserving device identity: unlinkable AKs per relying party, minimized event data, explicit consent for EK disclosure | TPM Part 1 §9.4.3.4 and §31.3; RFC 9334 §11 (not an EAC requirement) | publisher_authorization (vendor must accept a privacy-CA or per-RP AK model) | Microsoft identity CA; per-scenario AIKs ([MS Learn](https://learn.microsoft.com/en-us/windows/security/hardware-security/tpm/how-windows-uses-the-tpm)) | None by default; SRK-parented AKs (go-attestation); DAA not deployed | n/a | Inspect the attester payload; confirm the AK hierarchy (`tpm2_readpublic`) |
 | 14 | Distro-published reference values (signed digests of shim, GRUB, kernel and initrd/UKI) for semantic appraisal | Needed to attest EAC reqs 1/4 semantically; EAC itself keys on signers ([Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)) | platform_security_deficiency (distro engineering) [publisher: vendor ingestion] | Microsoft-signed components; OEM PC Client RIMs (firmware) | `systemd-pcrlock lock-pe`/`lock-uki`, `systemd-measure`; keylime-policy (IMA only); CoRIM | No distro measured-boot reference manifests found **[unverified]** | Recompute Authenticode from the signed package and compare with the log |
 
 ---
@@ -394,7 +394,7 @@ Scope: attestation-plumbing requirements a TGOS verifier must satisfy or check. 
 | 14 | User-enrolled MOKs | Digest must equal the hash of the supplied MokList; every certificate ∈ well-known (EAC FAQ). |
 | 15 | machine-id, file-system identity | Do not require; privacy. |
 
-Prior art agrees with this split: Keylime calls static PCR values fragile and prefers its log policy engine; ITA makes the same argument about raw PCRs; MAA derives claims from the log; and pcrlock refuses to predict PCRs containing unrecognised measurements ([Keylime](https://keylime.readthedocs.io/en/latest/design/overview.html), [ITA](https://docs.trustauthority.intel.com/main/articles/articles/ita/tpm-log.html), [MAA](https://learn.microsoft.com/en-us/azure/attestation/tpm-attestation-concepts), [pcrlock](https://www.freedesktop.org/software/systemd/man/latest/systemd-pcrlock.html)).
+Prior art agrees with this split: Keylime calls static PCR values fragile and prefers its log policy engine; ITA makes the same argument about raw PCRs; MAA derives claims from the log; and pcrlock refuses to predict PCRs containing unrecognized measurements ([Keylime](https://keylime.readthedocs.io/en/latest/design/overview.html), [ITA](https://docs.trustauthority.intel.com/main/articles/articles/ita/tpm-log.html), [MAA](https://learn.microsoft.com/en-us/azure/attestation/tpm-attestation-concepts), [pcrlock](https://www.freedesktop.org/software/systemd/man/latest/systemd-pcrlock.html)).
 
 ### B. Verifier protocol for the TGOS development verifier
 
@@ -429,12 +429,12 @@ Create the AK under the owner-hierarchy SRK (go-attestation style), not under th
 
 RFC 9334 §10 nonce semantics apply ([RFC 9334](https://www.rfc-editor.org/rfc/rfc9334)).
 
-**3. Attester choice.** For v0, a small client built on go-attestation or tpm2-tools. Track `systemd-report-sign-tpm2` (systemd ≥262; nonce support in 263) as the long-term standard attester, once its format stabilises ([NEWS](https://github.com/systemd/systemd/blob/main/NEWS)).
+**3. Attester choice.** For v0, a small client built on go-attestation or tpm2-tools. Track `systemd-report-sign-tpm2` (systemd ≥262; nonce support in 263) as the long-term standard attester, once its format stabilizes ([NEWS](https://github.com/systemd/systemd/blob/main/NEWS)).
 
 ### C. Strict event-log processing rules (the parser is the attack surface)
 
 1. **Never parse before verifying.** Verify the quote, then replay, then parse (go-tpm-tools design).
-2. **Trust only what is authenticated.** Trust digests. Trust event data only where `digest == H(data)` under the spec-defined canonicalisation (variables, GRUB strings, tagged events). Treat BSA device paths, firmware-blob descriptions and driver-load hints as untrusted ([disclosure](https://github.com/google/go-attestation/blob/master/docs/event-log-disclosure.md)).
+2. **Trust only what is authenticated.** Trust digests. Trust event data only where `digest == H(data)` under the spec-defined canonicalization (variables, GRUB strings, tagged events). Treat BSA device paths, firmware-blob descriptions and driver-load hints as untrusted ([disclosure](https://github.com/google/go-attestation/blob/master/docs/event-log-disclosure.md)).
 3. **Enforce a grammar per PCR, deny-by-default:**
    - Known event types only.
    - Exactly one `SecureBoot`, `PK`, `KEK`, `db` and `dbx` event in PCR 7, all before the PCR 7 separator.
@@ -461,9 +461,9 @@ RFC 9334 §10 nonce semantics apply ([RFC 9334](https://www.rfc-editor.org/rfc/r
 
 Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* boot-security events (§7). A TGOS proposal, not prior art, is a measured **security-posture event** emitted from the measured initrd before any untrusted code runs, via `systemd-pcrextend` into an NvPCR or PCR. It would record observed lockdown, `kexec_load_disabled`, active LSMs, IOMMU mode and module enforcement. The verifier accepts it only if the initrd digest is a known reference value and the event precedes the "leave-initrd" phase marker. Later root activity can only append, not erase ([systemd phases](https://www.freedesktop.org/software/systemd/man/latest/systemd-pcrphase.service.html)). Make this design choice jointly with the lockdown, kexec and IOMMU research.
 
-### E. Reference Value Provider (RVP) pipeline: expected Authenticode digests from signed distro artefacts
+### E. Reference Value Provider (RVP) pipeline: expected Authenticode digests from signed distro artifacts
 
-1. **Acquire** artefacts only from the distro's signed channels: Fedora RPMs verified by RPM signature and signed repository metadata; Ubuntu `.deb` files verified via InRelease; Bazzite / Universal Blue images verified by their image signatures **[mechanism unverified]**. Packages: `shim-x64`, `grub2-efi-x64`, `kernel-core`, and the Ubuntu and ublue equivalents.
+1. **Acquire** artifacts only from the distro's signed channels: Fedora RPMs verified by RPM signature and signed repository metadata; Ubuntu `.deb` files verified via InRelease; Bazzite / Universal Blue images verified by their image signatures **[mechanism unverified]**. Packages: `shim-x64`, `grub2-efi-x64`, `kernel-core`, and the Ubuntu and ublue equivalents.
 2. **Verify the PE signature chain** on each EFI binary (Microsoft UEFI CA for shim; distro CA for GRUB and kernel). Record the signer, because the anti-cheat model is signer-based ([Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)).
 3. **Compute the Authenticode PE image hash** in SHA-256 (and SHA-384 if needed) with `pesign -h` ([pesign](https://man.archlinux.org/man/pesign.1.en)) or `systemd-pcrlock lock-pe` ([pcrlock](https://www.freedesktop.org/software/systemd/man/latest/systemd-pcrlock.html)).
    - Authenticode excludes the checksum field, the certificate-table directory entry and the certificate table, so signed and unsigned builds hash the same ([Microsoft PE format, App. A](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format)).
@@ -471,7 +471,7 @@ Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* bo
    - Keylime's example expects shim, GRUB and kernel Authenticode digests in PCR 4 ([example.py](https://github.com/keylime/keylime/blob/master/keylime/mba/elchecking/example.py)).
 4. **Also emit** the plain SHA-256 of the kernel and initrd files (GRUB PCR 9, and the kernel stub initrd tag) and `systemd-measure` PCR 11 predictions for UKIs.
 5. **Flag known-bad builds** (vulnerable shim/GRUB generations; SBAT level). A machine whose dbx is not updated but which boots a revoked binary can still be contraindicated by digest.
-6. **Publish** a signed, versioned manifest: v0 as signed JSON; migrate to CoRIM once -12 stabilises ([CoRIM](https://datatracker.ietf.org/doc/draft-ietf-rats-corim/)). Each entry carries provenance (distro, package NEVRA or version, path, signer, digests).
+6. **Publish** a signed, versioned manifest: v0 as signed JSON; migrate to CoRIM once -12 stabilizes ([CoRIM](https://datatracker.ietf.org/doc/draft-ietf-rats-corim/)). Each entry carries provenance (distro, package NEVRA or version, path, signer, digests).
    - Bind manifest signing keys to the distro identity. ITA's warning that public RIM domains are unverified illustrates the namespace-squatting risk ([ITA RIMs](https://docs.trustauthority.intel.com/main/articles/articles/ita/concept-rims.html)).
 7. **Initrd predictability.** TGOS should ship image-built initrds or UKIs. Locally generated initrds make PCR 9 unverifiable except by structure.
 8. **Firmware reference values** are out of TGOS's reach. OEM PC Client RIMs exist in principle, but no consumer distribution was found **[unverified]**. Do not depend on PCR 0 values.
@@ -481,9 +481,9 @@ Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* bo
 - **Build** a curated store from vendor PKIs (§8), Microsoft `TrustedTpm.cab` (verify its signature; track updates) and Keylime's store. Record provenance and thumbprints per certificate. Fetch CRLs where offered (Infineon).
 - **Plan for expiries** (IFX legacy root 2030; NTC roots 2032) and new generations (Infineon Root CA 2; Nuvoton ECC521).
 - **Online lookups.** For Intel EKOP and AMD fTPM, the *attester* fetches the certificate and the verifier validates the chain. Never accept a certificate without chain validation and a matching EK public key.
-- **Missing chains.** Treat an EK with no verifiable chain (for example an unknown ODCA issuing CA) as AR4SI `hardware` = 97 (unrecognised although it should be recognised), not as a pass.
+- **Missing chains.** Treat an EK with no verifiable chain (for example an unknown ODCA issuing CA) as AR4SI `hardware` = 97 (unrecognized although it should be recognized), not as a pass.
 
-### G. Labelling: never confuse "locally verified" with "vendor accepted"
+### G. Labeling: never confuse "locally verified" with "vendor accepted"
 
 - **Use EAR** (draft-07) with:
   - `ear_verifier_id` = {developer: "TGOS project – development verifier", build: "tgos-verify x.y"};
@@ -493,7 +493,7 @@ Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* bo
   ([EAR](https://www.ietf.org/archive/id/draft-ietf-rats-ear-07.txt)).
 - **Add a separate private claim** `tgos_vendor_acceptance` with values `not-evaluated` (default), `observed-accepted` or `observed-rejected`. Populate it only from *observed* outcomes of launching a protected title (for example the Fortnite pilot), stored as distinct evidence with date and title. Never derive it from the local policy.
 - **Use AR4SI's incomplete tier** (value 1) for requirements TGOS cannot appraise, such as runtime BPF LSM enforcement. Never round these up to affirming ([AR4SI -11](https://www.ietf.org/archive/id/draft-ietf-rats-ar4si-11.txt)).
-- **Sign results with a TGOS development key** whose certificate subject and policy OID state "development – not for third-party reliance". Use short validity and include `eat_nonce`. Never use vendor names or logos as issuers. Never produce artefacts shaped like vendor tokens.
+- **Sign results with a TGOS development key** whose certificate subject and policy OID state "development – not for third-party reliance". Use short validity and include `eat_nonce`. Never use vendor names or logos as issuers. Never produce artifacts shaped like vendor tokens.
 - **UI wording:** "Meets TGOS reference configuration (local check)" versus "Last observed result from game launch (vendor)". No "EAC Ready" badges.
 
 ### H. Privacy
@@ -521,7 +521,7 @@ Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* bo
 4. **Privacy.** Keylime's AK is endorsement-hierarchy (unobfuscated counters); go-attestation's is SRK-parented.
 5. **systemd ≥261 UKI boots** need userspace-log merging. Keylime support is **[unverified]**; a purpose-built verifier can consume systemd's CEL-like log directly.
 6. **Attack surface.** Keylime had a Critical registrar authentication bypass in 2026 (CVE-2026-1709) and a Moderate advisory later ([advisory](https://github.com/keylime/keylime/security/advisories/GHSA-4jqp-9qjv-57m2), [releases](https://github.com/keylime/keylime/releases)). Gamers' desktops should not host attestation servers.
-7. **Output.** TGOS needs EAR/AR4SI with explicit labelling; Keylime returns `valid` plus `failures` JSON.
+7. **Output.** TGOS needs EAR/AR4SI with explicit labeling; Keylime returns `valid` plus `failures` JSON.
 
 **Where to reuse Keylime:**
 
@@ -536,7 +536,7 @@ Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* bo
 - swtpm plus OVMF with Secure Boot in CI.
 - Hardware matrix: Intel PTT (EKOP-era and ODCA-era), AMD fTPM, Infineon, Nuvoton and ST dTPMs.
 - Negative tests:
-  - relabelled event;
+  - relabeled event;
   - appended forged SecureBoot event;
   - Secure Boot off;
   - unknown MOK;
@@ -552,7 +552,7 @@ Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* bo
 
 ## Risks and unknowns
 
-1. **The EAC v2 protocol is unknown:** AK provenance, PCR set, nonce binding, log upload, and which runtime checks are measured versus observed. TGOS results may diverge from Epic's in either direction. Mitigation: §G labelling and observed-outcome evidence only.
+1. **The EAC v2 protocol is unknown:** AK provenance, PCR set, nonce binding, log upload, and which runtime checks are measured versus observed. TGOS results may diverge from Epic's in either direction. Mitigation: §G labeling and observed-outcome evidence only.
 2. **EK root coverage.** No primary source located for the Intel ODCA root or AMD fTPM roots. Pluton chains unverified. 2026 forum reports show even Microsoft's AIK CA rejecting some Intel ODCA chains (secondary). Expect false "unknown hardware" results on new consumer platforms.
 3. **Firmware log quality** varies by OEM: empty PCRs (CVE-2021-42299), PCR 0 reconstruction failures, missing "DMA Protection Disabled" logging, SHA-1-only banks ([fwupd](https://fwupd.github.io/libfwupdplugin/hsi.html), [ITA](https://docs.trustauthority.intel.com/main/articles/tpm-uefi-log.html)). Remote detection of empty-PCR platforms is impossible without a model deny-list.
 4. **Hardware attacks bound assurance:** faulTPM (AMD Zen 2/3 fTPM extraction), dTPM interposers (kernel HMAC sessions default off), S3 PCR reset bugs, TPM-Fail timing leaks. A determined cheater with physical access can forge quotes. TPM attestation raises cost; it does not prove honesty.
@@ -562,7 +562,7 @@ Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* bo
 8. **Keylime specifics unverified:** whether its measured-boot replay consumes systemd's userspace log; whether elchecking handles os-separator events.
 9. **Distro defaults unverified in this note:** Ubuntu GRUB PCR 8/9 measurement; Bazzite kernel, bootloader and initrd provenance; per-distro TPM and securityfs kernel config; default kexec state. These cells are marked in the table and should be cross-checked with sibling research notes.
 10. **Relay and session binding.** No public description of how EAC binds attestation to the gameplay session. Relay to a clean machine remains a theoretical bypass for any quote-only design.
-11. **Privacy and legal.** Processing EK identifiers may count as processing personal data in some jurisdictions **[not analysed]**. Minimise and obtain consent.
+11. **Privacy and legal.** Processing EK identifiers may count as processing personal data in some jurisdictions **[not analyzed]**. Minimize and obtain consent.
 12. **Research-process limit.** The web searches ended part-way through. Remaining facts were checked by direct fetches of known primary URLs where possible; everything else is marked **[unverified]**.
 
 ---
@@ -575,7 +575,7 @@ Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* bo
 - https://discuss.cachyos.org/t/new-eac-v2-announcement-brings-better-eac-to-linux-curious-questions/37034 – community discussion (secondary); no protocol details found.
 
 **IETF**
-- https://www.rfc-editor.org/rfc/rfc9334 – RFC 9334, RATS architecture (roles, artefacts, freshness, privacy).
+- https://www.rfc-editor.org/rfc/rfc9334 – RFC 9334, RATS architecture (roles, artifacts, freshness, privacy).
 - https://www.rfc-editor.org/info/rfc9711 – RFC 9711, Entity Attestation Token (April 2025).
 - https://www.ietf.org/archive/id/draft-ietf-rats-ar4si-11.txt – AR4SI -11 (2026-10-31): five tiers and claim values.
 - https://www.ietf.org/archive/id/draft-ietf-rats-ar4si-10.html – AR4SI -10 (2026-05-18), four-tier version, for comparison.
@@ -620,7 +620,7 @@ Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* bo
 **Google libraries**
 - https://github.com/google/go-attestation – README and flow.
 - https://github.com/google/go-attestation/blob/master/docs/credential-activation.md – credential activation explained.
-- https://github.com/google/go-attestation/blob/master/docs/event-log-disclosure.md – event-type relabelling disclosure.
+- https://github.com/google/go-attestation/blob/master/docs/event-log-disclosure.md – event-type relabeling disclosure.
 - https://pkg.go.dev/github.com/google/go-attestation/attest – API (v0.6.4, 2026-08-11), SecurebootState fields.
 - https://github.com/google/go-attestation/blob/master/attest/tpm.go – Intel and AMD EK certificate URL construction.
 - https://github.com/google/go-attestation/blob/master/attest/wrapped_tpm20.go – SRK in owner hierarchy as AK parent.
@@ -638,7 +638,7 @@ Platform gap, fixable by OS engineering: Linux lacks Windows-style *semantic* bo
 - https://www.freedesktop.org/software/systemd/man/latest/systemd-measure.html – PCR 11 pre-calculation and signing.
 - https://www.freedesktop.org/software/systemd/man/latest/systemd-pcrphase.service.html – boot phases; os-separator.
 - https://www.freedesktop.org/software/systemd/man/latest/systemd-report.html – report signing option.
-- https://systemd.io/TPM2_PCR_MEASUREMENTS/ – systemd measurement catalogue, userspace log, NvPCRs.
+- https://systemd.io/TPM2_PCR_MEASUREMENTS/ – systemd measurement catalog, userspace log, NvPCRs.
 - https://uapi-group.org/specifications/specs/linux_tpm_pcr_registry/ – UAPI.7 Linux TPM PCR registry.
 
 **Linux kernel**

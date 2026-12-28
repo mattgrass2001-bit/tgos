@@ -128,7 +128,7 @@ def test_the_csme_intermediate_is_pinned_and_verified_over_its_original_tbs(stor
         x509.load_der_x509_certificate(der)                                              # still refused strictly
     assert li.signed_by(li.verified_by.public_key)
     assert "OnDie CA CSME Intermediate CA" in li.subject
-    # nothing is skipped any more; the six STMicro intermediates (strict twins exist) are verified the same way
+    # nothing is skipped anymore; the six STMicro intermediates (strict twins exist) are verified the same way
     assert sorted(x.label.split("/")[0] for x in store.usable_lenient()) == ["intel"] + ["stmicro"] * 6
     assert store.skipped == []
 
@@ -272,7 +272,7 @@ def nested_lists(size: int, depth: int = 32) -> bytes:
 
 
 def genuine_evidence_bodies() -> list[tuple[str, bytes]]:
-    """Evidence exactly as the real agent serialises it (json.dumps of Evidence.to_json()), from the genuine vectors."""
+    """Evidence exactly as the real agent serializes it (json.dumps of Evidence.to_json()), from the genuine vectors."""
     out = []
     for vm in ("fc45-generic", "fc45-uki", "tgos-dev-protected", "tgos-dev-general", "tgos-0.1.8-protected", "tgos-0.1.8-general"):
         tpm_like = {"ek_public": (VEC / vm / "ek.pub").read_bytes(), "ak_public": (VEC / vm / "ak.pub").read_bytes()}

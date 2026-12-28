@@ -38,7 +38,7 @@ PASS detail should name the TPM trust level or say "VIRTUAL" when the verifier k
 **RV40-5 (low) - judge() can raise on a lone surrogate (deployment.py ~line 214, `r.string.encode("utf-8")`).** Reached only if a Pcr11Record is built
 by something other than strict JSON. Both Evidence.from_dict (strict_json_loads refuses unpaired surrogates, shown in attack.py) and
 systemd_log.parse (utf-8 decode) rule it out today; a direct judge() call with such a record raises UnicodeEncodeError. Fix: `try/except UnicodeEncodeError`
--> "not a plain word" (defence in depth, since the exception would come after the session is consumed).
+-> "not a plain word" (defense in depth, since the exception would come after the session is consumed).
 
 **RV40-6 (low/note) - wording.** (a) Title "Deployment pinned in PCR 11" and PASS text "mounted with fs-verity" present the initrd script's own word as
 fact; the check shows only that the K-10-listed initrd claimed it (see RV40-1). Suggest "the initrd reported ...". (b) The PASS says nothing about the real root
@@ -46,7 +46,7 @@ actually being that deployment (no later cross-check, e.g. IMA/os-release); say 
 irrelevant to K-11's result until RV40-2 is fixed. (d) `incomplete` (sticky bit) never changes the verdict when the replay matches; fine, but the
 parse docstring suggests it is a lost-record signal: say it is informational only.
 
-**RV40-7 (note) - systemd behaviour not covered by the cmdline rule.** SMBIOS Type 11 / fw_cfg / EFI system credentials (`systemd.extra-unit.*`, `systemd.unit-dropin.*`)
+**RV40-7 (note) - systemd behavior not covered by the cmdline rule.** SMBIOS Type 11 / fw_cfg / EFI system credentials (`systemd.extra-unit.*`, `systemd.unit-dropin.*`)
 can add unit drop-ins in the initrd (to disable pcrphase) without a kernel-line word, so K-6 cannot see them. On bare metal this needs firmware/SMBIOS control;
 in a VM the host. Record as a residual risk. The emergency-unit cap (`tgos-emergency`) relies on prototype units that do not exist yet; the claim that an
 initrd shell cannot measure a forged word before `leave-initrd` is UNTESTED.

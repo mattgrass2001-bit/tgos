@@ -125,7 +125,7 @@ class SoftEdge(ec.Edge):
         return [*seen, "login"]
 
     def random_cuts(self, most: int = 3) -> str:
-        """The restart into a loaded update, with up to MOST power cuts at random moments. The PC starts by itself after a restart."""
+        """The restart into a loaded update, with up to MOST power losses at random moments. The PC starts by itself after a restart."""
         self.ssh("systemctl reboot --no-block", 30)
         cuts = [round(self.rng.uniform(0.1, 14), 1) for _ in range(self.rng.randint(1, most))]
         for t in cuts:
@@ -136,7 +136,7 @@ class SoftEdge(ec.Edge):
                 time.sleep(0.02)
             self.cut()
             self.pc.start()
-        return f"power cuts after {', '.join(map(str, cuts))} s"
+        return f"power losses after {', '.join(map(str, cuts))} s"
 
     # --- what the cases have in common
     def pending(self, name: str) -> None:
@@ -219,9 +219,9 @@ def person_sees(v: SoftEdge) -> str:
 
 @case("2.1")
 def network_goes_at_99_percent(v: SoftEdge):
-    """The cable goes at 99 % of the new layer, then a restart; the same with a power cut; the same with a server that only falls silent."""
+    """The cable goes at 99 % of the new layer, then a restart; the same with a power loss; the same with a server that only falls silent."""
     v.serve("big")
-    for how in ("a restart", "a power cut", "silence, then a restart"):
+    for how in ("a restart", "a power loss", "silence, then a restart"):
         cut = {"cut_at" if how != "silence, then a restart" else "hold_at": GIB * 99 // 100}
         net(v, **cut)
         v.ssh("systemctl reset-failed uupd.service; systemctl start --no-block uupd.service", 30)
@@ -231,7 +231,7 @@ def network_goes_at_99_percent(v: SoftEdge):
         time.sleep(3)
         net(v, down=how != "silence, then a restart")
         begin = time.time()
-        if how == "a power cut":
+        if how == "a power loss":
             v.cut()
             v.start()
         else:
@@ -475,7 +475,7 @@ def no_room_for_greenboots_line(v: SoftEdge):
 @case("2.2 1.1")
 def a_broken_update_after_a_start_without_a_check(v: SoftEdge):
     """The disk is full at a start, so greenboot does not check it. There is room again, and in the same session comes an update that never starts. It has to
-    get starts of its own, and be told and skipped afterwards (KI-253). LAB_PROGRAM: a tgos-failed-updates to try instead of the image's."""
+    get starts of its own, and be told and skipped afterward (KI-253). LAB_PROGRAM: a tgos-failed-updates to try instead of the image's."""
     line, mine = "/etc/motd.d/boot-status", os.environ.get("LAB_PROGRAM")
     v.out("ln -sf /dev/null /etc/tmpfiles.d/tgos-greenboot-motd.conf")
     v.update("good")                                       # with a single version on the PC nothing is counted
@@ -516,7 +516,7 @@ def full_disk_at_the_restart(v: SoftEdge):
 
 @case("1.1 2.1")
 def cuts_while_the_update_loads(v: SoftEdge):
-    """Power cuts at random moments of the daily update, before any restart."""
+    """Power losses at random moments of the daily update, before any restart."""
     v.serve("kernel")
     for n in range(v.rounds * 2):
         v.ssh("systemctl start --no-block uupd.service", 30)
@@ -549,7 +549,7 @@ def boot_blocks(disk: Path) -> bytes:
 
 
 def film(v: SoftEdge, act, every: float = 0.1, at_least: float = 1.5) -> list[tuple[float, Path]]:
-    """ACT(v) with copies of the disk: each is what a power cut at that moment leaves. Looks every so many seconds and keeps each copy whose
+    """ACT(v) with copies of the disk: each is what a power loss at that moment leaves. Looks every so many seconds and keeps each copy whose
     /boot differs from the one before, and one every AT_LEAST seconds."""
     shots, done, begin, seen = [], threading.Event(), time.time(), 0
 
@@ -608,7 +608,7 @@ def judge(v: SoftEdge, shots: list[tuple[float, Path]], works: set[str], second_
         if not good:
             v.r.say(v.out("journalctl -b --no-pager -o short-monotonic -u 'greenboot*' -u 'tgos-*' | grep -vE 'pids.max|disk does not exist' | tail -40"))
         v.pc.kill()
-    v.r.check(shots and not bad, f"{len(shots)} moments of a power cut{', each with a second one' if second_cut else ''}: {bad} end badly")
+    v.r.check(shots and not bad, f"{len(shots)} moments of a power loss{', each with a second one' if second_cut else ''}: {bad} end badly")
 
 
 def filmed(name: str, works: set[str], second_cut: bool):
@@ -633,7 +633,7 @@ for _name, _works in (("kernel", {"older", "kernel"}), ("hang", {"older"}), ("fa
 
 @case("everything at once")
 def random_lives(v: SoftEdge):
-    """Lives of PCs: updates that work and do not, packages, ways back, full disks, a network that goes, restarts and power cuts, in any order.
+    """Lives of PCs: updates that work and do not, packages, ways back, full disks, a network that goes, restarts and power losses, in any order.
     After each step the PC must come to a login by itself, and after each life the next good update must arrive."""
     for life in range(v.rounds):
         v.revert("base")
@@ -701,8 +701,8 @@ STEPS = [
     ("rpm-ostree cleanup -p", by_hand("rpm-ostree cleanup -p"), 0.5),
     ("tgos-updates back", by_hand("printf 'y\\ny\\n' | /usr/libexec/tgos/tgos-failed-updates back"), 1.5),
     ("a restart", lambda v: v.restart(), 5),
-    ("power cuts around a restart", cuts_at_a_restart, 4),
-    ("a power cut in the middle of an update", update_and_cut, 1.5),
+    ("power losses around a restart", cuts_at_a_restart, 4),
+    ("a power loss in the middle of an update", update_and_cut, 1.5),
     ("a restart in the middle of an update", lambda v: (part_of_an_update(v), v.restart()), 1),
     ("the second entry is chosen", second_entry, 1.5),
     ("the disk is full", lambda v: v.fill("/var", v.rng.choice([0, 50 << 20, 700 << 20])), 0.7),

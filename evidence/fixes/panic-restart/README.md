@@ -8,7 +8,7 @@ is [D-130](../../../docs/decisions.md#d-130).
 GRUB counts every start ([D-135](../../../docs/decisions.md#d-135)). After four counted starts that do not pass greenboot's
 check, it starts the previous version. A count only goes on when the PC starts again.
 
-A start that ends in a kernel panic stays stopped on the panic. The kernel waits for ever (`kernel.panic` = 0), and
+A start that ends in a kernel panic stays stopped on the panic. The kernel waits forever (`kernel.panic` = 0), and
 nothing in the published image sets another value (read below).
 
 The release review of PR 178 found such a start. The system's init opens, but an object behind one of its

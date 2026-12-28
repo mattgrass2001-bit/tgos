@@ -71,6 +71,6 @@ after added packages and fails its check. That would be a second report.
 - A pull request starts upstream's own checks; a maintainer can start the tests on VMs, which would be the first real restart.
 - To: a pull request at `fedora-iot/greenboot-rs`; the message already names issue 261. Look first whether somebody was faster: on
   2026-12-22 no pull request up to number 260 did this.
-- Upstream's commits carry `Signed-off-by`, which only the sender may add. The licence is BSD-3-Clause.
+- Upstream's commits carry `Signed-off-by`, which only the sender may add. The license is BSD-3-Clause.
 - An AI's help is named in the message (`Assisted-by:`), as upstream's own commits do
   ([the rules](README.md#what-each-project-says-about-ai)).

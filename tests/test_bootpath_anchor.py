@@ -1,7 +1,7 @@
 """Round 3 boot-path anchor: TGOS's protected policy must hold even when IMA never extended PCR 10 at boot.
 
 Tester residual (prove-result.txt not_closed #1; evidence/fixes/prover2-probe-ima-not-extended-seal-bypass.txt): the IMA
-boot_aggregate seal holds only if the kernel's IMA extended PCR 10 at boot. If IMA was kept from initialising
+boot_aggregate seal holds only if the kernel's IMA extended PCR 10 at boot. If IMA was kept from initializing
 (initcall_blacklist, kdump-mode ima=off, IMA in TPM-bypass), root on a boot whose PCR 8 holds no GRUB command line can
 append a well-formed GRUB chain to PCR 8 (and 4, 9) AND extend PCR 10 with a fabricated IMA list whose boot_aggregate
 matches the forged log. Every end-to-end attack here runs through the REAL Verifier with the TPM holding exactly what
@@ -177,26 +177,26 @@ def test_prover_residual_pcr8_pair_on_the_uki_boot_is_rejected_without_the_seal(
 
 
 @pytest.mark.parametrize("where", ["appended", "before-exit-boot-services"])
-@pytest.mark.parametrize("tags", ["stub tags left", "stub tags relabelled as GRUB file events"])
+@pytest.mark.parametrize("tags", ["stub tags left", "stub tags relabeled as GRUB file events"])
 def test_full_forged_grub_chain_on_the_uki_boot_is_rejected_by_pcr4(vfy, where, tags):
     """Root also extends PCR 4 with copies of the genuine GRUB and kernel measurements and PCR 9 with GRUB's file
     measurements, and relabels the genuine EFI-stub tags so that PCR 9's labels look like GRUB's. PCR 4's second
     application is still the UKI shim started: appended measurements can never take its place."""
     body = protected_body()
     raw = S.raw_log("fc45-uki")
-    if tags.startswith("stub tags relabelled"):
+    if tags.startswith("stub tags relabeled"):
         recs = {i: raw[a:b] for i, a, b in S.records(raw)}
         log = tcg.parse(raw)
         lo, ini = (next(e.index for e in log.by_pcr(9) if e.decoded.get("tag") == t)
                    for t in (tcg.LINUX_LOAD_OPTIONS_EVENT_TAG, tcg.LINUX_INITRD_EVENT_TAG))
         raw = S.rewrite(raw, replace={lo: relabel(recs[lo], tcg.EV_IPL, FORGED_IMAGE.encode() + b"\x00"),
                                       ini: relabel(recs[ini], tcg.EV_IPL, FORGED_INITRD.encode() + b"\x00")})
-    chain = forged_grub_chain(body, pcr9=not tags.startswith("stub tags relabelled"))
+    chain = forged_grub_chain(body, pcr9=not tags.startswith("stub tags relabeled"))
     log_bytes = raw + b"".join(chain) if where == "appended" else before_ebs(raw, chain)
     res = appraise_ima_off(vfy, "fc45-uki", log_bytes, body)
     assert_rejected_by_anchor(res, "is not an allowlisted GRUB build", "#37")
     assert [a.index for a in measured.interpret(tcg.parse(log_bytes)).boot_apps][:2] == [31, 37]
-    if tags.startswith("stub tags relabelled"):     # PCR 9 now looks like GRUB's: only the TPM-bound PCR 4 rule is left
+    if tags.startswith("stub tags relabeled"):     # PCR 9 now looks like GRUB's: only the TPM-bound PCR 4 rule is left
         assert S.by_id(res)["K-1"]["evidence"]["boot_path"]["pcr9_consistency"] == []
 
 
@@ -361,7 +361,7 @@ def test_ima_seal_params_follow_kernel_semantics():
     assert [w.split(":")[0] for w in p.weakens] == ["evm=fix"] and p.protected_only == []
     p = measured.ima_seal_params(kcmd.parse("/vmlinuz ima=off"))                 # ignored outside a kdump kernel ...
     assert p.disables == [] and "ignored without elfcorehdr" in p.weakens[0]
-    p = measured.ima_seal_params(kcmd.parse("/vmlinuz elfcorehdr=64M@0x1000000 ima=off"))   # ... honoured with one
+    p = measured.ima_seal_params(kcmd.parse("/vmlinuz elfcorehdr=64M@0x1000000 ima=off"))   # ... honored with one
     assert len(p.disables) == 1 and "is_kdump_kernel" in p.disables[0] and "kdump capture kernel" in p.weakens[0]
     for ok in ("ima_hash=sha256", "ima_hash=sha512", "ima_template=ima-sig", "ima_template_fmt=d-ngv2|n-ng|sig", "ima=on"):
         assert measured.ima_seal_params(kcmd.parse("/vmlinuz " + ok)).all() == [], ok

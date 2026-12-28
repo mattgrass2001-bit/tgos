@@ -32,6 +32,7 @@ KNOWN = (
     (BASE, r"dbus-broker-launch \| Service file '.*' is not named after the D-Bus name", "KDE names two files in its own way"),
     (BASE, r'\w+ \| XKB: .*unrecognized keysym', "new keys that the keyboard library doesn't know yet"),
     (VM, r"kernel \| ata\d+\.\d+: Model 'QEMU HARDDISK', .* applying quirks: ", "the lab's SATA disk"),
+    (VM, r"sshd-session \| fatal: Access denied for user \w+ by PAM account configuration", "the lab asks, over a door that it opened itself, before the start lets anybody in"),
     (VM, r"kded6 \| Failed to connect to Bolt manager DBus interface", "a PC without Thunderbolt"),
     (BASE, r"kactivitymanagerd \| (The Wayland connection broke|Attempting wayland reconnect)", "a helper of KDE's login screen, when that closes"),
     (VM, r"wireplumber \| spa\.bluez5: BlueZ system service is not available|kded6 \| PendingCall Error: .*org\.bluez", "a PC without Bluetooth"),

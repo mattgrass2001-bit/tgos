@@ -225,7 +225,7 @@ def test_control_another_name_under_the_roots_own_key_is_refused(ek):  # noqa: F
 
 
 def test_a_signature_over_the_copy_in_order_proves_nothing(ek):  # noqa: F811
-    """A certificate that was signed in order, with its names put out of order afterwards: the bytes are not what was signed."""
+    """A certificate that was signed in order, with its names put out of order afterward: the bytes are not what was signed."""
     key = A.ca_key()
     store, issuer = anchored(ONE, key)
     in_order = one_set(sorted(members(members(issuer)[0])))

@@ -5,13 +5,13 @@
 - Date: 2026-12-01 (all sources accessed 2026-12-01)
 - Anchor: Epic, "Awesome Gaming on Linux Without Cheating", 2026-10-14 ([Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2))
 - Labels used: **Primary** = specification, vendor/maintainer documentation or source code; **Secondary** = news, blog or third-party wiki; **Unverified** = could not be confirmed against a primary source for this note (the web searches ended part-way through; see Risks and unknowns); **Inference** = our own reasoning from cited facts.
-- Notes on retrieval: trustedcomputinggroup.org refuses scripted clients (HTTP 403), so the two TCG PDFs below were read from Wayback Machine copies of the canonical TCG URLs; src.fedoraproject.org sits behind a bot wall, so Fedora packaging was cross-checked through the CentOS Stream copy of the same spec files (labelled where used).
+- Notes on retrieval: trustedcomputinggroup.org refuses scripted clients (HTTP 403), so the two TCG PDFs below were read from Wayback Machine copies of the canonical TCG URLs; src.fedoraproject.org sits behind a bot wall, so Fedora packaging was cross-checked through the CentOS Stream copy of the same spec files (labeled where used).
 
 ---
 
 ## Summary
 
-1. EAC Linux v2 requires "TPM 2.0 ... enabled in the BIOS" (req. 2) and that boot "measurements ... be present" (req. 4), and Epic describes the design as "secure boot with attestation" ([Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)). Epic has **not** published the attestation protocol: which PCRs/banks are quoted, which EK CAs are trusted, or whether discrete TPMs are accepted. Everything below about verifier behaviour is therefore engineering guidance, not a description of Epic's server.
+1. EAC Linux v2 requires "TPM 2.0 ... enabled in the BIOS" (req. 2) and that boot "measurements ... be present" (req. 4), and Epic describes the design as "secure boot with attestation" ([Epic](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2)). Epic has **not** published the attestation protocol: which PCRs/banks are quoted, which EK CAs are trusted, or whether discrete TPMs are accepted. Everything below about verifier behavior is therefore engineering guidance, not a description of Epic's server.
 2. A distro that already shipped an EAC v2 path (CachyOS, wiki updated 2026-11-26) says its self-check reads "which certificates the firmware used to verify the boot (from the TPM event log)" and that EAC "checks the kernel command line for the required options" ([CachyOS wiki](https://wiki.cachyos.org/configuration/easy_anti_cheat/), distro doc; Secondary for EAC's own logic). In TPM terms that means PCR 7 `EV_EFI_VARIABLE_AUTHORITY` events plus a measured kernel command line (GRUB PCR 8, systemd-boot PCR 12, kernel EFI stub PCR 9).
 3. The firmware side is fixed by the TCG PC Client Platform Firmware Profile (PFP) v1.06 r52 (2023-12-04, still the latest listed): PCR 0-7 semantics, the crypto-agile log ("Spec ID Event03" header + `TCG_PCR_EVENT2` records), separators `00000000h`/`FFFFFFFFh` (`00000001h` = error), PCR 7 order SecureBoot, PK, KEK, db, dbx, separator, then one `EV_EFI_VARIABLE_AUTHORITY` per db entry **the first time it is used** ([PFP](https://trustedcomputinggroup.org/wp-content/uploads/PC-Client-Platform-Firmware-Profile-Version-1.06-Revision-52_pub.pdf)).
 4. Linux-side measurers and their exact formats are now well documented in source: shim (PCR 4 images, PCR 7 authorities/SbatLevel/MokSBState, PCR 14 MOK lists), GRUB `tpm` module (PCR 8 `grub_cmd: ` / `kernel_cmdline: ` / `module_cmdline: ` strings, PCR 9 files; `EV_IPL`; digest excludes the prefix), systemd-boot/stub (PCR 1, 5, 11, 12, 13), and the kernel EFI stub (PCR 9 `EV_EVENT_TAG` for initrd since 5.17 and LoadOptions since 6.1). Signed GRUB images in Ubuntu and (via the shared Fedora/CentOS spec) Fedora include the `tpm` module; Bazzite reuses Fedora's GRUB.
@@ -129,7 +129,7 @@ All further records:
 Rules ([PFP §10.1-10.4.5.1](https://trustedcomputinggroup.org/wp-content/uploads/PC-Client-Platform-Firmware-Profile-Version-1.06-Revision-52_pub.pdf)):
 - Every `TCG_PCR_EVENT2` carries one digest per algorithm listed in the Spec ID event. That includes `EV_NO_ACTION`, whose digests are all zero. Digest sizes come from the Spec ID table, so unknown algorithms can still be skipped.
 - The Spec ID event SHALL list an algorithm for every allocated PCR bank, and MAY list algorithms that are not allocated (predictive logs).
-- No padding between records; all integers little-endian (TPM command marshalling is big-endian, so the two orders mix in practice); recommended parser cap on `eventSize`: 1 MB.
+- No padding between records; all integers little-endian (TPM command marshaling is big-endian, so the two orders mix in practice); recommended parser cap on `eventSize`: 1 MB.
 - Firmware also keeps an `EFI_TCG2_FINAL_EVENTS_TABLE` for events logged after `GetEventLog()` (see F6).
 - Example header with SHA-1 + SHA-256 banks (PFP Table 9): pcrIndex 0, eventType 3, 20 zero bytes, eventSize 0x25, then `"Spec ID Event03\0"`, platformClass 0, 0x00, 0x02, specRevision, uintnSize 0x02, count 2, {0x0004, 20}, {0x000B, 32}, vendorInfoSize 0.
 
@@ -225,7 +225,7 @@ Verifiers must re-derive the digest from the event data. Never trust a descripti
 - Other limits: a full firmware log area (`EFI_VOLUME_FULL`) means extends happened without log entries (shim only warns, F5.1). Legacy (non-UEFI) boots get the log from the ACPI TPM2 table's log area instead ([eventlog/acpi.c](https://github.com/torvalds/linux/blob/master/drivers/char/tpm/eventlog/acpi.c)). After kexec the PCRs still describe the first boot, which is why EAC requires kexec disabled. Under `lockdown=integrity`, both `LOCKDOWN_KEXEC` and `LOCKDOWN_HIBERNATION` are integrity-class restrictions ([include/linux/security.h](https://github.com/torvalds/linux/blob/master/include/linux/security.h)).
 
 ### F7. TPM2_Quote and TPMS_ATTEST
-`TPMS_ATTEST` (big-endian TPM marshalling) ([tss2_tpm2_types.h](https://github.com/tpm2-software/tpm2-tss/blob/master/include/tss2/tss2_tpm2_types.h); [Part 1 §"Standard Attestation Structure"](https://trustedcomputinggroup.org/wp-content/uploads/TPM-2.0-1.83-Part-1-Architecture.pdf)):
+`TPMS_ATTEST` (big-endian TPM marshaling) ([tss2_tpm2_types.h](https://github.com/tpm2-software/tpm2-tss/blob/master/include/tss2/tss2_tpm2_types.h); [Part 1 §"Standard Attestation Structure"](https://trustedcomputinggroup.org/wp-content/uploads/TPM-2.0-1.83-Part-1-Architecture.pdf)):
 
 | Field | Type | Verifier use |
 |---|---|---|
@@ -372,7 +372,7 @@ Notes: `tpm2_checkquote` checks the signature, nonce and PCR-digest consistency 
 ### F12. Verifier checklist (replay, log forgery, relay)
 **Identity / anti-forgery**
 1. Build the EK certificate chain to an allowlisted *hardware* vendor root (F8.2). Reject swtpm local CAs and, unless policy allows, cloud vTPM CAs. Check validity and revocation (CRL/AIA where published). Check that the EK public key equals the certificate key. Deny-list ROCA-weak moduli.
-2. Bind AK to EK with MakeCredential/ActivateCredential (or a verifier-checked `TPM2_Certify` chain). Check AK attributes (restricted, sign, fixedTPM, fixedParent, sensitiveDataOrigin) and scheme (RSASSA/RSAPSS/ECDSA). Pin the AK Name per enrolment.
+2. Bind AK to EK with MakeCredential/ActivateCredential (or a verifier-checked `TPM2_Certify` chain). Check AK attributes (restricted, sign, fixedTPM, fixedParent, sensitiveDataOrigin) and scheme (RSASSA/RSAPSS/ECDSA). Pin the AK Name per enrollment.
 3. Verify the signature over the exact `TPMS_ATTEST` bytes: magic = `0xFF544347`, type = `0x8018`, qualifiedSigner = enrolled AK.
 
 **Freshness / anti-replay**
@@ -506,7 +506,7 @@ All accessed 2026-12-01.
 - https://www.freedesktop.org/software/systemd/man/latest/systemd-pcrphase.service.html - systemd 262 pcrphase, pcrosseparator, CEL log, LOCK_SH.
 - https://www.freedesktop.org/software/systemd/man/latest/systemd-cryptenroll.html - PCR table and PCR 7 vs 4 advice.
 - https://github.com/systemd/systemd/blob/main/src/boot/boot.c - systemd-boot LoadImage path and load-options measurement.
-- https://github.com/systemd/systemd/blob/main/src/boot/linux.c - shim loader protocol behaviour.
+- https://github.com/systemd/systemd/blob/main/src/boot/linux.c - shim loader protocol behavior.
 - https://uapi-group.org/specifications/specs/linux_tpm_pcr_registry/ - UAPI.7 Linux TPM PCR Registry.
 
 **TPM software stack and tools**
@@ -519,7 +519,7 @@ All accessed 2026-12-01.
 - https://github.com/tpm2-software/tpm2-tools/blob/master/lib/tpm2_identity_util.c - OAEP/ECDH seed, KDFa STORAGE/INTEGRITY.
 - https://github.com/tpm2-software/tpm2-tools/releases - tpm2-tools 5.8 (2026-07-15).
 - https://github.com/stefanberger/swtpm/blob/master/man/man8/swtpm_setup.pod - swtpm_setup options.
-- https://github.com/stefanberger/swtpm/blob/master/man/man8/swtpm_localca.pod - local CA behaviour.
+- https://github.com/stefanberger/swtpm/blob/master/man/man8/swtpm_localca.pod - local CA behavior.
 - https://github.com/stefanberger/swtpm/blob/master/man/man5/swtpm-localca.conf.pod - local CA configuration.
 - https://github.com/stefanberger/swtpm/blob/master/src/swtpm_localca/swtpm_localca.c - CA subject names.
 - https://github.com/keylime/keylime/tree/master/tpm_cert_store - curated TPM vendor CA certificates (inspected).

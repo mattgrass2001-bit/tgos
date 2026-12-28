@@ -14,7 +14,7 @@ def netlink(protocol, kind, flags, body):
         s.settimeout(20)                                             # the kernel answers after modprobe has ended
         s.sendto(struct.pack("=IHHII", 16 + len(body), kind, 1 | 4 | flags, 1, 0) + body, (0, 0))
         got = s.recv(65536)
-        if struct.unpack_from("=H", got, 4)[0] == 2:                 # NLMSG_ERROR: 0 is an acknowledgement
+        if struct.unpack_from("=H", got, 4)[0] == 2:                 # NLMSG_ERROR: 0 is an acknowledgment
             code = -struct.unpack_from("=i", got, 16)[0]
             if code:
                 raise OSError(code, os.strerror(code))

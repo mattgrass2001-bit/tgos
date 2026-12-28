@@ -1,0 +1,2 @@
+# KDE's own settings page of the tray. It lives inside its program, under a name that would hide ours
+General 1.0 qrc:/qt/qml/plasma/applet/org/kde/plasma/systemtray/ConfigGeneral.qml

@@ -17,7 +17,7 @@ Version 1 asks more than the EAC v2 verdict on one start:
 - a pass must rest on a basis that the TPM binds (D-023, D-128), except PM-2, which is the attester's word in every
   remote result, as in the verdict;
 - four more checks: SB-4 (shim's SBAT revocation level), IO-2 (strict IOTLB invalidation), K-8 (no measured word that
-  turns address-space randomisation off) and PM-1 (the measured Protected Gaming Mode entry). With PM-1 and K-10 it can
+  turns address-space randomization off) and PM-1 (the measured Protected Gaming Mode entry). With PM-1 and K-10 it can
   only be met on the protected entry of a kernel and initrd that a TGOS release published (review RB-4: K-10 says
   nothing about the deployment, which K-11 judges, or about GRUB's fixes, which SB-5 judges; neither counts in 1);
 - SB-1 must have read the platform key for the test-key check (review RB-6);

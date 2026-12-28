@@ -7,7 +7,7 @@ memory manager in a user-mode kernel without a card (E-443, UNIT, [kernel-run](.
 **Added on 2026-12-22 (E-447, E-448):** what a failed pin does to other programs (in part B), why a program's own submission is refused (part C), and who stays without protection (part D). KWin's "Invalid argument" is another fault, a check
 that comes before the pin and matters only with tearing. It has a page and a patch of its own: [amdgpu-async-flip-full-card.md](amdgpu-async-flip-full-card.md).
 
-## A. The boost and Linux 7.3: a favoured game pushes the compositor's pictures out
+## A. The boost and Linux 7.3: a favored game pushes the compositor's pictures out
 
 **Where it would go:** the boost's own project, [dmemcg-booster](https://gitlab.steamos.cloud/holo/dmemcg-booster), and as a hint to
 [Bazzite 6388](https://github.com/ublue-os/bazzite/issues/6388) (7.2.9 good, 7.3.4 bad). The booster's rules about AI and how it takes reports were not looked up.

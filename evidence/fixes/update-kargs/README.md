@@ -52,7 +52,7 @@ busy, the differences from bootc written down (D-060), and more upstream facts.
 - `tests/test_update_kargs.py`: 54 tests with a stand-in for `systemctl` and `rpm-ostree` that models what was read in their source.
   A port of bootc's algorithm gives the expected result: in 11 cases (a parameter added, dropped, changed, renamed with `-` and `_`,
   a user's own parameter, a word the user removed, two updates without a restart, ...) the rpm-ostree path ends with the same
-  parameters as bootc. Without the program the loaded update misses the parameter (the old behaviour). After bootc the program changes
+  parameters as bootc. Without the program the loaded update misses the parameter (the old behavior). After bootc the program changes
   nothing. Also: an update loaded by hand, a change the user made to a loaded update, each updater's note, nothing at shutdown,
   another OS, an image without kargs.d, six bad kargs.d files, a missing deployment folder, rpm-ostree busy and failing, an update that
   went away, wrong calls, the drop-ins and the build check.

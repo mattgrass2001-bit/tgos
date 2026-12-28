@@ -74,7 +74,7 @@ A later start checked after the login, General mode, the negative tests that nee
    ([0.1.4](../evidence/M5/0.1.4/by-hand/README.md), [0.1.5](../evidence/M5/0.1.5/by-hand/README.md); installation and desktop also with
    [0.1.6](../evidence/M5/0.1.6/by-hand/README.md)). Automated input started Steam up to its sign-in window,
    without an account (0.1.4); on the real PC a person used it signed in (E-065).
-8. **The source had no licence until 2026-12-15;** it is now under Apache-2.0 ([D-098](decisions.md#d-098)). It became a Git repository only on 2026-12-08, so Git does not show the earlier history. Names, logos and support links of Fedora and
+8. **The source had no license until 2026-12-15;** it is now under Apache-2.0 ([D-098](decisions.md#d-098)). It became a Git repository only on 2026-12-08, so Git does not show the earlier history. Names, logos and support links of Fedora and
    Bazzite are still visible in the installer and on the desktop. That has to be settled before TGOS is given to other people. Since 2026-12-10 the repository
    and the update images are public ([check](../evidence/M4/0.1.6/public-repository-check.txt), gap 4). The installer ISO of 0.1.8 has been published since 2026-12-16 ([D-100](decisions.md#d-100)).
 
@@ -91,7 +91,7 @@ A later start checked after the login, General mode, the negative tests that nee
 
 | Brief | Where | Status |
 |---|---|---|
-| Do the research before implementing anything | [research/](../research), [DEVELOPMENT.md](../DEVELOPMENT.md) E-005 to E-014 | partly: research and the first verifier tests both date from 2026-12-01, and the matrix was compiled on 2026-12-02. This cannot be changed any more |
+| Do the research before implementing anything | [research/](../research), [DEVELOPMENT.md](../DEVELOPMENT.md) E-005 to E-014 | partly: research and the first verifier tests both date from 2026-12-01, and the matrix was compiled on 2026-12-02. This cannot be changed anymore |
 | Easy Anti-Cheat Linux v2 requirements | [R1](../research/R1-eac-linux-v2.md), [Epic's beta post and player guide](../evidence/sources/epic-eac-linux-v2-beta-2026-12-03.md) | done |
 | RICOCHET anti-cheat architecture | [R2 §1](../research/R2-ricochet-battleye-others.md). Public sources only; Activision's attestation policy is not public | done |
 | BattlEye Linux compatibility | [R2 §2](../research/R2-ricochet-battleye-others.md), [R7 §1](../research/R7-wine-proton-anticheat.md) | done |

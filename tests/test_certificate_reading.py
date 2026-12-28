@@ -34,7 +34,7 @@ NAME = b"TGOS test vendor"
 
 
 def certificate(serial: int = 1, *, key_algorithm: bytes = EC_KEY, name: bytes = NAME) -> bytes:
-    """A self-signed certificate. The builder refuses what the tests need, so the bytes are changed afterwards; the signature
+    """A self-signed certificate. The builder refuses what the tests need, so the bytes are changed afterward; the signature
     then no longer fits, which nobody checks in a db or a MOK list."""
     key = ec.generate_private_key(ec.SECP256R1())
     who = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, NAME.decode())])
@@ -142,7 +142,7 @@ def test_a_vendor_certificate_in_the_db_costs_no_warning_and_changes_no_verdict(
 
 def test_an_authority_or_enrolled_key_with_such_a_serial_costs_no_warning_and_later_fails_closed():
     """Here the certificate decides something, so it is read. As long as the library reads it, it is named and judged by its
-    key; as soon as the library refuses it, it is an authority that nobody can recognise."""
+    key; as soon as the library refuses it, it is an authority that nobody can recognize."""
     der = certificate(0)
     try:
         with warnings_seen():
