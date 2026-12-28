@@ -42,7 +42,7 @@ The one change before the first start: root got the lab user's key file, so that
 
 [attempt2/](attempt2/). The install took 1150 s; the disk before the first start as in attempt 1
 ([3-installed-disk.txt](attempt2/3-installed-disk.txt)). The lab's changes, made offline before the first start, each a root-owned
-file with the SELinux label of its neighbours ([3-lab-changes.txt](attempt2/3-lab-changes.txt)): root's key file, and a probe
+file with the SELinux label of its neighbors ([3-lab-changes.txt](attempt2/3-lab-changes.txt)): root's key file, and a probe
 (`/etc/e231/`, `/etc/systemd/system/e231-probe.service`, enabled; After=`tgos-verity-migrate.service`). Then a snapshot. The probe
 writes its records to `/var/lib/e231-probe/<start>-<boot id>/`, syncs them, and writes short lines to the serial console, which the lab
 host waits for ([1-probe-lines.txt](attempt2/1-probe-lines.txt), [2-probe-lines.txt](attempt2/2-probe-lines.txt)).
@@ -108,7 +108,7 @@ one sample, so only a hint that post-copy switched objects on within its first s
 
 ### Start 3 (protected): the migration to its end, 12 min 37 s
 
-[3-collect.txt](attempt2/3-collect.txt), [3-migration.txt](attempt2/3-migration.txt), and the start's journal read afterwards
+[3-collect.txt](attempt2/3-collect.txt), [3-migration.txt](attempt2/3-migration.txt), and the start's journal read afterward
 ([3-start-read-later.txt](attempt2/3-start-read-later.txt), [e231-readstart.sh](attempt2/e231-readstart.sh)):
 
 - Unpinned (PCR 11 `composefs:...c7268343...`, the replay equal; PCR 0-7 and 9 equal).

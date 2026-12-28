@@ -122,7 +122,7 @@ After `bootc switch` to stock Bazzite and a reboot, three things go wrong:
 - `/boot/grub2/custom.cfg` still holds the TGOS block;
 - TGOS's own shutdown unit (`tgos-bootentries-finalize`) wrote an entry "Bazzite (ostree:0) - General (developer)
   mode" for the stock Bazzite deployment;
-- nothing on Bazzite maintains the block afterwards.
+- nothing on Bazzite maintains the block afterward.
 
 The entries go stale as Bazzite updates and old deployments are pruned (`/boot/ostree/<bootcsum>/` removed). Fix:
 

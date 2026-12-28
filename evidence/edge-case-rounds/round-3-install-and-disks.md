@@ -4,6 +4,7 @@
 
 holds a release, rare, shown by a run, 0.1.10 has it
 
+- **State:** repaired in pull request 364, seen in a VM ([E-870](../../DEVELOPMENT.md)); not in 0.1.10
 - **When:** A PC with a built-in eMMC disk (mmcblk0) that holds an unencrypted Windows, and TGOS on the same or another disk. Windows was shut down the usual way, so Fast Startup left it asleep. The player starts TGOS and logs in.
 - **What happens:** A PC has an unencrypted Windows on a built-in eMMC disk (mmcblk*), left asleep by Fast Startup. At the first login after each start (in 0.1.10 already before the login) root runs ntfsfix on it, which empties the journal and marks the volume as damaged, and then asks for a writable mount; nobody is asked.
 - **Smallest repair:** Let the rule or block-device-event.sh go on only when the disk's type in sysfs (/sys/block/mmcblkN/device/type) is SD, through image/build/card-wait.py, which already pins and patches these files. That also keeps fsck away from TGOS's own /boot and EFI partition on an eMMC disk.
@@ -77,7 +78,7 @@ high, rare, shown by a run, 0.1.10 has it
 
 medium, common, shown by a run, 0.1.10 has it
 
-- **State:** waits in pull request 374 (E-873)
+- **State:** repaired for 0.9 ([D-531](../../docs/decisions.md#d-531)); Firefox came by itself in a VM ([record](../everyday-programs/README.md))
 - **When:** Install from TGOS's ISO, log in, and press 'Help page: when something goes wrong' or 'What's new in this version' in the dashboard, or any other web link.
 - **What happens:** After an installation from TGOS's ISO no program is registered for web links, so 'Help page' and 'What's new in this version' open no page until the person installs a browser from the shop (Bazaar). PCs that came over from Bazzite's own installer are not affected, because that one brings Firefox.
 - **Smallest repair:** When no program opens https links, let the dashboard say so beside the link and offer to install Firefox from Flathub, with the size of the download. Add one sentence to the guide after the first login; a local copy of the help page would also settle UP-29.
@@ -346,7 +347,7 @@ medium, rare, shown by a run, 0.1.10 has it
 - **What happens:** If Steam's library is the top folder of a built-in drive and the mount fails, `ujust check-game-drives` takes the empty folder in /run for the drive and advises a chown, after which it finds no problem and Steam could put games into memory that is gone at the restart. A library in a subfolder of the drive gets the right message.
 - **Smallest repair:** For a folder in DRIVE_FOLDERS whose mount is tmpfs, say that the drive is not mounted and may be damaged, and print no chown advice.
 - **Test:** UNIT: an existing empty folder below /run/media/system and a mount table that has only '/run tmpfs' for it; the text names the missing drive and contains no chown.
-- **Seen in:** Ran tgos-game-drives as a normal user with /run as tmpfs and empty folders of root below /run/media/system. For a library that is the drive's top folder: 'Drive: tmpfs mounted at /run, file system tmpfs, read-write' and 'PROBLEM: You cannot write in this folder ... sudo chown "$USER" /run/media/system/Broken'. After that chown the library had no PROBLEM any more. For a library in a subfolder (/run/media/system/Other/SteamLibrary) it rightly says 'The folder is not there. If it is on another drive, mount that drive'. Code: SYSTEM_MOUNTS = {"/", "/var"} (line 27) and the check of m.point in SYSTEM_MOUNTS. v0.1.10 has the same list and the same chown advice. KI-76 says only in general that the test for an unmounted drive never ran on a PC. That systemd leaves the empty folder after a failed mount was not repeated here.
+- **Seen in:** Ran tgos-game-drives as a normal user with /run as tmpfs and empty folders of root below /run/media/system. For a library that is the drive's top folder: 'Drive: tmpfs mounted at /run, file system tmpfs, read-write' and 'PROBLEM: You cannot write in this folder ... sudo chown "$USER" /run/media/system/Broken'. After that chown the library had no PROBLEM anymore. For a library in a subfolder (/run/media/system/Other/SteamLibrary) it rightly says 'The folder is not there. If it is on another drive, mount that drive'. Code: SYSTEM_MOUNTS = {"/", "/var"} (line 27) and the check of m.point in SYSTEM_MOUNTS. v0.1.10 has the same list and the same chown advice. KI-76 says only in general that the test for an unmounted drive never ran on a PC. That systemd leaves the empty folder after a failed mount was not repeated here.
 
 ### IN-36 The installer's page 'Secure Boot is off' leaves out the step that a firmware without Microsoft's third-party certificate, or without keys, needs first
 

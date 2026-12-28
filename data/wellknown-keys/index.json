@@ -21,11 +21,11 @@
   "semantics": {
     "spki_sha256": "Pin = SHA-256 of the DER SubjectPublicKeyInfo. Matching is by key, so a re-issued certificate for the same key matches and a look-alike subject never does; tgos refuses to load a PEM whose SPKI differs from its pin.",
     "cert_sha256": "SHA-256 of the certificate DER as published by its owner (provenance; checked by tests and `wellknown_keys.py verify`).",
-    "epic_listed": "true = counted as well-known by TGOS policy (SB-2, SB-3, K-1); false = recognised and named in reports but NOT counted.",
+    "epic_listed": "true = counted as well-known by TGOS policy (SB-2, SB-3, K-1); false = recognized and named in reports but NOT counted.",
     "pending_epic_confirmation": "true = counted, but Epic has not confirmed this particular certificate (only Microsoft UEFI CA 2023).",
     "owner": "The Epic list owner entry the certificate is mapped to (null when not on Epic's list).",
     "roles": "shim-vendor = built into a distribution's Microsoft-signed shim (measured as MokListRT/vendor_db/Shim authority); mok = enrolled into MokList by users or distribution tooling; db = in the UEFI signature database (an Epic-listed db CA without the option-rom role verifies first-stage boot loaders: logged as a firmware 'db' authority it satisfies K-1's firmware-verification requirement); option-rom = signs only option ROMs/UEFI drivers: a key whose only signing role it is makes SB-2 WARN (named, not counted) and is ignored by K-1 before shim starts (review policy-9); shim-vendor-db = a non-CA entry of a shim's built-in vendor_db that shim mirrors into MokListRT: SB-3 accepts it only when data/reference/shim-allowlist.json records it among the vendor_certs of the shim build that ran (audit 2026-12-15, SB-4), SB-2/K-1 never count it as a boot authority (review policy-7); kernel-signer/module-signer as named. After shim starts (after its SbatLevel), K-1 accepts only a key with the role shim-vendor, mok or kernel-signer as the authority that verified GRUB or the kernel; a db or option-rom key there makes K-1 fail (audit 2026-12-15, SB-2).",
-    "excluded": "Certificates examined and deliberately left out, with the reason (not counted, not recognised)."
+    "excluded": "Certificates examined and deliberately left out, with the reason (not counted, not recognized)."
   },
   "notes": [
     "All entries were obtained 2026-12-02 by evidence/keys/scripts/* inside the tgos-lab WSL distro; provenance per key is in evidence/keys/provenance.md and the raw logs in evidence/keys/logs/.",
@@ -235,7 +235,7 @@
         "The file is named akmods-ublue.der but its subject is 'CN=ublue kernel, OU=kernel signing, O=Universal Blue'; Universal Blue replaced its 2023 'ublue akmods' key with this one on 2024-07-19 (ublue-os/akmods commit 20fce9fe, 'Enable Dual Signing for akmods'; history in evidence/keys/logs/second-ublue-akmods-history.log). The old key is listed under 'excluded'.",
         "SPKI pin d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9 = the key named in DEVELOPMENT.md D-002.",
         "Valid until 2124; Universal Blue keys are MOKs over Fedora's shim, not shim vendor certificates.",
-        "Leaf (non-CA) certificate kept on purpose: self-signed signing certificate (no CA flag) that users enrol as a MOK; it verifies Bazzite's kernel directly, so it is the MokListRT authority in PCR 7 and an entry of MokList in PCR 14."
+        "Leaf (non-CA) certificate kept on purpose: self-signed signing certificate (no CA flag) that users enroll as a MOK; it verifies Bazzite's kernel directly, so it is the MokListRT authority in PCR 7 and an entry of MokList in PCR 14."
       ],
       "retrieved": "2026-12-02",
       "provenance": [
@@ -598,7 +598,7 @@
         "Measured: entry of the OVMF (edk2-ovmf-20261117) db in tests/vectors/fc45-generic/eventlog.bin (VIRTUAL platform)."
       ],
       "notes": [
-        "NOT on Epic's list: recognised so reports can name it, but NOT counted as well-known. It appears in PCR 7 only when firmware verifies an option ROM (e.g. a GPU GOP driver) signed under it; whether Epic accepts that is open (research/R1, open question 8).",
+        "NOT on Epic's list: recognized so reports can name it, but NOT counted as well-known. It appears in PCR 7 only when firmware verifies an option ROM (e.g. a GPU GOP driver) signed under it; whether Epic accepts that is open (research/R1, open question 8).",
         "Policy (review policy-9): its only signing role is option-rom, so as a PCR 7 'db' authority it makes SB-2 WARN (named, not counted) and is excluded from K-1; it never satisfies K-1's firmware boot-CA requirement. The certificate is byte-identical to the db entry of the OVMF firmware in tests/vectors/fc45-generic (tools/wellknown_keys.py from-eventlog)."
       ],
       "retrieved": "2026-12-02",
@@ -707,7 +707,7 @@
       "notes": [
         "NOT on Epic's list and NOT counted as well-known: role shim-vendor-db only. shim copies its whole built-in vendor_db into MokListRT (mok.c VENDOR_ADDEND_DB: 'we use it wholesale'), so every stock AlmaLinux boot has this certificate in the PCR 14-bound MokListRT although no user enrolled it. SB-3 therefore accepts it as a shim vendor_db entry (review policy-7); SB-2 and K-1 never accept it as a boot authority, so a boot path it verified still fails.",
         "Expired EV code-signing leaf issued by 'Sectigo Public Code Signing CA EV R36' (2022-01-31 .. 2025-01-30), kept in the vendor_db for binaries AlmaLinux signed 2022-2024. Current AlmaLinux 8/9/10 grubx64.efi verify only against 'AlmaLinux Secure Boot CA' (evidence/keys/logs/almalinux-{10,9,8}-grub2-efi-x64.log).",
-        "Leaf (non-CA) certificate kept on purpose: it is not a boot authority: it is listed only so SB-3 can recognise the vendor_db that shim mirrors into MokListRT on every AlmaLinux boot (role shim-vendor-db)."
+        "Leaf (non-CA) certificate kept on purpose: it is not a boot authority: it is listed only so SB-3 can recognize the vendor_db that shim mirrors into MokListRT on every AlmaLinux boot (role shim-vendor-db)."
       ],
       "retrieved": "2026-12-02",
       "provenance": [
@@ -769,7 +769,7 @@
       "notes": [
         "NOT on Epic's list and NOT counted as well-known: role shim-vendor-db only. shim copies its whole built-in vendor_db into MokListRT (mok.c VENDOR_ADDEND_DB: 'we use it wholesale'), so every stock AlmaLinux boot has this certificate in the PCR 14-bound MokListRT although no user enrolled it. SB-3 therefore accepts it as a shim vendor_db entry (review policy-7); SB-2 and K-1 never accept it as a boot authority, so a boot path it verified still fails.",
         "Expired EV code-signing leaf issued by 'SSL.com EV Code Signing Intermediate CA RSA R3' (2022-01-20 .. 2025-01-19), kept in the vendor_db for binaries AlmaLinux signed 2022-2024. Current AlmaLinux 8/9/10 grubx64.efi verify only against 'AlmaLinux Secure Boot CA' (evidence/keys/logs/almalinux-{10,9,8}-grub2-efi-x64.log).",
-        "Leaf (non-CA) certificate kept on purpose: it is not a boot authority: it is listed only so SB-3 can recognise the vendor_db that shim mirrors into MokListRT on every AlmaLinux boot (role shim-vendor-db)."
+        "Leaf (non-CA) certificate kept on purpose: it is not a boot authority: it is listed only so SB-3 can recognize the vendor_db that shim mirrors into MokListRT on every AlmaLinux boot (role shim-vendor-db)."
       ],
       "retrieved": "2026-12-02",
       "provenance": [

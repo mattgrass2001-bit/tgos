@@ -71,7 +71,7 @@ When a `make --one-stick` stops half way, delete the file in the cloud drive too
 
 From then on:
 
-- **Never delete the file in the cloud drive.** The download on the PC can go into a second cloud drive, at another company. Then one closed account is no loss. After that it is not needed on the PC any more.
+- **Never delete the file in the cloud drive.** The download on the PC can go into a second cloud drive, at another company. Then one closed account is no loss. After that it is not needed on the PC anymore.
 - **Never keep the passphrase "safe" where the file is, or anywhere online:** no photo of the paper, no note on the phone, no password manager that is synced. The file and that passphrase together are all four keys.
 - **One paper "safe" goes into another house, with what gets you into the cloud drive without the PC and the phone.** After a fire the stick, the PC and the phone may be gone, and then both are needed: the way into the account, and the passphrase. At Google these are the [backup codes](https://support.google.com/accounts/answer/1187538), at Apple a [recovery key](https://support.apple.com/109345) or a
   [recovery contact](https://support.apple.com/102641). The password of the
@@ -87,7 +87,7 @@ What this gives up, compared with a second stick:
 **A second stick later** needs no new keys: [`copy`](#a-new-stick-from-a-copy-that-is-left) makes a safe stick from the file. The file can stay in the cloud drive as a third copy. Deleting it helps only against a thief who comes later:
 a copy that somebody took before stays good, with the same passphrase.
 
-### Afterwards
+### Afterward
 
 - The working stick stays at hand, not in the PC. The safe stick and its paper go to two other places. `to-print.txt` on the safe stick is the same keys
   for paper, in case the stick fails; it is worth nothing without the passphrase. A printed page is the last way out: it has to be typed into files again, `openssl` can open those, and `update-keys.py` cannot, because the page lacks `keys.json`.
@@ -146,14 +146,14 @@ This is 0.1.10 with a new number, the new public keys, and the part of [D-360](d
 The commands were tried with keys made for the test ([record](../evidence/update-keys/README.md#a-way-back-from-the-version-with-the-new-keys-e-704)); no version was made this way yet **[UNTESTED]**.
 
 Then, as for every version ([publishing](build-and-test.md#publishing-a-version)): the date floor when BAD has a newer base ([KI-09](known-issues.md), D-088), the boot files of NEW (with the versions and counts in `tests/test_boot_files.py`, as
-`11b29435` did it for 0.1.10), a release run and its records. The version before it is BAD (one line in `lab/github/release.txt`), so the run also shows the way from BAD's system to that of NEW. Both images of NEW must not be dated before those of BAD: compare them now (`skopeo inspect --format '{{.Created}}'`), because on the day itself the job compares NEW with 0.1.10 only. Commit it all on the branch `release/NEW` and stop there: **no tag, no signature.** A signature is good for ever.
+`11b29435` did it for 0.1.10), a release run and its records. The version before it is BAD (one line in `lab/github/release.txt`), so the run also shows the way from BAD's system to that of NEW. Both images of NEW must not be dated before those of BAD: compare them now (`skopeo inspect --format '{{.Created}}'`), because on the day itself the job compares NEW with 0.1.10 only. Commit it all on the branch `release/NEW` and stop there: **no tag, no signature.** A signature is good forever.
 One that lay ready on GitHub would let whoever has the login give every PC the older content, without the repairs made since, under a number that every PC takes.
 
 The next ordinary version gets the number after NEW, so that NEW can still be published while that one is being tried. When it is `stable`, the branch can go. From then on two versions have the same keys, and `stable` can go back between them.
 
 **On the day when BAD has to be withdrawn:**
 
-1. So that nobody installs BAD any more: put "(withdrawn)" into the name of its release on GitHub and a line about it at the top of its text, mark the release of 0.1.10 as the latest one, and on `main` put the links, file names and checksums in the [README](../README.md) and the [guide](install-and-recovery.md) back to 0.1.10.
+1. So that nobody installs BAD anymore: put "(withdrawn)" into the name of its release on GitHub and a line about it at the top of its text, mark the release of 0.1.10 as the latest one, and on `main` put the links, file names and checksums in the [README](../README.md) and the [guide](install-and-recovery.md) back to 0.1.10.
 2. "Run workflow" on the tag BAD, with `version` set to `0.1.10`. `stable` gives 0.1.10 again at once, so no other PC loads BAD. (One that has loaded it already starts it at its next restart, unless its owner runs `sudo rpm-ostree cleanup -p` before.) The run warns that PCs with BAD refuse 0.1.10. That is as expected: they stay on BAD until step 4. `tools/switch-from-bazzite.py` of BAD cannot load `stable` until then.
 3. Push the tag of NEW from the prepared branch. GitHub builds it, compares it and waits for the signature: [sign it](#at-every-release-sign-it) with the working stick.
 4. Go on as with every version, up to moving `stable` to NEW and to its release page. PCs with BAD and those with 0.1.10 or an earlier version take it with their next daily update.
@@ -219,10 +219,10 @@ A stick that was made from the file does not know the file byte for byte, unless
 |---|---|
 | The working stick is lost or broken, and its paper is safe | Make a [new working stick from the safe copy](#a-new-stick-from-a-copy-that-is-left) and sign with that. New keys are not needed: nobody opens the lost stick without the paper |
 | The working stick **and** its passphrase may be in other hands | Sign the next version with the safe stick (from the file: with a new stick made of it, and there the answer is `safe`, because a `working` one has no spare), `--with spare --with first-spare`, and ship new keys in it. Tell people on `ujust tgos-updates hold` to end it, and nobody should go back past that version ([D-177](decisions.md#d-177)) |
-| The safe stick is lost, or the file is gone from the cloud drive | First [double the working stick](#a-new-stick-from-a-copy-that-is-left), because it is the only copy now. It still signs, but there is no spare any more, so new keys should come with one of the next versions. The program cannot do that yet ([KI-400](known-issues.md)) |
+| The safe stick is lost, or the file is gone from the cloud drive | First [double the working stick](#a-new-stick-from-a-copy-that-is-left), because it is the only copy now. It still signs, but there is no spare anymore, so new keys should come with one of the next versions. The program cannot do that yet ([KI-400](known-issues.md)) |
 | Somebody else was in the cloud drive's account, and the passphrase "safe" was never online | No PC is at risk now. Change the way into the account, and run `check` on the working stick, which compares the file. The thief may have a copy for good, so the next change of keys should not wait for years |
 | The safe copy **and** its passphrase may be in other hands | The gravest case: the thief has `main` and `spare`. Close the GitHub account first, because without it they can hand nothing out. Then ship new keys at once, in a version signed with `main` ([KI-400](known-issues.md)) |
-| Both copies are lost, and the printed page too | No PC gets an update any more. That is why there are two copies in two places, and papers in two places |
+| Both copies are lost, and the printed page too | No PC gets an update anymore. That is why there are two copies in two places, and papers in two places |
 | The developer key is stolen (a GitHub login or token) | First cut the thief off: revoke every token, session and key of the account, look at collaborators, branches, tags and workflow runs. Then a new developer key in the next version. Tested versions were never at risk |
 | A signature on a wrong image | It cannot be taken back. The image must not get the name `stable`: publish a higher version |
 

@@ -250,7 +250,7 @@ Not checked:
 - An own font, picture or theme in the boot menu fails with Secure Boot (SG-07, high)
 - A pointer theme with only a few shapes makes the pointer vanish at window edges (SG-09, high)
 - An own frame has no invisible edge, so windows cannot be resized by hand (SG-10, high)
-- After the third wrong disk passphrase nothing asks any more, and the picture keeps moving (SG-11, high)
+- After the third wrong disk passphrase nothing asks anymore, and the picture keeps moving (SG-11, high)
 - Console mode by automatic sign-in that fails at once starts again without end (SG-13, high)
 - The installer can change to Fedora's web interface and lose TGOS's pages unnoticed (SG-16, high)
 - An own frame that ignores button order and title size leaves windows without buttons (SG-18, high)

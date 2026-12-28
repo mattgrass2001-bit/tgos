@@ -26,6 +26,6 @@
 #
 # fTPMs often keep the EK certificate on the TPM vendor's service; set to no to never contact it. Any value but 1, yes,
 # true or on (an empty one too) counts as no, and so does a file that cannot be read. A file with a line the parser
-# cannot read (a ':' for '=', a misspelt key) counts as no too, unless it says ONLINE_EK_CERT=yes; `tgos attest` prints
+# cannot read (a ':' for '=', a misspelled key) counts as no too, unless it says ONLINE_EK_CERT=yes; `tgos attest` prints
 # such lines to stderr.
 #ONLINE_EK_CERT=yes

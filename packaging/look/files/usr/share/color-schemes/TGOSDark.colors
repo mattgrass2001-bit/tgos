@@ -62,8 +62,8 @@ ForegroundPositive=92,199,146
 ForegroundVisited=195,162,242
 
 [Colors:Header][Inactive]
-BackgroundAlternate=32,35,42
-BackgroundNormal=26,28,33
+BackgroundAlternate=42,46,55
+BackgroundNormal=32,35,42
 DecorationFocus=74,144,232
 DecorationHover=74,144,232
 ForegroundActive=121,176,247
@@ -143,6 +143,6 @@ contrast=3
 activeBackground=26,28,33
 activeBlend=240,242,245
 activeForeground=240,242,245
-inactiveBackground=26,28,33
+inactiveBackground=32,35,42
 inactiveBlend=162,169,181
 inactiveForeground=162,169,181

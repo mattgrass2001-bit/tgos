@@ -1,0 +1,346 @@
+# The front page of the Store (its tab "Curated"). Bazaar reads this file from exactly this place.
+#
+# The selection of programs is the work of Bazzite (https://github.com/ublue-os/bazzite, Apache-2.0, its own content.yaml). We sorted it into other sections, gave them
+# plain words and one calm picture, and left out three programs. Every one of them is still found by the search:
+#   org.vinegarhq.Sober           plays Roblox, which our own list of games names among those that need Windows
+#   io.github.flattool.Ignition   programs that start with the PC: Settings has a page for it
+#   io.github.arijanj.Mimic       which program opens a file: Settings has a page for it
+#
+# tests/test_look_store.py checks the file. The pictures come from packaging/look/draw/store.py.
+
+rows:
+  - banner:
+      height: 220
+      image:
+        light-uri: file:///usr/share/tgos/store/front-light.svg
+        dark-uri: file:///usr/share/tgos/store/front-dark.svg
+        fit: cover
+        can-shrink: true
+        alt: "Store"
+
+  - section:
+      title:
+        en: "For games"
+        ru: "Для игр"
+        fr: "Pour jouer"
+        el: "Για παιχνίδια"
+        de: "Für Spiele"
+        es: "Para jugar"
+        it: "Per giocare"
+        pt_BR: "Para jogar"
+        uk_UA: "Для ігор"
+      subtitle:
+        string:
+          en: "Launchers, mods and settings"
+          ru: "Лаунчеры, моды и настройки"
+          fr: "Lanceurs, mods et réglages"
+          el: "Εκκινητές, mods και ρυθμίσεις"
+          de: "Launcher, Mods und Einstellungen"
+          es: "Lanzadores, mods y ajustes"
+          it: "Launcher, mod e impostazioni"
+          pt_BR: "Launchers, mods e ajustes"
+          uk_UA: "Лаунчери, моди й налаштування"
+      overflow-count: 6
+      appids:
+        list:
+          - com.heroicgameslauncher.hgl
+          - com.epicgames.launcher
+          - io.itch.itch
+          - com.vysp3r.ProtonPlus
+          - org.prismlauncher.PrismLauncher
+          - io.github.Faugus.faugus-launcher
+          - io.mrarm.mcpelauncher
+          - dev.goats.xivlauncher
+          - com.github._0negal.Viper
+          - io.github.limo_app.limo
+          - io.github.radiolamp.mangojuice
+          - io.github.rfrench3.scopebuddy-gui
+          - io.github.trigg.discover_overlay
+          - io.github.ilya_zlobintsev.LACT
+          - io.github.berarma.Oversteer
+          - io.github.lawstorant.boxflat
+          - io.github.fastrizwaan.WineZGUI
+
+  - section:
+      title:
+        en: "Games"
+        ru: "Игры"
+        fr: "Jeux"
+        el: "Παιχνίδια"
+        de: "Spiele"
+        es: "Juegos"
+        it: "Giochi"
+        pt_BR: "Jogos"
+        uk_UA: "Ігри"
+      subtitle:
+        string:
+          en: "Most of them are free"
+          ru: "Большинство бесплатны"
+          fr: "La plupart sont gratuits"
+          el: "Τα περισσότερα είναι δωρεάν"
+          de: "Die meisten sind kostenlos"
+          es: "La mayoría son gratis"
+          it: "La maggior parte è gratuita"
+          pt_BR: "A maioria é gratuita"
+          uk_UA: "Більшість безкоштовні"
+      overflow-count: 6
+      appids:
+        list:
+          - net.supertuxkart.SuperTuxKart
+          - sh.ppy.osu
+          - at.vintagestory.VintageStory
+          - org.supertuxproject.SuperTux
+          - com.etlegacy.ETLegacy
+          - org.endlessaccess.threadbare
+          - com.realm667.Wolfenstein_Blade_of_Agony
+          - org.srb2.SRB2
+          - org.srb2.SRB2Kart
+          - org.kartkrew.RingRacers
+          - net.hhoney.rota
+          - net.stabyourself.nottetris2
+
+  - section:
+      title:
+        en: "Classics"
+        ru: "Классика"
+        fr: "Classiques"
+        el: "Κλασικά"
+        de: "Klassiker"
+        es: "Clásicos"
+        it: "Classici"
+        pt_BR: "Clássicos"
+        uk_UA: "Класика"
+      subtitle:
+        string:
+          en: "Consoles and old PCs. You bring the games"
+          ru: "Консоли и старые ПК. Игры нужны свои"
+          fr: "Consoles et anciens PC. Les jeux sont à vous"
+          el: "Κονσόλες και παλιοί υπολογιστές. Τα παιχνίδια τα φέρνετε εσείς"
+          de: "Konsolen und alte PCs. Die Spiele bringst du mit"
+          es: "Consolas y PC antiguos. Los juegos los pones tú"
+          it: "Console e vecchi PC. I giochi li metti tu"
+          pt_BR: "Consoles e PCs antigos. Os jogos são por sua conta"
+          uk_UA: "Консолі й старі ПК. Ігри потрібні власні"
+      overflow-count: 6
+      appids:
+        list:
+          - net.retrodeck.retrodeck
+          - org.libretro.RetroArch
+          - org.DolphinEmu.dolphin-emu
+          - net.pcsx2.PCSX2
+          - org.ppsspp.PPSSPP
+          - org.scummvm.ScummVM
+          - net.kuribo64.melonDS
+          - io.mgba.mGBA
+          - com.snes9x.Snes9x
+          - info.cemu.Cemu
+          - net.rpcs3.RPCS3
+          - app.xemu.xemu
+          - io.github.shiiion.primehack
+          - com.pokemmo.PokeMMO
+          - org.mamedev.MAME
+          - com.supermodel3.Supermodel
+          - io.github.stella_emu.Stella
+          - io.github.dosbox-staging
+          - rs.ruffle.Ruffle
+          - org.zdoom.UZDoom
+          - org.zdoom.Raze
+          - org.openmw.OpenMW
+          - io.github.doukutsu_rs.doukutsu-rs
+          - com.github.k4zmu2a.spacecadetpinball
+          - com.github.Alcaro.Flips
+
+  - section:
+      title:
+        en: "Streaming and chat"
+        ru: "Стримы и чат"
+        fr: "Streaming et discussion"
+        el: "Ροή και συνομιλία"
+        de: "Streaming und Chat"
+        es: "Streaming y chat"
+        it: "Streaming e chat"
+        pt_BR: "Streaming e bate-papo"
+        uk_UA: "Стріми й чат"
+      subtitle:
+        string:
+          en: "Talk, go live, or play from another PC"
+          ru: "Общение, эфиры и игра с другого ПК"
+          fr: "Discuter, diffuser en direct ou jouer depuis un autre PC"
+          el: "Μιλήστε, μεταδώστε ζωντανά ή παίξτε από άλλον υπολογιστή"
+          de: "Reden, live gehen oder von einem anderen PC spielen"
+          es: "Habla, emite en directo o juega desde otro PC"
+          it: "Parla, vai in diretta o gioca da un altro PC"
+          pt_BR: "Converse, transmita ao vivo ou jogue de outro PC"
+          uk_UA: "Спілкування, ефіри й гра з іншого ПК"
+      overflow-count: 6
+      appids:
+        list:
+          - com.discordapp.Discord
+          - com.obsproject.Studio
+          - com.moonlight_stream.Moonlight
+          - com.valvesoftware.SteamLink
+          - io.github.astralvixen.geforce-infinity
+          - com.teamspeak.TeamSpeak
+          - dev.vencord.Vesktop
+          - info.mumble.Mumble
+          - im.riot.Riot
+          - com.feaneron.Boatswain
+          - com.parsecgaming.parsec
+          - im.pidgin.Pidgin
+          - org.squidowl.halloy
+          - org.gnome.Fractal
+
+  - section:
+      title:
+        en: "Music and video"
+        ru: "Музыка и видео"
+        fr: "Musique et vidéo"
+        el: "Μουσική και βίντεο"
+        de: "Musik und Video"
+        es: "Música y vídeo"
+        it: "Musica e video"
+        pt_BR: "Música e vídeo"
+        uk_UA: "Музика й відео"
+      subtitle:
+        string:
+          en: "Your own files and online services"
+          ru: "Свои файлы и онлайн-сервисы"
+          fr: "Vos fichiers et les services en ligne"
+          el: "Τα αρχεία σας και διαδικτυακές υπηρεσίες"
+          de: "Eigene Dateien und Online-Dienste"
+          es: "Tus archivos y los servicios en línea"
+          it: "I tuoi file e i servizi online"
+          pt_BR: "Seus arquivos e serviços online"
+          uk_UA: "Власні файли й онлайн-сервіси"
+      overflow-count: 6
+      appids:
+        list:
+          - com.spotify.Client
+          - org.videolan.VLC
+          - io.bassi.Amberol
+          - org.jellyfin.JellyfinDesktop
+          - rocks.shy.VacuumTube
+          - com.mastermindzh.tidal-hifi
+          - tv.plex.PlexDesktop
+          - com.plexamp.Plexamp
+          - org.strawberrymusicplayer.strawberry
+          - com.github.neithern.g4music
+          - org.atheme.audacious
+          - com.github.wwmm.easyeffects
+          - me.timschneeberger.jdsp4linux
+          - camp.nook.nookdesktop
+
+  - section:
+      title:
+        en: "Work"
+        ru: "Работа"
+        fr: "Travail"
+        el: "Εργασία"
+        de: "Arbeit"
+        es: "Trabajo"
+        it: "Lavoro"
+        pt_BR: "Trabalho"
+        uk_UA: "Робота"
+      subtitle:
+        string:
+          en: "Documents, mail, notes and teams"
+          ru: "Документы, почта, заметки и команда"
+          fr: "Documents, courrier, notes et équipe"
+          el: "Έγγραφα, αλληλογραφία, σημειώσεις και ομάδες"
+          de: "Dokumente, E-Mail, Notizen und Teams"
+          es: "Documentos, correo, notas y equipos"
+          it: "Documenti, posta, note e gruppi"
+          pt_BR: "Documentos, e-mail, notas e equipes"
+          uk_UA: "Документи, пошта, нотатки й команда"
+      overflow-count: 6
+      appids:
+        list:
+          - org.libreoffice.LibreOffice
+          - org.mozilla.thunderbird
+          - org.onlyoffice.desktopeditors
+          - md.obsidian.Obsidian
+          - com.slack.Slack
+          - com.github.IsmaelMartinez.teams_for_linux
+          - org.standardnotes.standardnotes
+          - de.leopoldluley.Clapgrep
+
+  - section:
+      title:
+        en: "Create"
+        ru: "Творчество"
+        fr: "Création"
+        el: "Δημιουργία"
+        de: "Gestalten"
+        es: "Crear"
+        it: "Creare"
+        pt_BR: "Criação"
+        uk_UA: "Творчість"
+      subtitle:
+        string:
+          en: "Pictures, 3D, video and sound"
+          ru: "Изображения, 3D, видео и звук"
+          fr: "Images, 3D, vidéo et son"
+          el: "Εικόνες, 3D, βίντεο και ήχος"
+          de: "Bilder, 3D, Video und Ton"
+          es: "Imágenes, 3D, vídeo y sonido"
+          it: "Immagini, 3D, video e suono"
+          pt_BR: "Imagens, 3D, vídeo e som"
+          uk_UA: "Зображення, 3D, відео та звук"
+      overflow-count: 6
+      appids:
+        list:
+          - org.gimp.GIMP
+          - org.kde.krita
+          - org.blender.Blender
+          - org.inkscape.Inkscape
+          - org.audacityteam.Audacity
+          - io.github.jliljebl.Flowblade
+          - org.ardour.Ardour
+          - io.github.nokse22.Exhibit
+
+  - section:
+      title:
+        en: "Tools"
+        ru: "Инструменты"
+        fr: "Outils"
+        el: "Εργαλεία"
+        de: "Werkzeuge"
+        es: "Herramientas"
+        it: "Strumenti"
+        pt_BR: "Ferramentas"
+        uk_UA: "Інструменти"
+      subtitle:
+        string:
+          en: "Passwords, transfers, hardware and more"
+          ru: "Пароли, передача файлов, оборудование и другое"
+          fr: "Mots de passe, transferts, matériel et plus"
+          el: "Κωδικοί, μεταφορές, υλικό και άλλα"
+          de: "Passwörter, Übertragungen, Hardware und mehr"
+          es: "Contraseñas, transferencias, hardware y más"
+          it: "Password, trasferimenti, hardware e altro"
+          pt_BR: "Senhas, transferências, hardware e mais"
+          uk_UA: "Паролі, передавання файлів, обладнання та інше"
+      overflow-count: 6
+      appids:
+        list:
+          - com.bitwarden.desktop
+          - org.keepassxc.KeePassXC
+          - org.qbittorrent.qBittorrent
+          - com.rustdesk.RustDesk
+          - app.drey.Warp
+          - org.deskflow.deskflow
+          - com.github.zocker_160.SyncThingy
+          - dev.deedles.Trayscale
+          - io.github.IshuSinghSE.aurynk
+          - io.github.pwr_solaar.solaar
+          - it.mijorus.gearlever
+          - org.waywallen.waywallen
+          - org.fcitx.Fcitx5
+          - io.github.thetumultuousunicornofdarkness.cpu-x
+          - io.github.arunsivaramanneo.GPUViewer
+          - io.github.linx_systems.ClamUI
+          - io.github.plrigaux.sysd-manager
+          - org.fedoraproject.MediaWriter
+          - org.raspberrypi.rpi-imager
+          - cc.arduino.IDE2
+          - org.gnome.GHex

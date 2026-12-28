@@ -14,6 +14,7 @@ high, now and then, shown by a run, 0.1.10 has it
 
 high, now and then, shown by a run, new since 0.1.10
 
+- **State:** repaired ([E-921](../fixes/razer-while-locked/README.md), KI-551); no real Razer device was tried
 - **When:** The screen is locked, or the login screen has been up for more than about a minute. A Razer device from openrazer's list (USB maker 1532, about 230 models) is plugged in, or a known one comes back (wake-up, KVM switch, dock) after another new keyboard or mouse came during the same lock.
 - **What happens:** The PC is locked and a Razer device from openrazer's list is plugged in: a new one, a known one at another port, or a known one that comes back after another new HID device has set the switch. TGOS sets ignore_special_drivers=1 and gives it hid-generic; the base's razer_mount then takes hid-generic away, the kernel refuses razerkbd or razermouse, and the device has no driver until the PC is unlocked by other means or restarted.
 - **Smallest repair:** In look(), while the switch is on, bind each HID device without a driver to hid-generic again. Also let the build change razer_mount so that it ends at once while /sys/module/hid/parameters/ignore_special_drivers is 1.
@@ -24,6 +25,7 @@ high, now and then, shown by a run, new since 0.1.10
 
 high, rare, shown by a run, new since 0.1.10
 
+- **State:** repaired ([E-920](../fixes/debugfs-line/README.md), KI-550)
 - **When:** The player once added `debugfs /sys/kernel/debug debugfs defaults 0 0` (or the same with mode= or gid=, for a graphics or fan tool) to /etc/fstab, without `nofail`. It works in 0.1.10. Then the update to 0.9 and a protected start.
 - **What happens:** The person once wrote a debugfs line into /etc/fstab, which works in 0.1.10. After the update the memory guard refuses the mount, local-fs.target fails, and every Protected start ends in emergency mode; General mode has no guard and is not affected.
 - **Smallest repair:** Ship a drop-in /usr/lib/systemd/system/sys-kernel-debug.mount.d/50-tgos.conf with `[Unit] ConditionKernelCommandLine=!tgos.mode=protected`. It also applies to the unit made from /etc/fstab: with it the same VM start skipped the mount and went on (run s5).
@@ -225,7 +227,7 @@ low, rare, shown by a run, 0.1.10 has it
 low, rare, read in the code, new since 0.1.10
 
 - **When:** An AMD PC whose owner uses ryzenadj in General mode on 0.1.10. Then the update to 0.9.
-- **What happens:** An owner of an AMD PC uses a tool that needs the driver ryzen_smu in General mode, and updates from 0.1.10. The driver is not loaded any more, and only the file in modprobe.d and the records say how to load it. ryzenadj itself falls back to another way there, so setting limits probably still works.
+- **What happens:** An owner of an AMD PC uses a tool that needs the driver ryzen_smu in General mode, and updates from 0.1.10. The driver is not loaded anymore, and only the file in modprobe.d and the records say how to load it. ryzenadj itself falls back to another way there, so setting limits probably still works.
 - **Smallest repair:** Add `sudo modprobe ryzen_smu`, and the empty file for good, to the row 'Undervolt / set TDP' in docs/protected-gaming-mode.md and to the help page's table.
 - **Test:** UNIT: each file tgos-closed-*.conf has a row on the help page. Real AMD PC in General mode: `sudo ryzenadj -i` and one harmless limit, without and with the driver.
 - **Seen in:** image/files/usr/lib/modprobe.d/tgos-closed-hardware-access.conf:1-9 (not in v0.1.10: git ls-tree lists only three tgos-closed files) and D-243 name the way; docs/protected-gaming-mode.md:170, docs/install-and-recovery.md:468 and the table of docs/when-something-goes-wrong.md:217-246 do not (grep for ryzen_smu and ryzenadj). Correction, read in RyzenAdj's source (lib/linux/osdep_linux.c, osdep_linux_mem.c) and in the strings of the base's usr/bin/ryzenadj: without the driver it prints 'no compatible ryzen_smu kernel module found, fallback to /dev/mem' and writes the registers through the PCI configuration space, which only the lockdown refuses (Linux v7.3 drivers/pci/pci-sysfs.c:792) and General mode has none; for a failed table of measurements it says 'this does not affect adjustments because it is only needed for monitoring'. So 'the tool fails' is not shown and is likely wrong for setting values; other tools that read /sys/kernel/ryzen_smu_drv directly do fail. Not tried on an AMD PC.

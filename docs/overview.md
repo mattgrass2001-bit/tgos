@@ -43,7 +43,7 @@ THEORETICAL ([definitions](status.md#verification-levels)). Numbers such as E-06
 - **An installation of 0.1.8, 0.1.9 or 0.1.10 from its ISO on a real PC.** All three were installed from it in VMs only.
 - **On a real PC, the way back to an earlier version, and a new version loaded by the daily timer.** The way back ran in VMs only,
   and the PC's changes to 0.1.8, 0.1.9 and 0.1.10 were started by hand (E-148, E-492, E-497).
-- **A vendor's own judgement.** Epic decides on its servers. The verifier here is a development verifier and is not fit for a
+- **A vendor's own judgment.** Epic decides on its servers. The verifier here is a development verifier and is not fit for a
   public service ([threat model](threat-model.md)).
 - **Other games.** 71 of the 124 titles in the [game matrix](game-compatibility-matrix.md) have an open Linux path. No vendor
   publishes platform requirements for these paths, so TGOS checked only what Proton itself needs (VIRTUAL). Two of the 71 were
@@ -58,7 +58,7 @@ Open faults and residual risks are in [known-issues.md](known-issues.md).
 
 - **Boot chain.** Microsoft's UEFI CA, Fedora's shim, Fedora's signed GRUB, and the kernel and modules signed by Universal Blue,
   all byte for byte unchanged ([image](../image/README.md)). Since 0.1.9 TGOS builds its own initramfs, with a dracut module of
-  its own ([D-115](decisions.md#d-115)).
+  its own ([D-115](decisions.md#d-115)); from 0.9 on a second one brings the pictures of the start ([D-525](decisions.md#d-525)).
 - **Protected Gaming Mode**, the default start. Kernel parameters for lockdown, module signatures, kexec, the IOMMU and the BPF
   LSM ship in the image and are measured into the TPM at every start. A second boot entry, General (developer) mode, starts the
   same system without them. The measurements tell the two apart. Some parameters that tuning guides recommend
@@ -83,7 +83,7 @@ The whole design: [architecture.md](architecture.md). The requirement behind eac
 ## Method
 
 - **Every result carries its level and links to its record.** Raw data that would identify a PC is left out. A virtual result is
-  labelled virtual. An instruction that nobody
+  labeled virtual. An instruction that nobody
   has tried is marked **[UNTESTED]**. A report without a record of the run is listed apart and counts for nothing.
 - **A measured failure stays a failure.** What a running system says about itself never turns it into a pass. A result counts as
   authenticated only against a pinned verifier key.

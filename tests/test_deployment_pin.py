@@ -570,7 +570,7 @@ def test_an_unbound_firmware_log_leaves_k11_unverified():
 
 
 def test_the_dashboard_shows_k11_with_the_informational_checks_and_not_as_counted():
-    """Not under 'Kernel integrity', whose checks all count: a K-11 failure must not colour that group on PCs whose
+    """Not under 'Kernel integrity', whose checks all count: a K-11 failure must not color that group on PCs whose
     release does not pin its deployment yet (every release so far)."""
     from test_dashboard_model import make
     from test_games_profile import current_status, real_games

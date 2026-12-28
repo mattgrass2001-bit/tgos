@@ -1,11 +1,12 @@
 """The base's own kernel in QEMU, with USB devices that are plugged in and pulled out while `tgos-devices-while-locked` runs. About two minutes, without KVM too.
 
-    python3 -I evidence/fixes/usb-while-locked/small-vm/run.py UNPACKED-BASE [pci | dock | card]        (unpacked by tools/unpack-base.py)
+    python3 -I evidence/fixes/usb-while-locked/small-vm/run.py UNPACKED-BASE [pci | dock | card | razer]        (unpacked by tools/unpack-base.py)
 
-guest.py is the first program in the VM; with "pci" or "dock" it is evidence/fixes/pci-while-locked/small-vm/guest.py, with devices for PCI Express slots, and with "card" evidence/fixes/cards-while-locked/small-vm/guest.py, with SD cards. A line "HOST: command {arguments}" of it is given to QEMU (QMP), and "ASLEEP: [[command, {arguments}], ...]" is done two seconds later, while the VM sleeps.
+guest.py is the first program in the VM; with "pci" or "dock" it is evidence/fixes/pci-while-locked/small-vm/guest.py, with devices for PCI Express slots, with "card" evidence/fixes/cards-while-locked/small-vm/guest.py, with SD cards, and with "razer" evidence/fixes/razer-while-locked/small-vm/guest.py, with openrazer's driver and the base's programs that give a device another driver. A line "HOST: command {arguments}" of it is given to QEMU (QMP), and "ASLEEP: [[command, {arguments}], ...]" is done two seconds later, while the VM sleeps.
 The screen is a stand-in there: a file says whether it is open."""
 import importlib.util
 import json
+import lzma
 import re
 import shutil
 import socket
@@ -15,7 +16,7 @@ import tempfile
 import time
 from pathlib import Path
 
-HERE, PCI, CARD = Path(__file__).resolve().parent, sys.argv[2:] in (["pci"], ["dock"]), sys.argv[2:] == ["card"]
+HERE, PCI, CARD, RAZER = Path(__file__).resolve().parent, sys.argv[2:] in (["pci"], ["dock"]), sys.argv[2:] == ["card"], sys.argv[2:] == ["razer"]
 REPO, BASE, L = HERE.parents[3], Path(sys.argv[1]), "usr/libexec/tgos/"
 SCREEN = b'#!/usr/bin/python3 -I\nimport os, sys\nsys.exit(0 if os.path.exists("/tmp/open") else 1)\n'
 SYSTEM = b'#!/usr/bin/python3 -I\nprint("running")\n'                                  # systemctl is-system-running
@@ -36,10 +37,12 @@ def initrd(target: Path) -> None:
     spec = importlib.util.spec_from_file_location("small_kernel_vm", REPO / "lab/small-kernel-vm.py")
     vm = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(vm)
-    vm.INIT = (REPO / f"evidence/fixes/{'pci' if PCI else 'cards'}-while-locked/small-vm" if PCI or CARD else HERE).joinpath("guest.py").read_text()
+    vm.INIT = (REPO / f"evidence/fixes/{'pci' if PCI else 'cards' if CARD else 'razer'}-while-locked/small-vm" if PCI or CARD or RAZER else HERE).joinpath("guest.py").read_text()
     drivers = next((BASE / "usr/lib/modules").glob("*/kernel/drivers"))
     vm.EXTRA = {Path(n).name: drivers / n for n in ("net/mii.ko", "net/usb/usbnet.ko", "net/usb/cdc_ether.ko", "hid/hid-cherry.ko", "net/ethernet/intel/e1000e/e1000e.ko",
                                                "mmc/core/mmc_core.ko", "misc/rpmb-core.ko", "mmc/core/mmc_block.ko", "mmc/host/sdhci.ko", "mmc/host/sdhci-uhs2.ko", "mmc/host/cqhci.ko", "mmc/host/sdhci-pci.ko")} | {L + "tgos-devices-while-locked": REPO / "image/files" / L / "tgos-devices-while-locked", L + "tgos-screen-open": SCREEN, "usr/bin/gdbus": LOGIND, "usr/bin/timeout": SYSTEM}
+    if RAZER:
+        vm.EXTRA |= razer(target.parent)
     text = source[source.index("def initrd("):source.index("def start(")]
     for old, new in (('    files["usr/lib64/ld-linux-x86-64.so.2"] = loader\n', '    files["usr/lib64/ld-linux-x86-64.so.2"] = loader\n    files |= EXTRA\n'),
                      ('next(library.glob("lib-dynload/_ctypes.*.so"))', '*(next(library.glob(f"lib-dynload/{m}.*.so")) for m in ("_ctypes", "_hashlib", "_socket", "select", "_posixsubprocess", "_json"))')):
@@ -47,6 +50,26 @@ def initrd(target: Path) -> None:
         text = text.replace(old, new)
     exec(text, vm.__dict__)
     vm.initrd(BASE, target)
+
+
+def razer(work: Path) -> dict:
+    """The base's programs that take a device away from the plain driver, as they are ("base-") and as the image has them ("image-"), a shell for them, and the drivers that they want."""
+    spec = importlib.util.spec_from_file_location("quiet_start", REPO / "image/build/quiet-start.py")
+    quiet = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(quiet)
+    found, names = {}, ("usr/lib/udev/razer_mount", "usr/lib/udev/rules.d/72-logitech-g923-rebind.rules")
+    for name in names:
+        (work / "image" / name).parent.mkdir(parents=True, exist_ok=True)
+        (work / "image" / name).write_text((BASE / name).read_text())
+        found["base-" + Path(name).name] = BASE / name
+    quiet.edit(work / "image", [e for e in quiet.EDITS if e[0] in names])
+    found |= {"image-" + Path(name).name: work / "image" / name for name in names}
+    for program in ("bash", "cat", "grep", "sleep", "chgrp", "readlink", "basename"):
+        found[f"usr/bin/{program}"] = BASE / "usr/bin" / program
+        said = subprocess.run([BASE / "usr/lib64/ld-linux-x86-64.so.2", "--library-path", BASE / "usr/lib64", "--list", BASE / "usr/bin" / program], capture_output=True, text=True, check=True).stdout
+        found |= {f"usr/lib64/{Path(p).name}": Path(p) for p in re.findall(r"=> (/\S+)", said)}
+    extra = next((BASE / "usr/lib/modules").glob("*/extra"))
+    return found | {n: lzma.decompress((extra / f"{folder}/{n}.xz").read_bytes()) for folder, n in (("openrazer", "razerkbd.ko"), ("logitech-trueforce", "hid-logitech-dd.ko"))}
 
 
 def main() -> int:

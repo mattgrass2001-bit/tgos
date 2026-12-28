@@ -511,7 +511,7 @@ low, rare, shown by a run, new since 0.1.10
 - **Test:** UNIT: a journalctl stand-in that runs into its limit: the report must say that the reason couldn't be read. VM: a journal of 2 GB on a disk limited to 100 reads a second, reset, and measure how long the two questions take.
 - **Seen in:** Ran tgos-crash-report (dev) in a copy with heat noted and a journalctl that runs into its limit. Printed twice: 'the journal could not be read: Command 'journalctl' timed out after 4 seconds'. The report: 'This PC stopped without being shut down', 'The system didn't record a crash. Most likely the PC froze, didn't wake up from sleep, lost its power or was turned off with the power button.', without a notice. The result is the same when only the second question fails. Lines 46, 123-131, 602-606, 706-707: journal() gives [] for 'no answer' and for 'no line'. tests/test_crash_report.py test_where_the_journal_does_not_answer_... accepts this. Corrections: 'didn't record a crash' is about the crash dump and is true; what misleads is the list of likely causes, which leaves heat out. Only Ryzen PCs write the line, and it was never seen on a PC of the project (KI-428). That a real slow disk needs more than four seconds was not shown. v0.1.10 has no such program.
 
-### GM-56 TGOS asks for a restart at every NVIDIA recovery action, also after the driver has written that none is needed any more
+### GM-56 TGOS asks for a restart at every NVIDIA recovery action, also after the driver has written that none is needed anymore
 
 low, rare, shown by a run, new since 0.1.10
 

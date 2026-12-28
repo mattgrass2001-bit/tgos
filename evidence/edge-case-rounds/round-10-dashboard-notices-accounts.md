@@ -4,6 +4,7 @@
 
 medium, common, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([D-490](../../docs/decisions.md#d-490), [E-980](../dashboard-and-notices/README.md), UNIT); not in 0.1.10
 - **When:** The dashboard is open behind another window for more than a minute. Click directly on one of its buttons, for example "Restart now..." on Updates.
 - **What happens:** The click brings the window forward, on_return() sees pages older than 60 s and builds all of them again (about a quarter of a second), so the pressed button no longer exists when the mouse button is released. Nothing happens, no text says so and the focus moves to Refresh; the next click works.
 - **Smallest repair:** In on_return() read the data first and build pages again only when something on them changed (tell_ages() can update the ages). When a rebuild is needed, put it off until no mouse button is down, and keep the focus where it was.
@@ -14,6 +15,7 @@ medium, common, shown by a run, 0.1.10 has it
 
 medium, common, shown by a run, 0.1.10 has it
 
+- **State:** the guide says it; no translation ([KI-594](../../docs/known-issues.md))
 - **When:** The installer is set to German, French, Polish, Japanese or another language. The person opens the dashboard, gets a notice (disk fails, home read-only, keyboard plugged in at the locked PC) or runs `tgos why`.
 - **What happens:** The person installs in German, French or Japanese, and the desktop is in that language. Every text of TGOS stays English, dates and the urgent notices about disks included, while the guide says that TGOS will use the same language.
 - **Smallest repair:** Record the decision and correct the sentence in docs/install-and-recovery.md:175 ('The desktop uses the same language; TGOS's own messages are in English'). If anything is translated for 0.9, start with the few urgent notices about disks and saving.
@@ -24,6 +26,7 @@ medium, common, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([D-493](../../docs/decisions.md#d-493), [E-984](../dashboard-and-notices/README.md), UNIT); not in 0.1.10
 - **When:** Two accounts. Anna has a game or an unsaved document open. Ben uses "Switch user", opens the dashboard and presses "Restart now" on Updates, a mode button, or "Restart now" after going back; or he runs `ujust tgos-mode general`.
 - **What happens:** A second person's desktop is still open behind the switched user, and somebody restarts from the dashboard or with `ujust tgos-mode`. The question names only the reader's own work, and the restart ends the other session with everything that wasn't saved there.
 - **Smallest repair:** One helper that counts logind sessions of class user with another uid, and one more sentence in the three questions: "Somebody else is still logged in and loses what isn't saved." `ujust tgos-mode` prints the same and asks before pkexec if there is such a session.
@@ -34,6 +37,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, rare, shown by a run, new since 0.1.10
 
+- **State:** repaired ([D-491](../../docs/decisions.md#d-491), [E-983](../dashboard-and-notices/README.md), UNIT); not in 0.1.10
 - **When:** A PC that can't meet the requirements shows the login notice at every login. The person opens the notice's settings (System Settings, Notifications, TGOS Security Dashboard) and unticks "Show popups". Weeks later the disk fails or the home folder becomes read-only.
 - **What happens:** A person whose PC does not meet the requirements unticks 'Show popups' for the TGOS Security Dashboard in KDE's notification settings. From then on no TGOS notice pops up, urgent ones about the disk included, and TGOS notes them as told.
 - **Smallest repair:** Give the urgent notices about disks and saving a desktop entry of their own, as they were separate in 0.1.10. Add a switch for the login notice to the dashboard (it writes the Hidden=true file), and take 'the desktop's autostart settings' out of docs/install-and-recovery.md:285, D-062 and D-110.
@@ -44,6 +48,7 @@ medium, rare, shown by a run, new since 0.1.10
 
 medium, rare, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([D-395](../../docs/decisions.md#d-395), [E-982](../dashboard-and-notices/README.md), UNIT); not in 0.1.10
 - **When:** The home folder's file system becomes read-only during a session. The person restarts as told, or the game hangs and the PC is switched off before the notice was read. Then they log in again.
 - **What happens:** The home folder's file system becomes read-only, the PC is restarted or switched off, and it works again. No notice comes at the next login, and the page Problems is not green as claimed: when /var lies on the same file system, it lists 'This PC stopped without being shut down' and says that there may be nothing to fix.
 - **Smallest repair:** Let tgos-crash-report stop leave a small mark on /boot when its folder is read-only, and catch the error of the unlink. The next start then saves a report 'The disk stopped saving files' with a notice that says to copy the important files.
@@ -65,6 +70,7 @@ medium, rare, shown by a run, 0.1.10 has it
 
 medium, rare, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([D-493](../../docs/decisions.md#d-493), [E-984](../dashboard-and-notices/README.md), UNIT); not in 0.1.10
 - **When:** The owner runs `sudo passwd -d NAME`, or came from Bazzite with an account without a password and without the switch tool. (KI-07's repair covers only the installer's page.)
 - **What happens:** The account has no password: it was removed, it came from 0.1.7's or Bazzite's installer, or the PC changed to TGOS without the switch tool. sudo and the questions of polkit are then accepted without one being asked, and nothing in TGOS names the state after the installation.
 - **Smallest repair:** When root measures, look whether a member of wheel has an empty password field, and show one line under 'What needs your attention' with `passwd` as the step, outside the verdict. Add to KI-07 that PCs installed with 0.1.7 or changed from Bazzite keep the state.
@@ -496,7 +502,7 @@ low, rare, shown by a run, new since 0.1.10
 low, rare, shown by a run, 0.1.10 has it
 
 - **When:** An update fails, the PC comes up with the version before and is switched off at the login screen. The login comes at a later start. Or a second administrator logs in later.
-- **What happens:** An update goes back, is not written or is refused as older, and nobody logs in to the desktop during that start. At later starts no notice comes, also not for a second administrator; the page Updates still lists the skipped version, but packages that were lost with it are named nowhere on the desktop any more.
+- **What happens:** An update goes back, is not written or is refused as older, and nobody logs in to the desktop during that start. At later starts no notice comes, also not for a second administrator; the page Updates still lists the skipped version, but packages that were lost with it are named nowhere on the desktop anymore.
 - **Smallest repair:** Let `record` keep the last note of the kinds in LASTS in /var/lib/tgos for as long as the same version runs, and let the login program tell it once per person with a mark in the home folder, as crash-told does.
 - **Test:** UNIT: a start with the note went_back and no login, then a start with 'none': the notice comes once for each person, and not after another version has started.
 - **Seen in:** Ran update_main() of src/tgos/dashboard/notice.py over two starts for eight kinds of note. went_back: login at once [['TGOS went back to the previous version'], []], first login one start later ['no login', []]; the same for count_ended, older_offered, updated, not_written, not_started, change_not_started and no_updates. The copy in the home folder is made only when that program runs (notice.py:372-392). tgos-failed-updates:533-538 marks the older version as told in `record`, before any login; the page's 'lost' comes from the same note in /run (lines 2158-2165, 2213). Partly recorded: D-156 names it as a consequence for 'was updated' and rejects a mark for each user; UP-59 has it for the two-week notice. For the other kinds no record names it.

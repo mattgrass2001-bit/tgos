@@ -48,7 +48,7 @@ high, now and then, shown by a run, about a part that is being built
 
 high, rare, shown by a run, new since 0.1.10
 
-- **State:** repaired in part in pull request 358 (E-810); the rest is left on purpose or waits in pull request 380
+- **State:** repaired in part in pull requests 358 and 380 (E-810, E-815 to E-819); the rest is left on purpose
 - **When:** (a) Steam writes every line a little differently: milliseconds or a 'T' in the time, a word between the time and 'AppID', JSON lines. (b) The log cannot be opened (owned by root after a restored backup, or no ordinary file). (c) Steam writes to a new file and the old one stays where it was. A game then closes or crashes.
 - **What happens:** No line is recognized, so no end is handed over, the graphics card is not listened to while the game runs, and nothing tells the player that the log was not understood. `tgos why` shows the last start in the old form, with its own name and date, or says that no game has closed yet.
 - **Smallest repair:** Let the readers count lines that mention an app but match no pattern, and tell 'missing', 'unreadable' and 'unknown form' apart. For Steam use the scope app-steam-app<id>-<n>.scope as the second witness: if one ended and no line about it was understood, give the general explanation from the crash records and the kernel's log, and let `tgos why` say that Steam's log could not be read.
@@ -59,7 +59,7 @@ high, rare, shown by a run, new since 0.1.10
 
 medium, now and then, shown by a run, about a part that is being built
 
-- **State:** repaired in part in pull request 358 (E-810); the rest is left on purpose or waits in pull request 380
+- **State:** repaired in part in pull requests 358 and 380 (E-810, E-815 to E-819); the rest is left on purpose
 - **When:** The player closes a browser, a chat program, a launcher or an emulator. The window goes, and the program then dies with signal 11 or 6 in its clean-up code. systemd writes the same kind of record as for a real crash.
 - **What happens:** A program that dies in its clean-up after main() leaves the same five fields as a crash in use, so a notice built on today's fields calls a normal close a crash. For games this is already softened: no notice after two minutes, one a day, and the words 'If you were just closing it, nothing's wrong' (whygame.py, branch `crashed`).
 - **Smallest repair:** Ask for MESSAGE with --all, in a query of its own for one record and with a byte limit. If ANY thread's stack holds exit, __run_exit_handlers, _dl_fini or __cxa_finalize, save a report and show no notice. Without such a frame do not claim that it crashed in use: keep the sentence 'If you were just closing it, nothing's wrong' and the limit of one notice a day for each program. Correct D-385's sentence.
@@ -81,7 +81,7 @@ medium, now and then, shown by a run, about a part that is being built
 
 medium, now and then, read in the code, about a part that is being built
 
-- **State:** repaired in part in pull request 358 (E-810); the rest is left on purpose or waits in pull request 380
+- **State:** repaired in part in pull requests 358 and 380 (E-810, E-815 to E-819); the rest is left on purpose
 - **When:** A game that was started from Lutris (part of the image), Bottles or Heroic's Flatpak crashes: it lies in the launcher's unit. Or Epic's launcher or Steam was opened with a game's desktop icon and crashes itself: its unit has the game's name.
 - **What happens:** A program that a launcher started stays in the launcher's unit, and Epic's launcher or Steam opened with a game's icon runs in a unit with the game's name, so COREDUMP_USER_UNIT alone would name the wrong program. No general notice exists yet; today only tgos why reads the records, and there a crash of Epic's launcher itself is already left out, but any other helper that crashes in that unit in the last two minutes counts as the game's crash.
 - **Smallest repair:** Name the crashed process: COREDUMP_COMM together with COREDUMP_EXE, and where EXE is an interpreter or Wine's loader use COMM. Use the unit's name only if the crashed process is the Exec= program of that desktop entry; otherwise say 'a program that Lutris had started', and never advise to reinstall a launcher.
@@ -92,7 +92,7 @@ medium, now and then, read in the code, about a part that is being built
 
 medium, now and then, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** A player pastes a launch option into Steam: a mistyped 'gamemoderrun %command%', a tool that is not installed, or gamescope with an option that this version does not have. The start ends within a second with code 127 or 1.
 - **What happens:** A player's own launch option names a program that is not there (code 127) or one that refuses its options (code 1), and the game never runs. TGOS shows a notice that blames the game's files or a missing Proton, or only names the code; its steps are Verify integrity and another Proton version, and the launch options are named nowhere.
 - **Smallest repair:** In SteamLog.feed set one yes/no mark if the command does not begin with Steam's own start program (reaper, steam-launch-wrapper) or has a foreign program between it and Proton; never keep the text. With code 126, 127 or an error within AT_START seconds, say first: 'This game has launch options in Steam. Remove them and try again: Properties > General > Launch Options.'
@@ -103,7 +103,7 @@ medium, now and then, shown by a run, new since 0.1.10
 
 medium, now and then, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** A player adds an emulator with a game's file, Battle.net, Heroic or a web page to Steam. It ends within a minute with an error or a crash. Or the shortcut only wakes a Lutris that is already open, and is gone after two seconds.
 - **What happens:** If such a program ends within a minute with an error or a crash, the notice and the saved report call it 'A game that you added to Steam' and advise to install the game again, although shortcuts.vdf has the name beside the same number. A shortcut that only wakes an open launcher and is gone after two seconds without an error leaves a saved report each time, without a notice.
 - **Smallest repair:** In identify(), look the number up in shortcuts.vdf with the reader that exists (try the 32-bit number, and the upper half of a 64-bit one), and put the name in quotation marks; use it in called() too. For by_hand() write 'open the program without Steam and see whether it says something' in place of 'install the game again', and save nothing for a start under 10 s with code 0 whose command is a known launcher, as the Heroic branch does for Heroic.
@@ -169,7 +169,7 @@ medium, now and then, shown by a run, new since 0.1.10
 
 medium, now and then, shown by a run, new since 0.1.10
 
-- **State:** repaired in part in pull request 358 (E-810); the rest is left on purpose or waits in pull request 380
+- **State:** repaired in part in pull requests 358 and 380 (E-810, E-815 to E-819); the rest is left on purpose
 - **When:** (a) Steam's line 'Remove N from running list' changes. (b) Steam or Epic's launcher dies or is closed while the game runs. The game then ends. Hours later the graphics card stops for another reason, or Steam is started anew.
 - **What happens:** If the launcher quits or dies before its game, or Steam's line 'Remove N from running list' changes, the watcher keeps that game as running for hours and goes on listening to the kernel's log. The end is never explained, and a later message about the graphics card can say 'while X was running' about a game that closed long ago.
 - **Smallest repair:** End a Steam start also when all its listed processes have their 'no longer tracking' line and none came for some seconds, and when Steam starts anew. Before a message says 'while X was running', and before the general notice waits for a game, ask a second witness: the game's scope, or for Epic's launcher its unit.
@@ -180,7 +180,7 @@ medium, now and then, shown by a run, new since 0.1.10
 
 medium, now and then, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** A game, a browser and other programs fill the memory of an AMD card. The driver refuses work: '[drm] *ERROR* Not enough memory for command submission!' and 'Failed to pin framebuffer: -ENOMEM'. The game ends a second later with an error, as Fortnite did on 2026-12-14 (PHYSICAL, KI-82).
 - **What happens:** amdgpu refuses work with 'Not enough memory for command submission!' or 'Failed to pin framebuffer: -ENOMEM', and a game ends with an error or a crash seconds later. TGOS fetches these lines, has no rule for them, drops them, and gives the general advice.
 - **Smallest repair:** Add a meaning of its own for the two lines (not a stop of the card) and use it as a likely reason only if the game ended with an error or a crash within a few seconds: 'The graphics card's memory was most likely full. Close programs that draw a lot, like a browser, or turn down the texture quality.' Keep 'most likely', because of KI-248.
@@ -254,7 +254,7 @@ medium, now and then, shown by a run, about a part that is being built
 
 medium, now and then, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** A game crashes. The message is held back because another program fills the screen or 'Do Not Disturb' is on. The player logs out or switches the PC off, or an update restarts it.
 - **What happens:** The check that waits for a free screen is ended with the desktop session. The report stays on the page Problems, but the next login asks only about the graphics card and a crash of the whole PC, so the notice about the game never comes.
 - **Smallest repair:** Note a report that should be told in a small file before the wait and remove it in on_sent; at the login show what is left and younger than about a day as one notice with its time. Or correct D-386 rule 2 and add the limit to KI-431.
@@ -276,7 +276,7 @@ medium, now and then, shown by a run, about a part that is being built
 
 medium, now and then, shown by a run, about a part that is being built
 
-- **State:** repaired in part in pull request 358 (E-810); the rest is left on purpose or waits in pull request 380
+- **State:** repaired in part in pull requests 358 and 380 (E-810, E-815 to E-819); the rest is left on purpose
 - **When:** The launcher updates itself and writes EpicGamesLauncher.log or launcher-DATE.log, uses a new folder after com.epicgames.eglv2, writes its times with +00:00 in place of Z, or says 'Launching game process'.
 - **What happens:** On dev, any change of the file's name, the form of the time or the words for the start ends the explanations for Epic's games without a sign, also a block by Epic's servers. The branch for 0.9 covers the words and names a new form of the time, but not a new file name or folder.
 - **Smallest repair:** In unread(), also count it as a new form if a regular file in the launcher's logs folder, or FortniteGame.log, is clearly newer than the newest log that TGOS knows. Then judge Fortnite by its own log without the launcher's start line.
@@ -320,7 +320,7 @@ medium, rare, shown by a run, new since 0.1.10
 
 medium, rare, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** The card stops during a game and the driver can't bring it back ('GPU reset(1) failed', or NVRM Xid 79). The game ends. The player presses Play again within 6 to 15 seconds, or starts any game some minutes later without restarting the PC. It ends after some seconds with code 1, because the card is still gone.
 - **What happens:** The first start is dropped because the game runs again, and the second start only looks for a stop of the card since its own beginning. The player reads 'closed after 9 seconds with an error (code 1)' and 'check the game's files' instead of 'restart the PC'.
 - **Smallest repair:** In gather(), when the start ended with an error or a crash and no stop of its own was found, look for the last stop since the PC's start whose state is 'failed' or gone, and say: 'The graphics card has not come back since HH:MM. Restart the PC.'
@@ -331,7 +331,7 @@ medium, rare, shown by a run, new since 0.1.10
 
 medium, rare, shown by a run, new since 0.1.10
 
-- **State:** repaired in part in pull request 358 (E-810); the rest is left on purpose or waits in pull request 380
+- **State:** repaired in part in pull requests 358 and 380 (E-810, E-815 to E-819); the rest is left on purpose
 - **When:** The end of the start line changes: 'as a tracked process, command "..."' in place of 'as a tracked process "..."', the command without quotation marks, or no command at all.
 - **What happens:** The start is read without a command, so launched and proton are False and nobody knows how long the game ran: 'Call of Duty closed after 14 seconds: it doesn't support Linux' becomes no report, and `tgos why` says that it looks like a normal end. The watcher then sees no running game and does not listen for the graphics card; error codes and recorded crashes are still saved, but without a length and without a notice.
 - **Smallest repair:** Count the first lines of starts that came without a command: if none of the last few had one, the form has changed and the fallback applies. Do not say 'looks like a normal end' for a start whose beginning is unknown.
@@ -342,7 +342,7 @@ medium, rare, shown by a run, new since 0.1.10
 
 medium, rare, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** The driver writes more than 2,000 matching lines (NVRM or amdgpu) after the first line of the stop, for example a card that has fallen off the bus while every request logs an error. The player ends the game, or logs in again later.
 - **What happens:** journalctl is asked for the newest 2,000 matching lines, so the line that opens the stop is cut off, and neither the check after the game's end nor the one at the next login finds it. The message while the game still runs is not affected: the watcher reads the lines as they come.
 - **Smallest repair:** When a search returns LINES lines, ask once more for the lines that open a stop alone (the 'begin' and 'lost card' patterns of RULES and the Xid numbers), and read on from the first one with onwards=True, as whole() and check_card() already do.
@@ -385,7 +385,7 @@ medium, rare, shown by a run, about a part that is being built
 
 medium, rare, shown by a run, new since 0.1.10
 
-- **State:** repaired in part in pull request 358 (E-810); the rest is left on purpose or waits in pull request 380
+- **State:** repaired in part in pull requests 358 and 380 (E-810, E-815 to E-819); the rest is left on purpose
 - **When:** A player followed common advice against slow core dumps (kernel.core_pattern set to another program, or systemd-coredump's socket masked), or another tool has taken over core_pattern. A native game crashes, and Steam writes exit code 0.
 - **What happens:** If kernel.core_pattern leads to another program or systemd-coredump is masked, the journal has no crash records, and TGOS cannot tell that from 'nothing crashed'. A native game that crashed while Steam noted 0 is then called a normal end, and a notice that rests on these records would stay silent for every program.
 - **Smallest repair:** Read /proc/sys/kernel/core_pattern in crash_of(): if it holds neither 'systemd-coredump' nor '@@/run/systemd/coredumpd/', return Crash(None) with a reason of its own, and say that this PC does not record crashes. The general notice's service writes the same line once to its journal.
@@ -396,7 +396,7 @@ medium, rare, shown by a run, new since 0.1.10
 
 medium, rare, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** Steam or systemd changes the name app-steam-app<id>-<number>.scope, for example to steam-app<id>-<number>.scope or app-steam@app<id>-<n>.scope.
 - **What happens:** After such a change of Steam or systemd, tgos-game-memory never starts or finds no game, on every PC at once, so a game can go into the swap again. Crash records of processes that Steam's log does not list are no longer joined to the game, and the planned second witness fails in the same moment.
 - **Smallest repair:** In the watcher: if Steam's log has had a launched game for some seconds and no unit of the pattern app-steam-app<id>-*.scope exists, write one line in the journal and a note on the page Problems. Nothing has to be repaired automatically.
@@ -440,7 +440,7 @@ low, now and then, shown by a run, new since 0.1.10
 
 low, now and then, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** A game or program crashes while the player is away, and the screen is locked by then. Or another person's session is in front ('Switch user').
 - **What happens:** A game or program crashes while the screen is locked or another session is in front: the notice is sent at once, runs its 60 seconds where nobody sees it, and is noted as told. The report stays on the page Problems and the notice in the desktop's list; the notice about a crash of the whole PC is not concerned, because it stays until it is closed.
 - **Smallest repair:** In show(), for notices that are not urgent, treat 'tgos-screen-open says no' like Inhibited=True, with the same limit of six hours. tgos-screen-open answers for the session in front, so also compare that session's user with the own one.
@@ -472,7 +472,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, read in the code, about a part that is being built
 
-- **State:** repaired in part in pull request 358 (E-810); the rest is left on purpose or waits in pull request 380
+- **State:** repaired in part in pull requests 358 and 380 (E-810, E-815 to E-819); the rest is left on purpose
 - **When:** Firefox crashes as a whole: its own crash reporter opens. The same holds for some launchers and games. Or a later Bazzite base brings back KDE's crash window DrKonqi.
 - **What happens:** Once TGOS tells every program's crash, a crash of Firefox would show its own reporter and TGOS's notice. If a later Bazzite base has DrKonqi again, the same would hold for KDE's programs, and no check in the build would notice it.
 - **Smallest repair:** Keep a short list of programs with their own crash window and only save a report for them. Add a build check that fails when a *drkonqi* file or an entry in systemd-coredump@.service.wants appears.
@@ -483,7 +483,7 @@ low, now and then, read in the code, about a part that is being built
 
 low, now and then, read in the code, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** Bazzite's next kernel changes a line that TGOS matches: the graphics drivers' lines, 'Killed process', 'PM: suspend exit' or 'Previous system reset reason'. The base is raised.
 - **What happens:** All patterns fit today's kernel. If a later kernel rewords a graphics driver's line or the reset reason, unit tests and lab stay green because they write those lines by hand, and TGOS would no longer give that reason; a change of the memory or wake-up line would show in the lab.
 - **Smallest repair:** Add a step to tools/new-base.py that looks for a list of fixed text pieces in amdgpu.ko, i915.ko, xe.ko, the unpacked vmlinuz and NVIDIA's module. The list must hold the kernel's own format texts ('GPU %s begin!', 'device wedged, %s'), or it gives false alarms on the first day.
@@ -505,7 +505,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, rare, not settled, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** Steam's 64-bit client runs inside a Steam Runtime container (Steam Client Beta of 2026-10-15; an issue about the client update of November 2026 says that shortcuts run in a user namespace). If the numbers in gameprocess_log.txt are then the container's, they no longer fit the kernel's and systemd's.
 - **What happens:** If the numbers did not fit, a card's stop 30 s before the end or a kill for full memory would not be tied to the game, and no notice would come. The facts would still be named in `tgos why`, and today's Steam is seen or documented to write the PC's own numbers.
 - **Smallest repair:** No change before it is seen. A cheap guard: if no pid of the start is ever seen in the game's app-steam-app<id>-<n>.scope or in a record of that scope, treat the numbers as unknown (as for a Flatpak) and never write 'not the game'.
@@ -635,7 +635,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** Steam's list of libraries names a folder on a NAS that is mounted but does not answer. Any game closes, also one on the PC's own disk.
 - **What happens:** Steam's list names a library on a network drive that is mounted and does not answer. The check of any Steam game waits in installed() until the drive answers, so there is no report and no notice for a game on the PC's own disk either.
 - **Smallest repair:** In installed() look first in the library whose 'apps' in libraryfolders.vdf has the game, and leave the loop once the name, folder and prefix are found. That needs no helper and no time limit for a game on the PC's own disk.
@@ -689,7 +689,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** The watcher ends with an error or is killed (memory), and systemd starts it again after 30 seconds. A game ends in the 6 seconds before, or during the gap.
 - **What happens:** Ends that wait to be handed over (6 to 60 seconds) are only in the watcher's memory, and a new watcher takes everything already in the log as old. So neither a report nor a notice comes; tgos why by hand still explains the end, and a game that runs on over the gap is told as usual.
 - **Smallest repair:** Keep a small file in the session's runtime folder with the time of the last look and the starts that wait. A new watcher in the same login hands over ends that are younger than that and not yet handed over.
@@ -700,7 +700,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, 0.1.10 has it
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** TGOS sends a message, the notification service accepts it, and plasmashell crashes or is restarted within the next seconds, before the player could read it.
 - **What happens:** The notification service accepts the notice and ends within the next seconds. TGOS has already noted it as told, hears nothing of the service's end, does not send it to the new one, and its process waits for a click for up to 30 minutes; the report stays on the page Problems.
 - **Smallest repair:** In notice.show watch the owner of org.freedesktop.Notifications (Gio.bus_watch_name). If it changes within on_screen seconds after Notify and no answer came, send the same notice once more, and call on_sent only after that time or an answer.
@@ -744,7 +744,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** The PC crashed, the home folder is full, and the player logs in several times in the week after it.
 - **What happens:** If a crash was saved and the disk is full when its notice comes, the list of told crashes is emptied, and the same notice returns at each login until there is room or a week is over. The repetition comes from not being able to note the new crash; the emptying only adds that older crashes count as news again, and that the daily limit for games that always crash on closing is lost.
 - **Smallest repair:** Write crash-told with a new file and a rename, as graphics.note() does, to keep the old list. The session's runtime folder does not help, because it goes away with the logout; to end the repetition, the notice could say that the disk is full, which is what the player has to repair.
@@ -755,7 +755,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** Two Steam programs at once: the main game, or a tool such as Wallpaper Engine or OBS, was started first. A second one is started and closed again while the first goes on. Then the graphics card stops.
 - **What happens:** Game A runs, B is started and closed, and A goes on. The watcher then takes A for a leftover of a launcher that died and closes the kernel's log, so the message during the game about a stopped card does not come until another program is started; the report after A's end still works.
 - **Smallest repair:** Let an ended start rule out an older one only if that one is in another log, or if the same log shows a new start of Steam after it. In one log of a living Steam, take the last start without an end.
@@ -777,7 +777,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, read in the code, about a part that is being built
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** bluetoothd, NetworkManager, TuneD or another service of root crashes while a game runs, or a program crashes that was started with administrator's rights. The controller drops out, or the connection goes for some seconds.
 - **What happens:** TGOS asks systemd only for crashes of the person's own account, so a crash of bluetoothd or NetworkManager is in the journal but in no report. After the game tgos why says that it looks like a normal end.
 - **Smallest repair:** Decide it in the record of the general notice. The smallest step is a sentence in KI-431 and on the page Problems: 'Crashes of the system's own services, such as Bluetooth or the network, are not listed here.'
@@ -788,7 +788,7 @@ low, rare, read in the code, about a part that is being built
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** A failing graphics card or memory first ends the game, and 5 to 30 seconds later the PC freezes or restarts by itself.
 - **What happens:** TGOS saves the game's report without waiting for the disk, about six seconds after the game's end at the earliest. If the PC dies soon after, the report can be missing, and the message about the PC at the next login does not mention the game.
 - **Smallest repair:** Pass sync=True to problems.save in check(): two small files, one line of code. To join the two events, crash_notice_for or the report can look for a crash record of the last minute before the end and add one sentence: 'Half a minute before that, X had crashed.'
@@ -810,7 +810,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** repaired in part in pull request 358 (E-810); the rest is left on purpose or waits in pull request 380
+- **State:** repaired in part in pull requests 358 and 380 (E-810, E-815 to E-819); the rest is left on purpose
 - **When:** The disk has less than 64 MB free at the start, so tgos-journal-room keeps the journal in memory for this start. An account without administrator's rights, a child's for example, plays a game that crashes.
 - **What happens:** In a start with less than 64 MB free the journal stays in memory, where only administrators may read it. An ordinary account that has older logs on the disk, which is the usual case, gets an empty answer without an error, so a crash of its game counts as a normal end; an account without older logs gets the right answer, that TGOS could not look.
 - **Smallest repair:** Before crash_of() (or crashes() on the branch) says 'none', check whether /run/log/journal/<machine id> exists and this account cannot read it: then return Crash(None), or None. The folder is gone once the journal is on the disk, so its presence is the sign.
@@ -831,7 +831,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** waits in pull request 380
+- **State:** repaired in pull request 380 (E-815 to E-819)
 - **When:** The PC crashed once while its clock was years ahead, for example in 2035. The clock is right again, and later crashes are saved with the right date.
 - **What happens:** The report with the date in the future is always the newest by its name, so it stays opened at the top and the clean-up never takes it, until that date has come and 90 days have passed. Newer real crashes stand below it.
 - **Smallest repair:** In read_all(), sort a report whose time lies more than a day ahead of now by the time at which its file was written. In tidy(), count its age by that time too.

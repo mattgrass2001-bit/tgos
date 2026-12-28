@@ -17,12 +17,12 @@ session could not. The account, its password and the passphrase exist only in th
 | [03](03-hold-follows-0.1.6.png) | The password | **`hold` works by hand:** "Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.6", the same digest, "This PC stays on version 0.1.6 until you run: ujust tgos-updates" |
 | [04](04-plain-helper-asks-for-the-password.png), [05](05-plain-helper-follows-stable-again.png) | `ujust tgos-updates`, the password | The hold is ended: "Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable" |
 | [06](06-updater-app.png) | Bazzite Portal, "Manage Bazzite", "Update your system", "Update Now": the Bazzite Updater | One card, "Last Update: 25 November 2026" (the date of the Bazzite base, kept on purpose: DEVELOPMENT.md section 5a) |
-| [07](07-updater-app-start-update.png), [08](08-updater-app-done-exit-0.png) | "Start update" | **No password asked.** System, Brew and Flatpak each get a tick, "System Updated!"; the console ends with "Command finished with exit code 0 and exit status 0" |
+| [07](07-updater-app-start-update.png), [08](08-updater-app-done-exit-0.png) | "Start update" | **No password asked.** System, Brew and Flatpak each get a check mark, "System Updated!"; the console ends with "Command finished with exit code 0 and exit status 0" |
 | [09](09-updater-app-asks-for-a-restart.png) | Closing the updater | "You must reboot to apply system updates": the entry that the plain helper had queued in step 05 (same digest, address `stable`) |
 | [10](10-updater-system-part-asked-github.png) | The updater's journal in a terminal, and `rpm-ostree status` | Its system part asked `ghcr.io/mattgrass2001-bit/tgos:stable`: "No changes in: ...", then ran its own update ("System module has completed."). A second run came from a key press that reached the updater window by mistake; it found nothing either |
 | [11](11-portal-verified-image-no-action.png) | Bazzite Portal, "Move to a 'verified' image" (on Bazzite: a rebase from an unsigned to a signed Bazzite image) | "System is either already verified or a custom user image. No action needed." Nothing is changed |
 | [12](12-portal-testing-track-gives-the-tgos-way.png) | Bazzite Portal, "Move to the testing update track" (on Bazzite: a rebase to Bazzite's testing image) | TGOS's explanation with the commands, as for the stable track in the first session. Nothing is rebased |
-| | The VM was switched off from outside afterwards | |
+| | The VM was switched off from outside afterward | |
 
 **What this session adds:** `hold` and its end work by hand in the desktop, each with the desktop's password window; the updater app's "Start update" works with the public packages
 and asks GitHub's address; the daily update is on in a system from the delivered ISO; two more actions of the Bazzite Portal do not take a PC away from TGOS.

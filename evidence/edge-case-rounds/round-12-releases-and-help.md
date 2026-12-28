@@ -602,7 +602,7 @@ low, rare, shown by a run, new since 0.1.10
 low, rare, shown by a run, 0.1.10 has it
 
 - **When:** Step 3 of the release run is repeated in one checkout.
-- **What happens:** Step 3 of the release run is repeated, so artifacts.txt has two records of the installer, and the check compares the published file with the first one. It stops with an error that names both checksums; the installer stays without GitHub's signature, nothing wrong is signed, and the record at the tag cannot be changed any more.
+- **What happens:** Step 3 of the release run is repeated, so artifacts.txt has two records of the installer, and the check compares the published file with the first one. It stops with an error that names both checksums; the installer stays without GitHub's signature, nothing wrong is signed, and the record at the tag cannot be changed anymore.
 - **Smallest repair:** Let the awk in iso-check.sh keep the last matching entry, or let lab/release-all.sh begin a new artifacts.txt when step 3 starts.
 - **Test:** UNIT: tests/test_iso_check.py with two entries of one name: it passes when the last one is right and fails when only the first one is.
 - **Seen in:** Ran tests/test_iso_check.py on a copy with two iso-interactive entries of the same name, of which the last is right: rc 1, '::error::the release run recorded aaaa... for tgos-45.20261207-tgos.0.1.8-x86_64-installer.iso at v0.1.8; release/...iso.sha256 says 1956af2c...'. iso-check.sh:25 takes the first entry ('!done'), and lab/image-iso.sh:250 and 354 only append. lab/release-all.sh offers '--start-at 3', which repeats the step in one checkout. evidence/M4/0.1.5/iso/artifacts.txt has two such entries, with the remark that the last one replaces the first. The scripts of v0.1.10 do the same.

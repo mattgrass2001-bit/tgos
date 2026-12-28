@@ -72,7 +72,7 @@ Round 4b:
     accepts it there for a first-stage shim build whose own MOK table logs it there (shim-allowlist.json "pcr14_log",
     read from the binary by tools/refvalues.py add-pcr14) and only with the digest of 0x00 or 0x01
     (MOK_POLICY_REQUIRE_NX); the value is reported (MeasuredBoot.mok_policy), never credited. MokSBState is now placed by
-    its digest-bound PCR 7 measurement as well, so relabelling it cannot shift MokListTrusted into MokPolicy's place.
+    its digest-bound PCR 7 measurement as well, so relabeling it cannot shift MokListTrusted into MokPolicy's place.
     Genuine boots: tests/vectors/fc45-mokpolicy and tests/fixtures/eventlogs.
   * DV-R02 support, ima_seal_params: IMA's first PCR 10 extension needs more initcalls than IMA's own and the TPM drivers'
     (IMA_DEPENDENCY_INITCALLS, shown on real boots: PCR 10 stays zero without crypto_sha256_mod_init, crypto_sha1_mod_init
@@ -86,7 +86,7 @@ Round 4b:
 Audit 2026-12-15 (evidence/audit-2026-12-15/fixes/policy.md):
   * SB-1: a PCR 7 event's type is not covered by its digest. Every PCR 7 event that interpret() reads under its logged type
     and then skips (a separator that is not the first or not zero; a configuration or SPDM device policy event after the
-    separator or repeated) also goes to pcr7_unexplained, so SB-2 fails: it may be a relabelled authority.
+    separator or repeated) also goes to pcr7_unexplained, so SB-2 fails: it may be a relabeled authority.
   * LOG-1: MOK lists and 'devdb' are read through uefi's bounded parser (uefi.MAX_SIGNATURE_ENTRIES); the 'devdb' policy
     is only counted, from the list headers.
   * Independent review, second round. RP-1: a configuration event for a variable outside PCR7_CONFIGURATION, a
@@ -181,7 +181,7 @@ class RevokedImage:
 
 
 # Fixed PCR 4 measurements that are not applications (TCG PC Client PFP): EV_EFI_ACTION / EV_ACTION strings and the
-# EV_SEPARATOR value. Classified by DIGEST, so relabelling an application as one of these types cannot hide it: an
+# EV_SEPARATOR value. Classified by DIGEST, so relabeling an application as one of these types cannot hide it: an
 # application's Authenticode digest is never the hash of one of these strings.
 #   PFP 1.06 r52 Table 30 (EV_EFI_ACTION, PCR 4): "Calling EFI Application from Boot Option", "Returning from EFI
 #   Application from Boot Option", "Booting to <Boot####> Option" (new in 1.06; see _BOOTING_TO); Table 29 (EV_ACTION,
@@ -215,7 +215,7 @@ _PCR7_ACTIONS = {"DMA Protection Disabled": "note", "UEFI Debug Mode": "anomaly"
 # (Tcg2Dxe MeasureAllSecureVariables; Variable RuntimeDxe Measurement.c mVariableType, whose 'devdb' is an SPDM device
 # policy) and U-Boot (efi_tcg2.c secure_variables; its DeployedMode and AuditMode go to PCR 1), read 2026-12-15; the
 # TCG PFP from memory. Every recorded log has exactly the first five. Audit review RP-1: any other name may be a
-# relabelled authority (shim logs 'MokListRT', 'Shim', 'vendor_db', 'SbatLevel', 'MokSBState' and 'db'), so it is
+# relabeled authority (shim logs 'MokListRT', 'Shim', 'vendor_db', 'SbatLevel', 'MokSBState' and 'db'), so it is
 # unexplained, wherever the separator is. Firmware that measures a vendor variable here fails closed (none is known).
 PCR7_CONFIGURATION = frozenset({"SecureBoot", "PK", "KEK", "db", "dbx", "dbt", "dbr"})
 # Audit review RP-2: a certificate's subject or issuer can be as long as the certificate, and SB-2, SB-3, K-1 and the
@@ -421,7 +421,7 @@ def _cert_authority(name: str, data: bytes) -> Authority:
     tpm_measure_variable(L"Shim", ..., vendor_cert)). Everything else is an EFI_SIGNATURE_DATA, a 16-byte owner GUID and
     then the certificate or hash that verified the image: firmware for 'db' (TCG PFP), shim for 'db', 'vendor_db' and
     'MokListRT' (check_db_cert_in_ram/check_db_hash_in_ram measure the whole EFI_SIGNATURE_DATA), firmware for the SPDM
-    'devdb'. Whoever enrols an entry chooses its owner GUID, so the whole EFI_SIGNATURE_DATA is never read as a
+    'devdb'. Whoever enrolls an entry chooses its owner GUID, so the whole EFI_SIGNATURE_DATA is never read as a
     certificate: with the right 16 bytes it parses as a certificate that shows a well-known key, while the firmware or
     shim used the certificate after them (status tester F1, 2026-12-15).
 
@@ -465,7 +465,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
     mismatched = tcg.check_all(log)
     mb.unbound_events = [f"#{e.index} PCR{e.pcr} {e.type_name}" for e in mismatched]
     bad = {e.index for e in mismatched}
-    # A PCR 7 event whose data contradicts its digest is skipped below; it may be a relabelled/re-worded authority.
+    # A PCR 7 event whose data contradicts its digest is skipped below; it may be a relabeled/re-worded authority.
     mb.pcr7_unexplained = [f"#{e.index} data contradicts digest" for e in mismatched if e.pcr == 7]
     separators: dict[int, int] = {}
     seen_config: set[str] = set()
@@ -486,14 +486,14 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
             if ev.pcr <= 7 and separators[ev.pcr] > 1:
                 mb.anomalies.append(f"#{ev.index}: second EV_SEPARATOR in PCR {ev.pcr}")
                 odd.append("not the first")
-            if ev.pcr == 7 and odd:     # audit SB-1: the type is not digest-bound, the event may be a relabelled authority
+            if ev.pcr == 7 and odd:     # audit SB-1: the type is not digest-bound, the event may be a relabeled authority
                 mb.pcr7_unexplained.append(f"#{ev.index} EV_SEPARATOR ({', '.join(odd)})")
         if ev.type == tcg.EV_S_CRTM_VERSION and isinstance(ev.decoded, str):
             mb.firmware_version = ev.decoded
         if ev.pcr == 7 and ev.type == tcg.EV_EFI_VARIABLE_DRIVER_CONFIG and isinstance(ev.decoded, uefi.VariableData):
             v = ev.decoded
             # Audit SB-1: an event skipped here is not read as an authority either; its type is not digest-bound, so it
-            # may be one (shim's MOK authority relabelled after the separator, a firmware 'db' authority before it).
+            # may be one (shim's MOK authority relabeled after the separator, a firmware 'db' authority before it).
             if separators.get(7):
                 mb.anomalies.append(f"#{ev.index}: PCR 7 configuration event '{v.name}' after the PCR 7 separator (post-boot injection?)")
                 mb.pcr7_unexplained.append(f"#{ev.index} configuration event '{v.name}' after the separator")
@@ -504,10 +504,10 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                 continue
             seen_config.add(v.name)
             if v.name not in PCR7_CONFIGURATION:
-                # Audit review RP-1: with the separator late or absent, shim's kernel authority relabelled as
+                # Audit review RP-1: with the separator late or absent, shim's kernel authority relabeled as
                 # configuration was the first configuration event named 'MokListRT', read here and skipped.
                 mb.anomalies.append(f"#{ev.index}: PCR 7 configuration event '{v.name}', a variable that firmware does "
-                                    "not measure as Secure Boot configuration (relabelled event?)")
+                                    "not measure as Secure Boot configuration (relabeled event?)")
                 mb.pcr7_unexplained.append(f"#{ev.index} configuration event '{v.name}', which firmware does not "
                                            "measure")
                 continue
@@ -537,7 +537,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                     # Audit review RP-1: firmware measures the PCR 7 separator before any boot application runs, so it
                     # precedes shim's first PCR 7 measurement. Without it there, configuration and authority events
                     # cannot be told apart (an option ROM's 'db' authority may still come before the separator).
-                    mb.anomalies.append(f"#{ev.index}: shim's SbatLevel before the PCR 7 separator (relabelled or late "
+                    mb.anomalies.append(f"#{ev.index}: shim's SbatLevel before the PCR 7 separator (relabeled or late "
                                         "separator?)")
                     mb.pcr7_unexplained.append(f"#{ev.index} shim's SbatLevel before the PCR 7 separator")
                 mb.sbat_level = v.data.decode(errors="replace").strip()
@@ -561,7 +561,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
                                     "not hold in firmware debug mode")
                 mb.pcr7_unexplained.append(f"#{ev.index} '{ev.text()}'")
             else:
-                mb.anomalies.append(f"#{ev.index}: unknown EV_EFI_ACTION {ev.text()[:48]!r} in PCR 7 (relabelled event?)")
+                mb.anomalies.append(f"#{ev.index}: unknown EV_EFI_ACTION {ev.text()[:48]!r} in PCR 7 (relabeled event?)")
                 mb.pcr7_unexplained.append(f"#{ev.index} unknown EV_EFI_ACTION")
         if ev.pcr == 9 and ev.type == tcg.EV_IPL:
             mb.grub_files.append((ev.text(), ev.digests.get("sha256", b"").hex()))
@@ -577,7 +577,7 @@ def interpret(log: tcg.EventLog, bound_pcrs: set[int] | None = None, shims=None)
     if not separators.get(7) and any(e.pcr == 7 and e.type != tcg.EV_NO_ACTION for e in log.events):
         # Audit review RP-1: without a PCR 7 separator nothing marks the end of the configuration.
         mb.anomalies.append("PCR 7 has no EV_SEPARATOR: the end of the Secure Boot configuration is not marked "
-                            "(relabelled event?)")
+                            "(relabeled event?)")
         mb.pcr7_unexplained.append("no PCR 7 separator")
     mb.virtual_firmware = virtual.firmware(log)
     _check_event_types(log, mb)
@@ -595,8 +595,8 @@ def _check_event_types(log: tcg.EventLog, mb: MeasuredBoot) -> None:
         allowed = _ALLOWED_TYPES.get(ev.pcr)
         if allowed is not None and ev.type != tcg.EV_NO_ACTION and ev.type not in allowed:
             mb.anomalies.append(f"#{ev.index}: event type {ev.type_name} in PCR {ev.pcr}, which its boot component never "
-                                "logs (relabelled event?)")
-            if ev.pcr == 7:   # e.g. an authority relabelled to hide it: SB-2 cannot claim it saw every authority
+                                "logs (relabeled event?)")
+            if ev.pcr == 7:   # e.g. an authority relabeled to hide it: SB-2 cannot claim it saw every authority
                 mb.pcr7_unexplained.append(f"#{ev.index} {ev.type_name}")
 
 
@@ -622,16 +622,16 @@ def _spdm_event(ev: tcg.Event, mb: MeasuredBoot, after_separator: bool, seen_pol
     MeasureAllSecureVariables and SpdmSecurityLib SpdmAuthentication.c). tcg.check_event_data() bound the digest to the
     whole UEFI_VARIABLE_DATA before this runs, so the variable named here is TPM-bound. Firmware logs both events for
     its device signature database 'devdb' (EFI_DEVICE_SIGNATURE_DATABASE_GUID) only: anything else under these types is
-    a relabelled event and stays unexplained (SB-2 and K-1 fail), e.g. a 'db' authority relabelled to hide it."""
+    a relabeled event and stays unexplained (SB-2 and K-1 fail), e.g. a 'db' authority relabeled to hide it."""
     v = ev.decoded
     if v.vendor_guid != uefi.EFI_DEVICE_SIGNATURE_DATABASE_GUID or v.name != uefi.EFI_DEVICE_SECURITY_DATABASE:
         mb.anomalies.append(f"#{ev.index}: PCR 7 {ev.type_name} whose digest-bound data names the variable '{v.name}' "
                             f"({v.vendor_guid}), not the device signature database 'devdb' that firmware measures for "
-                            "SPDM device authentication (relabelled event?)")
+                            "SPDM device authentication (relabeled event?)")
         mb.pcr7_unexplained.append(f"#{ev.index} {ev.type_name} for '{v.name}'")
         return
     if ev.type == tcg.EV_EFI_SPDM_DEVICE_POLICY:
-        # Audit SB-1: a skipped policy event may be a relabelled 'devdb' device authority, which SB-2 must name.
+        # Audit SB-1: a skipped policy event may be a relabeled 'devdb' device authority, which SB-2 must name.
         if after_separator:     # measured with the Secure Boot policy variables, before the PCR 7 separator
             mb.anomalies.append(f"#{ev.index}: PCR 7 SPDM device policy 'devdb' after the PCR 7 separator (post-boot "
                                 "injection?)")
@@ -899,10 +899,10 @@ def _pcr14_positions(log: tcg.EventLog, mb: MeasuredBoot, shims=None) -> None:
       * MokList, MokListX: positions 1 and 2;
       * MokSBState: shim also measures it into PCR 7 (MOK_VARIABLE_MEASURE, tpm_measure_variable: UEFI_VARIABLE_DATA, so
         the name is digest-bound there) before it logs it here; that PCR 7 fact places it at position 3 whatever its PCR 14
-        label says (a relabelled MokSBState cannot shift MokListTrusted into MokPolicy's place), and a PCR 14 label
+        label says (a relabeled MokSBState cannot shift MokListTrusted into MokPolicy's place), and a PCR 14 label
         MokSBState counts too (fail closed either way). Validation disabled is an anomaly;
       * MokListTrusted: the next position;
-      * MokPolicy (round 4b, M1): directly after MokListTrusted, labelled MokPolicy, only for a first-stage shim build
+      * MokPolicy (round 4b, M1): directly after MokListTrusted, labeled MokPolicy, only for a first-stage shim build
         whose table logs it there (data/reference/shim-allowlist.json "pcr14_log") and only with the digest of a value
         shim defines (0x00 or 0x01 = MOK_POLICY_REQUIRE_NX). The value is recovered from the digest (mb.mok_policy) and
         only reported: root can append this one event after boot, which hides nothing - the measurement carries no fact
@@ -926,8 +926,8 @@ def _pcr14_positions(log: tcg.EventLog, mb: MeasuredBoot, shims=None) -> None:
                 "and MokPolicy 0x01 log the same digest and labels are not digest-bound - bound by position as "
                 "MokListTrusted")
         elif label != name:
-            mb.anomalies.append(f"#{ev.index}: PCR 14 measurement {pos + 1} is labelled '{label}' but shim logs {name} "
-                                f"there (relabelled event?) - bound by position as {name}")
+            mb.anomalies.append(f"#{ev.index}: PCR 14 measurement {pos + 1} is labeled '{label}' but shim logs {name} "
+                                f"there (relabeled event?) - bound by position as {name}")
         pos += 1
 
     for name in MOK_MEASUREMENTS[:2]:
@@ -1170,7 +1170,7 @@ class GrubAllowlist:
     def load(cls, path: Path = DEFAULT_GRUB_ALLOWLIST, vendor_cas: frozenset[str] | None = None,
              source_label: str = "") -> "GrubAllowlist":
         """`vendor_cas`/`source_label` are for EXTRA local allowlists only: every entry must then also pass
-        _extra_entry_problem(), and its builds are labelled with where they were listed."""
+        _extra_entry_problem(), and its builds are labeled with where they were listed."""
         path = Path(path)
         if not path.exists():
             return cls([], source=f"{path} (missing)")
@@ -1355,7 +1355,7 @@ class BootPath:
                 f"(#{self.kernel.index})")
 
 
-# Stable phrases of the problems this module produces. boot_problem_remediation() recognises them, also inside the joined
+# Stable phrases of the problems this module produces. boot_problem_remediation() recognizes them, also inside the joined
 # texts that the MB-2 and K-1 checks build (checks.py prefixes and joins them).
 P_PRESHIM = "firmware applications or boot attempts before shim"
 P_MOKMANAGER = "MokManager ran on this boot"
@@ -1465,7 +1465,7 @@ def _unlisted_second_stage(app: BootApp, grubs: GrubAllowlist, where: str, shim_
 
 
 def tgos_boot_path(mb: MeasuredBoot, shims, grubs: GrubAllowlist | None = None) -> BootPath:
-    """Judge PCR 4 from the first allowlisted shim onwards (K-1 judges that the first application IS that shim) and PCR 9
+    """Judge PCR 4 from the first allowlisted shim onward (K-1 judges that the first application IS that shim) and PCR 9
     against shim -> [MokManager] -> GRUB -> kernel: the next application an allowlisted GRUB build (after, at most, the
     MokManager listed with that shim build), then exactly one application, the kernel GRUB had shim verify (no boot
     loader build), GRUB's single paired kernel load in PCR 8, and - labels only - GRUB's PCR 9 file measurements of that
@@ -1590,7 +1590,7 @@ def tgos_boot_path(mb: MeasuredBoot, shims, grubs: GrubAllowlist | None = None) 
 #                                     security_initcall_late() (_late_sync with IMA_INIT_LATE_SYNC); older kernels
 #                                     register init_ima itself as a late_initcall. lsm=/security= cannot drop IMA
 #                                     (LSM_ORDER_LAST is always appended).
-#   ima_main.c ima=off                honoured only if is_kdump_kernel(), i.e. elfcorehdr= is on the line
+#   ima_main.c ima=off                honored only if is_kdump_kernel(), i.e. elfcorehdr= is on the line
 #                                     (kernel/elfcorehdr.c early_param)
 #   ima_init.c                        no TPM at init_ima() time -> "TPM-bypass": PCR 10 never extended at boot
 #   ima_crypto.c                      boot_aggregate covers PCR 8/9 only outside the SHA-1 bank; ima_hash= picks the bank
@@ -1812,12 +1812,12 @@ def ima_seal_params(cmd: kcmd.KernelCmdline | None) -> ImaSealParams:
             tpm_hit = [e for e in entries if e not in ima_hit and any(h in e.lower() for h in _TPM_DRIVER_HINTS)]
             dep_hit = [e for e in entries if e in IMA_DEPENDENCY_INITCALLS]
             if ima_hit:
-                out.disables.append(f"{tok}: blacklists {_names(ima_hit)} - IMA never initialises (Linux 7.x runs "
+                out.disables.append(f"{tok}: blacklists {_names(ima_hit)} - IMA never initializes (Linux 7.x runs "
                                     "init_ima from the LSM late initcall security_initcall_late; older kernels register "
                                     "init_ima itself), so PCR 10 receives no boot_aggregate at boot")
             if tpm_hit:
                 out.disables.append(f"{tok}: blacklists {_names(tpm_hit)} - the TPM driver is not registered when IMA "
-                                    "initialises, so IMA runs in TPM-bypass and never extends PCR 10 at boot")
+                                    "initializes, so IMA runs in TPM-bypass and never extends PCR 10 at boot")
             if dep_hit:
                 out.disables.append(f"{tok}: blacklists {_names(dep_hit, reasons=True)} - IMA cannot extend the TPM at boot "
                                     f"without {'it' if len(dep_hit) == 1 else 'them'}, so PCR 10 receives no "
@@ -1840,7 +1840,7 @@ def ima_seal_params(cmd: kcmd.KernelCmdline | None) -> ImaSealParams:
                 out.protected_only.append(
                     f"{tok}: blacklists {_names(unknown)} - not an initcall TGOS knows to be harmless (only "
                     f"{', '.join(sorted(HARMLESS_INITCALLS))} are accepted); a blacklisted initcall can keep a security "
-                    "subsystem from initialising")
+                    "subsystem from initializing")
             if not (other or ima_hit or tpm_hit or dep_hit):
                 out.ignored.append(f"{tok}: " + (f"blacklists only {_names(entries)} (CPU-frequency or firmware-"
                                                  "framebuffer drivers, AF_ALG) - no effect on IMA, the TPM or the IOMMU"
@@ -1848,7 +1848,7 @@ def ima_seal_params(cmd: kcmd.KernelCmdline | None) -> ImaSealParams:
         elif k == "driver_async_probe":
             names = [e for e in (v or "").split(",") if e]
             if any(n == "*" or any(h in n.lower() for h in _TPM_DRIVER_HINTS) for n in names):
-                out.disables.append(f"{tok}: probes the TPM driver asynchronously - it can register after IMA initialises "
+                out.disables.append(f"{tok}: probes the TPM driver asynchronously - it can register after IMA initializes "
                                     "(IMA then runs in TPM-bypass and never extends PCR 10 at boot)")
             else:
                 out.protected_only.append(f"{tok}: asynchronous driver probing has no place on the protected entry")
@@ -1858,7 +1858,7 @@ def ima_seal_params(cmd: kcmd.KernelCmdline | None) -> ImaSealParams:
                                                              "so PCR 10 receives no boot_aggregate" if kdump else
                                                              " (ignored without elfcorehdr=, but never needed)"))
         elif k == "elfcorehdr":
-            out.weakens.append(f"{tok}: declares a kdump capture kernel (is_kdump_kernel()), in which ima=off is honoured "
+            out.weakens.append(f"{tok}: declares a kdump capture kernel (is_kdump_kernel()), in which ima=off is honored "
                                "- never part of a normal boot")
         elif k == "ima_hash" and not _ima_hash_accepted(v or ""):
             out.ignored.append(f"{tok}: no effect - the kernel rejects it (hash_setup(): match_string() against "
@@ -1967,14 +1967,14 @@ _R_DBX_MISSING = ("This appraiser has no copy of Microsoft's dbx list (src/tgos/
                   "tell a revoked boot program from another. Reinstall TGOS or the verifier, or regenerate the list with "
                   "tools/gen-dbx-list.py.")
 _R_ANOMALY = ("Reboot cleanly into a TGOS boot menu entry. The event log shows measurements that the boot components never "
-              "make in that place (extended after boot, relabelled, duplicated or out of order); a boot whose log shows "
+              "make in that place (extended after boot, relabeled, duplicated or out of order); a boot whose log shows "
               "them is treated as tampering. If it repeats on a clean boot, report the event log (`sudo tgos status "
               "--json`) as a TGOS issue.")
 # Kernel parameters ima_seal_params() reports; a finding starts with the parameter token, then ': ' (checks.py prefixes
 # findings with '...: ' and joins them with '; ').
 _SEAL_FINDING = re.compile(r"(?:^|: |; )((?:initcall_blacklist|driver_async_probe|elfcorehdr|ima_template_fmt|ima_template"
                            r"|ima_hash|ima|evm)(?:=[^\s;]*?)?): ")
-_ANOMALY_PHRASES = ("post-boot", "relabelled", "after the PCR 7 separator", "second EV_SEPARATOR", "kernel_cmdline-like",
+_ANOMALY_PHRASES = ("post-boot", "relabeled", "after the PCR 7 separator", "second EV_SEPARATOR", "kernel_cmdline-like",
                     "matches no string", "undecodable PCR 7", "kernel loads in PCR 8", "not immediately followed in PCR 8",
                     "control may have passed", "both a GRUB kernel load", "duplicate", "data contradicts digest",
                     "cannot be evaluated", "after the first boot application")

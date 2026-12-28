@@ -10,7 +10,7 @@ usage: vm-display.py VM COMMAND ... [COMMAND ...]
   key NAMES            press keys together, QEMU names joined by '-': ret, tab, esc, down, f10, ctrl-alt-f2, meta_l
   wait SECONDS
   until X,Y,W,H SECS   wait until this part of the picture changes, at most SECS seconds
-  colour X,Y RRGGBB SECS  wait until this point has this colour, at most SECS seconds (MokManager's blue is 000098)
+  color X,Y RRGGBB SECS  wait until this point has this color, at most SECS seconds (MokManager's blue is 000098)
 Several commands can follow each other in one call, for example:  vm-display.py tgos-try click 640,400 wait 1 type hello key ret wait 2 shot /tmp/a.png
 For lab VMs only; used to try the interactive installer and the desktop."""
 import json
@@ -101,9 +101,10 @@ class Qmp:
         x, y = map(int, xy.split(","))
         w, h = self.shot("/dev/null") if not hasattr(self, "size") else self.size
         self.size = (w, h)
-        ev = [{"type": "abs", "data": {"axis": "x", "value": x * 32767 // max(w - 1, 1)}}, {"type": "abs", "data": {"axis": "y", "value": y * 32767 // max(h - 1, 1)}}]
-        self.cmd("input-send-event", events=ev)
-        time.sleep(0.15)
+        # From a few points beside it: the kernel passes on only what changes, and a screen that started since the last click at this place would not learn where the pointer is.
+        for dx, dy in ((4 if x < 4 else -4, 4 if y < 4 else -4), (0, 0)):
+            self.cmd("input-send-event", events=[{"type": "abs", "data": {"axis": axis, "value": at * 32767 // max(size - 1, 1)}} for axis, at, size in (("x", x + dx, w), ("y", y + dy, h))])
+            time.sleep(0.15)
         for _ in range(clicks):
             for down in (True, False):
                 self.cmd("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
@@ -136,7 +137,7 @@ def main() -> int:
             while (same := q.region(box) == first) and time.monotonic() - t0 < limit:
                 time.sleep(2)
             print(f"{box}: {'no change' if same else 'changed'} after {time.monotonic() - t0:.0f} s")
-        elif c == "colour":
+        elif c in ("color", "colour"):
             box, want, limit, t0 = a.pop(0) + ",1,1", a.pop(0).lower(), float(a.pop(0)), time.monotonic()
             while (got := q.region(box)[0].hex()) != want and time.monotonic() - t0 < limit:
                 time.sleep(0.3)

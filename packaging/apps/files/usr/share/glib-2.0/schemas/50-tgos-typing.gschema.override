@@ -1,0 +1,2 @@
+[org.freedesktop.ibus.engine.hangul]
+initial-input-mode='hangul'

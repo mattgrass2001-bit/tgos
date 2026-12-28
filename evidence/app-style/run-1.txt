@@ -1,0 +1,20 @@
++++ ok: the version under test runs: no service is started again and again
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1)
++++ ok: tgos status: exit 3
++++ ok: the desktop is open
++++ ok: dark: the desktop itself has loaded the look's style
++++ ok: dark: every program is open and draws with it: {'dolphin': 'TGOS', 'konsole': 'TGOS', 'kwrite': 'TGOS', 'kate': 'TGOS', 'ark': 'TGOS', 'plasma-systemmonitor': 'TGOS', 'kinfocenter': 'TGOS', 'systemsettings': 'TGOS'}
++++ ok: light: the desktop itself has loaded the look's style
++++ ok: light: every program is open and draws with it: {'dolphin': 'TGOS', 'konsole': 'TGOS', 'kwrite': 'TGOS', 'kate': 'TGOS', 'ark': 'TGOS', 'plasma-systemmonitor': 'TGOS', 'kinfocenter': 'TGOS', 'systemsettings': 'TGOS'}
++++ ok: after a wrong password the question stays: asks
++++ FAILED: Escape says no: 127
++++ ok: the right password lets the program go on: 0
++++ ok: programs open as fast as with KDE's style, within 1.2 times and 80 ms: dolphin TGOS 248 Breeze 248; konsole TGOS 235 Breeze 231; kwrite TGOS 186 Breeze 186; systemsettings TGOS 848 Breeze 789
++++ ok: none of the QML files that the look has changed says an error
++++ ok: no program has crashed
++++ ok: with a style that cannot be loaded: the desktop is open all the same
++++ ok: (the file is not the style)
++++ ok: and everything draws with KDE's: {'dolphin': 'Breeze', 'systemsettings': 'Breeze', 'konsole': 'Breeze', 'plasmashell': 'Breeze'}
++++ ok: and the administrator's password still works: 0
++++ ok: and no program has crashed
+RESULT: FAIL (15 checks passed, 1 failed)

@@ -28,7 +28,7 @@ D-115's prototype initrd module (lab case E-231, not shipped) measures one word 
   everywhere), K-6 to pass, and `systemd.tpm2_measured_os` on in every reading of the measured line. Not in
   `VERDICT_CHECKS`. Locally, a digest that no list names is `unknown` (a release cannot list its own deployment).
 - `src/tgos/dashboard/model.py`: K-11 among the informational checks ("System hardening"), so that its failure does not
-  colour the counted kernel checks.
+  color the counted kernel checks.
 
 ## Checks
 

@@ -32,7 +32,7 @@ class Kernel:
 
     def __init__(self, root: Path):
         self.root, self.number, self.log, self.by_numbers, self.refuses, self.special, self.had = root, 1, [], {}, set(), {}, set()
-        self.phones, self.heard = {}, set()
+        self.phones, self.heard, self.broken = {}, set(), set()
         self.hid, self.plain = root.parent / "hid", root.parent / "ignore_special_drivers"
         self.plain.write_text("0\n")
         for d in (root / "devices", root / "drivers", self.hid / "devices", self.hid / "drivers/hid-generic", self.hid / "drivers/special"):
@@ -146,6 +146,7 @@ class Kernel:
         self.number += 1
         h = parent / f"0003:{numbers}:0001.{self.number:04X}"
         h.mkdir()
+        self.numbered(h)
         (h / "numbers").write_text(numbers)
         (self.hid / "devices" / h.name).symlink_to(h)
         self.probe_hid(h)
@@ -179,6 +180,12 @@ class Kernel:
             return True
         if where == "hid/drivers/hid-generic/unbind":
             (self.hid / "devices" / value / "driver").unlink()
+            return True
+        if where in ("hid/drivers/hid-generic/bind", "hid/drivers/special/bind"):
+            h = self.hid / "devices" / value / "driver"
+            if "special" in where and self.plain.read_text().strip() == "1" or h.is_symlink() or value in self.broken:
+                return False                                                      # ENODEV, EBUSY; EINVAL when nobody can read what the device says of itself
+            h.symlink_to(path.parent)
             return True
         if where == "hid/drivers_probe":
             self.probe_hid(self.hid / "devices" / value)
@@ -310,6 +317,92 @@ def test_a_new_keyboard_has_the_plain_driver_until_the_pc_is_unlocked(pc):
     assert pc.hids()["1-2:1.0"] == "special" and pc.plain.read_text().strip() == "0"
     pc.door.open()
     assert [w for w in pc.log if w[0] == "drivers/usbhid/unbind"][3:] == [("drivers/usbhid/unbind", "1-4:1.0")]      # at this unlocking no keyboard started again
+
+
+def parts_for_hid(pc, port: str) -> list:
+    return sorted(h for i in (pc.root / "devices").glob(f"{port}:*") for h in i.glob("0003:*"))
+
+
+def openrazer(pc, port: str) -> None:
+    """What the base's /usr/lib/udev/razer_mount does with each new HID device of a Razer keyboard or mouse: it takes it away from the plain driver and gives it to its own one, which the kernel refuses while its switch is on."""
+    for h in parts_for_hid(pc, port):
+        if uw.driver(h) == "hid-generic":
+            pc.write(pc.hid / "drivers/hid-generic/unbind", h.name)
+            pc.write(pc.hid / "drivers/special/bind", h.name)
+
+
+def hid_drivers(pc) -> dict:
+    return {h.resolve().parent.name: uw.driver(h) for h in (pc.hid / "devices").iterdir()}
+
+
+def test_a_keyboard_that_a_rule_takes_away_from_the_plain_driver_gets_it_back(pc, capsys):
+    """KI-551: without that nobody could type at the lock screen with a new Razer keyboard."""
+    pc.special = {"1532": True}
+    pc.plug("1-1", KEYS, ids=("1532", "0001"), says=b"of the house")
+    pc.plug("1-2", KEYS)
+    pc.write(pc.hid / "drivers/hid-generic/unbind", parts_for_hid(pc, "1-2")[0].name)      # the administrator's wish
+    pc.door.close()
+    pc.plug("1-3", KEYS * 3, ids=("1532", "0001"))                                # as real ones: keys, more keys, a mouse
+    pc.door.look()
+    capsys.readouterr()
+    openrazer(pc, "1-3")
+    assert {uw.driver(h) for h in parts_for_hid(pc, "1-3")} == {""} and len(parts_for_hid(pc, "1-3")) == 3
+    pc.door.look()                                                                # the kernel's news of it wakes the program
+    assert capsys.readouterr().out.splitlines() == [f"{h.name} had lost its driver, and has the plain one again" for h in parts_for_hid(pc, "1-3")]
+    pc.pull("1-1")
+    pc.plug("1-1", KEYS, ids=("1532", "0001"), says=b"of the house")
+    pc.door.look()
+    openrazer(pc, "1-1")
+    pc.door.look()
+    assert hid_drivers(pc) == {"1-1:1.0": "hid-generic", "1-2:1.0": "", "1-3:1.0": "hid-generic", "1-3:1.1": "hid-generic", "1-3:1.2": "hid-generic"}
+    pc.door.open()
+    assert hid_drivers(pc) == {"1-1:1.0": "special", "1-2:1.0": "", "1-3:1.0": "special", "1-3:1.1": "special", "1-3:1.2": "special"}
+
+
+def test_a_rule_and_the_program_do_not_take_turns_without_end(pc, capsys):
+    """A rule that takes a keyboard away each time that it gets a driver, and a keyboard that no driver can read: the kernel says an error for each try."""
+    pc.door.close()
+    pc.plug("1-1", KEYS)
+    pc.plug("1-2", KEYS)
+    pc.door.look()
+    taken, broken = (parts_for_hid(pc, port)[0].name for port in ("1-1", "1-2"))
+    pc.broken.add(broken)
+    pc.write(pc.hid / "drivers/hid-generic/unbind", broken)
+    for n in range(12):
+        if uw.driver(pc.hid / "devices" / taken):
+            pc.write(pc.hid / "drivers/hid-generic/unbind", taken)
+        pc.door.look()
+        assert uw.driver(pc.hid / "devices" / taken) == ("hid-generic" if n < uw.AGAIN else ""), n
+    tries = [name for w, name in pc.log if w == "hid/drivers/hid-generic/bind"]
+    assert tries.count(taken) == tries.count(broken) == uw.AGAIN and 3 <= uw.AGAIN <= 10
+    said = capsys.readouterr().out
+    assert said.count(f"{taken} had lost its driver") == uw.AGAIN and broken not in said                    # it says what it did, not what it tried
+
+
+def test_the_limit_holds_at_each_locking(pc):
+    """A keyboard that was there before does not start again at the unlocking, so it is the same one at the next locking."""
+    pc.plug("1-1", KEYS, says=b"of the house")
+    keyboard = parts_for_hid(pc, "1-1")[0]
+    for lock in range(3):
+        pc.write(pc.hid / "drivers/hid-generic/bind", keyboard.name)
+        pc.log.clear()
+        pc.door.close()
+        pc.plug(f"1-{lock + 2}", KEYS)                                            # a new one: from now on the plain driver alone
+        for _ in range(12):
+            if uw.driver(keyboard):
+                pc.write(pc.hid / "drivers/hid-generic/unbind", keyboard.name)
+            pc.door.look()
+        assert pc.log.count(("hid/drivers/hid-generic/bind", keyboard.name)) == uw.AGAIN and not uw.driver(keyboard), lock
+        pc.door.open()
+
+
+def test_with_the_switch_off_no_keyboard_is_given_a_driver(pc):
+    """Then the kernel gives each its own, and one without any is not this program's business. A locked PC to which no new keyboard has come has the switch off too."""
+    pc.plug("1-1", KEYS)
+    pc.door.close()
+    pc.write(pc.hid / "drivers/hid-generic/unbind", parts_for_hid(pc, "1-1")[0].name)
+    pc.door.look()
+    assert pc.plain.read_text().strip() == "0" and hid_drivers(pc) == {"1-1:1.0": ""} and "hid/drivers/hid-generic/bind" not in dict(pc.log)
 
 
 def test_a_keyboard_that_came_in_the_sleep_starts_again_with_the_plain_driver(pc):
@@ -499,7 +592,7 @@ def test_a_device_that_was_there_may_leave_and_come_back(pc):
 
 
 def test_what_was_there_before_may_come_back_too(pc):
-    """Not only what is there in the moment of locking. And some Bluetooth adapters come back with another version number until they have got their program."""
+    """Not only what is there in the moment of locking. And some Bluetooth adapters come back with another version number until they have gotten their program."""
     pc.plug("1-1", DISK, says=b"a disk with this VERSION number and its parts"[:12] + b"01" + b"parts")
     pc.door.remember()
     pc.pull("1-1")
@@ -762,7 +855,7 @@ def test_a_program_that_is_killed_in_the_middle_leaves_nothing_behind(pc, monkey
 
 
 def test_an_end_of_the_program_lets_things_in_only_when_the_screen_is_open(pc, monkeypatch):
-    """systemd runs `release` after each end (D-371). At a locked PC it changes nothing, however often the program ends. A person at an open PC has everything, also when the program does not start any more."""
+    """systemd runs `release` after each end (D-371). At a locked PC it changes nothing, however often the program ends. A person at an open PC has everything, also when the program does not start anymore."""
     pc.special = {"1234": True}
     pc.door.close()
     pc.plug("1-1", DISK)
@@ -835,10 +928,12 @@ def test_when_it_closes_and_opens(pc, monkeypatch):
     did = []
     monkeypatch.setattr(uw.Door, "remember", lambda self: did.append(("remembers", clock[0] - 1000)))
     monkeypatch.setattr(uw.Door, "look", lambda self: did.append(("looks", clock[0] - 1000)) or (len(did) > 5 and next(iter(()))))
-    monkeypatch.setattr(uw, "news_of_devices", lambda news: True)
+    told = []
+    monkeypatch.setattr(uw, "news_of_devices", lambda news, closed: told.append(closed) or True)
     # News of USB: remembered while the screen is open. With the screen locked it closes first, and what came is new.
     assert run([(0, True), (3, True), (5, False), (6, False)], ready=lambda r: [r[0]]) == [("closed", 6)]
     assert did == [("remembers", 0), ("remembers", 3), ("looks", 6), ("looks", 6), ("looks", 6), ("looks", 6)]
+    assert told == [False] * 2 + [True] * (len(told) - 2) and len(told) > 3        # with the screen locked it wants to hear of HID devices too
     assert said[:4] == [(0, 1), "READY=1", ["gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1"], "WATCHDOG=1"]
 
 
@@ -880,7 +975,7 @@ def test_after_news_it_looks_again_for_a_while(pc, monkeypatch):
         return [], [], []
     pc.door.close()
     monkeypatch.setattr(uw.Door, "look", lambda self: looks.append(now - 1000) if now < 1100 else next(iter(())))
-    monkeypatch.setattr(uw, "news_of_devices", lambda news: True)
+    monkeypatch.setattr(uw, "news_of_devices", lambda news, closed: True)
     monkeypatch.setattr(uw.time, "monotonic", lambda: now)
     monkeypatch.setattr(uw.time, "clock_gettime", lambda _: now)
     monkeypatch.setattr(uw.subprocess, "Popen", lambda *a, **k: type("G", (), {"stdout": type("P", (), {"fileno": lambda s: 0})()})())
@@ -1297,7 +1392,7 @@ def test_a_device_without_a_driver_gets_one_in_the_end(pc):
     pc.plug("1-2", KEYS)
     pc.write(pc.root / "drivers_autoprobe", "1")
     assert "1-2:1.0" not in pc.drivers()
-    pc.door.look()                                                                # for the keyboard, and asks for everything afterwards
+    pc.door.look()                                                                # for the keyboard, and asks for everything afterward
     assert "1-2:1.0" in pc.drivers()
     pc.write(pc.root / "drivers_autoprobe", "0")
     pc.plug("1-3", DISK)
@@ -1371,11 +1466,16 @@ def test_each_part_of_a_device_has_the_watchdogs_whole_time(pc, monkeypatch):
     pc.plug("1-1", ("03",) * 9)
     pc.door.look()
     assert said == ["WATCHDOG=1"] * 9
+    for h in parts_for_hid(pc, "1-1"):
+        pc.write(pc.hid / "drivers/hid-generic/unbind", h.name)
+    said.clear()
+    pc.door.look()
+    assert said == ["WATCHDOG=1"] * 9 and set(hid_drivers(pc).values()) == {"hid-generic"}
 
 
-@pytest.mark.parametrize("news, about", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"add@/x\0SUBSYSTEM=pci\0"], True), ([b"add@/x\0SUBSYSTEM=thunderbolt\0"], True), *(([b"add@/x\0SUBSYSTEM=%s\0" % name], True) for name in (b"mmc", b"sdio", b"memstick", b"firewire")), ([b"add@/bus/pci/drivers/x\0SUBSYSTEM=drivers\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
+@pytest.mark.parametrize("news, about", [([b"add@/x\0SUBSYSTEM=usb\0"], True), ([b"unbind@/x\0SUBSYSTEM=hid\0"], "locked"), ([b"add@/x\0SUBSYSTEM=pci\0"], True), ([b"add@/x\0SUBSYSTEM=thunderbolt\0"], True), *(([b"add@/x\0SUBSYSTEM=%s\0" % name], True) for name in (b"mmc", b"sdio", b"memstick", b"firewire")), ([b"add@/bus/pci/drivers/x\0SUBSYSTEM=drivers\0"], True), ([b"add@/x\0SUBSYSTEM=usbmisc\0", b"add@/x\0SUBSYSTEM=net\0"], False), ([b"add@/x\0SUBSYSTEM=usb\0X=1\0", b"a\0SUBSYSTEM=net\0"], True),
                                        ([b"change@/x\0SUBSYSTEM=block\0DISK_MEDIA_CHANGE=1\0"], True), ([b"change@/x\0SUBSYSTEM=block\0"], False),
-                                       ([OSError(105, "No buffer space available")], True), ([], False)], ids=["usb", "pci", "thunderbolt", "SD card", "device in the card slot", "memory stick", "FireWire", "a driver", "others", "usb first", "another card", "a disk", "news were lost", "nothing"])
+                                       ([OSError(105, "No buffer space available")], True), ([], False)], ids=["usb", "a keyboard that lost its driver", "pci", "thunderbolt", "SD card", "device in the card slot", "memory stick", "FireWire", "a driver", "others", "usb first", "another card", "a disk", "news were lost", "nothing"])
 def test_news_from_the_kernel(news, about):
     class News:
         def recv(self, size):
@@ -1384,7 +1484,11 @@ def test_news_from_the_kernel(news, about):
             if isinstance(one := news.pop(0), Exception):
                 raise one
             return one
-    assert uw.news_of_devices(News()) is about and not news
+    here, there = list(news), news
+    news = here
+    assert uw.news_of_devices(News(), True) is bool(about) and not news
+    news = there
+    assert uw.news_of_devices(News(), False) is (about is True) and not news       # with the screen open a HID device that comes and goes is no reason to look, as in a game
 
 
 def test_the_service():
@@ -1613,7 +1717,7 @@ def test_a_device_that_differs_in_one_thing_is_another_one(tmp_path, monkeypatch
 
 
 def test_pci_at_the_unlocking_udev_hears_of_what_has_no_driver_yet(slots, monkeypatch):
-    """NVIDIA's driver does not stay when it finds no device, so it was not there any more when the PC was unlocked."""
+    """NVIDIA's driver does not stay when it finds no device, so it was not there anymore when the PC was unlocked."""
     slots.takes["amdgpu"] = lambda says: says["vendor"] == "0x1002"
     slots.bus.look()
     slots.plug("0000:03:00.0", **pci("0x030000", "0x10de 0x2684"))
@@ -1739,7 +1843,7 @@ def test_pci_what_came_in_a_sleep_that_began_with_the_locking_loses_its_driver(s
     slots.bus.look()
     slots.bus.look()
     assert slots.drivers() == {"0000:01:00.0": "amdgpu", "0000:02:00.0": "e1000e", "0000:05:00.0": "", "0000:06:00.0": "xhci_hcd"}
-    assert sorted(re.findall(r"^(\S+) \(.*\) has no driver any more", capsys.readouterr().out, re.M)) == ["0000:05:00.0", "0000:06:00.0"]
+    assert sorted(re.findall(r"^(\S+) \(.*\) has no driver anymore", capsys.readouterr().out, re.M)) == ["0000:05:00.0", "0000:06:00.0"]
     slots.bus.open()
     assert slots.drivers()["0000:05:00.0"] == "nvme"
 
@@ -2234,7 +2338,7 @@ def test_a_reader_that_hangs_holds_up_nothing_but_the_readers(readers, monkeypat
 
 @pytest.mark.parametrize("seed", range(int(os.environ.get("TGOS_READER_PCS", 60))))
 def test_cards_that_come_and_go_by_chance(readers, monkeypatch, seed):
-    """While the PC is locked nobody swaps a card in use unseen, and nothing is read of a card that comes into an empty reader. Afterwards everything is as before."""
+    """While the PC is locked nobody swaps a card in use unseen, and nothing is read of a card that comes into an empty reader. Afterward everything is as before."""
     r, program = random.Random(seed), readers.pc
     names = ("sdb", "sdc", "sr0")
     for step in range(60):

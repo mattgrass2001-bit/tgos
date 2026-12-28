@@ -6,7 +6,7 @@ Input: data/protected-kargs.conf (canonical Protected Gaming Mode parameters, on
 /usr/lib/modules/<kver>/config), with two guarantees:
   * bpf is present (EAC Linux v2 requirement 8 - BPF LSM active); the build fails if CONFIG_BPF_LSM is not set.
   * lockdown is present when the kernel has the lockdown LSM. Bazzite's OGC kernel builds lockdown as an *early*
-    LSM (SECURITY_LOCKDOWN_LSM_EARLY=y) and leaves it out of CONFIG_LSM; early LSMs are initialised whatever lsm=
+    LSM (SECURITY_LOCKDOWN_LSM_EARLY=y) and leaves it out of CONFIG_LSM; early LSMs are initialized whatever lsm=
     says, so naming it is harmless there, while on kernels where lockdown is an ordinary LSM it is what makes
     lockdown=integrity take effect at all. The result equals Fedora's own CONFIG_LSM order.
 Output format (bootc-kernel-arguments(7)): kargs = [...] plus match-architectures. The file is re-parsed with
@@ -57,7 +57,7 @@ def lsm_order(cfg: dict[str, str]) -> tuple[str, list[str]]:
         lsms.insert(0, "lockdown")
         early = cfg.get("CONFIG_SECURITY_LOCKDOWN_LSM_EARLY") == "y"
         notes.append("lockdown prepended (absent from CONFIG_LSM; "
-                     + ("kernel initialises it early anyway)" if early else "required for lockdown= to work)"))
+                     + ("kernel initializes it early anyway)" if early else "required for lockdown= to work)"))
     return ",".join(lsms), notes
 
 

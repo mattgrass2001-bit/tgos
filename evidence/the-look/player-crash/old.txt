@@ -1,0 +1,16 @@
+media-players-that-come-and-go: cases D-516. VIRTUAL. 2026-12-26 03:54:10Z, seed 1798257207, c8193595f2c4e8f4cf4b954545eeca03a304f85c, as installed
+the PC runs sha256:426340b3040bc6d2228e90baf6b7fec53dfdd8c91d71af8ab4041a0686685b5f: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gf4896dd on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+picture: players-01-one.png
++++ ok: the player is in the tray: Start, Web Browser, Files, Steam, Lutris, Store, Security, Settings, Welcome, Media Player, A song, Show hidden icons, Network: Connected, Status, Saturday, December 26, 2026, 3:56 AM, Saturday, December 26, 2026
++++ ok: it is gone with its program
++++ FAILED: the same bar is there after twenty more players: 2424, now none
++++ ok: the desktop has nothing to say against these files
++++ FAILED: no program of the desktop has crashed:
+4
+TIME                         PID  UID  GID SIG     COREFILE EXE                   SIZE
+Sat 2026-12-26 03:57:46 UTC 2424 1000 1000 SIGSEGV present  /usr/bin/plasmashell   53M
+Sat 2026-12-26 03:57:59 UTC 3942 1000 1000 SIGSEGV present  /usr/bin/plasmashell   51M
+Sat 2026-12-26 03:58:14 UTC 4005 1000 1000 SIGSEGV present  /usr/bin/plasmashell 53.4M
+Sat 2026-12-26 03:58:26 UTC 4085 1000 1000 SIGSEGV present  /usr/bin/plasmashell 51.3M
+RESULT: FAIL (4 checks passed, 2 failed)

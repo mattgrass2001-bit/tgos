@@ -1,9 +1,9 @@
 > Written on 2026-12-15 during the finishing of 0.1.8, not by the part's author. Paths in it are relative to the repository's root. The state of 0.1.8 is in [docs/status.md](../../../../docs/status.md), and what is still open is in [docs/known-issues.md](../../../../docs/known-issues.md).
 
 # Report for "installer" (0.1.8 work, 2026-12-11)
-**The work on the installer stopped before a report was written.** This report was written afterwards, on 2026-12-15, from the part's code and its record only:
+**The work on the installer stopped before a report was written.** This report was written afterward, on 2026-12-15, from the part's code and its record only:
 [README.md](README.md) and the raw files beside it in this folder. It claims nothing that the record does not show. Where the record does not say who or how, this report says so. The independent tester
-ran afterwards, on 2026-12-15, without a VM: [prover/PROVER.md](prover/PROVER.md). See [docs/status.md](../../../../docs/status.md) and [docs/known-issues.md](../../../../docs/known-issues.md).
+ran afterward, on 2026-12-15, without a VM: [prover/PROVER.md](prover/PROVER.md). See [docs/status.md](../../../../docs/status.md) and [docs/known-issues.md](../../../../docs/known-issues.md).
 
 ## Summary
 
@@ -31,7 +31,7 @@ tests fail on the old code, and 48 of 48 planted faults were caught.
   no network: the chip goes on from Windows' time ([no-network.txt](no-network.txt)); only looking around and "Quit": the chip stays on Windows' time ([another-linux.txt](another-linux.txt), part 1);
   the order of events of the real PC, played by hand: the installer's own clock is wrong for about three minutes, the chip is not touched ([new-order-of-the-real-pc.txt](new-order-of-the-real-pc.txt)).
 - VIRTUAL, the password ([01-user-page-of-0.1.7.png](01-user-page-of-0.1.7.png), [02-password-required.png](02-password-required.png)): with 0.1.7 the switch "Require a password" could be turned off and
-  the page was complete. Now the switch is on and grey, and "Done", pressed three times, does not leave the page. Anaconda's log names `90-tgos.conf` among the files it read
+  the page was complete. Now the switch is on and gray, and "Done", pressed three times, does not leave the page. Anaconda's log names `90-tgos.conf` among the files it read
   ([new-after-installation.txt](new-after-installation.txt)).
 - VIRTUAL, the password in text mode ([06-text-mode.png](06-text-mode.png), [text-mode.txt](text-mode.txt)): with "Use password" switched off on Anaconda's page, TGOS's page refused "x" and a password
   that was too short, took a good one, and that one reached `/etc/shadow`.
@@ -65,7 +65,7 @@ tests fail on the old code, and 48 of 48 planted faults were caught.
 - The page over RDP; on screens other than 1280x800 inside the installer (800x600 to 3840x2160 were only drawn outside it); in another language (its text is English only); read from a chair.
 - That the administrator still needs a password after a person goes back to the user page and changes it (a tester's attack point, not tried).
 - An installation by a person in text mode after `xconfig --startxonboot` was added.
-- That a person cannot be led to enrol a wrong `TGOS-KERNEL-KEY.cer` (see the menu part, and HANDOFF section 3).
+- That a person cannot be led to enroll a wrong `TGOS-KERNEL-KEY.cer` (see the menu part, and HANDOFF section 3).
 - The automatic installation and a fault inside the page: unit tests with stand-ins for Anaconda (`test_the_page_never_holds_up_a_finished_installation`,
   `test_the_page_comes_after_the_installation_and_its_layout_has_what_the_code_uses`,
   `test_text_mode_says_it_before_the_installation_and_never_waits_without_a_person`), not Anaconda itself.
@@ -110,7 +110,7 @@ Line numbers are those of the tree on 2026-12-15 (`main` merged into the 0.1.8 w
   pictures and `tools/`." (Together with the other parts' folders, which have no line either.)
 - **file:** docs/known-issues.md; **change:** at the release: KI-03 (line 16), KI-04 (line 17, together with the menu part) and KI-07 (line 46) move from "on `wip/0.1.8`" to "repaired in 0.1.8,
   VIRTUAL; PHYSICAL open". KI-05 (line 18): `shared-efi.ks` is in the ISOs of 0.1.8.
-- **file:** docs/status.md; **change:** line 174, the installer's row: "no report, unfinished" becomes "report written afterwards", and the test's result once it exists.
+- **file:** docs/status.md; **change:** line 174, the installer's row: "no report, unfinished" becomes "report written afterward", and the test's result once it exists.
 - **file:** release test (HANDOFF section 6, step 8): one installation by hand from the interactive ISO of 0.1.8 next to a Windows-like disk ([tools/disk.sh](tools/disk.sh)), with the chip on local time and
   [tools/rtc-watch.py](tools/rtc-watch.py), and one where the blue screen is missed on purpose (the menu part's step).
 
@@ -132,11 +132,11 @@ the real PC (E-062 to E-064); a lab run found a fifth. `image/installer/clock.ks
 password; a page after "Reboot System" (text mode: before the installation) shows the blue screen's questions and answers; the kernel's key lies on the EFI partition as `TGOS-KERNEL-KEY.cer`;
 `xconfig --startxonboot` starts the desktop after a text-mode installation (record: `evidence/fixes/real-pc/installer/README.md`) | **Works in lab VMs with the ISOs of 0.1.7 and the changed files
 put in:** two writers of UTC found, the kernel (`rtcsync`) and Anaconda's own `hwclock --systohc --local`; with `clock.ks` the chip stayed on Windows' time through the installation, also without a
-network and when only looking around, and TGOS's first start was right. The password switch is on and grey; in text mode TGOS's page refused a missing and a short password. The page came after
+network and when only looking around, and TGOS's first start was right. The password switch is on and gray; in text mode TGOS's page refused a missing and a short password. The page came after
 "Reboot System", held a double click, and restarted the PC by itself after 30 minutes; without a request it did not come. The key was enrolled from disk without a password, and `tgos status` said
 `met_on_virtual_tpm`. An old Linux's GRUB file no longer stops the interactive ISO; a Linux that still starts from `EFI/fedora` stops it, with nothing changed. 25 new unit tests and 3 changed ones
 fail on the old code; 48 of 48 planted faults caught | **Not shown:** a real PC, an ISO with the 0.1.8 image, RDP, other screen sizes inside the installer, other languages (the page is English
-only), a person's text-mode installation after the last change, whether a person can be led to enrol a wrong key file. Anaconda's own clock step still writes UTC; TGOS's section corrects it 3 s
+only), a person's text-mode installation after the last change, whether a person can be led to enroll a wrong key file. Anaconda's own clock step still writes UTC; TGOS's section corrects it 3 s
 later. The work stopped before its report; this row was written from its record. Anaconda 45.30's text mode with a network stops with an error (also in 0.1.7).
 
 ## Evidence

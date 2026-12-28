@@ -64,6 +64,7 @@ medium, common, shown by a run, about a part that is being built
 
 medium, common, shown by a run, 0.1.10 has it
 
+- **State:** repaired for 0.9 ([D-531](../../docs/decisions.md#d-531)); in a container the button became Firefox's by itself ([record](../everyday-programs/README.md))
 - **When:** The first login happens before a browser is installed, or without internet. The base has no browser as a package, and an installation from the ISO brings none (round 3, IN-06).
 - **What happens:** A TGOS installed from its ISO has no browser, so Plasma drops the pinned browser at the first login and saves the shorter list. A browser that is installed later gets no button in the bar until the person pins it.
 - **Smallest repair:** Note at the first login that the browser could not be pinned, and add preferred://browser once at a later login when a program for http is there and the person has not changed the list. The browser's place in the start menu's list stays saved (kactivitymanagerd-statsrc).
@@ -94,6 +95,7 @@ medium, now and then, read in the code, about a part that is being built
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([D-492](../../docs/decisions.md#d-492), [E-983](../dashboard-and-notices/README.md), UNIT); not in 0.1.10; repaired in the look: while a game fills the screen of the bar and somebody works on the other screen, the notice lies above the game; seen in a VM ([E-1033](../notices-and-pop-ups/README.md))
 - **When:** A game fills the main screen, the one with the bar. The player clicks a chat or browser window on the second screen. TGOS then has something to say (a crash, a failing disk, an update), or a waiting notice was held for the end of the full screen.
 - **What happens:** A game fills the screen with the bar and the player uses a window on the second screen: Plasma then says that nothing is held back, so TGOS sends the ordinary notice, which lies behind the game, and notes it as told. Urgent notices (a failing disk, a stopped graphics card) do lie above the game, a crash notice stays until it is closed and is seen after the game, but a login or update notice is gone after a minute and is then only in Plasma's list.
 - **Smallest repair:** In held(), also treat the screen as busy while any full-screen window lies on the output that shows the notices, whoever has the focus (a small KWin script can read workspace.stackingOrder). Use the same question in tgos-show-notice.
@@ -114,6 +116,7 @@ medium, now and then, shown by a run, about a part that is being built
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([D-490](../../docs/decisions.md#d-490), [E-981](../dashboard-and-notices/README.md), UNIT); not in 0.1.10
 - **When:** A game library on a sleeping hard disk or on a share that is gone. Press 'Try again' on the page Games, press 'Check now', come back to the window, or open the dashboard.
 - **What happens:** A game library lies on a sleeping disk or a share that is gone. Opening the dashboard, 'Check now', coming back to a window that has been open for a while, and 'Try again' (new in dev) each block the window for up to 3 s plus drawing, with no sign that the press was taken, and each reload leaves one more waiting thread until its read ends.
 - **Smallest repair:** Build the pages at once without the library, read it in one thread that is kept, and hand the result to the page with GLib.idle_add. Show 'Try again' as busy meanwhile, and correct the sentence in D-045.
@@ -124,6 +127,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, read in the code, about a part that is being built
 
+- **State:** repaired in the look: a new notice takes no click for its first half second, and none has a button that restarts the PC; seen in a VM ([E-1033](../notices-and-pop-ups/README.md))
 - **When:** The designed notice 'An update is ready' with the buttons 'Restart now' and 'Later' comes up while the person works, exactly where they are about to click, or while a second account is logged in.
 - **What happens:** Nothing restarts the PC from a notice today. If the drawing is built as a direct restart, one click that was meant for something else loses unsaved work, because Plasma passes a click on to the notice as soon as it appears.
 - **Smallest repair:** Write down before it is built: 'Restart now' opens the dashboard's existing question (Cancel is the default) or KDE's own restart screen, and the action 'default' never restarts.
@@ -134,6 +138,7 @@ medium, now and then, read in the code, about a part that is being built
 
 medium, now and then, shown by a run, new since 0.1.10
 
+- **State:** repaired ([D-490](../../docs/decisions.md#d-490), [E-980](../dashboard-and-notices/README.md), UNIT); not in 0.1.10
 - **When:** Open the dashboard more than 15 minutes after the last check, so that it checks by itself after 0.3 s. Meanwhile open a row on the page Games and scroll.
 - **What happens:** When the last result is older than 15 minutes, the dashboard checks by itself 0.3 s after it opens and builds every page anew three times. A row opened on the page Games in those seconds is closed, the simple view then jumps to the top because the page became short, and the focus lands on the refresh button; the Advanced view keeps its scroll position.
 - **Smallest repair:** Let set_busy() change only the spinner and the buttons instead of calling render(). Use keep_open() for the rows of the page Games too, and call grab_focus() only at the first drawing.
@@ -234,6 +239,7 @@ medium, rare, shown by a run, 0.1.10 has it
 
 medium, rare, shown by a run, about a part that is being built
 
+- **State:** repaired with the pages themselves: a page of ours that can't be loaded gives way to KDE's own ([D-510](../../docs/decisions.md#d-510)), and the build tries it; VIRTUAL, [record](../the-look/ways-in.md)
 - **When:** TGOS's lock screen loads its password part through a Loader, for a placeholder or an animation. A later base renames a module that this part imports. The PC locks itself.
 - **What happens:** KDE's built-in lock screen comes only if the main file itself does not load. An error inside a Loader leaves a locked screen without a password field; this needs both a Loader in TGOS's future lock screen and a module that a later base renames, and today's lock screen has neither.
 - **Smallest repair:** Write down as a rule for the lock screen: the password part stands directly in LockScreen.qml's own tree, never behind a Loader, a StackView with an address or Qt.createComponent. The build starts the image's kscreenlocker_greet --testing and stops if it falls back or has no password field.
@@ -244,6 +250,7 @@ medium, rare, shown by a run, about a part that is being built
 
 medium, rare, shown by a run, about a part that is being built
 
+- **State:** does not happen: the frame is a plugin of our own, not an Aurorae theme ([D-505](../../docs/decisions.md#d-505); VIRTUAL, E-1014)
 - **When:** The rounder frames are drawn as an Aurorae theme (SVG) with borders of 1 px. A window is normal, maximized or tiled.
 - **What happens:** This happens only if the coming frames are drawn as an Aurorae theme; the look today uses KDE's Breeze frame, which is right in each state but fixed at 5 px. With Aurorae the program's own picture keeps square lower corners, and a tiled window keeps round corners.
 - **Smallest repair:** Keep Breeze, or make the rounder frame a KDecoration3 plugin derived from Breeze's that sets setBorderRadius per free corner and 0 at touching edges. Do not ship an Aurorae theme.
@@ -254,6 +261,7 @@ medium, rare, shown by a run, about a part that is being built
 
 medium, rare, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([D-490](../../docs/decisions.md#d-490), [E-980](../dashboard-and-notices/README.md), UNIT); not in 0.1.10
 - **When:** KDE's font at 15 or 20 pt, the dashboard in the Advanced view on a 1280x800 screen at 150 percent (853 px wide) or in a narrow window.
 - **What happens:** At 15 pt the Overview needs 908 px, but a 1280x800 screen at 150 percent has 853. The window is cut on the right without a scroll bar, including the close button; the Simple view, which is the default, is affected only on Updates at 20 pt in a very narrow window.
 - **Smallest repair:** Let the Overview wrap: the verdict's badges and the tiles are what makes it wide. Set the horizontal scroll policy to AUTOMATIC as the last resort. 'sp' does not help here: it does not follow the font size that KDE sets.

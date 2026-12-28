@@ -252,7 +252,7 @@ low, rare, shown by a run, new with the change, or in its own texts and tests
 low, rare, shown by a run, new with the change, or in its own texts and tests
 
 - **When:** Planted fault: `4 * WAIT * DAY` in `waits_for` becomes `2 * WAIT * DAY` or `3 * WAIT * DAY`. State: a PC that is used every third or fourth week and always starts the older version.
-- **What happens:** The program is right today; this is a gap in the tests. With `2 * WAIT * DAY` or `3 * WAIT * DAY` in place of 4, a PC used every fourth week in the picked version (with 2 also every third week) would get no update there any more. The tests in test_ask_first.py stay green with 3.
+- **What happens:** The program is right today; this is a gap in the tests. With `2 * WAIT * DAY` or `3 * WAIT * DAY` in place of 4, a PC used every fourth week in the picked version (with 2 also every third week) would get no update there anymore. The tests in test_ask_first.py stay green with 3.
 - **Cause:** tests/test_ask_first.py: test_the_week_begins_anew pauses 29 days, and test_the_eighth_day_brings_the_update_however_the_pc_is_used goes up to 14 days, which is not more than two weeks. Nothing between 14 and 29 days is tested for tgos-failed-updates:1214.
 - **Smallest repair (tried):** Add gaps of 27 and 28 days (the update comes on the eighth use) and of 28 days and 1 hour (it does not) to that test, or the matching values around the new limit if R366-17 changes it.
 - **Test:** The parametrized gaps above; they fail with 2 and with 3 weeks and pass with 4.

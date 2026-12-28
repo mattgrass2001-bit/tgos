@@ -12,7 +12,7 @@ It needs Python with the modules of the unit tests and nothing else, runs about 
 
 | Word | What the walk saw |
 |---|---|
-| `LOST` | the settings that the person used last are in no entry any more, and no page had said so on seven days |
+| `LOST` | the settings that the person used last are in no entry anymore, and no page had said so on seven days |
 | `LOST-after-0.1.10` | the same after an update by 0.1.10, which has no repair (known, KI-490) |
 | `LOST-order-by-hand` | the same after `bootc rollback` by hand |
 | `OTHER-FIRST` | another version than the one with these settings starts by itself, and no message told of it |

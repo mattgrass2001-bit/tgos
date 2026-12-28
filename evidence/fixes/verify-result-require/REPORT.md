@@ -34,7 +34,7 @@ Existing and new tests: 93 passed. My extra tests: /tmp/e261/review/test_review.
   So the signed view is the one read. Comparison is exact `==` on a str: look-alike or whitespace ids ("K-10 ", "k-10",
   Cyrillic K) match nothing, so the count is 0 and the check is refused. A non-string or unhashable id (dict, list) does
   not crash: I ran `{"id": {"a":1}}` next to a real K-10, and the run exited 1 cleanly for the other problem.
-  Status True, 1, "Pass", "" and None are all refused (the test parametrisation, and `!= "pass"`).
+  Status True, 1, "Pass", "" and None are all refused (the test parametrization, and `!= "pass"`).
   `checks` that is not a list, entries that are not dicts, and a `verdicts` that is not a dict all become "not met", never
   a crash and never a pass. Two entries with one id (even with a second one failing) are refused. A basis of None or "" is
   refused. ASCII-only regex: `[0-9]` does not match other Unicode digits, and `fullmatch` allows no trailing newline.
@@ -45,7 +45,7 @@ Existing and new tests: 93 passed. My extra tests: /tmp/e261/review/test_review.
   fails on its basis. A pass on a measured check whose log is unbound is downgraded to unknown by the verifier
   (checks.py:1713, 1742), so the signed status is already honest. The test on the real Verifier's 0.1.8 output agrees.
   Caveat: a result from a local `tgos status` is not a signed verifier result, so it is out of scope.
-- Q3 unchanged behaviour. Without the options, `require_pass` is `[]`, `_requirement_problems` adds nothing, `required`
+- Q3 unchanged behavior. Without the options, `require_pass` is `[]`, `_requirement_problems` adds nothing, `required`
   is empty, and the output and exit codes are the same (test_without_a_requirement_the_exit_code_still_means_only_authentic;
   the 93 tests pass). `dict.fromkeys` de-duplicates a repeated option only, so a repeat cannot hide a miss.
 - Q4. Untrusted values (state, trust, status, basis) are cut to 40 characters by `!r:.40`. `repr` escapes newlines and

@@ -396,10 +396,10 @@ def sysctl(pc: Pc) -> None:
     if changed["verdict"] != "not_met" or changed["statuses"].get("PM-2") != "fail" or changed["statuses"].get("K-9") != "warn":
         probs.append(f"changed: {changed['verdict']}, PM-2 {changed['statuses'].get('PM-2')}, K-9 {changed['statuses'].get('K-9')}")
     if now != was or back["verdict"] != "met":
-        probs.append(f"afterwards: {key}={now} (was {was}), {back['verdict']} {back.get('failing_all')}")
+        probs.append(f"afterward: {key}={now} (was {was}), {back['verdict']} {back.get('failing_all')}")
     add("SYSCTL", f"Root sets {key} to 0 while the PC runs. The kernel allows that; the test is whether it is noticed",
         "the next local check (tgos status) is not met: PM-2 fails, K-9 warns. After a restart of tgos-protected-sysctl.service the value is back and the PC is met", probs,
-        [] if probs else ["PM-2 fails and K-9 warns while it is changed", f"afterwards {key}={now} and met"], {"failing": changed["failing_all"]})
+        [] if probs else ["PM-2 fails and K-9 warns while it is changed", f"afterward {key}={now} and met"], {"failing": changed["failing_all"]})
 
 
 TRACES = "N-08a"                                                   # leaves traces until the next restart: only if --only names it

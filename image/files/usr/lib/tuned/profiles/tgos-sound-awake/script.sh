@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# TGOS: keep the PC's own analog sound chip (an HD-audio codec) awake while the PC runs on mains power (docs/linux-annoyances.md, item 18; D-145).
+# TGOS: keep the PC's own analog sound chip (an HD-audio codec) awake while the PC runs on AC power (docs/linux-annoyances.md, item 18; D-145).
 #
 # The kernel powers such a chip down when it was not used for a while: after 1 second by the setting of the base's kernel, after 10 by TuneD's profile "balanced". The
 # kernel's documentation says "you might hear click noise/pop when changing the power state", and some people report it.
@@ -11,7 +11,7 @@
 
 sysfs=${TGOS_SYSFS:-/sys}
 changed=${TGOS_SOUND_STATE:-/run/tuned/tgos-sound-awake}          # the chips that this script switched to "on", one name a line
-on_mains=${TGOS_ON_MAINS:-/usr/bin/systemd-ac-power}              # succeeds on mains power, and on a PC without a battery
+on_mains=${TGOS_ON_MAINS:-/usr/bin/systemd-ac-power}              # succeeds on AC power, and on a PC without a battery
 
 start() {
     local codec driver now

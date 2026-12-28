@@ -53,7 +53,7 @@ of the key (-R) and of the three sessions. The kernel's resource manager adds it
 TPM2_FlushContext around each command, and flushes whatever the connection leaves when it closes. So the key and the sessions are
 transient, nothing gets a persistent handle, nothing in the TPM's NV memory is read or written, and the TPM makes the same key
 from its endorsement seed each time (sources in evidence/fixes/first-start-ek-template/sources). tpm2_createek writes ek.pub and
-ek.ctx into a new, empty temporary folder that only root can read; it is deleted afterwards, also when the report is stopped
+ek.ctx into a new, empty temporary folder that only root can read; it is deleted afterward, also when the report is stopped
 with Ctrl+C, SIGTERM or SIGHUP during the call. Of the key only the template is reported: type, nameAlg, objectAttributes,
 authPolicy, symmetric, scheme, keyBits, the exponent as written, the area's length, the modulus's length in bits and
 check_endorsement_key's answer, and, when tpm2_createek fails, the first line of its error output. The modulus, ek.pub, ek.ctx,
@@ -160,7 +160,7 @@ def _stop(signum, _frame):
 
 
 def create_ek_area() -> tuple[int | None, bytes | None, str]:
-    """EK_CREATE in a new, empty temporary folder that only root can read, deleted afterwards with ek.pub and ek.ctx: (exit code, the
+    """EK_CREATE in a new, empty temporary folder that only root can read, deleted afterward with ek.pub and ek.ctx: (exit code, the
     TPM2B_PUBLIC that tpm2_createek wrote, its stderr). Its stdout is dropped unread. SIGTERM and SIGHUP (a closed terminal) end the
     call like Ctrl+C does, through an exception, so that the folder is deleted then too (review F5)."""
     old = {sig: signal.signal(sig, _stop) for sig in (signal.SIGTERM, signal.SIGHUP)}

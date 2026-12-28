@@ -37,7 +37,7 @@ counted, so `reset_seq_cnt` stays one too high. If Ctrl and Alt are then held fo
 
 - **`accel_working` stays false.** When the test of the first graphics ring fails once after a restart of the card, `amdgpu_ib_ring_tests()` sets `adev->accel_working = false` (`amdgpu_ib.c`, about line 521). The restart is then tried again. If it works, the log says `GPU reset(N) succeeded!` and the desktop is told so, but we found
   no place outside the driver's start that sets the value to true again, and `amdgpu_cs.c` refuses every submission while it is false.
-- **`dc_lock` stays held.** During a restart of the card `dm_suspend()` takes `dm->dc_lock` and returns with it; `dm_resume()` gives it back (`amdgpu_dm.c`, about line 1579). If a step between the two fails, nobody seems to give it back. The next try, and the shutdown, would then wait for ever.
+- **`dc_lock` stays held.** During a restart of the card `dm_suspend()` takes `dm->dc_lock` and returns with it; `dm_resume()` gives it back (`amdgpu_dm.c`, about line 1579). If a step between the two fails, nobody seems to give it back. The next try, and the shutdown, would then wait forever.
 
 ## 3. KWin: the message about the restarted card can name the program
 

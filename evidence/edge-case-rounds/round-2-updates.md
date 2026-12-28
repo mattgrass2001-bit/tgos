@@ -4,6 +4,7 @@
 
 holds a release, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired in pull request 366 (E-855, [D-430](../../docs/decisions.md#d-430))
 - **When:** A PC without added packages. The newer version NEW was installed days ago and is first in the boot menu. In NEW a password was changed, or an account or a network for all users was added. One day the older version OLD is chosen in the boot menu, the daily update runs in it (soon after the start when 04:00 was missed), then the PC is shut down normally.
 - **What happens:** No added packages, the newer version is first in the boot menu and not on the list of skipped ones, and the older one is started once while the daily update runs (soon after the start when 04:00 was missed). bootc loads the newer version again with /etc from the older one, and the shutdown deletes the first copy with every change made in its /etc; home folders stay, and nothing says so.
 - **Smallest repair:** In `offered bootc`, return UNWANTED (77) and log why when the offered digest is that of the boot menu's first entry that is not a loaded one. Add one sentence to the guide for a `sudo bootc upgrade` typed by hand in the older version.
@@ -493,7 +494,7 @@ low, rare, shown by a run, 0.1.10 has it
 - **Test:** UNIT: the failed unit with unknown words must give a message and a journal line. The build check must fail on a library without the phrase.
 - **Seen in:** Ran not_written() with the unit in the state failed. Today's words give `'there was no room for it'` and a journal line; other words for the same fault give `'' | journal: []`. The phrase is in the base's libostree-1.so.1 (grep), so the version being built and v0.1.10, which has the same expression, both work today. image/build/build.sh checks uupd's words (the lines before `--- 8. self-checks`) and no words of ostree. The VM case 2.3 (lab/edge-cases.py, full_boot_partition) checks that the PC keeps its version and why, but not the message, so it would not notice either.
 
-### UP-52 The build does not notice when the base has no rpm-ostree or no bootc any more
+### UP-52 The build does not notice when the base has no rpm-ostree or no bootc anymore
 
 low, rare, shown by a run, new since 0.1.10
 
