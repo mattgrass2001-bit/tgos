@@ -1,0 +1,5 @@
+[Unit]
+Description=Wait for a change of the keyboard layout
+ConditionUser=!@system
+[Path]
+PathChanged=%h/.config/kxkbrc

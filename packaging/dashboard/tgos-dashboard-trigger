@@ -13,7 +13,7 @@ Exactly one word, one of the two. The unit is started by systemctl's absolute pa
 the exit status is systemctl's. `--no-ask-password` (RD-3): run as root on the caller's terminal, systemctl would fork
 `systemd-tty-ask-password-agent --watch` and show the caller every system password query (a disk passphrase, say) for as long as
 the job runs, and take the answer. `fail` (not systemctl's default `replace`) refuses a start that would reverse a job someone
-queued before, such as a stop job of an isolate or a shutdown, instead of cancelling it; a start that only joins a queued
+queued before, such as a stop job of an isolate or a shutdown, instead of canceling it; a start that only joins a queued
 start job of the unit (the one at boot) still waits for it. Self-contained: it imports nothing of TGOS.
 """
 import os

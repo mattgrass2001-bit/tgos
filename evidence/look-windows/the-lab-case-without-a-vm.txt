@@ -1,0 +1,36 @@
+# The lab case the-windows-of-the-look (lab/edge-cases.py), run without a VM: its own steps against kwin_wayland 6.8.4 and plasmashell of the pinned base (Bazzite 45.20261221) with this branch's look,
+# in a container without a graphics card, 2026-12-24. Commands that the case sends to a VM ran in the container's session; the pointer and the keys came from KWin's fake input. Level UNIT.
+# "ms" is processor time of kwin_wayland. The case's last step is a second start of the PC
+# without the frame's file. A container has no such start, so a second session was opened by hand; it is at the end.
+
+ok      the desktop is open
+ok      KWin has loaded the frame of the look: org.tgos.frame
+ok      windows move when they open, close, grow and go to the bar
+ok      each of five windows has a title bar of 40 and no other border: {'A normal window': (40, 0, 40), 'A question': (40, 0, 40), 'A very long title that says much more than fits into a bar of this width, so it has to end somewhere': (40, 0, 40), 'Small': (40, 0, 40), 'שלום': (40, 0, 40)}
+ok      Window Maximize: the title bar stays, at the edge of the screen: [0, 0, 1920, 1028]
+ok      Window Maximize Vertical: the title bar stays, at the edge of the screen: [60, 0, 640, 1028]
+ok      Window Quick Tile Left: the title bar stays, at the edge of the screen: [0, 0, 960, 1028]
+ok      over the whole screen a window has no frame, so nothing of ours runs for a game: [0, 0, 1920, 1080] [0, 0, 1920, 1080]
+ok      and it has it again afterwards
+ok      after sixty changes in three seconds the window looks as before: [60, 60, 640, 360]
+ok      Alt+Tab goes to another window: ['שלום']
+ok      a window that is dragged to the left edge takes the left half: [0, 0, 960, 1028]
+ok      a press on the cross closes the window
+ok      the title bars of open windows change with light and dark: {'light': ((255, 255, 255), (243, 245, 248)), 'dark': ((26, 28, 33), (32, 35, 42))}
+ok      after other sizes of everything the title bar is the same as before
+ok      and the account has the look's frame again: org.tgos.frame
+ok      200 changes of its size cost KWin no more than with KDE's own frame: 1550 ms, with KDE's 1590 ms of {'org.tgos.frame': [1740, 1570, 1550], 'org.kde.breeze': [1590, 1790, 1710]}
+ok      200 changes of the keyboard cost KWin no more than with KDE's own frame: 2730 ms, with KDE's 2990 ms of {'org.tgos.frame': [2730, 2830, 3040], 'org.kde.breeze': [3180, 3680, 2990]}
+ok      KWin has nothing to say against the look's files:
+1 qt.qml.propertyCache.append: Member visible of the object PlasmaQuick::Dialog overrides a member of the base object. Consider renaming it or adding final or override specifier
+      1 KWIN environment variables: QList("KWIN_COMPOSE=O2", "KWIN_EFFECTS_FORCE_ANIMATIONS=1", "KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1", "KWIN_WAYLAND_NO_PERMISSION_CHECKS=1")
+ok      KWin has run from the login to now
+
+## A session in which the frame's file is not there: the files in the folder, what the account's settings name, what KWin has loaded and says
+org.kde.breeze.so
+org.kde.kwin.aurorae.so
+org.kde.kwin.aurorae.v2.so
+org.kde.oxygen.so
+library=org.tgos.frame
+the frame KWin has loaded: org.kde.breeze
+kwin_decorations: Could not locate decoration plugin "org.tgos.frame"

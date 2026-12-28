@@ -20,7 +20,7 @@ The second command also runs on the code before the change: export HEAD's `src/`
 (`git archive HEAD src data | tar -x -C <dir>`) and set `PYTHONPATH=<dir>/src`.
 
 Result on the change: 8 failed, 44 passed ([review-tests.txt](review-tests.txt)). The 8 failures are RG-1 (6), RG-2 and
-RG-4: each of those tests asserts the safe or correctly worded behaviour. The whole unit suite (`tests/`,
+RG-4: each of those tests asserts the safe or correctly worded behavior. The whole unit suite (`tests/`,
 `bench/tests/`) passes with the change: 4954 passed, 64 skipped.
 
 ## Summary
@@ -32,7 +32,7 @@ RG-4: each of those tests asserts the safe or correctly worded behaviour. The wh
 | RG-3 | low | Two of the author's remote tests never reach the second quote try; the coverage tests cannot see RG-1 | test weakness |
 | RG-4 | low | The signed result's `boot_seal.replayed_pcr0_9` holds H(the TPM's PCR 0-9), not a replay | wrong field content |
 | RG-5 | low | D-107 is cited but not recorded; INV-06, KI-18, R13 and roadmap task 7 still say the old thing; no real log with a SHA-256 gap was tested | process; must be done before the change lands |
-| RG-6 | low | TPM-1 and `quote.ok` now pass when root extends an unread PCR after boot (they failed before) | undocumented behaviour change, not a break |
+| RG-6 | low | TPM-1 and `quote.ok` now pass when root extends an unread PCR after boot (they failed before) | undocumented behavior change, not a break |
 
 No finding changes the verdict: in every case tried, MB-1 fails and the verdict is `not_met`.
 
@@ -191,8 +191,8 @@ Each of these is a passing test in `test_review_firmware_log_gap.py`.
   fails, its evidence names the gap, and the verdict is `not_met`. By the code: locally `log_bound` needs no mismatch
   and a gap needs one; remotely `log_bound` needs `not log_gap`.
 - **No positive fact from an unread PCR** (question 1). Every record of PCR 2, 4, 7, 8, 9 and 14 copied into PCR 0, 1,
-  3, 5 or 6 of a gapped log (relabelled authorities, boot applications, GRUB command lines, MOK events): no check moves
-  towards pass. By reading: `_pcr4_applications`, `_preshim_markers`, `tgos_boot_path`, `_pcr8_grammar`,
+  3, 5 or 6 of a gapped log (relabeled authorities, boot applications, GRUB command lines, MOK events): no check moves
+  toward pass. By reading: `_pcr4_applications`, `_preshim_markers`, `tgos_boot_path`, `_pcr8_grammar`,
   `_pcr14_positions`, `_dbx_revoked` (PCR 2 and 4), SB-1 to SB-4, K-1's PCR 7 order, K-10 (`pcr9_digests`), IO-1 (PCR 8
   command line and the PCR 7 "DMA Protection Disabled" note) and K-6 read only PCR 2, 4, 7, 8, 9 or 14. Every order
   comparison by event index is within PCR 4 or within PCR 7; none crosses PCRs. `firmware_version` (from

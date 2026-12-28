@@ -1,8 +1,8 @@
 [Unit]
-Description=TGOS: count the next starts from now on, so that a power cut does not leave the next one uncounted
+Description=TGOS: count the next starts from now on, so that a power loss does not leave the next one uncounted
 Documentation=file:///usr/share/doc/tgos/image-README.md
-# KI-208, D-176: tgos-count-next-starts.service starts greenboot's count of starts at every shutdown. A session that ends with a power
-# cut, the reset button or a hang has no shutdown, and a file system damaged by just that is what makes the next start stop. So the
+# KI-208, D-176: tgos-count-next-starts.service starts greenboot's count of starts at every shutdown. A session that ends with a
+# power loss, the reset button or a hang has no shutdown, and a file system damaged by just that is what makes the next start stop. So the
 # same step (`tgos-failed-updates arm-next`) runs once greenboot's check has passed. The shutdown runs it again, for a boot menu that
 # changed in between, and `arm` writes over it when an update is loaded.
 # Static unit, linked into greenboot-success.target.wants by the image build. greenboot-success.target is reached only when

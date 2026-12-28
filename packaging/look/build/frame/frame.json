@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Name": "TGOS",
+        "Description": "The frame of TGOS's windows",
+        "EnabledByDefault": false
+    },
+    "org.kde.kdecoration3": {
+        "blur": false,
+        "recommendedBorderSize": "None",
+        "styles": ["shadow", "titled"]
+    }
+}

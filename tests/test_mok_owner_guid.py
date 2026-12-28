@@ -3,7 +3,7 @@ evidence/fixes/real-pc/status/prover/PROVER.md; the fix: evidence/fixes/real-pc/
 
 A db, vendor_db, devdb or MokList authority is an EFI_SIGNATURE_DATA: a 16-byte owner GUID, then the certificate C that the
 firmware or shim used. Up to the fix, measured._cert_authority() parsed the WHOLE payload first when it began with 0x30, and
-MokListRT entries were read the same way. Whoever enrols an entry chooses its owner GUID. With a DER header there, the whole
+MokListRT entries were read the same way. Whoever enrolls an entry chooses its owner GUID. With a DER header there, the whole
 payload parses as a version-1 certificate that shows the Universal Blue kernel key: its serial number swallows the start of C,
 and its subject, issuer and key sit in a private extension of C. C itself is a normal certificate of the attacker's own key.
 The real verifier then said `met_on_virtual_tpm` for a kernel signed with that key, in 0.1.7 and in 0.1.8.

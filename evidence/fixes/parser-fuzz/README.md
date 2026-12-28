@@ -15,7 +15,7 @@ lab vectors in `tests/vectors`, so every run can be repeated from its seed.
   - a parser raises only its own error type;
   - what the event-log parser accepts goes through `measured.interpret`, `checks.evaluate` (remote and local) and
     `eac_v2_verdict` without an exception;
-  - what the IMA parser accepts serialises back to the same bytes. Every non-violation entry's digest is SHA-1 of its
+  - what the IMA parser accepts serializes back to the same bytes. Every non-violation entry's digest is SHA-1 of its
     data, and every field fits. The fuzz module checks this with its own code;
   - `validate_ek_certificate` answers every input without reaching its last-resort `except Exception` net;
   - the verifier never answers a mutated request with a 5xx other than 503, and it signs a result for any runtime report;
@@ -84,7 +84,7 @@ Every finding was dealt with:
 
 - **RF-1 (high for the claim):** the "changed IMA list is never met" contract was wrong on correct code, because a
   renamed entry is still met. The contract now compares what PCR 10 binds: each entry's PCR, template digest and template
-  data, for the entries the quote covers. The name is recorded as KI-136, and two tests pin the behaviour. Separately,
+  data, for the entries the quote covers. The name is recorded as KI-136, and two tests pin the behavior. Separately,
   the met check got a positive control.
 - **RF-2 (medium):** two faults were caught only for some seeds: F2, the event-log bounds check, and F8, the quote's
   signature check. Each is now caught by a fixed test that does not depend on a seed: the record cuts, and the

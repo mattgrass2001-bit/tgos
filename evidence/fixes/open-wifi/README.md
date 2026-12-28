@@ -52,7 +52,7 @@ and tells NetworkManager also when the firewall does not take the change. UNIT, 
 
 ## Later: the moment while the firewall loads its settings again (E-742)
 
-Until 2026-12-24 this page and [D-262](../../../docs/decisions.md#d-262) said that the zone holds also when `firewalld` loads its settings again. It does afterwards. The older VM case looked three seconds later. A new one, in which another computer knocks a hundred times a second all the while,
+Until 2026-12-24 this page and [D-262](../../../docs/decisions.md#d-262) said that the zone holds also when `firewalld` loads its settings again. It does afterward. The older VM case looked three seconds later. A new one, in which another computer knocks a hundred times a second all the while,
 found the moment in between: at each of three reloads five or six knocks in a row reached port 5000, the last one 10 ms before `firewall-cmd --reload` ended ([output](vm/two-networks.txt), VIRTUAL; the case asked for no such moment at all then, so it ends with "FAIL"). In its later runs it was three to seven knocks.
 
 **Why.** While `firewalld` loads its settings, it asks NetworkManager for the zone in the *saved* network, finds none there, and lets the traffic in (`reload` in its `core/fw.py`). TGOS had told NetworkManager the zone for the connection alone. NetworkManager gives it out again when `firewalld` says that it is done.

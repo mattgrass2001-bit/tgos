@@ -1,4 +1,4 @@
-"""D-475: a PC on mains power doesn't go to sleep by itself while a game is open or while it downloads, copies or computes.
+"""D-475: a PC on AC power doesn't go to sleep by itself while a game is open or while it downloads, copies or computes.
 
 image/files/usr/libexec/tgos/tgos-stay-awake runs as the user unit tgos-stay-awake.service. These tests run it with made-up /proc and /sys folders, a made-up clock and a stand-in for Plasma's list.
 What Plasma's own power service does with the entry was tried with the programs of the base (evidence/fixes/stay-awake/README.md).
@@ -271,7 +271,7 @@ def test_one_entry_is_made_and_taken_back(plasma):
 
 @pytest.mark.parametrize("when", ("it is made", "it is taken back"))
 def test_an_answer_that_comes_late_leaves_no_entry_behind(plasma, when):
-    """Plasma works through a call also when nobody waits for its answer any more. With a limit of five seconds the PC never slept again then."""
+    """Plasma works through a call also when nobody waits for its answer anymore. With a limit of five seconds the PC never slept again then."""
     p, bus = plasma
     ask = bus.call_sync
 

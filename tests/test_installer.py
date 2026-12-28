@@ -205,7 +205,7 @@ def test_windows_finds_its_local_time_in_the_chip_after_an_installation_with_net
     said = pc.finish()
     assert pc.chip() == chicago() != 0, said
     assert "it comes from the network" in said and "as the new system expects it" in said and "America/Chicago" in said
-    assert not (tmp_path / "chronyd").exists() and not (tmp_path / "synced").exists()                                    # nobody writes the chip afterwards
+    assert not (tmp_path / "chronyd").exists() and not (tmp_path / "synced").exists()                                    # nobody writes the chip afterward
     logs = [re.search(r"--log=\S*/([\w-]+)\.log", options)[1] for options, _ in sections(pc.text, "post")]
     assert logs.index("tgos-ks-clock") < logs.index("tgos-ks-protected-kargs")                                           # a section that stops the installation finds the chip right already
     assert re.search(r"(?s)stop chronyd.*date -s.*hwclock TZ=:\S+/etc/localtime ", pc.log())                             # in this order
@@ -431,7 +431,7 @@ def test_a_missing_key_or_efi_partition_only_gives_a_message(tmp_path):
 
 
 def test_a_file_that_is_not_the_key_does_not_stay_when_the_copy_fails(tmp_path):
-    """A full or read-only EFI partition: the copy fails. A file under the key's name that is not the key would stay and be offered as the key, and the guide sends people to enrol
+    """A full or read-only EFI partition: the copy fails. A file under the key's name that is not the key would stay and be offered as the key, and the guide sends people to enroll
     exactly that file. It is removed, and only it: the partition is shared with Windows (installer tester F4). The same on a real FAT32 file system:
     evidence/fixes/real-pc/installer/fixes/f4-keyfile-attacks.txt."""
     key, other = b"\x30\x82certificate", b"an older key"

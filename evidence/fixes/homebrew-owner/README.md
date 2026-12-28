@@ -5,7 +5,7 @@
 ## Why
 
 Homebrew installs programs for the terminal without root. At the first start `brew-setup.service` unpacks it into `/home/linuxbrew` and gives the folder to the account with the number 1000, the first one. Two parts of the base trusted that folder more than they should: the files that help every shell find Homebrew's programs, and the part of the daily update (`uupd`) that
-updates them. The first was tried with the base's own shells, the second was read in its source and not tried. The makers of both get the details first. They are added here afterwards.
+updates them. The first was tried with the base's own shells, the second was read in its source and not tried. The makers of both get the details first. They are added here afterward.
 
 ## What was done
 
@@ -24,7 +24,7 @@ updates them. The first was tried with the base's own shells, the second was rea
 
 ## What stays
 
-- A second account that asks for a program of Homebrew, with a click in the Bazzite Portal or the shop or with `ujust`, still runs the first account's files.
+- A second account that asks for a program of Homebrew, with a click in the Bazzite Portal or the app store or with `ujust`, still runs the first account's files.
 - When somebody sets up Sunshine from Homebrew, root gives that file of the first account the right to see the screen.
 - A program of an administrator's own account can change that person's `~/.bashrc`, and wait there for the next `sudo`. No Linux desktop prevents that today, and this change does not either.
 
@@ -35,7 +35,7 @@ updates them. The first was tried with the base's own shells, the second was rea
 | The answer for 16 combinations of owners; the shells' files run nothing without a yes; the changed lines; the build stops at what nobody has read | UNIT, 59 tests with those for the update. All 42 planted faults are noticed | `tests/test_homebrew_owner.py` |
 | The base's own `bash`, `fish`, `sudo` and start of a desktop session (`wayland-session` of its login manager), for the first account, a second one and root. Stand-ins for `brew` and for an installed program wrote down who ran them. 13 ways, before and after the change. After it only the owner's four ran them | UNIT, in a layer over the unpacked base 45.20261221, in a cloud container | [output](on-the-base.txt), [program](on-the-base.py) |
 | The base's `uupd` reads the changed setting: `modules.brew.disable` is `true` | UNIT, in a layer over the unpacked base | `uupd config-dump` |
-| The case `homebrews-folder-is-run-only-for-its-owner` with the whole image and the real Homebrew: its owner has `brew` in a new terminal; root, `sudo` and a second account, also at the start of its desktop, run nothing out of the folder; after `uupd` the service updates Homebrew as account 1000. The published 0.1.9 fails six of the ten checks, as expected | VIRTUAL, on GitHub's machines with KVM: 10 of 10, twice | [this build](vm/this-build.txt), [the same change on the base and the files of 0.1.10](vm/base-of-0.1.10.txt), [0.1.9](vm/0.1.9.txt) (colour codes removed) |
+| The case `homebrews-folder-is-run-only-for-its-owner` with the whole image and the real Homebrew: its owner has `brew` in a new terminal; root, `sudo` and a second account, also at the start of its desktop, run nothing out of the folder; after `uupd` the service updates Homebrew as account 1000. The published 0.1.9 fails six of the ten checks, as expected | VIRTUAL, on GitHub's machines with KVM: 10 of 10, twice | [this build](vm/this-build.txt), [the same change on the base and the files of 0.1.10](vm/base-of-0.1.10.txt), [0.1.9](vm/0.1.9.txt) (color codes removed) |
 
 **[UNTESTED]** on a PC, and with Sunshine from Homebrew. Also where account 1000 is gone but Homebrew is there: the service then probably fails, and changes nothing.
 

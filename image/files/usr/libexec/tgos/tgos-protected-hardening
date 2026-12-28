@@ -9,7 +9,7 @@
 #    Mechanism: PID 1's own CapabilityBoundingSet= (systemd-system.conf(5)), set by a drop-in in /run (this boot
 #    only) and applied with `systemctl daemon-reexec` right after the switch to the real root. PID 1 then removes
 #    CAP_SYS_RAWIO from its bounding set and from the kernel's usermode-helper set, so every process started
-#    afterwards (udev, D-Bus, logins, sudo, pkexec, systemd-run, ...) is created without it. A capability dropped
+#    afterward (udev, D-Bus, logins, sudo, pkexec, systemd-run, ...) is created without it. A capability dropped
 #    from a bounding set cannot be regained until reboot: this binds root in every SELinux domain (permissive ones
 #    included) and in every user namespace (the kernel checks the initial namespace).
 #    Cost: under lockdown=integrity most CAP_SYS_RAWIO uses (/dev/mem, /dev/port, ioperm/iopl, MSR writes, PCI BAR
@@ -21,7 +21,7 @@
 #    E-040). Neither TGOS image ships such a file (getcap -r /usr finds only cap_sys_nice, cap_net_raw,
 #    cap_setuid/cap_setgid, cap_perfmon, cap_net_admin/cap_net_bind_service and cap_dac_read_search), so only tools
 #    a user adds are affected; a copy without file capabilities, or General mode, runs them. Games, Steam, gamescope
-#    and controllers do not use CAP_SYS_RAWIO (they run unprivileged). General (developer) mode keeps stock behaviour.
+#    and controllers do not use CAP_SYS_RAWIO (they run unprivileged). General (developer) mode keeps stock behavior.
 # 2. dev.tty.ldisc_autoload=0: unprivileged users can no longer auto-load TTY line-discipline modules.
 #
 # Never touches firmware state, boot entries or persistent files. Results: journal + /run/tgos/protected-hardening.json
@@ -34,7 +34,7 @@
 # PM-2, basis runtime) therefore checks the lock itself: unit state, this file's boot_id and result, PID 1's bounding
 # set, usermodehelper/bset and live CAP_SYS_RAWIO holders.
 set -uo pipefail
-# The self-test below recognises the kernel's refusal by its text, and a service gets the system's language (/etc/locale.conf). Without this
+# The self-test below recognizes the kernel's refusal by its text, and a service gets the system's language (/etc/locale.conf). Without this
 # line the lock was active but reported as broken, and PM-2 failed, on every system that was not set up in English ("Keine Berechtigung";
 # DEVELOPMENT.md E-051).
 export LC_ALL=C

@@ -1,0 +1,9 @@
+# Started by the button in the welcome (/usr/libexec/tgos/welcome). It goes on when that window is closed. An account that may not install programs is asked for an
+# administrator's password by the desktop.
+[Unit]
+Description=Install the Heroic Games Launcher from Flathub
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak install --system --assumeyes --or-update flathub com.heroicgameslauncher.hgl
+TimeoutStartSec=1h

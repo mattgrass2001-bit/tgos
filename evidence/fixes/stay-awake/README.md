@@ -1,6 +1,6 @@
 # A PC at work doesn't go to sleep by itself (KI-560, D-475, E-950)
 
-**The fault.** Plasma puts a PC on mains power to sleep after 15 minutes without a key, a mouse or a controller. It doesn't look at what the PC does. A long Steam download stops, and a game in which
+**The fault.** Plasma puts a PC on AC power to sleep after 15 minutes without a key, a mouse or a controller. It doesn't look at what the PC does. A long Steam download stops, and a game in which
 the player waits (a login queue, a long cutscene, an autopilot) loses its connection, unless the program itself asks Plasma to wait. Read in PowerDevil 6.8.4 and in the base: the default is there in
 TGOS 0.1.10 and in Bazzite, and neither has a setting of its own for it.
 
@@ -13,11 +13,11 @@ In the source of PowerDevil 6.8.4, KIdleTime and kde-cli-tools:
 
 | Question | Answer |
 |---|---|
-| After how long does Plasma sleep? | 15 minutes on mains power, 10 on battery, 5 on a low battery; never by itself in a virtual machine |
+| After how long does Plasma sleep? | 15 minutes on AC power, 10 on battery, 5 on a low battery; never by itself in a virtual machine |
 | What does an entry in the list of blocked actions hold off? | Only the sleep after idle time. "Sleep" in the menu, the power button and the lid go another way and don't look at the list |
 | When does it begin to count? | 5 seconds after the call |
 | What does a change of the list do? | It counts the idle times of the screen and the sleep anew. So the program makes one entry and leaves it alone, and the PC sleeps 15 minutes after the program lets go, not at once. The screen doesn't light up |
-| On mains power or on battery? | What UPower says (`OnBattery`), for Plasma and for the program: the battery of a mouse is none, and a UPS is one |
+| On AC power or on battery? | What UPower says (`OnBattery`), for Plasma and for the program: the battery of a mouse is none, and a UPS is one |
 | What if the program ends, or Plasma's? | The entry goes when its program leaves the bus. After a restart of Plasma's program the list is empty; the program notices the new owner of the name and makes the entry again |
 | Can the person say no? | Yes: Plasma's battery menu lists the entry under the name TGOS and can block it for good |
 
@@ -33,14 +33,14 @@ difference is at the head of [`output.txt`](container/output.txt)). Plasma's sle
 | 3143.3 | PowerDevil is ended and started again: the entry is there again | none |
 | 3172.3 | "Sleep" as from the menu, while the entry is there | at once |
 | 3188.3 | the game ends, the program lets go a second later | at 3209.0, 20 s after that |
-| 3225.3 | a game is open and the PC runs on its battery: no entry. On mains power again, there is one | none |
+| 3225.3 | a game is open and the PC runs on its battery: no entry. On AC power again, there is one | none |
 | 3244.4 | the processors are at work for 45 seconds | none |
 | 3289.5 | the program is ended, and its entry is gone | at 3310.0, 20 s after that |
 
 The program needed 31 MiB of memory.
 
 **Answers that come late.** [`late.sh`](container/late.sh) lets Plasma's program or the bus stand still for 14 seconds, as in a shortage of memory, while the program asks for the entry or gives it back. The first version waited five seconds for an answer. After the three rounds
-Plasma's list had two entries of a program that knew of none, and the PC didn't sleep any more. This version waits as long as it takes: the list is empty after each round, and the PC sleeps 20 seconds later ([`late-output.txt`](container/late-output.txt)).
+Plasma's list had two entries of a program that knew of none, and the PC didn't sleep anymore. This version waits as long as it takes: the list is empty after each round, and the PC sleeps 20 seconds later ([`late-output.txt`](container/late-output.txt)).
 In the first round both show a `Suspend` at the end of the standstill: Plasma's idle time was over before its program could read the call.
 
 ## Tests
@@ -52,7 +52,7 @@ sleeps.
 ## What two reviews found
 
 The first one found eight faults, all repaired: a late answer that left an entry for good (above); a large mail every quarter of an hour kept the PC awake for good, and a load near a bound changed the list again and again; what a game had done kept the PC awake for ten more minutes; the swap counted as work of the
-disks; a look that came a little late cut the ten minutes to nine; a UPS counted as mains power; the help page named the wrong symbol for a PC without a battery and said 15 minutes for a download too. What the review read in Plasma and systemd agreed with the table above, and the unit with its
+disks; a look that came a little late cut the ten minutes to nine; a UPS counted as AC power; the help page named the wrong symbol for a PC without a battery and said 15 minutes for a download too. What the review read in Plasma and systemd agreed with the table above, and the unit with its
 restrictions ran under the base's own systemd.
 
 The second one found five more in the repaired version, all repaired: a job of one to four minutes every 10 to 20 minutes, a backup or an indexer for example, still kept the PC awake for good (now five of the ten minutes need their part of the work, and two to stay awake); the journal's last line named the

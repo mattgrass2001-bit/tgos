@@ -3,7 +3,7 @@
 Why it matters (review eventlog-1/policy-2): replaying the TCG event log proves WHICH digests were extended into
 PCRs 0-9, not WHEN. Root can extend those PCRs after boot and append matching events (e.g. a protected-looking
 kernel_cmdline on a boot whose PCR 8 is genuinely empty). IMA's first measurement, boot_aggregate, is the hash of
-PCR 0..9 that the kernel reads when IMA initialises - before any user space runs - and it is the first value
+PCR 0..9 that the kernel reads when IMA initializes - before any user space runs - and it is the first value
 extended into PCR 10 after a TPM reset. Once PCR 10 is bound to the TPM (quote or local PCR read) by replaying this
 list, boot_aggregate fixes PCRs 0-9 as they were when the kernel started: an event log whose replayed PCR 0-9 differ
 from it contains post-boot extensions, or is not this boot's log.
@@ -24,7 +24,7 @@ Checked on the genuine lab vectors (tests/vectors/fc45-generic, fc45-uki): repla
 quoted SHA-256 PCR 10 and the SHA-1 PCR 10 read with tpm2_pcrread, every logged SHA-1 template digest equals
 SHA-1(template data), and boot_aggregate equals SHA-256 of the replayed event log's PCR 0..9.
 Limits: the seal covers PCRs 0-9 only (shim's PCR 14 MOK measurements rely on the event-log grammar), and it fixes
-the state at IMA initialisation, i.e. measurements made before any user space runs are part of the sealed boot.
+the state at IMA initialization, i.e. measurements made before any user space runs are part of the sealed boot.
 """
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
-"""Keep a PC on mains power from falling asleep while it is still at work (KI-560, D-475).
+"""Keep a PC on AC power from falling asleep while it is still at work (KI-560, D-475).
 
-Why. Plasma puts a PC on mains power to sleep after 15 minutes without a key, a mouse or a controller. It does not look at what the PC does. So a long download stops, and a game in which the
+Why. Plasma puts a PC on AC power to sleep after 15 minutes without a key, a mouse or a controller. It does not look at what the PC does. So a long download stops, and a game in which the
 player waits (a login queue, a long cutscene, an autopilot) loses its connection, unless the program itself asks Plasma to wait. Many games and browsers do; Steam's downloads and other games do not.
 
 How. Once a minute this program looks whether the PC is at work: a game that Steam started is open, or in the last ten minutes the network, the disks or the processors had more to do than on a PC that
@@ -86,7 +86,7 @@ class Work:
         now = time.monotonic()                                                                 # it stands still while the PC sleeps
         self.looks = [x for x in self.looks if now - x[0] <= OVER + EVERY / 2] + [(now, {**network(), **disks(), **processors()})]
         if a_game_is_open():
-            self.looks, self.why = self.looks[-1:], "a game is open"                           # what the game did is no work any more when it has ended
+            self.looks, self.why = self.looks[-1:], "a game is open"                           # what the game did is no work anymore when it has ended
             return self.why
         part, minutes = (STAYS, STILL) if self.why else (1, MINUTES)
         self.why = next((words for kind, bound, words in self.KINDS if self.has(kind, bound * part, minutes)), "")
@@ -100,7 +100,7 @@ class Work:
 
 class Plasma:
     """Plasma's list of the programs that hold off the sleep. It drops an entry when the program that made it leaves the bus, so nothing is left behind if this one ends. (Only an entry that Plasma has not read yet at
-    that moment stays, until Plasma's program starts anew.) An entry is made and taken back without a limit of time: Plasma works through a call also when nobody waits for it any more, and then nobody knows the number to take it back."""
+    that moment stays, until Plasma's program starts anew.) An entry is made and taken back without a limit of time: Plasma works through a call also when nobody waits for it anymore, and then nobody knows the number to take it back."""
 
     def __init__(self) -> None:
         from gi.repository import Gio, GLib                                                    # only here: most tests do without them

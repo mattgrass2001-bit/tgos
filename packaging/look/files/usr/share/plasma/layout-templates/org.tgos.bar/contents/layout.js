@@ -11,8 +11,10 @@ bar.addWidget("org.kde.plasma.pager");             // takes no room until there 
 bar.addWidget("org.kde.plasma.panelspacer");
 const programs = bar.addWidget("org.kde.plasma.icontasks");
 programs.currentConfigGroup = ["General"];
-programs.writeConfig("launchers", ["preferred://filemanager", "preferred://browser", "applications:steam.desktop", "applications:net.lutris.Lutris.desktop",
-                                   "applications:io.github.kolunmi.Bazaar.desktop", "applications:org.tgos.Dashboard.desktop", "applications:systemsettings.desktop"]);
+// a program that is not in the system would stand there as an empty sheet of paper
+programs.writeConfig("launchers", ["preferred://browser", "preferred://filemanager", "applications:steam.desktop", "applications:net.lutris.Lutris.desktop",
+                                   "applications:io.github.kolunmi.Bazaar.desktop", "applications:org.tgos.Dashboard.desktop", "applications:systemsettings.desktop"]
+    .filter(program => !program.startsWith("applications:") || applicationExists(program.slice(13))));
 programs.writeConfig("fill", false);
 bar.addWidget("org.kde.plasma.panelspacer");
 

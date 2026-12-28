@@ -1,0 +1,12 @@
+muted: ['[Applications][org.tgos.Dashboard]', 'ShowPopups=false']
+login notice: 0 more on the screen
+    []
+a crash of the PC: 1 more on the screen
+    ['org.kde.plasmashell4 1552|817|332|165|true']
+  exit 0 Inhibited False
+The disk X is failing: 1 more on the screen
+    ['org.kde.plasmashell4 1552|700|332|165|true', 'org.kde.plasmashell7 1552|883|332|99|true']
+  exit 0 Inhibited False
+the disk X couldn't save some data: 1 more on the screen
+    ['org.kde.plasmashell4 1552|700|332|165|true', 'org.kde.plasmashell4 1552|562|332|120|true', 'org.kde.plasmashell7 1552|883|332|99|true']
+['kcm_notifications|Notifications|2|Virtual-0|false|false|623|0|673|1034|true']

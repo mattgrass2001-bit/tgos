@@ -64,7 +64,7 @@ def all_right(tpm):
     return lambda files: [kp.answer(tpm, f) for f in files]
 
 
-# --- the verifier's judgement -----------------------------------------------------------------------------------------
+# --- the verifier's judgment -----------------------------------------------------------------------------------------
 def test_a_tpm_that_certifies_its_key_is_accepted(tmp_path, tpm, boot):
     r = judged(enforcing(tpm, tmp_path / "v"), tpm, boot, all_right(tpm))
     assert verdict(r) == "met_on_virtual_tpm" and r["verdicts"]["hardware_trust"] == "virtual"

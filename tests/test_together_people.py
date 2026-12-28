@@ -1,4 +1,4 @@
-"""Several people at one PC, and an administrator who is none any more: whose yes counts for what TGOS lets root do (cases 03 and 17 of evidence/together/README.md).
+"""Several people at one PC, and an administrator who is none anymore: whose yes counts for what TGOS lets root do (cases 03 and 17 of evidence/together/README.md).
 
 polkit reads it from the .policy files. That a yes stays with the person and the program it was given for is polkitd's work and was seen with the real one, by hand (evidence/together/README.md): a container has none. What
 the click changes is in tests/test_together_updates.py (only the version of the question, or a new question).

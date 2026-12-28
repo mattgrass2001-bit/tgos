@@ -120,7 +120,7 @@ if [[ -n "${SEED_ISO:-}" && -f "${SEED_ISO:-}" ]]; then
 fi
 # LAB_NET: more for the VM's network, for example "restrict=on": it leads nowhere, and only the lab's ssh still gets in.
 args+=(-netdev "user,id=n0${LAB_NET:+,$LAB_NET},hostfwd=tcp:127.0.0.1:$SSH_PORT-:22" -device "${LAB_NIC:-virtio-net-pci$iop},netdev=n0")
-args+=(-device "virtio-rng-pci$iop" -device virtio-vga)
+args+=(-device "virtio-rng-pci$iop" -device virtio-vga,id=screen)
 if [[ "$GUI" == 1 ]]; then args+=(-display gtk); else args+=(-display none); fi
 args+=(-chardev "socket,id=ser0,path=$RUN_DIR/serial.sock,server=on,wait=off,logfile=$LOG_DIR/serial.log,logappend=on" -serial chardev:ser0)
 args+=(-qmp "unix:$RUN_DIR/qmp.sock,server=on,wait=off" -pidfile "$RUN_DIR/qemu.pid" -daemonize -D "$LOG_DIR/qemu.log")

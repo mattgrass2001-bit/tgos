@@ -49,8 +49,8 @@ the repository's root with `PYTHONPATH=src`.
 Three scripts (`honest_lines.py`, `perf.py`, `recorded_lines_holes.py`) compare with the code before the fix. They read it from
 `old/cmdline_old.py` here, which is not committed: create it with
 `git show e091fe0:src/tgos/policy/cmdline.py > evidence/audit-2026-12-15/review/cmdline/old/cmdline_old.py`, and delete it
-afterwards (`recorded_lines.py` reads Python files too). `mutants.py` and `fix_check.py` write their scratch copies into `mut/`
-here; delete it afterwards. Neither folder belongs in the repository.
+afterward (`recorded_lines.py` reads Python files too). `mutants.py` and `fix_check.py` write their scratch copies into `mut/`
+here; delete it afterward. Neither folder belongs in the repository.
 
 ## The sources the reviewer read
 

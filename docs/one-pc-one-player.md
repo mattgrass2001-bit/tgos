@@ -76,7 +76,7 @@ tgos session --verifier https://verifier.example --verifier-key <the verifier's 
 ([attestation-protocol.md §7c](attestation-protocol.md#7c-tied-to-a-players-connection)). So an answer to `tgos attest --challenge` never counts for
 a connection, whatever version of TGOS gave it. The verifier learns neither the account nor anything about the connection.
 
-Each answer is a whole new proof: a new quote, new logs, a new judgement. The keys stay prepared between two questions, also while the verifier is away, so the TPM makes no new attestation key during play (it takes in three small keys of the verifier for each answer, and keeps none) unless the TPM or a tool for it failed.
+Each answer is a whole new proof: a new quote, new logs, a new judgment. The keys stay prepared between two questions, also while the verifier is away, so the TPM makes no new attestation key during play (it takes in three small keys of the verifier for each answer, and keeps none) unless the TPM or a tool for it failed.
 `tgos session` gives up a verifier that is silent for 20 seconds, so within 60 seconds there is time to try the same question again.
 
 ## What this stops, and what it does not
@@ -157,7 +157,7 @@ All on 2026-12-23.
   play under `strict_rules`; the visitor of another server; the helper that is turned off or restarted; one clean PC for two accounts; and the helper who stays for the whole match, which passes, as said.
 - **With the rules of the game server alone, and results made up for the test:** a saved result, another player's result, a late answer, a banned PC, more time while the verifier is down, rules that are slow or fail, several connections of one account.
 - **The exported value** was compared with OpenSSL's own client and with the standard's formula.
-- **How long a proof takes:** 0.7 to 1.1 seconds with a TPM in software, before the TPM had to certify its key as well ([D-365](decisions.md#d-365)). That adds about 0.6 seconds to each answer ([E-710](../evidence/tpm-reference-code/README.md)). A physical TPM is slower (above) and was not measured.
+- **How long a proof takes:** 0.7 to 1.1 seconds with a TPM in software, before the TPM had to certify its key as well ([D-365](decisions.md#d-365)). That adds about 0.6 seconds to each answer ([E-710](../evidence/tpm-reference-code/README.md)). A physical TPM is slower (above): that of the development PC took 2.2 seconds from the question to the answer, with everything ([E-848](../evidence/tpm-reference-code/README.md#on-a-real-chip-e-848)).
 - **Not shown:** a physical TPM; a real game or anti-cheat; a program without administrator rights that tries to get a proof; a PC that slept; UDP; a load balancer; several verifiers; many players. We did not measure whether a proof during play makes a game stutter. On some AMD systems the
   firmware's TPM can pause the whole PC for a moment until its BIOS is updated ([AMD](https://www.amd.com/en/resources/support-articles/faqs/PA-410.html), which does not say whether a quote can cause it). A question
   while a level loads (`ask_now`) puts the next one off.

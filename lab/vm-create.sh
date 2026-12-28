@@ -90,6 +90,8 @@ chpasswd:
   users:
     - {name: $VM_USER, password: "$pw", type: text}
 ssh_pwauth: false
+runcmd:
+  - runuser -l $VM_USER -c 'mkdir -p ~/.local/state/tgos && echo done >~/.local/state/tgos/welcome'
 EOF
   printf 'instance-id: %s\nlocal-hostname: %s\n' "$NAME-$(date +%s)" "$NAME" >"$ci/meta-data"
   xorriso -as genisoimage -quiet -output "$VM_DIR/seed.iso" -volid cidata -joliet -rock "$ci/user-data" "$ci/meta-data"

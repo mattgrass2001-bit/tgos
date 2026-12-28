@@ -391,7 +391,7 @@ def cmd_report(args) -> None:
               f"{k.get('not_before', '?')} .. {k.get('not_after', '?')} |")
     for k in idx["keys"]:
         print(f"\n### {k['name']} (`{k['id']}`)\n")
-        rows = [("Epic owner", (k.get("owner") or "-- (not on Epic's list; recognised in reports, NOT counted as well-known)") +
+        rows = [("Epic owner", (k.get("owner") or "-- (not on Epic's list; recognized in reports, NOT counted as well-known)") +
                  (" -- **counted, but inclusion pending Epic confirmation**" if k.get("pending_epic_confirmation") else "")),
                 ("Vendor", k.get("vendor", "")), ("Subject", f"`{k['subject']}`"), ("Issuer", f"`{k.get('issuer', '')}`"),
                 ("Serial", f"`{k.get('serial', '')}`"),

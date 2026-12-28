@@ -136,7 +136,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO | accepted; UNIT; a lab build passed and an unattended install worked in a VM (VIRTUAL); a real PC **[UNTESTED]** | 2026-12-16 |
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | accepted; built (0.1.9) (E-258, UNIT), the lab VM run E-231 VIRTUAL; K-11 still not counted | 2026-12-15 |
 | [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
-| [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrols shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
+| [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrolls shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
 | [D-118](#d-118) | The verifier refuses a TPM key with ROCA's fingerprint: an RSA EK makes TPM-1 fail, an RSA AK ends the session; whatever the TPM's maker | accepted; UNIT (simulated TPM with real ROCA-form keys) | 2026-12-16 |
 | [D-119](#d-119) | The verifier refuses a TPM certificate that its issuer revoked, from a revocation list stored with the trust set and made from the makers' CRLs; it fetches nothing | accepted; UNIT (throw-away keys; the list made from CRLs fetched on 2026-12-16) | 2026-12-16 |
 | [D-120](#d-120) | The verifier accepts only RSA attestation keys: an elliptic-curve AK is refused, because the ECDSA and ECSchnorr signing of Intel's fTPM and ST33 TPMs before their fixes gives the key away (TPM-Fail) | accepted; UNIT (a simulated TPM with an ECDSA AK through the real verifier) | 2026-12-16 |
@@ -156,7 +156,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; one module withdrawn: `tls.ko` of 7.3.6 (D-220) | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-140](#d-140) | A release meets D-135's condition in two steps: K-10's pass and `met_on_virtual_tpm` on a counted protected start of the release build in the lab before the tag, and K-10's pass and `met` on the development PC before `stable` moves | accepted; both steps passed for 0.1.9 and for 0.1.10 | 2026-12-22 |
-| [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
+| [D-145](#d-145) | On AC power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
 | [D-147](#d-147) | Mouse acceleration and push-to-talk outside the window stay as KDE sets them; the page says where the switches are, and there is no `ujust` tweak | accepted; the files read in the base | 2026-12-22 |
 | [D-150](#d-150) | A title that an anti-cheat opens only for Valve's SteamOS stays pending, is named as such, and TGOS never says it is SteamOS to get in | accepted; UNIT | 2026-12-22 |
@@ -190,7 +190,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-197](#d-197) | Runs of days in a VM that moves between GitHub's machines: the hours in which it runs count for the 1.0 criteria | accepted | 2026-12-22 |
 | [D-198](#d-198) | With less than 64 MB free on a btrfs, the journal of a start stays in memory | accepted; VIRTUAL | 2026-12-22 |
 | [D-199](#d-199) | 0.9 needs everything that the project can test by itself, the rest is left for 1.0; and when testing ends | accepted | 2026-12-23 |
-| [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
+| [D-200](#d-200) | Games of every launcher are recognized by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
@@ -218,7 +218,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-240](#d-240) | Waydroid's service of root waits until the PC's owner has set Waydroid up, only root and `wheel` call `ratbagd` or change something at `cardwired`, and the build stops at a service on the bus that nobody has read | accepted, for the version after 0.1.10; VIRTUAL (10 of 10 checks in a VM; with 0.1.8 four of them fail) | 2026-12-22 |
 | [D-241](#d-241) | A small guard in the kernel leaves Android's driver `binder` to root and Waydroid | accepted for the version after 0.1.10 |
 | [D-242](#d-242) | No program shares files with the other computers of a network by itself: Passim is off and fwupd does not ask for it | accepted for the version after 0.1.10 |
-| [D-243](#d-243) | Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more | accepted for the version after 0.1.10 |
+| [D-243](#d-243) | Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself anymore | accepted for the version after 0.1.10 |
 | [D-244](#d-244) | `ptrace_scope=1` in General Mode too: a program attaches only to programs that it started | accepted for the version after 0.1.10 |
 | [D-260](#d-260) | Only root and the group `kvm` open the kernel's helpers for virtual machines, and no program makes the kernel load their sockets | accepted for the version after 0.1.10; VIRTUAL | 2026-12-22 |
 | [D-262](#d-262) | On a Wi-Fi network without a password the firewall lets nobody in to games and programs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-22 |
@@ -247,7 +247,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-304](#d-304) | An older version does not come by itself as an update; a bad version is taken back by a new one with a higher number | accepted for the version after 0.1.10, changes [D-028](#d-028); shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-305](#d-305) | TGOS asks what the address names before an update, and downloads nothing that it would remove again | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
 | [D-306](#d-306) | `wpa_supplicant` and `avahi-daemon`, which read what strangers send, keep only the rights they use | accepted for the version after 0.1.10; shown in a VM (VIRTUAL) | 2026-12-23 |
-| [D-320](#d-320) | Only `tgos-verity-migrate` switches fs-verity on; the programs that load an update do not any more, so a restart or Ctrl+C may stop them at any moment | accepted for 0.9; VIRTUAL (E-620) | 2026-12-23 |
+| [D-320](#d-320) | Only `tgos-verity-migrate` switches fs-verity on; the programs that load an update do not anymore, so a restart or Ctrl+C may stop them at any moment | accepted for 0.9; VIRTUAL (E-620) | 2026-12-23 |
 | [D-371](#d-371) | The program that holds new devices back at a locked PC is never given up, and after a failure only an open screen lets them in | accepted for the version after 0.1.10, changes [D-273](#d-273), point 5; VIRTUAL, **[UNTESTED]** on a PC | 2026-12-23 |
 | [D-372](#d-372) | The PC's way to sleep does not wait until new devices are held back | accepted for the version after 0.1.10, a limit of [D-273](#d-273) | 2026-12-23 |
 | [D-225](#d-225) | 0.1.9 keeps the Bazzite base of 0.1.8 (kernel 7.3.6, GRUB 2.12-83); the newer base with kernel 7.3.9 and the fixed GRUB 2.12-84 is the first work for 0.1.10 | accepted | 2026-12-22 |
@@ -268,7 +268,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-255](#d-255) | One saved format and one page of the dashboard, Problems, for everything that went wrong: a game that closed, a crash of the PC | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-256](#d-256) | Why a game closed is read from log files after its end; no process of a game or an anti-cheat is opened, watched or changed | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
 | [D-257](#d-257) | The explanation says how it knows: written down, known about the game, likely, or not known; TGOS's checks are never shown as the game's, and a likely reason gets a notice only in the first two minutes | accepted, for the version after 0.1.10; UNIT | 2026-12-22 |
-| [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: grey only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
+| [D-258](#d-258) | The dashboard shows checks that do not count, and a PC without a verifier, in plain words: gray only where no PC can pass the check yet, a note for a real gap; the results themselves do not change | accepted, for the version after 0.1.10; UNIT, the pages drawn with GTK 4.14 | 2026-12-22 |
 | [D-345](#d-345) | In Protected Gaming Mode the kernel lets no program read another one's memory, root's programs included, and the measured record of the start says whether that guard is in | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-346](#d-346) | What the guard of the memory leaves open to an administrator, and why; the exception for Easy Anti-Cheat's service | accepted for the version after 0.1.10 | 2026-12-23 |
 | [D-347](#d-347) | Only a debugger writes to read-only memory through `/proc/PID/mem` in Protected Gaming Mode | accepted for the version after 0.1.10; VIRTUAL | 2026-12-23 |
@@ -313,17 +313,51 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-405](#d-405) | Any program that a person started and that crashes gets one notice in plain words; what only looks like a crash gets none | accepted, for version 0.9, changes [D-257](#d-257) and [D-385](#d-385); UNIT, VIRTUAL | 2026-12-24 |
 | [D-406](#d-406) | When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown | accepted, for version 0.9; UNIT, VIRTUAL | 2026-12-24 |
 | [D-407](#d-407) | Once a week a workflow looks whether today's Steam and today's Epic launcher still write the lines that TGOS reads | accepted; one run against both launchers | 2026-12-24 |
+| [D-408](#d-408) | A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news | accepted, for version 0.9, adds to [D-386](#d-386) and [D-405](#d-405); VIRTUAL | 2026-12-24 |
 | [D-415](#d-415) | TGOS's own look is one folder that a version can leave out | accepted, for the developer builds of 0.9; VIRTUAL | 2026-12-24 |
 | [D-416](#d-416) | The start menu is a widget of our own in the place of KDE's | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-417](#d-417) | Small icons are Lucide's drawings; programs of other makers keep their logos | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-418](#d-418) | One status panel in the place of five signs in the tray, and a short message of our own for volume and brightness | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
+| [D-419](#d-419) | The buttons of the bar are KDE's own files with our changes, made while the image is built | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-24 |
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
+| [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
+| [D-435](#d-435) | TGOS is written in American English, and a check in the unit tests keeps it so | accepted; UNIT | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
-| [D-475](#d-475) | A PC at work doesn't go to sleep by itself: a small program looks what the PC does and asks Plasma to wait. The setting for the sleep stays | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
-| [D-476](#d-476) | systemd-oomd may end a person's apps, and no part of the desktop | accepted, for version 0.9, adds to [D-280](#d-280); VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
+| [D-510](#d-510) | Our pages for signing in, for the lock and for restarting lie over KDE's own, which come when ours can't | accepted, with [D-415](#d-415) | 2026-12-24 |
+| [D-511](#d-511) | What these pages do, and what they leave out | accepted, with [D-510](#d-510) | 2026-12-24 |
+| [D-512](#d-512) | The sign-in screen has each person's keyboard layout, from the accounts service | accepted, with [D-510](#d-510) | 2026-12-24 |
+| [D-513](#d-513) | KDE's script that starts a desktop ignores the late signals of the console, and a new sign-in screen waits for the end of the old one | accepted | 2026-12-25 |
+| [D-514](#d-514) | An account without a password gets a button at the sign-in and at the lock, and a field beside it only when it opens a wallet | accepted | 2026-12-25 |
+| [D-470](#d-470) | A protected start passes over a line for debugfs in `/etc/fstab` and does not stop at it | accepted, for version 0.9, adds to [D-348](#d-348); VIRTUAL | 2026-12-24 |
+| [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
+| [D-475](#d-475) | A PC at work doesn't go to sleep by itself: a small program looks what the PC does and asks Plasma to wait. The setting for the sleep stays | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-476](#d-476) | systemd-oomd may end a person's apps, and no part of the desktop | accepted, for version 0.9, adds to [D-280](#d-280); VIRTUAL | 2026-12-24 |
+| [D-525](#d-525) | The picture of the start and the question for a disk's password have TGOS's look already in 0.9, although both are in the measured start | accepted for the developer builds of 0.9; what [D-420](#d-420) leaves for later (the names in the start) stays as it is; VIRTUAL | 2026-12-24 |
+| [D-500](#d-500) | KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-501](#d-501) | What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-502](#d-502) | Changed copies of KDE's QML files are compiled into the style, which offers them to Qt first; no file of KDE's is replaced | accepted, with [D-500](#d-500); VIRTUAL | 2026-12-24 |
+| [D-505](#d-505) | The frame of windows is a small plugin of our own | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-506](#d-506) | Motion, Alt+Tab and the outline stand in the places of KDE's, under KDE's names | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-507](#d-507) | KDE's pointer stays; the pointer that grows when shaken and the sign that jumps beside it are off | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
+| [D-515](#d-515) | The notices, their list and the calendar are our own files over KDE's service; the list and the calendar are one panel behind the clock | accepted, with [D-415](#d-415); VIRTUAL | 2026-12-25 |
+| [D-490](#d-490) | Nothing on a page of the dashboard changes while somebody presses, types or scrolls; a page is made anew right before it is drawn | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-491](#d-491) | Notices about lost data and danger have a name of their own in the desktop's settings, "TGOS Warnings"; the notice at the login has a switch | accepted, for version 0.9, changes [D-062](#d-062) and [D-110](#d-110); UNIT | 2026-12-24 |
+| [D-492](#d-492) | An ordinary notice also waits while a program fills the screen with the notices and the person works on another one | accepted, for version 0.9, adds to [D-386](#d-386); UNIT | 2026-12-24 |
+| [D-493](#d-493) | An administrator's account without a password is named, and is no check; the question before a restart says who else loses work; no lock-out after wrong passwords | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-494](#d-494) | TGOS's own windows and messages are in English only, and the guide says so | accepted, for version 0.9 | 2026-12-24 |
+| [D-516](#d-516) | The tray, clipboard, devices, media player, choice of screens, on-screen keyboard and sounds are our own files over KDE's programs; the question for a password stays KDE's | accepted, with [D-515](#d-515); UNIT, a run in a VM is owed | 2026-12-25 |
+| [D-520](#d-520) | Programs made with GTK 3 get a theme of our own under the name of KDE's, from the rules of adw-gtk3 | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-521](#d-521) | Setup Portal is a program of our own that shows Bazzite's list | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-522](#d-522) | One window at the first sign-in, and Steam starts after it | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-523](#d-523) | The store keeps its program; its front page, picture and signs are TGOS's | accepted, with [D-415](#d-415); UNIT | 2026-12-24 |
+| [D-530](#d-530) | The programs for photos, videos, music, PDF files and sums are KDE's own, as packages of Fedora in a layer of the image of their own | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-531](#d-531) | Firefox comes from Flathub, by itself on a new PC only; until then a button stands in its place | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
+| [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
 
 ## Records
 
@@ -405,7 +439,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - Pure-Python verifier (no tpm2-tools on the verifier side) so vendors can audit it (about 1.5 kLoC when this was decided, 7,600 lines with comments in 0.1.2): TPM structures, quote, MakeCredential,
   EK chain, TCG log replay with data↔digest binding, policy. Keylime remains the reference for fleet use ([R9](../research/R9-attestation-prior-art.md)).
-- Two round trips per attestation and no separate enrolment (corrected on 2026-12-08: this said "one round trip after enrolment";
+- Two round trips per attestation and no separate enrollment (corrected on 2026-12-08: this said "one round trip after enrolment";
   `src/tgos/evidence.py`). The quote nonce = SHA-256("tgos-attest-v1"‖session‖ActivateCredential secret‖optional relying-party
   challenge, since E-019), so one quote proves freshness **and** AK residency in the certified TPM. Results are Ed25519-signed and
   always carry a disclaimer that this is a development verifier and not an anti-cheat vendor's decision; virtual TPMs can only
@@ -444,7 +478,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 > - **Related:** E-014, E-021, E-025, E-038, E-058; [performance.md](performance.md) F1;
 >   [threat-model.md](threat-model.md) R12.
 
-- `ptrace_scope=2` would very likely break Proton (wineserver needs `PR_SET_PTRACER` exceptions, honoured only at scope ≤1:
+- `ptrace_scope=2` would very likely break Proton (wineserver needs `PR_SET_PTRACER` exceptions, honored only at scope ≤1:
   research R6/R7, flagged by docs + synthesis). Protected mode measures `sysctl.kernel.yama.ptrace_scope=1`; K-9 warns only
   at 0. Game-memory protection is the anti-cheat's own BPF LSM program (EAC-8). Raise to 2 only after Wine/Proton is
   tested under it. (*Tested since:* scope 2 breaks Wine's access to its own processes, [performance.md](performance.md) F1, so it stays at 1.)
@@ -466,7 +500,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   when a genuine event exists; on boots whose PCR 8 is genuinely empty (UKI/systemd-boot) a single appended event wins
   (review eventlog-1/policy-2, critical). Fix: quote PCR 10, replay the IMA log (template digests recomputed from template
   data), and require IMA's first entry `boot_aggregate` = H(PCR 0..9 at kernel init, before userspace) to equal
-  H(replayed TCG PCR 0..9). Any post-boot extension of PCR 0-9 then fails, however events are relabelled or ordered.
+  H(replayed TCG PCR 0..9). Any post-boot extension of PCR 0-9 then fails, however events are relabeled or ordered.
 - Device paths and labels are attacker-editable; only digests count. The first PCR 4 application must be a
   Microsoft-signed shim on an Authenticode-digest allowlist (`data/reference/`), and a well-known `db` authority must exist.
 - Kernel command lines are interpreted with the kernel's own `next_arg()` semantics (and, since 0.1.8, for the words that user
@@ -611,7 +645,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   - GitHub rebuilds each tagged version and signs it only if its digest equals the one that passed the lab's release
     test (`release/tested-images.json`). The signing job runs nothing from the image
     ([image.yml](../.github/workflows/image.yml), header).
-  - `stable` moves only in a manual run with a version, forwards or back, after a check that reads the images without a
+  - `stable` moves only in a manual run with a version, forward or back, after a check that reads the images without a
     login, as a PC does.
   - Developer builds are published untested in packages of their own, `tgos-dev` and `tgos-nvidia-dev`, signed with the
     same key ([D-013](#d-013)).
@@ -700,7 +734,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   `/sys/kernel/iommu_groups/<n>/type`. DMA from that device then bypasses translation, which undoes the measured
   `iommu.passthrough=0`. The kernel checks `CAP_SYS_ADMIN` and `CAP_SYS_RAWIO` for this write, not lockdown.
 - **Decision:** on protected boots `tgos-protected-hardening.service` removes `CAP_SYS_RAWIO` from PID 1's capability
-  bounding set and from the usermode-helper set, early in the boot. No process started afterwards, root included, gets
+  bounding set and from the usermode-helper set, early in the boot. No process started afterward, root included, gets
   it back until the next boot ([image/README.md](../image/README.md#iommu-domain-type-lock-mechanism-proof-and-limits)).
 - **Rejected alternatives and why:** the first design, an SELinux module that labels `/sys/kernel/iommu_groups`, with
   `secure_mode_policyload`. SELinux enforces nothing for permissive domains, the Bazzite/Fedora policy has 31 of them,
@@ -784,7 +818,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Context:** [vendor-submission.md](vendor-submission.md) is a technical submission to Epic's EAC Linux v2 team, with
   sections for other anti-cheat vendors, that links into this repository.
 - **Decision:** it stays a draft for the maintainer to review and send. Nothing has been sent to any vendor. Two
-  decisions come first: a licence for the repository, which has none, and whether to send.
+  decisions come first: a license for the repository, which has none, and whether to send.
 - **Rejected alternatives and why:** none recorded.
 - **Consequences:** no vendor has accepted or reviewed TGOS (the submission's header says so). TGOS's results come from
   its own development verifier and say that they are not an anti-cheat vendor's decision (D-004).
@@ -853,7 +887,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Context:** D-003 makes the protected entry the default, so the General entry is the extra one. On the Fedora
   prototype the first protected entry, made with `grubby --add-kernel`, did not boot: grubby strips `/boot` from the
   paths, assuming a separate `/boot` partition (E-012). After `bootc switch` to stock Bazzite, TGOS's shutdown unit
-  wrote a General entry for Bazzite, and nothing maintained the block afterwards (L3, E-039).
+  wrote a General entry for Bazzite, and nothing maintained the block afterward (L3, E-039).
 - **Decision:** [bootentries.py](../src/tgos/bootentries.py) writes a marked block into `/boot/grub2/custom.cfg`, which
   bootupd's static `41_custom.cfg` sources. The block has one entry for each TGOS deployment (one whose root holds
   `usr/lib/bootc/kargs.d/10-tgos-protected.toml`), named `tgos-general-<n>` by the deployment's index, each inside `if [
@@ -1011,7 +1045,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   changes of kargs.d ([image/README.md](../image/README.md#installation-media)).
 - **Decision:**
   - The delivered ISO is interactive: the person installing chooses language, keyboard, time zone, disk and account.
-    Nothing is erased without that choice; with two disks none is ticked beforehand
+    Nothing is erased without that choice; with two disks none is selected beforehand
     ([review](../evidence/fixes/hands-on/interactive-iso-review.md)). The image is inside the ISO; the installation
     needs no network.
   - `installer/protected-kargs.ks` applies the deployed image's kargs.d parameters with `ostree admin instutil set-kargs
@@ -1037,7 +1071,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **An older signed version is accepted: it is the way to take a bad version back**
 
-- **Status:** accepted. The risk stays open on purpose. *Changed on 2026-12-23 by [D-304](#d-304), for the version after 0.1.10:* an older version does not come by itself any more, and a bad one is taken back by a new version with a higher number.
+- **Status:** accepted. The risk stays open on purpose. *Changed on 2026-12-23 by [D-304](#d-304), for the version after 0.1.10:* an older version does not come by itself anymore, and a bad one is taken back by a new version with a higher number.
 - **Decided:** 2026-12-08 (first review of the update path, UY-6).
 - **Context:** bootc compares only digests, and a signature names the repository but neither the tag nor a date. So a PC
   accepts any signed TGOS image under the rule ([D-012](#d-012)), an older one too.
@@ -1124,7 +1158,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     `nolapic`, and one sweep takes 12 minutes. Run the sweep on TGOS's real protected line (2026-12-10, E-058).
   - Release scripts record facts, and `lab/release_judge.py` decides pass or fail (2026-12-08, E-045).
   - The automatic installation of every release is in German (2026-12-08, E-051, E-052): every system not set up in
-    English was NOT MET, because TGOS's runtime hardening recognised the kernel's refusal by its English text.
+    English was NOT MET, because TGOS's runtime hardening recognized the kernel's refusal by its English text.
   - Run the real tool, not a stand-in (2026-12-09, E-054): a stand-in accepts what the real tool refuses. The helper
     runs against the real bootc, ostree and rpm-ostree, and the signing scripts against the real skopeo, in every
     release build since 0.1.7 (E-057).
@@ -1207,7 +1241,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   report now contradicts, so silence would make them wrong in the other direction.
 - **Consequences:** Fortnite stays `platform_requirements_satisfied`. One recorded match, with the list in the report,
   turns the report into a run and, if the match was whole, into the first `fully_verified` row (roadmap task 5).
-  *(Updated on 2026-12-15: the PC's own logs were read afterwards and recorded the runs; E-122 made Fortnite
+  *(Updated on 2026-12-15: the PC's own logs were read afterward and recorded the runs; E-122 made Fortnite
   `fully_verified`. The report itself still counts for nothing.)*
 - **Evidence:** [the report](../evidence/first-hand-reports/fortnite-2026-12-15.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
@@ -1285,7 +1319,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   backslash, dracut's `dracut-getarg`, a shell's field splitting) and in kmod's reading of module options. The words
   that user space applies (`_USERSPACE`: `rd.break`, `rd.shell`, `systemd.debug_shell`, `systemd.break`, `init` and the
   others) are judged by the rules of `DANGEROUS` in every reading, because which program applies which word is not
-  modelled. A counted module parameter (`_MODULE_OPTIONS`, a name decides whatever the module part is, so that an alias
+  modeled. A counted module parameter (`_MODULE_OPTIONS`, a name decides whatever the module part is, so that an alias
   cannot hide it), kgdb's switches and `virtio_mmio.device` are judged in kmod's reading. A finding is added only where the
   kernel's own reading did not already judge the same name and value, so an honest line gives the findings it gave
   before. On a protected line the unit-control words are judged in the user-space readings too. The readers' rules are
@@ -1296,7 +1330,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   `getcmdline()` joins the lines with spaces and adds one at the end.
 - **Rejected alternatives and why:** a K-6 finding for any quote character, backslash or `--` on every line. It would
   be simple and would close the class, but it would fail honest lines that quote a value (a quoted value is one word for the kernel), while the protected entry already has this rule where TGOS writes the line. Judging each word in each reading fails only a line that some reader
-  reads as a dangerous word. Not modelling which program reads which word was kept because it fails closed.
+  reads as a dangerous word. Not modeling which program reads which word was kept because it fails closed.
 - **Consequences:** a line that no reader reads as a dangerous word keeps its verdict: all 151 distinct lines recorded in
   the repository give identical findings before and after ([record](../evidence/audit-2026-12-15/fixes/cmdline.md)). K-6
   is still a reject list ([D-024](#d-024)). The code carries the readers' rules, which must follow systemd, dracut and
@@ -1337,7 +1371,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Decision:** the pseudonym is the first 32 hex digits of HMAC-SHA256 with the pseudonym key over
   `b"tgos-ek-pseudonym-v2\x00"` followed by the DER SubjectPublicKeyInfo of the EK's public key. It is computed once in
   `create_session`, after MakeCredential has used the key, and stored in the session. The label makes it version 2.
-- **Rejected alternatives and why:** canonicalising the request bytes (re-encoding the public area in one form) and
+- **Rejected alternatives and why:** canonicalizing the request bytes (re-encoding the public area in one form) and
   keeping the HMAC over them. In `report` mode the attribute bytes and `authPolicy` are left unchecked, so a canonical
   form would have to drop or fix them, and every future field would need a rule. The key is what only the TPM that holds
   it can use, and it is all that the check reads.
@@ -1433,7 +1467,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   period, and TGOS accepts it with a warning. The first round refused it, and `e091fe0` accepted it without a warning (it
   did not check the dates of strict intermediates). The EK certificate's own dates were already only a warning, for the
   same reason. TGOS has no trusted time of issuance and checks no revocation, so a leaked CA key, expired or not, signs
-  whatever dates it likes; an expired CA's period bounds only the dates its certificates claim. The defence against a
+  whatever dates it likes; an expired CA's period bounds only the dates its certificates claim. The defense against a
   leaked CA key is to take it out of `data/tpm-roots`. (That does not stop a copy of the CA that the TPM sends. Since
   E-237, [D-119](#d-119), the verifier refuses a CA that the trust set's revocation list names, wherever it comes from.)
 - **Rejected alternatives and why:** (1) RFC 5280's rule for intermediates ("valid now"), which was the first round: it
@@ -1510,19 +1544,20 @@ Open decisions that only the maintainer can take are not recorded here until the
   user who runs them (native, Flatpak, Snap, and every library named in `libraryfolders.vdf`), match the installed apps by their Steam app
   id, and show for each listed game one of five headlines that follow only the list's status: "Played on TGOS", "Linux path open", "No
   Linux path yet", "Needs Windows", "Unknown". A way of playing that has no Steam app of its own (FACEIT for Counter-Strike 2) is named
-  through a new optional field, `played_via_steam_appid`. A game that is not on the list gets no judgement. The command reads files
+  through a new optional field, `played_via_steam_appid`. A game that is not on the list gets no judgment. The command reads files
   only: it runs no program, uses no network, sends nothing, refuses root and shows the home directory as `~`. The texts never say that a
   game works or is supported, and every output ends with the note that the publisher and the anti-cheat decide on their servers.
 - **Rejected alternatives and why:** (1) Judging a game by this PC's measurements as well: that is the job of `tgos status` and the
   dashboard's checks, which already show it per game; the advice only points to `ujust tgos-status`. (2) A community list of anti-cheat
   games (for example areweanticheatyet.com) for the games that are not on TGOS's list: its entries are not reviewed by the project, and
-  showing them next to the reviewed ones would blur what TGOS has checked. It can come later as a separate, labelled source. (3) Valve's
+  showing them next to the reviewed ones would blur what TGOS has checked. It can come later as a separate, labeled source. (3) Valve's
   Steam Deck rating for every installed game: it needs the network, and a rating is about Valve's hardware, not TGOS (the list's header
   says so). (4) Reading Epic Games Launcher, Heroic and Lutris now: their formats on Linux were not checked; Steam covers 40 of the 45
   titles (KI-70). (5) Running the scan as root through `pkexec`, like `tgos status`: it reads a user's own files, and a root process
   that parses files a user controls is a risk with no gain.
-- **Consequences:** The dashboard reads paths that the user controls for the first time. It does so in a separate thread with a 3 s
-  limit, so a sleeping or missing disk cannot hold up the window. The output of `tgos games --json` and of the dashboard's
+- **Consequences:** The dashboard reads paths that the user controls for the first time. It does so in a separate thread. Up to
+  2026-12-24 the window waited up to 3 s for it and stood still meanwhile; since E-980 it is drawn at once, says that the games are being read, and
+  shows them when they are there. The output of `tgos games --json` and of the dashboard's
   `--dump-model` contains the player's game names; `--no-library` leaves the library out of the dashboard's.
 - **Evidence:** E-100; [independent tester's report](../evidence/games/prover/PROVER.md), [fixes](../evidence/games/FIXES.md),
   [tests](../evidence/games/unit-tests.txt); `tests/test_games_library.py`.
@@ -1579,7 +1614,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   Python serves both. (4) Flagging Infineon's ROCA firmware, TPM-Fail (Intel PTT, ST33) or faulTPM by version: no primary source gives
   their versions in the form the TPM reports, so a match could be wrong (KI-71). (5) A non-blocking read with a timeout: the kernel's
   poll and close wait for the command anyway; the read waits like the PCR reads of the same command.
-- **Consequences:** `tgos status` sends one more TPM command; it reads no secret, needs no authorization (it cannot count towards a
+- **Consequences:** `tgos status` sends one more TPM command; it reads no secret, needs no authorization (it cannot count toward a
   lockout) and creates no handle. Its output names the TPM's maker and firmware version, which are model-level facts, not identifiers.
 - **Evidence:** E-102; [independent tester's report](../evidence/tpm/prover/REPORT.md), [fixes and sources](../evidence/tpm/FIXES.md),
   [tests](../evidence/tpm/unit-tests.txt); `tests/test_tpm_info.py`.
@@ -1609,7 +1644,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   list of affected versions could be read (Microsoft's ADV170012 and Infineon's page need a browser), and a firmware update leaves the
   factory certificate's key as it was; the key itself is the exact test. (5) Reading the EK certificate with an owner or lockout-counted
   authorization: the read is made only when the index allows its own empty password and is exempt from the lockout counter
-  (TPMA_NV_AUTHREAD and TPMA_NV_NO_DA), so a refusal can never count towards a lockout. (6) Detecting TPM-Fail on Intel PTT: Intel lists
+  (TPMA_NV_AUTHREAD and TPMA_NV_NO_DA), so a refusal can never count toward a lockout. (6) Detecting TPM-Fail on Intel PTT: Intel lists
   fixed versions of its Management Engine, not of the TPM's reported firmware, and no source maps one to the other. (Since
   E-238, [D-120](#d-120), the verifier refuses every elliptic-curve AK, the key that TPM-Fail would give away.) (7) Rejecting a ROCA
   key in the verifier: that belongs to the EK checks, which are being changed in parallel; it is proposed there. (Done in
@@ -1625,7 +1660,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **Vendors get short briefs; the long submission is their annex, and nothing is sent without a separate decision**
 
-- **Status:** accepted (drafts). Sending needs a separate decision (D-018, KI-17). The licence it waited for was chosen on 2026-12-15 ([D-098](#d-098)).
+- **Status:** accepted (drafts). Sending needs a separate decision (D-018, KI-17). The license it waited for was chosen on 2026-12-15 ([D-098](#d-098)).
 - **Decided:** 2026-12-15.
 - **Context:** [vendor-submission.md](vendor-submission.md) (2026-12-11) is a long technical document for Epic, with a short
   section for other vendors. Since then Fortnite became `fully_verified` (E-122), and an audit found faults in the released
@@ -1638,7 +1673,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   ones to check again before sending.
 - **Rejected alternatives and why:** rewriting vendor-submission.md into one document for all vendors (too long for a first
   contact, and most of it is Epic-specific); one brief only (BattlEye and the publishers ask different questions than Epic).
-- **Consequences:** two places summarise the same results, so a change of state must be corrected in both (the README's
+- **Consequences:** two places summarize the same results, so a change of state must be corrected in both (the README's
   table says which facts). An independent check of every claim against the evidence found 15 points before the drafts
   were committed; what was changed for each is in the [claim check](../evidence/outreach/claim-check-2026-12-15.md).
 - **Evidence:** [outreach/](outreach/README.md); the claim check.
@@ -1686,7 +1721,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   the real root's udev was up 1.2 s after amdgpu had started); a card that powered down before it cannot be saved, and
   the program then logs a warning instead of writing. Deciding before amdgpu's first power-down would need the
   initramfs or the kernel, which D-002 keeps unchanged. Anything that writes `auto` to the card's `power/control` later brings
-  the fault back. If the kernel's words change, the program falls back to the ACPI tables, which errs towards keeping
+  the fault back. If the kernel's words change, the program falls back to the ACPI tables, which errs toward keeping
   the card powered.
 - **Evidence:** [record](../evidence/fixes/real-pc/display-wake/README.md);
   [tests/test_gpu_runtime_pm.py](../tests/test_gpu_runtime_pm.py);
@@ -1798,6 +1833,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - **Status:** accepted.
 - **Changed by** [D-386](#d-386): the notice waits while a program fills the screen, names only checks that failed by themselves, at most four, and a check that did not finish gets a notice too.
+- **Changed by** [D-491](#d-491): up to 2026-12-24 this record named the desktop's autostart settings as the way to switch it off. They don't list it.
 - **Decided:** 2026-12-15 (E-135).
 - **Context:** whether a PC meets the requirements was shown only by `tgos status` and the TGOS Security Dashboard. A new player is
   not told that either exists: after the first login Bazzite's welcome window and Steam come up. A PC whose firmware has the IOMMU
@@ -1817,7 +1853,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   3. `notify-send`: it is not certain to be in the image; the dashboard already needs PyGObject, which talks to the same service.
   4. A notice also for `met_on_virtual_tpm`: VMs are the lab's, and their result is never `met` on purpose (KI-42).
 - **Consequences:** a player in General mode sees the notice at every login of that start, also when they chose General on
-  purpose. After 30 minutes a click on a notice that the desktop keeps in its history does nothing. A user switches it off in the desktop's autostart settings, or with a file of their own of the same name in
+  purpose. After 30 minutes a click on a notice that the desktop keeps in its history does nothing. A user switches it off with "Tell me at login" on the dashboard's page Overview ([D-491](#d-491)), or with a file of their own of the same name in
   `~/.config/autostart` that says `Hidden=true`. It measures nothing and changes nothing; it repeats the root service's result.
   UNIT only: the notification service of KDE Plasma was replaced by a stand-in in the tests, so how Plasma shows the notice and
   its actions is **[UNTESTED]**.
@@ -1978,7 +2014,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Context:** before the lab's release run, the commit to be released needs a GitHub build of both images that passes every
   check of the image build (step 7 of the 0.1.8 hand-off file, deleted at the release). Only pushes to `dev` built a commit of `dev`, and a newer push to `dev`
   cancels the running dev build (one group, D-013). On 2026-12-15 several lines of work merged into `dev` within minutes, and most
-  dev builds of that day were cancelled: those of `c8e5306`, `9f72edd` and `a0a9663` before either image was built, that of
+  dev builds of that day were canceled: those of `c8e5306`, `9f72edd` and `a0a9663` before either image was built, that of
   `38401b7` after one image, those of `da185ea` and `c710df5` after both images, while publishing. Merges into `dev` had to be
   held still for a quarter of an hour before the build jobs of `da185ea` could pass.
 - **Decision:** the candidate is pinned as a branch `release/...` (for example `release/0.1.8-candidate-2`) at the chosen commit
@@ -2000,7 +2036,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   is the record of step 7; the lab's release run (step 8) builds the images again and does not need GitHub's images.
 - **Evidence:** `.github/workflows/image-check.yml`, `tests/test_update_source.py`
   (`test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it`),
-  [build-and-test.md](build-and-test.md#what-starts-what); the cancelled runs are listed on GitHub under the workflow "TGOS image".
+  [build-and-test.md](build-and-test.md#what-starts-what); the canceled runs are listed on GitHub under the workflow "TGOS image".
 ### D-066
 
 **A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA**
@@ -2372,7 +2408,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   key file only if it is a regular file no larger than the image's copy, without following a link and without blocking;
   a FIFO, a device or a larger file is put back like a changed one. Since the second review (RU2-1) a key that has a second name, is not root's or is writable by group or others is put back too (checked on the opened file), and a `policy.json` with one of these marks, or that is a link, is written again as a root-owned 0644 file, with its content read through the link so that the administrator's other rules stay: a program that can still write the file after the repair could open the rule again, and root's daily update reads it. It repairs `policy.json` before it looks at the keys,
   and an error in the key check fails the unit after the rule is back. The unit has a start timeout of 60 s, so a hang
-  cannot hold `uupd`, which waits for it, for ever.
+  cannot hold `uupd`, which waits for it, forever.
 - **Evidence:** E-152; [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md);
   [review](../evidence/audit-2026-12-15/second-audit/review/updates/README.md); `tests/test_audit2_updates.py`
   (`test_u3_*`); `tests/test_audit2_updates_review.py` (`test_rr2_*`, `test_ru2_*`), `tests/test_audit2_updates_review2.py` (`test_rr2x_*`, `test_gap2_*`); [INV-16](security-invariants.md#inv-16);
@@ -2460,12 +2496,15 @@ Open decisions that only the maintainer can take are not recorded here until the
   2. The message of `org.tgos.dashboard.run-tgos` ends with `$(command_line)`, as polkit's default for pkexec does; the
      requirement stays `auth_admin`, not kept. `$(command_line)` joins the arguments with single spaces (N-2), so arguments
      that contain spaces cannot be told from several arguments in the dialog (`tgos mode 'a b'` and `tgos mode a b` look
-     the same). Accepted: a user who reads the dialog sees every word that root would read, and `tgos` refuses unknown ones.
+     the same). Accepted: `tgos` refuses unknown words. *Changed on 2026-12-24 (E-984):* `49-tgos-ask-first.rules` takes only plain
+     text in the command of `pkexec tgos` and `pkexec tgos-mode`, the program's path included (ASCII without `<`, `>` and `&`), and
+     refuses anything else before a window opens, so the window shows every word. `tgos` refuses such words itself too, on a system
+     without that rule. `sudo` takes everything as before.
   3. The window runs `/usr/bin/pkexec`, `/usr/libexec/tgos/tgos-dashboard-trigger`, `/usr/libexec/tgos/tgos-mode`, and
      `tgos` as `/usr/bin/tgos` or `/usr/local/bin/tgos` (the first that is an executable file), never through `PATH`.
   4. The hidden option `--now` (a fixed clock for tests) is accepted only with `--status-file` or `--testing-env-run-dir`
      (RD-2). With root's own files it would make an expired result "current" and a three-day-old snapshot "fresh",
-     labelled "Root status helper", with no notice, and it also stopped the window's reload when it was used again.
+     labeled "Root status helper", with no notice, and it also stopped the window's reload when it was used again.
      Chosen over marking it as untrusted: the two options already show the data as untrusted test data and switch the actions
      off, so a clock that is fixed there changes nothing that is trusted. `--screenshot` is not enough (it renders root's
      own files); a refused `--now` ends with exit 2 and a message.
@@ -2583,7 +2622,6 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Seen on a PC, 2026-12-16 (E-117 to E-119):** Steam games run with no core size limit, so the limit applies to them; a 3 GiB test core took about 4.3 s whole and 2.6 s cut, the cut cores had no usable stack trace, and a running Vulkan program did not stutter either way. This **weakens the reason above**: by the source of Wine and Proton, Windows games under Proton usually leave no core, so the big Proton games of the context rarely reach systemd-coredump; the one real native game core seen (1.86 GiB) was under the limit; and no stall was seen. The limit is kept on the one Fedora thread and the shorter dump; the cost (no stack for a core over 2 GiB) was seen on the PC. `systemd-oomd`'s values and `ds-inhibit`'s rule were read on the PC (KI-77).
 - **Evidence:** [docs/linux-annoyances.md](linux-annoyances.md) (item 14 and the notes under "Already handled" and "Needs hardware"), `tests/test_coredump_limit.py`, [record](../evidence/fixes/memory-and-cores/README.md), [PC record](../evidence/physical/ki77-2026-12-16/README.md).
 
-
 ### D-053
 
 **`game-performance`, a command from CachyOS guides, is a stand-in that starts the game and does not switch a power profile**
@@ -2614,7 +2652,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Decision:** (1) A change that is made to improve how games run lands on `dev` only with a measurement record: one question and one variable; at least 5 runs of each group, alternating, in one sitting; a verdict from `gameperf.py compare` (`better` on a headline metric and `worse` on none; `no difference found` is a result and is recorded); the level as the harness prints it, PHYSICAL and not software-rendered for any claim that players benefit; and what was not shown. A change that is not meant to speed anything up needs the measurement only to show that it does not slow games down. (2) The tool is `bench/gameperf.py`. It reads MangoHud's log by column name and computes the frame metrics itself (average = frames over time, lows from percentiles of the frame times, hitch events by a written-down rule of its own). It judges a difference with an exact permutation test on the difference of the means, corrected for the number of headline metrics, and only when the change is larger than the larger run-to-run coefficient of variation and 2 %. It refuses to judge groups that differ in a fact that was not declared as the variable (setup, kernel parameters, command, driver, scene, settings), leaves out runs that are not per-frame logs or are too short, and does not call a run cold when the cache directories stayed empty. It decides the level itself (a person cannot choose it), refuses to run without an 8 GB memory cap that it has read back from the kernel (`--memory-max none` is the person's explicit choice and is written into the record), stops only the process group it started, and deletes only cache directories that it made. (3) Records go under `evidence/perf/`.
 - **Rejected alternatives and why:** (1) MangoHud's own `_summary.csv` as the number: its definitions change between versions, and its average is a mean of rates in the version that was checked (3.1 % above frames over time). (2) The M7 bench's Welch t-test per metric: five runs are too few to trust an assumption about the shape of the data, hitch counts are small skewed integers, and four metrics tested at 0.05 show a false difference in about one comparison of five. (3) A fixed threshold (for example "more than 5 % is better"): it hides how noisy the machine is; here the measured noise decides, and in the evidence run two identical groups differed by 5 to 8 %. (4) Shipping the harness in the image or as a `ujust` recipe: it is a tool for the people who change TGOS, it needs a checkout and MangoHud, and an image change would have to ride a release. (5) A hand-written measurement in each record, without a tool: nobody can check it, and the same mistakes (a warm cache in one group, a different scene, a different driver) would return.
 - **Consequences:** A tuning change can be refused for lack of a PHYSICAL record. Nothing that shipped before this is measured (KI-79). With 5 runs per group only large effects pass: the smallest p is 0.0079 against a threshold of 0.0125 for frame times. The hitch rule and the verdict thresholds are the project's own choices, written into every group, and can be changed by a later decision. Nothing was run on a PC with a graphics card.
-- **Amended 2026-12-15 (E-128):** the first PC run had no monitor connected and was still labelled PHYSICAL by the harness. Rule 4 of [docs/game-performance-measurement.md](game-performance-measurement.md) now also asks, for a claim that players benefit, for a run with a monitor connected and the game's own presentation mode; that rule is the home of the requirement.
+- **Amended 2026-12-15 (E-128):** the first PC run had no monitor connected and was still labeled PHYSICAL by the harness. Rule 4 of [docs/game-performance-measurement.md](game-performance-measurement.md) now also asks, for a claim that players benefit, for a run with a monitor connected and the game's own presentation mode; that rule is the home of the requirement.
 - **Evidence:** [docs/game-performance-measurement.md](game-performance-measurement.md), `bench/tests/test_gameperf.py`, [record](../evidence/fixes/gameperf-harness/README.md), [first PC run](../evidence/perf/2026-12-15-aa-vkcube/README.md).
 
 ### D-090
@@ -2624,7 +2662,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Status:** working default, recommended by the work on everyday annoyances. **It is still to be confirmed** and can be overruled; nothing is lost by waiting, because it changes no file of the image. It is listed in [roadmap.md](roadmap.md#what-has-to-be-done-by-hand).
 - **Decided:** recommended and set as the working default on 2026-12-15 (the work on everyday annoyances; [E-115](../DEVELOPMENT.md)).
 - **Context:** Bazzite's page of common gaming issues tells people whose old Source engine games (it names Left 4 Dead 2) have no sound or miss custom maps on community servers to build an SELinux module from the audit log
-  (`ausearch -c 'hl2_linux' --raw | audit2allow -M my-hl2linux`, then `semodule -X 300 -i`); as a summarising tool reported the page, it warns that this is for advanced users and can break other components. One post says the denial is `execheap`; that MP3 decoding is the cause was not shown. A Copr project `kylegospo/hl2linux-selinux` (2023) packaged such a module for `hl2_linux`; its page was refused and its source was not read.
+  (`ausearch -c 'hl2_linux' --raw | audit2allow -M my-hl2linux`, then `semodule -X 300 -i`); as a summarizing tool reported the page, it warns that this is for advanced users and can break other components. One post says the denial is `execheap`; that MP3 decoding is the cause was not shown. A Copr project `kylegospo/hl2linux-selinux` (2023) packaged such a module for `hl2_linux`; its page was refused and its source was not read.
   In Fedora's policy a program in the person's own (unconfined) domain gets `execheap` only under the boolean `selinuxuser_execheap`. SELinux names domains, not programs, and the game runs in that domain, so a module built from its denial is
   probably the same permission as the boolean gives, for every program in the person's own domain (an inference, not seen on a PC; the policy read is Fedora's `rawhide`, not the base's 45.28). The recipe picks denials by the name of the process, which a process can change (general knowledge of `prctl(2)` and `ausearch(8)`, not tried here). The base already installs one module of its own
   (`ublue-os-selinux-workarounds`: `allow kernel_t self:process execmem;`, for a Linux 7.0 composefs problem); it does not cover this. openSUSE met a similar problem for Proton and Wine (another boolean, `selinuxuser_execmod`), rejected turning it on for everybody and enables it when the RPM of Steam or Lutris is installed; TGOS's base ships the Steam RPM, so the same rule would mean always on here
@@ -2650,7 +2688,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   (the base installs `ds-inhibit`; what it does outside Steam was not read). `__GL_SHADER_DISK_CACHE_SKIP_CLEANUP` is not set, because it lets NVIDIA's shader cache grow without a limit, and a commenter on Steam's issue tracker (kisak-valve; the page does not state a role) says that Steam sets it for the games it starts (not checked on a PC).
 - **Decision:** (1) The three defaults stay defaults; each has a one-file way back (a file of the same name in `/etc/NetworkManager/conf.d` with `wifi.powersave = 3`; a file of the same name there with `hostname-mode=default`, or `hostnamectl set-hostname`; a file of the same name in `/etc/systemd/coredump.conf.d`).
   If one has to go, it is the core limit: the least evidence, and the only cost that is a loss of information. (2) The stand-in stays as built and does not hold a power profile until a measurement (D-054) shows on a PC that a profile changes frame times.
-  (3) No udev rule for the DualSense touchpad until `ds-inhibit` is read and checked on a PC (KI-77 c). *Read on 2026-12-16 (E-119):* it switches off the touchpad's kernel input device only while Steam holds the controller, then for every program that reads it through the kernel, and never with Steam closed. The rule stays out: it would take the touchpad from people who use it as a pointer, and the reports the research found since 2025 are about other cases (Steam's gamescope session, Bluetooth polling) or were closed without an answer; it is still not checked with a controller. (4) NVIDIA's cleanup variable stays unset. Whether it matters is for `bench/gameperf.py compare --vary env:__GL_SHADER_DISK_CACHE_SKIP_CLEANUP` on an NVIDIA PC, with a cache that reaches its size limit (not `stalls`, which compares a cold cache with a warm one; that NVIDIA's driver honours the cold-cache variables was not tried, KI-79 b). **[UNTESTED]**
+  (3) No udev rule for the DualSense touchpad until `ds-inhibit` is read and checked on a PC (KI-77 c). *Read on 2026-12-16 (E-119):* it switches off the touchpad's kernel input device only while Steam holds the controller, then for every program that reads it through the kernel, and never with Steam closed. The rule stays out: it would take the touchpad from people who use it as a pointer, and the reports the research found since 2025 are about other cases (Steam's gamescope session, Bluetooth polling) or were closed without an answer; it is still not checked with a controller. (4) NVIDIA's cleanup variable stays unset. Whether it matters is for `bench/gameperf.py compare --vary env:__GL_SHADER_DISK_CACHE_SKIP_CLEANUP` on an NVIDIA PC, with a cache that reaches its size limit (not `stalls`, which compares a cold cache with a warm one; that NVIDIA's driver honors the cold-cache variables was not tried, KI-79 b). **[UNTESTED]**
 - **Rejected alternatives and why:** (1) Moving the three defaults to opt-in files in the person's home (D-050's other branch): the helper writes only below the person's own settings folder, and these three are system settings (NetworkManager, systemd) that a user file does not reach;
   an opt-in recipe that writes `/etc` was refused in D-050. (2) Dropping the stand-in: the pasted line would then probably stop the game, as a missing `gamemoderun` does on Bazzite (Bazzite's page; by analogy, and how many people paste the line is not known, KI-78 a); the cost of keeping it is one short script. (3) A stand-in that holds the profile through tuned-ppd: it changes TuneD's profile
   and nobody has shown that a profile makes a game faster. (4) A libinput-ignore rule and the cleanup variable for everybody: each would be permanent for people it may harm, for a gap that was not shown.
@@ -2943,7 +2981,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   trigger as it is, and greenboot then does what it did before. D-086's lock and D-061's removal stay as they are.
 - **Rejected alternatives and why:** (1) Clear the trigger at the shutdown, right after the lock or the removal: nothing orders
   greenboot's trigger unit after the updater, so the trigger may be written after the clear, and /boot would have to be written at a
-  shutdown; it would not cover bootc's `--download-only` or a failed finalization either. (2) Undo greenboot's way back afterwards, in
+  shutdown; it would not cover bootc's `--download-only` or a failed finalization either. (2) Undo greenboot's way back afterward, in
   `record` (the lab run's analysis): greenboot would still log a GRUB fallback and act first, and TGOS would have to tell its own
   shutdown from a real fallback by a note. (3) Wait for a greenboot with `UnfinalizedUpdate`: it is not released, and the image accepts
   only 0.16.4 to 0.16.7. (4) Drop D-086's lock: a listed version would then start once more after such a shutdown. (5) Clear the trigger
@@ -3002,7 +3040,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   - XDG autostart does not run in the gamescope (Steam) session, so a player who only uses that session is not told.
   - Without a note (greenboot not run, a failed health check, or `record` stopped by an error) the notice process sleeps
     between reads for 600 s at each login and shows nothing.
-  - A user switches it off as D-062's notice: in the desktop's autostart settings, or with a file
+  - A user switches it off with a file (corrected on 2026-12-24, [D-491](#d-491): the desktop's autostart settings don't list it)
     `~/.config/autostart/org.tgos.UpdateNotice.desktop` that says `Hidden=true`.
   - UNIT only. KDE Plasma's notification service and a real way back of greenboot with the note are **[UNTESTED]**.
 - **Evidence:** E-222; `image/files/usr/libexec/tgos/tgos-failed-updates`, `src/tgos/dashboard/notice.py`,
@@ -3093,7 +3131,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      either way (below), and the plain rule is easier to test.
 - **Consequences:**
   - A version that works but whose first four starts all end before greenboot's check passes (switched off at the login screen four
-    times, power cuts) is left and skipped like a failed one until the next version. Every pass through GRUB counts, also the
+    times, power losses) is left and skipped like a failed one until the next version. Every pass through GRUB counts, also the
     "UEFI Firmware Settings" entry and TGOS's key entry; Windows starts through the firmware and does not.
   - An update of kernel parameters only has the running version's id: when its count ends greenboot sees its own deployment, the
     old entry's check passes and clears the count, and the next start is the hanging entry again, without a count. Not worse than
@@ -3210,7 +3248,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   result as this PC's. A pointer to `ujust tgos-status` costs one line. (2) Folding a statement into the game's advice or status (for
   example "needs Windows" because a publisher requires a TPM there): a statement opens or closes no Linux path ([D-095](#d-095)); advice
   stays the status's. (3) One green or red mark per game for "the publisher's requirement is met": no publisher checks a TGOS PC, so a
-  mark would claim the publisher's verdict. The row shows TGOS's own checks, labelled as such. (4) Counting MB-1 and MB-2 alone as
+  mark would claim the publisher's verdict. The row shows TGOS's own checks, labeled as such. (4) Counting MB-1 and MB-2 alone as
   attestation: they are this PC's own checks of its event log; nobody outside the PC has seen them until a verifier checks the boot.
 - **Consequences:** The statements change no advice, status or verdict (tested for every real entry). The texts avoid "playable",
   "supported", "works on" and "compatible" (tested). The mapping of signals to checks (`TRUST_CHECKS` in `src/tgos/dashboard/model.py`)
@@ -3273,10 +3311,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 **The repository is under the Apache License 2.0, copyright "The TGOS Authors"; other people's files keep their own terms**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-15, after a comparison of the options (an engineering reading of the licence texts, not
+- **Decided:** 2026-12-15, after a comparison of the options (an engineering reading of the license texts, not
   legal advice).
-- **Context:** The repository has been public since 2026-12-10 without a licence, so nobody could reuse its code, and the vendor
-  briefs waited for one ([D-049](#d-049), KI-16). The comparison weighed four licences against what TGOS is: a derivative of Bazzite
+- **Context:** The repository has been public since 2026-12-10 without a license, so nobody could reuse its code, and the vendor
+  briefs waited for one ([D-049](#d-049), KI-16). The comparison weighed four licenses against what TGOS is: a derivative of Bazzite
   and Universal Blue, whose own repositories are under Apache-2.0, with an attestation agent and a verifier that an anti-cheat
   vendor might want to read, test or reuse in its own service.
 - **Decision:** `LICENSE` holds the Apache License 2.0, word for word as the Apache Software Foundation publishes it (the same text
@@ -3285,19 +3323,19 @@ Open decisions that only the maintainer can take are not recorded here until the
   files that are other people's and keep their own terms: `data/tpm-roots/` (Microsoft's and AMD's certificates),
   `data/wellknown-keys/`, `tests/fixtures/secureboot-certs/`, `tests/fixtures/secureboot-dbx/` (BSD-2-Clause-Patent; the
   generated `src/tgos/status/dbxlist.py` comes from it), `tests/fixtures/shim/`, `evidence/fetched/`, and the kernel patches in
-  `docs/upstream/patches/` with the kernel test change of [D-097](#d-097) (GPL-2.0-only, the kernel's licence, as every patch
+  `docs/upstream/patches/` with the kernel test change of [D-097](#d-097) (GPL-2.0-only, the kernel's license, as every patch
   sent to the kernel must be).
 - **Rejected alternatives and why:** (1) MPL-2.0: it keeps changes to TGOS's own files open, but a file-level copyleft is a new
   question for every vendor's lawyers, and TGOS asks vendors to read and reuse its verifier. (2) MIT: short, but without the explicit
-  patent licence that Apache-2.0 gives, which matters for attestation code. (3) GPL-3.0: a vendor could not put TGOS's agent or
-  verifier code into a closed client or service, and many companies' rules forbid it outright. (4) No licence, only public: nobody
+  patent license that Apache-2.0 gives, which matters for attestation code. (3) GPL-3.0: a vendor could not put TGOS's agent or
+  verifier code into a closed client or service, and many companies' rules forbid it outright. (4) No license, only public: nobody
   may reuse the code, which defeats the outreach.
-- **Consequences:** The vendor briefs and the submission say "Apache-2.0". Files have no SPDX headers yet; the licence covers the
-  repository through `LICENSE`. A BPF or kernel file, if TGOS ever ships one, needs a GPL-compatible licence of its own (R6-15).
+- **Consequences:** The vendor briefs and the submission say "Apache-2.0". Files have no SPDX headers yet; the license covers the
+  repository through `LICENSE`. A BPF or kernel file, if TGOS ever ships one, needs a GPL-compatible license of its own (R6-15).
   Not settled by this decision: the names and logos of Fedora and Bazzite in the image (KI-16 stays open for them); what the
   published images owe as source for the GPL software in them; whether text and code written with AI assistants carry copyright
   at all (the US Copyright Office's report of 2025-01-29 says purely AI-generated material does not), which affects how much of the
-  repository the licence can grant, not whether it may be used.
+  repository the license can grant, not whether it may be used.
 - **Evidence:** [LICENSE](../LICENSE), [NOTICE](../NOTICE); the record of the choice of 2026-12-15 is outside the repository.
 
 ### D-100
@@ -3444,7 +3482,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      release's own statement.
 - **Consequences:**
   - A boot that drops `tgos.mode=protected` is judged like any distribution: an exchanged initrd then still gives `met`
-    (R10 stays open for that case, review RB-1). *Closed by [D-330](#d-330) (E-640): such a boot is not `met` any more.* K-10 also does not read `ostree=`: any image built on a listed base
+    (R10 stays open for that case, review RB-1). *Closed by [D-330](#d-330) (E-640): such a boot is not `met` anymore.* K-10 also does not read `ostree=`: any image built on a listed base
     boots the same files and passes K-10 (the deployment is not pinned; R10).
   - A PC with an initramfs built on it fails in Protected Gaming Mode: `rpm-ostree initramfs --enable`,
     `rpm-ostree initramfs-etc --track`, and a TPM disk unlock set up with `ujust setup-luks-tpm-unlock` (KI-135). This
@@ -3602,7 +3640,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Rejected alternatives and why:**
   1. Leave it, a message only (KI-06 so far): the installer's pages worked on a Radeon RX 9070 XT on the firmware's simple screen
      (E-062, 0.1.7), but at the firmware's resolution, with the error message, and nobody has tried other cards.
-  2. Add the firmware afterwards: unpack install.img, add the files from Fedora's RPMs, pack it again, and put a second archive
+  2. Add the firmware afterward: unpack install.img, add the files from Fedora's RPMs, pack it again, and put a second archive
      behind the initrd, in `lab/iso-interactive-finish.sh`. It works without image-builder's switch, but it is TGOS's own surgery on
      a 1 GB squashfs and on the initrd that the boot loader loads, with its own download, signature check and compression, where
      the switch lets image-builder, dracut and the existing RPM signature check do it the usual way.
@@ -3701,7 +3739,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     nothing (review B2: the first image checks of PR 167 failed at `dnf install fsverity-utils` without network).
     Requiring it on files without it stopped the start at `/sbin/init` (E-231 A). Until then the word says `composefs`
     and K-11 shows the deployment as not pinned.
-  - *Changed for 0.9 ([D-320](#d-320)):* the setting is `no`, nothing but this program switches fs-verity on, and `post-copy` is not run any more. What follows is how 0.1.9 and 0.1.10 do it.
+  - *Changed for 0.9 ([D-320](#d-320)):* the setting is `no`, nothing but this program switches fs-verity on, and `post-copy` is not run anymore. What follows is how 0.1.9 and 0.1.10 do it.
   - `tgos-verity-migrate.service` switches fs-verity on where it is missing. Its timer starts it two minutes into every
     start, after greenboot's check, `tuned` and `boot-complete.target` (E-263). It runs `ostree config set
     ex-integrity.fsverity maybe`, then switches fs-verity on for each object itself, without ostree's sysroot lock, and then
@@ -3725,7 +3763,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     A PC that is always shut down within 2 minutes of starting never migrates, and its protected starts stay unpinned; a
     shutdown during the walk or post-copy stops them, and the next start goes on from what the filesystem had written. On the old build
     (post-copy only, E-231 step 10, VIRTUAL, one run each) a clean reboot 10 s into the migration stopped the unit in 5 ms;
-    a hard reset 35 s in kept none of its work (no object had fs-verity afterwards), and in both cases the next start came
+    a hard reset 35 s in kept none of its work (no object had fs-verity afterward), and in both cases the next start came
     up unpinned and migrated again.
     Nothing runs at a start whose greenboot check failed: greenboot rolls back or restarts inside its check (greenboot
     0.16.7), and a failed check that leaves the PC running waits for the PC's owner (review RE263-3). If post-copy ends without giving
@@ -3929,7 +3967,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - **Status:** accepted. UNIT: throw-away keys through the real chain walk (`tests/test_tpm_revocation.py`). The stored list
   was made from the makers' CRLs fetched on 2026-12-16 (E-237). No real EK certificate under a revoked CA was seen.
-- **Context:** until now the verifier checked no revocation. The stated defence against a CA whose key leaked was to take
+- **Context:** until now the verifier checked no revocation. The stated defense against a CA whose key leaked was to take
   that CA out of `data/tpm-roots` (D-043, D-044, threat model 4.2). That does not stop a TPM that sends a copy of the CA
   in its own chain: the anchor above it still issues it, and the path is accepted. The makers publish CRLs at the
   addresses their certificates name. 122 could be fetched (95 distinct and readable with every `cryptography` release). Their 182 entries revoke 3 stored
@@ -4083,7 +4121,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      rpm-ostree path, and the installer reads kargs.d.
   3. K-6 counts, on a protected line, every `systemd.import_credentials` word in any spelling (`-` or `_`, the `rd.` form)
      whose value is not one of systemd's false values: a bare word, `yes`, an empty value and a value systemd cannot read all
-     leave the import on. Which of several words systemd takes is not modelled (fail closed).
+     leave the import on. Which of several words systemd takes is not modeled (fail closed).
   4. K-6 does not count the word's absence yet. It will once the lab case E-242 has shown that a protected boot with the word
      ignores an SMBIOS credential, and a release with the word has been out for one release cycle (0.1.10 at the earliest),
      so that an updated PC does not fail K-6 for a word its update has not added yet.
@@ -4159,7 +4197,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   endorsement-hierarchy clear) the new L-1 key is not certified, as before.
 - **Evidence:** E-246, [tests/test_tpm_identity.py](../tests/test_tpm_identity.py),
   [record](../evidence/fixes/tpm-identity/README.md). The template values come from the TCG EK Credential Profile for TPM
-  Family 2.0, version 2.6 (the PDF named Revision 23, 16 July 2024, SHA-256 `2d184f9d858f0ab6df54a092883b9db9b01bea2fe7e310f26b542b0fb4eb54fe`), Table 2 (L-1) and
+  Family 2.0, version 2.6 (the PDF named Revision 23, July 16, 2024, SHA-256 `2d184f9d858f0ab6df54a092883b9db9b01bea2fe7e310f26b542b0fb4eb54fe`), Table 2 (L-1) and
   Table 4 (H-1).
 
 ### D-124
@@ -4352,7 +4390,6 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Evidence:** E-256, [tests/test_examined_kernels.py](../tests/test_examined_kernels.py),
   [record](../evidence/fixes/examined-kernels/README.md).
 
-
 ### D-128
 
 **A relying party can require the verdict and single checks when it checks a result (2026-12-16)**
@@ -4451,7 +4488,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Consequences:**
   - Every start of a TGOS version on a PC whose greenboot check passes is counted. The cost of D-112 now applies to every version: four
     starts in a row that end before the check passes put the PC on the previous version. Examples are the power button pressed at the
-    login screen four times, power cuts, or the firmware-settings entry. Every pass through GRUB counts, also a start of another
+    login screen four times, power losses, or the firmware-settings entry. Every pass through GRUB counts, also a start of another
     system from GRUB's menu. Windows started from the firmware's own boot menu, or with the program `boot-windows` (UEFI BootNext), does not
     pass through GRUB and is not counted (**[UNTESTED]**: `boot-windows` itself is untested on TGOS,
     [install-and-recovery.md](install-and-recovery.md)). The person is told at the login.
@@ -4541,7 +4578,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   2. Only the drop-in in `/run`, read by the real root's PID 1. A drop-in of the same name in `/etc` masks it, and a later
      one gives the capability back.
   3. The drop in the initrd's own `system.conf`. General and protected starts share one initramfs, and General keeps
-     stock behaviour ([D-009](#d-009)).
+     stock behavior ([D-009](#d-009)).
   4. PM-2 on a measured basis now. K-11 is shown and not counted ([D-121](#d-121)), and no published initrd passes it.
      PM-2 stays as it is until K-11 counts.
 - **Consequences:**
@@ -4590,7 +4627,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   failed check, the previous version after the count. Not on a PC.
 - **Context:** GRUB counts every start, and after four counted starts that do not pass greenboot's check it starts the
   previous version ([D-135](#d-135)). A count goes on only when the PC starts again. A start that ends in a kernel panic
-  stays on the panic: the kernel's default `kernel.panic` is 0, which means "wait for ever", and neither the base nor
+  stays on the panic: the kernel's default `kernel.panic` is 0, which means "wait forever", and neither the base nor
   TGOS sets another value (E-265, read from the published 0.1.8 image). The release review of PR 178 found such a
   case. The system's init opens, but an object behind one of its libraries is missing (Linux 7.3.6's overlayfs answers
   `ENOENT`, [KI-152](known-issues.md)). The new PID 1 then ends at once, and the kernel panics ("Attempted to kill init!").
@@ -4908,14 +4945,14 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 ### D-145
 
-**On mains power the PC's analog sound chip stays awake, through a script that Bazzite's own TuneD profiles include (2026-12-22)**
+**On AC power the PC's analog sound chip stays awake, through a script that Bazzite's own TuneD profiles include (2026-12-22)**
 
 - **Status:** accepted. UNIT, and the base's own TuneD and tuned-ppd ran with the files on a made-up `/sys` in a cloud container (E-290). Not run on a PC: **[UNTESTED]**.
 - **Context:** the kernel powers an HD-audio chip down after 1 second without sound (the base's kernel configuration), TuneD's `balanced` profile sets 10 seconds, and the kernel's documentation says that a click or pop may be heard at each change.
   People report it for TuneD's profiles behind "Balanced" and "Power Saver" ([linux-annoyances.md, item 18](linux-annoyances.md#18-a-pop-when-sound-starts-after-a-pause)). TuneD writes its value whenever a profile starts, so a setting made once at the
   start of the PC does not last.
 - **Decision:** the build adds `tgos-sound-awake` to the `include` of Bazzite's `balanced-bazzite` and `throughput-performance-bazzite`, the profiles behind "Balanced" and "Performance" (`image/build/sound-profiles.py`). Its script does nothing on
-  battery (`systemd-ac-power`). On mains power it writes `on` to `power/control` of every chip `hdaudioC*` that has a `snd_hda_codec_*` driver, is no HDMI chip and is on `auto`. It notes these chips and puts only them back when the profile ends.
+  battery (`systemd-ac-power`). On AC power it writes `on` to `power/control` of every chip `hdaudioC*` that has a `snd_hda_codec_*` driver, is no HDMI chip and is on `auto`. It notes these chips and puts only them back when the profile ends.
   The build stops if the base maps the two settings to other profiles or builds these two another way.
 - **Rejected alternatives:**
   1. TGOS's own profiles `tgos-balanced` and `tgos-performance`, chosen in `/etc/tuned/ppd.conf`. This was the first version. TuneD saves the running profile's name in `/etc/tuned/active_profile`, and a PC takes that file along to another image. On
@@ -4925,10 +4962,10 @@ Open decisions that only the maintainer can take are not recorded here until the
   3. A `modprobe.d` file or `snd_hda_intel.power_save=0` on the kernel's command line. TuneD overwrites the parameter when its profile starts, and the parameter has the fault of alternative 2.
   4. `/etc/tuned/post_loaded_profile`, TuneD's own way to add a profile on top of every other. It would also act in "Power Saver", and it is one file of the PC's in `/etc`, which an owner may use for something else.
   5. A udev rule that writes `on` when the chip appears. It does not know about batteries, and it would never give the chip back in "Power Saver".
-  6. An opt-in tweak, as [D-050](#d-050) made for WirePlumber's sleep (`sound-idle`). That tweak keeps every sound device busy. This change touches the analog chips only and only on mains power, and a person who hears the pops does not know
+  6. An opt-in tweak, as [D-050](#d-050) made for WirePlumber's sleep (`sound-idle`). That tweak keeps every sound device busy. This change touches the analog chips only and only on AC power, and a person who hears the pops does not know
      the cause.
 - **Consequences:**
-  - The chip draws power on mains power all the time. How much was not measured. It is not a change to make games faster, so [D-054](#d-054)'s rule does not ask for a measurement, and no gain in speed is claimed.
+  - The chip draws power on AC power all the time. How much was not measured. It is not a change to make games faster, so [D-054](#d-054)'s rule does not ask for a measurement, and no gain in speed is claimed.
   - The gaps are in [KI-170](known-issues.md): "Power Saver", other kinds of sound chips, "Performance" on a PC that is unplugged or plugged in later, a chip that appears late.
   - Nothing in `/etc` changes. A `ppd.conf` or a TuneD profile that somebody made keeps working; the fix is there whenever one of the two profiles runs, also when it was chosen with `tuned-adm`.
   - TGOS never gives TuneD a profile name of its own that the desktop could choose ([tests/test_everyday_sound.py](../tests/test_everyday_sound.py) checks it).
@@ -5226,7 +5263,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      whose owner touched it, and every new base has to be compared.
 - **Consequences:**
   - `ujust grub-timeout` now finds a file and asks once, "Existing GRUB File ... Continue", before it goes on. It puts the
-    file back afterwards.
+    file back afterward.
   - A person's own `/etc/default/grub` is kept at updates and wins. With `gfxterm` in it, or without a word about the terminal, a
     menu written from it fails K-10 as D-124 says; it needs the line `GRUB_TERMINAL_OUTPUT="console"`.
   - A menu written before the update keeps `gfxterm` until `ujust regenerate-grub` runs again.
@@ -5360,7 +5397,7 @@ patched packages (2026-12-22).**
 - **Rejected alternatives and why:**
   1. No tolerance. Clocks of healthy PCs differ by seconds, and a PC without a network by minutes. A result would be refused for that.
   2. Counting the lifetime from `received_at`. It is unsigned: whoever can write the saved file could make an old result look new.
-  3. Asking the verifier for the time on every look. `tgos status` works without a network, and shall.
+  3. Asking the verifier for the time on every look. `tgos status` works without a network, and must.
 - **Consequences:**
   - A result can stay current for up to five minutes longer on a PC whose clock is that much behind.
   - A relying party with a clock more than five minutes behind the verifier's refuses every result, and `tgos verify-result` says why.
@@ -5374,12 +5411,13 @@ patched packages (2026-12-22).**
 **The count of starts is settled at every start, begins right after greenboot's check, and never ends in a version that never worked (2026-12-22)**
 
 - **Status:** accepted. UNIT (E-352, [record](../evidence/edge-cases-1.0/README.md)): a simulation of a PC's starts around the real
-  program, in every order of power cuts. GRUB's part of the simulation was compared with the real GRUB (VIRTUAL). A whole VM run, once (VIRTUAL, `c49ddf4`,
+  program, in every order of power losses. GRUB's part of the simulation was compared with the real GRUB (VIRTUAL). A whole VM run, once (VIRTUAL, `c49ddf4`,
   [records](../evidence/fixes/count-next-starts/vm-d176/README.md)): the count was armed in the first start right after greenboot's check,
   greenboot's way back followed a failed count, and a single failing version came to rest at `boot_counter=-2`. Not run: both
-  entries with D-176's code (E-273's step 4b). Not shown: a PC, power cuts (every restart was clean), a count with `tgos_left`,
-  `rest` not written in the failed start (as after a power cut), the count's PCR 8 events, what a version at rest shows on the desktop. It amends [D-112](#d-112) and [D-135](#d-135).
-- **Changed by** E-760: `tgos mode` makes a damaged memory of the boot menu whole too, so that the switch works at once.
+  entries with D-176's code (E-273's step 4b). Not shown: a PC, power losses (every restart was clean), a count with `tgos_left`,
+  `rest` not written in the failed start (as after a power loss), the count's PCR 8 events, what a version at rest shows on the desktop. It amends [D-112](#d-112) and [D-135](#d-135).
+- **Changed by** E-760: `tgos mode` makes a damaged memory of the boot menu whole too, so that the switch works at once. **Changed by** [D-430](#d-430) (item 7): a start of the third line of the boot menu leaves the count as it was,
+  and the first line's starts are counted when the second one is picked beside an update that never got into the menu.
 - **Decided:** 2026-12-22 (E-352), from the list of edge cases ([release-criteria-0.9.md](release-criteria-0.9.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
   the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
@@ -5387,27 +5425,27 @@ patched packages (2026-12-22).**
   more after the review of that change (E-357): a version that used up a whole count gets no further turn, a first entry that nothing speaks
   against gets one, an update that nothing can name is counted without a name, and a choice by hand does not end another version's count.
 - **Context:** the way back after a failed version has three parts that do not know of each other. GRUB counts starts and, at the end of
-  a count, starts the boot menu's **second** entry, at every start until a check passes. greenboot turns the menu round and clears its
+  a count, starts the boot menu's **second** entry, at every start until a check passes. greenboot turns the menu around and clears its
   trigger, but not the count. TGOS starts the count. Each part writes several times, and the power can go between any two writes.
-  - After an update that did not start, a power cut in the very start that came back left the menu turned round and the count ended. From
+  - After an update that did not start, a power loss in the very start that came back left the menu turned around and the count ended. From
     then on GRUB started the second entry, now the broken version, at every start, for good (KI-207).
-  - The count began at a shutdown. A session that ended with a power cut or the reset button had none, and a file system damaged by
+  - The count began at a shutdown. A session that ended with a power loss or the reset button had none, and a file system damaged by
     just that is what stops the next start (KI-208).
   - With a single version on the PC, as after an installation, the second entry is "UEFI Firmware Settings". Four starts switched off early
     opened the firmware's settings at every start from then on (KI-209).
 - **Decision:**
   - **Settle.** `unfinalized`, which runs before greenboot's check, reads whose starts were counted (`tgos_counted`) and what runs now. If
     the way back is done, it clears the count with the trigger in one write. If it is still to be done, the count starts again, so
-    that a power cut brings the PC back to this point and not to the broken version. A version that was chosen in the boot menu stays a
+    that a power loss brings the PC back to this point and not to the broken version. A version that was chosen in the boot menu stays a
     choice for one start, as in D-135. When the counted version itself runs, as the second entry and at the end of its count, the first
     entry is counted: it may be the version that came back, but also one that never starts (the same image with another kernel parameter,
     or the older version after `ujust tgos-updates back`). An update that takes over a count gets all of its own starts. The first entry is
-    counted in the same way when a count has ended, the second entry runs and no note says why: the boot menu was turned round and the power
+    counted in the same way when a count has ended, the second entry runs and no note says why: the boot menu was turned around and the power
     went before the count was cleared. When the start in which a person chose the other version was the last one of a count, the version
     counted keeps one start.
   - **Count early.** `tgos-count-after-check.service` runs `arm-next` right after greenboot's check has passed, and after each wake-up from a
     hibernation, which passes GRUB and takes one off the count. The run at the shutdown stays, for a menu that changed in between, and
-    `ujust tgos-updates back` counts the older version right before it turns the menu round.
+    `ujust tgos-updates back` counts the older version right before it turns the menu around.
   - **Remember what was left.** `tgos_left` in GRUB's environment names the version that the PC left before it passed the check. No count is
     started whose end would be that version, and the count of a single version is not started at all. The note also says how it was left: because
     GRUB ended its count (`ended:`, and `told:` once the person has been told), or because greenboot went back from it after failed checks.
@@ -5415,7 +5453,7 @@ patched packages (2026-12-22).**
     there is nothing better to go to. An older version that worked here once and that greenboot went back from is the exception: it reached the check, may
     pass it again, and keeps its turn. One that used up a whole count may never start again, and gets none: before, GRUB
     started such a version at every start, for good, while the other one could be used. `rest` (`ExecStopPost=` of greenboot's check, and before the check of each later start) then sets
-    `boot_counter=-2`. GRUB goes on with the first entry and counts on downwards, whatever is cut off, and greenboot takes the number for an
+    `boot_counter=-2`. GRUB goes on with the first entry and counts on downward, whatever is cut off, and greenboot takes the number for an
     ended count and restarts no more (tried with the real GRUB and the real greenboot). The desktop of that version may well work. Without
     this, greenboot's own count ended in the second entry, on a PC with a single version the firmware's settings, at every start (KI-227). A check
     that passes removes the count. When a version that may be better is the other one again, the count is 0, and GRUB goes on to it.
@@ -5427,7 +5465,7 @@ patched packages (2026-12-22).**
     30 s. Each change of the environment is followed by `sync -f`.
   - A damaged GRUB environment is written anew, empty (KI-225).
 - **Rejected alternatives and why:**
-  1. Clearing the count when the other version starts. A power cut before greenboot has turned the menu round would then start the
+  1. Clearing the count when the other version starts. A power loss before greenboot has turned the menu around would then start the
      broken version again, uncounted.
   2. Changing GRUB's or greenboot's scripts. They belong to the base and change with it, and installed PCs keep their GRUB fragments.
   3. Counting in a file of TGOS's own. GRUB cannot read it, and only GRUB sees a start that ends in the kernel.
@@ -5436,18 +5474,18 @@ patched packages (2026-12-22).**
     version, whatever ended them.
   - When greenboot's own count ends without a count of TGOS's beside it (`arm-next` could not write, for example), nothing says that the first
     entry does not work. It then gets a second whole count: eight starts instead of four until the previous version is the default. The journal
-    of the start before could tell the two cases apart; it is not read, because it may be missing after a power cut, and the cost is bounded.
-  - Between greenboot's passing check and `arm-next` nothing is counted, for a moment. A power cut right there that also damages the
+    of the start before could tell the two cases apart; it is not read, because it may be missing after a power loss, and the cost is bounded.
+  - Between greenboot's passing check and `arm-next` nothing is counted, for a moment. A power loss right there that also damages the
     version is not seen. Apart from the limits below, the simulation finds no other gap.
   - Limits that stay: (a) an update that is loaded while a version runs that was chosen by hand and does not pass the check pushes the last working version off
     the PC. If that update is broken too, no working version is left; and a good one that a person passed over in the
     boot menu gets no start by itself when the version they chose fails the check: the PC rests in their choice. The same holds for a version
     that works but used up its count in four starts that were cut off, when the other one fails the check: it can be chosen in the boot menu,
-    and the next update is counted as usual. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
+    and the next update is counted as usual. (b) After `rpm-ostree cleanup -r` in a session and a power loss,
     four starts that end before `unfinalized` still end in the firmware's settings. (c) A PC that
     came to rest in one version stays there also when that version stops starting later, until the other one is chosen in the boot menu. (d) With 0.1.8 as the previous version,
     its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) After
-    `rpm-ostree kargs` with a parameter that keeps the PC from starting, greenboot sees one image and does not turn the menu round: each restart
+    `rpm-ostree kargs` with a parameter that keeps the PC from starting, greenboot sees one image and does not turn the menu around: each restart
     tries the new entry four times and then starts the old one, until the old entry is made the first one again (`ujust tgos-updates
     back` names the command; *later: `sudo /usr/libexec/tgos/tgos-failed-updates put-first`, [D-376](#d-376); [KI-417](known-issues.md)*). (f) When `arm` cannot write GRUB's environment at a shutdown at all, the update has no
     count. On a PC at rest it is then started at every start, also when it never works, until the other version is chosen in the boot menu.
@@ -5472,9 +5510,9 @@ patched packages (2026-12-22).**
      new spare.
   2. As long as an old key is neither lost nor stolen, it signs each later version too, next to the new main key. Any one valid signature is enough, so
      PCs with the old pair, the new one and the one between accept that version.
-  3. When the old key cannot sign any more, the release notes name the last version that it signed. A PC that is two changes behind gets
+  3. When the old key cannot sign anymore, the release notes name the last version that it signed. A PC that is two changes behind gets
      there by its number, and from there on by itself ([guide, section 6](install-and-recovery.md#6-updates)).
-  4. So the tag of a published version is never deleted, except for a version that must not run any more.
+  4. So the tag of a published version is never deleted, except for a version that must not run anymore.
 - **Rejected alternatives and why:**
   1. Shipping all former public keys. A stolen key would stay trusted for good.
   2. Keeping a list of revoked keys in `/var`, so that an older version that is started again does not trust them. Older versions do not read such
@@ -5527,7 +5565,7 @@ patched packages (2026-12-22).**
   there. Neither Anaconda nor bootupd, which copies them at the very end, looks whether they fit. With 3 MB free the ISO of 0.1.8 worked for nine minutes and
   then stopped with "failed to write boot loader configuration"; two of its files stayed on the full partition, Windows' files were as before.
   Later updates need more: bootupd 0.3.2 writes a second copy of the changed folder (`EFI/fedora`, 12 MB) beside the old one and then exchanges the two,
-  so that a power cut leaves one of them whole. Without room it leaves the half copy behind (E-368; `apply_diff` in its `filetree.rs`), at
+  so that a power loss leaves one of them whole. Without room it leaves the half copy behind (E-368; `apply_diff` in its `filetree.rs`), at
   every start again, and the partition is full for Windows' own updates too.
 - **Decision:**
   1. The installer ([shared-efi.ks](../image/installer/shared-efi.ks)) looks at the partition before the first file on it is touched. With less than 30 MB, counting files
@@ -5543,7 +5581,7 @@ patched packages (2026-12-22).**
   2. Leave out files, for example the 32-bit ones. The files are Fedora's signed set, and bootupd updates them as one.
   3. Make room by deleting what other systems left there. TGOS does not touch another system's boot files.
   4. 16 MB in the installer, enough for the installation alone (the ISO of 0.1.8 went through with 12 MB, because it replaces Windows' fallback loader).
-     Such a PC could never take a new boot loader, and one with a revoked boot loader does not start any more with Secure Boot.
+     Such a PC could never take a new boot loader, and one with a revoked boot loader does not start anymore with Secure Boot.
 - **Consequences:**
   - TGOS's two new partitions are in the empty space already when the installer stops, as when another Linux uses the same folder. The person
     deletes them before the next try, or gives TGOS a disk of its own.
@@ -5694,7 +5732,7 @@ patched packages (2026-12-22).**
      dashboard).
   2. A verifier is its URL: the scheme, the host (lower case, no final dot, an IP address in its short form, a name
      outside ASCII in IDNA), the port (the scheme's default when the URL names none) and the path (RFC 3986's
-     normalisation: escapes of unreserved characters decoded, other escapes in upper case, dot segments removed, no
+     normalization: escapes of unreserved characters decoded, other escapes in upper case, dot segments removed, no
      trailing slash). User info is not part of it. A URL with a query or a fragment, or with a port that is no number, is
      refused before the TPM is used.
   3. The AK of a verifier is loaded or made under a lock of its directory, so two runs at once make one AK.
@@ -5714,7 +5752,7 @@ patched packages (2026-12-22).**
      the verifier.
 - **Consequences:**
   - The AK Name in a PC's results changes once, at the first attestation with this version. A relying party that saved
-    a Name with `--expect-ak-name` must save the new one. Two spellings that normalise differently (an IPv4 address in a
+    a Name with `--expect-ak-name` must save the new one. Two spellings that normalize differently (an IPv4 address in a
     short form such as `127.1`) are two verifiers.
   - Two verifiers behind one URL, with two signing keys, share an AK.
   - The AK Name was one linker among several (review RA80-1, RA80-2). A signed result still carries the TPM's clock,
@@ -5722,7 +5760,7 @@ patched packages (2026-12-22).**
     PCR 0 to 9 in `boot.boot_seal`, the TPM's firmware version and the kernel's line; verifiers that compare what they
     were sent also have the EK certificate, the PCR values and digests, the MOK lists and the IMA list. Results are not
     unlinkable, and the documents must not say so.
-    *Later (E-382, [D-184](#d-184)):* results carry no clock, counter, digest over PCR 0 to 9 or EK subject any more;
+    *Later (E-382, [D-184](#d-184)):* results carry no clock, counter, digest over PCR 0 to 9 or EK subject anymore;
     D-184 lists what they still show.
   - `TGOS-PRIV-1` stays partly built: no consent step, and those linkers.
 - **Evidence:** E-380, [record](../evidence/privacy/e380/README.md), `tests/test_ak_per_verifier.py`; review RA80-1 to
@@ -5780,7 +5818,7 @@ patched packages (2026-12-22).**
 
 **The TPM certifies the attestation key with keys that only this session's verifier and this TPM know (2026-12-23)**
 
-- **Status:** accepted and built for 0.9 (E-710, UNIT with a software TPM). Not run on a physical TPM **[UNTESTED]**.
+- **Status:** accepted and built for 0.9 (E-710, UNIT with a software TPM). The TPM of the development PC has given the proof too (E-848, PHYSICAL).
 - **Context:** the verifier has to know that the key which signs a quote (the AK) is inside the TPM whose maker's certificate it has checked. Until now one step said so: the TPM releases a secret only for a key that it holds
   (`TPM2_ActivateCredential`). CVE-2026-6726, public since 2026-08-11, breaks that step on many TPMs without their maker's newest firmware: an administrator of the PC can make the TPM release the secret for a key of which it has only the
   public half (KI-405). The private half is then a file, and signs a quote about any start that its owner likes.
@@ -5805,7 +5843,7 @@ patched packages (2026-12-22).**
      ([D-367](#d-367)).
   4. *Drop the credential and use only the new proof.* One round trip and one change of the protocol more, for no gain that we know of.
   5. *The credential under the TCG's new label "IDENTITY2".* The TCG's advisory offers it, but only a repaired TPM opens such a credential. It would shut out every PC whose maker has no update yet.
-- **Consequences:** an attestation is about half a second longer with a software TPM (0.6 s instead of 0.1 s between challenge and answer). On a chip it adds three RSA decryptions and about 120 short commands (27 runs of tpm2-tools; counted with swtpm), and how long that takes is not measured. `tgos session` ([D-350](#d-350)) does all of it again for each question during a game: 0.8 s instead of 0.2 s with a software TPM. Once would be enough for one attestation key, if a verifier remembered it; that waits for a measurement on a real chip (roadmap, task 15). An operator who made results with a verifier before 0.9
+- **Consequences:** an attestation is about half a second longer with a software TPM (0.6 s instead of 0.1 s between challenge and answer). On a chip it adds three RSA decryptions and about 120 short commands (27 runs of tpm2-tools; counted with swtpm). On the development PC the whole answer took 2.26 and 2.22 s (E-848, PHYSICAL). `tgos session` ([D-350](#d-350)) does all of it again for each question during a game: 0.8 s instead of 0.2 s with a software TPM. Once would be enough for one attestation key, if a verifier remembered it; whether 2.2 s of work disturb a game is not measured (roadmap, task 15). An operator who made results with a verifier before 0.9
   does not know whether the AK in them was in the TPM. The TCG recommends new attestation keys after a repair. TGOS needs no step for that: nobody certifies its AK for later, and every session proves it anew. Whoever saved an `ak_name` or a pseudonym from an
   older result to compare with should take it again from a result with `"proof": "certified"`.
 - **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md); [attestation-protocol.md §7](attestation-protocol.md#7-cryptographic-bindings-the-core-of-the-protocol); [INV-09](security-invariants.md#inv-09).
@@ -5824,7 +5862,7 @@ patched packages (2026-12-22).**
 - **Rejected alternatives and why:**
   1. *An endorsement key on an elliptic curve*, which the flaw does not touch. It is the better remedy, and the TCG names it first. But a TPM that may use either key has two names, which [D-123](#d-123) ended on purpose, and the verifier cannot tell from the certificates that both are one TPM.
      A change to that key for every PC would give each a new pseudonym, and a PC whose TPM has no certificate for it could not take part. It stays open for a version after 0.9 (roadmap).
-  2. *10 s.* A slow chip with a long start-up log on a slow line could miss it. No physical TPM's time with the key proof is known yet; when it is, the limit can go down.
+  2. *10 s.* A slow chip with a long start-up log on a slow line could miss it. When this was decided, no physical TPM's time with the key proof was known. Since 2026-12-25 one is: 2.26 and 2.22 s on the development PC (E-848, PHYSICAL). The limit stays at 30 s for 0.9, because one chip does not say what a slow one needs.
   3. *More keys.* Each costs an honest slow chip time as well. The option to change is `KEYS` in `src/tgos/tpm/keyproof.py`.
 - **Consequences:** a PC that is stopped in the middle of an attestation (asleep, or a very slow line) gets a refusal that says why, and has to try again. The lab's case P-04 hands evidence in 5 s after the limit and needs the refusal that names it; before, it waited for the end of the session. It has not run since.
 - **Evidence:** E-710, [record](../evidence/tpm-reference-code/README.md); [INV-07](security-invariants.md#inv-07).
@@ -5997,7 +6035,7 @@ patched packages (2026-12-22).**
   3. A week on the development PC. Tests that a person would have to run are left out ([Left out](release-criteria-1.0.md)).
 - **Consequences:**
   - The states of the VM are artifacts of a public workflow run for a day, the disk as installed for ten. They hold the published developer build and keys made for this one VM.
-  - Each move is a pause of about ten minutes that the VM's clock does not see. The lab sets the time of day afterwards, so a fault that comes from a wrong clock would be the lab's.
+  - Each move is a pause of about ten minutes that the VM's clock does not see. The lab sets the time of day afterward, so a fault that comes from a wrong clock would be the lab's.
   - It stays VIRTUAL. Nothing is said about a graphics card, a real TPM or heat over seven days.
 - **Evidence:** E-425.
 
@@ -6060,7 +6098,7 @@ patched packages (2026-12-22).**
 - **Evidence:** the counts are those of E-364, E-421, E-424 and the records of KI-284.
 
 ### D-200
-**Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher
+**Games of every launcher are recognized by the store's id, then by their whole name; a Wine prefix is read when a launcher
 names it (2026-12-22).**
 - **Status:** accepted; 0.1.9. It extends [D-046](#d-046), whose rules for Heroic, legendary and the Windows pre-check stay.
 - **Situation:** `tgos games` did not see Fortnite in the launcher that Epic names for Linux, nor any game from Lutris, GOG,
@@ -6069,9 +6107,9 @@ names it (2026-12-22).**
 - **Decision:**
   1. Order of recognition: the store's id (`launcher_ids`: `epic`, `epic_namespace`, `gog`, `riot`, `ubisoft`; Steam's app id),
      then the whole name. Case, accents, spaces, punctuation and ™ do not count; every other letter, digit and word does, so
-     "Rust Staging" and "skate 3" are not on the list. A game found by its name says "recognised by its name".
+     "Rust Staging" and "skate 3" are not on the list. A game found by its name says "recognized by its name".
   2. A listed title of one word (Rust, Squad, Marathon) counts only when a store gave the name. Otherwise the game is shown apart:
-     "A game on TGOS's list has this name, but so do other programs". itch games are never recognised by name.
+     "A game on TGOS's list has this name, but so do other programs". itch games are never recognized by name.
   3. A prefix is read when Lutris, Bottles, Faugus Launcher or Heroic names it, when Steam made it for a shortcut, or when it is
      in the default place of wine, umu or Faugus. The disk is not searched, and the prefix of a Steam game is not read.
   4. What Lutris or Heroic imported from a Windows launcher counts as gone when that launcher's own list, wholly read, does not
@@ -6096,7 +6134,7 @@ names it (2026-12-22).**
 - **Status:** accepted; 0.1.9.
 - **Situation:** Lutris and itch keep their games in SQLite databases, and the launcher may be writing to them. SQLite creates files
   beside a database in WAL mode even for reading, and can hold a lock that the launcher waits for. The files belong to the player,
-  and a game or a script can write anything into them. The dashboard's window waits for the reading, at most 3 s.
+  and a game or a script can write anything into them. The dashboard's window waited for the reading, at most 3 s; since E-980 it is drawn first and the games come onto it when they have been read.
 - **Decision:** the database and its `-wal` or `-journal` are copied to a temporary folder, again when they changed meanwhile, and
   only the copy is opened. Only real tables are read, not views, which can hold a query without an end. YAML is read as plain text
   values. All launchers together get 1.5 s in the dashboard and 20 s in `tgos games`; what was not reached is named. The dashboard
@@ -6157,7 +6195,7 @@ names it (2026-12-22).**
   included) is a larger share of the card, so the cost may be larger there. That was not measured either.
 - **Rejected alternatives:**
   1. A share of a fixed size, 1 GiB for example. Nobody has measured one. The desktop's use is the limit anyway.
-  2. A share for KWin's group alone. The kernel gives what KWin does not use of its parent's protection to the neighbours, so the parent needs one too, and `plasmashell` would be
+  2. A share for KWin's group alone. The kernel gives what KWin does not use of its parent's protection to the neighbors, so the parent needs one too, and `plasmashell` would be
      protected as well.
   3. A start before KWin. The booster itself starts at about the same time as KWin, and no game runs in the first second of a session.
   4. A changed `dmemcg-booster` in the image. The change is one line ([notes](upstream/amdgpu-pin-full-card.md)), but TGOS would have to build and keep a Rust program of the base.
@@ -6184,7 +6222,7 @@ names it (2026-12-22).**
   beside `app.slice` and not in it ([its tools](../evidence/fixes/vram-full/tearing/README.md)).
 - **Why:**
   - A program that submits nothing holds no lock during a submission, so it does not cause the refusals of KI-248 itself (read and UNIT, E-448). Discardable buffers are dropped when they have to go, and need no room in the PC's memory.
-  - In `app.slice` the filler would be a neighbour of the PC's other programs, and they have no protection of their own against a neighbour (KI-249). Seen from another slice, `app.slice` has the whole card as its `dmem.low`
+  - In `app.slice` the filler would be a neighbor of the PC's other programs, and they have no protection of their own against a neighbor (KI-249). Seen from another slice, `app.slice` has the whole card as its `dmem.low`
     and hands it down. `session.slice` has 0, so the desktop stands to the filler as it does to a game today. This is read in the kernel's source.
 - **Rejected alternatives:**
   1. The heavy test again, with a tearing window. It is closer to a game, but its harm to other programs is known.
@@ -6246,8 +6284,8 @@ names it (2026-12-22).**
      and files that TGOS does not know.
   2. Refusing to load the update when `/boot` has too little room. How much is needed is known only when the new boot files are there, and ostree's own clearing up
      comes later.
-  3. greenboot's trigger as the sign (`never_written`). It is also there after a power cut in the shutdown, which the next daily update repairs by itself.
-- **Consequences:** nothing is told, and only the journal knows, when no reason is left: after a power cut before the writing (the next daily update loads the
+  3. greenboot's trigger as the sign (`never_written`). It is also there after a power loss in the shutdown, which the next daily update repairs by itself.
+- **Consequences:** nothing is told, and only the journal knows, when no reason is left: after a power loss before the writing (the next daily update loads the
   version again), when `/boot` has no room even for ostree's mark, and when the first start after it does not pass greenboot's check (ostree tells
   its reason once). When `/boot` or the disk has little room, the one with less of it is named; the C library's words for "no space" are known in the
   system's language too.
@@ -6311,10 +6349,10 @@ names it (2026-12-22).**
 - **Why:** such a count is written only after a check that passed. So the running version did work here, and the reason of D-112 not to count (a PC on which the check never ends would
   be kept on an old version for good, without a word) does not apply: that PC has no such count, or this count takes it back anyway.
 - **Rejected alternatives:**
-  1. Giving the ended count to the update afterwards, in `settle`. It cannot tell how many starts the update had: with one left, it had a single one.
+  1. Giving the ended count to the update afterward, in `settle`. It cannot tell how many starts the update had: with one left, it had a single one.
   2. Counting always. D-112's reason stands where no start of the running version ever passed.
 - **Consequences:** a locked update (D-086) in such a start changes nothing: the running version's count goes on.
-- **Evidence:** E-454, `tests/test_edge_recovery.py` (every number of starts without a check, four kinds of updates, power cuts at each write of the restart), and the
+- **Evidence:** E-454, `tests/test_edge_recovery.py` (every number of starts without a check, four kinds of updates, power losses at each write of the restart), and the
   image's real programs ([record](../evidence/update-recovery-edges/README.md)).
 
 ### D-214
@@ -6377,7 +6415,7 @@ names it (2026-12-22).**
      checks, and the same states that meet them, in every later release, and a stronger posture is a new version. The
      tests pin version 1 (`tests/test_baseline.py`).
   2. Baseline 1 has 19 criteria: the 15 checks of the EAC v2 verdict and SB-4 (shim's SBAT revocation level), IO-2
-     (strict IOTLB invalidation), K-8 (no measured word that turns address-space randomisation off) and PM-1 (the
+     (strict IOTLB invalidation), K-8 (no measured word that turns address-space randomization off) and PM-1 (the
      measured Protected Gaming Mode entry). Each must be in the result once and **pass**, on a basis the TPM binds
      (`measured`, `tpm`, `measured+attester-reported`). The exceptions are named: TPM-1 may warn, which is a virtual TPM,
      and then the state is `met_on_virtual_tpm`, never `met`; SB-2 may warn about a device's option ROM or SPDM
@@ -6478,7 +6516,7 @@ does (2026-12-22)**
   later, after probing has ended.
 - **Rejected alternatives and why:**
   1. Exempt an identity group by its shape alone. A DMA card in an internal slot can report vendor `1002` and class
-     `0300`; it cannot pass the GPU driver's initialisation (IO-1's reason for the driver).
+     `0300`; it cannot pass the GPU driver's initialization (IO-1's reason for the driver).
   2. Wait in the initrd on every start until the GPU drivers have finished, or not wait at all. The first costs every PC
      the wait; the second would leave most APU PCs `unknown` if amdgpu is still probing then. The script waits only where
      an AMD display device in an identity group has no card yet, and at most five seconds; where the initramfs has no GPU
@@ -6638,7 +6676,7 @@ does (2026-12-22)**
     says that freshness was not checked.
   - `tpm2_checkquote` before tpm2-tools 5.7 takes the PCR numbers from `quote.pcrs`, not from the signed quote
     ([CVE-2024-29039](https://nvd.nist.gov/vuln/detail/CVE-2024-29039)). A vendor that runs 5.6 alone (Ubuntu 24.04's
-    version) accepts a genuine TPM's quote of other PCRs labelled as PCRs 0-9; the review showed it with swtpm (RE-1).
+    version) accepts a genuine TPM's quote of other PCRs labeled as PCRs 0-9; the review showed it with swtpm (RE-1).
     The checker reads the selection itself, and the folder's README says to. TGOS's own verifier labels the values by the
     signed selection (`tpm/quote.py`).
   - Later (E-474): the checker also reads the firmware log itself, beside `tpm2_eventlog`, and binds the data of each
@@ -6761,7 +6799,7 @@ does (2026-12-22)**
   kernel for 493 modules, and the kernel project published 11,679 records of flaws in 2026. A flaw in a module that is not in the kernel harms nobody. So the question is which modules a
   gaming PC does without ([the numbers and what each module is for](../evidence/fixes/closed-modules/wider/README.md)).
 - **Decision:**
-  1. `tgos-closed-protocols.conf` names 48 modules: protocols and tunnels of data centres, mobile networks, cars and radios, disks over a network, firewall helpers for H.323, SNMP, Amanda
+  1. `tgos-closed-protocols.conf` names 48 modules: protocols and tunnels of data centers, mobile networks, cars and radios, disks over a network, firewall helpers for H.323, SNMP, Amanda
      and SANE, and devices made for tests. `tgos-closed-traffic-control.conf` names 39 queues, filters, matches and actions.
   2. `tgos-closed-tls.conf` stays with kernel 7.3.9, which has the fix for "Dirty Wrap". `tls` had 23 records in 2026 and `bonding` 22. A program that can use kernel TLS goes on without it, and
      two network cards joined into one are rare on a PC for games.
@@ -6908,6 +6946,8 @@ does (2026-12-22)**
   everything that systemd can do to the daily update's units, an entry in systemd's list of machines, and the next start's entry in a boot menu that offers it ([KI-266](known-issues.md), [record](../evidence/fixes/ask-first/README.md)).
 - **Decision:** `49-tgos-ask-first.rules` asks for an administrator's password first. Starting an update and waiting for its end stay free. The build stops at any yes in the base's polkit files that does not stand in `polkit-asks-nobody.txt` or in the
   check's list of rules files, by their text.
+- **Extended on 2026-12-24 (E-984; UNIT, the base's own polkitd in a container):** two more things ask for an administrator's password. An update of firmware that its maker signed, if the account at the screen isn't an administrator's. Starting, stopping, restarting and repairing Waydroid's container, for an account
+  that isn't at the screen. The person at the screen isn't asked about Waydroid, because its launcher and its menu entry need that. An administrator's account isn't asked away from the screen either: Bazzite's rule for the group `wheel` is read before ours. Neither fwupd nor Waydroid was run with it.
 - **Rejected alternatives and why:**
   1. Remove the base's files. The one for `uupd` also lets the updater app start an update, and a file that is gone in one version comes back in the next without a word.
   2. Say no instead of asking. The PC's owner may want each of these.
@@ -6979,7 +7019,7 @@ does (2026-12-22)**
 
 ### D-243
 
-**Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself any more (2026-12-22)**
+**Protected Gaming Mode refuses `ryzen_smu`, a signed driver that hands root the processor's registers, by a measured word; nothing loads it by itself anymore (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-385). VIRTUAL: refused in Protected Gaming Mode, for root too, and not loaded by itself in General Mode; **[UNTESTED]** on a PC with an AMD processor.
 - **Context:** Bazzite loads its driver `ryzen_smu` at every start. Through it root reads and writes the registers of an AMD processor's internal network, which the lockdown refuses on the other ways that are known here. It has a
@@ -7083,7 +7123,7 @@ does (2026-12-22)**
   2. A polkit rule that asks for the password. The service would still read what the program sends, as root, before it asks.
   3. Close all sockets that games do not need. Most of the others are the desktop's own: sessions, names of accounts, the journal, the PC's name.
   4. Switch `systemd-ssh-generator` off, by a word on the kernel's command line or a link to `/dev/null`. Root's `ssh .host` would stop, and a new version of systemd could move the word; the drop-in works like the others and is taken back like them.
-  5. Leave `systemd-nsresourced` open, for containers without root. Podman, Distrobox and Flatpak do not use it; `systemd-nspawn` without root does, and since [D-236](#d-236) that did not work any more anyway.
+  5. Leave `systemd-nsresourced` open, for containers without root. Podman, Distrobox and Flatpak do not use it; `systemd-nspawn` without root does, and since [D-236](#d-236) that did not work anymore anyway.
 - **Consequences:** `machinectl`, `importctl`, `portablectl`, `updatectl` and `storagectl` need `sudo`, and so do `ssh .host` and `ssh machine/NAME`. `systemd-nspawn`, `systemd-vmspawn` and services with `PrivateUsers=managed` do not run without root. A new base with a new open socket stops the build until somebody has read it. A refused call on the bus still starts the service: the bus wakes it before it looks at its rules, and the service never sees the call (seen in a VM, `systemd-machined`). While `systemd-machined` runs, it opens two more sockets itself, for looking up the accounts and addresses of machines, and those two answer every program.
 - **Evidence:** E-540, [record](../evidence/fixes/container-services/README.md), `tests/test_sockets_check.py`, `tests/test_open_services.py`, the VM case `systemds-services-for-containers`.
 
@@ -7124,14 +7164,14 @@ does (2026-12-22)**
 - **Decision:**
   1. `data/reference/kernel-fixes.json` names, for each kernel of a TGOS version, the later versions of Linux that repaired published flaws which it has: the version, its day, and how many flaws. `tools/kernel-fixes.py` writes the whole file from the kernel project's CVE records and kernel.org's dates. Nobody edits it.
   2. **K-15** looks up the kernel that the firmware measured into PCR 4: a warning with the first missing repair and its day, a pass when none is missing, `unknown` for a kernel of no TGOS version, without a list, or when MB-2 does not accept the way of the start, because then another kernel may run. It holds for both ways to start TGOS.
-  3. A list knows only what was published when it was read. When it is older than eight days, K-15 does not pass: a newer Linux with repairs came out every four to eight days since 7.3.3, so "nothing is missing" is not to be believed any more. A repair that an old list names as missing is still missing, so then K-15 warns all the same.
+  3. A list knows only what was published when it was read. When it is older than eight days, K-15 does not pass: a newer Linux with repairs came out every four to eight days since 7.3.3, so "nothing is missing" is not to be believed anymore. A repair that an old list names as missing is still missing, so then K-15 warns all the same.
   4. K-15 does not count for the verdict.
   5. `tgos verify-result --require-fixes DAYS` lets a relying party set its own limit: the kernel (K-15) and GRUB (SB-5) must have every repair that has been out for longer than that, and the verifier's list of kernel repairs must not be older either. DAYS takes the place of the eight days here. How old its list for GRUB is, a result does not say: SB-5 names no day. Whoever keeps a verifier has to update both lists.
 - **Why it does not count:** it would fail every TGOS PC today, on the day of its newest version too, because Bazzite's kernel is a few days behind kernel.org at best. Epic's published list does not ask for it. And a number of flaws is not a danger by itself: many lie in parts that are not built, are closed, or need a device.
 - **Rejected alternatives and why:**
   1. *Count it after a grace time (30 days).* A fair rule, and the switch for it is there for whoever wants it. As a part of TGOS's own verdict it would turn PCs `not_met` without any change on them, by a date that Bazzite sets. The question comes back when a version has stood on current kernels for some months.
   2. *Withdraw old kernels from K-10.* That stays for a kernel with a flaw that is known to be used against TGOS's protections ([D-106](#d-106)); it is a decision about one kernel, made by a person.
-  3. *Count only flaws that a program can reach.* That needs a person or an AI tool to read some hundred records for each kernel (E-660), and the answer is a matter of judgement. The number by the version is a fact that anybody can check.
+  3. *Count only flaws that a program can reach.* That needs a person or an AI tool to read some hundred records for each kernel (E-660), and the answer is a matter of judgment. The number by the version is a fact that anybody can check.
   4. *Ask the running kernel for its version.* The PC's own word; the measurement is bound to the TPM.
   5. *Let the verifier fetch the records itself.* 700 MB, from a server that then decides over verdicts. The list is part of what TGOS publishes and signs.
 - **Consequences:** every TGOS PC shows one more warning, in everyday words in the simple view ("not counted"). Somebody must run `tools/kernel-fixes.py` when a base changes or a verifier is updated; `tools/new-base.py --records` does it, and an old list makes K-15 `unknown`, not good. Older verifiers have no K-15; `--require-fixes` refuses their results.
@@ -7142,7 +7182,7 @@ does (2026-12-22)**
 **Network parts that programs reach in networks of their own are closed there by the guards (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-661). VIRTUAL: on a whole PC in a VM, and answer by answer with the real kernel in small VMs; no real PC and no game yet.
-- **Context:** a program without root can make a user namespace and a network of its own, and is its administrator there. Then it can ask the kernel for parts that only makers of routers and data centres use. [D-264](#d-264) closed packets by hand, traffic control and, in Protected Gaming Mode, the firewall's rules. The records of 2026 name more parts that are reached in the same way:
+- **Context:** a program without root can make a user namespace and a network of its own, and is its administrator there. Then it can ask the kernel for parts that only makers of routers and data centers use. [D-264](#d-264) closed packets by hand, traffic control and, in Protected Gaming Mode, the firewall's rules. The records of 2026 name more parts that are reached in the same way:
   79 flaws in IPsec's settings (`xfrm`, `af_key`), 37 in tunnels, 26 in the tunnels that hang on routes (segment routing, IOAM, RPL), 11 in the queue that gives packets to a program (`nfnetlink_queue`), 7 in shared next hops. By reading, 7.3.9 still has four that such a program reaches: three in these parts and one in virtual routers (`vrf`) ([KI-380](known-issues.md)).
 - **Decision:** `tgos-kernel-guards` refuses more, all of it under its part `network-tools`:
   1. In a network that belongs to a user namespace: the settings of IPsec (`NETLINK_XFRM`, and the four options that give a single socket rules for it) and the firewall's queue (NFQUEUE), in both modes.
@@ -7207,7 +7247,7 @@ does (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-545). VIRTUAL: 7 of 7 checks with a developer build; the published 0.1.9 fails 2 of them; **[UNTESTED]** on a PC.
 - **Context:** `systemd-resolved` asks all computers of a network for a name without a dot (LLMNR), believes the first answer, and waits on port 5355 for others ([KI-315](known-issues.md), [record](../evidence/fixes/open-ports/README.md#e-545-names-that-every-computer-may-answer)). [D-242](#d-242) had
-  left it on, so that a PC finds a Windows PC by its bare name. [Microsoft](https://techcommunity.microsoft.com/blog/networkingblog/aligning-on-mdns-ramping-down-netbios-name-resolution-and-llmnr/3290816) announced in 2022 that it wants to switch LLMNR off by default in favour of mDNS, the way behind names that end in `.local`. A [proposal](https://fedoraproject.org/wiki/Changes/Disable_LLMNR_name_resolution) to switch it off in Fedora was announced and not decided; its page was last changed in 2024.
+  left it on, so that a PC finds a Windows PC by its bare name. [Microsoft](https://techcommunity.microsoft.com/blog/networkingblog/aligning-on-mdns-ramping-down-netbios-name-resolution-and-llmnr/3290816) announced in 2022 that it wants to switch LLMNR off by default in favor of mDNS, the way behind names that end in `.local`. A [proposal](https://fedoraproject.org/wiki/Changes/Disable_LLMNR_name_resolution) to switch it off in Fedora was announced and not decided; its page was last changed in 2024.
 - **Decision:** `/usr/lib/systemd/resolved.conf.d/90-tgos-no-llmnr.conf` sets `LLMNR=no`. The setting holds for every network: systemd takes the stricter one of this value and the one of a connection.
 - **Rejected alternatives and why:**
   1. Leave it as it is, because `LLMNR=resolve` answers no questions. The danger is in the answers that the PC believes, not in the ones that it gives.
@@ -7215,7 +7255,7 @@ does (2026-12-22)**
   3. Close Samba's own way too. A program that opens a network drive by a bare name asks all computers by NetBIOS when nothing else knows the name (`name resolve order` in `smb.conf`, by its default). That happens only when a person opens a drive by such a name, and for older network drives it is the way that
      works. It stays open and is listed in KI-315.
   4. Switch Avahi off too. Printers, streaming between PCs and KDE's lists need it, and its names are at least asked for on purpose, by their ending.
-- **Consequences:** where the router does not give the network's domain, a computer is found as `NAME.local` or by its address, and not as `NAME` any more, except by Samba. How to bring it back is in the [player's help](when-something-goes-wrong.md).
+- **Consequences:** where the router does not give the network's domain, a computer is found as `NAME.local` or by its address, and not as `NAME` anymore, except by Samba. How to bring it back is in the [player's help](when-something-goes-wrong.md).
 - **Evidence:** E-545, [record](../evidence/fixes/open-ports/README.md#e-545-names-that-every-computer-may-answer), `tests/test_bare_names.py`, the VM case `what-another-computer-reaches`.
 
 ### D-268
@@ -7226,7 +7266,7 @@ does (2026-12-22)**
 - **Context:** a setuid program runs as root whoever starts it, so a flaw in one makes any program root. [D-231](#d-231) put all of them on a list and took the right from the two that the new base had brought. The others had stayed because they had always been there. Every program could start 19 of them,
   and 21 on the NVIDIA edition. One hands out more than it should without any flaw: `grub2-set-bootflag boot_success` tells GRUB that this start went well, and GRUB does not count the next one. [D-113](#d-113) keeps Fedora's service from saying so before greenboot's check, but any program could say
   it directly. One that did so at each start, on a PC where `/boot` is writable and the start gets as far as a login, kept the version before from coming back when an update does not work ([KI-117](known-issues.md)).
-- **Decision:** `image/build/root-programs.py` takes the setuid bit or the file capabilities from these, and the check of the finished image refuses them afterwards:
+- **Decision:** `image/build/root-programs.py` takes the setuid bit or the file capabilities from these, and the check of the finished image refuses them afterward:
 
   | Program | What it is for | Why it needs no right here |
   |---|---|---|
@@ -7311,7 +7351,7 @@ does (2026-12-22)**
   3. A udev rule that starts nothing while the screen is locked. A rule runs once, at the moment of plugging in, and cannot wait.
   4. No new USB devices at all while the screen is locked, as GNOME does with USBGuard. It would not have been enough here, because an SD card in the PC's own reader need not be a USB device. *Later (the same day):* new USB devices wait too, except keyboards, mice and hubs
      ([D-273](#d-273)).
-- **Consequences:** a PC at whose login screen nobody logs in does not open its cards any more. A card that is in at the start is ready after the login, not before. A small program asks `logind` every two seconds while a card waits. Each new base with other files for this stops the build until somebody has read them.
+- **Consequences:** a PC at whose login screen nobody logs in does not open its cards anymore. A card that is in at the start is ready after the login, not before. A small program asks `logind` every two seconds while a card waits. Each new base with other files for this stops the build until somebody has read them.
 - **Evidence:** E-550, [record](../evidence/fixes/card-when-unlocked/README.md), `tests/test_card_wait.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
 
 ### D-272
@@ -7353,6 +7393,7 @@ does (2026-12-22)**
 - **Consequences:** a headset, a stick, a printer or an Xbox controller that is plugged in at the lock screen works a moment later, after the unlocking. PCs at whose screen nobody logs in have to switch it off to use a new device. A small service runs on every PC; it sleeps until a device comes or `logind` says something,
   and looks at the screen every 30 seconds.
 - **Limits:** when the PC falls asleep in the moment in which it is locked, the sleep can come before the switches are closed. What is plugged in during that sleep can have a driver at the wake-up until the program looks, and loses it then ([D-372](#d-372)). The same holds for [D-274](#d-274) to [D-276](#d-276).
+- **Added to by** [D-471](#d-471): a HID device that loses the plain driver at a locked PC gets it back, also when somebody took it away on purpose after the locking.
 - **Evidence:** E-552, E-724, [record](../evidence/fixes/usb-while-locked/README.md), `tests/test_devices_while_locked.py`, the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
 
 ### D-274
@@ -7407,7 +7448,7 @@ does (2026-12-22)**
   At the unlocking everything is as before, and the kernel asks at once. If somebody sets another value than 0 while the PC is locked, as `udev` does at the start of the PC, that one is kept for the unlocking.
 - **Rejected alternatives and why:**
   1. To ask no reader at all. That was the first version. An independent review showed what it breaks: when a card in use is swapped, the kernel sees at the unlocking only that there is a card, as before. The folder of the first card stays, and what a program writes there lands on the other card and damages it.
-  2. To stop asking when the kernel counts a change (`diskseq`). That was the second version. A reader may say "changed" with the same card in it, for example after a sleep. Then nobody asked it any more, and the damage was the same as with the first version.
+  2. To stop asking when the kernel counts a change (`diskseq`). That was the second version. A reader may say "changed" with the same card in it, for example after a sleep. Then nobody asked it anymore, and the damage was the same as with the first version.
   3. To take the disk's driver away, as for a USB device that waits. The card that is in the reader would be lost to programs that use it.
   4. To ask only for cards whose folder is open. A card can be in use in other ways (encryption, a virtual machine), and one that is missed is damaged.
   5. A rule for `udev` that leaves a new card alone while the PC is locked. It would have to stand before the base's own rules and follow each change in them.
@@ -7419,7 +7460,7 @@ does (2026-12-22)**
 **input-remapper's helper of root opens only pipes that belong to the person, and writes no file**
 
 - **Status:** accepted, for the version after 0.1.10 (E-557). Shown in a VM with the whole image (11 of 11 checks) and with the base's own files; **[UNTESTED]** on a PC.
-- **Context:** input-remapper's window starts a helper as root, after the administrator's password, because only root may read keyboards and mice ([D-075](#d-075)). The helper trusted folders that belong to the person ([KI-110](known-issues.md)). The makers of that part get the details first; they are added here afterwards.
+- **Context:** input-remapper's window starts a helper as root, after the administrator's password, because only root may read keyboards and mice ([D-075](#d-075)). The helper trusted folders that belong to the person ([KI-110](known-issues.md)). The makers of that part get the details first; they are added here afterward.
 - **Decision:** the build changes four files of input-remapper (`image/build/remapper-pipes.py`), and TGOS's rule for polkit gets a part more (`49-tgos-ask-first.rules`):
   1. The pipes' folder is `/run/user/<number of the account>/input-remapper`. systemd makes `/run/user/<number>` for each person who logs in, and no other account can write there.
   2. The helper makes no pipe and no folder. It looks at what lies there without opening it (`O_PATH`), goes on only with a pipe that belongs to the person, and opens exactly what it looked at.
@@ -7437,13 +7478,13 @@ does (2026-12-22)**
 **Shells run Homebrew's programs only for the account that Homebrew's folder belongs to**
 
 - **Status:** accepted, for 0.1.10 (E-558). Shown in a VM with the whole image (10 of 10 checks) and with the base's own shells; **[UNTESTED]** on a PC.
-- **Context:** at the first start the base unpacks Homebrew into `/home/linuxbrew` and gives the folder to the account with the number 1000, the first one. The base then trusted that folder for other accounts too ([KI-324](known-issues.md)). The makers of that part get the details first; they are added here afterwards.
+- **Context:** at the first start the base unpacks Homebrew into `/home/linuxbrew` and gives the folder to the account with the number 1000, the first one. The base then trusted that folder for other accounts too ([KI-324](known-issues.md)). The makers of that part get the details first; they are added here afterward.
 - **Decision:** the three files ask `/usr/libexec/tgos/tgos-own-homebrew` first. It says yes to the account that owns the folder, never to root. The upper folder, `/home/linuxbrew`, has to belong to the same account or to root, because its owner can put something else in the place of the folder at any moment. The build takes the folder out of `secure_path` in
   `/etc/sudoers`. `image/build/homebrew-owner.py` makes the changes, and stops the build when one of the three files is not the one that was read, or when a file for logins, services, the menu or `ujust` names the folder in a new way.
 - **Rejected:** (1) No Homebrew: people use it, and `ujust` installs programs with it. (2) A yes for every account but root: Homebrew itself is made for one account. (3) A yes when nobody but the owner can write there, whoever asks: the owner is the one it is about.
   (4) Asking only for shells that are interactive: a desktop's start is not, and it is the one that everybody passes.
 - **Consequences:** a second account does not find programs that the first one installed with Homebrew. Whoever trusts them adds one line to their own `~/.bashrc`: `eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"`. `sudo NAME` does not find a program of Homebrew; `sudo "$(command -v NAME)"` does. `ujust setup-sunshine` has root look for the program that Homebrew installed, to give it the right to see the screen. That script (`/usr/libexec/sunshine-postinst`) now names Homebrew's folder itself, so this still works, and that file is the one thing of the first account that root still
-  trusts when somebody asks for it. A click in the Bazzite Portal or in the shop, and `ujust`, start `brew` for whoever asks, also for a second account. Whoever changed `/etc/sudoers` or one of the two files in
+  trusts when somebody asks for it. A click in the Bazzite Portal or in the app store, and `ujust`, start `brew` for whoever asks, also for a second account. Whoever changed `/etc/sudoers` or one of the two files in
   `/etc/profile.d` keeps the old text, as with every file in `/etc`. This does not protect an administrator from the programs of their own account: those can change `~/.bashrc`, and wait for the next `sudo`. It protects the other accounts, and root's own shells.
 - **Evidence:** E-558, [record](../evidence/fixes/homebrew-owner/README.md), `tests/test_homebrew_owner.py`, the VM case `homebrews-folder-is-run-only-for-its-owner`.
 
@@ -7466,7 +7507,7 @@ does (2026-12-22)**
 **Sunshine's virtual display gets a network that leads nowhere (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-602). Shown in a VM with the whole image (8 of 8 checks); **[UNTESTED]** on a PC, and with Sunshine itself.
-- **Context:** Sunshine sends the picture of a PC to another device. `ujust setup-sunshine` can add an entry "Virtual Monitor", which gives such a stream a display of its own with the size of the other device's screen. The program with which the base makes that display (`krfb-virtualmonitor`) could be reached from the network ([KI-347](known-issues.md)). Sunshine takes the picture from the desktop and needs nothing of that. The makers of that part get the details first; they are added here afterwards.
+- **Context:** Sunshine sends the picture of a PC to another device. `ujust setup-sunshine` can add an entry "Virtual Monitor", which gives such a stream a display of its own with the size of the other device's screen. The program with which the base makes that display (`krfb-virtualmonitor`) could be reached from the network ([KI-347](known-issues.md)). Sunshine takes the picture from the desktop and needs nothing of that. The makers of that part get the details first; they are added here afterward.
 - **Decision:** the build changes two scripts of the base (`sunshine-start-vmon` and `sunshine-stop-vmon`).
   1. The program starts in a network of its own that has no way out. The desktop and the display work as before, because they talk to it through files and not through the network.
   2. Where the PC does not allow such a network, the program starts all the same, and says so. A new password at each start then stands in the way of other computers.
@@ -7474,7 +7515,7 @@ does (2026-12-22)**
   4. The build stops when one of the two scripts is not the one that was read, or when something else starts the program.
 - **Rejected:** (1) Only a new password: the port would stay open. (2) A rule for the firewall: it would have to know the port, and a person's own zone would not have it. (3) No virtual display: people use it for devices with another screen size.
   (4) Another program that makes only the display: the base has none.
-- **Consequences:** nobody can look at the virtual display with a VNC program any more. Whoever wants that starts `krfb-virtualmonitor` with a password of their own.
+- **Consequences:** nobody can look at the virtual display with a VNC program anymore. Whoever wants that starts `krfb-virtualmonitor` with a password of their own.
 - **Evidence:** E-602, [record](../evidence/fixes/virtual-display/README.md), `tests/test_virtual_monitor.py`, the VM case `a-virtual-display-is-not-on-the-network`.
 
 ### D-300
@@ -7482,7 +7523,7 @@ does (2026-12-22)**
 **A program of TGOS makes Steam's folders on an SD card, and follows no link there (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-600). Shown in a VM with the whole image and an emulated card (12 of 12 checks); **[UNTESTED]** on a PC.
-- **Context:** Bazzite mounts an SD card, and a disk with the name `steamgames`, by itself. Root then makes two folders for Steam on a card with btrfs, without copy-on-write, and gives them to the first account. An administrator can also have Proton's folder shown on cards with FAT, exFAT or NTFS. But what lies on a card was written by somebody else, or by any program of the person ([KI-345](known-issues.md)). The makers of that part get the details first; they are added here afterwards.
+- **Context:** Bazzite mounts an SD card, and a disk with the name `steamgames`, by itself. Root then makes two folders for Steam on a card with btrfs, without copy-on-write, and gives them to the first account. An administrator can also have Proton's folder shown on cards with FAT, exFAT or NTFS. But what lies on a card was written by somebody else, or by any program of the person ([KI-345](known-issues.md)). The makers of that part get the details first; they are added here afterward.
 - **Decision:** `tgos-card-folders` takes the place of those lines in the base's script.
   1. It opens each folder by its name in the open folder before it, and refuses `steamapps` when it is a link or when something else is mounted there. Owner, flag and mount are set on the open folder, and what it makes or deletes is named only inside an open folder of the card.
   2. The folder in the person's home is made and opened with the person's rights.
@@ -7493,7 +7534,7 @@ does (2026-12-22)**
   2. To leave the folders to Steam. It makes ordinary ones. The base's note says that this goes wrong with Steam's downloads on a compressed file system.
   3. To check first and then go on by name: what was checked can change in between.
   4. To drop the setting for Proton's folder, which is off by default. Somebody who has turned it on needs it for games on such a card.
-- **Consequences:** a card on which somebody made `steamapps` itself a link, to another folder on the same card, gets no new folders any more. As before, an ordinary `downloading` or `temp` is deleted with what lies in it and made anew, and a subvolume stays. A new base with other lines stops the build until somebody has read them.
+- **Consequences:** a card on which somebody made `steamapps` itself a link, to another folder on the same card, gets no new folders anymore. As before, an ordinary `downloading` or `temp` is deleted with what lies in it and made anew, and a subvolume stays. A new base with other lines stops the build until somebody has read them.
 - **Evidence:** E-600, [record](../evidence/fixes/card-folders/README.md), `tests/test_card_folders.py`, the VM case `steams-folders-are-made-on-an-sd-card`.
 
 ### D-303
@@ -7541,11 +7582,11 @@ does (2026-12-22)**
 - **Status:** accepted, for the version after 0.1.10 (E-606). It adds to [D-036](#d-036) and [D-304](#d-304). Shown in a VM with the whole image (17 of 17 checks); **[UNTESTED]** on a PC and with GitHub's registry on a whole system.
 - **Changed by** [D-387](#d-387): the program between `uupd` and `bootc` also changes one answer: it leaves out the date of the running version while that is less than 90 days old and nothing is loaded.
 - **Changed by** [D-396](#d-396): the program between `uupd` and `rpm-ostree` changes the date in one answer in the same way.
-- **Context:** `tgos-failed-updates` removed a version that failed here, that a person left, or that is older than the running one after the daily update had loaded it. That cost what a person had loaded for the next start, and probably a download each day when the version was not on the PC any more (0.27 GB for 0.1.9 on a PC with 0.1.8, more with another base). An older version could also start after a shutdown in the middle of the update.
+- **Context:** `tgos-failed-updates` removed a version that failed here, that a person left, or that is older than the running one after the daily update had loaded it. That cost what a person had loaded for the next start, and probably a download each day when the version was not on the PC anymore (0.27 GB for 0.1.9 on a PC with 0.1.8, more with another base). An older version could also start after a shutdown in the middle of the update.
 - **Decision:**
   1. `uupd` starts `bootc` and `rpm-ostree` through two small programs, which it is told by the environment. Before an upgrade they ask the registry for the digest and the version that the address names.
   2. If that version would have to be removed again, the upgrade is left out, and the journal says why. The rest of `uupd`'s work goes on.
-  3. Without an answer the upgrade goes on. The look afterwards stays, because the address may name something else a moment later.
+  3. Without an answer the upgrade goes on. The look afterward stays, because the address may name something else a moment later.
   4. The image build stops when `uupd` no longer takes its tools from the environment, and when one of the two programs does not hand on to its tool.
 - **Rejected:** (1) To switch off `uupd`'s system part for one run, by a configuration file or by its command line: the question would come before `uupd` has looked at the network and the battery, and the command of the unit would have to be repeated in TGOS's drop-in. (2) To replace `/usr/bin/bootc`: a person's own command would be changed too. (3) `bootc upgrade --check` or `rpm-ostree upgrade --check`: two answers in two forms, written for people to read, and `bootc` updates no PC with added packages. (4) To ask only when the list is not empty: an older version would still be loaded once. (5) To check the signature of the answer: it decides only that nothing is installed.
 - **Consequences:** each daily update sends one request more, of some kilobytes. When a newer version is loaded and the address then goes back past the running version, the loaded one stays and starts; before, it was replaced and removed by accident. A version is taken back by a higher number ([D-304](#d-304)). With an error in the two programs `uupd` could not update the system at all; they do nothing but ask and hand on, and the build tries both.
@@ -7566,13 +7607,13 @@ does (2026-12-22)**
   3. The build stops when the base starts one of the two in another way, sets one of these words itself, or when systemd does not take the limits as they stand (`image/build/network-services.py`).
 - **Rejected:** (1) An account of its own and an empty folder as root for `wpa_supplicant`, as in NixOS: certificates in home folders would no longer be found. (2) `iwd` in the place of `wpa_supplicant`: it does not do all kinds of company networks, and Bazzite left it again (its `bazzite-iwd-migration`). (3) The same for `NetworkManager`: it
   starts VPN programs and scripts, whose needs nobody here has read.
-- **Consequences:** what was tried works as before, with `wpa_cli` too (E-607). A key for a company's network in the PC's TPM is not reached any more, since the TPM is not among the devices; a smart card is asked over the socket of `pcscd` and should work **[UNTESTED]**. A log file of `wpa_supplicant` in `/var/log`, or a global control socket (`-g`) in `/run`, needs a line `ReadWritePaths=`; without it no log is written, and nothing says so.
+- **Consequences:** what was tried works as before, with `wpa_cli` too (E-607). A key for a company's network in the PC's TPM is not reached anymore, since the TPM is not among the devices; a smart card is asked over the socket of `pcscd` and should work **[UNTESTED]**. A log file of `wpa_supplicant` in `/var/log`, or a global control socket (`-g`) in `/run`, needs a line `ReadWritePaths=`; without it no log is written, and nothing says so.
   The way back, for each of the two: `sudo mkdir -p /etc/systemd/system/wpa_supplicant.service.d && sudo touch /etc/systemd/system/wpa_supplicant.service.d/20-tgos-sandbox.conf`, and a restart of the PC.
 - **Limits:** `wpa_supplicant` still is root's program: it may change the network and read every file that SELinux lets it read. That neither of the two asks systemd over the bus to start a program with all rights is up to SELinux alone. The kernel's own Wi-Fi code and `NetworkManager`, which reads the network's answers for the PC's address, are as before.
 - **Evidence:** E-607, [record](../evidence/fixes/network-services-sandbox/README.md), `tests/test_network_services.py`, the VM case `the-networks-services-keep-only-what-they-use`.
 
 ### D-320
-**Only `tgos-verity-migrate` switches fs-verity on; the programs that load an update do not any more (2026-12-23).**
+**Only `tgos-verity-migrate` switches fs-verity on; the programs that load an update do not anymore (2026-12-23).**
 - **Status:** accepted; for 0.9. VIRTUAL (E-620): whole PCs in VMs, where an update was stopped or the PC restarted at the worst moment, before the change and with it; no real PC. It changes steps of [D-115](#d-115) and carries out what [D-214](#d-214) had put off for 0.1.10.
 - **Situation:** since 0.1.9 the repository's setting `ex-integrity.fsverity = maybe` had ostree switch fs-verity on, the kernel's checksums of a file, for each file of an update while it loaded it. `bootc` and ostree
   die at once at SIGTERM or Ctrl+C. When that happens while the kernel is at a file, and btrfs has hardly any room left for its own records (its metadata), the kernel makes the whole file system read-only
@@ -7582,7 +7623,7 @@ does (2026-12-22)**
      back, and 0.1.9 and 0.1.10 write `maybe`. Each of these units starts it again before itself (a link in its `.wants/`), for a start that could not write it, as on a full disk. If it hangs, systemd kills it after 22
      seconds, or 32 when it waits for the disk (worked out from the unit's limits, not measured), and the updater goes on. `tgos-verity-migrate` looks at the setting once more at the beginning of each run.
   2. The program does all of the work itself, after the update is loaded: the repository's files, then the composefs image of each deployment that was there before the walk, then the mark of D-214. It ends only
-     between two files (KI-284). `ostree admin post-copy` is not run any more, so ostree's lock is never held for this.
+     between two files (KI-284). `ostree admin post-copy` is not run anymore, so ostree's lock is never held for this.
   3. A file that is still open for writing gets another walk five seconds later, five walks at most. A file that the kernel refuses for another reason ends the run with an error; the unit runs again at the next start and
      with the next update.
   4. systemd waits up to five minutes for the program at a shutdown (in 0.1.10: 15, because of `post-copy`).
@@ -7597,7 +7638,7 @@ does (2026-12-22)**
   3. A line in `uupd.service` that sets ostree right before each update. It missed what a person loads by hand in the first two minutes of a start (`ujust`, `bootc upgrade`), which a review found.
   4. A kernel of our own with the repair. TGOS takes Bazzite's kernel with its signature. The cure belongs there, and a report is [drafted](upstream/btrfs-verity-rollback-killed.md).
 - **What is left:**
-  - The restart from 0.1.9 or 0.1.10 while it loads this version still runs the older program and setting. After a way back to one of them the old behaviour is back too.
+  - The restart from 0.1.9 or 0.1.10 while it loads this version still runs the older program and setting. After a way back to one of them the old behavior is back too.
   - Where the setting cannot be written (on a full disk) or its unit was killed, the update goes on with the setting that is there, `maybe` after 0.1.9 or 0.1.10. An update by hand in a terminal starts no unit that tries
     again before it.
   - A SIGKILL of `tgos-verity-migrate` itself can still do the harm. systemd sends it only after five minutes, and the program is the last one to be ended when memory runs out.
@@ -7656,7 +7697,7 @@ does (2026-12-22)**
 - **Why:**
   - A new kernel needs its own tables before a release may name it ([D-127](#d-127)): the words it looks up, its initcalls, and a sweep that boots
     it once per word. The base's files, keys and rules are compared first ([how it was done for 0.1.8](../evidence/M4/0.1.8/base/README.md)).
-  - Everything seen in VMs for 0.1.9 (the pinned start, the count of starts, updates, power cuts) was seen on kernel 7.3.6. With another kernel
+  - Everything seen in VMs for 0.1.9 (the pinned start, the count of starts, updates, power losses) was seen on kernel 7.3.6. With another kernel
     and another GRUB it would have to be seen again.
   - 0.1.9 makes no PC worse: every 0.1.8 has GRUB 2.12-83. It does carry the change that lets a new GRUB reach PCs without Microsoft's 2023
     certificate ([D-217](#d-217)), so 0.1.10's GRUB reaches them.
@@ -7801,14 +7842,14 @@ does (2026-12-22)**
 **greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.9 (E-501). VIRTUAL; **[UNTESTED]** on a PC.
-- **Context:** when GRUB has gone back to the previous version, greenboot's check runs `bootc rollback`, so that this version stays. In VMs that held ostree's lock for 18 to 66 s, longest where a power cut had come
+- **Context:** when GRUB has gone back to the previous version, greenboot's check runs `bootc rollback`, so that this version stays. In VMs that held ostree's lock for 18 to 66 s, longest where a power loss had come
   within about 16 s of the restart; ostree then seems to have more to clean up (inferred). TuneD starts at the same time and asks bootc for its kernel arguments (`bootc loader-entries set-options-for-source`, at every
-  start), which waits for the same lock. systemd had given up on TuneD in 12 of 20 such starts, all after power cuts. By the units' order the login waits for `bazzite-hardware-setup.service`, and that for TuneD
+  start), which waits for the same lock. systemd had given up on TuneD in 12 of 20 such starts, all after power losses. By the units' order the login waits for `bazzite-hardware-setup.service`, and that for TuneD
   ([KI-281](known-issues.md)). So whoever just had a failed update waits longest.
 - **Decision:** a drop-in of `greenboot-healthcheck.service` (`30-tgos-after-tuned.conf`) with one line, `After=tuned.service`. TuneD then has the lock first and is done after one to three seconds. The check does not need TuneD, and runs
   also when TuneD fails, is switched off or is not there. The build stops if the base has no `tuned.service`, because systemd would ignore the line without a word.
 - **Rejected alternatives:**
-  1. More time for TuneD (`TimeoutStartSec=`). It would not fail any more, and the login would wait for the whole way back.
+  1. More time for TuneD (`TimeoutStartSec=`). It would not fail anymore, and the login would wait for the whole way back.
   2. The way back later, after the login. greenboot's own program does it, and until it is written the failed version is still the first in the boot menu.
   3. Leave it, because the next start is as always. It is one line, and it concerns the moment in which a person looks whether the PC still works.
 - **Consequences:**
@@ -7853,7 +7894,7 @@ does (2026-12-22)**
      which nothing is armed until the next real start. An error that the kernel reported before such a restart becomes a report right after it.
   2. **Not before the check.** A dump needs the firmware's `SetVariable` inside a panic. If a firmware fails there, the PC stops. The way back to the older version ([D-135](#d-135)) must not depend on that, so nothing changes until the check has passed.
   3. **At most three times.** Each start notes on the disk that it began, and that its shutdown began. The second note has a small unit of its own, `tgos-crash-shutdown.service`, which stops before everything else, also where the
-     collector failed: from the collector's own unit it came after all services had stopped, and a crash before that was told as a crash in a game. After three starts in a row that ended without a shutdown, the next one arms nothing. A power cut and a held power button count like a crash. No clock and no
+     collector failed: from the collector's own unit it came after all services had stopped, and a crash before that was told as a crash in a game. After three starts in a row that ended without a shutdown, the next one arms nothing. A power loss and a held power button count like a crash. No clock and no
      report is needed for the count. One normal shutdown or restart sets it back. The note about the shutdown is an empty file, whose name says which start and whose time says when. Behind a large download on a slow disk a new
      version of the first note missed the unit's time limit, because btrfs does not rename a file that it still writes, and an orderly shutdown counted as a crash.
   4. **The next start makes the report**, in `tgos-crash-report.service`, before systemd-pstore. It makes the dump readable for root only (efivarfs shows it to every user), writes the report with fsync, and only then deletes the dump. On a full disk the
@@ -7871,7 +7912,8 @@ does (2026-12-22)**
   6. `hardlockup_panic`. The lab's virtual machines have no such detector to try it with. It needs a trial on a PC first.
   7. Going back a version after repeated panics at the login. It changes what D-176 counts and needs a decision of its own ([KI-302](known-issues.md)).
   8. Repairing a running kernel in memory. Dropped on 2026-12-22: it would be an unmeasured change of the kernel that anti-cheats rely on.
-- **Consequences:** a freeze, a hang of the graphics card and a power cut leave no dump. The next start then lists "This PC stopped without being shut down"; for a hang of the card [D-291](#d-291) adds a message with the driver's words. Known limits: [KI-300 to KI-304](known-issues.md).
+- **Consequences:** a freeze, a hang of the graphics card and a power loss leave no dump. The next start then lists "This PC stopped without being shut down"; for a hang of the card [D-291](#d-291) adds a message with the driver's words. Known limits: [KI-300 to KI-304](known-issues.md).
+- **Added on 2026-12-24 (E-982, [D-395](#d-395), item 9):** where the disk takes no note, the shutdown is noted on `/boot` and counts as one. After a start in which the disk stopped saving files, the guess at a freeze or a power loss is left out.
 - **Evidence:** E-520, E-521, [record](../evidence/fixes/mid-game-crashes/README.md).
 
 ### D-251
@@ -7885,7 +7927,7 @@ does (2026-12-22)**
   1. **One notice for each crash and user.** The user unit `tgos-crash-notice.service` reads the saved reports after the login, also days later, and shows the newest crash that this user has not been told about, up to seven days old. It stays until it is closed,
      with ordinary urgency, so it does not cover a game in full screen. A click opens the page Problems ([D-255](#d-255)) as a unit of its own, because systemd ends everything in the notice's unit when its program ends. A second and later crash of the running version is told with their number, and what to look at.
      That the next crash will stop the PC is said after three starts in a row without a shutdown, and not where the system's own `kernel.panic` restarts the PC. After a login before the health check has passed, the notice waits for its end, two minutes at most: where the check fails, a crash restarts the PC.
-  2. **No notice** for an error that the kernel survived when the PC was shut down normally afterwards, for a crash during the shutdown, and for a start that ended without a trace. The page Problems lists them.
+  2. **No notice** for an error that the kernel survived when the PC was shut down normally afterward, for a crash during the shutdown, and for a start that ended without a trace. The page Problems lists them.
   3. **The report for everyone** (`.json`, 0644) holds sentences written in TGOS and names that were checked against the list of this kernel's modules. Never a sentence of the kernel, a program's name, a number of a process, an address or the PC's name.
      A program can put its own lines into some of the kernel's messages, through line ends in a file name. All lines of one message have one level and one time, so lines of one level and time count only if every one of them has a shape that the
      kernel's reports of errors or its hardware drivers have; the first or last line of such a message never does. Messages that begin with a program's name are left out by their words.
@@ -7977,20 +8019,20 @@ does (2026-12-22)**
 **Checks that do not count, and a PC without a verifier, are shown in plain words (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-531). UNIT; the three pages were drawn with real GTK 4.14 in a container, with made-up results.
-  Changed by [D-380](#d-380) (a version that cannot list itself is grey too) and [D-383](#d-383) (grey while the seal is on its way).
+  Changed by [D-380](#d-380) (a version that cannot list itself is gray too) and [D-383](#d-383) (gray while the seal is on its way).
 - **Context:** two pictures of 0.1.9's dashboard on the development PC show K-11 as a red FAIL, K-13 UNKNOWN and SB-5 WARNING, each "shown, not counted", and the page Attestation with a large yellow "UNAUTHENTICATED" on a PC that never had a
   verifier. A player reads both as a fault of the PC.
 - **Decision:**
   1. K-11, K-12, K-13 and SB-5 start with a title and a text in plain words: what the check is, that it does not change the PC's result, and what to do. They carry DOES NOT COUNT. The check's own title, status, text and basis are one click below. The
      Overview lists them under "Good to know", below the failed checks.
-  2. K-11 and K-13 are grey ("NOT PROVEN YET") only when nothing but the missing lab run of this version keeps them open: the policy engine says so itself in the evidence (`only_unproven`), and the dashboard matches no text. K-11 is an amber note when the
+  2. K-11 and K-13 are gray ("NOT PROVEN YET") only when nothing but the missing lab run of this version keeps them open: the policy engine says so itself in the evidence (`only_unproven`), and the dashboard matches no text. K-11 is an amber note when the
      system's files have no fs-verity yet and nothing else is wrong (`only_unsealed`), as on the first start of every new version; the note says where to look if it is still there after two more restarts, because sealing can also stop for good. Any other problem beside these keeps the red FAIL.
      On a PC with a remote check, a K-13 whose record does not show the IOMMU and the BPF LSM does not say that nothing depends on it: since [D-331](#d-331) a verifier takes these two from the record (E-735).
   3. SB-5's missing fixes stay an amber note: it is a real gap.
-  4. With no `VERIFIER_URL`, no `VERIFIER_PUBLIC_KEY` and no fault in `attestation.conf`, the page Attestation says in grey that no remote check is set up and that this is normal. A saved result that nobody can authenticate is called unused, and its verdict
+  4. With no `VERIFIER_URL`, no `VERIFIER_PUBLIC_KEY` and no fault in `attestation.conf`, the page Attestation says in gray that no remote check is set up and that this is normal. A saved result that nobody can authenticate is called unused, and its verdict
      is not shown. Once either value is set, UNAUTHENTICATED stays as it was, and a result with a broken signature is a failure on every PC.
 - **What does not change:** the status of every check, the verdict, the exit codes of `tgos`, and what a verifier counts. `tgos status --json` and a verifier's result get two new keys in the evidence of K-11 and one in K-13's.
-- **Rejected:** hiding the four checks (SB-5 is a real gap, and K-11 is how a tester sees that pinning works). Grey for every K-11 failure on a version without the mark: another problem beside it, such as a PCR 11 log that does not fit, would be hidden (found by
+- **Rejected:** hiding the four checks (SB-5 is a real gap, and K-11 is how a tester sees that pinning works). Gray for every K-11 failure on a version without the mark: another problem beside it, such as a PCR 11 log that does not fit, would be hidden (found by
   the review of the first wording).
 - **Evidence:** E-531, `tests/test_dashboard_plain.py`.
 
@@ -8011,7 +8053,7 @@ does (2026-12-22)**
   5. The instructions are made in the build from the kernel's own description of its types (`image/build/memory-guard.py`), with the assembler that `tgos-kernel-guards` has. A kernel whose types do not fit stops the build. The loader is a small program in C, because the initramfs has no Python.
 - **Rejected alternatives and why:**
   1. `ptrace_scope` 2 or 3. They break Wine (E-029), and root ignores 2.
-  2. Protecting only the game. Nothing in Linux says which process is the game: Steam starts a chain of programs, and a cheat would run beside a game that was not recognised. Holding for every process has no such hole, and it costs a debugger its `sudo`.
+  2. Protecting only the game. Nothing in Linux says which process is the game: Steam starts a chain of programs, and a cheat would run beside a game that was not recognized. Holding for every process has no such hole, and it costs a debugger its `sudo`.
   3. A watching service that looks for readers and reports them. An administrator stops it, and it sees a read after it happened.
   4. Taking root the right `CAP_SYS_PTRACE` for the whole start, as [D-015](#d-015) does with `CAP_SYS_RAWIO`. systemd, `systemd-coredump` and containers need it for the questions that stay allowed, and it would not close the way into a game in a container.
   5. An SELinux rule. Root changes SELinux's policy or switches it off, and the kernel does not refuse that.
@@ -8066,6 +8108,7 @@ does (2026-12-22)**
   3. `lockdown=confidentiality`, which closes debugfs whole: it takes `bpf_probe_read_kernel` from Easy Anti-Cheat's programs ([protected-gaming-mode.md](protected-gaming-mode.md#11-why-integrity-not-confidentiality)).
   4. In General Mode as well: people look for faults there.
 - **Consequences:** tools that read debugfs, such as `umr` for AMD's cards, need General Mode. That was so since 0.1.9 for everybody who did not mount it by hand. tracefs is another folder and stays.
+- **Added to by** [D-470](#d-470): a line for debugfs in `/etc/fstab` ended every protected start in emergency mode.
 - **Evidence:** E-673, [record](../evidence/fixes/memory-guard/README.md).
 
 ### D-325
@@ -8148,7 +8191,7 @@ does (2026-12-22)**
   1. **The title has the reason,** at most 95 characters: "Game X closed after 50 minutes: the PC ran out of memory". Then one paragraph with the reason and one thing to do. It is also the text of the notice, at most 345 characters. "What you can do" holds only what goes beyond it, and "Details" the quotes, times, codes and TGOS's checks. Nothing is said twice.
      The lengths are what the image's own Plasma shows uncut (E-762).
   2. **A guess is called one once,** with "most likely" or "can be why". The section "How sure this is" is gone, and so are the number of passed checks and what a publisher asks for on Windows, except where this PC lacks it.
-  3. **New reasons:** the PC's memory was full and the system closed the game, or another program just before; the drive with the game is gone; the PC had just woken up. How each is recognised and how sure it is stands in [the record](../evidence/why-game-quit/README.md#what-a-report-looks-like-now).
+  3. **New reasons:** the PC's memory was full and the system closed the game, or another program just before; the drive with the game is gone; the PC had just woken up. How each is recognized and how sure it is stands in [the record](../evidence/why-game-quit/README.md#what-a-report-looks-like-now).
   4. **A crash in the first two minutes gets a notice also for a game without an anti-cheat.** So do an error in the first minute, and, at any time, a full memory that closed the game, a drive that is gone, a wake-up just before, a program that could not be started, and a stop of the graphics card that no notice has told yet.
      A game without an anti-cheat that crashes or ends with an error gets one such notice a day for the same error, because some do so whenever they are closed. Another error and an end in the first ten seconds are told each time, and the third short start in a row once more.
   5. **The message about the graphics card waits for the driver's last word:** ten seconds as before if the driver has written how the stop ended, and up to 70 if it has not. A game that ends meanwhile is told as closed, with the card as the reason, in one notice.
@@ -8174,7 +8217,7 @@ does (2026-12-22)**
   and at a login the desktop is often not ready yet.
 - **Decision:**
   1. **An ordinary notice waits.** The desktop says itself whether it holds notices back (`Inhibited` of `org.freedesktop.Notifications`). TGOS looks every two seconds, for six hours at most, and shows the notice after two free looks in a row. After six hours it goes into the desktop's list and is not noted as told.
-  2. **It counts as told when it was on the screen.** Until then the next login tries again. After the wait TGOS asks once more whether the news is still true, for example whether the game runs again or the check has a result by now.
+  2. **It counts as told when it was on the screen.** Until then the next login tries again (for crashes: [D-408](#d-408)). After the wait TGOS asks once more whether the news is still true, for example whether the game runs again or the check has a result by now.
      A notice about an update that waited until the PC was switched off comes at the next start that runs the same version and has no news of its own.
   3. **Urgent ones do not wait:** the graphics card that stops during a game, the failing disk, two equal disks, a keyboard that came while the PC was locked. That is as before.
   4. **How long:** a notice at the login or about an update stays for a minute, and one about a crash until it is closed.
@@ -8218,7 +8261,7 @@ does (2026-12-22)**
 **A damaged rule for signatures is replaced by the image's own, and never by a weaker one (2026-12-24)**
 
 - **Status:** accepted, for version 0.9 (E-760). UNIT; VIRTUAL for an emptied file (E-761). It adds to [D-012](#d-012) and [INV-16](security-invariants.md#inv-16).
-- **Context:** `/etc/containers/policy.json` says whose images the PC accepts. When a power cut or a slip in an editor left it unreadable, `tgos-update-rule` stopped with an error at every start. Then no update could be checked, so none came, and nothing told the person. A missing file was already written anew from the image.
+- **Context:** `/etc/containers/policy.json` says whose images the PC accepts. When a power loss or a slip in an editor left it unreadable, `tgos-update-rule` stopped with an error at every start. Then no update could be checked, so none came, and nothing told the person. A missing file was already written anew from the image.
 - **Decision:** a file that is no JSON, has the wrong shape or no default is handled like a missing one: TGOS writes the image's copy with its rule. The same holds for a file that is JSON and that the container tools refuse all the same, a word that is misspelled for example: `skopeo` is asked, and only its own words "invalid policy in" count.
   It has to take TGOS's rule alone at the same time: one that refuses that too, because it is too old for it, does not show that the PC's file is damaged, and nothing is replaced.
   The damaged file is kept beside it as `policy.json.damaged`, for root only. No kept file is written over: the next one gets the date in its name, and a further one of that day a number. One with the same content is not kept twice.
@@ -8274,16 +8317,21 @@ does (2026-12-22)**
   7. **An ordinary notice, which waits for the end of a game** ([D-386](#d-386)) and then stays until it is closed, because the next login does not repeat it. If the desktop still hides it after six hours, it goes into the desktop's list, is not noted as told, and comes again.
      `tgos-show-notice` now says so with its exit code, and it waits until two looks in a row find the screen free, as the dashboard's notices do.
   8. **A home folder that has gone read-only is told at once, over a game too.** btrfs stops writing when it can't keep its own lists in order. Whatever a player does from then on is lost, and only a restart helps. This is looked for while the ordinary notice waits, too.
-  9. **Only real disks count.** An encrypted device or a RAID is followed to the disks below it. A disk image, memory, and a disk that was unplugged while it was in use are left out. If a file system lies on several disks, all are named, because the kernel does not say which of them it means; of more than four, three and the number. One that is gone from under its encryption is named by the name that is left, so that the healthy disk beside it is not blamed alone.
+  9. **The start after it tells it too** (added on 2026-12-24, E-982). Whoever saw no notice, or thought the PC had frozen and switched it off, had up to then a report about a freeze or a power loss with "there's nothing to fix". When `/var` or the home folders take no more writes, root leaves an empty file on `/boot`, which is a
+     file system of its own: `/boot/tgos/read-only-<boot id>`, or `home-read-only-<boot id>` where only the home folders' own disk stopped, so that nobody copies the files of the good disk onto the failing one. It looks every four to five minutes (`tgos-disk-watch.timer`), at the beginning of the shutdown, and once more when the programs have ended and saved their last files. A disk can also give no answer at all, and then nothing can end
+     a program that waits for it: the look runs in a program of its own, and after 12 seconds nobody waits for that one any longer. An installed TGOS has `/boot` read-only, so the program makes it writable for itself alone, among the mounts of its own unit. The next start makes the report "The disk stopped saving files" of it, deletes the file, and shows one urgent notice that begins with the copy of the important files: to
+     each account that logs in within 30 days after that start, and not to one that is made months later. An empty file needs no free space, but its folder does, so the first look after a start makes that. Nothing but a start's id and the time is read from the file.
+  10. **Only real disks count.** An encrypted device or a RAID is followed to the disks below it. A disk image, memory, and a disk that was unplugged while it was in use are left out. If a file system lies on several disks, all are named, because the kernel does not say which of them it means; of more than four, three and the number. One that is gone from under its encryption is named by the name that is left, so that the healthy disk beside it is not blamed alone.
 - **Rejected alternatives and why:**
   1. A service of root that writes the note for everybody. The counts need no right to be read, and a service of root that is not there cannot be attacked.
   2. To watch the kernel's log for "bdev ... errs". Its lines go when the log gets too long, and an account without an administrator's rights cannot read them.
   3. A regular scrub, which reads the whole disk. It takes hours and slows games, and a disk that is used is read anyway. It can come later.
-  4. An urgent notice for each error. The harm is done by then, and it would cover a match.
-  5. To name the damaged files. Only the kernel's log has them, as numbers, and most belong to games that their launcher repairs.
-- **Consequences:** damage in btrfs's own lists is not counted, not even by a scrub, and files without copy-on-write, such as those in `~/.cache`, have no checksums. A disk that fails again within the week is told of once. A disk that disappears while the PC runs is not told of: Linux 7.3.9 shuts its file system down without making it read-only, no program can be loaded from it any more, and a disk that btrfs calls missing is skipped, also when a second disk still has a copy (read in the source). A program that changes its buffer while it reads past the cache, as some virtual machines do, can raise the count of a disk that is fine; btrfs prevents it for writing. ext4 and XFS have no such notice.
+  4. For item 9, a request from the person's session to root: a new way to root for little gain. Or a condition of systemd in the place of a program: it sees a btrfs that went read-only, but not an ext4, which on newer kernels only shows `emergency_ro` among its options.
+  5. An urgent notice for each error. The harm is done by then, and it would cover a match.
+  6. To name the damaged files. Only the kernel's log has them, as numbers, and most belong to games that their launcher repairs.
+- **Consequences:** damage in btrfs's own lists is not counted, not even by a scrub, and files without copy-on-write, such as those in `~/.cache`, have no checksums. A disk that fails again within the week is told of once. A disk that disappears while the PC runs is not told of: Linux 7.3.9 shuts its file system down without making it read-only, no program can be loaded from it anymore, and a disk that btrfs calls missing is skipped, also when a second disk still has a copy (read in the source). A program that changes its buffer while it reads past the cache, as some virtual machines do, can raise the count of a disk that is fine; btrfs prevents it for writing. ext4 and XFS have no such notice.
   In the Steam session (gamescope) there are no notices, as before. No real disk with errors has been tried **[UNTESTED]**.
-- **Evidence:** E-790, [record](../evidence/disk-errors/README.md), `tests/test_disk_errors.py`, `tests/test_together_notices.py`, the case `a-disk-that-had-errors-is-told-of` of `lab/edge-cases.py`.
+- **Evidence:** E-790, E-982, [record](../evidence/disk-errors/README.md), [record of item 9](../evidence/dashboard-and-notices/README.md#a-disk-that-stopped-saving-e-982), `tests/test_crash_report.py`, `tests/test_crash_notice.py`, `tests/test_disk_errors.py`, `tests/test_together_notices.py`, the case `a-disk-that-had-errors-is-told-of` of `lab/edge-cases.py`.
 
 ### D-396
 
@@ -8324,7 +8372,7 @@ does (2026-12-22)**
   3. **No crash is made of what is none:** a signal that another program sent (systemd's end of a program that doesn't close, KWin's of one that doesn't respond), a unit that systemd was stopping, KDE's "Terminate", a program that loses its screen because KWin was asked to stop at a logout, and a crash after the program had finished its work, which the recorded calls show. The last one is saved without a notice.
   4. **One notice for one event.** What crashes within seconds is one notice; the desktop's own part leads, because it takes others with it. A crash that belongs to a game is in the game's report. Epic's launcher can write a game's end long after the crash, so that line is awaited for two minutes, and a report that was saved before it is replaced. A program closed for lack of memory stays KDE's ([D-282](#d-282)).
      KWin's own message about Xwayland is switched off in `/etc/xdg/kwin.notifyrc`.
-  5. **Not more often than it helps:** the same program with the same signal once an hour and three times a day, four notices about programs in ten minutes, and none after a notice on the third day with crashes in two weeks, or on a later one, that says so. The desktop's own parts are told on every day, because KWin's own message is off. While the disk is full, what was told is kept in memory. Of several notices that waited behind a full screen only the last is shown, and none after an hour.
+  5. **Not more often than it helps:** the same program with the same signal once an hour and three times a day, four notices about programs in ten minutes, and none for two weeks after a notice on the third day with crashes, or on a later one, that says so, whatever the signal. A crash with a stopped graphics card, a full disk or a full memory behind it is told even then, because there is something to do. The desktop's own parts are told on every day, because KWin's own message is off. While the disk is full, what was told is kept in memory. Of several notices that waited behind a full screen only the last is shown, and none after an hour ([D-408](#d-408) has what is kept for the next login).
      Reports about programs have places of their own on the page Problems (15, and 3 of one program), so that they push none about a game out.
   6. **A cause only with evidence:** the graphics card, a full memory, a wake-up, a full disk, or a crash inside the graphics driver. Else the notice says what happened and what to do.
   7. **Only systemd's own records count.** Any program can write a line into the journal with any words, but not the journal's own fields about who wrote it. So a record of a crash has to come from `systemd-coredump`, and the end of a unit from the person's systemd.
@@ -8368,19 +8416,36 @@ does (2026-12-22)**
 - **Consequences:** how Epic's launcher puts a whole line together can't be read out of the program, so only its words and names of fields are checked.
 - **Evidence:** E-813, `tests/test_launcher_news.py`.
 
+### D-408
+
+**A crash notice that nobody could see is kept: it waits behind a locked screen, and what the session left over comes at the next login, if it is still news (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-815, E-817 to E-819). VIRTUAL for the lock, the logout, the restart and a crash of the desktop, with stand-ins for the programs; the rest UNIT. It adds to [D-386](#d-386) and [D-405](#d-405).
+- **Context:** a notice waited behind a program that fills the screen. If the player switched the PC off from there, it was gone, and only the page Problems had it. Behind a locked screen it wasn't held back at all and ran out unseen. What was never seen still counted as told, so the next crashes of that program were silent.
+- **Decision:**
+  1. **A locked screen and another person's session in front count like a full screen,** and for these two an urgent notice waits as well: a stop of the graphics card, too, helps nobody who isn't there. The time that a program's notice waits for them doesn't make it old: whoever wasn't there knows the least.
+  2. **What a notice is about is on the disk before it waits.** `~/.local/state/tgos/waiting` has an empty place for each, with the start of the game, the stop of the graphics card and what counts as told once it was seen. It goes away when the notice was on the screen for ten seconds, or was clicked or closed. The program that shows the notice holds a lock on it, so that a login never takes a notice of its own session for one that was left over. If the taskbar that shows it crashes within those ten seconds, the next one gets it once more, when somebody can see it; later it would only repeat what was read.
+  3. **The next login tells the newest one that is still news,** and says when it was. Not a program's after an hour or a game's after a day; not if the game was started again since; and not if the PC was restarted and the notice asks for that, or if it's about the taskbar, which the new session has started afresh. These questions are asked once more after the wait.
+  4. **The graphics card's own look at the login goes first** ([D-291](#d-291)), and a notice that was left over about the same stop is dropped.
+  5. **Only what was seen counts as told,** for the rules about how often the same crash is told too. The third day's notice about a game's crashes is now the last one for two weeks, as for any other program.
+- **Rejected alternatives and why:**
+  1. To send it to the desktop's list when the session ends. The list is empty after the next login.
+  2. To tell all that was left over. Somebody who switches the PC on wants to know the last thing, and the page Problems has the rest.
+- **Evidence:** E-815, E-817 to E-819, [record](../evidence/any-program-crash/README.md#the-second-round-on-a-whole-pc-e-819-virtual), `tests/test_login_notice.py`, `tests/test_why_game.py`, `tests/test_why_program.py`, `tests/test_why_limits.py`, `tests/test_why_review.py`.
+
 ### D-420
 
 **What the system says about itself says TGOS; Bazzite is named where it is the credit (2026-12-24)**
 
 - **Status:** accepted, for version 0.9 (E-835, E-836). VIRTUAL: the first login on a virtual PC with the desktop image; the rest UNIT. Not seen on a real PC yet. It settles the words of [KI-16](known-issues.md#open-decisions); the logos stay open there.
-- **Context:** up to 0.1.10 the welcome window, the greeting in a terminal, the page About this System, the shop and the updater called the system Bazzite, and sent a player with a problem to Bazzite's chat. Its people do not know TGOS and cannot help with it. But most of what a player uses is Bazzite's work,
+- **Context:** up to 0.1.10 the welcome window, the greeting in a terminal, the page About this System, the app store and the updater called the system Bazzite, and sent a player with a problem to Bazzite's chat. Its people do not know TGOS and cannot help with it. But most of what a player uses is Bazzite's work,
   and a system that hides that would claim it.
 - **Decision:**
   1. **A sentence about the system says TGOS, or needs no name.** Links for help, questions and news lead to TGOS's pages.
   2. **Bazzite is named wherever leaving it out would make its work look like ours:** "built on Bazzite" on both pages about the system and in the greeting, its makers and their copyright, its handbook, its tools and themes, licenses and package descriptions.
   3. **Names that programs and guides use stay:** files, packages, services, `ujust` recipes, `image-info.json`, `ID_LIKE` and the other fields of os-release that programs read. A player who follows a guide for Bazzite still finds each command, and finds Setup Portal in the menu by typing "bazzite".
   4. **"Bazzite Portal" is "Setup Portal".** Half the old name stays, so that a guide's "open the Portal" still works, and the name says what the app is for.
-  5. **Offers that would replace TGOS by Bazzite are taken out of the pages:** its two update tracks, its "verified image", and Bazzite DX in the shop. The commands stay, and stop with an explanation as before ([D-029](#d-029)). The Portal's button for the previous version says before the click that it only shows the way.
+  5. **Offers that would replace TGOS by Bazzite are taken out of the pages:** its two update tracks, its "verified image", and Bazzite DX in the app store. The commands stay, and stop with an explanation as before ([D-029](#d-029)). The Portal's button for the previous version says before the click that it only shows the way.
   6. **A notice that is true only of Bazzite is not renamed.** It gets words that are true of TGOS, or goes.
   7. **The names in the start wait until after 0.9** ([KI-480](known-issues.md)): the boot menu's "TGOS (Bazzite-based)", the BIOS's "Bazzite", and what os-release has for the initramfs. The security chip records them, or files that hold them, and the verifier's lists go by those.
   8. **`image/build/own-name.py` makes the changes at the end of the build,** each by its exact text. A text that a new base words otherwise is left as it is, and the build's log names it. The program then searches the image again, and names each place with the name that is not on its list of reasons. Neither stops the build: a wrong name harms nobody, and an update with repairs must not wait for it. The image lists the files that were changed, as their licenses ask.
@@ -8391,6 +8456,71 @@ does (2026-12-22)**
   4. *Leave the support links, since Bazzite's people know most of the system.* They cannot tell which part a report is about, and it costs them time.
 - **Consequences:** each new base may bring new texts, and somebody has to read the notes in the build's log. Bazzite's news is no longer shown in System Updater; what of it matters for TGOS has to stand in TGOS's release notes. An account that exists already keeps the old name in its list of autostart programs.
 - **Evidence:** E-835, E-836, [record](../evidence/own-name/README.md), `tests/test_own_name.py`.
+
+### D-430
+
+**While a version that somebody picked in the boot menu runs, updates wait for the one that starts next (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-855). UNIT, VIRTUAL. It adds to [D-305](#d-305): the same question before an update has two more reasons to leave it out.
+- **Context:** each version on the disk has an `/etc` of its own. What an update loads gets the `/etc` of the version that *runs*, with the changes of its own image (ostree does that when the PC shuts down), and of the versions that neither run nor start next only pinned ones stay.
+  Normally the version that runs is also the one that starts next. It is not when somebody picks another line in the boot menu for one start. The daily update then loaded the newest version once more, or one that is newer still, with the settings of the picked version,
+  and the version that had the settings since the last update was removed: a changed password was the old one again, and accounts and Wi-Fi networks that were made since were gone, without a word ([KI-490](known-issues.md)).
+- **Decision:**
+  1. **An update waits** while another version starts next and the settings in use are not in the one that runs. They are in the last version that ran without being picked. When that one starts next, the update waits; also when it is still in the boot menu below
+     a first line that has never run: that line is an update or an added package, was loaded in that version and has its settings. `tgos-failed-updates offered` answers "not wanted" then, for `bootc` and for `rpm-ostree`.
+     Which version ran last by itself is known since 0.1.9: `last-start.json` ([D-156](#d-156)). From 0.9 on it names the entry of the boot menu too, not the image alone: a kernel parameter puts the same image there once more. A version that is made the next start while it runs
+     (`back`, `ujust tgos-updates`) is noted at once, not at its next start. Bazzite and TGOS up to 0.1.8 write no such note, so where one of them starts next, it counts as the version in use. A version whose daily update ran in a start without a passed check, because
+     greenboot's check is switched off or gave `record` no answer, has a small note of its own (`used-unchecked.json`). Nothing waits and no day counts where `bootc` would update and the address of the version that runs names that version itself
+     (`rpm-ostree`, which updates a PC with added packages, follows the address of the version that starts next).
+  2. **On seven days at most.** Who stays in the picked version for so long uses that one's settings, and a PC must not go without repairs forever. Days on which an update waited count, so a PC that was off loses none. They begin anew once the version that starts
+     next has run for a quarter of an hour (`tgos-in-use.timer`, also where greenboot's check is switched off), whether or not an update works there, and after half a year without one that waited, so a PC that is used once a month gets its updates too. A shorter start of that version does not count: who picks the older one at every
+     start and misses that once restarts soon, and would stay without updates. `ujust tgos-updates back` in the older version ends the wait at once: that version starts next then.
+  3. **The version that starts next is never loaded once more,** also after the seven days. It is on the PC already.
+  4. **The person is told:** the page Updates and `ujust tgos-updates status` say that updates wait for a restart, why, and that the settings are lost after seven days. After these days they say that
+     the next new version replaces the other one, and once it is loaded, that the restart does. That comes from the state of the PC: the last update worked, and its note says nothing. `ujust update` shows the reason too.
+     When no update has worked for two weeks, the notice at the login ([D-387](#d-387)) says so also where two versions take turns: the weeks go on while another version is picked. Before, each start of the other one began them anew.
+  5. **`after` stays the second look.** Where the question had no answer (`rpm-ostree` did not say what is on the PC), an update that would take that place is removed again, as a version that failed here is. It leaves what a person loaded meanwhile: `offered` notes its answer for this run, and without one
+     only another image at the address of one of the two versions passes for the update's. Each run of an updater has an answer of its own (by systemd's id of the run), because the daily update and the updater app can run at the same time. The look needs an answer to `before`, and it does not work when the PC shuts down during the update and `rpm-ostree`'s service has ended: nobody can say then what starts next, and the update stays.
+  6. **The version with the settings makes up for the update.** `uupd.timer` starts one update a day for all versions on the PC together. If that one had to wait in the picked version, it is started after the same quarter of an hour in the version with the settings, if none has
+     run there since the start, or somebody who looks at the older version each morning would get no update for a week, and then one that loses the settings. Not while `uupd.timer` is switched off or stopped.
+  7. **A start of the third line leaves no trace.** With a pinned version there are three lines or more. GRUB starts the first one by itself, or the second, and no other, so somebody picked a line below these, for this one start. greenboot cannot tell: it makes every version that it did not
+     expect the first line for good, and its passed check ends the count of the first line's starts. So `unfinalized` sets aside what greenboot counts before the check (`boot_counter`, `fallback` and `greenboot_next_deployment_id`, in `tgos_picked` of GRUB's environment), and it is put back
+     once the check has passed or failed, or at the next start when the power went before that. The next start is the one that would have come without that pick: an update keeps what is left of its four starts, and one that has used them up gives way to the second line.
+     The place comes from ostree's own files in `/boot/loader/entries` (the title's `(ostree:2)`, in the file with the `ostree=` that the kernel was started with), which no program has to answer; `rpm-ostree` is asked when they do not say it. Such a start puts no version on the list of
+     failed ones, except the one in the second line when this PC had noted already that it left it. `ujust tgos-updates` in that start, which makes this version the first line, counts the starts anew before and after it turns the menu around, as `back` does.
+     One thing changes with two lines too ([D-176](#d-176)): when the count was for an update that never got into the menu, and the second line was picked at that restart, the starts of the first line are counted from there on. Before, the count was only cleared, and a first line that had
+     stopped starting beside a second one that fails its check went on for good.
+- **What does not wait:** before the restart that `ujust tgos-updates back` asks for, the version that runs is the one with the settings. The same when an update, a package or a kernel parameter was written into the boot menu and never started ([KI-417](known-issues.md)): the update takes that entry's place.
+  What a person has loaded by hand in the picked version has taken the place already. And who makes the picked version the next start and then turns the boot menu around again, before any restart, counts as using the picked one.
+- **Rejected alternatives and why:**
+  1. To leave out only the version that starts next. The first draft. The same loss comes with the next version that is published, and on the developer builds that is nearly every day.
+  2. To wait only if the other version's `/etc` has files that the running one lacks. A PC writes some of these files by itself, so the answer would nearly always be yes, and which files count would have to be kept up with each Bazzite.
+  3. To pin the other version (`ostree admin pin`) and let the update come. The new version would still have the old settings, and the person would have to find the right line in the boot menu. Three versions need the room of three on `/boot` too.
+  4. To carry the settings over. ostree merges by whole files; two versions that were both used have no order.
+  5. To wait without an end. Somebody who picks the older version at every start would get no repair anymore.
+  6. To count the days anew at every start of the version with the settings, or only after an update that worked there. With the first, somebody who picks the older version at every start and misses it once gets no update for another week, each time. With the second, the settings of a newer
+     version without a network, or whose updates fail, were lost after seven short visits to the older one, although it was used every day.
+  7. To remove greenboot's mark alone when the third line runs, and to turn the first two lines round there when the count had ended. The form before this one: a start that is meant to change nothing changed the boot menu, a version that works could get on the list of failed ones, and an
+     update could get more than its four starts. Random walks through the boot menu, by a second model of the PC, found all three.
+  8. To count the week from the first update that waited. Of two short visits more than a week apart the second would lose the settings at once where the version in use has no such program (0.1.10) and leaves the note.
+- **Consequences:** the repair works when the version that was *picked* has it. 0.1.10 and earlier ones do not wait, also beside version 0.9; [the guide](install-and-recovery.md#61-an-older-version-for-one-start) says what to do there. What a person loads by hand in the picked version (`sudo bootc upgrade`,
+  `sudo rpm-ostree install NAME`) still takes the other version's place, as the guide says; `ujust tgos-updates dev`, `nvidia` and `desktop` ask first.
+- **Limits,** each found by the walks through every power loss or by random walks (UNIT):
+  1. When the power goes in the second between greenboot's passed check of a third line, which clears the count, and TGOS putting it back, the next starts of the first line are not counted. If that one never finishes starting, GRUB does not go on to the second line by itself.
+  2. When the power goes during that check and GRUB cannot load the first line at all, the PC waits at the boot menu until the count has ended, at four starts.
+  3. `bootc rollback` or `rpm-ostree rollback` by hand in the picked version, and then the other line at the very next start: nothing has noted then which one is in use. By hand in the third line, when the count of the first one had ended, and then a reset instead of a restart: GRUB starts the
+     second line until somebody picks another one. `ujust tgos-updates` and its `back` do it without both.
+  4. A visit of the version with the settings that is always shorter than a quarter of an hour does not end the days.
+  5. 0.1.10 or earlier as the version in use does not end them either, and `ujust tgos-updates back` in it is noted only at its next start.
+  6. Where no update works in the version with the settings (no network there, a package that fits no newer version), and the other one is picked on the other days, no update comes at all: it waits in one and fails in the other. Both say so, on the page Updates and after two weeks at the login.
+     `ujust tgos-updates back` in the picked version brings them.
+  7. Where neither of the first two lines starts anymore, the third one has to be picked at each start, until `ujust tgos-updates back` in it makes it the first one. greenboot's own step did that at the first pick. It cannot be told apart from an update that used up its starts beside a version that
+     works, and there that step costs the settings.
+  8. GRUB counts before anything else runs. A start of the third line that ends before greenboot's check still takes one of the first line's four starts.
+  9. An update that is loaded in the third line, and that ostree then cannot write into the boot menu, takes the place of the first line's count. If that line never starts, it gets four starts more, and it is told but not put on the list.
+  10. Open, and the same in 0.1.10: on a PC with an added package and three lines, GRUB or a person starts the second line, and that start is cut short or fails its check once. greenboot then goes back with `rpm-ostree rollback`, which makes the third line the first one, without a notice, and the
+      next daily update removes the version with the newer settings. The repair (`ostree admin set-default` for the running entry, in `settle`) was tried in the model and comes with a later change.
+- **Evidence:** E-855, [record](../evidence/older-version-once/README.md), `tests/test_ask_first.py`, `tests/test_settings_model.py` (every order of starts, picks, updates and packages), `lab/edge-cases.py the-older-version-once-and-the-daily-update` and `the-older-version-from-the-third-line`.
 
 ### D-335
 
@@ -8492,7 +8622,7 @@ does (2026-12-22)**
      ([`virtual.py`](../src/tgos/policy/virtual.py)).
   2. One sign is enough, and it **only takes away**: TPM-1 and VIRT-1 warn, so the verdict is at most `met_on_virtual_tpm`. No sign is never "this is a real PC"; in a remote result VIRT-1 then stays `unknown`.
   3. This holds in the verifier too, also for a real chip. The signs that the PC reports are its own word, and a word may only take away ([D-023](#d-023)). A firmware's name in the start-up log cannot accuse a PC falsely: PCR 0, which the chip signs, holds its digest.
-     VIRT-1 then has the basis `measured`, unless the PC also reports signs itself. The other way round it proves nothing: the chip signs neither the text nor the type of an event, so a PC that changes the log it sends can leave the name out.
+     VIRT-1 then has the basis `measured`, unless the PC also reports signs itself. The other way around it proves nothing: the chip signs neither the text nor the type of an event, so a PC that changes the log it sends can leave the name out.
   4. A sign has to have a source, and what real PCs show too is left out. The list was held against the ACPI tables of 721 real PCs, the PCI devices of 275,146 and 14 real start-up logs without a false alarm (E-692). The processor's flag and the TPM's maker could not be held against data.
      systemd's own word is wrong on a few old PCs (`vm-other` on 3 of about 162,800, none with firmware after 2014). It counts all the same, as it did on the PC before.
   5. A container is no virtual machine: its TPM is the PC's own. When systemd names one, VIRT-1 says so, and TPM-1 in the verifier passes as before.
@@ -8601,7 +8731,7 @@ does (2026-12-22)**
   3. The journal and the guide say what an error about the signature means, and that the next version is the way on.
 - **Rejected alternatives and why:**
   1. *Sign 0.1.10 with the new main key too.* Then `sudo bootc upgrade` would work. But a PC that goes back to 0.1.10 trusts the first keys again, and these count as possibly copied. Whoever has one of them and the GitHub login could offer 0.1.10 and wait for a person to follow the guide. That is the hole that the new keys close.
-  2. *Sign the take-back ahead, so that nobody has to be at the stick on that day.* A signature is good for ever. If it lies on GitHub, a thief needs only the GitHub login to give every PC the older content, without the repairs made since, under a number that every PC takes. If it is kept on the stick, that takes the file as well.
+  2. *Sign the take-back ahead, so that nobody has to be at the stick on that day.* A signature is good forever. If it lies on GitHub, a thief needs only the GitHub login to give every PC the older content, without the repairs made since, under a number that every PC takes. If it is kept on the stick, that takes the file as well.
      But then somebody has to be at the stick on that day all the same, and only typing the passphrase is saved.
   3. *A small version before it that brings nothing but the new keys.* Then `stable` could go back to that one. It is the same work, needs a release and a restart of every PC for nothing when all goes well, and the PCs that already run the bad version still wait for a higher number (D-304).
   4. *Only the commands, without a build and a release run ahead.* It saves some hours of GitHub's machines now and costs the same hours on the day, when they matter.
@@ -8653,7 +8783,7 @@ does (2026-12-22)**
 - **Rejected:** (1) The word `drop` instead of the copy's name: a second package that was added meanwhile would go unnamed. (2) To read the place in the recipe with a root shell: a second copy of D-158's step, and a password window that shows a script. (3) To look whether another program holds ostree's lock: the gap between that look and the call would stay.
   (4) To put the running entry first by itself when a kernel parameter kept the PC from starting: it changes what a person set, and starts that a person cut off look the same. Its own case stays open ([KI-417](known-issues.md)).
 - **Consequences:** one gap stays. `sudo bootc upgrade` typed by hand runs in no unit that is asked, and holds ostree's lock. `ostree` waits up to 120 s for the lock and then uses the place it was given. `put-first` sets the order again then; `back` changes no list, says so and can be run again. The update that was loaded is gone in both cases.
-  The name of an entry is not a name for ever: ostree gives `CHECKSUM.1` again when that entry was removed and another one of the same commit is made (seen with ostree 2024.5, not the version in TGOS), and a second `stateroot` counts by itself. An administrator who does that between the question and the password gets the new entry of that name.
+  The name of an entry is not a name forever: ostree gives `CHECKSUM.1` again when that entry was removed and another one of the same commit is made (seen with ostree 2024.5, not the version in TGOS), and a second `stateroot` counts by itself. An administrator who does that between the question and the password gets the new entry of that name.
 - **Evidence:** E-729, E-737, `tests/test_way_back_approved.py`, [record](../evidence/fixes/way-back/README.md).
 
 ### D-377
@@ -8684,7 +8814,7 @@ does (2026-12-22)**
   4. Nothing is green over an old check: the verdict, the mode, the tiles, the games and both views. What `pkexec tgos status` said counts for as long as a snapshot would, or until root's own file is written again.
 - **Rejected alternatives and why:**
   1. Compare the times before writing, without a lock. Two programs can both compare first and then write.
-  2. A lock on the folder or on `status.json`. Every program can open those, and then hold root's check up for ever.
+  2. A lock on the folder or on `status.json`. Every program can open those, and then hold root's check up forever.
   3. A helper that measures again when the PC slept meanwhile. A check that is over just before the sleep takes the start for after the sleep with it too, so the unit is needed anyway, and then the loop is not.
   4. No limit on the starts of `tgos-status.service`. Any program of the person at the screen may start it (INV-18), and it runs as root.
 - **Consequences:** right after a sleep the dashboard says "from before the PC slept" until the new check is written, some seconds. A machine whose host stops it does not count that as a sleep.
@@ -8714,7 +8844,7 @@ does (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-727). UNIT; in a VM with the base's polkit 127 and its question in a terminal: VIRTUAL, E-736. **[UNTESTED]** in Plasma's password window.
 - **Context:** `org.tgos.mode.switch` was `auth_admin_keep` for the person at the screen. polkit keeps such a yes for the program that asked, for five minutes, whatever it asks for then, and does not look again at the person's session or
-  groups. And `tgos-attest.service` waited for `network-online.target`, so systemd held an attestation that nobody was waiting for any more ([KI-415](known-issues.md)).
+  groups. And `tgos-attest.service` waited for `network-online.target`, so systemd held an attestation that nobody was waiting for anymore ([KI-415](known-issues.md)).
 - **Decision:**
   1. `auth_admin` for everybody, and the question ends with the command line, as for `pkexec tgos` ([D-074](#d-074)). The image's build stops if an action of TGOS keeps a yes.
   2. `tgos-attest.service` does not wait for the network. Without one the attestation fails at once and says that the verifier is unreachable.
@@ -8753,7 +8883,7 @@ does (2026-12-22)**
   - Where the console reads the keyboard (a text login, or after the desktop's session has ended), the first moment of the three keys starts an ordinary restart. That is systemd's and the base's. The base forces the restart when the keys come more than seven times in two seconds, which held keys do;
     TGOS does not (item 5). So a restart that hangs is no longer ended by pressing Ctrl+Alt+Del many times. The way for that is the kernel's: hold the three keys for five seconds, let go, press them once more.
     The setting is in the initramfs too, where the kernel's keys are not set yet: a start that hangs there is ended with the power button only. It stays when somebody switches the three keys off; its file says how to have systemd's own back.
-  - After Ctrl+Alt+PrtSc with Ctrl let go first, the kernel has counted wrongly until the next start or until the keyboard is plugged in again: the three keys do nothing any more, or, if no other key came in between, Ctrl and Alt alone are enough. That is a fault of the kernel ([draft](upstream/graphics-hangs.md)). This desktop does not use Ctrl+Alt+PrtSc.
+  - After Ctrl+Alt+PrtSc with Ctrl let go first, the kernel has counted wrongly until the next start or until the keyboard is plugged in again: the three keys do nothing anymore, or, if no other key came in between, Ctrl and Alt alone are enough. That is a fault of the kernel ([draft](upstream/graphics-hangs.md)). This desktop does not use Ctrl+Alt+PrtSc.
   - A child or a cat can restart the PC with three keys and five seconds. So can a program that may make up key presses (`/dev/uinput`, which the base gives to the person at the screen for Steam's controllers). An ordinary restart is allowed to that person anyway.
     New is that such a program can also restart the PC at once while another one forbids it; systemd asks for an administrator's password for that (`reboot-ignore-inhibit`). It gains no rights and changes no file.
   - It does not help when the kernel itself stands still ([KI-300](known-issues.md)), with the right Ctrl or Alt, and with a keyboard that a program has taken for itself ([KI-339](known-issues.md)).
@@ -8804,7 +8934,7 @@ does (2026-12-22)**
 **A name that TGOS did not write is marked as a name, and a message that nobody asked for names nobody's program (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-731). UNIT; two accounts at the same time, each with a stand-in for a game, of which one crashed, in a VM: VIRTUAL, E-736.
-- **Context:** the name of a game comes from a file that every program of the player can write: Steam's `appmanifest_*.acf`, the log of Epic's launcher, the lists of the other launchers. It stood in TGOS's own sentences, in a notice with TGOS's name and icon, and was quoted only if it held a full stop, "!" or "?" before
+- **Context:** the name of a game comes from a file that every program of the player can write: Steam's `appmanifest_*.acf`, the log of Epic's launcher, the lists of the other launchers. It stood in TGOS's own sentences, in a notice with TGOS's name and icon, and was quoted only if it held a period, "!" or "?" before
   an ordinary space. "System Update Required" needs none of these. And an administrator's `journalctl` shows the records of every account, so TGOS told one person about the crash, and about the programs, of another ([D-257](#d-257), [D-291](#d-291)).
 - **Decision:**
   1. **Such a name stands in double quotation marks that it cannot close:** in the notice, in `tgos why`, on the page Problems, in the messages about the graphics card, in `tgos games`, on the page Games and in `tools/check-windows-pc.py`. A double mark in the name, also one of another script, and two marks
@@ -8817,7 +8947,7 @@ does (2026-12-22)**
   2. The list's title in place of Steam's name for every listed game. Then a start of "Call of Duty" would be called one of "Call of Duty: Warzone", which is one part of that app.
   3. "The game" in front of the name, without quotation marks. Then nobody sees where the name ends and TGOS's sentence goes on.
   4. No name of a program while a game runs either. The name tells a browser from the game, and that is most of what such a report can say.
-- **Consequences:** most games without an anti-cheat are not in the list, so their names now have quotation marks in every message. Whoever uses the PC alone does not read the program's name after a login any more; the kernel's log has it (`journalctl -k`). Limits: [KI-419](known-issues.md).
+- **Consequences:** most games without an anti-cheat are not in the list, so their names now have quotation marks in every message. Whoever uses the PC alone does not read the program's name after a login anymore; the kernel's log has it (`journalctl -k`). Limits: [KI-419](known-issues.md).
 - **Evidence:** E-731, [record](../evidence/fixes/diagnosis/README.md), `tests/test_diagnosis.py`, `tests/test_launchers.py`.
 
 ### D-280
@@ -8909,10 +9039,10 @@ does (2026-12-22)**
 
 - **Status:** accepted, for 0.9 (E-751). UNIT.
 - **Context:** the first start of 0.1.10 on the development PC met every requirement, and the page still showed a red cross for K-11 ([record](../evidence/start-without-warnings/README.md)). Nothing was wrong with the PC. K-11 stood open because no published
-  initrd has the mark `pins_deployment`: the initrd measures the deployment, but somebody with root's rights can prepare a start that puts other files over the measured ones, and the repair waits for a review ([KI-314](known-issues.md)). That holds for every PC. [D-258](#d-258) had made the row grey on the dashboard. `tgos status` and a verifier's result still said `fail`.
+  initrd has the mark `pins_deployment`: the initrd measures the deployment, but somebody with root's rights can prepare a start that puts other files over the measured ones, and the repair waits for a review ([KI-314](known-issues.md)). That holds for every PC. [D-258](#d-258) had made the row gray on the dashboard. `tgos status` and a verifier's result still said `fail`.
 - **Decision:**
   1. K-11 is `unknown` when nothing but the missing mark keeps it open, for the PC itself and for a verifier. With any other problem beside it, it fails as before. K-13 and K-14 did this already.
-  2. On the PC itself K-11 stays `unknown` when nothing but "no list names this deployment" is open: a version cannot hold the digest of a file system that the list is a part of ([D-121](#d-121)). The engine says so in the evidence (`only_unlisted`), and the dashboard shows the row in grey. A verifier that does not
+  2. On the PC itself K-11 stays `unknown` when nothing but "no list names this deployment" is open: a version cannot hold the digest of a file system that the list is a part of ([D-121](#d-121)). The engine says so in the evidence (`only_unlisted`), and the dashboard shows the row in gray. A verifier that does not
      find the deployment in its list goes on failing it: there the answer is about the PC.
 - **Rejected alternatives and why:**
   1. *Leave K-11 out of the page until it can pass.* The row stays in the Advanced view: who looks for it must find why it says nothing.
@@ -8925,12 +9055,12 @@ does (2026-12-22)**
 **A repair of the kernel that is out for up to 30 days is a calm line, after that a warning (2026-12-24)**
 
 - **Status:** accepted, for 0.9 (E-751). UNIT.
-- **Context:** K-15 ([D-340](#d-340)) warns as soon as a newer Linux repairs a published flaw. That happened every four to eight days since 7.3.3, so nearly every start of every up-to-date PC would show a warning that its owner cannot do anything about. A warning that is always there is not read any more on the day when it matters.
+- **Context:** K-15 ([D-340](#d-340)) warns as soon as a newer Linux repairs a published flaw. That happened every four to eight days since 7.3.3, so nearly every start of every up-to-date PC would show a warning that its owner cannot do anything about. A warning that is always there is not read anymore on the day when it matters.
 - **What was measured (2026-12-24):** the days between a version of Linux and the first stable Bazzite image with it or a newer one, by kernel.org's dates and the labels of Bazzite's images. The 22 versions from 7.2.4 to 7.3.9 took 2 to 23 days, four of them more than 14
   ([table](../evidence/start-without-warnings/README.md#how-long-a-repair-takes)). A TGOS version comes later: 12 days after Bazzite's image for 7.3.6 (0.1.8), and 6 for 7.3.9 (0.1.10).
 - **Decision:**
-  1. The dashboard shows K-15 in grey while the first missing repair has been out for up to 30 days. The line stays on the page, also in the simple view, and names the day. After that it is the amber warning that says why it matters.
-  2. When no repair is missing but TGOS's list is older than eight days, the row is grey too, until the list is 30 days old. Then it is a question mark: a PC that gets no updates ends there.
+  1. The dashboard shows K-15 in gray while the first missing repair has been out for up to 30 days. The line stays on the page, also in the simple view, and names the day. After that it is the amber warning that says why it matters.
+  2. When no repair is missing but TGOS's list is older than eight days, the row is gray too, until the list is 30 days old. Then it is a question mark: a PC that gets no updates ends there.
   3. The engine decides it with the day of the check and says it in K-15's evidence (`overdue`). It is not there when K-15 passes: a pass can be taken back later because the record of the start proves nothing, and that must not look calm.
   4. The status of K-15, its technical text, `tgos status`, the verdict and a verifier's result stay as they are. A maker's own limit is still `--require-fixes DAYS`; the documents' example has the same 30 days.
 - **Rejected alternatives and why:**
@@ -8947,13 +9077,13 @@ does (2026-12-22)**
 **How a PC could learn the record of its own system files (2026-12-24)**
 
 - **Status:** proposed, for a version after 0.9. THEORETICAL: nothing of it is built or tried **[UNTESTED]**.
-- **Context:** K-11 compares the digest of the started file system with a list. The list is a file of that file system, so a version never knows itself, and on the PC the row stays grey ([D-380](#d-380)). The question was whether a PC can get a list that names its version safely after the release.
+- **Context:** K-11 compares the digest of the started file system with a list. The list is a file of that file system, so a version never knows itself, and on the PC the row stays gray ([D-380](#d-380)). The question was whether a PC can get a list that names its version safely after the release.
 - **What a solution must keep:** a verifier and a PC fetch no reference values from the network ([D-119](#d-119)); a wrong list must not make a changed system pass; no server learns which PC runs which version; K-11 says nothing before [KI-314](known-issues.md) is closed.
 - **Proposal:** put the digest of `.ostree.cfs` into the image's manifest as a label, not into the file system. The manifest names the layers and is what the update key signs, so the label comes with the same signature as the system itself, through the same download, and needs no new server and no new key. A label does not change the file system, so nothing
   goes in a circle. The deployment's ostree commit keeps the manifest, and `tgos status` could read it from there. A build would make the deployment once, read the digest and write the label into the manifest before it is signed.
 - **What it would not do:**
   1. It is worth no more than the PC's own word: root can write a commit. It says "these are the files that were signed" to the PC's owner. A game's verifier goes on using its own list, which names a release soon after it is out.
-  2. A PC with packages of its own (`rpm-ostree install`) has another digest, which no list and no label can name. Its row stays grey.
+  2. A PC with packages of its own (`rpm-ostree install`) has another digest, which no list and no label can name. Its row stays gray.
 - **Rejected alternatives and why:**
   1. *A signed list that the PC downloads after the release.* One more key, one more file to keep, one more request that shows a server which PCs run TGOS, for a row that does not count.
   2. *A list in the next version.* That is what happens today: each version names the ones before it. It helps verifiers, and a PC that went back to an older version.
@@ -8972,9 +9102,9 @@ does (2026-12-22)**
   3. Yes, when the version is not sealed, nothing was tried in this start yet (the program begins two minutes into every start), the file system has fs-verity, and the version is younger than three days. The days count for each version.
   4. No in every other case: the version was sealed before this start and the initramfs did not use it, the program could not seal it, or it waits for longer than three days. Then the amber note stays, with the command that says why.
 
-  The dashboard shows the row in grey only with a yes and when nothing else is wrong with K-11, and the simple view keeps the line. K-11 itself stays `fail`, for the PC and for a verifier. When the event log does not match the TPM (MB-1, except the gap that [D-107](#d-107) excuses) or IMA's seal contradicts it (MB-2, `mismatch`), the policy takes this answer back, as it does with the other words that make a row calm (D-258, D-380, D-381). On the PC itself a seal that is only missing fails MB-2 and leaves the other rows as they are.
+  The dashboard shows the row in gray only with a yes and when nothing else is wrong with K-11, and the simple view keeps the line. K-11 itself stays `fail`, for the PC and for a verifier. When the event log does not match the TPM (MB-1, except the gap that [D-107](#d-107) excuses) or IMA's seal contradicts it (MB-2, `mismatch`), the policy takes this answer back, as it does with the other words that make a row calm (D-258, D-380, D-381). On the PC itself a seal that is only missing fails MB-2 and leaves the other rows as they are.
 - **Rejected alternatives and why:** (1) To seal the files during the installation. The installer would take minutes longer on a hard disk, and it is not TGOS's program that writes them there. (2) To go by the age of the version and the time of its mark alone, as the first form did: a review showed that it went on promising the seal where the program had failed or the file system has no fs-verity, and that a clock that is set during the start turns the answer around.
-- **Limit:** root can change the file's marks and the note, and so the colour of this line. It proves nothing and does not count.
+- **Limit:** root can change the file's marks and the note, and so the color of this line. It proves nothing and does not count.
 - **Evidence:** E-752, `tests/test_start_without_warnings.py`, `tests/test_deployment_pin.py`, `tests/test_dashboard_plain.py`, `tests/test_dashboard_simple.py`.
 
 ### D-384
@@ -8997,6 +9127,7 @@ does (2026-12-22)**
   3. *Have the key remapper's rule wait for the bus.* The program asks its service, which starts a little later, and fails until then. So the service itself says when it is there.
   4. *Replace input-remapper's rule file.* A change of the base's file would then go unnoticed; `udev-check.py` reads the whole rule and stops at another one.
 - **Consequences:** a log without any warning is not possible: the kernel, the BIOS and KDE write some at every start. The key remapper's rule sees only a service that systemd started. When that has ended and the remapper's window starts one by itself, a keyboard that is plugged in later gets its key map from the window or at the next login.
+- **Added to by** [D-471](#d-471): `image/build/quiet-start.py` also changes two programs of the base that give a new keyboard or wheel another driver at a locked PC.
 - **Evidence:** E-750, E-752, `tests/test_start_without_warnings.py`, `tests/test_initramfs_contents.py`, `tests/test_base_checks.py`, `tests/test_edge_cases_lab.py`.
 
 ### D-281
@@ -9067,7 +9198,7 @@ does (2026-12-22)**
   3. *Take pKVM for x86.* The best one to watch: it keeps the devices, and it is part of the signed kernel. But it is out of tree, for Intel only, off by default, and it leaves the host kernel's code writable.
   4. *Xen or Qubes.* Xen trusts the system that owns the devices, so it does not solve this problem.
   5. *BlueRock's patches on NOVA.* They do lock Linux's code. They are for Linux 6.12.52 and do without kprobes, ftrace and loading modules later in their strict setting. A design to learn from.
-  6. *Microsoft's own hypervisor under Linux.* Its licence asks for an Azure agreement.
+  6. *Microsoft's own hypervisor under Linux.* Its license asks for an Azure agreement.
   7. *Drop the idea for good.* Upstream moves: KVM's maintainer presented a way to merge the parts in November 2026.
 - **Questions that were asked, and what is known:** Secure Boot and trust: a layer loaded before Linux would need its own signature and its own place in the measured boot; today's check MB-2 would refuse it (inferred from the code), and it would not notice one that Linux
   starts itself. Game speed: no measurement of any such layer under Linux exists; tests of Windows' layer on processors with hardware help show about 2 to 6 % lower average frame rates, and about 10 % in the worst game of one test with VBS on, which does not say whether memory integrity was on (other people's figures, [survey](../evidence/kernel-layer/survey.md)).
@@ -9086,9 +9217,9 @@ does (2026-12-22)**
 - **Decision:** K-10 is `unknown` on every start whose measured line does not carry the mark: General mode, no `tgos.mode=` at all, another distribution, and no measured line. An unknown
   check that counts makes the verdict `not_met`, as always. The text says what is not known, and what to do. PM-2 stays `n/a` there.
 - **Why this is the honest answer:** the verdict says that the platform is in a known state. On such a start the verifier does not know which initrd ran, and the initrd runs before everything that it
-  could look at afterwards. "Not applicable" claimed more than was known.
+  could look at afterward. "Not applicable" claimed more than was known.
 - **Who loses a `met` by it:** General mode was `not_met` already (it asks for no lockdown and no IOMMU). A stock Bazzite or Fedora whose line carries all the options that Epic publishes was
-  `met` until now and is not any more. That is right for TGOS's verdict: it has no list for their initrds, which are built on each PC. It says nothing about Epic's own service, and
+  `met` until now and is not anymore. That is right for TGOS's verdict: it has no list for their initrds, which are built on each PC. It says nothing about Epic's own service, and
   the 12 checks for Epic's published list still show on their own whether each requirement is met.
 - **Rejected alternatives and why:**
   1. Judge the kernel and the initrd whenever the kernel is one of TGOS's (D-106's first alternative). TGOS's kernel is Bazzite's: whoever exchanges the initrd would start another signed kernel.
@@ -9185,7 +9316,7 @@ does (2026-12-22)**
   1. `pci=noats` together with `intel_iommu=sm_off`, the mode in which the hardware gives ATS to such devices by itself. It is what the proposed repair does. But it changes how the IOMMU works on every newer Intel PC, and nobody here can try that on more than one.
   2. Refuse ATS at the slots alone (`pci=config_acs=`). An honest card that uses ATS would then send addresses that are refused, and would fail.
   3. Fail Intel PCs whose firmware lists their slots. The record of the start does not say which PCs these are, and their owners could do nothing.
-- **Consequences:** whoever took `amd_iommu=force_isolation` off the line of a TGOS PC by hand is not met any more; `ujust tgos-restore-parameters` puts it back. The exemption for an AMD processor's built-in graphics stays (DV-R08).
+- **Consequences:** whoever took `amd_iommu=force_isolation` off the line of a TGOS PC by hand is not met anymore; `ujust tgos-restore-parameters` puts it back. The exemption for an AMD processor's built-in graphics stays (DV-R08).
 - **Evidence:** E-645, [record](../evidence/ats/README.md), `tests/test_ats.py`.
 ### D-286
 
@@ -9225,7 +9356,7 @@ does (2026-12-22)**
   5. `check.py` stops the build when the base lacks a part that the look relies on, so that a later KDE cannot leave a hole in the bar unnoticed.
 - **Rejected:** (1) A Plasma update script for old accounts: a part that it takes out leaves the whole bar invisible until the next start (seen). (2) Fonts, pointer and window border in the look's own defaults: Plasma deletes a person's own choice for every key that stands there at each change between light and dark (seen).
   (3) KDE's new style system Union, which is in the base: its makers call it unfinished.
-- **Consequences:** a new base can stop the build because of the look alone. Window frames are still KDE's, in our colors.
+- **Consequences:** a new base can stop the build because of the look alone. Window frames were still KDE's, in our colors, until [D-505](#d-505).
 - **Evidence:** E-830, E-831, [record](../evidence/the-look/README.md).
 
 ### D-416
@@ -9259,8 +9390,20 @@ does (2026-12-22)**
 - **Decision:** one widget shows them as one button and one panel, on KDE's own modules for each of them. It has the name of KDE's sound widget and stands in its place; the other four are taken out of the image. A bar that somebody arranged gets it beside its tray. A tray that has it shows it as one sign, so
   no bar is without the signs for network and sound. The short message for volume and brightness is ours too and stays away while the panel is open: KDE's is compiled into a QML module, and one line of that module's list decides that the file on the disk is taken.
 - **Rejected:** a new widget beside KDE's five: everything would be there twice, and old accounts would have to be edited to take the others out.
-- **Consequences:** what KDE's five windows offer and the panel does not is in the settings, one press away: profiles of sound devices, details of a network, the battery's history.
+- **Consequences:** what KDE's five windows offer and the panel does not is in the settings, one press away: profiles of sound devices, details of a network, the battery's history. Airplane mode, the hotspot, the reasons that keep the screen on, the port of a sound device and a wrong password have their place in the panel.
 - **Evidence:** E-830, E-831, [record](../evidence/the-look/README.md).
+
+### D-419
+
+**The buttons of the bar are KDE's own files with our changes, made while the image is built (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** the buttons of the bar, their pictures of open windows and their menus are QML files inside a compiled program of KDE's. Their distances, corners and motion cannot be set. They have about five thousand lines and get repairs with every version of KDE.
+- **Decision:** the build takes KDE's files out of the program, changes the places that matter by their exact text and installs the result under KDE's name, with KDE's compiled types behind it. It stops when a place is no longer there.
+- **Rejected:** (1) A copy of all files in this repository: it would miss KDE's repairs, silently. (2) Buttons of our own: groups, dragging, sound, touch and other desktops would have to be written again. (3) Leaving them: they are what somebody looks at most.
+- **What KDE's buttons have and these do not:** the preview does not name the virtual desktop or the activity of a window and shows no album cover; the number on a button ends with "99+", KDE's with 999; "Configure…" and "Enter Edit Mode" are in the menu of the bar only.
+- **Consequences:** a new KDE can stop the build here, and then somebody reads what changed. The build looks names up and does not load the files, so a base with a new KDE needs a run of the lab case too ([KI-475](known-issues.md#defects-in-tgos)). All screens share one set of measures, which a test holds ([the list](../packaging/look/README.md#one-set-of-measures)).
+- **Evidence:** `tests/test_look.py`, E-832, [record](../evidence/the-look/README.md).
 
 ### D-425
 
@@ -9283,11 +9426,28 @@ does (2026-12-22)**
   (`tgos:0.1.10`, as after D-140's step 2), or `ujust tgos-updates` if it follows `stable`; the other of the two would offer `bootc switch`. The load program names the right one at its end. A version that follows its own address gets no newer one: `sudo rpm-ostree rebase` to `:stable` (D-140) ends that. **At once**, because until that command has run the daily update still follows the first entry of the boot menu, the developer builds, and loads a newer one with the settings of the older version that runs. If it
   has done so before the command, the command offers `bootc switch`, which drops added packages: answer no, and use `--back` there too. The same question comes when the build did not start at all: 0.1.10 has made itself the first entry by then ([D-158](#d-158)), and nothing is left to do, so the answer is
   no there, too (read in 0.1.10's recipe and run with played boot menus, UNIT).
+- **Added on 2026-12-25 (E-847):** `load-dev-build.py --digest ... --hold` lets a PC follow one single build. The development PC gets the builds with the new look that way: each has signed in to a desktop in a VM before, and none comes by the daily update. So point 4's last sentence does not hold there for now,
+  and what the third rejected way says against it is accepted: it sees a change later. While a build runs, the program loads the next one from it; the pinned tested version stays the way back. The program without `--digest` and `--hold` loads the newest build and ends the hold.
 - **Rejected:** (1) A number of its own, such as `0.9.0-pre.1`: the programs that compare versions, the lists of boot files and the lab read three numbers, and GitHub's build of the tag has to give the image that was tested. (2) A third address between `dev` and `stable` for builds that passed a
   short test: another place to publish and to keep apart, for one PC. (3) To hold the development PC on single builds that were tried in a VM: it would see each change a day or more later, and trying things early is what the builds are for.
 - **Consequences:** `ujust tgos-updates back` and the button on the page Updates choose between two version numbers, so they do not go from a pre-release to the tested version, which follows another address, nor from one build to the other. There the boot menu and `ujust tgos-updates` are the way back
   ([guide](install-and-recovery.md#6-updates)).
 - **Evidence:** E-845, `tests/test_pre_release.py`, `tests/test_load_dev_build.py`, three reviews of the load program, the last of which stopped it about 1,200 times at every step of a played PC, and the [record](../evidence/developer-builds/README.md) of the VMs.
+
+### D-435
+
+**TGOS is written in American English (2026-12-24)**
+
+- **Status:** accepted; UNIT. `tools/american.py` is the check, and `tests/test_american_english.py` runs it in every run of the unit tests.
+- **Context:** the project's texts mixed British and American English, and no rule said which to use. On the commit before this change (`ae80e48f`) the check finds 2,084 British spellings, phrases and dates in 585 files. On 2026-12-24 we decided that everything is American English.
+- **Decision:**
+  1. What TGOS shows and what is in the repository is written in American English: spelling, words ("check a box", "a period", "turn the menu around", "power loss") and dates ("December 24, 2026"). Dates written as 2026-12-24 stay.
+  2. The check reads every tracked text file. It knows lists of words, a few phrases and the written dates. It leaves alone names in code, file names, addresses and code spans, and it marks "by hand" what it cannot tell. Words that only a person can judge ("tick" for a box, "full stop", "shop" for a store) are not in its lists.
+  3. These keep their spelling: names in code and interfaces that something else depends on, proper names, what other programs print and other makers wrote, texts in other languages, raw logs and signed or hashed files, reviews and reports that say they are kept as written, [the project brief](project-brief.md), the files of the start image
+     (`image/files/usr/lib/dracut/**`, whose bytes are measured) and what `tools/american.py` lists in `STAY` and `KEEP`. Which quotation marks are used is not changed.
+- **Rejected:** (1) Changing the texts by hand without a check: there are too many places, and nothing would keep them so. (2) A ready-made spell checker as the check: it does not know the dates or phrases such as `at the weekend`, and it would need the same list of names and quotations. (3) Changing the words of raw logs and signed files too: they are evidence.
+- **Consequences:** a new text with British spelling fails the unit tests, and `python3 -I tools/american.py write .` repairs most of it. A branch that was begun before this change runs that command after it merges `dev`. The release page of 0.1.10, earlier pull requests and commit messages keep their wording. Names such as the lab case `cancelled` keep their spelling.
+- **Evidence:** E-865, `tests/test_american_english.py`, a second review of the change.
 
 ### D-440
 
@@ -9308,74 +9468,6 @@ does (2026-12-22)**
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
   Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
-### D-445
-
-**Removing TGOS is a written order of steps, Windows first; the boot files stay as they are (2026-12-24)**
-
-- **Status:** accepted.
-- **Context:** the guide asks to put TGOS first in the firmware's boot order. A person who wants only Windows again and deletes TGOS's partitions in Windows ends at `grub>`, and TGOS's boot menu cannot start Windows from there by itself
-  (E-880). Nothing on any page said how to remove TGOS.
-- **Decision:** the guide's section 7.5 and the help page give the order: start Windows first from the firmware, delete TGOS's two partitions, then on a shared EFI partition copy `bootmgfw.efi` to the fallback path before `EFI\fedora` is deleted.
-- **Rejected:** (1) A GRUB configuration that starts Windows when TGOS's `/boot` is missing: it changes the signed chain's configuration that bootupd writes, and a start through GRUB changes PCR 7, so BitLocker would ask for its key (E-880). (2) Telling
-  the person to type `exit` at `grub>`: the same change of PCR 7. (3) A program on Windows that does the removal: it would delete partitions and boot files without a person seeing each one.
-- **Consequences:** whoever deletes the partitions first still meets `grub>` (KI-515); the pages name it.
-- **Evidence:** E-880, [record](../evidence/remove-tgos/README.md).
-
-### D-446
-
-**Advice that changes the firmware or its keys names the disk's passphrase beside Windows' recovery key (2026-12-24)**
-
-- **Status:** accepted; the sentences are checked by unit tests (UNIT).
-- **Context:** a disk opened by the security chip (`ujust setup-luks-tpm-unlock`) is bound to Secure Boot's state and keys. After a BIOS or `fwupdmgr` update or a removed key the start asks for the passphrase, which a person with a PIN may not
-  have typed for a year. The advice named BitLocker's key only (IN-02).
-- **Decision:** the sentence that names BitLocker's key names the passphrase too: in the policy engine's notes and in the dashboard's simple view. It is said whether or not this PC's disk is encrypted ("With BitLocker or an encrypted disk").
-- **Rejected:** (1) Say it only when TGOS finds a disk that the chip opens: a wrong "no" costs the files, and the advice is also read on another device before the firmware is changed. (2) A second sentence in the engine's note: the dashboard cuts a note
-  at 800 characters, and the longest one already had 749.
-- **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
-- **Evidence:** E-881, `tests/test_passphrase_advice.py`.
-
-### D-475
-
-**A PC at work doesn't go to sleep by itself (2026-12-24)**
-
-- **Status:** accepted, for version 0.9 (E-950). VIRTUAL: a whole TGOS with KDE in a virtual PC; no real PC has slept or stayed awake with it yet.
-- **Context:** Plasma puts a PC on mains power to sleep after 15 minutes without a key, a mouse or a controller ([KI-560](known-issues.md)). It doesn't look at what the PC does, only at a list of programs that ask it to wait. Browsers, video players, Heroic, Lutris and many games ask.
-  Steam's downloads and other games don't. So a download of an hour stops after a quarter of it, and a player who waits in a login queue comes back to a PC that sleeps and a place in the queue that is lost.
-- **Decision:** the user unit `tgos-stay-awake.service` runs [`tgos-stay-awake`](../image/files/usr/libexec/tgos/tgos-stay-awake) in the desktop session.
-  1. *What counts as work.* A game that Steam started is open, or in the last ten minutes the PC moved 30 MB in the network, read and wrote 600 MB on its disks (without the swap, which lies in the memory), or used 300 seconds of a processor core. A PC that is only switched on, with a
-     chat and some pages open, stays below that. The ten minutes are there for a download that pauses. At least five of them must have a part of the work, or a large mail or a short job every quarter of an hour would keep the PC awake for good. To stay awake, three quarters of each bound in two of the
-     minutes are enough, so that work near a bound doesn't change Plasma's list again and again.
-  2. *What it does.* It asks Plasma to hold off the sleep (`org.freedesktop.PowerManagement.Inhibit`), as a video player does. Plasma shows that in its battery menu under the name TGOS, and the person can say no there for good. It makes one entry and keeps it, because each change makes Plasma count its times anew.
-  3. *What stays.* Plasma's 15 minutes, counted anew when the program lets go: a minute after the end of a game, and four to ten after the end of other work, whose last minutes still count. "Sleep" in the menu, the power button and the lid. The screen locks and goes dark after its own times.
-  4. *On battery it holds nothing.* A laptop that somebody forgets has to save its battery. The program asks UPower, as Plasma does itself for its choice between the two times.
-  5. *What is left behind.* If the program ends, Plasma drops the entry by itself. It waits for Plasma's answer as long as that takes: with a limit of five seconds an answer that came late, as in a shortage of memory, left an entry whose number nobody knew, and the PC would not have slept until
-     the next login. One case stays: the program is ended while Plasma's program hasn't read its call yet. Such an entry is there until Plasma's program starts anew.
-- **Rejected alternatives and why:**
-  1. *No sleep by itself on mains power* (two lines in `/etc/xdg/powerdevilrc`). The simplest way. But then a PC that does nothing runs all night, every night, and most people never look at that setting. The 15 minutes are right for a PC with nothing to do.
-  2. *A longer time.* An hour helps the login queue and not the download of 150 GB.
-  3. *A lock of systemd's for the sleep* (`systemd-inhibit --what=sleep`). It refuses "Sleep" in the menu and the lid too. The one for idle times (`--what=idle`) is not read by Plasma for the sleep.
-  4. *Plasma's own command* (`kde-inhibit --power`). It shows "Running Script" as the reason, runs a second program for as long as it holds, and doesn't notice a restart of Plasma's program.
-  5. *Only Steam's games and downloads, from Steam's logs.* It would leave out every other launcher, a browser's download, a copy between two disks and a video that is being encoded.
-  6. *To press a key for the person* (`SimulateUserActivity`, as for controllers, [D-057](#d-057)). The screen would never lock while a download runs.
-- **Consequences:** a game that is left open keeps the PC awake for good, and so does a program that works in the background day and night, or for five minutes and more out of every 20. A copy slower than about 1 MB/s doesn't count as work. The bounds are reasoned and not measured on PCs. To switch it off for one person: `systemctl --user mask --now tgos-stay-awake.service`.
-- **Evidence:** E-950, [record](../evidence/fixes/stay-awake/README.md), `tests/test_stay_awake.py`, the VM case `a-pc-at-work-stays-awake`.
-
-### D-476
-
-**systemd-oomd may end a person's apps, and no part of the desktop (2026-12-24)**
-
-- **Status:** accepted, for version 0.9 (E-951). VIRTUAL, with stand-ins for the desktop's programs, the game and the app that fills the memory.
-- **Context:** `systemd-oomd` ends one program when all of a slice stood still for more than 80 % of 20 seconds for lack of memory. Fedora's default lets it do that in every slice of a person's session. It chooses the control group whose memory the kernel scans most, and never looks at the
-  scores of [D-280](#d-280) ([KI-561](known-issues.md)). In a virtual PC with the base's kernel and systemd, another app filled the memory beside a game: KDE's window manager ended first in three of three rounds, and on a PC the whole session ends with it.
-- **Decision:** `systemd-oomd` watches a person's apps (`app.slice`), and nothing else of the session: `ManagedOOMMemoryPressure=auto` for `-.slice`, `session.slice` and `background.slice` of a person's systemd (`50-tgos-memory.conf` in their drop-in folders). In the same shortage the app that fills
-  the memory ended after 45 to 49 seconds, and the desktop and the game went on.
-- **Rejected alternatives and why:**
-  1. *The game, Steam and the window manager last, TGOS's own programs never* (`ManagedOOMPreference=avoid` and `omit`). That was the first version of this decision. A second review ran it: when the game itself fills the memory, everything else of the person ends before it, again and again, because the
-     desktop's programs start again by themselves. The game was still there after 425 seconds and 13 ends of others.
-  2. *`omit` for the desktop's programs.* It does the same as the decision with one mark for each of some twenty programs, and a new one in the next Plasma would have none.
-  3. *To switch `systemd-oomd` off for the session.* It is the last help against a standstill that the kernel doesn't end, and [D-280](#d-280)'s limit works only while a Steam game runs.
-- **Consequences:** a program of the desktop that fills the memory by itself is left to the kernel, which ends the largest one when nothing is left. A game that fills the memory by itself ends, as before. KDE shows its notice for apps that it started, not for Steam and its games (`OOMPolicy=continue`).
-- **Evidence:** E-951, [record](../evidence/fixes/oomd-only-apps/README.md), `tests/test_game_memory.py`, the VM case `a-long-shortage-ends-an-app-and-not-the-desktop`.
 
 ### D-480
 
@@ -9406,3 +9498,540 @@ does (2026-12-22)**
 - **Consequences:** the player's programs can read such a device, as every controller. The service of [D-057](#d-057) counts a pressed pedal as activity.
 - **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki571_`).
 
+### D-445
+
+**Removing TGOS is a written order of steps, Windows first; the boot files stay as they are (2026-12-24)**
+
+- **Status:** accepted.
+- **Context:** the guide asks to put TGOS first in the firmware's boot order. A person who wants only Windows again and deletes TGOS's partitions in Windows ends at `grub>`, and TGOS's boot menu cannot start Windows from there by itself
+  (E-880). Nothing on any page said how to remove TGOS.
+- **Decision:** the guide's section 7.5 and the help page give the order: start Windows first from the firmware, delete TGOS's two partitions, then on a shared EFI partition copy `bootmgfw.efi` to the fallback path before `EFI\fedora` is deleted.
+- **Rejected:** (1) A GRUB configuration that starts Windows when TGOS's `/boot` is missing: it changes the signed chain's configuration that bootupd writes, and a start through GRUB changes PCR 7, so BitLocker would ask for its key (E-880). (2) Telling
+  the person to type `exit` at `grub>`: the same change of PCR 7. (3) A program on Windows that does the removal: it would delete partitions and boot files without a person seeing each one.
+- **Consequences:** whoever deletes the partitions first still meets `grub>` (KI-515); the pages name it.
+- **Evidence:** E-880, [record](../evidence/remove-tgos/README.md).
+
+### D-446
+
+**Advice that changes the firmware or its keys names the disk's passphrase beside Windows' recovery key (2026-12-24)**
+
+- **Status:** accepted; the sentences are checked by unit tests (UNIT).
+- **Context:** a disk opened by the security chip (`ujust setup-luks-tpm-unlock`) is bound to Secure Boot's state and keys. After a BIOS or `fwupdmgr` update or a removed key the start asks for the passphrase, which a person with a PIN may not
+  have typed for a year. The advice named BitLocker's key only (IN-02).
+- **Decision:** the sentence that names BitLocker's key names the passphrase too: in the policy engine's notes and in the dashboard's simple view. It is said whether or not this PC's disk is encrypted ("With BitLocker or an encrypted disk").
+- **Rejected:** (1) Say it only when TGOS finds a disk that the chip opens: a wrong "no" costs the files, and the advice is also read on another device before the firmware is changed. (2) A second sentence in the engine's note: the dashboard cuts a note
+  at 800 characters, and the longest one already had 749.
+- **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
+- **Evidence:** E-881, `tests/test_passphrase_advice.py`.
+
+### D-510
+
+**Our pages for signing in, for the lock and for restarting lie over KDE's own (2026-12-24)**
+
+- **Status:** accepted, with [D-415](#d-415).
+- **Context:** the desktop has TGOS's look, and the screens before and around it had KDE's. They are the only way in: a mistake in one of them locks somebody out of the PC, so they need more than a look.
+- **Decision:**
+  1. The programs stay KDE's: `plasma-login-manager` signs in, KWin holds the lock, `kscreenlocker` asks for the password, `ksmserver` restarts. Our QML files only draw, and ask through the same objects as KDE's pages.
+  2. Each page comes by a Loader in a small frame that needs nothing but Qt. When our page can't be loaded, KDE's page comes in its place. At the sign-in KDE's page is always loaded below ours and is only hidden while ours works.
+  3. The lock falls back to KDE's ordinary page, which `install.sh` keeps as `KDE.qml`, and not to the one that is built into `kscreenlocker`: that one can't open a PC ([KI-630](known-issues.md#defects-in-tgos)).
+  4. When the sign-in program or its KWin ends with an error, the whole sign-in screen starts anew (`tgos-sign-in-again.service`), as often as it takes, and after an error of the program it comes with KDE's own page. Read in KDE's source: without this the screen stays black there. systemd's limits for restarts are set back
+     each time: with them the fourth crash in a minute left a black screen (tried with the base's `systemd --user`).
+  5. The lock sends the next password at the earliest 1.2 seconds after a refusal. `kscreenlocker` switches its password check off for good after five refusals less than two seconds apart, and then the right password does not open the PC either. Somebody who hammers on the keys got there with our page, because it keeps what is typed while the check is not ready.
+  6. The image build starts the three real programs without a screen (`check.py pages`), and stops when a page of ours does not stand or has something to complain of. The way back would hide such a mistake. Then it takes our parts away and starts them once more: KDE's own pages have to come. It also
+     compares every role, signal and command that the pages use with KDE's programs, and stops when a new KDE has renamed one.
+- **Rejected:** (1) A theme for another login manager: it would bring a second way to sign in that KDE does not test with its desktop. (2) The field of the lock in kscreenlocker's own file, without a Loader, so that its built-in page takes over: it was built that way first, until the built-in page was tried with the right password.
+  (3) Copies of KDE's compiled pages with our changes: every new base would have to be merged by hand.
+- **Consequences:** a new base can stop the build because of these pages. A mistake that shows only while somebody types is found by the lab cases, not by the build.
+- **Open:** nobody independent has reviewed the security of these pages. Decided on 2026-12-25: they go into the developer branch without it, and `stable` does not move to 0.9 before it is done ([roadmap](roadmap.md#what-version-09-needs-and-what-is-left-for-10)).
+- **Evidence:** E-1020, [record](../evidence/the-look/ways-in.md).
+
+### D-511
+
+**What the pages do, and what they leave out (2026-12-24)**
+
+- **Status:** accepted, with [D-510](#d-510).
+- **Decision:**
+  1. One page for all: the picture, the time, the person, one field. The same in light and dark, because the picture is behind it.
+  2. A wrong password is answered at once and in words. Nothing shakes.
+  3. The lock offers sleep and another person, but no restart: whoever passes a locked PC would end what is open there. At the sign-in screen Restart and Shut Down ask first while somebody else is still signed in.
+  4. A password check that does not answer is told after 12 seconds, and after a minute a new screen comes. Plasma's daemon waits for such a check for good.
+  5. Up to 13 accounts are shown. KDE shows no list above seven.
+  6. After ten minutes the sign-in screen is black. It does not switch the monitor off ([KI-633](known-issues.md#defects-in-tgos)): a graphics card that does not come back from that would leave a PC without a picture before anybody is signed in (KI-80).
+- **Rejected:** a black cover after Restart was chosen: when a program holds the restart up, the person would see nothing at all.
+- **Evidence:** E-1020, [record](../evidence/the-look/ways-in.md).
+
+### D-512
+
+**The sign-in screen has each person's keyboard layout (2026-12-24)**
+
+- **Status:** accepted, with [D-510](#d-510).
+- **Context:** the sign-in screen had only the layout that was chosen while TGOS was installed. A password that was set later with another layout could not be typed there, and nothing on the screen said why (edge case RR-33).
+- **Decision:** each account tells its own layouts to the accounts service, after the start of its desktop and after a change in the settings (`tgos-letters`). The sign-in screen's KWin gets the system's layout and the first one of each account, four at most, which is all that XKB has room for. Choosing a person switches to theirs. The page names the
+  layout, and a press takes the next one. What an account says is used only when `xkeyboard-config` knows it: KWin has no letters at all with a name that does not exist.
+- **Rejected:** (1) Changing the system's layout to the last person's: it needs an administrator and changes it for everybody. (2) Reading the settings in each home folder: the sign-in screen's account may not, and must not.
+- **Evidence:** E-1020, [record](../evidence/the-look/ways-in.md).
+
+### D-513
+
+**A desktop does not end with a late signal of the console, and the sign-in screen comes back after one that did (2026-12-25)**
+
+- **Status:** accepted. It belongs to the image and not to the look: it stays when the look is left out.
+- **Context:** [KI-638](known-issues.md#defects-in-tgos). After a cold start with two screens the right password often opened no desktop, with TGOS's page and with KDE's.
+- **Decision:** two lines in `/etc/plasmalogin/wayland-session`, put in by `image/build/sign-in-session.py`. The build stops when KDE's script is another one than the one that was read.
+  1. The script ignores signals 63 and 64 (SIGRTMAX-1 and SIGRTMAX) from its first line on. What it starts ignores them too, until a program asks for them itself.
+  2. Before a sign-in screen starts, `tgos-clear-sign-in` waits until the last one has ended, at most half a minute, and ends what does not end by itself.
+  The unit that starts the sign-in screen anew after an error ([D-510](#d-510)) waits while a desktop has the screen: KDE's service keeps both for five seconds, and ends the desktop with a sign-in screen that ends with an error.
+- **Rejected:** (1) Blocking the signal in the service itself, which would close the last gap: systemd has no setting for that, a program in front of the service would run with other SELinux rights, and every program of the desktop would get the block.
+  (2) A changed `plasma-login-manager`: TGOS would have to build and follow it. (3) Only the second repair: the person would still have to type the password again, half of the time with two screens.
+- **Evidence:** E-1021, [record](../evidence/the-look/ways-in.md#a-desktop-that-ends-at-once-ki-638), `tests/test_sign_in_session.py`.
+
+### D-514
+
+**An account without a password gets a button, and a field beside it only when that is of use (2026-12-25)**
+
+- **Status:** accepted, with [D-511](#d-511).
+- **Context:** an account whose password was taken away got the empty password field at the sign-in. Return opened it, and nothing on the screen said so. KDE's list knows only accounts whose password is empty in `/etc/passwd`; `passwd -d` and the settings empty it in `/etc/shadow`. At the lock such an
+  account had no button either: the first touch of the mouse or a key opened the PC ([KI-639](known-issues.md#defects-in-tgos)). The system lets such a person in with whatever they type, and hands it to the KDE wallet, where programs keep their passwords. The wallet is made with what was typed at the first
+  sign-in, and whoever types nothing later is asked for that password as soon as a program needs the wallet. This is so with KDE's page too (read in the base's `/usr/lib/pam.d/plasmalogin` and its `pam_kwallet5`).
+- **Decision:**
+  1. The sign-in page asks the accounts service (`PasswordMode`, which it tells to every program on the PC), and shows "Log In" for an account without a password. Return works as before.
+  2. The field stays above the button, with the words "Password (optional)": what is typed there opens the wallet. It goes away once the person's own desktop has said that there is no wallet (`org.tgos.SignIn`, property `Wallet`, "yes" or "no", written by `/usr/libexec/tgos/letters`).
+  3. When the button opens nothing, for example because the account has a password by now, there is only the field. Without an answer from the accounts service the field is there from the start.
+  4. The lock shows "Unlock" and stays until somebody presses it or Return. The wallet stays open behind it.
+- **Rejected:** only a button, for every such account: the wallet would ask at every start. An empty password for the wallet, set by TGOS: it would open what a person has kept shut, unasked. A small program of the administrator that reads `/etc/shadow` for the page: the accounts service already tells what is
+  needed, and nothing else.
+- **What it gives away:** that an account has no password, to whoever stands at the screen, which a press of Return told before. And to every program on the PC whether an account has a wallet, not what is in it.
+- **Evidence:** E-1022, [record](../evidence/the-look/ways-in.md#an-account-without-a-password-ki-639), `tests/test_look_signin.py`.
+
+### D-470
+
+**A protected start passes over a line for debugfs in `/etc/fstab` (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-920). VIRTUAL.
+- **Context:** since [D-348](#d-348) the guard of the memory refuses every mount of debugfs in Protected Gaming Mode. systemd's own unit for the folder is passed over there. But from a line in `/etc/fstab` systemd makes another unit under the same name, without a condition, and the start needs it. So a line that somebody
+  once added for a tool, and that works in 0.1.10, ended every protected start in emergency mode (KI-550).
+- **Decision:** drop-ins with `ConditionKernelCommandLine=!tgos.mode=protected` for `sys-kernel-debug.mount` and for every mount below it, and the same two for the units that a line with `x-systemd.automount` makes. systemd reads drop-ins from `/usr/lib` for the units that it makes from `/etc/fstab` too, and a condition that is not met fails nothing.
+- **Rejected alternatives and why:**
+  1. *The guard lets the first process mount it.* Then root could read the graphics card's memory again, which is what D-348 closed.
+  2. *Change the person's `/etc/fstab`*, or add `nofail` there. The file is theirs, and General Mode needs the line.
+  3. *A generator of our own* that looks for debugfs at any folder. It would run at every start for a line that hardly anybody has. The gap is written down in KI-550.
+- **Consequences:** a tool that wants debugfs finds an empty folder in Protected Gaming Mode, as on a PC without the line. The help page says so.
+- **Evidence:** E-920, [record](../evidence/fixes/debugfs-line/README.md), `tests/test_debugfs_line.py`.
+
+### D-471
+
+**At a locked PC a keyboard that loses the plain driver gets it back (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-921). VIRTUAL; **[UNTESTED]** with a real Razer device.
+- **Context:** while the PC is locked, the kernel gives new HID devices the plain driver alone ([D-273](#d-273)). openrazer's program in the base takes Razer's devices away from it and gives them to its own driver, which the kernel refuses then. The device stayed without a driver: a dead keyboard at the lock screen (KI-551).
+- **Decision:**
+  1. `tgos-devices-while-locked` binds a HID device without a driver to `hid-generic` again while the switch is on, up to five times for each device and each locking (the count is lost when the program itself starts again), and says so in the journal. A device that had no driver before the locking stays without one.
+  2. The build changes openrazer's `razer_mount` and the rule for Logitech's wheel G923, so that both leave a new device alone while the switch is on. The second one ran without end at a locked PC. The build stops when a base has other words there, because somebody has to read then what it does with a new keyboard.
+- **Rejected alternatives and why:**
+  1. *Let openrazer's drivers in at a locked PC.* Then a device that says it is one of 267 models chooses a driver that few people have read. That is what D-273 closed.
+  2. *Only the change in the build.* It knows two programs. A person's own copy of openrazer, or a rule that a later base brings, would do the same again.
+  3. *Only the first part.* It is enough for the keyboard, but its driver goes and comes once for nothing, and the wheel's rule goes on without end.
+  4. *Give the driver back as often as it is taken.* Then such a rule and the program could go on forever. *Only once*, as the first version did, was too little: a second program that takes the keyboard away leaves a PC that nobody can unlock.
+- **Consequences:** no new driver can be reached at a locked PC. After the unlocking the device comes anew, and its own driver has it. This narrows item 6 of D-273: while the switch is on, a HID device that somebody switches off *after* the locking gets the plain driver back too. The program cannot tell that from what openrazer does. Whoever wants a keyboard off for good switches it off while the PC is unlocked, or switches the whole USB device off (its own file `authorized`), which this program never writes.
+- **Evidence:** E-921, [record](../evidence/fixes/razer-while-locked/README.md), `tests/test_devices_while_locked.py`, `tests/test_start_without_warnings.py`.
+
+### D-475
+
+**A PC at work doesn't go to sleep by itself (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-950). VIRTUAL: a whole TGOS with KDE in a virtual PC; no real PC has slept or stayed awake with it yet.
+- **Context:** Plasma puts a PC on AC power to sleep after 15 minutes without a key, a mouse or a controller ([KI-560](known-issues.md)). It doesn't look at what the PC does, only at a list of programs that ask it to wait. Browsers, video players, Heroic, Lutris and many games ask.
+  Steam's downloads and other games don't. So a download of an hour stops after a quarter of it, and a player who waits in a login queue comes back to a PC that sleeps and a place in the queue that is lost.
+- **Decision:** the user unit `tgos-stay-awake.service` runs [`tgos-stay-awake`](../image/files/usr/libexec/tgos/tgos-stay-awake) in the desktop session.
+  1. *What counts as work.* A game that Steam started is open, or in the last ten minutes the PC moved 30 MB in the network, read and wrote 600 MB on its disks (without the swap, which lies in the memory), or used 300 seconds of a processor core. A PC that is only switched on, with a
+     chat and some pages open, stays below that. The ten minutes are there for a download that pauses. At least five of them must have a part of the work, or a large mail or a short job every quarter of an hour would keep the PC awake for good. To stay awake, three quarters of each bound in two of the
+     minutes are enough, so that work near a bound doesn't change Plasma's list again and again.
+  2. *What it does.* It asks Plasma to hold off the sleep (`org.freedesktop.PowerManagement.Inhibit`), as a video player does. Plasma shows that in its battery menu under the name TGOS, and the person can say no there for good. It makes one entry and keeps it, because each change makes Plasma count its times anew.
+  3. *What stays.* Plasma's 15 minutes, counted anew when the program lets go: a minute after the end of a game, and four to ten after the end of other work, whose last minutes still count. "Sleep" in the menu, the power button and the lid. The screen locks and goes dark after its own times.
+  4. *On battery it holds nothing.* A laptop that somebody forgets has to save its battery. The program asks UPower, as Plasma does itself for its choice between the two times.
+  5. *What is left behind.* If the program ends, Plasma drops the entry by itself. It waits for Plasma's answer as long as that takes: with a limit of five seconds an answer that came late, as in a shortage of memory, left an entry whose number nobody knew, and the PC would not have slept until
+     the next login. One case stays: the program is ended while Plasma's program hasn't read its call yet. Such an entry is there until Plasma's program starts anew.
+- **Rejected alternatives and why:**
+  1. *No sleep by itself on AC power* (two lines in `/etc/xdg/powerdevilrc`). The simplest way. But then a PC that does nothing runs all night, every night, and most people never look at that setting. The 15 minutes are right for a PC with nothing to do.
+  2. *A longer time.* An hour helps the login queue and not the download of 150 GB.
+  3. *A lock of systemd's for the sleep* (`systemd-inhibit --what=sleep`). It refuses "Sleep" in the menu and the lid too. The one for idle times (`--what=idle`) is not read by Plasma for the sleep.
+  4. *Plasma's own command* (`kde-inhibit --power`). It shows "Running Script" as the reason, runs a second program for as long as it holds, and doesn't notice a restart of Plasma's program.
+  5. *Only Steam's games and downloads, from Steam's logs.* It would leave out every other launcher, a browser's download, a copy between two disks and a video that is being encoded.
+  6. *To press a key for the person* (`SimulateUserActivity`, as for controllers, [D-057](#d-057)). The screen would never lock while a download runs.
+- **Consequences:** a game that is left open keeps the PC awake for good, and so does a program that works in the background day and night, or for five minutes and more out of every 20. A copy slower than about 1 MB/s doesn't count as work. The bounds are reasoned and not measured on PCs. To switch it off for one person: `systemctl --user mask --now tgos-stay-awake.service`.
+- **Evidence:** E-950, [record](../evidence/fixes/stay-awake/README.md), `tests/test_stay_awake.py`, the VM case `a-pc-at-work-stays-awake`.
+
+### D-476
+
+**systemd-oomd may end a person's apps, and no part of the desktop (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-951). VIRTUAL, with stand-ins for the desktop's programs, the game and the app that fills the memory.
+- **Context:** `systemd-oomd` ends one program when all of a slice stood still for more than 80 % of 20 seconds for lack of memory. Fedora's default lets it do that in every slice of a person's session. It chooses the control group whose memory the kernel scans most, and never looks at the
+  scores of [D-280](#d-280) ([KI-561](known-issues.md)). In a virtual PC with the base's kernel and systemd, another app filled the memory beside a game: KDE's window manager ended first in three of three rounds, and on a PC the whole session ends with it.
+- **Decision:** `systemd-oomd` watches a person's apps (`app.slice`), and nothing else of the session: `ManagedOOMMemoryPressure=auto` for `-.slice`, `session.slice` and `background.slice` of a person's systemd (`50-tgos-memory.conf` in their drop-in folders). In the same shortage the app that fills
+  the memory ended after 45 to 49 seconds, and the desktop and the game went on.
+- **Rejected alternatives and why:**
+  1. *The game, Steam and the window manager last, TGOS's own programs never* (`ManagedOOMPreference=avoid` and `omit`). That was the first version of this decision. A second review ran it: when the game itself fills the memory, everything else of the person ends before it, again and again, because the
+     desktop's programs start again by themselves. The game was still there after 425 seconds and 13 ends of others.
+  2. *`omit` for the desktop's programs.* It does the same as the decision with one mark for each of some twenty programs, and a new one in the next Plasma would have none.
+  3. *To switch `systemd-oomd` off for the session.* It is the last help against a standstill that the kernel doesn't end, and [D-280](#d-280)'s limit works only while a Steam game runs.
+- **Consequences:** a program of the desktop that fills the memory by itself is left to the kernel, which ends the largest one when nothing is left. A game that fills the memory by itself ends, as before. KDE shows its notice for apps that it started, not for Steam and its games (`OOMPolicy=continue`).
+- **Evidence:** E-951, [record](../evidence/fixes/oomd-only-apps/README.md), `tests/test_game_memory.py`, the VM case `a-long-shortage-ends-an-app-and-not-the-desktop`.
+
+### D-525
+
+**The picture of the start has TGOS's look already in 0.9, although it is in the measured start (2026-12-24)**
+
+- **Status:** accepted, for the developer builds of 0.9 (E-1050). Whether 0.9 itself has it is decided when its tests end, as with [D-415](#d-415). VIRTUAL (E-1052). It was to merge only when lab VMs had shown all of this with it, and they have: a PC starts, an encrypted disk
+  still opens, the start proof is accepted with the new expected values, an update from 0.1.10 works, and so does the way back to 0.1.10.
+- **Context:** the start showed a spinner, Bazzite's logo and, on a PC whose firmware hands one over, the logo of its maker, and the question for a disk's password a gray field of another look. Both come from Plymouth, which is in the initramfs, and the security chip
+  records that file (PCR 9). For this reason [D-420](#d-420) left the names in the start for after 0.9. The look covers the sign-in page and the desktop, so these two would be left of another system's look between them and the boot menu. A picture is not a name that the verifier's lists, the guide or the dashboard go by: each image build makes its
+  initramfs and writes its digest into `boot-files.json`, so the expected value is new with every version anyway.
+- **Decision:**
+  1. A Plymouth theme `tgos` of settings and pictures for the base's own plug-in `two-step`. It adds no program that runs in a start that goes well. The pictures are drawn at every build by `packaging/look/draw/boot.py`, byte for byte the same.
+  2. The shield, the line, their sizes and places are those of the loading picture after signing in: the same shield and line stand before and after the sign-in page. The check mark in the shield is part of TGOS's sign and no result of a check; it is there in General mode too.
+  3. The initramfs gets Adwaita Sans, and Plymouth's words take it (dracut's module `46tgos-look`). The base's font stays where it is, as what Plymouth falls back to. It grows by 0.7 MB unpacked, of about 267 MB packed.
+  4. `check.py` stops the build when the base's Plymouth no longer knows a setting, a place or a picture that the theme relies on, and again when the finished initramfs lacks a file of it, because dracut goes on without a word when a module fails. A build without `packaging/look` has the base's picture again.
+  5. The boot menu's text and the names in the start stay as [D-420](#d-420) left them.
+  6. When `plymouthd` crashes while a disk's password is asked for, systemd asks again on the text screen: a drop-in for `plymouth-start.service`, two small units and a program of six lines, all only after such a fault. It does nothing beside an emergency shell, or in the system itself once its disks are open. In every version before, 0.1.10 included, the screen stays black then and the start waits forever ([KI-662](known-issues.md)).
+  7. The words are as large as they are, and the field has a lock, because Plymouth loses short words on wide screens ([KI-661](known-issues.md)). The sentences of an update's screen are the base's own, which Plymouth has in many languages.
+- **Rejected:** (1) The logo of the PC's maker from the firmware, as the base shows it: another picture on every PC, and a jump to ours. (2) The plug-in `script`, which could place and cut words freely: it is not in the base, and a mistake in it
+  would stand at the question that opens the disk. (3) A program between systemd and Plymouth that shortens the question: the same place, the same reason ([KI-660](known-issues.md)). (4) A picture or colors in GRUB's menu: check K-10 of the
+  verifier refuses a start whose log names a graphical menu ([D-124](#d-124)), and Secure Boot's GRUB loads no font from the disk.
+- **Consequences:** a new Plymouth in the base can stop the build because of the look alone. A person who has chosen a picture of their own in `/etc/plymouth/plymouthd.conf` sees it when switching off only, as before: the initramfs of an image does not have it. The logo of the PC's maker no longer carries over from the firmware.
+- **Evidence:** E-1050 to E-1052, [record](../evidence/start-picture/README.md), `tests/test_look_boot.py`, the lab case `the-picture-of-the-start`.
+
+### D-500
+
+**KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it (2026-12-24)**
+
+- **Status:** accepted, for the look ([D-415](#d-415)); VIRTUAL.
+- **Context:** the first step of the look gave the programs new colors, letters and icons. Buttons, fields, lists, tabs, menus and the order of the buttons in a question are drawn by the style, a plugin that Qt loads into every program.
+- **Decision:**
+  1. The style `TGOS` (`usr/lib64/qt6/plugins/styles/tgos6.so`) is the part `kstyle` of Breeze 6.8.4 with our patch, compiled by the step of [D-501](#d-501). Its measures are few and stand in `kstyle/breezemetrics.h`. Its colors come from the person's color scheme, with one exception: the red of a main button that deletes.
+  2. Breeze's own plugin is not touched. A look names `TGOS` as `widgetStyle`. When Qt does not find it, or cannot load it, KDE's platform plugin takes Breeze.
+  3. The plugin is linked so that every name it needs is resolved when it is loaded (`-z now`). One that does not fit the base's Qt is therefore refused at the start of a program, where Breeze can take its place, and does not stop the program later.
+  4. What a program shows by itself is changed only by its own settings, in `/etc/xdg`, where the person's settings win: fewer entries in the menu of Files, one button instead of the menu bar in the editors and Archives.
+- **Rejected alternatives and why:**
+  1. Union, KDE's new way to describe a style in files. In Plasma 6.8 it draws QML and only a part of the widgets, and the look would have two halves.
+  2. Kvantum or another theme engine. It is a second program to trust and follow, it draws from pictures, and it does not know KDE's newer controls.
+  3. Changing Breeze's plugin in place. There would be no style left to fall back to, and people who choose Breeze would get ours.
+  4. A style sheet for Qt. It breaks programs that have their own, and it does not reach QML.
+- **Consequences:** a new Breeze needs a look at whether the patch still applies; the build stops when it does not. Programs from Flathub keep Breeze, because their Qt is another one. Without `packaging/look` the image has neither the style nor the compile step's packages.
+- **Evidence:** E-1001, E-1002, `tests/test_look_programs.py`, the lab case `the-look-of-the-programs`.
+
+### D-501
+
+**What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum (2026-12-24)**
+
+- **Status:** accepted, for the look ([D-415](#d-415)). The step ran in the unpacked base without a network, and the stages were tried with podman on a made-up base (UNIT); E-1002 built and started an image with it (VIRTUAL).
+- **Context:** the look gets a style for Qt's widgets and a frame for windows. Both can only be compiled programs, in C++ against the base's own versions of Qt and KDE. The base has no C++ compiler and no headers of Qt or KDE. The image build runs without a network everywhere, and two builds of the
+  same inputs have to give the same image, also the one on GitHub and the one in the lab.
+- **Decision:**
+  1. `image/Containerfile` gets a first stage, `compiled`, from the same base as the image. It installs a compiler and headers for itself and compiles every part in `packaging/look/build/*/`. The image takes the results through a read-only mount, and only what `install.sh` copies.
+  2. The packages stand in `packages.txt`, each with its sha256 and its address at Fedora's build server Koji, which keeps old versions when the mirrors drop them. `fetch.sh` brings them into the build's context before the build, and `run.sh` checks them once more. Only the 13 packages whose files are used are there, and they are
+     installed without what they ask for.
+  3. The step stops when a package is not from the same source package as its sister in the base, for example `qt6-qtbase-devel` and `qt6-qtbase`. A new base therefore stops the build and names the lines to renew.
+  4. The step stops when a result is not one that the part promised, needs a library or a symbol that the base lacks, exports more than Qt's two names for a plugin, or names a folder of the build.
+  5. An image without a promised file is not built. A folder that `install.sh` fills for a test may be without.
+- **Rejected alternatives and why:**
+  1. A compiled `.so` in the repository. Nobody can read it, a base with another Qt may not load it, and the source beside it would be only a claim.
+  2. `dnf install` in the image build. It needs the network, and the image would depend on what a mirror has that day.
+  3. A package of our own in COPR. It is another account, another key and another place that has to be trusted, and its build is not tied to the pinned base.
+  4. cmake with KDE's modules for it, as Breeze is built elsewhere. It would bring more packages to follow, for what calls of `moc` and `kconfig_compiler` and one loop over the sources do here. The price is that a new Breeze needs a look at whether its `CMakeLists.txt` has changed.
+- **Consequences:** a build with an empty cache fetches 75 MB, and the step took 78 seconds with two processors. The checksums are of Koji's unsigned files; we compared each with Fedora's signed one, and whoever renews a line has to do that again ([how](../packaging/look/README.md#the-compiled-parts)). If Koji and
+  the cache lose a file, that version cannot be built again. With the compiler of the base's own version the build is tied to that version too: a base with a newer `gcc` alone stops it.
+- **Evidence:** E-1000, [the runs](../evidence/look-compile-step/runs.txt), `tests/test_look_build.py`.
+
+### D-502
+
+**Changed copies of KDE's QML files are compiled into the style, which offers them to Qt first (2026-12-24)**
+
+- **Status:** accepted, with [D-500](#d-500); VIRTUAL.
+- **Context:** Settings, the question for the administrator's password, the questions of the desktop portal and parts of other programs are written in QML. Much of their drawing stands in KDE's QML files, and many of these exist only in compiled form inside a program or a library. A style does not reach them.
+- **Decision:**
+  1. `packaging/look/build/style/qml/` holds our changes: `base.patch` for files that the base has as files, and `whole/` for those that it has only inside a program. The build compiles them with the base's own `qmlcachegen` into the style's plugin.
+  2. When the style starts, it registers a function that Qt asks for the compiled form of a QML file, before it asks KDE's (`QQmlMetaType::prependCachedUnitLookupFunction`). The function answers for our files by their exact paths and for nothing else.
+  3. That call is exported by Qt but not promised. It is looked up by its name at run time. When it is missing, nothing is registered and programs show KDE's files. Qt also compares the version in every compiled file and falls back to KDE's when it differs.
+  4. The window for the administrator's password is a file of our own with the properties and signals that KDE's agent uses.
+- **Rejected alternatives and why:**
+  1. Replacing KDE's files in the image. It is not possible for those inside a program, and without the style the desktop would have a mix.
+  2. Building the programs again with the changed files. That is five more packages to compile and to follow with every security update.
+  3. Leaving QML as it is. Settings and the password question would look like another system than Files.
+- **Consequences:** `build.sh` names the versions that `whole/` comes from and stops with any other. The functions run in every program with QML that uses the style, the desktop among them, so a mistake in one of these files shows in all: the lab case asks for the administrator's password, with and without the style.
+- **Evidence:** as D-500.
+
+### D-505
+
+**The frame of windows is a small plugin of our own (2026-12-24)**
+
+- **Status:** accepted, with [D-415](#d-415).
+- **Context:** windows had KDE's Breeze frame in our colors: corners of 5 points, small round buttons. The look needs corners of 12, larger buttons with a clear answer to the pointer and to a press, and one shadow. KWin, the program that draws every window, loads the frame into itself. A mistake in it
+  can end the whole session with all open programs, and Protected Gaming Mode must not become weaker or full-screen games slower.
+- **Decision:**
+  1. `packaging/look/build/frame/frame.cpp`, one file, uses KDE's public interface for frames (KDecoration 3) and Qt, and nothing of KWin's inside. It is compiled in the image build ([D-501](#d-501)).
+  2. Its name stands in one file, `/usr/share/kde-settings/kde-profile/default/xdg/kwinrc`. Only a desktop that somebody has signed in to reads that folder, so the sign-in screen's KWin never loads the frame. The two looks
+     do not name it: Plasma deletes a person's own choice of everything that a look names at each change between light and dark, and a frame that somebody has chosen has to stay.
+  3. It is linked so that a function that the base lacks is found when KWin loads the file. KWin then takes Breeze's frame, as it does when the file is missing.
+  4. The image build opens windows in the finished image's own KWin (`packaging/look/try-windows.py`), and an image whose windows fail is not made. That matters because the third point does not help against every mistake: with a frame that was
+     compiled for another KWin on purpose, the desktop ended with the first window. `lab/release_judge.py` refuses an image in which nobody has opened a window, a developer build too.
+- **Rejected alternatives and why:**
+  1. A theme for Aurorae, KDE's frames made of pictures. The lower corners of a program's content stay square, and tiled windows get holes at the screen's edge (UI-29 in the [list of edge cases](edge-cases.md), seen).
+  2. Breeze's own frame with patches. It is twice as much code, part of it for settings that the look does not have, and each new Plasma would have to be patched again.
+  3. A changed KWin. It is the program that shows games. It would have to be built and repaired by us for every version.
+  4. A KWin effect that cuts all windows round with a shader. It runs for each picture of each window, also of a full-screen game.
+  5. KDE's new style system Union. It has no frames yet.
+- **Consequences:** a new Plasma that changes the interface for frames stops the image build. A person can choose another frame in the settings as before. Programs that draw their own frame keep it.
+  An account that goes from a look of KDE's to TGOS's has KDE's frame until the next login, when `tgos-look.sh` takes out what Plasma has copied; a look of KDE's gets KDE's frame and buttons in the same way.
+- **Evidence:** E-1010, E-1014, [record](../evidence/look-windows/README.md), `tests/test_look_windows.py`.
+
+### D-506
+
+**Motion, Alt+Tab and the outline stand in the places of KDE's, under KDE's names (2026-12-24)**
+
+- **Status:** accepted, with [D-415](#d-415).
+- **Context:** KWin brings a script for each motion of a window (opening, minimizing, maximizing, full screen, pop-ups), a picture for Alt+Tab and one for the place where a dragged window will land. All are files that can be read. Each can be replaced, or a second one be added beside it and chosen by a setting.
+- **Decision:** ours have the names of KDE's and replace the files in the image. No setting names them. So a person's own settings for them keep counting, two motions never run for one window, and an account in a version without the look has KDE's again without any change to its files.
+- **Rejected:** effects and an Alt+Tab with names of our own. The settings that choose them are kept in each account. After a way back they name something that is not there: Alt+Tab then shows nothing but an error.
+- **Consequences:** a later KWin that names something differently would leave Alt+Tab empty. `check.py` compares every name that our files take from KWin with those that the base has, and the image build opens Alt+Tab in the image's own KWin. Somebody who wants KDE's picture for Alt+Tab can choose another one of KDE's, but not
+  this one.
+- **Evidence:** E-1011, [record](../evidence/look-windows/README.md), `tests/test_look_windows.py`.
+
+### D-507
+
+**KDE's pointer stays; two things that it did are off (2026-12-24)**
+
+- **Status:** accepted, with [D-415](#d-415).
+- **Decision:**
+  1. The pointer is KDE's `breeze_cursors`, as before.
+  2. The pointer no longer grows when somebody shakes the mouse. In a game that draws its own pointer the large arrow lies over the game. The switch stays in the settings, under Accessibility.
+  3. The icon that jumps beside the pointer while a program starts is off (RR-57 in the [list of edge cases](edge-cases.md)). The bar shows the start with a ring around the program's icon, so there is one sign for it, and none that can stay over a game.
+- **Rejected:** a set of pointers of our own. One missing shape makes the pointer vanish where a program asks for it (seen), and nothing was found that KDE's does badly.
+- **Consequences:** somebody who starts a program where no bar is on the screen sees nothing until its window opens.
+- **Evidence:** E-1012, [record](../evidence/look-windows/README.md).
+
+### D-515
+
+**The notices, their list and the calendar are our own files over KDE's service (2026-12-25)**
+
+- **Status:** accepted, with D-415. Shown in a VM (VIRTUAL, E-1033).
+- **Context:** KDE's notices have a title bar, a line for the time and small buttons, their list is behind a bell in the tray, and the calendar is behind the clock. In the look they were the parts that people see most often and that looked least like the rest.
+- **Decision:** what is seen is written anew: the card, the list and the month. What must not go wrong stays KDE's: its service receives and keeps the notices, its settings hold, and its program says when a card comes and what waits while a game fills the screen. The list stands above the
+  calendar in one panel behind the clock. While it is open no cards are on the screen, but for a notice that KDE's settings keep out of the list.
+- **Rejected:** (1) KDE's files with changes, as for the buttons of the bar (D-419): nearly every line would have changed. (2) A service of our own: programs and KDE's settings talk to KDE's one, and a fault in it loses messages. (3) A bell beside the clock: two buttons side by side for what is one
+  panel. The bell stands in the clock's button while there is something new.
+- **What KDE's have and these do not:** "More Options…" for a finished download.
+- **Consequences:** a new KDE can change the types that these files use. The build looks the names up and does not load the files (KI-475), so such a base needs the lab case `the-notices-of-the-look` too. When a file does not load, KDE's own cards come. A version without the look has KDE's
+  notices and clock again, because nothing of KDE's is changed or removed.
+- **Evidence:** `tests/test_look_notices.py`, E-1030 to E-1033, [record](../evidence/notices-and-pop-ups/README.md).
+
+### D-490
+
+**Nothing on a page of the dashboard changes while somebody presses, types or scrolls (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-980, E-981). UNIT, with the base's own GTK, libadwaita and window toolkit on a virtual screen and real clicks and keys.
+- **Context:** the window builds its pages again when a result gets old, when somebody comes back to it and when a check ends. A button that is replaced between the press and the release does nothing. So the first click into a dashboard that had waited behind another window for more than a minute was lost, always: the click
+  itself brought the window to the front, and that rebuilt the page under the finger. GTK shows a pressed button all the same, so the player saw a press and got nothing.
+- **Decision:**
+  1. **What changes the pages waits until the hand rests:** no button of the mouse and no finger is down, and the last press, key or turn of the wheel is 0.4 seconds ago (`src/tgos/dashboard/hands.py`). After 30 seconds a button that seems to be down counts as released.
+  2. **A page is made anew right before it is drawn,** in one step with the drawing. In between, a press would still go to the old page, which is what the screen shows.
+  3. **It is only made anew when something on it is different.** The ages in the text go on by themselves, also behind an open question.
+  4. **A check that needs no password leaves the other buttons as they are.** It often starts by itself, and a button that turns gray under a press is one that did nothing.
+  5. **Each press is answered at once,** and what takes longer says so on the button. The window never waits for a disk or another program.
+  6. **A question takes no yes for the first 0.8 seconds,** because its button can lie where somebody was about to press something else, or press a second time. A question that opens by itself, such as "Restart now?" after going back a version, waits for the resting hand as well. *Cancel* and *Later* work at once.
+  7. **`bench/dashboardperf.py` holds this,** with limits: 100 ms from a press to the next picture, and 100 ms as the longest pause while something moves. It runs in the image's own system on every pull request that changes the image.
+- **Rejected alternatives and why:**
+  1. *To give the press to the new button with the same name.* The new page may say something else under the same place, and the press may start a restart.
+  2. *To rebuild only when the window is in the background.* A result that expires while somebody looks at it has to go too.
+  3. *To change the old widgets in place.* Every text and row would need a second way into the page, and the two would drift apart.
+- **Consequences:** a new result appears up to half a second after the last press, and somebody who types or scrolls without a pause sees it later. The Problems, Updates and Games pages keep the place and the open rows.
+- **Evidence:** E-980, E-981, [record](../evidence/dashboard-and-notices/README.md), `tests/test_dashboard_window.py`, `bench/tests/test_dashboardperf.py`.
+
+### D-491
+
+**Notices about lost data and danger have a name of their own in the desktop's settings (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-983). UNIT, with the base's own Plasma 6.8.4 in a container. It changes how the notices of [D-062](#d-062) and [D-110](#d-110) are switched off.
+- **Context:** Plasma can switch off the pop-ups of one program, and looks at the program's name before the urgency. Everything from TGOS came under one name. So whoever was tired of the notice at the login and switched off the pop-ups of "TGOS Security Dashboard" also lost the warnings about a failing disk and about files that can't be saved. The guide
+  named another way, the desktop's autostart settings. They don't list the notice: that page shows only what lies in the person's own folder.
+- **Decision:**
+  1. **"TGOS Warnings"** (`org.tgos.Warnings`) is the sender of every urgent notice, of the notice that the PC crashed, and of all that comes through `tgos-show-notice` (disks, two equal disks, the keyboard). System Settings lists it with switches of its own. The start menu doesn't show it.
+  2. The notices at the login, about updates and about closed programs keep the dashboard's name.
+  3. **"Tell me at login"** on the page Overview switches the notice of D-062 off and on, for this person only. It stands there for whoever gets the notice or has switched it off, below the reason. It writes the file of the same name with `Hidden=true` that the desktop's rules for autostart ask for, and keeps what else is in it.
+- **Rejected alternatives and why:**
+  1. *A switch for each kind of notice.* The more switches, the sooner somebody turns off the wrong one.
+  2. *To make the disk's notices ignore the setting.* A program that goes round the desktop's settings can't be stopped by its user, and Plasma offers no such way.
+- **Consequences:** whoever had switched off the dashboard's pop-ups gets the warnings again. Whoever switches off both names gets none. A notice under the new name has no button "Configure".
+- **Evidence:** E-983, [record](../evidence/dashboard-and-notices/README.md#warnings-that-stay-e-983), `tests/test_login_notice.py`, `tests/test_show_notice.py`, `tests/test_dashboard_packaging.py`.
+
+### D-492
+
+**An ordinary notice also waits while a program fills the screen with the notices and the person works on another one (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-983). UNIT, with the base's own Plasma and KWin 6.8.4 and two virtual screens. It adds to [D-386](#d-386).
+- **Context:** Plasma holds notices back only while the window in front fills the screen. With a game on the screen that has the taskbar and a chat in front on the other, the notice appeared below the game. Nobody could see it, and it counted as told.
+- **Decision:** whoever shows an ordinary notice also asks KWin for a window that fills its screen above the notices, and only if there is one, Plasma for the screen with the taskbar (`src/tgos/dashboard/covered.py`). After a yes the next look comes 15 seconds later. The notices of programs without a window (`tgos-show-notice`) wait behind the locked screen too, as those of the dashboard do. Urgent notices never wait for this. Without an answer the notice goes its way as before.
+- **Rejected alternatives and why:**
+  1. *A script inside KWin.* It costs the same time, needs a file and a name on the bus, and has to be taken out again.
+  2. *To make such notices urgent.* They would cover the game.
+- **Consequences:** two milliseconds of KWin's time for each look, in pieces of half a millisecond. A notice can come up to 15 seconds after the game. What is left: [KI-590](known-issues.md).
+- **Evidence:** E-983, [record](../evidence/dashboard-and-notices/README.md#warnings-that-stay-e-983), `tests/test_covered.py`, `tests/test_show_notice.py`.
+
+### D-493
+
+**What TGOS says about accounts and passwords (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-984). UNIT.
+- **Context:** an installation with version 0.1.7, or a PC that was changed from Bazzite by hand, can have an administrator's account without a password ([KI-07](known-issues.md)). Nothing named it afterward. A restart ends the programs of everybody who is logged in, and the question before it named only the reader's own work.
+- **Decision:**
+  1. **`tgos status` and the dashboard name such an account in one line, with the step that ends it.** It is no check: the verdict, the exit code, the notice at the login and the evidence for a verifier stay as they are, because no anti-cheat asks for it. The account `root` without a password is named the same way.
+     Only administrators are told: the results that every account and every program can read, `tgos status --json` among them, don't have it, and the dashboard reads it from a file for the group `wheel`.
+  2. **Each question before a restart says if somebody else is still logged in.** Without an answer from logind nothing is said, and nobody waits for it.
+  3. **The guide asks for a long password** at the installation.
+  4. **No lock-out after wrong passwords.** Somebody who mistypes, or a child at the keyboard, would lock everybody out of the PC. A long password does the same work without that.
+- **Rejected alternatives and why:** *to make it a check of the policy.* The verdict says whether the platform meets what the anti-cheat makers publish. A line that isn't theirs would make it say something else.
+- **Evidence:** E-984, [record](../evidence/dashboard-and-notices/README.md#accounts-and-passwords-e-984), `tests/test_admin_password.py`, `tests/test_others.py`.
+
+### D-494
+
+**TGOS's own windows and messages are in English only, and the guide says so (2026-12-24)**
+
+- **Status:** accepted, for version 0.9.
+- **Context:** the installer asks for a language, and the guide said that TGOS uses it. The desktop does. The dashboard, the notices and the commands of TGOS are in English.
+- **Decision:** the guide says it at the step where the language is chosen. No text is translated before 0.9.
+- **Rejected alternatives and why:**
+  1. *To translate the texts by machine now.* Each says what to do about a disk, a restart or lost files. A wrong word in a step can lose data, and nobody in the project could check most of the languages.
+  2. *To translate the dashboard first.* It would then speak another language than the notices that lead to it.
+- **Consequences:** a player who reads no English gets the desktop in their language and TGOS's own messages in English ([KI-594](known-issues.md)).
+- **Evidence:** `docs/install-and-recovery.md`, the step "Language".
+
+### D-516
+
+**The other pop-ups are our own files over KDE's programs (2026-12-25)**
+
+- **Status:** accepted, with D-515. UNIT only: a run in a VM is owed (KI-477).
+- **Context:** beside the new notices and the status panel, KDE's tray list, clipboard, devices, media player and choice of screens each had another shape, other buttons and other margins.
+- **Decision:** the same way as in D-515 for all of them: KDE's compiled programs keep the lists, mount the disks and set the screens, and the pages are ours. Nothing of KDE's is removed, so a version without the look has all of it back. The sounds are drawn by a program at the build, as the
+  icons are: no recorded file with a license of its own is needed, and the bytes are the same every time. Sign-in and sign-out are silent.
+- **Rejected:** (1) a program of our own that asks for passwords: whatever answers for polkit decides who becomes root, and a fault there is worse than a page with another shape. KDE's program loads its page only from inside itself, so the page stays KDE's. (2) Sounds from a collection: each has a
+  license and an author to name, and they would not be of one voice.
+- **Consequences:** more of KDE's names can change under us. `check.py` asks for them at every build. A tray that does not load would take the signs of all programs with it, so a new base needs the lab run too.
+- **Evidence:** `tests/test_look_tray.py`, `test_look_clipboard.py`, `test_look_devices.py`, `test_look_rest.py`, E-1034, [record](../evidence/notices-and-pop-ups/README.md#the-other-pop-ups-e-1034).
+
+### D-520
+
+**Programs made with GTK 3 get a theme of our own under the name of KDE's (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** Disks, Firewall, Input Remapper, Web Apps, Lutris and the boxes that scripts open with `zenity` or `yad` are made with GTK 3. They showed KDE's theme `Breeze`: the colors of the look, but corners of 3, lines around every button and frames unlike all other windows.
+- **Decision:** a theme with the shapes of the look stands in the place of `Breeze` and keeps its name. KDE writes its colors (`~/.config/gtk-3.0/colors.css`) and the pictures of its window buttons for that name only (`gtkconfig.so`), and GTK 3 has no other way to follow a change of colors while a window is open.
+  The rules are those of adw-gtk3 6.4 (LGPL-2.1-or-later), which gives GTK 3 the shapes of GTK 4. They are kept as they came; a program exchanges colors, corners, weights, sizes and times while the image is built and adds what the look asks for beyond them. The build stops when the base's GTK cannot read a line, or when KDE has renamed a color.
+- **Rejected:** (1) A theme with a name of our own: the colors would stand still at each switch between light and dark, and Flatpak looks for a theme by that name and finds none. (2) Changing KDE's theme by rules in each account (`~/.config/gtk-3.0/gtk.css`): KDE writes that file, and an account keeps what a later version no longer wants.
+  (3) Writing all rules here: GTK 3 has several hundred of them, and adw-gtk3's have been in use for years.
+- **Consequences:** somebody who chooses "Breeze" for these programs in the settings gets TGOS's shapes. A GTK 3 program from Flathub takes the copy of KDE's theme from there and keeps KDE's shapes ([KI-650](known-issues.md)).
+- **Evidence:** `tests/test_look_other_apps.py`, E-1040, [record](../evidence/the-look/apps/README.md).
+
+### D-521
+
+**Setup Portal is a program of our own that shows Bazzite's list (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** Setup Portal offers 95 scripts of Bazzite: programs, settings and repairs. Bazzite's window for them (`yafti_gtk.py`, GTK 4) has buttons and a header drawn by its own rules, puts a page of links first, shows "Install" for what is there already, and opens by itself at each login.
+- **Decision:** a window of our own reads the same list (`/usr/share/yafti/yafti.yml`) and stands in the place of the program, under its name. A thing gets one control, by what the list and its status script say: a switch, "Install" or "Remove", "Open", "Run", or a page with every choice.
+  A script still runs in the terminal, where it can ask for a password. The window shows how it ended. The list, its texts and its scripts stay Bazzite's, and an update of the base brings new entries by itself.
+- **Rejected:** (1) Other colors for Bazzite's program: its layout stands in its code, and a change of that code would have to be made again with every base. (2) A list of our own: 95 scripts to keep in step with the base, and Bazzite's repairs would come late.
+  (3) The scripts without a terminal: several ask for a password or a choice, and the base has no terminal part for GTK 4 windows (VTE).
+- **Consequences:** steering it with a controller and Steam's on-screen keyboard are gone, so in Gaming Mode it needs a mouse or a keyboard. It never opens by itself anymore ([D-522](#d-522)). The build names what is new in the list (`portal-check: NOTE:`) and stops when the list cannot be read.
+- **Evidence:** `tests/test_look_portal.py`, E-1041, [record](../evidence/the-look/apps/README.md#setup-portal-e-1041).
+
+### D-522
+
+**One window at the first sign-in, and Steam starts after it (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** a new account got Setup Portal, Steam and a box that had to be pressed away before Steam began its download, all at once and one over the other.
+- **Decision:** a new account gets one window with three steps: the look, the launchers, and where the rest is. Closing it at any step counts as done. Steam's autostart file is not in a new account anymore. The welcome puts it there at its end, if the switch "Open Steam at sign-in" is on, and starts Steam then.
+  Whether an account is new is decided once, before the desktop starts, by files that Plasma and KWin write at their first start. An account from an earlier version has them and gets no welcome; its Steam starts as before.
+- **Rejected:** (1) To ask nothing: whether somebody wants it light or dark, and which stores their games come from, is nothing the system can know. (2) Plasma's own welcome (`plasma-welcome`): it explains Plasma and is not in the base. (3) The age of the home folder as the sign of a new account: it says nothing after a move to another disk.
+- **Consequences:** after three sign-ins that end without an answer, for example with a power loss, the welcome gives up and Steam gets its autostart file. Without the look (`packaging/look` left out) everything is as in the base.
+- **Evidence:** `tests/test_look_welcome.py`, E-1042, [record](../evidence/the-look/apps/README.md#the-first-sign-in-e-1042).
+
+### D-523
+
+**The store keeps its program; its front page, picture and signs are TGOS's (2026-12-24)**
+
+- **Status:** accepted, with D-415.
+- **Context:** the store is Bazaar, a compiled program. Its front page came from Bazzite, with five loud banners and jokes under them.
+- **Decision:** a file of our own takes the page's place: Bazzite's selection without three programs, in eight sections with plain names in the nine languages that the old one had, below one quiet picture. One setting gives the program the signs of our icon theme, and rules by its own class names give it the shapes of the look.
+  Its switches for its own updates are hidden, because `uupd` updates the programs every day.
+- **Rejected:** (1) A store of our own: Bazaar finds, installs and removes programs well, and that work would be done twice. (2) Another store (Discover, GNOME Software): Bazzite took Bazaar for reasons that hold here too, and hooks for single programs hang on it.
+- **Consequences:** the first window opens on "Explore" and not on that page, because version 0.10.0 asks for the setting before it has read the file. Bazzite's later changes of the selection have to be taken over by hand.
+- **Evidence:** `tests/test_look_store.py`, E-1043, [record](../evidence/the-look/apps/README.md#the-store-e-1043).
+
+### D-530
+
+**The programs for photos, videos, music, PDF files and sums are KDE's own, as packages of Fedora in a layer of the image of their own (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** a TGOS installed from its ISO has no program for any of these: a photo opens nothing, a video opens nothing (E-1060). Bazzite's own installer brings such programs as Flatpaks, TGOS's does not, and a PC that is offline at its first start could not load them.
+- **Decision:** Koko (Photos), Haruna (Videos), Elisa (Music), Okular (PDF Viewer) and Kalk (Calculator).
+  1. They are in the image, as Fedora's packages: 22 with what they need, 84 MB installed. A PC loads about 75 MB for them, once for each Bazzite: 32 MB are the programs, the rest is rpm's list of all packages, which is one file. They open files at the first sign-in without a connection, take the colors, fonts and buttons of the system, and come and go with its versions.
+  2. The packages have a layer of their own, before all files of TGOS, so an update on the same Bazzite does not load them again.
+  3. The build has no network. `packaging/apps/fetch.sh` brings the packages before it, `rpms.txt` has the checksum of each, and rpm checks Fedora's signature before it installs. The time of the installation is the newest package's, and rpm's list is opened once more, which takes a random number out of its index. So two builds are the same, and a release can be the image that was tested.
+  4. Fedora's mirror drops a package on the day of its next update, and the signed copy on the build server goes a few days later. What stays there is the package without its signature, and the signature. `fetch.sh` puts them together, and the checksum says that it is the same file. So a tagged version can be built again, also for a [take-back](#d-088).
+- **Rejected:** (1) Flatpaks: they need a connection first, keep a look of their own, and the runtime alone is larger than all five. (2) Gwenview: three bars of buttons around a photo. (3) Loupe, Papers, GNOME's calculator, Showtime and Decibels: made with GTK, so they look like guests; Showtime replaces packages of the base (208 MB) and Decibels
+  needs GNOME's JavaScript. (4) KCalc: a menu bar and a line of states above the number. (5) Dragon Player: no subtitles from a file and no list of videos. (6) Okular's version for touch: too few functions. (7) `dnf` in the build with the network: the same commit would give another image tomorrow.
+- **Consequences:** a repair of one of the 22 packages reaches players with a version of TGOS, not by itself. The list is written anew for every new Bazzite, and the build stops when it does not fit. Somebody who adds `mpv` with `rpm-ostree` gets the library of the image beside it ([KI-670](known-issues.md)). An office suite is not in the image; [D-533](#d-533) says where it is.
+- **Evidence:** E-1060, E-1061, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-531
+
+**Firefox comes from Flathub, by itself on a new PC only; until then a button stands in its place (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** without a browser every link in the dashboard opens nothing (IN-06), Plasma drops the browser's place in the bar for good at the first sign-in (UI-26), and the sign-in page of a Wi-Fi cannot be shown, so the PC cannot go online to get one (GL-06).
+- **Decision:**
+  1. Firefox is Mozilla's own Flatpak. It gets its updates from Flathub within hours, which matters more for a browser than for any other program.
+  2. The first account of a PC, if it is an administrator's and there is no browser, leaves a mark. A timer of that account looks every two minutes and installs Firefox when the PC is online. Nothing runs as root: Flatpak's own rule lets an administrator at the PC install from Flathub.
+  3. By itself it comes once: never to a PC that was updated, never over a connection that is marked as metered, never again after somebody canceled or removed it.
+  4. Until a browser is there, `zz.tgos.Browser.desktop` takes links. Its window says what is happening, shows how far the download is, can be canceled, and shows the sign-in page of a Wi-Fi in a view that keeps nothing. Because of its name every real browser counts before it, whatever its maker calls it, and the place in the bar changes to that browser by itself.
+- **Rejected:** (1) Fedora's package in the image: repairs of a browser would wait for a version of TGOS. (2) The Flatpak in the image or on the ISO: about 400 MB more in each, and old at the first start. (3) A service of the system that installs it: a program that runs as root for something that the person may do anyway. (4) A stand-in with Firefox's own name:
+  it would stand in front of the real one in accounts where the order differs. (5) A small browser in the image for good: a second one to keep safe.
+- **Consequences:** the first download is up to about 700 MB, and 1.1 GB with NVIDIA graphics, because the parts that all Flatpaks share come with it; later ones share them. A network that keeps NetworkManager's question from Fedora's server counts as offline: there the window has **Try Anyway**, and nothing comes by itself. A PC whose first account is not an administrator's gets the button and no download by itself.
+- **Evidence:** E-1062, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-532
+
+**A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose (2026-12-24)**
+
+- **Status:** accepted, with [D-530](#d-530); UNIT.
+- **Context:** KDE asks an account's own list first and the system's after it. Most people never write their own: a player from the Store opened their videos because it was the only one. With five programs in the image and a list of the system, that player would lose its files with an update.
+- **Decision:** `kde-mimeapps.list` names the programs for 100 kinds of files. Before the desktop of an account from before starts for the first time with it, `apps-for-this-account` works out what opened each kind until now, as KDE does it, and writes that into the account's own list, behind what is there. An account in Japanese, Korean or Chinese gets IBus, which is in the
+  base and which nothing starts there, as its way of typing, once for each language; one that has chosen another way, or none, keeps it. A language that the account gets later is added to IBus's list, which IBus writes only once. Korean begins with Hangul and
+  not with Latin letters: a keyboard from elsewhere has no key to change that, and English is one press of the Windows key and the space bar away. Somebody who has used Kate, which [D-534](#d-534) takes out of sight, keeps it for text files and in the start menu.
+- **Rejected:** (1) Only the system's list: it takes files away from programs that people use. (2) To ask at the first sign-in: a question about something that worked. (3) No list, so that KDE goes by the alphabet: then a program that somebody adds later can take over all photos, as an editor does. (4) Fcitx5: it is no longer in the base.
+- **Consequences:** an account from before sees the new programs in the start menu and under "Open With", and its files open as they did. The first new kind of file is the exception: what nothing opened before opens in the new program.
+- **Evidence:** E-1063, E-1065, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-533
+
+**A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** the first thing that people from Windows do is to download an installer and open it. An `.exe` opened a list of programs to choose from, a `.deb` and a `.docx` opened as an archive, and no page of TGOS said how programs are installed (RR-10, RR-11).
+- **Decision:** a small window says what the file is and has one button to what works here: the page of that program in the Store for about thirty known names, Steam, Heroic or Lutris for game launchers, a search in the Store for others, LibreOffice for office files. It reads the file's name only, runs nothing and changes nothing. A program that somebody adds for such
+  files is asked before it.
+- **Rejected:** (1) To run an `.exe` in Wine with a click: a downloaded file would run by one press, and most installers of launchers fail there without the settings that Lutris brings. (2) To install a `.deb` or `.rpm`: it changes the system for one program and can stop the updates. (3) LibreOffice in the image: about 800 MB for people who came to play.
+- **Consequences:** KDE asks "Would you like to launch this file?" before it opens an `.exe`; that question stays, because one switch turns it off for every kind of program. The names in the list grow old and are checked against Flathub when the list is changed.
+- **Evidence:** E-1064, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-534
+
+**What a player has no use for is taken out of sight and stays in the system (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** the start menu had two text editors, two viewers of logs, an editor for menus and a tool for Homebrew, and Settings offered the looks of Valve, Fedora and KDE's old versions, pages for cameras that do not show up as a drive and for copying audio CDs.
+- **Decision:** `tidy.py` marks them as hidden with KDE's own means, or takes away the one file by which KDE lists them. KDE's request for donations in December is off; the credit to KDE with the way to its site is in "About This PC".
+- **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
+- **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
+- **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.

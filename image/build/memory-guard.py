@@ -88,7 +88,7 @@ def stays_alone(g, btf) -> list:
             (g.IF_32, 3, 0, "no", btf.functions["security_bpf"][0]), (g.GO, 0, 0, "yes", 0), "beside", *[(g.IF_32, 3, 0, "no", btf.hook(hook, arguments)) for hook, arguments, _ in GUARDS]]
 
 
-# in the order in which they are put in: after the last one, nothing can be put on these hooks any more
+# in the order in which they are put in: after the last one, nothing can be put on these hooks anymore
 GUARDS = (("ptrace_access_check", 2, attach), ("sb_kern_mount", 1, not_debugfs), ("bpf", 4, stays_in), ("bpf_prog_load", 4, stays_alone))
 
 
