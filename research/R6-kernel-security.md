@@ -111,13 +111,13 @@ Lockdown reasons are ordered in `enum lockdown_reason` ([security.h](https://raw
 3. **BPF reads of other processes' memory.**
    - `bpf_probe_read_user`, `bpf_copy_from_user_task` and the dynptr variants are not lockdown-gated.
    - `bpf_copy_from_user_task` calls `get_task_mm()` and reads through `access_process_vm` with no ptrace check ([helpers.c](https://raw.githubusercontent.com/torvalds/linux/master/kernel/bpf/helpers.c)).
-4. **BPF that changes kernel behaviour.**
+4. **BPF that changes kernel behavior.**
    - `bpf_override_return` is gated only by `CONFIG_BPF_KPROBE_OVERRIDE`, not by lockdown ([bpf_trace.c](https://raw.githubusercontent.com/torvalds/linux/master/kernel/trace/bpf_trace.c)). It is `y` on Ubuntu 26.04 and not set on Fedora.
    - `fmod_ret` (BPF_MODIFY_RETURN) may attach to error-injection functions *and to any function named `security_*`* ([verifier.c `check_attach_modify_return`](https://raw.githubusercontent.com/torvalds/linux/master/kernel/bpf/verifier.c)).
    - `security_locked_down()` itself is an ordinary exported function ([security.c](https://raw.githubusercontent.com/torvalds/linux/master/security/security.c)).
    - [analysis, untested] A root `fmod_ret` program on `security_ptrace_access_check`, `security_file_open`, `security_bpf_prog_load` or even `security_locked_down` could force an "allow" result. This must be tested on a locked-down kernel before relying on it either way.
 5. **Most of perf.** Only `PERF_SAMPLE_REGS_INTR` needs confidentiality. `perf_event_paranoid` still applies.
-6. **Signed modules.** Any module signed by a trusted key runs with full kernel privilege. Lockdown judges provenance, not behaviour.
+6. **Signed modules.** Any module signed by a trusted key runs with full kernel privilege. Lockdown judges provenance, not behavior.
 7. **Root's control of user space.** Lockdown protects the *kernel*. Root can still ptrace, signal, `process_vm_*` and `/proc/<pid>/mem` other processes. That is what EAC's BPF LSM is for (F4).
 
 **Why EAC asks for integrity rather than confidentiality** [analysis]. Confidentiality removes `bpf_probe_read_kernel` ([helpers.c](https://raw.githubusercontent.com/torvalds/linux/master/kernel/bpf/helpers.c)). libbpf's `BPF_CORE_READ` uses that helper, so many eBPF programs, possibly EAC's own, would fail to load. Bazzite's checker accepts either mode ([check-anticheat](https://raw.githubusercontent.com/ublue-os/bazzite/main/system_files/desktop/shared/usr/share/ublue-os/just/96-bazzite-anticheat.just)). EAC's own acceptance of confidentiality is unknown.
@@ -173,7 +173,7 @@ The command line is measured into PCR 8 (GRUB), 12 (systemd-boot/stub) or 11 (UK
   - Modules are verified against `VERIFY_USE_SECONDARY_KEYRING` ([signing.c](https://raw.githubusercontent.com/torvalds/linux/master/kernel/module/signing.c)).
   - `.secondary_trusted_keys` links `.builtin_trusted_keys` and, when present, the `.machine` keyring ([system_keyring.c](https://raw.githubusercontent.com/torvalds/linux/master/certs/system_keyring.c)).
   - UEFI `db` certificates go to `.platform` ([keyring_handler.c](https://raw.githubusercontent.com/torvalds/linux/master/security/integrity/platform_certs/keyring_handler.c), [load_uefi.c](https://raw.githubusercontent.com/torvalds/linux/master/security/integrity/platform_certs/load_uefi.c)). `.platform` is not used for modules, but *is* used for kexec (F3).
-  - MOK certificates (`MokListRT`) go to `.machine` when `CONFIG_INTEGRITY_MACHINE_KEYRING` is set and shim signalled trust via `MokListTrustedRT`; otherwise to `.platform` ([machine_keyring.c](https://raw.githubusercontent.com/torvalds/linux/master/security/integrity/platform_certs/machine_keyring.c), [integrity Kconfig](https://raw.githubusercontent.com/torvalds/linux/master/security/integrity/Kconfig)).
+  - MOK certificates (`MokListRT`) go to `.machine` when `CONFIG_INTEGRITY_MACHINE_KEYRING` is set and shim signaled trust via `MokListTrustedRT`; otherwise to `.platform` ([machine_keyring.c](https://raw.githubusercontent.com/torvalds/linux/master/security/integrity/platform_certs/machine_keyring.c), [integrity Kconfig](https://raw.githubusercontent.com/torvalds/linux/master/security/integrity/Kconfig)).
   - Kconfig says keys in `.machine` "will be trusted within the kernel". This is the mechanism behind EAC's FAQ rule that every enrolled MOK must be well-known and custom keys belong in `db`.
 - **CA restriction per distro.**
   - Fedora: `INTEGRITY_CA_MACHINE_KEYRING=y` and `_MAX=y`. Only CA MOKs without the digitalSignature key usage enter `.machine`; other MOKs fall back to `.platform` and cannot sign modules ([integrity Kconfig](https://raw.githubusercontent.com/torvalds/linux/master/security/integrity/Kconfig)).
@@ -408,7 +408,7 @@ The hook list is in [lsm_hook_defs.h](https://raw.githubusercontent.com/torvalds
 ### F9. IOMMU and DMA protection
 
 - **Parameters** ([kernel-parameters.txt](https://raw.githubusercontent.com/torvalds/linux/master/Documentation/admin-guide/kernel-parameters.txt)):
-  - `intel_iommu=on|off|igfx_off|sm_on|sm_off`; `strict` is deprecated in favour of `iommu.strict=1`.
+  - `intel_iommu=on|off|igfx_off|sm_on|sm_off`; `strict` is deprecated in favor of `iommu.strict=1`.
   - `amd_iommu=off|force_isolation|force_enable|…`; `fullflush` is deprecated.
   - `iommu=off|pt|nopt|soft|force…`; `pt` and `nopt` equal `iommu.passthrough=1` and `0`.
   - `iommu.passthrough=0|1`, `iommu.strict=0|1`, `iommu.forcedac`.
@@ -418,7 +418,7 @@ The hook list is in [lsm_hook_defs.h](https://raw.githubusercontent.com/torvalds
   - The default-domain choice defaults to `IOMMU_DEFAULT_DMA_LAZY` on x86 ([iommu/Kconfig](https://raw.githubusercontent.com/torvalds/linux/master/drivers/iommu/Kconfig)). Fedora and Ubuntu are both LAZY.
 - **Boot sequence** [src].
   - `iommu_subsys_init()` is a `subsys_initcall`. It picks passthrough or translated, switches translated to `DMA_FQ` unless strict, and prints "Default domain type: …" and "DMA domain TLB invalidation policy: … mode" ([iommu.c](https://raw.githubusercontent.com/torvalds/linux/master/drivers/iommu/iommu.c)).
-  - On x86 the vendor driver is initialised later, from `pci_iommu_init()` (a `rootfs_initcall`) ([pci-dma.c](https://raw.githubusercontent.com/torvalds/linux/master/arch/x86/kernel/pci-dma.c)).
+  - On x86 the vendor driver is initialized later, from `pci_iommu_init()` (a `rootfs_initcall`) ([pci-dma.c](https://raw.githubusercontent.com/torvalds/linux/master/arch/x86/kernel/pci-dma.c)).
   - `iommu.passthrough=0` does **not** turn on a default-off Intel IOMMU. Only `intel_iommu=on` changes `dmar_policy` ([intel/iommu.c](https://raw.githubusercontent.com/torvalds/linux/master/drivers/iommu/intel/iommu.c)).
 - **Intel platform opt-in.**
   - If firmware sets the DMAR platform opt-in flag, an external-facing PCI port exists, and the Intel IOMMU is off by default (Fedora/Bazzite with no `intel_iommu=on`), Linux logs "Intel-IOMMU force enabled due to platform opt in". It then sets the default domain to **passthrough**, with only untrusted devices translated ([intel/iommu.c](https://raw.githubusercontent.com/torvalds/linux/master/drivers/iommu/intel/iommu.c)).
@@ -437,7 +437,7 @@ The hook list is in [lsm_hook_defs.h](https://raw.githubusercontent.com/torvalds
   - Firmware tears down its IOMMU setup at ExitBootServices.
   - `CONFIG_EFI_DISABLE_PCI_DMA` or `efi=disable_early_pci_dma` clears bridge bus-master bits until Linux re-enables the IOMMU. It "will cause failures with some poorly behaved hardware" ([efi/Kconfig](https://raw.githubusercontent.com/torvalds/linux/master/drivers/firmware/efi/Kconfig)).
   - It is off on Fedora and Ubuntu.
-- **Thunderbolt/USB4.** `/sys/bus/thunderbolt/devices/domainX/iommu_dma_protection` reads 1 when the IOMMU provides DMA protection ([thunderbolt.rst](https://raw.githubusercontent.com/torvalds/linux/master/Documentation/admin-guide/thunderbolt.rst)). This is the Linux analogue of Windows Kernel DMA Protection ([Microsoft Learn](https://learn.microsoft.com/en-us/windows/security/hardware-security/kernel-dma-protection-for-thunderbolt)).
+- **Thunderbolt/USB4.** `/sys/bus/thunderbolt/devices/domainX/iommu_dma_protection` reads 1 when the IOMMU provides DMA protection ([thunderbolt.rst](https://raw.githubusercontent.com/torvalds/linux/master/Documentation/admin-guide/thunderbolt.rst)). This is the Linux analog of Windows Kernel DMA Protection ([Microsoft Learn](https://learn.microsoft.com/en-us/windows/security/hardware-security/kernel-dma-protection-for-thunderbolt)).
 - **Verification recipe** [src-derived]:
   ```sh
   ls /sys/firmware/acpi/tables/ | grep -E '^(DMAR|IVRS)$'       # firmware exposes the IOMMU
@@ -491,7 +491,7 @@ Fedora configs: [f45](https://src.fedoraproject.org/rpms/kernel/raw/f45/f/kernel
   - Separate entry through a CachyOS-signed systemd-boot.
   - Boot arguments: `lockdown=integrity lsm=landlock,lockdown,yama,integrity,bpf iommu.passthrough=0 intel_iommu=on module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1`.
   - DKMS modules do not load; NVIDIA, ZFS and r8125 modules come prebuilt and signed.
-  - The wiki states that "EAC checks the kernel command line for the required options" [secondary for EAC behaviour].
+  - The wiki states that "EAC checks the kernel command line for the required options" [secondary for EAC behavior].
 - **NixOS.** As of Oct 2026, `MODULE_SIG` and the lockdown LSM were off in master, so `lockdown=integrity` "does nothing". There is no first-party signing key yet ([NixOS Discourse](https://discourse.nixos.org/t/eac-linux-v2-requirements-vs-boot-security-work-in-549372/80560), secondary).
 
 ---
@@ -529,7 +529,7 @@ Windows-mechanism entries without a link are from general knowledge [unverified 
 ## Engineering implications for TGOS
 
 1. **Prefer an unmodified, listed distro kernel binary.**
-   - Rebuilding the kernel forces TGOS into **publisher_authorization**: Epic must recognise a TGOS key.
+   - Rebuilding the kernel forces TGOS into **publisher_authorization**: Epic must recognize a TGOS key.
    - A shim-signed vendor kernel must also pass shim-review, which demands lockdown under Secure Boot.
    - Fedora's signed kernel (Fedora Secure Boot CA) or Ubuntu's (Canonical CA) already have auto-lockdown, the BPF LSM (Ubuntu from 7.0.0-39) and the IMA arch policy.
    - If TGOS needs gaming patches, copy the OGC model: ship its own kernel and get its key listed.
@@ -579,10 +579,10 @@ Windows-mechanism entries without a link are from general knowledge [unverified 
   - Does it require `iommu.strict`?
 - **`fmod_ret` on `security_*`** (F1.3) is source-derived and untested. If it really allows overriding `security_locked_down()` from root, lockdown is only as strong as the system's BPF-loading policy. This should be tested on Fedora 7.3.7 with `lockdown=integrity`.
 - **Bazzite inferences need runtime confirmation**: lockdown is `none` by default, and a `lockdown=` boot argument works despite OGC removing lockdown from `CONFIG_LSM`. The Bazzite Yama default under F45 packaging is unknown.
-- **Ubuntu 26.04 status depends on the installed kernel.** Systems still on 7.0.0-38 or earlier, or on HWE/OEM flavours not checked here, lack an active BPF LSM.
+- **Ubuntu 26.04 status depends on the installed kernel.** Systems still on 7.0.0-38 or earlier, or on HWE/OEM flavors not checked here, lack an active BPF LSM.
 - **Wine/Proton brokering** (wineserver ptrace and `process_vm_readv`) may limit what a BPF LSM can enforce. R7 should confirm how EAC handles it.
 - **Hardware variation.** Intel platform opt-in, buggy IOMMU firmware (boot slowdowns reported with `iommu=on`, [Bazzite 45 post](https://universal-blue.discourse.group/t/bazzite-45-is-here/12702)) and `efi=disable_early_pci_dma` breakage.
-- **BPF signing in distro kernels.** The verdict and keyring fields are documented for 7.4-rc mainline. Their presence and behaviour in 7.3.7 and 7.0 kernels are unverified.
+- **BPF signing in distro kernels.** The verdict and keyring fields are documented for 7.4-rc mainline. Their presence and behavior in 7.3.7 and 7.0 kernels are unverified.
 - **Some details remain [unverified]**: Ubuntu's exact `perf_event_paranoid` default; Fedora's `kptr_restrict`; Windows mapping details; the version that added `io_uring_disabled`. The web searches ended before these could be checked; direct fetches were used where URLs were known.
 
 ---
@@ -596,9 +596,9 @@ All accessed 2026-12-01. Kernel sources are from `torvalds/linux` master (7.4-rc
 - https://raw.githubusercontent.com/ublue-os/bazzite/main/system_files/desktop/shared/usr/share/ublue-os/just/96-bazzite-anticheat.just - Bazzite `ujust check-anticheat` source (primary).
 - https://api.github.com/repos/ublue-os/bazzite/commits?path=system_files/desktop/shared/usr/share/ublue-os/just/96-bazzite-anticheat.just&per_page=30 - commit history of that file (added 2026-10-16).
 - https://universal-blue.discourse.group/t/bazzite-45-is-here/12702 - Bazzite 45 release notes (OGC kernels, anticheat checker, handheld lockdown warning).
-- https://raw.githubusercontent.com/ublue-os/bazzite/main/README.md - Bazzite README (OGC kernel, Secure Boot MOK enrolment).
+- https://raw.githubusercontent.com/ublue-os/bazzite/main/README.md - Bazzite README (OGC kernel, Secure Boot MOK enrollment).
 - https://raw.githubusercontent.com/ublue-os/bazzite/main/system_files/desktop/shared/usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml - Bazzite default kargs.
-- https://wiki.cachyos.org/configuration/easy_anti_cheat/ - CachyOS EAC (Linux v2) setup, boot arguments, caveats (distro primary; secondary for EAC behaviour).
+- https://wiki.cachyos.org/configuration/easy_anti_cheat/ - CachyOS EAC (Linux v2) setup, boot arguments, caveats (distro primary; secondary for EAC behavior).
 - https://discourse.nixos.org/t/eac-linux-v2-requirements-vs-boot-security-work-in-549372/80560 - NixOS discussion of EAC requirements (secondary).
 
 **Kernel releases and versions**
@@ -749,7 +749,7 @@ All accessed 2026-12-01. Kernel sources are from `torvalds/linux` master (7.4-rc
 - https://git.launchpad.net/ubuntu/+source/procps/plain/debian/sysctl.d/55-ptrace.conf?h=ubuntu/resolute - Ubuntu Yama scope 1.
 - https://git.launchpad.net/ubuntu/+source/procps/plain/debian/sysctl.d/55-kernel-hardening.conf?h=ubuntu/resolute - Ubuntu kptr_restrict=1.
 - https://github.com/OpenGamingCollective/kernel-packages/tree/main/config - OGC config overlays (ogc/fedora set and unset).
-- https://raw.githubusercontent.com/OpenGamingCollective/kernel-packages/main/config/fedora.config.set - OGC CONFIG_LSM for Fedora flavour.
+- https://raw.githubusercontent.com/OpenGamingCollective/kernel-packages/main/config/fedora.config.set - OGC CONFIG_LSM for Fedora flavor.
 - https://raw.githubusercontent.com/OpenGamingCollective/kernel-packages/main/config/ogc.config.unset - OGC unsets INTEGRITY_CA_MACHINE_KEYRING.
 - https://raw.githubusercontent.com/OpenGamingCollective/kernel-packages/main/.github/workflows/fedora.yaml - OGC build uses Fedora kernel-core config as base.
 - https://raw.githubusercontent.com/OpenGamingCollective/kernel-packages/main/fedora/kernel.spec - OGC Fedora spec (single monolithic patch).

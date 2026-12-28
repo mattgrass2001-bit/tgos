@@ -115,7 +115,7 @@ for the logs, and quotes the value for a folder with a space). `--warmup` counts
 game, which is the start of the process, not the first picture: a game that needs 40 s to reach its scene needs a warm-up of
 more than 40 s, or the log starts in the loading screen (that run is then flagged by its 1 s frame, or left out if it is
 short). Paste the line, start the game, and play **the same scene** every time: the game's own benchmark mode or a replay. Anything a person plays by hand is
-a different scene every time and says little. Undo the launch option afterwards. Then, on the PC that made the logs:
+a different scene every time and says little. Undo the launch option afterward. Then, on the PC that made the logs:
 
 ```
 python3 bench/gameperf.py analyze --name NAME --scene "what is on screen" --this-machine \
@@ -165,7 +165,7 @@ virtualization), the command line, and what MangoHud's own system line says (GPU
 holds them: with the harness's MangoHud settings, 0.8.4's log held no driver and no version, so on TGOS only the image
 version tells a driver update apart; E-128).
 Anything else that
-differs makes it say **NOT COMPARABLE** and judge nothing (exit code 3). Logs that were analysed away from their machine
+differs makes it say **NOT COMPARABLE** and judge nothing (exit code 3). Logs that were analyzed away from their machine
 (no `--this-machine`) have no setup record: `compare` then asks for `--vary setup:unrecorded`, which is the person saying that
 they know the machine is not recorded, and the level stays UNKNOWN. `--vary KEY`
 declares a difference that is the point (`--vary env:` allows every environment variable). Two groups of the same
@@ -174,7 +174,7 @@ configuration are an A/A comparison, a check of the noise; run one before trusti
 The verdict rule is in the report: both groups have at least 5 runs; p is at most 0.05 divided by the number of headline
 metrics (4 for frame times, 3 for stalls and boots; the p-value is an exact permutation test of the difference of the means,
 which needs no assumption about the shape of the data, and with 4 runs against 4 the smallest possible p is 0.029, so 4 runs can
-never pass; above 11 runs against 11 the p-value is made from 100,000 random relabellings with a fixed seed, and the report marks it
+never pass; above 11 runs against 11 the p-value is made from 100,000 random relabelings with a fixed seed, and the report marks it
 with a star); and the change is larger than the larger run-to-run coefficient of variation and larger than 2 %. The headline
 metrics are `avg_fps`, `fps_1pct_low`, `hitch_events_per_min` and `time_lost_pct`; the other rows are shown without a verdict.
 `mixed` means one headline got better and another worse: that is not a result for the change either.
@@ -207,7 +207,7 @@ A difference between two groups is worth something only when nothing else change
 
 - the same scene, resolution, refresh rate, frame limiter and quality settings; the same game version (a game update changes
   everything);
-- the same power profile and CPU governor; mains power for a laptop; the machine at its usual temperature (run one scene before
+- the same power profile and CPU governor; AC power for a laptop; the machine at its usual temperature (run one scene before
   the first measured run);
 - nothing else running that is not always running. The harness records the load average before each run; a group in which it
   differs a lot from run to run is a warning to repeat. Do not close programs that you did not start; ask, or choose a moment.

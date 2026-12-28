@@ -40,7 +40,7 @@ shows that the check is new; the planted faults below measure what each test cat
 ## Independent review
 
 An agent that did not write the change reviewed `85b48a2` ([report](review/REPORT.md)). No forged log got past the rule
-(relabelling the initrd's measurement `EV_NO_ACTION` or moving it to an unquoted PCR fails the quote and K-10). 13 findings:
+(relabeling the initrd's measurement `EV_NO_ACTION` or moving it to an unquoted PCR fails the quote and K-10). 13 findings:
 
 | Finding | What was done |
 |---|---|

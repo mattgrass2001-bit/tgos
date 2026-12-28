@@ -46,4 +46,4 @@ Paired runs from one snapshot, paced vs PACE disabled, at least 3 each (A1 and B
 E-231 showed Writeback < 2 MB and `rq_qos_wait` while Dirty was 355 MB, so throttled write-back and the walk's reads may be part of the 18.6 s, not only the volume. Only this run can tell.
 
 ## Unsure
-Behaviour on 7.3.6; real verity's dirty pattern (my stand-ins use xattrs); slow disks; MemoryHigh interaction (not tested).
+Behavior on 7.3.6; real verity's dirty pattern (my stand-ins use xattrs); slow disks; MemoryHigh interaction (not tested).

@@ -35,7 +35,7 @@ Greenboot facts below rest on evidence/M5/0.1.7/fallback.txt and the program's c
    doing nothing, the state would read `+C | *A | C`, which does not match `*$A | $C`, so it fails. The state checks alone would pass without `record` only up to the rollback itself,
    which is greenboot's work, as intended. No false pass found.
 8. LOW, stand-in (tests/test_failed_updates.py): word counts match (record: 1 `prog`; uupd journal: 2 `prog`; 0 `lacks`, total `lacks` still 3) and the command order matches
-   (journal, journal). The stand-in's second update puts C into the deployments again with C already present as the second entry; it models the real bootc behaviour of finding 3 as
+   (journal, journal). The stand-in's second update puts C into the deployments again with C already present as the second entry; it models the real bootc behavior of finding 3 as
    "loads it", which is assumed, not shown. Suggested comment in the stand-in: "assumed: bootc stages an image that is in the rollback slot ([UNTESTED])".
 9. LOW, docs: all four places say "not run" / **[UNTESTED]**, so no overclaim of a result. Two small points: (a) evidence/fixes/failed-updates/README.md says "(written on 2026-12-15, after PR 69)": a PR number that
    nothing in the diff supports; drop it or link it. (b) evidence/fixes/updates-back/README.md still points to vm-test-check.txt ("nine faults ... eight caught") in the same

@@ -54,7 +54,7 @@ person's skip (S-4). The tables at the end of both reviews say how each finding 
 - `tests/test_failed_updates.py` (the `back` section) and `tests/test_update_source.py` (the recipe hands over to the program before it
   reads anything; the helper's and the tip's text; the build check).
 - [old-code.txt](old-code.txt): the tests fail on dev's image files (count in the file). The new tests that pass there are the wrong
-  calls (the old program refuses them as well), the test that shows the old behaviour (a choice in the boot menu is not noted, and the
+  calls (the old program refuses them as well), the test that shows the old behavior (a choice in the boot menu is not noted, and the
   update loads the version again) and the test that greenboot's entries still end at a healthy start.
 - [mutants.py](mutants.py): 41 planted faults; 40 are caught by at least one test, and the last (B35) changes nothing in effect
   ([mutants.txt](mutants.txt)). `evidence/fixes/failed-updates/mutants.py` (E-087's) runs again with two patterns moved, and all its
@@ -108,7 +108,7 @@ starting a VM ([lab-run-analysis.md](lab-run-analysis.md)):
    `greenboot-set-rollback-trigger.service`, stores the loaded deployment's digest in grubenv without asking whether it is locked. At
    the next start greenboot sees another deployment booted than the one it stored, takes that for a failed start (`GrubFallback`) and
    runs `bootc rollback`, which puts the old 0.1.9 entry first. TGOS's note (D-085) is used up at that start; from the code, the start after
-   it runs 0.1.9 and takes it off the list, so `back` is undone without a warning (the run went on to case 8 instead). The journal ([greenboot-journal.txt](greenboot-journal.txt), read afterwards from the VM as the test left it, with
+   it runs 0.1.9 and takes it off the list, so `back` is undone without a warning (the run went on to case 8 instead). The journal ([greenboot-journal.txt](greenboot-journal.txt), read afterward from the VM as the test left it, with
    [greenboot-journal.sh](greenboot-journal.sh); greenboot 0.16.6): at the shutdown `Setting rollback trigger for deployment:
    sha256:fe1bff…` (0.1.9) before ostree's `Not finalizing`; at the next start `GRUB kernel fallback detected: expected deployment
    sha256:fe1bff…, booted sha256:281381…`, `Making GRUB fallback permanent by rolling back to the currently booted deployment` and
@@ -123,7 +123,7 @@ starting a VM ([lab-run-analysis.md](lab-run-analysis.md)):
    source by E-178, and seen in a VM since (E-202, VIRTUAL, [record](../rpmostree-shutdown/README.md)): on 0.1.8 the failed version
    became the default again after greenboot's forced way back; `dev` with D-089 kept the older version ([KI-116](../../../docs/known-issues.md)).
 3. **Case 8, one check.** The daily update loaded 0.1.10 in front of `0.1.9 | *0.1.8`, the order case 7 left, so the check that 0.1.8
-   comes right behind it failed. This is case 7's fault seen a second time; every check of case 8's own behaviour passed.
+   comes right behind it failed. This is case 7's fault seen a second time; every check of case 8's own behavior passed.
 
 A review of these records (three reviewers, each followed by an agent that tried to refute its findings) found 35 points, all
 confirmed and handled ([review-lab-run.md](review-lab-run.md)). Most were sentences elsewhere that still said the test had not run;

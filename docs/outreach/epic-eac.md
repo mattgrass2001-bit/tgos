@@ -35,12 +35,12 @@ evidence and findings. We do not ask for an exception.
 
 ## How a verifier can check a TGOS PC
 
-The agent sends standard TPM artefacts: the EK certificate and chain, a restricted attestation key whose residency is
+The agent sends standard TPM artifacts: the EK certificate and chain, a restricted attestation key whose residency is
 proven by credential activation, one SHA-256 quote over PCR 0 to 15 whose nonce comes from the verifier's challenge (and
 can include a game server's own nonce), the full TCG event log, IMA's measurement list, and the raw MOK variables. The
 development verifier replays the logs against the quote, reads only digest-bound data, and returns an Ed25519-signed
 result with an expiry ([attestation-protocol.md §1](../attestation-protocol.md#1-design-in-one-paragraph)). A vendor can
-point the agent at its own verifier, with its own policy and EK roots; the JSON bundle around the standard artefacts is
+point the agent at its own verifier, with its own policy and EK roots; the JSON bundle around the standard artifacts is
 TGOS's own, and no converter to another format has been written
 ([§13](../attestation-protocol.md#13-how-a-commercial-vendor-could-consume-or-replace-this)). We will follow Epic's
 evidence format if Epic publishes one.

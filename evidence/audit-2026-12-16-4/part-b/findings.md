@@ -8,7 +8,7 @@ Commit: `5d3df917a949c181fdc47731a86a7f98bd501c19` (branch `dev`). Scope: `git d
 Level: UNIT only. The proof tests rewrite the genuine 0.1.8 lab vector (`tests/vectors/tgos-0.1.8-protected`, VIRTUAL) with
 the repository's own helpers and judge it with the real `evaluate()` and the real `Verifier` (SimTPM quote, IMA
 boot_aggregate seal). `tests/conftest.py` is not loaded, so K-10 reads only the real `data/reference/boot-files.json`.
-No GRUB, firmware, kernel or TPM was run. GRUB's behaviour is read from the Fedora 45 sources in `/tmp/grub-src`
+No GRUB, firmware, kernel or TPM was run. GRUB's behavior is read from the Fedora 45 sources in `/tmp/grub-src`
 (rhboot `fedora-45`: `script/execute.c`, `normal/menu.c`, `kern/verifiers.c`, `kern/file.c`, `commands/tpm.c`,
 `commands/efi/tpm.c`, `loader/i386/efi/linux.c`, `loader/i386/linux.c`). Statements about files that are not there
 (gfxmenu, the module list of Fedora's signed `grubx64.efi`, the `http` file system) are from memory and marked
@@ -37,7 +37,7 @@ findings; the 4 passes are controls.
    `params->ramdisk_image` and `params->ramdisk_size` stay 0 (zeroed in `grub_cmd_linux`), so the kernel gets no initrd.
 2. **No boot after a failed last command, then the nested menu.** `normal/menu.c` `grub_menu_execute_entry()`:
    `err = grub_script_execute_new_scope (...)` is the result of the script's last command, and `boot` runs only
-   `if (err == GRUB_ERR_NONE && grub_loader_is_loaded ())`. For a submenu entry the nested menu is shown afterwards,
+   `if (err == GRUB_ERR_NONE && grub_loader_is_loaded ())`. For a submenu entry the nested menu is shown afterward,
    whatever `err` is (`if (entry->submenu) { if (menu && menu->size) grub_show_menu (menu, 1, auto_boot); ...`).
    `run_menu()` draws it with `menu_init()` whenever `timeout` is not 0. Auto-boot sets `timeout=0` *before* the
    submenu's script runs, so the script's own `set timeout=1` wins. `timeout_style=menu` avoids the countdown branch,
@@ -109,7 +109,7 @@ the file, and GRUB reads files outside commands. Options, from narrow to structu
    gfxterm has one (from memory, `term/gfxterm.c`: THEORETICAL). A `terminal_output` inside a function or with a
    variable is measured after expansion, so it cannot hide. Add a decision record (this narrows D-106) and the tests
    above. This closes the gfxmenu reader; it does not prove that no other unmeasured reader exists (none other was
-   found: fonts, background images and gettext catalogues are read during measured commands).
+   found: fonts, background images and gettext catalogs are read during measured commands).
 2. **Pin the initrd path:** require the `initrd` argument to be the `initramfs-<kernel version>.img` in the same
    directory, on the same device, as the `linux` command's image. With the label comparison this would close the
    `http` form for the local log. It does not close the `relabelled` form, because labels are not digest-bound.
@@ -182,7 +182,7 @@ All UNIT, against 5d3df91 (probes in a scratch script, the GRUB side read in /tm
   An `initramfs-etc` overlay or `early_initrd` adds a second file, which the PCR 9 digests already refused before this
   change.
 - Interplay with MB-2/K-1: `after_kernel_commands` is set only for the first paired load. Unpaired command-line-like
-  bodies stay MB-2 anomalies, and `on_path` needs `kernel_loads == 1`. The new field is not serialised. K-10 still
+  bodies stay MB-2 anomalies, and `on_path` needs `kernel_loads == 1`. The new field is not serialized. K-10 still
   fails on unbound PCR 4/8/9 (RB-12). No invariant in docs/security-invariants.md was found weakened by the diff
   itself.
 

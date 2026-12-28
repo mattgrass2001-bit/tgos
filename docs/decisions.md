@@ -136,7 +136,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-114](#d-114) | The installer ISO gets Fedora's graphics firmware through bootc-image-builder's own definitions, copied byte for byte with three packages added (a fourth since E-272), and its build stops when the firmware is not in the ISO | accepted; UNIT; a lab build passed and an unattended install worked in a VM (VIRTUAL); a real PC **[UNTESTED]** | 2026-12-16 |
 | [D-115](#d-115) | Pin the deployment on protected boots with TGOS's own initramfs: fs-verity required and the composefs digest measured into PCR 11 between systemd's initrd barriers (option B of the feasibility note) | accepted; built (0.1.9) (E-258, UNIT), the lab VM run E-231 VIRTUAL; K-11 still not counted | 2026-12-15 |
 | [D-116](#d-116) | Do not take systemd's signed TPM reports as attestation input now: systemd 262 has no nonce, leaves PCRs 6, 8 and 10 out and does not bind its key to the EK; look again when the base has systemd 263 | accepted; THEORETICAL (source read) | 2026-12-16 |
-| [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrols shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
+| [D-117](#d-117) | A platform key that is a known test key (PKfail) makes SB-1 a WARN, not a FAIL: what such a key enrolls shows in SB-2 and K-1 when it is used | accepted; UNIT (synthetic logs) | 2026-12-16 |
 | [D-118](#d-118) | The verifier refuses a TPM key with ROCA's fingerprint: an RSA EK makes TPM-1 fail, an RSA AK ends the session; whatever the TPM's maker | accepted; UNIT (simulated TPM with real ROCA-form keys) | 2026-12-16 |
 | [D-119](#d-119) | The verifier refuses a TPM certificate that its issuer revoked, from a revocation list stored with the trust set and made from the makers' CRLs; it fetches nothing | accepted; UNIT (throw-away keys; the list made from CRLs fetched on 2026-12-16) | 2026-12-16 |
 | [D-120](#d-120) | The verifier accepts only RSA attestation keys: an elliptic-curve AK is refused, because the ECDSA and ECSchnorr signing of Intel's fTPM and ST33 TPMs before their fixes gives the key away (TPM-Fail) | accepted; UNIT (a simulated TPM with an ECDSA AK through the real verifier) | 2026-12-16 |
@@ -156,7 +156,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-134](#d-134) | A release can withdraw one of its own kernel modules (`withdrawn_modules`: the SHA-256 of its file and contents, with a reason, written by `tools/kernelmodules.py withdraw`); K-12 then names it where a protected start read it, and a withdrawal in any list wins (`TGOS-REV-1`) | accepted; UNIT; one module withdrawn: `tls.ko` of 7.3.6 (D-220) | 2026-12-22 |
 | [D-135](#d-135) | TGOS counts the next starts of the running version at every shutdown with nothing loaded, so that GRUB starts the previous version after four starts that stop before greenboot's check (a Protected Gaming Mode start that cannot check its files) | accepted; UNIT; a VM run pending | 2026-12-16 |
 | [D-140](#d-140) | A release meets D-135's condition in two steps: K-10's pass and `met_on_virtual_tpm` on a counted protected start of the release build in the lab before the tag, and K-10's pass and `met` on the development PC before `stable` moves | accepted; both steps passed for 0.1.9 and for 0.1.10 | 2026-12-22 |
-| [D-145](#d-145) | On mains power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
+| [D-145](#d-145) | On AC power TGOS keeps the PC's analog sound chip awake with a script that Bazzite's TuneD profiles include; no profile name of TGOS's own is saved in `/etc`, and HDMI chips are left out | accepted; UNIT, and the base's own TuneD on made-up chips | 2026-12-22 |
 | [D-146](#d-146) | A PlayStation controller's sound devices get a lower priority than every other one; they are not hidden or switched off | accepted; UNIT, and the base's own WirePlumber with made-up devices | 2026-12-22 |
 | [D-147](#d-147) | Mouse acceleration and push-to-talk outside the window stay as KDE sets them; the page says where the switches are, and there is no `ujust` tweak | accepted; the files read in the base | 2026-12-22 |
 | [D-150](#d-150) | A title that an anti-cheat opens only for Valve's SteamOS stays pending, is named as such, and TGOS never says it is SteamOS to get in | accepted; UNIT | 2026-12-22 |
@@ -186,7 +186,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-196](#d-196) | An old installation's boot loader (KI-233) waits for the base's newer bootupd; TGOS does not move the menu itself | accepted; VIRTUAL | 2026-12-22 |
 | [D-197](#d-197) | Runs of days in a VM that moves between GitHub's machines: the hours in which it runs count for the 1.0 criteria | accepted | 2026-12-22 |
 | [D-198](#d-198) | With less than 64 MB free on a btrfs, the journal of a start stays in memory | accepted; VIRTUAL | 2026-12-22 |
-| [D-200](#d-200) | Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
+| [D-200](#d-200) | Games of every launcher are recognized by the store's id, then by their whole name; a Wine prefix is read when a launcher names it | accepted; extends D-046 | 2026-12-22 |
 | [D-201](#d-201) | A launcher's database is read from a copy, all launchers together get a time limit, and Steam's games never wait for them | accepted | 2026-12-22 |
 | [D-205](#d-205) | The image leaves the desktop without a share of the graphics card's memory until a test on a real card has shown what a share does | done: the test ran (E-444), and D-206 follows from it | 2026-12-22 |
 | [D-206](#d-206) | The desktop gets the same right to the graphics card's memory as the games: a user service writes the whole card into `session.slice/dmem.low` at each login | accepted | 2026-12-22 |
@@ -296,7 +296,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - Pure-Python verifier (no tpm2-tools on the verifier side) so vendors can audit it (about 1.5 kLoC when this was decided, 7,600 lines with comments in 0.1.2): TPM structures, quote, MakeCredential,
   EK chain, TCG log replay with data↔digest binding, policy. Keylime remains the reference for fleet use ([R9](../research/R9-attestation-prior-art.md)).
-- Two round trips per attestation and no separate enrolment (corrected on 2026-12-08: this said "one round trip after enrolment";
+- Two round trips per attestation and no separate enrollment (corrected on 2026-12-08: this said "one round trip after enrolment";
   `src/tgos/evidence.py`). The quote nonce = SHA-256("tgos-attest-v1"‖session‖ActivateCredential secret‖optional relying-party
   challenge, since E-019), so one quote proves freshness **and** AK residency in the certified TPM. Results are Ed25519-signed and
   always carry a disclaimer that this is a development verifier and not an anti-cheat vendor's decision; virtual TPMs can only
@@ -335,7 +335,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 > - **Related:** E-014, E-021, E-025, E-038, E-058; [performance.md](performance.md) F1;
 >   [threat-model.md](threat-model.md) R12.
 
-- `ptrace_scope=2` would very likely break Proton (wineserver needs `PR_SET_PTRACER` exceptions, honoured only at scope ≤1:
+- `ptrace_scope=2` would very likely break Proton (wineserver needs `PR_SET_PTRACER` exceptions, honored only at scope ≤1:
   research R6/R7, flagged by docs + synthesis). Protected mode measures `sysctl.kernel.yama.ptrace_scope=1`; K-9 warns only
   at 0. Game-memory protection is the anti-cheat's own BPF LSM program (EAC-8). Raise to 2 only after Wine/Proton is
   tested under it. (*Tested since:* scope 2 breaks Wine's access to its own processes, [performance.md](performance.md) F1, so it stays at 1.)
@@ -357,7 +357,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   when a genuine event exists; on boots whose PCR 8 is genuinely empty (UKI/systemd-boot) a single appended event wins
   (review eventlog-1/policy-2, critical). Fix: quote PCR 10, replay the IMA log (template digests recomputed from template
   data), and require IMA's first entry `boot_aggregate` = H(PCR 0..9 at kernel init, before userspace) to equal
-  H(replayed TCG PCR 0..9). Any post-boot extension of PCR 0-9 then fails, however events are relabelled or ordered.
+  H(replayed TCG PCR 0..9). Any post-boot extension of PCR 0-9 then fails, however events are relabeled or ordered.
 - Device paths and labels are attacker-editable; only digests count. The first PCR 4 application must be a
   Microsoft-signed shim on an Authenticode-digest allowlist (`data/reference/`), and a well-known `db` authority must exist.
 - Kernel command lines are interpreted with the kernel's own `next_arg()` semantics (and, since 0.1.8, for the words that user
@@ -500,7 +500,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   - GitHub rebuilds each tagged version and signs it only if its digest equals the one that passed the lab's release
     test (`release/tested-images.json`). The signing job runs nothing from the image
     ([image.yml](../.github/workflows/image.yml), header).
-  - `stable` moves only in a manual run with a version, forwards or back, after a check that reads the images without a
+  - `stable` moves only in a manual run with a version, forward or back, after a check that reads the images without a
     login, as a PC does.
   - Developer builds are published untested in packages of their own, `tgos-dev` and `tgos-nvidia-dev`, signed with the
     same key ([D-013](#d-013)).
@@ -589,7 +589,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   `/sys/kernel/iommu_groups/<n>/type`. DMA from that device then bypasses translation, which undoes the measured
   `iommu.passthrough=0`. The kernel checks `CAP_SYS_ADMIN` and `CAP_SYS_RAWIO` for this write, not lockdown.
 - **Decision:** on protected boots `tgos-protected-hardening.service` removes `CAP_SYS_RAWIO` from PID 1's capability
-  bounding set and from the usermode-helper set, early in the boot. No process started afterwards, root included, gets
+  bounding set and from the usermode-helper set, early in the boot. No process started afterward, root included, gets
   it back until the next boot ([image/README.md](../image/README.md#iommu-domain-type-lock-mechanism-proof-and-limits)).
 - **Rejected alternatives and why:** the first design, an SELinux module that labels `/sys/kernel/iommu_groups`, with
   `secure_mode_policyload`. SELinux enforces nothing for permissive domains, the Bazzite/Fedora policy has 31 of them,
@@ -673,7 +673,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Context:** [vendor-submission.md](vendor-submission.md) is a technical submission to Epic's EAC Linux v2 team, with
   sections for other anti-cheat vendors, that links into this repository.
 - **Decision:** it stays a draft for the maintainer to review and send. Nothing has been sent to any vendor. Two
-  decisions come first: a licence for the repository, which has none, and whether to send.
+  decisions come first: a license for the repository, which has none, and whether to send.
 - **Rejected alternatives and why:** none recorded.
 - **Consequences:** no vendor has accepted or reviewed TGOS (the submission's header says so). TGOS's results come from
   its own development verifier and say that they are not an anti-cheat vendor's decision (D-004).
@@ -742,7 +742,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Context:** D-003 makes the protected entry the default, so the General entry is the extra one. On the Fedora
   prototype the first protected entry, made with `grubby --add-kernel`, did not boot: grubby strips `/boot` from the
   paths, assuming a separate `/boot` partition (E-012). After `bootc switch` to stock Bazzite, TGOS's shutdown unit
-  wrote a General entry for Bazzite, and nothing maintained the block afterwards (L3, E-039).
+  wrote a General entry for Bazzite, and nothing maintained the block afterward (L3, E-039).
 - **Decision:** [bootentries.py](../src/tgos/bootentries.py) writes a marked block into `/boot/grub2/custom.cfg`, which
   bootupd's static `41_custom.cfg` sources. The block has one entry for each TGOS deployment (one whose root holds
   `usr/lib/bootc/kargs.d/10-tgos-protected.toml`), named `tgos-general-<n>` by the deployment's index, each inside `if [
@@ -898,7 +898,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   changes of kargs.d ([image/README.md](../image/README.md#installation-media)).
 - **Decision:**
   - The delivered ISO is interactive: the person installing chooses language, keyboard, time zone, disk and account.
-    Nothing is erased without that choice; with two disks none is ticked beforehand
+    Nothing is erased without that choice; with two disks none is selected beforehand
     ([review](../evidence/fixes/hands-on/interactive-iso-review.md)). The image is inside the ISO; the installation
     needs no network.
   - `installer/protected-kargs.ks` applies the deployed image's kargs.d parameters with `ostree admin instutil set-kargs
@@ -1011,7 +1011,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     `nolapic`, and one sweep takes 12 minutes. Run the sweep on TGOS's real protected line (2026-12-10, E-058).
   - Release scripts record facts, and `lab/release_judge.py` decides pass or fail (2026-12-08, E-045).
   - The automatic installation of every release is in German (2026-12-08, E-051, E-052): every system not set up in
-    English was NOT MET, because TGOS's runtime hardening recognised the kernel's refusal by its English text.
+    English was NOT MET, because TGOS's runtime hardening recognized the kernel's refusal by its English text.
   - Run the real tool, not a stand-in (2026-12-09, E-054): a stand-in accepts what the real tool refuses. The helper
     runs against the real bootc, ostree and rpm-ostree, and the signing scripts against the real skopeo, in every
     release build since 0.1.7 (E-057).
@@ -1094,7 +1094,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   report now contradicts, so silence would make them wrong in the other direction.
 - **Consequences:** Fortnite stays `platform_requirements_satisfied`. One recorded match, with the list in the report,
   turns the report into a run and, if the match was whole, into the first `fully_verified` row (roadmap task 5).
-  *(Updated on 2026-12-15: the PC's own logs were read afterwards and recorded the runs; E-122 made Fortnite
+  *(Updated on 2026-12-15: the PC's own logs were read afterward and recorded the runs; E-122 made Fortnite
   `fully_verified`. The report itself still counts for nothing.)*
 - **Evidence:** [the report](../evidence/first-hand-reports/fortnite-2026-12-15.md);
   [bench/gen_game_matrix.py](../bench/gen_game_matrix.py); `test_reports_are_shown_apart_and_change_nothing` in
@@ -1167,7 +1167,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   backslash, dracut's `dracut-getarg`, a shell's field splitting) and in kmod's reading of module options. The words
   that user space applies (`_USERSPACE`: `rd.break`, `rd.shell`, `systemd.debug_shell`, `systemd.break`, `init` and the
   others) are judged by the rules of `DANGEROUS` in every reading, because which program applies which word is not
-  modelled. A counted module parameter (`_MODULE_OPTIONS`, a name decides whatever the module part is, so that an alias
+  modeled. A counted module parameter (`_MODULE_OPTIONS`, a name decides whatever the module part is, so that an alias
   cannot hide it), kgdb's switches and `virtio_mmio.device` are judged in kmod's reading. A finding is added only where the
   kernel's own reading did not already judge the same name and value, so an honest line gives the findings it gave
   before. On a protected line the unit-control words are judged in the user-space readings too. The readers' rules are
@@ -1178,7 +1178,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   `getcmdline()` joins the lines with spaces and adds one at the end.
 - **Rejected alternatives and why:** a K-6 finding for any quote character, backslash or `--` on every line. It would
   be simple and would close the class, but it would fail honest lines that quote a value (a quoted value is one word for the kernel), while the protected entry already has this rule where TGOS writes the line. Judging each word in each reading fails only a line that some reader
-  reads as a dangerous word. Not modelling which program reads which word was kept because it fails closed.
+  reads as a dangerous word. Not modeling which program reads which word was kept because it fails closed.
 - **Consequences:** a line that no reader reads as a dangerous word keeps its verdict: all 151 distinct lines recorded in
   the repository give identical findings before and after ([record](../evidence/audit-2026-12-15/fixes/cmdline.md)). K-6
   is still a reject list ([D-024](#d-024)). The code carries the readers' rules, which must follow systemd, dracut and
@@ -1219,7 +1219,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Decision:** the pseudonym is the first 32 hex digits of HMAC-SHA256 with the pseudonym key over
   `b"tgos-ek-pseudonym-v2\x00"` followed by the DER SubjectPublicKeyInfo of the EK's public key. It is computed once in
   `create_session`, after MakeCredential has used the key, and stored in the session. The label makes it version 2.
-- **Rejected alternatives and why:** canonicalising the request bytes (re-encoding the public area in one form) and
+- **Rejected alternatives and why:** canonicalizing the request bytes (re-encoding the public area in one form) and
   keeping the HMAC over them. In `report` mode the attribute bytes and `authPolicy` are left unchecked, so a canonical
   form would have to drop or fix them, and every future field would need a rule. The key is what only the TPM that holds
   it can use, and it is all that the check reads.
@@ -1315,7 +1315,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   period, and TGOS accepts it with a warning. The first round refused it, and `e091fe0` accepted it without a warning (it
   did not check the dates of strict intermediates). The EK certificate's own dates were already only a warning, for the
   same reason. TGOS has no trusted time of issuance and checks no revocation, so a leaked CA key, expired or not, signs
-  whatever dates it likes; an expired CA's period bounds only the dates its certificates claim. The defence against a
+  whatever dates it likes; an expired CA's period bounds only the dates its certificates claim. The defense against a
   leaked CA key is to take it out of `data/tpm-roots`. (That does not stop a copy of the CA that the TPM sends. Since
   E-237, [D-119](#d-119), the verifier refuses a CA that the trust set's revocation list names, wherever it comes from.)
 - **Rejected alternatives and why:** (1) RFC 5280's rule for intermediates ("valid now"), which was the first round: it
@@ -1392,13 +1392,13 @@ Open decisions that only the maintainer can take are not recorded here until the
   user who runs them (native, Flatpak, Snap, and every library named in `libraryfolders.vdf`), match the installed apps by their Steam app
   id, and show for each listed game one of five headlines that follow only the list's status: "Played on TGOS", "Linux path open", "No
   Linux path yet", "Needs Windows", "Unknown". A way of playing that has no Steam app of its own (FACEIT for Counter-Strike 2) is named
-  through a new optional field, `played_via_steam_appid`. A game that is not on the list gets no judgement. The command reads files
+  through a new optional field, `played_via_steam_appid`. A game that is not on the list gets no judgment. The command reads files
   only: it runs no program, uses no network, sends nothing, refuses root and shows the home directory as `~`. The texts never say that a
   game works or is supported, and every output ends with the note that the publisher and the anti-cheat decide on their servers.
 - **Rejected alternatives and why:** (1) Judging a game by this PC's measurements as well: that is the job of `tgos status` and the
   dashboard's checks, which already show it per game; the advice only points to `ujust tgos-status`. (2) A community list of anti-cheat
   games (for example areweanticheatyet.com) for the games that are not on TGOS's list: its entries are not reviewed by the project, and
-  showing them next to the reviewed ones would blur what TGOS has checked. It can come later as a separate, labelled source. (3) Valve's
+  showing them next to the reviewed ones would blur what TGOS has checked. It can come later as a separate, labeled source. (3) Valve's
   Steam Deck rating for every installed game: it needs the network, and a rating is about Valve's hardware, not TGOS (the list's header
   says so). (4) Reading Epic Games Launcher, Heroic and Lutris now: their formats on Linux were not checked; Steam covers 40 of the 45
   titles (KI-70). (5) Running the scan as root through `pkexec`, like `tgos status`: it reads a user's own files, and a root process
@@ -1461,7 +1461,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   Python serves both. (4) Flagging Infineon's ROCA firmware, TPM-Fail (Intel PTT, ST33) or faulTPM by version: no primary source gives
   their versions in the form the TPM reports, so a match could be wrong (KI-71). (5) A non-blocking read with a timeout: the kernel's
   poll and close wait for the command anyway; the read waits like the PCR reads of the same command.
-- **Consequences:** `tgos status` sends one more TPM command; it reads no secret, needs no authorization (it cannot count towards a
+- **Consequences:** `tgos status` sends one more TPM command; it reads no secret, needs no authorization (it cannot count toward a
   lockout) and creates no handle. Its output names the TPM's maker and firmware version, which are model-level facts, not identifiers.
 - **Evidence:** E-102; [independent tester's report](../evidence/tpm/prover/REPORT.md), [fixes and sources](../evidence/tpm/FIXES.md),
   [tests](../evidence/tpm/unit-tests.txt); `tests/test_tpm_info.py`.
@@ -1491,7 +1491,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   list of affected versions could be read (Microsoft's ADV170012 and Infineon's page need a browser), and a firmware update leaves the
   factory certificate's key as it was; the key itself is the exact test. (5) Reading the EK certificate with an owner or lockout-counted
   authorization: the read is made only when the index allows its own empty password and is exempt from the lockout counter
-  (TPMA_NV_AUTHREAD and TPMA_NV_NO_DA), so a refusal can never count towards a lockout. (6) Detecting TPM-Fail on Intel PTT: Intel lists
+  (TPMA_NV_AUTHREAD and TPMA_NV_NO_DA), so a refusal can never count toward a lockout. (6) Detecting TPM-Fail on Intel PTT: Intel lists
   fixed versions of its Management Engine, not of the TPM's reported firmware, and no source maps one to the other. (Since
   E-238, [D-120](#d-120), the verifier refuses every elliptic-curve AK, the key that TPM-Fail would give away.) (7) Rejecting a ROCA
   key in the verifier: that belongs to the EK checks, which are being changed in parallel; it is proposed there. (Done in
@@ -1507,7 +1507,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **Vendors get short briefs; the long submission is their annex, and nothing is sent without a separate decision**
 
-- **Status:** accepted (drafts). Sending needs a separate decision (D-018, KI-17). The licence it waited for was chosen on 2026-12-15 ([D-098](#d-098)).
+- **Status:** accepted (drafts). Sending needs a separate decision (D-018, KI-17). The license it waited for was chosen on 2026-12-15 ([D-098](#d-098)).
 - **Decided:** 2026-12-15.
 - **Context:** [vendor-submission.md](vendor-submission.md) (2026-12-11) is a long technical document for Epic, with a short
   section for other vendors. Since then Fortnite became `fully_verified` (E-122), and an audit found faults in the released
@@ -1520,7 +1520,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   ones to check again before sending.
 - **Rejected alternatives and why:** rewriting vendor-submission.md into one document for all vendors (too long for a first
   contact, and most of it is Epic-specific); one brief only (BattlEye and the publishers ask different questions than Epic).
-- **Consequences:** two places summarise the same results, so a change of state must be corrected in both (the README's
+- **Consequences:** two places summarize the same results, so a change of state must be corrected in both (the README's
   table says which facts). An independent check of every claim against the evidence found 15 points before the drafts
   were committed; what was changed for each is in the [claim check](../evidence/outreach/claim-check-2026-12-15.md).
 - **Evidence:** [outreach/](outreach/README.md); the claim check.
@@ -1568,7 +1568,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   the real root's udev was up 1.2 s after amdgpu had started); a card that powered down before it cannot be saved, and
   the program then logs a warning instead of writing. Deciding before amdgpu's first power-down would need the
   initramfs or the kernel, which D-002 keeps unchanged. Anything that writes `auto` to the card's `power/control` later brings
-  the fault back. If the kernel's words change, the program falls back to the ACPI tables, which errs towards keeping
+  the fault back. If the kernel's words change, the program falls back to the ACPI tables, which errs toward keeping
   the card powered.
 - **Evidence:** [record](../evidence/fixes/real-pc/display-wake/README.md);
   [tests/test_gpu_runtime_pm.py](../tests/test_gpu_runtime_pm.py);
@@ -1852,7 +1852,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Context:** before the lab's release run, the commit to be released needs a GitHub build of both images that passes every
   check of the image build (step 7 of the 0.1.8 hand-off file, deleted at the release). Only pushes to `dev` built a commit of `dev`, and a newer push to `dev`
   cancels the running dev build (one group, D-013). On 2026-12-15 several lines of work merged into `dev` within minutes, and most
-  dev builds of that day were cancelled: those of `c8e5306`, `9f72edd` and `a0a9663` before either image was built, that of
+  dev builds of that day were canceled: those of `c8e5306`, `9f72edd` and `a0a9663` before either image was built, that of
   `38401b7` after one image, those of `da185ea` and `c710df5` after both images, while publishing. Merges into `dev` had to be
   held still for a quarter of an hour before the build jobs of `da185ea` could pass.
 - **Decision:** the candidate is pinned as a branch `release/...` (for example `release/0.1.8-candidate-2`) at the chosen commit
@@ -1874,7 +1874,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   is the record of step 7; the lab's release run (step 8) builds the images again and does not need GitHub's images.
 - **Evidence:** `.github/workflows/image-check.yml`, `tests/test_update_source.py`
   (`test_a_release_branch_is_built_like_the_tag_and_no_push_to_dev_cancels_it`),
-  [build-and-test.md](build-and-test.md#what-starts-what); the cancelled runs are listed on GitHub under the workflow "TGOS image".
+  [build-and-test.md](build-and-test.md#what-starts-what); the canceled runs are listed on GitHub under the workflow "TGOS image".
 ### D-066
 
 **A CA restricted to `2.23.133.8.12` may issue EK certificates, but only under Intel's On-Die CA**
@@ -2246,7 +2246,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   key file only if it is a regular file no larger than the image's copy, without following a link and without blocking;
   a FIFO, a device or a larger file is put back like a changed one. Since the second review (RU2-1) a key that has a second name, is not root's or is writable by group or others is put back too (checked on the opened file), and a `policy.json` with one of these marks, or that is a link, is written again as a root-owned 0644 file, with its content read through the link so that the administrator's other rules stay: a program that can still write the file after the repair could open the rule again, and root's daily update reads it. It repairs `policy.json` before it looks at the keys,
   and an error in the key check fails the unit after the rule is back. The unit has a start timeout of 60 s, so a hang
-  cannot hold `uupd`, which waits for it, for ever.
+  cannot hold `uupd`, which waits for it, forever.
 - **Evidence:** E-152; [record](../evidence/audit-2026-12-15/second-audit/fixes/updates.md);
   [review](../evidence/audit-2026-12-15/second-audit/review/updates/README.md); `tests/test_audit2_updates.py`
   (`test_u3_*`); `tests/test_audit2_updates_review.py` (`test_rr2_*`, `test_ru2_*`), `tests/test_audit2_updates_review2.py` (`test_rr2x_*`, `test_gap2_*`); [INV-16](security-invariants.md#inv-16);
@@ -2339,7 +2339,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      `tgos` as `/usr/bin/tgos` or `/usr/local/bin/tgos` (the first that is an executable file), never through `PATH`.
   4. The hidden option `--now` (a fixed clock for tests) is accepted only with `--status-file` or `--testing-env-run-dir`
      (RD-2). With root's own files it would make an expired result "current" and a three-day-old snapshot "fresh",
-     labelled "Root status helper", with no notice, and it also stopped the window's reload when it was used again.
+     labeled "Root status helper", with no notice, and it also stopped the window's reload when it was used again.
      Chosen over marking it as untrusted: the two options already show the data as untrusted test data and switch the actions
      off, so a clock that is fixed there changes nothing that is trusted. `--screenshot` is not enough (it renders root's
      own files); a refused `--now` ends with exit 2 and a message.
@@ -2488,7 +2488,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Decision:** (1) A change that is made to improve how games run lands on `dev` only with a measurement record: one question and one variable; at least 5 runs of each group, alternating, in one sitting; a verdict from `gameperf.py compare` (`better` on a headline metric and `worse` on none; `no difference found` is a result and is recorded); the level as the harness prints it, PHYSICAL and not software-rendered for any claim that players benefit; and what was not shown. A change that is not meant to speed anything up needs the measurement only to show that it does not slow games down. (2) The tool is `bench/gameperf.py`. It reads MangoHud's log by column name and computes the frame metrics itself (average = frames over time, lows from percentiles of the frame times, hitch events by a written-down rule of its own). It judges a difference with an exact permutation test on the difference of the means, corrected for the number of headline metrics, and only when the change is larger than the larger run-to-run coefficient of variation and 2 %. It refuses to judge groups that differ in a fact that was not declared as the variable (setup, kernel parameters, command, driver, scene, settings), leaves out runs that are not per-frame logs or are too short, and does not call a run cold when the cache directories stayed empty. It decides the level itself (a person cannot choose it), refuses to run without an 8 GB memory cap that it has read back from the kernel (`--memory-max none` is the person's explicit choice and is written into the record), stops only the process group it started, and deletes only cache directories that it made. (3) Records go under `evidence/perf/`.
 - **Rejected alternatives and why:** (1) MangoHud's own `_summary.csv` as the number: its definitions change between versions, and its average is a mean of rates in the version that was checked (3.1 % above frames over time). (2) The M7 bench's Welch t-test per metric: five runs are too few to trust an assumption about the shape of the data, hitch counts are small skewed integers, and four metrics tested at 0.05 show a false difference in about one comparison of five. (3) A fixed threshold (for example "more than 5 % is better"): it hides how noisy the machine is; here the measured noise decides, and in the evidence run two identical groups differed by 5 to 8 %. (4) Shipping the harness in the image or as a `ujust` recipe: it is a tool for the people who change TGOS, it needs a checkout and MangoHud, and an image change would have to ride a release. (5) A hand-written measurement in each record, without a tool: nobody can check it, and the same mistakes (a warm cache in one group, a different scene, a different driver) would return.
 - **Consequences:** A tuning change can be refused for lack of a PHYSICAL record. Nothing that shipped before this is measured (KI-79). With 5 runs per group only large effects pass: the smallest p is 0.0079 against a threshold of 0.0125 for frame times. The hitch rule and the verdict thresholds are the project's own choices, written into every group, and can be changed by a later decision. Nothing was run on a PC with a graphics card.
-- **Amended 2026-12-15 (E-128):** the first PC run had no monitor connected and was still labelled PHYSICAL by the harness. Rule 4 of [docs/game-performance-measurement.md](game-performance-measurement.md) now also asks, for a claim that players benefit, for a run with a monitor connected and the game's own presentation mode; that rule is the home of the requirement.
+- **Amended 2026-12-15 (E-128):** the first PC run had no monitor connected and was still labeled PHYSICAL by the harness. Rule 4 of [docs/game-performance-measurement.md](game-performance-measurement.md) now also asks, for a claim that players benefit, for a run with a monitor connected and the game's own presentation mode; that rule is the home of the requirement.
 - **Evidence:** [docs/game-performance-measurement.md](game-performance-measurement.md), `bench/tests/test_gameperf.py`, [record](../evidence/fixes/gameperf-harness/README.md), [first PC run](../evidence/perf/2026-12-15-aa-vkcube/README.md).
 
 ### D-090
@@ -2498,7 +2498,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Status:** working default, recommended by the work on everyday annoyances. **It is still to be confirmed** and can be overruled; nothing is lost by waiting, because it changes no file of the image. It is listed in [roadmap.md](roadmap.md#what-has-to-be-done-by-hand).
 - **Decided:** recommended and set as the working default on 2026-12-15 (the work on everyday annoyances; [E-115](../DEVELOPMENT.md)).
 - **Context:** Bazzite's page of common gaming issues tells people whose old Source engine games (it names Left 4 Dead 2) have no sound or miss custom maps on community servers to build an SELinux module from the audit log
-  (`ausearch -c 'hl2_linux' --raw | audit2allow -M my-hl2linux`, then `semodule -X 300 -i`); as a summarising tool reported the page, it warns that this is for advanced users and can break other components. One post says the denial is `execheap`; that MP3 decoding is the cause was not shown. A Copr project `kylegospo/hl2linux-selinux` (2023) packaged such a module for `hl2_linux`; its page was refused and its source was not read.
+  (`ausearch -c 'hl2_linux' --raw | audit2allow -M my-hl2linux`, then `semodule -X 300 -i`); as a summarizing tool reported the page, it warns that this is for advanced users and can break other components. One post says the denial is `execheap`; that MP3 decoding is the cause was not shown. A Copr project `kylegospo/hl2linux-selinux` (2023) packaged such a module for `hl2_linux`; its page was refused and its source was not read.
   In Fedora's policy a program in the person's own (unconfined) domain gets `execheap` only under the boolean `selinuxuser_execheap`. SELinux names domains, not programs, and the game runs in that domain, so a module built from its denial is
   probably the same permission as the boolean gives, for every program in the person's own domain (an inference, not seen on a PC; the policy read is Fedora's `rawhide`, not the base's 45.28). The recipe picks denials by the name of the process, which a process can change (general knowledge of `prctl(2)` and `ausearch(8)`, not tried here). The base already installs one module of its own
   (`ublue-os-selinux-workarounds`: `allow kernel_t self:process execmem;`, for a Linux 7.0 composefs problem); it does not cover this. openSUSE met a similar problem for Proton and Wine (another boolean, `selinuxuser_execmod`), rejected turning it on for everybody and enables it when the RPM of Steam or Lutris is installed; TGOS's base ships the Steam RPM, so the same rule would mean always on here
@@ -2524,7 +2524,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   (the base installs `ds-inhibit`; what it does outside Steam was not read). `__GL_SHADER_DISK_CACHE_SKIP_CLEANUP` is not set, because it lets NVIDIA's shader cache grow without a limit, and a commenter on Steam's issue tracker (kisak-valve; the page does not state a role) says that Steam sets it for the games it starts (not checked on a PC).
 - **Decision:** (1) The three defaults stay defaults; each has a one-file way back (a file of the same name in `/etc/NetworkManager/conf.d` with `wifi.powersave = 3`; a file of the same name there with `hostname-mode=default`, or `hostnamectl set-hostname`; a file of the same name in `/etc/systemd/coredump.conf.d`).
   If one has to go, it is the core limit: the least evidence, and the only cost that is a loss of information. (2) The stand-in stays as built and does not hold a power profile until a measurement (D-054) shows on a PC that a profile changes frame times.
-  (3) No udev rule for the DualSense touchpad until `ds-inhibit` is read and checked on a PC (KI-77 c). *Read on 2026-12-16 (E-119):* it switches off the touchpad's kernel input device only while Steam holds the controller, then for every program that reads it through the kernel, and never with Steam closed. The rule stays out: it would take the touchpad from people who use it as a pointer, and the reports the research found since 2025 are about other cases (Steam's gamescope session, Bluetooth polling) or were closed without an answer; it is still not checked with a controller. (4) NVIDIA's cleanup variable stays unset. Whether it matters is for `bench/gameperf.py compare --vary env:__GL_SHADER_DISK_CACHE_SKIP_CLEANUP` on an NVIDIA PC, with a cache that reaches its size limit (not `stalls`, which compares a cold cache with a warm one; that NVIDIA's driver honours the cold-cache variables was not tried, KI-79 b). **[UNTESTED]**
+  (3) No udev rule for the DualSense touchpad until `ds-inhibit` is read and checked on a PC (KI-77 c). *Read on 2026-12-16 (E-119):* it switches off the touchpad's kernel input device only while Steam holds the controller, then for every program that reads it through the kernel, and never with Steam closed. The rule stays out: it would take the touchpad from people who use it as a pointer, and the reports the research found since 2025 are about other cases (Steam's gamescope session, Bluetooth polling) or were closed without an answer; it is still not checked with a controller. (4) NVIDIA's cleanup variable stays unset. Whether it matters is for `bench/gameperf.py compare --vary env:__GL_SHADER_DISK_CACHE_SKIP_CLEANUP` on an NVIDIA PC, with a cache that reaches its size limit (not `stalls`, which compares a cold cache with a warm one; that NVIDIA's driver honors the cold-cache variables was not tried, KI-79 b). **[UNTESTED]**
 - **Rejected alternatives and why:** (1) Moving the three defaults to opt-in files in the person's home (D-050's other branch): the helper writes only below the person's own settings folder, and these three are system settings (NetworkManager, systemd) that a user file does not reach;
   an opt-in recipe that writes `/etc` was refused in D-050. (2) Dropping the stand-in: the pasted line would then probably stop the game, as a missing `gamemoderun` does on Bazzite (Bazzite's page; by analogy, and how many people paste the line is not known, KI-78 a); the cost of keeping it is one short script. (3) A stand-in that holds the profile through tuned-ppd: it changes TuneD's profile
   and nobody has shown that a profile makes a game faster. (4) A libinput-ignore rule and the cleanup variable for everybody: each would be permanent for people it may harm, for a gap that was not shown.
@@ -2813,7 +2813,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   trigger as it is, and greenboot then does what it did before. D-086's lock and D-061's removal stay as they are.
 - **Rejected alternatives and why:** (1) Clear the trigger at the shutdown, right after the lock or the removal: nothing orders
   greenboot's trigger unit after the updater, so the trigger may be written after the clear, and /boot would have to be written at a
-  shutdown; it would not cover bootc's `--download-only` or a failed finalization either. (2) Undo greenboot's way back afterwards, in
+  shutdown; it would not cover bootc's `--download-only` or a failed finalization either. (2) Undo greenboot's way back afterward, in
   `record` (the lab run's analysis): greenboot would still log a GRUB fallback and act first, and TGOS would have to tell its own
   shutdown from a real fallback by a note. (3) Wait for a greenboot with `UnfinalizedUpdate`: it is not released, and the image accepts
   only 0.16.4 to 0.16.7. (4) Drop D-086's lock: a listed version would then start once more after such a shutdown. (5) Clear the trigger
@@ -2962,7 +2962,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      either way (below), and the plain rule is easier to test.
 - **Consequences:**
   - A version that works but whose first four starts all end before greenboot's check passes (switched off at the login screen four
-    times, power cuts) is left and skipped like a failed one until the next version. Every pass through GRUB counts, also the
+    times, power losses) is left and skipped like a failed one until the next version. Every pass through GRUB counts, also the
     "UEFI Firmware Settings" entry and TGOS's key entry; Windows starts through the firmware and does not.
   - An update of kernel parameters only has the running version's id: when its count ends greenboot sees its own deployment, the
     old entry's check passes and clears the count, and the next start is the hanging entry again, without a count. Not worse than
@@ -3079,7 +3079,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   result as this PC's. A pointer to `ujust tgos-status` costs one line. (2) Folding a statement into the game's advice or status (for
   example "needs Windows" because a publisher requires a TPM there): a statement opens or closes no Linux path ([D-095](#d-095)); advice
   stays the status's. (3) One green or red mark per game for "the publisher's requirement is met": no publisher checks a TGOS PC, so a
-  mark would claim the publisher's verdict. The row shows TGOS's own checks, labelled as such. (4) Counting MB-1 and MB-2 alone as
+  mark would claim the publisher's verdict. The row shows TGOS's own checks, labeled as such. (4) Counting MB-1 and MB-2 alone as
   attestation: they are this PC's own checks of its event log; nobody outside the PC has seen them until a verifier checks the boot.
 - **Consequences:** The statements change no advice, status or verdict (tested for every real entry). The texts avoid "playable",
   "supported", "works on" and "compatible" (tested). The mapping of signals to checks (`TRUST_CHECKS` in `src/tgos/dashboard/model.py`)
@@ -3142,10 +3142,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 **The repository is under the Apache License 2.0, copyright "The TGOS Authors"; other people's files keep their own terms**
 
 - **Status:** accepted.
-- **Decided:** 2026-12-15, after a comparison of the options (an engineering reading of the licence texts, not
+- **Decided:** 2026-12-15, after a comparison of the options (an engineering reading of the license texts, not
   legal advice).
-- **Context:** The repository has been public since 2026-12-10 without a licence, so nobody could reuse its code, and the vendor
-  briefs waited for one ([D-049](#d-049), KI-16). The comparison weighed four licences against what TGOS is: a derivative of Bazzite
+- **Context:** The repository has been public since 2026-12-10 without a license, so nobody could reuse its code, and the vendor
+  briefs waited for one ([D-049](#d-049), KI-16). The comparison weighed four licenses against what TGOS is: a derivative of Bazzite
   and Universal Blue, whose own repositories are under Apache-2.0, with an attestation agent and a verifier that an anti-cheat
   vendor might want to read, test or reuse in its own service.
 - **Decision:** `LICENSE` holds the Apache License 2.0, word for word as the Apache Software Foundation publishes it (the same text
@@ -3154,19 +3154,19 @@ Open decisions that only the maintainer can take are not recorded here until the
   files that are other people's and keep their own terms: `data/tpm-roots/` (Microsoft's and AMD's certificates),
   `data/wellknown-keys/`, `tests/fixtures/secureboot-certs/`, `tests/fixtures/secureboot-dbx/` (BSD-2-Clause-Patent; the
   generated `src/tgos/status/dbxlist.py` comes from it), `tests/fixtures/shim/`, `evidence/fetched/`, and the kernel patches in
-  `docs/upstream/patches/` with the kernel test change of [D-097](#d-097) (GPL-2.0-only, the kernel's licence, as every patch
+  `docs/upstream/patches/` with the kernel test change of [D-097](#d-097) (GPL-2.0-only, the kernel's license, as every patch
   sent to the kernel must be).
 - **Rejected alternatives and why:** (1) MPL-2.0: it keeps changes to TGOS's own files open, but a file-level copyleft is a new
   question for every vendor's lawyers, and TGOS asks vendors to read and reuse its verifier. (2) MIT: short, but without the explicit
-  patent licence that Apache-2.0 gives, which matters for attestation code. (3) GPL-3.0: a vendor could not put TGOS's agent or
-  verifier code into a closed client or service, and many companies' rules forbid it outright. (4) No licence, only public: nobody
+  patent license that Apache-2.0 gives, which matters for attestation code. (3) GPL-3.0: a vendor could not put TGOS's agent or
+  verifier code into a closed client or service, and many companies' rules forbid it outright. (4) No license, only public: nobody
   may reuse the code, which defeats the outreach.
-- **Consequences:** The vendor briefs and the submission say "Apache-2.0". Files have no SPDX headers yet; the licence covers the
-  repository through `LICENSE`. A BPF or kernel file, if TGOS ever ships one, needs a GPL-compatible licence of its own (R6-15).
+- **Consequences:** The vendor briefs and the submission say "Apache-2.0". Files have no SPDX headers yet; the license covers the
+  repository through `LICENSE`. A BPF or kernel file, if TGOS ever ships one, needs a GPL-compatible license of its own (R6-15).
   Not settled by this decision: the names and logos of Fedora and Bazzite in the image (KI-16 stays open for them); what the
   published images owe as source for the GPL software in them; whether text and code written with AI assistants carry copyright
   at all (the US Copyright Office's report of 2025-01-29 says purely AI-generated material does not), which affects how much of the
-  repository the licence can grant, not whether it may be used.
+  repository the license can grant, not whether it may be used.
 - **Evidence:** [LICENSE](../LICENSE), [NOTICE](../NOTICE); the record of the choice of 2026-12-15 is outside the repository.
 
 ### D-100
@@ -3470,7 +3470,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Rejected alternatives and why:**
   1. Leave it, a message only (KI-06 so far): the installer's pages worked on a Radeon RX 9070 XT on the firmware's simple screen
      (E-062, 0.1.7), but at the firmware's resolution, with the error message, and nobody has tried other cards.
-  2. Add the firmware afterwards: unpack install.img, add the files from Fedora's RPMs, pack it again, and put a second archive
+  2. Add the firmware afterward: unpack install.img, add the files from Fedora's RPMs, pack it again, and put a second archive
      behind the initrd, in `lab/iso-interactive-finish.sh`. It works without image-builder's switch, but it is TGOS's own surgery on
      a 1 GB squashfs and on the initrd that the boot loader loads, with its own download, signature check and compression, where
      the switch lets image-builder, dracut and the existing RPM signature check do it the usual way.
@@ -3592,7 +3592,7 @@ Open decisions that only the maintainer can take are not recorded here until the
     A PC that is always shut down within 2 minutes of starting never migrates, and its protected starts stay unpinned; a
     shutdown during the walk or post-copy stops them, and the next start goes on from what the filesystem had written. On the old build
     (post-copy only, E-231 step 10, VIRTUAL, one run each) a clean reboot 10 s into the migration stopped the unit in 5 ms;
-    a hard reset 35 s in kept none of its work (no object had fs-verity afterwards), and in both cases the next start came
+    a hard reset 35 s in kept none of its work (no object had fs-verity afterward), and in both cases the next start came
     up unpinned and migrated again.
     Nothing runs at a start whose greenboot check failed: greenboot rolls back or restarts inside its check (greenboot
     0.16.7), and a failed check that leaves the PC running waits for the PC's owner (review RE263-3). If post-copy ends without giving
@@ -3796,7 +3796,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 - **Status:** accepted. UNIT: throw-away keys through the real chain walk (`tests/test_tpm_revocation.py`). The stored list
   was made from the makers' CRLs fetched on 2026-12-16 (E-237). No real EK certificate under a revoked CA was seen.
-- **Context:** until now the verifier checked no revocation. The stated defence against a CA whose key leaked was to take
+- **Context:** until now the verifier checked no revocation. The stated defense against a CA whose key leaked was to take
   that CA out of `data/tpm-roots` (D-043, D-044, threat model 4.2). That does not stop a TPM that sends a copy of the CA
   in its own chain: the anchor above it still issues it, and the path is accepted. The makers publish CRLs at the
   addresses their certificates name. 122 could be fetched (95 distinct and readable with every `cryptography` release). Their 182 entries revoke 3 stored
@@ -3949,7 +3949,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      rpm-ostree path, and the installer reads kargs.d.
   3. K-6 counts, on a protected line, every `systemd.import_credentials` word in any spelling (`-` or `_`, the `rd.` form)
      whose value is not one of systemd's false values: a bare word, `yes`, an empty value and a value systemd cannot read all
-     leave the import on. Which of several words systemd takes is not modelled (fail closed).
+     leave the import on. Which of several words systemd takes is not modeled (fail closed).
   4. K-6 does not count the word's absence yet. It will once the lab case E-242 has shown that a protected boot with the word
      ignores an SMBIOS credential, and a release with the word has been out for one release cycle (0.1.10 at the earliest),
      so that an updated PC does not fail K-6 for a word its update has not added yet.
@@ -4025,7 +4025,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   endorsement-hierarchy clear) the new L-1 key is not certified, as before.
 - **Evidence:** E-246, [tests/test_tpm_identity.py](../tests/test_tpm_identity.py),
   [record](../evidence/fixes/tpm-identity/README.md). The template values come from the TCG EK Credential Profile for TPM
-  Family 2.0, version 2.6 (the PDF named Revision 23, 16 July 2024, SHA-256 `2d184f9d858f0ab6df54a092883b9db9b01bea2fe7e310f26b542b0fb4eb54fe`), Table 2 (L-1) and
+  Family 2.0, version 2.6 (the PDF named Revision 23, July 16, 2024, SHA-256 `2d184f9d858f0ab6df54a092883b9db9b01bea2fe7e310f26b542b0fb4eb54fe`), Table 2 (L-1) and
   Table 4 (H-1).
 
 ### D-124
@@ -4317,7 +4317,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Consequences:**
   - Every start of a TGOS version on a PC whose greenboot check passes is counted. The cost of D-112 now applies to every version: four
     starts in a row that end before the check passes put the PC on the previous version. Examples are the power button pressed at the
-    login screen four times, power cuts, or the firmware-settings entry. Every pass through GRUB counts, also a start of another
+    login screen four times, power losses, or the firmware-settings entry. Every pass through GRUB counts, also a start of another
     system from GRUB's menu. Windows started from the firmware's own boot menu, or with the program `boot-windows` (UEFI BootNext), does not
     pass through GRUB and is not counted (**[UNTESTED]**: `boot-windows` itself is untested on TGOS,
     [install-and-recovery.md](install-and-recovery.md)). The person is told at the login.
@@ -4407,7 +4407,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   2. Only the drop-in in `/run`, read by the real root's PID 1. A drop-in of the same name in `/etc` masks it, and a later
      one gives the capability back.
   3. The drop in the initrd's own `system.conf`. General and protected starts share one initramfs, and General keeps
-     stock behaviour ([D-009](#d-009)).
+     stock behavior ([D-009](#d-009)).
   4. PM-2 on a measured basis now. K-11 is shown and not counted ([D-121](#d-121)), and no published initrd passes it.
      PM-2 stays as it is until K-11 counts.
 - **Consequences:**
@@ -4456,7 +4456,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   failed check, the previous version after the count. Not on a PC.
 - **Context:** GRUB counts every start, and after four counted starts that do not pass greenboot's check it starts the
   previous version ([D-135](#d-135)). A count goes on only when the PC starts again. A start that ends in a kernel panic
-  stays on the panic: the kernel's default `kernel.panic` is 0, which means "wait for ever", and neither the base nor
+  stays on the panic: the kernel's default `kernel.panic` is 0, which means "wait forever", and neither the base nor
   TGOS sets another value (E-265, read from the published 0.1.8 image). The release review of PR 178 found such a
   case. The system's init opens, but an object behind one of its libraries is missing (Linux 7.3.6's overlayfs answers
   `ENOENT`, [KI-152](known-issues.md)). The new PID 1 then ends at once, and the kernel panics ("Attempted to kill init!").
@@ -4774,14 +4774,14 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 ### D-145
 
-**On mains power the PC's analog sound chip stays awake, through a script that Bazzite's own TuneD profiles include (2026-12-22)**
+**On AC power the PC's analog sound chip stays awake, through a script that Bazzite's own TuneD profiles include (2026-12-22)**
 
 - **Status:** accepted. UNIT, and the base's own TuneD and tuned-ppd ran with the files on a made-up `/sys` in a cloud container (E-290). Not run on a PC: **[UNTESTED]**.
 - **Context:** the kernel powers an HD-audio chip down after 1 second without sound (the base's kernel configuration), TuneD's `balanced` profile sets 10 seconds, and the kernel's documentation says that a click or pop may be heard at each change.
   People report it for TuneD's profiles behind "Balanced" and "Power Saver" ([linux-annoyances.md, item 18](linux-annoyances.md#18-a-pop-when-sound-starts-after-a-pause)). TuneD writes its value whenever a profile starts, so a setting made once at the
   start of the PC does not last.
 - **Decision:** the build adds `tgos-sound-awake` to the `include` of Bazzite's `balanced-bazzite` and `throughput-performance-bazzite`, the profiles behind "Balanced" and "Performance" (`image/build/sound-profiles.py`). Its script does nothing on
-  battery (`systemd-ac-power`). On mains power it writes `on` to `power/control` of every chip `hdaudioC*` that has a `snd_hda_codec_*` driver, is no HDMI chip and is on `auto`. It notes these chips and puts only them back when the profile ends.
+  battery (`systemd-ac-power`). On AC power it writes `on` to `power/control` of every chip `hdaudioC*` that has a `snd_hda_codec_*` driver, is no HDMI chip and is on `auto`. It notes these chips and puts only them back when the profile ends.
   The build stops if the base maps the two settings to other profiles or builds these two another way.
 - **Rejected alternatives:**
   1. TGOS's own profiles `tgos-balanced` and `tgos-performance`, chosen in `/etc/tuned/ppd.conf`. This was the first version. TuneD saves the running profile's name in `/etc/tuned/active_profile`, and a PC takes that file along to another image. On
@@ -4791,10 +4791,10 @@ Open decisions that only the maintainer can take are not recorded here until the
   3. A `modprobe.d` file or `snd_hda_intel.power_save=0` on the kernel's command line. TuneD overwrites the parameter when its profile starts, and the parameter has the fault of alternative 2.
   4. `/etc/tuned/post_loaded_profile`, TuneD's own way to add a profile on top of every other. It would also act in "Power Saver", and it is one file of the PC's in `/etc`, which an owner may use for something else.
   5. A udev rule that writes `on` when the chip appears. It does not know about batteries, and it would never give the chip back in "Power Saver".
-  6. An opt-in tweak, as [D-050](#d-050) made for WirePlumber's sleep (`sound-idle`). That tweak keeps every sound device busy. This change touches the analog chips only and only on mains power, and a person who hears the pops does not know
+  6. An opt-in tweak, as [D-050](#d-050) made for WirePlumber's sleep (`sound-idle`). That tweak keeps every sound device busy. This change touches the analog chips only and only on AC power, and a person who hears the pops does not know
      the cause.
 - **Consequences:**
-  - The chip draws power on mains power all the time. How much was not measured. It is not a change to make games faster, so [D-054](#d-054)'s rule does not ask for a measurement, and no gain in speed is claimed.
+  - The chip draws power on AC power all the time. How much was not measured. It is not a change to make games faster, so [D-054](#d-054)'s rule does not ask for a measurement, and no gain in speed is claimed.
   - The gaps are in [KI-170](known-issues.md): "Power Saver", other kinds of sound chips, "Performance" on a PC that is unplugged or plugged in later, a chip that appears late.
   - Nothing in `/etc` changes. A `ppd.conf` or a TuneD profile that somebody made keeps working; the fix is there whenever one of the two profiles runs, also when it was chosen with `tuned-adm`.
   - TGOS never gives TuneD a profile name of its own that the desktop could choose ([tests/test_everyday_sound.py](../tests/test_everyday_sound.py) checks it).
@@ -5089,7 +5089,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      whose owner touched it, and every new base has to be compared.
 - **Consequences:**
   - `ujust grub-timeout` now finds a file and asks once, "Existing GRUB File ... Continue", before it goes on. It puts the
-    file back afterwards.
+    file back afterward.
   - A person's own `/etc/default/grub` is kept at updates and wins. With `gfxterm` in it, or without a word about the terminal, a
     menu written from it fails K-10 as D-124 says; it needs the line `GRUB_TERMINAL_OUTPUT="console"`.
   - A menu written before the update keeps `gfxterm` until `ujust regenerate-grub` runs again.
@@ -5223,7 +5223,7 @@ patched packages (2026-12-22).**
 - **Rejected alternatives and why:**
   1. No tolerance. Clocks of healthy PCs differ by seconds, and a PC without a network by minutes. A result would be refused for that.
   2. Counting the lifetime from `received_at`. It is unsigned: whoever can write the saved file could make an old result look new.
-  3. Asking the verifier for the time on every look. `tgos status` works without a network, and shall.
+  3. Asking the verifier for the time on every look. `tgos status` works without a network, and must.
 - **Consequences:**
   - A result can stay current for up to five minutes longer on a PC whose clock is that much behind.
   - A relying party with a clock more than five minutes behind the verifier's refuses every result, and `tgos verify-result` says why.
@@ -5237,11 +5237,11 @@ patched packages (2026-12-22).**
 **The count of starts is settled at every start, begins right after greenboot's check, and never ends in a version that never worked (2026-12-22)**
 
 - **Status:** accepted. UNIT (E-352, [record](../evidence/edge-cases-1.0/README.md)): a simulation of a PC's starts around the real
-  program, in every order of power cuts. GRUB's part of the simulation was compared with the real GRUB (VIRTUAL). A whole VM run, once (VIRTUAL, `c49ddf4`,
+  program, in every order of power losses. GRUB's part of the simulation was compared with the real GRUB (VIRTUAL). A whole VM run, once (VIRTUAL, `c49ddf4`,
   [records](../evidence/fixes/count-next-starts/vm-d176/README.md)): the count was armed in the first start right after greenboot's check,
   greenboot's way back followed a failed count, and a single failing version came to rest at `boot_counter=-2`. Not run: both
-  entries with D-176's code (E-273's step 4b). Not shown: a PC, power cuts (every restart was clean), a count with `tgos_left`,
-  `rest` not written in the failed start (as after a power cut), the count's PCR 8 events, what a version at rest shows on the desktop. It amends [D-112](#d-112) and [D-135](#d-135).
+  entries with D-176's code (E-273's step 4b). Not shown: a PC, power losses (every restart was clean), a count with `tgos_left`,
+  `rest` not written in the failed start (as after a power loss), the count's PCR 8 events, what a version at rest shows on the desktop. It amends [D-112](#d-112) and [D-135](#d-135).
 - **Decided:** 2026-12-22 (E-352), from the list of edge cases ([release-criteria-1.0.md](release-criteria-1.0.md), section 1) and its principle to
   test combinations of failures. Two independent reviews found seven faults in the first version and five in
   the second; each is handled ([review](../evidence/edge-cases-1.0/review.md)). **Amended** on the same day (E-356): the PC comes to rest with a count of
@@ -5249,27 +5249,27 @@ patched packages (2026-12-22).**
   more after the review of that change (E-357): a version that used up a whole count gets no further turn, a first entry that nothing speaks
   against gets one, an update that nothing can name is counted without a name, and a choice by hand does not end another version's count.
 - **Context:** the way back after a failed version has three parts that do not know of each other. GRUB counts starts and, at the end of
-  a count, starts the boot menu's **second** entry, at every start until a check passes. greenboot turns the menu round and clears its
+  a count, starts the boot menu's **second** entry, at every start until a check passes. greenboot turns the menu around and clears its
   trigger, but not the count. TGOS starts the count. Each part writes several times, and the power can go between any two writes.
-  - After an update that did not start, a power cut in the very start that came back left the menu turned round and the count ended. From
+  - After an update that did not start, a power loss in the very start that came back left the menu turned around and the count ended. From
     then on GRUB started the second entry, now the broken version, at every start, for good (KI-207).
-  - The count began at a shutdown. A session that ended with a power cut or the reset button had none, and a file system damaged by
+  - The count began at a shutdown. A session that ended with a power loss or the reset button had none, and a file system damaged by
     just that is what stops the next start (KI-208).
   - With a single version on the PC, as after an installation, the second entry is "UEFI Firmware Settings". Four starts switched off early
     opened the firmware's settings at every start from then on (KI-209).
 - **Decision:**
   - **Settle.** `unfinalized`, which runs before greenboot's check, reads whose starts were counted (`tgos_counted`) and what runs now. If
     the way back is done, it clears the count with the trigger in one write. If it is still to be done, the count starts again, so
-    that a power cut brings the PC back to this point and not to the broken version. A version that was chosen in the boot menu stays a
+    that a power loss brings the PC back to this point and not to the broken version. A version that was chosen in the boot menu stays a
     choice for one start, as in D-135. When the counted version itself runs, as the second entry and at the end of its count, the first
     entry is counted: it may be the version that came back, but also one that never starts (the same image with another kernel parameter,
     or the older version after `ujust tgos-updates back`). An update that takes over a count gets all of its own starts. The first entry is
-    counted in the same way when a count has ended, the second entry runs and no note says why: the boot menu was turned round and the power
+    counted in the same way when a count has ended, the second entry runs and no note says why: the boot menu was turned around and the power
     went before the count was cleared. When the start in which a person chose the other version was the last one of a count, the version
     counted keeps one start.
   - **Count early.** `tgos-count-after-check.service` runs `arm-next` right after greenboot's check has passed, and after each wake-up from a
     hibernation, which passes GRUB and takes one off the count. The run at the shutdown stays, for a menu that changed in between, and
-    `ujust tgos-updates back` counts the older version right before it turns the menu round.
+    `ujust tgos-updates back` counts the older version right before it turns the menu around.
   - **Remember what was left.** `tgos_left` in GRUB's environment names the version that the PC left before it passed the check. No count is
     started whose end would be that version, and the count of a single version is not started at all. The note also says how it was left: because
     GRUB ended its count (`ended:`, and `told:` once the person has been told), or because greenboot went back from it after failed checks.
@@ -5277,7 +5277,7 @@ patched packages (2026-12-22).**
     there is nothing better to go to. An older version that worked here once and that greenboot went back from is the exception: it reached the check, may
     pass it again, and keeps its turn. One that used up a whole count may never start again, and gets none: before, GRUB
     started such a version at every start, for good, while the other one could be used. `rest` (`ExecStopPost=` of greenboot's check, and before the check of each later start) then sets
-    `boot_counter=-2`. GRUB goes on with the first entry and counts on downwards, whatever is cut off, and greenboot takes the number for an
+    `boot_counter=-2`. GRUB goes on with the first entry and counts on downward, whatever is cut off, and greenboot takes the number for an
     ended count and restarts no more (tried with the real GRUB and the real greenboot). The desktop of that version may well work. Without
     this, greenboot's own count ended in the second entry, on a PC with a single version the firmware's settings, at every start (KI-227). A check
     that passes removes the count. When a version that may be better is the other one again, the count is 0, and GRUB goes on to it.
@@ -5289,7 +5289,7 @@ patched packages (2026-12-22).**
     30 s. Each change of the environment is followed by `sync -f`.
   - A damaged GRUB environment is written anew, empty (KI-225).
 - **Rejected alternatives and why:**
-  1. Clearing the count when the other version starts. A power cut before greenboot has turned the menu round would then start the
+  1. Clearing the count when the other version starts. A power loss before greenboot has turned the menu around would then start the
      broken version again, uncounted.
   2. Changing GRUB's or greenboot's scripts. They belong to the base and change with it, and installed PCs keep their GRUB fragments.
   3. Counting in a file of TGOS's own. GRUB cannot read it, and only GRUB sees a start that ends in the kernel.
@@ -5298,18 +5298,18 @@ patched packages (2026-12-22).**
     version, whatever ended them.
   - When greenboot's own count ends without a count of TGOS's beside it (`arm-next` could not write, for example), nothing says that the first
     entry does not work. It then gets a second whole count: eight starts instead of four until the previous version is the default. The journal
-    of the start before could tell the two cases apart; it is not read, because it may be missing after a power cut, and the cost is bounded.
-  - Between greenboot's passing check and `arm-next` nothing is counted, for a moment. A power cut right there that also damages the
+    of the start before could tell the two cases apart; it is not read, because it may be missing after a power loss, and the cost is bounded.
+  - Between greenboot's passing check and `arm-next` nothing is counted, for a moment. A power loss right there that also damages the
     version is not seen. Apart from the limits below, the simulation finds no other gap.
   - Limits that stay: (a) an update that is loaded while a version runs that was chosen by hand and does not pass the check pushes the last working version off
     the PC. If that update is broken too, no working version is left; and a good one that a person passed over in the
     boot menu gets no start by itself when the version they chose fails the check: the PC rests in their choice. The same holds for a version
     that works but used up its count in four starts that were cut off, when the other one fails the check: it can be chosen in the boot menu,
-    and the next update is counted as usual. (b) After `rpm-ostree cleanup -r` in a session and a power cut,
+    and the next update is counted as usual. (b) After `rpm-ostree cleanup -r` in a session and a power loss,
     four starts that end before `unfinalized` still end in the firmware's settings. (c) A PC that
     came to rest in one version stays there also when that version stops starting later, until the other one is chosen in the boot menu. (d) With 0.1.8 as the previous version,
     its own old code settles nothing (KI-207 stays there), and a choice of 0.1.8 in the menu becomes the default (D-135). (e) After
-    `rpm-ostree kargs` with a parameter that keeps the PC from starting, greenboot sees one image and does not turn the menu round: each restart
+    `rpm-ostree kargs` with a parameter that keeps the PC from starting, greenboot sees one image and does not turn the menu around: each restart
     tries the new entry four times and then starts the old one, until the old entry is made the first one again (`ujust tgos-updates
     back` names the command, `sudo ostree admin set-default`). (f) When `arm` cannot write GRUB's environment at a shutdown at all, the update has no
     count. On a PC at rest it is then started at every start, also when it never works, until the other version is chosen in the boot menu.
@@ -5334,9 +5334,9 @@ patched packages (2026-12-22).**
      new spare.
   2. As long as an old key is neither lost nor stolen, it signs each later version too, next to the new main key. Any one valid signature is enough, so
      PCs with the old pair, the new one and the one between accept that version.
-  3. When the old key cannot sign any more, the release notes name the last version that it signed. A PC that is two changes behind gets
+  3. When the old key cannot sign anymore, the release notes name the last version that it signed. A PC that is two changes behind gets
      there by its number, and from there on by itself ([guide, section 6](install-and-recovery.md#6-updates)).
-  4. So the tag of a published version is never deleted, except for a version that must not run any more.
+  4. So the tag of a published version is never deleted, except for a version that must not run anymore.
 - **Rejected alternatives and why:**
   1. Shipping all former public keys. A stolen key would stay trusted for good.
   2. Keeping a list of revoked keys in `/var`, so that an older version that is started again does not trust them. Older versions do not read such
@@ -5389,7 +5389,7 @@ patched packages (2026-12-22).**
   there. Neither Anaconda nor bootupd, which copies them at the very end, looks whether they fit. With 3 MB free the ISO of 0.1.8 worked for nine minutes and
   then stopped with "failed to write boot loader configuration"; two of its files stayed on the full partition, Windows' files were as before.
   Later updates need more: bootupd 0.3.2 writes a second copy of the changed folder (`EFI/fedora`, 12 MB) beside the old one and then exchanges the two,
-  so that a power cut leaves one of them whole. Without room it leaves the half copy behind (E-368; `apply_diff` in its `filetree.rs`), at
+  so that a power loss leaves one of them whole. Without room it leaves the half copy behind (E-368; `apply_diff` in its `filetree.rs`), at
   every start again, and the partition is full for Windows' own updates too.
 - **Decision:**
   1. The installer ([shared-efi.ks](../image/installer/shared-efi.ks)) looks at the partition before the first file on it is touched. With less than 30 MB, counting files
@@ -5405,7 +5405,7 @@ patched packages (2026-12-22).**
   2. Leave out files, for example the 32-bit ones. The files are Fedora's signed set, and bootupd updates them as one.
   3. Make room by deleting what other systems left there. TGOS does not touch another system's boot files.
   4. 16 MB in the installer, enough for the installation alone (the ISO of 0.1.8 went through with 12 MB, because it replaces Windows' fallback loader).
-     Such a PC could never take a new boot loader, and one with a revoked boot loader does not start any more with Secure Boot.
+     Such a PC could never take a new boot loader, and one with a revoked boot loader does not start anymore with Secure Boot.
 - **Consequences:**
   - TGOS's two new partitions are in the empty space already when the installer stops, as when another Linux uses the same folder. The person
     deletes them before the next try, or gives TGOS a disk of its own.
@@ -5556,7 +5556,7 @@ patched packages (2026-12-22).**
      dashboard).
   2. A verifier is its URL: the scheme, the host (lower case, no final dot, an IP address in its short form, a name
      outside ASCII in IDNA), the port (the scheme's default when the URL names none) and the path (RFC 3986's
-     normalisation: escapes of unreserved characters decoded, other escapes in upper case, dot segments removed, no
+     normalization: escapes of unreserved characters decoded, other escapes in upper case, dot segments removed, no
      trailing slash). User info is not part of it. A URL with a query or a fragment, or with a port that is no number, is
      refused before the TPM is used.
   3. The AK of a verifier is loaded or made under a lock of its directory, so two runs at once make one AK.
@@ -5576,7 +5576,7 @@ patched packages (2026-12-22).**
      the verifier.
 - **Consequences:**
   - The AK Name in a PC's results changes once, at the first attestation with this version. A relying party that saved
-    a Name with `--expect-ak-name` must save the new one. Two spellings that normalise differently (an IPv4 address in a
+    a Name with `--expect-ak-name` must save the new one. Two spellings that normalize differently (an IPv4 address in a
     short form such as `127.1`) are two verifiers.
   - Two verifiers behind one URL, with two signing keys, share an AK.
   - The AK Name was one linker among several (review RA80-1, RA80-2). A signed result still carries the TPM's clock,
@@ -5584,7 +5584,7 @@ patched packages (2026-12-22).**
     PCR 0 to 9 in `boot.boot_seal`, the TPM's firmware version and the kernel's line; verifiers that compare what they
     were sent also have the EK certificate, the PCR values and digests, the MOK lists and the IMA list. Results are not
     unlinkable, and the documents must not say so.
-    *Later (E-382, [D-184](#d-184)):* results carry no clock, counter, digest over PCR 0 to 9 or EK subject any more;
+    *Later (E-382, [D-184](#d-184)):* results carry no clock, counter, digest over PCR 0 to 9 or EK subject anymore;
     D-184 lists what they still show.
   - `TGOS-PRIV-1` stays partly built: no consent step, and those linkers.
 - **Evidence:** E-380, [record](../evidence/privacy/e380/README.md), `tests/test_ak_per_verifier.py`; review RA80-1 to
@@ -5785,7 +5785,7 @@ patched packages (2026-12-22).**
   3. A week on the development PC. Tests that a person would have to run are left out ([Left out](release-criteria-1.0.md)).
 - **Consequences:**
   - The states of the VM are artifacts of a public workflow run for a day, the disk as installed for ten. They hold the published developer build and keys made for this one VM.
-  - Each move is a pause of about ten minutes that the VM's clock does not see. The lab sets the time of day afterwards, so a fault that comes from a wrong clock would be the lab's.
+  - Each move is a pause of about ten minutes that the VM's clock does not see. The lab sets the time of day afterward, so a fault that comes from a wrong clock would be the lab's.
   - It stays VIRTUAL. Nothing is said about a graphics card, a real TPM or heat over seven days.
 - **Evidence:** E-425.
 
@@ -5820,7 +5820,7 @@ patched packages (2026-12-22).**
 - **Evidence:** E-424, E-426, `tests/test_journal_room.py`, `the-login-screen-on-a-full-disk` in [lab/edge-cases.py](../lab/edge-cases.py).
 
 ### D-200
-**Games of every launcher are recognised by the store's id, then by their whole name; a Wine prefix is read when a launcher
+**Games of every launcher are recognized by the store's id, then by their whole name; a Wine prefix is read when a launcher
 names it (2026-12-22).**
 - **Status:** accepted; 0.1.9. It extends [D-046](#d-046), whose rules for Heroic, legendary and the Windows pre-check stay.
 - **Situation:** `tgos games` did not see Fortnite in the launcher that Epic names for Linux, nor any game from Lutris, GOG,
@@ -5829,9 +5829,9 @@ names it (2026-12-22).**
 - **Decision:**
   1. Order of recognition: the store's id (`launcher_ids`: `epic`, `epic_namespace`, `gog`, `riot`, `ubisoft`; Steam's app id),
      then the whole name. Case, accents, spaces, punctuation and ™ do not count; every other letter, digit and word does, so
-     "Rust Staging" and "skate 3" are not on the list. A game found by its name says "recognised by its name".
+     "Rust Staging" and "skate 3" are not on the list. A game found by its name says "recognized by its name".
   2. A listed title of one word (Rust, Squad, Marathon) counts only when a store gave the name. Otherwise the game is shown apart:
-     "A game on TGOS's list has this name, but so do other programs". itch games are never recognised by name.
+     "A game on TGOS's list has this name, but so do other programs". itch games are never recognized by name.
   3. A prefix is read when Lutris, Bottles, Faugus Launcher or Heroic names it, when Steam made it for a shortcut, or when it is
      in the default place of wine, umu or Faugus. The disk is not searched, and the prefix of a Steam game is not read.
   4. What Lutris or Heroic imported from a Windows launcher counts as gone when that launcher's own list, wholly read, does not
@@ -5917,7 +5917,7 @@ names it (2026-12-22).**
   included) is a larger share of the card, so the cost may be larger there. That was not measured either.
 - **Rejected alternatives:**
   1. A share of a fixed size, 1 GiB for example. Nobody has measured one. The desktop's use is the limit anyway.
-  2. A share for KWin's group alone. The kernel gives what KWin does not use of its parent's protection to the neighbours, so the parent needs one too, and `plasmashell` would be
+  2. A share for KWin's group alone. The kernel gives what KWin does not use of its parent's protection to the neighbors, so the parent needs one too, and `plasmashell` would be
      protected as well.
   3. A start before KWin. The booster itself starts at about the same time as KWin, and no game runs in the first second of a session.
   4. A changed `dmemcg-booster` in the image. The change is one line ([notes](upstream/amdgpu-pin-full-card.md)), but TGOS would have to build and keep a Rust program of the base.
@@ -5944,7 +5944,7 @@ names it (2026-12-22).**
   beside `app.slice` and not in it ([its tools](../evidence/fixes/vram-full/tearing/README.md)).
 - **Why:**
   - A program that submits nothing holds no lock during a submission, so it does not cause the refusals of KI-248 itself (read and UNIT, E-448). Discardable buffers are dropped when they have to go, and need no room in the PC's memory.
-  - In `app.slice` the filler would be a neighbour of the PC's other programs, and they have no protection of their own against a neighbour (KI-249). Seen from another slice, `app.slice` has the whole card as its `dmem.low`
+  - In `app.slice` the filler would be a neighbor of the PC's other programs, and they have no protection of their own against a neighbor (KI-249). Seen from another slice, `app.slice` has the whole card as its `dmem.low`
     and hands it down. `session.slice` has 0, so the desktop stands to the filler as it does to a game today. This is read in the kernel's source.
 - **Rejected alternatives:**
   1. The heavy test again, with a tearing window. It is closer to a game, but its harm to other programs is known.
@@ -6006,8 +6006,8 @@ names it (2026-12-22).**
      and files that TGOS does not know.
   2. Refusing to load the update when `/boot` has too little room. How much is needed is known only when the new boot files are there, and ostree's own clearing up
      comes later.
-  3. greenboot's trigger as the sign (`never_written`). It is also there after a power cut in the shutdown, which the next daily update repairs by itself.
-- **Consequences:** nothing is told, and only the journal knows, when no reason is left: after a power cut before the writing (the next daily update loads the
+  3. greenboot's trigger as the sign (`never_written`). It is also there after a power loss in the shutdown, which the next daily update repairs by itself.
+- **Consequences:** nothing is told, and only the journal knows, when no reason is left: after a power loss before the writing (the next daily update loads the
   version again), when `/boot` has no room even for ostree's mark, and when the first start after it does not pass greenboot's check (ostree tells
   its reason once). When `/boot` or the disk has little room, the one with less of it is named; the C library's words for "no space" are known in the
   system's language too.
@@ -6071,10 +6071,10 @@ names it (2026-12-22).**
 - **Why:** such a count is written only after a check that passed. So the running version did work here, and the reason of D-112 not to count (a PC on which the check never ends would
   be kept on an old version for good, without a word) does not apply: that PC has no such count, or this count takes it back anyway.
 - **Rejected alternatives:**
-  1. Giving the ended count to the update afterwards, in `settle`. It cannot tell how many starts the update had: with one left, it had a single one.
+  1. Giving the ended count to the update afterward, in `settle`. It cannot tell how many starts the update had: with one left, it had a single one.
   2. Counting always. D-112's reason stands where no start of the running version ever passed.
 - **Consequences:** a locked update (D-086) in such a start changes nothing: the running version's count goes on.
-- **Evidence:** E-454, `tests/test_edge_recovery.py` (every number of starts without a check, four kinds of updates, power cuts at each write of the restart), and the
+- **Evidence:** E-454, `tests/test_edge_recovery.py` (every number of starts without a check, four kinds of updates, power losses at each write of the restart), and the
   image's real programs ([record](../evidence/update-recovery-edges/README.md)).
 
 ### D-214
@@ -6136,7 +6136,7 @@ names it (2026-12-22).**
      checks, and the same states that meet them, in every later release, and a stronger posture is a new version. The
      tests pin version 1 (`tests/test_baseline.py`).
   2. Baseline 1 has 19 criteria: the 15 checks of the EAC v2 verdict and SB-4 (shim's SBAT revocation level), IO-2
-     (strict IOTLB invalidation), K-8 (no measured word that turns address-space randomisation off) and PM-1 (the
+     (strict IOTLB invalidation), K-8 (no measured word that turns address-space randomization off) and PM-1 (the
      measured Protected Gaming Mode entry). Each must be in the result once and **pass**, on a basis the TPM binds
      (`measured`, `tpm`, `measured+attester-reported`). The exceptions are named: TPM-1 may warn, which is a virtual TPM,
      and then the state is `met_on_virtual_tpm`, never `met`; SB-2 may warn about a device's option ROM or SPDM
@@ -6237,7 +6237,7 @@ does (2026-12-22)**
   later, after probing has ended.
 - **Rejected alternatives and why:**
   1. Exempt an identity group by its shape alone. A DMA card in an internal slot can report vendor `1002` and class
-     `0300`; it cannot pass the GPU driver's initialisation (IO-1's reason for the driver).
+     `0300`; it cannot pass the GPU driver's initialization (IO-1's reason for the driver).
   2. Wait in the initrd on every start until the GPU drivers have finished, or not wait at all. The first costs every PC
      the wait; the second would leave most APU PCs `unknown` if amdgpu is still probing then. The script waits only where
      an AMD display device in an identity group has no card yet, and at most five seconds; where the initramfs has no GPU
@@ -6395,7 +6395,7 @@ does (2026-12-22)**
     says that freshness was not checked.
   - `tpm2_checkquote` before tpm2-tools 5.7 takes the PCR numbers from `quote.pcrs`, not from the signed quote
     ([CVE-2024-29039](https://nvd.nist.gov/vuln/detail/CVE-2024-29039)). A vendor that runs 5.6 alone (Ubuntu 24.04's
-    version) accepts a genuine TPM's quote of other PCRs labelled as PCRs 0-9; the review showed it with swtpm (RE-1).
+    version) accepts a genuine TPM's quote of other PCRs labeled as PCRs 0-9; the review showed it with swtpm (RE-1).
     The checker reads the selection itself, and the folder's README says to. TGOS's own verifier labels the values by the
     signed selection (`tpm/quote.py`).
   - Later (E-474): the checker also reads the firmware log itself, beside `tpm2_eventlog`, and binds the data of each
@@ -6458,7 +6458,7 @@ does (2026-12-22)**
   kernel for 493 modules, and the kernel project published 11,679 records of flaws in 2026. A flaw in a module that is not in the kernel harms nobody. So the question is which modules a
   gaming PC does without ([the numbers and what each module is for](../evidence/fixes/closed-modules/wider/README.md)).
 - **Decision:**
-  1. `tgos-closed-protocols.conf` names 48 modules: protocols and tunnels of data centres, mobile networks, cars and radios, disks over a network, firewall helpers for H.323, SNMP, Amanda
+  1. `tgos-closed-protocols.conf` names 48 modules: protocols and tunnels of data centers, mobile networks, cars and radios, disks over a network, firewall helpers for H.323, SNMP, Amanda
      and SANE, and devices made for tests. `tgos-closed-traffic-control.conf` names 39 queues, filters, matches and actions.
   2. `tgos-closed-tls.conf` stays with kernel 7.3.9, which has the fix for "Dirty Wrap". `tls` had 23 records in 2026 and `bonding` 22. A program that can use kernel TLS goes on without it, and
      two network cards joined into one are rare on a PC for games.
@@ -6517,7 +6517,7 @@ does (2026-12-22)**
 - **Why:**
   - A new kernel needs its own tables before a release may name it ([D-127](#d-127)): the words it looks up, its initcalls, and a sweep that boots
     it once per word. The base's files, keys and rules are compared first ([how it was done for 0.1.8](../evidence/M4/0.1.8/base/README.md)).
-  - Everything seen in VMs for 0.1.9 (the pinned start, the count of starts, updates, power cuts) was seen on kernel 7.3.6. With another kernel
+  - Everything seen in VMs for 0.1.9 (the pinned start, the count of starts, updates, power losses) was seen on kernel 7.3.6. With another kernel
     and another GRUB it would have to be seen again.
   - 0.1.9 makes no PC worse: every 0.1.8 has GRUB 2.12-83. It does carry the change that lets a new GRUB reach PCs without Microsoft's 2023
     certificate ([D-217](#d-217)), so 0.1.10's GRUB reaches them.
@@ -6662,14 +6662,14 @@ does (2026-12-22)**
 **greenboot's health check starts after TuneD, so that TuneD does not wait for the lock of greenboot's way back (2026-12-22)**
 
 - **Status:** accepted, for the version after 0.1.9 (E-501). VIRTUAL; **[UNTESTED]** on a PC.
-- **Context:** when GRUB has gone back to the previous version, greenboot's check runs `bootc rollback`, so that this version stays. In VMs that held ostree's lock for 18 to 66 s, longest where a power cut had come
+- **Context:** when GRUB has gone back to the previous version, greenboot's check runs `bootc rollback`, so that this version stays. In VMs that held ostree's lock for 18 to 66 s, longest where a power loss had come
   within about 16 s of the restart; ostree then seems to have more to clean up (inferred). TuneD starts at the same time and asks bootc for its kernel arguments (`bootc loader-entries set-options-for-source`, at every
-  start), which waits for the same lock. systemd had given up on TuneD in 12 of 20 such starts, all after power cuts. By the units' order the login waits for `bazzite-hardware-setup.service`, and that for TuneD
+  start), which waits for the same lock. systemd had given up on TuneD in 12 of 20 such starts, all after power losses. By the units' order the login waits for `bazzite-hardware-setup.service`, and that for TuneD
   ([KI-281](known-issues.md)). So whoever just had a failed update waits longest.
 - **Decision:** a drop-in of `greenboot-healthcheck.service` (`30-tgos-after-tuned.conf`) with one line, `After=tuned.service`. TuneD then has the lock first and is done after one to three seconds. The check does not need TuneD, and runs
   also when TuneD fails, is switched off or is not there. The build stops if the base has no `tuned.service`, because systemd would ignore the line without a word.
 - **Rejected alternatives:**
-  1. More time for TuneD (`TimeoutStartSec=`). It would not fail any more, and the login would wait for the whole way back.
+  1. More time for TuneD (`TimeoutStartSec=`). It would not fail anymore, and the login would wait for the whole way back.
   2. The way back later, after the login. greenboot's own program does it, and until it is written the failed version is still the first in the boot menu.
   3. Leave it, because the next start is as always. It is one line, and it concerns the moment in which a person looks whether the PC still works.
 - **Consequences:**
@@ -6705,13 +6705,13 @@ does (2026-12-22)**
 **Shells run Homebrew's programs only for the account that Homebrew's folder belongs to**
 
 - **Status:** accepted, for 0.1.10 (E-558). Shown in a VM with the whole image (10 of 10 checks) and with the base's own shells; **[UNTESTED]** on a PC.
-- **Context:** at the first start the base unpacks Homebrew into `/home/linuxbrew` and gives the folder to the account with the number 1000, the first one. The base then trusted that folder for other accounts too ([KI-324](known-issues.md)). The makers of that part get the details first; they are added here afterwards.
+- **Context:** at the first start the base unpacks Homebrew into `/home/linuxbrew` and gives the folder to the account with the number 1000, the first one. The base then trusted that folder for other accounts too ([KI-324](known-issues.md)). The makers of that part get the details first; they are added here afterward.
 - **Decision:** the three files ask `/usr/libexec/tgos/tgos-own-homebrew` first. It says yes to the account that owns the folder, never to root. The upper folder, `/home/linuxbrew`, has to belong to the same account or to root, because its owner can put something else in the place of the folder at any moment. The build takes the folder out of `secure_path` in
   `/etc/sudoers`. `image/build/homebrew-owner.py` makes the changes, and stops the build when one of the three files is not the one that was read, or when a file for logins, services, the menu or `ujust` names the folder in a new way.
 - **Rejected:** (1) No Homebrew: people use it, and `ujust` installs programs with it. (2) A yes for every account but root: Homebrew itself is made for one account. (3) A yes when nobody but the owner can write there, whoever asks: the owner is the one it is about.
   (4) Asking only for shells that are interactive: a desktop's start is not, and it is the one that everybody passes.
 - **Consequences:** a second account does not find programs that the first one installed with Homebrew. Whoever trusts them adds one line to their own `~/.bashrc`: `eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"`. `sudo NAME` does not find a program of Homebrew; `sudo "$(command -v NAME)"` does. `ujust setup-sunshine` has root look for the program that Homebrew installed, to give it the right to see the screen. That script (`/usr/libexec/sunshine-postinst`) now names Homebrew's folder itself, so this still works, and that file is the one thing of the first account that root still
-  trusts when somebody asks for it. A click in the Bazzite Portal or in the shop, and `ujust`, start `brew` for whoever asks, also for a second account. Whoever changed `/etc/sudoers` or one of the two files in
+  trusts when somebody asks for it. A click in the Bazzite Portal or in the app store, and `ujust`, start `brew` for whoever asks, also for a second account. Whoever changed `/etc/sudoers` or one of the two files in
   `/etc/profile.d` keeps the old text, as with every file in `/etc`. This does not protect an administrator from the programs of their own account: those can change `~/.bashrc`, and wait for the next `sudo`. It protects the other accounts, and root's own shells.
 - **Evidence:** E-558, [record](../evidence/fixes/homebrew-owner/README.md), `tests/test_homebrew_owner.py`, the VM case `homebrews-folder-is-run-only-for-its-owner`.
 

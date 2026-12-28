@@ -1,6 +1,6 @@
 # Review of E-376 (bdae974..HEAD)
 
-Tests: [test_review.py](test_review.py) (written in a scratch folder). All 6 fail on the first version (each asserts the wanted behaviour). `test_module_withdrawal.py` + `test_kernel_modules.py`: 117 pass.
+Tests: [test_review.py](test_review.py) (written in a scratch folder). All 6 fail on the first version (each asserts the wanted behavior). `test_module_withdrawal.py` + `test_kernel_modules.py`: 117 pass.
 
 **RW76-1 (high) A fixed rebuild under the same kernel stays withdrawn.** `kernelmodules.py:338,352` (path lookup), `tools/kernelmodules.py:275` (`add`). `add` merges by kernel version, so a later release's fixed `kernel/x.ko` gets a new digest at the same path, and the path withdrawal covers it. K-12 fails the fix forever, although the remediation says "update to a release that replaces it".
 Test: `test_fixed_module_at_the_same_path_is_not_withdrawn`.

@@ -11,7 +11,7 @@ under the scheduler `none`, which these VMs have. (Bazzite 45.20261221 gives SSD
 Only `tgos-verity-migrate` changed:
 
 1. **It goes through the files in the order of their inodes.** This is the main change. btrfs keeps a file's Merkle tree beside its inode, in leaves of 16 KiB that many files share, and writes whole leaves. The files' names are hashes, so in the
-   order of the names each file lies in another leaf, and every sync writes one leaf for a few hundred bytes. Neighbours by inode share a leaf.
+   order of the names each file lies in another leaf, and every sync writes one leaf for a few hundred bytes. Neighbors by inode share a leaf.
 2. **A rest after each sync**, as long as the sync took, 20 s at most. After the last sync there is no rest. The limit is there because the walk must end some day: a sync that takes minutes says that somebody else fills the disk.
 3. **Portions that fit the disk.** They begin at 8 MiB instead of 64. A sync of its own data that took less than a quarter of a second doubles the next portion, up to the old 64 MiB. One that took longer than half a second makes the next portion smaller in the same
    measure, down to 8 MiB.

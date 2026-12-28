@@ -69,7 +69,7 @@ Each fact has one home. Link to it, and do not copy it.
 | What each anti-cheat asks for, what TGOS gives, what is missing, and which work would move the most titles | [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md) (a summary that links to the homes above) |
 | Which everyday annoyances of Linux gaming (keyboard pop-up, `gamemoderun`, shader stutter, Wi-Fi lag, ...) are fixed in the image, ranked, with the ones left | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
 | How do I measure whether a change makes games faster, smoother or the system quicker to start, and keep the result as evidence? (No tuning change without a measurement.) | [docs/game-performance-measurement.md](docs/game-performance-measurement.md), the tool `bench/gameperf.py` |
-| What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onwards), section 5 (milestones) |
+| What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onward), section 5 (milestones) |
 | How a user installs, updates and recovers | [docs/install-and-recovery.md](docs/install-and-recovery.md) |
 | What a player does when something breaks (the short page) | [docs/when-something-goes-wrong.md](docs/when-something-goes-wrong.md) |
 | Which reports for other projects (Mesa, Xwayland, the kernel, board makers) are drafted, and what upstream already has | [docs/upstream/README.md](docs/upstream/README.md) (drafts, not filed; only the maintainer files one, rule 6) |
@@ -113,7 +113,7 @@ The repository map is in the [technical overview](docs/overview.md#repository-ma
 The documents use plain English with short, concrete sentences, exact names in backticks, and links to the evidence.
 They contain no marketing words. Say what was seen, where, and with which version. Say what was not shown, too.
 
-Write in the project's own voice, for a reader who knows nothing about how the work was organised:
+Write in the project's own voice, for a reader who knows nothing about how the work was organized:
 
 - **Use "we" or the passive:** "we measured", "decided on 2026-12-15". Do not write about "the owner", "the project lead" or "the
   user" as a third person. Where a rule needs the role, it is "the maintainer". The PC is "the development PC".

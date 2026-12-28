@@ -67,7 +67,7 @@ reviewed.
 
 ## In a lab VM (VIRTUAL)
 
-[vm/](vm/README.md), on `dev` at `c0e5c10`, updated to a lab-only build of the same commit labelled 0.1.9: the note `updated` with
+[vm/](vm/README.md), on `dev` at `c0e5c10`, updated to a lab-only build of the same commit labeled 0.1.9: the note `updated` with
 both versions at the first start and `none` at the next; `status --json` as the user; the page drawn by the image's GTK 4.24.2 and
 libadwaita 1.10.0; polkit's text for `org.tgos.updates.back` in pkexec's text agent; and the button's privileged step,
 `back-now` as root, which left the same state as `ujust tgos-updates back`.
