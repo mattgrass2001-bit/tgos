@@ -554,17 +554,18 @@ def test_what_the_real_tool_says_of_the_seed_is_read(pc, tmp_path, monkeypatch):
 
 
 @needs_tpm
-def test_what_stands_at_the_place_of_the_higher_range_does_not_replace_the_answer_of_the_service(pc, maker, tmp_path, monkeypatch):
-    """0x01c00012 is the place of the certificate for another key of the TPM (TCG EK Credential Profile)."""
+def test_what_the_tpm_holds_and_is_no_certificate_of_its_key_does_not_replace_the_answer_of_the_service(pc, maker, tmp_path, monkeypatch):
+    """0x01c00012 is the place of the certificate for another key of the TPM (TCG EK Credential Profile). A damaged one leaves no file that says that the TPM
+    gave the certificate: the service would not be asked again after a verifier refused what it sent."""
     out = tmp_path / "nv"
     pc._tool("tpm2_nvread", "0x01c00002", "-o", str(out))
     certificate = agent._first_der(out.read_bytes())
     pc._tool("tpm2_nvundefine", "-C", "p", "0x01c00002")
 
-    def store(data: bytes) -> None:
+    def store(data: bytes, place: str) -> None:
         out.write_bytes(data)
-        pc._tool("tpm2_nvdefine", "-C", "p", "-s", str(len(data)), "-a", "ppwrite|authread|ownerread|ppread|platformcreate|no_da", "0x01c00012")
-        pc._tool("tpm2_nvwrite", "-C", "p", "-i", str(out), "0x01c00012")
+        pc._tool("tpm2_nvdefine", "-C", "p", "-s", str(len(data)), "-a", "ppwrite|authread|ownerread|ppread|platformcreate|no_da", place)
+        pc._tool("tpm2_nvwrite", "-C", "p", "-i", str(out), place)
     pc.state_file()
     w, asked = tmp_path / "w", []
     w.mkdir()
@@ -573,10 +574,10 @@ def test_what_stands_at_the_place_of_the_higher_range_does_not_replace_the_answe
     monkeypatch.setattr(agent, "STATE", tmp_path / "var")
     monkeypatch.setattr(agent, "_online_ek_certificate", lambda w: asked.append(1))
     another = next(c for p in sorted((ROOT / "tests/vectors").glob("*/ek-rsa-cert.der")) if (c := agent._first_der(p.read_bytes())))
-    for n, other in enumerate((another, certificate[:-300]), 1):
-        store(other)
+    for n, (other, place) in enumerate(((another, "0x01c00012"), (certificate[:-300], "0x01c00012"), (certificate[:-300], "0x01c00002")), 1):
+        store(other, place)
         assert agent.prepare_keys(w)[1] is None and asked == [1] * n and not (w / agent.STORED_CERT).exists()
-        pc._tool("tpm2_nvundefine", "-C", "p", "0x01c00012")
+        pc._tool("tpm2_nvundefine", "-C", "p", place)
 
 
 def test_the_forms_of_an_answer():

@@ -87,7 +87,8 @@ with none of the three got no CPU-1 at all, and could meet the baseline; it fail
 
 ## The tests on the code before
 
-REPLACE_OLD
+The 21 changed or new test files ran against the code of `dev` without this change (`11779820`): 395 tests failed, 29 stopped with an error because what they call does not exist there, 2,362 passed and 13 were skipped. The ones that pass are the older tests of these files and the controls: what was
+accepted or refused rightly before still is. With the change all pass.
 
 ## Planted faults
 

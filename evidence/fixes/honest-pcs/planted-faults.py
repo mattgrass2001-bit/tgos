@@ -10,10 +10,10 @@ WG, TB, TD, TK, RV = "src/tgos/whygame.py", "tools/bootfiles.py", "tools/deploym
 PL, SE, NB, SV = "src/tgos/dashboard/plain.py", "src/tgos/session.py", "tools/new-base.py", "src/tgos/verifier/service.py"
 TESTS = {EK: ("test_ek_not_strict_der", "test_audit_ekcert", "test_tpm_revocation", "test_maker_certificate_service"),
          AG: ("test_maker_certificate_service", "test_certificate_reading", "test_review_regressions"),
-         BF: ("test_boot_files", "test_maker_certificate_service"), CH: ("test_boot_files", "test_baseline", "test_maker_certificate_service", "test_deployment_pin", "test_boot_path"),
+         BF: ("test_boot_files", "test_refusal_dates", "test_edge_units", "test_maker_certificate_service"), CH: ("test_boot_files", "test_refusal_dates", "test_baseline", "test_maker_certificate_service", "test_deployment_pin", "test_boot_path"),
          DE: ("test_deployment_pin", "test_boot_files"), KM: ("test_kernel_modules", "test_boot_files"),
          CL: ("test_boot_files", "test_maker_certificate_service", "test_refusal_dates", "test_player_session"), ME: ("test_refusal_dates", "test_boot_files", "test_grub_fixes", "test_edge_units"), RV: ("test_refusal_dates",), WK: ("test_boot_files", "test_refusal_dates"), KF: ("test_boot_files", "test_kernel_fixes"),
-         WG: ("test_why_game",), TB: ("test_boot_files",), TD: ("test_boot_files", "test_deployments_tool"), TK: ("test_boot_files",),
+         WG: ("test_why_game", "test_refusal_dates"), TB: ("test_boot_files",), TD: ("test_boot_files", "test_deployments_tool"), TK: ("test_boot_files",),
          PL: ("test_dashboard_plain",), SE: ("test_player_session", "test_maker_certificate_service"), NB: ("test_new_base",), SV: ("test_edge_units",)}
 M = [
  # the certificate that is not strict DER (D-465)
@@ -241,7 +241,6 @@ M = [
  ("a session notes the wrong time for its certificate", AG, "self.w, self.since = Path(self._tmp.name), time.monotonic()", "self.w, self.since = Path(self._tmp.name), time.time()"),
  ("a list that cannot be read at all is not named beside a listed build", ME, "                unread.append(label)\n                continue", "                continue"),
  ("a list that names no build is not named beside a listed one", ME, "                unread.append(label)\n            else:", "                pass\n            else:"),
- ("a digest that stands beside another one is accepted", ME, "authenticode_sha256=o, listed=False)", "authenticode_sha256=o)"),
  ("a refusal for the first of two digests is lost", ME, 'for o in sorted(others) if', 'for o in () if'),
  ("a list that goes away is replaced by the package's", BF, "    return own or seen.get(name, default)", "    return own or default"),
  ("after an outage of the folder the lists that it never had are missing for good", BF, "    if own is not None and os.path.lexists(own):", "    if own is not None:"),

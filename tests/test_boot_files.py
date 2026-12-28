@@ -373,6 +373,19 @@ def test_the_published_kernel_with_another_variants_initrd_passes_only_as_that_v
 
 
 # --- a withdrawal that cannot be read (D-466, E-911) ------------------------------------------------------------------
+def test_several_lists_name_each_damaged_part_once(tmp_path):
+    """The running version's list and those of two other installed ones, which often have the same parts."""
+    from tgos.policy.bootfiles import BootFilesList
+
+    def damaged(name, *others):
+        (tmp_path / name).mkdir()
+        return list_with(tmp_path / name, lambda e: (e[4].update(vmlinuz_sha256="no digest"), [e.append(x) for x in others]))
+    a, b, c = damaged("a"), damaged("b"), damaged("c", {"withdrawn": "a flaw (test)"})
+    assert len(a.skipped) == 1 == len(c.unusable) and len(c.skipped) == 2
+    u = BootFilesList.union([a, b, c])
+    assert u.skipped == c.skipped and u.unusable == c.unusable
+
+
 def list_with(tmp_path, change, name="boot-files.json"):
     """The published list after `change(entries)`, read as the program reads it. The start in raw() is 7.3.5's, entries 0 and 1."""
     from tgos.policy.bootfiles import BootFilesList

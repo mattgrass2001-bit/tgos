@@ -329,7 +329,7 @@ def test_a_list_that_is_a_link_to_nothing_refuses_every_ek_certificate(world, ek
     assert not r.ok and len(said) == 1 and LIST in said[0] and "No such file" in said[0] and str(root) not in said[0], r.problems
 
 
-@pytest.mark.parametrize("where", ["beside the folder", "one above it", "beside the target of a link", "damaged there"])
+@pytest.mark.parametrize("where", ["beside the folder", "one above it", "beside a link", "beside the target of a link", "damaged there"])
 def test_each_list_that_covers_the_folder_counts(world, ek, tmp_path, where):
     """An operator's own list and the one of the package, in either place: the nearest one alone counted, and what only the other revokes passed."""
     root, k, ik, _ica = world
@@ -354,7 +354,10 @@ def test_each_list_that_covers_the_folder_counts(world, ek, tmp_path, where):
             (used / p.name).symlink_to(p)
         (used / LIST).write_bytes(harmless)
         assert _check(used, ek, _leaf(ek, ik)).ok, "control"
-        (root / LIST).write_bytes(revoking if where == "beside the target of a link" else b"{")
+        if where == "beside a link":
+            (used / LIST).write_bytes(revoking)
+        else:
+            (root / LIST).write_bytes(revoking if where == "beside the target of a link" else b"{")
     r = _check(used, ek, _leaf(ek, ik))
     assert not r.ok and any("revoked" in p or "could not be read" in p for p in r.problems), r.problems
 
