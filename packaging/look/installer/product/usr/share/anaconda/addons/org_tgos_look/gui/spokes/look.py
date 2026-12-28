@@ -12,16 +12,19 @@ import weakref
 
 from pyanaconda.anaconda_loggers import get_module_logger
 from pyanaconda.core.i18n import _
+from pyanaconda.core.product import get_product_name, get_product_version
 
 __all__ = []
 NOTHING_YET = "We won't touch your disks until you click 'Begin Installation'."        # Anaconda's own sentence, which it has in every language
 log = get_module_logger(__name__)
 OURS = "/usr/share/anaconda/pixmaps/tgos/"
-WIDTH, HEIGHT, EDGE = 1040, 760, 16     # the card, and what stays free around it on a small screen
+WIDTH, HEIGHT, EDGE = 1040, 760, 16     # the card, and what stays free around it
+SMALL = 1000, 700                       # on a smaller screen than this the card is the whole screen, and everything is closer together
 FADE = 200                              # ms, from page to page
 DISK = 200                              # the width of a disk's card
 LONG = 80                               # letters: the longest line in a question
 SIGNS = {"anaconda-selected-icon": "tgos-chosen", "dialog-warning": "tgos-needed"}      # Anaconda's two little signs on an entry, and ours
+NO_NOUNS = "bei der einen erkennen erstellen festlegen für hinzufügen konfigurieren mit neuen und zum".split()
 SIDE = .15                              # of the window's width: Anaconda keeps it free for Fedora's sidebar
 FIXED = re.compile(r"""\s*(?:fgcolor|foreground|color|size)=(['"])(black|white|(?:dark )?gr[ae]y|red|green|blue|large)\1""")
 MEANT = {"red": "bad", "green": "good", "blue": "link"}      # every gray is ours, all other names are plain text
@@ -110,7 +113,23 @@ def capitals(text):
 
 
 def sentence(text):
-    return text[:1] + text[1:].lower() if capitals(text) else text
+    """A heading in capitals only, as a sentence. German writes every noun with a capital: there each word keeps its own, but for the few in Anaconda's headings that are none."""
+    if not capitals(text):
+        return text
+    if os.environ.get("LANG", "").startswith(("de", "lb")):
+        text = re.sub(r"[^\W\d]+", lambda word: word[0].lower() if word[0].lower() in NO_NOUNS else word[0].capitalize(), text)
+    else:
+        text = text.lower()
+    return re.sub("tgos", "TGOS", text[:1].upper() + text[1:], flags=re.IGNORECASE)
+
+
+def unnumbered(text):
+    """TGOS 45 is TGOS: the installer names the version of Fedora that it comes from."""
+    return re.sub(rf"\b({re.escape(get_product_name())})[ -]{re.escape(get_product_version())}\b", r"\1", text)
+
+
+def small(w, h):
+    return w < SMALL[0] or h < SMALL[1]
 
 
 class Ground:
@@ -125,6 +144,8 @@ class Ground:
     @staticmethod
     def place(w, h):
         """The card: left, top, width, height."""
+        if small(w, h):
+            return 0, 0, w, h
         x, y = max(EDGE, (w - WIDTH) // 2), max(EDGE, (h - HEIGHT) // 2)
         return x, y, w - 2 * x, h - 2 * y
 
@@ -212,10 +233,12 @@ class Look:
         if size == self.size or min(size) < 2:
             return
         self.size, (w, h) = size, size
+        looks(main, "tgos-small", small(w, h))
         x, y, _w, _h = Ground.place(w, h)
         side = int(w * SIDE)
         old, self.margins = self.margins, self.sheet(lambda css: css.load_from_data((
             f"AnacondaStandaloneWindow > box.background, AnacondaHubWindow > box.background {{ margin: {y}px {x}px {y}px {x - side}px; }}\n"
+            f"AnacondaStandaloneWindow > box.background:dir(rtl), AnacondaHubWindow > box.background:dir(rtl) {{ margin: {y}px {x - side}px {y}px {x}px; }}\n"
             f"AnacondaSpokeWindow > box.background {{ margin: {y}px {x}px; }}").encode()))
         self.put_on(self.margins)
         if old:
@@ -223,7 +246,7 @@ class Look:
 
     def get_size(self):
         """What a page has for itself in the card."""
-        return tuple(side - 64 for side in Ground.place(*self.size)[2:])
+        return tuple(side - (16 if small(*self.size) else 64) for side in Ground.place(*self.size)[2:])
 
     @staticmethod
     @guarded
@@ -270,6 +293,8 @@ class Look:
                     widget.set_properties(wrap=True, max_width_chars=LONG, xalign=0)
             elif isinstance(widget, Gtk.LevelBar):
                 widget.set_valign(Gtk.Align.CENTER)
+            elif isinstance(widget, Gtk.ScrolledWindow):        # as wide as its table, where the screen has the room
+                widget.set_properties(propagate_natural_width=True, max_content_width=max(widget.get_min_content_width(), min(WIDTH, self.main.get_allocated_width()) - 120))
         if isinstance(dialog, Gtk.Dialog) and (answers := [w for w in walk(dialog.get_action_area()) if isinstance(w, Gtk.Button) and w.get_visible()]):
             looks(answers[-1], "suggested-action")
 
@@ -278,8 +303,9 @@ class Look:
         window = what if isinstance(what, Gtk.Widget) else stack.get_visible_child()
         if not window:
             return
-        for part in (self.letters, self.top, self.hub, self.button, self.name, self.line, self.disks, self.by_hand, self.advanced, self.account, self.clock, self.progress):
+        for part in (self.letters, self.top, self.hub, self.button, self.name, self.line, self.disks, self.by_hand, self.advanced, self.search, self.account, self.clock, self.progress):
             guarded(part)(window)
+        guarded(self.arrows)(self.main.current_action)
         self.seen.add(window)
 
     @staticmethod
@@ -316,7 +342,10 @@ class Look:
     @staticmethod
     def label(label):
         if label.get_use_markup() and FIXED.search(label.get_label()):
-            label.set_label(recolored(label, label.get_label()))
+            text = label.get_text()
+            label.set_label(recolored(label, label.get_label()).replace(text, sentence(text)))
+        if (text := unnumbered(label.get_label())) != label.get_label():
+            label.set_label(text)
         if not (attributes := label.get_attributes()):
             return
         keep, other = Pango.AttrList(), False
@@ -369,9 +398,8 @@ class Look:
             elif isinstance(part, Gtk.Revealer):       # what is missing or wrong: above the buttons
                 box.child_set_property(part, "pack-type", Gtk.PackType.START)
                 box.reorder_child(part, 2)
-        bar.set_margin_bottom(24)
         layout.set_properties(halign=Gtk.Align.END, valign=Gtk.Align.CENTER)
-        named(layout, "anaconda-layout-label").set_width_chars(-1)
+        named(layout, "anaconda-layout-label").set_properties(width_chars=-1, max_width_chars=-1, ellipsize=Pango.EllipsizeMode.NONE)
         grid.child_set(layout, top_attach=0, height=2)
         name = named(bar, "anaconda-name-label")
         name.set_vexpand(True)
@@ -383,14 +411,28 @@ class Look:
         # the first page has its name in the middle of the page
         words = [w for w in walk(window) if isinstance(w, Gtk.Label) and w.get_style_context().has_class("tgos-page")]
         if words and not window.get_property("window-name").strip():
-            words[0].bind_property("label", window, "window-name", GObject.BindingFlags.SYNC_CREATE)
-            words[0].connect("notify::label", lambda *_: Look.line(window))     # another language was chosen
+            words[0].connect("notify::label", self.welcome, window)         # another language was chosen
+            self.welcome(words[0], None, window)
             gone(words[0])
             question, *rest = words[0].get_parent().get_children()[1:]
             question.set_properties(margin_start=0, margin_end=0, margin_bottom=8)
             looks(question, "tgos-head")
             for part in rest:
                 part.set_properties(margin_start=0, margin_end=0)
+
+    @staticmethod
+    @guarded
+    def welcome(words, _, window):
+        """In capitals in most languages."""
+        window.set_property("window-name", sentence(unnumbered(words.get_text()).rstrip(".")))
+        Look.line(window)
+
+    @staticmethod
+    def arrows(action):
+        """The arrow beside the chosen language is a white picture, which can't be seen on a light page."""
+        for page in action, *getattr(action, "_spokes", {}).values():
+            if getattr(page, "_right_arrow", None):
+                page._right_arrow, page._left_arrow = (Gtk.IconTheme.get_default().load_icon(name, 16, 0) for name in ("go-next-symbolic", "go-previous-symbolic"))
 
     @staticmethod
     def line(window):
@@ -459,8 +501,17 @@ class Look:
 
     @staticmethod
     @guarded
-    def two_lines(status, _, entry):
-        """An entry has room for two lines about its state. One alone stands in the middle. What is longer ends in dots, and all of it stands in the tooltip."""
+    def two_lines(status, space, entry):
+        """An entry has room for two lines about its state. One alone stands in the middle. What is longer ends in dots, and all of it stands in the tooltip.
+        GTK is laying out the page when this is called: a change of the look right here lets it begin again in the middle of it, which ended Anaconda on a screen of 800x600."""
+        now = status.get_text(), space.width
+        if getattr(entry, "tgos_words", None) != now:
+            entry.tgos_words = now
+            GLib.idle_add(Look.counted, status, entry)
+
+    @staticmethod
+    @guarded
+    def counted(status, entry):
         words = status.get_layout()
         looks(entry, "tgos-two", words.get_line_count() > 1)
         entry.set_tooltip_text(status.get_text() if words.is_ellipsized() else None)
@@ -578,16 +629,27 @@ class Look:
             return
         parts["grid4"].set_row_spacing(8)
         parts["applyButton"].set_margin_top(6)
+        parts["partitionsNotebookViewport"].set_margin_end(0)
         gone(parts["label4"])           # what every page says below its name
         parts["partitionsViewport"].get_child().set_border_width(8)
-        for box in parts["availableSpaceViewport"], parts["totalSpaceViewport"]:
-            box.set_shadow_type(Gtk.ShadowType.NONE)
+        for name in "availableSpace", "totalSpace":
+            parts[name + "Viewport"].set_shadow_type(Gtk.ShadowType.NONE)
+            for label in (w for w in walk(parts[name + "Viewport"]) if isinstance(w, Gtk.Label)):
+                label.set_text(sentence(label.get_text()))
 
     def advanced(self, window):
         """How many changes wait stands in a button, as a link in a fixed blue, and is written anew with every change."""
         waiting = parts_of(window).get("label_actions")
         if waiting and window not in self.seen:
             waiting.connect("notify::label", guarded(lambda label, _: FIXED.search(label.get_label()) and Look.label(label)))
+
+    @staticmethod
+    def search(window):
+        """The search for network disks: two fields that made the window wider than a screen of 800."""
+        parts = parts_of(window)
+        for name in "searchTargetEntry", "searchLUNEntry":
+            if name in parts:
+                parts[name].set_width_chars(14)
 
     @staticmethod
     def clock(window):
@@ -651,7 +713,7 @@ try:
     import gi
     for part, version in (("Gdk", "3.0"), ("Gtk", "3.0"), ("AnacondaWidgets", "3.4"), ("Pango", "1.0")):
         gi.require_version(part, version)
-    from gi.repository import AnacondaWidgets, Gdk, GdkPixbuf, Gio, GObject, Gtk, Pango
+    from gi.repository import AnacondaWidgets, Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Pango
     from meh.ui.gui import MainExceptionWindow
 except (ImportError, ValueError):
     log.exception("TGOS: the installer has other windows than the look was made for; it goes on without the look")

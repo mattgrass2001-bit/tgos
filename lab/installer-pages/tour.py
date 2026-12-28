@@ -16,7 +16,7 @@ CLOSE, ACCEPT = "print(close())\0", "answer(1)\0"         # a question goes only
 AGAIN = "print(enter('StorageSpoke')); part('autopartRadioButton').set_active(True); print(pick('nvme0n1')); " + HUB
 # name, what to do, how long until it stands, what closes it
 STEPS = [
-    ("welcome", "", 1.5, "print(press('Continue')); wait_for_hub()"),
+    ("welcome", "", 2.5, "print(press('Continue')); wait_for_hub()"),
     ("main", "", .8, ""),
     ("keyboard", "print(enter('KeyboardSpoke'))", .5, ""),
     ("keyboard-add", "ask(lambda: press('addLayoutButton'))", 1.2, CLOSE),

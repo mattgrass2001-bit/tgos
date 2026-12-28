@@ -30,8 +30,8 @@ dialog.tgos-question, messagedialog.tgos-question, window.tgos-question { backgr
 /* the page's name */
 #nav-box, AnacondaSpokeWindow #nav-box { background: url('sign.svg') 0 0 / 40px 40px no-repeat; color: @text; }
 #nav-box:dir(rtl), AnacondaSpokeWindow #nav-box:dir(rtl) { background-position: 100% 0; }
-#nav-box > grid { padding: 0 0 0 56px; min-height: 40px; }
-#nav-box:dir(rtl) > grid { padding: 0 56px 0 0; }
+#nav-box > grid { padding: 0 0 24px 56px; min-height: 40px; }
+#nav-box:dir(rtl) > grid { padding: 0 56px 24px 0; }
 #tgos-buttons, AnacondaHubWindow > box > buttonbox, AnacondaStandaloneWindow > box > buttonbox { padding-top: 24px; }
 #anaconda-name-label, .tgos-page { font-size: 13.5pt; font-weight: 600; }
 .tgos-head { font-weight: 600; }
@@ -207,3 +207,11 @@ decoration { background: @window; border: 1px solid @line; border-radius: 12px; 
 .titlebar .title { font-size: 10pt; font-weight: 600; }
 .titlebar button.titlebutton { min-width: 28px; min-height: 28px; padding: 0; background: none; }
 .titlebar button.titlebutton:hover { background: alpha(@text, .13); }
+
+/* a small screen: 800x600 */
+.tgos-small AnacondaStandaloneWindow > box.background, .tgos-small AnacondaHubWindow > box.background, .tgos-small AnacondaSpokeWindow > box.background { padding: 8px; }
+.tgos-small #tgos-buttons, .tgos-small AnacondaHubWindow > box > buttonbox, .tgos-small AnacondaStandaloneWindow > box > buttonbox { padding-top: 12px; }
+.tgos-small #nav-box > grid { padding-bottom: 12px; }
+.tgos-small button { min-height: 28px; padding: 0 8px; }
+.tgos-small notebook > header tab { padding: 0 6px; }
+.tgos-small entry, .tgos-small spinbutton entry, .tgos-small spinbutton button { min-height: 26px; }

@@ -1,6 +1,7 @@
 INSTALLATION SUMMARY	Set up TGOS
 LOCALIZATION	Language and time
 SYSTEM	This PC
+DATA	Data
 USER SETTINGS	Accounts
 GUI|Spoke	_Language Support	_Languages
 GUI|Spoke	_Time & Date	_Time and date

@@ -1,5 +1,6 @@
 # Sent once to every installer that run.py starts: what its other commands use.
 import json
+import os
 import time
 
 from gi.repository import AnacondaWidgets, Gdk, GLib, Gtk
@@ -30,12 +31,22 @@ def plain(text):
     return (text or "").replace("_", "")
 
 
+def english(text):
+    """The words of Anaconda's source behind a translated text."""
+    import gettext
+    try:
+        words = gettext.translation("anaconda", languages=[os.environ.get("LANGUAGE") or os.environ["LANG"]])
+    except (OSError, KeyError):
+        return text
+    return next((k if isinstance(k, str) else k[0] for k, v in words._catalog.items() if v == text), text)
+
+
 def press(*names):
     """Presses the button of that name in the window at the front."""
     windows = sorted(tops(), key=lambda w: type(w).__name__ == "MainWindow")
     for w in windows:
         for x in walk(w if w is not main() else page()):
-            if isinstance(x, (Gtk.Button, Gtk.ToolButton)) and x.get_mapped() and (plain(x.get_label()) in names or Gtk.Buildable.get_name(x) in names):
+            if isinstance(x, (Gtk.Button, Gtk.ToolButton)) and x.get_mapped() and (plain(x.get_label()) in names or plain(english(x.get_label())).rpartition("\x04")[2] in names or Gtk.Buildable.get_name(x) in names):
                 if not x.get_sensitive():
                     return "off"
                 x.emit("clicked")
@@ -99,7 +110,7 @@ def close():
     """Closes the question at the front, as Cancel or Escape does. It goes only when the command that called this is over, and may lead back to the one before: tour.py asks until none is left."""
     if not (w := question()):
         return "none left"
-    cancel = [x for x in walk(w) if isinstance(x, Gtk.Button) and x.get_mapped() and plain(x.get_label()) == "Cancel"]
+    cancel = [x for x in walk(w) if isinstance(x, Gtk.Button) and x.get_mapped() and "Cancel" in (plain(x.get_label()), plain(english(x.get_label())).rpartition("\x04")[2])]
     cancel[0].clicked() if cancel else w.response(Gtk.ResponseType.CANCEL)
     return "closed"
 
