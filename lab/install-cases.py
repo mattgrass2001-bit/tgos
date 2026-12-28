@@ -389,6 +389,7 @@ def installed_again_over_itself(v: Pc):
 
 # A password for the disk, and the keys for it on a German keyboard, by the names of the same places on an American one
 GERMAN = "Gr\u00fc\u00dfe-zy@\u20acx", ["shift-g", "r", "bracket_left", "minus", "e", "slash", "y", "z", "alt_r-q", "alt_r-e", "x"]
+LABORANT = "laborant"                                      # one whose letters are at the same places on both: the installed PC has a German keyboard
 
 
 @case("5.3")
@@ -421,7 +422,7 @@ def a_new_installation_without_an_answer_from_the_chip(v: Pc):
 @case("KI-535")
 def a_new_encrypted_installation_without_an_answer_from_the_chip(v: Pc):
     """The same with an encrypted disk, whose password is asked for at each start. /boot is a partition beside it."""
-    v.install("with an encrypted disk and a chip that gives no answer", WHOLE_DISK.format("vda") + ' --encrypted --passphrase="laboratory"', **edge.chip_that_does_not_answer(v))
+    v.install("with an encrypted disk and a chip that gives no answer", WHOLE_DISK.format("vda") + f' --encrypted --passphrase="{LABORANT}"', **edge.chip_that_does_not_answer(v))
     v.console_from = v.console_length()
     v.start(wait=False, **edge.chip_that_does_not_answer(v))
     if edge.in_general_mode(v, "the first start", 2, seen=(opened(v, 1), opened(v, 2))):
@@ -432,11 +433,14 @@ def a_new_encrypted_installation_without_an_answer_from_the_chip(v: Pc):
 def opened(v: Pc, n: int) -> float:
     """The disk's password is typed at start number N since the last look. Returns when that start began."""
     end = time.time() + 300 * edge.SLOWER
-    while len(v.starts(100000, repeats=True)) < n and time.time() < end:
+    while len(v.starts(100000, repeats=True)) < n:
+        if time.time() > end:
+            v.picture(f"no-start-number-{n}")
+            raise Failed(f"start number {n} never began")
         time.sleep(1)
     began = time.time()
     time.sleep(60)
-    v.hand(*[word for k in "laboratory" for word in ("key", k)], "key", "ret")
+    v.hand(*[word for k in LABORANT for word in ("key", k)], "key", "ret")
     return began
 
 

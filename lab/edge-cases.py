@@ -5388,15 +5388,16 @@ def in_general_mode(v: Edge, what: str, at: int, picture: str = "", restart: str
     return True
 
 
-def protected_again(v: Edge, what: str, then=lambda: None, refused: bool = False) -> None:
-    """The chip answers: the General start that was chosen before is the last one, and the next is Protected Gaming Mode. THEN: what that one needs. REFUSED: the chip was there when the last protected start was
-    not recorded."""
+def protected_again(v: Edge, what: str, then=lambda: None) -> None:
+    """The chip answers: the General start that was chosen before is the last one, and the next is Protected Gaming Mode. THEN: what that one needs. The General start says that the last protected start was not
+    recorded where GRUB's environment says so, whether the chip refused it or gave no answer: the next one may end the same way."""
     began, stays = starts_until_it_stays(v, 4, 900)
     if v.r.check(stays and len(began) == 1, f"{what}: the first start ends well; starts began after {began} s"):
         v.r.say(v.out("cat /proc/cmdline; sudo grub2-editenv - list; sudo tgos mode status"))
         v.r.check("next_entry=" not in v.out("sudo grub2-editenv - list | grep -v '^next_entry=$'"), f"{what}: nothing is chosen for the next start any more")
         if "tgos.mode=general" in v.out("cat /proc/cmdline"):
-            v.r.check(("didn't record the last start in Protected Gaming Mode" in v.out("sudo tgos mode status")) == refused, f"{what}: `tgos mode status` says why this is General mode only where the chip refused")
+            noted = v.out("sudo grub2-editenv - list | sed -n s/^tgos_start_measured=//p")
+            v.r.check(noted in ("refused", "silent", "failed") and "didn't record the last start in Protected Gaming Mode" in v.out("sudo tgos mode status"), f"{what}: `tgos mode status` says why this is General mode ({noted})")
             v.console_from = v.console_length()
             v.ssh("sudo systemctl reboot", 60)
             then()
@@ -5563,7 +5564,7 @@ def a_security_chip_that_stops_answering(v: Edge):
     v.off()
     v.console_from = v.console_length()
     v.start(wait=False)
-    protected_again(v, "after a chip that failed", refused=True)
+    protected_again(v, "after a chip that failed")
 
 
 def refused(v: Edge, what: str, then: str) -> None:
