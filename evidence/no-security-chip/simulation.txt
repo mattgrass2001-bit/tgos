@@ -1,31 +1,31 @@
-The walks of tests/chipboot.py on 2026-12-24 (UNIT: a simulation around the real programs; no kernel, GRUB, greenboot or systemd runs). A state is a PC that is switched off: what GRUB's environment, the menu and TGOS's notes
+The walks of tests/chipboot.py on 2026-12-28, with the third line of the boot menu (D-430) in the programs (UNIT: a simulation around the real programs; no kernel, GRUB, greenboot or systemd runs). A state is a PC that is switched off: what GRUB's environment, the menu and TGOS's notes
 hold, and whether the chip works, refuses or is silent. From each one the PC is switched on by itself up to 40 times. "endless": it never comes to a running system. "stays general": the chip works again, and after five sessions it is still in General mode.
---cuts: the power also goes before any single write. --back: the person also uses `ujust tgos-updates back`. --no-driver N: the kernel of version N finds no chip. A is the first version, N and M are updates.
+--cuts: the power also goes before any single write. --back: the person also uses `ujust tgos-updates back`. --no-driver N: the kernel of version N finds no chip. --pin A: version A stays in the menu, below the two that an update leaves there. A is the first version, N and M are updates.
 static: bootupd's menu; mkconfig: grub2-mkconfig's; nocount: one that does not count starts. Of the states that end badly, the first three of each kind are listed.
 
 --grub static --chip-changes 1 --cuts N: states 24599, not visited 0, script runs 13385, longest 7, endless 0, stays general 0,
 
 --grub static --chip-changes 1 --cuts --no-driver N -- N: states 23754, not visited 0, script runs 8079, longest 7, endless 0, stays general 492,
   stays general:
-    start (by itself): A protected healthy; restart, N loaded: power cut before write 5
+    start (by itself): A protected healthy; restart, N loaded: power loss before write 5
     start (1): A protected healthy; reset button
     start (1): N protected restarts TGOS goes back to the version that it normally starts.
     start (1): N protected restarts Protected Gaming Mode needs it, so TGOS starts in General mode instead.
-    start (general): A general healthy; restart, N loaded: power cut before write 5
+    start (general): A general healthy; restart, N loaded: power loss before write 5
     -> ('N', 'general')
   stays general:
-    start (by itself): A protected healthy; restart, N loaded: power cut before write 5
+    start (by itself): A protected healthy; restart, N loaded: power loss before write 5
     start (1): A protected healthy; reset button
     start (1): N protected restarts TGOS goes back to the version that it normally starts.
     start (1): N protected restarts Protected Gaming Mode needs it, so TGOS starts in General mode instead.
     start (general): A general healthy; restart, N loaded
     -> ('N', 'general')
   stays general:
-    start (by itself): A protected healthy; restart, N loaded: power cut before write 5
+    start (by itself): A protected healthy; restart, N loaded: power loss before write 5
     start (1): A protected healthy; reset button
     start (1): N protected restarts TGOS goes back to the version that it normally starts.
     start (1): N protected restarts Protected Gaming Mode needs it, so TGOS starts in General mode instead.
-    start (general): A general healthy; General mode chosen; restart, N loaded: power cut before write 6
+    start (general): A general healthy; General mode chosen; restart, N loaded: power loss before write 6
     -> ('N', 'general')
 
 --grub static --back --chip-changes 1 --no-driver N -- N M: states 16798, not visited 0, script runs 4670, longest 7, endless 0, stays general 50,
@@ -50,25 +50,25 @@ static: bootupd's menu; mkconfig: grub2-mkconfig's; nocount: one that does not c
 
 --grub mkconfig --chip-changes 1 --cuts --no-driver N -- N: states 21848, not visited 0, script runs 8252, longest 7, endless 0, stays general 441,
   stays general:
-    start (by itself): A protected healthy; restart, N loaded: power cut before write 5
+    start (by itself): A protected healthy; restart, N loaded: power loss before write 5
     start (1): A protected healthy; reset button
     start (1): N protected restarts TGOS goes back to the version that it normally starts.
     start (1): N protected restarts Protected Gaming Mode needs it, so TGOS starts in General mode instead.
-    start (general): A general healthy; restart, N loaded: power cut before write 5
+    start (general): A general healthy; restart, N loaded: power loss before write 5
     -> ('N', 'general')
   stays general:
-    start (by itself): A protected healthy; restart, N loaded: power cut before write 5
+    start (by itself): A protected healthy; restart, N loaded: power loss before write 5
     start (1): A protected healthy; reset button
     start (1): N protected restarts TGOS goes back to the version that it normally starts.
     start (1): N protected restarts Protected Gaming Mode needs it, so TGOS starts in General mode instead.
     start (general): A general healthy; restart, N loaded
     -> ('N', 'general')
   stays general:
-    start (by itself): A protected healthy; restart, N loaded: power cut before write 5
+    start (by itself): A protected healthy; restart, N loaded: power loss before write 5
     start (1): A protected healthy; reset button
     start (1): N protected restarts TGOS goes back to the version that it normally starts.
     start (1): N protected restarts Protected Gaming Mode needs it, so TGOS starts in General mode instead.
-    start (general): A general healthy; General mode chosen; restart, N loaded: power cut before write 6
+    start (general): A general healthy; General mode chosen; restart, N loaded: power loss before write 6
     -> ('N', 'general')
 
 --grub mkconfig --back --chip-changes 1 --no-driver N -- N M: states 16558, not visited 0, script runs 4646, longest 7, endless 0, stays general 50,
@@ -93,29 +93,29 @@ static: bootupd's menu; mkconfig: grub2-mkconfig's; nocount: one that does not c
   endless, 31 times in N: The PC restarts in 0 seconds. Then choose another entry in the boot menu.
   endless:
     chip: refuses
-    start (general): A general healthy; restart, N loaded: power cut before write 5
+    start (general): A general healthy; restart, N loaded: power loss before write 5
     -> [('N', 'protected', 'restarts', 'The PC restarts in 0 seconds.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.')]
   endless:
     chip: refuses
-    start (general): A general healthy; General mode chosen; restart, N loaded: power cut before write 6
+    start (general): A general healthy; General mode chosen; restart, N loaded: power loss before write 6
     -> [('A', 'general', 'leads nowhere'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.')]
   endless:
     chip: silent
-    start (general): A general healthy; restart, N loaded: power cut before write 5
+    start (general): A general healthy; restart, N loaded: power loss before write 5
     -> [('A', 'general', 'leads nowhere'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.')]
 
 --grub nocount --chip-changes 1 --cuts --no-driver N -- N: states 7492, not visited 0, script runs 2613, longest 4, endless 14, stays general 500,
   endless, 14 times in N: The PC restarts in 0 seconds. Then choose another entry in the boot menu.
   endless:
-    start (by itself): A protected healthy; restart, N loaded: power cut before write 5
+    start (by itself): A protected healthy; restart, N loaded: power loss before write 5
     -> [('N', 'protected', 'restarts', 'The PC restarts in 0 seconds.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.')]
   endless:
-    start (by itself): A protected healthy; General mode chosen; restart, N loaded: power cut before write 6
+    start (by itself): A protected healthy; General mode chosen; restart, N loaded: power loss before write 6
     -> [('A', 'general', 'leads nowhere'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.')]
   endless:
-    chip: silent
-    start (general): A general healthy; restart, N loaded: power cut before write 5
-    -> [('A', 'general', 'leads nowhere'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.')]
+    chip: refuses
+    start (general): A general healthy; restart, N loaded: power loss before write 5
+    -> [('N', 'protected', 'restarts', 'The PC restarts in 0 seconds.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.'), ('N', 'protected', 'restarts', 'The PC restarts in 0 seconds. Then choose another entry in the boot menu.')]
   stays general:
     start (by itself): A protected healthy; restart, N loaded
     -> ('N', 'general')
@@ -139,7 +139,53 @@ static: bootupd's menu; mkconfig: grub2-mkconfig's; nocount: one that does not c
     start (by itself): A general healthy; restart, N loaded
     -> ('N', 'general')
 
-The same without power cuts, with tgos-cannot-measure.sh as it was before the last repairs (commit 9b3e24f0):
+--grub static --chip-changes 1 --pin A -- N M: states 7882, not visited 0, script runs 7065, longest 7, endless 0, stays general 0,
+
+--grub static --chip-changes 1 --back --pin A --no-driver M -- N M: states 34404, not visited 0, script runs 11679, longest 7, endless 0, stays general 82,
+  stays general:
+    start (by itself): A protected healthy; restart, N loaded
+    start (general): N general healthy; restart, M loaded
+    -> ('M', 'general')
+  stays general:
+    start (by itself): A protected healthy; restart, N loaded
+    start (general): N general healthy; General mode chosen; restart, M loaded
+    -> ('M', 'general')
+  stays general:
+    start (by itself): A protected healthy; General mode chosen; restart, N loaded
+    start (by itself): N general healthy; restart, M loaded
+    -> ('M', 'general')
+
+--grub mkconfig --chip-changes 1 --pin A -- N M: states 7824, not visited 0, script runs 7055, longest 7, endless 0, stays general 0,
+
+--grub mkconfig --chip-changes 1 --back --pin A --no-driver M -- N M: states 33896, not visited 0, script runs 11633, longest 7, endless 0, stays general 82,
+  stays general:
+    start (by itself): A protected healthy; restart, N loaded
+    start (general): N general healthy; restart, M loaded
+    -> ('M', 'general')
+  stays general:
+    start (by itself): A protected healthy; restart, N loaded
+    start (general): N general healthy; General mode chosen; restart, M loaded
+    -> ('M', 'general')
+  stays general:
+    start (by itself): A protected healthy; General mode chosen; restart, N loaded
+    start (by itself): N general healthy; restart, M loaded
+    -> ('M', 'general')
+
+--grub nocount --chip-changes 1 --pin A -- N M: states 5510, not visited 0, script runs 9413, longest 3, endless 0, stays general 0,
+
+--grub nocount --chip-changes 1 --back --pin A --no-driver M -- N M: states 14779, not visited 0, script runs 10247, longest 3, endless 0, stays general 402,
+  stays general:
+    start (by itself): A protected healthy; restart, M loaded
+    -> ('M', 'general')
+  stays general:
+    start (by itself): A protected healthy; General mode chosen; restart, M loaded
+    -> ('M', 'general')
+  stays general:
+    start (by itself): A protected healthy; General mode chosen; restart
+    start (by itself): A general healthy; restart, M loaded
+    -> ('M', 'general')
+
+On 2026-12-24, without power losses, with tgos-cannot-measure.sh as it was before the last repairs (commit 9b3e24f0):
 
 --grub static --chip-changes 1 N: states 664, not visited 0, script runs 557, longest 7, endless 0, stays general 0,
 
@@ -194,7 +240,6 @@ The same without power cuts, with tgos-cannot-measure.sh as it was before the la
     start (general): A general healthy; restart, N loaded
     start (by itself): N general healthy; reset button
     -> [('N', 'protected', 'restarts', 'The PC restarts in 0 seconds.'), and so on]
-Terminated
 
 --grub nocount --chip-changes 1 --no-driver N -- N: states 199, not visited 0, script runs 102, longest 3, endless 24, stays general 3,
   endless, 21 times in N: The PC restarts in 0 seconds.
