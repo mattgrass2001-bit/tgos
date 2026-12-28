@@ -1,5 +1,5 @@
 # What tools/personal-data.py finds in this repository and what is not personal data: "KIND: TEXT", and after a tab the folders or files where that holds, from the root of the repository
-# (none: everywhere). The text * is every text of that kind, in a folder only. The name of a person's folder and an account's name always need a folder. tests/test_personal_data.py says which line nothing needs anymore: take it out.
+# (none: everywhere). The name of a person's folder and an account's name always need a folder. tests/test_personal_data.py says which line nothing needs anymore: take it out.
 # Add a line only for a value that is made up, that stands on a public page of another project or a maker, or that belongs to a lab VM. Anything else is taken out of the file instead.
 
 # Names that tests and lab scripts make up. Somebody can really have such a name, so they count in these folders only.
@@ -116,8 +116,18 @@ certificate: MIIBszCCAVmgAwIBAgIDXsLn
 # Public: addresses in the labels, drivers and packages of other projects, a maker's contact, servers on the internet, certificates of makers: Red Hat's for the firmware of VMs, Universal Blue's,
 # Microsoft's for the firmware of PCs and the two roots of AMD's TPMs
 e-mail address: 0.1.8@ghcr.io
-# KDE's own files, taken over whole: their copyright lines name the people who wrote them, and have to stay
-e-mail address: *	packaging/look/build/style/qml/whole/
+# in the copyright lines of KDE's files, which have to stay there
+e-mail address: aleixpol@kde.org	packaging/look/build/style/qml/whole/
+e-mail address: devin@kde.org	packaging/look/build/style/qml/whole/
+e-mail address: jgrulich@redhat.com	packaging/look/build/style/qml/whole/
+e-mail address: kde@david-redondo.de	packaging/look/build/style/qml/whole/
+e-mail address: kde@privat.broulik.de	packaging/look/build/style/qml/whole/
+e-mail address: mart@kde.org	packaging/look/build/style/qml/whole/
+e-mail address: nate@kde.org	packaging/look/build/style/qml/whole/
+e-mail address: sitter@kde.org	packaging/look/build/style/qml/whole/
+e-mail address: tantalising007@gmail.com	packaging/look/build/style/qml/whole/
+e-mail address: vlad.zahorodnii@kde.org	packaging/look/build/style/qml/whole/
+# the rest, everywhere
 e-mail address: bug-grub@gnu.org
 e-mail address: build-alp@suse.de
 e-mail address: build-suse16@suse.de

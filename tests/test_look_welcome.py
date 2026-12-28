@@ -71,7 +71,7 @@ def sign_in(tmp_path):
         done = subprocess.run(["sh", "-ec", f'. "{script}"; echo "went on"; set'], env=env, capture_output=True, text=True, timeout=20)
         said, there, left = done.stdout.partition("went on\n")
         assert (said, done.stderr) == ("", "") and there, f"the file says something or stops the start: {done}"
-        assert {x.partition("=")[0] for x in left.splitlines()} - {x.partition("=")[0] for x in names.splitlines()} <= {"_", "OPTIND"}, "it leaves names behind"
+        assert {x.partition("=")[0] for x in left.splitlines()} - {x.partition("=")[0] for x in names.splitlines()} <= {"_", "OPTIND", "PIPESTATUS"}, "it leaves names behind"      # the last one is a variable of bash, which is `sh` on Fedora
         return welcome.times_shown(welcome.state_file(env))
     run.home, run.config = home, home / ".config"
     return run

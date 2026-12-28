@@ -262,18 +262,6 @@ def test_a_blank_too_many_does_not_make_a_name_harmless_everywhere(tmp_path):
             pd.known(names)
 
 
-def test_a_folder_can_hold_every_text_of_one_kind(tmp_path):
-    """KDE's files that we take over whole name the people who wrote them."""
-    names = tmp_path / "names.txt"
-    names.write_text("e-mail address: *\ta/whole/\n")
-    harmless = pd.known(names)
-    assert pd.is_known(harmless, "e-mail address", "x@example.org", "a/whole/b.qml")
-    assert not pd.is_known(harmless, "e-mail address", "x@example.org", "a/b.qml") and not pd.is_known(harmless, "home folder", "x", "a/whole/b.qml")
-    names.write_text("e-mail address: *\n")
-    with pytest.raises(ValueError, match="in a folder only"):
-        pd.known(names)
-
-
 def git(folder, *words):
     env = os.environ | {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_AUTHOR_DATE": "2026-12-24T00:00:00Z", "GIT_COMMITTER_DATE": "2026-12-24T00:00:00Z"}
     return subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.org", *words], cwd=folder, env=env, capture_output=True, check=True).stdout
@@ -442,8 +430,7 @@ def everything():
 
 def test_every_known_value_is_still_in_use():
     """A line that nothing needs any more hides a real name later on."""
-    used = {(kind, known, place) for name, _, kind, text in everything() if name != "tools/personal-data-known.txt" for known in (text, "*") for place in KNOWN.get((kind, known), ())
-            if name.startswith(place)}
+    used = {(kind, text, place) for name, _, kind, text in everything() if name != "tools/personal-data-known.txt" for place in KNOWN.get((kind, text), ()) if name.startswith(place)}
     unused = [f"{kind}: {text}\t{place}" for (kind, text), places in KNOWN.items() for place in places if (kind, text, place) not in used]
     assert not unused, "\n".join(unused) + "\nNothing there needs these anymore: take the line, or its folder, out of tools/personal-data-known.txt."
 

@@ -600,12 +600,11 @@ def test_the_day_after_a_failed_download_tries_again(desk, monkeypatch):
     for _ in range(7):
         assert not day(desk, pc)
         clock[0] += 86400
-    monkeypatch.setitem(globals(), "upgrade", lambda *a: None)
-    for _ in range(3):
-        assert day(desk, pc) and lies_there(pc, BAD)
-        clock[0] += 86400
-    monkeypatch.undo()
-    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    with monkeypatch.context() as here:                                                     # its undo() would take back the test's own folders too
+        here.setitem(globals(), "upgrade", lambda *a: None)
+        for _ in range(3):
+            assert day(desk, pc) and lies_there(pc, BAD)
+            clock[0] += 86400
     assert day(desk, pc) and pc.next_start() == NEXT
 
 

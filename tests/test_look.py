@@ -1069,7 +1069,7 @@ def login(tmp_path):
         said, _, left = done.stdout.partition("went on\n")
         assert (said, done.stderr) == ("", "") and _, f"the file says something or stops the start: {done}"
         new = {x.partition("=")[0] for x in left.splitlines()} - {x.partition("=")[0] for x in names.splitlines()}
-        assert new <= {"_", "OPTIND", "PIPESTATUS"}, "it leaves names behind"                    # the last one is bash's own, which Fedora's bash also lists after a pipe
+        assert new <= {"_", "OPTIND", "PIPESTATUS"}, "it leaves names behind"                    # the last one is a variable of bash, which is `sh` on Fedora
         look = re.search(r"(?m)^LookAndFeelPackage=(.*)$", "".join(f.read_text() for f in (config / "kdeglobals", system / "etc/xdg/kdeglobals") if f.is_file()))[1]
         package, defaults = config / "kdedefaults/package", system / "usr/share/plasma/look-and-feel" / look / "contents/defaults"
         run.copied = defaults.is_file() and (not package.is_file() or package.read_text() != look)

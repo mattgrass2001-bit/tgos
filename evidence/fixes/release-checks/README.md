@@ -26,19 +26,20 @@
   - [rehearsal/desktop.txt](rehearsal/desktop.txt): `update`, `fallback`, `runtime` and `leave` pass, and each start says "running". Then the same VM got a service that fails at each start (`lab-fails.service`), and the stage `runtime` refused it: "RELEASE TEST: FAIL".
   - [rehearsal/nvidia.txt](rehearsal/nvidia.txt): `update`, `suite`, `nvidia` and the new `nvidia-update` pass. The last one took the published NVIDIA image of 0.1.10 from GitHub's registry, updated it to this build and went back. After each start only the two units had failed that need a card.
   - In that log the line about services that start again says "not more than 2 times: highest 5". The five are `nvidia-cdi-refresh.service`, which needs a card and was given up. The line names it now.
-- The unit tests as step 1 runs them, in the lab's container on another of these machines. Step 1 would have stopped the release run of 0.9, twice for a reason in the container and twice for one in a test:
+- The unit tests as step 1 runs them, in the lab's container on another of these machines ([first run](rehearsal/step-1-first.txt), commit `5c4f080c`; [second run](rehearsal/step-1-second.txt), `24caa3a9`). Both failed, so step 1 would have stopped the release run of 0.9. The container lacked two libraries, and some tests held only where nobody had a journal or where `sh` is not bash:
 
   | What failed there | Cause | Now |
   |---|---|---|
   | 48 tests that build a program with `-fsanitize` | `libasan` and `libubsan` were missing in the container | They are in it, and a failed step 1 names the tests |
-  | 37 tests of the look's start at the login | Fedora's bash lists `PIPESTATUS`, its own variable, after a pipe, and Ubuntu's does not. The test took it for a name that our script leaves behind | The test knows the variable |
-  | A `journalctl` that never answers, for `tgos why` | The test allows 5 seconds. Where the account may read the system's journal, as in the container and on a PC, the program asks three times and waits 3 seconds each (20 on a PC). It never uses more memory | The test has a readable journal everywhere, and allows three questions |
+  | 37 tests of the look's start at the login | `sh` is bash on Fedora and on TGOS, and dash on the machines where the tests run otherwise. Bash lists a variable of its own, `PIPESTATUS`, and the test took it for a name that our script leaves behind | The test knows the variable |
+  | A `journalctl` that never answers, for `tgos why` | The test allowed 5 seconds. Where the account may read the system's journal, as in the container and on a PC, the program asks three times and waits 3 seconds each (20 on a PC). It never used more memory | The test has a readable journal everywhere, and allows three questions |
   | The lab's made-up controller | The test used 99 as the number of a file that does not exist. Late in a long run a real file gets that number | A number that no file gets |
 
-  After that, all unit tests passed in a copy of the container in the cloud (UNIT). The second run of step 1 on GitHub's machine showed the last three causes (commit `24caa3a9`).
+  After the newest developer version had been merged, a run in a copy of the container found 19 more. In 17 of them the reason was again `sh`; one test wrote into the real `/var/lib/tgos` of the machine, and one counted the reasons for a skipped test. They are repaired too.
 
 ## What this does not show
 
+- The stages ran on commit `5c4f080c`. TGOS's own look and the new sign-in came into the branch after that, so no stage of the release run has seen them yet.
 - No release was published, signed or moved for this. The first run of the changed publishing workflow on GitHub is the next change of `stable` **[UNTESTED]**.
 - The VMs have no NVIDIA card. What the driver does with one is not judged.
 - The search finds no person's name and does not see into pictures. A serial number without a word that says so passes it.

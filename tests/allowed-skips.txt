@@ -18,5 +18,5 @@ root can search any folder
 protocol files are not on this machine
 # tests/test_kernel_layer.py. The test runs on GitHub's bare machine before every use of the tool that it tests (lab/github/run.sh, the word kernel-layer), and may not skip itself there.
 userfaultfd is not for this account
-# tests/test_window_frames.py compiles the window frame. KDE's packages for that are Fedora's. Every image build compiles it, checks the result and opens windows with it (Image checks).
+# tests/test_look_windows.py compiles the window frame. KDE's packages for that are Fedora's. Every image build compiles it, checks the result and opens windows with it (Image checks).
 packages for building KDE programs
