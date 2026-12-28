@@ -144,6 +144,16 @@ def test_read_only_is_found_in_the_mount_options_and_in_the_file_system_options(
         assert done.returncode == 1 and "mounted read-only" in done.stdout and "READ-ONLY" in done.stdout, (opts, sup, done.stdout)
 
 
+def test_a_drive_that_stopped_taking_changes_after_an_error_is_not_called_healthy(box, monkeypatch):
+    """ext4 on Linux 6.18: the table keeps `rw` and says `emergency_ro` in the file system's options (seen with a loop image and the kernel's own trigger_fs_error)."""
+    line = mount_line(str(box.real), "ext4", "rw,relatime", "rw,errors=remount-ro,emergency_ro")
+    done = box.run([box.lib], [line])
+    assert done.returncode == 1 and levels(done.stdout) == ["PROBLEM"] and "This drive has an error and takes no changes anymore" in done.stdout and "READ-ONLY" in done.stdout, done.stdout
+    m = load()
+    owned_by(m, monkeypatch, {box.real: 0}, {})
+    assert not any("chown" in f.text for f in m.check(str(box.lib), str(box.home), m.read_mounts(f"{ROOT_LINE}\n{line}"))[1])            # it was the same command each time
+
+
 @pytest.mark.parametrize("fstype", ["ntfs3", "ntfs-3g", "fuseblk"])
 def test_a_read_only_windows_drive_says_first_that_windows_did_not_let_go_of_it(box, fstype):
     """Fast Startup is on by default: TGOS opens such a drive read-only, and nothing else said why (IN-24)."""
@@ -232,6 +242,15 @@ def test_a_folder_in_a_place_for_drives_that_is_on_the_system_drive_means_the_dr
     assert not any("should be another drive" in f.text for f in m.check("/srv/games", "/var/home/player", only_root)[1])
 
 
+def test_the_empty_place_of_a_missing_drive_is_not_given_to_the_player(box, monkeypatch):
+    """It is root's, and that keeps Steam from filling the system's drive while the other one is missing. The command for a drive that was just formatted took that away."""
+    m = load()
+    monkeypatch.setattr(m, "DRIVE_FOLDERS", (f"{box.real.parent}/",))
+    owned_by(m, monkeypatch, {box.real: 0}, {})
+    text, = [f.text for f in m.check(str(box.lib), str(box.home), m.read_mounts(ROOT_LINE))[1]]
+    assert "that drive is not mounted" in text and "chown" not in text and text.endswith("you cannot write in it. Steam's Storage settings can add a folder of your own as a library.")
+
+
 ME, SOMEONE, NOBODY_HERE = 1000, 1001, 4242
 
 
@@ -259,9 +278,9 @@ def owned_by(m, monkeypatch, owners, modes):
     ({"": SOMEONE, "steamapps": SOMEONE, "steamapps/common": SOMEONE}, "ext4", ["It belongs to alex"], ["chown"]),
     ({"": 0, "steamapps/common": SOMEONE}, "ext4", ["It belongs to alex"], ["chown"]),                                   # not somebody else's games
     ({"": 0}, "ext4", ["It belongs to root", '`sudo chown -h "$USER" LIB`'], ["-R"]),
-    ({"": 0, "steamapps": 0}, "btrfs", ['`sudo chown -h "$USER" LIB && sudo chown -R --from=root "$USER" LIB/steamapps`'], []),
+    ({"": 0, "steamapps": 0}, "btrfs", ['`sudo chown -h "$USER" LIB; sudo chown -R --from=root "$USER" LIB/steamapps`'], []),
     ({"steamapps": NOBODY_HERE}, "ext4", ["You cannot write in LIB/steamapps:", "account number 4242, which this PC does not have", '`sudo chown -R --from=4242 "$USER" LIB/steamapps`'], ["`sudo chown -h \"$USER\" LIB"]),
-    ({"steamapps": NOBODY_HERE, "steamapps/common/Game": 0}, "ext4", ['`sudo chown -R --from=root "$USER" LIB/steamapps && sudo chown -R --from=4242 "$USER" LIB/steamapps`'], []),
+    ({"steamapps": NOBODY_HERE, "steamapps/common/Game": 0}, "ext4", ['`sudo chown -R --from=root "$USER" LIB/steamapps; sudo chown -R --from=4242 "$USER" LIB/steamapps`'], []),
     ({"steamapps": 0, "steamapps/common/Game": SOMEONE}, "ext4", ['`sudo chown -R --from=root "$USER" LIB/steamapps`'], ["alex"]),
     ({"steamapps/downloading": 0}, "ext4", ["You cannot write in LIB/steamapps/downloading:", '`sudo chown -R --from=root "$USER" LIB/steamapps`'], []),
     ({"steamapps/compatdata": 0}, "ext4", ["You cannot write in LIB/steamapps/compatdata:"], []),
@@ -308,7 +327,7 @@ def test_a_library_that_can_be_written_everywhere_is_clean_with_or_without_steam
     ({"10": 0}, "ext4", "problem", ["belongs to root", 'This makes it yours: `sudo chown -R --from=root "$USER" LIB/steamapps/compatdata/10`'], ["alex", "first"]),
     ({"10": NOBODY_HERE, "20": NOBODY_HERE}, "btrfs", "problem", ["2 games (their numbers in Steam's store: 10, 20)", "belongs to account number 4242, which this PC does not have.", "This makes them yours", "/compatdata/10 LIB/steamapps/compatdata/20`"], ["to root"]),
     ({"9": 0, "10": NOBODY_HERE}, "ext4", "problem", ["(their numbers in Steam's store: 9, 10) belongs to root or account number 4242, which this PC does not have.",
-                                                              '`sudo chown -R --from=root "$USER" LIB/steamapps/compatdata/9 && sudo chown -R --from=4242 "$USER" LIB/steamapps/compatdata/10`'], []),
+                                                              '`sudo chown -R --from=root "$USER" LIB/steamapps/compatdata/9; sudo chown -R --from=4242 "$USER" LIB/steamapps/compatdata/10`'], []),
     ({"10": 0}, "ntfs3", "problem", ["belongs to root", "a drive with Btrfs or ext4"], ["chown"]), ({"10": 0}, "cifs", "problem", ["a drive with Btrfs or ext4"], ["chown"]),
     ({"10": 0}, "nfs4", "problem", ["a drive with Btrfs or ext4"], ["chown"]), ({"10": 0}, "fuse.sshfs", "problem", ["a drive with Btrfs or ext4"], ["chown"]),
     ({str(n): 0 for n in range(1, 24)}, "ext4", "problem", ["23 games (their numbers in Steam's store: 1, 2, 3, 4, 5 and more)", "This makes 20 of them yours", "/20` Then run this check again."], ["compatdata/21"]),
@@ -367,13 +386,15 @@ def pc():
     with tempfile.TemporaryDirectory(dir="/tmp") as d:
         os.chmod(d, 0o755)
         yield Path(os.path.realpath(d))
+        if shutil.which("chattr"):
+            subprocess.run(["chattr", "-R", "-i", d], capture_output=True)
 
 
 def as_daemon(library, home, drives=(), mounts=()) -> str:
     """What the check says to the account `daemon`, which then runs the commands."""
     me = pwd.getpwnam("daemon")
     script = (f"import importlib.machinery, os; os.setgroups([]); os.setgid({me.pw_gid}); os.setuid({me.pw_uid}); m = importlib.machinery.SourceFileLoader('g', {str(HELPER)!r}).load_module(); "
-              f"m.DRIVE_FOLDERS += {tuple(drives)!r}; print('\\n'.join(f.text for f in m.check({str(library)!r}, {str(home)!r}, m.read_mounts({chr(10).join([ROOT_LINE, *mounts])!r}))[1]))")
+              f"m.DRIVE_FOLDERS += {tuple(drives)!r}; print('\\n'.join(m.show(f.text) for f in m.check({str(library)!r}, {str(home)!r}, m.read_mounts({chr(10).join([ROOT_LINE, *mounts])!r}))[1]))")
     said = subprocess.run([sys.executable, "-B", "-W", "ignore", "-c", script], capture_output=True, text=True, check=True).stdout
     for command in re.findall(r"`(sudo chown [^`]+)`", said):
         subprocess.run(["bash", "-c", 'sudo() { "$@"; }; ' + command], env={"PATH": "/usr/bin:/bin", "USER": "daemon"}, check=True)
@@ -429,6 +450,16 @@ ADVICE = {
                                                f"{LIB} -> shared/Lib daemon"], "TMP/shared/Lib belongs to bin", False),
     "root's library in her folder": (["shared/ bin", "shared/Lib/", f"{LIB} -> shared/Lib daemon"], "TMP/shared belongs to bin", False),
     "made in her container": ([f"{LIB}/ 525287"], "It belongs to account number 525287, which this PC does not have. Steam's Storage settings", False),
+    "another PC's link to a folder of this one": ([f"{LIB}/ daemon", f"{LIB}/steamapps -> other/secret {OLD}", "other/secret/common/", "other/secret/etc/"],
+                                                  "TMP/disk/Lib/steamapps is a link that you didn't make, and it leads to another drive: TMP/other/secret. Steam's Storage settings", False),
+    "another PC's root made it": ([f"{LIB}/steamapps/ daemon", f"{LIB}/steamapps/compatdata -> other/secret", "other/secret/"], "TMP/disk/Lib/steamapps/compatdata is a link that you didn't make", True),
+    "a Windows folder that is closed to me": ([f"{LIB}/steamapps/compatdata/ daemon", f"{LIB}/steamapps/compatdata/10 -> disk/closed/10 daemon", "disk/closed/ root 755", "disk/closed/10/pfx/drive_c/", "disk/closed/10/pfx/ root 700"],
+                                              "TMP/disk/Lib/steamapps/compatdata/10 can't be looked at.", True),
+    "my own link to another drive": ([f"{LIB}/ daemon", f"{LIB}/steamapps -> other/games daemon", "other/games/common/", "other/games/compatdata/10/pfx/"], None, True),
+    "Japanese and Persian names": ([f"{LIB}/ daemon", f"{LIB}/steamapps -> disk/ゲーム\u3000it's\u200cنیم daemon", "disk/ゲーム\u3000it's\u200cنیم/common/"], None, True),
+    "a locked folder in the middle": ([f"{LIB}/steamapps/ {OLD}", f"{LIB}/steamapps/common/ root locked", f"{LIB}/steamapps/compatdata/ {OLD}"], "TMP/disk/Lib/steamapps/common is locked against every change (`chattr +i`).", True),
+    "a locked library": ([f"{LIB}/ root locked"], "TMP/disk/Lib is locked against every change", False),
+    "my own locked library": ([f"{LIB}/ daemon locked"], "TMP/disk/Lib is locked against every change", False),
     # drives on which a command changes nothing: it was the same one each time
     "a read-only drive": ([f"{LIB}/ daemon", f"{LIB}/steamapps -> ro/steamapps daemon", "ro/steamapps/"], "TMP/disk/Lib/steamapps is on a drive that is mounted read-only. Steam's Storage settings", False),
     "a read-only drive for one game": ([f"{LIB}/steamapps/compatdata/ daemon", f"{LIB}/steamapps/compatdata/10 -> ro/10 daemon", "ro/10/pfx/drive_c/"], "TMP/disk/Lib/steamapps/compatdata/10 is on a drive that is mounted read-only.", True),
@@ -441,12 +472,14 @@ ADVICE = {
 def test_whoever_follows_the_advice_gets_to_the_end_of_it(pc, case):
     """The check is run again and again, and each time its commands as well. It ends when nothing is left to do, or with words instead of a command, and what is `secret` or another account's stays as it is."""
     there, words, command = ADVICE[case]
+    if "locked" in case and not shutil.which("chattr"):
+        pytest.skip("needs chattr")
     home = pc / "home"
     home.mkdir()
     number = lambda who: int(who) if who.isdigit() else pwd.getpwnam(who).pw_uid
     for line in there:
         what, _, rest = line.partition(" ")
-        path, more = pc / what, rest.split()
+        path, more = pc / what, rest.split(" ") if rest else []
         if more[:1] == ["->"]:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.symlink_to(pc / more[1])
@@ -454,11 +487,16 @@ def test_whoever_follows_the_advice_gets_to_the_end_of_it(pc, case):
         else:
             path.mkdir(parents=True, exist_ok=True)
             os.chown(path, number((more or ["root"])[0]), 0)
-            path.chmod(int((more[1:] or ["755"])[0], 8))
-    not_mine = lambda: {p: p.lstat().st_uid for p in (pc, *pc.rglob("*")) if p.lstat().st_uid not in (0, OLD, pwd.getpwnam("daemon").pw_uid) or p.is_relative_to(pc / "secret") or p.is_relative_to(pc / "shared")}
+            if "locked" in more:
+                if subprocess.run(["chattr", "+i", str(path)], capture_output=True).returncode:
+                    pytest.skip("this file system or this container can't lock a folder")
+            else:
+                path.chmod(int((more[1:] or ["755"])[0], 8))
+    not_mine = lambda: {p: p.lstat().st_uid for p in (pc, *pc.rglob("*")) if p.lstat().st_uid not in (0, OLD, pwd.getpwnam("daemon").pw_uid) or "secret" in p.parts or p.is_relative_to(pc / "shared")}
     before = not_mine()
     library = f"{pc}/{'shared/Lib' if 'her library' in case else LIB}{'/' if 'slash' in case else ''}"
-    said = [as_daemon(library, home, (f"{pc}/",), (mount_line(f"{pc}/ro", "ext4", n=41, opts="ro"), mount_line(f"{pc}/ntfs", "ntfs3", n=42))) for _ in range(4)]
+    mounts = [mount_line(str(pc), "ext4"), mount_line(f"{pc}/ro", "ext4", n=41, opts="ro"), mount_line(f"{pc}/ntfs", "ntfs3", n=42), mount_line(f"{pc}/other", "ext4", n=43)]
+    said = [as_daemon(library, home, (f"{pc}/",), mounts) for _ in range(4)]
     assert ("chown" in said[0]) is command and "``" not in said[0], said[0]
     assert "chown" not in said[2] and said[2] == said[3], said[2:]
     assert words.replace("TMP", str(pc)) in said[3] if words else not re.search("cannot write|Windows folder", said[3]), said[3]
@@ -644,6 +682,39 @@ def test_steams_own_folder_on_a_drive_that_does_not_answer(box, monkeypatch, cap
     assert out.count("did not answer") == 1 and f"{os.path.realpath(box.home)}/.local/share/Steam\n  Drive: nas:/games mounted at" in out and "1 problem in 1 library" in out
 
 
+def test_the_drive_that_is_named_is_the_one_that_does_not_answer(box, monkeypatch, capsys):
+    """A link leads to it: /mnt on Bazzite, or compatdata in a library on a healthy drive. The drive that holds the link was named, with the words that it may be failing."""
+    m = load()
+    server, link = box.real.parent / "server", box.real.parent / "link"
+    (server / "Games").mkdir(parents=True)
+    link.symlink_to(server)
+    (box.lib / "steamapps").mkdir()
+    (box.lib / "steamapps/compatdata").symlink_to(link / "proton")
+    table = [ROOT_LINE, mount_line(str(box.real), "ext4", n=41), mount_line(str(server), "nfs4", source="nas:/games", n=42)]
+    real, parent = os.lstat, os.getpid()
+
+    def lstat(p, *a, **k):
+        if os.fsdecode(p).startswith(str(server)):
+            assert os.getpid() != parent, "looked at in the program itself"
+            time.sleep(60)
+        return real(p, *a, **k)
+    monkeypatch.setattr(m.os, "lstat", lstat)
+    isdir = os.path.isdir
+    monkeypatch.setattr(m.os.path, "isdir", lambda p: isdir(os.path.realpath(p)))                # and realpath asks lstat
+    monkeypatch.setattr(m.in_time, "__defaults__", (0.4,))
+    monkeypatch.setattr(m.stops_at, "__defaults__", (0.4,))
+    (box.tmp / "l.vdf").write_text(vdf(str(link / "Games"), str(box.lib)))
+    (box.tmp / "mi").write_text("\n".join(table) + "\n")
+    assert m.main(["--vdf", str(box.tmp / "l.vdf"), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)]) == 1
+    out = capsys.readouterr().out
+    assert out.count(f"  Drive: nas:/games mounted at {server}, file system nfs4\n  PROBLEM: This drive did not answer") == 2, out
+    # it has woken up by now: the drive that the path leads to
+    monkeypatch.setattr(m.os, "lstat", real)
+    assert m.stops_at([str(link / "Games"), str(box.lib)]) == f"{server}/Games" and m.stops_at([str(link / "not there")]) == f"{server}/not there"
+    monkeypatch.setattr(m.os, "lstat", lambda p, *a, **k: time.sleep(60))
+    assert m.stops_at(["/mnt/../srv/games"]) == "/mnt"
+
+
 def test_what_a_silent_drive_holds_keeps_nothing_of_the_program(box):
     """The process that is left behind had the program's output open, so `... | less` never ended; and it is told to end."""
     code = (f"import sys, time; sys.argv = ['x']; from importlib.machinery import SourceFileLoader as L; m = L('x', {str(HELPER)!r}).load_module()\n"
@@ -704,6 +775,21 @@ def test_the_folder_of_steams_flatpak_is_found_whichever_way_the_home_folder_is_
     done = subprocess.run([sys.executable, "-I", "-c", WITH_ROOM, str(HELPER), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)], capture_output=True, text=True, timeout=30,
                           env={"PATH": os.environ["PATH"]})
     assert done.returncode == 0 and f"\n{home}/.var/app/com.valvesoftware.Steam/.local/share/Steam\n" in done.stdout, done.stdout + done.stderr
+
+
+def test_a_library_that_steams_flatpak_made_in_the_home_folder_is_found(box):
+    """Its sandbox keeps what it makes there in a folder of its own, and its list has the path as it sees it."""
+    home = Path(os.path.realpath(box.home))
+    flat = home / ".var/app/com.valvesoftware.Steam"
+    (flat / ".local/share/Steam/config").mkdir(parents=True)
+    (flat / "Games").mkdir()
+    (flat / "Both").mkdir()
+    (home / "Both").mkdir()                          # it may see this one: that is the library
+    (flat / ".local/share/Steam/config/libraryfolders.vdf").write_text(vdf(str(home / "Games"), str(home / "Both"), str(home / "Gone")))
+    (box.tmp / "mi").write_text(ROOT_LINE + "\n")
+    done = subprocess.run([sys.executable, "-I", "-c", WITH_ROOM, str(HELPER), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)], capture_output=True, text=True, timeout=30,
+                          env={"PATH": os.environ["PATH"]})
+    assert re.findall(r"^/.*", done.stdout, re.M) == [f"{flat}/Games", f"{home}/Both", f"{home}/Gone"] and done.stdout.count("The folder is not there") == 1, done.stdout + done.stderr
 
 
 def test_no_permission_to_write_is_a_problem_with_the_command_that_fixes_the_owner(box, monkeypatch):

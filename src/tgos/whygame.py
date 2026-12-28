@@ -455,7 +455,7 @@ def options(s: Session) -> str:
 
 
 def files(s: Session) -> str:
-    return "open it without Steam and watch for a message" if by_hand(s) and not s.proton else "install the game again" if by_hand(s) else "check the game's files in Steam" if s.launcher == "steam" else "install the game again"
+    return "open it without Steam and watch for a message" if by_hand(s) and not (s.proton or s.guessed) else "install the game again" if by_hand(s) else "check the game's files in Steam" if s.launcher == "steam" else "install the game again"
 
 
 MODS_TOO = "If you use mods, switch them off first: they're often the reason, and installing the game again can remove them."
@@ -521,8 +521,9 @@ def explain(f: Facts) -> Why:
     w = _explain(f)
     if f.session.native and f.session.proton:
         if w.title:                                                                    # whatever ended it: to start it again the same way is what can cost the account (KI-578)
+            blamed = "launch options" in w.summary and "Take them out" in w.summary          # they are the Linux version's too
             w.summary = its_linux_version(f, w.summary)
-            w.todo = [*(x for x in f.known if x not in w.summary), NATIVE, *(x for x in w.todo if x != NATIVE)]
+            w.todo = [*(x for x in f.known if x not in w.summary), NATIVE, *(x for x in w.todo if x != NATIVE), *([f"If its Linux version closes too, take out its launch options: {options(f.session)}."] if blamed else [])]
     elif w.cause in ("graphics", "crash", "error", "unknown") and not w.summary.endswith((ONLY_WINDOWS, USE_WINDOWS)) and not f.shut and not (
             w.cause != "graphics" and f.timed and f.lasted <= AT_START):               # what players report happens during play
         w.todo = [*f.known, *w.todo]
@@ -532,13 +533,16 @@ def explain(f: Facts) -> Why:
 def its_linux_version(f: Facts, text: str) -> str:
     """TEXT about a start of a game's Windows version through Proton, although the game has a Linux version: with that in place of every sentence about starting it once more. Whether
     the player closed it does not matter either."""
-    before, after = [], []
+    before, after, instead = [], [], [x for x in f.known if "Linux version" in x] or ["Start its Linux version instead."]
     for x in re.split(r"(?<=[.!?]) (?=[A-Z\"`])", text):
         if not ONCE_MORE.search(x):
             (after if after else before).append(x)
         elif not after:
-            after.append(" ".join([x for x in f.known if "Linux version" in x] or ["Start its Linux version instead."]))
-    return " ".join([*before, *(after or [x for x in f.known if "Linux version" in x] or ["Start its Linux version instead."])])
+            after += instead
+    if not after:                                                  # right behind the reason: a notice cuts off the end of a long text
+        at = before.index(LIKELY) + 1 if LIKELY in before else len(before)
+        before, after = before[:at], [*instead, *before[at:]]
+    return " ".join([*before, *after])
 
 
 def _explain(f: Facts) -> Why:
@@ -1129,6 +1133,8 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
         f.stopping = s.end is not None and crash.at >= min(s.end, s.code_at or s.end) - AFTER       # saving the memory of what crashed then can hold the end up for a while
         f.program = "" if gamelogs.THREADS.fullmatch(crash.record.comm) else gamelogs.quoted(crash.record.comm, 40)
         f.around_it = f.program if gamelogs.AROUND_IT.match(crash.record.comm) else ""
+        if f.around_it == "wineserver" and s.guessed:                 # only Proton brings that
+            s.proton, s.guessed = True, False
         f.leaving = (s.lasted > AT_START or not f.timed) and gamelogs.was_leaving(gamelogs.stack(crash.record, run))
     f.graphics, f.graphics_other, f.graphics_read = stopped_card(s, f.shut or s.end, bool(f.signal), run)
     f.memory, f.woke, f.card_full = just_before(s, f.shut or s.end, run, f.shut or crash.at or s.code_at)

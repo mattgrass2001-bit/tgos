@@ -139,8 +139,8 @@ def journal(*rows, rc=0, kernel=()):
     return run
 
 
-def explained(pc, run=None, checks=None):
-    s = W.sessions(pc.home)[-1]
+def explained(pc, run=None, checks=None, s=None):
+    s = s or W.sessions(pc.home)[-1]
     f = W.gather(s, pc.home, ENTRIES, checks or W.Checks(list(ALL)), run or journal())
     w = W.explain(f)
     return f, w, (P.as_text(W.report(f, w)) if w.title else "")
@@ -410,17 +410,40 @@ CS2_BAN = "Play its Linux version: with Proton, Valve's anti-cheat may ban the a
     ("desktop", {"desktop": "Xwayland", "desktop_at": T0 + 598, "code": 1, "lasted": 600}), ("error", {"folder_of": "another account on this PC", "code": 1, "lasted": 3}), ("drive", {"drive_gone": True, "code": 1}),
     ("memory", {"memory": W.Full(T0 + 590, "firefox", 0, False), "code": 1, "lasted": 600}), ("memory", {"memory": W.Full(T0 + 590, "", 0, True), "code": 137, "lasted": 600}), ("crash", {"crash": 11, "lasted": 600}),
     ("crash", {"crash": 11, "lasted": 5}), ("crash", {"crash": 11, "lasted": 600, "leaving": True}), ("crash", {"crash": 11, "around_it": "gamescope"}), ("error", {"code": 1, "lasted": 40}), ("error", {"code": 127, "lasted": 1}),
-    ("unknown", {"code": 0, "lasted": 40}), ("unknown", {"code": 0, "lasted": 200, "crashed_before": T0 + 190}), ("wake", {"woke": T0 + 590, "code": 1, "lasted": 600}), ("normal", {"code": 0, "lasted": 70}), ("normal", {"code": 0, "lasted": 7000})])
+    ("unknown", {"code": 0, "lasted": 40}), ("unknown", {"code": 0, "lasted": 200, "crashed_before": T0 + 190}), ("wake", {"woke": T0 + 590, "code": 1, "lasted": 600}), ("normal", {"code": 0, "lasted": 70}), ("normal", {"code": 0, "lasted": 7000}),
+    ("vram", {"card_full": T0 + 590, "code": 1, "lasted": 600}), ("error", {"code": 127, "lasted": 1, "wrapped": True}), ("error", {"code": 1, "lasted": 1, "wrapped": True})])
 def test_whatever_ended_counter_strike_2_through_proton_its_linux_version_is_the_answer(cause, facts):
     """KI-578: four causes, and the plain line about a normal end, sent the player back into Proton, and "If you closed it yourself, ignore this" made light of what can cost the account."""
     cs2 = next(e for e in ENTRIES if e["id"] == "counter-strike-2")
-    code, lasted = facts.pop("code", None), facts.pop("lasted", 30)
-    s = L.Session("steam", "730", T0, T0 + lasted, exit_code=code, native=True, proton=True)
+    code, lasted, wrapped = facts.pop("code", None), facts.pop("lasted", 30), facts.pop("wrapped", False)
+    s = L.Session("steam", "730", T0, T0 + lasted, exit_code=code, native=True, proton=True, wrapped=wrapped)
     f = W.Facts(s, "Counter-Strike 2", [cs2], [], checks=a_pc(), known=[CS2_BAN], **{"signal": facts.pop("crash", 0), **facts})
     w = W.explain(f)
     said = f"{w.title} {w.summary} {' '.join(w.todo)}" if w.title else W.in_a_line(f, w)
     assert w.cause == cause and said.count(CS2_BAN) == 1 and (CS2_BAN in w.summary or not w.title), said
     assert not re.search(r"(?i)start (it|the game)( again)?\b|closed it yourself|didn't close it|just closing|folder of your own|a Steam library of its own|Proton version", said), said
+    assert not w.title or w.summary.index(CS2_BAN) + len(CS2_BAN + " Click to see more.") <= W.LONGEST_BODY, w.summary                      # a notice shows no more
+    assert ("If its Linux version closes too, take out its launch options" in said) is wrapped
+
+
+def test_a_crash_of_wines_own_server_shows_that_proton_ran(pc):
+    """Without Steam's own log it is only a guess, by the folder that Proton left, and the text named another Proton version for Counter-Strike 2."""
+    pc.game("730", "Counter-Strike 2")
+    (pc.root / "steamapps/compatdata/730/pfx").mkdir(parents=True)
+    crash = lambda comm: explained(pc, journal((9, 11, "app-steam-app730-77.scope", T0 + 299, comm)), s=L.Session("steam", "730", T0, T0 + 300, by_system=True))      # noqa: E731
+    got, w, text = crash("wineserver")
+    assert got.session.proton and CS2_BAN in w.summary and "Proton version" not in text and w.todo[0] == W.NATIVE
+    got, w, text = crash("cs2")
+    assert got.session.guessed and "Proton version" not in text
+
+
+def test_a_windows_game_added_by_hand_is_not_to_be_opened_without_steam(pc):
+    """Proton has made a folder for it, so it is most likely a Windows program, also where Steam's own log says nothing of the start."""
+    app = "3000000001"
+    crash = lambda: explained(pc, journal((9, 11, f"app-steam-app{app}-77.scope", T0 + 299, "MyGame")), s=L.Session("steam", app, T0, T0 + 300, by_system=True))[2]      # noqa: E731
+    assert "open it without Steam and watch for a message" in crash()
+    (pc.root / f"steamapps/compatdata/{app}/pfx").mkdir(parents=True)
+    assert "without Steam" not in crash() and "install the game again" in crash()
 
 
 def told_of(app, code=0, lasted=30, launcher="steam", signal=0, session=(), **facts):

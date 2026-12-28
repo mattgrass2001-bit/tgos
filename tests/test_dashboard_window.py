@@ -1623,7 +1623,7 @@ def slow_disk(app, monkeypatch, tmp_path):
     state = types.SimpleNamespace(wake=threading.Event(), asleep=threading.Event(), later=[], after=[], reads=0, steam=False)
     games = T.load_games(str(REPO / "data/games/games.yaml"))[0]
 
-    def read_in_time(_home, _seconds, _folder_seconds):
+    def read_in_time(_home, *_seconds):
         state.reads += 1
         found = G.Library(folders=["~/.steam"])
         return (found, False, "") if state.wake.is_set() else (found if state.steam else None, True, "")
@@ -1685,6 +1685,48 @@ def test_games_that_come_late_come_onto_the_page_by_themselves(screen, slow_disk
     for f, args in list(slow_disk.later):
         f(*args)
     assert "Only Steam's games" not in page(s, "games")
+
+
+def test_games_that_were_shown_stay_while_their_disk_is_read_again(app, screen, slow_disk, monkeypatch):
+    """They went away after three seconds, and came back when the disk was awake. If it doesn't answer at all, they stay, and the page says so: it blamed the lists of the other launchers."""
+    from tgos import games as G
+    from tgos.dashboard import sources
+    three = G.Library(folders=["~/.steam"], apps=[G.SteamApp(i, name, True, "~/disk") for i, name in ((730, "Counter-Strike 2"), (1172470, "Apex Legends"), (1245620, "ELDEN RING"))])
+    one = G.Library(folders=["~/.steam"], apps=three.apps[:1], slow=["~/disk"])
+    answers = [(three, False, ""), (one, False, ""), (None, True, "")]
+    monkeypatch.setattr(sources._games, "read_in_time", lambda _home, *_seconds: answers.pop(0))
+    s = screen("--page", "games")
+    s.win.args.no_library = False
+
+    def ended():
+        while slow_disk.later:
+            f, args = slow_disk.later.pop(0)
+            f(*args)
+    shown = lambda: [n for n in ("Counter-Strike 2 (Valve matchmaking): ", "Apex Legends: ", "ELDEN RING: ") if n in page(s, "games")]          # noqa: E731
+    s.win.reload()
+    s.win.library_read.thread.join(5)
+    ended()
+    assert len(shown()) == 3 and "couldn't be read" not in page(s, "games")
+    s.win.reload()
+    assert slow_disk.asleep.wait(5)
+    ended()
+    [f for ms, f in filter(None, slow_disk.after) if ms == 3000][-1]()
+    assert len(shown()) == 3 and "couldn't be read" not in page(s, "games") and not s.win.library_waits
+    slow_disk.wake.set()                                             # what was left behind has ended, and the second look finds nothing in time either
+    s.win.library_read.thread.join(5)
+    ended()
+    assert len(shown()) == 3 and "Your games couldn't be read again in time. Their disk was probably asleep, or it isn't connected. These are the games from before." in page(s, "games")
+    assert "other launchers" not in page(s, "games") and "Try again" in page(s, "games")
+    answers.append((None, False, "KeyError: 'x'"))
+    s.win.on_library_again()
+    s.win.library_read.thread.join(5)
+    ended()
+    assert len(shown()) == 3 and "Your games couldn't be read again. In technical words: The games from before are shown: reading them again failed. Your game libraries couldn't be read: KeyError: 'x'" in page(s, "games")
+    answers.append((G.Library(folders=["~/.steam"], apps=one.apps), False, ""))
+    s.win.on_library_again()
+    s.win.library_read.thread.join(5)
+    ended()
+    assert len(shown()) == 1 and "couldn't be read" not in page(s, "games")                             # two were removed
 
 
 def test_a_link_says_that_the_browser_opens_and_a_pc_without_one_gets_the_address(app, monkeypatch):

@@ -27,6 +27,7 @@ and the Riot Client on Windows (decision D-046).
 """
 from __future__ import annotations
 
+import atexit
 import contextlib
 import datetime as dt
 import gc
@@ -70,6 +71,7 @@ STEAM_ROOTS = (
     "snap/steam/common/.local/share/Steam",
     ".snap/data/steam/common/.local/share/Steam",         # Snap with the hidden-folder option
 )
+FLATPAK_HOME = ".var/app/com.valvesoftware.Steam"
 FLATPAK_ROOTS = (".var/app/com.valvesoftware.Steam/.local/share/Steam", ".var/app/com.valvesoftware.Steam/data/Steam")
 NATIVE_ROOT = ".local/share/Steam"
 MAX_VDF_BYTES = 4 * 1024 * 1024        # a real libraryfolders.vdf or appmanifest is a few kB
@@ -373,6 +375,11 @@ class Library:
     other_sources: list[str] = field(default_factory=list)   # the files and folders of other launchers that were read
     programs: list[str] = field(default_factory=list)         # whose they are: keys of PROGRAMS
     slow: list[str] = field(default_factory=list)             # Steam's library folders whose drive did not answer in time; `problems` names them too, with the time
+    others_late: bool = False                                  # the lists of the other launchers took too long, or longer than the time that is left for them
+
+    @property
+    def games(self) -> int:
+        return len(self.apps) + len(self.others)
 
 
 def _key(p: Path) -> str:
@@ -466,9 +473,11 @@ def library_folders(root: Path, problems: list[str], home: Path | None = None) -
             path = get_ci(v, "path") if isinstance(v, dict) else v
             if not isinstance(path, str) or "\0" in path or not Path(path).is_absolute():
                 continue                          # an absolute path of this system only: C:\... on Windows, /... elsewhere
-            below = f"~/{NATIVE_ROOT}/"
-            if flatpak and (written := _tilde(path, home) + "/").startswith(below):          # either spelling of the home directory (KI-574)
+            below, written = f"~/{NATIVE_ROOT}/", _tilde(path, home) + "/" if flatpak else ""          # either spelling of the home directory (KI-574)
+            if written.startswith(below):
                 path = root / written[len(below):]
+            elif written.startswith("~/") and (kept := home / FLATPAK_HOME / written[2:]).is_dir() and not os.path.lexists(path):
+                path = kept                       # what the Flatpak makes in the home directory lies in its own folder, unless it was given the place
             out.append(Path(path))
     return out
 
@@ -647,6 +656,15 @@ class _Left:
 
 
 _left: dict[int, _Left] = {}     # by process id
+_reading: set[int] = set()       # the processes that read now
+
+
+@atexit.register
+def _end_the_reading() -> None:
+    """A window that is closed waits for no disk, and what reads for it ends with it, unless a drive holds it in the kernel."""
+    for pid in (*_reading, *_left):
+        with contextlib.suppress(OSError):
+            os.kill(pid, signal.SIGKILL)
 
 
 def _ended(pid: int, seconds: float = 0.0) -> bool:
@@ -726,6 +744,7 @@ def read_in_time(home: Path, seconds: float, folder_seconds: float, other_second
 
     got: dict = {}
     pid, r = _in_a_process(work)
+    _reading.add(pid)
     try:
         data = b""
         while not got.keys() & {"lib", "err"}:
@@ -751,9 +770,12 @@ def read_in_time(home: Path, seconds: float, folder_seconds: float, other_second
         late = not got.keys() & {"lib", "err"}
         if not _ended(pid, 0.1):
             _left[pid] = _Left(frozenset((got.get("lib") or got.get("steam") or Library()).slow) - skip, late and "steam" in got, late and "lists" not in got)
+        _reading.discard(pid)
     late = late or not others
     steam = got.get("steam") if others else got.get("lib")
     steam = steam if steam and (steam.folders or steam.problems) else None          # without Steam it would say that no game was found
+    if late and steam:
+        steam.others_late = True
     if late or "err" in got:
         return steam, late, "" if late else got["err"]
     return got["lib"], False, ""

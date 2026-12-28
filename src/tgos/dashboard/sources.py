@@ -275,21 +275,27 @@ def gather(status_file: str | None = None, games_file: str | None = None, attest
     return inp
 
 
-LIBRARY_SECONDS = 3.0
+LIBRARY_SECONDS = 3.0          # what a person at the page Games waits for a first word
 
 
-def library_note(lib, late: bool, error: str, seconds: float) -> str:
-    """What the page Games says about a reading that tgos.games.read_in_time ended."""
+def library_note(lib, late: bool, error: str, seconds: float, longer: bool = True) -> str:
+    """What the page Games says about a reading that tgos.games.read_in_time ended. LONGER: the command would wait longer than it did."""
+    command = " The command ujust tgos-games waits longer." if longer else ""
     if late and lib:
-        return (f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s "
-                "(a disk that sleeps or is gone?). The command ujust tgos-games waits longer.")
+        return f"Only Steam's games are shown: reading the lists of the other launchers took longer than {seconds:g} s (a disk that sleeps or is gone?).{command}"
     if late:
         return f"Your game libraries weren't read: reading them took longer than {seconds:g} s (a disk that sleeps or is gone?)."
     if error:
         return (f"Only Steam's games are shown: the lists of the other launchers couldn't be read: {error}") if lib else f"Your game libraries couldn't be read: {error}"
     if lib and lib.slow:
-        return f"Some of your games aren't shown: reading {_games.in_quotes(lib.slow)} took longer than the page waits (a disk that sleeps or is gone?). The command ujust tgos-games waits longer."
+        return f"Some of your games aren't shown: reading {_games.in_quotes(lib.slow)} took longer than the page waits (a disk that sleeps or is gone?).{command}"
     return ""
+
+
+def from_before(note: str) -> str:
+    """The same when a reading found fewer games than there were, and these stay on the page."""
+    return "The games from before are shown: " + (f"reading them again failed. {note}" if note and "took longer" not in note else
+                                                  "reading them again took longer than the page waits (a disk that sleeps or is gone?).")
 
 
 def read_library_in_time(library_home: str | None = None, seconds: float = LIBRARY_SECONDS):
@@ -301,21 +307,24 @@ def read_library_in_time(library_home: str | None = None, seconds: float = LIBRA
 
 
 class LibraryRead:
-    """One reading of the player's game libraries beside the window, which must not wait for it, in a thread that ends by itself. What is known after LIBRARY_SECONDS is
-    shown; a disk that only slept gets the time that `tgos games` gives it, and then the rest comes. `ended` is called in that thread each time there is something new."""
+    """One reading of the player's game libraries beside the window, which must not wait for it, in a thread that ends by itself. What is known just before LIBRARY_SECONDS is
+    shown then; a disk that only slept gets the time that `tgos games` gives it, and then the rest comes. `ended` is called in that thread each time there is something new."""
+    LOOKS = ((LIBRARY_SECONDS - 0.5, LIBRARY_SECONDS - 1, None), (_games.CLI_SECONDS * 2 + 5, _games.CLI_SECONDS, _games.CLI_SECONDS))          # in all, for Steam's folders, for the other launchers
 
     def __init__(self, library_home: str | None = None, ended=None):
         import threading
         self.home, self.ended, self.known, self.done = Path(library_home) if library_home else Path.home(), ended or (lambda: None), None, False
+        self.whole = False               # nothing of what is known took too long or failed
         self.thread = threading.Thread(target=self._work, name="tgos-games-library", daemon=True)
         self.thread.start()
 
     def _work(self):
         try:
-            for seconds, folder_seconds in ((LIBRARY_SECONDS, LIBRARY_SECONDS * 5 / 6), (_games.CLI_SECONDS * 2 + 5, _games.CLI_SECONDS)):
-                lib, late, error = _games.read_in_time(self.home, seconds, folder_seconds)
-                self.known = lib, library_note(lib, late, error, seconds)
-                self.done = not (late or lib and lib.slow)
+            for look in self.LOOKS:
+                lib, late, error = _games.read_in_time(self.home, *look)
+                self.known = lib, library_note(lib, late, error, look[0], longer=look != self.LOOKS[-1])
+                self.whole = not (late or error or lib and (lib.slow or lib.others_late))
+                self.done = self.whole or bool(error)
                 if not self.done:
                     self.ended()
                 if self.done or not _games.nothing_left(_games.CLI_SECONDS):       # the disk still doesn't answer: a second look would wait for it as well

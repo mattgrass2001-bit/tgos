@@ -18,8 +18,11 @@ and not even SIGKILL ends the read. The silent mount is a library beside two oth
 
 "Now" is the same in both states, and "before" could not even be killed in the state "taken". A read that waits in the kernel cannot be stopped by the program that made it, and a program with a thread in such a read
 cannot end. So `tgos games`, the page Games and the drive check read in a process of its own, which is left behind if a drive holds it, and go on without the folders that are late. The dashboard reads beside its window,
-shows after 3 seconds what is there, and looks once more when the disk has answered; as long as it does not, no second reading asks it. `tests/test_games_not_answering.py` and `tests/test_game_drives.py` have the other cases: a
+shows after 3 seconds what is there, and looks once more when the disk has answered, for as long as `tgos games` does; as long as it does not answer, no second reading asks it. Games that the page had shown stay on it, with a word that they are from before. `tests/test_games_not_answering.py` and `tests/test_game_drives.py` have the other cases: a
 library that is not plugged in, one that may not be read, a list full of zeros after a power loss, the paths that Steam's Flatpak writes, a disk that needs longer than the page waits.
+
+**A drive after an error.** ext4 takes no changes anymore once it has found an error. On Linux 6.18 the table of mounts then still says `rw`, and `emergency_ro` stands at its end, so the check called such a drive healthy.
+[`a-drive-after-an-error.txt`](a-drive-after-an-error.txt): a loop image, the kernel's own `trigger_fs_error`, a write that is refused, and what the check says now.
 
 **Not shown:** a failing disk, a real server, Windows, the page Games on a screen. **Left:** `tgos why` and the notice about a closed game still read Steam's lists without a limit, so they wait for such a drive.
 

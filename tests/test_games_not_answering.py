@@ -326,6 +326,62 @@ def test_a_steam_folder_that_may_not_be_read_is_one_problem(tmp_path):
     assert done.stdout == "['~/.local/share/Steam: Permission denied'] []\n", done.stdout + done.stderr
 
 
+def test_the_page_looks_a_second_time_as_long_as_the_command_does(tmp_path, monkeypatch):
+    """The other launchers' lists had a second and a half the second time too, so games of Heroic on a disk that woke up later stayed away."""
+    first, second = sources.LibraryRead.LOOKS
+    assert first[0] < sources.LIBRARY_SECONDS and second == (2 * G.CLI_SECONDS + 5, G.CLI_SECONDS, G.CLI_SECONDS)          # the first word is there before the page says that it takes long
+    from tgos import launchers
+    root = steam(tmp_path)
+    library_file(root, root)
+    awake, real = tmp_path / "awake", launchers.read_legendary_lists
+
+    def slow(r):
+        while not awake.exists():
+            r.tick()
+            time.sleep(0.01)
+        return real(r)
+    monkeypatch.setattr(launchers, "read_legendary_lists", slow)
+    monkeypatch.setattr(sources.LibraryRead, "LOOKS", ((0.4, 0.3, 0.2), (20, 10, 10)))
+    lists = tmp_path / ".config/heroic/legendaryConfig/legendary"
+    lists.mkdir(parents=True)
+    (lists / "installed.json").write_text('{"zed": {"app_name": "zed", "title": "Zebra Game", "is_dlc": false, "install_path": "/x"}}')
+    said = []
+    read = sources.LibraryRead(str(tmp_path), lambda: said.append(read.known) or awake.touch())
+    read.thread.join(15)
+    (early, _), (late, note) = said[0], said[-1]
+    assert early.others_late and not early.others and dashboard(early).games.library.message.startswith("No games were found, but not everything could be read.")
+    assert [o.name for o in late.others] == ["Zebra Game"] and note == "" and read.whole and len(said) == 2
+    late_note = lambda longer: sources.library_note(G.Library(slow=["~/disk"]), False, "", 45, longer)          # noqa: E731
+    assert late_note(True).endswith(" The command ujust tgos-games waits longer.") and "ujust" not in late_note(False) and "ujust" not in sources.library_note(early, True, "", 45, False)
+
+
+def test_a_reading_ends_with_the_window(tmp_path):
+    """The process that waited for a disk stayed until the disk answered."""
+    code = ("import os, sys, time; from tgos import games as G; from tgos.dashboard import sources\n"
+            "def roots(_home):\n    open(sys.argv[1], 'w').write(str(os.getpid()))\n    time.sleep(60)\n"
+            "G.steam_roots = roots; sources.LibraryRead(sys.argv[2])\n"
+            "while not (os.path.exists(sys.argv[1]) and open(sys.argv[1]).read()): time.sleep(0.01)\n")
+    subprocess.run([sys.executable, "-c", code, str(tmp_path / "pid"), str(tmp_path)], check=True, timeout=30, env={**os.environ, "PYTHONPATH": str(REPO / "src")})
+    pid, end = int((tmp_path / "pid").read_text()), time.monotonic() + 5
+    while (Path("/proc") / str(pid)).exists() and "Z" not in (Path("/proc") / str(pid) / "stat").read_text().rpartition(")")[2][:3]:
+        assert time.monotonic() < end
+        time.sleep(0.02)
+
+
+def test_a_library_that_the_flatpak_made_in_the_home_folder_is_read(tmp_path):
+    """Its sandbox keeps what it makes there in ~/.var/app/com.valvesoftware.Steam, and its list has the path as it sees it."""
+    flat = tmp_path / G.FLATPAK_ROOTS[0]
+    (flat / "config").mkdir(parents=True)
+    kept = tmp_path / G.FLATPAK_HOME / "Games"
+    manifest(kept, 1245620, "ELDEN RING")
+    library_file(flat, flat, tmp_path / "Games", tmp_path / "Gone")
+    assert G.library_folders(flat, [], tmp_path)[-2:] == [kept, tmp_path / "Gone"]
+    assert "ELDEN RING" in [a.name for a in G.read_library(tmp_path).apps]
+    (tmp_path / "Games").mkdir()                                       # it was given this place: then the path is the real one
+    assert G.library_folders(flat, [], tmp_path)[-2] == tmp_path / "Games"
+    assert G.library_folders(tmp_path / G.NATIVE_ROOT, [], tmp_path) == [tmp_path / G.NATIVE_ROOT]
+
+
 @pytest.mark.parametrize("spelling", ["/home/", "/var/home/"])
 @pytest.mark.parametrize("home", ["/home/me", "/var/home/me"])
 def test_the_flatpaks_own_folder_is_known_in_either_spelling_of_the_home_folder(monkeypatch, home, spelling):
