@@ -107,7 +107,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 **files_withdrawn**
 
 - Engine: This version of TGOS was withdrawn. Install the TGOS update and restart. If this PC went back to this version from a newer one, `ujust tgos-updates status` names the command that loads the newer one again.
-- Simple: Install TGOS updates, then restart. If you went back to this version from a newer one, `ujust tgos-updates status` in Konsole shows the command that loads the newer one again.
+- Simple: Install TGOS updates, then restart. If you went back to this version from a newer one, `ujust tgos-updates status` in Terminal shows the command that loads the newer one again.
 
 **files_unreadable**
 

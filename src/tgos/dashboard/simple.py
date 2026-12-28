@@ -119,7 +119,7 @@ SENTENCES = {
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.",
     REMEDIATION["no_mark_general"]: RESTART,
     REMEDIATION["no_mark"]: RESTORE_IF,
-    REMEDIATION["files_withdrawn"]: "Install TGOS updates, then restart. If you went back to this version from a newer one, `ujust tgos-updates status` in Konsole shows the command that loads the newer one again.",
+    REMEDIATION["files_withdrawn"]: "Install TGOS updates, then restart. If you went back to this version from a newer one, `ujust tgos-updates status` in Terminal shows the command that loads the newer one again.",
     REMEDIATION["files_unreadable"]: "This says nothing about the files on this PC: the list of TGOS versions that they're compared with is damaged. Install TGOS updates, then restart. "
                                      "If this comes back, the next update after that one replaces the damaged list. If you pinned an older version, the damaged list can be that one's.",
     REMEDIATION["files_not_reached"]: "This says nothing about the start files themselves. What to do stands at the other failed checks: once they pass, TGOS compares the files.",
