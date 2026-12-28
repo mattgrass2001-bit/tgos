@@ -2796,6 +2796,28 @@ def test_a_console_mode_with_something_wrong_does_not_pass(lacks, said, tmp_path
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+class QuickSofa(Sofa):
+    """The same, and what bench/uiperf.py says of it."""
+
+    def ssh(self, command):
+        if "--unit=lab-console-mode" in command:
+            self.runs = "it" not in self.lacks
+            return 0, ""
+        if command.startswith("cat ") and command.endswith("speed.json"):
+            names = [x["step"] for x in json.loads((REPO / "bench/ui/console.json").read_text())["steps"]]["a step" in self.lacks:]
+            return 0, json.dumps({"steps": [{"step": x, "ok": "an answer" not in self.lacks, "first_ms": [30, 400 if "an answer" in self.lacks else 60]} for x in names]})
+        return super().ssh(command)
+
+
+@pytest.mark.parametrize("lacks, said", [("it", "the console mode is open"), ("an answer", "home: the next game: first_ms [30, 400]"), ("a step", "every step was measured"), ("a quiet log", "the console mode's log has no error")])
+def test_a_slow_console_mode_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = QuickSofa(v, monkeypatch, lacks)
+    ec.CASES["the-console-mode-answers-at-once"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
 @pytest.mark.parametrize("lacks, said", [("the end", "it did not get to the end"), ("the way home", "leads home"), ("a state", "BAD 77"), ("an error", "TypeError"), ("a quiet other half", "its other half has said no error"), ("a program that stays", "nothing has crashed")])
 def test_random_presses_that_find_something_do_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
@@ -4070,7 +4092,7 @@ def healthy(name, tmp_path, monkeypatch):
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),
                **dict.fromkeys(("a-password-typed-at-once", "a-password-typed-at-once-with-two-monitors", "a-password-typed-at-once-with-two-graphics-cards"), lambda: LoginScreen(v, monkeypatch=monkeypatch)),
                "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
-               "the-console-mode-with-a-controller": lambda: Sofa(v, monkeypatch), "random-presses-in-the-console-mode": lambda: Sofa(v, monkeypatch),
+               "the-console-mode-with-a-controller": lambda: Sofa(v, monkeypatch), "random-presses-in-the-console-mode": lambda: Sofa(v, monkeypatch), "the-console-mode-answers-at-once": lambda: QuickSofa(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops,
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()

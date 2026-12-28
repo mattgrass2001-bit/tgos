@@ -7679,23 +7679,29 @@ def the_look_answers_at_once(v: Edge):
     v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
     wait(60)
     v.out("kwriteconfig6 --notify --file kdeglobals --group KDE --key CursorBlinkRate 0; sudo modprobe uinput")
-    for file in "uiperf.py", "ui/desktop.json":
-        put(v, Path(file).name, (REPO / "bench" / file).read_bytes())
+    put(v, "uiperf.py", (REPO / "bench/uiperf.py").read_bytes())
     idle = v.answer(f"sudo python3 -I {SHORT}/uiperf.py cost")
     v.r.say(f"nobody touches it: {idle}")
     v.out("systemd-run --user -q --collect --unit=lab-files dolphin /usr")
     wait(15)
-    v.picture("speed-1-before")
-    said = v.answer(f"python3 -I {SHORT}/uiperf.py run {SHORT}/desktop.json --frames ~ --runs 15 --out {SHORT}/speed.json 2>&1", 1500)
-    v.picture("speed-2-after")
-    v.r.say(said)
-    found = json.loads(v.answer(f"cat {SHORT}/speed.json") or '{"steps": []}')
-    v.r.check(len(found["steps"]) == len(json.loads((REPO / "bench/ui/desktop.json").read_text())["steps"]), "every step was measured")
-    for step in found["steps"]:
-        v.r.check(step["ok"], f"{step['step']}: " + ", ".join(f"{k} {step[k]}" for k in ("first_ms", "gap_ms", "done_ms", "frames", "left_out", "unanswered", "over") if k in step))
+    answers_at_once(v, "desktop")
     costs = json.loads(idle)["programs"]
     v.r.check(set(costs) == {"plasmashell", "kwin_wayland"} and all(x["work_percent"] < 5 for x in costs.values()), f"a desktop that nobody touches hardly works: {costs}")
     v.verdict()
+
+
+def answers_at_once(v: Edge, part: str) -> None:
+    """The steps of bench/ui/PART.json, fifteen times each."""
+    for file in "uiperf.py", f"ui/{part}.json":
+        put(v, Path(file).name, (REPO / "bench" / file).read_bytes())
+    v.picture("speed-1-before")
+    said = v.answer(f"python3 -I {SHORT}/uiperf.py run {SHORT}/{part}.json --frames ~ --runs 15 --out {SHORT}/speed.json 2>&1", 1500)
+    v.picture("speed-2-after")
+    v.r.say(said)
+    found = json.loads(v.answer(f"cat {SHORT}/speed.json") or '{"steps": []}')
+    v.r.check(len(found["steps"]) == len(json.loads((REPO / f"bench/ui/{part}.json").read_text())["steps"]), "every step was measured")
+    for step in found["steps"]:
+        v.r.check(step["ok"], f"{step['step']}: " + ", ".join(f"{k} {step[k]}" for k in ("first_ms", "gap_ms", "done_ms", "frames", "left_out", "unanswered", "over") if k in step))
 
 
 WHAT_THE_DESKTOP_SAID = ("sudo coredumpctl -q --no-pager list 2>/dev/null; loginctl list-sessions --no-legend; sudo journalctl -b --no-pager -o short-precise --no-hostname | grep -vE 'audit|sshd|sudo|verity' | "
@@ -10805,7 +10811,7 @@ sleep 3
 iw dev; systemctl is-active lab-router lab-router-addresses
 """
 THE_CONSOLE = "pgrep -f '[/]tgos-console$' | head -1"
-A_GAME = "pgrep -f '[g]ame.py steam_app_' || true"
+THE_LAB_GAME = "pgrep -f '[g]ame.py steam_app_' || true"
 # What the screens say, and what the other half says, whatever its lines are like: it says nothing on a good day.
 WHAT_IT_SAYS = ("(journalctl --user -b --no-pager -o cat | grep -E 'tgos/console|tgos-console|org.tgos.Console'; journalctl --user -b --no-pager -o cat -u tgos-console.service)"
                 " | grep -vE 'Started|Stopped|Starting|Stopping|Consumed|Activating|Deactivated' | sort | uniq -c | sort -rn | head -30")
@@ -10881,10 +10887,10 @@ def not_ours(v: Edge, pattern: str, what: str) -> None:
     v.r.check(len(chain.splitlines()) > 2 and not re.search(r"tgos-console|xdg-desktop-portal|LD_|VK_|SDL_|SteamDeck", chain), f"{what} belongs to the person's own systemd, and nothing of the console mode is in it")
 
 
-def signed_in_with_games(v: Edge) -> tuple[Couch, str]:
-    """The desktop of a person with three made-up Steam games, whose Steam is lab/console/launcher.sh, and a TV of 1920x1080. Also what the PC was started with."""
+def signed_in_with_games(v: Edge, *more: str) -> tuple[Couch, str]:
+    """The desktop of a person with three made-up Steam games, whose Steam is lab/console/launcher.sh, and a TV of 1920x1080. Also what the PC was started with. MORE goes into the surroundings of its session."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
-          "mkdir -p ~/.config/environment.d ~/.local/share/applications; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; "
+          "mkdir -p ~/.config/environment.d ~/.local/share/applications; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n" + "".join(x + "\\n" for x in more) + "' > ~/.config/environment.d/lab.conf; "
           "mkdir -p ~/.local/share/Steam/steamapps; "
           + "".join(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > ~/.local/share/Steam/steamapps/{file}; " for file, text in
                     [("libraryfolders.vdf", STEAMS_FOLDER)] + [(f"appmanifest_{app}.acf", A_STEAM_GAME % (app, name, 1797000000 - at * 86400)) for at, (app, name) in enumerate(THE_GAMES)])
@@ -10965,7 +10971,7 @@ def the_console_mode_with_a_controller(v: Edge):
     couch.press("X", 2)
     v.picture("console-07-quit-question")
     couch.choose("Quit game", "r", 5)
-    v.r.check(not v.answer(A_GAME), "the game was asked to close, and it did")
+    v.r.check(not v.answer(THE_LAB_GAME), "the game was asked to close, and it did")
     v.r.check(v.answer("systemctl --user is-active app-lab-files || true") == "active", "a program of the desktop that was opened meanwhile stays open")
     v.answer("systemctl --user stop app-lab-files")
     wait(3)
@@ -10980,9 +10986,9 @@ def the_console_mode_with_a_controller(v: Edge):
     couch.press("X", 2)
     couch.choose("Quit game", "r", 14)
     v.picture("console-08-a-game-that-hangs")
-    v.r.check(bool(v.answer(A_GAME)) and "Force quit" in couch.names(), f"a game that hangs is still there, and can be forced to quit: {couch.names()[-4:]}")
+    v.r.check(bool(v.answer(THE_LAB_GAME)) and "Force quit" in couch.names(), f"a game that hangs is still there, and can be forced to quit: {couch.names()[-4:]}")
     couch.choose("Force quit", "r", 10)
-    v.r.check(not v.answer(A_GAME) and couch.at() == "Hades", f"then it is gone, and the home screen is back: {couch.at()!r}")
+    v.r.check(not v.answer(THE_LAB_GAME) and couch.at() == "Hades", f"then it is gone, and the home screen is back: {couch.at()!r}")
     v.answer("rm ~/lab-console/how")
 
     couch.unplug()
@@ -11067,6 +11073,20 @@ def random_presses_in_the_console_mode(v: Edge):
         wait(3)
     fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
     v.r.check(not fell, "nothing has crashed" + (f":\n{fell}" if fell else ""))
+    v.verdict()
+
+
+@case("D-452", 35)
+def the_console_mode_answers_at_once(v: Edge):
+    """What `the-look-answers-at-once` does for the desktop, for the console mode: every press is answered at once, nothing hitches while it moves, and nothing is drawn while nobody presses anything. The keys of a keyboard stand
+    for the controller. The processor draws here, so this finds what waits for something, not how smooth a real PC is."""
+    signed_in_with_games(v, "KWIN_LOG_PERFORMANCE_DATA=1")
+    v.answer("sudo systemctl stop lab-controller; systemd-run --user -q --collect --unit=lab-console-mode tgos-console")
+    wait(40)
+    v.r.check(bool(v.answer(THE_CONSOLE)), "the console mode is open")
+    answers_at_once(v, "console")
+    v.r.check(bool(v.answer(THE_CONSOLE)), "and it is still open")
+    nothing_is_said(v)
     v.verdict()
 
 
