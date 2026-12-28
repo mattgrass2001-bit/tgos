@@ -54,7 +54,7 @@ An independent reviewer ("review this change") read the first version. Eight poi
   Such URLs are now refused (the agent appends the protocol's paths, so they never worked). Two verifiers behind one URL
   share an AK: recorded in D-182.
 - **RA80-5 (taken, one limit recorded):** a final dot, IPv6 spellings, a host outside ASCII, percent escapes and dot
-  segments made a new AK. They are normalised now. An IPv4 address in a short form (`127.1`) stays its own verifier.
+  segments made a new AK. They are normalized now. An IPv4 address in a short form (`127.1`) stays its own verifier.
 - **RA80-6 (taken):** the documents: INV-19, protocol §3, §5.2 and §12, `TGOS-PRIV-1`, D-181's consequence, the threat
   model, the install guide's note on `/var/lib/tgos`, the lab suite's note, and these records.
 - **RA80-7 (taken):** TGOS's tmpfiles rule makes `/var/lib/tgos` 0755. The agent no longer claims it is 0700: it makes

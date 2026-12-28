@@ -146,7 +146,7 @@ On `dev` at or after this change (and E-272), as one VM at a time within the lab
    Its report names the MediaTek Wi-Fi drivers in the initrd: if `mt7921e` or `mt7925e` is there, dracut should have put their
    firmware there too; say so in the record (E-272). Record the
    sizes of the ISO, `initrd.img` and `install.img` against 0.1.8's (6,214,385,664, 126,701,912 and 1,044,692,992 bytes).
-3. **A VM install** of the unattended ISO, as in E-208: the installer starts and installs, `tgos status` afterwards.
+3. **A VM install** of the unattended ISO, as in E-208: the installer starts and installs, `tgos status` afterward.
 4. **Later, on a real PC (by hand):** the interactive ISO starts without "GPU failed to initialize" and at the screen's own
    resolution.
 

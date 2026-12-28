@@ -1,0 +1,17 @@
+a-password-typed-at-once: cases KI-611. VIRTUAL. 2026-12-25 04:33:00Z, seed 1798173141, 0b5641d65aef79ac2e8c767f16455c8edae1a92c, as installed
+the PC runs sha256:55e3377ff165bb2ffbadf740d49bf3e82cd48f5b6eea941e728e278f3c6ab53e: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-ge6ac8ea on Bazzite Stable (F45.20261221)
++++ ok: start 1: the login screen is there
++++ ok: start 1: the desktop is open; the password was typed 1 time(s)
+picture: at-once-1-desktop.png
++++ ok: start 2: the login screen is there
++++ ok: start 2: the desktop is open; the password was typed 1 time(s)
+picture: at-once-2-desktop.png
++++ ok: start 3: the login screen is there
++++ ok: start 3: the desktop is open; the password was typed 1 time(s)
+picture: at-once-3-desktop.png
++++ ok: start 4: the login screen is there
++++ ok: start 4: the desktop is open; the password was typed 1 time(s)
+picture: at-once-4-desktop.png
+typed until it was taken, start by start: [1, 1, 1, 1]
++++ ok: tgos status: exit 3
+RESULT: PASS (9 checks passed, 0 failed)

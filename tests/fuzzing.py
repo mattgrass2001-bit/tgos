@@ -9,7 +9,7 @@ Each target states its contract:
     structures.TPMParseError), or returns;
   * whatever tcg.parse accepts goes through measured.interpret, checks.evaluate (remote and local) and eac_v2_verdict
     without an exception;
-  * whatever ima.parse accepts is the whole input, entry by entry: it serialises back to the same bytes, every
+  * whatever ima.parse accepts is the whole input, entry by entry: it serializes back to the same bytes, every
     non-violation entry's digest is SHA-1 of its template data, and every field fits in that data (ima_contract);
   * validate_ek_certificate returns a result for any bytes (it runs before a session exists, outside any handler), and
     its readers handle bad input themselves: no input ends in its last-resort `except Exception` net;
@@ -150,7 +150,7 @@ def ima_contract(log: ima.ImaLog, raw: bytes) -> None:
     logged digest is SHA-1 of its template data, and each field of the template data fits inside it. Checked here with
     code of its own, not with the parser's helpers. A broken contract raises AssertionError, which is a finding."""
     if b"".join(_ima_entry_bytes(e) for e in log.entries) != bytes(raw):
-        raise AssertionError("contract: the accepted IMA list does not serialise back to the input")
+        raise AssertionError("contract: the accepted IMA list does not serialize back to the input")
     for e in log.entries:
         if not e.violation and hashlib.sha1(e.hash_input, usedforsecurity=False).digest() != e.template_digest:
             raise AssertionError(f"contract: IMA entry {e.index} accepted with a digest that does not cover its data")

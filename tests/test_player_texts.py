@@ -34,6 +34,12 @@ def said(path):
 
 
 @pytest.mark.parametrize("path", PROGRAMS, ids=lambda p: str(p.relative_to(REPO)))
+def test_a_text_calls_the_terminal_what_the_start_menu_calls_it(path):
+    """RL-13: "in Konsole" sent people to a name that TGOS's start menu doesn't show."""
+    assert not [f"line {n}: {text!r}" for n, text in said(path) if "Konsole" in text]
+
+
+@pytest.mark.parametrize("path", PROGRAMS, ids=lambda p: str(p.relative_to(REPO)))
 def test_a_program_does_not_tell_how_little_was_tried(path):
     found = [f"line {n}: {m[0]!r} in {text[max(0, m.start() - 60):m.end() + 40]!r}" for n, text in said(path) for m in EMPTY.finditer(text)]
     assert not found, "say the fact, or leave it out (D-390):\n" + "\n".join(found)

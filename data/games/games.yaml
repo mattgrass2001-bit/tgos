@@ -2,7 +2,7 @@
 # Rendered to docs/game-compatibility-matrix.md by bench/gen_game_matrix.py; read by the security dashboard.
 #
 # Status categories (exactly one per game):
-#   fully_verified                    TGOS ran the title end-to-end (install, launch, anti-cheat initialised, a whole match played in an
+#   fully_verified                    TGOS ran the title end-to-end (install, launch, anti-cheat initialized, a whole match played in an
 #                                     anti-cheat-protected online session) in Protected Gaming Mode, with saved evidence.
 #                                     "The executable launches" is never sufficient, and neither is a room that was joined for
 #                                     seconds. What was really run so far stands in the field `runs`.
@@ -43,8 +43,8 @@
 #   ubisoft         Ubisoft Connect's number under Ubisoft\Launcher\Installs in the registry. Source: a list that players keep,
 #                   https://github.com/Haoose/UPLAY_GAME_ID (read on 2026-12-22).
 # `other_names` (optional): other full names under which stores or players list the title, for a game whose launcher gives no id that the list knows. Such
-# a game is recognised by its whole name (D-200): the title or one of these, without regard to case, accents, spaces and signs. A title of
-# one word (Rust, Marathon, Squad) is recognised in a store's own list only, because other programs have such names too; a coined
+# a game is recognized by its whole name (D-200): the title or one of these, without regard to case, accents, spaces and signs. A title of
+# one word (Rust, Marathon, Squad) is recognized in a store's own list only, because other programs have such names too; a coined
 # word (VALORANT) can be repeated here, and then counts everywhere. Never a short name: those are `aliases`. One name belongs to one title.
 # A Valve rating is evidence about the anti-cheat's Linux path on Valve's hardware, never proof that a title works on TGOS.
 # `trust_signals` (optional): what a publisher or an anti-cheat's maker said about Secure Boot, a TPM or attestation for the title. Each entry:
@@ -1029,7 +1029,7 @@ games:
     launcher_ids: {epic: ["575efd0b5dd54429b035ffc8fe2d36d0"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Linux path: Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21); the Steam page discloses 'NetEase Game Security' (not labelled kernel-level). NetEase's patch notes of 2025-02-14 name TGOS's base: they fix that 'High-end computers running the Bazzite (Linux) system were mistakenly tapping into low-quality UI resources.' GamingOnLinux's list has an undated note that desktop Linux needs a launch option that says the PC is a Steam Deck; players named that option since January 2025 (Steam's forum). The same site's article of 2026-07-11 says that launch options can be removed since Valve's fix. TGOS does not recommend that option (D-150). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2025-02-02) 'Running'."
+    blocker: "Linux path: Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21); the Steam page discloses 'NetEase Game Security' (not labeled kernel-level). NetEase's patch notes of 2025-02-14 name TGOS's base: they fix that 'High-end computers running the Bazzite (Linux) system were mistakenly tapping into low-quality UI resources.' GamingOnLinux's list has an undated note that desktop Linux needs a launch option that says the PC is a Steam Deck; players named that option since January 2025 (Steam's forum). The same site's article of 2026-07-11 says that launch options can be removed since Valve's fix. TGOS does not recommend that option (D-150). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2025-02-02) 'Running'."
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2767030&l=english"
       - "https://store.steampowered.com/app/2767030/"

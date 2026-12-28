@@ -71,7 +71,7 @@ its four test files pass on the old tree too in this container.
   `test_a_certificate_that_the_library_refuses_late_fails_closed` (`tests/test_certificate_reading.py:143`, `:168`).
 - **Not shown:** a VM or real hardware. That a real shim measures such an entry, and that MokManager keeps an owner GUID
   that root wrote into `MokNew` by hand (`mokutil --import` always writes shim's GUID). The whole path needs a VM with
-  shim 16.1 and MokManager: write `MokNew` with the crafted GUID, enrol it, start a kernel signed by the attacker's key,
+  shim 16.1 and MokManager: write `MokNew` with the crafted GUID, enroll it, start a kernel signed by the attacker's key,
   then `tgos status` and an attestation. **Residual:** a firmware that logs a bare certificate under `db`, against the
   TCG PFP, would now give `unparsed`, and SB-2 would fail for an honest PC. This fails closed. No recorded log has that
   shape.
@@ -161,7 +161,7 @@ row is E-077.
 
 | ID | Problem | Affects | Effect, and what to do | State |
 |---|---|---|---|---|
-| KI-47 | `tgos status` and the verifier read an enrolled certificate's whole `EFI_SIGNATURE_DATA` (owner GUID and certificate) as one certificate when it parses as one (`src/tgos/policy/measured.py`, `_cert_authority`). Whoever enrols the entry chooses the 16 GUID bytes. Chosen as a DER header, they make the attacker's own MOK read as the Universal Blue kernel key. | 0.1.5 to 0.1.7 | In a test the real verifier gave `met_on_virtual_tpm` for a kernel signed with the attacker's key (UNIT, status test F1). Not shown: that a real shim and MokManager keep such a GUID. Enrolling it needs the MOK password at the next start, which the PC's owner has. Update to 0.1.8. | Fixed on `wip/0.1.8` (`evidence/fixes/real-pc/status/FIXES.md`, UNIT) |
+| KI-47 | `tgos status` and the verifier read an enrolled certificate's whole `EFI_SIGNATURE_DATA` (owner GUID and certificate) as one certificate when it parses as one (`src/tgos/policy/measured.py`, `_cert_authority`). Whoever enrolls the entry chooses the 16 GUID bytes. Chosen as a DER header, they make the attacker's own MOK read as the Universal Blue kernel key. | 0.1.5 to 0.1.7 | In a test the real verifier gave `met_on_virtual_tpm` for a kernel signed with the attacker's key (UNIT, status test F1). Not shown: that a real shim and MokManager keep such a GUID. Enrolling it needs the MOK password at the next start, which the PC's owner has. Update to 0.1.8. | Fixed on `wip/0.1.8` (`evidence/fixes/real-pc/status/FIXES.md`, UNIT) |
 
 **docs/known-issues.md, KI-02, the column "State":** "Fixed on `wip/0.1.8` for `db` (`measured.py`) and for the agent and the
 EK checks (`agent.py`, `ekcert.py`): one loader, one thread at a time (`evidence/fixes/real-pc/status/FIXES.md`, F2 and F4,
@@ -197,7 +197,7 @@ From the part's [report](REPORT.md#needs-from-others-documents-lab-scripts-relea
 | Need | State |
 |---|---|
 | DEVELOPMENT.md, a new row | Done: E-073 (the part's work, VIRTUAL), E-077 (this file, UNIT) |
-| DEVELOPMENT.md, the fault in section 5a (then line 290) and the wish in section 6 (then lines 342-343) | Not done: both sections are records of 2026-12-11 that "are not updated any more" (`DEVELOPMENT.md:185-186` and `:240`). The current state is in `docs/known-issues.md` KI-01 and in `docs/status.md` |
+| DEVELOPMENT.md, the fault in section 5a (then line 290) and the wish in section 6 (then lines 342-343) | Not done: both sections are records of 2026-12-11 that "are not updated anymore" (`DEVELOPMENT.md:185-186` and `:240`). The current state is in `docs/known-issues.md` KI-01 and in `docs/status.md` |
 | `evidence/physical/first-start-2026-12-10.md`, a third fault | Done: heading `:34` ("Three faults"), a dated note under fault 1 (`:41-42`), fault 3 (`:52-55`) with the lines of `real-pc.txt` and the remark that `journal.txt` lacks them |
 | `README.md`, lines 66-67 | Done, `README.md:67-68` |
 | `docs/threat-model.md`, R2 and R13 | Done, `docs/threat-model.md:258-260` ("To be fixed in the next version" removed) and `:449` |

@@ -492,7 +492,7 @@ def test_ff3_6_pfp_boot_manager_markers_before_any_application_are_not_applicati
 
 
 @pytest.mark.parametrize("case,vector", [
-    pytest.param(c, v.values[0], id=f"{c}-{v.id}") for c in ("marker after the kernel", "preloader relabelled as 'Booting to'")
+    pytest.param(c, v.values[0], id=f"{c}-{v.id}") for c in ("marker after the kernel", "preloader relabeled as 'Booting to'")
     for v in PROTECTED] + [pytest.param("UKI boot with an application before shim", None, id="UKI boot with an application before shim")])
 def test_ff3_6_guards(case, vector):
     """Guards (stay failing): a marker after the kernel is post-boot tampering; a 'Booting to' text whose digest is not
@@ -504,7 +504,7 @@ def test_ff3_6_guards(case, vector):
         assert mb.anomalies and any(measured.P_ACTION_AFTER_KERNEL in p for p in bp.problems)
         assert "tampering" in remediation(next(p for p in bp.problems if measured.P_ACTION_AFTER_KERNEL in p))
         c = local_checks(vector, raw, S.WK)
-    elif case == "preloader relabelled as 'Booting to'":
+    elif case == "preloader relabeled as 'Booting to'":
         raw = S.raw_log(vector)
         calling = first(raw, lambda e: e.pcr == 4 and e.type == tcg.EV_EFI_ACTION)
         pre = S.tcg_event(4, tcg.EV_EFI_ACTION, b"Booting to Boot0001 Option", b"unsigned pre-loader image")
@@ -591,7 +591,7 @@ def test_ff3_8_spdm_device_policy_and_authority_are_bound_and_evaluated_not_anom
     assert same_verdict(res, control), verdict(res)
 
 
-@pytest.mark.parametrize("case", ["db authority relabelled as an SPDM device authority", "devdb policy after the separator",
+@pytest.mark.parametrize("case", ["db authority relabeled as an SPDM device authority", "devdb policy after the separator",
                                   "SPDM event whose data contradicts its digest"])
 @pytest.mark.parametrize("vector", PROTECTED)
 def test_ff3_8_guards(case, vector):
@@ -628,7 +628,7 @@ def test_boot_problem_remediation_covers_every_problem_kind():
         "#9: firmware measured 'UEFI Debug Mode' into PCR 7": "debug mode",
         "initcall_blacklist=foo_init: blacklists foo_init - not an initcall": "--delete=initcall_blacklist=foo_init",
         "protected boot command line not clean: ima_hash=sha1: IMA's boot_aggregate": "--delete=ima_hash=sha1",
-        "elfcorehdr=0x1000: declares a kdump capture kernel, in which ima=off is honoured": "--delete=elfcorehdr=0x1000",
+        "elfcorehdr=0x1000: declares a kdump capture kernel, in which ima=off is honored": "--delete=elfcorehdr=0x1000",
         f"firmware action 'Calling EFI Application from Boot Option' (PCR 4 #95) {measured.P_ACTION_AFTER_KERNEL}":
             "tampering",
         f"1 PCR 4 {measured.P_APPS_AFTER_KERNEL} (#96)": "post-boot",
@@ -642,7 +642,7 @@ def test_boot_problem_remediation_covers_every_problem_kind():
         f"{measured.P_NOT_GRUB_LOADED}: PCR 8 holds no single GRUB 'linux' command": "one 'linux' command",
         f"{measured.P_PCR9_STUB} (#50 ...)": "PCR 9",
         "#12: additional kernel_cmdline-like measurement in PCR 8 (post-boot PCR 8 extension?)": "tampering",
-        "#12: PCR 7 EV_EFI_SPDM_DEVICE_AUTHORITY whose digest-bound data names the variable 'db' (relabelled event?)":
+        "#12: PCR 7 EV_EFI_SPDM_DEVICE_AUTHORITY whose digest-bound data names the variable 'db' (relabeled event?)":
             "tampering",
     }
     for problem, want in cases.items():

@@ -80,7 +80,7 @@ hence low; KI-98 shows that the project counts "a program of the same user".
 
 How shown: <scratch>/h/exp4.py, with SUDO_UID=4242 and a stand-in for a racing program (a link planted in raw/ while the
 tool searches). Results: OUTDIR given as a link to another empty folder: report.md and raw/ are written in the target, and the
-target becomes mode 0700, owner 4242. The planted link raw/planted -> a root-owned file: that file's owner is 4242 afterwards.
+target becomes mode 0700, owner 4242. The planted link raw/planted -> a root-owned file: that file's owner is 4242 afterward.
 
 Fix: refuse an OUTDIR that is a link (`out.is_symlink()`, and check the parents with `os.path.realpath`); create it with
 `os.mkdir` (no exist_ok) or, for an existing empty folder, open it with O_NOFOLLOW|O_DIRECTORY and work through the directory fd;
@@ -311,7 +311,7 @@ line at all for an amdgpu card -> FAIL. Or say in the docstring that the row is 
 Verdict: not ready
 - F1 (medium) escaped unit names (`\x2d`) of failed disk units carry disk UUIDs and serial numbers into report.md and raw/system.txt, and the search says "ready to commit".
 - F2 (medium) the start's status row passes on a snapshot written by the dashboard's Refresh when the start's own run wrote nothing.
-- F3 (medium) the heading always says "First start" and "PHYSICAL"; neither is checked (a lab VM run is labelled PHYSICAL).
+- F3 (medium) the heading always says "First start" and "PHYSICAL"; neither is checked (a lab VM run is labeled PHYSICAL).
 - F4 (low) chown follows symbolic links and a linked OUTDIR is taken: a program of the same user can get root to chown any file.
 - F5 (low) greenboot's row ignores the unit's Result and boot_success (wrong PASS), and a running check is FAIL instead of NOT SEEN.
 - F6 (low) `grub2-editenv ... list` creates GRUB's environment when the file is missing (Fedora's grub-editenv source).

@@ -8,6 +8,6 @@ source /repo/lab/bases.sh
 args=(); [[ "$VARIANT" == nvidia-open ]] && args=(--base "$NVIDIA_BASE" --variant nvidia-open)
 bash /repo/lab/image-build.sh --tag "localhost/$NAME:$VER" --build-id "${BUILD_ID:?}" --evidence /work/evidence "${args[@]}"
 python3 -I /repo/lab/release_judge.py build /work/evidence
-grep -hE '^(root-programs|bootupd-record|udev-check|modules-check|own-name|quiet-start): ' /work/build/logs/image-build-*.log || true      # what the image's own checks counted
+grep -hE '^(root-programs|bootupd-record|udev-check|modules-check|own-name|quiet-start|windows): ' /work/build/logs/image-build-*.log /work/evidence/windows.txt || true      # what the image's own checks counted
 echo "image id: $(podman image inspect "localhost/$NAME:$VER" --format '{{.Id}}')"
 podman image inspect "localhost/$NAME:$VER" --format '{{range .RootFS.Layers}}{{println .}}{{end}}' | tail -3

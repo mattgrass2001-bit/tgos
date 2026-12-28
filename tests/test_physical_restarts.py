@@ -324,11 +324,11 @@ def examined_ok(pr, monkeypatch):
     monkeypatch.setattr(pr, "examine", lambda pc, st, plan: pr.ph.add(plan[0], plan[1], "met", [], ["met"]))
 
 
-@pytest.mark.parametrize("path", ["last start", "power cut after the last start", "another system"])
+@pytest.mark.parametrize("path", ["last start", "power loss after the last start", "another system"])
 def test_the_end_of_the_series_runs_once_also_when_the_summary_fails(pr, monkeypatch, path):
     """finish() is not run a second time by boot()'s except branch (`ending`): on each path that ends the series."""
     examined_ok(pr, monkeypatch)
-    state(pr, next={"last start": len(pr.PLAN) - 1, "power cut after the last start": len(pr.PLAN), "another system": 2}[path])
+    state(pr, next={"last start": len(pr.PLAN) - 1, "power loss after the last start": len(pr.PLAN), "another system": 2}[path])
     if path == "another system":
         pr.fake.version = "tgos 0.1.9"
     written = failing_summary(pr, monkeypatch)
@@ -643,7 +643,7 @@ def queue(pr, tmp_path, monkeypatch, sig=None, rc=0, system="running"):
 
 
 def kept(pr) -> bool:
-    """At the moment the program ends (on the PC nothing of it runs after that; here the except branch runs afterwards): what the next start needs is there,
+    """At the moment the program ends (on the PC nothing of it runs after that; here the except branch runs afterward): what the next start needs is there,
     the service, the state, the program's copy and the result folder, and nothing has been disabled."""
     return (pr.UNIT.exists() and pr.STATE.exists() and pr.PROGRAM.exists() and pr.HOME.exists()
             and ["systemctl", "disable", pr.UNIT.name] not in pr.fake.calls)
@@ -936,5 +936,5 @@ def test_a_copy_of_the_boot_entry_sorts_below_the_ordinary_one():
     base = targets.BlsEntry("/boot/loader/entries/ostree-1.conf", "ostree-1", "TGOS (ostree:0)", "tgos.mode=protected",
                             "title TGOS (ostree:0)\noptions tgos.mode=protected\n")
     copy = t.clone_entry(base, "mitigations-off", ["mitigations=off"])
-    names = sorted(["ostree-1.conf", "ostree-2.conf", Path(copy.path).name], reverse=True)   # GRUB's order: by file name, downwards
+    names = sorted(["ostree-1.conf", "ostree-2.conf", Path(copy.path).name], reverse=True)   # GRUB's order: by file name, downward
     assert names[-1] == Path(copy.path).name and copy.path.startswith("/boot/loader/entries/a-")

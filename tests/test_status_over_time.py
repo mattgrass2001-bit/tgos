@@ -24,7 +24,7 @@ MODES = {"protected": "tgos-0.1.8-protected", "general": "tgos-0.1.8-general"}
 
 
 def start(pc, folder, name, *argv):                     # noqa: F811
-    """One of the PC's programs, on its own: it keeps the state in which the PC is now, whatever changes afterwards."""
+    """One of the PC's programs, on its own: it keeps the state in which the PC is now, whatever changes afterward."""
     cmd = pc.command(*argv)
     at = cmd.index("run") + 1
     shutil.copy(cmd[at], folder / f"{name}.json")
@@ -101,7 +101,7 @@ def test_the_attestation_of_the_later_quote_stays(pc, verifier, net, tmp_path, h
     said = json.loads(pc.tgos("status", "--json").stdout)
     assert said["last_attestation_check"]["authenticated"] is True
     assert eac(said["last_attestation"])["state"] == "not_met"
-    pc.runtime = facts()(pc.boot_id)                    # normal use afterwards
+    pc.runtime = facts()(pc.boot_id)                    # normal use afterward
     assert state(attest(pc, net.url, verifier.key)) == VIRTUAL and eac(pc.latest())["state"] == VIRTUAL
 
 

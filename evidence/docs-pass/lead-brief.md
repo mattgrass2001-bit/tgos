@@ -26,7 +26,7 @@ and run nothing heavy in the lab: it has 8 GB for everything. Reading files and 
    `evidence/fixes/round4c/review-summary.md`. Also read their "Not closed / notes" and "Known limits", which often belong in a document.
 3. The last patch and the parameter sweep after round 4c: DEVELOPMENT.md E-044 and `evidence/fixes/round4c/lead/`.
 
-Treat them as proposals written at that moment. Later rounds changed some of the behaviour. **The current code decides**
+Treat them as proposals written at that moment. Later rounds changed some of the behavior. **The current code decides**
 (`src/tgos`, `image/`, `data/`), then the evidence. Where a proposal says "D-008" for the verdict, the decision is now **D-009**.
 Skip a change that is already in the document, and one that the code no longer supports; say so in your result.
 
@@ -71,7 +71,7 @@ lab name `localhost/tgos:0.1.2`.
 
 ## Style
 
-- The reader does not know the review rounds. Explain the fact first; a review ID (D4BP-1, FF3-2) may follow in brackets in the threat
+- The reader does not know the review rounds. Explain the fact first; a review ID (D4BP-1, FF3-2) may follow in parentheses in the threat
   model and the requirements matrix, and nowhere else.
 - Short, plain sentences. Say what happens and what the reader can do. No marketing, no filler, no "comprehensive".
 - Keep the structure of each document and its headings, unless a section is wrong as a whole. Do not let a document grow without need:

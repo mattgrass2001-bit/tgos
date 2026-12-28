@@ -121,7 +121,7 @@ Nothing was changed in the image for KI-232. The settings of the compressed memo
 
 ## What counts for nothing
 
-- The whole first run (commits `c7358544` and `40758be7`): every file had fs-verity already when the case began, a login prompt was never recognised, and a wait of a few seconds counted as one.
+- The whole first run (commits `c7358544` and `40758be7`): every file had fs-verity already when the case began, a login prompt was never recognized, and a wait of a few seconds counted as one.
 - In the second run (`7ee388b5`) only the case with the chosen states: it asked `systemctl` to stop three units at once, one of which the older build does not have. systemd 262's `systemctl` then stops none, and
   the PC's own walk went on beside the case. The other outputs of that run are `first-walk-1.txt` and `first-walk-2.txt`; there the walk was held by a command of its own.
 
@@ -135,7 +135,7 @@ These outputs are not kept.
   see that the PC restarts by itself.
 - `last-place.txt`, `last-place-2.txt`: the state `fe` again, runs 51398098480 (`a7f0fe8a`) and 51400401091 (`6a4e4463`).
 - `fixed-stopped-walk.txt`, `fixed-first-walk.txt`: on `dev-g825197a`, run 51356665833, commit `942595d8`.
-- `second-sighting.txt`: from the log of run 51025491686, job "clock", whose first lines name the build `dev-g0c2a0a4`. Colours are taken out, and the lines of other cases are left out.
+- `second-sighting.txt`: from the log of run 51025491686, job "clock", whose first lines name the build `dev-g0c2a0a4`. Colors are taken out, and the lines of other cases are left out.
 - `lab-runs-2026-12-22.txt`: the runs that were searched.
 - The cases are in `lab/edge-cases.py` (search for KI-232), their tests in `tests/test_edge_cases_lab.py`.
 

@@ -16,7 +16,7 @@ exist. So this run shows the installer, the first start and what TGOS does with 
 | [01](01-menu-of-the-stick.png), [02](02-media-check.png) | Start from the stick with Secure Boot on, "Test this media & install TGOS 45" | The stick is checked, then the installer starts ("Supported ISO: no" is normal) |
 | [03](03-language.png) | Language page | English was already chosen |
 | [04](04-overview-no-disks-selected.png) | Overview | **"No disks selected"**. Keyboard English (US). The VM had a network, so the installer had looked up the time zone |
-| [05](05-two-disks-none-marked.png), [06](06-only-the-disk-for-tgos-marked.png) | Installation Destination: the 64 GB disk clicked, "Encrypt my data" | **Neither disk was ticked before the click.** After it only the 64 GB disk has the mark |
+| [05](05-two-disks-none-marked.png), [06](06-only-the-disk-for-tgos-marked.png) | Installation Destination: the 64 GB disk clicked, "Encrypt my data" | **Neither disk was selected before the click.** After it only the 64 GB disk has the mark |
 | [07](07-passphrase.png) | Done, passphrase twice, "Save Passphrase" | Accepted. The disk was empty, so no "Reclaim space" window came (the 0.1.5 record shows that window) |
 | [08](08-overview-ready.png) | User Creation (an administrator with a password), back to the overview | "Begin Installation" can be pressed |
 | [09](09-finished.png) | "Begin Installation" | "Complete!" after about 14 minutes (00:21:28 to 00:35:37), while other lab jobs were using the same disk |

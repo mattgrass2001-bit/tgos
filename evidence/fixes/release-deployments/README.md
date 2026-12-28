@@ -27,12 +27,12 @@ release cannot list its own digest. "Publishing a version" step 4 in
 ## Checks
 
 - `tests/test_release_deployments.py`: 28 tests. On `dev` before the change (7b0aea0) all 28 fail (27 failed, 1 error).
-- One runs release-all.sh's own lines for the judgement under `lab/lib.sh`'s shell options. With reads that differ, the run
+- One runs release-all.sh's own lines for the judgment under `lab/lib.sh`'s shell options. With reads that differ, the run
   ends before step 5.
 - They include a run of `tools/deployments.py read` on a test sysroot that the tool takes for the running system. The
   tool's own JSON passes the judge.
 - They also run `lab/record-deployments.sh` itself, with a stand-in `vm-ssh.sh` that runs the command here and a stand-in
-  `sudo` that points the read at a test sysroot. The tests check that the copy of the tool is gone afterwards and that the
+  `sudo` that points the read at a test sysroot. The tests check that the copy of the tool is gone afterward and that the
   read's exit status comes through.
 - Planted faults: 18 of 18 caught ([planted-faults.txt](planted-faults.txt), [tools/planted_faults.py](tools/planted_faults.py)).
 

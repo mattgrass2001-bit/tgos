@@ -30,7 +30,7 @@ under /var/lib/tgos keyed to the deployment, or probe once with FS_IOC_ENABLE_VE
 
 RP-4 (low) tgos-pcr-cap.conf / service: when an emergency or rescue shell is needed before udev has created /dev/tpmrm0
 (for example `rd.break=pre-udev`, or udev itself failing), `systemd-pcrextend` fails. On a measured boot with a TPM2
-table the shell then does not start. This is the chosen fail-closed behaviour (KI-151). It means no recovery shell in that
+table the shell then does not start. This is the chosen fail-closed behavior (KI-151). It means no recovery shell in that
 window. No test.
 
 RP-5 (low) lab/release_judge.py:182-198. The regex needs the kernel version to match `[^/\s]+`, and `found[kver][kind]`

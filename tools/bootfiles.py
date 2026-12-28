@@ -12,17 +12,17 @@ image built on it: at a base change, run `add` with the new base for both varian
 stops (check_image_root). `--registry` reads the layers whose history names `rpm/kernel-core` or `initramfs.img` (how
 Bazzite's chunked images are cut, seen 2026-12-15) and, for a TGOS image, every layer that TGOS's build added on top of its
 base (E-257): the image names its base by digest (label io.tgos.base.image), the base's uncompressed layer digests must be
-the first of the image's, and a file in a later layer replaces the labelled one. A whiteout or a link over vmlinuz,
+the first of the image's, and a file in a later layer replaces the labeled one. A whiteout or a link over vmlinuz,
 initramfs.img, config or a directory above them is refused. `--root` (for example `podman image mount`) reads the whole
 image. Both give a kernel's Authenticode digest (PCR 4) and the SHA-256 of both files (PCR 9), and both read the kernel's
 record of its build (usr/lib/modules/<version>/config, in the kernel-core layer): `add` refuses a kernel built with an
 initramfs or kernel parameters of its own (D-125, E-254, bootfiles.kernel_config_problems), and `read` names it and exits 1.
-Within the base, `--registry` still sees the files only as the labelled layers hold them: an unlabelled base layer that
+Within the base, `--registry` still sees the files only as the labeled layers hold them: an unlabeled base layer that
 replaced one would not be seen (review RG-1 of E-254). The image build reads the finished image's own files
 (check_image_root), so such an image stops there.
 
 To refuse a published kernel (a vulnerable kernel that a TGOS release shipped, threat-model R10), set its entries'
-`withdrawn` to the reason, by hand; `verify` checks the file afterwards. `pins_deployment` (K-11, D-121) is also set by
+`withdrawn` to the reason, by hand; `verify` checks the file afterward. `pins_deployment` (K-11, D-121) is also set by
 hand, and only after a lab run showed that the entry's initrd measures the deployment; this tool never writes it.
 `records_state` (D-331) is read from the initramfs: whether it holds TGOS's program that measures the security state
 (initramfs.records_state). `report_refusal` is set by hand, for an older release whose initrd records nothing: the first day on
@@ -130,7 +130,7 @@ _BOOT_DIRS = ("", "usr", "usr/lib", "usr/lib/modules")
 
 
 def _member_name(name: str) -> str:
-    """A layer member's path, relative and normalised ("./usr/x", "/usr/x" and "usr/x" are one path)."""
+    """A layer member's path, relative and normalized ("./usr/x", "/usr/x" and "usr/x" are one path)."""
     return posixpath.normpath("/" + name).lstrip("/")
 
 
@@ -170,8 +170,8 @@ def _own_layer_problem(name: str, member: tarfile.TarInfo, links: set[str]) -> s
 
 def registry_boot_files(ref: str) -> list[dict]:
     """Stream the kernel and initramfs out of a pinned image (HOST/REPO@sha256:...) without storing any layer: the layers
-    labelled rpm/kernel-core or initramfs.img, and every layer that TGOS's build added (_own_layers), in layer order. A
-    file in a TGOS layer replaces a labelled one; one that two labelled layers hold, or a TGOS layer that hides one, is
+    labeled rpm/kernel-core or initramfs.img, and every layer that TGOS's build added (_own_layers), in layer order. A
+    file in a TGOS layer replaces a labeled one; one that two labeled layers hold, or a TGOS layer that hides one, is
     refused."""
     host, repo, token, manifest, config = _open_image(ref)
     history = [h for h in config.get("history", []) if not h.get("empty_layer")]
@@ -181,7 +181,7 @@ def registry_boot_files(ref: str) -> list[dict]:
     labelled = {i for i, h in enumerate(history)
                 if any(k in h.get("created_by", "") + " " + h.get("comment", "") for k in _LAYER_LABELS)} - own
     if not labelled:
-        raise SystemExit(f"{ref}: no layer is labelled {' or '.join(_LAYER_LABELS)}; mount the image and use --root")
+        raise SystemExit(f"{ref}: no layer is labeled {' or '.join(_LAYER_LABELS)}; mount the image and use --root")
     found: dict[tuple[str, str], dict] = {}
     links: set[str] = set()                     # links that TGOS's layers made, in layer order (review RR-1)
     for i in sorted(labelled | own):
@@ -201,7 +201,7 @@ def registry_boot_files(ref: str) -> list[dict]:
                         continue
                     key = (parts[3], parts[4])
                     if key in found and not mine and not found[key]["own"]:
-                        raise SystemExit(f"{ref}: /{name} is in two labelled layers; mount the image and use --root")
+                        raise SystemExit(f"{ref}: /{name} is in two labeled layers; mount the image and use --root")
                     if parts[4] == "config":            # the kernel's record of its build (D-125, E-254)
                         if not member.isfile():
                             problems = [f"/{name} is no regular file in the layer; not read"]
@@ -229,7 +229,7 @@ def registry_boot_files(ref: str) -> list[dict]:
     out = []
     for kver in sorted({k for k, f in found if f != "config"}):
         vmlinuz, initrd = found.get((kver, "vmlinuz")), found.get((kver, "initramfs.img"))
-        config_found = found.get((kver, "config"), {"problems": ["no config next to vmlinuz in the labelled layers "
+        config_found = found.get((kver, "config"), {"problems": ["no config next to vmlinuz in the labeled layers "
                                                                  "or TGOS's own, so nothing shows how the kernel was "
                                                                  "built (D-125)"]})
         if vmlinuz and "raw" in config_found:
@@ -240,7 +240,7 @@ def registry_boot_files(ref: str) -> list[dict]:
                         "initrd": [{"sha256": initrd["sha256"], "size": initrd["size"]}],
                         "records_state": initrd["records_state"], "kernel_config_problems": config_found["problems"]})
         else:
-            raise SystemExit(f"{ref}: {kver} has {'no initramfs.img' if vmlinuz else 'no vmlinuz'} in the labelled "
+            raise SystemExit(f"{ref}: {kver} has {'no initramfs.img' if vmlinuz else 'no vmlinuz'} in the labeled "
                              "layers or TGOS's own; mount the image and use --root")
     return out
 

@@ -65,7 +65,7 @@ import time
 from pathlib import Path
 
 REPO = "/sysroot/ostree/repo"
-TRIED = "var/lib/tgos/verity-migrate-tried"      # below the root: a note of 0.1.9 and 0.1.10, which nothing reads any more
+TRIED = "var/lib/tgos/verity-migrate-tried"      # below the root: a note of 0.1.9 and 0.1.10, which nothing reads anymore
 TOLD = "run/tgos-verity"                         # what became of each deployment in this start: `sealed NAME` or `left NAME` (see `tell`)
 SETTING = "ex-integrity.fsverity"
 # include/uapi/linux/fsverity.h: FS_IOC_MEASURE_VERITY = _IOWR('f', 134, struct fsverity_digest), the struct being
@@ -104,7 +104,7 @@ GREENBOOT_CHECK = "greenboot-healthcheck.service"
 # A disk that writes 64 MiB in a quarter of a second soon gets the same portions as before.
 # And it writes less: btrfs keeps a file's Merkle tree beside its inode, in 16 KiB leaves that many files share. In the order of the
 # names, which are hashes, every file is in a leaf of its own, and each sync writes whole leaves. In the order of the inodes
-# neighbours share them: a stand-in with 40,000 files wrote a tenth (E-487).
+# neighbors share them: a stand-in with 40,000 files wrote a tenth (E-487).
 PACE_BYTES = 64 << 20
 PACE_LEAST = 8 << 20
 PACE_LONG = 0.5
@@ -529,7 +529,7 @@ def marked(cfs: Path) -> bool:
 
 def mark(root: Path, there: dict[Path, tuple[int, int]], state) -> None:
     """Marks the deployments THERE (see `images`) whose image has fs-verity now. The files' fs-verity is written to the disk first, so
-    that no power cut leaves a mark without it."""
+    that no power loss leaves a mark without it."""
     top = os.open(root / "sysroot", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
     try:
         if err := syncfs(top):

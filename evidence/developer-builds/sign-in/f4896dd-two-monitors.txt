@@ -1,0 +1,29 @@
+a-password-typed-at-once-with-two-monitors: cases KI-611. VIRTUAL. 2026-12-25 08:24:42Z, seed 1798187043, 6be5a0edc7d30d03fc4039e20e0613308d00205c, as installed
+the PC runs sha256:426340b3040bc6d2228e90baf6b7fec53dfdd8c91d71af8ab4041a0686685b5f: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gf4896dd on Bazzite Stable (F45.20261221)
++++ ok: start 1: the login screen is there
++++ ok: start 1: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-1-desktop.png
++++ ok: start 2: the login screen is there
++++ ok: start 2: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-2-desktop.png
++++ ok: start 3: the login screen is there
++++ ok: start 3: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-3-desktop.png
++++ ok: start 4: the login screen is there
++++ ok: start 4: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-4-desktop.png
++++ ok: start 5: the login screen is there
++++ ok: start 5: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-5-desktop.png
++++ ok: start 6: the login screen is there
++++ ok: start 6: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-6-desktop.png
++++ ok: start 7: the login screen is there
++++ ok: start 7: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-7-desktop.png
++++ ok: start 8: the login screen is there
++++ ok: start 8: the desktop is open and stays; the password was typed 1 time(s)
+picture: at-once-2-8-desktop.png
+typed until it was taken, start by start: [1, 1, 1, 1, 1, 1, 1, 1]
++++ ok: tgos status: exit 3
+RESULT: PASS (17 checks passed, 0 failed)

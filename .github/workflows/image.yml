@@ -3,7 +3,7 @@ name: TGOS image
 # Builds the system image on GitHub's machine, signs it and publishes it - but only the image that passed the release test in the lab.
 #
 #   git tag v0.1.6 && git push origin v0.1.6     build, compare, publish as :0.1.6 with the project's signatures. Try it on a PC: sudo bootc switch ghcr.io/OWNER/tgos:0.1.6
-#   "Run workflow" by hand with a version        give this published version to all PCs (the tag "stable"), forwards or, if a version turned out to be bad, back
+#   "Run workflow" by hand with a version        give this published version to all PCs (the tag "stable"), forward or, if a version turned out to be bad, back
 #   "Run workflow" by hand without a version     only build and compare; nothing is uploaded
 #   git push origin dev                          the developer builds: build both images from the branch "dev" and publish them, signed, as tgos-dev:latest and
 #                                                tgos-nvidia-dev:latest. NO release test has run on them. Only a PC whose owner chose them follows these addresses

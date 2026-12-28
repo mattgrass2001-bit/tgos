@@ -203,7 +203,7 @@ class Window:
             self.send(message(self.xdg, 4, struct.unpack("=I", body)[0]))     # configure
             self.configured()
             self.ready = True
-        elif obj == getattr(self, "top", None) and op == 0:                  # what the window shall be; in force with the xdg_surface.configure that follows
+        elif obj == getattr(self, "top", None) and op == 0:                  # what the window should be; in force with the xdg_surface.configure that follows
             width, height, n = struct.unpack_from("=iiI", body)
             self.told = (width, height, set(struct.unpack_from(f"={n // 4}I", body, 12)))
         elif obj == getattr(self, "top", None) and op == 1:

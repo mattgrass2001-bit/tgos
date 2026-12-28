@@ -423,7 +423,7 @@ def test_a_game_that_epic_installed_in_a_prefix_and_whose_folder_is_gone(tmp_pat
     assert [(m.id, m.fully_installed) for m in rep.listed] == [("rocket-league", False)] and rep.not_listed == ["Alan Wake 2"]
 
 
-# --- recognising a game by its name (D-200) -------------------------------------------------------------------------------------------------
+# --- recognizing a game by its name (D-200) -------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("name, ids", [
     ("Grand Theft Auto V Legacy", []), ("Grand Theft Auto V", []), ("Grand Theft Auto V Enhanced", ["gta-online"]), ("Tom Clancy's The Division", []),
     ("Tom Clancy’s The Division® 2", ["the-division-2"]), ("Tom Clancy's Rainbow Six® Siege", ["rainbow-six-siege-x"]), ("VALORANT", ["valorant"]),
@@ -540,7 +540,7 @@ def test_cli_names_the_launcher_and_how_a_game_was_recognised(user, capsys, tmp_
     rc, out, _ = run(capsys, "--home", str(tmp_path))
     assert rc == 0 and "Read: Steam; Epic Games Launcher for Linux; Lutris." in out and str(tmp_path) not in out
     assert "  Fortnite, anti-cheat: Easy Anti-Cheat, BattlEye  [Epic Games Launcher for Linux]\n" in out
-    assert '  [Lutris; recognised by its name, "Rainbow Six Siege"]\n' in out and "  [Lutris; recognised by its name]\n" in out
+    assert '  [Lutris; recognized by its name, "Rainbow Six Siege"]\n' in out and "  [Lutris; recognized by its name]\n" in out
     assert "  ELDEN RING, anti-cheat: Easy Anti-Cheat\n" in out and "Not on TGOS's list (1)" in out
     d = json.loads(run(capsys, "--home", str(tmp_path), "--json")[1])
     assert {(m["id"], m["launcher"], m["through"], m["by_name"]) for m in d["listed"]} == {
@@ -553,7 +553,7 @@ def test_cli_find_says_whether_the_game_is_installed_and_with_what(user, capsys,
     manifest(root, 730, "Counter-Strike 2")
     lutris(tmp_path, {"name": "League of Legends"}, {"name": "Counter-Strike 1.6"}, {"name": "Once Human", "directory": str(tmp_path / "gone")})
     rc, out, _ = run(capsys, "--home", str(tmp_path), "--find", "league of")
-    assert rc == 0 and "Installed on this PC: Lutris; recognised by its name." in out and "not on TGOS's list" not in out
+    assert rc == 0 and "Installed on this PC: Lutris; recognized by its name." in out and "not on TGOS's list" not in out
     rc, out, _ = run(capsys, "--home", str(tmp_path), "--find", "counter strike")
     assert rc == 0 and "Installed on this PC: Steam." in out and 'On this PC: played through "Counter-Strike 2".' in out
     assert 'Installed on this PC, and not on TGOS\'s list: "Counter-Strike 1.6"' in out
@@ -572,7 +572,7 @@ def test_the_dashboard_names_the_launcher(tmp_path):
     legendary(tmp_path, Fortnite="Fortnite")
     gv = dashboard(read(tmp_path)).games
     mine = {g.id: g for g in gv.items if g.on_this_pc}
-    assert {i: g.installed_as for i, g in mine.items()} == {"fortnite": "Heroic", "league-of-legends": "Lutris; recognised by its name"}
+    assert {i: g.installed_as for i, g in mine.items()} == {"fortnite": "Heroic", "league-of-legends": "Lutris; recognized by its name"}
     assert mine["fortnite"].advice.endswith(G.not_epics_way("heroic"))                                    # the same words as `tgos games`
     assert "Lutris" in dashboard(G.Library()).games.library.message and "not read yet" not in dashboard(G.Library()).games.library.message
 

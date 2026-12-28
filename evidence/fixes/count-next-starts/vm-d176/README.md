@@ -71,9 +71,9 @@ and the night's time was given to the other cases.
 - KI-228 (no PR 225 in this build): each protected start of `c49ddf4` shows "[FAILED] Failed to start cardwired.service -
   Cardwire Daemon." on its console (for example [runs/1-S1-console.txt](runs/1-S1-console.txt)), 0.1.8's starts do not.
   cardwired's journal ("tracefs not found") was not recorded, so the tie to KI-228 rests on the build lacking PR 225.
-- Power cuts and resets: every restart here was clean (`systemctl reboot`, or greenboot's own), although power cuts are
+- Power losses and resets: every restart here was clean (`systemctl reboot`, or greenboot's own), although power losses are
   D-176's main subject.
-- Step 5's path B (`rest` not written in start 1, as after a power cut right after the failed check); path A was seen.
+- Step 5's path B (`rest` not written in start 1, as after a power loss right after the failed check); path A was seen.
 - Any count with `tgos_left`: no record holds it, so "Remember what was left" and `rest`'s `tgos_left` branch did not run.
 - A control: KI-227 was not reproduced on this VM with a build without PR 219, so the check for the firmware's front page
   (`UiApp`, "Boot Maintenance Manager") was not shown to catch it.

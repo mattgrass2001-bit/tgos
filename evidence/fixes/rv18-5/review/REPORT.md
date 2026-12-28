@@ -9,7 +9,7 @@ The claim holds. I found no weakened assertion, no 0.1.1 input changed, no impor
 ## Checks
 
 1. Weakening: none.
-   - `git diff origin/dev -- tests/` is 1002 lines. I normalised PROT, vector and R.VM to one token and compared every removed line with the added lines. The unmatched removed lines are only: def/decorator signatures (a `vector` parameter added), defaults `= GENUINE*` changed to `= None` and resolved at call time, `PROTECTED_LINE` replaced by `PROTECTED_LINES`/`fake["line"]`, `_preshim`/`_spdm_boot` gained `vm=PROT`, and one pair of index literals: `events[37 - 1]` and `replace={37: ...}` became `gi = interp(raw).boot_apps[1].index` (GRUB is #37 in both vectors; checked: PCR 4 events end [31, 37, 89] in 0.1.1 and [31, 37, 97] in 0.1.8).
+   - `git diff origin/dev -- tests/` is 1002 lines. I normalized PROT, vector and R.VM to one token and compared every removed line with the added lines. The unmatched removed lines are only: def/decorator signatures (a `vector` parameter added), defaults `= GENUINE*` changed to `= None` and resolved at call time, `PROTECTED_LINE` replaced by `PROTECTED_LINES`/`fake["line"]`, `_preshim`/`_spdm_boot` gained `vm=PROT`, and one pair of index literals: `events[37 - 1]` and `replace={37: ...}` became `gi = interp(raw).boot_apps[1].index` (GRUB is #37 in both vectors; checked: PCR 4 events end [31, 37, 89] in 0.1.1 and [31, 37, 97] in 0.1.8).
    - No `assert` was removed or loosened. No assertion was made conditional. The only removed `assert` lines are the two `local_checks(PROT, ...)` lines, replaced by the same assertion with `vector`.
    - Test ids: I collected both trees (467 base, 607 new). Mapping `[0.1.1]`/`[0.1.1-x]`/`[x-0.1.1]` back to the old ids gives exactly the base set (no missing, no extra). The 0.1.1 cases are the same cases under new ids.
    - Counts, my own runs: base (origin/dev archive) 464 passed, 3 skipped; new 604 passed, 3 skipped. Per file base to new: 48 to 82, 87 to 152, 95 to 98 (2 skipped), 221 to 252, 13 to 20 (1 skipped). The total is +140. The README's table matches. The "12 / 38 / 3 / 11 test functions" counts match my AST count of tests that take the `vector` fixture or parameter.
@@ -30,7 +30,7 @@ The claim holds. I found no weakened assertion, no 0.1.1 input changed, no impor
    - My own faults, run on all five files in full (`/tmp/rv185-review/myfaults.py`):
      - G1 `measured.py`: a PCR 4 marker after the kernel is not treated as post-boot (`if False and bp.kernel ...`). Caught: 2 failed, 1 id 0.1.1 and 1 id 0.1.8 (`test_ff3_6_guards`).
      - G2 `measured.py`: `if shim_pos:` changed to `if False:` (applications before shim ignored). Caught: 10 failed, 5 on 0.1.1 and 5 on 0.1.8, same test functions.
-     - G3 `cmdline.py`: `iommu_weakening` returns []. Caught only by 12 unparametrised round4c tests (`test_d4bp7_*`, argv only), by neither vector. Expected: this rule is not vector-dependent. Not a finding.
+     - G3 `cmdline.py`: `iommu_weakening` returns []. Caught only by 12 unparametrized round4c tests (`test_d4bp7_*`, argv only), by neither vector. Expected: this rule is not vector-dependent. Not a finding.
      - G4 `measured.py`: `mb.kernel_loads != 1` dropped from the GRUB-path guard. Caught by nothing on either vector (604 passed). This is a pre-existing gap and not caused by this change; it is a candidate for a separate test.
    - No fault was caught by 0.1.1 only and missed by 0.1.8.
 

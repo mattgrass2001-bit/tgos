@@ -52,7 +52,7 @@ def _verdict(result: dict) -> str:
 
 
 def _selection(entries: list[tuple[int, bytes]]) -> bytes:
-    """A marshalled TPML_PCR_SELECTION from (hash algorithm, pcrSelect bitmap) pairs; sizeofSelect = len(bitmap)."""
+    """A marshaled TPML_PCR_SELECTION from (hash algorithm, pcrSelect bitmap) pairs; sizeofSelect = len(bitmap)."""
     return struct.pack(">I", len(entries)) + b"".join(struct.pack(">HB", alg, len(bm)) + bm for alg, bm in entries)
 
 
@@ -78,7 +78,7 @@ def _open_session(tmp_path: Path, **kw) -> tuple[ph.QNTPM, service.Verifier, str
 
 
 def _honest_evidence_is_still_accepted(v: service.Verifier, tpm: ph.QNTPM, sid: str, nonce: bytes) -> None:
-    """The refusal left the single-use session open: the TPM's own evidence for it is appraised afterwards."""
+    """The refusal left the single-use session open: the TPM's own evidence for it is appraised afterward."""
     result = v.appraise(sid, ph.body(tpm, sid, nonce))["result"]
     assert result["quote"]["ok"] and _verdict(result) == "not_met"      # the genuine fc45 GRUB boot is not met
 
@@ -143,7 +143,7 @@ def test_control_every_recorded_quote_parses_and_verifies_with_the_banks_the_ver
 def test_tpm1_a_quote_with_an_impossible_selection_is_refused_before_the_session_is_used(tmp_path, name):
     """The audit's request (16 x SHA-256 PCR 0-63 with a small IMA list here; 300,000 entries took 108.5 s of CPU) is
     signed by the session's AK over the session's nonce. It is refused like any other non-token (400, session left
-    open), before the prefix search runs, and the honest evidence for the same session is accepted afterwards."""
+    open), before the prefix search runs, and the honest evidence for the same session is accepted afterward."""
     tpm, v, sid, nonce = _open_session(tmp_path)
     body = ph.body(tpm, sid, nonce, ima_bytes=_violation_ima(200))
     msg, sig = _signed_quote(tpm, nonce, IMPOSSIBLE_SELECTIONS[name])
@@ -333,7 +333,7 @@ def test_tpm3_a_quote_with_an_sm3_bank_is_refused_before_the_session_is_used(tmp
 
 
 def test_tpm3_verify_quote_reports_an_unnamed_bank_instead_of_raising(monkeypatch):
-    """Defence in depth (INV-21): should an unnamed bank ever get past the parser, verify_quote's coverage and digest steps
+    """Defense in depth (INV-21): should an unnamed bank ever get past the parser, verify_quote's coverage and digest steps
     report it as a problem of the quote instead of raising TPMParseError. The genuine fc45 quote keeps its signature;
     only its parsed selection list gets an extra SM3-256 entry."""
     import yaml
@@ -660,7 +660,7 @@ def test_ver5_a_signed_result_over_the_wire_is_strict_json(tmp_path):
 
 
 def test_ver5_the_http_answer_is_standard_json_even_if_a_result_were_not(tmp_path, monkeypatch):
-    """Defence in depth for the front end: should appraise() ever return a non-finite number, the handler answers with
+    """Defense in depth for the front end: should appraise() ever return a non-finite number, the handler answers with
     standard JSON (a 400 refusal) instead of writing `Infinity` with status 200."""
     import threading
     import urllib.error
@@ -781,7 +781,7 @@ def test_rv1_verify_result_refuses_a_file_with_an_unpaired_surrogate(tmp_path, m
 
 
 def test_rv1_printing_never_ends_in_an_encoding_error(tmp_path, monkeypatch):
-    """Defence in depth: should text that the output's encoding cannot carry ever reach cmd_attest, it is printed as a
+    """Defense in depth: should text that the output's encoding cannot carry ever reach cmd_attest, it is printed as a
     backslash escape instead of ending the process with exit code 1 ('not met')."""
     signed = {"result": _printable_result(), "agent_check": "unauthenticated"}
     _set("verifier.name", "\ud800")(signed["result"])

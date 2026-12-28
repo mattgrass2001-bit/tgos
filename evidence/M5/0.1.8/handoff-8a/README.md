@@ -31,7 +31,7 @@ mode protected (exit 3).
 **What this turns from [UNTESTED] into VIRTUAL:** the "View key 0" screen of shim 16.1's MokManager with the subject and the two
 fingerprint rows that [install-and-recovery.md §7.2](../../../../docs/install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing)
 and the entry's own text ask the user to compare (picture 9), and the whole way back after a missed blue screen on an installed
-system: the key entry opening by itself after the failed start, the enrolment from disk without a password, and TGOS starting.
+system: the key entry opening by itself after the failed start, the enrollment from disk without a password, and TGOS starting.
 
 **Not done here** (the other checks of step 8 (a)): Esc twice at "Press any key to continue"; another certificate as
 `TGOS-KERNEL-KEY.cer` with "Continue, then No". Real hardware: none of this ran on a real PC.
