@@ -7698,6 +7698,31 @@ def the_look_answers_at_once(v: Edge):
     v.verdict()
 
 
+@case("KI-695", 45)
+def what_works_beside_a_game(v: Edge):
+    """While a game fills the screen, none of TGOS's own services works more than now and then: bench/screenpace.py shows a window that fills the screen, thirty pictures a second for five times two minutes, and adds up the
+    processor time of every unit of the PC. The processor draws here, so how even the pictures come says something only beside the same case on another build (on-0.1.10, on-dev-COMMIT)."""
+    v.out(f"mkdir -p ~/.config/environment.d ~/.local/share/Steam/logs ~/.local/share/Steam/steamapps; touch {STEAMS_LOG}; echo KWIN_COMPOSE=O2 > ~/.config/environment.d/lab.conf")
+    opens_by_itself(v, "tgos")
+    v.off()
+    v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}")
+    Monitor(v.dir / "run/vnc.sock").size(1280, 720)
+    desktop_is_open(v)
+    put(v, "screenpace.py", (REPO / "bench/screenpace.py").read_bytes())
+    put(v, "wlframes.py", (REPO / "bench/tgosbench/wlframes.py").read_bytes())
+    v.out(f"mkdir -p {SHORT}/tgosbench; mv {SHORT}/wlframes.py {SHORT}/tgosbench/")
+    v.r.say("the PC settles: " + v.answer("for i in $(seq 60); do read -r a b </proc/loadavg; [ ${a%.*} -lt 1 ] && break; sleep 10; done; cat /proc/loadavg; systemctl --failed --no-legend", 700))
+    steams_game(v, 480)
+    said = v.answer(f"cd {SHORT} && WAYLAND_DISPLAY=$(basename $(ls /run/user/$(id -u)/wayland-? | head -n 1)) XDG_RUNTIME_DIR=/run/user/$(id -u) python3 screenpace.py beside --rounds 5 --seconds 120 --pace 0.0333 --out pace.json 2>&1", 1200)
+    v.picture("beside-a-game")
+    v.r.say(said)
+    rounds = json.loads(v.answer(f"cat {SHORT}/pace.json") or '{"rounds": []}')["rounds"]
+    v.r.check(len(rounds) == 5 and all(r["pictures"] > 1000 for r in rounds), f"the window filled the screen and moved: {[r['pictures'] for r in rounds]} pictures in 120 seconds each")
+    ours = {unit: share for r in rounds for unit, share in r["units"].items() if unit.startswith("tgos")}
+    v.r.check(bool(rounds) and all(sum(share for unit, share in r["units"].items() if unit.startswith("tgos")) < 10 for r in rounds), f"all of TGOS's own units together use less than 1 percent of one processor: {ours}")
+    v.verdict()
+
+
 WHAT_THE_DESKTOP_SAID = ("sudo coredumpctl -q --no-pager list 2>/dev/null; loginctl list-sessions --no-legend; sudo journalctl -b --no-pager -o short-precise --no-hostname | grep -vE 'audit|sshd|sudo|verity' | "
                          "grep -iE 'plasma|kwin|ksmserver|startplasma|ogind|pam_unix|drm|crash|dumped|segfault|Main process exited|Failed with result' | tail -n 150 | cut -c1-280")
 
