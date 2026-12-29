@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Changes of the update keys on a whole PC (edge cases 9.4 to 9.8 and 9.15, docs/release-criteria-0.9.md; D-177, D-360, D-362), in a lab VM.
+"""Changes of the update keys on a whole PC (edge cases 9.4 to 9.8, 9.15 and 9.16, docs/release-criteria-0.9.md; D-177, D-360, D-362, D-363), in a lab VM.
 
   lab/key-cases.py make STORE ROOT                    versions of the image "pc" of STORE (lab/cloud/images.py), unpacked at ROOT, with keys made here
   lab/key-cases.py run STORE [--from SNAPSHOT] CASE... | all
@@ -42,8 +42,9 @@ CONTROL = 8443
 #           ships (main, spare)  signed with
 VERSIONS = {"one": ("AB", "A"), "one-more": ("AB", "A"), "two": ("BC", "B"), "three": ("BC", "B"), "four": ("CD", "C"), "five": ("CD", "CB"), "six": ("CD", "C"),
             "thief": ("AB", "A"), "unsigned": ("CD", ""), "mixed-up": ("CD", ""),
-            "seven": ("EFG", "EA"), "take-back": ("EFG", "EA"), "eight": ("EFG", "E"), "old-thief": ("AB", "A"), "dev-thief": ("EFG", "G"), "dev-build": ("EFG", "G"), "nine": ("EFG", "F")}
-DEV = f"{OURS}-dev"                                        # where "dev-build" is
+            "seven": ("EFG", "EA"), "take-back": ("EFG", "EA"), "eight": ("EFG", "E"), "old-thief": ("AB", "A"), "dev-thief": ("EFG", "G"), "dev-build": ("EFG", "G"), "nine": ("EFG", "F"),
+            "dev-both": ("EFG", "GA")}
+DEV, DEV_BUILDS = f"{OURS}-dev", ("dev-build", "dev-both")  # where these two are
 DEV_KEY = "etc/pki/containers/tgos-dev.pub"
 RULE_FILES = ("etc/containers/policy.json", "usr/share/tgos/update-rules.json")
 # Why a version is refused, in bootc's words (evidence/edge-cases-1.0/vm/the-registry-answers-with-old-or-wrong-data.txt), and for OLDER in TGOS's (evidence/fixes/older-update/vm/this-build.txt)
@@ -91,7 +92,7 @@ def make(shop: Shop, root: Path) -> None:
         version = f"{front}.{int(number) + n}"
         about = {**info, "tgos_version": version.split("-tgos.")[1], "image_version": version}
         files = {path: shop.public(key) for path, key in zip((*images.KEY_FILES, DEV_KEY), ships)} | rules(ships, policy)
-        repo = DEV if name == "dev-build" else OURS
+        repo = DEV if name in DEV_BUILDS else OURS
         digest = shop.derive(name, "pc", {"usr/share/tgos-lab/name": name.encode(), "usr/share/tgos/image-info.json": json.dumps(about, indent=2).encode(), **files},
                              {"org.opencontainers.image.version": version, "version": version}, n)
         shop.tag(repo, "latest" if repo == DEV else about["tgos_version"], digest)
@@ -100,6 +101,7 @@ def make(shop: Shop, root: Path) -> None:
         print(f"{name:9} {version} ships {ships}, signed with {signed or 'no key'}: {digest}")
     shop.sign_with(shop.name("mixed-up"), "C", of=shop.name("six"))
     shop.tag(OURS, "stable", shop.name("one"))
+    shop.tag(DEV, "latest", shop.name("dev-build"))
 
 
 class Pc(edge.Edge):
@@ -108,8 +110,9 @@ class Pc(edge.Edge):
         self.shop = shop
 
     def serve(self, name: str) -> str:
-        """`stable` leads to version NAME from now on."""
-        body = json.dumps({"tags": {OURS: {"stable": self.images[name]}}}).encode()
+        """`stable`, or `latest` of the developer builds, leads to version NAME from now on."""
+        repo, tag = (DEV, "latest") if name in DEV_BUILDS else (OURS, "stable")
+        body = json.dumps({"tags": {repo: {tag: self.images[name]}}}).encode()
         urllib.request.urlopen(f"http://127.0.0.1:{CONTROL}/", body, timeout=30).read()
         return self.images[name]
 
@@ -117,6 +120,25 @@ class Pc(edge.Edge):
         """The daily update loads version NAME, and the PC starts it."""
         self.r.say(f"--- stable leads to \"{name}\" (ships {VERSIONS[name][0]}, signed with {VERSIONS[name][1] or 'no key'}){then}")
         self.update(name)
+        self.restart()
+        self.runs(name, f"\"{name}\" runs")
+        self.keys(name)
+
+    def goes_by_hand(self, name: str) -> None:
+        """The guide's way (docs/install-and-recovery.md, section 6): version NAME by its number."""
+        number = self.shop.json(self.shop.json(self.images[name])["config"]["digest"])["config"]["Labels"]["version"].split("-tgos.")[1]
+        self.goes_to(number, name)
+
+    def goes_to(self, tag: str, name: str) -> None:
+        self.r.say(self.out(f"sudo bootc switch --enforce-container-sigpolicy ghcr.io/{OURS}:{tag} 2>&1 | tail -n 2", 1800))
+        self.restart()
+        self.runs(name, f"\"{name}\", from the address {tag}")
+        self.keys(name)
+
+    def ujust(self, what: str, name: str) -> None:
+        """`ujust tgos-updates WHAT` loads version NAME, and the PC starts it."""
+        self.serve(name)
+        self.r.say(self.out(f"yes | sudo ujust tgos-updates {what} 2>&1 | tail -n 8", 2400))
         self.restart()
         self.runs(name, f"\"{name}\" runs")
         self.keys(name)
@@ -162,16 +184,9 @@ def a_key_is_revoked_while_its_update_is_loaded(v: Pc):
 @case("9.7")
 def off_during_two_changes_of_keys(v: Pc):
     v.refuses("four", "the PC knows A and B only", OTHER_KEY)
-    number = v.shop.json(v.shop.json(v.images["three"])["config"]["digest"])["config"]["Labels"]["version"].split("-tgos.")[1]
     v.r.say("--- the guide's way (section 6): the version between, by its number, then stable again")
-    v.r.say(v.out(f"sudo bootc switch --enforce-container-sigpolicy ghcr.io/{OURS}:{number} 2>&1 | tail -n 2", 1800))
-    v.restart()
-    v.runs("three", "the version between")
-    v.keys("three")
-    v.r.say(v.out(f"sudo bootc switch --enforce-container-sigpolicy ghcr.io/{OURS}:stable 2>&1 | tail -n 2", 1800))
-    v.restart()
-    v.runs("four", "the newest version")
-    v.keys("four")
+    v.goes_by_hand("three")
+    v.goes_to("stable", "four")
     v.verdict()
 
 
@@ -184,16 +199,9 @@ def no_key_for_tested_versions_on_github(v: Pc):
     v.refuses("dev-thief", "a newer number, signed with G, the key of the developer builds, at the address of the tested versions", OTHER_KEY)
     v.takes("eight", ": signed with E alone")
     v.r.say("--- the developer builds, signed with G alone")
-    v.r.say(v.out("yes | sudo ujust tgos-updates dev 2>&1 | tail -n 8", 2400))
-    v.restart()
-    v.runs("dev-build", "the developer build")
-    v.keys("dev-build")
+    v.ujust("dev", "dev-build")
     v.r.say("--- back to the tested versions. The newest one is signed with the spare F")
-    v.serve("nine")
-    v.r.say(v.out("yes | sudo ujust tgos-updates 2>&1 | tail -n 8", 2400))
-    v.restart()
-    v.runs("nine", "the newest tested version")
-    v.keys("nine")
+    v.ujust("", "nine")
     v.verdict()
 
 
@@ -210,6 +218,28 @@ def the_version_with_new_keys_is_withdrawn(v: Pc):
     v.r.check(re.search(OTHER_KEY, said) is not None and v.names() == "*seven", f"by hand it is refused for its signature, and nothing changes ({v.names()}): {said}")
     v.takes("take-back", ": a higher number and the new keys, as the older content will have them")
     v.refuses("old-thief", "a newer number, signed with A: the PC did not go back to the first keys", OTHER_KEY)
+    v.verdict()
+
+
+@case("9.16")
+def the_first_key_is_lost_after_the_change(v: Pc):
+    """D-363: "seven" brought the new keys while this PC was off. Since then A, the key that signs along, is lost, so nothing newer has its signature."""
+    v.refuses("eight", "this PC knows A and B only, and A can sign nothing anymore", OTHER_KEY)
+    v.r.say("--- the guide's way (section 6): the version that brought the new keys, by its number, then stable again")
+    v.goes_by_hand("seven")
+    v.goes_to("stable", "eight")
+    v.refuses("old-thief", "a newer number, signed with A", OTHER_KEY)
+    v.verdict()
+
+
+@case("9.16")
+def the_first_key_is_lost_and_only_a_developer_build_has_both(v: Pc):
+    """D-363: the same before any tested version with the new keys was signed with A. A developer build signed with G and A is the way across."""
+    v.refuses("eight", "this PC knows A and B only", OTHER_KEY)
+    v.r.say("--- the developer build, signed with G and A")
+    v.ujust("dev", "dev-both")
+    v.r.say("--- and the tested version, signed with E alone")
+    v.ujust("", "eight")
     v.verdict()
 
 

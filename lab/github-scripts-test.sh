@@ -12,7 +12,8 @@
 # tools image with its real skopeo, against a registry of their own on 127.0.0.1:5077, with tiny test images and keys that are made for this test and deleted after it.
 # Judged: the tested digest is signed under its version and accepted like a PC would accept it; a wrong key, a key that the version before does not know, an image
 # that is not the tested one, and a private or missing package are refused; "stable" moves only after the checks; the developer step writes only to names ending in
-# -dev. Since D-360 also: signatures that tools/update-keys.py made by hand are published without any key, and the key of the developer builds counts for nothing else. Every "+++ ok" or "+++ FAILED" line is one judged fact.
+# -dev. Since D-360 also: signatures that tools/update-keys.py made by hand are published without any key, and the key of the developer builds counts for nothing else. Since D-363:
+# GitHub's first key signs along with a version that was signed by hand, for the PCs that know no other key, and nothing is published when that key is not there. Every "+++ ok" or "+++ FAILED" line is one judged fact.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need podman skopeo python3
 SCRIPTS="$REPO/.github/scripts"; OUT=""; ROOT=()
@@ -32,7 +33,7 @@ TOOLS="$DESKTOP_BASE"
 (( ${#ROOT[@]} )) || podman image exists "$TOOLS" || die "the tools image $TOOLS is not in the lab's storage (lab/image-build.sh loads it)"
 REG=127.0.0.1:5077; NAME=tgos-ghtest-registry; OWNER=somebody
 mkdir -p "$LAB_ROOT/build"; T=$(mktemp -d "$LAB_ROOT/build/ghtest.XXXXXX")
-cleanup() { podman rm -f "$NAME" >/dev/null 2>&1 || true; podman rmi -f localhost/ghtest:{a,b,c,d,d2,d3,e,f} >/dev/null 2>&1 || true; rm -rf "$T"; }
+cleanup() { podman rm -f "$NAME" >/dev/null 2>&1 || true; podman rmi -f localhost/ghtest:{a,b,c,d,d2,d3,d4,e,f,g,h,i,j} >/dev/null 2>&1 || true; rm -rf "$T"; }
 trap cleanup EXIT
 mkdir -p "$T/oci" "$T/ctx" "$(dirname "$OUT")"
 printf '[[registry]]\nlocation = "%s"\ninsecure = true\n' "$REG" >"$T/registries.conf"
@@ -83,10 +84,11 @@ for name, digest in (("tgos", d_tgos), ("tgos-nvidia", d_nvidia)):
 print(json.dumps(doc))
 PY
 }
-as_pc() {  # as_pc KEYS NAME:TAG: load the image like a PC with these keys, with the rule of the image (the real skopeo of this lab, an anonymous read)
+pc_skopeo() { if (( ${#ROOT[@]} )); then podman run --rm --network=host -v "$T:$T" "${ROOT[@]}" skopeo "$@"; else skopeo "$@"; fi; }     # an old skopeo of this machine does not know the rules of a PC
+as_pc() {  # as_pc KEYS NAME:TAG: load the image like a PC with these keys, with the rule of the image (a real skopeo, an anonymous read)
   printf '{"default":[{"type":"reject"}],"transports":{"docker":{"%s/%s":[{"type":"sigstoreSigned","keyDatas":%s,"signedIdentity":{"type":"matchRepository"}}]}}}' "$REG" "$OWNER" "$1" >"$T/pc-policy.json"
   mkdir -p "$T/rd"; printf 'docker:\n  %s/%s:\n    use-sigstore-attachments: true\n' "$REG" "$OWNER" >"$T/rd/t.yaml"
-  rm -rf "$T/pc"; skopeo --policy "$T/pc-policy.json" --registries.d "$T/rd" copy --quiet --src-tls-verify=false --src-no-creds "docker://$REG/$OWNER/$2" "dir:$T/pc" >"$T/pc.out" 2>&1
+  rm -rf "$T/pc"; pc_skopeo --policy "$T/pc-policy.json" --registries.d "$T/rd" copy --quiet --src-tls-verify=false --src-no-creds "docker://$REG/$OWNER/$2" "dir:$T/pc" >"$T/pc.out" 2>&1
 }
 
 {
@@ -175,7 +177,29 @@ image h 0.9.3; upload h tgos:build-93; upload h tgos-nvidia:build-93; DH=$(inspe
 by_hand 0.9.3 "$DH" "$DH" new; leaves 0.1.7
 tools sign-in-container.sh RUN=93 VER=0.9.3 "D_tgos=$DH" "D_nvidia=$DH" "PCS=[[[\"0.9.3\",\"0.9.0\"],$NEW],[[\"0.1.7\"],$NOW]]"
 expect_rc 0 "a version that leaves the PCs with the old keys behind on purpose"; expect_out "::warning::tgos:0\.9\.3 is refused by every PC that runs 0\.1\.7, as its signatures file says on purpose" "and it warns"
+
+echo; echo "=================== signed by hand with the new key, and GitHub's first key signs along (D-363)"
+image i 0.9.4; upload i tgos:build-94; upload i tgos-nvidia:build-94; DI=$(inspect tgos:build-94); PCS="[[[\"0.9.4\",\"0.9.0\"],$NEW],[[\"0.1.7\",\"0.1.6\"],$NOW]]"
+by_hand 0.9.4 "$DI" "$DI" new
+SIGNING_KEY=$(cat "$T/other.secret") tools sign-in-container.sh RUN=94 VER=0.9.4 "D_tgos=$DI" "D_nvidia=$DI" "PCS=$PCS"
+expect_rc fail "with a secret that is not the first key"; expect_out "refused by every PC that runs 0\.1\.7, 0\.1\.6" "and it says whom that would cut off"
+SIGNING_KEY=$(cat "$T/main.secret") tools sign-in-container.sh RUN=94 VER=0.9.4 "D_tgos=$DI" "D_nvidia=$DI" "PCS=$PCS"
+expect_rc 0 "with the first key"; expect_out "tgos:0\.9\.4 is .*, signed by hand and with the key in the secret" "it says who signed"
+expect_out "tgos-nvidia:0\.9\.4 is accepted by a PC with 0\.1\.7, 0\.1\.6" "both images are accepted by every PC"
+expect_eq "$(inspect tgos:0.9.4)" "$DI" "tgos:0.9.4 is the tested digest"
+if as_pc "$NEW" tgos:0.9.4; then ok "a PC with 0.9.0 loads it"; else bad "a PC with 0.9.0 refuses it: $(tail -1 "$T/pc.out")"; fi
+if as_pc "$NOW" tgos-nvidia:0.9.4; then ok "a PC with 0.1.7 loads it"; else bad "a PC with 0.1.7 refuses it: $(tail -1 "$T/pc.out")"; fi
+if as_pc "$(pub newspare)" tgos:0.9.4; then bad "a key that signed nothing is enough"; else ok "a key that signed nothing is not enough: $(tail -1 "$T/pc.out" | cut -c1-90)"; fi
+SIGNING_KEY=$(cat "$T/main.secret") tools sign-in-container.sh RUN=94 VER=0.9.4 "D_tgos=$DI" "D_nvidia=$DI" "PCS=$PCS"
+expect_rc 0 "the same once more"; expect_out "tgos: 0 of 1 signatures added" "which adds nothing by hand"
+image j 0.9.5; upload j tgos:build-95; upload j tgos-nvidia:build-95; DJ=$(inspect tgos:build-95); PCS="[[[\"0.9.5\",\"0.9.0\"],$NEW],[[\"0.1.7\",\"0.1.6\"],$NOW]]"
+SIGNING_KEY=$(cat "$T/main.secret") tools sign-in-container.sh RUN=95 VER=0.9.5 "D_tgos=$DJ" "D_nvidia=$DJ" "PCS=$PCS"
+expect_rc fail "signatures made by hand for another version"
 SIGNATURES=/dev/null
+SIGNING_KEY=$(cat "$T/main.secret") tools sign-in-container.sh RUN=95 VER=0.9.5 "D_tgos=$DJ" "D_nvidia=$DJ" "PCS=$PCS"
+expect_rc fail "GitHub's first key alone, for a version with the new keys: whoever has only GitHub reaches no PC with the new keys"; expect_out "refused by every PC that runs 0\.9\.5, 0\.9\.0" "and it says why"
+if as_pc "$NEW" tgos:0.9.5; then bad "a PC with the new keys accepts what only GitHub's first key signed"; else ok "a PC with the new keys refuses it: $(tail -1 "$T/pc.out" | cut -c1-90)"; fi
+export SIGNING_KEY=""
 
 echo; echo "=================== stable: over the change of keys, and back"
 KEYS=$(python3 -I -c 'import json, sys; o, n = map(json.loads, sys.argv[1:]); print(json.dumps({"0.1.7": o, "0.9.0": n, "0.9.1": n, "0.9.3": n}))' "$NOW" "$NEW")
@@ -195,7 +219,7 @@ if [[ -f "$SCRIPTS/dev-in-container.sh" ]]; then
   upload c tgos-dev:build-78; upload c tgos-nvidia-dev:build-78
   DC=$(inspect tgos-dev:build-78); before="$(tags tgos) / $(tags tgos-nvidia)"
   SIGNING_KEY=$(cat "$T/main.secret")
-  tools dev-in-container.sh RUN=78 COMMIT=g0123abc "KEYS_NOW=$NOW"
+  tools dev-in-container.sh RUN=78 COMMIT=g0123abc "KEYS_NOW=$NOW" "KEYS_FIRST=$NOW"
   expect_rc 0 "the developer step"
   expect_eq "$(inspect tgos-dev:latest)" "$DC" "tgos-dev:latest is the uploaded build"; expect_eq "$(inspect tgos-dev:g0123abc)" "$DC" "and so is tgos-dev:g0123abc"
   expect_eq "$(inspect tgos-nvidia-dev:latest)" "$DC" "tgos-nvidia-dev:latest too"
@@ -207,27 +231,32 @@ if [[ -f "$SCRIPTS/dev-in-container.sh" ]]; then
 ' | grep -c "^sha256-${DC#sha256:}\.sig$")" 1 "its signature was copied along"
   if as_pc "$NOW" tgos:fake; then bad "a developer build that is copied to the address of the tested versions is ACCEPTED there"
   else ok "a developer build copied to the address of the tested versions is refused there: $(tail -1 "$T/pc.out" | cut -c1-110)"; fi
-  tools dev-in-container.sh RUN=79 COMMIT=g0123abc "KEYS_NOW=$NOW"
+  tools dev-in-container.sh RUN=79 COMMIT=g0123abc "KEYS_NOW=$NOW" "KEYS_FIRST=$NOW"
   expect_rc fail "a run whose upload is missing"
 
   echo; echo "=================== dev: with a key of their own (D-360)"
   image d2 0.9.0; upload d2 tgos-dev:build-92; upload d2 tgos-nvidia-dev:build-92; D2=$(inspect tgos-dev:build-92); DEVS=$(pub dev new newspare)
   export DEV_SIGNING_KEY; DEV_SIGNING_KEY=$(cat "$T/dev.secret")
-  SIGNING_KEY="" tools dev-in-container.sh RUN=92 COMMIT=g0123abd "KEYS_NOW=$DEVS"
+  SIGNING_KEY="" tools dev-in-container.sh RUN=92 COMMIT=g0123abd "KEYS_NOW=$DEVS" "KEYS_FIRST=$NOW"
   expect_rc 0 "the developer step with the developer key alone"; expect_eq "$(inspect tgos-dev:latest)" "$D2" "tgos-dev:latest is the uploaded build"
   if as_pc "$DEVS" tgos-dev:latest; then ok "a PC with the rule for developer builds loads it"; else bad "a PC with the rule for developer builds refuses it: $(tail -1 "$T/pc.out")"; fi
   if as_pc "$NEW" tgos-dev:latest; then bad "the keys of the tested versions accept it, although only the developer key has signed it"; else ok "the keys of the tested versions do not accept it: $(tail -1 "$T/pc.out" | cut -c1-110)"; fi
   if as_pc "$NOW" tgos-dev:latest; then bad "a PC with the old keys accepts it"; else ok "a PC with the old keys does not, and has to take the tested version first"; fi
   image d3 0.9.0; upload d3 tgos-dev:build-93; upload d3 tgos-nvidia-dev:build-93
-  tools dev-in-container.sh RUN=93 COMMIT=g0123abe "KEYS_NOW=$DEVS"
+  tools dev-in-container.sh RUN=93 COMMIT=g0123abe "KEYS_NOW=$DEVS" "KEYS_FIRST=$NOW"
   expect_rc 0 "with both keys, as long as GitHub has both"
   if as_pc "$NOW" tgos-dev:latest && as_pc "$DEVS" tgos-dev:latest; then ok "PCs with the old keys and with the developer key load it"; else bad "a PC refuses it: $(tail -1 "$T/pc.out")"; fi
+  if grep -q "::warning::" "$T/out"; then bad "it warns, although both keys are the right ones"; else ok "without a warning"; fi
+  image d4 0.9.0; upload d4 tgos-dev:build-96; upload d4 tgos-nvidia-dev:build-96
+  SIGNING_KEY=$(cat "$T/other.secret") tools dev-in-container.sh RUN=96 COMMIT=g0123abf "KEYS_NOW=$DEVS" "KEYS_FIRST=$NOW"
+  expect_rc 0 "with another key in the place of GitHub's first key (D-363)"; expect_out "::warning::The secret TGOS_SIGNING_KEY is not the key that PCs with 0\.1\.6 to 0\.1\.10 know" "and it warns that the PCs with the old keys are cut off"
+  if as_pc "$NOW" tgos-dev:latest; then bad "a PC with the old keys loads it, so the warning is wrong"; else ok "a PC with the old keys refuses it, as the warning says: $(tail -1 "$T/pc.out" | cut -c1-90)"; fi
   DEV_SIGNING_KEY=""
 fi
 } >"$OUT.new" 2>&1
 okn=$(grep -c '^+++ ok' "$OUT.new" || true); failed=$(grep -c '^+++ FAILED' "$OUT.new" || true)
 grep '^+++ FAILED' "$OUT.new" | cut -c1-300 || true
-min=70; [[ -f "$SCRIPTS/dev-in-container.sh" ]] || min=53
+min=89; [[ -f "$SCRIPTS/dev-in-container.sh" ]] || min=69
 if (( failed == 0 && okn >= min )); then echo "RESULT: PASS ($okn facts)" | tee -a "$OUT.new"; res=0; else echo "RESULT: FAIL ($failed facts failed, $okn passed, at least $min expected)" | tee -a "$OUT.new"; res=1; fi
 mv "$OUT.new" "$OUT"
 exit "$res"

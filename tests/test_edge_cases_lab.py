@@ -4669,7 +4669,7 @@ def test_versions_with_other_keys(tmp_path):
     kc.make(shop, tmp_path / "root")
     all_tags, numbers = json.loads((tmp_path / "tags.json").read_text()), []
     tags = all_tags[kc.OURS]
-    assert all_tags[kc.DEV]["latest"] == shop.name("dev-build") and shop.name("dev-build") not in tags.values()
+    assert all_tags[kc.DEV]["latest"] == shop.name("dev-build") and not {shop.name(n) for n in kc.DEV_BUILDS} & set(tags.values())
     assert tags["stable"] == shop.name("one")
     for name, (ships, signed) in kc.VERSIONS.items():
         digest = shop.name(name)
@@ -4683,7 +4683,7 @@ def test_versions_with_other_keys(tmp_path):
         assert policy == {"default": [], "transports": {"docker": others | rules}}
         assert {s: [Path(k).name for k in r[0]["keyPaths"]] for s, r in rules.items()} == {space: ["tgos-updates.pub", "tgos-updates-backup.pub"]} | (
             {f"{space}/{n}-dev": ["tgos-dev.pub", "tgos-updates.pub", "tgos-updates-backup.pub"] for n in ("tgos", "tgos-nvidia")} if len(ships) == 3 else {})
-        repo = all_tags[kc.DEV if name == "dev-build" else kc.OURS]
+        repo = all_tags[kc.DEV if name in kc.DEV_BUILDS else kc.OURS]
         sig = repo.get(digest.replace(":", "-") + ".sig")
         assert (sig is None) == (name == "unsigned")
         found = ""
