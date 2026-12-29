@@ -73,6 +73,8 @@ Open faults and residual risks are in [known-issues.md](known-issues.md).
 - **Dashboard.** A GTK4 and libadwaita program shows the same checks, the games on the PC and the updates
   ([src/tgos/dashboard](../src/tgos/dashboard)). On `dev`, for the version after 0.1.10, it opens in a simple view in everyday words, and a
   switch shows every check with its proof ([D-325](decisions.md#d-325)).
+- **Console mode.** An optional full-screen interface for a television and a controller, an ordinary program in the desktop's session
+  ([console-mode.md](console-mode.md), [D-450](decisions.md#d-450)). On `dev`, for version 0.9.
 - **Updates.** An installed PC follows `ghcr.io/mattgrass2001-bit/tgos:stable` and accepts a new version only with the project's
   signature. The two public keys in the image are for updates only and are not part of the boot chain. There is no fixed
   schedule: a security fix of Bazzite arrives when TGOS publishes a version with it ([updates](install-and-recovery.md#6-updates)).

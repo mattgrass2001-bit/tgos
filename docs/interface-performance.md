@@ -59,6 +59,8 @@ and `limit` replaces a limit for this step; the reason belongs into the file's r
 
 ## What has been measured
 
+**Console mode** has its steps in `bench/ui/console.json`: open it on the home screen first. `bench/consoleperf.py` goes further: every screen, with a library of 300 games, from Qt's own log, also without KWin ([D-454](decisions.md#d-454), [record](../evidence/console-mode/README.md)).
+
 The tool and its limits were tried on the desktop of the pinned base in a container (Plasma 6.8.4, no graphics card; UNIT). The lab case `the-look-answers-at-once` runs the same steps on the whole system in a VM
 and has not passed there yet ([KI-477](known-issues.md)).
 

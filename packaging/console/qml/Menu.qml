@@ -11,7 +11,7 @@ Item {
     property string battery
     property var game: null              // the running game
     property bool there: true            // and it has a window by now
-    property int minutes: 0              // how long it has been running
+    property int minutes: 0              // how long it has been running, -1: nobody saw it start
     property var sound: null
     property string row: "top"
     property int column: 0
@@ -69,7 +69,7 @@ Item {
                     anchors { left: menu.game ? art.right : parent.left; leftMargin: 24; right: time.left; rightMargin: 20; verticalCenter: art.verticalCenter }
                     spacing: 2
                     Text { width: parent.width; text: menu.game ? menu.game.name : qsTr("Menu"); textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95; color: "white"; font { pixelSize: menu.game ? 35 : 44; weight: Font.DemiBold } }
-                    Text { visible: !!menu.game; text: !menu.there ? qsTr("Starting…") : menu.minutes < 1 ? qsTr("Just started") : menu.minutes < 60 ? qsTr("Playing for %1 min").arg(menu.minutes) : qsTr("Playing for %1 h %2 min").arg(Math.floor(menu.minutes / 60)).arg(menu.minutes % 60); color: Look.mute; font.pixelSize: 28 }
+                    Text { visible: !!menu.game; text: !menu.there ? qsTr("Starting…") : menu.game?.tool || menu.minutes < 0 ? qsTr("Running") : menu.minutes < 1 ? qsTr("Just started") : menu.minutes < 60 ? qsTr("Playing for %1 min").arg(menu.minutes) : qsTr("Playing for %1 h %2 min").arg(Math.floor(menu.minutes / 60)).arg(menu.minutes % 60); color: Look.mute; font.pixelSize: 28 }
                 }
                 Text { id: time; anchors { right: parent.right; rightMargin: 14; verticalCenter: art.verticalCenter } text: menu.clock; color: Look.text; font { pixelSize: 32; features: { "tnum": 1 } } }
             }

@@ -1,0 +1,64 @@
+The presses of each case, as the shell read them, on 2026-12-28 (UNIT: containers with the base 45.20261221, its KWin 6.8.4 on a virtual screen, no graphics card).
+"leave" and "leave4" also have the base's Plasma shell, which holds the notice that a program does not close.
+
+b     presses buttons one after another: A, home (the center button), cross (X), back (B), l r u d (left, right, up, down). A number is a wait in seconds
+who   writes the open windows from the lowest to the highest, with a star at the active one (said.txt)
+prog  opens a small window with that name in that unit of systemd, the way the desktop would
+how   what the stand-in for Steam does with the next game
+game.py and launcher.sh are the files in lab/console. steam_app_1145360, _400, _620 and _504230 are stand-ins with the numbers of real games.
+
+b() { for w in "$@"; do case $w in A) echo "press 1" >>/tmp/pad; sleep .08; echo "press 0" >>/tmp/pad;; home) echo "key center" >>/tmp/pad;; cross) echo "key x" >>/tmp/pad;; back|more) echo "key $w" >>/tmp/pad;; l) echo "go -1 0" >>/tmp/pad;; r) echo "go 1 0" >>/tmp/pad;; u) echo "go 0 -1" >>/tmp/pad;; d) echo "go 0 1" >>/tmp/pad;; *) sleep $w; continue;; esac; sleep .45; done; }
+who() { echo "$1: $(windows | grep -v "Main.qml" | awk -F'|' '{print $1 ($7=="active=true"?"*":"")}' | tr '\n' ' ')"; }
+prog() { LAB_UNIT=$2 setsid python3 ~/lab-console/game.py $1 small >/dev/null 2>&1 & }
+how() { echo "$1" > ~/lab-console/how; }
+
+== others
+. /run/kit/lib.sh
+prog() { LAB_UNIT=$2 setsid python3 ~/lab-console/game.py $1 small >/dev/null 2>&1 & }
+tgos-console >/run/out/con.log 2>&1 &
+sleep 7; who start; b A 5; who "playing"; prog firefox app-firefox@1.service; sleep 3; who "firefox opens"
+b home 1; who "menu"; picture /run/out/1; b cross .5; picture /run/out/2; b r A 3; who "quit: firefox stays"; picture /run/out/3
+b home 1 back 1; who "center, back"; pkill -f "game.py firefox"; sleep 1
+prog polkit-kde-authentication-agent-1 plasma-polkit-agent.service; sleep .3; b r A; sleep 5; who "second game, password window first"; pkill -f "game.py polkit"; sleep 7; who "password window gone"
+prog org.kde.dolphin app-dolphin@1.service; sleep 2; pkill -f "game.py steam_app"; sleep 9; who "the game has ended, dolphin is in use"; b home 1; who center; picture /run/out/4
+cat ~/lab-console/asked; cat /tmp/systemd-run.log
+
+== pass
+. /run/kit/lib.sh; . /run/kit/lib2.sh
+tgos-console >/run/out/con.log 2>&1 &
+sleep 7; b A .3; prog polkit-kde-authentication-agent-1 plasma-polkit-agent.service; sleep 1; who "password window"; sleep 4; who "game too"; pkill -f "game.py polkit"; sleep 8; who "password window gone 8 s ago"
+b home 1; who center; picture /run/out/1; b back 1; who back
+prog org.kde.dolphin app-dolphin@1.service; sleep 2; pkill -f "game.py steam_app"; sleep 9; who "the game has ended, dolphin is in use"; b home 1; who center; picture /run/out/2; b back 1; who "back to dolphin"; b home 1 cross 1; picture /run/out/3; b r A 3; who "dolphin quit"; b 4; who "8 s later"; picture /run/out/4
+
+== store
+. /run/kit/lib.sh; . /run/kit/lib2.sh
+how store; tgos-console >/run/out/con.log 2>&1 &
+sleep 7; b r r r r 1; picture /run/out/1; b A 1; who "stores"; b A 3.5; who "steam open"; sleep 6; who "a game in it"; b home 1; who menu; picture /run/out/2; b A 1; who "go back: the game"; b home 1 cross 1; picture /run/out/3; b r A 4; who "game quit: steam"; b home 1; who "menu over steam"; picture /run/out/4; b cross 1 r A 6; who "steam quit"
+
+== hang
+. /run/kit/lib.sh; . /run/kit/lib2.sh
+how stubborn; tgos-console >/run/out/con.log 2>&1 &
+sleep 7; b A 5; who game; b home 1 cross 1 r A 3; who quitting; picture /run/out/1; sleep 9; who "10 s later"; picture /run/out/2; b r A 5; who forced; pgrep -af game.py
+how ""; b r A 5; who "next game"
+LAB_UNIT=app-steam-app400-77.scope setsid python3 ~/lab-console/game.py steam_app_504230 >/dev/null 2>&1 & sleep 4; who "a third, opened by somebody"; b home 1; who menu; picture /run/out/4; b back 1; who back
+
+== never
+. /run/kit/lib.sh; . /run/kit/lib2.sh
+how never; tgos-console >/run/out/con.log 2>&1 &
+sleep 7; b A 4; who "nothing opens"; b back .5; how ""; b r A 1; picture /run/out/1; b r A 5; who "another instead"; picture /run/out/2; b home 1 cross 1 r A 3; who "quit"
+how asks; b r A 5; who "steam asks"; b home 1; who menu; picture /run/out/3; b A 1; who "keep waiting: steam again"; b home 1 back 1; who "closing the menu: steam again"; b home 1 r A 1; who home; sleep 18; b l; b r; b A 1; who "in again"; b home 1 home 1; pkill -f "game.py steam small"; sleep 3; who gone; b home 1 r A 1;  picture /run/out/4
+
+== leave
+. /run/kit/lib.sh; . /run/kit/lib2.sh
+LAB_UNIT=app-kate@1.service setsid python3 ~/lab-console/game.py org.kde.kate small stubborn >/dev/null 2>&1 &
+off() { busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown $1; }
+sleep 3; tgos-console >/run/out/con.log 2>&1 &
+sleep 8; who start; b home 1 d d A 1 r r A .3; off logoutAndReboot; sleep 1; who "restart pressed"; sleep 8; picture /run/out/1; sleep 4; who "13 s later"; picture /run/out/2
+b A 2; who "go back"; picture /run/out/3; b home 1; who "center"; picture /run/out/4; b home 1 home 1 d d A 1; picture /run/out/5; b r A .3; off logoutAndShutdown; sleep 12; picture /run/out/6; b r A 3; who "turn off anyway"
+
+== leave4
+. /run/kit/lib.sh; . /run/kit/lib2.sh
+off() { busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown $1; }
+LAB_UNIT=app-kate@1.service setsid python3 ~/lab-console/game.py org.kde.kate small stubborn >/dev/null 2>&1 & LAB_UNIT=app-kate@2.service setsid python3 ~/lab-console/game.py org.kde.dolphin small stubborn >/dev/null 2>&1 &
+sleep 3; tgos-console >/run/out/con.log 2>&1 &
+sleep 8; who start; b home 1 d d A 1 r r A .3; off logoutAndReboot; sleep 13; picture /run/out/1; pkill -f "game.py org.kde.kate"; sleep 1; pkill -f "game.py org.kde.dolphin"; for i in 1 2 3 4; do echo "$i $(pgrep -f 'bin/tgos-console$') $(pgrep -f kwin_wayland | head -1)"; sleep .5; done

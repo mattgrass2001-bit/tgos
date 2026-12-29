@@ -81,7 +81,7 @@ Window {
         list.adopt(seen);
         starting.opened = true;
         running = starting.game;
-        since = Date.now();
+        since = 0;                       // nobody saw it start
     }
 
     // The launcher starts the game, through the person's own systemd (tgos.console.facts), as in the start menu: the game is never our child (INV-22).
@@ -95,7 +95,7 @@ Window {
         visiting = false;
         starting.begin(entry);
         const there = !!list?.follow(entry);
-        if (list?.there) { running = entry; since = Date.now() }
+        if (list?.there) { running = entry; since = 0 }
         page = "starting";
         if (there) { starting.opened = true; ahead.restart(); return }
         host.ask(entry.tool ? "launch" : "play", { id: entry.id }, answer => { if (answer.error && starting.game === entry && !starting.opened) { starting.failed = true; running = null } });
@@ -156,7 +156,7 @@ Window {
         const act = {
             close: () => { if (running) { front() } else { over = "" } }, cancel: back,
             home: () => { over = ""; visiting = false; page = "home" }, library: () => { over = ""; visiting = false; page = "library" }, settings: () => { over = ""; visiting = false; page = "settings" }, desktop: () => host.desktop(),
-            quit: () => { wanted = null; if (there) { over = "change" } else { quit() } }, end: quit, force: () => { change.forced = true; host.ask("stop", { pids: windows.item.pids() }, answer => { }) },
+            quit: () => { wanted = null; if (!running) { top.refuse() } else if (there) { over = "change" } else { quit() } }, end: quit, force: () => { change.forced = true; host.ask("stop", { pids: windows.item.pids() }, answer => { }) },
             power: () => over = "power", sleep: () => { over = ""; if (!trial) { session.item?.suspend() } }, restart: () => leave("restart"), off: () => leave("off") }[what];
         if (act) { act() } else { top.refuse() }
     }
@@ -232,7 +232,7 @@ Window {
             window.running = starting.game;
         }
     }
-    Timer { interval: 5000; running: !!window.running && starting.gaveUp && window.page !== "starting"; onTriggered: window.running = null }       // it never opened, and nobody waits for it anymore
+    Timer { interval: 5000; running: !!window.running && starting.gaveUp && window.page !== "starting" && window.over !== "change"; onTriggered: window.running = null }       // it never opened, and nobody waits for it anymore
     Connections {                        // a new window of the game belongs in front. KWin does that itself when the start carried the press of the button along, and not every launcher hands it on
         target: windows.item
         function onOpened(): void { if (window.page === "starting" && !window.over) { ahead.restart() } }
@@ -356,7 +356,7 @@ Window {
             battery: pad.item?.charge >= 0 ? pad.item.charge + "%" : ""
             game: window.running
             there: window.there
-            minutes: window.running ? (now.time - window.since) / 60000 : 0
+            minutes: !window.since ? -1 : window.running ? (now.time - window.since) / 60000 : 0
             sound: sound.item
             onChosen: what => window.choose(what)
         }

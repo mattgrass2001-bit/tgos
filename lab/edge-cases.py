@@ -11054,7 +11054,7 @@ def the_console_mode_with_a_controller(v: Edge):
     v.verdict()
 
 
-@case("D-451", 20)
+@case("D-453", 20)
 def random_presses_in_the_console_mode(v: Edge):
     """Thousands of presses at random in the console mode of an installed PC, with the system's own services behind every page. It must never be in a state that nobody should get into, say an error, crash or get slower, and
     B must lead home from wherever it ends. It changes the resolution, forgets networks and opens launchers as it goes; only the ways that switch the PC off are taken away."""
@@ -11076,7 +11076,7 @@ def random_presses_in_the_console_mode(v: Edge):
     v.verdict()
 
 
-@case("D-452", 35)
+@case("D-454", 35)
 def the_console_mode_answers_at_once(v: Edge):
     """What `the-look-answers-at-once` does for the desktop, for the console mode: every press is answered at once, nothing hitches while it moves, and nothing is drawn while nobody presses anything. The keys of a keyboard stand
     for the controller. The processor draws here, so this finds what waits for something, not how smooth a real PC is."""

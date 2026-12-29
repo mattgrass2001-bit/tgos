@@ -241,9 +241,10 @@ TGOS says why a game closed only for games of Steam and Epic's launcher ([KI-305
 seen a real log of it, and a wrong guess would blame an anti-cheat. In this order: real logs from a VM; Heroic in `tgos why` on request, without a notice; then notices for what was written down only, after an independent review.
 Done when `tgos why` names a Heroic game with the right start and end in a VM, for a normal end, the Stop button, a crash and a refused start, and blames no anti-cheat in any of them; or when a record says why not.
 
-### 18. Console mode, an update of its own after 0.9
+### 18. Console mode on a real television
 
-An optional full-screen interface for a television and a controller, with the look of the desktop. [The plan](console-mode.md) says how it runs, what must always hold, what is small and what is large, what has to be tried first on a real PC, and when its first version is done.
+An optional full-screen interface for a television and a controller, with the look of the desktop, is part of 0.9 ([console-mode.md](console-mode.md), [D-450](decisions.md#d-450) to [D-454](decisions.md#d-454)). What is left needs a real PC: [seventeen short steps](console-mode.md#what-only-a-real-pc-can-answer) with a controller, a television and real
+launchers. Step 5 decides whether the menu over a game stays as it is ([KI-525](known-issues.md)). After that, in this order: the lock and the sign-in with a controller, and a pointer on the stick for windows of other programs. Done when each step has its answer in a record.
 
 ## What version 0.9 needs, and what is left for 1.0
 

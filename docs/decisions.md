@@ -324,6 +324,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
 | [D-435](#d-435) | TGOS is written in American English, and a check in the unit tests keeps it so | accepted; UNIT | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
+| [D-450](#d-450) | Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out | accepted, for version 0.9; UNIT and VIRTUAL | 2026-12-24 |
+| [D-451](#d-451) | The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-24 |
+| [D-452](#d-452) | A service of the person reads the controllers, and hears only the center button while a game is in front | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-24 |
+| [D-453](#d-453) | What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-28 |
+| [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
 | [D-510](#d-510) | Our pages for signing in, for the lock and for restarting lie over KDE's own, which come when ours can't | accepted, with [D-415](#d-415) | 2026-12-24 |
@@ -9521,6 +9526,75 @@ does (2026-12-22)**
   at 800 characters, and the longest one already had 749.
 - **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
 - **Evidence:** E-881, `tests/test_passphrase_advice.py`.
+
+### D-450
+
+**Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT and VIRTUAL.
+- **Context:** people who play at a television want an interface for a controller, with the look of the desktop. What TGOS protects hangs on the desktop's session: the lock, devices that wait while the PC is locked ([D-273](#d-273)), password windows, the memory limits ([D-280](#d-280)), and the only compositor in
+  which matches with Easy Anti-Cheat for Linux v2 are on record.
+- **Decision:**
+  1. A full-screen window in Qt Quick, shown by a small Python program through five public functions of Qt. KWin stays the compositor and Plasma runs on behind it. No kernel parameter, no root service, no session of its own.
+  2. It is off until somebody opens it from the start menu, or switches on that it opens after signing in: an entry in the person's own autostart list. Signing in without a password is another switch, KDE's own.
+  3. All of it is in `packaging/console` and `src/tgos/console`. A build without the folder has no console mode, and `check.py` stops the build when a new base lacks a part that it needs.
+- **Rejected:** (1) A gamescope session, as SteamOS has it: none of the above runs there, and by default gamescope puts a Vulkan layer into every game. (2) Steam's Big Picture, recolored: closed, and its license allows no changes. (3) Plasma Bigscreen: it lists programs, not games. (4) Universe: it starts Steam's games without
+  Steam's own way and freezes a game when somebody goes home, both wrong next to an anti-cheat.
+- **Consequences:** the lock screen, the sign-in and windows of other programs still need a keyboard or a mouse ([the list](console-mode.md#what-still-needs-a-keyboard)). When the desktop crashes, so does console mode.
+- **Evidence:** E-890, E-891, [record](../evidence/console-mode/README.md), `tests/test_console.py`.
+
+### D-451
+
+**The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only (2026-12-24)**
+
+- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL.
+- **Context:** in Protected Gaming Mode a program may open the memory of what it started ([INV-22](security-invariants.md#inv-22)), so a console that starts games could read all of them. And a console that takes every new window for the game closes a browser with it: the first version did.
+- **Decision:**
+  1. The person's systemd opens the launcher's entry of the start menu with the address of the game. Console mode is no parent of a game or a launcher, and nothing of it goes into a game: no library, no Vulkan layer, no made-up device.
+  2. A window belongs to a game of Steam by its number, in the window's name or in the systemd unit that Steam makes for it, and to a game of another launcher by that launcher's unit. A browser, a password window or a chat that opens meanwhile is in neither and is left alone.
+  3. "Quit game" asks the game's windows to close, as Alt+F4 does. When it still runs after ten seconds, "Force quit" ends the programs behind those windows, and says that what was not saved is lost. Nothing is ended by itself.
+  4. One game at a time. It is never frozen when somebody goes home.
+- **Rejected:** (1) To open the bare address: the desktop portal then becomes the launcher's parent, and with two launchers it asks with a window for a mouse. (2) To look for the game's program by its name or its files: that would mean looking into games. (3) To count a game as ended when its launcher says so: each one says it in another way, or not at all.
+- **Consequences:** when nobody can say to which unit a program belongs, the first new window counts as the game's. A game that needs a question answered in its launcher waits there, and the menu has a way to that window.
+- **Evidence:** E-890, E-891, [record](../evidence/console-mode/README.md), `tests/test_console.py`, the check "nothing of the console mode is in it" of the lab case.
+
+### D-452
+
+**A service of the person reads the controllers, and hears only the center button while a game is in front (2026-12-24)**
+
+- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL, with a made-up controller.
+- **Context:** Qt Quick has no way to read a controller in the base. KWin's own controller plugin makes keys and a pointer out of it, also for games, and stays off ([D-057](#d-057)).
+- **Decision:** `tgos-console-service` reads the controllers through the devices that the person may read anyway. It has no right of its own and makes no key, pointer or controller. While the console's window is in front it tells the buttons on the session bus. While something else is in front it has the kernel leave out everything but
+  the center button (`EVIOCSMASK`), so nothing else reaches it. While the PC is locked it tells nothing.
+- **Rejected:** (1) SDL inside the screens: the image is built without a compiler, and a hang there would stop the picture. (2) To hold the controller for ourselves while the menu lies over a game, so that the game hears nothing: it needs an answer from a real PC first ([KI-525](known-issues.md)).
+- **Consequences:** Linux gives every program every button. So a game may hear the buttons that are meant for our menu, and Steam hears the center button too ([KI-525](known-issues.md), [KI-526](known-issues.md)).
+- **Evidence:** E-890, `tests/test_pad.py`.
+
+### D-453
+
+**What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it (2026-12-28)**
+
+- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL.
+- **Context:** somebody on the couch has no mouse and no keyboard. A black picture after a new resolution, Bluetooth that goes off with the only controller, or a question of KDE's behind the console leave them with nothing that answers.
+- **Decision:**
+  1. A new resolution, refresh rate, HDR or variable refresh rate goes back after 15 seconds unless somebody says that it can be seen. The service does it, not the screens, and it tries again when the first try fails.
+  2. Turning off Bluetooth, forgetting a network and going to the desktop ask first, with the answer that changes nothing chosen.
+  3. When the PC turns off, KWin asks every window to close and says in a notice for a mouse which ones did not. The console's window stays while another one is open and asks on the television: go back, or turn off anyway. Both are KWin's own two answers. It closes as the last one.
+- **Rejected:** (1) To end the programs that don't close at once: what they ask may be about unsaved work. (2) KDE's own logout question: it needs a mouse.
+- **Consequences:** KWin's own notice names console mode among the programs that did not close; our question does not. After two minutes without an answer KWin goes on by itself, and the question says so. `check.py` stops the build when a new KWin no longer has this notice.
+- **Evidence:** E-890, E-891, `tests/test_console.py`.
+
+### D-454
+
+**Console mode has limits for speed that fail, measured in two ways (2026-12-24)**
+
+- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL. No graphics card has drawn it yet.
+- **Context:** the first concept hitched when somebody changed the tabs of the library, and a hitch on a television is seen by a whole room.
+- **Decision:** `bench/consoleperf.py` goes through every screen with a library of 300 games and reads from Qt when each picture was done: 50 ms to the first one and no stop longer than two refreshes on a graphics card, 100 ms each without one, and nothing may be drawn while nobody presses anything. `bench/uiperf.py` measures a shorter way
+  through the installed system as it does for the desktop ([how](interface-performance.md)). Movements are springs that can turn around at any moment. The library is drawn once, unseen, before it is opened for the first time.
+- **Rejected:** (1) To look at it by eye. (2) Blurred glass over a running game: it costs the game its pictures, and words on it are hard to read.
+- **Consequences:** a change that breaks a limit fails its test. How smooth it is on a television is still open ([the steps](console-mode.md#what-only-a-real-pc-can-answer)).
+- **Evidence:** E-893, [record](../evidence/console-mode/README.md).
 
 ### D-510
 

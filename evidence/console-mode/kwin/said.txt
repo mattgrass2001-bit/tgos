@@ -1,0 +1,63 @@
+What each case said (cases.txt has the presses). Windows from the lowest to the highest, a star at the active one. Where KWin was gone, the two error messages of the reader of the window list are replaced by words.
+
+== others
+start: org.tgos.Console*
+playing: org.tgos.Console steam_app_1145360*
+firefox opens: org.tgos.Console steam_app_1145360 firefox*
+menu: steam_app_1145360 firefox org.tgos.Console*
+quit: firefox stays: firefox org.tgos.Console*
+center, back: firefox org.tgos.Console*
+second game, password window first: org.tgos.Console polkit-kde-authentication-agent-1*
+password window gone: org.tgos.Console*
+the game has ended, dolphin is in use: org.tgos.Console org.kde.dolphin*
+center: org.kde.dolphin org.tgos.Console*
+== pass
+password window: org.tgos.Console polkit-kde-authentication-agent-1*
+game too: org.tgos.Console polkit-kde-authentication-agent-1 steam_app_1145360*
+password window gone 8 s ago: org.tgos.Console steam_app_1145360*
+center: steam_app_1145360 org.tgos.Console*
+back: org.tgos.Console steam_app_1145360*
+the game has ended, dolphin is in use: org.tgos.Console org.kde.dolphin*
+center: org.kde.dolphin org.tgos.Console*
+back to dolphin: org.tgos.Console org.kde.dolphin*
+dolphin quit: org.tgos.Console*
+8 s later: org.tgos.Console*
+== store
+stores: org.tgos.Console*
+steam open: org.tgos.Console steam*
+a game in it: org.tgos.Console steam steam_app_620*
+menu: steam steam_app_620 org.tgos.Console*
+go back: the game: steam org.tgos.Console steam_app_620*
+game quit: steam: org.tgos.Console steam*
+menu over steam: steam org.tgos.Console*
+steam quit: org.tgos.Console*
+== hang
+game: org.tgos.Console steam_app_1145360*
+quitting: steam_app_1145360 org.tgos.Console*
+10 s later: steam_app_1145360 org.tgos.Console*
+forced: org.tgos.Console*
+next game: org.tgos.Console steam_app_400*
+a third, opened by somebody: org.tgos.Console steam_app_400 steam_app_504230*
+menu: steam_app_400 steam_app_504230 org.tgos.Console*
+back: steam_app_400 org.tgos.Console steam_app_504230*
+== never
+nothing opens: org.tgos.Console*
+another instead: org.tgos.Console steam_app_400*
+quit: org.tgos.Console*
+steam asks: org.tgos.Console steam*
+menu: steam org.tgos.Console*
+keep waiting: steam again: org.tgos.Console steam*
+closing the menu: steam again: org.tgos.Console steam*
+home: steam org.tgos.Console*
+in again: org.tgos.Console steam*
+gone: org.tgos.Console*
+== leave
+start: plasmashell org.kde.kate plasmashell org.tgos.Console*
+restart pressed: plasmashell org.kde.kate plasmashell org.tgos.Console*
+13 s later: plasmashell org.kde.kate plasmashell org.tgos.Console*
+go back: plasmashell org.tgos.Console org.kde.kate* plasmashell org.kde.plasmashell
+center: plasmashell org.kde.kate plasmashell org.tgos.Console*
+turn off anyway: KWin has ended, and the session with it
+== leave4
+start: plasmashell org.kde.kate org.kde.dolphin plasmashell org.tgos.Console*
+0.5 s after the last program closed: process 2129 of console mode is still there; from 1 s on neither it nor KWin

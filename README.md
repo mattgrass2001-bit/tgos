@@ -36,6 +36,7 @@ It is built on [Bazzite](https://bazzite.gg), a Linux system made for gaming.
 
 - **A desktop that feels familiar.** A bar at the bottom, a menu with your programs, windows, and a store for apps.
 - **What you need every day.** Photos, videos, music, PDF files and a calculator are there from the start, and Firefox comes by itself (from version 0.9 on).
+- **Console mode.** Your games, big on the TV, with a controller. It's there when you want it, and out of the way when you don't (from version 0.9 on).
 - **Steam, ready for you to sign in.** Its Proton feature runs many games that were made for Windows.
 - **Protected Gaming Mode.** It closes ways to tamper with the running system, and it is on from the first start.
 - **A clear answer about your PC.** TGOS Security checks the PC against Epic's published rules and says what to
