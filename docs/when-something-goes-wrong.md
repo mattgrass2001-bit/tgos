@@ -175,7 +175,7 @@ No such screen or menu line? Use the other way in
 
 ## A program crashed
 
-From version 0.9 on, a notice tells you when a program that you opened crashes: "Text Editor crashed". Click it, or open **TGOS Security** and choose **Problems** at the top.
+From version 0.9 on, a notice tells you when a program that you opened crashes: "Text Editor (KWrite) crashed". Click it, or open **TGOS Security** and choose **Problems** at the top.
 
 1. Start the program again. What you hadn't saved can be lost; many programs offer to bring it back.
 2. If the notice names a cause, such as a full memory or the graphics card, do what it says first.
