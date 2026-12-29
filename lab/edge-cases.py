@@ -12611,6 +12611,144 @@ def hours_at_the_login_screen(v: Edge):
     v.runs("older", "after these hours")
 
 
+def right_click(v: Edge, x: int, y: int) -> None:
+    pointer(v, x, y)
+    for down in (True, False):
+        v.qmp("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "right"}}])
+        time.sleep(0.1)
+    wait(2)
+
+
+def on_the_keys(v: Edge, *words: str) -> None:
+    """One key after the other, as a person at a menu does it. "up*4" is four times the same."""
+    for word in words:
+        name, _, times = word.partition("*")
+        for _ in range(int(times or 1)):
+            v.qmp("send-key", keys=[{"type": "qcode", "data": k} for k in name.split("+")])
+            time.sleep(0.3)
+
+
+def menu_of(v: Edge, start_of_its_name: str) -> None:
+    """The menu of a file in the window of Files, by the keyboard alone: its name, then the menu key."""
+    wait(2)
+    on_the_keys(v, "esc", *start_of_its_name)
+    wait(1)
+    on_the_keys(v, "compose")
+    wait(2)
+
+
+@case("D-580", 25)
+def the_menus_of_a_right_click(v: Edge):
+    """The menus with Windows' entries, by the keyboard and by the right button: shortcuts to files, programs, games and on a drive that holds no links, their way back, a path as text, the desktop without its icons,
+    the start button's restart. What an entry does is read from the disk, not from the screen."""
+    monitor, = a_desktop_to_look_at(v)
+    stick = "/var/mnt/lab-stick"
+    script = "printf '#!/bin/sh\\ntouch ~/lab-ran\\n'"
+    v.out(f"mkdir -p ~/Desktop ~/Lab/Saves; echo hello > ~/Lab/notes.txt; {script} > ~/Lab/run.sh; chmod +x ~/Lab/run.sh; truncate -s 64M ~/lab-stick.img; mkfs.vfat ~/lab-stick.img; sudo mkdir -p {stick}; "
+          f"sudo mount -o loop,uid=$(id -u),gid=$(id -g) ~/lab-stick.img {stick}; echo hello > {stick}/letter.txt; mkdir -p ~/.local/share/Steam/steamapps/common/Portal; "
+          f"echo {A_GAME % (400, 'Portal', 1797000400, 'Portal')} > ~/.local/share/Steam/steamapps/appmanifest_400.acf")
+    home = v.answer("echo $HOME")
+    link = "readlink {}".format
+
+    in_the_desktop(v, "lab-files", "dolphin", "--new-window", f"{home}/Lab")
+    wait(10)
+    menu_of(v, "notes")
+    v.picture("menus-01-file")
+    on_the_keys(v, "up*4", "ret")
+    wait(2)
+    made = "~/Lab/'notes - Shortcut.txt'"
+    v.r.check(v.answer(link(made)) == f"{home}/Lab/notes.txt", "Create Shortcut makes a link beside a file")
+    on_the_keys(v, "ctrl+z")
+    wait(2)
+    v.r.check(v.answer(f"test -L {made} && echo there") == "", "Ctrl+Z takes the shortcut away")
+    menu_of(v, "notes")
+    on_the_keys(v, "up*5", "ret")
+    wait(2)
+    v.r.check((path := v.answer("WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/$(id -u) timeout 5 wl-paste -n")) == f"{home}/Lab/notes.txt", f"Copy as Path copies the path: {path}")
+    menu_of(v, "notes")
+    on_the_keys(v, "up*8", "right")
+    wait(1)
+    v.picture("menus-02-send-to")
+    on_the_keys(v, "ret")
+    wait(2)
+    v.r.check(v.answer(link("~/Desktop/'notes - Shortcut.txt'")) == f"{home}/Lab/notes.txt", "Send To, Desktop puts a shortcut on the desktop")
+    menu_of(v, "run")
+    on_the_keys(v, "up*4", "ret")
+    wait(2)
+    v.out("systemd-run --user -q --wait --collect kioclient exec ~/Lab/'run - Shortcut.desktop' || true")
+    wait(4)
+    v.r.check(v.answer("test -e ~/lab-ran && echo ran") == "ran", "a shortcut to a program starts it, without a question")
+    v.out("systemctl --user stop lab-files")
+
+    in_the_desktop(v, "lab-files", "dolphin", "--new-window", stick)
+    wait(8)
+    menu_of(v, "letter")
+    on_the_keys(v, "up*4", "ret")
+    wait(2)
+    v.r.check(v.answer(f"grep ^X-TGOS-Target= {stick}/*.desktop") == f"X-TGOS-Target=file://{stick}/letter.txt", "on a drive that holds no links the shortcut is a starter")
+    v.out("systemctl --user stop lab-files")
+
+    icons = "grep -c '^showIcons=false' ~/.config/plasma-org.kde.plasma.desktop-appletsrc || true"
+    said = []
+    for name in ("menus-03-desktop", "menus-04-desktop-without-icons"):
+        right_click(v, 1200, 400)
+        v.picture(name)
+        on_the_keys(v, "down", "right", "up", "ret")
+        wait(3)
+        said.append(v.answer(icons))
+    v.r.check(said == ["1", "0"], f"View, Show Desktop Icons hides the icons, and shows them again: {said}")
+
+    on_the_keys(v, "meta_l", "esc")                         # the games are read when the menu opens for the first time
+    wait(3)
+    keys(v, 0.1, "meta_l")
+    wait(2)
+    on_the_keys(v, *"konsole")
+    wait(3)
+    on_the_keys(v, "compose")
+    wait(2)
+    v.picture("menus-05-program")
+    on_the_keys(v, "down*3", "ret")
+    wait(2)
+    v.r.check(v.answer("test -x ~/Desktop/org.kde.konsole.desktop && echo there") == "there", "Create Desktop Shortcut puts a program of the start menu on the desktop")
+    keys(v, 0.1, "esc")
+    keys(v, 0.1, "esc")
+    keys(v, 0.1, "meta_l")
+    wait(3)
+    right_click(v, 100, 620)
+    v.picture("menus-06-game")
+    on_the_keys(v, "down", "ret")
+    wait(2)
+    v.r.check("steam://rungameid/400" in v.answer("cat ~/Desktop/Portal.desktop"), "and a game")
+    right_click(v, 100, 620)                                # the start menu is still open
+    on_the_keys(v, "down", "ret")
+    wait(2)
+    v.r.check(v.answer("test -e ~/Desktop/'Portal (2).desktop' && echo there") == "there", "a second right click on the same game opens the same menu")
+    keys(v, 0.1, "esc")
+
+    choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "
+    v.out(choose + LOOKS[1])
+    monitor.size(1280, 720)
+    wait(8)
+    right_click(v, 1200, 640)                               # in points of 1920 by 1080, so at the right edge of any screen
+    v.picture("menus-07-small-and-light")
+    on_the_keys(v, "esc")
+    monitor.size(1920, 1080)
+    v.out(choose + LOOKS[0])
+    wait(8)
+    the_desktop_is_well(v, "filemenu|org.tgos.menus|FolderViewLayer|plasma.kickoff")
+
+    old = v.out(BOOT_ID)
+    right_click(v, 38, 1046)
+    on_the_keys(v, "down*11", "right", "up*2")
+    v.picture("menus-08-start-button")
+    on_the_keys(v, "ret")
+    wait(4)
+    v.picture("menus-09-restart")
+    on_the_keys(v, "ret")
+    v.another_start(old)
+    v.r.check(True, "Restart in the start button's menu restarts the PC")
+
+
 # --- the run --------------------------------------------------------------------------------------------------------------------------
 
 KINDS = {"older": "", "good": "", "hang": "RUN printf 'kargs = [\"systemd.unit=emergency.target\"]\\n' > /usr/lib/bootc/kargs.d/99-tgos-lab-edge.toml",

@@ -51,12 +51,14 @@ NEEDED = {"the program that shows the sign-in page": GREETER, "the program of th
           "the sign-in screen's KWin": f"{USER}/plasma-login-kwin_wayland.service", "the sign-in screen's target": f"{USER}/plasma-login-wayland.target", "the desktop's target": f"{USER}/plasma-core.target",
           "the list of keyboard layouts": "usr/share/X11/xkb/rules/evdev.lst", "the accounts service": "usr/libexec/accounts-daemon", "jq": "usr/bin/jq", "busctl": "usr/bin/busctl", "pkill": "usr/bin/pkill"}
 # what build/filemenu and build/menus know KDE's entries by, and where each name comes from: with another name an entry would stand in the wrong place, and nobody would be told
-MENUS = {"usr/bin/dolphin": "open_in_new_tab open_in_new_tabs open_in_new_window open_in_split_view new_menu show_target copy_location duplicate add_to_places open_terminal_here view_mode sort "
-                            "properties group_by DolphinMainWindow changeUrl list-add document-open-folder tab-new window-new",
+MENUS = {"usr/bin/plasmashell": "evaluateScript currentConfigGroup configKeys readConfig writeConfig", "usr/bin/dolphin": "open_in_new_tab open_in_new_tabs open_in_new_window open_in_split_view new_menu show_target copy_location duplicate add_to_places open_terminal_here view_mode sort "
+                            "properties group_by DolphinMainWindow DolphinContextMenu changeUrl list-add document-open-folder tab-new window-new",
          "usr/lib64/libdolphinprivate.so.6": "DolphinRemoveAction", "usr/lib64/libKF6KIOWidgets.so.6": "openwith openWith_submenu openwith_browse", "usr/lib64/libKF6KIOFileWidgets.so.6": "KNewFileMenu",
          "usr/lib64/libKF6ConfigWidgets.so.6": "edit_cut edit_copy edit_paste edit_undo renamefile movetotrash deletefile view_redisplay edit-paste",
          f"{MODULES}/org/kde/private/desktopcontainment/folder/libfolderplugin.so": "newMenu showTarget cut copy paste pasteto rename trash del remove properties undo restoreFromTrash emptyTrash FolderModel "
                                                                                     "RemoveAction runSelected document-properties view-sort"}
+KRUNNER = "usr/share/dbus-1/services/org.kde.krunner.service"
+OPENERS = "usr/bin/kioclient", "usr/bin/kde-open"               # every shortcut that is made there starts one of them (build/filemenu/shortcut.cpp)
 KWIN, KWINS = "usr/share/kwin", "usr/lib64/libkwin.so.6"        # our files for windows, and the library that reads them
 MOTIONS = "scale", "squash", "maximize", "fullscreen", "fadingpopups"
 GTK3 = "usr/share/themes/Breeze/gtk-3.0/gtk.css"
@@ -474,7 +476,18 @@ def right_click(root: Path) -> list[str]:
     gone = []
     for file, names in MENUS.items():
         code = (root / file).read_bytes() if (root / file).is_file() else b""
-        gone += [f'"{name}" in {file}, for the menu of a right click' for name in names.split() if f"{name}\0".encode() not in code and f"{name}\0".encode("utf-16le") not in code]
+        # a short word is also the end of a longer one: "del" of "model"
+        gone += [f'"{name}" in {file}, for the menu of a right click' for name in names.split()
+                 if not any((b"\0\0" if name in ("del", "remove", "trash") else b"") + f"{name}\0".encode(code_page) in code for code_page in ("utf-8", "utf-16le"))]
+    desktop = root / PACKAGES / "org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml"
+    if not desktop.is_file() or "org.tgos.menus" not in desktop.read_text():
+        gone.append(f"our entries in {desktop.relative_to(root)}, for the menu of the desktop")
+    if not (root / KRUNNER).is_file():
+        gone.append(f'{KRUNNER}, for "Run" in the menu of the start button')
+    gone += [f"{file}, which shortcuts start" for file in OPENERS if not (root / file).exists()]
+    buttons = root / TASKBAR[0] / "contents/config/main.xml"
+    if not buttons.is_file() or not re.search(r'(?s)<entry name="launchers"[^>]*>.*?<default>[^<]+</default>', buttons.read_text()):
+        gone.append(f'KDE\'s own list of programs in {buttons.relative_to(root)}, for "Pin to Taskbar"')
     button = (root / PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml").read_text()
     programs = [name for part in re.findall(r"(?s)\bgroup\(\[(.*?)\]\)", button) for name in re.findall(r'"([\w.-]+)"', part)] + re.findall(r'more\.start\("([\w.-]+)"\)', button)
     return gone + [f"the program {name}, for the menu of the start button" for name in programs if not (root / f"usr/share/applications/{name}.desktop").is_file()]

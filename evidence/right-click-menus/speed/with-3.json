@@ -1,0 +1,100 @@
+{
+ "format": "tgos-uiperf/1",
+ "limits": "processor",
+ "refresh_ms": 16.67,
+ "ok": true,
+ "steps": [
+  {
+   "step": "right click: the start button",
+   "runs": 8,
+   "first_ms": [
+    23.6,
+    28.1
+   ],
+   "gap_ms": [
+    16.7,
+    16.7
+   ],
+   "done_ms": [
+    261.2,
+    269.5
+   ],
+   "frames": 104,
+   "late": 0,
+   "limit": {
+    "first_ms": 100,
+    "gap_ms": 100
+   },
+   "ok": true
+  },
+  {
+   "step": "right click: the bar",
+   "runs": 8,
+   "first_ms": [
+    16.7,
+    21.3
+   ],
+   "gap_ms": [
+    16.7,
+    16.7
+   ],
+   "done_ms": [
+    241.6,
+    246.3
+   ],
+   "frames": 104,
+   "late": 0,
+   "limit": {
+    "first_ms": 100,
+    "gap_ms": 100
+   },
+   "ok": true
+  },
+  {
+   "step": "right click: a file in Files",
+   "runs": 8,
+   "first_ms": [
+    20.7,
+    26.9
+   ],
+   "gap_ms": [
+    16.7,
+    16.7
+   ],
+   "done_ms": [
+    248.6,
+    260.2
+   ],
+   "frames": 104,
+   "late": 0,
+   "limit": {
+    "first_ms": 100,
+    "gap_ms": 100
+   },
+   "ok": true
+  },
+  {
+   "step": "right click: the desktop",
+   "runs": 8,
+   "first_ms": [
+    21.6,
+    26.3
+   ],
+   "gap_ms": [
+    16.7,
+    16.7
+   ],
+   "done_ms": [
+    255.0,
+    259.6
+   ],
+   "frames": 104,
+   "late": 0,
+   "limit": {
+    "first_ms": 100,
+    "gap_ms": 100
+   },
+   "ok": true
+  }
+ ]
+}
