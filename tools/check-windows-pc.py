@@ -104,8 +104,7 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     else:
         add(FIX, "Firmware mode", "This PC starts in legacy BIOS (CSM) mode. TGOS needs UEFI: switch CSM off in firmware setup. Windows may not start anymore then, "
                                   "because it has to be converted first (mbr2gpt).")
-    if "disks" in facts:                            # before the checks that end early: a PC without a TPM needs this line too
-        out += assess_disks(facts["disks"])
+    out += assess_disks(facts.get("disks"))         # before the checks that end early: a PC without a TPM needs this line too
     out.extend(assess_board(facts.get("board_info")))
     if facts.get("tpm_version") != 2:
         add(FIX, "TPM 2.0", "No TPM 2.0. Enable it in firmware setup: Intel PTT, AMD fTPM or Security Device.")
@@ -142,7 +141,9 @@ def assess(facts: dict) -> list[tuple[str, str, str]]:
     else:
         add(FIX, "Secure Boot", "off. Enable it in firmware setup with the factory (Microsoft) keys.")
     if any(not var.get(k) for k in ("PK", "KEK", "db")):
-        add(FIX, "Secure Boot keys", "PK, KEK or db is empty: restore the factory keys in firmware setup.")
+        add(FIX, "Secure Boot keys", "PK, KEK or db is empty: restore the factory keys in firmware setup. Those of an older BIOS may lack Windows' newer certificate "
+                                     "(Windows UEFI CA 2023), and Windows may then not start while Secure Boot is on: turn it off to start Windows, and see "
+                                     f"{GUIDE}.")
     elif not any(ca in var["db"] for ca in THIRD_PARTY_CAS):
         add(FIX, "Secure Boot keys", "The firmware does not accept programs signed with Microsoft's key for other systems. Look for 'Allow Microsoft 3rd Party UEFI CA' (or similar) in "
                                      "firmware setup; without it no Linux starts with Secure Boot on.")
@@ -297,6 +298,10 @@ def windows_update_status(update) -> str:
     return "".join(ch for ch in update["status"] if ch.isprintable())[:40]
 
 
+OTHER_DRIVES = ("Before Windows is erased: if Windows has encrypted another drive of this PC, such as D:, write down that drive's 48-digit recovery key, or switch its "
+                "encryption off and wait until Windows has finished. Without Windows, the drive asks for the key.")
+
+
 def closing(facts: dict) -> list[str]:
     """Sentences after the summary when a TPM, board or Secure Boot certificate note asks for an update (call it after assess()). Never changes the
     exit status."""
@@ -304,6 +309,10 @@ def closing(facts: dict) -> list[str]:
         block = facts.get(key)
         return [n for n in (block.get("notes") or [] if isinstance(block, dict) else []) if isinstance(n, dict)]
     out = []
+    disks = facts.get("disks")
+    if "disks" in facts and not (isinstance(disks, dict) and disks.get("system") and disks.get("windows")):
+        out.append("Which disk Windows starts from could not be told (the ?? line above): before you give TGOS a whole disk, unplug it once and see "
+                   "that Windows still starts.")
     if other := other_boot_disks(facts.get("disks")):
         out.append(f"Windows starts from {names(other)}, which is not the disk it is on. Do not give TGOS any of these as a whole disk: {names(needed_disks(facts['disks']))}.")
     if warning := look_alike(facts.get("disks")):
@@ -485,7 +494,7 @@ def collect() -> dict:
         _fields_ = [("version", wintypes.UINT), ("flags", wintypes.UINT)]
     ctx = ctypes.c_void_p()
     if tbs.Tbsi_Context_Create(ctypes.byref(Params(2, 0b100)), ctypes.byref(ctx)):           # TBS_CONTEXT_VERSION_TWO, includeTpm20
-        raise OSError("Windows' TPM service does not answer")
+        return facts | {"tpm_error": "Windows' TPM service does not answer"}                 # main() still names the disks
     try:
         facts["pcrs"] = read_pcrs(lambda cmd: submit(tbs, ctx, cmd))
         try:
@@ -500,6 +509,8 @@ def collect() -> dict:
             buf = (ctypes.c_ubyte * size.value)()
             if not tbs.Tbsi_Get_TCG_Log_Ex(0, buf, ctypes.byref(size)):
                 facts["log"] = bytes(buf[:size.value])
+    except (OSError, struct.error) as exc:                  # struct.error: the TPM's answer was cut off
+        facts["tpm_error"] = str(exc) if isinstance(exc, OSError) else "the TPM's answer could not be read"
     finally:
         tbs.Tbsip_Context_Close(ctx)
     return facts
@@ -703,6 +714,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         facts = collect()
+        if "tpm_error" in facts:              # the disks were read before the TPM failed, and Windows may need two of them
+            for kind, what, text in assess_disks(facts.get("disks")):
+                print(f"[{kind:^4}] {what}: {text}")
+            print(OTHER_DRIVES)
+            print(f"This PC could not be read: {facts['tpm_error']}", file=sys.stderr)
+            return 2
         result = assess(facts)
     except OSError as exc:
         print(f"This PC could not be read: {exc}", file=sys.stderr)
@@ -722,6 +739,7 @@ def main(argv: list[str] | None = None) -> int:
         print("No setting has to be changed for TGOS. docs/install-and-recovery.md, section 1, names the boards and graphics cards to avoid; the first start of TGOS shows the rest.")
     for sentence in closing(facts):
         print(sentence)
+    print(OTHER_DRIVES)
     counts = None if a.no_games else print_games()
     if a.json:
         out = [{"result": k, "item": w, "text": t} for k, w, t in result]

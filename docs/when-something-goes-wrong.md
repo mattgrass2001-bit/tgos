@@ -173,6 +173,9 @@ This is not a crash. The PC is asking whether to trust the key that TGOS's syste
 
 **"bad shim signature" later** (for example after a firmware reset):
 
+If the security chip opens your encrypted disk, by itself or with a PIN, the start may ask for the passphrase afterward. If you no
+longer know it and the previous version still starts, [make a new one there first](#the-start-asks-for-a-pin-and-i-forgot-it-or-it-wants-the-disks-passphrase-again).
+
 1. Read the steps on the screen and take a photo. Press **Esc** once. On the blue screen, press any key within 10 seconds.
 2. Choose **Enroll key from disk**, then the disk that has `TGOS-KERNEL-KEY.cer`, then that file.
 3. **Check the key before you add it.** Choose **View key 0** and compare its fingerprint with the two rows in
@@ -354,7 +357,8 @@ This is about a PC with an encrypted disk on which you ran `ujust setup-luks-tpm
 Your passphrase is the one that you chose when you installed the PC. It always opens the disk.
 
 **It takes your PIN and then asks for the passphrase.** The PC's security chip (TPM) no longer knows this PC, so it keeps the disk's key to itself. That happens
-after a Windows update that changes Secure Boot's lists, after a change of Secure Boot in the firmware settings, or with another mainboard. Type the passphrase. To use the PIN
+after a Windows update that changes Secure Boot's lists, a BIOS update, a cleared security chip, a change of Secure Boot or of its
+keys (a removed key too), or with another mainboard. Type the passphrase. To use the PIN
 again, run `ujust setup-luks-tpm-unlock` once more. If it happens and you have changed nothing and installed no update, ask somebody before you go on: somebody else may have.
 
 **It asks for the passphrase and not for the PIN.** After many wrong PINs the chip makes everybody wait, Windows on the same PC too. Type the passphrase. The PIN works again
@@ -370,26 +374,26 @@ after some hours; until then a new one cannot be set.
 3. Press Ctrl and X together. The start asks for the passphrase. If it still asks for the PIN, a letter is wrong: try again.
 4. Run `ujust setup-luks-tpm-unlock` and choose a new PIN. Then restart: until then TGOS says NOT MET (check K-6), because of the word that you typed.
 
-**You have the PIN, but you no longer know the passphrase.** Make a new passphrase now, while the PIN still works, and before
-you change anything in the BIOS settings. After a Windows update that changes Secure Boot's lists, a firmware (BIOS) update, a
+**The disk still opens, with your PIN or by itself, but you no longer know the passphrase.** Make a new passphrase now, while
+it still opens, and before you change anything in the BIOS settings. After a Windows update that changes Secure Boot's lists, a firmware (BIOS) update, a
 cleared security chip, a change of Secure Boot or of its keys, or with another mainboard, only a passphrase may open the disk.
 
 **At the start, TGOS knows only one keyboard layout: the one that you chose at the installation.** `cat /proc/cmdline` shows it
 after `vconsole.keymap=`; `us`, or nothing, means the American one. If you use another layout now, switch to that one before
 step 1, and use only letters and digits. **[UNTESTED]**
 
-1. Start TGOS with your PIN, open a terminal and type `sudo systemd-cryptenroll --unlock-tpm2-device=auto --password`.
-2. It asks for your password, then for the PIN, then twice for a new passphrase. Write the passphrase down and keep it somewhere
+1. Start TGOS, with your PIN if it asks for one, open a terminal and type `sudo systemd-cryptenroll --unlock-tpm2-device=auto --password`.
+2. It asks for your password, then for the PIN if you have one, then twice for a new passphrase. Write the passphrase down and keep it somewhere
    else than on this PC. If it asks for the PIN a second time, press Ctrl and C and check the keyboard layout: each wrong PIN
    counts against the security chip, which makes everybody wait after many of them.
 3. Check the new passphrase: type `lsblk -f`, find the line with `crypto_LUKS`, and type
    `sudo cryptsetup -v open --test-passphrase --disable-external-tokens /dev/NAME`, with the name from that line in place of NAME.
-   `Command successful.` means that the passphrase is right. The test changes nothing.
+   `Command successful.`, or the same in your language, means that the passphrase is right. The test changes nothing.
 
 Your old passphrase still works too. A second encrypted disk needs the command of step 1 with its name at the end, for example
 `/dev/sdb1`, and the test of step 3.
 
-**You have neither the PIN nor the passphrase.** Then nobody can open the disk.
+**Nothing opens the disk:** no PIN, no passphrase, and it does not open by itself. Then nobody can open it.
 
 ## "My password is not accepted"
 
@@ -425,8 +429,9 @@ choose Windows in the one-time boot menu (often F8, F11 or F12).
 ## "Windows no longer starts" after installing TGOS or erasing a disk
 
 First choose **Windows Boot Manager** in the one-time boot menu (often F8, F11 or F12). If Windows starts, only the boot order
-changed. If it does not: Windows starts from a small partition that can be on another disk than drive C:. If that disk was erased,
-Windows and your files are still there, and its start files can be written again: [the
+changed. If the PC refuses it with a message about Secure Boot, for example after the factory keys were restored, see [If another
+system stays on the PC](install-and-recovery.md#1-what-the-pc-needs). If it does not start for another reason: Windows starts
+from a small partition that can be on another disk than drive C:. If that disk was erased, Windows and your files are still there, and its start files can be written again: [the
 steps](install-and-recovery.md#76-windows-no-longer-starts-after-a-disk-was-erased).
 
 ## "A Windows drive is read-only in TGOS"
@@ -436,6 +441,17 @@ Fast Startup off (Control Panel, Power Options, "Choose what the power buttons d
 unavailable") and shut Windows down. Then start TGOS again. A disk, stick or card that was pulled out of a running Windows without
 "Eject" is read-only too: plug it into Windows once more and eject it there. Do not force a drive to mount for writing: that can
 damage files that Windows was still using.
+
+**Did you erase that Windows and keep this drive?** Then nothing can shut it down fully anymore. Copy your important files off
+first. Unlock an encrypted drive before you go on (next section). Find the drive with `lsblk -o PATH,SIZE,FSTYPE,LABEL`: take
+the line with `ntfs`, never the one with `BitLocker`. Type `sudo umount PATH` ("not mounted" is fine) and `sudo ntfsfix PATH`
+once, with that line's path, such as `/dev/sdb1`, in place of PATH, and restart. Never do this to a drive that a Windows still
+uses. **[UNTESTED]**
+
+## A drive from Windows asks for a password
+
+If you set no password for that drive, Windows encrypted it. Type the drive's 48-digit BitLocker recovery key, with the dashes
+([where the key is](install-and-recovery.md#11-windows-recovery-key)). **[UNTESTED]**
 
 ## "Windows starts instead of TGOS"
 
