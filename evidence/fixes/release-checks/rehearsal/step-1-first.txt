@@ -1,0 +1,52 @@
+2026-12-24T22:20:32.8154080Z === [22:20:32] the unit tests of step 1
+2026-12-24T22:20:32.8898418Z 
+2026-12-24T22:20:32.8906080Z =================== [22:20:32Z] local registry
+2026-12-24T22:20:33.1107134Z e6ec8ce1eb0026ec86d11cf5565ac130b291002f2c00dd91b82e8054d6f261b2
+2026-12-24T22:20:33.1593284Z {}registry up at http://registry.tgos.lab:5000
+2026-12-24T22:20:33.3039955Z key tgos-lab-updates: public b6c66a42e7fb1b84…
+2026-12-24T22:20:33.4490888Z key foreign: public 68f6c704ecc66414…
+2026-12-24T22:20:33.4635079Z [lab 22:20:33] TGOS 0.9.0: release build
+2026-12-24T22:20:33.4640179Z [lab 22:20:33] unit tests
+2026-12-24T22:50:09.0927820Z error: unit tests failed (/work/tgos/evidence/M4/0.9.0/unit-tests.txt)
+2026-12-24T22:50:09.0936095Z ERROR tests/test_kernel_layer.py::test_every_other_write_is_refused[writes15-the finished instruction is not right __SCK__call]
+2026-12-24T22:50:09.0936858Z ERROR tests/test_kernel_layer.py::test_every_other_write_is_refused[writes16-no right instruction ends like this __SCK__call]
+2026-12-24T22:50:09.0937545Z ERROR tests/test_kernel_layer.py::test_every_other_write_is_refused[writes17-the finished instruction is not right __SCT__end]
+2026-12-24T22:50:09.0938239Z ERROR tests/test_kernel_layer.py::test_every_other_write_is_refused[writes18-no right instruction ends like this __SCT__end]
+2026-12-24T22:50:09.0938878Z ERROR tests/test_kernel_layer.py::test_every_other_write_is_refused[writes19-no switch and no static call is here -]
+2026-12-24T22:50:09.0939494Z ERROR tests/test_kernel_layer.py::test_every_other_write_is_refused[writes20-no switch and no static call is here -]
+2026-12-24T22:50:09.0940084Z ERROR tests/test_kernel_layer.py::test_every_other_write_is_refused[writes21-no switch and no static call is here -]
+2026-12-24T22:50:09.0940877Z ERROR tests/test_kernel_layer.py::test_every_other_write_is_refused[writes22-no switch and no static call is here -]
+2026-12-24T22:50:09.0941737Z ERROR tests/test_kernel_layer.py::test_rules_that_are_not_whole_are_no_rules[]
+2026-12-24T22:50:09.0942223Z ERROR tests/test_kernel_layer.py::test_rules_that_are_not_whole_are_no_rules[J 100 2 6690 eb05 a\n]
+2026-12-24T22:50:09.0942746Z ERROR tests/test_kernel_layer.py::test_rules_that_are_not_whole_are_no_rules[F 0\n]
+2026-12-24T22:50:09.0943485Z ERROR tests/test_kernel_layer.py::test_rules_that_are_not_whole_are_no_rules[J 100 2 6690 eb05 short+0x8\nJ 110 5 0f1f440000 e9eb000000 long\nN 120 2 sealed\nC 130 __SCK__call\nT 140 __SCT__end\nF 0\nF 200\nF 300\nF 200\n]
+2026-12-24T22:50:09.0944532Z ERROR tests/test_kernel_layer.py::test_rules_that_are_not_whole_are_no_rules[J 100 2 6690 eb05 short+0x8\nJ 110 5 0f1f440000 e9eb000000 long\nN 120 2 sealed\nC 130 __SCK__call\nT 140 __SCT__end\nF 0\nF 200\nF 300\nJ 150 3 669090 eb0500 a\n]
+2026-12-24T22:50:09.0945640Z ERROR tests/test_kernel_layer.py::test_rules_that_are_not_whole_are_no_rules[J 100 2 6690 eb05 short+0x8\nJ 110 5 0f1f440000 e9eb000000 long\nN 120 2 sealed\nC 130 __SCK__call\nT 140 __SCT__end\nF 0\nF 200\nF 300\nJ 150 2 66 eb05 a\n]
+2026-12-24T22:50:09.0946737Z ERROR tests/test_kernel_layer.py::test_rules_that_are_not_whole_are_no_rules[J 100 2 6690 eb05 short+0x8\nJ 110 5 0f1f440000 e9eb000000 long\nN 120 2 sealed\nC 130 __SCK__call\nT 140 __SCT__end\nF 0\nF 200\nF 300\nJ 150 2 6690 eb0512 a\n]
+2026-12-24T22:50:09.0947804Z ERROR tests/test_kernel_layer.py::test_rules_that_are_not_whole_are_no_rules[J 100 2 6690 eb05 short+0x8\nJ 110 5 0f1f440000 e9eb000000 long\nN 120 2 sealed\nC 130 __SCK__call\nT 140 __SCT__end\nF 0\nF 200\nF 300\nJ 144 2 6690 eb05 a\n]
+2026-12-24T22:50:09.0948982Z ERROR tests/test_kernel_layer.py::test_rules_that_are_not_whole_are_no_rules[J 100 2 6690 eb05 short+0x8\nJ 110 5 0f1f440000 e9eb000000 long\nN 120 2 sealed\nC 130 __SCK__call\nT 140 __SCT__end\nF 0\nF 200\nF 300\nJ 90 2 6690 eb05 a\n]
+2026-12-24T22:50:09.0950017Z ERROR tests/test_kernel_layer.py::test_rules_that_are_not_whole_are_no_rules[J 100 2 6690 eb05 short+0x8\nJ 110 5 0f1f440000 e9eb000000 long\nN 120 2 sealed\nC 130 __SCK__call\nT 140 __SCT__end\nF 0\nF 200\nF 300\nX 150 a\n]
+2026-12-24T22:50:09.0951089Z ERROR tests/test_kernel_layer.py::test_rules_that_are_not_whole_are_no_rules[J 100 2 6690 eb05 short+0x8\nJ 110 5 0f1f440000 e9eb000000 long\nN 120 2 sealed\nC 130 __SCK__call\nT 140 __SCT__end\nF 0\nF 200\nF 300\n\n]
+2026-12-24T22:50:09.0952092Z ERROR tests/test_kernel_layer.py::test_rules_that_are_not_whole_are_no_rules[J 100 2 6690 eb05 short+0x8\nJ 110 5 0f1f440000 e9eb000000 long\nN 120 2 sealed\nC 130 __SCK__call\nT 140 __SCT__end\nF 0\nF 200\nF 300\nN 150 9 a\n]
+2026-12-24T22:50:09.0952832Z ERROR tests/test_kernel_layer.py::test_the_guard_answers_each_wish_for_a_page
+2026-12-24T22:50:09.0953247Z SKIPPED [1] tests/test_everyday_tweaks.py:452: root can search any folder
+2026-12-24T22:50:09.0953757Z SKIPPED [1] tests/test_hands_on.py:107: no German messages on this machine (glibc-langpack-de)
+2026-12-24T22:50:09.0954217Z SKIPPED [1] tests/test_image_runtime.py:282: binfmt_misc not mounted on this host
+2026-12-24T22:50:09.0954718Z SKIPPED [1] tests/test_round4c.py:448: 7.3.5-ogc3.1.fc45.x86_64 is not in the lab, or this user cannot read it
+2026-12-24T22:50:09.0955287Z SKIPPED [1] tests/test_round4c.py:448: 7.3.6-ogc4.1.fc45.x86_64 is not in the lab, or this user cannot read it
+2026-12-24T22:50:09.0955826Z SKIPPED [1] tests/test_round4c.py:448: 7.3.9-ogc1.1.fc45.x86_64 is not in the lab, or this user cannot read it
+2026-12-24T22:50:09.0956338Z SKIPPED [1] tests/test_vectors_core.py:129: no GRUB command line in UKI boots
+2026-12-24T22:50:09.0956826Z SKIPPED [1] bench/tests/test_wlframes_tearing.py:433: the protocol files are not on this machine
+2026-12-24T22:50:09.0957343Z 2 failed, 18976 passed, 8 skipped, 18 warnings, 47 errors in 1773.44s (0:29:33)
+2026-12-24T22:50:09.1041868Z SKIPPED [1] tests/test_everyday_tweaks.py:452: root can search any folder
+2026-12-24T22:50:09.1042788Z SKIPPED [1] tests/test_hands_on.py:107: no German messages on this machine (glibc-langpack-de)
+2026-12-24T22:50:09.1043330Z SKIPPED [1] tests/test_image_runtime.py:282: binfmt_misc not mounted on this host
+2026-12-24T22:50:09.1043843Z SKIPPED [1] tests/test_round4c.py:448: 7.3.5-ogc3.1.fc45.x86_64 is not in the lab, or this user cannot read it
+2026-12-24T22:50:09.1044407Z SKIPPED [1] tests/test_round4c.py:448: 7.3.6-ogc4.1.fc45.x86_64 is not in the lab, or this user cannot read it
+2026-12-24T22:50:09.1044962Z SKIPPED [1] tests/test_round4c.py:448: 7.3.9-ogc1.1.fc45.x86_64 is not in the lab, or this user cannot read it
+2026-12-24T22:50:09.1045424Z SKIPPED [1] tests/test_vectors_core.py:129: no GRUB command line in UKI boots
+2026-12-24T22:50:09.1045878Z SKIPPED [1] bench/tests/test_wlframes_tearing.py:433: the protocol files are not on this machine
+2026-12-24T22:50:09.1046359Z 2 failed, 18976 passed, 8 skipped, 18 warnings, 47 errors in 1773.44s (0:29:33)
+2026-12-24T22:50:09.1046618Z 
+2026-12-24T22:50:09.1047053Z === [22:50:09] the publishing scripts with the real skopeo
+2026-12-24T22:50:09.1959875Z error: the tools image ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c is not in the lab's storage (lab/image-build.sh loads it)

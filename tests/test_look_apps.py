@@ -485,7 +485,7 @@ file.write_text("\\n".join(lines) + "\\n")
             put(config, "kwinrc", kwinrc)
         if locale is not None:
             put(config, "plasma-localerc", locale)
-        done = subprocess.run(["sh", "-c", f'. "{script}"; echo "${{XMODIFIERS:-}}"; set | grep -c tgos_typing'], capture_output=True, text=True,
+        done = subprocess.run(["sh", "-c", f'. "{script}"; echo "${{XMODIFIERS:-}}"; command -v tgos_typing | wc -l'], capture_output=True, text=True,
                               env={"HOME": str(tmp_path), "PATH": f"{tmp_path}/bin:/usr/bin:/bin", "LANG": language})
         words, left = done.stdout.splitlines()
         assert done.stderr == "" and left == "0"
