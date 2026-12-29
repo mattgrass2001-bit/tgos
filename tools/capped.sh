@@ -8,13 +8,15 @@
 # All commands that run this way may use what the project's 8192 MiB leave beside the lab together, and 1024 MiB while a game runs: one that does not fit any more does not
 # start. Their common group (tgoswork.slice) has that limit too. Without limits that the kernel confirms, no command starts. A command that runs already when a game starts
 # keeps its limit: whoever started it stops it.
+# A command that crashes leaves no crash record: some tests crash a program on purpose, and TGOS would tell the person at the PC about it. (1 byte, not 0: with 0 the kernel still tells systemd-coredump.)
+# To look into a crash, use gdb.
 # A program that reads the journal gives its filter to journalctl (-u, -t, --since, -n) and reads line by line: a week of a PC's journal is many GB as JSON.
 set -euo pipefail
 die() { echo "capped.sh: $*" >&2; exit 125; }
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/pc-use.sh"
 capped_mib=1024
 if [[ "${1:-}" =~ ^[0-9]+$ ]]; then capped_mib=$1; shift; fi
-(( $# )) || { sed -n '2,12p' "$0" >&2; exit 2; }
+(( $# )) || { sed -n '2,13p' "$0" >&2; exit 2; }
 (( capped_mib >= 200 && capped_mib <= 4096 )) || die "$capped_mib MiB: from 200 to 4096 only"
 case "${1##*/}" in sudo | run0 | su | pkexec | podman | docker | flatpak | systemd-run | toolbox | distrobox) die "$1 starts its program outside this limit (for root: sudo tools/capped.sh ...)" ;; esac
 
@@ -33,4 +35,4 @@ exec systemd-run "$capped_to" --scope --collect --quiet --expand-environment=no 
   bash -c 'capped_own=$1$(sed -n "s/^0:://p" /proc/self/cgroup)
     capped_is="$(cat "$capped_own/memory.max" "$capped_own/memory.swap.max" "$capped_own/../memory.max" "$capped_own/../memory.swap.max" 2>/dev/null | tr "\n" " ")"
     [[ "$capped_own" == */tgoswork.slice/*.scope && "$capped_is" == "$2 0 $3 0 " ]] || { echo "capped.sh: the kernel shows the limits \"$capped_is\", not $2 of $3: the command does not start" >&2; exit 125; }
-    shift 3; echo 1000 >/proc/self/oom_score_adj; exec nice -n 10 "$@"' capped "$PC_CGROUP" $(( capped_mib * 1048576 )) $(( capped_all * 1048576 )) "$@"
+    shift 3; echo 1000 >/proc/self/oom_score_adj; exec nice -n 10 prlimit --core=1:1 -- "$@"' capped "$PC_CGROUP" $(( capped_mib * 1048576 )) $(( capped_all * 1048576 )) "$@"
