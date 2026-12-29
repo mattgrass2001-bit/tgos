@@ -3,27 +3,30 @@
 $ useradd -m -u 1000 -G wheel owner; id owner
   uid=1000(owner) gid=1000(owner) groups=1000(owner),10(wheel)
 
-== 0.9.1: six more. The one that was first, try, is deleted again, so the numbers for containers have a gap ==
-$ useradd -m try; useradd -m -c 'The Kid, 2nd' -G wheel kid; userdel -r try; useradd -m anna; useradd -m -N -g 100 locked; useradd -m -e 2020-01-01 guest; useradd -m must; useradd -m pad
-$ for u in kid anna locked guest must pad; do id $u; done; grep -vE '^(owner|root)' /etc/subuid; grep -E '^(kid|anna|locked|guest|must|pad):' /etc/shadow | sed -E 's/:(\$[^:]{8})[^:]*/:\1.../'
+== 0.9.1: seven more. The one that was first, try, is deleted again, so the numbers for containers have a gap. This version has zsh, a package that was added ==
+$ useradd -m try; useradd -m -c 'The Kid, 2nd' -G wheel kid; userdel -r try; useradd -m anna; useradd -m -N -g 100 locked; useradd -m -e 2020-01-01 guest; useradd -m must; useradd -m pad; useradd -m -s /usr/bin/zsh mum
+$ for u in kid anna locked guest must pad mum; do id $u; done; grep -vE '^(owner|root)' /etc/subuid; grep -E '^(kid|anna|locked|guest|must|pad|mum):' /etc/shadow | sed -E 's/:(\$[^:]{8})[^:]*/:\1.../'
   uid=1002(kid) gid=1002(kid) groups=1002(kid),10(wheel)
   uid=1003(anna) gid=1003(anna) groups=1003(anna)
   uid=1004(locked) gid=100(users) groups=100(users)
   uid=1005(guest) gid=1005(guest) groups=1005(guest)
   uid=1006(must) gid=1006(must) groups=1006(must)
-  uid=1007(pad) gid=1007(pad) groups=1007(pad),104(input)
+  uid=1007(pad) gid=1007(pad) groups=1007(pad),100(users),104(input)
+  uid=1008(mum) gid=1008(mum) groups=1008(mum)
   anna:589824:65536
   kid:655360:65536
   locked:720896:65536
   guest:786432:65536
   must:851968:65536
   pad:917504:65536
-  kid:$y$j9T$Md...:20811::99999:7:::
-  anna:$y$j9T$tm...:20811::99999:7:::
-  locked:!:20811::99999:7:::
-  guest:$y$j9T$Ix...:20811::99999:7::18262:
-  must:$y$j9T$sg...:0::99999:7:::
-  pad:$y$j9T$62...:20811::99999:7:::
+  mum:983040:65536
+  kid:$y$j9T$Ij...:20816::99999:7:::
+  anna:$y$j9T$i3...:20816::99999:7:::
+  locked:!:20816::99999:7:::
+  guest:$y$j9T$zh...:20816::99999:7::18262:
+  must:$y$j9T$7g...:0::99999:7:::
+  pad:$y$j9T$xe...:20816::99999:7:::
+  mum:$y$j9T$if...:20816::99999:7:::
 
 == back in 0.9.0 as up to now: one of the next new accounts gets kid's number, and kid's private files ==
 $ id kid; useradd -M first; useradd -M somebody; id somebody; /read somebody
@@ -39,39 +42,47 @@ $ python3 -I /run.py
   the account guest was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
   the account must was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
   the account pad was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
+  the account mum was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
   not here: ()
-$ for u in kid anna locked guest must pad; do id $u; done; grep -vE '^(owner|root)' /etc/subuid; grep -E '^(kid|anna|locked|guest|must|pad):' /etc/shadow | sed -E 's/:(\$[^:]{8})[^:]*/:\1.../'
+$ for u in kid anna locked guest must pad mum; do id $u; done; grep -vE '^(owner|root)' /etc/subuid; grep -E '^(kid|anna|locked|guest|must|pad|mum):' /etc/shadow | sed -E 's/:(\$[^:]{8})[^:]*/:\1.../'
   uid=1002(kid) gid=1002(kid) groups=1002(kid),10(wheel)
   uid=1003(anna) gid=1003(anna) groups=1003(anna)
   uid=1004(locked) gid=100(users) groups=100(users)
   uid=1005(guest) gid=1005(guest) groups=1005(guest)
   uid=1006(must) gid=1006(must) groups=1006(must)
-  uid=1007(pad) gid=1007(pad) groups=1007(pad),104(input)
+  uid=1007(pad) gid=1007(pad) groups=1007(pad),100(users),104(input)
+  uid=1008(mum) gid=1008(mum) groups=1008(mum)
   anna:589824:65536
   kid:655360:65536
   locked:720896:65536
   guest:786432:65536
   must:851968:65536
   pad:917504:65536
-  kid:$y$j9T$Md...:20811::99999:7:::
-  anna:$y$j9T$tm...:20811::99999:7:::
-  locked:!:20811::99999:7:::
-  guest:$y$j9T$Ix...:20811::99999:7::18262:
-  must:$y$j9T$sg...:0::99999:7:::
-  pad:$y$j9T$62...:20811::99999:7:::
+  mum:983040:65536
+  kid:$y$j9T$Ij...:20816::99999:7:::
+  anna:$y$j9T$i3...:20816::99999:7:::
+  locked:!:20816::99999:7:::
+  guest:$y$j9T$zh...:20816::99999:7::18262:
+  must:$y$j9T$7g...:0::99999:7:::
+  pad:$y$j9T$xe...:20816::99999:7:::
+  mum:$y$j9T$if...:20816::99999:7:::
 $ python3 -I /same.py; ls -l /etc/passwd /etc/shadow /etc/group /etc/gshadow | cut -d' ' -f1,3,4,9-; useradd -M somebody; id somebody; /read somebody
   the lines in /etc/shadow are the same as there: True
-  -rw-r--r-- root root 23:05 /etc/group
-  ---------- root root 23:05 /etc/gshadow
-  -rw-r--r-- root root 23:05 /etc/passwd
+  -rw-r--r-- root root 00:49 /etc/group
+  ---------- root root /etc/gshadow
+  -rw-r--r-- root root 00:49 /etc/passwd
   ---------- root root /etc/shadow
-  uid=1008(somebody) gid=1008(somebody) groups=1008(somebody)
+  uid=1009(somebody) gid=1009(somebody) groups=1009(somebody)
   as somebody: cat: /var/home/kid/diary: Permission denied
+$ getent passwd mum | cut -d: -f7; setpriv --reuid=mum --regid=mum --clear-groups $(getent passwd mum | cut -d: -f7) -c 'echo the shell starts'
+  /bin/bash
+  the shell starts
 
 == the power goes right behind the first useradd; the next start goes on ==
 $ python3 -I /run.py cut; grep ^kid: /etc/shadow; id kid
   (the power goes)
-  kid:!:20811::99999:7:::
+  kid:!:20816::99999:7:::
   uid=1002(kid) gid=1002(kid) groups=1002(kid)
 $ python3 -I /run.py; python3 -I /same.py; id kid; ls /var/lib/tgos
   the account kid was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
@@ -80,10 +91,77 @@ $ python3 -I /run.py; python3 -I /same.py; id kid; ls /var/lib/tgos
   the account guest was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
   the account must was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
   the account pad was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
+  the account mum was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
   not here: ()
   the lines in /etc/shadow are the same as there: True
   uid=1002(kid) gid=1002(kid) groups=1002(kid),10(wheel)
   last-start.json
+
+== the power goes in the middle of kid's useradd; the next start goes on ==
+$ python3 -I /run.py inside kid | grep -v ' was made in version'; grep ^kid: /etc/passwd; grep -c ^kid: /etc/shadow
+  (the power goes)
+  kid:x:1002:1002:The Kid, 2nd:/var/home/kid:/bin/bash
+  0
+$ python3 -I /run.py watch kid | grep -v ' was made in version'; python3 -I /same.py; id kid; ls /var/lib/tgos
+  after chpasswd: locked, end date none
+  after usermod: locked, end date none
+  after usermod: locked, end date none
+  after usermod: locked, end date none
+  after chage: locked, end date none
+  after chpasswd: a password, end date none
+  after chage: a password, end date none
+  the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
+  not here: ()
+  the lines in /etc/shadow are the same as there: True
+  uid=1002(kid) gid=1002(kid) groups=1002(kid),10(wheel)
+  last-start.json
+
+== the power goes in the middle of guest's useradd; the next start goes on. guest ran out in 2020, on day 18262 ==
+$ python3 -I /run.py inside guest | grep -v ' was made in version'; grep ^guest: /etc/passwd; grep -c ^guest: /etc/shadow
+  (the power goes)
+  guest:x:1005:1005::/var/home/guest:/bin/bash
+  0
+$ python3 -I /run.py watch guest | grep -v ' was made in version'; python3 -I /same.py; id guest; ls /var/lib/tgos
+  after chpasswd: locked, end date none
+  after usermod: locked, end date none
+  after usermod: locked, end date none
+  after chage: locked, end date 18262
+  after chpasswd: a password, end date 18262
+  after chage: a password, end date 18262
+  the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
+  not here: ()
+  the lines in /etc/shadow are the same as there: True
+  uid=1005(guest) gid=1005(guest) groups=1005(guest)
+  last-start.json
+
+== 0.9.0 was picked in the boot menu. It had the account kid too, and kid is deleted there. Then 0.9.0 is kept: kid stays deleted ==
+$ python3 -I /run.py picked; userdel kid; python3 -I /run.py picked; python3 -I /run.py | grep -v ' was made in version'; id kid; id anna
+  the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
+  not here: ()
+  id: 'kid': no such user
+  uid=1003(anna) gid=1003(anna) groups=1003(anna)
+
+== the same, but 0.9.1 ran once more before 0.9.0 was picked again and kept: kid is still in use there, and comes along ==
+$ python3 -I /run.py picked; userdel kid; python3 -I /run.py newer; ls /var/lib/tgos; python3 -I /run.py picked; python3 -I /run.py | grep -v ' was made in version'; python3 -I /same.py; id kid
+  last-start.json
+  the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
+  not here: ()
+  the lines in /etc/shadow are the same as there: True
+  uid=1002(kid) gid=1002(kid) groups=1002(kid),10(wheel)
+
+== two builds of one version: the one that came onto this PC later is the newer one ==
+$ python3 -I /run.py one-number | grep -v ' was made in version'; python3 -I /same.py
+  the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
+  not here: ()
+  the lines in /etc/shadow are the same as there: True
+
+== somebody was renamed in 0.9.1 ==
+$ python3 -I /run.py | grep -v ' was made in version'; id owner; id player
+  the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
+  not here: ()
+  uid=1000(owner) gid=1000(owner) groups=1000(owner),10(wheel)
+  id: 'player': no such user
 
 == another account has the number here, and one of the groups ==
 $ python3 -I /run.py; id somebody; id anna
@@ -95,6 +173,8 @@ $ python3 -I /run.py; id somebody; id anna
   the account guest was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
   the account must was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
   the account pad was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
+  the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
+  the account mum was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
   not here: ('0.9.1', 'kid')
   uid=1002(somebody) gid=1002(somebody) groups=1002(somebody)
   uid=1003(anna) gid=1004(anna) groups=1004(anna)
@@ -104,3 +184,8 @@ $ useradd -M -d /var/home/kid kid && chown -R kid: /var/home/kid; echo kid:new |
   uid=1002(kid) gid=1002(kid) groups=1002(kid)
   as kid: dear diary
   as somebody: cat: /var/home/kid/diary: Permission denied
+
+== ostree loads three builds of one date, the menu is turned around, and one is pinned: the order in which they came ==
+$ ostree --repo=/disk/ostree/repo log tgos | grep ^Date | sort | uniq -c; python3 -I /order.py
+        3 Date:  2026-12-21 00:00:00 +0000
+  from the oldest to the newest: 1 2 3

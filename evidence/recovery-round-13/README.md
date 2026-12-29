@@ -1,6 +1,6 @@
 # Starting, recovery and going back: the cases of round 13
 
-2026-12-24 to 2026-12-28, E-990 to E-996. Issues [KI-600 to KI-609](../../docs/known-issues.md), decisions [D-495](../../docs/decisions.md#d-495) to [D-499](../../docs/decisions.md#d-499).
+2026-12-24 to 2026-12-29, E-990 to E-996. Issues [KI-600 to KI-609](../../docs/known-issues.md), decisions [D-495](../../docs/decisions.md#d-495) to [D-499](../../docs/decisions.md#d-499).
 
 **The question.** Round 13 of the edge-case search combined things that go wrong together, and round 14 read public reports of other systems. Nine of the cases found are about a start, the way back or the
 rescue stick (MX-02, 04, 06, 07, 18, 23, 26, 27, 30) and one is about the update system's store (RR-09). Is each cause what the code says, and does each repair do what it should, without costing anybody a file or an account?
@@ -14,9 +14,12 @@ rescue stick (MX-02, 04, 06, 07, 18, 23, 26, 27, 30) and one is about the update
 
 **What the four show (UNIT: the base's programs in a container, no whole PC).**
 
-- **Accounts.** Going back as up to 0.1.10, the second of two new accounts got the number of the lost one and read its private file. With `take_along` all six accounts are back with their numbers, groups, numbers for
+- **Accounts.** Going back as up to 0.1.10, the second of two new accounts got the number of the lost one and read its private file. With `take_along` all seven accounts are back with their numbers, groups, numbers for
   containers and the same lines in `/etc/shadow`, the locked one and the one that ran out too. A run that ends half-way is finished at the next start; a number that belongs to somebody else is told; the three commands
-  of the help page give an account made again by hand its files.
+  of the help page give an account made again by hand its files. A second review found five cases more, and the script shows them since then; with the program from before, each of them went wrong in the same script. (1) An account that is deleted in an older version picked in the boot
+  menu stays deleted when that version is kept. (2) An account whose shell came with a package gets `/bin/bash`. (3) When the power goes in the middle of `useradd`, the next start finishes the account, and the one that ran out is locked until its end date is
+  set. (4) Two builds of one version count by the order in which they came onto the PC. With the base's own ostree that order stays readable after the boot menu is turned around and a version is pinned. (5) An account whose main group is the image's `users` comes along also when
+  that group stands in the newer version's `/etc/group`.
 - **Labels.** Only files without a label got one. Labels that a person set on purpose (`samba_share_t`, `public_content_rw_t`) stayed, also beside a file with brackets in its name, which `restorecon` takes for a pattern (found in the second review). Without room for the note on the second half the first note stays, and the next start does both. The first half has all that a login reads; people's folders come in the background.
 - **The stick.** The ordinary mount refuses the disk, `tgos-files` reads it, copies the folders and leaves the disk byte for byte as it was.
 - **The update system's store.** With a record gone or damaged, bootc gives no answer, and `bootc switch`, which was thought to be the way out, stops at the same record. With a list of a folder gone, bootc answers, and the next

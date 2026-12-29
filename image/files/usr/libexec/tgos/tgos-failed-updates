@@ -15,7 +15,8 @@ a list of the versions that failed here, by the digest of their image:
                 than the last one is told too ("updated"; E-311, D-156), by the version noted in /var/lib/tgos/last-start.json.
                 When GRUB started this version by itself and greenboot could not make it the default one, this does (KI-192, D-158).
                 At the first healthy start after a newer version was left, it makes the accounts here that were made in the newer one, and goes on with it at
-                the next start when it was cut off (/var/lib/tgos/accounts-to-bring.json; KI-601, D-496).
+                the next start when it was cut off (/var/lib/tgos/accounts-to-bring.json; KI-601, D-496). In a version that was picked in the boot menu it only notes who has an
+                account there (/var/lib/tgos/accounts-here.json): whoever of them is missing once that version is kept was deleted there, and stays so.
   before UNIT   runs before the daily update (uupd) and before an update started in Bazzite's updater app (uupd-manual): it notes,
                 for that unit, what is loaded for the next start.
   after UNIT    runs after them: if that run loaded a listed version for the next start, it is removed again (rpm-ostree cleanup
@@ -128,6 +129,9 @@ usual. This program never stops a start or an update: whatever goes wrong in it 
   put-first     as root, for `ujust tgos-updates` and its `hold` (D-376): the running version becomes the boot menu's first entry. The place is read
                 here, after the password, and nothing is done when an update or rpm-ostree runs, or something is loaded: ostree would drop it. Its next starts
                 are counted at once, as for `back`.
+
+  bring-accounts  as root, for `ujust tgos-updates` right before it loads an image (`hold`, for example) in a version that was picked in the boot menu: the restart gives that image this version's
+                settings and removes the version that would have started, so the accounts that were made there come along first (D-496). Nothing else changes.
 
   status        `ujust tgos-updates status` (E-223, D-111): what updates do on this PC, in words, and nothing is changed. The running
                 version and the address it follows (the tested versions, the developer builds, or held on one version or build), a
@@ -662,7 +666,15 @@ def last_version(deps: list[dict]) -> dict | None:
 
 
 def newer(d: dict | None, now: dict | None) -> bool:
-    return (tgos_version(d or {}) or (0,)) > (tgos_version(now or {}) or (0,)) != (0,)
+    """Whether D is newer than NOW. Of two with one number (developer builds, the desktop image and the NVIDIA one) that is the one that came onto this PC later: ostree makes the folder `usr` of a version then, and
+    never writes to it again. The dates of the images can't tell, because two on one Bazzite base have the same (`tgos_version`)."""
+    a, b = tgos_version(d or {}), tgos_version(now or {})
+    if a is None or b is None:
+        return False
+    try:
+        return a > b or a == b and came(d) > came(now)
+    except OSError:
+        return False
 
 
 def by_name(path: Path) -> dict[str, list[str]]:
@@ -680,8 +692,32 @@ def etc_of(d: dict) -> Path:
     return DEPLOY / f"{d.get('osname') or 'default'}/deploy/{entry_of(d)}/etc"
 
 
+def came(d: dict) -> int:
+    return (etc_of(d).parent / "usr").stat().st_ctime_ns
+
+
+def without(one: dict[str, list[str]], two: dict[str, list[str]]) -> list[str]:
+    """The people of ONE who have no account in TWO. The same number and the same home folder under another name is the same person, renamed."""
+    same = {(f[2], f[5]) for f in two.values()}
+    return [n for n, f in one.items() if n not in two and (f[2], f[5]) not in same]
+
+
 def accounts_file() -> Path:
     return STATE.with_name("accounts-to-bring.json")
+
+
+def here_file() -> Path:
+    """Who had an account in a version when it was picked in the boot menu (`take_along`)."""
+    return STATE.with_name("accounts-here.json")
+
+
+def names_in(path: Path) -> dict:
+    """One of these two notes, {} when there is none that can be read."""
+    try:
+        note = json.loads(path.read_text())
+        return note if isinstance(note["who"], list) else {}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
 
 
 def come_along(deps: list[dict], now: dict | None, left: dict | None = None) -> tuple[str, ...]:
@@ -695,25 +731,34 @@ def come_along(deps: list[dict], now: dict | None, left: dict | None = None) -> 
 def take_along(deps: list[dict], now: dict | None, left: dict | None = None) -> tuple[str, ...]:
     """Make the accounts here that were made in the newer version that this PC ran before. Each version has its own /etc and all share /home. So such an account is gone after going back, and
     the next one that somebody makes would get its number, and with it that person's private files (KI-601, D-496). Only the way back from a newer version, and only once this one is the
-    version that starts next: in any other start a missing account is one that somebody deleted. The names are written down before the first one is made, so that a power loss or a program
-    that fails leaves none half made: the next start goes on. LEFT: that version, when an update of the older one is loaded and will take its place (D-430).
+    version that starts next. The names are written down before the first one is made, so that a power loss or a program that fails leaves none half made: the next start goes on.
+    A version that was picked in the boot menu gets nobody yet, but the first such start notes who is here: whoever of them is missing once this version is kept (`stays`), or once an update takes the
+    newer one's place, was deleted here and stays so. That note is for these two versions only, and goes when one runs that nobody picked: accounts may have changed there.
+    LEFT: the newer version, when an image that was loaded in the older one will take its place (D-430, `bring_accounts`).
     Returns that version and the names that are still not here, until the desktop was told of them."""
-    if now is None or left is None and now is not next_start(deps):
+    if now is None:
         return ()
-    try:
-        note = json.loads(accounts_file().read_text())
-        note = note if isinstance(note["who"], list) and isinstance(note["from"], str) else {}
-    except (OSError, ValueError, KeyError, TypeError):
-        note = {}
-    left = left or last_version(deps)
+    used = last_version(deps)
+    had, pair = names_in(here_file()), [entry_of(now), entry_of(used or {})]
+    if left is None and now is not next_start(deps):
+        if newer(used, now) and had.get("of") != pair:
+            write_json(here_file(), {"of": pair, "who": list(people(ETC))})
+        return ()
+    note, left = names_in(accounts_file()), left or used
     if newer(left, now):
         there, here = people(etc_of(left)), people(ETC)
-        note = {"from": entry_of(left), "who": [w for w in there if w not in here or note.get("from") == entry_of(left) and w in note["who"]]}
-    elif note:
-        left = next((d for d in deps if entry_of(d) == note["from"] and newer(d, now)), None)
+        begun, deleted = note["who"] if note.get("from") == entry_of(left) else [], had["who"] if had.get("of") == pair else []
+        note = {"from": entry_of(left), "since": label(left, now), "who": [w for w in there if w in begun or w not in here and w not in deleted]}
+    else:
+        here_file().unlink(missing_ok=True)
+        left = next((d for d in deps if entry_of(d) == note.get("from") and newer(d, now)), None)
     if not note:
         return ()
     if left is None:                                        # that version is gone from the PC, or runs again
+        here = people(ETC)
+        lost = [w for w in note["who"] if w not in here and not note.get("told") and note.get("from") != entry_of(now)]
+        if lost:                                            # nobody was told yet: the notice of the last start was about something else
+            return note.get("since", ""), ", ".join(filter(str.isprintable, lost))
         accounts_file().unlink()
         return ()
     write_json(accounts_file(), note)
@@ -743,20 +788,26 @@ def bring(who: str, there: Path) -> bool:
     meanwhile: an account with another password is theirs. False: nothing to do."""
     account, theirs, groups = people(there)[who], (by_name(there / "shadow")[who] + [""] * 8)[1:8], by_name(there / "group")
     _, _, uid, gid, about, home, shell = account
-    here, mine = people(ETC), by_name(ETC / "group")
+    here, mine, image = people(ETC), by_name(ETC / "group"), by_name(IMAGE_GROUPS)
     if who not in here:
         holder = next((n for n, f in here.items() if f[2] == uid), None)
+        if holder is not None and here[holder][5] == home:  # the same person, who was renamed there
+            return False
         if holder is not None:
             raise LookupError(f"{holder} has its number here, {uid}")
         own = next((n for n, f in groups.items() if f[2] == gid), "")                   # "": one of the image's own, such as "users"
-        if own and own not in mine:
+        if own and own not in mine and own not in image:    # groupadd knows the image's own too, and refuses
             free = gid not in {f[2] for f in mine.values()}
             run(["groupadd", *(["-g", gid] if free else []), own])
-        run(["useradd", "-M", "-u", uid, "-g", own or gid, "-c", about, "-d", home, "-s", shell, who])
-    elif here[who][2] != uid or by_name(ETC / "shadow")[who][1] not in ("!", theirs[0]):
+        run(["useradd", "-M", "-u", uid, "-g", own or gid, "-c", about, "-d", home, "-s", shell_here(who, shell, there), who])
+    elif here[who][2] != uid:
+        return False
+    elif who not in (shadow := by_name(ETC / "shadow")):    # the power went inside useradd. chage needs the line, and until the end date is in it the account stays locked, as useradd makes it
+        password_is(who, "!")
+    elif shadow[who][1] not in ("!", theirs[0]):
         return False
     ranges(who, there)
-    image, gone = by_name(IMAGE_GROUPS), []
+    gone = []
     for group in [n for n, f in groups.items() if who in f[3].split(",")]:
         if group not in mine and group in image:            # as Bazzite's own commands do it: usermod knows the groups in /etc only
             with open(ETC / "group", "a") as f:
@@ -769,9 +820,27 @@ def bring(who: str, there: Path) -> bool:
         log(4, f"the account {who} is not in these groups, which this version does not have: {', '.join(gone)}")
     password, last, _least, most, warn, idle, until = theirs                            # as it is there: "" is an account without one, "!" in front one that is locked
     run(["chage", "-M", most or "-1", "-W", warn or "-1", "-I", idle or "-1", "-E", until or "-1", who])                      # first: an account that ran out stays closed
-    run(["usermod", "-p", "", who]) if not password else subprocess.run(["chpasswd", "-e"], input=f"{who}:{password}\n", check=True, capture_output=True, text=True, timeout=30)
+    password_is(who, password) if password else run(["usermod", "-p", "", who])
     run(["chage", "-d", last or "-1", who])                 # 0: this person has to choose a new one
     return True
+
+
+def password_is(who: str, hashed: str) -> None:
+    """By chpasswd's input, because every program can read another one's command line."""
+    subprocess.run(["chpasswd", "-e"], input=f"{who}:{hashed}\n", check=True, capture_output=True, text=True, timeout=30)
+
+
+def shell_here(who: str, shell: str, there: Path) -> str:
+    """SHELL, or bash where this version does not have it (a package that was added there): each login would end at once. A shell that the other version does not list as one to log in with stays, because it may
+    be there to keep WHO from a command line, such as git-shell."""
+    if not shell or os.access(shell, os.X_OK):              # "" is /bin/sh
+        return shell
+    lists = there / "shells"
+    if lists.exists() and shell not in lists.read_text().split():
+        log(4, f"the login shell of the account {who}, {shell}, is not in this version, and it is not one of the usual ones: nobody can log in as {who} until it has another")
+        return shell
+    log(4, f"the login shell of the account {who}, {shell}, is not in this version: it gets /bin/bash")
+    return "/bin/bash"
 
 
 def ranges(who: str, there: Path) -> None:
@@ -1568,6 +1637,22 @@ def stays(deps: list[dict]) -> None:
             note_last(now)
     except OSError as exc:
         log(4, f"that {name(now)} is the version in use now could not be noted ({exc})")
+
+
+def bring_accounts() -> int:
+    """As root, for `ujust tgos-updates`, right before it loads an image. Where somebody picked the running version in the boot menu, the restart gives that image this version's settings, and the version that
+    would have started goes. `put-first` would do more than that: it turns the boot menu around, also when the image can't be loaded afterward. An error stops `ujust tgos-updates` before it loads anything."""
+    try:
+        deps = patiently(2)
+    except UNREAD:
+        print(NO_ANSWER)
+        return 1
+    now = next((d for d in deps if d.get("booted") is True), None)
+    first = starts_instead(deps, now)
+    if first is not None and (lost := take_along(deps, now, first)):
+        print(f"These accounts were made in TGOS {lost[0]} and can't come along: {lost[1]}. Their files stay in /home. Make them again before anybody makes another account: a new one could open their files. "
+              f"\"An account is missing\" on {HELP_PAGE} says how.")
+    return 0
 
 
 def named_by(source: dict) -> dict:
@@ -2688,19 +2773,21 @@ def gave_up(d: dict) -> bool:
     return RUNNING in kept_left() and version(kept_left()) in {digest(d), str(d.get("checksum") or "")} - {""}
 
 
-def lost_accounts(p: dict) -> str:
-    """The accounts that the version to go back to does not have and will not take along (`take_along`), in words: it is too old to do that, or another account there has the number."""
+def lost_accounts(p: dict) -> tuple[str, str]:
+    """In words, which accounts are other ones after going back. First those that the version to go back to does not have and will not take along (`take_along`): it is too old to do that, or another account there has the
+    number. Then those that it still has and this one does not: they were deleted since."""
     try:
         good = etc_of(p["good"])
         here, there = people(ETC), people(good)
     except OSError:
-        return ""
+        return "", ""
     try:
         along = ALONG in (good.parent / SELF[1:]).read_text("utf-8", "replace")
     except OSError:
         along = False
     numbers = {f[2] for f in there.values()}
-    return ", ".join(n for n, f in here.items() if p["restart"] and n not in there and (not along or f[2] in numbers) and n.isprintable())
+    lost, again = [n for n in without(here, there) if not along or here[n][2] in numbers], without(there, here)
+    return tuple(", ".join(filter(str.isprintable, who)) if p["restart"] else "" for who in (lost, again))
 
 
 def twin(deps: list[dict]) -> str:
@@ -2956,9 +3043,10 @@ def facts() -> dict:
                                                          "now. Try again in a minute."}}
     if isinstance(p, str):
         return out | {"back": {"possible": False, "why": p.short}}
+    lost, again = lost_accounts(p)
     by = None if p["moves"] else next((e.get("by") or "greenboot" for e in entries if e["digest"] == digest(p["bad"])), None)
     return out | {"back": {"possible": True, "leave": short(p["bad"]), "keep": short(p["good"]), "restart": p["restart"],
-                           "drop": p["drop"], "missing": missing(p), "accounts": lost_accounts(p), "instead": twin(deps), "done": by == "user", "failed": by not in (None, "user"), "digest": digest(p["bad"]),
+                           "drop": p["drop"], "missing": missing(p), "accounts": lost, "again": again, "instead": twin(deps), "done": by == "user", "failed": by not in (None, "user"), "digest": digest(p["bad"]),
                            "checksum": entry_of(p["good"]), "drop_checksum": goes(p)}}
 
 
@@ -3049,9 +3137,12 @@ def back() -> int:
         print(twin(doc["deployments"]))
     if missing(p):
         print(f"Not in {short(good)}: {missing(p)}. If you still need any of it, make the change again there (`sudo rpm-ostree install NAME` for a package).")
-    if lost_accounts(p):
-        print(f"{short(good)} doesn't have these accounts, because they were made since: {lost_accounts(p)}. Their files stay in /home. After the restart, make them again before anybody makes "
+    lost, again = lost_accounts(p)
+    if lost:
+        print(f"{short(good)} doesn't have these accounts, because they were made since: {lost}. Their files stay in /home. After the restart, make them again before anybody makes "
               f"another account: a new one could open their files. \"An account is missing\" on {HELP_PAGE} says how.")
+    if again:
+        print(f"These accounts aren't in {short(bad)} anymore, but {short(good)} still has them: {again}. After the restart they work again, with their old passwords. If you don't want one, delete it there too.")
     if p["drop"]:
         print(f"A copy of {short(bad)} that is loaded for the next start is removed.")
     print(f"Updates go on: the next version that is published is loaded as usual. Until then this PC doesn't have the fixes in {short(bad)}. "
@@ -3196,11 +3287,11 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
 
 def main(argv: list[str]) -> int:
     unit = argv[2] if len(argv) == 3 else ""
-    if not ((len(argv) == 2 and argv[1] in ("record", "back", "put-first", "unfinalized", "rest", "status", "arm", "arm-next", "in-use")) or
+    if not ((len(argv) == 2 and argv[1] in ("record", "back", "put-first", "bring-accounts", "unfinalized", "rest", "status", "arm", "arm-next", "in-use")) or
             argv[1:] == ["status", "--json"] or argv[1:] in (["offered", "bootc"], ["offered", "rpm-ostree"]) or
             (len(argv) == 3 and argv[1] in ("before", "after") and re.fullmatch(r"[A-Za-z0-9_.@-]{1,64}", unit)) or
             (len(argv) in (4, 5) and argv[1] == "back-now" and DIGEST.fullmatch(argv[2]) and all(ENTRY.fullmatch(a) for a in argv[3:]))):
-        print(f"usage: {Path(argv[0]).name} record | before UNIT | offered bootc | offered rpm-ostree | after UNIT | unfinalized | rest | arm | arm-next | in-use | back | put-first | status [--json]", file=sys.stderr)
+        print(f"usage: {Path(argv[0]).name} record | before UNIT | offered bootc | offered rpm-ostree | after UNIT | unfinalized | rest | arm | arm-next | in-use | back | put-first | bring-accounts | status [--json]", file=sys.stderr)
         return 2
     if argv[1] == "back-now" and os.geteuid() != 0:
         print("back-now needs root; run: ujust tgos-updates back", file=sys.stderr)
@@ -3231,6 +3322,8 @@ def main(argv: list[str]) -> int:
             except UNREAD as exc:                           # `before` of the next update asks again
                 log(4, f"whether the running version starts next could not be read ({exc!r})")
             return 0
+        if argv[1] == "bring-accounts":
+            return bring_accounts()
         if argv[1] == "unfinalized":
             return unfinalized()
         if argv[1] == "rest":
@@ -3254,7 +3347,7 @@ def main(argv: list[str]) -> int:
                 answer_file().unlink(missing_ok=True)
         return record() if argv[1] == "record" else before(unit)
     except Exception as exc:  # noqa: BLE001 - never stop a start or an update; say why instead
-        if argv[1] in ("back", "back-now", "put-first"):    # a person reads this; the reason is for the journal
+        if argv[1] in ("back", "back-now", "put-first", "bring-accounts"):    # a person reads this; the reason is for the journal
             syslog.openlog("tgos-failed-updates")
             syslog.syslog(syslog.LOG_ERR, f"{argv[1]}: {exc!r}")
             print("That didn't work. `ujust tgos-updates status` in Terminal shows what starts next.")

@@ -328,7 +328,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
 | [D-495](#d-495) | The version that a finished count of starts left is also noted in a file, and used when GRUB's memory was lost | accepted, for version 0.9, adds to [D-135](#d-135); VIRTUAL | 2026-12-24 |
-| [D-496](#d-496) | After going back, accounts that were made in the newer version are made in the older one too | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-496](#d-496) | After going back, accounts that were made in the newer version are made in the older one too | accepted, for version 0.9; VIRTUAL, in part UNIT | 2026-12-24 |
 | [D-497](#d-497) | The first start with SELinux after one without gives the files their labels | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
 | [D-498](#d-498) | The stick has a program that finds people's files, also on a damaged disk, copies them to another drive, and never writes to the PC's disks | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-499](#d-499) | The advice for an old installation's boot menu is one command that a person runs | accepted, for version 0.9, adds to [D-196](#d-196); VIRTUAL | 2026-12-24 |
@@ -9608,18 +9608,28 @@ does (2026-12-22)**
 
 **After going back, accounts that were made in the newer version are made in the older one too (2026-12-24)**
 
-- **Status:** accepted, for version 0.9. VIRTUAL.
+- **Status:** accepted, for version 0.9. VIRTUAL; what the second review added is UNIT, with the base's own programs in a container.
 - **Context:** each version has its own `/etc`, and with it its own list of accounts. All share `/var/home`. An account that was made after an update is therefore gone after going back, and its folder stays. `useradd` gives the next new account the lowest free number, which is the lost one's,
   so a new person could read and change the other one's private files (KI-601).
 - **Decision:** at the first healthy start after a newer version was left, `tgos-failed-updates record` looks into that version's `/etc` for people's accounts (numbers 1000 to 59999) that are missing here, and makes them with the base's own `groupadd`, `useradd`, `usermod`, `chage` and `chpasswd`: the same number, name, folder, shell,
   password, end date, numbers for containers (`/etc/subuid`), and groups, also those that only the image has. The end date comes before the password, so an account that ran out is at no moment open.
-  Only when this version is the one that starts next: after a start that was chosen in the boot menu for once, a missing account is one that somebody deleted.
-  The other moment is an update that is loaded in such an older version after seven days of waiting (D-430): the shutdown gives it the older version's settings and removes the newer version, so the accounts are made before that. The names are written into `/var/lib/tgos/accounts-to-bring.json` before the first account is made, so a run that a power loss ends is
-  finished at the next start. An account that somebody made again by hand meanwhile, with another password, stays as it is.
-  One whose number belongs to somebody else here can't come along: the notice at the login and the page Updates name it, and [the help page](when-something-goes-wrong.md#an-account-is-missing) has the three commands. For a version from before 0.9, which brings nothing, the question before going back names the accounts that will be missing.
+  The names are written into `/var/lib/tgos/accounts-to-bring.json` before the first account is made, so a run that a power loss ends is finished at the next start. An account that somebody made again by hand meanwhile, with another password, stays as it is.
+  One whose number belongs to somebody else here can't come along: the question before going back and the notice at the login name it, and [the help page](when-something-goes-wrong.md#an-account-is-missing) has the three commands. For a version from before 0.9, which brings nothing, the question before going back names the accounts that will be missing.
+  A second review found cases that this left out. They are decided so:
+  - **A version that was picked in the boot menu** gets no accounts until it is kept. The first such start notes who has an account there (`accounts-here.json`, for these two versions only), and whoever of them is missing later was deleted there and stays deleted. The note goes at a healthy start of a version that nobody picked, because accounts may have changed there.
+  - **An image that is loaded in such a version** gets its settings at the shutdown, and the newer version goes, so the accounts are made before that: when an update comes after seven days of waiting (D-430), and when `ujust tgos-updates hold`, or another of its words, loads one.
+    The recipe runs `tgos-failed-updates bring-accounts` before `bootc switch` and loads nothing when that fails. It isn't `put-first`, which would turn the boot menu around before anybody knows whether the image can be loaded.
+  - **The note of a missing account stays until a notice has named it,** also when an update has taken the place of the version that the account was made in.
+  - **A login shell that this version lacks** becomes `/bin/bash`, and the journal says so. One that the newer version doesn't list in its `/etc/shells` stays as it is, because it may be there to keep the account from a command line.
+  - **An account that a power loss left without a line in `/etc/shadow`** first gets a locked one from `chpasswd -e`, because `chage` needs the line; then come the end date and the password, as always.
+  - **Of two versions with one number** (developer builds, the desktop image and the NVIDIA one), the one that came onto this PC later is the newer one: ostree makes the folder of a version then and doesn't write to it again.
+  - **A main group that the image has** isn't made: `groupadd` knows the image's groups too, and refuses.
+  - **An account with the same number and the same home folder under another name** is the same person, who was renamed. It is neither missing nor made again.
+  - **The question before going back** also names the accounts that were deleted since the update, because the older version still has them, with their old passwords.
 - **Rejected:** (1) To copy `/etc/passwd` and `/etc/shadow` as files: the older version's own system accounts would go. (2) To give the folder to root: the person's files are then out of reach for everybody, and the account is still gone. (3) To reserve the number alone: it closes the gap, but the person can't log in.
-  (4) Other directions: a missing account in a newer version is one that somebody deleted.
-- **Consequences:** the accounts are there some seconds after the login screen of the first start, which can show the older list until the next restart. A changed password of an account that both versions have still goes back with the version, as before. An account that was made in the older version does not come along when the PC goes back up to the newer one.
+  (4) Other directions: a missing account in a newer version is one that somebody deleted. (5) The images' own dates, to tell which of two versions with one number is newer: they are the date of the Bazzite base, so two builds on one base have the same.
+- **Consequences:** `ujust tgos-updates hold` in a version that was picked in the boot menu asks for the password twice. An account that is deleted in the picked version, and is still there when the newer one runs once more, comes along when the older one is picked again and kept.
+  An image that a person loads there with `bootc` or `rpm-ostree` by hand still costs the accounts of the newer version. The accounts are there some seconds after the login screen of the first start, which can show the older list until the next restart. A changed password of an account that both versions have still goes back with the version, as before. An account that was made in the older version does not come along when the PC goes back up to the newer one.
 - **Evidence:** E-990, [the base's own programs](../evidence/recovery-round-13/accounts-with-the-bases-programs.txt), `tests/test_after_going_back.py`, the VM case `an-account-made-after-the-update-comes-along`.
 
 ### D-497

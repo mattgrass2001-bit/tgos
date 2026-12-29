@@ -7,6 +7,7 @@ evidence/recovery-round-13/.
 """
 import re
 import subprocess
+import time
 
 import pytest
 
@@ -42,6 +43,8 @@ def home(desk, tmp_path, monkeypatch):
                     f.write(f"{cmd[-1]}:x:{cmd[3]}:{cmd[3]}::/var/home/{cmd[-1]}:/bin/bash\n")
                 with open(desk.ETC / "shadow", "a") as f:
                     f.write(f"{cmd[-1]}:!:20811::::::\n")
+            if cmd[0] == "chage" and cmd[-1] not in desk.by_name(desk.ETC / "shadow"):
+                raise subprocess.CalledProcessError(1, cmd, "", "chage: the shadow password file has no such user")
             return ""
         return desk.pc.run(cmd, timeout)
 
@@ -51,6 +54,9 @@ def home(desk, tmp_path, monkeypatch):
         if "chpasswd" in desk.refuses:
             raise subprocess.CalledProcessError(1, cmd, "", "chpasswd: failure")
         who, password = input.strip().split(":")
+        if who not in desk.by_name(desk.ETC / "shadow"):    # the base's program makes the line then
+            with open(desk.ETC / "shadow", "a") as f:
+                f.write(f"{who}:{password}:20811::::::\n")
         (desk.ETC / "shadow").write_text(re.sub(rf"(?m)^{who}:[^:]*:", lambda _: f"{who}:{password}:", (desk.ETC / "shadow").read_text()))
 
     def pc(deps, journal=None):
@@ -130,6 +136,123 @@ def test_the_update_that_comes_after_a_week_in_the_older_version_brings_them_fir
     assert day(home, home.pc) and home.main(["x", "record"]) == 0 and home.ran == MADE  # once
 
 
+def picked(fu):
+    fu.on_pc([dep(NEW, BAD), dep(OLD, GOOD, booted=True)])
+    assert fu.main(["x", "record"]) == 0
+
+
+def runs_the_newer(fu):
+    fu.on_pc([dep(NEW, BAD, booted=True), dep(OLD, GOOD)])
+    settings, fu.ETC = fu.ETC, fu.there                     # each version has its own
+    assert fu.main(["x", "record"]) == 0
+    fu.ETC = settings
+
+
+def keep(fu):
+    return fu.main(["x", "back-now", BAD, "a" * 64 + ".0"])
+
+
+def a_week(fu, monkeypatch):
+    """Updates wait on seven days, and then one is loaded."""
+    from test_ask_first import Net, day
+    clock = [1766000000.0]
+    monkeypatch.setattr(fu.time, "time", lambda: clock[0])
+    fu.pc = Net(fu.pc.deps)
+    fu.pc.names, fu.ask = (NEXT, v("0.1.11")), fu.pc.ask
+    for _ in range(8):
+        assert fu.pc.next_start() == BAD and fu.main(["x", "record"]) == 0
+        day(fu, fu.pc)
+        clock[0] += 86400
+    assert fu.pc.next_start() == NEXT
+
+
+@pytest.mark.parametrize("then", ["it is kept", "a week goes by", "hold"])
+def test_who_was_deleted_in_the_older_version_stays_deleted(home, monkeypatch, then):
+    """The account was in both versions. It came back with its old password and as an administrator."""
+    ran_before(home)
+    etc(home.ETC, OWNER, KID)
+    picked(home)
+    etc(home.ETC, OWNER)                                    # System Settings, Users
+    picked(home)                                            # the next start of it: the first one counts
+    if then == "it is kept":
+        assert keep(home) == 0
+    elif then == "hold":
+        assert home.main(["x", "bring-accounts"]) == 0
+    else:
+        a_week(home, monkeypatch)
+    assert home.ran == [] and not home.accounts_file().exists() and home.here_file().stat().st_mode & 0o777 == 0o644
+    if then == "it is kept":
+        assert home.main(["x", "record"]) == 0 and home.ran == [] and not home.here_file().exists()
+
+
+@pytest.mark.parametrize("passes", [True, False], ids=["it passed its check", "it did not"])
+def test_an_account_that_was_made_in_the_newer_version_after_a_look_at_the_older_one_comes_along(home, passes):
+    ran_before(home)
+    new = (home.there / "passwd").read_text()
+    etc(home.there, OWNER, "mum:x:1002:1002::/var/home/mum:/bin/bash")
+    etc(home.ETC, OWNER, "mum:x:1002:1002::/var/home/mum:/bin/bash")
+    picked(home)
+    if passes:
+        runs_the_newer(home)
+        assert not home.here_file().exists()                # accounts may have changed there
+    (home.there / "passwd").write_text(new)
+    (home.there / "shadow").write_text("kid:$y$secret:20000:0:99999:7:::\n")
+    (home.there / "group").write_text("wheel:x:10:owner,kid\nkid:x:1001:\n")
+    picked(home)
+    assert keep(home) == 0 and home.ran == MADE
+
+
+def test_the_note_of_who_was_there_is_for_two_versions_only(home):
+    """Another entry of the boot menu has settings of its own, and is looked at anew. Without the note, everybody who is missing comes along, as before."""
+    ran_before(home)
+    etc(home.ETC, OWNER, KID)
+    picked(home)
+    ran_before(home, entry="b" * 64 + ".0")
+    note = home.here_file().read_text()
+    home.on_pc([dep(NEW, BAD), dep(OLD, GOOD, booted=True, checksum="d" * 64)])        # the older one, with a package more
+    etc(home.ETC, OWNER)
+    assert home.main(["x", "record"]) == 0 and home.here_file().read_text() != note
+    assert home.main(["x", "back-now", BAD, "d" * 64 + ".0"]) == 0 and home.ran == MADE
+    home.ran.clear()
+    ran_before(home)
+    etc(home.ETC, OWNER)
+    home.here_file().unlink()
+    home.on_pc([dep(NEW, BAD), dep(OLD, GOOD, booted=True)])
+    assert keep(home) == 0 and home.ran == MADE
+
+
+def test_hold_in_the_older_version_brings_them_before_it_loads_anything(home, capsys):
+    """`hold` loads the version that runs once more, and the restart removes the newer one."""
+    ran_before(home)
+    picked(home)
+    before = list(home.pc.deps)
+    assert home.main(["x", "bring-accounts"]) == 0 and home.ran == MADE and home.pc.deps == before and capsys.readouterr().out == ""
+    assert not any(c[:2] == ["ostree", "admin"] for c in home.pc.calls)                 # the boot menu stays: the image may not be loadable
+    assert home.main(["x", "bring-accounts"]) == 0 and home.ran == MADE                 # once
+    home.ran.clear()
+    etc(home.ETC, OWNER)
+    for deps in ([dep(OLD, GOOD, booted=True), dep(NEW, BAD)], [dep(OLD, GOOD), dep(NEW, BAD, booted=True)]):
+        home.on_pc(deps)
+        assert home.main(["x", "bring-accounts"]) == 0 and home.ran == []               # nobody picked it, or the newer one runs
+
+
+def test_hold_says_who_cannot_come_along_and_stops_when_nobody_can_tell(home, capsys):
+    ran_before(home)
+    etc(home.ETC, OWNER, "guest:x:1001:1001::/var/home/guest:/bin/bash")
+    picked(home)
+    assert home.main(["x", "bring-accounts"]) == 0
+    said = capsys.readouterr().out
+    assert said.startswith("These accounts were made in TGOS 0.1.10 and can't come along: kid. Their files stay in /home.") and '"An account is missing" on https://' in said
+    held = dep(OLD, GOOD, booted=True, checksum="d" * 64)
+    home.on_pc([held, dep(OLD, GOOD)])                      # after the restart the newer version is gone, and the notice says it once more
+    assert home.main(["x", "record"]) == 0 and (told(home)["kind"], told(home)["since"], told(home)["accounts"]) == ("accounts", "0.1.10", "kid")
+    picked(home)
+    (home.there / "passwd").unlink()
+    assert home.main(["x", "bring-accounts"]) == 1 and "didn't work" in capsys.readouterr().out
+    home.pc.service = False
+    assert home.main(["x", "bring-accounts"]) == 1 and "Nothing changed" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("breaks", ["useradd", "usermod", "chpasswd", "chage"])
 def test_what_failed_or_was_cut_off_is_finished_at_the_next_start(home, breaks):
     """After a power loss right behind useradd, the account was there, locked for good and in none of its groups."""
@@ -142,6 +265,55 @@ def test_what_failed_or_was_cut_off_is_finished_at_the_next_start(home, breaks):
     home.refuses.clear()
     home.ran.clear()
     assert home.main(["x", "record"]) == 0 and home.ran[-4:] == MADE[-4:] and not home.accounts_file().exists()
+
+
+@pytest.mark.parametrize("after", ["the way back", "a week"])
+def test_who_is_missing_is_told_also_when_the_next_version_comes_first(home, monkeypatch, after):
+    """The notice of the first start was about the way back. Then an update took the place of the version with the account, and nobody ever heard of it."""
+    ran_before(home)
+    etc(home.ETC, OWNER, "guest:x:1001:1001::/var/home/guest:/bin/bash")
+    if after == "a week":
+        picked(home)
+        a_week(home, monkeypatch)
+    else:
+        went_back(home, journal=BACK)
+        assert home.main(["x", "record"]) == 0 and told(home)["kind"] == "went_back"
+    says = []
+    for _ in range(4):
+        home.on_pc([dep(v("0.1.11"), NEXT, booted=True), dep(OLD, GOOD)])
+        assert home.main(["x", "record"]) == 0
+        says.append((told(home)["kind"], told(home).get("since"), told(home).get("accounts")))
+    assert says == [("updated", None, None), ("accounts", "0.1.10", "kid"), ("none", None, None), ("none", None, None)] and not home.accounts_file().exists()
+
+
+def test_who_is_there_again_by_then_is_not_told(home):
+    ran_before(home)
+    went_back(home, journal=BACK)
+    home.refuses.add("useradd")
+    assert home.main(["x", "record"]) == 0 and home.accounts_file().exists()
+    etc(home.ETC, OWNER, "kid:x:1005:1005::/var/home/kid:/bin/bash")                    # made by hand
+    home.on_pc([dep(v("0.1.11"), NEXT, booted=True), dep(OLD, GOOD)])
+    for kind in ("updated", "none"):
+        assert home.main(["x", "record"]) == 0 and told(home)["kind"] == kind and not home.accounts_file().exists()
+
+
+@pytest.mark.parametrize("line", ["kid:$y$secret:20000:0:99999:7:::", "kid:$y$secret:20000:0:99999:7::18262:", "kid:!$y$secret:20000:0:99999:7:::", "kid::20000:0:99999:7:::"],
+                         ids=["an ordinary one", "it ran out", "it is locked", "without a password"])
+def test_the_power_goes_inside_useradd(home, line):
+    """The account is in /etc/passwd and not in /etc/shadow, where chage needs it. The end date still comes before the password."""
+    etc(home.there, OWNER, KID, shadow=[line], groups=["kid:x:1001:"])
+    ran_before(home)
+    went_back(home)
+    home.refuses.add("useradd")
+    home.main(["x", "record"])
+    home.refuses.clear()
+    home.ran.clear()
+    with open(home.ETC / "passwd", "a") as f:
+        f.write(KID + "\n")
+    assert home.main(["x", "record"]) == 0 and not home.accounts_file().exists()
+    password, until = line.split(":")[1], line.split(":")[7] or "-1"
+    assert home.ran == [["chpasswd", "-e", "kid:!\n"], ["chage", "-M", "99999", "-W", "7", "-I", "-1", "-E", until, "kid"],
+                        ["chpasswd", "-e", f"kid:{password}\n"] if password else ["usermod", "-p", "", "kid"], ["chage", "-d", "20000", "kid"]]
 
 
 def test_the_power_goes_in_the_middle(home, monkeypatch):
@@ -196,6 +368,45 @@ def test_the_rest_of_an_account_comes_too(home):
     assert any("not in these groups" in m and m.endswith(": docker") for _p, m in home.logged)
 
 
+@pytest.mark.parametrize("shell, shells, gets", [("/usr/bin/a-package", "/bin/bash\n/usr/bin/a-package\n", "/bin/bash"), ("/usr/bin/a-package", None, "/bin/bash"), ("/etc/hostname", None, "/bin/bash"),
+                                                 ("/usr/bin/a-git-only-shell", "/bin/bash\n", "/usr/bin/a-git-only-shell"), ("/bin/sh", "/bin/bash\n", "/bin/sh"), ("", "/bin/bash\n", "")],
+                         ids=["a package", "no list there", "it can't be run", "one that keeps somebody out", "it is here", "none"])
+def test_a_shell_that_this_version_lacks_becomes_bash(home, shell, shells, gets):
+    """The password was right, and the login ended in the login screen again."""
+    etc(home.there, OWNER, KID.replace("/bin/bash", shell), groups=["kid:x:1001:"])
+    if shells:
+        (home.there / "shells").write_text(shells)
+    ran_before(home)
+    went_back(home)
+    assert home.main(["x", "record"]) == 0
+    (made,) = [c for c in home.ran if c[0] == "useradd"]
+    assert made[made.index("-s") + 1] == gets
+    assert any(p == 4 and "the login shell of the account kid" in m and shell in m for p, m in home.logged) is (shell not in ("/bin/sh", ""))
+
+
+def test_a_main_group_of_the_image_is_not_made_again(home):
+    """Bazzite's own commands copy the line of such a group into /etc/group. groupadd knows the image's groups and refused at every start."""
+    etc(home.there, OWNER, KID.replace("1001:1001", "1001:100"), shadow=["kid:$y$secret:20000:0:99999:7:::"], groups=["wheel:x:10:owner,kid", "users:x:100:"])
+    ran_before(home)
+    went_back(home)
+    assert home.main(["x", "record"]) == 0
+    assert home.ran == [[a if a != "kid" or n != 5 else "users" for n, a in enumerate(cmd)] for cmd in MADE[1:]] and not home.accounts_file().exists()
+
+
+def test_somebody_who_was_renamed_is_not_missing(home, capsys):
+    """`usermod -l mum owner` in the newer version: the same number and the same folder."""
+    mum = "mum:x:1000:1000:The Owner:/var/home/owner:/bin/bash"
+    etc(home.there, mum)
+    ran_before(home)
+    went_back(home)
+    assert home.main(["x", "record"]) == 0 and home.ran == [] and told(home)["kind"] == "none" and not home.accounts_file().exists()
+    etc(home.ETC, mum)
+    etc(home.DEPLOY / f"default/deploy/{'a' * 64}.0/etc", OWNER)
+    home.on_pc([dep(NEW, BAD, booted=True), dep(OLD, GOOD)])
+    view, _text = question(home, capsys)
+    assert view.back_accounts == view.back_again == ""
+
+
 def test_numbers_for_containers_that_somebody_else_has_stay_with_them(home):
     (home.there / "subuid").write_text("kid:589824:65536\n")
     (home.ETC / "subuid").write_text("owner:600000:65536\nkid:700000:65536\n")
@@ -225,6 +436,18 @@ def test_nothing_is_made_where_nobody_can_say_which_version_is_newer(home, left,
     ran_before(home, version=left)
     home.on_pc([dep(runs, GOOD, booted=True), dep(left, BAD)])
     assert home.main(["x", "record"]) == 0 and home.ran == []
+
+
+@pytest.mark.parametrize("newer_came", ["later", "earlier"])
+def test_of_two_builds_of_one_version_the_one_that_came_later_is_newer(home, newer_came):
+    """Two developer builds, or the desktop image and the NVIDIA one. The images' dates are those of the Bazzite base, so both can be the same."""
+    folders = [home.DEPLOY / f"default/deploy/{x * 64}.0/usr" for x in "ab"]
+    for folder in folders if newer_came == "later" else folders[::-1]:
+        folder.mkdir(parents=True)
+        time.sleep(0.02)
+    ran_before(home, version=OLD)
+    home.on_pc([dep(OLD, GOOD, booted=True), dep(OLD, BAD)], journal=BACK)
+    assert home.main(["x", "record"]) == 0 and home.ran == (MADE if newer_came == "later" else [])
 
 
 def test_a_number_that_somebody_else_has_already_is_told_and_left(home):
@@ -292,6 +515,25 @@ def test_the_question_names_the_accounts_that_the_older_version_will_not_have(ho
     assert ("because they were made since: kid. Their files stay" in said) is bool(missing)
     if missing:
         assert f'\n## "{re.search(r'"([^"]+)" on http', said)[1]}"\n' in (REPO / "docs/when-something-goes-wrong.md").read_text()
+
+
+@pytest.mark.parametrize("runs", [NEW, OLD], ids=["going back", "keeping the older one, which runs"])
+def test_the_question_names_the_accounts_that_were_deleted_since(home, capsys, runs):
+    """Somebody moved out, and the older version still has the account, with its password and its groups."""
+    etc(home.ETC, OWNER)
+    etc(home.DEPLOY / f"default/deploy/{'a' * 64}.0/etc", OWNER, KID)
+    home.on_pc([dep(NEW, BAD, booted=runs == NEW), dep(OLD, GOOD, booted=runs == OLD)])
+    says = "These accounts aren't in {}0.1.10 anymore, but 0.1.9 still has them: kid. After the restart they work again, with their old passwords. If you don't want one, delete it there too."
+    _view, text = question(home, capsys)
+    assert (says.format("TGOS ") in text) is (runs == NEW)
+    assert home.main(["x", "back"]) == 1 and (says.format("") in capsys.readouterr().out) is (runs == NEW)
+
+
+def test_the_help_page_knows_who_comes_back_and_whose_folders_to_look_at():
+    page = " ".join((REPO / "docs/when-something-goes-wrong.md").read_text().split())
+    top, missing = page.split("**Going back a version keeps your home folder:**")[1].split("**An older version for one start:**")[0], page.split('## "An account is missing"')[1].split(" ## ")[0]
+    assert "An account that you deleted since then is back, with its old password" in top
+    assert "a number instead of a name" in missing and "another person's name" in missing
 
 
 # --- a version that did not start is no way back (MX-30) ----------------------------------------------------------------------------------------------------------------------

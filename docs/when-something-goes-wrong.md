@@ -24,6 +24,7 @@ password, nothing shows while you type.
 
 **Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
 update (a new password, a Wi-Fi network saved for all users) go back to how they were. An account that was made since then comes along if the version you go back to is 0.9 or newer. With an older one, see ["An account is missing"](#an-account-is-missing).
+An account that you deleted since then is back, with its old password: delete it there too.
 
 **An older version for one start:** pick its line in the boot menu. The next restart brings the newer version back. When the version that you picked is 0.9 or newer, the settings that you changed in the other
 one come back too, if you restart within a week. In 0.1.10 and older ones the daily update can replace the newer version, and a password, an account or a Wi-Fi network from there is then gone: read
@@ -523,7 +524,8 @@ files. In a terminal, as an administrator, with the account's name in place of `
 2. `sudo chown -R kid: /var/home/kid`
 3. `sudo passwd kid` asks for a new password.
 
-For an administrator, add `sudo usermod -aG wheel kid`. To see which folders have no account, run `ls -l /var/home`: they show a number instead of a name.
+For an administrator, add `sudo usermod -aG wheel kid`. To see which folders have no account, run `ls -l /var/home`: they show a number instead of a name. If somebody made an account since then, a folder can
+show another person's name: look at each folder whose own name and owner don't match.
 
 ## "The update system doesn't answer"
 
