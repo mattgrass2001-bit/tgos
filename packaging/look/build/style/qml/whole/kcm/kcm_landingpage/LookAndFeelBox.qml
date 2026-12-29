@@ -24,7 +24,8 @@ Column {
     property alias checked: button.checked
     property alias popupEnabled: indicator.visible
     property alias preview: button.contentItem
-    property string text: metaData.name
+    // the two of TGOS are the light and the dark one, as in the welcome. Only the list behind the arrow, with KDE's looks in it, needs the whole name
+    property string text: ({"TGOS light": "Light", "TGOS dark": "Dark"})[metaData.name] ?? metaData.name
 
     readonly property alias previewImage: previewImage
     readonly property int implicitButtonHeight: Kirigami.Units.gridUnit * 5

@@ -12,12 +12,34 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
+import org.kde.coreaddons as KCoreAddons
 import org.kde.kirigami as Kirigami
 import org.kde.polkitkde 1.0
 
 Kirigami.AbstractApplicationWindow {
     id: root
-    title: i18n("Authentication Required")
+    title: said("Permission", i18n("Authentication Required"))
+
+    // English gets everyday words. KDE's translators wrote theirs for the other languages, and polkit's own sentence says "to" only in English
+    readonly property bool english: /^(en|C)/.test(Qt.locale().name)
+    readonly property string plainText: {
+        const wish = english ? /^Authentication is (?:required|needed) to (.+?)\.?$/.exec(mainText) : null;
+        if (!wish) {
+            return mainText;
+        }
+        const mine = who.count < 2 && [me.loginName, `${me.fullName} (${me.loginName})`].includes(who.currentDisplay);
+        return (mine ? "Enter your password to " : "Enter an administrator's password to ") + asked(wish[1]);
+    }
+    // What pkexec runs is the caller's own text and can hold quotes and these very words. So only the end of polkit's sentence is read, and the command stays as it is, letter by letter
+    function asked(wish) {
+        return wish.replace(/^run `(.+)' as the super user$/, (all, command) => `run \u201c${command}\u201d as administrator`);
+    }
+    function said(ours, kdes) {
+        return english ? ours : kdes;
+    }
+    KCoreAddons.KUser {
+        id: me
+    }
 
     readonly property real wantedHeight: column.implicitHeight + 32
     width: 440
@@ -74,7 +96,7 @@ Kirigami.AbstractApplicationWindow {
     }
     function authenticationFailure() {
         inlineMessageType = Kirigami.MessageType.Error;
-        inlineMessageText = i18n("Authentication failure, please try again.");
+        inlineMessageText = said("That password didn't work. Try again.", i18n("Authentication failure, please try again."));
         rejectPassword();
     }
     function request() {
@@ -129,7 +151,7 @@ Kirigami.AbstractApplicationWindow {
                 Kirigami.Heading {
                     Layout.fillWidth: true
                     level: 3
-                    text: root.mainText
+                    text: root.plainText
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                 }
@@ -141,7 +163,7 @@ Kirigami.AbstractApplicationWindow {
 
                     QQC2.Label {
                         color: Kirigami.Theme.disabledTextColor
-                        text: i18n("Authenticating as %1", who.currentDisplay)
+                        text: root.said("Password of %1".arg(who.currentDisplay), i18n("Authenticating as %1", who.currentDisplay))
                         textFormat: Text.PlainText
                     }
                     SwitchButton {
@@ -159,7 +181,7 @@ Kirigami.AbstractApplicationWindow {
                 id: field
                 Layout.fillWidth: true
                 Layout.preferredHeight: 36
-                placeholderText: i18n("Password…")
+                placeholderText: i18n("Password…").replace(/[\s\u00a0]*…$/, "")
                 onAccepted: root.accept()
                 onTextEdited: if (root.inlineMessageType === Kirigami.MessageType.Error) {
                     root.inlineMessageText = "";

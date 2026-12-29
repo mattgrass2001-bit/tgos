@@ -21,6 +21,7 @@ while IFS= read -r -d '' link; do
 done < <(find . -type l -print0)
 
 python3 -I -B "$HERE/tidy.py" "${DESTDIR:-/}"
+python3 -I -B "$HERE/pdf_tools.py" "${DESTDIR:-/}"
 
 # IBus's Korean begins with Latin letters, and a keyboard from elsewhere has no key to change that. English is one press of the Windows key and the space bar away
 if [ -e "$DESTDIR/usr/share/glib-2.0/schemas/org.freedesktop.ibus.engine.hangul.gschema.xml" ]; then

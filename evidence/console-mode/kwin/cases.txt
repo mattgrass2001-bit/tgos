@@ -76,3 +76,14 @@ c 125; sleep 2; who "Meta"; picture /run/out/3; c 125; sleep 1
 c 56+15; sleep 1; who "at"; c 56+15; sleep 1; who "at the console"; c 56+62; sleep 13; who "Alt+F4, 13 s later"; picture /run/out/4
 kill -CONT $P; sleep 2; who "goes on"; pgrep -f 'bin/tgos-console$'
 tgos-console >/run/out/con2.log 2>&1 & sleep 6; who "opened again"; c 56+62; sleep 3; who "Alt+F4 when well"; pgrep -af 'tgos-console'
+
+== desk (2026-12-29)
+. /run/kit/lib.sh
+tgos-console >/run/out/con.log 2>&1 &
+sleep 7; who start; b home 1 d d d d d u 1; who "menu, nothing open"; b home 1
+b A 5; who "playing"; b home 1 d d d d d d u .5; who "menu over the game"; picture /run/out/1; b A 1; who "question"; picture /run/out/2
+b A 1; who "Stay: the menu again"; picture /run/out/3; b home 1.5; who "center: the game again"
+b home 1 d d d d d d u A 1 back 1; who "B in the question: the menu"; b home 1.5; who "the game"
+b home 1 d d d d d d u A 1 r A 3; who "Desktop: the game stays open"; picture /run/out/4; pgrep -fc "tgos.console" ; pgrep -af "game.py steam_app" | sed 's/^[0-9]* //'
+tgos-console >/run/out/con2.log 2>&1 &
+sleep 7; who "opened again"; b home 1; who "menu"; b back 1; who "back"

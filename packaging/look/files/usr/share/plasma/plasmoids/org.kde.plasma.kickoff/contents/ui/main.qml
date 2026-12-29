@@ -182,11 +182,11 @@ PlasmoidItem {
         mergeResults: true
         favoritesModel: rootModel.favoritesModel
         // All that KDE's search knows but commands: "display", "sleep" or "reboot" is a word here, and Enter must not run the program that happens to have that name.
-        // KRunner (Alt+Space) still takes commands
+        // KRunner (Alt+Space) still takes commands. The consoles of KWin and Plasma's shell, and the profiles of Terminal, are left to it too
         runners: ["krunner_services", "krunner_systemsettings", "bazaarrunner", "krunner-yafti", "calculator", "unitconverter", "org.kde.datetime", "locations", "krunner_placesrunner",
             "krunner_recentdocuments", "plasma-runner-baloosearch", "krunner_bookmarksrunner", "plasma-runner-browserhistory", "plasma-runner-browsertabs", "krunner_webshortcuts", "krunner_sessions",
-            "krunner_powerdevil", "kwin-runner-windows", "krunner_kwin", "krunner_plasma-desktop", "krunner_charrunner", "krunner_colors", "krunner_dictionary", "krunner_spellcheck", "krunner_keys",
-            "krunner_katesessions", "krunner_konsoleprofiles", "helprunner"]
+            "krunner_powerdevil", "kwin-runner-windows", "krunner_charrunner", "krunner_colors", "krunner_dictionary", "krunner_spellcheck", "krunner_keys",
+            "krunner_katesessions", "helprunner"]
     }
 
     Kicker.ProcessRunner { id: processRunner }
@@ -239,7 +239,7 @@ PlasmoidItem {
     // The menu of the start button: the places that Windows 10 has there, then the menu itself. A program that is not in the system has no entry
     Component { id: line; PlasmaCore.Action { isSeparator: true } }
     Component {
-        id: place
+        id: spot
         PlasmaCore.Action {
             required property string program
             onTriggered: root.more.start(program)
@@ -249,7 +249,7 @@ PlasmoidItem {
     Power { visualParent: ending }
     PlasmaCore.Action {
         id: editing
-        text: Say.it(i18ndc("plasma_applet_org.kde.plasma.kickoff", "@action:inmenu launches kmenuedit", "Edit Applications…"))
+        text: Say.it(i18ndc("plasma_applet_org.kde.plasma.kickoff", "@action:inmenu launches kmenuedit", "Edit Applications…")).replace("Edit Applications", "Edit Apps")      // the English word of the whole look
         icon.name: "kmenuedit"
         onTriggered: processRunner.runMenuEditor()
     }
@@ -260,9 +260,24 @@ PlasmoidItem {
         visible: Plasmoid.configuration.hiddenGames.length > 0
         onTriggered: { Plasmoid.configuration.hiddenGames = []; root.take(root.allGames) }
     }
-    function group(programs: var): var {
+    PlasmaCore.Action {
+        id: search
+        text: root.more?.word("Search") ?? ""
+        icon.name: "search"
+        onTriggered: root.expanded = true                   // the cursor stands in its search
+    }
+    PlasmaCore.Action {
+        id: run
+        text: root.more?.word("Run") ?? ""
+        icon.name: "system-run"
+        onTriggered: DBus.SessionBus.asyncCall({ service: "org.kde.krunner", path: "/App", iface: "org.kde.krunner.App", member: "display", arguments: [] })
+    }
+    // KDE's menus of the bar don't scroll: on a low screen, such as 1920x1080 at 200 %, the upper entries would be above its edge
+    readonly property bool low: place.height > 0 && place.height < Kirigami.Units.gridUnit * (hiddenOnes.visible ? 41 : 39)
+    function group(programs: var, others = [], visible = true): var {
         const found = programs.map(id => [id, more.program(id)]).filter(x => x[1].name);
-        return found.map(([id, about]) => place.createObject(root, { program: id, text: about.name.replace(/&/g, "&&"), "icon.name": about.icon })).concat(found.length ? line.createObject(root) : []);
+        const places = found.map(([id, about]) => spot.createObject(root, { program: id, text: about.name.replace(/&/g, "&&"), "icon.name": about.icon, visible })).concat(others);
+        return places.concat(places.length ? line.createObject(root, { visible }) : []);
     }
 
     // The menu of the bar, wherever it has nothing else. The bar belongs to all that is on it, so another start button may have been here
@@ -282,6 +297,17 @@ PlasmoidItem {
         visible: Boolean(root.more?.program("org.kde.plasma-systemmonitor").name)
         onTriggered: root.more.start("org.kde.plasma-systemmonitor")
     }
+    // the bar that this start button has put its entries into
+    property QtObject onBar: null
+    property QtObject barSettings: null
+    Connections {
+        target: root.onBar
+        function onContextualActionsAboutToShow(): void { root.fillBar() }
+    }
+    Connections {                                           // KDE gives this entry its name again whenever it makes the window of the bar
+        target: root.barSettings
+        function onChanged(): void { root.nameSettings() }
+    }
     // the places on this bar where a program is pinned
     function buttons(id: string): var {
         const found = [];
@@ -294,31 +320,32 @@ PlasmoidItem {
         return found;
     }
     function fillBar(): void {
-        const bar = Plasmoid.containment;
-        if (Plasmoid.formFactor !== PlasmaCore.Types.Horizontal && Plasmoid.formFactor !== PlasmaCore.Types.Vertical || Array.from(bar.contextualActions).some(x => x?.objectName === showDesktop.objectName)) {
-            return;
+        if (!onBar || Plasmoid.containment !== onBar) {
+            return;                                         // it was moved to another place
         }
-        for (const action of [line.createObject(root), showDesktop, taskManager, line.createObject(root)]) {
-            bar.contextualActions.push(action);
+        if (!Array.from(onBar.contextualActions).some(x => x?.objectName === showDesktop.objectName)) {
+            for (const action of [line.createObject(root), showDesktop, taskManager, line.createObject(root)]) {
+                onBar.contextualActions.push(action);
+            }
         }
-        bar.contextualActionsAboutToShow.connect(root.nameSettings);
+        barSettings = onBar.internalAction("configure");
+        nameSettings();
     }
-    // KDE gives this entry its name whenever it makes the window of the bar
     function nameSettings(): void {
-        const settings = Plasmoid.containment.internalAction("configure");
-        if (settings) {
-            settings.text = more.word("TaskbarSettings");
+        if (barSettings) {
+            barSettings.text = more.word("TaskbarSettings");
         }
     }
 
     Component.onCompleted: {
         Plasmoid.activationTogglesExpanded = true;
-        const own = more ? [...group(["io.github.kolunmi.Bazaar", "kcm_powerdevilprofilesconfig", "org.kde.kinfocenter", "kcm_networkmanagement", "org.gnome.DiskUtility", "org.kde.konsole"]),
-                            ...group(["systemsettings", "org.kde.dolphin"]), ending, line.createObject(root)] : [];
+        const own = more ? [...group(["io.github.kolunmi.Bazaar", "kcm_powerdevilprofilesconfig", "org.kde.kinfocenter", "kcm_networkmanagement", "org.gnome.DiskUtility", "org.kde.konsole"], [], Qt.binding(() => !low)),
+                            ...group(["systemsettings", "org.kde.dolphin"], [search, run]), ending, line.createObject(root)] : [];
         for (const action of [...own, editing, hiddenOnes]) {
             Plasmoid.contextualActions.push(action);
         }
-        if (more) {
+        if (more && [PlasmaCore.Types.Horizontal, PlasmaCore.Types.Vertical].includes(Plasmoid.formFactor)) {
+            onBar = Plasmoid.containment;
             fillBar();
         }
     }

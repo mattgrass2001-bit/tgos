@@ -229,3 +229,30 @@ def test_a_synced_report_keeps_its_name_too(tmp_path, monkeypatch):
     assert synced[-1] == "mine" and len(synced) == 3
     P.save(one(2), tmp_path / "mine")
     assert len(synced) == 3
+
+
+@pytest.mark.parametrize("form, short, full", [("%H:%M:%S", ("00:05", "12:00", "23:36"), "23:36:07"), ("%r", ("12:05 AM", "12:00 PM", "11:36 PM"), "11:36:07 PM"), ("%I:%M:%S %p", ("12:05 AM", "12:00 PM", "11:36 PM"), "11:36:07 PM")])
+def test_a_time_is_written_as_the_clock_of_the_bar_writes_it(monkeypatch, form, short, full):
+    monkeypatch.setattr(P.locale, "nl_langinfo", lambda what: form if what == P.locale.T_FMT else "?")
+    before = P.locale.setlocale(P.locale.LC_TIME)
+    P.half_days.cache_clear()
+    try:
+        at = [P.dt.datetime(2026, 12, 28, *t).timestamp() for t in ((0, 5), (12, 0), (23, 36, 7))]
+        assert tuple(P.clock(t) for t in at) == short and P.clock(at[2], True) == full
+        assert P.local_time(P.utc(at[2])) == f"December 28, 2026 at {short[2]}"
+        assert P.locale.setlocale(P.locale.LC_TIME) == before, "the region of the whole program has changed"
+    finally:
+        P.half_days.cache_clear()
+
+
+def test_a_region_that_the_system_has_no_files_of_stops_no_report(monkeypatch):
+    def none(what, name=None):
+        if name == "":
+            raise P.locale.Error("unsupported locale setting")
+        return "C"
+    monkeypatch.setattr(P.locale, "setlocale", none)
+    P.half_days.cache_clear()
+    try:
+        assert P.half_days() is False
+    finally:
+        P.half_days.cache_clear()

@@ -956,7 +956,7 @@ def test_the_checks_come_from_the_result_of_this_start_only():
     c = W.read_checks(status(SB_1="fail", IO_1="unknown", TPM_1="pass"), "b")
     assert (c.passed, c.failed, c.open, c.mode) == (["TPM-1"], ["SB-1"], ["IO-1"], "protected") and c.fixes["SB-1"] == "Do this."
     assert W.read_checks(status(SB_1="warn"), "b").passed == ["SB-1"]                              # as in the verdict (policy.checks.SATISFIED)
-    assert [x[:12] for x in W.checks_section(c).lines] == ["\u2718 Failed: Se", "? Not clear:", "\u2714 Passed: Th", "Measured at "]              # in any time zone
+    assert [x[:12] for x in W.checks_section(c).lines] == ["\u2718 Failed: Se", "? Not clear:", "\u2714 Passed: Th", "Measured on "]              # in any time zone
     assert not W.read_checks(status(SB_1="pass"), "another").known
     for junk in (None, [], {}, {"meta": 1, "verdict": {}, "checks": []}, {"meta": {}, "verdict": {}, "checks": [1, {"id": 5}]}):
         assert not W.read_checks(junk, None).known
@@ -1035,7 +1035,7 @@ def test_the_command(pc, monkeypatch, capsys):
     pc.ran("1938090")
     pc.ran("289070", start=T0 + 100, lasted=600)
     rc, out = why(monkeypatch, capsys, *base)
-    assert rc == 0 and out.out.startswith('"Civilization VI" closed after 10 minutes, at 20') and out.out.endswith(
+    assert rc == 0 and out.out.startswith('"Civilization VI" closed after 10 minutes, on December ') and out.out.endswith(
         "It left no error and no crash report, so it looks like a normal end. If you didn't close it, it may have crashed without leaving a record: start it again and watch for a message in the game's own window.\n")
     for word in ("call of duty", "warzone", "CoD Warzone"):
         rc, out = why(monkeypatch, capsys, *base, word)
@@ -1441,7 +1441,7 @@ def test_a_helper_that_crashed_at_the_start_is_not_the_end_of_the_evening(pc):
     pc.game("1568590", "Goose Goose Duck")
     pc.ran("1568590", lasted=5 * 3600)
     f, w, _t = explained(pc, journal((5001, 11, "", T0 + 20)))
-    assert (f.signal, f.crashed_before, w.cause) == (0, T0 + 20, "normal") and W.in_a_line(f, w).startswith("One of its processes had crashed at 20")
+    assert (f.signal, f.crashed_before, w.cause) == (0, T0 + 20, "normal") and W.in_a_line(f, w).startswith("One of its processes had crashed on December ")
     f, w, text = explained(pc, journal((5001, 11, "", T0 + 5 * 3600 - 3)))
     assert w.title == "Goose Goose Duck crashed after 5 hours" and w.summary.startswith("If you were just closing it, nothing's wrong: some games crash on the way out. If not, start it again")
     assert w.save and w.notify and "If you were just closing it, nothing's wrong" in w.summary           # nobody knows whether the player was just closing it (D-405)
@@ -1762,7 +1762,7 @@ def test_fortnite_that_was_closed_did_not_crash_an_hour_later(pc):
     pc.epic_ran(lasted=5880)
     f, w, _t = explained(pc, journal((9, 11, "app-Fortnite@0a1b.service", T0 + 5878)))
     assert (f.signal, f.crashed_after, f.shut, w.cause, w.save) == (0, T0 + 5878, T0 + 2880, "normal", False) and f.said[0].ok
-    assert W.length(f) == " after 48 minutes" and "shut down normally. A process that was left over crashed at" in W.in_a_line(f, w)
+    assert W.length(f) == " after 48 minutes" and "shut down normally. A process that was left over crashed on" in W.in_a_line(f, w)
     text = P.as_text(W.report(f, W.explain(f)))
     assert "Its own log says that it shut down normally. A process that was left over crashed at" in text and "recorded no crash" not in text and "without such a record" not in text
     log.write_text(unreal(T0 + 20, let_in) + "\n")                              # without that line it is a crash of the game
@@ -1925,7 +1925,7 @@ def test_the_end_of_fortnite_is_the_end_that_its_own_log_names(pc, monkeypatch, 
     base = ("--home", str(pc.home), "--games", str(REPO / "data/games/games.yaml"))
     assert json.loads(why(monkeypatch, capsys, *base, "--json")[1].out)["ended"] == P.utc(T0 + 1800)
     out = why(monkeypatch, capsys, *base)[1].out
-    assert out.startswith("Fortnite closed after 30 minutes, at " + P.local_time(P.utc(T0 + 1800))), out
+    assert out.startswith("Fortnite closed after 30 minutes, on " + P.local_time(P.utc(T0 + 1800))), out
 
 
 def test_which_crash_record_belongs_to_a_game_of_epics_launcher():
@@ -1993,7 +1993,7 @@ def test_the_command_reads_the_older_half_of_steams_log_and_names_the_newest_ope
     assert why(monkeypatch, capsys, *base)[1].out.startswith("Call of Duty closed")
     pc.game("77", "Zed")
     pc.log.write_text("\n".join(steam_lines("77", T0 + 100, 5)[:2] + steam_lines("5", T0 + 900, 5)[:2]) + "\n")
-    assert why(monkeypatch, capsys, *base)[1].out.startswith("Steam's game 5 started at ")
+    assert why(monkeypatch, capsys, *base)[1].out.startswith("Steam's game 5 started on ")
 
 
 def test_steams_install_step_before_a_first_start_is_no_start_of_the_game():
@@ -2074,7 +2074,7 @@ def test_every_line_that_a_report_can_hold():
     assert '? Not clear: "Only signed drivers can be loaded" (K-2)' in text
     assert "Its launcher noted the code 126. A normal end is 0." in text
     assert "Before the start, Epic's launcher found nothing missing on this PC. It doesn't look at the Secure Boot keys." in text
-    assert f"Measured at {time.strftime('%H:%M on %Y-%m-%d', time.localtime(T0))}." in text
+    assert f"Measured on {P.local_time(P.utc(T0))}." in text
     f = W.Facts(L.Session("steam", "5", T0, T0 + 40, 0), "X", [entry()])
     assert W.report(f, W.explain(f)).time == P.utc(T0 + 40)                               # the time of the end
     w, _ = of([entry(profile="proton-runtime")], said=[L.Said("Easy Anti-Cheat", False, "x", 204)])
@@ -2171,7 +2171,7 @@ def test_the_times_of_steam_are_those_of_the_wall(monkeypatch):
     monkeypatch.setenv("TZ", "America/Chicago")
     time.tzset()
     try:
-        assert L.local_seconds("2026-12-16 05:03:44") == T0 + 6 * 3600 and P.local_time(P.utc(T0)) == "2026-12-15 23:03"
+        assert L.local_seconds("2026-12-16 05:03:44") == T0 + 6 * 3600 and P.local_time(P.utc(T0)) == "December 15, 2026 at 23:03"
     finally:
         monkeypatch.undo()
         time.tzset()
@@ -2682,7 +2682,7 @@ def test_the_later_start_goes_by_the_log_not_by_the_clock(pc, monkeypatch, capsy
     with pc.log.open("a") as f:
         f.write("\n".join(steam_lines("1938090", T0 + 300, 5, pid=6000)[:2]) + "\n")
     rc, out = why(monkeypatch, capsys, "--home", str(pc.home))
-    assert rc == 0 and out.out.startswith("Call of Duty started at ") and " and is still running. If it isn't, Steam closed before the game did. The start before that:\n\n" in out.out
+    assert rc == 0 and out.out.startswith("Call of Duty started on ") and " and is still running. If it isn't, Steam closed before the game did. The start before that:\n\n" in out.out
     pc.log.write_text("")                                                              # corrected while a game ran: its end is where the log has it
     lines = steam_lines("289070", T0 + 3600, 60)
     pc.log.write_text("\n".join(lines[:2] + [x.replace(stamp(T0 + 3660), stamp(T0 + 60)) for x in lines[2:]]) + "\n")
@@ -2890,12 +2890,12 @@ def test_a_start_without_an_end_is_told(pc, monkeypatch, capsys):
     with pc.log.open("a") as f:
         f.write("\n".join(steam_lines("1938090", T0 + 100, 5)[:2]) + "\n")
     rc, out = why(monkeypatch, capsys, *base)
-    assert rc == 0 and out.out.startswith("Call of Duty started at ") and "is still running. If it isn't, Steam closed before the game did." in out.out
+    assert rc == 0 and out.out.startswith("Call of Duty started on ") and "is still running. If it isn't, Steam closed before the game did." in out.out
     doc = json.loads(why(monkeypatch, capsys, *base, "--json")[1].out)
     assert (doc["cause"], doc["ended"], doc["report"]) == ("open", None, None)
     pc.epic_ran(start=T0, lasted=5)
     out = why(monkeypatch, capsys, *base)[1].out
-    assert out.startswith("Call of Duty started at ") and " The start before that:\n\nFortnite closed after 5 seconds" in out
+    assert out.startswith("Call of Duty started on ") and " The start before that:\n\nFortnite closed after 5 seconds" in out
     assert json.loads(why(monkeypatch, capsys, *base, "--json")[1].out)["later_start_without_an_end"] == P.utc(T0 + 100)
     assert why(monkeypatch, capsys, *base, "fortnite")[1].out.startswith("Fortnite closed")
     pc.epic_ran(start=T0 + 500, lasted=5)                                                     # played on since: the old start is no news
@@ -3884,7 +3884,7 @@ def test_who_stopped_a_game_long_after_a_crash_in_it_hears_of_that(pc, at):
     f, w, _ = explained(pc, recorded(*([crash(T0 + at)] if at else [])))
     line = W.in_a_line(f, w)
     assert w.cause == "stopped" and not w.save and line.startswith("It was stopped from outside, for example with Steam's Stop button.")
-    assert ("One of its processes had crashed at " + P.local_time(P.utc(T0 + 400)) in line) == bool(at)
+    assert ("One of its processes had crashed on " + P.local_time(P.utc(T0 + 400)) in line) == bool(at)
 
 
 def test_why_an_empty_list_of_crashes_can_say_nothing(tmp_path, monkeypatch):
