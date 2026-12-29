@@ -3,8 +3,8 @@
 Console mode is a full-screen interface for a television and a controller, with the look of the desktop and the same games. It is optional: it opens from the start menu, or after signing in when somebody switches that on, and one
 folder leaves it out of a version.
 
-**State on 2026-12-28: complete as a first version, for version 0.9 ([D-450](decisions.md#d-450) to [D-454](decisions.md#d-454)).** It has run in containers with the real base and in virtual PCs (VIRTUAL). Nothing here was seen
-with a real controller, a television, a graphics card or a real launcher. [What only a real PC can answer](#what-only-a-real-pc-can-answer) is a list of short steps for that.
+**State on 2026-12-28: complete as a first version, for version 0.9 ([D-450](decisions.md#d-450) to [D-454](decisions.md#d-454)).** It has run in containers with the real base (UNIT), and not yet on an installed system in a virtual PC. Nothing here was
+seen with a real controller, a television, a graphics card or a real launcher. [What only a real PC can answer](#what-only-a-real-pc-can-answer) is a list of short steps for that.
 
 How we know what is written here: **read** means read in the base 45.20261221 (Plasma and KWin 6.8.4, Qt 6.12.1, SDL 3.4.22), in the sources of these versions or on a page that is linked. **Tried** means run, with the level in
 [what was tried](#what-was-tried).

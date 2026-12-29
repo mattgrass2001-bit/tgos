@@ -3,33 +3,42 @@
 // Whose window is it? Steam's games carry their number: in the name of the window (steam_app_400), or in the unit of systemd that Steam starts them in. A game of another launcher runs in
 // that launcher's unit, next to the launcher's own windows, whose names are known. A browser, a voice chat or a password window that opens meanwhile is in neither, and is left alone.
 import QtQuick
+import org.kde.plasma.workspace.dbus as DBus
 import org.kde.taskmanager
 
 Item {
     id: windows
     property string me                   // the console's own name among them
     property var ask: null               // the way to the service, which says to which unit a program belongs
-    property var start: null             // what was started: {house, steam: the number of Steam's game, names: of its windows, tool: a store and no game, all: its old windows count too, win, pid, unit: of the window of a program that was open already}
+    property var start: null             // what was started: {house, steam: the number of Steam's game, names: of its windows, tool: a store and no game, all: its old windows count too, doubt: another game of this launcher may still open, win, pid, unit: of the window of a program that was open already}
     property var before: []              // the windows that were there before the start
     property bool late: false            // nothing new has opened for a while: perhaps the game was open already
     property bool playing: false         // a window of what was started is open
     property bool closing: false         // its last window has closed. A game's first one often closes before its next one opens
     readonly property bool there: { all.count; return of(w => w.name === mine).length > 0 }
-    property var others: []              // what else is open, by the names that a person knows
-    function look(): void { const names = of(w => w.name !== mine).map(called), now = names.filter((n, i) => names.indexOf(n) === i); if (now.join("\n") !== others.join("\n")) { others = now } }
+    property var others: []              // what else KWin asks to close before the PC goes off, by the names that a person knows. It doesn't ask X11 windows, and they hold nothing up
+    property string unseen: ""           // the window of a game that is open and that nobody follows
+    function look(): void {
+        const names = of(w => w.name !== mine && !w.x11).map(called), now = names.filter((n, i) => names.indexOf(n) === i);
+        if (now.join("\n") !== others.join("\n")) { others = now }
+        unseen = of(w => !nobodys(w) && game(w) && !belongs(w)).slice(-1)[0]?.win ?? "";
+    }
     readonly property string mine: me.toLowerCase()
     readonly property var houses: ({
         steam: { names: ["steam", "steamwebhelper"], unit: /steam/i }, heroic: { names: ["heroic", "com.heroicgameslauncher.hgl"], unit: /heroic/i },
         lutris: { names: ["lutris", "net.lutris.lutris"], unit: /lutris/i }, epic: { names: ["com.epicgames.launcher", "epicgameslauncher", "epicgameslauncher.exe"], unit: /epicgames|lutris|heroic/i } })
-    readonly property var launchers: [].concat(...Object.values(houses).map(h => h.names), ["zenity", "yad"])          // the two are the small questions that scripts of the launchers ask
+    readonly property var launchers: [].concat(...Object.values(houses).map(h => h.names), small)
+    readonly property var small: ["zenity", "org.gnome.zenity", "yad", "kdialog", "org.kde.kdialog"]        // the questions that scripts of the launchers ask
     readonly property var system: ["polkit-kde-authentication-agent-1", "org.kde.polkit-kde-authentication-agent-1", "kwalletd6", "org.kde.kwalletd6", "ksecretd", "org.kde.ksecretd", "plasmashell", "org.kde.plasmashell",
         "krunner", "org.kde.krunner", "kded6", "org.kde.kded6", "xdg-desktop-portal-kde", "org.freedesktop.impl.portal.desktop.kde", "ksmserver-logout-greeter", "org.kde.kwin.killer", "kwin_killer_helper"]
     signal opened()                      // one more window of what was started
     signal entered(string steam, string name)      // a game was started in the store that is open: Steam's number of it, and what its program is called
+    signal either(var w)                 // a window has opened that belongs to this game or to the one that was given up before
 
     function of(test: var): var { const found = []; for (let i = 0; i < list.count; i++) { const w = list.itemAt(i); if (w?.model.IsWindow && test(w)) { found.push(w) } } return found }
     function number(w: var): string { return /^steam_app_([1-9]\d*)$/.exec(w.name)?.[1] ?? /^app-steam-app(\d+)-/.exec(w.unit ?? "")?.[1] ?? "" }
     function called(w: var): string { const m = w.model; return (/^applications:/.test(m.LauncherUrlWithoutIcon) ? m.AppName : m.display) || m.AppName || m.AppId }       // what the start menu calls it, or else the title of its window
+    function game(w: var): bool { return number(w) !== "" || Object.values(houses).some(h => h.unit.test(w.unit ?? "")) }
     function old(w: var): bool { return before.includes(w.win) }
     function nobodys(w: var): bool { return w.name === mine || system.includes(w.name) || launchers.includes(w.name) }
     function belongs(w: var): bool {
@@ -47,10 +56,10 @@ Item {
     function its(): var { const found = of(belongs), fresh = found.filter(w => !old(w) || start.all || start.tool || number(w)); return fresh.length ? fresh : found }
 
     // Something is about to open: an entry of the library, or a store. True: it is open already
-    function follow(entry: var): bool {
+    function follow(entry: var, doubt: bool): bool {
         const [house, id] = entry.id.split(":");
         before = of(w => true).map(w => w.win);
-        begin({ house: house, steam: house === "steam" && !entry.tool ? id : "", names: entry.tool ? houses[house].names : [], tool: !!entry.tool, all: false });
+        begin({ house: house, steam: house === "steam" && !entry.tool ? id : "", names: entry.tool ? houses[house].names : [], tool: !!entry.tool, all: false, doubt: doubt });
         return playing;
     }
     // What is open already, although nobody started it here
@@ -59,23 +68,25 @@ Item {
         before = of(w => nobodys(w) || !number(w) && !(house && houses[house].unit.test(w.unit ?? ""))).map(w => w.win);        // from a store, the games that are open already count
         begin({ house: house ?? Object.keys(houses).find(h => houses[h].unit.test(w.unit ?? "")) ?? "", steam: number(w), names: house ? houses[house].names : number(w) ? [] : [w.name], tool: !!house, all: true, win: w.win, pid: w.pid, unit: w.unit });
     }
-    function begin(what: var): void { gone.stop(); start = what; playing = closing = late = false; counted = 0; patience.restart(); count() }
+    function begin(what: var): void { gone.stop(); start = what; playing = closing = late = ending = false; counted = 0; patience.restart(); count(); look() }
 
     property int counted: 0
     function count(): void {
         if (!start) { return }
         const found = its(), n = found.length;
+        if (n && start.doubt) { const w = found[0]; start = null; either(w); return }
         if (n) {
             gone.stop();
             closing = false;
             if (!start.tool && !start.steam) { for (const w of found) { if (!start.names.includes(w.name)) { start.names.push(w.name) } } }
             const more = n > counted;
+            unit = found[n - 1].unit ?? "";
             counted = n;
             playing = true;
             if (more) { opened() }
         } else {
             counted = 0;
-            if (playing && !closing) { closing = true; gone.start() }
+            if (playing && !closing) { closing = true; since = Date.now(); gone.interval = ending ? 1500 : start.tool ? 4000 : 6000; gone.start() }
         }
         if (start.tool) {
             const game = of(w => !old(w) && w.unit !== null && !nobodys(w) && (number(w) !== "" || w.unit === "" || houses[start.house].unit.test(w.unit)))[0];
@@ -96,16 +107,26 @@ Item {
     function show(): void { raise(of(w => w.name !== mine).slice(-1)) }           // what holds the PC up
     function front(): void { raise(of(w => w.name === mine)) }
     function forward(): bool { return raise(its()) || raise(asking()) }        // the game, or the launcher's question that holds it up
-    function asking(): var { return !start || start.tool ? [] : of(w => houses[start.house]?.names.includes(w.name) && !old(w)).slice(-1) }
-    readonly property bool launcher: { all.count; return !!start && !start.tool && still(start.house) }
+    function asking(): var { return !start ? [] : of(w => !old(w) && (small.includes(w.name) || !start.tool && houses[start.house]?.names.includes(w.name))).slice(-1) }
+    readonly property bool launcher: { all.count; return !!start && !start.tool && (still(start.house) || asking().length > 0) }
     function showLauncher(): bool { const w = asking(); return raise(w.length ? w : of(w => houses[start?.house]?.names.includes(w.name)).slice(-1)) }
     function active(): var { return of(w => w.model.IsActive)[0] ?? null }
     function back(win: string): bool { return raise(of(w => w.win === win)) }
-    function quit(): void { for (const w of its()) { all.requestClose(all.makeModelIndex(w.index)) } gone.interval = 1500 }
+    property bool ending: false          // somebody has asked it to quit
+    function quit(): void { ending = true; for (const w of its()) { all.requestClose(all.makeModelIndex(w.index)) } }
     function pids(): var { return its().map(w => w.pid).filter(p => p > 1) }
 
-    onPlayingChanged: if (playing) { gone.interval = start?.tool ? 4000 : 6000 }
-    Timer { id: gone; interval: 6000; onTriggered: { windows.playing = false; windows.closing = false } }
+    onPlayingChanged: if (playing) { first = Date.now() }
+    property real first: 0               // when its first window opened
+    property real since: 0               // when its last one closed
+    property string unit                 // and what that one belonged to
+    // A game's own launcher may be gone long before the game opens. So in the first minutes the service looks whether anything of the game still runs
+    function check(): void {
+        const it = start, over = () => { playing = closing = false };
+        if (!it || it.tool || !unit || ending || !ask || since - first > 300000 || Date.now() - since > 90000) { over(); return }
+        ask("alive", { unit: unit }, answer => { if (start !== it || !closing) { return } if (answer.alive && !ending) { gone.interval = 3000; gone.restart() } else { over() } });
+    }
+    Timer { id: gone; interval: 6000; onTriggered: windows.check() }
     Timer { id: patience; interval: 20000; onTriggered: { windows.late = true; windows.count() } }
     TasksModel { id: all; groupMode: TasksModel.GroupDisabled; sortMode: TasksModel.SortDisabled; filterByScreen: false; filterByVirtualDesktop: false; filterByActivity: false }
     Repeater {
@@ -120,13 +141,19 @@ Item {
             readonly property int pid: model.AppPid ?? 0
             readonly property bool full: !!model.IsFullScreen
             property var unit: null      // null: not known yet, "": nobody can say
+            property bool x11: false
+            onX11Changed: windows.look()
+            function which(): void {     // KWin knows the machine of an X11 window, and of no other
+                const reply = DBus.SessionBus.asyncCall({ service: "org.kde.KWin", path: "/KWin", iface: "org.kde.KWin", member: "getWindowInfo", arguments: [new DBus.string(win)], signature: "(s)" });
+                reply.finished.connect(() => { if (one && !reply.isError) { one.x11 = !!reply.value?.clientMachine } });
+            }
             function find(): void {
                 const asked = pid;
                 if (pid > 1 && windows.ask) { windows.ask("unit", { pid: pid }, answer => { if (one && one.pid === asked) { one.unit = answer.unit ?? "" } }) } else { unit = "" }
             }
             onPidChanged: find()
-            Component.onCompleted: find()
-            onUnitChanged: Qt.callLater(windows.count)
+            Component.onCompleted: { find(); which() }
+            onUnitChanged: { Qt.callLater(windows.count); Qt.callLater(windows.look) }
             onNameChanged: Qt.callLater(windows.count)
             onFullChanged: Qt.callLater(windows.count)
         }

@@ -2633,7 +2633,7 @@ class Sofa:
         self.v, self.lacks, self.runs, self.locked, self.front, self.page, self.over, self.path = v, lacks, False, False, "", "home", [], []
         self.at = {"home": 0, "page": 0, "line": 0}
         self.game, self.asked, self.drawn, self.typed, self.wifi, self.small, self.old, self.opens, self.inside, self.late, self.menu_keys = "", [], 0, "", "", 0, 0, False, False, False, ""
-        self.pulled = False
+        self.pulled, self.x11, self.starts = False, False, 1
         self.told, self.how, self.files, self.plugged, self.going, self.off = "", "", False, False, "", False
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.key(names[0]))
@@ -2659,7 +2659,8 @@ class Sofa:
                 self.typed += name
 
     def restarted(self):
-        self.off = self.plugged = False
+        self.off = self.plugged = self.x11 = False
+        self.starts, self.game, self.front, self.path = self.starts + 1, "", "", []
         self.runs, self.page, self.over, self.at, self.inside = self.opens and "after signing in" not in self.lacks, "home", [], {"home": 0, "page": 0, "line": 0}, False
 
     # --- the screens
@@ -2730,6 +2731,11 @@ class Sofa:
         elif name in ("Get games", "Resolution, 1920 × 1080"):
             self.over = ["stores" if name == "Get games" else "sizes"]
             self.at[self.over[0]] = 0
+        elif name == "Steam":
+            self.over, self.front, self.game = [], "steam", "steam"
+            self.asked += ["steam://open/bigpicture"] * ("Steam's big screen" not in self.lacks)
+        elif name == "Quit" and self.game == "steam":
+            self.over, self.path, self.game = [], [], ""
         elif name == "Lutris":
             self.over = []
             self.front = self.game = "" if "Lutris" in self.lacks else "lutris"
@@ -2744,6 +2750,8 @@ class Sofa:
         elif name == "Power" or name == "Desktop" and self.over == ["menu"] and "a question first" not in self.lacks:
             self.over = [name.lower()]
             self.at[name.lower()] = 0
+        elif name == "Restart" and self.x11:
+            self.restarted()
         elif name in ("Restart", "Turn off"):
             self.going, self.over, self.at["held"] = name, ["held"], 0
         elif name == "Go back" and self.over == ["held"]:
@@ -2770,7 +2778,7 @@ class Sofa:
     def screen_reader(self):
         i, items = self.at.get(self.key_of(), 0), self.items()
         lines = [f"button|{x}|{'here' if n == i and not self.front else ''}|{'on' if self.opens and x.startswith('Open console') else ''}" for n, x in enumerate(items)]
-        return "\n".join(["frame|TGOS||", *["heading|Hades||"] * (self.key_of() == "home"), *[f"alert|{self.told}||"] * (self.over == ["notice"]), *lines])
+        return "\n".join(["frame|TGOS||", *["heading|Hades||"] * (self.key_of() == "home"), *[f"alert|{self.told}||"] * (self.over == ["notice"]), *["heading|Portal||"] * (self.x11 and self.over == ["menu"] and "a game from the desktop" not in self.lacks), *lines])
 
     def ssh(self, command):
         if m := re.search(r"notify-send -u critical -a Lab '([^']*)'|tgos-show-notice --urgency=normal '([^']*)'", command):
@@ -2787,6 +2795,21 @@ class Sofa:
         if "app-lab-files" in command:
             self.files = "systemd-run" in command or "is-active" in command and self.files
             return 0, "active" if self.files else "inactive"
+        if command == ec.BOOT_ID:
+            return 0, f"start {self.starts}"
+        if "--unit=app-steam-app400-9 -E QT_QPA_PLATFORM=xcb" in command:
+            self.x11, self.game = True, "game"
+            return 0, ""
+        if "-x kwin_wayland" in command:
+            return (0, "100") if "a restart that nothing holds up" in self.lacks else (1, "")
+        if "--unit=app-steam@lab" in command:
+            self.front = "steam"
+            return 0, ""
+        if command.endswith("--collect tgos-console"):
+            self.front = ""
+            return 0, ""
+        if "is-active app-steam@lab" in command:
+            return 0, "active" if self.game == "steam" else "inactive"
         if "is-active app-lab-editor" in command:
             return 0, "active"
         if m := re.search(r"echo '([^']*)' \| sudo tee -a /run/lab-controller", command):
@@ -2810,7 +2833,7 @@ class Sofa:
             self.drawn += "a frozen game" not in self.lacks
             return 0, f"lab game drawn {60 * self.drawn} {'front' if self.front == 'game' else 'behind'}"
         if "lab-console/asked" in command:
-            return 0, str(len(self.asked)) if "wc -l" in command else "\n".join(self.asked)
+            return 0, str(len(self.asked)) if "wc -l" in command else self.asked[-1] if "tail -n 1" in command else "\n".join(self.asked)
         if "/cgroup" in command:
             ours = "4000 /usr/bin/python3 /usr/bin/tgos-console\n" if "INV-22" in self.lacks else ""
             return 0, f"unit app-lab@1.service\n4100 python3 game.py steam_app_1\n{ours}900 /usr/lib/systemd/systemd --user\n1 /usr/lib/systemd/systemd"
@@ -2851,7 +2874,8 @@ class Sofa:
     ("a wrong password", "the wrong password"), ("the old picture", "the old one is back"), ("what was kept", "it was confirmed and stays"), ("the lock", "a locked PC takes nothing from the controller"),
     ("a quiet log", "the console mode's log has no error"), ("the way out", "the way to the desktop ends the console mode"), ("the way out over a game", "the controller gets to 'Desktop'"), ("after signing in", "after signing in the console mode is there"), ("a program that stays", "nothing has crashed"),
     ("the other program", "a program of the desktop that was opened meanwhile stays open"), ("a game that hangs", "a game that hangs is still there"), ("force", "then it is gone"), ("a controller that comes later", "plugged in while the console mode is open"),
-    ("a question first", "it asks before it goes to the desktop"), ("KWin's question", "a program does not close, and the console mode says so"), ("the way back from it", "the PC stays on, with the program"), ("a question that stays", "the center button leaves the question there"), ("off", "the PC is off"),
+    ("a question first", "it asks before it goes to the desktop"), ("KWin's question", "a program does not close, and the console mode says so"), ("the way back from it", "the PC stays on, with the program"), ("a question that stays", "the center button leaves the question there"),
+    ("a game from the desktop", "a game that was opened on the desktop is in the menu"), ("a restart that nothing holds up", "Restart with a game in an X11 window: the session has ended at once"), ("Steam's big screen", "Steam is asked for its big screen"), ("off", "the PC is off"),
 ])
 def test_a_console_mode_with_something_wrong_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)

@@ -11774,6 +11774,16 @@ def the_console_mode_with_a_controller(v: Edge):
         v.picture(f"console-08-{title.split()[0].lower()}-read")
         v.r.check(title not in couch.names() and couch.at() == "Hades", f"A closes {what}, and starts nothing: {couch.at()!r}")
 
+    v.answer("systemd-run --user -q --collect --unit=app-steam@lab python3 $HOME/lab-console/game.py steam small")
+    wait(6)
+    v.answer("systemd-run --user -q --wait --collect tgos-console")                  # brings the console mode to the front, whichever of the two is there
+    wait(2)
+    if couch.choose("Get games", "r", 4) and couch.choose("Steam", "d", 6):
+        v.r.check((asked := v.answer("tail -n 1 ~/lab-console/asked")) == "steam://open/bigpicture", f"Steam is asked for its big screen, also with its small window open: {asked}")
+        couch.press("center", 3)
+        couch.press("X", 2)
+        couch.choose("Quit", "r", 8)
+        v.r.check(v.answer("systemctl --user is-active app-steam@lab || true") != "active", "and closes it")
     if couch.choose("Get games", "r", 4):
         v.picture("console-09-stores")
         if couch.choose("Lutris", "d", 25):
@@ -11864,8 +11874,22 @@ def nothing_is_said(v: Edge) -> None:
 
 
 def the_ways_to_turn_it_off(v: Edge, couch: Couch, hardware: str) -> None:
-    """Restart and Turn off with the controller alone, while a program on the desktop does not close: KWin asks about that in a notice for a mouse, and the console mode has to put the question on the TV."""
+    """Restart and Turn off with the controller alone, while a program on the desktop does not close: KWin asks about that in a notice for a mouse, and the console mode has to put the question on the TV.
+    Before that with an X11 window open, as Steam and most games have: KWin asks none of those to close, so nothing may hold the PC up."""
     couch.plug_in()
+    old = v.answer(BOOT_ID)
+    v.answer("systemd-run --user -q --collect --unit=app-steam-app400-9 -E QT_QPA_PLATFORM=xcb python3 $HOME/lab-console/game.py steam_app_400 small")
+    wait(8)
+    couch.press("center", 3)
+    v.picture("console-24-a-game-from-the-desktop")
+    v.r.check("Portal" in (seen := couch.names()) and "Keep playing" in seen, f"a game that was opened on the desktop is in the menu: {seen[-14:]}")
+    if couch.to("Power", "d") and couch.press("A", 2) is None and couch.choose("Restart", "r", 6):
+        v.r.check(v.ssh("pgrep -u $USER -x kwin_wayland", 20)[0] != 0, "Restart with a game in an X11 window: the session has ended at once")
+        v.another_start(old)
+        log_in(v)
+        desktops_of(v, "tgos")
+        wait(25)
+        couch.plug_in()
     old = v.answer(BOOT_ID)
     v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small stubborn")
     wait(8)

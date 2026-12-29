@@ -30,7 +30,11 @@ Window {
     // One press of a direction or of a button, wherever it comes from: a key, a controller. A button counts when it is let go where it was pressed.
     property var pressed: null
     function go(x: int, y: int): void { release(false); top.move(x, y) }
-    function press(down: bool): void { if (down) { release(false); pressed = top; pressed.held = true } else { release(true) } }
+    function press(down: bool): void {
+        if (down && Date.now() - closed < 1000) { closed = Date.now(); top.refuse(); return }       // it was meant for the game that has just closed, and so is the next one right after it
+        if (down) { release(false); pressed = top; pressed.held = true } else { release(true) }
+    }
+    property real closed: 0              // when a game closed on its own
     function release(counts: bool): void {
         const was = pressed;
         pressed = null;
@@ -61,7 +65,7 @@ Window {
     function begin(): void { release(false); if (over === "typing") { typing.finish() } else if (!over || over === "menu") { center() } else { top.refuse() } }        // Start
     function center(): void {
         release(false);
-        if (over === "keep" || over === "leaving" || over === "sure" && sure.request.held) {       // it stays until it has its answer
+        if (over === "keep" || over === "leaving" || over === "typing" || over === "sure" && sure.request.held) {       // it stays until it has its answer
             if (active) { top.refuse() } else { requestActivate(); windows.item?.front() }
             return;
         }
@@ -70,8 +74,7 @@ Window {
         visiting = !!seen && !list.system.includes(seen.name);
         if (visiting) {
             last = seen.win;
-            const shop = list.launchers.includes(seen.name), game = list.number(seen) !== "" || Object.values(list.houses).some(h => h.unit.test(seen.unit ?? ""));
-            if (!list.its().includes(seen) && (!running || !shop && (!there || game))) { adopt(seen) }     // somebody opened it on the desktop, or in a store
+            if (!list.its().includes(seen) && (!running || !list.launchers.includes(seen.name) && (!there || list.game(seen)))) { adopt(seen) }     // somebody opened it on the desktop, or in a store
         }
         over = "menu";
         requestActivate();
@@ -87,31 +90,40 @@ Window {
         since = 0;                       // nobody saw it start
     }
 
+    // A game that is open and that nobody follows, for example one that opened after another was chosen in its place: it is the running one as soon as nothing else is
+    readonly property string unseen: windows.item?.unseen ?? ""
+    onUnseenChanged: Qt.callLater(claim)
+    onRunningChanged: Qt.callLater(claim)
+    function claim(): void { const w = running || over || page === "starting" ? null : windows.item?.of(w => w.win === unseen)[0]; if (w) { adopt(w) } }
+    property var dropped: null           // the game that was given up before it had a window: {id, house, at}
+
     // The launcher starts the game, through the person's own systemd (tgos.console.facts), as in the start menu: the game is never our child (INV-22).
     function play(entry): void {
         if (windows.item?.closing) { running = null }            // it has just closed
-        if (running?.id === entry.id) { front(); return }
+        if (running?.id === entry.id) { front(); if (entry.tool) { host.ask("launch", { id: entry.id }, answer => { }) } return }        // a store shows the window that is made for a couch
         if (running && !running.tool) { wanted = entry; over = "change"; return }
         const list = windows.item;
         store = wanted = running = null;
         over = "";
         visiting = false;
         starting.begin(entry);
-        const there = !!list?.follow(entry);
+        const house = entry.id.split(":")[0], there = !!list?.follow(entry, !!dropped && !entry.tool && dropped.house === house && dropped.id !== entry.id && Date.now() - dropped.at < 180000);
         if (list?.there) { running = entry; since = 0 }
         page = "starting";
-        if (there) { starting.opened = true; ahead.restart(); return }
+        if (there) { starting.opened = true; ahead.restart(); if (!entry.tool) { return } }
         host.ask(entry.tool ? "launch" : "play", { id: entry.id }, answer => { if (answer.error && starting.game === entry && !starting.opened) { starting.failed = true; running = null } });
     }
     function front(): void { over = ""; visiting = false; page = "starting"; windows.item?.forward() }
     function quit(): void {
         const next = wanted;
         if (there) { over = "quit"; windows.item.quit(); return }
+        dropped = !running || running.tool || /^steam:/.test(running.id) ? null : { id: running.id, house: running.id.split(":")[0], at: Date.now() };       // Steam's windows say which game they are
         running = wanted = null;                                  // nothing of it has opened
         over = "";
         if (next) { play(next) } else if (page === "starting") { page = "home" }
     }
     function ended(): void {             // the game has closed: the home screen is there, on the game
+        if (over !== "quit") { closed = Date.now() }
         const was = running, next = over === "quit" ? wanted : null, at = home.row.findIndex(g => g.id === was.id), list = windows.item, seen = active ? null : list?.active();
         running = wanted = null;
         if (over === "change" || over === "quit") { over = "" }
@@ -150,12 +162,12 @@ Window {
     onAloneChanged: if (alone) { Qt.quit() }
     readonly property var held: notices.item?.held ?? null
     onHeldChanged: if (held) { hold() } else if (over === "sure" && sure.request.held) { over = "leaving" }
-    onOverChanged: if (held) { Qt.callLater(hold) }        // whatever took its place: as long as nobody has answered, the PC goes off all the same
+    onOverChanged: if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) }        // whatever took its place: as long as nobody has answered, the PC goes off all the same
     function hold(): void {
         if (!held || held.id === answered || !going || over === "sure" && sure.request.held) { return }
-        const one = others.length === 1, off = going === "off", text = one ? qsTr("It may be asking you to save.") : qsTr("%1 and %2 may be asking you to save.").arg(others.slice(0, -1).join(", ")).arg(others.slice(-1)[0]);
-        host.question({ held: true, title: one ? qsTr("%1 isn’t closing").arg(others[0]) : qsTr("Some programs aren’t closing"), text: text + " " + (off ? qsTr("In 2 minutes your PC turns off anyway.") : qsTr("In 2 minutes your PC restarts anyway.")),
-            stay: qsTr("Go back"), go: off ? qsTr("Turn off anyway") : qsTr("Restart anyway"), icon: off ? "power" : "rotate-ccw" }, () => { over = "leaving"; answered = held?.id ?? -1; notices.item.go(true) }, () => { asked = false; answered = held?.id ?? -1; notices.item.go(false); windows.item.show() });
+        const one = others.length < 2, off = going === "off", text = one ? qsTr("It may be asking you to save.") : qsTr("%1 and %2 may be asking you to save.").arg(others.slice(0, -1).join(", ")).arg(others.slice(-1)[0]);
+        host.question({ held: true, title: one ? qsTr("%1 isn’t closing").arg(others[0] ?? qsTr("A program")) : qsTr("Some programs aren’t closing"), text: text + " " + (off ? qsTr("In 2 minutes your PC turns off anyway.") : qsTr("In 2 minutes your PC restarts anyway.")),
+            stay: qsTr("Go back"), go: off ? qsTr("Turn off anyway") : qsTr("Restart anyway"), icon: off ? "power" : "rotate-ccw" }, () => { over = "leaving"; answered = held?.id ?? -1; notices.item.go(true) }, () => { asked = false; going = ""; answered = held?.id ?? -1; notices.item.go(false); windows.item.show() });
         requestActivate();               // the program's own question may lie over ours, and it needs a mouse
         windows.item?.front();
     }
@@ -205,6 +217,7 @@ Window {
     function shop(): void {
         host.ask("launchers", {}, answer => {
             const all = (answer.launchers ?? []).map(l => Object.assign({ tool: true, store: "" }, l));
+            if (answer.error) { host.say(qsTr("That didn’t work."), "circle-alert"); return }
             if (!all.length) { host.say(qsTr("Get Steam on the desktop first."), "monitor") }
             else if (all.length === 1) { play(all[0]) }
             else { host.choose(qsTr("Get games"), all.map(l => ({ text: l.name, about: l.about, what: () => play(l) }))) }
@@ -226,7 +239,9 @@ Window {
     }
     property int tries: 0                // a launcher that was busy, a drive that comes late: ask again, less and less often
     Timer { interval: 4000 * (1 + window.tries); repeat: true; running: library.unread && window.active && window.tries < 15; onTriggered: { window.tries++; window.read() } }
-    onPageChanged: if (page === "library") { tries = 0; if (home.ready) { read() } }
+    onPageChanged: Qt.callLater(claim)
+    readonly property bool shelf: page === "library"
+    onShelfChanged: if (shelf) { tries = 0; if (home.ready) { read() } }
     Connections {
         target: windows.item
         function onPlayingChanged(): void {
@@ -239,6 +254,7 @@ Window {
             window.store = shop;
             window.running = starting.game;
         }
+        function onEither(w: var): void { window.adopt(w) }
     }
     Timer { interval: 5000; running: !!window.running && starting.gaveUp && window.page !== "starting" && window.over !== "change"; onTriggered: window.running = null }       // it never opened, and nobody waits for it anymore
     Connections {                        // a new window of the game belongs in front. KWin does that itself when the start carried the press of the button along, and not every launcher hands it on
@@ -440,7 +456,7 @@ Window {
         Keys.onPressed: event => {
             if (window.over === "typing" && ![Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Escape, Qt.Key_Home].includes(event.key)) {      // a real keyboard
                 event.accepted = true;
-                if (event.key === Qt.Key_Backspace) { typing.drop() } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { if (!event.isAutoRepeat) { typing.finish() } } else if (event.text >= " ") { typing.add(event.text) }
+                if (event.key === Qt.Key_Backspace || event.key === Qt.Key_Delete) { typing.drop() } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { if (!event.isAutoRepeat) { typing.finish() } } else if (event.text >= " ") { typing.add(event.text) }
                 return;
             }
             const way = { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1] }[event.key];

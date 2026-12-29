@@ -324,11 +324,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
 | [D-435](#d-435) | TGOS is written in American English, and a check in the unit tests keeps it so | accepted; UNIT | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
-| [D-450](#d-450) | Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out | accepted, for version 0.9; UNIT and VIRTUAL | 2026-12-24 |
-| [D-451](#d-451) | The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-24 |
-| [D-452](#d-452) | A service of the person reads the controllers, and hears only the center button while a game is in front | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-24 |
-| [D-453](#d-453) | What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-28 |
-| [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-24 |
+| [D-450](#d-450) | Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-451](#d-451) | The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
+| [D-452](#d-452) | A service of the person reads the controllers, and hears only the center button while a game is in front | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
+| [D-453](#d-453) | What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it | accepted, with [D-450](#d-450); UNIT | 2026-12-28 |
+| [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
 | [D-467](#d-467) | A file that a verifier's list does not name is not called exchanged; the result says how old the list is | accepted, for version 0.9; UNIT | 2026-12-24 |
@@ -8334,7 +8334,7 @@ does (2026-12-22)**
 
 **A disk that could not read, save or keep some data is told of, from the counts of the file system (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-790). UNIT and VIRTUAL. It adds to [D-056](#d-056), the warning from a SATA disk's own health data, which stays.
+- **Status:** accepted, for version 0.9 (E-790). UNIT, not yet on a whole virtual PC. It adds to [D-056](#d-056), the warning from a SATA disk's own health data, which stays.
 - **Context:** TGOS's disks have btrfs, which checks what it reads and counts, for each disk, what the disk could not read or save and what came back different. The counts are readable by everybody and stay over a restart. Nobody looked at them ([KI-425](known-issues.md)).
   One question was open: a fault of Linux 7.2 to 7.3.7 made fs-verity call good files corrupt now and then ([KI-279](known-issues.md#platform-limitations)). If that had raised the counts, which stay, the notice would come on PCs whose disk is fine.
 - **Decision:**
@@ -8396,7 +8396,7 @@ does (2026-12-22)**
 
 **Any program that a person started and that crashes gets one notice in plain words, with a cause only where there is evidence of one; what only looks like a crash gets none (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-810, E-812, E-816). UNIT and VIRTUAL. It changes [D-257](#d-257) (only games of two launchers were explained) and the first rejected alternative of [D-385](#d-385).
+- **Status:** accepted, for version 0.9 (E-810, E-812, E-816). UNIT, not yet on a whole virtual PC. It changes [D-257](#d-257) (only games of two launchers were explained) and the first rejected alternative of [D-385](#d-385).
 - **Context:** a program that crashes on Linux just disappears. KDE's own crash window (DrKonqi) is not in the image, and it speaks to developers. TGOS explained only games of Steam and of Epic's launcher, which it knows by their logs.
 - **Decision:**
   1. **systemd's list of crashes is the source,** not a list of programs. The watcher of [D-256](#d-256) listens to it, and nothing about a program has to be known beforehand. It asks for a fixed list of fields, and never for the command line, the environment or the open files, which the record has too.
@@ -8423,7 +8423,7 @@ does (2026-12-22)**
 
 **When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-810, E-812, E-814, E-816). UNIT and VIRTUAL.
+- **Status:** accepted, for version 0.9 (E-810, E-812, E-814, E-816). UNIT, not yet on a whole virtual PC.
 - **Context:** `tgos why` reads lines that Valve and Epic write for themselves. Neither promises to keep them, and both launchers update themselves. With other words in the log, a game that crashed would have closed without a word from TGOS, and nobody would have noticed.
 - **Decision:**
   1. **A second witness for Steam.** Steam puts each start of a game into a unit of systemd's, named after the game's number. The watcher listens to the end of these units. If Steam's log doesn't have that end 20 seconds later, the game is explained from systemd's records: its start, its end and its crash, without an exit code. The report says where the times are from. That holds too when only one of Steam's two lines is gone: a start and an end in the log count only together.
@@ -9737,7 +9737,7 @@ does (2026-12-22)**
 
 **Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out (2026-12-24)**
 
-- **Status:** accepted, for version 0.9; UNIT and VIRTUAL.
+- **Status:** accepted, for version 0.9; UNIT, not yet on a whole virtual PC.
 - **Context:** people who play at a television want an interface for a controller, with the look of the desktop. What TGOS protects hangs on the desktop's session: the lock, devices that wait while the PC is locked ([D-273](#d-273)), password windows, the memory limits ([D-280](#d-280)), and the only compositor in
   which matches with Easy Anti-Cheat for Linux v2 are on record.
 - **Decision:**
@@ -9753,7 +9753,7 @@ does (2026-12-22)**
 
 **The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL.
+- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
 - **Context:** in Protected Gaming Mode a program may open the memory of what it started ([INV-22](security-invariants.md#inv-22)), so a console that starts games could read all of them. And a console that takes every new window for the game closes a browser with it: the first version did.
 - **Decision:**
   1. The person's systemd opens the launcher's entry of the start menu with the address of the game. Console mode is no parent of a game or a launcher, and nothing of it goes into a game: no library, no Vulkan layer, no made-up device.
