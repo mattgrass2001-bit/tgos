@@ -142,8 +142,9 @@ def test_the_list_names_every_published_release_and_both_variants():
         assert len({e.initrd_sha256 for e in same}) == len(same)
 
 
-def bases_without_a_listed_kernel(bases: str, kernels: list[dict], entries: list[dict]) -> list[str]:
-    """Why the next build would stop: each base that lab/bases.sh pins, whose kernel the list of boot files does not hold for its image.
+def bases_without_a_listed_kernel(bases: str, kernels: list[dict], entries: list[dict], base_kernels: list[dict] = ()) -> list[str]:
+    """Why the next build would stop: each base that lab/bases.sh pins, whose kernel neither the list of boot files holds for its image
+    nor base-kernels.json names for it as the kernel of exactly that base (D-572).
     The kernel of a base is known from kernel-modules.json, which names the images its modules were read from (tools/kernelmodules.py).
     Only the version is compared, and each entry is looked at alone: that the file is the listed one, and a withdrawal that another
     entry holds for the same kernel, are judged by the tool when the base is taken and by the build (D-571)."""
@@ -155,9 +156,15 @@ def bases_without_a_listed_kernel(bases: str, kernels: list[dict], entries: list
         read = [k["kernel_version"] for k in kernels if ref in k["sources"] and image in k["images"] and not k["withdrawn"]]
         if len(read) != 1:
             problems.append(f"{kind} {ref}: its kernel is not known ({len(read)} kernels in kernel-modules.json were read from it)")
-        elif not any(e["image"] == image and e["kernel_version"] == read[0] and not e["withdrawn"] for e in entries):
+        elif not (any(e["image"] == image and e["kernel_version"] == read[0] and not e["withdrawn"] for e in entries)
+                  or any(k["image"] == image and k["kernel_version"] == read[0] and k["base"] == ref for k in base_kernels)):
             problems.append(f"{kind} {ref}: kernel {read[0]} is not in the list for {image}")
     return problems
+
+
+def repository_base_kernels() -> list[dict]:
+    path = LIST.with_name("base-kernels.json")
+    return json.loads(path.read_text())["kernels"] if path.exists() else []
 
 
 def test_the_kernels_of_the_bases_that_the_next_build_uses_are_listed():
@@ -167,11 +174,18 @@ def test_the_kernels_of_the_bases_that_the_next_build_uses_are_listed():
     modules = json.loads((ROOT / "data/reference/kernel-modules.json").read_text())["kernels"]
     entries = json.loads(LIST.read_text())["entries"]
     bases = (ROOT / "lab/bases.sh").read_text()
-    assert bases_without_a_listed_kernel(bases, modules, entries) == []
+    assert bases_without_a_listed_kernel(bases, modules, entries, repository_base_kernels()) == []
     kernel = next(k["kernel_version"] for k in modules if any("ublue-os/bazzite@" in s and s in bases for s in k["sources"]))
     others = [e for e in entries if e["kernel_version"] != kernel]
     assert [p.split(": ")[1] for p in bases_without_a_listed_kernel(bases, modules, others)] == [f"kernel {kernel} is not in the list for {i}"
                                                                                                for i in ("tgos", "tgos-nvidia")]
+    # D-572: a kernel that no version of TGOS has had is enough when base-kernels.json names it for that edition and that very base
+    pinned = dict(re.findall(r"(DESKTOP|NVIDIA)_BASE=\"?(?:\$\{NVIDIA_BASE:-)?(ghcr\.io/ublue-os/[a-z-]+@sha256:[0-9a-f]{64})", bases))
+    named = [{"image": i, "kernel_version": kernel, "base": pinned[k]} for i, k in (("tgos", "DESKTOP"), ("tgos-nvidia", "NVIDIA"))]
+    assert bases_without_a_listed_kernel(bases, modules, others, named) == []
+    assert len(bases_without_a_listed_kernel(bases, modules, others, named[:1])) == 1
+    assert len(bases_without_a_listed_kernel(bases, modules, others, [dict(n, base=n["base"][:-1] + "0") for n in named])) == 2
+    assert len(bases_without_a_listed_kernel(bases, modules, others, [dict(n, kernel_version="7.0.0-other") for n in named])) == 2
     unread = [dict(k, sources=[s for s in k["sources"] if s not in bases]) for k in modules]
     assert all("its kernel is not known" in p for p in bases_without_a_listed_kernel(bases, unread, entries)) and len(
         bases_without_a_listed_kernel(bases, unread, entries)) == 2
@@ -1220,8 +1234,8 @@ def test_a_new_base_with_a_kernel_that_is_listed_adds_nothing(tmp_path):
     lst.write_text(json.dumps({"format": "tgos-boot-files/1", "entries": []}))
     tool = [sys.executable, "-I", str(ROOT / "tools/bootfiles.py"), "--file", str(lst), "add", "--image", "tgos", "--base",
             "ghcr.io/ublue-os/bazzite@sha256:" + "0" * 64, "--only-a-new-kernel"]
-    r = subprocess.run(tool + ["--root", str(root), "--release", "9.9.9"], capture_output=True, text=True)
-    assert r.returncode == 0 and "new entry" in r.stdout, r.stdout + r.stderr
+    r = subprocess.run([a for a in tool if a != "--only-a-new-kernel"] + ["--root", str(root), "--release", "9.9.9"], capture_output=True, text=True)
+    assert r.returncode == 0 and "new entry" in r.stdout, r.stdout + r.stderr          # as a release adds it, from its published image
     (tmp_path / "later").mkdir()
     later, _ = fake_root(tmp_path / "later", initrd=fake_initramfs("the same kernel in a later base"))
     r = subprocess.run(tool + ["--root", str(later), "--release", "9.9.10"], capture_output=True, text=True)
@@ -1234,6 +1248,153 @@ def test_a_new_base_with_a_kernel_that_is_listed_adds_nothing(tmp_path):
     assert [e["releases"] for e in own_initramfs_entries(later, "tgos", written, "base", "9.9.10")] == [["image build 9.9.10"]]
     r = subprocess.run([a for a in tool if a != "--only-a-new-kernel"] + ["--root", str(later), "--release", "9.9.10"], capture_output=True, text=True)
     assert r.returncode == 0 and "new entry" in r.stdout and len(BootFilesList.load(lst)) == 2, r.stdout + r.stderr
+    assert not (tmp_path / "base-kernels.json").exists()          # nothing of this needed the kernels of the bases (D-572)
+
+
+def new_base_tool(lst: Path, image: str = "tgos") -> list[str]:
+    return [sys.executable, "-I", str(ROOT / "tools/bootfiles.py"), "--file", str(lst), "add", "--image", image, "--base",
+            "ghcr.io/ublue-os/bazzite@sha256:" + "0" * 64, "--only-a-new-kernel", "--release", "9.9.9"]
+
+
+def test_a_new_base_with_a_new_kernel_is_named_beside_the_list(tmp_path):
+    """D-572 (KI-725). A base with a kernel that no version of TGOS has had: the list gets no entry, because the only initramfs there
+    is, is the base's own (D-571). The kernel is named in base-kernels.json, and with that the build names its own initramfs. No judge
+    reads that file. At the release the list gets the kernel with TGOS's initramfs, and the name beside the list goes."""
+    from tgos.policy.bootfiles import BootFilesList, check_image_root, load_base_kernels, own_initramfs_entries
+    root, entry = fake_root(tmp_path)
+    lst, beside = tmp_path / "list.json", tmp_path / "base-kernels.json"
+    lst.write_text(LIST.read_text())
+    r = subprocess.run(new_base_tool(lst) + ["--root", str(root)], capture_output=True, text=True)
+    assert r.returncode == 0 and "named in base-kernels.json for the build" in r.stdout and "new entry" not in r.stdout, r.stdout + r.stderr
+    assert json.loads(lst.read_text()) == json.loads(LIST.read_text())                     # the judge's list is as it was
+    named = json.loads(beside.read_text())
+    assert named["format"] == "tgos-base-kernels/1" and [sorted(k) for k in named["kernels"]] == [
+        ["base", "image", "kernel_version", "vmlinuz_authenticode_sha256", "vmlinuz_sha256", "vmlinuz_size"]]      # and no initramfs
+    kernels, problems = load_base_kernels(beside)
+    assert problems == [] and [(k.image, k.kernel_version, k.vmlinuz_sha256) for k in kernels] == [("tgos", entry["kernel_version"], entry["vmlinuz_sha256"])]
+    judge = BootFilesList.load(lst)
+    assert own_initramfs_entries(root, "tgos", judge, "base", "9.9.9") == []                # without the file: as before, and the build stops
+    assert "is not in" in check_image_root(root, "tgos", judge)[0]
+    own = own_initramfs_entries(root, "tgos", judge, "base", "9.9.9", base_kernels=kernels)
+    assert [(e["releases"], e["initrd"], e["vmlinuz_sha256"]) for e in own] == [(["image build 9.9.9"], entry["initrd"], entry["vmlinuz_sha256"])]
+    built = tmp_path / "built.json"                                                         # the image's own copy, as build.sh 8b writes it
+    built.write_text(json.dumps({"format": "tgos-boot-files/1", "entries": own}))
+    assert check_image_root(root, "tgos", BootFilesList.load(built)) == []
+    assert own_initramfs_entries(root, "tgos-nvidia", judge, "base", "9.9.9", base_kernels=kernels) == []      # named for one edition only
+    (tmp_path / "other").mkdir()
+    other, _ = fake_root(tmp_path / "other")
+    write_kernel(other, dict(entry), KERNEL_CONFIG.read_bytes() + b"# another build of the same version\n")
+    assert own_initramfs_entries(other, "tgos", judge, "base", "9.9.9", base_kernels=kernels) == []            # the same version, another file
+    # the file is nothing that a judge could take for its list
+    assert BootFilesList.load(beside).entries == [] and BootFilesList.load(beside).unusable
+    # the release: the published image's own files go into the list, and the kernel's name beside the list goes
+    r = subprocess.run([a for a in new_base_tool(lst, "tgos-nvidia") if a != "--only-a-new-kernel"] + ["--root", str(root)], capture_output=True, text=True)
+    assert r.returncode == 0 and "new entry" in r.stdout and "no longer names" not in r.stdout, r.stdout + r.stderr       # the other edition's
+    assert len(json.loads(beside.read_text())["kernels"]) == 1
+    r = subprocess.run([a for a in new_base_tool(lst) if a != "--only-a-new-kernel"] + ["--root", str(root)], capture_output=True, text=True)
+    assert r.returncode == 0 and "new entry" in r.stdout and "base-kernels.json no longer names this kernel" in r.stdout, r.stdout + r.stderr
+    assert json.loads(beside.read_text())["kernels"] == [] and len(json.loads(lst.read_text())["entries"]) == ENTRIES + 2
+    was = beside.read_bytes()
+    r = subprocess.run(new_base_tool(lst) + ["--root", str(root)], capture_output=True, text=True)       # a newer base with this kernel
+    assert r.returncode == 0 and "the list holds this kernel already" in r.stdout, r.stdout + r.stderr
+    assert beside.read_bytes() == was and len(json.loads(lst.read_text())["entries"]) == ENTRIES + 2
+
+
+def test_each_edition_has_one_base_kernel_and_a_newer_base_takes_its_place(tmp_path):
+    from tgos.policy.bootfiles import load_base_kernels
+    root, _ = fake_root(tmp_path)
+    (tmp_path / "newer").mkdir()
+    newer, _ = fake_root(tmp_path / "newer", kver="7.9.10-test.fc45.x86_64")
+    lst = tmp_path / "list.json"
+    lst.write_text(LIST.read_text())
+    for image, r in (("tgos", root), ("tgos-nvidia", root), ("tgos", newer)):
+        assert subprocess.run(new_base_tool(lst, image) + ["--root", str(r)], capture_output=True, text=True).returncode == 0
+    kernels, problems = load_base_kernels(tmp_path / "base-kernels.json")
+    assert problems == [] and sorted((k.image, k.kernel_version) for k in kernels) == [("tgos", "7.9.10-test.fc45.x86_64"),
+                                                                                       ("tgos-nvidia", "7.9.9-test.fc45.x86_64")]
+
+
+def test_a_kernel_that_the_list_withdraws_is_no_kernel_of_a_base(tmp_path):
+    """A withdrawal wins, by any of the kernel's three names and in whichever edition's entry it stands (RB-2, D-466)."""
+    from tgos.policy.bootfiles import BaseKernel, BootFilesList, own_initramfs_entries
+    root, entry = fake_root(tmp_path)
+    kernel = BaseKernel("tgos", entry["kernel_version"], entry["vmlinuz_sha256"], entry["vmlinuz_authenticode_sha256"], "base")
+    lst = tmp_path / "list.json"
+    for same in ("kernel_version", "vmlinuz_sha256", "vmlinuz_authenticode_sha256"):
+        gone = {**entry, "image": "tgos-nvidia", "kernel_version": "7.0.0-gone", "vmlinuz_sha256": "11" * 32, "vmlinuz_authenticode_sha256": "22" * 32,
+                "initrd": [{"sha256": "33" * 32, "size": 1}], "withdrawn": "a flaw", same: entry[same]}
+        lst.write_text(json.dumps({"format": "tgos-boot-files/1", "entries": [gone]}))
+        assert own_initramfs_entries(root, "tgos", BootFilesList.load(lst), "base", "9.9.9", base_kernels=[kernel]) == [], same
+        r = subprocess.run(new_base_tool(lst) + ["--root", str(root)], capture_output=True, text=True)
+        assert r.returncode == 1 and "the list withdraws this kernel (a flaw)" in r.stderr and not (tmp_path / "base-kernels.json").exists(), same
+    lst.write_text(json.dumps({"format": "tgos-boot-files/1", "entries": [dict(gone, withdrawn="")]}))
+    assert len(own_initramfs_entries(root, "tgos", BootFilesList.load(lst), "base", "9.9.9", base_kernels=[kernel])) == 1
+
+
+BASE_KERNEL = {"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os/bazzite@sha256:" + "0" * 64,
+               "vmlinuz_sha256": "aa" * 32, "vmlinuz_authenticode_sha256": "bb" * 32, "vmlinuz_size": 5}
+
+
+@pytest.mark.parametrize("text, why", [
+    ("{", "JSONDecodeError"),
+    (json.dumps({"format": "tgos-boot-files/1", "kernels": [BASE_KERNEL]}), "not a tgos-base-kernels/1 file"),
+    (json.dumps({"format": "tgos-base-kernels/1", "kernels": {}}), "not a tgos-base-kernels/1 file"),
+    (json.dumps({"format": "tgos-base-kernels/1", "kernels": [BASE_KERNEL], "entries": []}), "an unknown key"),
+    (json.dumps({"format": "tgos-base-kernels/1", "kernels": [BASE_KERNEL] * 65}), "more than 64 kernels"),
+    (json.dumps({"format": "tgos-base-kernels/1", "kernels": [dict(BASE_KERNEL, initrd=[{"sha256": "cc" * 32}])]}), "an unknown key"),
+    (json.dumps({"format": "tgos-base-kernels/1", "kernels": [dict(BASE_KERNEL, releases=["9.9.9"])]}), "an unknown key"),
+    (json.dumps({"format": "tgos-base-kernels/1", "kernels": [dict(BASE_KERNEL, image="bazzite")]}), "not of the expected form"),
+    (json.dumps({"format": "tgos-base-kernels/1", "kernels": [dict(BASE_KERNEL, vmlinuz_sha256="AA" * 32)]}), "not of the expected form"),
+    (json.dumps({"format": "tgos-base-kernels/1", "kernels": [dict(BASE_KERNEL, vmlinuz_authenticode_sha256="bb")]}), "not of the expected form"),
+    (json.dumps({"format": "tgos-base-kernels/1", "kernels": [dict(BASE_KERNEL, base="")]}), "not of the expected form"),
+    (json.dumps({"format": "tgos-base-kernels/1", "kernels": [dict(BASE_KERNEL, vmlinuz_size="5")]}), "not a size"),
+    (json.dumps({"format": "tgos-base-kernels/1", "kernels": [BASE_KERNEL, "x"]}), "not an object"),
+    ('{"format": "tgos-base-kernels/1", "kernels": [], "kernels": []}', "ValueError"),
+])
+def test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all(tmp_path, text, why):
+    """Fail closed, and as a whole: one bad kernel, an initramfs or a release name in the file, and the build takes none from it."""
+    from tgos.policy.bootfiles import load_base_kernels
+    path = tmp_path / "base-kernels.json"
+    path.write_text(text)
+    kernels, problems = load_base_kernels(path)
+    assert kernels == [] and len(problems) == 1 and why in problems[0] and str(tmp_path) not in problems[0], problems
+    assert load_base_kernels(tmp_path / "none.json") == ([], [])
+    path.write_text(json.dumps({"format": "tgos-base-kernels/1", "kernels": [BASE_KERNEL]}))
+    assert [k.vmlinuz_sha256 for k in load_base_kernels(path)[0]] == ["aa" * 32] and load_base_kernels(path)[1] == []
+
+
+@pytest.mark.parametrize("kernels, entry, why", [
+    ([dict(BASE_KERNEL, kernel_version="7.3.9-ogc1.1.fc45.x86_64")], {}, "share a name of the kernel and not all three"),
+    ([BASE_KERNEL], {"withdrawn": "a flaw", "kernel_version": BASE_KERNEL["kernel_version"]}, "is a kernel that the list withdraws"),
+    ([BASE_KERNEL, dict(BASE_KERNEL, kernel_version="7.9.10-test.fc45.x86_64", vmlinuz_sha256="cc" * 32, vmlinuz_authenticode_sha256="dd" * 32)], {},
+     "more than one kernel for tgos"),
+    ([dict(BASE_KERNEL, initrd=[])], {}, "an unknown key"),
+])
+def test_the_tool_checks_the_base_kernels_with_the_list(tmp_path, kernels, entry, why):
+    data = json.loads(LIST.read_text())
+    data["entries"][-1].update(entry)
+    (tmp_path / "l.json").write_text(json.dumps(data))
+    (tmp_path / "base-kernels.json").write_text(json.dumps({"format": "tgos-base-kernels/1", "kernels": kernels}))
+    r = subprocess.run([sys.executable, "-I", str(ROOT / "tools/bootfiles.py"), "--file", str(tmp_path / "l.json"), "verify"], capture_output=True, text=True)
+    assert r.returncode == 1 and why in r.stderr, r.stdout + r.stderr
+    (tmp_path / "base-kernels.json").write_text(json.dumps({"format": "tgos-base-kernels/1", "kernels": [BASE_KERNEL]}))
+    (tmp_path / "l.json").write_text(LIST.read_text())
+    r = subprocess.run([sys.executable, "-I", str(ROOT / "tools/bootfiles.py"), "--file", str(tmp_path / "l.json"), "verify"], capture_output=True, text=True)
+    assert r.returncode == 0 and "0 problems" in r.stdout, r.stdout + r.stderr
+
+
+def test_no_check_of_a_pc_or_of_a_verifier_reads_the_base_kernels():
+    """D-572: the file is for the build. Whoever judges a start reads the list of boot files and nothing beside it; the one place in
+    src/ that names the file or its loader is the module of that list, for own_initramfs_entries."""
+    names = ("base-kernels", "base_kernels", "BaseKernel", "BASE_KERNELS")
+    users = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "src").rglob("*.py") if any(n in p.read_text() for n in names))
+    assert users == ["src/tgos/policy/bootfiles.py"]
+    source = (ROOT / "src/tgos/policy/bootfiles.py").read_text()
+    for judge in ("def boot_files_finding", "def boot_files_for", "def local_boot_files_sources", "class BootFilesList"):
+        body = source[source.index(judge):]
+        body = body[:re.search(r"\n(?:def |class |@dataclass)", body[1:]).start() + 1]
+        assert not any(n in body for n in names), judge
+    assert "load_base_kernels" in (ROOT / "image/build/build.sh").read_text()
 
 
 def new_base_step(lst: Path, root: Path, image: str = "tgos"):
