@@ -9026,7 +9026,7 @@ w.add(inside)
 w.show_all()
 Gtk.main()
 """
-COLORS = {"Green": "0,170,0", "Blue": "0,0,200", "Red": "255,0,0"}
+COLORS, BIG = {"Green": "0,170,0", "Blue": "0,0,200", "Red": "255,0,0"}, (3840, 2160)
 # where the three are at first: halves and quarters of the screen, and the three columns that KDE has as its own places for windows
 BESIDE = {"halves": {"Green": "Left", "Blue": "", "Red": "Right"}, "quarters": {"Green": "TopRight", "Blue": "BottomRight", "Red": "Left"}, "columns": {"Green": 0, "Blue": 1, "Red": 2}}
 
@@ -9068,7 +9068,7 @@ def a_dragged_window_leaves_no_trail(v: Edge):
     v.off()
     v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}")
     monitor = Monitor(v.dir / "run/vnc.sock")
-    monitor.size(3840, 2160)
+    monitor.size(*BIG)
     wait(20)
     type_the_password(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
@@ -9077,8 +9077,9 @@ def a_dragged_window_leaves_no_trail(v: Edge):
     wait(8)
     wide, high, _ = v.screen()
     said = v.answer("systemd-run --user -q --pipe --wait --collect kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -iE 'geometry|scale|icc|power|hdr' | head -8")
-    v.r.check((wide, high) == (3840, 2160) and "1.75" in said, f"the screen has {wide} by {high} points: {said}")
-    bar = high - 170                                                      # the bar with its clock is left out
+    v.r.check((wide, high) == BIG and "1.75" in said, f"the screen has {wide} by {high} points: {said}")
+    bar, whole = high - high * 170 // 2160, wide * high                   # the bar with its clock is left out
+    window, beside, few = whole // 400, whole // 700, whole // 41000      # red points that are the window; too many to be missing at its corners and under the pointer; and more than the pointer's edge
     chance, seen, trails, stays = random.Random(1), 0, [], []
 
     def anew() -> None:
@@ -9110,8 +9111,8 @@ def a_dragged_window_leaves_no_trail(v: Edge):
                 if i in stops:
                     w, h, data = v.screen()
                     count, free, box = red_elsewhere(w, bar, data[:3 * w * bar])
-                    seen += count > 20000
-                    if free > 12000 and count > 20000:
+                    seen += count > window
+                    if free > beside and count > window:
                         trails.append(f"{name}, {leg}.{i}: {count} red points in {box}, {free} more are not")
                         if len(trails) < 4:
                             keep(v, f"trail-{len(trails)}-in-motion", (w, h, data))
@@ -9122,7 +9123,7 @@ def a_dragged_window_leaves_no_trail(v: Edge):
             after = v.screen()[2][:3 * wide * bar]
             count, box = differ(before, after, wide, bar)
             v.r.say(f"{name}, {leg}: at rest {count} points are not as KWin draws them anew" + (f", {box}" if count else ""))
-            if count > 200:
+            if count > few:
                 stays.append(f"{name}, {leg}: {count} points in {box}")
                 if len(stays) < 4:
                     keep(v, f"trail-stays-{len(stays)}", (wide, bar, before))

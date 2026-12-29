@@ -3303,6 +3303,58 @@ class Windows:
         return None
 
 
+class Dragged:
+    """Three windows of one color each, and the red one is dragged over the others. LACKS: what of the picture is not as it should be."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.lacks, self.at, self.red, self.held, self.left = lacks, (0, 0), [1097, 0, 1097, 1130], None, []
+        monkeypatch.setattr(ec, "BIG", (384, 216))                            # a tenth of the real one each way, or the test takes minutes
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(v, "screen", self.screen)
+        monkeypatch.setattr(v, "qmp", self.qmp)
+
+    def size(self, width, height):
+        pass
+
+    def screen(self):
+        data = bytearray(b"\x00\xaa\x00" * (384 * 216))
+        for x, y, w, h in [] if "a red window" in self.lacks else [*self.left, self.red]:
+            left, right = (min(max(round(a * 0.175), 0), 384) for a in (x, x + w))
+            for row in range(max(round(y * 0.175), 0), min(round((y + h) * 0.175), 216)):
+                data[3 * (row * 384 + left):3 * (row * 384 + right)] = b"\xff\x00\x00" * (right - left)
+        return 384, 216, bytes(data)
+
+    def qmp(self, command, events=(), **what):
+        for e in events:
+            data = e["data"]
+            if e["type"] == "abs":
+                self.at = (data["value"] / 32767 * 2194, self.at[1]) if data["axis"] == "x" else (self.at[0], data["value"] / 32767 * 1234)
+            else:
+                self.held = (self.at[0] - self.red[0], self.at[1] - self.red[1]) if data["down"] else None
+        if self.held:
+            if "a clean way" in self.lacks:
+                self.left.append([*self.red[:2], 720, 430])                   # every place where it was stays red
+            self.red = [self.at[0] - self.held[0], self.at[1] - self.held[1], 720, 430]
+            if "a clean rest" in self.lacks:
+                self.left = [[self.red[0] - 12, self.red[1], 12, 430]]        # a strip beside it, too narrow to be seen as more than an edge
+
+    def ssh(self, command):
+        if script := re.match(r"echo (\S+) \| base64 -d > ~/lab-\d+\.js", command):
+            code = base64.b64decode(script[1]).decode()
+            if "say(JSON.stringify" in code:
+                return 0, json.dumps({"name": "Red", "frame": [round(x) for x in self.red], "inside": [0, 0, 1, 1], "full": False, "active": True, "minimized": False})
+            self.red, self.left = [1097, 0, 1097, 1130], []
+            return 0, ""
+        if "highlightwindow" in command:
+            self.left = []
+            return 0, ""
+        if "kscreen-doctor -o" in command:
+            return 0, "Geometry: 0,0 2194x1234\nScale: " + ("1" if "175 %" in self.lacks else "1.75")
+        if "ls /usr/share/color" in command:
+            return 0, "/usr/share/color/icc/colord/AdobeRGB1998.icc"
+        return (0, "100") if "-x plasmashell" in command else None
+
+
 class Messages:
     """The desktop with the notices of TGOS's look, as a screen reader finds it. LACKS: what of them does not work."""
 
@@ -3434,6 +3486,18 @@ def test_windows_that_are_not_as_designed_do_not_pass(lacks, said, tmp_path, mon
     ec.CASES["the-windows-of-the-look"][0](v)
     failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
     assert any(said in line for line in failed), failed
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("a clean way", "in none of them there is red beside the window"), ("a clean way", "at rest nothing of it is left"), ("a clean rest", "at rest nothing of it is left"), ("a red window", "the red window was seen in motion in 0 pictures"),
+    ("175 %", "the screen has 384 by 216 points"),
+])
+def test_a_window_that_leaves_a_trail_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Dragged(v, monkeypatch, lacks)
+    ec.CASES["a-dragged-window-leaves-no-trail"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
 @pytest.mark.parametrize("lacks, said", [
@@ -3821,7 +3885,7 @@ def healthy(name, tmp_path, monkeypatch):
                **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-notice-that-nobody-saw": lambda: Unseen(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch), "a-dragged-window-leaves-no-trail": lambda: Dragged(v, monkeypatch),
                "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), "media-players-that-come-and-go": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS, SHUT, WALLET), lambda: WaysIn(v, monkeypatch)),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
