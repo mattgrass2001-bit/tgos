@@ -1,0 +1,45 @@
+24,25c24,25
+< PROC = Path("/proc")
+< SYS = Path("/sys")
+---
+> PROC = Path('/tmp/fake/proc')
+> SYS = Path('/tmp/fake/sys')
+28,29c28,29
+< EVERY = 60               # seconds between two looks
+< OVER = 600               # seconds that are looked back: a download that stops for some minutes is still one
+---
+> EVERY = 3               # seconds between two looks
+> OVER = 15               # seconds that are looked back: a download that stops for some minutes is still one
+33c33
+< PROCESSORS = 300         # seconds of one processor core: half of one all the time
+---
+> PROCESSORS = 7         # seconds of one processor core: half of one all the time
+3093.24 A: PowerDevil starts, nothing is at work, the program runs
+3128.25 B: a game is open for 60 s
+3129.39    the program: This PC doesn't go to sleep by itself for now: a game is open
+3143.25    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+3143.26 PowerDevil is started again
+3157.27    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+3172.28 sleep from the menu, while it holds
+3188.29 C: the game ends
+3189.47    the program: This PC may go to sleep by itself
+3200.30    Plasma's list: a(ssssu) 0
+3225.32 the PC runs on its battery, with a game open
+3233.33    Plasma's list: a(ssssu) 0
+3233.34 and on mains power again
+3234.48    the program: This PC doesn't go to sleep by itself for now: a game is open
+3241.34    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+3243.49    the program: This PC may go to sleep by itself
+3244.35 D: the processors are at work for 45 s, then the program is ended
+3252.50    the program: This PC doesn't go to sleep by itself for now: the processors are at work
+3289.47    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+          KiB: 31960 python3 /lab/login1.py
+          KiB: 32184 python3 -I /tmp/sa.py
+3290.50    Plasma's list: a(ssssu) 0
+3320.51 the end
+--- logind:
+ready
+3114.0 Suspend (True,)
+3172.3 Suspend (True,)
+3209.0 Suspend (True,)
+3310.0 Suspend (True,)

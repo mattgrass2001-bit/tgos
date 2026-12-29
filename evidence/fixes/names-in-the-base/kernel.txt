@@ -1,0 +1,126 @@
+# image/build/kernel-check.py on the pinned base (E-926, UNIT level: files of the base read, no kernel started). 2026-12-24, Bazzite 45.20261221, desktop, unpacked; its vmlinuz is the one in data/reference/boot-files.json. The program
+# ran in a chroot with the base's own Python, after image/build/gen-kargs.py had made the list of parameters. Then 28 copies of the kernel's files in which one thing is changed as a later kernel could: the kernel is unpacked, changed and
+# packed again. Everything else stays, also where the same name stands there for another reason. The line in brackets: what the first version of this check did, which looked for the names anywhere in the kernel (11 of the 28 went through
+# it), and what the step did that the build already had, image/build/memory-guard.py (27 of the 28 went through it). 0 means that the build goes on.
+
+## the base's own kernel 7.3.9-ogc1.1.fc45.x86_64
+kernel-check: the name is registered, and its code names the value: lockdown=integrity intel_iommu=on amd_iommu=force_isolation proc_mem.force_override=ptrace ima_policy=critical_data
+kernel-check: the name is registered, the value was not looked for: module.sig_enforce=1 iommu.passthrough=0 iommu.strict=1 lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe module_blacklist=ryzen_smu
+kernel-check: a setting with the last part of the name is there, its folder and the value were not looked for: sysctl.kernel.kexec_load_disabled=1 sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2
+kernel-check: the name is registered, and the value is there as a text: efi=disable_early_pci_dma
+kernel-check: not for the kernel, and not looked for: systemd.import_credentials=no tgos.mode=protected
+kernel-check: every guard fits the kernel, and Yama's list has its name
+exit 0 (2.4 s, 228 MB)
+## a copy: the hook bpf_lsm_perf_event_open is bpf_lsm_perf_event_give
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: the guard perf, which closes perf, does not fit: there is no 'bpf_lsm_perf_event_open'
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the member skc_net is skc_nsp
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: the guard traffic, which closes network-tools, does not fit: there is no 'skc_net'
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: the guard options, which closes network-tools, does not fit: there is no 'skc_net'
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: socket_create has one argument
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: the guard sockets, which closes crypto-sockets, firewall, mptcp, network-tools, does not fit: this kernel asks socket_create with 1 arguments and not with 4
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the member euid is xuid
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: the guard sockets, which closes crypto-sockets, firewall, mptcp, network-tools, does not fit: there is no 'euid'
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 1)
+## a copy: Yama's list is ptracer_relations.llvm.77
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: System.map does not have Yama's list ptracer_relations once, which the memory guard needs
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the kernel registers xockdown and not lockdown
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it does not register the name 'lockdown', for the parameter lockdown=integrity
+exit 1
+   (the first version: exit 0; memory-guard.py: exit 0)
+## a copy: the kernel registers xodule.sig_enforce and not module.sig_enforce
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it does not register the name 'module.sig_enforce', for the parameter module.sig_enforce=1
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the kernel registers xntel_iommu and not intel_iommu
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it does not register the name 'intel_iommu', for the parameter intel_iommu=on
+exit 1
+   (the first version: exit 0; memory-guard.py: exit 0)
+## a copy: the kernel registers xmd_iommu and not amd_iommu
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it does not register the name 'amd_iommu', for the parameter amd_iommu=force_isolation
+exit 1
+   (the first version: exit 0; memory-guard.py: exit 0)
+## a copy: the kernel registers xommu.passthrough and not iommu.passthrough
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it does not register the name 'iommu.passthrough', for the parameter iommu.passthrough=0
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the kernel registers xommu.strict and not iommu.strict
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it does not register the name 'iommu.strict', for the parameter iommu.strict=1
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the kernel registers xfi and not efi
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it does not register the name 'efi', for the parameter efi=disable_early_pci_dma
+exit 1
+   (the first version: exit 0; memory-guard.py: exit 0)
+## a copy: the kernel registers xsm and not lsm
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it does not register the name 'lsm', for the parameter lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe
+exit 1
+   (the first version: exit 0; memory-guard.py: exit 0)
+## a copy: the kernel registers xroc_mem.force_override and not proc_mem.force_override
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it does not register the name 'proc_mem.force_override', for the parameter proc_mem.force_override=ptrace
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the kernel registers xma_policy and not ima_policy
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it does not register the name 'ima_policy', for the parameter ima_policy=critical_data
+exit 1
+   (the first version: exit 0; memory-guard.py: exit 0)
+## a copy: the kernel registers xodule_blacklist and not module_blacklist
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it does not register the name 'module_blacklist', for the parameter module_blacklist=ryzen_smu
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the setting kexec_load_disabled is xexec_load_disabled
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it has no setting 'kexec_load_disabled', for the parameter sysctl.kernel.kexec_load_disabled=1
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the setting ptrace_scope is xtrace_scope
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it has no setting 'ptrace_scope', for the parameter sysctl.kernel.yama.ptrace_scope=1
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the setting kptr_restrict is xptr_restrict
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it has no setting 'kptr_restrict', for the parameter sysctl.kernel.kptr_restrict=1
+exit 1
+   (the first version: exit 0; memory-guard.py: exit 0)
+## a copy: the setting dmesg_restrict is xmesg_restrict
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it has no setting 'dmesg_restrict', for the parameter sysctl.kernel.dmesg_restrict=1
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the setting unprivileged_bpf_disabled is xnprivileged_bpf_disabled
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it has no setting 'unprivileged_bpf_disabled', for the parameter sysctl.kernel.unprivileged_bpf_disabled=1
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the setting perf_event_paranoid is xerf_event_paranoid
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it has no setting 'perf_event_paranoid', for the parameter sysctl.kernel.perf_event_paranoid=2
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the text that the code behind lockdown= names is integritx and not integrity
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: its function lockdown_param() does not name the word 'integrity', for the parameter lockdown=integrity
+exit 1
+   (the first version: exit 0; memory-guard.py: exit 0)
+## a copy: the text that the code behind intel_iommu= names is ox and not on
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: its function intel_iommu_setup() does not name the word 'on', for the parameter intel_iommu=on
+exit 1
+   (the first version: exit 0; memory-guard.py: exit 0)
+## a copy: the text that the code behind amd_iommu= names is force_isolatiox and not force_isolation
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: its function parse_amd_iommu_options() does not name the word 'force_isolation', for the parameter amd_iommu=force_isolation
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)
+## a copy: the text that the code behind ima_policy= names is critical_datx and not critical_data
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: its function policy_setup() does not name the word 'critical_data', for the parameter ima_policy=critical_data
+exit 1
+   (the first version: exit 0; memory-guard.py: exit 0)
+## a copy: the text that the code behind proc_mem.force_override= names is ptracx and not ptrace
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: its function early_proc_mem_force_override() does not name the word 'ptrace', for the parameter proc_mem.force_override=ptrace
+exit 1
+   (the first version: exit 0; memory-guard.py: exit 0)
+## a copy: the word of efi= beside the packed kernel is disable_early_pci_dmx
+kernel-check: kernel 7.3.9-ogc1.1.fc45.x86_64: it does not have the word 'disable_early_pci_dma', for the parameter efi=disable_early_pci_dma
+exit 1
+   (the first version: exit 1; memory-guard.py: exit 0)

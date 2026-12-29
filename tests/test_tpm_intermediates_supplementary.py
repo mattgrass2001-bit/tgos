@@ -53,6 +53,12 @@ INFINEON = [f"OptigaEccMfrCA{n}.crt" for n in ("021", "059", "066", "071", "074"
 STMICRO = ["stmtpmecc384int03.crt", "stsafetpmeccint20.crt", "stsafetpmeccint21.crt", "stsafetpmrsaint20.crt",
            "stsafetpmrsaint21.crt"]
 E232_FILES = sorted([f"intermediates/infineon/{f}" for f in INFINEON] + [f"intermediates/stmicro/{f}" for f in STMICRO])
+# The issuing CAs of E-915, from the address that AMD's EK certificates name (KI-548; tests/test_ek_not_strict_der.py uses them).
+E915_FILES = sorted(f"intermediates/amd/{f}" for f in (
+    "AMD-fTPM-RSA-ICA-CZFamily-01F7DE3D30F15BE252C0AFCC1A0A562C.crt", "AMD-fTPM-RSA-ICA-RVFamily-7ABAE76EBBA151415337F49A77CB1C3E.crt", "AMD-fTPM-RSA-ICA-SSPFamily-8F557BF02FBA534642DF289FF945CD40.crt",
+    "AMD-fTPM-RSA-ICA-STFamily-1EEA5C967B0557D56AC61D4EE4DB235C.crt", "AMD-fTPM-RSA-ICA-ZPFamily-2BDEA5B81C045B536EE60CA3653E4B1B.crt", "AMD-fTPM-RSA-TPMINTRM-83F3AC1A6FBB594759712561229ACFB6.crt"))
+E915_FETCHED = "2026-12-24"
+FROM_OUTSIDE = sorted(E232_FILES + E915_FILES)
 
 
 def _index(root: Path = ROOTS) -> dict:
@@ -89,21 +95,25 @@ def _without_e232(tmp_path: Path) -> Path:
 
 
 # --- a. the stored certificates ---------------------------------------------------------------------------------------
-def test_the_thirty_are_stored_and_pinned():
+def test_all_from_outside_the_package_are_stored_and_pinned():
     entries = {e["file"]: e for e in _index()["files"] if "source" in e and e["kind"] == "intermediates"}
-    assert sorted(entries) == E232_FILES
+    assert sorted(entries) == FROM_OUTSIDE
     for f, e in entries.items():
         raw = (ROOTS / f).read_bytes()
         assert hashlib.sha256(raw).hexdigest() == e["sha256"], f
-        assert e["source"]["fetched"] == FETCHED and e["source"]["url"].startswith("https://"), f
-        assert e["source"]["listed_sha256"] == e["sha256"], f   # stored as fetched: DER, the listed fingerprint
+        if f in E915_FILES:                                     # AMD's certificates name them over http; the anchor's signature decides
+            assert e["source"]["fetched"] == E915_FETCHED and e["source"]["url"].startswith("http://"), f
+            assert e["source"].get("listed_sha256") in (e["sha256"], None), f         # no second source lists two of them
+        else:
+            assert e["source"]["fetched"] == FETCHED and e["source"]["url"].startswith("https://"), f
+            assert e["source"]["listed_sha256"] == e["sha256"], f   # stored as fetched: DER, the listed fingerprint
         assert e["vendor"] == f.split("/")[1]
 
 
 def test_the_urls_are_the_makers_own():
     """Infineon's and ST's own servers; ST's ECC384 CA comes from GlobalSign, which runs ST's TPM ECC root (the package
     stores GlobalSign's TPM roots under stmicro/ too)."""
-    hosts = {"infineon": {"pki.infineon.com"}, "stmicro": {"sw-center.st.com", "secure.globalsign.com"}}
+    hosts = {"infineon": {"pki.infineon.com"}, "stmicro": {"sw-center.st.com", "secure.globalsign.com"}, "amd": {"ftpm.amd.com"}}
     for e in _index()["files"]:
         if "source" in e and e["kind"] == "intermediates":
             assert e["source"]["url"].split("/")[2] in hosts[e["vendor"]], e["file"]
@@ -483,7 +493,7 @@ def test_save_anchors_still_saves_only_anchors(tmp_path):
     saved, lost = tool.save_anchors(root)
     assert [e["kind"] for e, _ in saved] == ["physical", "physical"] and lost == []
     saved, lost = tool.save_supplementary(root)
-    assert sorted(e["file"] for e, _ in saved if e["kind"] == "intermediates") == E232_FILES and lost == []
+    assert sorted(e["file"] for e, _ in saved if e["kind"] == "intermediates") == FROM_OUTSIDE and lost == []
 
 
 def test_all_survive_a_refresh(tmp_path):
@@ -510,7 +520,7 @@ def test_a_malformed_saved_entry_is_dropped_not_a_crash(tmp_path, damage):
     damage(victim["source"])
     _simulate_package_rewrite(root)
     kept, dropped = tool.restore_anchors(root, saved)
-    assert [d.split(":")[0] for d in dropped] == [E232_FILES[0]] and len(kept) == 31
+    assert [d.split(":")[0] for d in dropped] == [E232_FILES[0]] and len(kept) == len(FROM_OUTSIDE) + 2 - 1
 
 
 def test_an_import_that_fails_puts_the_trust_set_back(tmp_path, monkeypatch):
@@ -546,7 +556,7 @@ def test_one_whose_anchor_left_the_package_is_dropped(tmp_path):
     assert sorted(d.split(":")[0] for d in dropped) == gone
     assert all("no stored physical anchor issues it" in d for d in dropped)
     assert not any((root / f).exists() for f in gone)
-    assert len(kept) == 32 - 2
+    assert len(kept) == len(FROM_OUTSIDE) + 2 - 2
 
 
 def test_import_trustedtpm_keeps_and_prints_them_end_to_end(tmp_path, monkeypatch, capsys):
@@ -577,8 +587,8 @@ def test_import_trustedtpm_keeps_and_prints_them_end_to_end(tmp_path, monkeypatc
     out = capsys.readouterr().out
     assert f"DROPPED intermediate from outside the package: {E232_FILES[0]}" in out
     kept = sorted(e["file"] for e in _index(data)["files"] if "source" in e and e["kind"] == "intermediates")
-    assert kept == E232_FILES[1:]
-    assert out.count("kept intermediate from outside the package") == 29
+    assert kept == [f for f in FROM_OUTSIDE if f != E232_FILES[0]]
+    assert out.count("kept intermediate from outside the package") == len(FROM_OUTSIDE) - 1
     assert out.count("kept anchor from outside the package") == 2
     disk = sorted(p.relative_to(data).as_posix() for sub in ("physical", "intermediates")
                   for p in (data / sub).rglob("*") if p.is_file())

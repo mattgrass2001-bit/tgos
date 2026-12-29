@@ -205,7 +205,7 @@ def test_the_terminal_has_nothing_to_click(status, monkeypatch):
 
 def test_the_json_carries_the_result_alone(status):
     rc, out = status("--json", SB_1="fail")
-    assert rc == 1 and set(json.loads(out)) == {"checks", "verdict", "last_attestation", "last_attestation_check", "last_attestation_problem", "tpm", "board", "secure_boot_certs"}
+    assert rc == 1 and set(json.loads(out)) == {"checks", "verdict", "last_attestation", "last_attestation_check", "last_attestation_problem", "tpm", "board", "secure_boot_certs", "guards"}
 
 
 @pytest.mark.parametrize("verifier", [None, "a name", ["a"], 7, {}, {"name": None}])
@@ -565,7 +565,7 @@ def test_a_download_that_failed(ujust, tmp_path, recipe):
     assert code == 1 and out.endswith("The download didn't work, so nothing was installed. The message above says why. Most often it's the internet connection. Check it and run this again.\n")
     code, out = ujust(recipe, input="y\n", CURL="23")                              # curl's number for a file that couldn't be written
     assert code == 1 and "There wasn't enough room to save the file" in out and "internet" not in out
-    assert ("Restart the PC, then run this again." if recipe == "install-eac-helper" else "Delete something big, a game for example, then run this again.") in out      # the first goes to /tmp, which is memory
+    assert ("Restart the PC, then run this again." if recipe == "install-eac-helper" else "Free some space, then run this again.") in out      # the first goes to /tmp, which is memory
     code, out = ujust(recipe, input="y\n", CURL="22")
     assert code == 1 and out.endswith("Epic's server didn't hand out the file, so nothing was installed. Try again later.\n") and "SUDO" not in out
     assert [p for p in (tmp_path / "home").rglob("*") if p.is_file()] == []

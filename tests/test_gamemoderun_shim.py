@@ -198,7 +198,7 @@ def step3(root: Path, ctx: Path) -> subprocess.CompletedProcess:
     end = build.index('install -D -m 0644 "$CTX/image/README.md"')
     block = build[start:end]
     block = block.replace('"/$d"', '"$ROOT/$d"').replace('"/${f#./}"', '"$ROOT/${f#./}"')
-    assert block.count("$ROOT") == 4, block                     # two for folders (test and make), two for files (test and install)
+    assert block.count("$ROOT") == 5, block                     # two for folders (test and make), three for files (two tests and install)
     return subprocess.run(["bash", "-euo", "pipefail", "-c", block], env={**ENV, "CTX": str(ctx), "ROOT": str(root)}, capture_output=True, text=True, timeout=60)
 
 
@@ -220,6 +220,17 @@ def test_the_build_installs_the_shim_as_a_program_when_the_base_has_none(tmp_pat
     installed = root / "usr" / "bin" / "gamemoderun"
     assert installed.read_text() == SHIM.read_text() and stat.S_IMODE(installed.stat().st_mode) == 0o755
     assert stat.S_IMODE((root / "etc" / "other.conf").stat().st_mode) == 0o644
+
+
+def test_the_build_replaces_an_older_one_of_its_own(tmp_path):
+    """Found in the lab (E-965): it builds on a finished TGOS image, so the old stand-in stayed, and the case failed on it."""
+    root = tmp_path / "root"
+    (root / "usr" / "bin").mkdir(parents=True)
+    old = root / "usr" / "bin" / "gamemoderun"
+    old.write_text("#!/usr/bin/bash\n# TGOS: starts the given program as it is.\nexec \"$@\"\n")
+    done = step3(root, fake_context(tmp_path))
+    assert done.returncode == 0 and old.read_text() == SHIM.read_text() and "NOTE" not in done.stdout
+    assert all((REPO / f"image/files/usr/bin/{x}").read_text().splitlines()[1].startswith("# TGOS: ") for x in ("gamemoderun", "game-performance"))
 
 
 def test_the_build_leaves_a_real_gamemoderun_of_the_base_alone(tmp_path):

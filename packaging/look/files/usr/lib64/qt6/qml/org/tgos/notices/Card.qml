@@ -20,7 +20,8 @@ FocusScope {
     property bool ready: true            // a press counts. Not in the first moment on the screen: that press was meant for something else
     property int bleed: 0                // how far the ground reaches over the edge
     property real room: 320              // how high the text may get before it scrolls
-    property bool openable: note.hasDefaultAction
+    readonly property string way: Ways.to(note)       // where a press leads
+    property bool openable: way !== ""
     property double now: Date.now()      // for "5 min ago"
 
     property bool answering: false       // somebody writes a reply
@@ -49,6 +50,9 @@ FocusScope {
         return list;
     }
 
+    // It isn't over when somebody has looked at the place that it is about: it still asks something, and to close it would be an answer, or it still copies
+    readonly property bool goesOn: answers.length > 0 || note.hasReplyAction === true || job && !ended
+
     implicitHeight: body.implicitHeight
     Accessible.role: Accessible.Notification
     Accessible.name: title.text
@@ -63,6 +67,17 @@ FocusScope {
     function close(): void { closed(); model.close(at) }
     function open(): void { if (ready && openable) { opened() } }
     function act(name: string): void { model.invokeAction(at, name, after) }
+    // whoever shows the card calls it. True: the notice is left as it is. Its program has heard of the press and takes it away, or nothing could be opened
+    function go(): bool {
+        if (way === "default") {
+            model.invokeDefaultAction(at, after);
+        } else if (way.startsWith("press ")) {
+            act(way.slice(6));
+        } else {
+            return !Ways.go(way);
+        }
+        return true;
+    }
     function show(url: var): void {
         Qt.openUrlExternally(url);
         leaves();

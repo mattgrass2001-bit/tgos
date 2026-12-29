@@ -1,0 +1,12 @@
+== low
+framecase|Seed|geo=810,394,300,240|window|active=false
+org.kde.kinfocenter|Energy — Info Center|geo=495,169,930,690|window|active=true
+== usb
+framecase|Seed|geo=810,394,300,240|window|active=false
+org.kde.kinfocenter|USB Devices — Info Center|geo=495,169,930,690|window|active=true
+== smart
+framecase|Seed|geo=810,394,300,240|window|active=false
+org.kde.kinfocenter|SMART Status — Info Center|geo=495,169,930,690|window|active=true
+== phone
+framecase|Seed|geo=810,394,300,240|window|active=false
+org.kde.kdeconnect.app|KDE Connect|geo=465,134,990,760|window|active=true

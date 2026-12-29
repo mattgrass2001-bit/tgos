@@ -1,0 +1,13 @@
+{"what": "Console mode at 1920x1080, open on its home screen with three games and the controller on the first one",
+ "steps": [
+  {"step": "home: the next game", "press": "key 106", "moves": 300, "back": "key 105"},
+  {"step": "a game's page", "press": "key 21", "moves": 300, "back": "key 1"},
+  {"step": "library: open", "ready": "key 106 key 106 key 106 sleep .5", "press": "key 28", "moves": 300, "back": "key 1 sleep .4 key 105 key 105 key 105"},
+  {"step": "library: the next game", "ready": "key 106 key 106 key 106 sleep .5 key 28 sleep .7", "press": "key 106", "moves": 300, "back": "key 1 sleep .4 key 105 key 105 key 105"},
+  {"step": "menu: open", "press": "key 50", "moves": 300, "back": "key 1"},
+  {"step": "menu: close", "ready": "key 50 sleep .7", "press": "key 1", "moves": 300},
+  {"step": "menu: the next line", "ready": "key 50 sleep .7", "press": "key 108", "moves": 200, "back": "key 1"},
+  {"step": "settings: open", "ready": "key 106 key 106 key 106 key 106 key 106 sleep .5", "press": "key 28", "moves": 300, "back": "key 1 sleep .4 key 105 key 105 key 105 key 105 key 105"},
+  {"step": "settings: another page", "ready": "key 106 key 106 key 106 key 106 key 106 sleep .5 key 28 sleep .7", "press": "key 108", "moves": 300, "back": "key 1 sleep .4 key 105 key 105 key 105 key 105 key 105"},
+  {"step": "at rest after all of it", "rest": 10, "runs": 1, "frames_at_most": 12}
+ ]}

@@ -12,7 +12,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 # each check, and what it says when nothing of the base is there: the reason counts, not only the number
-CHECKS = {"dbus": "/usr/share/dbus-1/system.conf is missing", "modules": "no kernel with a modules.dep", "polkit": "where does the base keep them now?", "rollback": "where does the base keep them now?",
+CHECKS = {"dbus": "/usr/share/dbus-1/system.conf is missing", "kernel": "no kernel in /usr/lib/modules", "modules": "no kernel with a modules.dep", "polkit": "where does the base keep them now?", "rollback": "where does the base keep them now?",
           "sockets": "systemd-importd.socket is not there anymore", "sysctl": "where does the base keep them now?", "udev": "where does the base keep its udev rules now?"}
 
 

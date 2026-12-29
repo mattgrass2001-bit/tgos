@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.tgos.ConsoleService
+Exec=@LIBEXECDIR@/tgos/tgos-console-service
+SystemdService=tgos-console.service

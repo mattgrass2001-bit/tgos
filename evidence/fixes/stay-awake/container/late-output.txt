@@ -1,0 +1,53 @@
+== the first version (five seconds for an answer)
+3422.64    Plasma's list: a(ssssu) 0
+3422.66 A: a game opens, and Plasma's program stands still for 14 s
+3433.74    the program: Plasma does not answer: Timeout was reached
+3436.66 it goes on
+3445.74    the program: This PC doesn't go to sleep by itself for now: a game is open
+3450.66    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+3450.68 the game ends
+3457.75    the program: This PC may go to sleep by itself
+3464.69    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+3488.70 B: a game is open, and at its end Plasma's program stands still for 14 s
+3493.75    the program: This PC doesn't go to sleep by itself for now: a game is open
+3506.71    Plasma's list: a(ssssu) 2 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+3520.72 it goes on
+3520.72    the program: This PC may go to sleep by itself
+3534.72    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+3558.74 C: a game is open, and at its end the bus stands still for 14 s
+3568.72    the program: This PC doesn't go to sleep by itself for now: a game is open
+3576.74    Plasma's list: a(ssssu) 2 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+3585.73    the program: This PC may go to sleep by itself
+3590.75 it goes on
+3604.76    Plasma's list: a(ssssu) 2 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+3628.79 the end
+--- logind:
+3436.7 Suspend (True,)
+
+== this version
+3422.62    Plasma's list: a(ssssu) 0
+3422.63 A: a game opens, and Plasma's program stands still for 14 s
+3436.63 it goes on
+3436.65    the program: This PC doesn't go to sleep by itself for now: a game is open
+3450.64    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+3450.66 the game ends
+3460.66    the program: This PC may go to sleep by itself
+3464.67    Plasma's list: a(ssssu) 0
+3488.69 B: a game is open, and at its end Plasma's program stands still for 14 s
+3496.66    the program: This PC doesn't go to sleep by itself for now: a game is open
+3506.69    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+3520.71 it goes on
+3520.71    the program: This PC may go to sleep by itself
+3534.71    Plasma's list: a(ssssu) 0
+3558.73 C: a game is open, and at its end the bus stands still for 14 s
+3568.72    the program: This PC doesn't go to sleep by itself for now: a game is open
+3576.74    Plasma's list: a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
+3590.75 it goes on
+3590.75    the program: This PC may go to sleep by itself
+3604.76    Plasma's list: a(ssssu) 0
+3628.77 the end
+--- logind:
+3436.6 Suspend (True,)
+3481.0 Suspend (True,)
+3541.0 Suspend (True,)
+3611.0 Suspend (True,)

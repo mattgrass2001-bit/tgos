@@ -29,6 +29,9 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "src"))
+from tgos.evidence import strict_json_loads  # noqa: E402
+
 BASES, TABLES, FIXTURES = REPO / "lab/bases.sh", REPO / "evidence/fixes/real-pc/kernel/tables.py", REPO / "tests/fixtures/kernel"
 IMAGES = {"desktop": ("DESKTOP_BASE", "tgos"), "nvidia": ("NVIDIA_BASE", "tgos-nvidia")}
 
@@ -149,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
         bases = with_bases(BASES.read_text(), today)
         for name, key in (("boot-files", "entries"), ("kernel-modules", "kernels")):
             path = REPO / f"data/reference/{name}.json"
-            lst = json.loads(path.read_text())
+            lst = strict_json_loads(path.read_text())          # of a key that stands twice, one value would be lost here (D-466)
             gone, shared = without_earlier(lst, key, a.version)
             if gone or shared:
                 path.write_text(json.dumps(lst, indent=2) + "\n")

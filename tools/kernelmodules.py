@@ -44,6 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
 
+from tgos.evidence import strict_json_loads  # noqa: E402
 from tgos.policy.kernelmodules import DEFAULT_LIST, ENTRY_KEYS, FORMAT, KernelModulesList  # noqa: E402
 
 SUFFIXES = (".ko", ".ko.xz", ".ko.gz", ".ko.zst")
@@ -254,7 +255,7 @@ def _source(args) -> dict[str, dict[str, tuple[str, str]]]:
 def _load_raw(path: Path) -> dict:
     if not path.exists():
         return {"format": FORMAT, "description": DESCRIPTION, "kernels": []}
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = strict_json_loads(path.read_text(encoding="utf-8"))          # of a key that stands twice, one value would be lost here (D-466)
     if not isinstance(data, dict) or data.get("format") != FORMAT or not isinstance(data.get("kernels"), list):
         raise SystemExit(f"{path}: not a {FORMAT} file")
     for k in data["kernels"]:                # canonical() would drop an unknown key, a misspelled withdrawal say (RW76-6)

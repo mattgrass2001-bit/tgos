@@ -32,9 +32,32 @@
             <property name="right_padding">12</property>
             <child internal-child="action_area">
               <object class="GtkBox" id="kernelKey-action_area">
-                <property name="name">tgos-kernel-key</property>
                 <property name="can_focus">False</property>
                 <property name="orientation">vertical</property>
+                <child>
+                  <object class="GtkScrolledWindow" id="kernelKey-scroll">
+                    <property name="can_focus">True</property>
+                    <property name="hscrollbar_policy">never</property>
+                    <property name="overlay_scrolling">False</property>
+                    <child>
+                      <object class="GtkViewport" id="kernelKey-viewport">
+                        <property name="can_focus">False</property>
+                        <property name="shadow_type">none</property>
+                        <child>
+                          <object class="GtkBox" id="kernelKey-page">
+                            <property name="name">tgos-kernel-key</property>
+                            <property name="can_focus">False</property>
+                            <property name="orientation">vertical</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                  <packing>
+                    <property name="expand">True</property>
+                    <property name="fill">True</property>
+                  </packing>
+                </child>
               </object>
             </child>
           </object>

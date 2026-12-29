@@ -647,7 +647,7 @@ def test_the_page_never_holds_up_a_finished_installation(facts, monkeypatch, que
         assert all(says in words and answer in words for says, answer in facts.STEPS) and facts.HOW in words
         title = a.window.set_property.call_args.args
         if shown == "off":
-            assert title == ("window-name", facts.OFF_TITLE) and facts.OFF_INTRO in words and facts.OFF_BITLOCKER in words
+            assert title == ("window-name", facts.OFF_TITLE) and facts.OFF_INTRO in words and facts.OFF_BITLOCKER in words and "take photos of the whole page" in words       # it is longer than the screen
             assert all(f"{n}. {step}" in words for n, step in enumerate(facts.OFF_STEPS, 1))
             assert in_order(words)
         else:
@@ -672,6 +672,27 @@ def test_the_page_comes_after_the_installation_and_its_layout_has_what_the_code_
     assert used and all(i in ids for i in used)
     name = next(o for o in tree.iter("object") if o.get("id") == used[0]).findtext("property[@name='name']")
     assert name and f"#{name} label" in (ADDON / "gui/spokes/kernel_key.py").read_text(encoding="utf-8")                 # the style sheet finds its box
+
+
+def test_a_page_longer_than_its_place_scrolls_to_its_last_line(facts, monkeypatch):
+    """The page about Secure Boot needs 1050 px of the 800 on a small screen (E-923). Anaconda's window lays it out twice, first wider and so shorter, and GTK then scrolls back
+    from the last lines, unless the page keeps its height."""
+    tree = ET.parse(ADDON / "gui/spokes/kernel_key.glade")
+    scroll = next(o for o in tree.iter("object") if o.get("class") == "GtkScrolledWindow")
+    assert {p.get("name"): p.text for p in scroll.findall("property")} == {"can_focus": "True", "hscrollbar_policy": "never", "overlay_scrolling": "False"}
+    assert "kernelKey-page" in [o.get("id") for o in scroll.iter("object")] and "kernelKey-scroll" == scroll.get("id") == Anaconda(facts).page("gui").KernelKeySpoke.focusWidgetName
+    inside = next(c for c in tree.iter("child") if scroll in c)
+    assert {p.get("name"): p.text for p in inside.find("packing")} == {"expand": "True", "fill": "True"}
+    monkeypatch.setattr(facts, "key_is_queued", lambda: False)
+    monkeypatch.setattr(facts, "secure_boot_off", lambda: True)
+    a = Anaconda(facts)
+    widgets = {"kernelKey-page": mock.Mock(**{"get_allocated_height.return_value": 1050}), "kernelKey-scroll": mock.Mock()}
+    a.builder.get_object = widgets.__getitem__
+    a.page("gui").KernelKeySpoke(None, None, None).refresh()
+    (signal, scrolled), _ = widgets["kernelKey-scroll"].get_vadjustment().connect.call_args
+    assert signal == "value-changed" and widgets["kernelKey-page"].set_size_request.mock_calls == []
+    scrolled(mock.Mock())
+    assert widgets["kernelKey-page"].set_size_request.mock_calls == [mock.call(-1, 1050)]
 
 
 @pytest.mark.parametrize("secure_boot, off, automatic, ksprompt, skipped", [(True, False, False, True, False), (False, False, False, True, True), (True, False, True, True, True),

@@ -42,6 +42,7 @@ class KernelKeySpoke(StandaloneSpoke):
     builderObjects = ["kernelKeyWindow"]
     mainWidgetName = "kernelKeyWindow"
     uiFile = "kernel_key.glade"
+    focusWidgetName = "kernelKey-scroll"        # a page that is longer than its place scrolls, also with Page Down, and the button stays in sight
     # An installation with a kickstart file of one's own has nobody who reads: there the page is not in Anaconda's list at all. Anaconda
     # catches only ImportError while it loads the pages, so a flag that a later Anaconda renames must not stop it: then no page (KI-52).
     postForHub = None if getattr(flags, "automatedInstall", True) else SummaryHub
@@ -85,18 +86,21 @@ class KernelKeySpoke(StandaloneSpoke):
 
     def _start(self, title, size):
         """The page's frame: the one button, the title, and words large enough to read from a chair on every screen. SIZE: the letters' pixels on a screen of 1280x800. The page with more
-        words has smaller ones, or its button is below the edge of the screen (KI-690)."""
+        words has smaller ones, so that all of it is on the screen at once (KI-690). On a small screen it scrolls."""
         really_hide(self.window.get_quit_button())
         self.window.get_continue_button().set_label("_Restart Now")
         self.window.set_may_continue(False)
         self.window.set_property("window-name", title)
         width, height = getattr(self.main_window, "tgos_look", self.main_window).get_size()     # with TGOS's look the page is a card, not the whole screen
-        px = round(size * min(width / 1280, height / 800))
+        px = max(13, round(size * min(width / 1280, height / 800)))
         style = Gtk.CssProvider()
         style.load_from_data(CSS.format(px=px, big=round(px * 1.35), small=round(px * 0.8)).encode())
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), style, Gtk.STYLE_PROVIDER_PRIORITY_USER)
-        page = self.builder.get_object("kernelKey-action_area")
+        page = self.builder.get_object("kernelKey-page")
         page.set_spacing(px)
+        # Anaconda's window gives the page the whole width for a moment, before the bar at the left gets its place. The page is shorter then, and GTK would scroll back
+        # from the last lines each time: so the page keeps the height that it has when somebody scrolls.
+        self.builder.get_object("kernelKey-scroll").get_vadjustment().connect("value-changed", lambda *_: page.set_size_request(-1, page.get_allocated_height()))
         return page, px
 
     def _fill(self):
@@ -115,7 +119,7 @@ class KernelKeySpoke(StandaloneSpoke):
             page.pack_start(self._label(f"{number}. {step}", "big" if number == 1 else ""), False, False, 0)
         self._answers(page, px)
         page.pack_start(self._label(facts.OFF_BITLOCKER), False, False, 0)
-        page.pack_start(self._label("Write this down now, or take a photo of this screen.", "big"), False, False, 0)
+        page.pack_start(self._label("Write all of this down now, or take photos of the whole page.", "big"), False, False, 0)
         page.pack_end(self._label(f"If nobody presses the button, the PC restarts by itself after {MINUTES} minutes.", "small"), False, False, 0)
         page.show_all()
 

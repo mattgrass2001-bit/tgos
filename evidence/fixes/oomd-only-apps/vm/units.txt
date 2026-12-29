@@ -1,0 +1,112 @@
+==> app-org.kde.kalendarac@autostart.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart app 1 36000 2 2 40 -
+Slice=app.slice
+==> app-org.kde.kdeconnect.daemon@autostart.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart app 1 36000 3 3 40 -
+Slice=app.slice
+==> dbus.service
+==> dconf.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart app 1 36000 1 1 3 -
+Slice=app.slice
+==> pipewire.service
+[Unit]
+Description=stand-in of pipewire.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart deskpart 1 36000 1 1 8 -
+Slice=session.slice
+Restart=on-failure
+==> plasma-kactivitymanagerd.service
+[Unit]
+Description=stand-in of plasma-kactivitymanagerd.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart deskpart 1 36000 2 2 25 -
+Slice=background.slice
+==> plasma-kded6.service
+[Unit]
+Description=stand-in of plasma-kded6.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart deskpart 1 36000 5 5 50 -
+Slice=session.slice
+Restart=on-failure
+==> plasma-ksmserver.service
+[Unit]
+Description=stand-in of plasma-ksmserver.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart deskpart 1 36000 5 5 30 -
+Slice=session.slice
+==> plasma-kwin_wayland.service
+[Unit]
+Description=stand-in of plasma-kwin_wayland.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/kwin_wayland kwin_wayland 30 12000 60 20 40 -
+Slice=session.slice
+==> plasma-plasmashell.service
+[Unit]
+Description=stand-in of plasma-plasmashell.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/plasmashell plasmashell 2 36000 60 40 150 -
+Slice=session.slice
+Restart=on-failure
+==> plasma-polkit-agent.service
+[Unit]
+Description=stand-in of plasma-polkit-agent.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart deskpart 1 36000 2 2 30 -
+Slice=background.slice
+Restart=on-failure
+==> plasma-powerdevil.service
+[Unit]
+Description=stand-in of plasma-powerdevil.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart deskpart 1 36000 3 3 30 -
+Slice=background.slice
+Restart=always
+==> plasma-xdg-desktop-portal-kde.service
+[Unit]
+Description=stand-in of plasma-xdg-desktop-portal-kde.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart deskpart 1 36000 3 5 50 -
+Slice=session.slice
+Restart=no
+==> tgos-game-watch.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart tgos 1 36000 5 5 10 -
+Restart=on-failure
+RestartSec=30
+MemoryMax=128M
+==> tgos-stay-awake.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart tgos 1 36000 5 5 10 -
+Restart=on-failure
+RestartSec=10
+MemoryMax=128M
+==> wireplumber.service
+[Unit]
+Description=stand-in of wireplumber.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart deskpart 1 36000 1 1 12 -
+Slice=session.slice
+Restart=on-failure
+==> xdg-desktop-portal-gtk.service
+[Service]
+Type=exec
+ExecStart=/usr/local/bin/deskpart app 1 36000 1 1 15 -
+Slice=app.slice
