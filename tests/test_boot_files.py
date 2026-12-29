@@ -902,6 +902,39 @@ def test_a_verifier_with_an_older_list_says_that_the_list_may_be_older(tmp_path,
     assert "newest release it names is 0.1.8" in k.detail and "or it runs another kernel" in k.detail and k.evidence["cause"] == "not listed"
 
 
+def test_a_verifier_that_does_not_know_a_newer_shim_says_that_its_list_may_be_older(wk_copy, monkeypatch):
+    """The same for shim, which K-1 names alone. Where something else is wrong too, or on the PC itself, the advice is about the PC."""
+    from tgos import whygame
+    from tgos.dashboard import simple
+    from tgos.policy.wellknown import ShimAllowlist
+    log, whole = raw(V018), wk_copy.shims
+    wk_copy.shims = ShimAllowlist([b for b in whole.builds if bytes.fromhex(b.authenticode_sha256) not in log], "an older list")
+    assert 0 < len(wk_copy.shims) < len(whole), "control"
+    c, v = local(log, vec=V018, wk=wk_copy, mode="remote")
+    fix = c["K-1"].remediation
+    assert c["K-1"].status == FAIL and v["state"] == "not_met" and c["MB-2"].status == c["K-10"].status == "pass"
+    assert fix.startswith("A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) first."), fix
+    assert "Boot the distribution-signed kernel" in fix
+    said, known = simple.advice(fix)
+    assert known and said.startswith("The service that checked this PC doesn't know this boot program."), said
+    checked = whygame.Checks([], ["K-1"], [], {"K-1": fix}, "")
+    assert whygame.failed_name(checked, "K-1") == simple._finding("K-1", checked, {}).title == whygame.LOADER_UNKNOWN
+    assert local(log, vec=V018, wk=wk_copy)[0]["K-1"].remediation.startswith("Boot the distribution-signed kernel")
+    real = measured.interpret
+
+    def changed(change):
+        def interpret(*a, **kw):
+            mb = real(*a, **kw)
+            change(mb)
+            return mb
+        monkeypatch.setattr(measured, "interpret", interpret)
+        return local(log, vec=V018, wk=wk_copy, mode="remote")[0]["K-1"].remediation
+    assert changed(lambda mb: setattr(mb, "secure_boot", False)).startswith("Boot the distribution-signed kernel")
+    wk_copy.shims = whole                                                # the list knows this PC's shim, and something ran before it
+    before = changed(lambda mb: mb.boot_apps.insert(0, dataclasses.replace(mb.boot_apps[0], sha256="00" * 32)))
+    assert "verifier" not in before.split(".")[0], before
+
+
 def test_a_verifier_that_does_not_know_a_newer_grub_does_not_speak_of_the_start_files(wk_copy):
     """A newer release can bring a newer GRUB. K-1 names it, and K-10 has compared nothing: no word about an initramfs built on the PC."""
     published = measured.GrubAllowlist.load(measured.DEFAULT_GRUB_ALLOWLIST)._by_digest

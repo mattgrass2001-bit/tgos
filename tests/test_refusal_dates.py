@@ -399,6 +399,14 @@ def test_the_tool_stops_on_a_refusals_fields_outside_a_refusal(tmp_path):
             problems = rv.verify_grub_allowlist(write_list(path, d))
             assert any(GRUB_83 in p and "'from' belongs in 'refusal'" in p for p in problems), (moved, where, problems)
             assert any("'stable_since' belongs" in p for p in problems) == ("stable_since" in moved)
+    for where in ("the list", "a file"):
+        d = doc()
+        (d if where == "the list" else entry(GRUB_83, d)["files"][0]).update({"from": published["from"], "stable_since": published["stable_since"]})
+        said = [p for p in rv.verify_grub_allowlist(write_list(path, d)) if "belongs in 'refusal'" in p]
+        assert len(said) == 2 and all(p.startswith("the list: " if where == "the list" else f"{GRUB_83}: ") for p in said), said
+    d = doc()
+    entry(GRUB_83, d)["lacks_fixes"] = 5
+    assert any("lacks_fixes is not a list" in p for p in rv.verify_grub_allowlist(write_list(path, d))), "said, and no traceback"
 
 
 def test_no_key_of_the_well_known_keys_loses_a_withdrawal(tmp_path):

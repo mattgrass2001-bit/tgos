@@ -884,12 +884,12 @@ def test_a_start_file_check_that_fails_for_another_reason_is_named_by_it(advice,
 
 @pytest.mark.parametrize("i", ["K-1", "MB-2"])
 def test_a_boot_program_that_a_list_could_not_judge_is_not_called_unsigned(i):
-    """The list is missing, or a verifier's is older than the PC's release. The dashboard's simple view uses the same names."""
+    """The list is missing, a verifier's is older than the PC's release, or the PC went back to a version that doesn't know its newer GRUB. The simple view uses the same names."""
     from tgos.dashboard import simple
     from tgos.policy import measured
     from tgos.policy.checks import REMEDIATION
     for fix, name in ((measured._R_NO_LIST, W.NO_LIST), (f"{REMEDIATION['grub_not_listed']} {measured._R_GRUB_UNLISTED}", W.LOADER_UNKNOWN),
-                      (measured._R_GRUB_UNLISTED, W.PLAIN[i][1])):
+                      (measured._R_GRUB_UNLISTED, W.LOADER_UNKNOWN), (f"{REMEDIATION['shim_not_listed']} Boot TGOS.", W.LOADER_UNKNOWN), (measured._R_PATH, W.PLAIN[i][1])):
         c = W.Checks(["TPM-1"], [i], [], {i: fix}, "protected")
         assert W.failed_name(c, i) == simple._finding(i, c, {}).title == name
 

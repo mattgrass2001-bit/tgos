@@ -415,7 +415,49 @@ def test_a_certificate_that_names_two_algorithms_stays_refused_whatever_its_name
         assert A.refused(check(signed(A._tlv(0x30, b"".join(parts)), key), ek, store, [ca]), "no trusted issuer found"), kind
 
 
+RSA_WITH = {"md5": "2a864886f70d010104", "sha1": "2a864886f70d010105", "sha224": "2a864886f70d01010e", "sha256": "2a864886f70d01010b", "sha384": "2a864886f70d01010c"}
+EC_WITH = {"sha1": "2a8648ce3d0401", "sha224": "2a8648ce3d040301", "sha256": "2a8648ce3d040302", "sha384": "2a8648ce3d040303"}
+HASHES = {"md5": hashes.MD5, "sha1": hashes.SHA1, "sha224": hashes.SHA224, "sha256": hashes.SHA256, "sha384": hashes.SHA384}
+
+
+@pytest.fixture(scope="module")
+def rsa_ca():
+    return rsa.generate_private_key(65537, 2048)
+
+
+@pytest.mark.parametrize("kind", ["rsa", "ec"])
+def test_which_signatures_count_below_a_ca_does_not_depend_on_the_names_text_type(ek, rsa_ca, kind):  # noqa: F811
+    """Whoever writes a certificate picks the text type. So a broken hash, or an algorithm that is not the key's, must not pass with one type and fail with
+    another: the library decides, for each."""
+    root_key, key = A.ca_key(), rsa_ca if kind == "rsa" else A.ca_key()
+    root = A._name("Vendor Root").public_bytes()
+    store = ekcert.TrustStore([ekcert.TrustAnchor(root, root_key.public_key(), "physical", "root", "root")])
+    ca = an_issuing_ca(named(("CA", 0x0C)), key, root_key, root)
+    child = ekcert.load_certificate(leaf(ek[0], named(("CA", 0x13)), key))
+    assert ekcert._issued_by(child, ekcert.load_certificate(ca))
+    assert not ekcert._issued_by(child, ekcert.load_certificate(an_issuing_ca(named(("CB", 0x0C)), key, root_key, root))), "the key alone is not enough"
+    passed = set()
+    for (names_kind, table), (hash_name, hash_) in itertools.product((("rsa", RSA_WITH), ("ec", EC_WITH)), HASHES.items()):
+        if hash_name not in table:
+            continue
+        algorithm = A._tlv(0x30, A._tlv(0x06, bytes.fromhex(table[hash_name])) + (b"\x05\0" if names_kind == "rsa" else b""))
+        answers = {}
+        for text_type in (0x0C, 0x13, 0x1E):
+            parts = tbs_parts(ekcert.load_certificate(leaf(ek[0], named(("CA", text_type)), A.ca_key())).tbs_certificate_bytes)
+            parts[2] = algorithm
+            tbs = A._tlv(0x30, b"".join(parts))
+            signature = key.sign(tbs, padding.PKCS1v15(), hash_()) if kind == "rsa" else key.sign(tbs, ec.ECDSA(hash_()))
+            answers[text_type] = check(A._tlv(0x30, tbs + algorithm + A._tlv(0x03, b"\0" + signature)), ek, store, [ca]).ok
+        assert len(set(answers.values())) == 1, (names_kind, hash_name, answers)
+        passed |= {(names_kind, hash_name)} if answers[0x0C] else set()
+    assert passed == {(kind, h) for h in ("sha224", "sha256", "sha384")}
+
+
+X = A._tlv(0x30, bytes.fromhex("0603550403") + A._tlv(0x0C, b"x"))               # CN=x
+
+
 @pytest.mark.parametrize("a, b, same", [
+    (one_set([X]), one_set([X, X]), False), (one_set([X]), one_set([X.replace(bytes.fromhex("0603550403"), bytes.fromhex("060355040a"))]), False),
     (named(("x", 0x0C)), named(("x", 0x1E)), True), (named(("x", 0x0C)), named(("X", 0x0C)), False), (named(("x", 0x0C)), named(("x ", 0x13)), False),
     (named(("a", 0x0C), ("b", 0x0C)), named(("a", 0x0C)), False), (named(("a", 0x0C), ("b", 0x0C)), named(("a", 0x0C), ("b", 0x0C), one=True), False),
     (one_set([A._tlv(0x30, bytes.fromhex("0603550403") + A._tlv(0x03, b"\x00x"))]), one_set([A._tlv(0x30, bytes.fromhex("0603550403") + A._tlv(0x0C, b"\x00x"))]), False),
