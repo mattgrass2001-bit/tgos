@@ -4726,14 +4726,14 @@ def a_card_that_comes_back_at_once(v: Edge):
             "grep -E '[u]dev-worker|[u]devadm|[b]lock-device-event|[m]ount |[m]odprobe|[f]sck' | cut -c1-150 | sort | uniq | head -12 | tr -s ' ' | paste -sd ';'); "
             "started by udev: $(ps -o pid,ppid,etimes,stat,args --no-headers --ppid $(pgrep -d, -f '[u]dev-worker' || echo 0) | cut -c1-150 | tr -s ' ' | paste -sd ';')\"; sleep 1; done >/tmp/lab-udev 2>&1 &); ").format
     # what udev wrote (it tells everything: `udevadm control --log-level=debug`) on both sides of each second in which it wrote nothing, and which events of the kernel it has not finished
-    gaps = ("journalctl -b --no-pager -o short-monotonic -u systemd-udevd -S @{} | tr -d '[' | awk '{{t=$1+0; if (n && t-at>1) print \"--- \" t-at \" s of silence after:\\n\" last \"\\n\" $0; n=1; at=t; last=$0}}' | cut -c1-300 | tail -n 40; tail -n 60 /tmp/lab-events").format
+    gaps = ("journalctl -b --no-pager -o short-monotonic -u systemd-udevd -S @{} | tr -d '[' | awk '{{t=$1+0; if (n && t-at>1) print \"--- \" t-at \" s of silence after:\\n\" last \"\\n\" $0; n=1; at=t; last=$0}}' | cut -c1-300 | tail -n 40; tail -n 60 /tmp/lab-events; echo mounts:; grep -i fuse /tmp/lab-mounts | tail -n 20; journalctl -b --no-pager -o short-monotonic | grep -iE 'flatpak|fuse' | cut -c1-200 | tail -n 20").format
     skipped = lambda: int(v.answer("journalctl -b --no-pager -o cat | grep -c 'Failed to obtain lock for /dev/mmcblk0$'") or 0)
 
     def rounds(kind: str, pause: str) -> tuple[int, int, int]:
         """(rounds in which the card opened, in which it stayed closed because of the lock, in which it stayed closed without a word of that)"""
         opened = by_lock = silent = 0
         took = []
-        v.out("sudo udevadm control --log-level=debug; (udevadm monitor --kernel --udev >/tmp/lab-events 2>&1 &); true")
+        v.out("sudo udevadm control --log-level=debug; (udevadm monitor --kernel --udev >/tmp/lab-events 2>&1 &); (findmnt --poll -n -o ACTION,FSTYPE,SOURCE,TARGET >/tmp/lab-mounts 2>&1 &); true")
         for n in range(1, v.rounds + 1):
             before, since = skipped(), v.answer("date +%s")
             v.qmp("blockdev-insert-medium", id="card", **{"node-name": kind})
@@ -4763,7 +4763,7 @@ def a_card_that_comes_back_at_once(v: Edge):
     for n in range(1, max(v.rounds // 3, 1) + 1):
         v.restart()
         v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")
-        v.out("sudo udevadm control --log-level=debug; (udevadm monitor --kernel --udev >/tmp/lab-events 2>&1 &); true")
+        v.out("sudo udevadm control --log-level=debug; (udevadm monitor --kernel --udev >/tmp/lab-events 2>&1 &); (findmnt --poll -n -o ACTION,FSTYPE,SOURCE,TARGET >/tmp/lab-mounts 2>&1 &); true")
         for _ in range(5):                                 # the first one, and four that come back at once
             before, since = skipped(), v.answer("date +%s")
             v.qmp("blockdev-insert-medium", id="card", **{"node-name": "ext4"})
@@ -4774,6 +4774,13 @@ def a_card_that_comes_back_at_once(v: Edge):
             v.out(CARD_SCRIPT_ENDS + "; sudo umount /dev/mmcblk0; sync; true")
             v.qmp("blockdev-remove-medium", id="card")
             v.out("for i in $(seq 200); do [ -e /sys/block/mmcblk0 ] || break; sleep 0.1; done")
+    # The cause: udev starts the base's `nfsrahead` for each FUSE mount, and that waits ten seconds for one that is gone already. The card's script waits for udev
+    v.out("mkdir -p /tmp/lab-fuse/{a,b,c,m}; cd /tmp/lab-fuse; for i in $(seq 20); do fuse-overlayfs -o lowerdir=a,upperdir=b,workdir=c m && fusermount3 -u m; done")
+    v.qmp("blockdev-insert-medium", id="card", **{"node-name": "ext4"})
+    there = v.answer("for i in $(seq 300); do findmnt -nro TARGET -S LABEL=labback && echo $((i / 5)) && break; sleep 0.2; done").split()
+    v.r.say(f"right after twenty FUSE mounts that were gone at once: {there[-1] if there else None} seconds\n" + v.answer("journalctl -b --no-pager -o short-monotonic -u systemd-udevd | grep -E 'nfsrahead.*(fail|exit)' | tail -n 5"))
+    v.out(CARD_SCRIPT_ENDS + "; sudo umount /dev/mmcblk0; sync; true")
+    v.qmp("blockdev-remove-medium", id="card")
     v.r.check(None not in took, f"five cards in the first moments after each login open within a minute each; seconds until then: {took}")
     v.verdict()
     v.off()
