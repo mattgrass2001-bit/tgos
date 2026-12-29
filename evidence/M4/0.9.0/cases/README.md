@@ -88,6 +88,12 @@ So the real Steam explains most of what the first three runs lost, and not all o
 
 What stays: when a second large program starts beside a game while the memory runs out, or on a slow PC, the game can still lose some seconds ([KI-328](../../../../docs/known-issues.md) (a)). 0.1.10 itself lost 3.7, 5.8 and 5.3 s in [three rounds of the same case](a-program-takes-all-the-memory-memory-old.txt), without the real Steam, and up to 732 MiB of the game went into the swap.
 
+## Five hours without a restart
+
+[Rule 5](../../../../docs/release-criteria-0.9.md#when-testing-ends) asks for five hours with the measurements of the seven days. The PC ran the build after the candidate, `dev-gfed02cf`, whose image files differ only in two lists of `data/reference/`. The desktop was open and nothing was played (E-461, VIRTUAL,
+[output](five-hours-without-a-restart.txt)): 12 of 12 checks passed. From the first hour to the fifth the free memory went from 3428 to 3425 MB, plasmashell's from 526,496 to 526,080 kB and the open files from 2655 to 2653. The kernel's own memory and the journal kept their size, no unit failed, and the
+start after it was healthy. On 2026-12-22 [the same five hours](../../../edge-cases-1.0/vm/five-hours-without-a-restart.txt) had cost 149 MB.
+
 ## The results
 
 "Run" is the end of the run's number and the name of its machine. A name with the machine's name at its end is a second run of the same case.
@@ -391,6 +397,7 @@ The seven days without a restart are not repeated on the version either ([rule 5
 | [52533019874](https://github.com/mattgrass2001-bit/tgos/actions/runs/52533019874) | Bluetooth and cards again |
 | [52541329730](https://github.com/mattgrass2001-bit/tgos/actions/runs/52541329730) | cards with everything that udev writes, and the short memory without the real Steam |
 | [52548676611](https://github.com/mattgrass2001-bit/tgos/actions/runs/52548676611) | cards beside FUSE mounts, on the candidate and on 0.1.10 |
+| [52496923291](https://github.com/mattgrass2001-bit/tgos/actions/runs/52496923291) | five hours without a restart |
 
 ## What this does not show
 
