@@ -9,5 +9,3 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-next-d next-0.1.10 dev-ge99f33e none dev-g9bff86c dev-g86c727d dev-g847dacb dev-g1177982 dev-ge35ec45
-next-e next-0.1.10 dev-ge99f33e none dev-g9bff86c dev-g86c727d dev-g847dacb dev-g1177982 dev-ge35ec45
