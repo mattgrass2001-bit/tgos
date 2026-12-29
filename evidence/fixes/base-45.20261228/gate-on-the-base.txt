@@ -1,0 +1,5 @@
+$ python3 -I -B gate-on-the-base.py CHECKOUT ROOT tgos      (ROOT: the unpacked desktop base, Bazzite 45.20261228)
+list: data/reference/boot-files.json, 8 entries, SHA-256 b6505ecea02ae060593854178145e0c7b5e6ccd3c0b2842acaba1d69b874a11d, skipped []
+step 1, own entry for tgos: kernel 7.3.9-ogc1.1.fc45.x86_64, initramfs abbb448fa489879c1394a141c2b183bbf3e7467b3cb8e121b73f9a69711d36bb, releases ['image build 0.9.0'], records_state False
+step 2 without the own entry: ["tgos 7.3.9-ogc1.1.fc45.x86_64: vmlinuz 6b02d2ff62cacdea186251c09cdf1a93c8bf0247ad533f04b1a0695c67a5f605 (Authenticode b640931871783590c445cb38fd5c684f6d17ca5bb4bf1ecf926fc2cdc53dc546) with initramfs abbb448fa489879c1394a141c2b183bbf3e7467b3cb8e121b73f9a69711d36bb is not in boot-files.json (8 entries, SHA-256 b6505ecea02ae060...); add the base's values with tools/bootfiles.py"]
+step 2 with the own entry: []

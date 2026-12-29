@@ -65,15 +65,19 @@ unpacking it was not found out. `image/build/tgos-read-settings.sh` compares typ
 
 ## The list of boot files
 
-`tools/new-base.py` added two entries to `data/reference/boot-files.json`: this kernel with the initramfs that Bazzite itself made for 45.20261228, one for each edition, under the name 0.9.0. They are not in the change.
-TGOS has built its own initramfs since 0.1.9 ([D-115](../../../docs/decisions.md#d-115)), so the base's initramfs is no file of TGOS: with such an entry K-10 would take a start of plain Bazzite 45.20261228 for
+`tools/new-base.py` added two entries to `data/reference/boot-files.json`: this kernel with Bazzite's own initramfs, one for each edition, under the name 0.9.0. Both files are the ones of 45.20261221, byte for byte
+(`abbb448f...` and `c757ef5b...`; the desktop edition's was hashed in both unpacked bases, the NVIDIA edition's compared through the list's history): the list held them as 0.1.10 from 2026-12-22 until TGOS's own initramfs took
+their place on 2026-12-23. They are not in the change.
+TGOS has built its own initramfs since 0.1.9 ([D-115](../../../docs/decisions.md#d-115)), so the base's initramfs is no file of TGOS: with such an entry K-10 would take a start of plain Bazzite, 45.20261228 or 45.20261221, for
 TGOS 0.9.0, and `tests/test_own_report.py` refuses an entry after 0.1.8 whose initramfs does not record the security state ([D-331](../../../docs/decisions.md#d-331)). A second review found both.
 The build does not need the entries: it looks for the kernel, which the list holds since 0.1.10, and names the initramfs that it makes itself. So the tool no longer adds an entry for a kernel that the
-list holds, and the unit test for the pinned bases asks for the kernel ([D-571](../../../docs/decisions.md#d-571)). A base with a kernel that is new still needs an entry and still meets that test
-([KI-725](../../../docs/known-issues.md)).
+list holds, and the unit test for the pinned bases asks for the kernel ([D-571](../../../docs/decisions.md#d-571)). A base with a kernel that is new still gets the tool's entry and still meets that test
+([KI-725](../../../docs/known-issues.md)). A third review found two gaps in the step: it said "nothing added" for a kernel that the other edition's entry withdraws, and wrote a fresh entry for one that its own edition's entry
+withdraws. The build stopped in both cases. The step now refuses such a kernel and writes nothing, and tests hold each of its conditions.
 
 Shown without a PC: `own_initramfs_entries()` and `check_image_root()`, the two steps of the build's gate (`image/build/build.sh`, section 8b), were run on the unpacked desktop base with the list as it is in the
-change. The first names one entry for this kernel, `image build 0.9.0`, and the second then finds no problem. A build has not run it yet.
+change ([output](gate-on-the-base.txt), [script](gate-on-the-base.py)). The first names one entry for this kernel, `image build 0.9.0`, and the second then finds no problem. The unpacked tree is the base itself, so the entry
+that the first step names is for Bazzite's initramfs, which does not record the security state: the run shows that the build finds the kernel, not that an image of TGOS passes. A build has not run it yet.
 
 ## What Mesa 26.3.3 brings
 
@@ -84,7 +88,7 @@ Read in Mesa's repository, tags `mesa-26.3.2` and `mesa-26.3.3` (313 commits; th
 | `095f9492aad` "vulkan/frame_pacer: use the time any queue is busy as the frame time" | Anti-Lag of the Radeon Vulkan driver counted its own waiting as frame time. After a sudden change of load the frame rate fell from 60 to about 20 for 20 to 50 seconds with the card mostly idle (Mesa's release notes for 26.3.3) | Radeon cards, only in games that switch Anti-Lag on. The driver has Anti-Lag itself since 26.3.0 |
 | `95edc94a06a` "loader/wayland: lock the outstanding presentation feedback list" | Two threads changed one list. The commit names Proton games under gamescope that stopped drawing while sound and input went on | Vulkan programs that draw through Wayland: gamescope, and Proton with its Wayland driver |
 | `bdf50a3f513` "radv: clear the EOP fence in ME to fix random GPU hangs" | Hangs of the card that Mesa's developers met in new conformance tests on an RX 6000 card (NAVI21) | By the commit's text the RX 6000 series, older generations "in theory", and not the RX 7000 and RX 9000 series |
-| `e8e295eaee6`, `48ef4254a7e` | Occlusion queries that counted too little with MSAA and HiZ, and one variant of the HiZ workaround together with PS epilogs. Found with conformance tests; the commits name no game | Radeon RX 9000 |
+| `e8e295eaee6`, `48ef4254a7e` | Occlusion queries that counted too little with MSAA and HiZ, and one variant of the HiZ workaround together with PS epilogs. The first was found with Mesa's conformance tests; the second commit does not say how it was found. Neither names a game | Radeon RX 9000 |
 | `19d2dfb4cbf`, `5d6e5596473` | Two faults of the driver's PS epilogs (the null export workaround, and a state that was not set again when a new epilog is bound) | All Radeon cards on which the driver uses PS epilogs |
 | 32 commits for `anv` | Hangs and wrong pictures in single games on Intel graphics (the release notes name Counter-Strike 2, ARC Raiders, Crimson Desert and Dune: Awakening) | Intel graphics |
 | `d5f2d52baf1` "drirc: parse files in /etc/drirc.d/*" | Mesa reads settings from `/etc/drirc.d` as well | Nobody today: TGOS ships no such file |
@@ -103,7 +107,7 @@ The packages are built by Terra. Its commit `e56d916c10` changes the version onl
 
 - Linux 7.3.10 or 7.3.11. The 549 published flaws that 7.3.11 repairs stay open as on 0.1.10 (`data/reference/kernel-fixes.json`, written again on this day), and so do
   [KI-276](../../../docs/known-issues.md) and [KI-280](../../../docs/known-issues.md).
-- The kernel build 7.3.9-ogc2.1, which Bazzite's `testing` had on this day. It is the first build that gives a Radeon card's planes the color pipeline ([KI-720](../../../docs/known-issues.md)).
+- The kernel build 7.3.9-ogc2.1, which Bazzite's `testing` had on this day. It gives a Radeon card's planes the color pipeline, which the base's build 7.3.9-ogc1.1 does not; no earlier build was read ([KI-720](../../../docs/known-issues.md)).
 - KWin 6.8.5, which KDE plans for 2027-01-05.
 - A repaired Xwayland: both bases carry the release candidate 26.0.99.903 of October 2026, which lacks the repairs of November 2026 for published flaws. Its replacement does not depend on the base.
 - Newer firmware for the graphics cards than `linux-firmware` 20261124.
@@ -111,8 +115,9 @@ The packages are built by Terra. Its commit `e56d916c10` changes the version onl
 ## Builds and virtual PCs
 
 None has run yet. The first runs on GitHub's machines were canceled on 2026-12-29 before a build was finished, because the machines were needed elsewhere. The lines for them are in
-`lab/github/request.txt` of the change: the comparison of the bases against 0.1.10, and 20 cases on a build of the desktop edition on this base (start, services, games, the desktop, an update to it, and the
-GRUB update from 0.1.8). Their results are named here before the change goes into `dev`.
+`lab/github/request.txt` of the change: the comparison of the bases against 0.1.10, and 22 cases on a build of the desktop edition on this base (start, services, games, the desktop, an update to it, and the
+GRUB update from 0.1.8). Among them are the three that [Changing the base](../../../docs/build-and-test.md#changing-the-base) asks for before a new base is on `dev`: `kernel-parts-that-no-game-needs`,
+`memory-of-games` and `a-usb-device-waits-until-the-pc-is-unlocked`; a third review found the first and the last missing. Their results are named here before the change goes into `dev`.
 
 No requested case starts the NVIDIA edition on this base: the checks of the pull request build it, and it is first started as a developer build of `dev`. A VM draws without a graphics card, so no case
 exercises what Mesa changed for Radeon or Intel cards.

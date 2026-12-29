@@ -312,7 +312,7 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
 - **Sources:**
   - READ ValveSoftware/Proton git ls-tree: proton-11.0-3 pins dxvk 4ea31ab2 (v2.7.1-504) and vkd3d-proton b5cecb26 (v3.0a-256)
   - READ experimental-11.0-20261221 and GE-Proton11-20: dxvk 104cf5c7 (v3.2.1-11) and vkd3d-proton f5210c14 (v3.2-4)
-  - RAN git diff --stat between the two DXVK commits: 1081 changed lines in dxvk_presenter.cpp, and util_fps_limiter.cpp removed
+  - RAN git diff --stat between the two DXVK commits: 1081 changed lines in dxvk_presenter.cpp, and util_fps_limiter.cpp removed (reported, not recorded: the output was not kept)
 - **Why it matters:** The Proton version may matter more for evenness than anything the image can set, and two runs with different Proton versions cannot be compared. Neither direction of the effect is known.
 - **Proposed step:** Add the Proton version and its DXVK and VKD3D-Proton versions to the recorded data of each game run. Compare 11.0-3 with Experimental on one stuttering game with gameperf.py.
 

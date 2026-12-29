@@ -739,8 +739,8 @@ unpacks each kernel to compare its config file with the config inside it. Withou
 
 Before the release run builds its images, the list `data/reference/boot-files.json` must name the version for both images,
 because the list is inside the image and the unit tests of step 1 check it
-(`test_every_tested_release_is_listed_for_both_images`). On a new base, the commands of [Changing the base](#changing-the-base)
-do it. On an unchanged base, run the same two `add` commands with `--release VERSION`, without `--published`. Step 4 then
+(`test_every_tested_release_is_listed_for_both_images`). On a base with a kernel that is new, the commands of [Changing the base](#changing-the-base)
+add an entry with the base's initramfs ([KI-725](known-issues.md)). On a base whose kernel is listed they add nothing ([D-571](decisions.md#d-571)), and the version is named by the entries from a lab build, below. Step 4 then
 reads the published images: "listed already" shows that they hold the listed files, and "new entry" that they do not, which
 must be explained before `stable` moves.
 
@@ -943,8 +943,8 @@ python3 -I tools/bootfiles.py verify
 ```
 
 With `--only-a-new-kernel` the command adds nothing when the list holds the base's kernel for that image already, as it does when a newer Bazzite keeps its kernel: the initramfs that Bazzite made is no file of TGOS, and an entry for it
-would let K-10 take a start of the plain base for a version of TGOS ([D-571](decisions.md#d-571)). A kernel that is new still gets an entry with Bazzite's initramfs, and that entry fails `tests/test_own_report.py`
-([KI-725](known-issues.md)): such a base cannot land until that is settled.
+would let K-10 take a start of the plain base for a version of TGOS ([D-571](decisions.md#d-571)). A kernel that an entry of the list withdraws is refused. A kernel that is new still gets an entry with Bazzite's initramfs, and that entry fails `tests/test_own_report.py`:
+the step alone cannot bring such a base through the unit tests, and [KI-725](known-issues.md) says what is left to do by hand.
 
 Each `NEW_..._BASE` is the pinned reference from `lab/bases.sh` (`ghcr.io/ublue-os/bazzite@sha256:...`). `--registry` streams
 only the kernel and initramfs layers, and for a TGOS image also the layers TGOS's own build added (E-257, [record](../evidence/fixes/registry-own-layers/README.md));

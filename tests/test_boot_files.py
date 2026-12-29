@@ -46,7 +46,7 @@ pytestmark = pytest.mark.real_boot_files
 ROOT = Path(__file__).resolve().parents[1]
 VEC = ROOT / "tests" / "vectors"
 LIST = ROOT / "data" / "reference" / "boot-files.json"
-ENTRIES = len(json.loads(LIST.read_text())["entries"])                 # a new base adds two and changes nothing here (tools/new-base.py)
+ENTRIES = len(json.loads(LIST.read_text())["entries"])                 # a new base whose kernel is listed adds none (D-571)
 PROT = "tgos-dev-protected"
 V018 = VEC / "tgos-0.1.8-protected"
 WK = WellKnownKeys.load()
@@ -1202,8 +1202,9 @@ def test_the_tool_reads_an_image_root_and_adds_it(tmp_path):
 
 
 def test_a_new_base_with_a_kernel_that_is_listed_adds_nothing(tmp_path):
-    """D-571, the step of tools/new-base.py. A newer base with the same kernel has made its initramfs anew; that file is none of
-    TGOS, and the build needs the kernel only. A kernel that is new still gets its entry."""
+    """D-571, the step of tools/new-base.py. A newer base with the same kernel carries an initramfs of Bazzite's making, the same file
+    or a new one (45.20261228 kept the file of 45.20261221); it is none of TGOS, and the build needs the kernel only. A kernel that is
+    new still gets its entry."""
     root, _ = fake_root(tmp_path)
     lst = tmp_path / "list.json"
     lst.write_text(json.dumps({"format": "tgos-boot-files/1", "entries": []}))
@@ -1223,6 +1224,61 @@ def test_a_new_base_with_a_kernel_that_is_listed_adds_nothing(tmp_path):
     assert [e["releases"] for e in own_initramfs_entries(later, "tgos", written, "base", "9.9.10")] == [["image build 9.9.10"]]
     r = subprocess.run([a for a in tool if a != "--only-a-new-kernel"] + ["--root", str(later), "--release", "9.9.10"], capture_output=True, text=True)
     assert r.returncode == 0 and "new entry" in r.stdout and len(BootFilesList.load(lst)) == 2, r.stdout + r.stderr
+
+
+def new_base_step(lst: Path, root: Path, image: str = "tgos"):
+    return subprocess.run([sys.executable, "-I", str(ROOT / "tools/bootfiles.py"), "--file", str(lst), "add", "--image", image, "--base",
+                           "ghcr.io/ublue-os/bazzite@sha256:" + "0" * 64, "--only-a-new-kernel", "--release", "9.9.10", "--root", str(root)],
+                          capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("change, skipped", [
+    ({}, True),
+    ({"vmlinuz_sha256": "33" * 32, "vmlinuz_authenticode_sha256": "44" * 32}, False),       # the same version, another file
+    ({"vmlinuz_sha256": "33" * 32}, False),                                                # signed again: the Authenticode digest stays
+    ({"vmlinuz_authenticode_sha256": "44" * 32}, False),
+    ({"image": "tgos-nvidia"}, False),                                                     # listed for the other edition only
+])
+def test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition(tmp_path, change, skipped):
+    """D-571. The step adds nothing only where the build would find the kernel (own_initramfs_entries): the same edition, version,
+    file and Authenticode digest. One of them alone is another kernel, and the step must not say that the list holds it."""
+    root, _ = fake_root(tmp_path)
+    lst = tmp_path / "list.json"
+    lst.write_text(json.dumps({"format": "tgos-boot-files/1", "entries": []}))
+    first = [sys.executable, "-I", str(ROOT / "tools/bootfiles.py"), "--file", str(lst), "add", "--image", "tgos", "--base", "test",
+             "--release", "9.9.9", "--root", str(root)]
+    assert subprocess.run(first, capture_output=True, text=True).returncode == 0
+    data = json.loads(lst.read_text())
+    data["entries"][0].update(change)
+    lst.write_text(json.dumps(data))
+    r = new_base_step(lst, root)
+    assert ("the list holds this kernel already" in r.stdout) is skipped, r.stdout + r.stderr
+    if skipped:
+        assert r.returncode == 0 and json.loads(lst.read_text()) == data
+    from tgos.policy.bootfiles import BootFilesList, own_initramfs_entries
+    (tmp_path / "later").mkdir()
+    later, _ = fake_root(tmp_path / "later", initrd=fake_initramfs("the same kernel in a later base"))
+    lst.write_text(json.dumps(data))
+    assert bool(own_initramfs_entries(later, "tgos", BootFilesList.load(lst), "base", "9.9.10")) is skipped     # the build's own answer
+
+
+def test_the_step_for_a_new_base_refuses_a_kernel_that_the_list_withdraws(tmp_path):
+    """The build gives no entry to a kernel that any entry withdraws, in either edition (own_initramfs_entries, RB-2). The step says
+    so and writes nothing: before, it said "nothing added" for a withdrawal in the other edition's entry, and wrote a fresh entry
+    without a withdrawal for one in its own."""
+    from tgos.policy.bootfiles import BootFilesList, own_initramfs_entries
+    root, entry = fake_root(tmp_path)
+    entry = dict(entry, records_state=True)
+    elsewhere = dict(entry, image="tgos-nvidia", kernel_version="7.0.0-gone", vmlinuz_sha256="11" * 32, vmlinuz_authenticode_sha256="22" * 32,
+                     initrd=[{"sha256": "33" * 32, "size": 1}], withdrawn="a flaw")
+    lst = tmp_path / "list.json"
+    for entries in ([dict(entry, withdrawn="a flaw")], [entry, dict(entry, image="tgos-nvidia", withdrawn="a flaw")],
+                    *([entry, dict(elsewhere, **{same: entry[same]})] for same in ("kernel_version", "vmlinuz_sha256", "vmlinuz_authenticode_sha256"))):
+        text = json.dumps({"format": "tgos-boot-files/1", "entries": entries})
+        lst.write_text(text)
+        r = new_base_step(lst, root)
+        assert r.returncode == 1 and "the list withdraws this kernel (a flaw)" in r.stderr and lst.read_text() == text, r.stdout + r.stderr
+        assert own_initramfs_entries(root, "tgos", BootFilesList.load(lst), "base", "9.9.10") == []          # and the build stops too
 
 
 def test_the_tool_finds_two_files_with_one_authenticode_digest(tmp_path):

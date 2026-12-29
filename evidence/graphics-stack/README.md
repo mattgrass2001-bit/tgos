@@ -10,13 +10,13 @@ KWin ran there with its virtual output and software drawing. Nothing was measure
 |---|---|---|---|---|---|---|
 | [kernel.md](kernel.md) | The kernel's graphics driver and its parameters | 15 | 9 | 6 | 0 | 4 |
 | [mesa.md](mesa.md) | Mesa: the Vulkan and OpenGL drivers, their settings and the shader cache | 15 | 12 | 3 | 0 | 6 |
-| [kwin.md](kwin.md) | KWin: composition, direct scanout, tearing, Adaptive Sync, HDR and color | 12 | 9 | 3 | 0 | 6 |
+| [kwin.md](kwin.md) | KWin: composition, direct scanout, tearing, Adaptive Sync, HDR and color | 12 | 9 | 3 | 0 | 7 |
 | [desktop.md](desktop.md) | TGOS's own desktop: the look, its effects, the bar and the notices | 12 | 5 | 7 | 0 | 4 |
 | [xwayland.md](xwayland.md) | Xwayland, Proton's graphics parts and Steam's starter | 10 | 5 | 5 | 0 | 4 |
 | [layers.md](layers.md) | Vulkan layers, gamescope, MangoHud and the measuring tools | 11 | 6 | 5 | 0 | 5 |
 | [scheduling.md](scheduling.md) | Scheduling, power and memory | 14 | 7 | 7 | 0 | 4 |
 | [background.md](background.md) | Work in the background: timers, updates, the security chip, logging | 13 | 7 | 6 | 0 | 6 |
-| | | **102** | **60** | **42** | **0** | **39** |
+| | | **102** | **60** | **42** | **0** | **40** |
 
 ## How to read a file
 
@@ -40,10 +40,12 @@ A run counts only with its output. These are kept:
 
 | Files | What they are |
 |---|---|
-| [desktop/](desktop/) | The scripts and logs of the runs of KWin and Plasma in the container with TGOS's look: `session.sh` and `case*.sh` with their `case.log` files (pictures drawn behind a full-screen window, the notices, the first look applied and not applied), `second-reading/` (the second reader's own run with the Busy mark, 601 pictures in 10 s), `controller.txt` and `memory.txt` (what two simulations of TGOS's watchers printed; their scripts were not kept) |
+| [desktop/](desktop/) | The scripts and logs of the runs of KWin and Plasma in the container with TGOS's look: `session.sh`, `case*.sh` and what they printed (pictures drawn behind a full-screen window, the notices, the first look applied and not applied), `second-reading/` (the second reader's own run with the Busy mark, 601 pictures in 10 s), `controller.txt` and `memory.txt` (what two simulations of TGOS's watchers printed; their scripts were not kept) |
 | [xwayland/calc.py](xwayland/calc.py) | The arithmetic for the screen size at scale 1.75 and for the pixel clock at 4K and 240 Hz. Its output was not kept; the script prints it again |
-| [kwin/master-not-in-68.txt](kwin/master-not-in-68.txt) | The 417 commits on KWin's main branch that are not on `Plasma/6.8`, as listed on 2026-12-28: id, day and subject |
-| [kernel/ogc2.1-build.txt](kernel/ogc2.1-build.txt) | What was read on 2026-12-29 of kernel build 7.3.9-ogc2.1 and of KWin's reason for leaving color pipelines off: both builds' configuration and driver files, the 48 commits between the two tags, KWin's commits and KDE bug 525839 |
+| [kwin/master-not-in-68.txt](kwin/master-not-in-68.txt) | The 417 commits on KWin's main branch (`24f303f3f9`) that are not on `Plasma/6.8` (`55dbbabe12`), as listed on 2026-12-28: without the translation commits and without the 263 whose subject is also on `Plasma/6.8` since the branch point; `git log origin/Plasma/6.8..origin/master` alone lists 822. Id, commit day and subject. The eight files give the day a commit was written, which can be earlier |
+| [kernel/ogc2.1-build.txt](kernel/ogc2.1-build.txt) | What was read on 2026-12-29 of kernel build 7.3.9-ogc2.1 and of KWin's reason for leaving color pipelines off: both builds' configuration and driver files, the 48 commits between the two tags, KWin's commits and KDE bug 525839. [ogc2.1-build.sh](kernel/ogc2.1-build.sh) wrote the file from the commands it names; [rpmx.py](kernel/rpmx.py) unpacked the packages and [rpmhead.py](kernel/rpmhead.py) read their header, because the machine had no rpm tools. The bug's page is summarized there and not kept |
+| [kernel/base-news-2026-12-29.txt](kernel/base-news-2026-12-29.txt) | What `tools/base-news.py` printed on 2026-12-29: which kernel Bazzite's `stable` and `testing` had |
+| [mesa/patch-traces.txt](mesa/patch-traces.txt) | Which traces of the Open Gaming Collective's Mesa patches the files of Bazzite 45.20261228 hold, and which builds of vkd3d-proton have the two commits of MESA-02; written by [patch-traces.sh](mesa/patch-traces.sh) |
 
 Every other run in the eight files is marked "reported, not recorded" or "(not kept)" where it stands: its number was printed in the container and neither the script nor the output was saved. Such a number has no level and counts for nothing by itself; the finding then rests on the source that was read.
 During part of the second reading the container could start no new process. What the second readers checked in those minutes they checked by reading files, and a list that one of them could not make again says so in its file ([kwin.md](kwin.md)).
@@ -54,6 +56,7 @@ During part of the second reading the container could start no new process. What
 - LAYER-03 and XWL-03 disagreed about the priority of Steam's shader workers. XWL-03's correction is right, and [layers.md](layers.md) says so now.
 - KDE bug 528903 and a ninth commit between KWin 6.8.3 and 6.8.4 were in the second reader's notes and in no file: [kwin.md](kwin.md).
 - A review of the summary page found statements that went further than these files. Where the page and a file differ, the file wins; the page was corrected to match.
+- A third review compared what was added on this day with its sources and found twelve places where a file said more than its source or left out what bears on the result. The main ones: the planes' pipeline exists only on display hardware from DCN 3.0 on ([kernel.md](kernel.md)); GE-Proton's patch for windows that are not shown does not act on KWin by its own text ([layers.md](layers.md)); KWin 6.8.0 still had color pipelines on; and the kernel record had our wording and printed lines mixed. That record is now written by a script, with every command named, and three runs without kept output carry their mark.
 
 ## What was not done
 

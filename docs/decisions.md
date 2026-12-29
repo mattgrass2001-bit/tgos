@@ -7266,7 +7266,7 @@ does (2026-12-22)**
 - **Status:** accepted, for `dev` and so for version 0.9 (E-1105). UNIT for the comparison of the two bases: files and package lists were read and the unit tests ran, without a PC. THEORETICAL for what Mesa 26.3.3 repairs: that is Mesa's statement and our reading of its commit, measured on no PC of ours.
 - **Context:** [Roadmap task 10](roadmap.md#10-the-base-after-0110) waits for the first stable Bazzite whose kernel has the repairs of Linux 7.3.10. Bazzite 45.20261228 is not that base: its kernel is the file of 45.20261221, 7.3.9-ogc1.1. But it brings Mesa 26.3.3.
   In 26.3.2, Anti-Lag of the Radeon Vulkan driver counted its own waiting as frame time, and after a sudden change of load the frame rate could fall from 60 to about 20 for 20 to 50 seconds (`095f9492aad`, Mesa's release notes). 26.3.3 also repairs a race between two threads in
-  the part that draws through Wayland (`95edc94a06a`) and two faults that Mesa's conformance tests found on the Radeon RX 9000 series (the count of occlusion queries, and one variant of a workaround). Uneven frames in games on the development PC, which has such a card, were reported on 2026-12-27
+  the part that draws through Wayland (`95edc94a06a`) and two faults on the Radeon RX 9000 series: occlusion queries that counted too little with MSAA and HiZ, which Mesa's conformance tests found, and one variant of the HiZ workaround together with PS epilogs (its commit does not say how it was found). Uneven frames in games on the development PC, which has such a card, were reported on 2026-12-27
   without a recording (reported, not recorded); their cause is not found, and nothing here shows that this fault is it. Of 2,460 packages 27 differ (21 of 2,224 names), and the rest of the graphics path (KWin, Xwayland, gamescope, the firmware) is the same ([record](../evidence/fixes/base-45.20261228/README.md)).
 - **Decision:** `lab/bases.sh` pins the two editions of 45.20261228. Because the kernel is the same file, its three tables, the list of known flaws and the parameter sweep are not made again. The comparison of the bases, the builds of both editions and runs on virtual PCs
   for the start, games, the desktop and the update stay, as [D-342](#d-342) asks. Task 10 stays open: the base with a newer kernel is taken by the same steps when Bazzite has it.
@@ -7283,22 +7283,32 @@ does (2026-12-22)**
 
 **A new base whose kernel the list of boot files holds gets no entry: the initramfs that Bazzite made is never listed as a version of TGOS (2026-12-29)**
 
-- **Status:** accepted (E-1105). UNIT: `tests/test_boot_files.py`, and the build's two gate steps run on the unpacked base. No build has run with it yet.
+- **Status:** accepted (E-1105). UNIT: `tests/test_boot_files.py`, and the build's two gate steps run on the unpacked base ([output](../evidence/fixes/base-45.20261228/gate-on-the-base.txt); the tree is the base itself, so the
+  run shows that the build finds the kernel, not that an image of TGOS passes). No build has run with it yet.
 - **Context:** `data/reference/boot-files.json` names, for K-10, the kernel and the initramfs of each version. Since 0.1.9 TGOS builds its own initramfs ([D-115](#d-115)), and since [D-331](#d-331) each entry says whether its initramfs records the PC's security state.
   At a change of base `tools/new-base.py` ([D-342](#d-342)) still listed the new base's kernel with the initramfs that Bazzite made, under the name of the next version, so that the build finds the kernel; the version's own initramfs replaced it at the release.
   The move to Bazzite 45.20261228 was the first after D-331. Its two entries failed `tests/test_own_report.py`, which lets only 0.1.6 to 0.1.8 have an initramfs that records nothing, and a second review found what they would mean until the release:
-  K-10 takes a start of plain Bazzite 45.20261228, with Bazzite's kernel and initramfs, for TGOS 0.9.0. Only the check of the recorded state still refuses such a PC. Two unit tests asked for opposite things: one for an entry of each pinned base, the other for none of this kind.
-- **Decision:** `tools/bootfiles.py add --only-a-new-kernel`, which `tools/new-base.py` now uses, adds nothing when the list holds the base's kernel for that image (same version, file and Authenticode digest, not withdrawn). The build needs no more:
-  `own_initramfs_entries()` looks for the kernel and names the initramfs that the build made (`image/build/build.sh`, section 8b). The unit test for the pinned bases asks for what the build asks for: the kernel of each pinned base, which `kernel-modules.json` knows, is in the list for its image.
-  A second test says the rule itself: no entry of a version after 0.1.8 has an initramfs that TGOS did not build. The two entries for 45.20261228 are not in the list.
+  K-10 takes a start of plain Bazzite, with Bazzite's kernel and initramfs, for TGOS 0.9.0. That holds for 45.20261228 and for 45.20261221 alike: the newer base carries the initramfs of the older one, byte for byte, in both editions.
+  At a remote verifier only D-331's rule still refuses such a PC: IO-1 and K-5 are unknown, because the entry has neither mark. The PC's own `tgos status` does not refuse it (UNIT: the vectors of `tests/test_own_report.py` with such an entry
+  give `not_met` remotely and `met` locally; that is the judge's rule on a recorded start of TGOS with the entry's marks changed, not a recorded start of plain Bazzite, whose other measurements nobody compared).
+  Two unit tests asked for opposite things: one for an entry of each pinned base, the other for none of this kind.
+- **Decision:** `tools/bootfiles.py add --only-a-new-kernel`, which `tools/new-base.py` now uses, adds nothing when the list holds the base's kernel for that image (same version, file and Authenticode digest). The build needs no more:
+  `own_initramfs_entries()` looks for the kernel and names the initramfs that the build made (`image/build/build.sh`, section 8b). With the option the tool refuses a kernel that an entry of the list withdraws, in either edition and
+  by any of the kernel's three names, as the build does: it says why and writes nothing. The unit test for the pinned bases asks for the kernel of each pinned base by its version, as `kernel-modules.json` names it;
+  that the file is the listed one is compared by the tool when the base is taken and by the build, not by this test. The test that it replaces asked for an entry with the pinned base's reference, which only the tool writes; that part is given up with the entries.
+  A second test repeats, under this decision's name, the rule that `tests/test_own_report.py` holds already: no entry of a version after 0.1.8 has an initramfs that does not record the security state, which is how the list
+  tells an initramfs of TGOS from one of a base. The two entries for 45.20261228 are not in the list.
 - **Rejected alternatives and why:**
   1. *Let `tests/test_own_report.py` pass entries of a version that is not published yet.* It keeps the entries that make K-10 match plain Bazzite, in every developer build and its verifier, and weakens what the list may hold.
   2. *Give the entries a name that is no version, as the build does with `image build VERSION`.* K-10 matches by the files, not by the name.
   3. *An entry form for a kernel without an initramfs, also for the same kernel.* It is what a base with a new kernel needs ([KI-725](known-issues.md)), but it changes the reader of the list in the policy and deserves its own change. The same kernel needs no entry at all.
 - **Consequences:** A base with the same kernel changes `lab/bases.sh` and the list of modules, and nothing in the list of boot files. A base with a new kernel still gets the entry with Bazzite's initramfs from the tool and still fails `tests/test_own_report.py`:
-  that is open as KI-725, and the next such base cannot land before it is settled. `releases` of the list of boot files no longer names a version before it is published; the list of modules still does.
+  that is open as KI-725. The step alone cannot bring such a base through the unit tests; KI-725 names a way by hand, which nobody has tried. For a base whose kernel is listed, `releases` of the list of boot files no longer names the
+  next version with Bazzite's initramfs. A version's own entries, read from a lab build, are still added before its release run ([Publishing a version](build-and-test.md#publishing-a-version)); the list of modules still names the next version at once.
 - **Evidence:** E-1105, [record](../evidence/fixes/base-45.20261228/README.md#the-list-of-boot-files), `tests/test_boot_files.py` (`test_a_new_base_with_a_kernel_that_is_listed_adds_nothing`, `test_no_entry_gives_the_initramfs_of_a_base_as_a_version_of_tgos`,
-  `test_the_kernels_of_the_bases_that_the_next_build_uses_are_listed`; the first two fail on the code and the list as they were), `tests/test_new_base.py`.
+  `test_the_kernels_of_the_bases_that_the_next_build_uses_are_listed`; the first two fail on the code and the list as they were), `tests/test_new_base.py`. A third review found that a step which went by the edition and the version alone,
+  or which passed over a withdrawn kernel, met every test: `test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition` fails on such a step, and
+  `test_the_step_for_a_new_base_refuses_a_kernel_that_the_list_withdraws` fails on the step as it first was.
 
 ### D-266
 

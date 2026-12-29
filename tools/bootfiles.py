@@ -4,12 +4,16 @@
   tools/bootfiles.py read --root DIR                   the kernel and initramfs digests of an image root
   tools/bootfiles.py read --registry REF               the same, streamed from a registry (ghcr.io, anonymous pull)
   tools/bootfiles.py add --image NAME --release VER --base BASE_REF (--root DIR | --registry REF) [--published REF]
+                         [--only-a-new-kernel]
   tools/bootfiles.py verify                            every entry is valid and no two entries contradict each other
 
 `add` records the files of one image variant (NAME is `tgos` or `tgos-nvidia`) for a release. Up to 0.1.8 TGOS boots its
 base's kernel and initramfs unchanged (image/build/build.sh), so the base's own image gives the same values as the TGOS
-image built on it: at a base change, run `add` with the new base for both variants before the first build, or the build
-stops (check_image_root). `--registry` reads the layers whose history names `rpm/kernel-core` or `initramfs.img` (how
+image built on it. Since 0.1.9 TGOS builds its own initramfs, and the build needs only the kernel in the list: at a base
+change, run `add --only-a-new-kernel` with the new base for both variants before the first build, or the build stops
+(check_image_root). With that option `add` adds nothing when the list holds the base's kernel for the variant (same version,
+file and Authenticode digest), because the base's own initramfs is no file of TGOS (D-571); it refuses a kernel that an entry
+of the list withdraws; and for a kernel that is new it still adds the entry with the base's initramfs (KI-725). `--registry` reads the layers whose history names `rpm/kernel-core` or `initramfs.img` (how
 Bazzite's chunked images are cut, seen 2026-12-15) and, for a TGOS image, every layer that TGOS's build added on top of its
 base (E-257): the image names its base by digest (label io.tgos.base.image), the base's uncompressed layer digests must be
 the first of the image's, and a file in a later layer replaces the labeled one. A whiteout or a link over vmlinuz,
@@ -363,7 +367,17 @@ def add(args) -> int:
                   and e.get("vmlinuz_sha256") == b["vmlinuz_sha256"]
                   and e.get("vmlinuz_authenticode_sha256") == b["vmlinuz_authenticode_sha256"]]
         same = [e for e in kernel if [f.get("sha256") for f in e.get("initrd", [])] == initrd]
-        if args.only_a_new_kernel and kernel and not any(e.get("withdrawn") for e in kernel):
+        if args.only_a_new_kernel:
+            # The build's rule (own_initramfs_entries, BootFilesList.withdrawal): a kernel that any entry withdraws, of either edition
+            # and by any of the kernel's three names, gets nothing. Said here, before a base with it is taken.
+            names = {b["kernel_version"], b["vmlinuz_sha256"], b["vmlinuz_authenticode_sha256"]}
+            gone = [e for e in data["entries"] if e.get("withdrawn") and names & {e.get("kernel_version"), e.get("vmlinuz_sha256"), e.get("vmlinuz_authenticode_sha256")}]
+            if gone:
+                print(f"problem: {args.image} {b['kernel_version']}: the list withdraws this kernel ({gone[0]['withdrawn']}); "
+                      "no build can stand on a base with it", file=sys.stderr)
+                print(f"{path}: not changed", file=sys.stderr)
+                return 1
+        if args.only_a_new_kernel and kernel:
             # D-571: the build needs the kernel in the list and names its own initramfs (D-115, own_initramfs_entries). The base's own
             # initramfs is no file of TGOS since 0.1.9, and an entry for it would let K-10 match a start of the plain base.
             print(f"{args.image} {b['kernel_version']}: the list holds this kernel already "
@@ -466,7 +480,7 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--published", default="", help="a published TGOS image with these files, pinned by digest")
             p.add_argument("--only-a-new-kernel", action="store_true",
                            help="for a new base (tools/new-base.py): add nothing when the list holds this kernel for the image already, "
-                                "because the build names its own initramfs (D-571)")
+                                "because the build names its own initramfs (D-571); refuse a kernel that the list withdraws")
     sub.add_parser("verify")
     args = ap.parse_args(argv)
     try:
