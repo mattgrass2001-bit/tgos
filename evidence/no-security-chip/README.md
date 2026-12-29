@@ -39,12 +39,12 @@ Four independent reviews, and a search for edge cases that attacked the change, 
 ## 5. Every order of starts, updates and choices (E-904, UNIT)
 
 [`tests/chipboot.py`](../../tests/chipboot.py) puts a PC together from the real programs (`tgos-cannot-measure.sh`, `tgos mode`, `tgos-failed-updates`) and models of GRUB, greenboot and ostree's menu. From a healthy start on it goes through everything that can happen next: the chip refuses, is silent or works again; the PC is restarted, with an update, with General mode chosen, with the
-other version chosen in the menu; the power goes before a single write, at all of them but the ones named below. Each state that is reached is started by itself until the PC runs. The outputs: [simulation.txt](simulation.txt). They are of 2026-12-28, together with the rule for a version that somebody starts once from the third line ([D-430](../../docs/decisions.md#d-430)). The first nine gave the same numbers on 2026-12-24, before that rule.
+other version chosen in the menu; the power goes before a single write, at all of them but the ones named below. Each state that is reached is started by itself until the PC runs. The outputs: [simulation.txt](simulation.txt). They are of 2026-12-29, together with the rule for a version that somebody starts once from the third line ([D-430](../../docs/decisions.md#d-430)).
 
 | Boot menu | An update that can use the chip, with power losses | One that cannot, with power losses | The same and the way back, without power losses | A third version in the menu, without power losses |
 |---|---|---|---|---|
-| bootupd's (every new installation) | 24,599 states, **none restarts without end** | 23,754, **none** | 16,798, **none** | 42,286, **none** |
-| `grub2-mkconfig`'s (`ujust regenerate-grub`, an old Bazzite) | 22,878, **none** | 21,848, **none** | 16,558, **none** | 41,720, **none** |
+| bootupd's (every new installation) | 24,639 states, **none restarts without end** | 23,794, **none** | 16,798, **none** | 42,286, **none** |
+| `grub2-mkconfig`'s (`ujust regenerate-grub`, an old Bazzite) | 22,931, **none** | 21,901, **none** | 16,558, **none** | 41,720, **none** |
 | one that does not count starts | 12,134, 31 do | 7,492, 14 do | 7,808, **none** | 20,289, **none** |
 
 - The PC is at rest after seven starts at most.
