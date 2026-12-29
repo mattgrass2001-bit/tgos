@@ -127,6 +127,10 @@ Write in the project's own voice, for a reader who knows nothing about how the w
   commit and a patch for a project whose rules ask for it. Text by an AI is not sent to a project whose rules forbid it
   ([the rules](docs/upstream/README.md#what-each-project-says-about-ai)).
 - **Raw evidence is not rewritten.** Logs, signed files and files with a checksum stay as they are.
-- **The [README](README.md) is for people who have never used Linux.** Short sentences, everyday words, no record numbers. Rule 2
+- **Write for adults who use computers.** That holds for every text: the system's own, the README, the guides and the notes of a release. Do not explain what an
+  operating system, a program, a terminal, a password or a USB stick is, and do not talk down: no "simply" or "don't worry", no praise for pressing a button, no
+  comparison with a guard or a lock where the plain fact says it. Do say what differs from Windows, explain in a few words a term of TGOS, Linux or platform security
+  where the reader has to decide something with it, and keep every warning about data loss and every real limit. Short, clear and casual is fine.
+- **The [README](README.md) is the front page for players, also ones who have never used Linux.** Short sentences, everyday words, no record numbers. Rule 2
   holds there too: it says in plain words what was seen on a real PC and what only in a virtual one. Detail goes into
   [docs/overview.md](docs/overview.md) and the documents behind it.

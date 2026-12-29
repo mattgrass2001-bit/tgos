@@ -15,8 +15,8 @@ The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#st
 | Lines with `(ostree:1)` | The one before, in either mode. It appears after the first change, such as an update |
 | Lines with `(ostree:2)` | An older version. It is there only sometimes, for example after you installed an extra package |
 
-**A terminal** is a window where you type commands. It is the program Konsole: the dark icon with `>` in the bottom bar.
-Type a command and press Enter. To paste, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
+**Commands** on this page go into Konsole, the dark icon with `>` in the bottom bar.
+To paste there, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
 password, nothing shows while you type.
 
 **Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
@@ -28,7 +28,7 @@ newer version first, pick the older line in the boot menu then, and restart befo
 
 ## "A game (or something else) stopped working after an update"
 
-1. Open the **TGOS Security Dashboard** (click the first icon in the bottom bar and type `TGOS`) and choose **Updates** at the top.
+1. Open the **TGOS Security Dashboard** from the start menu and choose **Updates** at the top.
 2. Press **Go back to TGOS ...**. It names both versions and asks before it changes anything, then asks for your
    password. The previous version is then the one that starts, and updates skip only the version you left.
 3. Restart. Later updates arrive as usual, starting with the next version that is published. If one is loaded before you restart, that
@@ -64,7 +64,7 @@ More, including a screen that stays dark after the monitor was off: [Recovery](i
 
 ## "bad shim signature", or a blue screen about MOK
 
-This is not a crash. The PC is asking whether to trust the key that TGOS's system is signed with. Do not switch it off.
+The PC is asking whether to trust the key that TGOS's system is signed with. Do not switch it off.
 
 **Right after installing:** follow [step 5 of the installation](install-and-recovery.md#2-install-from-the-iso).
 
@@ -82,7 +82,7 @@ No such screen or menu line? Use the other way in
 
 ## "A game says my PC does not meet the requirements" or TGOS says NOT MET
 
-Click the first icon in the bottom bar, type `TGOS` and open the **TGOS Security Dashboard**. It shows MET or NOT MET, the
+Open the **TGOS Security Dashboard** from the start menu. It shows MET or NOT MET, the
 mode, and under "Failed and warning checks" what to do. The three usual causes:
 
 1. **It says General mode.** Restart. General mode never meets the requirements.
@@ -139,7 +139,7 @@ Passwords that KDE Wallet saved stay locked with the old password. If your boot 
 ## "A black screen says grub>", or you want only Windows again
 
 **`grub>` means that TGOS's start program found no boot menu.** Mostly TGOS's partitions were deleted, or their disk is not
-connected; a damaged TGOS boot partition shows the same screen. To start Windows, type `fwsetup` and press Enter, or restart and
+connected; a damaged TGOS boot partition shows the same screen. To start Windows, type `fwsetup`, or restart and
 choose Windows in the one-time boot menu (often F8, F11 or F12).
 
 - **You want only Windows again:** do not only delete TGOS's partitions. Follow [Removing TGOS and keeping
@@ -179,7 +179,7 @@ A click on the notice opens the dashboard's page **Updates**.
   not start, and updates may load it again. To skip it, press **Keep TGOS ...** on that page. If it says the version
   failed to start several times in a row and this happens again, see [Recovery](install-and-recovery.md#7-recovery).
 - **"TGOS could not install the last update"**: TGOS works as before, but newer versions do not arrive. If it says that something is
-  full, make room: for "the disk", delete a game you no longer play; for "the boot partition", see
+  full, make room. For "the boot partition", see
   [Recovery](install-and-recovery.md#7-recovery). The daily update then tries again.
 
 ## "Nothing starts at all"
