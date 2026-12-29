@@ -3882,6 +3882,12 @@ class Apps(Look):
     def __init__(self, v, monkeypatch, *lacks):
         super().__init__(v, monkeypatch, *lacks)
         self.step, self.steam, self.portal, self.page, self.app = 0, "Steam that waits" in lacks, False, False, False
+        elsewhere = v.click
+        monkeypatch.setattr(v, "click", lambda x, y: self.installs() if (x, y) == (1331, 183) else elsewhere(x, y))
+
+    def installs(self):
+        """A press of the mouse on the Store's button."""
+        self.app = self.page and "an installation" not in self.lacks
 
     def reader(self, name, value):
         return "button|Cardwire|||" if not name and self.typed == "cardwire" and "one card" in self.lacks else super().reader(name, value)
@@ -3893,8 +3899,6 @@ class Apps(Look):
 
     def in_app(self, which, name):
         if "welcome" not in which:
-            if name == "Install":
-                self.app = "an installation" not in self.lacks
             buttons = ["Apps", "Overview", *["Install"] * ("azaar" in which and self.page)]
             return "True" if name else "" if any(x in self.lacks and x[1:] in which for x in ("disks", "firewall")) else "\n".join(f"button|{x}|||" for x in buttons)
         if self.step == 3:
