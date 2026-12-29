@@ -346,7 +346,8 @@ report without a log, E-129): the fix alone keeps the screen coming back on this
 
 ## The lab
 
-The lab is how TGOS is built and tested. Since 2026-12-11 it runs on the development PC, in one rootful podman container
+The lab is how TGOS is built and tested. Release runs and lab cases run on GitHub's machines
+([how](build-and-test.md#the-lab-on-githubs-machines)). From 2026-12-11 to 2026-12-22 the lab ran on the development PC, in one rootful podman container
 named `tgos-lab` (decision [D-010](decisions.md#d-010), E-066). How to start, use and check it is in
 [build-and-test.md](build-and-test.md#the-lab).
 
@@ -354,29 +355,14 @@ named `tgos-lab` (decision [D-010](decisions.md#d-010), E-066). How to start, us
   (E-144, VIRTUAL), and that of 0.1.9 (E-286 ([judged results](../evidence/M5/0.1.9/judged-stages.txt)), VIRTUAL). The release run of 0.1.10 was made in the same container on GitHub's machines (E-509 ([judged results](../evidence/M5/0.1.10/judged-stages.txt)), VIRTUAL; [how](build-and-test.md#the-release-run-on-githubs-machines)). The run of 0.9 will ask more: no failed service in any start, no unit test that was left out without a known reason, and the update of the published NVIDIA edition ([D-485](decisions.md#d-485) to [D-487](decisions.md#d-487), E-970). Its container is limited to 8 GiB of memory; the run used at most 6.2 GiB. Since the rebuild its data lies on the
   PC's system disk, not on the cached hard-disk stack of [D-011](decisions.md#d-011). Automated work has no root on the PC, so only the maintainer can
   bring it up after a restart ([build-and-test.md](build-and-test.md#after-a-restart-of-the-pc)).
-- **What it holds:** the VMs and images that the release run of 0.1.8 left. Among them
-  `tgos-dev`, made again from 0.1.7 ([record](../evidence/M5/0.1.8/lab-rebuild-0.1.7/README.md)), with the snapshots `m6-protected-0.1.7`
-  and `m6-protected-0.1.8`, `tgos-iso` and `tgos-mok`. The VM `rehearsal` and the trial images `localhost/tgos:0.1.8-wip` and
-  `localhost/tgos-nvidia:0.1.8-wip` were in the lost data. Since E-170's lab run (2026-12-15) `localhost/tgos:dev` is `dev` at
-  `0a90a9e`, the lab's build of v0.1.7 is `localhost/tgos:0.1.7-lab` (`lab/layered-update-test.sh` still takes v0.1.7 from
-  `localhost/tgos:dev`), and `tgos-dev` is as the back test left it: revert it to a snapshot before use. The VM `rehearsal` was made
-  again from `tgos-dev` for E-175's rehearsal, under `/srv/tgos-lab/vms/rehearsal`. Since E-200 (2026-12-15) the lab registry's
-  `tgos:stable` names the take-back `tgos:0.1.7-floor` (`sha256:c8d4fe7f…`, whose version text is 0.1.7's), and the local images
-  `localhost/tgos:takeback-0.1.7` and `localhost/tgos:dev-0a90a9e` (E-170's dev build) are there too. The lab-side clone
-  `/srv/tgos-lab/work/dev-checkout` follows `dev`; what it held before E-200 and E-201 is in
-  `/srv/tgos-lab/work/kept-2026-12-15-dev-checkout-before-e200` and `...-before-e201`. Since E-201 (2026-12-15) `localhost/tgos:dev`
-  is `dev` at `ca69862`, with E-178's fix (`839f0b6e…`); E-170's build stays under `localhost/tgos:dev-0a90a9e`. E-204 built `dev`
-  at `bca03ec` and kept the one before as `localhost/tgos:dev-ca69862`; since E-206 `localhost/tgos:dev` is `dev` at `e4595a8`
-  (`f618923e…`), with `bca03ec`'s build under `localhost/tgos:dev-bca03ec`. E-206 left the VM `clock-onerror` and its ISO in
-  `/srv/tgos-lab/images/e206`. Its ISO build overwrote the osbuild manifest of the lab's 0.1.8 LAB-unattended ISO (the dev image
-  calls itself 0.1.8); that file is lost, its summary is in `evidence/M4/0.1.8/iso/`, and `SHA256SUMS` was computed again
-  ([record](../evidence/fixes/clock-onerror/vm-e206/README.md)). Since E-207 (2026-12-16): `localhost/tgos:pr123-587ee61` (PR 123's
-  head) and `localhost/tgos:dev-e4595a8` (the same build as `:dev`); registry tags `tgos:e207-a` and `tgos:e207-b`; a worktree of the
-  lab clone at `/srv/tgos-lab/work/e207-src`; `tgos-dev` last ran the e207-b image (revert it before use).
-  Never remove the container: `lab/host-container.sh stop` removes it.
-- **Leftovers to remove**, after a separate decision: the work folders and VMs of the work on 0.1.8 and of its tests, if any are
-  found in the rebuilt lab; the folders `/srv/tgos-lab/work/kept-2026-12-15-*` once nothing in them is needed; the unused old
-  VM `/opt/fast/rehearsal` inside the container.
+- **Emptied on 2026-12-29:** the development PC's lab had last run on 2026-12-22 and took 416 GB of its system disk. The container `tgos-lab`, all VMs
+  (`tgos-dev`, `tgos-iso`, `tgos-mok`, `rehearsal` and those of single experiments), the ISOs and disk images, the built images, the lab
+  registry and the cache file of the old hard-disk stack were deleted, 407 GB together. Records of older experiments name them; they are gone.
+- **What is left on the PC**, under `/var/srv/tgos-lab` (about 9 GB): `keys`, `keys-src`, `swtpm-ca`, `verifier`, `verifier-m6-physical`, `logs`, `run`,
+  `kernels`, the source trees and raw records in `work`, and in `kept-2026-12-29` the logs, settings and small records of the deleted VMs and images. The container's
+  image `localhost/tgos-lab:45` is there too. Not everything in `work` is in this repository, so look before you delete it.
+- **To use a lab on the PC again:** `sudo lab/host-container.sh start /var/srv/tgos-lab`, then the steps for [an empty lab](build-and-test.md#in-an-empty-lab)
+  **[UNTESTED]** with what is left there. Remove what a run leaves behind when it is over ([how](build-and-test.md#clean-up-after-a-run)).
 
 ## What 0.1.8 contains
 

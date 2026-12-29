@@ -131,6 +131,15 @@ what lay only in the old one. The lab registry and the verifier that a release r
 continued release run starts both again ([below](#continue-after-a-failed-step)). The lab on the development PC:
 [status.md](status.md#the-lab).
 
+### Clean up after a run
+
+A lab on a PC keeps every VM, ISO and image until somebody deletes it. On the development PC that grew to 416 GB in eleven days. When a run is over and
+its records are in the repository, delete the VMs that no open task names (`lab/vm-stop.sh NAME`, then the folder `/srv/tgos-lab/vms/NAME`), the ISOs and disk
+images of versions that are released or given up (`/srv/tgos-lab/images`, `/srv/tgos-lab/release`), and the images that no tag needs (`podman image prune` in the lab's
+shell). On btrfs a VM's disk takes more room than `du` shows, because rewritten parts keep the old ones: `tgos-dev` showed 42 GB and took 65 GB. `sudo compsize -x FOLDER` shows the real size.
+
+### The lab's shell
+
 Scripts source `lab/lib.sh`, which turns on `set -euo pipefail`. Sourcing it in an interactive shell does that to the shell.
 
 ### The lab's data on a slow disk
