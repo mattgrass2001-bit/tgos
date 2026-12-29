@@ -11796,6 +11796,8 @@ def a_drive_is_formatted(v: Edge):
     wait(10)
     system = "/dev/" + v.answer("lsblk -nrso NAME,TYPE $(findmnt -nro SOURCE /sysroot | sed 's/\\[.*//') | awk '$2 == \"disk\" { print $1 }' | head -1")
     boot, plain, data, other, half = map(device, ("boot", "plain", "data", "other", "half"))
+    # `bootc install` made this VM's disk and writes no line for the system into /etc/fstab. TGOS's installer does, and by it the names of the drives know the system's own
+    v.out("echo \"UUID=$(findmnt -nro UUID /sysroot) / btrfs defaults 0 0\" | sudo tee -a /etc/fstab; sudo udevadm trigger --settle --subsystem-match=block")
     before, now = sha("plain", "data", "other"), offered()
     v.r.check(not [x for x in now if x.startswith(system)] and {boot + "1", plain + "1", data + "p1", other + "p2", half + "p2"} <= {*now}, f"“Format…” is offered for the drives beside the system's own ({system}): {now}")
     v.out(f"sudo btrfs device add -f {half}p1 /var && sudo udevadm trigger --settle {half} {half}p1 {half}p2")
@@ -11811,11 +11813,14 @@ def a_drive_is_formatted(v: Edge):
     wait(10)
     in_kwin(v, 'for (const w of workspace.windowList()) if (w.resourceClass == "org.kde.dolphin") w.frameGeometry = {x: 400, y: 20, width: 1200, height: 980};')      # high enough for all of the list
     wait(2)
-    for name, picture in ((v.answer(f"udevadm info -q property --value --property=TGOS_DRIVE {system}"), "00-menu-of-the-system"), ("GPARTED", "01-menu")):
+    for name, picture in ((v.answer("udevadm info -q property --value --property=UDISKS_NAME $(findmnt -nro SOURCE /sysroot | sed 's/\\[.*//')"), "00-menu-of-the-system"), ("GPARTED", "01-menu")):
         at = v.answer(f"python3 -W ignore ~/lab-where.py {shlex.quote(name)} $(pgrep -x dolphin)", 60).split()
         inside = next((x["inside"] for title, x in windows_of(v).items() if "Files" in title), None)
         if len(at) != 4 or not inside:
-            raise Failed(f"no drive in Files is called {name}: {names(in_app(v, '[d]olphin'), 'list item')}")
+            v.picture(f"format-{picture}")
+            v.r.check(False, f"Files has a drive with the name {name or 'of the system'}: {names(in_app(v, '[d]olphin'), 'list item')}")
+            now = {} if name != "GPARTED" else starts("format", boot)
+            continue
         right_click(v, inside[0] + int(at[0]) + 40, inside[1] + int(at[1]) + int(at[3]) // 2)
         on_the_keys(v, "up*3")                                       # the last two hide the line and the whole group. A screen reader hears nothing of a menu of Files
         v.picture(f"format-{picture}")
