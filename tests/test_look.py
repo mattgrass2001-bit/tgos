@@ -439,6 +439,27 @@ def test_the_build_stops_when_kde_has_changed_a_place_that_we_change(name, tmp_p
         taskbar.package(tmp_path)
 
 
+PROGRAM = "[Desktop Entry]\nName=x\n" + "".join(f"Name[{language}]=x\nGenericName[{language}]=x\n" for language in check.LANGUAGES)            # it has a name in every language
+
+
+def with_what_a_notice_opens(root):
+    """The pages of Settings and of About This PC, the programs, and the lists of KDE's notices that org/tgos/notices/Ways.qml names, where the base has them."""
+    ways = (root / check.MODULES / "org/tgos/notices/Ways.qml").read_text()
+    for kind, name in set(re.findall(r'"(settings|about|program) ([\w.-]+)"', ways)):
+        folder = {"settings": "usr/lib64/qt6/plugins/plasma/kcms/systemsettings", "about": "usr/lib64/qt6/plugins/plasma/kcms/kinfocenter", "program": "usr/share/applications"}[kind]
+        if name != "com.heroicgameslauncher.hgl":                # it comes from Flathub, later
+            (root / folder).mkdir(parents=True, exist_ok=True)
+            file = root / folder / f"{name}.{'desktop' if kind == 'program' else 'so'}"
+            file.touch()
+            if kind == "program" and not file.stat().st_size:
+                file.write_text(PROGRAM)
+    (root / "usr/share/knotifications6").mkdir(parents=True, exist_ok=True)
+    for name in {line.split()[2] for line in check.nowhere(root) if line.startswith("the notice ")}:
+        part, _, kind = name.partition("/")
+        with open(root / f"usr/share/knotifications6/{part}.notifyrc", "a") as file:
+            file.write(f"[Event/{kind}]\n")
+
+
 @pytest.fixture
 def base(installed, tmp_path):
     """A base that has all that the look relies on, as empty files."""
@@ -496,7 +517,8 @@ def base(installed, tmp_path):
         (root / file).parent.mkdir(parents=True, exist_ok=True)
         (root / file).write_text("".join(f"{name}\0" for name in names.split()))
     for name in re.findall(r"the program ([\w.-]+), for the menu of the start button", "\n".join(check.right_click(root))):
-        (root / f"usr/share/applications/{name}.desktop").write_text("[Desktop Entry]\nName=x\n" + "".join(f"Name[{language}]=x\nGenericName[{language}]=x\n" for language in check.LANGUAGES))
+        (root / f"usr/share/applications/{name}.desktop").write_text(PROGRAM)
+    with_what_a_notice_opens(root)
     return root
 
 
