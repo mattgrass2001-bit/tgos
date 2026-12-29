@@ -36,7 +36,7 @@ ARG BASE_VERSION
 ARG BASE_REVISION
 # desktop = Bazzite desktop (AMD/Intel graphics); nvidia-open = Bazzite's NVIDIA (open kernel modules) variant.
 ARG TGOS_VARIANT=desktop
-ARG TGOS_VERSION=0.1.10
+ARG TGOS_VERSION=0.9.1
 ARG TGOS_IMAGE_VERSION
 # The date of this TGOS version. Bazzite's updater warns every day once the running image is older than a month; without a date of its own every TGOS would be as old as its Bazzite.
 ARG TGOS_RELEASED=2026-12-23T00:00:00Z

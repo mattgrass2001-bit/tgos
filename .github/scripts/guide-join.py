@@ -30,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
 
@@ -169,22 +170,29 @@ def release_assets(repo: str, tag: str) -> list[dict]:
         raise Unusable(f"cannot read the release {tag} of {repo}: {e}") from e
 
 
+TRIES, PAUSE = 3, 20  # on 2026-12-23 one download on Linux stood still for two minutes, and the run ended without a second try
+
+
 def download(asset: dict, dest: Path) -> str:
-    """Download one file as anybody would, without signing in. Returns its SHA-256."""
-    h = hashlib.sha256()
-    size = 0
-    req = urllib.request.Request(asset["browser_download_url"], headers=UA)
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r, open(dest, "wb") as f:
-            while chunk := r.read(8 << 20):
-                f.write(chunk)
-                h.update(chunk)
-                size += len(chunk)
-    except Exception as e:  # noqa: BLE001
-        raise Unusable(f"cannot download {asset['name']}: {e}") from e
-    if size != asset["size"]:
-        raise Unusable(f"{asset['name']}: {size} bytes downloaded, the release says {asset['size']}")
-    return h.hexdigest()
+    """Download one file as anybody would, without signing in. Returns its SHA-256. Each new try begins from the start of the file."""
+    for left in reversed(range(TRIES)):
+        h, size = hashlib.sha256(), 0
+        req = urllib.request.Request(asset["browser_download_url"], headers=UA)
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r, open(dest, "wb") as f:
+                while chunk := r.read(8 << 20):
+                    f.write(chunk)
+                    h.update(chunk)
+                    size += len(chunk)
+            if size == asset["size"]:
+                return h.hexdigest()
+            why = f"{asset['name']}: {size} bytes downloaded, the release says {asset['size']}"
+        except Exception as e:  # noqa: BLE001
+            why = f"cannot download {asset['name']}: {e}"
+        if left:
+            print(f"{why}; tried again in {PAUSE} s", flush=True)
+            time.sleep(PAUSE)
+    raise Unusable(why)
 
 
 def shells(system: str) -> list[tuple[str, list[str], list[str]]]:

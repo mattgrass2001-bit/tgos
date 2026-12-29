@@ -67,7 +67,7 @@ def layout(tmp: Path, policy: dict) -> None:
     for top in ("etc", "usr-etc"):
         (tmp / top / "containers").mkdir(parents=True)
         (tmp / top / "pki/containers").mkdir(parents=True)
-        for k in SRC["keys"]:
+        for k in SRC["keys"] + SRC["dev"].get("keys", []):
             rel = Path(k).relative_to("/etc")
             shutil.copy(FILES / "etc" / rel, tmp / top / rel)
             (tmp / top / rel).chmod(0o644)

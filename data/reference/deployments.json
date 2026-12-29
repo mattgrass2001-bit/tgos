@@ -17,6 +17,22 @@
         "0.1.9"
       ],
       "withdrawn": ""
+    },
+    {
+      "image": "tgos",
+      "cfs_sha256": "74ad452c56f0a7cb955e632a6a51c29958f2f06285ffa32c9bb8b38288f4002b",
+      "releases": [
+        "0.1.10"
+      ],
+      "withdrawn": ""
+    },
+    {
+      "image": "tgos-nvidia",
+      "cfs_sha256": "8af192cf8233ca0e436c0914cf4d999535c82572253315b7c14d82e5d67c87ff",
+      "releases": [
+        "0.1.10"
+      ],
+      "withdrawn": ""
     }
   ]
 }

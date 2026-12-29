@@ -132,7 +132,8 @@ expect "$o" "^Current boot: protected" "the start is Protected Gaming Mode"
 # The key file is written at the start from 0.1.8 on (sync_key_file); 0.1.7 has only the installer's copy, and this PC had no TGOS installer.
 case "$s" in *tgos.0.1.[0-7]\ *) echo "(the key file is not judged: the published TGOS is older than 0.1.8)" ;;
   *) expect "$o" "^key file: present" "TGOS wrote the kernel key's file at its first start" ;; esac
-expect "$o" "updates are accepted only with TGOS's signature" "TGOS's own unit found the program's rule right and changed nothing"
+# The program writes the rule for tested versions only. A version whose developer builds have a key of their own (D-360) adds the two rules for those at its first start, and changes nothing else.
+expect "$o" "updates are accepted only with TGOS's signature|missing or different for $NS/tgos-dev, $NS/tgos-nvidia-dev\)" "TGOS's own unit found the program's rule right"
 expect "$o" "update rule: in force" "the rule is in force after the restart"
 o=$(run_script --dry-run); echo "$o"
 expect "$o" "already follows TGOS" "a second run says that this PC follows TGOS already"
