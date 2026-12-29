@@ -11766,7 +11766,7 @@ def a_drive_is_formatted(v: Edge):
         run("mkfs.vfat", "-F", "32", *(["-n", label] if label else []), f"--offset={start}", files[name], big, check=True)
         run("mcopy", "-i", f"{files[name]}@@{start * 512}", REPO / "LICENSE", "::LICENSE.txt", check=True)
     more = " ".join(f"-blockdev driver=raw,node-name={name},file.driver=file,file.filename={file}" for name, file in files.items()) + "".join(f" -device nvme,serial={name},drive={name}" for name in ("data", "other", "half"))
-    a_desktop_to_look_at(v, more=more)
+    a_desktop_to_look_at(v, more=f"-global qemu-xhci.p2=8 -global qemu-xhci.p3=8 {more}")
     programs(v, where=WHERE, app_reader=APP_READER)
     v.out("gsettings set org.gnome.desktop.interface toolkit-accessibility true")
     mounted = lambda: v.answer("findmnt -nro TARGET,FSTYPE | grep ^/run/media/ | LC_ALL=C sort").splitlines()
