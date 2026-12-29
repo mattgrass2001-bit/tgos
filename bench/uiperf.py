@@ -136,8 +136,8 @@ class Uinput:
     def key(self, code: int, down: bool) -> None:
         self.send(self.keys, (1, code, int(down)))
 
-    def button(self, down: bool) -> None:
-        self.send(self.mouse, (1, 0x110, int(down)))
+    def button(self, down: bool, which: int = 0x110) -> None:
+        self.send(self.mouse, (1, which, int(down)))
 
     def wheel(self, clicks: int) -> None:
         self.send(self.mouse, (2, 8, -clicks))
@@ -180,6 +180,11 @@ def act(hands, line: str) -> int:
                 time.sleep(0.06)
             if word != "press":
                 hands.button(False)
+        elif word == "right":
+            first = first or now
+            hands.button(True, 0x111)
+            time.sleep(0.06)
+            hands.button(False, 0x111)
         elif word == "wheel":
             first = first or now
             hands.wheel(int(words.pop(0)))

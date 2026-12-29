@@ -94,7 +94,7 @@ def picture(path: Path) -> str:
 def place(folder) -> str:
     """A folder that is there, or nothing. Steam's list can name a game's folder with "../" or not at all, and the folder of all games is no game's."""
     try:
-        path = os.path.realpath(folder) if isinstance(folder, (str, Path)) and os.path.isabs(folder) else ""
+        path = os.path.realpath(folder) if isinstance(folder, (str, Path)) and os.path.isabs(folder) and ".." not in Path(folder).parts else ""
         return path if path and Path(path).name not in ("", "common") and os.path.isdir(path) and path.encode() else ""
     except (OSError, ValueError):
         return ""

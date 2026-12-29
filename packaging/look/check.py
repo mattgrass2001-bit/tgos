@@ -44,6 +44,13 @@ NEEDED = {"the program that shows the sign-in page": GREETER, "the program of th
           "the program that holds the sign-in screen": "usr/bin/startplasma-login-wayland", "the sign-in page's service": f"{USER}/plasma-login.service",
           "the sign-in screen's KWin": f"{USER}/plasma-login-kwin_wayland.service", "the sign-in screen's target": f"{USER}/plasma-login-wayland.target", "the desktop's target": f"{USER}/plasma-core.target",
           "the list of keyboard layouts": "usr/share/X11/xkb/rules/evdev.lst", "the accounts service": "usr/libexec/accounts-daemon", "jq": "usr/bin/jq", "busctl": "usr/bin/busctl", "pkill": "usr/bin/pkill"}
+# what build/filemenu and build/menus know KDE's entries by, and where each name comes from: with another name an entry would stand in the wrong place, and nobody would be told
+MENUS = {"usr/bin/dolphin": "open_in_new_tab open_in_new_tabs open_in_new_window open_in_split_view new_menu show_target copy_location duplicate add_to_places open_terminal_here view_mode sort "
+                            "properties group_by DolphinMainWindow changeUrl list-add document-open-folder tab-new window-new",
+         "usr/lib64/libdolphinprivate.so.6": "DolphinRemoveAction", "usr/lib64/libKF6KIOWidgets.so.6": "openwith openWith_submenu openwith_browse", "usr/lib64/libKF6KIOFileWidgets.so.6": "KNewFileMenu",
+         "usr/lib64/libKF6ConfigWidgets.so.6": "edit_cut edit_copy edit_paste edit_undo renamefile movetotrash deletefile view_redisplay edit-paste",
+         f"{MODULES}/org/kde/private/desktopcontainment/folder/libfolderplugin.so": "newMenu showTarget cut copy paste pasteto rename trash del remove properties undo restoreFromTrash emptyTrash FolderModel "
+                                                                                    "RemoveAction runSelected document-properties view-sort"}
 KWIN, KWINS = "usr/share/kwin", "usr/lib64/libkwin.so.6"        # our files for windows, and the library that reads them
 MOTIONS = "scale", "squash", "maximize", "fullscreen", "fadingpopups"
 GTK3 = "usr/share/themes/Breeze/gtk-3.0/gtk.css"
@@ -415,6 +422,17 @@ def started(root: Path, stands: str, wait: float) -> list[str]:
         return gone
 
 
+def right_click(root: Path) -> list[str]:
+    """What the menus of a right click need: KDE's names for its own entries, and the programs in the menu of the start button."""
+    gone = []
+    for file, names in MENUS.items():
+        code = (root / file).read_bytes() if (root / file).is_file() else b""
+        gone += [f'"{name}" in {file}, for the menu of a right click' for name in names.split() if f"{name}\0".encode() not in code and f"{name}\0".encode("utf-16le") not in code]
+    button = (root / PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml").read_text()
+    programs = [name for part in re.findall(r"(?s)\bgroup\(\[(.*?)\]\)", button) for name in re.findall(r'"([\w.-]+)"', part)] + re.findall(r'more\.start\("([\w.-]+)"\)', button)
+    return gone + [f"the program {name}, for the menu of the start button" for name in programs if not (root / f"usr/share/applications/{name}.desktop").is_file()]
+
+
 def not_compiled(root: Path) -> list[str]:
     """What the parts in build/ promise in their makes.txt, by name: a style or a frame that is not there shows as KDE's own, and nobody would be told."""
     return [f"{path}, from the compiled part {makes.parent.name}" for makes in sorted((Path(__file__).parent / "build").glob("*/makes.txt"))
@@ -488,7 +506,7 @@ if __name__ == "__main__":
             sys.exit("The initramfs lacks what the picture of the start needs:\n  " + "\n  ".join(gone))
         print("The initramfs has the picture of the start, its letters, and the way back to a question as text")
         sys.exit()
-    asked = {"before": (before, portal_before, store_before, first_sign_in), "after": (start, after, portal_after), "pages": (pages,)}[when]
+    asked = {"before": (before, portal_before, store_before, first_sign_in), "after": (start, after, right_click, portal_after), "pages": (pages,)}[when]
     gone = [line for ask in asked for line in ask(root)] if (root / "usr/bin/startplasma-wayland").is_file() else []
     if "compiled" in sys.argv[3:]:
         gone += not_compiled(root)
