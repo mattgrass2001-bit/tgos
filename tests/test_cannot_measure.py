@@ -581,6 +581,10 @@ def test_a_damaged_environment_is_made_whole(pc, damage, stays):
     assert {k: v for k, v in env.items() if k in ("boot_success", "saved_entry")} == kept and env["tgos_start_measured"] == "silent"
     data = pc.env.read_bytes()
     assert len(data) in (1024, 2048) and data.startswith(md.SIGNATURE) and pc.env.stat().st_ino == inode
+    pc.env.write_bytes(damage(md.render_grubenv({"boot_success": "0", "saved_entry": "0"})))
+    pc.menu.unlink()                                                      # no General mode to choose: the menu still stands for a minute
+    pc.run()
+    assert md.read_grubenv(pc.env) == kept | A_MINUTE and pc.env.read_bytes().startswith(md.SIGNATURE)
 
 
 @pytest.mark.parametrize("chip", [False, True])
