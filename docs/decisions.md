@@ -324,11 +324,12 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
 | [D-435](#d-435) | TGOS is written in American English, and a check in the unit tests keeps it so | accepted; UNIT | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
-| [D-450](#d-450) | Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out | accepted, for version 0.9; UNIT and VIRTUAL | 2026-12-24 |
-| [D-451](#d-451) | The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-24 |
-| [D-452](#d-452) | A service of the person reads the controllers, and hears only the center button while a game is in front | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-24 |
-| [D-453](#d-453) | What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-28 |
-| [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-24 |
+| [D-450](#d-450) | Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-451](#d-451) | The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
+| [D-452](#d-452) | A service of the person reads the controllers, and hears only the center button while a game is in front | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
+| [D-453](#d-453) | What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it | accepted, with [D-450](#d-450); UNIT | 2026-12-28 |
+| [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
+| [D-457](#d-457) | Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does | accepted, with [D-450](#d-450); UNIT | 2026-12-29 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
 | [D-467](#d-467) | A file that a verifier's list does not name is not called exchanged; the result says how old the list is | accepted, for version 0.9; UNIT | 2026-12-24 |
@@ -9737,7 +9738,7 @@ does (2026-12-22)**
 
 **Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out (2026-12-24)**
 
-- **Status:** accepted, for version 0.9; UNIT and VIRTUAL.
+- **Status:** accepted, for version 0.9; UNIT, not yet on a whole virtual PC.
 - **Context:** people who play at a television want an interface for a controller, with the look of the desktop. What TGOS protects hangs on the desktop's session: the lock, devices that wait while the PC is locked ([D-273](#d-273)), password windows, the memory limits ([D-280](#d-280)), and the only compositor in
   which matches with Easy Anti-Cheat for Linux v2 are on record.
 - **Decision:**
@@ -9753,7 +9754,7 @@ does (2026-12-22)**
 
 **The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL.
+- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
 - **Context:** in Protected Gaming Mode a program may open the memory of what it started ([INV-22](security-invariants.md#inv-22)), so a console that starts games could read all of them. And a console that takes every new window for the game closes a browser with it: the first version did.
 - **Decision:**
   1. The person's systemd opens the launcher's entry of the start menu with the address of the game. Console mode is no parent of a game or a launcher, and nothing of it goes into a game: no library, no Vulkan layer, no made-up device.
@@ -9768,7 +9769,7 @@ does (2026-12-22)**
 
 **A service of the person reads the controllers, and hears only the center button while a game is in front (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL, with a made-up controller.
+- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC, with a made-up controller.
 - **Context:** Qt Quick has no way to read a controller in the base. KWin's own controller plugin makes keys and a pointer out of it, also for games, and stays off ([D-057](#d-057)).
 - **Decision:** `tgos-console-service` reads the controllers through the devices that the person may read anyway. It has no right of its own and makes no key, pointer or controller. While the console's window is in front it tells the buttons on the session bus. While something else is in front it has the kernel leave out everything but
   the center button (`EVIOCSMASK`), so nothing else reaches it. While the PC is locked it tells nothing.
@@ -9780,12 +9781,12 @@ does (2026-12-22)**
 
 **What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it (2026-12-28)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL.
+- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
 - **Context:** somebody on the couch has no mouse and no keyboard. A black picture after a new resolution, Bluetooth that goes off with the only controller, or a question of KDE's behind the console leave them with nothing that answers.
 - **Decision:**
   1. A new resolution, refresh rate, HDR or variable refresh rate goes back after 15 seconds unless somebody says that it can be seen. The service does it, not the screens, and it tries again when the first try fails.
   2. Turning off Bluetooth, forgetting a network and going to the desktop ask first, with the answer that changes nothing chosen.
-  3. When the PC turns off, KWin asks every window to close and says in a notice for a mouse which ones did not. The console's window stays while another one is open and asks on the television: go back, or turn off anyway. Both are KWin's own two answers. It closes as the last one.
+  3. When the PC turns off, KWin asks every window to close and says in a notice for a mouse which ones did not. The console's window stays while another one that KWin has asked is open ([D-457](#d-457)) and asks on the television: go back, or turn off anyway. Both are KWin's own two answers. It closes as the last one.
 - **Rejected:** (1) To end the programs that don't close at once: what they ask may be about unsaved work. (2) KDE's own logout question: it needs a mouse.
 - **Consequences:** KWin's own notice names console mode among the programs that did not close; our question does not. After two minutes without an answer KWin goes on by itself, and the question says so. `check.py` stops the build when a new KWin no longer has this notice.
 - **Evidence:** E-890, E-891, `tests/test_console.py`.
@@ -9794,13 +9795,32 @@ does (2026-12-22)**
 
 **Console mode has limits for speed that fail, measured in two ways (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL. No graphics card has drawn it yet.
+- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC. No graphics card has drawn it yet.
 - **Context:** the first concept hitched when somebody changed the tabs of the library, and a hitch on a television is seen by a whole room.
 - **Decision:** `bench/consoleperf.py` goes through every screen with a library of 300 games and reads from Qt when each picture was done: 50 ms to the first one and no stop longer than two refreshes on a graphics card, 100 ms each without one, and nothing may be drawn while nobody presses anything. `bench/uiperf.py` measures a shorter way
   through the installed system as it does for the desktop ([how](interface-performance.md)). Movements are springs that can turn around at any moment. The library is drawn once, unseen, before it is opened for the first time.
 - **Rejected:** (1) To look at it by eye. (2) Blurred glass over a running game: it costs the game its pictures, and words on it are hard to read.
 - **Consequences:** a change that breaks a limit fails its test. How smooth it is on a television is still open ([the steps](console-mode.md#what-only-a-real-pc-can-answer)).
 - **Evidence:** E-893, [record](../evidence/console-mode/README.md).
+
+### D-457
+
+**Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does (2026-12-29)**
+
+- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Context:** console mode kept its own window open as long as any other window was there ([D-453](#d-453)). KWin 6.8.4 asks only Wayland windows to close when the PC goes off. Steam and most games are X11 windows: nobody asked them, so they never closed, and each restart with one of them open took two minutes and a
+  question that made no sense. And a window that closes said "the game has ended", which is wrong for a game whose own launcher closes long before the game opens.
+- **Decision:**
+  1. KWin itself says which window is an X11 one: only those have a machine in `getWindowInfo`. Console mode doesn't wait for them, as KWin doesn't, and closes as the last one of the others.
+  2. In the first five minutes of a game, and for at most a minute, a game without a window counts as starting while something of it runs. For a game of Steam that is its systemd unit. For another launcher it is Wine's server in the launcher's unit.
+  3. A game that was given up before it had a window may still open. Console mode takes it as the running one as soon as nothing else runs. When the next game is of the same launcher, and that isn't Steam, its first window gets its own name: the game's in the library when the title of the window says it, or else that title. "Quit" must not close both.
+  4. For a second after a game closed by itself in front of somebody, and as long as they go on pressing, A does nothing.
+  5. A game that was open before console mode counts as the running one, and starting another asks about it. Here the question has a third answer, "Start anyway": some programs from Steam are no games, and nobody has to end a recording to play.
+  6. A window that fills the screen is taken for the game only when systemd doesn't say that it is another program's.
+  7. "Desktop" first minimizes what fills the screen, as a click in the taskbar does. Otherwise KWin put the game back in front, and there was no desktop to see.
+- **Rejected:** (1) To ask X11 windows to close ourselves: KWin doesn't on the desktop either, and a game that then asks something would hold the PC up again. (2) To read the notice of KWin for the names of the programs: it comes after 10 seconds, and its text is translated.
+- **Consequences:** console mode shows no question for a program in an X11 window with unsaved work. Whether such a program is asked is up to KDE's session, as on the desktop: one that takes part in the X11 session protocol is asked, and its question lies over console mode's "Restarting…"; one that doesn't ends without a question. For the first kind KDE offers no way to call the restart off, so the screen can only be hidden, and says so. The menu Power says that turning off quits the games that run. A game without Wine from another launcher than Steam still counts as ended after 6 seconds without a window. So does one of Epic's own launcher, or after 30 when it had been open for less than a minute: that launcher runs in Wine itself, so Wine's server says nothing about the game.
+- **Evidence:** E-898, [record](../evidence/console-mode/README.md#what-the-next-review-found), `tests/test_console.py`, `lab/console/screens.qml`.
 
 ### D-510
 

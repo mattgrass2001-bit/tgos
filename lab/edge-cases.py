@@ -11604,7 +11604,7 @@ def the_sound_devices_go(v: Edge):
 
 
 # --- the console mode ------------------------------------------------------------------------------------------------------------------------
-ITS_FILES = "reader.py", "controller.py", "game.py", "game.qml", "launcher.sh", "monkey.qml"          # lab/console/
+ITS_FILES = "reader.py", "arrow.py", "controller.py", "game.py", "game.qml", "launcher.sh", "monkey.qml"          # lab/console/
 A_STEAM_GAME = '"AppState"\n{\n "appid" "%d"\n "name" "%s"\n "StateFlags" "4"\n "LastPlayed" "%d"\n "SizeOnDisk" "5000000000"\n}\n'
 STEAMS_FOLDER = '"libraryfolders"\n{\n "0"\n {\n  "path" "~/.local/share/Steam"\n }\n}\n'
 THE_GAMES = (1145360, "Hades"), (400, "Portal"), (504230, "Celeste")                     # the last one played first
@@ -11728,12 +11728,24 @@ def at_the_tv(v: Edge, hardware: str, width: int, height: int) -> None:
     log_in(v)
 
 
+WHERE_THE_ARROW_IS = "timeout 90 python3 ~/lab-console/arrow.py"
+
+
+def the_mouse_moves(v: Edge) -> str:
+    """Where its arrow is then. It goes by itself after three seconds, and a slow PC may take longer for the pictures."""
+    for n in range(6):
+        pointer(v, 700 + 40 * n, 300)
+        if (said := v.answer(WHERE_THE_ARROW_IS)) != "none":
+            break
+    return said
+
+
 @case("12.10 D-450", 60)
 def the_console_mode_with_a_controller(v: Edge):
     """The console mode on the installed system, from the start menu to the way back to the desktop: a made-up controller, made-up Steam games that a stand-in for Steam opens, the menu over a running game, every page of the
     settings with the system's own services behind it, a Wi-Fi network with a wrong and a right password, a resolution that nobody confirms, the lock screen, and opening after signing in. KWin draws with the processor here,
     so this says nothing about speed. No real controller, TV, launcher or game takes part."""
-    couch, hardware = signed_in_with_games(v)
+    couch, hardware = signed_in_with_games(v, "KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1")
     router = v.answer(f"echo {base64.b64encode(A_ROUTER.encode()).decode()} | base64 -d | sudo bash -s {PASSWORD} 2>&1 | tail -30")
     has_wifi = router.endswith("active\nactive")
     v.r.check(has_wifi, "a made-up router is in the air" + ("" if has_wifi else f":\n{router}"))
@@ -11753,7 +11765,12 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(any([x[1] for x in seen if x[0] == kind and x[1] in wanted] == wanted for kind in {x[0] for x in seen}), f"the home screen has the games of this PC, the last one played first: {seen}")      # the name of the chosen one is there twice, also as the title
     v.r.check(couch.at() == "Hades", f"the controller is on the first game: {couch.at()!r}")
 
+    v.r.check((said := v.answer(WHERE_THE_ARROW_IS)) == "none", f"the mouse was not touched since it opened, and its arrow is not on the screen: {said}")
+    said = the_mouse_moves(v)
+    v.r.check(re.fullmatch(r"\d+ \d+", said) is not None, f"the mouse moves, and its arrow is there: {said}")
     couch.press("r r")
+    said = v.answer(WHERE_THE_ARROW_IS)
+    v.r.check(said == "none", f"the controller is used, and the arrow is gone: {said}")
     v.r.check(couch.at() == "Celeste", f"right, right: the controller of the PC moves it to the third: {couch.at()!r}")
     couch.press("Y", 2)
     v.picture("console-03-game-page")
@@ -11775,6 +11792,11 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check("Keep playing" in names, f"the center button brings the menu over the game: {names[-14:]}")
     wait(4)
     v.r.check(the_games_life(v)[0] > before, "the game goes on behind it")
+    couch.choose("Desktop", "d", 2)
+    v.picture("console-06-desktop-question-over-the-game")
+    v.r.check(couch.at() == "Stay", f"the way to the desktop is in this menu too, and it asks first: {couch.at()!r}")
+    couch.press("B", 2)
+    v.r.check(couch.at() == "Keep playing", f"B leads back to the menu: {couch.at()!r}")
     couch.press("B", 3)
     v.r.check(the_games_life(v)[1], "B leads back to the game")
     couch.press("l r A u d B", 3)
@@ -11822,6 +11844,16 @@ def the_console_mode_with_a_controller(v: Edge):
         v.picture(f"console-08-{title.split()[0].lower()}-read")
         v.r.check(title not in couch.names() and couch.at() == "Hades", f"A closes {what}, and starts nothing: {couch.at()!r}")
 
+    v.answer("systemd-run --user -q --collect --unit=app-steam@lab python3 $HOME/lab-console/game.py steam small")
+    wait(6)
+    v.answer("systemd-run --user -q --wait --collect tgos-console")                  # brings the console mode to the front, whichever of the two is there
+    wait(2)
+    if couch.choose("Get games", "r", 4) and couch.choose("Steam", "d", 6):
+        v.r.check((asked := v.answer("tail -n 1 ~/lab-console/asked")) == "steam://open/bigpicture", f"Steam is asked for its big screen, also with its small window open: {asked}")
+        couch.press("center", 3)
+        couch.press("X", 2)
+        couch.choose("Quit", "r", 8)
+        v.r.check(v.answer("systemctl --user is-active app-steam@lab || true") != "active", "and closes it")
     if couch.choose("Get games", "r", 4):
         v.picture("console-09-stores")
         if couch.choose("Lutris", "d", 25):
@@ -11912,8 +11944,22 @@ def nothing_is_said(v: Edge) -> None:
 
 
 def the_ways_to_turn_it_off(v: Edge, couch: Couch, hardware: str) -> None:
-    """Restart and Turn off with the controller alone, while a program on the desktop does not close: KWin asks about that in a notice for a mouse, and the console mode has to put the question on the TV."""
+    """Restart and Turn off with the controller alone, while a program on the desktop does not close: KWin asks about that in a notice for a mouse, and the console mode has to put the question on the TV.
+    Before that with an X11 window open, as Steam and most games have: KWin asks none of those to close, so nothing may hold the PC up."""
     couch.plug_in()
+    old = v.answer(BOOT_ID)
+    v.answer("systemd-run --user -q --collect --unit=app-steam-app400-9 -E QT_QPA_PLATFORM=xcb python3 $HOME/lab-console/game.py steam_app_400 small")
+    wait(8)
+    couch.press("center", 3)
+    v.picture("console-24-a-game-from-the-desktop")
+    v.r.check("Portal" in (seen := couch.names()) and "Keep playing" in seen, f"a game that was opened on the desktop is in the menu: {seen[-14:]}")
+    if couch.to("Power", "d") and couch.press("A", 2) is None and couch.choose("Restart", "r", 6):
+        v.r.check(v.ssh("pgrep -u $USER -x kwin_wayland", 20)[0] != 0, "Restart with a game in an X11 window: the session has ended at once")
+        v.another_start(old)
+        log_in(v)
+        desktops_of(v, "tgos")
+        wait(25)
+        couch.plug_in()
     old = v.answer(BOOT_ID)
     v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small stubborn")
     wait(8)

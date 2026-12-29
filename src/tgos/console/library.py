@@ -164,7 +164,8 @@ def steam(home: Path, tick: Reading):
         for folder in G.library_folders(root, tick.missed, home)[:G.MAX_LIBRARIES]:
             apps = G.steamapps_dir(folder)
             if not apps:
-                tick.missed.append("a folder with games is not there")          # a drive that isn't plugged in, or not yet
+                if G._key(folder) != G._key(root) or G.why_not_there(folder):    # a new Steam has no steamapps folder of its own before its first game
+                    tick.missed.append("a folder with games is not there")       # a drive that isn't plugged in, or not yet
                 continue
             if (real := apps.resolve()) in seen:
                 continue

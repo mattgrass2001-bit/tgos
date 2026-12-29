@@ -1,0 +1,89 @@
+What each case of cases-2.txt said on 2026-12-29. Windows from the lowest to the highest, a star at the active one. "steam://..." is what the stand-in for Steam was asked so far.
+
+== quit2
+start: plasmashell steam_app_1145360 discord plasmashell org.tgos.Console*
+Alt+Tab: plasmashell steam_app_1145360 org.tgos.Console discord* plasmashell
+menu over it: plasmashell steam_app_1145360 discord plasmashell org.tgos.Console*
+quit: plasmashell discord plasmashell org.tgos.Console*
+one that hangs: plasmashell discord org.tgos.Console discord* plasmashell
+force quit: plasmashell discord plasmashell org.tgos.Console*
+python3 ~/lab-console/game.py discord small
+
+== held2
+start: plasmashell org.kde.kate plasmashell org.tgos.Console*
+Save? opens: plasmashell org.kde.kate org.tgos.Console org.kde.kate* plasmashell
+KWin's notice is there: plasmashell org.kde.kate org.kde.kate plasmashell org.tgos.Console*
+another window covers the question: plasmashell org.kde.kate org.kde.kate org.tgos.Console org.kde.kate* plasmashell org.kde.plasmashell
+center: plasmashell org.kde.kate org.kde.kate org.kde.kate plasmashell org.tgos.Console*
+center again: plasmashell org.kde.kate org.kde.kate org.kde.kate plasmashell org.tgos.Console*
+B: go back: plasmashell org.kde.kate org.kde.kate org.tgos.Console org.kde.kate* plasmashell
+center: plasmashell org.kde.kate org.kde.kate org.kde.kate plasmashell org.tgos.Console*
+Kate has closed: plasmashell plasmashell org.tgos.Console*
+1
+
+== xoff
+start: plasmashell Xmessage steam_app_400 plasmashell org.tgos.Console*
+KWin gone after 1038 ms: 0
+
+== xmix
+start: plasmashell org.kde.kate steam_app_400 plasmashell org.tgos.Console*
+13 s later: plasmashell org.kde.kate steam_app_400 plasmashell org.tgos.Console*
+0
+
+== bpm
+stores or steam: plasmashell steam plasmashell org.tgos.Console*
+after: plasmashell org.tgos.Console steam* plasmashell
+steam://open/bigpicture
+back: plasmashell org.tgos.Console steam* plasmashell
+steam://open/bigpicture
+
+== inst
+first started: plasmashell plasmashell org.tgos.Console*
+second started: plasmashell plasmashell org.tgos.Console*
+both open: plasmashell org.tgos.Console steam_app_1145360 plasmashell steam_app_400*
+it was quit: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+the other too: plasmashell plasmashell org.tgos.Console*
+steam://rungameid/1145360
+steam://rungameid/400
+
+== gap
+[16 s] 1 asked
+launcher of the game: plasmashell org.tgos.Console steam_app_1145360* plasmashell
+[26 s] 1 asked
+it has closed 9 s ago: plasmashell plasmashell org.tgos.Console*
+[40 s] 1 asked
+the game: plasmashell org.tgos.Console plasmashell steam_app_1145360*
+[44 s] 1 asked
+crashed: plasmashell plasmashell org.tgos.Console*
+[57 s] 1 asked
+A 22 times more: plasmashell plasmashell org.tgos.Console*
+[65 s] 2 asked
+one more: plasmashell org.tgos.Console steam_app_1145360* plasmashell
+
+== kdia
+question: plasmashell org.tgos.Console org.kde.kdialog* plasmashell
+menu: plasmashell org.kde.kdialog plasmashell org.tgos.Console*
+back: plasmashell org.tgos.Console org.kde.kdialog* plasmashell
+steam: plasmashell org.tgos.Console plasmashell steam*
+
+== full
+start: plasmashell plasmashell org.tgos.Console*
+the game: plasmashell org.tgos.Console plasmashell steam_app_1145360*
+a film in Firefox: plasmashell org.tgos.Console steam_app_1145360 plasmashell org.mozilla.firefox*
+menu: plasmashell steam_app_1145360 org.mozilla.firefox plasmashell org.tgos.Console*
+Quit game: plasmashell org.mozilla.firefox plasmashell org.tgos.Console*
+
+== desk
+start: plasmashell plasmashell org.tgos.Console*
+menu, nothing open: plasmashell plasmashell org.tgos.Console*
+playing: plasmashell org.tgos.Console plasmashell steam_app_1145360*
+menu over the game: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+question: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+Stay: the menu again: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+center: the game again: plasmashell org.tgos.Console plasmashell steam_app_1145360*
+B in the question: the menu: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+the game: plasmashell org.tgos.Console plasmashell steam_app_1145360*
+Desktop: the game stays open: plasmashell* steam_app_1145360 plasmashell
+opened again: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+menu: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+back: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
