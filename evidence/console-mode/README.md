@@ -246,6 +246,9 @@ With the small messages and the return after a crash in it, the same case ran on
 The three that failed all ask whether the made-up game is in front. That is the case's own mistake: the made-up program beside the game writes the same line into the log, so the last line could be the program's. The game's line carries its name now. `random-presses-in-the-console-mode` passed 12 of 12, with
 three orders of 4,000 presses ([`vm/presses-2.txt`](vm/presses-2.txt)).
 
+`the-console-mode-with-a-controller` passed 76 of 79 ([`vm/controller-6.txt`](vm/controller-6.txt)), on a machine that needed half as long again for each step. Signing in straight into console mode is right now. Two of the three that failed are one thing: the made-up person reached "Keep it" only after
+the 15 seconds in which a new resolution has to be confirmed, so the old one came back. The third asked five seconds after "Desktop" whether console mode was gone. The case answers the question at once now, and waits for the desktop and says how long that took.
+
 `the-console-mode-answers-at-once` found a real fault: with the ring on the way in (E-1141) console mode drew the home screen anew about 25 times a second for as long as it was open, while nothing moved. The ring in the first window went on after that window was gone, and as long as one such movement runs,
 Qt draws every window of the program. No picture showed it, and the case couldn't measure any step because something always moved. The ring ends with its window now. In a container (UNIT) the home screen, the menu, the switcher and the row at both ends draw nothing at rest, where it was 75 pictures in 3 seconds before.
 

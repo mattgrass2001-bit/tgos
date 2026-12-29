@@ -13320,9 +13320,10 @@ def the_console_mode_with_a_controller(v: Edge):
     couch.choose("Desktop", "r", 2)
     v.picture("console-22-desktop-question")
     v.r.check(couch.at() == "Stay" and bool(v.answer(THE_CONSOLE)), f"it asks before it goes to the desktop: {couch.at()!r}")
-    couch.choose("Desktop", "r", 5)
+    couch.choose("Desktop", "r", 8)
+    came = the_desktop_comes(v)
     v.picture("console-22-desktop")
-    v.r.check(not v.answer(THE_CONSOLE) and v.answer("systemctl --user is-active tgos-console || true") == "inactive", "the way to the desktop ends the console mode and its other half")
+    v.r.check(not v.answer(THE_CONSOLE) and v.answer("systemctl --user is-active tgos-console || true") == "inactive", f"the way to the desktop ends the console mode and its other half: {came}")
     v.r.check(bool(v.answer(THE_DESKTOP)), "and the desktop is there again")
 
     v.r.check(v.answer("cat ~/.config/autostart/org.tgos.Console.desktop | grep -c ^Exec=tgos-console$") == "1", "it is to open after signing in")
@@ -13826,14 +13827,14 @@ def the_settings_of_the_console_mode(v: Edge, couch: Couch, has_wifi: bool) -> N
     small_one = min((x[:-1] for x in has if int(x[:-1].split("x")[1]) >= 720), key=lambda x: [int(n) for n in x.split("x")], default="none")         # the last one that the page offers. The made-up screen of a VM does not have every size
     for kept in (False, True):
         couch.press("r", 1.5)
-        if not (couch.choose("Resolution", "u", 2) and couch.choose(small_one.replace("x", " × "), "d", 5)):
+        if not (couch.choose("Resolution", "u", 2) and couch.choose(small_one.replace("x", " × "), "d", 2 if kept else 5)):
             couch.press("B B", 2)
             break
+        if kept:                         # at once: the question stands for 15 seconds, and one look at the screen takes up to two on a slow machine
+            couch.choose("Keep it", "r", 3)
         v.picture(f"console-15-can-you-see-this-{'kept' if kept else 'left alone'}".replace(" ", "-"))
         small = v.answer(now)
         v.r.check(small.startswith(small_one), f"the picture is {small_one}: {small}")
-        if kept:
-            couch.choose("Keep it", "r", 3)
         wait(18)
         after = v.answer(now)
         v.r.check(after.startswith(small_one) if kept else after == size, f"{'it was confirmed and stays' if kept else 'nobody answered, and the old one is back'}: {after}")
