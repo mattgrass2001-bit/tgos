@@ -41,6 +41,9 @@
   ran with 3.13. One signed with SHA-1 and an RSA key, which Fedora's OpenSSL refuses. These 31 are repaired. The last one failed everywhere, and it was right: a controller's press just before it was unplugged was no longer told (pull request 391).
   The check of each pull request now runs with Python 3.15 and with bash as `sh`, as TGOS does, so a test that holds only with another Python or `sh` fails before it is merged.
 
+  Its first run on GitHub's machines found a fault in a program: `tgos-disk-health` called a disk "ok" when `smartctl` ended without an error and its answer said nothing about the disk. The test for that sends an answer nested 100,000 deep, which Python refused to read until now.
+  Python 3.15 reads it where a program may use 16 MB of stack or more. The program now takes only an answer in which `smartctl` names itself, as it does in each. The new lines of the test fail on the code from before, and the whole file passes with 8 MB, 16 MB and without a limit (UNIT).
+
 ## What this does not show
 
 - The stages ran on commit `5c4f080c`. TGOS's own look and the new sign-in came into the branch after that, so no stage of the release run has seen them yet.

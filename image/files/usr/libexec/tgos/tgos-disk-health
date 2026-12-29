@@ -192,7 +192,7 @@ def read_disk(name: str, seconds: float = PER_DISK_SECONDS, run=None) -> dict:
     except (ValueError, RecursionError):
         report = None
     entry["exit_status"] = status
-    if not isinstance(report, dict):          # no report: an exit status alone is no "ok" (review RS-1)
+    if not isinstance(report, dict) or "smartctl" not in report:      # no report of smartctl's, which names itself in each: an exit status alone is no "ok" (review RS-1)
         entry["reasons"] = [f"smartctl's report could not be read (exit status {status})"]
         return entry
     entry["model"] = clean(report.get("model_name") or report.get("model_family"))[:80]
