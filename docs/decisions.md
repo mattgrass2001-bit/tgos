@@ -329,6 +329,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-452](#d-452) | A service of the person reads the controllers, and hears only the center button while a game is in front | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-453](#d-453) | What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it | accepted, with [D-450](#d-450); UNIT | 2026-12-28 |
 | [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
+| [D-457](#d-457) | Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does | accepted, with [D-450](#d-450); UNIT | 2026-12-29 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
 | [D-467](#d-467) | A file that a verifier's list does not name is not called exchanged; the result says how old the list is | accepted, for version 0.9; UNIT | 2026-12-24 |
@@ -9785,7 +9786,7 @@ does (2026-12-22)**
 - **Decision:**
   1. A new resolution, refresh rate, HDR or variable refresh rate goes back after 15 seconds unless somebody says that it can be seen. The service does it, not the screens, and it tries again when the first try fails.
   2. Turning off Bluetooth, forgetting a network and going to the desktop ask first, with the answer that changes nothing chosen.
-  3. When the PC turns off, KWin asks every window to close and says in a notice for a mouse which ones did not. The console's window stays while another one is open and asks on the television: go back, or turn off anyway. Both are KWin's own two answers. It closes as the last one.
+  3. When the PC turns off, KWin asks every window to close and says in a notice for a mouse which ones did not. The console's window stays while another one that KWin has asked is open ([D-457](#d-457)) and asks on the television: go back, or turn off anyway. Both are KWin's own two answers. It closes as the last one.
 - **Rejected:** (1) To end the programs that don't close at once: what they ask may be about unsaved work. (2) KDE's own logout question: it needs a mouse.
 - **Consequences:** KWin's own notice names console mode among the programs that did not close; our question does not. After two minutes without an answer KWin goes on by itself, and the question says so. `check.py` stops the build when a new KWin no longer has this notice.
 - **Evidence:** E-890, E-891, `tests/test_console.py`.
@@ -9801,6 +9802,22 @@ does (2026-12-22)**
 - **Rejected:** (1) To look at it by eye. (2) Blurred glass over a running game: it costs the game its pictures, and words on it are hard to read.
 - **Consequences:** a change that breaks a limit fails its test. How smooth it is on a television is still open ([the steps](console-mode.md#what-only-a-real-pc-can-answer)).
 - **Evidence:** E-893, [record](../evidence/console-mode/README.md).
+
+### D-457
+
+**Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does (2026-12-29)**
+
+- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Context:** console mode kept its own window open as long as any other window was there ([D-453](#d-453)). KWin 6.8.4 asks only Wayland windows to close when the PC goes off. Steam and most games are X11 windows: nobody asked them, so they never closed, and each restart with one of them open took two minutes and a
+  question that made no sense. And a window that closes said "the game has ended", which is wrong for a game whose own launcher closes long before the game opens.
+- **Decision:**
+  1. KWin itself says which window is an X11 one: only those have a machine in `getWindowInfo`. Console mode doesn't wait for them, as KWin doesn't, and closes as the last one of the others.
+  2. In the first five minutes of a game, and for at most 90 seconds, a game without a window counts as starting while something of it runs. For a game of Steam that is its systemd unit. For another launcher it is Wine's server in the launcher's unit.
+  3. A game that was given up before it had a window may still open. Console mode takes it as the running one as soon as nothing else runs. When the next game is of the same launcher, and that isn't Steam, its first window gets its own name: nobody can say which of the two it is, and "Quit" must not close both.
+  4. For a second after a game closed by itself, and as long as somebody goes on pressing, A does nothing.
+- **Rejected:** (1) To ask X11 windows to close ourselves: KWin doesn't on the desktop either, and a game that then asks something would hold the PC up again. (2) To read the notice of KWin for the names of the programs: it comes after 10 seconds, and its text is translated.
+- **Consequences:** console mode shows no question for a program in an X11 window with unsaved work. Whether such a program is asked is up to KDE's session, as on the desktop; we have not tried it. The menu Power says that turning off quits a game that runs. A game without Wine from another launcher than Steam still counts as ended after 6 seconds without a window.
+- **Evidence:** E-898, [record](../evidence/console-mode/README.md#what-the-next-review-found), `tests/test_console.py`.
 
 ### D-510
 

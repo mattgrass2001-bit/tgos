@@ -143,9 +143,9 @@ Item {
             property var unit: null      // null: not known yet, "": nobody can say
             property bool x11: false
             onX11Changed: windows.look()
-            function which(): void {     // KWin knows the machine of an X11 window, and of no other
+            function which(): void {     // KWin knows the machine of an X11 window, and of no other. The text comes in an object, which is never "false"
                 const reply = DBus.SessionBus.asyncCall({ service: "org.kde.KWin", path: "/KWin", iface: "org.kde.KWin", member: "getWindowInfo", arguments: [new DBus.string(win)], signature: "(s)" });
-                reply.finished.connect(() => { if (one && !reply.isError) { one.x11 = !!reply.value?.clientMachine } });
+                reply.finished.connect(() => { if (one && !reply.isError) { one.x11 = String(reply.value?.clientMachine ?? "") !== "" } });
             }
             function find(): void {
                 const asked = pid;

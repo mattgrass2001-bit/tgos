@@ -40,6 +40,27 @@ The base's real KWin with other programs open. [`kwin/cases.txt`](kwin/cases.txt
 
 Before 2026-12-28 the two about a restart had a fault: KWin asks every window to close, console mode's too, so it was gone when KWin's notice came, and that notice needs a mouse ([D-453](../../docs/decisions.md#d-453)).
 
+## What the next review found
+
+After console mode was on `dev`, a second line of work ran it for hours and planted faults in it: 44 findings on 2026-12-28 and 29. Two could lose what somebody hadn't saved, and they were repaired first (the two cases `quit2` and `held2`). The others follow here by group; every repair has a test that fails on the code before it.
+
+### Games and turning off (E-898)
+
+The base's real KWin and Plasma, this time also with its Xwayland, on 2026-12-29 ([D-457](../../docs/decisions.md#d-457)). [`kwin/cases-2.txt`](kwin/cases-2.txt) has the presses, [`kwin/said-2.txt`](kwin/said-2.txt) what each case said.
+
+| Case | Before | Now |
+|---|---|---|
+| Discord is opened over a game that nobody started here; center button, X, "Quit" (`quit2`) | the game closed too | only Discord closes |
+| Restart, a program asks whether to save, and another window covers the question; center button (`held2`) | the menu took the question's place, and two minutes later the PC restarted | the question stays, and comes back to the front |
+| Restart, with a game and another program open in X11 windows (`xoff`) | "Portal isn't closing", and two minutes of waiting | the session has ended after 1.6 seconds |
+| "Get games", Steam, with Steam's small window open on the desktop (`bpm`) | that small window, made for a mouse | Steam is asked for its big screen as well |
+| A game takes long, another one is started instead, and both open (`inst`) | after the second was quit, nothing knew the first | the menu has the first one, and "Quit game" closes it |
+| A game's own launcher closes, and the game opens 14 seconds later (`gap`) | the home screen with "Play", and a second press started it again | "One moment…" until the game is there |
+| The game crashes while somebody presses A (`gap`, 28 presses) | it was started again | nothing starts until the presses stop for a second |
+| Steam's first start shows a message in a small window (`kdia`) | a game called "KDialog" | Steam is starting, and the message is in front |
+
+Not tried here: the real Steam, Heroic and Lutris, and a real game with its own launcher.
+
 ## Presses at random (E-892)
 
 [`lab/console/monkey.qml`](../../lab/console/monkey.qml) presses everything in an order that a number decides, faster than a person can, while games open, close and fail at random, and notices come in between. After each press it looks whether the screens are in a state that nobody should get into. At the end B has to lead home.

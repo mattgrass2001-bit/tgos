@@ -294,6 +294,13 @@ def test_only_windows_that_are_asked_to_close_hold_up_a_restart():
     assert by_windows([(*GAME, True), ("org.kde.kate", 9, "app-kate@1.service")], "look(); return others") == ["org.kde.kate"]
 
 
+@pytest.mark.parametrize("reply, x11", [('{ value: { clientMachine: new Text("localhost") } }', True), ('{ value: { clientMachine: new Text("") } }', False), ('{ value: {} }', False), ('{ value: null }', False), ('{ isError: true, value: { clientMachine: new Text("x") } }', False)])
+def test_kwin_says_which_window_is_an_x11_one(reply, x11):
+    """Qt's D-Bus module gives a text as an object. Taken as "true", every window counted as an X11 one, and a restart asked nobody whether to save."""
+    said = re.search(r"reply\.finished\.connect\(\(\) => (\{.*\})\);", (CONSOLE / "qml/Windows.qml").read_text())[1]
+    assert by_node("one: { x11: false }", f"class Text {{ constructor(t) {{ this.value = t }} toString() {{ return this.value }} }} const reply = {reply}; (() => {said})(); return one.x11") is x11
+
+
 def test_a_game_that_nobody_follows_is_seen():
     """"Start Portal instead?", and the first game opens all the same: once Portal is quit, the menu has to know it."""
     first, second = ("steam_app_620", 21, "app-steam-app620-9.scope"), GAME
