@@ -356,6 +356,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
 | [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-555](#d-555) | Every text is written for adults who use computers: no explanations of computing basics and no talking down | accepted; UNIT | 2026-12-28 |
 
 ## Records
 
@@ -9990,3 +9991,19 @@ does (2026-12-22)**
 - **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
 - **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
 - **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-555
+
+**Every text is written for adults who use computers (2026-12-28)**
+
+- **Status:** accepted; UNIT. It replaces the rule of 2026-12-23 that the README is written like the introduction of a Mac or of Windows. It adds to [D-390](#d-390).
+- **Context:** the README began by saying what an operating system is, and compared an anti-cheat with a guard. Other pages and some of the system's own texts explained what a terminal is, how to type a command, or soothed a reader who needed a fact. A player with a gaming PC knows these things, and the explanations read as talking down. On 2026-12-28 we decided that no text does that.
+- **Decision:**
+  1. No text explains computing basics: an operating system, a program, a terminal, a password, a USB stick.
+  2. No text soothes, praises or compares where a plain fact says it: no "simply", no "don't worry", no "You're set", no guard or lock as a picture.
+  3. What differs from Windows is said. A term of TGOS, Linux or platform security is explained in a few words where the reader has to decide something with it.
+  4. Every warning about data loss and every real limit stays ([D-390](#d-390), rule 2). Words stay short and everyday, and casual is fine.
+  5. The README stays readable for someone who has not used Linux.
+- **Rejected:** (1) To keep the README as it was and change only the other pages: the README was the clearest case. (2) A technical front page: the README keeps its short sentences and everyday words. (3) A check that judges tone by itself: it cannot tell an explanation that a reader needs from one that talks down. A short list of phrases catches the clearest ones.
+- **Consequences:** `tests/test_player_texts.py` fails on the clearest phrases; the rest needs a reader. The release pages of 0.1.8 to 0.1.10 on GitHub keep their old words until somebody with the right to edit them pastes the new ones.
+- **Evidence:** E-1095, `tests/test_player_texts.py`, a second review of every part.

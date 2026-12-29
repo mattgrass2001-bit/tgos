@@ -187,7 +187,7 @@ def update_notice_for(note: dict) -> LoginNotice | None:
                                 "Either the start with it didn't work, or the other line was picked in the boot menu.", "If you still need the change, make it again."), page="updates")
     if kind == "not_written":                               # ostree could not write it at the shutdown, a full /boot for example (KI-250)
         why = _version(note.get("why"), 300)
-        do = "Delete a game that you don't play, or something else that's large." if why == "the disk was full" else f"The help page on {page} says what to do."
+        do = "Free some space." if why == "the disk was full" else f"The help page on {page} says what to do."
         return LoginNotice("TGOS couldn't install the last update",
                            _fit(f"This PC still runs {now or 'the version before'}. The update couldn't be saved at {'an earlier' if note.get('kept') else 'the last'} shutdown{f': {textwrap.shorten(why, 90, placeholder='...')}' if why else ''}.", do,
                                 "The daily update tries again, if it's on.", "A change that you made yourself has to be made again."), page="updates")

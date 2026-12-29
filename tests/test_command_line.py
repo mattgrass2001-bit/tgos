@@ -565,7 +565,7 @@ def test_a_download_that_failed(ujust, tmp_path, recipe):
     assert code == 1 and out.endswith("The download didn't work, so nothing was installed. The message above says why. Most often it's the internet connection. Check it and run this again.\n")
     code, out = ujust(recipe, input="y\n", CURL="23")                              # curl's number for a file that couldn't be written
     assert code == 1 and "There wasn't enough room to save the file" in out and "internet" not in out
-    assert ("Restart the PC, then run this again." if recipe == "install-eac-helper" else "Delete something big, a game for example, then run this again.") in out      # the first goes to /tmp, which is memory
+    assert ("Restart the PC, then run this again." if recipe == "install-eac-helper" else "Free some space, then run this again.") in out      # the first goes to /tmp, which is memory
     code, out = ujust(recipe, input="y\n", CURL="22")
     assert code == 1 and out.endswith("Epic's server didn't hand out the file, so nothing was installed. Try again later.\n") and "SUDO" not in out
     assert [p for p in (tmp_path / "home").rglob("*") if p.is_file()] == []

@@ -23,10 +23,9 @@ Built on Linux, for the online games that check your PC before they let you play
 
 ## What is TGOS?
 
-An operating system is the program that runs your PC. Windows is one. TGOS is another: you switch the PC on, log in, open
-Steam and play.
+TGOS is an operating system for gaming PCs. You can install it in place of Windows or next to it.
 
-Many online games come with an **anti-cheat**, a guard that wants to know that nobody has tampered with the PC. Epic Games, the
+Many online games come with an anti-cheat that wants to know that nobody has tampered with the PC. Epic Games, the
 maker of Fortnite, has published what a Linux PC has to show for that. TGOS is made to meet these rules: it starts in a
 protected mode, and the PC's own security chip records how it started. TGOS does not trick an anti-cheat or work around one.
 
@@ -34,7 +33,7 @@ It is built on [Bazzite](https://bazzite.gg), a Linux system made for gaming.
 
 ## What you get
 
-- **A desktop that feels familiar.** A bar at the bottom, a menu with your programs, windows, and a store for apps.
+- **A desktop that feels familiar.** A bar at the bottom, a start menu, and a store for apps.
 - **What you need every day.** Photos, videos, music, PDF files and a calculator are there from the start, and Firefox comes by itself (from version 0.9 on).
 - **Steam, ready for you to sign in.** Its Proton feature runs many games that were made for Windows.
 - **Protected Gaming Mode.** It closes ways to tamper with the running system, and it is on from the first start.
@@ -94,9 +93,8 @@ free program Python and changes nothing.
 3. **Put it on the USB stick.** This erases the stick. The guide names the free programs that do it.
 4. **Start the PC from the stick,** with Secure Boot switched on. Choose your language, the disk, your name and a password. Allow
    15 minutes or more for it.
-5. **Say yes to the key.** After the restart, a blue screen asks whether the PC may trust TGOS. It is not a crash. Do not just
+5. **Say yes to the key.** After the restart, a blue screen asks whether the PC may trust TGOS. Do not just
    press Enter: the guide shows which answers to choose.
-6. **Log in and play.**
 
 [**Open the full guide, with pictures**](docs/install-and-recovery.md#2-install-from-the-iso). Do you have Bazzite already? Then
 you can [switch without a USB stick](docs/install-and-recovery.md#21-from-an-installed-bazzite-instead-of-the-iso).

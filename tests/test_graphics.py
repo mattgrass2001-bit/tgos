@@ -845,7 +845,7 @@ def test_a_game_that_ends_while_the_check_waits_is_told_as_that(pc, monkeypatch,
 def test_after_the_cards_memory_was_lost_the_message_speaks_of_what_is_gone(pc, monkeypatch, readable):
     """Steam and the game have mostly ended then, not frozen, and Steam's log cannot say so (KI-335)."""
     (p,), _ = now_check(pc, monkeypatch, WHOLE)
-    assert "The driver restarted the card, but open programs lost their picture. If the game or Steam is gone, just start it again." in p.summary and C.RESTART not in P.as_text(p)
+    assert "The driver restarted the card, but open programs lost their picture. If the game or Steam is gone, start it again." in p.summary and C.RESTART not in P.as_text(p)
     assert 'If "Game X" or Steam is gone, start it again.' in P.as_text(p)
 
 
@@ -873,7 +873,7 @@ def test_every_message_fits_on_the_screen_and_says_what_to_do(name, lines, want,
         assert len(W._body(p)) <= 345 and len(p.title) <= 95 and "TGOS" not in p.title + p.summary, (len(W._body(p)), p.summary)
         assert "How sure" not in text and all(len(x) < P.MAX_LINE for q in p.sections for x in q.lines)
         assert [q.heading for q in p.sections] == ["What happened", "What you can do", "Details"]
-        assert re.search("start it again|restart the PC|Restart the PC|open your programs again|just play on", p.summary)
+        assert re.search("start it again|restart the PC|Restart the PC|reopen your programs|keep playing", p.summary)
     assert "BIOS settings" in C.AGAIN and "Del or F2" in C.AGAIN and 0 < C.AGAIN.index(simple.BITLOCKER) < C.AGAIN.index("Then restart the PC")          # the key first
 
 
