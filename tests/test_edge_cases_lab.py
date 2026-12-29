@@ -10621,3 +10621,10 @@ def test_a_web_server_of_a_case_ends_with_its_block():
     for t in set(threading.enumerate()) - before:
         t.join(5)
         assert not t.is_alive()
+
+
+def test_every_question_about_the_screens_is_asked_inside_the_session():
+    """`kscreen-doctor` says nothing without the session's own surroundings, and a command over SSH has none: the case about the console mode found no size to try, twice."""
+    asked = [line.strip() for line in (REPO / "lab/edge-cases.py").read_text().split("\n") if re.search(r"(?<!systemd)\bkscreen-doctor\b", line) and not line.lstrip().startswith("#")]
+    outside = [line for line in asked if "kscreen-doctor" in re.sub(r"systemd-run --user [^|;&]*?kscreen-doctor", "", line.split("  # ")[0])]
+    assert len(asked) > 9 and not outside, outside
