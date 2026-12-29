@@ -1,0 +1,10 @@
+-- start
+Game|Game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+org.kde.plasmashell|plasmashell|layer=7|geo=1556,8,356,115|URGENT NOTICE|full=false|active=false
+-- later
+org.kde.plasmashell|plasmashell|layer=4|geo=1556,8,356,115|NOTICE|full=false|active=false
+Game|Game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- over
+org.kde.plasmashell|plasmashell|layer=4|geo=1556,8,356,115|NOTICE|full=false|active=false
+-- clicked
+org.kde.plasmashell|plasmashell|layer=4|geo=1556,8,356,99|NOTICE|full=false|active=false
