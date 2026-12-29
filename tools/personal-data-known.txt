@@ -4,6 +4,8 @@
 
 # Names that tests and lab scripts make up. Somebody can really have such a name, so they count in these folders only.
 home folder: al	bench/tests/
+home folder: alex	tests/
+home folder: a%20b.PNG	tests/test_notice_clicks.py
 home folder: alexq	tests/
 home folder: alice	tests/ bench/tests/
 home folder: anna	tests/ lab/ evidence/dashboard-and-notices/
@@ -46,6 +48,8 @@ home folder: installation.py	evidence/edge-case-rounds/
 home folder: rol_faq.html	evidence/M7/sources/awacy-games.json
 account name: anna	tests/ evidence/dashboard-and-notices/
 account name: gamer	tests/ evidence/input-devices-2026-12-15/
+account name: guest	evidence/edge-case-rounds/
+account name: kid	evidence/edge-case-rounds/
 account name: ltester	evidence/M5/0.1.8/iso-by-hand/
 name of a PC: pc	bench/tests/
 name of a PC: a	evidence/fixes/everyday-defaults/
@@ -58,6 +62,8 @@ name of a PC: annas-pc	tests/ evidence/fixes/graphics-hangs/
 Wi-Fi network: {name}
 Wi-Fi network: Home	tests/
 Wi-Fi network: labN	evidence/
+Wi-Fi network: Lab Wi-Fi	lab/
+Wi-Fi network: model.Uuid	packaging/console/
 Wi-Fi network: hand	evidence/
 Wi-Fi network: W	evidence/fixes/open-wifi/bench/
 
@@ -74,6 +80,7 @@ MAC address: 00:aa:01:01:00:01
 MAC address: 02:00:00:00:00:07
 MAC address: 02:00:00:00:77:01
 MAC address: 02:00:00:00:77:02
+MAC address: 02:00:00:00:00:FF	lab/
 MAC address: 0e:36:94:b4:7e:ad
 MAC address: 7e:32:cf:06:25:67
 MAC address: 9a:9f:8b:94:cb:46

@@ -189,7 +189,7 @@ Serial Number: Not Specified    Serial Number: Default string    serial: 0123456
 usb 1-4: New USB device strings: Mfr=1, Product=2, SerialNumber=3    nvme-rdma.ko nvme-cli-2.15    ata-1: SATA max UDMA/133
 inet 192.168.178.20 10.0.2.2 127.0.0.1 172.17.0.1 100.64.0.1 203.0.113.9    {}.3.9.1    {}.92.0.5    2.5.29.37    fe80::5054:ff:fe12:3456 2001:db8::1 fd00::1
 Selected source 173.71.69.149 (2.fedora.pool.ntp.org)    aa:bb::cc    std::string    12:34:56    hostname=localhost    Dec 24 20:11:07 tgos kernel: x
-root=UUID=4c4c4544-0051-3010-8052-000000000000    [root@tgos ~]# x    [user@bazzite ~]$ y    @pytest.mark.parametrize    noreply@anthropic.com
+root=UUID=4c4c4544-0051-3010-8052-000000000000    [root@tgos ~]# x    [user@bazzite ~]$ y    @pytest.mark.parametrize    noreply@anthropic.com    tool-ink@2x.png
 123456-123456    7656119    SSID=""    -----BEGIN CERTIFICATE-----    git clone git@codeberg.org:x/y.git    grub2 1:2.12.4.16    kernel-7.3.9.200
 uid=0(root) gid=0(root)    uid=1000(user)    session opened for user root(uid=0) by (uid=0)    New session c1 of user sddm.    Connection to host failed: test for the user from here
 Serial Number: 12:34:56    connection 'Wired connection 1'    MAC(525400123456,0x1)    nguid : 00000000000000000000000000000000    Hostname set to <localhost>.    HOSTNAME:PORT

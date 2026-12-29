@@ -113,7 +113,7 @@ OK = {   # what has the form but is not personal
     "account name": re.compile(rb".|user|root|nobody|tgos|lab(?:[0-9-].*)?|tester|player[0-9]*|liveuser|runner|deck|name|username|sddm|gdm.*|plasmalogin|greeter|geoclue|avahi|polkitd|on|off|auto|true|false|none"),       # ... and accounts of the system
     "account in a prompt": re.compile(rb"(?:root|user|liveuser|lab|tester)@(?:localhost.*|bazzite|fedora|tgos.*|lab.*|host)"),
     "e-mail address": re.compile(ROLES + rb"@.*|.*@(?:(?:[a-z0-9-]+\.)*example(?:\.[a-z]+)?|.*\.invalid|openssh\.com|users\.noreply\.github\.com|lists\..*|.*vger\.kernel\.org|github\.com)"
-                                 rb"|.*@(?:[0-9]+|tty[a-z]*[0-9]*|pytest|functools)\..*|.*\.(?:service|socket|slice|mount|timer|target|device|path|scope|conf|rules|desktop)|[0-9a-f]{12}@.*|[0-9]{14}\.[0-9a-z.-]*@.*"),     # units, decorators, images, messages of mailing lists
+                                 rb"|.*@(?:[0-9]+|tty[a-z]*[0-9]*|pytest|functools)\..*|.*\.(?:service|socket|slice|mount|timer|target|device|path|scope|conf|rules|desktop)|[0-9a-f]{12}@.*|[0-9]{14}\.[0-9a-z.-]*@.*|.*@[1-9]x\.(?:png|jpg|svg|webp)"),     # units, decorators, images, messages of mailing lists, pictures for screens with small dots
     "MAC address": re.compile(rb"52.{1,3}54.{1,3}00.*|[04]2(?:.{1,3}00){5}|(..).{1,3}(?:\1.{1,3}){4}\1|(?:(?:en|wl)x)?525400.*|01.00.5e.*|33.33.*|0+"),          # QEMU's own, 00:00:... and ff:ff:..., the ones of a group
     "Wi-Fi network": re.compile(rb"wired connection [0-9]+|lab(?:-.*)?|en[ops][0-9a-z]*|lo|off/any|str|bytes|none|null|[^0-9a-z\x80-\xff]+"),
     "disk id": re.compile(rb".*qemu.*|nqn\..*\.discovery|[0-]+"),

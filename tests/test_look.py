@@ -439,6 +439,27 @@ def test_the_build_stops_when_kde_has_changed_a_place_that_we_change(name, tmp_p
         taskbar.package(tmp_path)
 
 
+PROGRAM = "[Desktop Entry]\nName=x\n" + "".join(f"Name[{language}]=x\nGenericName[{language}]=x\n" for language in check.LANGUAGES)            # it has a name in every language
+
+
+def with_what_a_notice_opens(root):
+    """The pages of Settings and of About This PC, the programs, and the lists of KDE's notices that org/tgos/notices/Ways.qml names, where the base has them."""
+    ways = (root / check.MODULES / "org/tgos/notices/Ways.qml").read_text()
+    for kind, name in set(re.findall(r'"(settings|about|program) ([\w.-]+)"', ways)):
+        folder = {"settings": "usr/lib64/qt6/plugins/plasma/kcms/systemsettings", "about": "usr/lib64/qt6/plugins/plasma/kcms/kinfocenter", "program": "usr/share/applications"}[kind]
+        if name != "com.heroicgameslauncher.hgl":                # it comes from Flathub, later
+            (root / folder).mkdir(parents=True, exist_ok=True)
+            file = root / folder / f"{name}.{'desktop' if kind == 'program' else 'so'}"
+            file.touch()
+            if kind == "program" and not file.stat().st_size:
+                file.write_text(PROGRAM)
+    (root / "usr/share/knotifications6").mkdir(parents=True, exist_ok=True)
+    for name in {line.split()[2] for line in check.nowhere(root) if line.startswith("the notice ")}:
+        part, _, kind = name.partition("/")
+        with open(root / f"usr/share/knotifications6/{part}.notifyrc", "a") as file:
+            file.write(f"[Event/{kind}]\n")
+
+
 @pytest.fixture
 def base(installed, tmp_path):
     """A base that has all that the look relies on, as empty files."""
@@ -456,7 +477,9 @@ def base(installed, tmp_path):
         path.touch()
     (root / "usr/bin").mkdir(parents=True, exist_ok=True)
     for program, words in check.WORDS.items():
-        (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
+        file = Path(os.path.normpath(root / "usr/bin" / program))
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
     asked = r"required property \w+ (\w+)|\bauthenticator\.(\w+)"                  # what our pages take from KDE's programs by its name
     (root / check.GREETER).write_text(" ".join(map("".join, re.findall(asked, (root / check.SIGN_IN / "SignIn.qml").read_text()))))
     (root / "usr/libexec/kscreenlocker_greet").write_text(" ".join(map("".join, re.findall(asked, (root / check.MODULES / "org/tgos/signin/Lock.qml").read_text()))))
@@ -489,6 +512,13 @@ def base(installed, tmp_path):
     (root / check.OSD / "plasmashell_osd.qmltypes").write_text('exports: ["org.kde.plasma.workspace.osd/OsdWindow 254.0"]')
     (root / check.TIPS / "corebindingsplugin.qmltypes").write_text('exports: ["org.kde.plasma.core/ToolTipArea 2.0"]')
     with_a_taskbar(root)
+    # what the menus of a right click know KDE's entries by, and the programs in the menu of the start button
+    for file, names in check.MENUS.items():
+        (root / file).parent.mkdir(parents=True, exist_ok=True)
+        (root / file).write_text("".join(f"{name}\0" for name in names.split()))
+    for name in re.findall(r"the program ([\w.-]+), for the menu of the start button", "\n".join(check.right_click(root))):
+        (root / f"usr/share/applications/{name}.desktop").write_text(PROGRAM)
+    with_what_a_notice_opens(root)
     return root
 
 
@@ -1711,7 +1741,7 @@ def test_fortnite_from_epics_own_launcher_is_in_the_row(entry, recent, tmp_path)
     if entry:
         desktop_file(tmp_path / ".local/share", entry)
     found = recent.recent(tmp_path)
-    assert found[:-1] == ([{"name": "Fortnite", "open": f"app:{entry}", "picture": "", "through": "Epic Games Launcher"}] if entry else []) and found[-1]["name"] == "Older"
+    assert found[:-1] == ([{"name": "Fortnite", "open": f"app:{entry}", "picture": "", "folder": "", "through": "Epic Games Launcher"}] if entry else []) and found[-1]["name"] == "Older"
 
 
 def test_what_heroic_says_about_each_store(recent, tmp_path):
@@ -1907,6 +1937,21 @@ def test_a_file_keeps_to_the_measures_that_all_screens_share(file):
             for choice in re.split(r" \? | : ", value.strip()):
                 fits = float(choice) in numbers if re.fullmatch(r"[\d.]+", choice) else choice in words or re.fullmatch(r"!?[a-z]\w*(\.\w+)*", choice) and "Theme" not in choice
                 assert fits or choice in words, f"{name}: {value.strip()}"
+
+
+def test_nothing_turns_behind_a_game():
+    """KWin makes a picture for everything that moves, also behind a full-screen window (KI-724): what has no end asks whether its screen is covered."""
+    endless = [f for f in LOOK.rglob("*.qml") if "Animation.Infinite" in f.read_text()]
+    assert {f.name for f in endless} >= {"Busy.qml", "Skeleton.qml", "Endless.qml"}
+    for file in endless:
+        for runs in re.findall(r"running: ([^\n]*)\n\s*loops: Animation\.Infinite", text := file.read_text()):
+            assert re.search(r"!Standing\.covered\((\w+)\.Screen\)", runs) and "Window.visibility !== Window.Hidden" in runs, f"{file.name}: {runs}"
+        assert len(re.findall(r"running: [^\n]*\n\s*loops: Animation\.Infinite", text)) == text.count("Animation.Infinite"), file.name
+    assert any("BusyIndicator { running: !Standing.covered(Screen) }" in new for _, new in taskbar.CHANGES["main.qml"]), "the ring of a program that starts"
+    status = SHARE / "plasma/plasmoids/org.kde.plasma.volume/contents/ui"
+    assert re.search(r"(?m)^    Games \{\}$", (status / "main.qml").read_text()) and "Standing.games = found" in (status / "Games.qml").read_text(), "somebody writes down which screens are covered"
+    for file in [*LOOK.rglob("org/tgos/signin/*.qml"), *LOOK.rglob("org/tgos/look/*.qml")]:
+        assert "org.kde.taskmanager" not in file.read_text(), "the sign-in and the lock use these files too, and have no windows to ask for"
 
 
 def test_the_pictures_of_a_pop_up_have_one_size_of_page():

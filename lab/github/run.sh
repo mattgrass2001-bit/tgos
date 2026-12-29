@@ -20,6 +20,8 @@
 #                                          does (lab/github-update-test.sh), and then the NVIDIA edition and the desktop edition again (lab/github-nvidia-test.sh)
 #                                          "developer-0.1.10 [PACKAGE [BUILD [FIRST]]]" alone: a PC with that version goes to the newest developer build on GitHub and back (lab/github-dev-test.sh),
 #                                          with PACKAGE added to it before
+#                                          "next-0.1.10 FIRST PACKAGE|none NOT..." alone: a PC gets as far as build FIRST and waits for a build that GitHub still makes, which it then loads and
+#                                          starts, up to the desktop (lab/github-next-test.sh)
 #                                          "sweep DIGEST intel|amd I N": part I of N of the kernel's parameter sweep (D-127) for the kernel of the Bazzite base
 #                                          with that sha256 digest; there is no TGOS PC then, and the result is in the log, packed
 #                                          "compare-bases VERSION": the Bazzite bases of that version against those of this checkout (lab/compare-bases/), packed in the log too
@@ -180,6 +182,7 @@ ready() {
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
     published-*) pc "${2#published-}" ;;
     developer-*) pc "${2#developer-}" ;;
+    next-*) pc "${2#next-}" ;;
     to-this-build | to-this-build-from-*)
       if [[ $2 == *-from-* ]]; then pc "${2#to-this-build-from-}"; else pc "$1"; fi
       this_build new
@@ -268,6 +271,7 @@ cases() {
   fi
   if [[ $1 == published-* ]]; then published; return; fi
   if [[ $1 == developer-* ]]; then real_registry && "$REPO/lab/github-dev-test.sh" tgos-dev "${1#developer-}" "${@:2}"; return; fi
+  if [[ $1 == next-* ]]; then real_registry && "$REPO/lab/github-next-test.sh" tgos-dev "${1#next-}" "${@:2}"; return; fi
   if [[ $1 == memory ]]; then
     shift; step "a memory shortage: $*"
     local rc=0; python3 "$REPO/bench/memshort/run.py" --kernel "$W"/base/usr/lib/modules/*/ --out "$W/memory" "$@" || rc=$?

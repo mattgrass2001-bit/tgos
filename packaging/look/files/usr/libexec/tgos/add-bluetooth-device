@@ -1,0 +1,427 @@
+#!/usr/bin/python3 -I
+"""Adds a Bluetooth device: the window behind "Pair Device…" in the status panel and in Settings.
+
+It stands in the place of KDE's wizard: the panel opens the entry org.kde.bluedevilwizard.desktop, Settings the command bluedevil-wizard, and both lead here. BlueZ, the system's own service, finds the devices, pairs with them and keeps them; this
+window shows what is near and answers what a device asks. It answers only for the device that somebody has chosen here. What asks later, without this window, asks KDE's own part of the desktop.
+Above "The window" is only what thinks: the tests load the program for that, without GTK.
+"""
+import importlib.machinery
+import importlib.util
+import secrets
+import struct
+import sys
+from pathlib import Path
+
+APP = "org.kde.bluedevilwizard"
+ADAPTER, DEVICE, AGENT = "org.bluez.Adapter1", "org.bluez.Device1", "org.bluez.Agent1"
+OUR_AGENT = "/org/tgos/bluetooth"
+# BlueZ's word for the kind of a device: what a person calls it, and the sign. What somebody buys for a PC comes first in the list
+KINDS = {"input-gaming": "Controller", "audio-headset": "Headset", "audio-headphones": "Headphones", "audio-card": "Speaker", "input-keyboard": "Keyboard", "input-mouse": "Mouse", "input-tablet": "Tablet"}
+OTHERS = {"phone": "Phone", "computer": "Computer", "video-display": "Display", "camera-photo": "Camera", "camera-video": "Camera", "printer": "Printer", "scanner": "Scanner"}
+AGENT_XML = '<node><interface name="org.bluez.Agent1"><method name="Release"/><method name="Cancel"/>' + "".join(
+    f'<method name="{name}">' + "".join(f'<arg type="{t}" direction="in"/>' for t in takes) + (f'<arg type="{gives}" direction="out"/>' if gives else "") + "</method>" for name, takes, gives in (
+        ("RequestPinCode", "o", "s"), ("DisplayPinCode", "os", ""), ("RequestPasskey", "o", "u"), ("DisplayPasskey", "ouq", ""), ("RequestConfirmation", "ou", ""), ("RequestAuthorization", "o", ""),
+        ("AuthorizeService", "os", ""))) + "</interface></node>"
+# (icon, title, text, main button, other button)
+PAGES = {
+    "none": ("network-bluetooth-inactive-symbolic", "No Bluetooth on this PC", "Plug in a Bluetooth adapter to add a device.", ("Close", "close"), None),
+    "off": ("network-bluetooth-inactive-symbolic", "Bluetooth is off", "Turn it on to add a device.", ("Turn On", "on"), ("Cancel", "close")),
+    "blocked": ("network-bluetooth-inactive-symbolic", "Bluetooth didn't turn on", "A switch or a key on this PC may keep it off.", ("Try Again", "on"), ("Cancel", "close")),
+}
+
+
+def sign(kind: str) -> str:
+    return f"{kind}-symbolic" if kind in KINDS or kind in OTHERS else "network-bluetooth-symbolic"
+
+
+def what_it_is(kind: str) -> str:
+    return KINDS.get(kind) or OTHERS.get(kind) or ""
+
+
+def adapter_of(things: dict) -> str:
+    """The Bluetooth of this PC, before one that is off the one that is on."""
+    found = sorted((not x[ADAPTER].get("Powered"), path) for path, x in things.items() if ADAPTER in x)
+    return found[0][1] if found else ""
+
+
+def near(things: dict, adapter: str, known: list[str]) -> list[str]:
+    """What can be added, in the order of the list: what belongs to a PC first, then the rest, each as it came (KNOWN), so that no line moves away from under the pointer without need. Something without a name
+    is not in it: nobody would know what it is. What is paired already is there only while it is heard: it was perhaps paired with another PC since then."""
+    there = [p for p, x in things.items() if (d := x.get(DEVICE)) and d.get("Adapter") == adapter and d.get("Name") and not d.get("Connected") and not d.get("Blocked") and ("RSSI" in d or not d.get("Paired"))]
+    known += [p for p in there if p not in known]
+    return sorted(there, key=lambda p: (things[p][DEVICE].get("Icon", "") not in KINDS, known.index(p)))
+
+
+def pin_for(kind: str, second: bool) -> tuple[str, str]:
+    """An old device, from before 2007, asks for a PIN: (how it is answered, the PIN). A headset has 0000 and no keys. On a keyboard any number is typed. For the rest somebody has to look it up."""
+    if kind == "input-keyboard":
+        return "type", f"{secrets.randbelow(10 ** 6):06d}"
+    return ("known", "0000") if kind.startswith("audio-") and not second else ("ask", "")
+
+
+def why(error: str, name: str) -> str:
+    if error.endswith((".AuthenticationFailed", ".AuthenticationRejected", ".AuthenticationCanceled")):
+        return f"The code didn't match, or {name} turned it down."
+    return "It didn't answer. Keep it close, put it in pairing mode again, then try once more."
+
+
+def let_the_radio_on(file: str = "/dev/rfkill") -> None:
+    """The switch in the kernel that a "Bluetooth off" leaves behind. The person at the PC may write there (systemd's rule for it)."""
+    try:
+        with open(file, "wb", buffering=0) as f:
+            f.write(struct.pack("IBBBB", 0, 2, 3, 0, 0))              # all of the kind Bluetooth, not blocked
+    except OSError as wrong:
+        print(f"add-bluetooth-device: {wrong}", file=sys.stderr)
+
+
+def beside(name: str):
+    """Another file of this folder, as a module."""
+    loader = importlib.machinery.SourceFileLoader(name.replace("-", "_"), str(Path(__file__).resolve().with_name(name)))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    sys.dont_write_bytecode = True                                   # /usr can't be written
+    loader.exec_module(module)
+    return module
+
+
+# --- The window --------------------------------------------------------------------------------------------------------------------------------------
+
+CSS = """
+.code { font-size: 30pt; font-weight: 700; font-feature-settings: "tnum"; letter-spacing: 0.12em; }
+.code.typing { opacity: 0.45; transition: opacity 150ms; }
+.code.typing.typed { opacity: 1; }
+.comes { animation: comes 200ms cubic-bezier(0.33, 1, 0.68, 1); }
+@keyframes comes { from { opacity: 0; transform: translateY(8px); } }
+"""
+
+
+def main() -> int:
+    small = beside("small-window")
+    from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+    V = GLib.Variant
+
+    class Adding(Adw.Application):
+        def __init__(self):
+            super().__init__(application_id=APP, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+            self.window = self.bus = self.chosen = self.question = None
+            self.things, self.known, self.rows, self.adapter, self.searching = {}, [], {}, "", False
+            self.name, self.second, self.again, self.turn, self.shown = "", False, 0, 0, ""
+            for word, does in (("close", lambda: self.window.close()), ("on", self.turn_on), ("look", self.look), ("yes", lambda: self.answer(True)), ("no", self.give_up), ("send", self.send_pin)):
+                action = Gio.SimpleAction.new(word, None)
+                action.connect("activate", lambda *_, does=does: does())
+                self.add_action(action)
+
+        def do_activate(self):
+            if self.window:
+                return self.window.present()
+            style = Gtk.CssProvider()
+            style.load_from_string(CSS)
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            self.window = small.SmallWindow(self, "Add Bluetooth Device", "preferences-system-bluetooth")
+            self.window.set_default_size(small.SIZE[0], 520)
+            self.window.connect("close-request", self.closing)
+            self.pages = self.window.pages
+            self.pages.add_named(self.list_page(), "list")
+            self.show("list")
+            self.window.present()
+            try:
+                self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
+            except GLib.Error as wrong:
+                print(f"add-bluetooth-device: {wrong.message}", file=sys.stderr)
+                return self.say("none")
+            self.bus.register_object(OUR_AGENT, Gio.DBusNodeInfo.new_for_xml(AGENT_XML).interfaces[0], self.asked, None, None)
+            self.bus.signal_subscribe("org.bluez", "org.freedesktop.DBus.ObjectManager", None, "/", None, 0, self.came_or_went)
+            self.bus.signal_subscribe("org.bluez", "org.freedesktop.DBus.Properties", "PropertiesChanged", None, None, 0, self.changed)
+            Gio.bus_watch_name_on_connection(self.bus, "org.bluez", Gio.BusNameWatcherFlags.AUTO_START, self.is_there, lambda *_: self.gone())
+
+        # --- BlueZ
+        def call(self, path, interface, method, values=None, then=None, seconds=30):
+            """THEN gets the answer and "", or None and the name of the error. A key that the device no longer has gets a name of its own: BlueZ says it only in the words."""
+            def ended(bus, result):
+                try:
+                    said, error = bus.call_finish(result), ""
+                except GLib.Error as wrong:
+                    said, error = None, "key missing" if "connection-key-missing" in wrong.message else Gio.DBusError.get_remote_error(wrong) or "timeout"
+                    print(f"add-bluetooth-device: {method}: {wrong.message}", file=sys.stderr)
+                if then:
+                    then(said, error)
+            self.bus.call("org.bluez", path, interface, method, values, None, 0, seconds * 1000, None, ended)
+
+        def is_there(self, *_):
+            def known(said, error):
+                self.things = said.unpack()[0] if said else {}
+                self.look()
+            self.call("/org/bluez", "org.bluez.AgentManager1", "RegisterAgent", V("(os)", (OUR_AGENT, "DisplayYesNo")))
+            self.call("/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", None, known)
+
+        def gone(self):
+            self.things, self.searching, self.chosen = {}, False, None
+            self.say("none")
+
+        def came_or_went(self, _bus, _from, _path, _interface, signal, values):
+            path, what = values.unpack()
+            if signal == "InterfacesAdded":
+                self.things.setdefault(path, {}).update(what)
+            else:
+                for interface in what:
+                    self.things.get(path, {}).pop(interface, None)
+            if ADAPTER in what:
+                return self.look()
+            if signal == "InterfacesAdded" and path == self.chosen and self.again:         # forgotten a moment ago, and there again: now it pairs as a new one
+                self.stop_waiting()
+                self.pair()
+            self.fill()
+
+        def changed(self, _bus, _from, path, _interface, _signal, values):
+            interface, now, lost = values.unpack()
+            if (there := self.things.get(path, {}).get(interface)) is None:
+                return
+            there.update(now)
+            for key in lost:
+                there.pop(key, None)
+            if interface == ADAPTER and "Powered" in now and self.shown in ("list", "off", "blocked"):
+                self.look()
+            self.fill()
+
+        def search(self, on: bool):
+            if on != self.searching and self.adapter:
+                self.searching = on
+                self.call(self.adapter, ADAPTER, "StartDiscovery" if on else "StopDiscovery")
+
+        def look(self):
+            """The list, and the PC listens for what is near."""
+            self.chosen, self.second = None, False
+            self.adapter = adapter_of(self.things)
+            if not self.adapter:
+                return self.say("none")
+            if not self.things[self.adapter][ADAPTER].get("Powered"):
+                self.searching = False
+                return self.say("off")
+            self.show("list")
+            self.fill()
+            self.search(True)
+
+        def turn_on(self):
+            let_the_radio_on()
+            self.lookup_action("on").set_enabled(False)                  # the button is gray until it is on, or not
+
+            def after(_said, error):
+                self.lookup_action("on").set_enabled(True)
+                if error:
+                    self.say("blocked")
+            GLib.timeout_add(400, lambda: self.call(self.adapter, "org.freedesktop.DBus.Properties", "Set", V("(ssv)", (ADAPTER, "Powered", V("b", True))), after, 10) and False)
+
+        # --- one device
+        def choose(self, path):
+            if self.chosen:
+                return
+            self.chosen, self.name, self.turn = path, self.things[path][DEVICE]["Name"], self.turn + 1
+            self.fill()
+            if self.things[path][DEVICE].get("Paired"):
+                def connected(_said, error):
+                    if not error or self.things.get(path, {}).get(DEVICE, {}).get("Connected"):       # BlueZ was quicker than we were
+                        self.done(True)
+                    elif error == "key missing":
+                        self.forget_first()
+                    else:                                                 # out of reach, or busy: what it was paired with stays
+                        self.failed(error)
+                self.call(path, DEVICE, "Connect", None, self.while_chosen(connected))
+            else:
+                self.search(False)
+                self.pair()
+
+        def while_chosen(self, then):
+            """An answer counts only as long as nobody has given up. Somebody may have chosen the same device again since."""
+            turn = self.turn
+            return lambda *said: then(*said) if turn == self.turn and self.chosen else None
+
+        def forget_first(self):
+            """It was paired with this PC, and doesn't answer to that anymore: it was paired with another one since. BlueZ forgets it, and finds it again as a new one."""
+            self.again = GLib.timeout_add_seconds(20, self.never_came)
+            self.call(self.adapter, ADAPTER, "RemoveDevice", V("(o)", (self.chosen,)))
+
+        def stop_waiting(self):
+            if self.again:
+                GLib.source_remove(self.again)
+                self.again = 0
+
+        def never_came(self):
+            self.again = 0
+            self.failed("timeout")
+            return False
+
+        def pair(self):
+            path = self.chosen
+
+            def paired(_said, error):
+                self.question = None
+                if error and not error.endswith(".AlreadyExists"):
+                    if error.endswith(".AuthenticationFailed") and self.second == "guessed":
+                        self.second = True
+                        return self.pair()                                # 0000 wasn't it: now somebody is asked
+                    return self.failed(error)
+                self.show("list")
+                self.call(path, "org.freedesktop.DBus.Properties", "Set", V("(ssv)", (DEVICE, "Trusted", V("b", True))))       # it connects by itself from now on
+                self.call(path, DEVICE, "Connect", None, self.while_chosen(lambda _, error: self.done(not error or bool(self.things.get(path, {}).get(DEVICE, {}).get("Connected")))))
+            self.call(path, DEVICE, "Pair", None, self.while_chosen(paired), 120)
+
+        def asked(self, _bus, _from, _path, _interface, method, values, reply):
+            """BlueZ asks on behalf of the device."""
+            what = values.unpack()
+            if method in ("Release", "Cancel"):
+                self.question = None
+                if method == "Cancel" and self.chosen:
+                    self.show("list")
+                return reply.return_value(None)
+            if what[0] != self.chosen:
+                return reply.return_dbus_error("org.bluez.Error.Rejected", "nobody has chosen it")
+            kind = self.things.get(self.chosen, {}).get(DEVICE, {}).get("Icon", "")
+            if method in ("RequestAuthorization", "AuthorizeService"):
+                return reply.return_value(None)                           # it was chosen here a moment ago
+            if method == "RequestConfirmation":
+                self.question = reply
+                return self.code_page(f"{what[1]:06d}", "Do the codes match?", f"Pair if {self.name} shows the same one.", ("Pair", "yes"))
+            if method == "RequestPinCode":
+                how, pin = pin_for(kind, bool(self.second))
+                if how != "ask":
+                    self.second = "guessed" if how == "known" else self.second
+                    reply.return_value(V("(s)", (pin,)))
+                    return self.type_page(pin, 0) if how == "type" else None
+            elif method in ("DisplayPinCode", "DisplayPasskey"):
+                reply.return_value(None)
+                return self.type_page(what[1] if method == "DisplayPinCode" else f"{what[1]:06d}", what[2] if method == "DisplayPasskey" else 0)
+            self.question = reply
+            self.pin_page(method == "RequestPasskey")
+
+        def answer(self, yes: bool, value=None):
+            question, self.question = self.question, None
+            if question and yes:
+                question.return_value(value)
+                self.show("list")                                         # its line turns until the device has answered too
+            elif question:
+                question.return_dbus_error("org.bluez.Error.Rejected", "")
+
+        def send_pin(self):
+            text = self.entry.get_text().strip()
+            if text and (not self.only_digits or text.isdecimal() and int(text) < 10 ** 6):
+                self.answer(True, V("(u)", (int(text),)) if self.only_digits else V("(s)", (text[:16],)))
+
+        def give_up(self):
+            """Back to the list, and the device hears that nobody wants it."""
+            path, self.chosen = self.chosen, None
+            self.stop_waiting()
+            self.answer(False)
+            if path:
+                self.call(path, DEVICE, "CancelPairing")
+            self.look()
+
+        def done(self, connected: bool):
+            self.stop_waiting()
+            self.search(False)
+            icon = sign(self.things.get(self.chosen, {}).get(DEVICE, {}).get("Icon", ""))
+            self.chosen = None
+            self.put("done", small.page(icon, f"{self.name} is {'connected' if connected else 'paired'}", "From now on it connects by itself.", ("Done", "close"), ("Add Another", "look"))[0])
+
+        def failed(self, error: str):
+            self.stop_waiting()
+            self.chosen = None
+            self.put("failed", small.page("dialog-warning-symbolic", f"Couldn't add {self.name}", why(error, self.name), ("Try Again", "look"), ("Cancel", "close"))[0])
+
+        def closing(self, _window):
+            if self.chosen:
+                self.answer(False)
+                self.call(self.chosen, DEVICE, "CancelPairing")
+                self.bus.flush_sync(None)
+            return False
+
+        # --- what is seen
+        def show(self, page: str):
+            self.shown = page
+            self.pages.set_visible_child_name(page)
+
+        def put(self, name: str, page):
+            if old := self.pages.get_child_by_name(name):
+                self.pages.remove(old)
+            self.pages.add_named(page, name)
+            self.show(name)
+            button = page.get_last_child().get_last_child()
+            if isinstance(button, Gtk.Button):
+                self.window.set_default_widget(button)
+                button.grab_focus()
+
+        def say(self, name: str):
+            self.put(name, small.page(*PAGES[name])[0])
+
+        def code_page(self, code: str, title: str, text: str, main=None, dim: int | None = None):
+            digits = Gtk.Box(halign=Gtk.Align.CENTER)
+            for n, digit in enumerate(code):
+                digits.append(Gtk.Label(label=digit, css_classes=["code"] if dim is None else ["code", "typing", *["typed"] * (n < dim)]))
+            digits.update_property([Gtk.AccessibleProperty.LABEL], [code])
+            self.put("code", small.page(sign(self.things.get(self.chosen, {}).get(DEVICE, {}).get("Icon", "")), title, text, main, ("Cancel", "no"), digits)[0])
+
+        def type_page(self, code: str, typed: int):
+            """Each key on the keyboard lights one digit: the device tells how many it has."""
+            if self.shown == "code" and typed:
+                digit = self.pages.get_child_by_name("code").get_last_child().get_prev_sibling().get_first_child()
+                for n in range(len(code)):
+                    (digit.add_css_class if n < typed else digit.remove_css_class)("typed")
+                    digit = digit.get_next_sibling()
+                return
+            self.code_page(code, "Type this code", f"Type it on {self.name}, then press Enter there.", dim=typed)
+
+        def pin_page(self, only_digits: bool):
+            self.only_digits = only_digits
+            self.entry = Gtk.Entry(max_length=6 if only_digits else 16, halign=Gtk.Align.CENTER, width_chars=12, xalign=0.5, activates_default=True, input_purpose=Gtk.InputPurpose.DIGITS if only_digits else Gtk.InputPurpose.PIN,
+                                   visibility=True)
+            self.entry.update_property([Gtk.AccessibleProperty.LABEL], ["PIN"])
+            text = f"Enter the code that {self.name} shows." if only_digits else f"It's in the manual of {self.name}, often 0000 or 1234."
+            self.put("pin", small.page(sign(self.things.get(self.chosen, {}).get(DEVICE, {}).get("Icon", "")), "Enter the PIN", text, ("Pair", "send"), ("Cancel", "no"), self.entry)[0])
+            self.entry.grab_focus()
+
+        def list_page(self):
+            top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_start=24, margin_end=24, margin_top=4, margin_bottom=24)
+            top.append(Gtk.Label(label="Put the device in pairing mode, then choose it here.", wrap=True, xalign=0))
+            self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"], valign=Gtk.Align.START, visible=False)
+            wait = Gtk.Box(spacing=10, halign=Gtk.Align.CENTER, margin_top=8)
+            wait.append(Adw.Spinner(width_request=16, height_request=16))
+            wait.append(Gtk.Label(label="Looking for devices…"))
+            self.waits = wait
+            for part in self.list, wait:
+                top.append(part)
+            return Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, child=top)
+
+        def fill(self):
+            """One line for each device. Lines are kept as long as their device is there: the pointer or the keyboard may be on one."""
+            wanted = near(self.things, self.adapter, self.known)
+            if self.chosen and self.chosen in self.rows and self.chosen not in wanted:
+                wanted.insert(min(self.rows[self.chosen].get_index(), len(wanted)), self.chosen)
+            for path in [p for p in self.rows if p not in wanted]:
+                self.list.remove(self.rows.pop(path))
+            for n, path in enumerate(wanted):
+                device = self.things.get(path, {}).get(DEVICE, {})
+                if path not in self.rows:
+                    row = self.rows[path] = Adw.ActionRow(use_markup=False, title_lines=1, activatable=True)
+                    row.add_css_class("comes")
+                    row.icon, row.busy = Gtk.Image(pixel_size=22), Adw.Spinner(width_request=16, height_request=16, visible=False)
+                    row.add_prefix(row.icon)
+                    row.add_suffix(row.busy)
+                    row.connect("activated", lambda _, path=path: self.choose(path))
+                    self.list.insert(row, n)
+                elif self.rows[path].get_index() != n:
+                    self.list.remove(self.rows[path])
+                    self.list.insert(self.rows[path], n)
+                row = self.rows[path]
+                if device:
+                    row.set_title(device.get("Name", ""))
+                    row.set_subtitle(what_it_is(device.get("Icon", "")))
+                    row.icon.set_from_icon_name(sign(device.get("Icon", "")))
+                row.busy.set_visible(path == self.chosen)
+                row.set_sensitive(self.chosen in (None, path))
+                row.set_activatable(self.chosen is None)
+            self.list.set_visible(bool(wanted))
+            self.waits.set_visible(self.chosen is None)
+
+    return Adding().run([])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

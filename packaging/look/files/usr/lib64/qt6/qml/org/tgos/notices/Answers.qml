@@ -17,6 +17,11 @@ ColumnLayout {
     spacing: 12
 
     component Act: Push { framed: !filled }
+    component Answer: Act {
+        property bool offered: true
+        visible: offered
+        width: parent?.stacked ? parent.width : Math.min(implicitWidth, parent?.width ?? 0)
+    }
 
     function send(): void { if (reply.text.trim() !== "") { owner.model.reply(owner.at, reply.text, owner.after) } }
 
@@ -55,41 +60,41 @@ ColumnLayout {
         spacing: 8
         layoutDirection: Qt.RightToLeft
         visible: answers.offers
+        // answers that don't fit beside each other stand below each other, all of one width, with the one that matters on top
+        readonly property bool stacked: {
+            const all = Array.from(children).filter(it => it.offered === true);
+            return all.reduce((sum, it) => sum + it.implicitWidth + spacing, -spacing) > width;
+        }
 
-        Act {
-            visible: answers.owner.note.hasReplyAction === true
-            width: Math.min(implicitWidth, parent.width)
+        Answer {
+            offered: answers.owner.note.hasReplyAction === true
             filled: answers.owner.answers.length > 0
             text: answers.owner.note.replyActionLabel || i18ndc("plasma_applet_org.kde.plasma.notifications", "Reply to message", "Reply")
             onClicked: { answers.owner.answering = true; answers.owner.wantsKeyboard(); reply.forceActiveFocus() }
         }
         Repeater {
             model: answers.owner.answers
-            Act {
+            Answer {
                 required property int index
                 required property var modelData
-                width: Math.min(implicitWidth, parent.width)
                 // of several answers the first one is the one that matters. One alone is an offer, and stays quiet
                 filled: index === 0 && answers.owner.answers.length > 1 && answers.owner.note.hasReplyAction !== true
                 text: modelData.label
                 onClicked: answers.owner.act(modelData.name)
             }
         }
-        Act {
-            visible: answers.owner.job && !answers.owner.ended && answers.owner.note.suspendable === true
-            width: Math.min(implicitWidth, parent.width)
+        Answer {
+            offered: answers.owner.job && !answers.owner.ended && answers.owner.note.suspendable === true
             text: answers.owner.paused ? i18ndc("plasma_applet_org.kde.plasma.notifications", "Resume paused job", "Resume") : i18ndc("plasma_applet_org.kde.plasma.notifications", "Pause running job", "Pause")
             onClicked: answers.owner.paused ? answers.owner.model.resumeJob(answers.owner.at) : answers.owner.model.suspendJob(answers.owner.at)
         }
-        Act {
-            visible: answers.owner.job && !answers.owner.ended && answers.owner.note.killable === true
-            width: Math.min(implicitWidth, parent.width)
+        Answer {
+            offered: answers.owner.job && !answers.owner.ended && answers.owner.note.killable === true
             text: i18ndc("plasma_applet_org.kde.plasma.notifications", "Cancel running job", "Cancel")
             onClicked: answers.owner.model.killJob(answers.owner.at)
         }
-        Act {
-            visible: answers.opens
-            width: Math.min(implicitWidth, parent.width)
+        Answer {
+            offered: answers.opens
             text: answers.owner.details?.totalFiles === 1 ? i18nd("plasma_applet_org.kde.plasma.notifications", "Open") : i18nd("plasma_applet_org.kde.plasma.notifications", "Open Containing Folder")
             onClicked: answers.owner.show(answers.owner.target)
         }

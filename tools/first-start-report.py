@@ -146,13 +146,31 @@ def run_command(argv: tuple[str, ...], cwd: str | None = None) -> tuple[int | No
     return p.returncode, p.stdout, p.stderr
 
 
-def read_ek_certificate() -> bytes:
+def _use_tgos() -> None:
     src = _src()
     if not src:
         raise FileNotFoundError("TGOS's Python package is neither installed nor next to this tool")
-    sys.path.insert(0, src)
+    if src not in sys.path:
+        sys.path.insert(0, src)
+
+
+def read_ek_certificate() -> bytes:
+    _use_tgos()
     from tgos.status import ekroca, tpminfo                 # noqa: PLC0415 - only on the PC, as root
     return ekroca.read_certificate(tpminfo.send_linux)
+
+
+def known_certificate(raw: bytes) -> tuple:
+    """The certificate at the start of what the TPM holds, read as TGOS's agent and verifier read it (D-465, D-468), and which known
+    defect it has."""
+    _use_tgos()
+    from tgos.agent import agent                            # noqa: PLC0415 - needs python3-cryptography, which is in the image
+    from tgos.tpm import ekcert                             # noqa: PLC0415
+    der = agent._first_der(raw)
+    if der is None:
+        raise ValueError("no certificate stands there")
+    cert, _, defect = ekcert._load_leaf(der)
+    return cert, defect
 
 
 def _stop(signum, _frame):
@@ -620,10 +638,9 @@ def check_tpm(pc: PC) -> Check:
     rc, out, err = pc.sh("tpm2_getcap", "-T", "device:/dev/tpmrm0", "properties-fixed")
     raw = {"tpm-properties-fixed.txt": out if rc == 0 else f"exit {rc}\n{err}"}
     try:
-        from cryptography import x509                        # noqa: PLC0415 - in the image (python3-cryptography)
-        cert = x509.load_der_x509_certificate(pc.ek())
+        cert, defect = known_certificate(pc.ek())
         ek = (f"EK certificate (RSA, NV 0x01C00002; neither it nor its serial number is stored): issuer "
-              f"{cert.issuer.rfc4514_string() or '(empty)'}")
+              f"{cert.issuer.rfc4514_string() or '(empty)'}" + (f"; not strict DER, read as the verifier reads it: {defect}" if defect else ""))
     except Exception as exc:                                # noqa: BLE001 - shown only
         ek = f"EK certificate not read ({exc.__class__.__name__}: {str(exc)[:200]})"
     raw["tpm-properties-fixed.txt"] += f"\n{ek}\n"

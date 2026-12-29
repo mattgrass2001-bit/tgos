@@ -73,10 +73,13 @@ Each fact has one home. Link to it, and do not copy it.
 | What each anti-cheat asks for, what TGOS gives, what is missing, and which work would move the most titles | [docs/anti-cheat-trust-gap.md](docs/anti-cheat-trust-gap.md) (a summary that links to the homes above) |
 | How can a game server tell that the PC which proved itself is the one the player plays on, what must a maker do for it, and what stays possible? | [docs/one-pc-one-player.md](docs/one-pc-one-player.md), with an example of both sides in [examples/player-session](examples/player-session/README.md) |
 | Which everyday annoyances of Linux gaming (keyboard pop-up, `gamemoderun`, shader stutter, Wi-Fi lag, ...) are fixed in the image, ranked, with the ones left | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
+| Which settings are on by themselves, which stay off, and why (FSR 4, HDR, drivers, everything in Setup Portal) | [docs/tweaks.md](docs/tweaks.md), [every entry](evidence/fixes/tweaks-on-by-default/settings.md), decision [D-553](docs/decisions.md#d-553) |
 | How do I measure whether a change makes games faster, smoother or the system quicker to start, and keep the result as evidence? (No tuning change without a measurement.) | [docs/game-performance-measurement.md](docs/game-performance-measurement.md), the tool `bench/gameperf.py` |
 | Does a window of TGOS answer each press at once, and move without a stop? (Every pull request that changes the image is measured.) | the tool `bench/dashboardperf.py`, [D-490](docs/decisions.md#d-490), [record](evidence/dashboard-and-notices/README.md) |
 | Does the interface answer at once and move without a hitch, on the desktop, in console mode and in the dashboard? How that is measured, with limits that fail | [docs/interface-performance.md](docs/interface-performance.md), the tool `bench/uiperf.py` |
 | What TGOS looks like: colors, icons, bar, start menu, status panel, and how the look is built, tried and left out | [packaging/look/README.md](packaging/look/README.md), the record [evidence/the-look](evidence/the-look/README.md), decisions D-415 to D-419 |
+| How does console mode work, the interface for a television and a controller, what must it never do, and what can only a real PC answer? | [docs/console-mode.md](docs/console-mode.md), its files [packaging/console/README.md](packaging/console/README.md), the record [evidence/console-mode](evidence/console-mode/README.md), decisions D-450 to D-454 |
+| What a right click shows, where, and why | [packaging/look/README.md](packaging/look/README.md#the-menus-of-a-right-click), the record [evidence/right-click-menus](evidence/right-click-menus/README.md), decisions D-580 to D-582 |
 | Which programs are there for photos, videos, music, PDF files, sums and the web, how they come into the image, which one opens what, and what is hidden | [packaging/apps/README.md](packaging/apps/README.md), the record [evidence/everyday-programs](evidence/everyday-programs/README.md), decisions D-530 to D-534 |
 | Why a game closed or another program crashed: where the explanation (`tgos why`, the notice, the page Problems) gets its facts, and how sure each is | [evidence/why-game-quit/README.md](evidence/why-game-quit/README.md), decisions D-255 to D-257; any other program, and launchers that change their logs: [evidence/any-program-crash/README.md](evidence/any-program-crash/README.md), D-405 to D-407 |
 | What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onward), section 5 (milestones) |
@@ -142,7 +145,11 @@ Write in the project's own voice, for a reader who knows nothing about how the w
   commit and a patch for a project whose rules ask for it. Text by an AI is not sent to a project whose rules forbid it
   ([the rules](docs/upstream/README.md#what-each-project-says-about-ai)).
 - **Raw evidence is not rewritten.** Logs, signed files and files with a checksum stay as they are.
-- **The [README](README.md) is for people who have never used Linux.** Short sentences, everyday words, no record numbers. Rule 2
+- **Write for adults who use computers** ([D-555](docs/decisions.md#d-555)). That holds for every text: the system's own, the README, the guides and the notes of a
+  release. Do not explain what an operating system, a program, a terminal, a password or a USB stick is, and do not talk down: no "simply" or "don't worry", no praise
+  for pressing a button, no comparison with a guard or a lock where the plain fact says it. Do say what differs from Windows, explain in a few words a term of TGOS,
+  Linux or platform security where the reader has to decide something with it, and keep every warning about data loss and every real limit. Short, clear and casual is fine.
+- **The [README](README.md) is the front page for players, also ones who have never used Linux.** Short sentences, everyday words, no record numbers. Rule 2
   holds there too: it says once, in plain words, what was seen on a real PC and what only in a virtual one. Detail goes into
   [docs/overview.md](docs/overview.md) and the documents behind it.
 - **What a player reads is confident** ([D-390](docs/decisions.md#d-390)). That is every text of the system itself (the dashboard, notices, commands, the installer), the

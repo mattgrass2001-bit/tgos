@@ -13,7 +13,8 @@ Version 1 asks more than the EAC v2 verdict on one start:
 - each check must PASS, where the verdict also takes n/a and a warning. The exceptions are named: a virtual TPM's
   warning in TPM-1 (since D-355 also a real one's whose start-up log names a virtual machine's firmware) gives `met_on_virtual_tpm`, never `met` (CONTRIBUTING.md rule 2); SB-2 may warn about a device's option
   ROM or SPDM authentication, which verified a device and not the boot chain; K-6 may warn about words that cannot
-  weaken this start;
+  weaken this start, and about a later module_blacklist= that lets a driver in which TGOS's own word would keep out
+  (ryzen_smu: root could write the processor's registers through it, D-243). Whoever minds that asks for K-6 to pass;
 - a pass must rest on a basis that the TPM binds (D-023, D-128), except PM-2, which is the attester's word in every
   remote result, as in the verdict;
 - four more checks: SB-4 (shim's SBAT revocation level), IO-2 (strict IOTLB invalidation), K-8 (no measured word that
@@ -91,7 +92,7 @@ V1 = Baseline(1, (
     Criterion("K-5"),
     Criterion("IO-1"),
     Criterion("IO-2"),
-    Criterion("K-6", (PASS, WARN)),                 # a warning names only words that cannot weaken this start
+    Criterion("K-6", (PASS, WARN)),                 # a warning names words that cannot weaken this start, or a later module_blacklist=
     Criterion("K-8"),
     Criterion("PM-1"),
     Criterion("PM-2", bases=ATTESTER_WORD),         # the attester's word in every remote result (D-009, D-023)
@@ -99,13 +100,13 @@ V1 = Baseline(1, (
 ), (
     Report("MB-3"),                                 # the running kernel's command line is not the measured one
     Report("K-7"),                                  # SELinux not enforcing
-    Report("CPU-1"),                                # SMEP, SMAP or UMIP missing
+    Report("CPU-1"),                                # SMEP or SMAP missing (a processor without UMIP only warns, D-469)
     Report("VIRT-1", (WARN, FAIL), REPORTED),       # the attester says it runs under a hypervisor
 ), "TGOS baseline 1 (D-215): on one start of the protected entry of a kernel and initrd that a TGOS release published "
    "(K-10, PM-1), each criterion passed on a basis the TPM binds (PM-2 is the attester's word), and the attester "
    "reported no failure of MB-3, K-7 or CPU-1 and no hypervisor (VIRT-1). TPM-1 may warn only for a virtual TPM "
    "(then met_on_virtual_tpm), SB-2 only about a device's option ROM or SPDM authentication, K-6 only about words that "
-   "cannot weaken the start. The deployment (K-11) and GRUB's fixes (SB-5) do not count. Not an anti-cheat decision.")
+   "cannot weaken the start and about a later module_blacklist=. The deployment (K-11) and GRUB's fixes (SB-5) do not count. Not an anti-cheat decision.")
 
 BASELINES = {V1.version: V1}
 # met is the only state that meets a baseline; met_on_virtual_tpm never does (CONTRIBUTING.md rule 2).
