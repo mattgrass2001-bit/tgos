@@ -1,0 +1,50 @@
+SELinux policy 45.33 (Bazzite 45.20261221) against 45.34 (Bazzite 45.20261228): the seven modules whose `cil` file differs,
+etc/selinux/targeted/active/modules/100/<module>/cil, unpacked with bzip2. Each line was stripped of its indentation and the
+running numbers of `optional` blocks were replaced by N; then the lines of one version that the other does not have were
+listed, each as often as it is left over. '-' is only in 45.33, '+' only in 45.34. Lines of over 300 characters are cut.
+
+== base: 21871 lines in 45.33, 21874 in 45.34; 1 only in 45.33, 4 only in 45.34
+- (typeattributeset device_node (accelerator_device_t acpi_device_t agp_device_t apm_bios_t autofs_device_t binder_device_t bsdpty_device_t cachefiles_device_t cardmgr_dev_t clock_device_t console_device_t cpu_device_t crash_device_t crypt_device_t device_t devtty_t diagnostic_device_t dlm_control_dev [cut]
++ (filecon "/dev/vtpmx" char (system_u object_r vtpmx_device_t ((s0) (s0))))
++ (roletype object_r vtpmx_device_t)
++ (type vtpmx_device_t)
++ (typeattributeset device_node (accelerator_device_t acpi_device_t agp_device_t apm_bios_t autofs_device_t binder_device_t bsdpty_device_t cachefiles_device_t cardmgr_dev_t clock_device_t console_device_t cpu_device_t crash_device_t crypt_device_t device_t devtty_t diagnostic_device_t dlm_control_dev [cut]
+
+== init: 7493 lines in 45.33, 7495 in 45.34; 0 only in 45.33, 2 only in 45.34
++ (allow init_t udev_tmpfs_t (file (ioctl read write getattr lock append)))
++ (typeattributeset cil_gen_require udev_tmpfs_t)
+
+== stapserver: 335 lines in 45.33, 336 in 45.34; 2 only in 45.33, 3 only in 45.34
+- (allow stapserver_t modules_object_t (dir (getattr open search)))
+- (allow stapserver_t modules_object_t (file (getattr)))
++ (allow stapserver_t modules_dep_t (file (ioctl read getattr lock map open)))
++ (allow stapserver_t modules_object_t (dir (ioctl read getattr lock open search)))
++ (allow stapserver_t modules_object_t (file (ioctl read getattr lock open)))
+
+== sudo: 447 lines in 45.33, 447 in 45.34; 1 only in 45.33, 1 only in 45.34
+- (allow sudodomain kmscon_devpts_t (chr_file (ioctl read write getattr lock append)))
++ (allow sudodomain kmscon_devpts_t (chr_file (ioctl read write getattr lock append open)))
+
+== sysnetwork: 2046 lines in 45.33, 2050 in 45.34; 0 only in 45.33, 4 only in 45.34
++ (allow dhcpc_hook_t user_devpts_t (chr_file (ioctl read write getattr lock append)))
++ (optional sysnetwork_optional_N
++ (typeattributeset cil_gen_require user_devpts_t)
++ )
+
+== systemd: 6898 lines in 45.33, 6900 in 45.34; 0 only in 45.33, 2 only in 45.34
++ (allow systemd_logind_t kmscon_devpts_t (chr_file (ioctl write getattr lock append open)))
++ (typeattributeset cil_gen_require kmscon_devpts_t)
+
+== virt: 9792 lines in 45.33, 9803 in 45.34; 0 only in 45.33, 11 only in 45.34
++ (allow virtqemud_t fenced_t (dir (ioctl read getattr lock open search)))
++ (allow virtqemud_t fenced_t (file (ioctl read getattr lock open)))
++ (allow virtqemud_t fenced_t (lnk_file (read getattr)))
++ (allow virtqemud_t fenced_t (process (getattr)))
++ (allow virtqemud_t proc_t (dir (getattr open search)))
++ (allow virtqemud_t proc_t (dir (getattr open search)))
++ (allow virtqemud_t virt_content_t (blk_file (ioctl read getattr lock open)))
++ (optional virt_optional_N
++ (typeattributeset cil_gen_require fenced_t)
++ (typeattributeset cil_gen_require proc_t)
++ )
+

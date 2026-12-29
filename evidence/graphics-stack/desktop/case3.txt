@@ -1,0 +1,12 @@
+look 1 run 1: the shell answered
+look 1 run 1:       3 QSGRenderThread __futex_wait
+look 0 run 1: the shell answered
+look 0 run 1:       3 QSGRenderThread __futex_wait
+look 1 run 2: the shell answered
+look 1 run 2:       3 QSGRenderThread __futex_wait
+look 0 run 2: the shell answered
+look 0 run 2:       3 QSGRenderThread __futex_wait
+look 1 run 3: the shell answered
+look 1 run 3:       3 QSGRenderThread __futex_wait
+look 0 run 3: the shell answered
+look 0 run 3:       3 QSGRenderThread __futex_wait

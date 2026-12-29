@@ -1,0 +1,417 @@
+90f0857303 2026-12-27 Remove unused moc includes
+4561857f45 2026-12-27 kcms/decoration: build the sources shared with the apply tool once
+e37b5c549e 2026-12-27 kcms/screenedges: build the sources shared by both modules once
+9d38644233 2026-12-27 autotests: build fakeoutput and the xcb scaling mock once
+d268c3626b 2026-12-27 autotests/integration: register the built-in effects once
+5ddb2de1fd 2026-12-27 autotests/integration: run the test variants from one program
+ec70284ab7 2026-12-27 drm_test: run testDrmNoModifiers without modifiers
+7fef911ca0 2026-12-26 kcms/virtualkeyboard: Add button(s) with desktop action(s)
+04a2ee8545 2026-12-24 plugins/blur: Snap the blur shape to the pixel grid like the window
+cec9a7edb1 2026-12-23 plugins: Port from Qt5Compat.GraphicalEffects to QtQuick.Effects
+f9b2515174 2026-12-23 plugins/slide: Don't clear another effect's active full screen effect
+a13b731c9a 2026-12-20 Pass arguments to i18n instead of using .arg()
+fe6c0b2fb6 2026-12-20 Clear scene renderers differently
+aff157b4df 2026-12-20 tiling: Allow windows to move across displays/outputs using custom quick tile shortcuts
+214eb505a0 2026-12-20 Fix sleep animation not respecting animation speed setting
+25b5f3c0da 2026-12-20 opengl/eglbackend: filter modifiers of all GPUs for being Vulkan-compatible
+c9a85a8346 2026-12-18 compositor: detach renderer when the device is removed
+421af302f6 2026-12-18 Fix leaks in TestLayerShellV1Interface
+ee012d35cb 2026-12-18 backends/libinput: handle configs being read before workspace is up
+bd09b46e7e 2026-12-17 plugin/overview: focus hovered window when exiting with gesture
+ae21f829e1 2026-12-17 Remove parents from otherwise memory-managed objects
+24391539dc 2026-12-17 Remove pointless null checks
+0fd22396ee 2026-12-17 Fix leaks in TestViewporterInterface
+1cf3849a99 2026-12-17 Fix leaking textInputManagerV3 in tests
+352678aca0 2026-12-17 autotests/integration: disable effects in the screenshot test
+b8b698db52 2026-12-17 fix warnings about KConfig::sync deprecation
+c0037b805c 2026-12-17 plugins/startupfeedback: Remove blinking cursor launch feedback
+dc13c1929b 2026-12-17 Fix memory leaks in TestScreencastV1Interface
+391349dd47 2026-12-17 Fix memory leaks in TestTextInputV2Interface
+9e04fc9e2d 2026-12-17 Fix memory leaks in TestTextInputV3Interface
+934d43df8f 2026-12-17 workspace: fix leaked outputs on workspace destruction
+940eaddb43 2026-12-16 mock_drm: Free modes in drmModeFreeConnector
+0ebd62694b 2026-12-16 backends/libinput: don't access workspace before it's up
+839d60eea6 2026-12-16 compositor, backends/drm: restore presentation mode handling
+4bd3a4a32e 2026-12-16 compositor: re-select the "primary" GPU on every compositing restart
+4a1d8ca6d4 2026-12-16 core/renderbackend: render on the best GPU for each output
+07ac92a206 2026-12-16 core/renderdevice: add a map for renderable format+modifiers
+0a1755e243 2026-12-16 effect: remove outdated OpenGL guarantees and methods
+6c18a3acaa 2026-12-16 plugins/zoom: handle different render devices per view
+fdf3b565d3 2026-12-16 plugins/offscreeneffect: handle different render devices per view
+9d769a24db 2026-12-16 scene/itemrenderer_opengl: ensure the right context is current for fbo imports
+a8762e69db 2026-12-16 Drop global removal timer
+399e3bd8b2 2026-12-16 Revert "Disable wl_fixes v2 by default"
+16abbd9b5a 2026-12-16 scripting: Remove TileManager from public api
+c003c5556b 2026-12-16 Let the Workspace decide when to create/destroy tile trees
+9b4a1f5e25 2026-12-16 core/outputbackend: split applyOutputChanges into test/apply/revert
+9a113f3c83 2026-12-16 outputbackend,backends/drm: remove outdated safety precautions
+d1193b620f 2026-12-16 remove unused outputbackend includes
+df765f5543 2026-12-16 main: support multiple output backends at the same time
+19b088aad4 2026-12-16 Make OutputBackend::outputs exclusive to Workspace
+776e4dd8a8 2026-12-16 workspace: track backend outputs directly instead of UUIDs
+d55560c147 2026-12-16 tiles: Only auto-remove tiles that have been created during interactive move
+968cdb3113 2026-12-16 tiles: Autoremove empty tiles
+d2ee94b3b5 2026-12-15 scene: remove views from the item renderer when they're removed from the scene
+bdd043885f 2026-12-15 autotests/integration: add a test for rendering of mirrored displays
+3825889306 2026-12-15 plugins/zoom: by default, only zoom the active screen
+287f3096e3 2026-12-15 plugins/zoom: render screen contents into a separate SceneView
+7fb280ac00 2026-12-15 plugins/zoom: use a QPointF for x/y translation
+cdc78f41e2 2026-12-15 tiles: Allow changing tile tree without the tiles editor
+63ab6ae7ff 2026-12-15 tiles: Replace if check with an assert in Tile::split()
+de42919055 2026-12-15 tiles: Add upgradeLayout()
+2cdc968bb1 2026-12-15 tiles: Watch/unwatch tile trees properly
+6e0aac1241 2026-12-15 Try to prevent some low effort merge requests
+22c1cffb7d 2026-12-14 opengl/eglnativefence: simplify importFence
+e68dee48c4 2026-12-14 scripting/windowthumbnailitem: port to Swapchain
+739ca8e8c1 2026-12-14 decorations: Provide the window tag to decorations
+ae556ea1d1 2026-12-14 effect/offscreeneffect: don't expose GLShader in the API
+f2256bc9ac 2026-12-14 backends/drm: intersect modifiers with render modifiers for multi-GPU copy
+4ff241fe6a 2026-12-14 backends/drm: test-import potential framebuffers into the renderer
+d1e548cd4c 2026-12-14 debug_console: Use a fixed decimal precision for pointer coordinates
+ea1a963162 2026-12-14 wayland/tools: generate wl_resource_destroy automatically
+6bc7932fe0 2026-12-14 wayland/tools: use pragma once for generated files
+b467c07824 2026-12-14 pointer_input: update the cursor when a drag ends
+6134d734d0 2026-12-14 idledetector: Resume on user activity even when inhibited
+6fb150b150 2026-12-14 input: Don't truncate pointer coordinates at the output edges
+198f4ff9a0 2026-12-14 core: Add RectF::confine()
+4b9d8e4674 2026-12-13 ci: Add missing kauth dependency
+003aff8b25 2026-12-11 wayland/plasmawindowmanagement: return after binding in get_window
+3bd85975a5 2026-12-10 cppcheck: Define the KWindowSystem deprecation macro
+f28451e395 2026-12-10 wayland: Stop the session process before shutting down
+cee9663975 2026-12-10 plugins/maximize: Animate tiling changes
+399ab80e17 2026-12-10 plugins/screencast: Remove boolean trap
+3ae371ca19 2026-12-10 scene/workspacescene: don't assume every SceneView has an OutputLayer
+4b1e6f33fd 2026-12-09 multigpuswapchain: implement yuv->rgb conversions with Vulkan
+0ffc98b2c4 2026-12-09 multigpuswapchain: move Vulkan copy creation out of createCopy
+af263197b7 2026-12-09 vulkan: add helpers for compute shaders
+464b84532b 2026-12-09 vulkan: add image view and sampler to VulkanTexture
+99f1398bc4 2026-12-09 vulkan: add a map for formats usable with storage images
+e2b3f25b70 2026-12-09 multigpuswapchain: add infrastructure for yuv->rgb conversions
+37778aedd0 2026-12-09 core/drm_formats: add better debug printing for FormatModifierList
+6c0eb9b665 2026-12-09 multigpuswapchain: prefer buffer copy for buffers from different GPUs
+8a12700e63 2026-12-09 core/backendoutput: move RenderLoop to the compositor
+6a7c67c581 2026-12-09 workspace: leave it to the compositor to schedule frames after output changes
+58d5c83878 2026-12-09 backends/x11: schedule repaints through the output layer
+581bff1937 2026-12-09 backends: move dpms render loop inhibition to the compositor
+7bc068cf5d 2026-12-09 backends: let the compositor update the RenderLoop refresh rate
+39153d9010 2026-12-09 backends/drm, wayland: move safety margin updating to OutputFrame
+76a498bfa0 2026-12-09 compositor: add a valid OutputFrame to async cursor updates as well
+b4764a44d5 2026-12-09 backends: move presentation mode fallbacks to the compositor
+5542c346ae 2026-12-09 backends/drm: drop support for VRR and tearing with legacy modesetting
+1de3f94ed2 2026-12-09 compositor: set maxPendingFrameCount for renderloop
+2d80bab278 2026-12-09 compositor: move all output state into one map
+0e96839e4f 2026-12-09 core/outputlayer: set the renderloop through render views
+adfd9a49a4 2026-12-09 compositor: use outputs as key instead of renderloops
+be7dedf73d 2026-12-09 core/renderloop: remove BackendOutput member
+236d914dfb 2026-12-09 compositor: limit vrr repaint driving to a single item
+931504e93d 2026-12-09 renderloop: move repaint driver selection to the compositor
+5c3aa832db 2026-12-09 wayland/presentationtime: implement v3
+042f096a9a 2026-12-08 plugins/colorblindnesscorrection: use default OffscreenEffect shader for monochrome mode
+0af2e40575 2026-12-08 xdgshellwindow: Allow short decorated windows
+0b1cd7b880 2026-12-08 effect/effectwindow: don't perform open/close animations on layershell windows
+4ba80c8c85 2026-12-07 autotests/integration: unload effects in FifoTest
+fd5995f8ba 2026-12-07 outputconfigurationstore: Enable automatic brightness by default on internal displays
+020cc30448 2026-12-07 wayland: Make XDG activation tokens unpredictable
+5c4463a454 2026-12-07 wayland: Handle empty qtwaylandscanner arguments
+c57e9b7f3b 2026-12-07 utils: Fix leak in executablePathFromPid() on FreeBSD
+4a4eb46642 2026-12-06 plugins/overview: Guard against null desktop heap in selectNext
+2bb5ee0084 2026-12-05 plugins: Use executableName to identify application
+34e8747c11 2026-12-05 Expose executableName property for window
+d4afb5440f 2026-12-02 compositor: move collectDamage to RenderView::paint
+cdde5c7b3a 2026-12-02 compositor: directly call beginFrame instead of preparePresentationTest
+024f3d2f3b 2026-12-02 scene/workspacescene: apply scale to pixelsToExpandRepaintsBelowOpaqueRegions
+f0bfdc17b6 2026-12-02 scene/workspacescene: apply forceTranslucent after accumulating repaints
+a3805e3088 2026-12-02 scene/backgroundeffectitem: schedule repaints when the region changes
+092561e1d6 2026-12-02 autotests/integration: fix the wrong wl_shm being used in render()
+6d93c594e0 2026-12-02 autotest/integration: use single pixel buffers with a viewport when possible
+7b35c34751 2026-12-02 wayland/singlepixelbuffer: fix the reported format
+67c92e96dc 2026-12-02 wayland-client: add a helper for single pixel buffers
+e68a013476 2026-12-02 plugins/mousemark: Remove unused global variable
+e38ec28d52 2026-12-02 plugins/startupfeedback: Fix unhandled enum
+0cfd3702f5 2026-12-02 kcms/desktop: Port to Kirigami.Form
+15adfb5278 2026-12-02 tiles: Rename resizeByPixels to resizeBy
+df5aa7a121 2026-12-02 tiles: Arrange tiles differently
+288e29129e 2026-12-02 tiles: Forbid split() changing the layout of the parent tile
+b95cc5baf0 2026-12-02 tiles: Move pick() to the base class
+f40720246a 2026-12-02 tiles: Move tileForWindow to the base class
+87488ca7cb 2026-12-02 tiles: Drop Tile.isLayout
+4690dacd2c 2026-12-02 tiles: Remove Tile.positionInLayout
+c83217a4c3 2026-12-02 tiles: Drop Tiles::destroyChild()
+94f576c1e9 2026-12-02 tiles: Forbid scripts to change the layout of tiles
+ab7405fd4f 2026-12-02 tiles: Rewire some tile resizing code
+4a72a08668 2026-12-02 tiles: Drop unused things
+c47e70c450 2026-12-02 tiles: Split up setRelativeGeometry
+91e5c60ab2 2026-12-02 tiles: Drop unused Tile::manager()
+e12fd75744 2026-12-02 tiles: Merge CustomTile and Tile
+dd7ee5ab97 2026-12-02 tiles: Unset CustomTile::m_geometryLock by default
+26ff6a497f 2026-12-02 tiles: Move nextTileAt and nextNonLayoutTileAt to the base class
+36e130e22e 2026-12-02 tiles: Move CustomTile::remove() to the base class
+c003b9644d 2026-12-02 tiles: Unify how tiles are created
+69a80c85a7 2026-12-02 tiles: Move layoutDirection to Tile
+071b84b283 2026-12-02 tiles: Make insertChild() only about updating the tree
+01741d9c94 2026-12-02 tiles: Remove floating layout
+11d4d388fb 2026-12-02 plugins/tileseditor: Use Array.indexOf to determine tile index
+0129999b91 2026-12-02 wayland: Set tiled_ state for custom tiled windows
+ab9b297afd 2026-12-02 Drop qaccessibilityclient dependency
+b05eb2296a 2026-12-02 plugin/startupfeedback: add a "Spinner" style
+854dfff407 2026-12-02 input/pointer: allow temporarily overridding the default arrow shape with a busy shape
+65db105359 2026-11-30 core/session: replace asyncCall with call(..., QDBus::NoBlock)
+762c9fa312 2026-11-30 core/session_logind: set the session type to "wayland"
+87cfe7e875 2026-11-30 Make it compile with QT_NO_QPAIR
+85ca244e15 2026-11-30 tiles: Fix absoluteGeometryInScreen
+62d816b39e 2026-11-30 tiles: Don't round absolute geometry
+e5ca264276 2026-11-30 plugins/startupfeedback: Remove m_active
+601d780370 2026-11-30 effect/offscreenquickview: use the correct values for axis events
+2067877f32 2026-11-30 workspace: also allow activation if the active window is the desktop
+bcb31a1f9f 2026-11-30 workspace: insert windows that aren't activated into the focus chain
+779830a7f8 2026-11-30 workspace: don't mark windows as requiring attention until the first interaction
+7c2aa46108 2026-11-30 xdgactivationv1: don't treat serial 0 as valid
+ff47f8b130 2026-11-30 xdgshellwindow: restore the session more selectively
+db5ab9f932 2026-11-30 Remove the panel bit in RootInfo::changeActiveWindow()
+f3dc4e9b2d 2026-11-30 Rearrange window activation code in Workspace::addWaylandWindow()
+af97a40865 2026-11-30 plugins/screenshot: Send window title in metadata too
+4716f25e4d 2026-11-30 plugins/screenshot: Remove unused variables
+a212a7fd00 2026-11-27 Fix accidentally creating a Shadow
+8e89f9f81c 2026-11-27 plugins/bouncekeys: Remove unused keyboard_input.h include
+dca0374d28 2026-11-27 keyboard_input: Categorize new warnings
+fa84ee1bd6 2026-11-27 Reset custom symbol keymap more lazily
+4e025bd0c4 2026-11-27 Fix xwayland keymap changes
+3040ab8b49 2026-11-27 Add support for Decoration::shadowOpacity()
+10643a7fbe 2026-11-27 plugins/screenshot: Reorder MemoryMap and FileDescriptor fields
+d1f7fc26fe 2026-11-27 wayland: Reuse the inherited Plasma shell surface pointer
+70a3d3b804 2026-11-27 xdgshell: Avoid shadowing the xdg surface member
+b5e89065b3 2026-11-26 wayland: Make popup bounds checks explicit
+f1e7d1d443 2026-11-26 plugins/blur: handle a render device per view
+a97f5b59bb 2026-11-26 plugins/screentransform: use a texture per backend output
+cdd06b4e96 2026-11-26 plugins/magnifier: make it compatible with a different render device per view
+62a504fb91 2026-11-26 docs/contributing: Remove coding-conventions.md reference
+6bba6100de 2026-11-26 kcms/xwayland: Add XWayland scale settings
+6dbba98749 2026-11-26 plugins/windowaperture: Move windows to their nearest corner
+9d1edef91d 2026-11-26 Remove OpenGL specific bit in Compositor::stop()
+10a14c9127 2026-11-26 effect: Share the same open/close animation heuristics
+0426085894 2026-11-26 plugins/fadingpopups: Remove a workaround for old FF on X11
+7eb7e706db 2026-11-26 plugins/{fade,glide,scale}: Remove "ksmserver ksmserver" rule
+f39f3af167 2026-11-26 plugins/{glide,scale}: Remove hasDecoration checks
+f1db5d2724 2026-11-26 plugins/{glide,scale}: Remove plasmashell special cases
+31e6cf88b4 2026-11-26 plugins/{fade,glide,scale}: Don't animate applet popups
+37adfab1b9 2026-11-25 waylandwindow: Send preferred surface state to new layer shell and input panel windows
+315df8726b 2026-11-25 effect/offscreenquickview: use the primary device instead of the backend
+60efd40663 2026-11-24 scene/itemrenderer_opengl: fix shadow buffer colorspace
+c2d4e2e698 2026-11-24 vulkan/vulkan_device: always use transfer src/dst for buffers
+6a65ed2c89 2026-11-24 vulkan: always use the same image usage flags
+a809db9ccc 2026-11-24 opengl/eglbackend: don't import buffers into Vulkan
+67db6a3b44 2026-11-24 vulkan/vulkan_device: don't warn about unsupported formats
+766314b867 2026-11-24 vulkan: more consistently use vulkan-hpp types
+4bc2948589 2026-11-24 vulkan: consistently use vulkan-hpp flags
+8891b7dadb 2026-11-24 backends/libinput: Delete HAVE_LIBINPUT_PLUGINS check.
+9615a1470e 2026-11-24 backends/libinput: Add support for disabling the mouse while trackpointing.
+3e750865e5 2026-11-24 backends/libinput: Add support for customizing timeout for disable-wile-typing.
+32a6d2ef52 2026-11-24 core/drm_formats: add Vulkan YUV format definitions
+bd6f78af3f 2026-11-24 core/drm_formats: add 48bpp formats
+02dcde6744 2026-11-24 core/drm_formats: add more 16bpp formats
+34199c6a0d 2026-11-24 core/drm_formats: add endian-ness checks for Vulkan formats
+9998294c8e 2026-11-24 only support formats that we have information about
+d932d46e22 2026-11-24 wayland/shmclientbuffer: fix stride check
+a394cdcba6 2026-11-24 wayland/shmclientbuffer: use FormatInfo as the source of truth for formats
+990a3c99b6 2026-11-24 scripting: Fix animationEnded animationId argument
+db20bce96d 2026-11-24 autotests: Port appmenu away from KWayland
+9edf81e50e 2026-11-24 autotests: Port slide away from KWayland
+a0d5ff05b3 2026-11-24 autotests: Port touch away from kwayland
+a8410a607c 2026-11-24 autotests: Port keyboard away from KWayland
+22667836fb 2026-11-24 effect: Drop AnimationClock::tickMs()
+713cb8dcd1 2026-11-24 plugins/fallapart: Port to AnimationClock::tick()
+1acc31e228 2026-11-24 plugins/mouseclick: Port to AnimationClock::tick()
+453dfb2cb6 2026-11-24 plugins/slideback: Port to AnimationClock::tick()
+9ed40cb138 2026-11-24 plugins/magnifier: Port to AnimationClock::tick()
+3adde5efbf 2026-11-24 plugins/zoom: Port to AnimationClock::tick()
+651a08017e 2026-11-24 plugins/touchpoints: Port to AnimationClock::tick()
+de89d61a9e 2026-11-24 plugins/startupfeedback: Port to AnimationClock::tick()
+235af5d120 2026-11-24 plugins/wobblywindows: Port to AnimationClock::tick()
+2b31310fb0 2026-11-23 vulkan/vulkan_texture: make downloads work with screenshots
+c718b504b5 2026-11-23 core/renderdevice: fix download with Vulkan
+a6764821d3 2026-11-23 plugins/screenshot: use FormatInfo::qImageFormat
+7448e88730 2026-11-23 core/drm_formats: add QImage formats
+1818444f3a 2026-11-23 autotests/integration: add screenshot tests for area and window
+bbf7c1b199 2026-11-23 Make Swapchain::release() call sites less misleading
+3fd4182d22 2026-11-23 Do not inflate borderSnapZone for fully maximized windows
+3a2c3b1f97 2026-11-23 plasmawindowmanagement: Report window state movable_across_screens
+cfc58cca2c 2026-11-23 plugins/screenshot: don't flip window screenshots
+15fef51b46 2026-11-23 core/renderdevice: fix download and clearBuffer with OpenGL
+1dd0ef98ac 2026-11-20 scene/itemrenderer_opengl: fix crash when turning off shadow buffers
+c24a5f4e85 2026-11-19 core/gbmgraphicsbufferallocator: don't keep drm fds around for dumb buffers
+223cf77eaa 2026-11-19 Separate appId, resourceClass, and executable name in window management protocol
+8f9e09a6cb 2026-11-19 Install the scalable icon as .svg
+c6d4cecaf2 2026-11-19 plugins/overview: Prevent scroll wheel switching during close animation
+1026613ce8 2026-11-19 Remove some "no compositing" mode leftovers
+c728f06b1b 2026-11-19 provide more information about GPUs in debug information
+5af867b525 2026-11-18 opengl: delete eglswapchain
+3fef15e9fc 2026-11-18 effect/offscreeneffect: port away from EglSwapchain
+862c920bd5 2026-11-18 effect/offscreenquickview: port away from EglSwapchain
+84c8b8881a 2026-11-18 effect/offscreenquickview: don't attempt to do scanout from incompatible GPUs
+068e72b0c9 2026-11-18 plugins/colorpicker: port away from OpenGL
+ef5d338fe4 2026-11-18 backends: remove all backend-specific EGL backends
+b60517de68 2026-11-18 core: move compatibleOutputLayers from RenderBackend to BackendOutput
+9b089fdb34 2026-11-18 backends: move output layer creation/destruction to the output backend
+26ec3ed85a 2026-11-18 backends/drm: remove buffer release
+ed11836d8a 2026-11-18 plugins/screencast: port away from EGL and OpenGL
+7f298dca2a 2026-11-18 plugins/screencast: require dmabufs to be immediately usable
+0f727fd514 2026-11-18 plugins/screenshot: port away from OpenGL
+57d866a5d1 2026-11-18 core/renderdevice: add a helper for downloading GraphicsBuffers
+5101c9ab39 2026-11-18 kcms/taskswitching: Add i18n contexts
+18cee6790b 2026-11-18 effectloader: Skip external effects after repeated crashes
+b81835a238 2026-11-17 kcm: add "osd,overlay" keywords for new OSD configuration options
+85cb38fbf5 2026-11-17 backends/drm: enable overlays by default on NVIDIA with driver 615.78.08 or newer
+5be042886b 2026-11-17 plugins/screenshot: Share screenshots with memfd
+92d7001df3 2026-11-16 kcms/animations: Tweak layout and wording
+f97b5e6126 2026-11-16 Clean up tooltips a bit
+d9580aa80b 2026-11-16 backends/virtual: move the output layer into its own file
+7c5bf96037 2026-11-16 backends/virtual: make the output layer independent of the EGL backend
+0b3d5af2a9 2026-11-16 backends/x11: move output layers into their own file
+1b825bfa71 2026-11-16 backends/x11: make output layers independent of the EGL backend
+1ef9c6adfa 2026-11-16 backends/wayland: move the cursor layer to wayland_layer, too
+c6c0447903 2026-11-16 backends/wayland: merge WaylandEglLayer into WaylandLayer
+dca742d02e 2026-11-16 backends/wayland: remove the EGL backend from output layers
+78db8db13b 2026-11-16 backends/drm: merge DrmLayerSurface into DrmPipelineLayer
+46844092b3 2026-11-16 backends/drm: port the egl output layers to be generic
+2eb7e8cd05 2026-11-16 backends: remove all remaining OpenGL code from output layers
+e2991ea09b 2026-11-16 backends/x11: port the cursor layer to Swapchain
+b0767e3d0a 2026-11-16 backends: move render time query to the item renderer
+2935009aba 2026-11-16 backends: move EGL synchronization step to the item renderer
+4fd72392f3 2026-11-16 backends/drm: remove special case for matching render devices
+c7d898f790 2026-11-16 backends/drm: remove dumb buffer copy path
+a37cc40c01 2026-11-16 opengl/egldisplay: remove unused buffer age extension check
+dc6f3aa548 2026-11-16 backends: move buffer age environment variable to Swapchain
+435832b8a7 2026-11-16 backends/drm: move present sync workaround to the item renderer
+3b957fd54f 2026-11-16 backends/drm: move CPU multi-gpu copy fallback to MultiGpuSwapchain
+536ff3f7aa 2026-11-16 core/gbmgraphicsbufferallocator: allow linear modifiers for dumb buffers
+d82943cb41 2026-11-16 backends/drm: move buffer clearing to a helper in RenderDevice
+8ceca22e10 2026-11-16 backends/drm: move shadow buffer handling to the item renderer
+229ea04562 2026-11-16 scene: pass OutputLayerBeginFrameInfo into Scene::paint
+7c30eaaff9 2026-11-16 xwayland: Cleanup includes
+9dba581e3f 2026-11-16 xwayland: Shuffle code around
+db384e2e43 2026-11-16 xwayland: Latch lifetime of startup scripts to xwayland instance
+92ae3432c9 2026-11-15 backends/drm: render into the shadow buffer instead of the scanout buffer
+01a35d1f15 2026-11-13 Provide activation tokens to global shortcuts
+ad9ba77376 2026-11-12 wobblywindows: remove advanced mode check and enable it by default
+e543720950 2026-11-12 wobblywindows: use named presets instead of a slider
+81a8579527 2026-11-11 tiles: Drop TileManager::tileRemoved() signal
+b692d1c8d8 2026-11-11 tiles: Decouple Tile from TileModel
+5e204fd267 2026-11-11 scripting: Fix a typo
+662d71b685 2026-11-10 plugins/fadingpopups: Fade in/out Spectacle's region selector
+2a583c4956 2026-11-10 backends/drm: port drm_egl_layer_surface away from EglSwapchain
+30fc272a67 2026-11-10 backends/drm: port virtual layers away from EglSwapchain
+b545b536d1 2026-11-10 backends/virtual: port away from EglSwapchain
+b7a7868510 2026-11-10 backends/wayland: port away from EglSwapchain
+345653b879 2026-11-10 backends/x11: port away from EglSwapchain
+b4b79ffdcf 2026-11-10 multigpuswapchain: port away from EglSwapchain
+604ad415eb 2026-11-10 plugins/qpa: replace egl framebuffer handling with the common approach
+84828d35d8 2026-11-10 opengl/eglcontext: add helpers for importing dmabufs as textures and fbos
+712fc747b4 2026-11-10 kcms: Port 'Task Switcher' to QML and integrate Overview effect settings This commit introduces a new 'Task Switching' KCM derived from the previous 'Task Switcher' KCM.
+1c5f1ab9cf 2026-11-10 drm: print the Session::Error instead of a stale errno on DRM open failure
+a137292190 2026-11-10 drm: expose EACCES as a Session::Error and retry DRM open on EBusy or EAccess
+0f2f5b3d4e 2026-11-10 xwayland: Start plasma-kded6-x11
+e256b3c140 2026-11-10 Let kded-x11 handle xwayland scale changes
+ac7085c667 2026-11-10 kcms/decoration: Clip rounded corners and draw outline
+b55a899a22 2026-11-10 Drop XwaylandCrashPolicy option
+3da935ddfa 2026-11-10 screencast: Let consumers pick the scale of virtual outputs
+a38da35c6c 2026-11-09 Import kaccess.notifyrc file from plasma-desktop
+973fb545d5 2026-11-09 plugins/systembell: Remove DBus service
+b4e4385630 2026-11-09 systembell: Listen to x11 bell events
+64a174b878 2026-11-09 xcbutils: Support extensions with server_major/minor in initVersion
+cfebab880a 2026-11-09 xwayland: Set X11 disconnect mode
+a81940bf7b 2026-11-09 xwayland: Set -terminate
+c1fb89c26f 2026-11-09 autotests: Fix DebugConsoleTest::testX11Unmanaged sharing the WM connection
+87ce7f181a 2026-11-09 autotests: Fix testXwaylandServerRestart
+29ea63b4ed 2026-11-04 helpers: Don't set window icon on the application
+96546b84dd 2026-11-03 CMake: Add KWIN_BUILD_SET_CAP_SYS_NICE option
+7b97a54155 2026-11-03 tiles: Improve documentation
+e9f9692902 2026-11-02 scene/itemrenderer_opengl: fix deviceBounds calculation with mirroring
+31678cf3c6 2026-11-02 autotests: Port awayfrom KWayland::Client::Pointer
+ac9410a4d0 2026-11-02 Make the on-screen-display position configurable
+d8fb0ab45e 2026-11-02 Stop setting WindowForceBackgroundContrastRole
+dae96a61a6 2026-11-02 core/outputlayer: remove repaint region argument
+af62c68a9d 2026-11-02 backends/drm: rename the virtual egl layer
+b207ed3304 2026-11-02 core/rendertarget: remove QPainter leftovers
+e28992935c 2026-11-02 backends/drm: port to EglContext::renderRegion
+078186a4ca 2026-11-02 opengl/glvertexbuffer: remove hardwareClipping argument
+4e5884c3f7 2026-11-02 opengl: support GL_EXT_window_rectangles
+9ee0b4bc7a 2026-11-02 scene/itemrenderer_opengl: don't create render nodes for clipped items
+eedfc7e6d7 2026-11-02 scene/itemrenderer_opengl: always use glScissor for clipping
+a7b70e787c 2026-11-02 outputconfigurationstore: don't allow invalid priority values
+4d926a3706 2026-11-02 Remove FocusStrictlyUnderMouse
+ff26dc46b3 2026-10-30 effect: Fix sync'ing of OffscreenQuickView opacity
+246116fb92 2026-10-30 wayland/outputmanagement_v2: fix an error string
+5b9013c508 2026-10-29 compositor: more properly exit when we can't initiate compositing
+ac011d8b03 2026-10-29 plugins/fadingpopups: Tidy some code
+b79e7b68a6 2026-10-29 plugins/fadingpopups: Remove hardcoded window classes
+ae3bdbaf2e 2026-10-28 effect/offscreeneffect: re-render the window when its opacity changes
+17bbbd7bf4 2026-10-28 Make pip windows focusable
+8de14844cf 2026-10-27 outputconfigurationstore: default to the built-in color profile
+66a73eab92 2026-10-27 wayland: Don't send new offers after introducing a selection
+0b2a16a26d 2026-10-27 overview: Hide contents of capture-excluded windows
+81fb00607e 2026-10-27 kcms/options: Adjust isPipEnabled()
+ac5dd8601b 2026-10-26 plugins/zoom: Skip processing low-contrast pixels
+35facf5adf 2026-10-26 effect: Fix crossfade snapshot geometry
+57bdb93c7f 2026-10-23 window: remove unused interactiveMoveResizeCount
+ecdc7e1e1b 2026-10-23 placementtracker: restore windows even if they were moved
+ee9c7a8bf4 2026-10-23 Rename Window::wantsInput() to Window::acceptsFocus()
+8ff6dcf179 2026-10-23 Merge Window::wantsInput() and Window::acceptsFocus()
+98f5e5b8d7 2026-10-23 Check Window::wantsInput() in Window::mousePressCommandConsumesEvent()
+06b511257f 2026-10-23 Use higher default target scale for phones
+b3c1991bdd 2026-10-23 Raise applet popups in the stack
+15575a5c35 2026-10-23 Respect desktop wrapping setting when moving windows
+0d735c0337 2026-10-23 Fix cursor surface type in pointer helper
+8e66e36aa3 2026-10-22 thumbnailgrid: Port from PlasmaCore.Dialog
+df5da31925 2026-10-22 core: declare the shared_ptr<ColorDescription> comparison inside namespace KWin
+889db019b5 2026-10-21 Enable pip by default
+9dee544da1 2026-10-21 xdgshellwindow: make sure that the screen window rule is applied on initialization
+3b53a1b27b 2026-10-20 kcms/tabbox: Drop unused preview process variable
+7ad0ec689a 2026-10-20 core/renderloop: measure RenderJournal from wakeup target, not start of rendering
+06ad7b5fe6 2026-10-20 workspace: implement left to right styled display ordering
+9e63d97ede 2026-10-20 tabbox: Fix unhandled enumeration value in switch
+996329de04 2026-10-20 kcms/tabbox: Let KWin do the tabbox preview
+7f68c71d60 2026-10-19 effect: Port SpringMotion to std::chrono::nanoseconds
+f14402d5fa 2026-10-19 effect: Port AnimationClock fully to nanoseconds
+9d4961fb9a 2026-10-19 plugins/eis: Allow to permanently deny xwayland apps
+61e5af0260 2026-10-19 scripting: Remove threading leftovers
+5baffa45b5 2026-10-19 plugins/private: Use setPosition in ExpoLayout
+d677542936 2026-10-15 plugins/nightlight: Add temporary (de)activation
+1153f807c8 2026-10-15 plugins/nightlight: Move NightLightState to KWin namespace
+f7f786a15f 2026-10-15 plugins/nightlight: Make NightLightSettings a non-singleton
+d0beeacb5a 2026-10-15 plugins/nightlight: Add copyright text to the dbus xml file
+c37deb3f60 2026-10-14 kcms: follow HIG for list items with inline actions
+db6e482628 2026-10-13 wayland/surface: emit protocol error for mismatching buffer size vs. scale
+b6943fe850 2026-10-13 Revert "Fix ThumbnailAside effect across desktops"
+9c9fb3f06f 2026-10-13 plugins/fullscreen: Capture the geometry before the change
+5386ac3a23 2026-10-12 keyboard_repeat: fix disabling key repeat
+dcca6b7dca 2026-10-12 autotests: run screencasting test in CI again
+826be11851 2026-10-12 kcms/decoration: Make fake window stand out again
+4e71c4555d 2026-10-12 kcms/decoration: Make drag and drop to rearrange buttons more predictable
+c06bdb6fc6 2026-10-11 Fix ThumbnailAside effect across desktops
+ac91972e46 2026-10-06 plugins/overview: sharper desktop thumbnails on scaled HiDPI screens
+bf9a4916f3 2026-10-06 plugins/overview: fix desktop thumbnail highlight corners
+1e79014222 2026-10-06 Remove ignoreMenu argument in Window::processDecorationButtonPress()
+4d75bb37b2 2026-10-06 Change return type of Window::processDecorationButtonPress()
+ec494ec524 2026-10-01 Remove Qt 6.11 ifdefs
+5f14a3bb1d 2026-10-01 Immediately delete ConnectionThread
+030b35b304 2026-10-01 Clean up tone curves in tests
+0afb60ba72 2026-10-01 Fix leaks in X11WindowTest
+45573a6a00 2026-09-30 libinput: Expose mouse property
+38a1ba4a3d 2026-09-24 autotests: Port more code from KWayland::Client::Keyboard
+97d40721e9 2026-09-24 autotests: Port lockscreen from some KWayland::Client
+f944d0afea 2026-09-24 autotests: Port XdgShellWindow from KWaylandClient::Pointer
+bb42a2e26d 2026-09-24 autotests: Port GameControler from KWayland::Client::Pointer
+7b7576c959 2026-09-24 autotests: Port TestButtonRebind from KWayland::Client::Pointer
+ede5a016c3 2026-09-24 autotests: Port WindowSelectionTest from KWayland
+0fdccffc1a 2026-09-24 autotests: Port input capture test from KWayland::Client
+e43af45cc2 2026-09-24 autotests: Port stacking order test from KWayland::Client::Pointer
+5af9fe8670 2026-09-24 autotests: Port pointerinput from KWayland::Client::Pointer
+b43781acc2 2026-09-24 ci: Add reuse lint job
+b54afb757a 2026-09-24 Properly print QDBusError
+309e2ef1d2 2026-09-23 Manage test keyboards using unique_ptr
+71067d3c34 2026-09-20 Fully qualify signal/slot parameters
+a15af30fe9 2026-09-20 vulkan_device.h: FWD HostMemoryAttributes as struct since it is defined as one
+c995591e30 2026-09-17 core: Ignore non-focusable desktop windows in findDesktop()
+8a88a7e75d 2026-09-17 tiles: Preserve pointer offset during custom tile resize
+8e0007bddc 2026-09-14 Update version for new release 6.8.80
+c805aed94f 2026-09-14 Update version for new release 6.8.90

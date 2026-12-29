@@ -187,6 +187,7 @@ graphics memory, KI-222), both tested without hardware. Next for the Mesa one, t
 ([KI-278](known-issues.md)), and no driver for Fanatec wheels ([KI-277](known-issues.md); it also needs Terra's package repaired). The next base is the first stable Bazzite whose kernel has both the USB change taken back (`b8aedefa151e`) and the
 fixes of 7.3.10. If it has the repair for AMD's built-in graphics too (`8125240b6d69`, [KI-280](known-issues.md)), so much the better. On 2026-12-23 Linux 7.3.11 came out with all three, and it repairs 549 of the 552 published flaws of 0.1.10's kernel (E-660, [record](../evidence/fixes/kernel-flaws-7.3.9/README.md)); no Bazzite has it yet. A program looks for it each day ([base-news.yml](../.github/workflows/base-news.yml), on `main` since 2026-12-23), and
 `tools/new-base.py` makes the change in one step ([D-342](decisions.md#d-342), [how](build-and-test.md#changing-the-base)). The version after 0.1.10 waits for it a few days if it has to.
+`dev` is built on Bazzite 45.20261228, which has the same kernel as 0.1.10 and Mesa 26.3.3 ([D-570](decisions.md#d-570), E-1105, [record](../evidence/fixes/base-45.20261228/README.md)). That is not the base this task waits for.
 Done when such a base is pinned by the steps of task 9, or 0.1.10 already stands on one.
 
 ### 11. A protected layer under the kernel: wait, and look again
@@ -245,6 +246,14 @@ Done when `tgos why` names a Heroic game with the right start and end in a VM, f
 
 An optional full-screen interface for a television and a controller, with the look of the desktop, is part of 0.9 ([console-mode.md](console-mode.md), [D-450](decisions.md#d-450) to [D-454](decisions.md#d-454)). What is left needs a real PC: [seventeen short steps](console-mode.md#what-only-a-real-pc-can-answer) with a controller, a television and real
 launchers. Step 5 decides whether the menu over a game stays as it is ([KI-525](known-issues.md)). After that, in this order: the lock and the sign-in with a controller, and a pointer on the stick for windows of other programs. Done when each step has its answer in a record.
+
+### 19. The graphics path: measure before anything changes
+
+[docs/graphics-stack.md](graphics-stack.md) ranks what was read between a game and the screen (E-1106; THEORETICAL, a few lines measured in a container without a graphics card). No game was started for it, so nothing in it explains uneven frames on a PC yet. What is left, in this order:
+the rows under [To measure before anything changes](graphics-stack.md#to-measure-before-anything-changes), each with the measurement it names, most of them on a PC with a real graphics card, and no setting changes before its row is measured ([how](game-performance-measurement.md));
+the rows that are open without a row in [docs/known-issues.md](known-issues.md), the Xwayland release candidate and the updater's check for a busy processor, each of which gets one with its own change; and a base with the kernel build 7.3.9-ogc2.1 or later, whose step is [KI-725](known-issues.md)
+and which takes the driver's private color properties away from Radeon hardware before DCN 3.0 ([KI-720](known-issues.md)). KWin 6.8.5 comes with a base; its changes for frame timing are read again then.
+Done when each row of that table has a kept measurement or a written reason why it was dropped, and every finding of the page that is open has its row in docs/known-issues.md.
 
 ## What version 0.9 needs, and what is left for 1.0
 

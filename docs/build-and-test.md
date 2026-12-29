@@ -739,8 +739,8 @@ unpacks each kernel to compare its config file with the config inside it. Withou
 
 Before the release run builds its images, the list `data/reference/boot-files.json` must name the version for both images,
 because the list is inside the image and the unit tests of step 1 check it
-(`test_every_tested_release_is_listed_for_both_images`). On a new base, the commands of [Changing the base](#changing-the-base)
-do it. On an unchanged base, run the same two `add` commands with `--release VERSION`, without `--published`. Step 4 then
+(`test_every_tested_release_is_listed_for_both_images`). On a base with a kernel that is new, the commands of [Changing the base](#changing-the-base)
+add an entry with the base's initramfs ([KI-725](known-issues.md)). On a base whose kernel is listed they add nothing ([D-571](decisions.md#d-571)), and the version is named by the entries from a lab build, below. Step 4 then
 reads the published images: "listed already" shows that they hold the listed files, and "new entry" that they do not, which
 must be explained before `stable` moves.
 
@@ -934,13 +934,17 @@ The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kerne
 too until D-115; since 0.1.9 it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots
 in `data/reference/boot-files.json` (K-10, [D-106](decisions.md#d-106)). The image build stops when
 the image's own kernel or initramfs is not listed for its variant (`image/build/build.sh`, section 8b, report
-`/usr/share/tgos/build/boot-files.txt`). So a base change and its entries land in the same commit:
+`/usr/share/tgos/build/boot-files.txt`). So a base change and the entries for a kernel that is new land in the same commit:
 
 ```
-python3 -I tools/bootfiles.py add --image tgos --release NEXT_VERSION --base NEW_DESKTOP_BASE --registry NEW_DESKTOP_BASE
-python3 -I tools/bootfiles.py add --image tgos-nvidia --release NEXT_VERSION --base NEW_NVIDIA_BASE --registry NEW_NVIDIA_BASE
+python3 -I tools/bootfiles.py add --only-a-new-kernel --image tgos --release NEXT_VERSION --base NEW_DESKTOP_BASE --registry NEW_DESKTOP_BASE
+python3 -I tools/bootfiles.py add --only-a-new-kernel --image tgos-nvidia --release NEXT_VERSION --base NEW_NVIDIA_BASE --registry NEW_NVIDIA_BASE
 python3 -I tools/bootfiles.py verify
 ```
+
+With `--only-a-new-kernel` the command adds nothing when the list holds the base's kernel for that image already, as it does when a newer Bazzite keeps its kernel: the initramfs that Bazzite made is no file of TGOS, and an entry for it
+would let K-10 take a start of the plain base for a version of TGOS ([D-571](decisions.md#d-571)). A kernel that an entry of the list withdraws is refused. A kernel that is new still gets an entry with Bazzite's initramfs, and that entry fails `tests/test_own_report.py`:
+the step alone cannot bring such a base through the unit tests, and [KI-725](known-issues.md) says what is left to do by hand.
 
 Each `NEW_..._BASE` is the pinned reference from `lab/bases.sh` (`ghcr.io/ublue-os/bazzite@sha256:...`). `--registry` streams
 only the kernel and initramfs layers, and for a TGOS image also the layers TGOS's own build added (E-257, [record](../evidence/fixes/registry-own-layers/README.md));
@@ -967,10 +971,12 @@ first two are read from the kernel's files without booting it (`evidence/fixes/r
 `report.py`, VIRTUAL). How the 7.3.6 tables were made: [record](../evidence/fixes/real-pc/kernel/README.md). An entry that
 names only versions not yet tested may wait for them, so a base change can land on `dev` first.
 
-Since D-115 the base's entry names the kernel that TGOS boots; the initramfs that TGOS builds on it is added from a lab
+Since D-115 the list names the kernel that TGOS boots; the initramfs that TGOS builds on it is added from a lab
 build before the release run ([Publishing a version](#publishing-a-version)). Until then every TGOS build adds its own
 initramfs to the image's copy of the list, under the name `image build VERSION`, and only for a kernel that the list
-already holds for the image.
+already holds for the image. `tests/test_boot_files.py` checks that the list holds the kernel of both pinned bases, by its version; which kernel a base has it takes from
+`data/reference/kernel-modules.json`, which names the images that each kernel's modules were read from. That the file is the listed one is compared by
+`tools/bootfiles.py` when the base is taken, and by the build.
 
 Before the entries, compare the two bases: a line `NAME compare-bases VERSION` in `lab/github/request.txt` on a `wip/` branch does it on
 GitHub's machines ([the lab there](#the-lab-on-githubs-machines)), and `lab/compare-bases/compare.sh` holds the steps. It ends with an error when something would stop the

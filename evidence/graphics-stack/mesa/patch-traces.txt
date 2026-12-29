@@ -1,0 +1,53 @@
+Traces of the Open Gaming Collective's Mesa patches in Bazzite 45.20261228, and the commits of vkd3d-proton that MESA-02 names.
+Read on 2026-12-29 on a machine in the cloud, on files. No driver was loaded and no game ran.
+
+How to read this file: it was written by patch-traces.sh next to it. A line that begins with "$ " is a command, the lines below it that are
+indented by four spaces are what it printed, unchanged, and every other line is our wording. The folders are named in words, not by their paths.
+
+== 1. The limiter patch and the defaults patch
+grep -c -a counts the lines of a file that hold the text; 0 means that the text is absent.
+
+In the base's folder usr/lib64:
+$ grep -c -a GAMESCOPE_LIMITER_FILE libgallium-26.3.3.so libvulkan_radeon.so
+    libgallium-26.3.3.so:1
+    libvulkan_radeon.so:0
+
+In the base's folder usr/share/drirc.d:
+$ sha256sum 00-radv-defaults.conf
+    bb6f4f06620c38c657ec4b3e4012b30a15f4b16df01a93a372113d1271b0ae7c  00-radv-defaults.conf
+$ grep -n -B4 'vk_x11_override_min_image_count' 00-radv-defaults.conf
+    164-        <application name="Forza Horizon 5" application_name_match="ForzaHorizon5.exe">
+    165-            <!-- Force waiting for VM MAP updates at allocation time to
+    166-                 workaround an use-before-alloc which causes GPU hangs. -->
+    167-            <option name="radv_wait_for_vm_map_updates" value="true" />
+    168:            <option name="vk_x11_override_min_image_count" value="4" />
+The line with vk_x11_override_min_image_count under Forza Horizon 5 is the one that the collective's radv-defaults.patch adds (MESA-02 has the patch).
+
+== 2. The extension's name proves nothing about the third patch
+The third patch (vram-overcommit.patch) makes RADV offer VK_EXT_pageable_device_local_memory. The name is in the driver file of RADV and in
+three other Vulkan drivers of the base, which the patch does not touch. INFERRED: Mesa builds a table of all extension names from the
+Vulkan registry into the code that its drivers share, so the name alone says nothing about what a driver offers.
+
+In the base's folder usr/lib64:
+$ grep -c -a VK_EXT_pageable_device_local_memory libvulkan_radeon.so libvulkan_intel.so libvulkan_lvp.so libvulkan_nouveau.so
+    libvulkan_radeon.so:1
+    libvulkan_intel.so:1
+    libvulkan_lvp.so:1
+    libvulkan_nouveau.so:1
+So that the base's RADV has the third patch is INFERRED from the two traces above and from the package's recipe, which applies the three
+patches together. A PC with a Radeon card would show it with one line of 'vulkaninfo'; no such output exists yet.
+
+== 3. vkd3d-proton
+
+In the clone of vkd3d-proton:
+$ git log --no-walk --format='%h %ad %s' --date=short 5e966b84 7f5c6aa6
+    7f5c6aa6 2026-07-09 vkd3d: Be a bit more nuanced in how we do image suballocation.
+    5e966b84 2026-07-02 vkd3d: Disable suballocation when EXT_pageable_device_local_memory is supported
+$ for build in f5210c14 b5cecb26; do for commit in 5e966b84 7f5c6aa6; do git merge-base --is-ancestor $commit $build && echo "$commit is in $build" || echo "$commit is not in $build"; done; done
+    5e966b84 is in f5210c14
+    7f5c6aa6 is in f5210c14
+    5e966b84 is not in b5cecb26
+    7f5c6aa6 is not in b5cecb26
+$ git grep -n allow_image_heap_suballocation f5210c14 -- include/private/config_flag_decl.h
+    f5210c14:include/private/config_flag_decl.h:71:VKD3D_DECL_CONFIG("allow_image_heap_suballocation", ALLOW_IMAGE_HEAP_SUBALLOCATION)
+f5210c14 is the commit that Proton's branch experimental_11.0 and GE-Proton pinned when MESA-02 was read; b5cecb26 is the one of Proton 11.0-3.

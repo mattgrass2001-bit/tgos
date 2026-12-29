@@ -1,0 +1,313 @@
+fdf425f6248 VERSION: bump to 26.3.3
+99c50712362 docs: add release notes for 26.3.3
+03b8d63d8bf jay/register_allocate: fix predication tying
+0c440d39998 jay/assign_accumulators: fix block clearing logic
+07e47fedf9a .pick_status.json: Update to 3330365c239819d7be054920f5d0485bed909b89
+9c405b077fb meson: check TLSDESC support with a shared library
+10d7ae659b9 docs: Fix escaping of `\`` in relnotes
+5145bc57780 .pick_status.json: Update to 463e59ebbbd8ac6721a284c682e244865fc5c905
+b13921cabe8 anv: fix binding mode tracking after secondary execution
+c541d5d8163 anv: simplify SBA programming
+ef84a3ec633 anv: ensure correct update of surface/sampler offsets in push constant data
+19d2dfb4cbf radv: fix the null export workaround with PS epilogs
+48ef4254a7e radv: fix RADV_GF12_HIZ_WA_FULL_REZ with PS epilogs
+5d6e5596473 radv: fix dirtying DB_SHADER_CONTROL when binding a new PS epilog
+61480c6b9d1 iris: add Yf tiling to modifier mapping for iris resources
+d65f28cdd6b .pick_status.json: Update to 363474d759bb9af9d45b3464dd1c965b67357098
+93af09e974a anv: fix 3DSTATE_PS_EXTRA::PixelShaderHasUAV programming
+b7912be8f93 anv: fix missing condition for flushing RT writes
+69ff53a291d anv: add missing condition for feedback loop programming update
+9214630e0c1 anv: fix compute pipeline dirty tracking after secondary on pre Gfx12.5
+60ed58156cd anv: fix compute scratch tracking after secondary cmdbuffer on Gfx12.5-30
+ceefb471de0 anv: fix VB/gfx reprogramming after secondary execution
+8ef778eadc6 anv: add Wa_1508744258/Wa_14024015672 tracking across secondary command buffers
+ebec57d93e9 dzn: Fix extended-usage format queries and MSAA image creation
+ec91e9e2682 lavapipe: use the aspect's format for depth/stencil copies to memory
+117154e9470 lavapipe: look up queue family pNext structs per element
+df459e086ef tu: don't close vm_bind_fence_fd before finishing remaining BOs
+c264ad6484f radv: disable TMZ with SDMA
+e8e295eaee6 radv: fix precise occlusion queries with MSAA and HiZ on GFX12
+026f72236da jay: fix non-UGPR bf16
+77b997c4ffe dzn: Require attachment support for input attachment image usage
+79fec4d0e80 dzn: Fix meta blit FS hash table insertion
+08b3f0d6566 dzn: Clamp descriptor copy count to remaining descriptorCount
+82483ca0bcb dzn: Close Win32 handle opened by name in dzn_device_memory_create
+80c303b7eba anv: expose video maintenance1/2 whenever video is enabled
+2d7e26f0585 anv: flush render target cache after generation shaders on Gfx9
+87a244d2cf4 anv: emit an empty 3DPRIMITIVE in generated draws if indirect draw count = 0
+bf369c62d6b anv: only emit compute related workaround for simple shader with compute shaders
+0438e65ceb4 anv: fix VB0 tracking with generated draws ring_bo mode
+f4d1553f2cb anv: add missing index buffer tracking for 32bit gfx9 workaround
+1f39edde898 anv: bump vb_size tracking to 64bit
+475cff2750a anv: only apply flushes after 3DSTATE_VERTEX_BUFFERS is emitted
+098200cbe8c anv: fix generation batch potential BT pool reallocations
+fb5b5b90b62 anv: fix drawid VB tracking with generated draws on Gfx9
+ac62e086fba anv: fix missing vb flush on gfx9 ring buffer generated draws
+54741b79498 anv: fix generated draws for was 16011107343/22018402687
+2d3a0f35a0d glsl/nir: Initialize xfb_buffer from varyings[0] when linking XFB
+7c1848c4793 radv: fix provoking vertex with geometry shaders
+5568a9046c6 radv: treat blending of all attachments as disabled if logic op is enabled
+4f8c8a0aa27 radv: fix depth clipping with ESO when the feature isn't enabled
+90f1fe03438 gallivm: map MCJIT memory regions with MAP_JIT on macOS
+e8d646f1d58 gallivm: map ORC JIT memory regions with MAP_JIT on macOS
+746b362aaeb .pick_status.json: Update to e174899d8026b3993e9e5c345e145e42b8d05f41
+2112c8ece0a rusticl/memory: fix the contiguous rows check of buffer rects
+421ae3c2716 rusticl/memory: use the destination offset in Buffer::copy_rect
+31930814401 rusticl/memory: migrate content for write only accesses as well
+447981247c0 rusticl/memory: migrate all layers of array images between devices
+eb0393acb0f rusticl/program: don't panic when rebuilding kernels of failed builds
+c98528e8a88 freedreno/a6xx: Fix autotune fence writes on A7xx and A8xx
+fb934915f5e glx/apple: Accept a NULL config and attribute list in applegl_create_pbuffer
+b91ef43b62f nir: Correct 64-bit constant evaluation of i/ubitfield_extract.
+336fe82a6f9 glx/apple: Report "applegl" as the screen driver name
+466c086c831 radv/rt: Respect write mask for hit attrib/payload stores
+71448cd97dd glx/apple: Fix __builtin_available guard in apple_glx_surface_fix_position
+0181d0271c5 anv: check for a render node before opening it
+095f9492aad vulkan/frame_pacer: use the time any queue is busy as the frame time
+6c09ffdd9cd .pick_status.json: Update to 11bcc14cfe6369658bb180d80e645f220c84a84f
+5833b359af7 pvr: fix occlusion query indices for multivew
+6c14bf7adc4 pvr: fix offset for single-plane image views on multi-plane images
+e1147c232f8 anv: add missing CS stall for indirect data before secondary command buffers
+02c30a4db12 anv: fix src and dst access flags
+f104e2b0890 agx: Ensure dest_end is in range in try_kill_early_sources
+d0334d8cbda anv: don't link secondaries recorded before INTEL_MEASURE was enabled
+73510b47bfc nouveau: check the bind flags, not the usage, for the linear pitch
+20e971bc346 rusticl/nir: add workaround for missing libclc function
+4660ec6adf6 util: use an assembler-local label in the AArch64 streaming memcpy asm
+30dd12af89e nir/opt_shrink_vectors: keep phi components read by if conditions
+1954aa162ce vulkan: fix rasterization order access tracking
+ee15245c133 glsl: count block and uniform storage in separate name sets
+5fd02877ef5 glsl: fail to link when a block member clashes with another uniform
+ea4f56e4fc4 anv: disable aliasing from images for devices with aux map
+ce6899ec47d vulkan: fix lowering row major matrices with descriptor heaps
+3bdc2b12cb0 iris: remove unsupported tiling flags for shared resources
+13f54c3709e glthread: initialize MatrixMode to GL_MODELVIEW
+3bfea14d7dd nir/algebraic: INTMIN is negative
+61d7f48f534 util/vbuf: release all upload buffers rolled over during draw
+3dd86ed324f util/vbuf: skip zero-count multidraw subdraws cleanly
+754c9132a3b draw: remove redundant copy
+62da1b3d208 softpipe: avoid crashing with null gs-tokens
+525abcdb622 llvmpipe/fs: remove dead code
+2f18b031acc ttn: respect the nir_images_as_deref cap
+a7d312b1287 ttn: set types on image intrinsics
+7a6babc20aa ttn: set image dimension and array
+42e7f5ac608 ttn: fix source-sizes
+2bf7a1b625e noop: free nir shaders
+b67bd073599 noop: finalize_nir is optional
+36fedfdaf00 noop: check correct screen
+e288bc60c8f freedreno: remove prototype of removed function
+94eeacc0a98 virgl: plug leaks around shader-compilation
+cdf52e85db4 gallium/aux: remove non-existent function declaration
+67e8f936fb2 nir: Fix typo in try_fold_txd_to_txl()
+13ea654730a aco: disable strict aliasing
+62fea0640d4 radv: free empty GPU hang report chunks
+c9ae9245d49 venus/wsi: match the X11 device without PCI
+195257508ee st/mesa: don't pass too many levels to can_create_resource
+b1f411ef656 mesa: pass one level for multisample textures to TestProxyTexImage
+24cf58cd3fe glx/apple: fall back to the software renderer for offscreen pixel formats
+a650e6adea2 glx/apple: Add an environment switch to turn off the OS workarounds
+96910c8625b glx/apple: Place the OpenGL surface after each context bind
+7bcb9550d19 anv: Add dri option to scale copy offsets for uncompressed to BC copies
+cd30013d235 pvr: advertise support for transformFeedbackQueries
+facafbf9f98 radv: fix copying embedded samplers from mapping info with GPL
+f7285d43226 ac/nir: fix determining the number of components per stream for legacy GS
+c3fd5474c26 glsl/lower_precision: visit array indices before moving lowered dereferences
+9ebc6086448 radv/video_enc: align recon pics on pre-VCN5
+b3b2d6cff20 anv: workaround missing barrier between on Dune: Awakening
+b91d3d4f4de kraid/ra: Pick the first candidate when everything has maximum cost
+9096e6741ed pvr: clear attachments when starting a new hardware render
+d759c399647 pvr: use the correct hw render info when clearing attachments
+bdf50a3f513 radv: clear the EOP fence in ME to fix random GPU hangs
+711d016b5c2 brw: Handle VARYING_BIT_PRIMITIVE_ID when using previous stage VUE map
+a31e15acb28 nir: Handle depth and stencil input attachment loads in divergence analysis
+713ec723aa9 pvr: handle null pCounterBuffers in transform feedback
+4459f3e266e nir/opt_large_constants: check offset for all component
+e0e4159caf4 nir/range_analysis: fix ishr uub of possibly negative sources
+95edc94a06a loader/wayland: lock the outstanding presentation feedback list
+e7e9f7c31c9 anv: limit dynamic offsets updates to max number of dynamic buffers
+fbcf7160e91 nir: don't poison float to int conversions just below the minimum
+d19d1de4d46 v3dv: fix fd handling when ending a performance query
+e0fac547937 spirv: allow QuadDerivativesKHR outside of fragment shaders
+390967f0060 v3d: use clear count to clear bitset
+12b5e7d7a38 brw: fix the forced dual-SIMD16 threshold check
+02a902a08c7 intel/elk: Don't emit jumps that do not fit in 16 bits
+0c4cf873165 ac/cmdbuf: Execute SURFACE_SYNC on PFP on GFX6 too
+d5f2d52baf1 drirc: parse files in /etc/drirc.d/* as well as /etc/drirc
+8f834683ae3 st/mesa: require graphics for gl
+52e017ff143 dri: remove redundant gl-version override
+ce53562dbd9 nir/opt_algebraic: fix bfe/bfm d3d cleanup patterns
+b711b39e186 nir/opt_algebraic: fix non constant shfr pattern
+ff1fab7e20e nir/opcodes: fix fpow definition
+35b0f2e2f5a nir/opcodes: fix ldexp definition
+b0afdd10776 nir/opcodes: fix non 32bit bitfield_insert
+f9b06d92292 nir/opt_algebraic: fix nan correctness in fadd distribution
+a4ea0f1e6d2 nir/opt_algebraic: remove incorrect ifind_msb pattern
+50f06c31f3b nir/opt_algebraic: remove incorrect idiv pattern
+fd3e709323b nir/opt_algebraic: fix 64bit shift optimization
+972b03a3e71 nir/opt_algebraic: make some scmp pattern nan correct
+abbf4bc8c78 nir/opt_algebraic: fix signed pow pattern
+f57bb977ca7 panvk: fix timestamp query copy barrier
+c357098437b lavapipe: map MEMORY_PLANE_*_BIT_EXT aspects to image planes
+cafb4246266 lavapipe: reset blend state independent flag after memset
+547fa257790 pan/bi/ra: Ensure blend shaders can read sample_id
+29c9344abab pan: Use preload abstraction for blend shader regs
+dfaf6a54d50 nir/shared_vars_to_subgroup: run to-lcssa outside of linearize_write_cfg
+270c083b054 r600/uvd: Implement destroy_fence
+683c2241710 aco: initialize Program::debug.func and debug.private_data
+21e8e0a838e llvmpipe: don't use the linear sampler for views starting above level 0
+e4187cc50b6 nir/algebraic: Use BFM in some BFE optimizations
+ca377af9f01 nir/algebraic: Fix late optimization of ibfe with two constants
+c76ea09a495 ir3: make sure ir3_context_error is actually NORETURN
+9732ae5feac freedreno/drm: close the fd opened by fd_device_open()
+adda6e73b42 freedreno: report YUV dmabuf formats as external-only
+9f2c8896c88 ir3/cf: only fold when all uses convert to the same size
+5eec0f9beee tu: Use the depth attachment's sample count for imageless FDM offsets
+a4fe20249ef ethosu: Don't fold channel padding into convolutions
+e516ac4b097 vulkan/graphics_state: fix replacing incomplete render pass state
+b10b77ed4ac d3d12: Lower FS gl_PrimitiveID for decomposed quads
+e2e2f04c175 d3d12: Scope initial_api_prim across primconvert and blits
+58f5a2d9de7 d3d12: Fix fallback constant alpha blend factor selection
+fb4eb1eb8e8 d3d12: Close Win32 shared handle opened by name in d3d12_open_fence
+defef7eed5b d3d12: Disable predication around QBO availability WriteBufferImmediate
+ac33f6592ae d3d12: Use cmdlist2 for QBO availability WriteBufferImmediate
+23ff0bf8ee1 d3d12: Invalidate bindings when writing QBO availability
+74220545702 d3d12: Set ctx->has_commands on QBO availability WriteBufferImmediate
+65c1f047c65 nvk/video: skip out of range bind indices
+57cca920f47 nvk/video: treat a NULL pPictureResource as a deactivated DPB slot
+3cafb2f4dc5 nvk/video: keep the bit pattern of negative picture order counts
+7ca252f4afb d3d12: Release IDXCoreAdapterList in choose_dxcore_adapter
+9e196cdd565 d3d12: Fix off-by-one Y coordinate in flipped MSAA stencil resolve
+506dd709b6a d3d12: Dirty compute shader stage in d3d12_memory_barrier()
+cf2943ba871 d3d12/wgl: adopt resource_from_handle reference on swapchain resize
+fa2ccb77a36 d3d12: Avoid destroying queries while holding submit_mutex
+abf8e1259d0 etnaviv/ml: Use the unsigned zero points in the V7 addition bias
+ba2f79c3035 etnaviv/ml: Use one input channel for V7 addition bias corrections
+bf801f6eec6 d3d12: upload SO fill buffer counts via stream_uploader
+4a274e81284 d3d12: flush stream output fill buffer before SOSetTargets
+1578295b518 d3d12: Check create_query and get_query_result in d3d12_get_timestamp
+b706678d5a9 d3d12: Clean up subqueries on failure in d3d12_create_query
+f3b7d6248c6 d3d12: Handle compute transform dispatch failures in queries
+f69eec53a2a d3d12: Propagate compute transform failures in fake SO copy-back
+dfba61494f2 d3d12: Add d3d12_launch_grid_internal() and handle draw transform failures
+becd586872f d3d12: Extract copy_back_fake_so_target() helper
+4c4cc167543 d3d12: fix SO overflow multi-slot and rollover accumulation
+b7b2f4c5822 d3d12: fix PRIMITIVES_GENERATED query_resolve accumulation
+98b5766f7da .pick_status.json: Update to 09b61e57cc0e96ab9c3f6edc624fd808c5eea9e9
+2af70e88c6f nir/sweep: pass rubbish to impl to make sure things are swept
+236a821cd79 gallivm: mangle the names of host symbols mapped into ORC JITDylibs
+e6274bae051 spirv: fix lowering matrix multiply of transposes
+b3a10df90a8 nir: avoid double-rounding 16-bit ffma constant folding
+877dc3f0cf1 nir/memory_model: handle all image intrinsics
+2d28032797e d3d12: Keep valid_buffer_range in sync across copies, replaces, and TC maps
+802cd250e7c anv: Disable sparseResidencyNonResidentStrict on gen12
+7dc195a2a0b gallivm: handle compact tcs output fetch
+145221f0204 brw/cse: Add surface_index to mem_inst_match()
+1fd8a157b06 vulkan: Make vk_buffer_alignment inline
+aee4c038930 tu: Actually advertise VK_EXT_pipeline_robustness
+b8acd368e21 freedreno/a6xx: synchronize GMEM blits before framebuffer fetch
+fe3a8b6c7f2 v3d: don't drop the last row in the sand8 luma blit
+1e28e7f7902 v3d: flush the jobs reading the destination of a fast TLB blit
+6fe50eb1f14 v3d: unbind the textures around the blitter clears
+c1b77a846ca ac/vcn_dec: Reject streams deeper than the session bit depth
+ae82a327b5d iris: don't use an uninitialized modifier in get_handle
+d22523d8eb3 gallivm/nir/soa: Fix first_active_invocation() on big endian
+884e8d2369d mesa: release the query ID when glCreatePerfQueryINTEL() fails
+41d97e515ea util/u_idalloc: fail sparse ranges larger than a segment
+290f223d8d2 mesa: don't overwrite ATI fragment shaders when name allocation fails
+a400c0eb279 util/u_idalloc: don't grow a sparse segment past its range on reserve
+12783eb574e util/u_idalloc: don't grow a sparse segment for a range that won't fit
+316b9cdc2ac util/u_idalloc: keep sparse allocations inside their segment
+07b2de0cd4d util/u_idalloc: visit the first ID of every sparse segment
+4b2c42016d4 freedreno: Avoid GMEM blit-event resolves for 4444 and 1555 formats
+4c745d5d016 tu: Avoid GMEM blit-event resolves for 4444 and 1555 formats
+1d1141e135f mesa: Don't pass a sample count of 1 to drivers for MSRTT
+075be32312a anv: Use separate scratch pool buckets for 1K and 2K
+e3b08da98ef dzn: Propagate D3D12 device-removed state on submit and memory failures
+9f1f1ccee88 tu: Don't load dynamic descriptor offsets for the empty FS
+01ac73f35e4 iris: make sure we set 4K alignment for external resources
+618abf0fd26 ir3/legalize: keep (ss)/(sy) of jumps removed by opt_jump
+80364d9eed6 broadcom/compiler: convert to LCSSA before the divergence analysis
+dd6a5a0ed5c broadcom/compiler: avoid unifa with offsets from conditional TMU lookups
+6d487f6c938 broadcom/compiler: visit each def once when checking for registers
+96e93045e98 torx: Remove the DQ/Q pair a removed clone leaves
+8b55dc4296d ethosu: Lower strided slice as sum pooling on U85
+65345c9b3a0 intel/isl: keep tile padding on display surfaces
+08754fd1df2 ir3/ra: compare reloaded defs when merging live-in predicates
+058b58c8dd7 Revert "radv: remove a very old way to import RadeonSI images"
+5cb0eba7df0 vulkan: only consider ds resolve modes if there is a ds attachment with MSRTSS
+94920fb5028 st/mesa: don't reuse the texture size when it has too few levels
+9fd5c83d654 st/mesa: use the right level of an image's storage
+51f64f163bb st/mesa: let textures fall back to a sampler-only format again
+4c34b195f34 mesa: allow glGet of GL_TIMESTAMP in OpenGL ES 2.0
+71dcdb4f267 gfxstream: wait for imported dma-buf attachment before vkAllocateMemory
+29b07ea78a9 wgl: use core profile for forward-compatible OpenGL 3.0/3.1 contexts
+78a749c99f5 dzn: Avoid double dzn_meta_finish() on dzn_meta_init() failure
+98d661f05e4 dzn: Truncate sub-32-bit UINT clears and guard float round-trip
+0ed6cb09366 dzn: Re-apply dynamic depth bias after PSO changes
+b9f5052bbf1 dzn: Re-upload push constants after root signature changes
+22dfa938b82 dzn: Enable bindless for Vulkan 1.2 descriptor indexing sub-features
+b013965e03e mesa: clear last_vert_prog with the linked shaders
+4b5d19c67ad vulkan: use the cloned initial sample locations in CmdBeginRenderPass2
+dfe023476c5 nir: consider VARYING_SLOT_CULL_PRIMITIVE as a sysval output
+cdcc3f1b0ed pvr: make insert_mid_frag_barrier_event per-arch
+560a863a50a pvr: fix error path in pvr_drm_winsys_create()
+8dd52cae6e2 pvr: fix pvr_srv_winsys_device_info_init() return value
+478d3a5f538 aco: fix small_vec::size_type
+ae64afbb713 hk: Use per plane offset specified in DRM format create info
+d835cefc32f intel/virtio: Support v3 ring allocation
+313ddd85887 tu: Emit GPU-patched vis stream packets into IB2s
+7b98cbcd106 nir/range_analysis: track visited components when walking loop phis
+a2e8fd99167 tu: Allow multisampling for cube-compatible with MSRTSS
+0163386ce3a tu: Disable UBWC for d24s8+msaa on A640
+bf3fb7003a1 pvr: keep transfer submit struct as part of transfer ctx
+b28a03e859f pvr: extract submit related structures to a new header
+506b655f014 freedreno: wait on in_fence_fd before linear transfer_map on shared resources
+a22624141d9 freedreno: mark resources imported from memobj as valid
+fe66da80823 d3d12: Properly initialize d3d12_desired_resource_state
+7756ecb99a8 d3d12: Use atomic bitmask writes for local BO state masks
+a6c605f2bc1 microsoft, d3d12: Widen TES inputs to match wider HS output signatures
+378f381e1e5 d3d12: Use DXIL_IO_ROW_COMPONENTS for I/O vector width
+de6df914c23 microsoft/compiler: Use DXIL_IO_ROW_COMPONENTS for I/O vector width
+539448fab0f microsoft/compiler: Use nir_variable_count_slots() for IO liveness masks
+731ba8ddcc4 microsoft/compiler: Drop redundant TES input retention in is_dead_in_variable()
+5ddaac4a0c5 ac/spm: interleave the GL2C muxsel instances on GFX11+
+fdcd0778b13 ac/spm: compute the SPM wire from the block's wires per module
+f01cfc71249 ac/spm: program the SQ_WGP selects for all four low instance bits on GFX11+
+02babdf0bfe ac/spm: make every SE segment the same length on GFX11+
+b8c8d233af6 ac/spm: select SQ_WGP muxsel instances two per WGP on GFX11+
+3018df07058 ac/spm: use the perf counter instance mapping for GRBM_GFX_INDEX
+830c4e57755 radv: divide SALU Busy by the number of SIMDs
+bd8371cddcf ac/perfcounters: only use the even SQ_WGP selects on GFX11+
+37781c48540 ac/perfcounters: derive the SQ_WGP instance count from the WGPs per SA
+b977f348743 radv: sample perf counters from every shader array
+bc4d3933f1d ac/perfcounters: add ac_pc_get_instance_index
+0be25885136 ac/perfcounters: add a shader array index to ac_pc_emit_instance
+9f1ecc3272a ac/perfcounters: add ac_pc_emit_sample
+404bf6d32c3 ac/perfcounters: add ac_pc_emit_select
+d73a1e04bd1 ac/perfcounters: add ac_pc_emit_instance
+b5a8ae04f8b ac/perfcounters: add ac_pc_emit_shaders
+20e4b6cc452 ac/perfcounters: fix the MCVML2 counter registers on GFX11 and GFX12
+5a009974095 ac/perfcounters: only count the counters with select registers
+12109a40c05 radv: fix the register offset of perf counter passes after the first
+338a47ba829 ac/perfcounters: mark GESE as a per-SE block
+fa06119bf4e radv: fix the VRAM write size perf counter on GFX10.3+
+f4929bed64c radv: report perf counter cache hit ratios as percentages
+26d05483320 ac: fix off-by-one guardband computation
+1558e052d82 .pick_status.json: Mark dc4d2685f2a7eebf62fd277f56fdc987f3d152d8 as denominated
+966fb14d355 .pick_status.json: Mark 7e9e07b80fcaa3af002a8409df83ecc330b221de as denominated
+6ebaa14779b .pick_status.json: Mark 01be7cb03e217cbbc96e9988b352ee0279813468 as denominated
+fcd9a660b49 tu: Disable layered FDM and viewport index with SW multiviev
+33d9faf2b93 jay: always add lane_id to GS URB indexing calculation
+3f5886e7989 radv: fix inherited pipeline statistics/occlusion queries with secondaries
+0672281a595 intel: fixup PointCoord programming on Anv
+f910de725bc .pick_status.json: Update to 75f1cf64e0c793b5b29dea76f7442a3f542098eb
+3b9f867afdf .pick_status.json: Updates notes for f4a8b6abf139b5042ac96bbd7f8968b15e07b53f
+ba7290eced6 .pick_status.json: Updates notes for af38c52bc86f9393eea710ab9caf45d349a11d75
+71569e23df5 .pick_status.json: Mark a7e9a3b98e586dcc54e8c07cc43b1b2de51bb71e as backported
+7604e4b8b7a .pick_status.json: Mark f8f2d8e75c8fd332cbcbe95c1b61756ec517f7a7 as backported
+0eba367a001 .pick_status.json: Mark e9b12c2774a7075cd5624ea44bc4aa5564cb7f5f as denominated
+bc43a928bc6 .pick_status.json: Mark 7f1be0966c8807a3bfd48163b12cea7cda29f658 as denominated
+2ca8b55e2e2 .pick_status.json: Mark 4fa3294238ac68c1ccab58e7a94d6d83dac98ca7 as denominated
+0b38a86af57 .pick_status.json: Update to e477dde09799fb47da6317844fe397d85053894c
+862f9129cf5 docs: Add SHA sums for 26.3.2
+fe31263565d docs: update calendar for 26.3.2

@@ -1,0 +1,5 @@
+125 reports/s for 10.0 s: 126 loops/s, 1253 waits, 0.61 % of one core, 2 calls to the desktop
+250 reports/s for 10.0 s: 249 loops/s, 2486 waits, 0.98 % of one core, 2 calls to the desktop
+1000 reports/s for 10.0 s: 923 loops/s, 9225 waits, 2.68 % of one core, 2 calls to the desktop
+with a pause of 0.25 s after each look: 250 reports/s for 10.0 s: 4 loops/s, 41 waits, 0.06 % of one core, 2 calls to the desktop
+with a pause of 0.25 s after each look: 1000 reports/s for 10.0 s: 4 loops/s, 41 waits, 0.12 % of one core, 2 calls to the desktop

@@ -1,0 +1,2 @@
+95 % of the swap free: 4.0 looks/s, 0.21 % of one core, held 1
+20 % of the swap free: 4.0 looks/s, 0.45 % of one core, held 1

@@ -1,10 +1,10 @@
 {
  "format": "tgos-kernel-fixes-1",
  "about": "Written by tools/kernel-fixes.py, not by hand. For each kernel of a TGOS release: the later versions of Linux that were the first to repair published flaws which this kernel still has, the day each came out, and how many flaws. By the kernel project's CVE records and the version's number: a repair that was taken in early still counts as missing. `read` is the day of the records.",
- "read": "2026-12-23",
+ "read": "2026-12-24",
  "source": {
   "records": "https://git.kernel.org/pub/scm/linux/security/vulns.git",
-  "commit": "78dc2a5b540e1f9bc8bb1b84ef66721c7c8e04d5",
+  "commit": "e4c0ecd483e8866ed1f82e9bd7e5e3dc6aeec649",
   "releases": "https://cdn.kernel.org/pub/linux/kernel/"
  },
  "kernels": [

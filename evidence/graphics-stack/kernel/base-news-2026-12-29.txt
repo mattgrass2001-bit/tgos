@@ -1,0 +1,7 @@
+$ python3 -I tools/base-news.py      (run on 2026-12-29 at 02:25 UTC)
+desktop: TGOS is built on Bazzite 45.20261228 (kernel 7.3.9-ogc1.1.fc45.x86_64, 0 days old), which is `stable` today
+  Bazzite's `testing` (testing-45.20261229.1) has kernel 7.3.9-ogc2.1.fc45.x86_64
+nvidia: TGOS is built on Bazzite 45.20261228 (kernel 7.3.9-ogc1.1.fc45.x86_64, 0 days old), which is `stable` today
+  Bazzite's `testing` (testing-45.20261229) has kernel 7.3.9-ogc2.1.fc45.x86_64
+the kernel project's newest 7.3 is 7.3.11 of 2026-12-23; TGOS's kernel is 2 versions behind
+exit 0

@@ -327,7 +327,7 @@ Details that matter:
 
 ## Reproducibility
 
-* Inputs pinned by digest: the two bases in `lab/bases.sh` (Bazzite 45.20261221; who made them, and what changed: `evidence/M4/0.1.10/base`), bootc-image-builder
+* Inputs pinned by digest: the two bases in `lab/bases.sh` (Bazzite 45.20261228 on `dev`; who made them, and what changed: `evidence/fixes/base-45.20261228`, and for the base of 0.1.10 `evidence/M4/0.1.10/base`), bootc-image-builder
   `@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332`.
   Use digests, never tags: `:stable` and `:latest` move.
 * No network during the image build; RPM versions are those of the pinned base. The packages for the compile stage are pinned by
