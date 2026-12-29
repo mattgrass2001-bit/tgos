@@ -78,6 +78,28 @@ def test_the_workflow_and_the_release_run_ask_the_tool():
 BROKEN = "...FE\nSome output\nFAILED tests/test_a.py::test_one - assert 1 == 2\nERROR tests/test_b.py::test_two\n" + "SKIPPED [1] tests/test_c.py:1: root can search any folder\n" * 40 + "1 failed, 5 passed, 40 skipped, 1 error in 9.99s\n"
 
 
+# What the workflow installs for the tests (Debian's packages and Python's), and the package of Fedora that brings the same. None: Fedora's container has it without being asked.
+IN_FEDORA = {"udev": "systemd", "libegl1": "gtk4", "libgl1": "gtk4", "libxkbcommon0": "gtk4", "libfontconfig1": "gtk4", "libglib2.0-0t64": "gtk4", "libdbus-1-3": "qt6-qtdeclarative",
+             "desktop-file-utils": None, "fdisk": "util-linux", "grub-common": "grub2-tools", "ntfs-3g": "ntfs-3g", "qemu-utils": "qemu-img", "systemd-cryptsetup": "cryptsetup",
+             "pytest": "python3-pytest", "pytest-xdist": None, "cryptography": "python3-cryptography", "pyyaml": "python3-pyyaml", "pykickstart": "python3-kickstart",
+             "rust-just": "just", "PySide6-Essentials": "qt6-qtdeclarative"}
+
+
+def missing(workflow: str, container: str) -> set[str]:
+    install = lambda command: re.search(command + r" ((?:.*\\\n)*.*)", workflow)[1]                                               # noqa: E731
+    asked = re.sub(r"`#[^`]*`|(?<=\s)#.*|\\\n", " ", "\n".join(map(install, ("apt-get install", "pip install")))).split()
+    there = set(re.search(r"^RUN dnf -y install (.*?)&& dnf clean all", container, re.S | re.M)[1].split())
+    names = {re.sub("==.*", "", word) for word in asked if not word.startswith("-")}
+    return {name for name in names if (package := IN_FEDORA.get(name, name)) and package not in there}
+
+
+def test_the_container_of_the_release_run_has_what_the_workflow_installs():
+    """Else a pull request passes and the release run stops at its first step, because tests were left out: 170 tests of memory cards needed exfatprogs, which only the workflow had."""
+    workflow, container = ((REPO / f).read_text(encoding="utf-8") for f in (".github/workflows/tests.yml", "lab/host-container/Containerfile"))
+    assert missing(workflow, container) == set(), "add it to lab/host-container/Containerfile, or its name in Fedora to IN_FEDORA above"
+    assert missing(workflow, container.replace(" exfatprogs ", " ")) == {"exfatprogs"} and missing(workflow.replace(" jq ", " jq a-new-one ").replace(" pyyaml ", " pyyaml another==1 "), container) == {"a-new-one", "another"}
+
+
 @pytest.mark.parametrize("log, tests, code, says", [(allowed(RELEASE_RUN), 0, 0, ""), (RELEASE_RUN, 0, 1, "unit tests were left out"), (BROKEN, 1, 1, "unit tests failed")], ids=["good", "left out", "failed"])
 def test_the_release_build_stops_when_a_test_was_left_out_or_failed(tmp_path, log, tests, code, says):
     """lab/release-build.sh itself, with --tests-only and stand-ins for the programs that it calls."""
