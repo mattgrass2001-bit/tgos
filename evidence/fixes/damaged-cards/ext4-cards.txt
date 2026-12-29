@@ -1,24 +1,30 @@
 6.18.44-fc-v5796, e2fsck 1.47.4 (6-Mar-2025)
-sound                                          -p alone: ends 0, notice -, 40 photos          now: ends 0, notice -, 40 photos
-a block of entries is zeros, not met yet       -p alone: ends 0, notice -, 40 photos          now: ends 0, notice -, 40 photos
-a block of entries is zeros                    -p alone: ends 1, notice -, 24 photos          now: ends 4, notice 7, 40 photos   <- another end
-the same after it was pulled out               -p alone: ends 1, notice -, 53 photos          now: ends 4, notice 7, 69 photos   <- another end
-a block of entries is 0xFF                     -p alone: ends 4, notice 7, 40 photos          now: ends 4, notice 7, 40 photos
-a block of entries is noise                    -p alone: ends 4, notice 7, 40 photos          now: ends 4, notice 7, 40 photos
-a block of the folder is zeros                 -p alone: ends 4, notice 7, 0 photos           now: ends 4, notice 7, 0 photos
-a file without a name                          -p alone: ends 4, notice 7, 39 photos          now: ends 4, notice 7, 39 photos
-only the mark                                  -p alone: ends 1, notice -, 40 photos          now: ends 1, notice -, 40 photos
-a wrong count of what is free                  -p alone: ends 1, notice -, 40 photos          now: ends 1, notice -, 40 photos
-pulled out                                     -p alone: ends 0, notice -, 69 photos          now: ends 0, notice -, 69 photos
-pulled out, deleted files                      -p alone: ends 0, notice -, 68 photos          now: ends 0, notice -, 68 photos
-pulled out, deleted files, with orphan_file    -p alone: ends 0, notice -, 68 photos          now: ends 0, notice -, 68 photos
-pulled out, files just begun                   -p alone: ends 0, notice -, 74 photos          now: ends 0, notice -, 74 photos
-pulled out, first block of the journal zeros   -p alone: ends 1, notice -, 59 photos          now: ends 4, notice 7, 59 photos   <- another end
-pulled out, first block of the journal noise   -p alone: ends 1, notice -, 59 photos          now: ends 4, notice 7, 59 photos   <- another end
-the same with a block of entries as zeros      -p alone: ends 1, notice -, 43 photos          now: ends 4, notice 7, 59 photos   <- another end
-a journal, and no word of it                   -p alone: ends 1, notice -, 40 photos          now: ends 4, notice 7, 40 photos   <- another end
-pulled out, no journal                         -p alone: ends 4, notice 7, 69 photos          now: ends 4, notice 7, 69 photos
-pulled out, no journal, all of it              -p alone: ends 4, notice 7, 73 photos          now: ends 4, notice 7, 73 photos
-sound, lock switch on                          -p alone: ends 8, notice -, 40 photos          now: ends 8, notice -, 40 photos
-a block of entries is zeros, lock switch on    -p alone: ends 8, notice -, 40 photos          now: ends 8, notice -, 40 photos
-pulled out, lock switch on                     -p alone: ends 8, notice -, 59 photos          now: ends 8, notice -, 59 photos
+sound                                            -p alone: ends 0, notice -, 40 names, 40 whole           now: ends 0, notice -, 40 names, 40 whole
+sound, with the name My Journal                  -p alone: ends 0, notice -, 40 names, 40 whole           now: ends 0, notice -, 40 names, 40 whole
+a block of entries is zeros, not met yet         -p alone: ends 0, notice -, 40 names, 24 whole           now: ends 0, notice -, 40 names, 24 whole
+a block of entries is zeros                      -p alone: ends 1, notice -, 24 names, 24 whole           now: ends 4, notice 7, 40 names, 24 whole   <- another end
+the same after it was pulled out                 -p alone: ends 1, notice -, 53 names, 53 whole           now: ends 4, notice 7, 69 names, 53 whole   <- another end
+a block of entries is 0xFF                       -p alone: ends 4, notice 7, 40 names, 24 whole           now: ends 4, notice 7, 40 names, 24 whole
+a block of entries is noise                      -p alone: ends 4, notice 7, 40 names, 24 whole           now: ends 4, notice 7, 40 names, 24 whole
+a block of the folder is zeros                   -p alone: ends 4, notice 7, 0 names, 0 whole             now: ends 4, notice 7, 0 names, 0 whole
+a file without a name                            -p alone: ends 4, notice 7, 39 names, 39 whole           now: ends 4, notice 7, 39 names, 39 whole
+only the mark                                    -p alone: ends 1, notice -, 40 names, 40 whole           now: ends 1, notice -, 40 names, 40 whole
+a wrong count of what is free                    -p alone: ends 1, notice -, 40 names, 40 whole           now: ends 1, notice -, 40 names, 40 whole
+pulled out                                       -p alone: ends 0, notice -, 69 names, 69 whole           now: ends 0, notice -, 69 names, 69 whole
+pulled out, deleted files                        -p alone: ends 0, notice -, 68 names, 68 whole           now: ends 0, notice -, 68 names, 68 whole
+pulled out, deleted files, with orphan_file      -p alone: ends 0, notice -, 68 names, 68 whole           now: ends 0, notice -, 68 names, 68 whole
+pulled out, files just begun                     -p alone: ends 0, notice -, 74 names, 69 whole           now: ends 0, notice -, 74 names, 69 whole
+pulled out, first block of the journal zeros     -p alone: ends 1, notice -, 59 names, 59 whole           now: ends 4, notice 7, 59 names, 59 whole   <- another end
+pulled out, first block of the journal noise     -p alone: ends 1, notice -, 59 names, 59 whole           now: ends 4, notice 7, 59 names, 59 whole   <- another end
+the same with a block of entries as zeros        -p alone: ends 1, notice -, 43 names, 43 whole           now: ends 4, notice 7, 59 names, 43 whole   <- another end
+pulled out, one bit of the journal's first block -p alone: ends 4, notice 7, 59 names, 59 whole           now: ends 4, notice 7, 59 names, 59 whole
+pulled out, one bit of the journal's next block  -p alone: ends 1, notice -, 59 names, 59 whole           now: ends 4, notice 7, 59 names, 59 whole   <- another end
+pulled out, with fast_commit                     -p alone: ends 1, notice -, 59 names, 59 whole           now: ends 0, notice -, 69 names, 69 whole   <- another end
+pulled out after an error                        -p alone: ends 1, notice -, 69 names, 69 whole           now: ends 0, notice -, 69 names, 69 whole   <- another end
+pulled out after an error, deleted files         -p alone: ends 1, notice -, 68 names, 68 whole           now: ends 1, notice -, 68 names, 68 whole
+a journal, and no word of it                     -p alone: ends 1, notice -, 40 names, 40 whole           now: ends 4, notice 7, 40 names, 40 whole   <- another end
+pulled out, no journal                           -p alone: ends 1, notice -, 69 names, 69 whole           now: ends 4, notice 7, 69 names, 69 whole   <- another end
+pulled out, no journal, all of it                -p alone: ends 4, notice 7, 73 names, 68 whole           now: ends 4, notice 7, 73 names, 68 whole
+sound, lock switch on                            -p alone: ends 8, notice -, 40 names, 40 whole           now: ends 8, notice -, 40 names, 40 whole
+a block of entries is zeros, lock switch on      -p alone: ends 8, notice -, 40 names, 24 whole           now: ends 8, notice -, 40 names, 24 whole
+pulled out, lock switch on                       -p alone: ends 8, notice -, 59 names, 59 whole           now: ends 4, notice 9, 59 names, 59 whole   <- another end

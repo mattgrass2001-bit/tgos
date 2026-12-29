@@ -3,7 +3,7 @@
 
     sudo unshare -m --propagation private python3 -I ext4-cards.py [FOLDER WITH fsck.ext4 debugfs mkfs.ext4]
 
-LAB ONLY: it needs root, for loop devices and mounts, and writes only into a temporary folder. For each card: the number at the end (0 sound, 1 repaired, 4 left to a person, 8 can't be written to), the code of the notice (7: errors, opened
+LAB ONLY: it needs root, for loop devices and mounts, and writes only into a temporary folder. For each card: the number at the end (0 sound, 1 repaired, 4 left to a person, 8 lock switch on), the code of the notice (7: errors, 9: locked with something in its journal, both opened
 read-only), how many of its photos still have a name, and how many open with what was in them, when the kernel mounts the card with the options that the script gives it.
 """
 import hashlib
@@ -162,6 +162,7 @@ def names_on(copy: Path) -> int:
 ZEROS = bytes(4096)
 CARDS = {
     "sound": lambda c: new(c),
+    "sound, with the name My Journal": lambda c: new(c, "-L", "My Journal"),
     "a block of entries is zeros, not met yet": lambda c: block(x := new(c), entries(x), ZEROS),
     "a block of entries is zeros": lambda c: marked(block(x := new(c), entries(x), ZEROS)),
     "the same after it was pulled out": lambda c: marked(block(x := played_back(pulled(c)), entries(x), ZEROS)),

@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 # Looks for errors on a card with FAT, exFAT or ext4, and tells the person at the screen (KI-513, D-443). The base's script for SD cards calls it (image/build/card-wait.py).
 #
-#   tgos-card-check play DEVICE                 has the kernel play back the journal of a card with ext4. Exit code 0: nothing is left in it. 7: it can't be played back, and is still there. 8: the card can't be written to
+#   tgos-card-check play DEVICE                 has the kernel play back the journal of a card with ext4. Exit code 0: nothing is left in it. 7: it can't be played back, and is still there. 8: the card's lock switch is on. 9: like 8, and there is something in the journal
 #   tgos-card-check look TYPE DEVICE            writes nothing. TYPE is vfat, exfat or ext4. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end. 6: like 4, and a repair makes it worse. 7: like 4, on a card with ext4, whose journal was played back before
 #   tgos-card-check open CODE NAME              the notice after a look that ended with CODE: the card is mounted read-only
 #   tgos-card-check closed CODE NAME DEVICE     the same, when the card could not be mounted. CODE is its file system, such as "ntfs" or "btrfs", when no look found an error
@@ -24,8 +24,11 @@ STAYS='^(Unattached zero-length inode [0-9]+|Feature orphan_present is set but o
 # fsck.ext4 throws away what it can't play back, ends with 0 or 1 and says nothing of it: a journal of the kind fast_commit, and all that comes after a damaged place. The kernel knows both kinds,
 # and leaves a damaged journal where it is.
 play() {
-  local device=$1 how=nosuid,nodev,noexec,errors=remount-ro
-  [[ $(blockdev --getro "$device" 2>/dev/null) != 1 ]] || return 8
+  local device=$1 how=nosuid,nodev,noexec,errors=remount-ro,noinit_itable
+  if [[ $(blockdev --getro "$device" 2>/dev/null) == 1 ]]; then
+    ! left "$device" || return 9
+    return 8
+  fi
   left "$device" || return 0
   # Mounted where only this one program sees it, or the desktop would take the card for opened. It is closed when the program ends. A journal of the kind fast_commit is refused with `ro`.
   unshare --mount mount -t ext4 -o "ro,$how" "$device" /tmp || unshare --mount mount -t ext4 -o "$how" "$device" /tmp
@@ -87,6 +90,7 @@ tell() {
   name=$(printf %s "$3" | iconv -c -f UTF-8 -t UTF-8 | tr '\n' _ | LC_ALL=C.UTF-8 sed -E 's/[^[:alnum:] ._-]/_/g; s/^(.{32}).*/\1/')
   title="The card${name:+ $name} has errors"
   [[ $code == [467] ]] || title="The card${name:+ $name} couldn't be checked"
+  [[ $code != 9 ]] || title="The card${name:+ $name} is locked"
   body='You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
   [[ $how == open ]] || body="It can't be opened, and nothing on it was changed. The app Disks can repair it: choose the card there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files."
   [[ $how != theirs ]] || body='Nothing on it was changed. Save nothing new on it, and copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
@@ -101,6 +105,10 @@ tell() {
       why='a repair can empty the other files for good. The help page on the Updates page of TGOS Security says how to get them back.'
       body="Nothing on it was changed. Copy the files that still open to another drive. Save nothing new on the card, and don't press \"Try to Fix\": $why"
       [[ $how != closed ]] || body="It can't be opened, and nothing on it was changed. Don't press \"Try to Fix\": ${why/the other files/its files}" ;;
+    9)                                                                               # nothing is wrong with it either
+      opens=files
+      body="You can read it, but what was saved on it last may be missing. Turn its lock switch off and put it in again, and it is there."
+      [[ $how != closed ]] || body="It can't be opened while its lock switch is on. Turn the switch off and put it in again." ;;
     ntfs)
       body='Nothing on it was changed. Windows can check the card for errors: right-click it there, "Properties", "Tools", "Check". Without Windows the app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition.' ;;
     btrfs)

@@ -245,7 +245,7 @@ def whole(card: Path) -> bool:
 def test_an_ext4_card_that_was_pulled_out_opens_as_usual_with_what_is_in_its_journal(pc, tmp_path, pulled):
     """In a place that only that one program sees, or the desktop would take the card for opened."""
     assert branch(tmp_path / "bin", pulled) == ("0", "", "rw")
-    assert (tmp_path / "mounted").read_text() == f"--mount mount -t ext4 -o ro,nosuid,nodev,noexec,errors=remount-ro {pulled} /tmp\n"
+    assert (tmp_path / "mounted").read_text() == f"--mount mount -t ext4 -o ro,nosuid,nodev,noexec,errors=remount-ro,noinit_itable {pulled} /tmp\n"
     assert whole(pulled)
 
 
@@ -267,7 +267,12 @@ def test_a_journal_that_the_kernel_refuses_is_still_there_afterwards(pc, tmp_pat
 @EXT4
 def test_a_card_with_its_lock_switch_on_is_not_called_damaged_for_what_is_in_its_journal(pc, tmp_path, pulled):
     (tmp_path / "locked").touch()
+    assert branch(tmp_path / "bin", pulled) == ("4", "9", "rw,noload") and not (tmp_path / "mounted").exists()
+    dc.debugfs(pulled, "feature ^needs_recovery")
     assert branch(tmp_path / "bin", pulled) == ("8", "", "rw,noload") and not (tmp_path / "mounted").exists()
+    for how, says in (("open", "You can read it, but what was saved on it last may be missing. Turn its lock switch off"), ("closed", "It can't be opened while its lock switch is on. Turn the switch off")):
+        *_, title, body = pc.tell(how, 9)
+        assert title == "The card CARD is locked" and body.startswith(says) and "repair" not in body
 
 
 @EXT4
@@ -289,7 +294,7 @@ def test_a_journal_with_nothing_in_it_is_not_played_back(pc, tmp_path):
     ("Entry 'Unattached zero-length inode 48.  Clear? no' in / (2) has deleted/unused inode 48.  Clear? no", 4, 7),
     ("Feature orphan_present is set but orphan file is clean.  Clear? no", 4, 0), ("Orphan file (inode 12) block 26 is not clean.\nClear? no\n\nFailed to initialize orphan file.\nRecreate? no", 4, 0),
     ("Orphan file (inode 12) block 26 is not clean.\nClear? no\n\nInode 9 is a zero-length directory.  Clear? no", 4, 7), ("Orphan file (inode 12) block 26 is not clean.\nInode 9 has illegal block(s).  Clear? no", 4, 7),
-    ("Journal superblock is corrupt.\nFix? no", 4, 7), ("Superblock has_journal flag is clear, but a journal is present.\nClear? no\n\nPass 1: Checking inodes, blocks, and sizes", 0, 7), ("CARD: clean, 12/4096 files, 3000/16384 blocks", 0, 0), ("Superblock has an invalid journal (inode 8).\nClear? no", 4, 7), ("Journal inode is not in use, but contains data.  Clear? no", 4, 7),
+    ("Journal superblock is corrupt.\nFix? no", 4, 7), ("Superblock has_journal flag is clear, but a journal is present.\nClear? no\n\nPass 1: Checking inodes, blocks, and sizes", 0, 7), ("My_Journal: clean, 12/4096 files, 3000/16384 blocks", 0, 0), ("Superblock has an invalid journal (inode 8).\nClear? no", 4, 7), ("Journal inode is not in use, but contains data.  Clear? no", 4, 7),
     ("Entry 'Journal superblock is corrupt.' in / (2) has an incorrect filetype (was 1, should be 2).\nFix? no", 4, 0),
     ("Free blocks count wrong (5, counted=9).\nFix? no", 4, 0), ("Inode 9, i_size is 4096, should be 20000.  Fix? no", 4, 0), ("", 0, 0),
     ("Error reading block 40 (Input/output error).  Ignore error? no", 8, 7), ("", 139, 7), ("", 127, 7)])
@@ -416,7 +421,7 @@ def test_a_look_that_does_not_end_is_ended(pc, tmp_path, kind):
     assert p.returncode == 5 and "ended after five minutes" in p.stdout
 
 
-@pytest.mark.parametrize("how, code, place", [("open", 4, "disks"), ("open", 5, "files"), ("open", 6, "updates"), ("open", 7, "disks"), ("closed", 5, "disks"), ("closed", 6, "updates"), ("closed", 7, "disks"), ("closed", "btrfs", "updates"),
+@pytest.mark.parametrize("how, code, place", [("open", 4, "disks"), ("open", 5, "files"), ("open", 6, "updates"), ("open", 7, "disks"), ("open", 9, "files"), ("closed", 5, "disks"), ("closed", 6, "updates"), ("closed", 7, "disks"), ("closed", "btrfs", "updates"),
                                               *[("closed", kind, "disks") for kind in (4, "ntfs", "ext4", "f2fs", "exfat")], ("theirs", 4, "disks"), ("theirs", 5, "files"), ("theirs", 6, "updates")])
 def test_a_press_on_the_notice_opens_what_its_words_name(pc, tmp_path, how, code, place):
     if how == "theirs":

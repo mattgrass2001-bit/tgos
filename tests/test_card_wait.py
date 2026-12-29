@@ -370,6 +370,7 @@ def test_an_sd_card_with_ext4_that_cannot_be_written_to_is_not_called_damaged(ba
     """With its lock switch on the journal can't be played back, and a look would then find errors that are none."""
     assert cw.main(base) is None
     assert mounts(base, "ext4", disk=CARD, journal=8, look=7) == (0, [PLAYED, TOLD, "mounted,noload,ro after 8"])
+    assert mounts(base, "ext4", disk=CARD, journal=9, look=7) == (0, [PLAYED, TOLD, "tgos-card-check open 9 A B", "mounted,noload,ro after 4"])
 
 
 @pytest.mark.parametrize("disk", ["mmcblk0", "mmcblk1p1", "mmcblk2p3", "mmcblk10p2"])
