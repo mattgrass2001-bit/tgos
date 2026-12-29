@@ -131,7 +131,7 @@ def test_a_press_that_was_meant_for_something_else_does_nothing():
 
 def test_an_answer_that_is_being_written_is_not_lost():
     popup = text("Popup.qml")
-    assert re.search(r"running: place\.stays > 0 && \(place\.listed \|\| \(place\.visible && !card\.touched && !holding\.running\)\) && !\(card\.answering && \(window\.active \|\| card\.unsent\)\)", popup)
+    assert re.search(r"running: place\.stays > 0 && \(place\.listed \|\| \(place\.visible && \(!card\.touched \|\| place\.held > 0\) && !holding\.running\)\) && !\(card\.answering && \(window\.active \|\| card\.unsent\)\)", popup)
     assert "takeFocus: card.answering" in popup, "a notice never takes the keyboard by itself"
 
 
@@ -252,7 +252,8 @@ def test_the_dial_of_a_held_button_leads_into_console_mode():
     for name in "COLD", "WARM", "HOT":
         assert re.search(rf"\b{name} = vec3\(([^)]*)\)", ring)[1] == re.search(rf"color {name.lower()}: Qt\.rgba\((.*), 1\)", dial)[1]
     hint = re.search(r'"(x-tgos-hold)", "i"', inspect.getsource(button.Bus.show))[1]
-    assert card.count(f'"{hint}"') == 2 and f'hints?.["{hint}"] !== undefined' in popup and '=== "org.tgos.Console"' in popup
+    assert card.count(f'"{hint}"') == 2 and f'held: model.hints?.["{hint}"] ?? 0' in popup and '=== "org.tgos.Console"' in popup
+    assert "stays: held > 0 ? held + 4000 :" in popup and "!card.touched || place.held > 0" in popup, "it goes by itself, also when nobody takes it away: KDE gives urgent notices no end"
     assert (LOOK.parent / "console/org.tgos.Console.desktop").is_file()
 
 

@@ -69,7 +69,7 @@ QtObject {
     // The dial of a controller's center button (Holding.qml) leaves when console mode has a window, whose own ring goes on from there. It would lie over it, as every urgent notice does
     readonly property Connections opening: Connections {
         target: Kde.Globals.tasksModel
-        enabled: place.model.hints?.["x-tgos-hold"] !== undefined
+        enabled: place.held > 0
         function onRowsInserted(parent, first, last) {
             const tasks = Kde.Globals.tasksModel, ours = [...Array(last - first + 1).keys()].map(i => tasks.index(first + i, 0, parent));
             if (ours.some(at => tasks.data(at, Tasks.AbstractTasksModel.IsWindow) === true && tasks.data(at, Tasks.AbstractTasksModel.AppId) === "org.tgos.Console")) { place.leave() }
@@ -94,7 +94,8 @@ QtObject {
     // how long it stays: what the program asked for, else what the settings say, and longer when there is a file to drag. 0 is until somebody closes it
     readonly property int usual: settings.popupTimeout + (model.urls?.length > 0 ? 5000 : 0)
     readonly property bool putAway: job && !settings.permanentJobPopups && model.jobState !== Notices.Notifications.JobStateStopped
-    readonly property int stays: model.timeout === -1 || putAway ? usual : model.timeout
+    readonly property int held: model.hints?.["x-tgos-hold"] ?? 0            // the dial of a controller's center button takes so long. KDE gives urgent notices no end, and this one has to go also when nobody takes it away
+    readonly property int stays: held > 0 ? held + 4000 : model.timeout === -1 || putAway ? usual : model.timeout
 
     // The list is open, and this one is in it. The card leaves the screen, and one that stays until somebody closes it is back after the list.
     // What KDE's settings keep out of the list (NotificationFilterProxyModel) has only its card, which makes room for the list
@@ -225,7 +226,7 @@ QtObject {
 
     readonly property Timer leaving: Timer {
         interval: place.listed ? 1 : Math.max(1, place.stays)
-        running: place.stays > 0 && (place.listed || (place.visible && !card.touched && !holding.running)) && !(card.answering && (window.active || card.unsent))
+        running: place.stays > 0 && (place.listed || (place.visible && (!card.touched || place.held > 0) && !holding.running)) && !(card.answering && (window.active || card.unsent))
         onTriggered: place.leave()
     }
     // what has changed is news again

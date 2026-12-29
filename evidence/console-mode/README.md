@@ -400,7 +400,9 @@ Not shown: the repaired screens on a real screen.
 | Held until it is full | console mode opens, the notice goes when console mode has a window, and the ring goes on |
 | Let go before Plasma has answered with the notice's number | the notice goes as soon as the number is there |
 | Other notices are on the screen | it stands above them |
+| Nobody closes the notice, as when console mode doesn't open or the program has ended | it goes four seconds after the dial is full. Before a second review it stayed until somebody closed it, because KDE gives urgent notices no end |
 | The PC is locked | no notice (unit test) |
+| Console mode is open and the button is held for the switcher | nothing is asked of the notices, so none of another program's is closed (unit test; the second review found that one could be) |
 
 On the development PC console mode opened with an Xbox Wireless Controller over Bluetooth while Steam was open, with the five seconds of before, and the controller stayed on (reported, not recorded).
 

@@ -254,6 +254,7 @@ class Session:
     def locked(self): return self.says
     def in_front(self): return self.front
     def show(self, rest): self.notice = rest
+    def leave(self): self.notice = None
 
     def hide(self):
         was, self.notice = self.notice, None
@@ -310,6 +311,23 @@ def test_the_notice_goes_when_systemd_refuses(pc, monkeypatch):
     session.show(2.5)
     B.opens(session)
     assert session.notice is None
+
+
+def test_a_notice_that_has_led_to_console_mode_is_not_ours_anymore(pc, monkeypatch, capsys):
+    """Console mode has notices of its own, which count from 1 again. The next long hold is for its switcher: it closed whatever had our old number then."""
+    bus, told = object.__new__(B.Bus), []
+    monkeypatch.setattr(bus, "tell", lambda what, *rest, **more: told.append((what, *rest)) or 1, raising=False)
+    for name in "locked", "in_front", "yes":
+        monkeypatch.setattr(bus, name, getattr(Session(), name), raising=False)
+    B.shows(bus, 2.5)
+    assert [t[0] for t in told] == ["Notify"] and told[0][-1] == 0, "how long it stays is the look's"
+    bus.asked, bus.number = 0, 7                        # the answer is there
+    B.opens(bus)
+    pc.units[shell.UNIT] = "active"
+    capsys.readouterr()
+    B.shows(bus, 2.5)
+    B.hides(bus, 0.9)
+    assert [t[0] for t in told] == ["Notify"] and capsys.readouterr().err == ""
 
 
 def test_not_while_a_sign_in_leads_to_console_mode(pc):
