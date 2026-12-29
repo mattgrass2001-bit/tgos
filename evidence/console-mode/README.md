@@ -243,7 +243,7 @@ the Welcome window of a new account opened over it, and now with the whole scree
 `the-console-mode-in-the-desktops-place` passed 27 of 27 ([`vm/place-4.txt`](vm/place-4.txt)), with one more question: each time the desktop is back, it takes the notices of Flatpaks again. Before that they reached nobody after the first console mode.
 
 With the small messages and the return after a crash in it, the same case ran once more, with eleven questions more, and 35 of 38 passed ([`vm/place-5.txt`](vm/place-5.txt)). Console mode crashed and hung, at home, under a game and after signing in, and each time came what should come.
-The three that failed all ask whether the made-up game is in front. That is the case's own mistake: the made-up program beside the game writes the same line into the log, so the last line could be the program's. The game's line carries its name now. `random-presses-in-the-console-mode` passed 12 of 12, with
+The three that failed all ask whether the made-up game is in front. That is the case's own mistake: the made-up program beside the game writes the same line into the log, so the last line could be the program's. The game's line carries its name now, and with that the case passed 38 of 38 ([`vm/place-6.txt`](vm/place-6.txt)). `random-presses-in-the-console-mode` passed 12 of 12, with
 three orders of 4,000 presses ([`vm/presses-2.txt`](vm/presses-2.txt)).
 
 `the-console-mode-with-a-controller` passed 76 of 79 ([`vm/controller-6.txt`](vm/controller-6.txt)), on a machine that needed half as long again for each step. Signing in straight into console mode is right now. Two of the three that failed are one thing: the made-up person reached "Keep it" only after
@@ -251,6 +251,8 @@ the 15 seconds in which a new resolution has to be confirmed, so the old one cam
 
 `the-console-mode-answers-at-once` found a real fault: with the ring on the way in (E-1141) console mode drew the home screen anew about 25 times a second for as long as it was open, while nothing moved. The ring in the first window went on after that window was gone, and as long as one such movement runs,
 Qt draws every window of the program. No picture showed it, and the case couldn't measure any step because something always moved. The ring ends with its window now. In a container (UNIT) the home screen, the menu, the switcher and the row at both ends draw nothing at rest, where it was 75 pictures in 3 seconds before.
+On the installed system (VIRTUAL) nothing is drawn at rest any more, and 15 of 16 checks passed ([`vm/speed-2.txt`](vm/speed-2.txt)): closing the menu took 111 ms at worst until the first picture, with a limit of 100 ms and a median of 72 ms, as in the first run of this case. The processor draws there,
+and the picture with the menu in it is the most work for it. The limit stays, so this check fails until it is faster.
 
 ## One picture, and one place for the buttons (E-1167)
 
@@ -364,9 +366,11 @@ The first attempt put console mode's new window over the game: KWin brings every
 **The switch for the password** ([D-609](../../docs/decisions.md#d-609)), with KWin's own lock and a limit of 12 seconds in place of five minutes (`r-lock`): switched off, the session was still open after 20 seconds without a press. Switched on again with the controller's buttons on the page, it was locked after 20 seconds, without a new sign-in in between.
 `kwriteconfig6` refuses to change a setting, a group or a file that is locked with `[$i]` (`r-conf`); the switch isn't there then.
 
-Tests: `tests/test_console_shell.py` and `tests/test_console_service.py`, and four more cases with the screens in a real Qt. Five planted faults in the screens were all noticed. The lab case `the-console-mode-in-the-desktops-place` asks for the new behavior; it ran only against its stand-in, not in a VM.
+Tests: `tests/test_console_shell.py` and `tests/test_console_service.py`, and four more cases with the screens in a real Qt. Five planted faults in the screens were all noticed. The lab case `the-console-mode-in-the-desktops-place` asks for the new behavior.
 
-Not shown: an installed system, a graphics card, a real game (a full-screen one that gives up when another window appears, for example), a controller, and a wake-up from sleep with the switch off. What is left is [KI-764 and KI-765](../../docs/known-issues.md).
+On an installed system in a VM that case passed with 38 of 38 checks (VIRTUAL, [`vm/place-6.txt`](vm/place-6.txt)): console mode crashed and hung with a program open, under a made-up game and right after signing in. The first time it was open again without a desktop in between, and the game was still in front. The second time the desktop came, with the program that was open.
+
+Not shown: the switch for the password on an installed system, a graphics card, a real game (a full-screen one that gives up when another window appears, for example), a real controller, and a wake-up from sleep with the switch off. What is left is [KI-764 and KI-765](../../docs/known-issues.md).
 
 ## The first use on a real PC (E-899)
 
