@@ -70,5 +70,5 @@ Its rules name tablets by their USB numbers. The file made with the project's ow
 
 - A real YubiKey, KeePassXC (a Flatpak) and Yubico's own app.
 - A real tablet, OpenTabletDriver itself, and the recipe from its download to the end: a test runs the two changed lines, with the rest of the recipe left out, also `uninstall` straight from the old file.
-- An image built with this step.
+- The recipe on a PC with the finished image. The image's build made the two changes and its check passed, for both editions (2026-12-29, E-927).
 - logind itself. Its step at a change of the account was rebuilt from its source.

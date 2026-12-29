@@ -334,7 +334,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-470](#d-470) | A protected start passes over a line for debugfs in `/etc/fstab` and does not stop at it | accepted, for version 0.9, adds to [D-348](#d-348); VIRTUAL | 2026-12-24 |
 | [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
 | [D-472](#d-472) | PM-1 warns when a protected start lacks a kernel parameter of its own version, or has it with a value that the kernel ignores; the drivers of an earlier `module_blacklist=` are refused by `modprobe` | accepted, for version 0.9, adds to [D-060](#d-060) and [D-243](#d-243); UNIT, the drivers and the values VIRTUAL | 2026-12-24 |
-| [D-473](#d-473) | `tgos status` and the dashboard say when one of TGOS's two guards without a check may be off (`tgos-kernel-guards`, `tgos-devices-while-locked`); not counted, never while one is only late, and never as a proof that one is on | accepted, for version 0.9, adds to [D-264](#d-264) and [D-371](#d-371); UNIT | 2026-12-24 |
+| [D-473](#d-473) | `tgos status` and the dashboard say when one of TGOS's two guards without a check may be off (`tgos-kernel-guards`, `tgos-devices-while-locked`); not counted, never while one is only late, and never as a proof that one is on | accepted, for version 0.9, adds to [D-264](#d-264) and [D-371](#d-371); UNIT, a masked guard VIRTUAL | 2026-12-24 |
 | [D-474](#d-474) | A YubiKey keeps the USB node and the hidraw nodes that the base gives, by Yubico's vendor number; its event node stays closed, and its nodes go to the account at the screen | accepted, for version 0.9, a further exception to [D-075](#d-075), beside [D-077](#d-077) and [D-480](#d-480); VIRTUAL with made-up keys | 2026-12-24 |
 | [D-525](#d-525) | The picture of the start and the question for a disk's password have TGOS's look already in 0.9, although both are in the measured start | accepted for the developer builds of 0.9; what [D-420](#d-420) leaves for later (the names in the start) stays as it is; VIRTUAL | 2026-12-24 |
 | [D-500](#d-500) | KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
@@ -9644,7 +9644,7 @@ does (2026-12-22)**
 
 **PM-1 warns when a protected start lacks a kernel parameter of its own version; the drivers of an earlier `module_blacklist=` are refused by `modprobe` (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-922). UNIT; which values the kernel takes, and the part about the drivers, VIRTUAL, in a small VM with the base's kernel, systemd, udev and `modprobe`. It adds to [D-060](#d-060) and [D-243](#d-243).
+- **Status:** accepted, for version 0.9 (E-922). UNIT; which values the kernel takes, VIRTUAL, in a small VM with the base's kernel; the part about the drivers, VIRTUAL, on a whole virtual PC too (E-927). It adds to [D-060](#d-060) and [D-243](#d-243).
 - **Context:** four of the 19 parameters in `data/protected-kargs.conf` could be missing and no counted check, and mostly no text, said so ([KI-552](known-issues.md)). PM-1 looked only at the mark `tgos.mode=protected`. The versions up to 0.1.10 never had all of today's parameters, so a comparison
   with today's list would accuse them wrongly. And the kernel keeps only the last `module_blacklist=` of its line: since D-243 an update puts TGOS's word behind one that a person added, and the driver that they blocked loads again ([KI-553](known-issues.md)).
 - **Decision:**
@@ -9678,7 +9678,7 @@ does (2026-12-22)**
 
 **TGOS says when one of its own guards may be off, and never that one is on (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-924). UNIT, with the base's own systemd 262.2. It adds to [D-264](#d-264) and [D-371](#d-371).
+- **Status:** accepted, for version 0.9 (E-924). UNIT, with the base's own systemd 262.2; a masked guard VIRTUAL, on a whole virtual PC (E-927). It adds to [D-264](#d-264) and [D-371](#d-371).
 - **Context:** two protections are services that no check reads: `tgos-kernel-guards` closes parts of the kernel to programs without root, and `tgos-devices-while-locked` holds new devices back at the locked PC. When one was masked, failed or hung, only the journal said so ([KI-555](known-issues.md)). PM-2 watches the two services that the verdict rests on, and K-14 counts a masked unit among the changed settings without saying what is off.
 - **Decision:**
   1. **`tgos status` asks systemd for both services** (`src/tgos/status/guards.py`), with the function and the limit of 10 seconds that PM-2 uses. It is shown like the notes about the TPM and the board: a line in `tgos status`, a note under "Good to know" in the simple view, a card in the Advanced view. No check, verdict or exit code depends on it, and nothing of it goes to a verifier.

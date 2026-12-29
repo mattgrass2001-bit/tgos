@@ -42,7 +42,7 @@ and without the note, and both views of the dashboard show it. On the old code `
 
 ## Not shown
 
-- A whole PC, in a VM or real, with one of the services masked or failed, or with a passphrase that was typed late. The VM case `a-players-own-start-options` masks one.
+- A real PC, and a whole PC with a failed service or with a passphrase that was typed late. With `tgos-kernel-guards` masked, a whole virtual PC said it and gave the command, and after that command and a restart it said nothing (E-927, 2026-12-29, the case `a-players-own-start-options`, [output](../missing-words/vm/whole-image.txt)).
 - That a guard works when nothing is said. The line only says that one may be off ([D-264](../../../docs/decisions.md#d-264) says how the guards themselves were tried).
 - What the check at the start of the PC cannot say yet: a service that hangs or fails later, and one that systemd left out of the start, are named at the next check. While another service hangs and keeps the start
   from ending, one that waits for its turn or was left out is not named at all.

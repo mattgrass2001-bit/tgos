@@ -1,6 +1,6 @@
 # A protected start that lacks a parameter says so, and a player's blocked driver stays blocked (E-922)
 
-For version 0.9, 2026-12-24. Levels: UNIT, and VIRTUAL for the drivers and the spellings (a small VM with the base's kernel 7.3.9-ogc1.1, systemd 262, udev and modprobe; QEMU without KVM). No PC and no whole TGOS was started.
+For version 0.9, 2026-12-24. Levels: UNIT, and VIRTUAL for the drivers and the spellings (a small VM with the base's kernel 7.3.9-ogc1.1, systemd 262, udev and modprobe; QEMU without KVM). On 2026-12-29 the whole image followed in a virtual PC (E-927, [below](#on-a-whole-virtual-pc-e-927)). No real PC was started.
 The decision is [D-472](../../../docs/decisions.md#d-472), the known issues are KI-552 and KI-553 in [known-issues.md](../../../docs/known-issues.md).
 
 ## A missing parameter (KI-552)
@@ -67,9 +67,22 @@ review read.
 Faults were planted in the changed lines, one at a time. The last review planted 81 in the newest lines: 55 were noticed, 21 of the other 26 have a case since, and two change nothing that anybody could see. Before that it was 21 in the first version (18 noticed), 31 by the review (28 noticed) and 29 in the corrected lines (all noticed). For each of the six that went unnoticed there is a case now. Three of those were found by the review: a wrong folder or a wrong command line in the
 script's own defaults, and K-6's advice about the drivers beside another word that counts.
 
+## On a whole virtual PC (E-927)
+
+On 2026-12-29 an image was built from this branch and installed in a virtual PC on GitHub's machine with KVM. The case `a-players-own-start-options` of `lab/edge-cases.py` passed all 16 checks ([output](vm/whole-image.txt)), in Protected Gaming Mode and with four starts:
+
+1. As installed, PM-1 and K-6 pass, and nothing is said of the guards.
+2. The real `rpm-ostree` puts `module_blacklist=i2c_i801` in front of TGOS's word and takes `proc_mem.force_override=ptrace` away. The kernel's own list has only `ryzen_smu`. The start does not load `i2c_i801`, and neither does `modprobe`: the unit of the initramfs has written its file, and the file is there in the running system.
+   K-6 says that TGOS keeps the driver blocked, and PM-1 names the missing parameter.
+3. root loads the driver from its file, which nothing prevents yet. K-6 then no longer says that it is blocked, and gives its command. The case runs that command and `ujust tgos-restore-parameters`, and masks `tgos-kernel-guards`. After the restart the kernel refuses the driver for root too ("Operation not permitted"), PM-1 and K-6 pass,
+   and `tgos status` names the masked guard with its command ([E-924](../guards-off/README.md)).
+4. Without the player's words and with the guard back, the driver is loaded again and nothing is said.
+
+Four other cases that touch the same parts passed on images from the same commit, 120 checks: the guards of the kernel, devices at a locked PC, `ryzen_smu`, and the memory of games ([output](vm/four-other-cases.txt)).
+
 ## What was not shown
 
-- A start of the whole initramfs with the new unit, the change from the initramfs to the system (`/run` goes along), and any real PC **[UNTESTED]**.
-- `rpm-ostree` and `bootc` themselves: their stand-ins in the tests give the boot entry, and K-6's command was not run with the real `rpm-ostree` **[UNTESTED]**.
-- `efi=disable_early_pci_dma|x` in a kernel that starts through UEFI, and dracut's own run with `false` in the module's list **[UNTESTED]**.
+- Any real PC **[UNTESTED]**.
+- A command line that `bootc` makes from the two versions at an update, with a player's own word in it: its stand-in in the tests gives the boot entry **[UNTESTED]**.
+- `efi=disable_early_pci_dma|x` in a kernel that starts through UEFI, and a driver that would load in the initramfs already **[UNTESTED]**.
 - A PC that builds its own initramfs does not have the unit; there K-6 names the drivers that the kernel does not refuse and gives the command.
