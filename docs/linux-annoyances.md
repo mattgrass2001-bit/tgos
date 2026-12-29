@@ -199,8 +199,11 @@ has each of them.
   ([issue 11392](https://github.com/ValveSoftware/steam-for-linux/issues/11392)), so for games that Steam starts NVIDIA's cleanup may already be off. That was not checked on a PC.
 - **Cost.** A cache can now grow to 10 GB before shaders are dropped. Deleting `~/.cache/mesa_shader_cache` and NVIDIA's
   cache folder gives the space back.
-- **Not known.** Whether Steam overrides the Mesa value for the games it starts was not found (the page above names only the NVIDIA variable). The default matters most for
-  games started by other launchers and for NVIDIA's cache. Flatpak passes the caller's environment on to an app unless `--clear-env` is given
+- **Steam's games do not get the Mesa value** (read on 2026-12-28, E-1106, [MESA-03](../evidence/graphics-stack/mesa.md); not seen on a PC). Steam's client sets `MESA_SHADER_CACHE_MAX_SIZE=5G` and
+  `MESA_DISK_CACHE_SINGLE_FILE=1` itself for a game it starts (one function of `steamclient.so` of client 1792618285 was read; whether Steam ever leaves a value that is already set was not traced). With the cache in one file,
+  Mesa 26.3 applies no size limit at all (`docs/envvars.rst`, `src/util/disk_cache.c`), so neither Steam's 5 GiB nor our 10 GiB limits it: that cache grows until it is deleted. The Mesa line therefore serves
+  games started by other launchers (Lutris, Heroic, umu) and native programs outside Steam, and the NVIDIA line serves NVIDIA's cache. To see it on a PC, read the names that begin with `MESA_` in the environment of a running Steam game.
+  Flatpak passes the caller's environment on to an app unless `--clear-env` is given
   ([manual of `flatpak run`](https://github.com/flatpak/flatpak/blob/main/doc/flatpak-run.xml), read on 2026-12-15), so these variables should reach a launcher that is a Flatpak and was started from the session; that was not tried. [UNTESTED]
 - **Seen with the base's systemd (E-291).** Its generator for a person's session prints both variables with these values.
 - **Check on a running TGOS.** `systemctl --user show-environment | grep -E 'MESA_SHADER|__GL_SHADER'` after a login.

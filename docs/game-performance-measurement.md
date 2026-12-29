@@ -132,7 +132,7 @@ folder; the harness never deletes a cache it did not make).
 
 ```
 python3 bench/gameperf.py run --name NAME --scene "..." --runs 5 --seconds 60 --warmup 10 \
-    --variant A: --variant B:RADV_PERFTEST=gpl -- COMMAND ARGS
+    --variant A: --variant B:RADV_DEBUG=nogpl -- COMMAND ARGS
 ```
 
 starts the command in its own process group (through `mangohud`, when that exists), waits until MangoHud has written its log,
@@ -153,7 +153,7 @@ note. A game that Steam must start is §3.1.
 
 ```
 python3 bench/gameperf.py compare gameperf-results/NAME/A gameperf-results/NAME/B \
-    --vary env:RADV_PERFTEST --variable "RADV_PERFTEST=gpl" --write compare.md
+    --vary env:RADV_DEBUG --variable "RADV_DEBUG=nogpl" --write compare.md
 python3 bench/gameperf.py stalls  gameperf-results/NAME/main-cold gameperf-results/NAME/main-warm
 python3 bench/gameperf.py compare gameperf-results/bootA gameperf-results/bootB --vary setting:change
 ```
