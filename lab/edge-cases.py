@@ -7745,7 +7745,7 @@ def signs_in_at_once(v: Edge, screens: int, starts: int, cards: int = 1) -> None
 def a_password_typed_at_once(v: Edge):
     """KI-611: a password that is typed as soon as the login screen is there can be lost. Four starts, and each time it is typed at once and then, while nobody is signed in, again, five times at most.
     How often it took is in the log; the case fails when a person who types it again doesn't get to the desktop, or when the desktop ends by itself."""
-    signs_in_at_once(v, 1, 4)
+    signs_in_at_once(v, 1, int(os.environ.get("LAB_STARTS", 4)))
 
 
 @case("KI-611", 30)
