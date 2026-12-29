@@ -206,6 +206,10 @@ for editor in ("katerc", "kwriterc"):
     put(f"etc/xdg/{editor}", "MainWindow", {"MenuBar": "Disabled"})
 put("etc/xdg/katerc", "General", {"Icon size for left and right sidebar buttons": "22"})
 put("etc/xdg/arkrc", "MainWindow", {"MenuBar": "Disabled"})
+# Text Editor is for letters and lists. Line numbers, the small picture of the text and the words of programmers in the strip below it are in Code Editor. View > Show brings them back
+put("etc/xdg/kwriterc", "KTextEditor View", {"Line Numbers": "false", "Scroll Bar MiniMap": "false", "Show Word Count": "true", **{f"Show {what}": "false" for what in (
+    "Statusbar Dictionary", "Statusbar Input Mode", "Statusbar Highlighting Mode", "Statusbar Tab Settings", "File Encoding")}})
+put("etc/xdg/katerc", "KTextEditor View", {"Show Statusbar Dictionary": "false", "Show Statusbar Input Mode": "false"})
 put("etc/xdg/kcminputrc", "Mouse", {"cursorTheme": "breeze_cursors"})
 put("etc/xdg/kdeglobals", "Desktop Entry", {"DefaultProfile": "TGOS.profile"})
 dark = "/usr/share/wallpapers/TGOS/contents/images_dark/3840x2160.jxl"
@@ -226,6 +230,10 @@ if updater.exists():
     if not count:
         sys.exit("usr/share/bazzite-updater/KAboutData_OS.json names its picture in another way than before: System Updater would show Bazzite's")
     updater.write_text(text)
+# the first page of System Monitor has room for three lines about a network, and KDE wants four: the last one, a long number, was cut through the middle
+overview = root / "usr/share/plasma-systemmonitor/overview.page"
+if overview.exists():
+    overview.write_text(re.sub(r',"network/[^"]*/ipv6address"', "", overview.read_text()))
 gtk2 = root / "etc/xdg/gtk-2.0/gtkrc"
 if gtk2.exists():
     text = re.sub(r'gtk-theme-name\s*=\s*"[^"]*"', 'gtk-theme-name="Breeze"', gtk2.read_text())

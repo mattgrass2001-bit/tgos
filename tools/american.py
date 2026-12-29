@@ -172,7 +172,7 @@ PHRASES = [(re.compile(rx), to, safe) for rx, to, safe in (
     (rf"\b([Hh]as|[Hh]ave|[Hh]ad|[Hh]aving){GAP}got\b(?! to\b)", r"\1 gotten", False),        # "have got" for "have" wants another word
     (rf"\b([Aa])ny{GAP}more\b(?=[ \t]*(?:[.,;:!()\[\]{{}}\"'”’|`—]|$|\r?\n)|{GAP}(?:either|and|or|but|on|in|at|for|to|with|by|when|since|after|so|then|except|because|until|unless|anyway)\b)",
      r"\1nymore", False),
-    (rf"\b((?:{MONTHS}) (?:3[01]|[12][0-9]|[1-9]), (?:19|20)\d\d)\b(?= (?!UTC\b|GMT\b|CST\b|CDT\b)[A-Za-z])", r"\1,", True),
+    (rf"\b((?:{MONTHS}) (?:3[01]|[12][0-9]|[1-9]), (?:19|20)\d\d)\b(?= (?!UTC\b|GMT\b|CST\b|CDT\b|at [0-9{{])[A-Za-z])", r"\1,", True),
 )]
 
 LETTERS = re.compile(r"[A-Za-z]+")

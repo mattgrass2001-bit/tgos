@@ -1,0 +1,515 @@
+--- a/org/kde/kalk/BinaryCalculator.qml
++++ b/org/kde/kalk/BinaryCalculator.qml
+@@ -33,7 +33,6 @@
+         }
+     ]
+ 
+-    property color dropShadowColor: Qt.darker(Kirigami.Theme.backgroundColor, 1.15)
+     property int keypadHeight: initialPage.height * 3 / 7
+     property int screenHeight: initialPage.height - initialPage.keypadHeight
+ 
+@@ -86,7 +85,7 @@
+     }
+ 
+     background: Rectangle {
+-        Kirigami.Theme.colorSet: Kirigami.Theme.Window
++        Kirigami.Theme.colorSet: Kirigami.Theme.View
+         Kirigami.Theme.inherit: false
+         color: Kirigami.Theme.backgroundColor
+         anchors.fill: parent
+@@ -103,22 +102,6 @@
+             Layout.alignment: Qt.AlignTop
+             Layout.preferredHeight: initialPage.screenHeight
+ 
+-            Kirigami.ShadowedRectangle {
+-                id: topPanelBackground
+-                anchors.top: parent.top
+-                anchors.left: parent.left
+-                anchors.right: parent.right
+-                Kirigami.Theme.colorSet: Kirigami.Theme.View
+-                Kirigami.Theme.inherit: false
+-                color: Kirigami.Theme.backgroundColor
+-                implicitHeight: outputScreen.height
+-                shadow {
+-                    yOffset: 1
+-                    size: 4
+-                    color: dropShadowColor
+-                }
+-            }
+-
+             Column {
+                 id: outputColumn
+                 anchors.fill: parent
+@@ -136,7 +119,6 @@
+                         id: expressionRow
+                         horizontalAlignment: Text.AlignRight
+                         font.pointSize: initialPage.screenHeight * 0.1 / 1.5
+-                        font.weight: Font.Light
+                         text: InputManager.expression
+                         color: Kirigami.Theme.disabledTextColor
+                     }
+@@ -157,7 +139,6 @@
+                         id: resultBin
+                         horizontalAlignment: Text.AlignRight
+                         font.pointSize: initialPage.screenHeight * 0.1
+-                        font.weight: Font.Light
+                         text: InputManager.binaryResult
+                         onTextChanged: resultFadeInAnimation.start()
+                         Controls.Label {
+@@ -166,7 +147,6 @@
+                             anchors.bottom: parent.bottom
+                             text: "2"
+                             font.pointSize: initialPage.screenHeight * 0.1 * 0.3
+-                            font.weight: Font.Light
+                             color: Kirigami.Theme.disabledTextColor
+                         }
+                     }
+@@ -183,7 +163,6 @@
+                         id: resultDec
+                         horizontalAlignment: Text.AlignRight
+                         font.pointSize: initialPage.screenHeight * 0.1
+-                        font.weight: Font.Light
+                         text: InputManager.result
+                         onTextChanged: resultFadeInAnimation.start()
+                         Controls.Label {
+@@ -192,7 +171,6 @@
+                             anchors.bottom: parent.bottom
+                             text: "10"
+                             font.pointSize: initialPage.screenHeight * 0.1 * 0.3
+-                            font.weight: Font.Light
+                             color: Kirigami.Theme.disabledTextColor
+                         }
+                     }
+@@ -209,7 +187,6 @@
+                         id: resultHex
+                         horizontalAlignment: Text.AlignRight
+                         font.pointSize: initialPage.screenHeight * 0.1
+-                        font.weight: Font.Light
+                         text: InputManager.hexResult
+                         onTextChanged: resultFadeInAnimation.start()
+                         Controls.Label {
+@@ -218,7 +195,6 @@
+                             anchors.bottom: parent.bottom
+                             text: "16"
+                             font.pointSize: initialPage.screenHeight * 0.1 * 0.3
+-                            font.weight: Font.Light
+                             color: Kirigami.Theme.disabledTextColor
+                         }
+                     }
+@@ -252,7 +228,7 @@
+             BinaryPad {
+                 id: binaryPad
+                 anchors.fill: parent
+-                anchors.margins: Kirigami.Units.smallSpacing
++                anchors.margins: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+                 // Uncomment next line for function overlay
+                 // anchors.rightMargin: Kirigami.Units.gridUnit * 1.5
+                 onPressed: text => {
+--- a/org/kde/kalk/BinaryPad.qml
++++ b/org/kde/kalk/BinaryPad.qml
+@@ -11,8 +11,9 @@
+     signal pressed(string text)
+     signal clear()
+     columns: 4
+-    rowSpacing: Kirigami.Units.smallSpacing
+-    columnSpacing: Kirigami.Units.smallSpacing
++    rowSpacing: Kirigami.Units.largeSpacing
++    columnSpacing: Kirigami.Units.largeSpacing
++    uniformCellWidths: true
+ 
+     // Buttons are from left to right
+     // Row Number from bottom: 4
+@@ -36,6 +37,5 @@
+     // Row number from bottom: 1
+     NumberButton {text: "0"; onClicked: text => pressed(text);}
+     NumberButton {text: "1"; onClicked: text => pressed(text);}
+-    NumberButton {text: "";}
+-    NumberButton {text: "="; onClicked: text => pressed(text); special: true;}
++    NumberButton {text: "="; onClicked: text => pressed(text); special: true; Layout.columnSpan: 2}
+ }
+--- a/org/kde/kalk/CalculationPage.qml
++++ b/org/kde/kalk/CalculationPage.qml
+@@ -13,7 +13,7 @@
+ Kirigami.Page {
+     id: initialPage
+ 
+-    title: i18n("Calculator")
++    title: ""                                              // the window has this name already
+ 
+     topPadding: 0
+     leftPadding: 0
+@@ -22,6 +22,17 @@
+ 
+     actions: [
+         Kirigami.Action {
++            text: "f(x)"
++            displayHint: Kirigami.DisplayHint.KeepVisible
++            visible: initialPage.inPortrait
++            checkable: true
++            checked: view.currentIndex === 1
++            onTriggered: {
++                view.currentIndex = view.currentIndex === 1 ? 0 : 1;
++                outputScreen.forceActiveFocus();
++            }
++        },
++        Kirigami.Action {
+             text: i18n("History")
+             icon.name: "shallow-history"
+             shortcut: "Ctrl+H"
+@@ -87,7 +98,6 @@
+         }
+     ]
+ 
+-    property color dropShadowColor: Qt.darker(Kirigami.Theme.backgroundColor, 1.15)
+     readonly property bool inPortrait: initialPage.width < initialPage.height
+     property int keypadHeight: initialPage.height * 0.8
+     property int screenHeight: initialPage.height - initialPage.keypadHeight
+@@ -219,7 +229,7 @@
+     }
+ 
+     background: Rectangle {
+-        Kirigami.Theme.colorSet: Kirigami.Theme.Window
++        Kirigami.Theme.colorSet: Kirigami.Theme.View
+         Kirigami.Theme.inherit: false
+         color: Kirigami.Theme.backgroundColor
+         anchors.fill: parent
+@@ -228,23 +238,6 @@
+     Item {
+         anchors.fill: parent
+ 
+-        Kirigami.ShadowedRectangle {
+-            id: topPanelBackground
+-
+-            anchors.top: parent.top
+-            anchors.left: parent.left
+-            anchors.right: parent.right
+-            Kirigami.Theme.colorSet: Kirigami.Theme.View
+-            Kirigami.Theme.inherit: false
+-            color: Kirigami.Theme.backgroundColor
+-            implicitHeight: outputScreen.height
+-            shadow {
+-                yOffset: 1
+-                size: 4
+-                color: dropShadowColor
+-            }
+-        }
+-
+         ColumnLayout {
+             anchors.fill: parent
+             spacing: 0
+@@ -266,6 +259,7 @@
+                 // input row
+                 Flickable {
+                     anchors.top: parent.top
++                    anchors.topMargin: Kirigami.Units.largeSpacing
+                     anchors.right: parent.right
+                     anchors.leftMargin: Kirigami.Units.largeSpacing * 2
+                     anchors.rightMargin: Kirigami.Units.largeSpacing * 2
+@@ -281,7 +275,6 @@
+                         id: expressionRow
+                         activeFocusOnPress: false
+                         font.pointSize: outputScreen.flexPointSize * (text.length * outputScreen.flexPointSize * 0.7 > outputScreen.width ? 0.7 : 1)
+-                        font.weight: Font.ExtraLight
+                         text: InputManager.expression
+                         background: Rectangle { color: "transparent" }
+                         padding: 0
+@@ -423,27 +416,14 @@
+                     Layout.preferredWidth: inPortrait ? initialPage.width : initialPage.width >= initialPage.height * 1.6 ? initialPage.width * 0.5 : initialPage.width * 0.6
+                     Layout.alignment: Qt.AlignLeft
+ 
+-                    Controls.PageIndicator {
+-                        id: indicator
+-                        visible: view.interactive
+-                        anchors.bottom: view.top
+-                        anchors.horizontalCenter: parent.horizontalCenter
+-                        count: view.count
+-                        currentIndex: view.currentIndex
+-
+-                        TapHandler {
+-                            onTapped: view.currentIndex = !view.currentIndex
+-                        }
+-                    }
+-
+                     Controls.SwipeView {
+                         id: view
+                         anchors.fill: parent
+-                        anchors.margins: Kirigami.Units.smallSpacing
+-                        anchors.topMargin: inPortrait ? indicator.height + Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing
++                        anchors.margins: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
++                        anchors.rightMargin: inPortrait ? anchors.margins : Kirigami.Units.smallSpacing
+                         currentIndex: 1
+                         interactive: inPortrait
+-                        spacing: Kirigami.Units.smallSpacing
++                        spacing: Kirigami.Units.largeSpacing * 3    // more than the edge: nothing of the other keys looks in
+ 
+                         NumberPad {
+                             id: numberPad
+@@ -477,10 +457,8 @@
+                     visible: !inPortrait
+                     FunctionPad {
+                         anchors.fill: parent
++                        anchors.margins: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+                         anchors.leftMargin: Kirigami.Units.smallSpacing
+-                        anchors.rightMargin: Kirigami.Units.smallSpacing
+-                        anchors.topMargin: Kirigami.Units.largeSpacing
+-                        anchors.bottomMargin: Kirigami.Units.smallSpacing
+                         onPressed: text => InputManager.append(text)
+                     }
+                 }
+--- a/org/kde/kalk/FunctionPad.qml
++++ b/org/kde/kalk/FunctionPad.qml
+@@ -12,8 +12,8 @@
+     columns: root.width >= root.height * 1.6 ? 6 : 4
+     rows: root.width >= root.height * 1.6 ? 4 : 6
+     flow: root.width >= root.height * 1.6 ? GridLayout.TopToBottom : GridLayout.LeftToRight
+-    rowSpacing: Kirigami.Units.smallSpacing
+-    columnSpacing: Kirigami.Units.smallSpacing
++    rowSpacing: Kirigami.Units.largeSpacing
++    columnSpacing: Kirigami.Units.largeSpacing
+ 
+     property bool inverse: false
+     property bool hyperbolic: false
+--- a/org/kde/kalk/HistoryView.qml
++++ b/org/kde/kalk/HistoryView.qml
+@@ -76,7 +76,6 @@
+                     contentItem: Label {
+                         leftPadding: Kirigami.Units.mediumSpacing
+                         rightPadding: Kirigami.Units.mediumSpacing
+-                        font.weight: Font.Light
+                         font.pointSize: listView.flexPointSize || Kirigami.Theme.defaultFont.pointSize
+                         text: item.parts[0].trim()
+                         elide: Text.ElideRight
+@@ -90,7 +89,6 @@
+ 
+                 Label {
+                     Layout.alignment:  Qt.AlignLeft
+-                    font.weight: Font.Light
+                     font.pointSize: listView.flexPointSize || Kirigami.Theme.defaultFont.pointSize
+                     text: "="
+                 }
+@@ -109,7 +107,6 @@
+                     contentItem: Label {
+                         leftPadding: Kirigami.Units.mediumSpacing
+                         rightPadding: Kirigami.Units.mediumSpacing
+-                        font.weight: Font.Light
+                         font.pointSize: listView.flexPointSize || Kirigami.Theme.defaultFont.pointSize
+                         text: item.parts[1].trim()
+                         elide: Text.ElideRight
+--- a/org/kde/kalk/LandScapePad.qml
++++ b/org/kde/kalk/LandScapePad.qml
+@@ -7,12 +7,15 @@
+ import org.kde.kirigami as Kirigami
+ import QtQuick.Layouts
+ import QtQml
++import org.kde.kirigami as Kirigami
+ 
+ GridLayout {
+     signal pressed(string text)
+     signal clear()
+     property bool pureNumber: false
+     columns: 6
++    rowSpacing: Kirigami.Units.largeSpacing
++    columnSpacing: Kirigami.Units.largeSpacing
+ 
+     NumberButton {text: "7" ; onClicked: text => pressed(text);}
+     NumberButton {text: "8" ; onClicked: text => pressed(text);}
+--- a/org/kde/kalk/NumberButton.qml
++++ b/org/kde/kalk/NumberButton.qml
+@@ -22,21 +22,21 @@
+     signal longClicked()
+ 
+     property string text
+-    property string display: text
++    property string display: text === "-" ? "−" : text
+     property bool special: false
+     property bool down: false
+ 
+     Kirigami.Theme.colorSet: Kirigami.Theme.View
+     Kirigami.Theme.inherit: false
+ 
++    // the key that matters has the accent color, a key that is switched on has a little of it
++    readonly property bool matters: text === "="
++    readonly property bool sign: ["+", "-", "×", "÷", "*", "/", "="].includes(text)
+     property color baseColor: Kirigami.Theme.highlightColor
+-    property color buttonColor: Kirigami.Theme.backgroundColor
+-    property color buttonHoveredColor: Kirigami.Theme.alternateBackgroundColor
+-    property color buttonPressedColor: Qt.rgba(baseColor.r, baseColor.g, baseColor.b, 0.3)
+-    property color buttonBorderColor: Qt.rgba(buttonTextColor.r, buttonTextColor.g, buttonTextColor.b, 0.2)
+-    property color buttonBorderHoveredColor: buttonBorderColor
+-    property color buttonBorderPressedColor: Qt.rgba(baseColor.r, baseColor.g, baseColor.b, 0.7)
+-    property color buttonTextColor: Kirigami.Theme.textColor
++    property color buttonColor: matters ? baseColor : down ? Qt.alpha(baseColor, 0.22) : Qt.alpha(Kirigami.Theme.textColor, 0.09)
++    property color buttonHoveredColor: matters ? Qt.lighter(baseColor, 1.1) : down ? Qt.alpha(baseColor, 0.3) : Qt.alpha(Kirigami.Theme.textColor, 0.14)
++    property color buttonPressedColor: matters ? Qt.darker(baseColor, 1.15) : Qt.alpha(Kirigami.Theme.textColor, 0.17)
++    property color buttonTextColor: matters ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
+ 
+     // vibration
+     // TODO bring back
+@@ -57,58 +57,22 @@
+         Accessible.name: root.display
+ 
+         background: Rectangle {
+-            radius: Kirigami.Units.smallSpacing
+-            color: Kirigami.Theme.backgroundColor
+-
+-            // actual background fill
+-            Rectangle {
+-                id: bgRect
+-                anchors.fill: parent
+-                radius: Kirigami.Units.smallSpacing
+-                color: root.buttonColor
+-                border.color: root.buttonBorderColor
+-                states: [
+-                    State{
+-                        name: "pressed"
+-                        when: button.pressed || root.down
+-                        PropertyChanges {
+-                            bgRect.color: root.buttonPressedColor
+-                            bgRect.border.color:buttonBorderPressedColor
+-                        }
+-                    },
+-                    State {
+-                        name: "hovered"
+-                         when: hoverHandler.hovered &&!Kirigami.Settings.isMobile
+-                        PropertyChanges {
+-                            bgRect.color: root.buttonHoveredColor
+-                            bgRect.border.color: root.buttonBorderHoveredColor
+-                        }
+-                    }]
+-                transitions: [
+-                    Transition { ColorAnimation { duration: 50 } }
+-                ]
+-            }
+-
+-            // small box shadow
+-            Rectangle {
+-                anchors.top: parent.top
+-                anchors.topMargin: 1
+-                anchors.left: parent.left
+-                anchors.right: parent.right
+-                height: parent.height
+-                z: -1
+-                color: Qt.rgba(0, 0, 0, 0.05)
+-                radius: Kirigami.Units.smallSpacing
++            radius: Kirigami.Units.cornerRadius
++            color: button.pressed ? root.buttonPressedColor : hoverHandler.hovered && !Kirigami.Settings.isMobile ? root.buttonHoveredColor : root.buttonColor
++            Behavior on color {
++                enabled: !button.pressed
++                ColorAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
+             }
+ 
+-            // focus indicator
++            // focus indicator, for the keyboard
+             Rectangle {
+                 anchors.fill: parent
+-                radius: Kirigami.Units.smallSpacing
++                anchors.margins: root.matters ? -3 : 0
++                radius: parent.radius - anchors.margins
+                 color: "transparent"
+                 border.width: 2
+                 border.color: Kirigami.Theme.focusColor
+-                visible: button.activeFocus
++                visible: button.visualFocus
+             }
+         }
+         contentItem: Item {
+@@ -117,17 +81,15 @@
+                 visible: root.display === "⌫" // backspace icon
+                 source: "edit-clear"
+                 anchors.centerIn: parent
+-                opacity: root.special ? 0.7 : 1.0
+-                implicitWidth: Math.round(parent.height * 0.3)
++                roundToIconSize: false
++                implicitWidth: Math.max(Kirigami.Units.iconSizes.small, Math.round(parent.height * 0.4))
+                 implicitHeight: width
+             }
+             Controls.Label {
+                 id: label
+                 anchors.centerIn: parent
+                 visible: root.display !== "⌫" // buttons that aren't backspace icon
+-                font.pointSize: Math.max(Math.min(Math.round(parent.height * 0.27), Math.round(parent.width * 0.27)), 10)
+-                font.weight: root.special ? Font.Normal : Font.DemiBold
+-                opacity: root.special? 0.75 : 1.0
++                font.pointSize: Math.max(Math.min(Math.round(parent.height * 0.27), Math.round(parent.width * 0.27)), 10) * (root.sign ? 1.25 : 1)
+                 text: root.display
+                 horizontalAlignment: Text.AlignHCenter
+                 color: root.buttonTextColor
+--- a/org/kde/kalk/PortraitPad.qml
++++ b/org/kde/kalk/PortraitPad.qml
+@@ -7,12 +7,15 @@
+ import org.kde.kirigami as Kirigami
+ import QtQuick.Layouts
+ import QtQml
++import org.kde.kirigami as Kirigami
+ 
+ GridLayout {
+     signal pressed(string text)
+     signal clear()
+     property bool pureNumber: false
+     columns: pureNumber ? 3 : 4
++    rowSpacing: Kirigami.Units.largeSpacing
++    columnSpacing: Kirigami.Units.largeSpacing
+ 
+     NumberButton {text: "√" ; display: "√"; onClicked: text => pressed(text); visible: !pureNumber}
+     NumberButton {text: "π" ; onClicked: text => pressed(text); visible: !pureNumber}
+--- a/org/kde/kalk/UnitConverter.qml
++++ b/org/kde/kalk/UnitConverter.qml
+@@ -19,7 +19,6 @@
+     rightPadding: 0
+     bottomPadding: 0
+ 
+-    property color dropShadowColor: Qt.darker(Kirigami.Theme.backgroundColor, 1.15)
+     property int screenHeight: unitConverter.height * 0.5
+     property int flexPointSize: Math.max(Math.min(screenHeight / 14, width / 24), Kirigami.Theme.defaultFont.pointSize - 3)
+ 
+@@ -71,7 +70,7 @@
+             text: modelData
+             opacity: 0.4 + Math.max(0, 1 - Math.abs(Controls.Tumbler.displacement)) * 0.6
+             horizontalAlignment: Text.AlignHCenter
+-            font.bold: Controls.Tumbler.displacement === 0
++            font.weight: Controls.Tumbler.displacement === 0 ? Font.DemiBold : Font.Normal
+             font.pointSize: flexPointSize
+         }
+     }
+@@ -79,23 +78,6 @@
+     Item {
+         anchors.fill: parent
+ 
+-        Kirigami.ShadowedRectangle {
+-            id: topPanelBackground
+-            z: -1
+-            Kirigami.Theme.colorSet: Kirigami.Theme.View
+-            Kirigami.Theme.inherit: false
+-            color: Kirigami.Theme.backgroundColor
+-            anchors.left: parent.left
+-            anchors.right: parent.right
+-            anchors.top: parent.top
+-            implicitHeight: topPanel.height
+-            shadow {
+-                yOffset: 1
+-                size: 4
+-                color: dropShadowColor
+-            }
+-        }
+-
+         ColumnLayout {
+             anchors.fill: parent
+             spacing: 0
+@@ -190,7 +172,7 @@
+                 id: unitNumberPad
+                 Layout.fillHeight: true
+                 Layout.fillWidth: true
+-                Layout.margins: Kirigami.Units.smallSpacing
++                Layout.margins: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+                 pureNumber: true
+                 onPressed: text => {
+                     if (text === "DEL") {
+@@ -207,7 +189,7 @@
+     }
+ 
+     background: Rectangle {
+-        Kirigami.Theme.colorSet: Kirigami.Theme.Window
++        Kirigami.Theme.colorSet: Kirigami.Theme.View
+         Kirigami.Theme.inherit: false
+         color: Kirigami.Theme.backgroundColor
+         anchors.fill: parent

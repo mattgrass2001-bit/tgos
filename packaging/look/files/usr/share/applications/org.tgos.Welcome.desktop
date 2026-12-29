@@ -2,6 +2,6 @@
 Type=Application
 Name=Welcome
 Exec=/usr/libexec/tgos/welcome
-Icon=org.tgos.Dashboard
+Icon=org.tgos.Welcome
 Terminal=false
 NoDisplay=true

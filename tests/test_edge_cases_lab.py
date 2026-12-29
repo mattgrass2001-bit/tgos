@@ -2447,7 +2447,7 @@ class Desk:
         if command == "/usr/libexec/bazzite-fetch-image":
             return 0, "TGOS 0.9.0 " if "its number" in self.lacks else "TGOS 0.9.0 pre-release "
         if command == ec.THE_ABOUT_PAGE:
-            return 0, "Name=TGOS|Variant=" + ("Desktop Edition" if "its credit" in self.lacks else "Version 0.9.0 pre-release, built on Bazzite 45 Desktop Edition")
+            return 0, "Name=TGOS|Version=0.9.0 pre-release|Variant=" + ("Desktop Edition" if "its credit" in self.lacks else "Built on Bazzite 45 Desktop Edition")
         if command == ec.THE_NEWS:
             return 0, "" if "news" in self.lacks else "<title>TGOS 0.1.10</title> <title>TGOS 0.1.9</title>"
         if command == ec.THE_KEY_REMAPPER:
@@ -2484,7 +2484,7 @@ DESKS = ("a-start-without-warnings", "the-system-says-its-own-name", "a-start-wi
     ("a-start-without-warnings", "nothing to do", "the page has nothing to warn of:   warn: Restart the PC | An update waits."),
     ("the-system-says-its-own-name", "a greeting", "the greeting in a terminal: Welcome to Bazzite"),
     ("the-system-says-its-own-name", "its number", "`fastfetch` calls the image 'TGOS 0.9.0 ', and it is TGOS 0.9.0 pre-release"),
-    ("the-system-says-its-own-name", "its credit", "the page About this System: Name=TGOS|Variant=Desktop Edition"),
+    ("the-system-says-its-own-name", "its credit", "the page About this System: Name=TGOS|Version=0.9.0 pre-release|Variant=Desktop Edition"),
     ("the-system-says-its-own-name", "news", "at the address of the updater's news: nothing"),
     ("two-protons-at-once", "a Proton of its own", "each with a Wine of its own"),
     ("another-person-at-the-screen", "a program that goes on", "and the program goes on drawing"),
@@ -3544,8 +3544,8 @@ class Programs:
         """What a screen reader finds."""
         if program == "polkit" and self.asks:
             wide = 630 if self.broken != ("a control" in self.lacks) or "the look's password window" in self.lacks else 440
-            return "\n".join((f"window|{wide}|184|Authentication Required", "heading|80|424||Authentication is needed to run a program", *(() if "whose password" in self.lacks else ("label|80|277||Authenticating as tgos",)),
-                              *(("alert|16|424||Authentication failure, please try again.",) if self.wrong and "a word about a wrong password" not in self.lacks else ()), "button|340|424||OK"))
+            return "\n".join((f"window|{wide}|184|Permission", "heading|80|424||" + ("Authentication is needed" if "everyday words" in self.lacks else "Enter your password") + " to run a program", *(() if "whose password" in self.lacks else ("label|80|277||Password of tgos",)),
+                              *(("alert|16|424||That password didn't work. Try again.",) if self.wrong and "a word about a wrong password" not in self.lacks else ()), "button|340|424||OK"))
         if program == "portal" and "a question" not in self.lacks:
             cut = "cut" if self.large and "words that fit" in self.lacks else ""
             return f"window|440|248|Remote Control Requested\nheading|80|424||Allow it?\nlabel|16|{569 if cut else 424}|{cut}|It will be able to: Move the pointer\nbutton|340|424||Allow\nbutton|214|334||Deny"
@@ -3946,7 +3946,7 @@ def test_windows_that_are_not_as_designed_do_not_pass(lacks, said, tmp_path, mon
 @pytest.mark.parametrize("lacks, said", [
     ("plasmashell", "dark: the desktop itself has loaded the look's style"), ("konsole", "dark: every program is open and draws with it"), ("the style in light", "light: every program is open and draws with it"),
     ("a wrong password", "after a wrong password the question stays and says so: 0"), ("a word about a wrong password", "after a wrong password the question stays and says so: asks"),
-    ("the look's password window", "the question for the password is the look's own window: 630"), ("whose password", "it says whose password it wants"), ("a control", "the question for the password is KDE's: 440"),
+    ("the look's password window", "the question for the password is the look's own window: 630"), ("whose password", "it says whose password it wants"), ("everyday words", "and what for, in everyday words"), ("a control", "the question for the password is KDE's: 440"),
     ("a question", "another program asks for remote control (english), and no word is cut: 0"), ("words that fit", "another program asks for remote control (german-large-letters), and no word is cut"),
     ("a question that takes no", "Escape says no: "), ("Escape", "Escape says no, and the program stays without the rights: asks"), ("the right password", "the right password lets the program go on: asks"),
     ("speed", "programs open as fast as with KDE's style"), ("a time", "programs open as fast as with KDE's style"), ("a file without errors", "none of the QML files that the look has changed says an error"),

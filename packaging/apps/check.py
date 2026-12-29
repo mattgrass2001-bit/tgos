@@ -11,6 +11,19 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
 from tidy import HERE  # noqa: E402
 
+# our first settings of a program, and the files of the program that read them. A setting with another name now would be passed over without a word
+SETTINGS = {"etc/xdg/elisarc": ("usr/bin/elisa", "usr/lib64/elisa/*"), "etc/xdg/kokorc": ("usr/bin/koko",), "etc/xdg/haruna/haruna.conf": ("usr/bin/haruna",),
+            "etc/skel/.config/okularpartrc": ("usr/lib64/qt6/plugins/kf6/parts/okularpart.so",)}
+
+
+def unread(root: Path) -> list[str]:
+    gone = []
+    for name, places in SETTINGS.items():
+        code = b"".join(file.read_bytes() for place in places for file in sorted(root.glob(place)) if file.is_file())
+        words = re.findall(r"(?m)^\[(.+)\]$|^(\w+)=", (Path(__file__).parent / "files" / name).read_text())
+        gone += [f"the setting {word} of {name}" for word in dict.fromkeys(map("".join, words)) if word.encode("utf-16le") not in code]
+    return gone
+
 
 def missing(root: Path) -> list[str]:
     share = root / "usr/share"
@@ -33,5 +46,5 @@ def missing(root: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    if gone := missing(Path(sys.argv[1])):
+    if gone := missing(Path(sys.argv[1])) + unread(Path(sys.argv[1])):
         sys.exit("packaging/apps: this base doesn't have\n  " + "\n  ".join(gone))

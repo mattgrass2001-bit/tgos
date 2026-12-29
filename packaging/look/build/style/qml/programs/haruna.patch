@@ -1,0 +1,446 @@
+--- a/org/kde/haruna/playlist/Playlist.qml
++++ b/org/kde/haruna/playlist/Playlist.qml
+@@ -619,7 +619,7 @@
+         ShaderEffectSource {
+             id: shaderEffect
+ 
+-            visible: PlaylistSettings.overlayVideo
++            visible: false // no film shines through the names
+             anchors.fill: playlistScrollView
+             sourceItem: root.m_mpv
+             sourceRect: {
+@@ -643,7 +643,7 @@
+         },
+ 
+         FastBlur {
+-            visible: PlaylistSettings.overlayVideo
++            visible: false // no film shines through the names
+             anchors.fill: shaderEffect
+             radius: 100
+             source: shaderEffect
+--- a/org/kde/haruna/playlist/PlaylistItemDelegate.qml
++++ b/org/kde/haruna/playlist/PlaylistItemDelegate.qml
+@@ -33,7 +33,7 @@
+ 
+     property alias contentItem: contentItem.data
+     property alias dragRect: backgroundRect
+-    property real alpha: PlaylistSettings.overlayVideo ? 0.6 : 1
++    property real alpha: 1
+     property bool hovered: hoverHandler.hovered
+ 
+     height: implicitHeight
+@@ -92,13 +92,13 @@
+ 
+         color: {
+             if (root.state === "Highlighted") {
+-                return Qt.alpha(Kirigami.Theme.highlightColor, root.alpha)
++                return Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.1)
+             }
+             if (root.state === "Hovered") {
+-                return Qt.alpha(Kirigami.Theme.hoverColor, root.alpha)
++                return Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, root.isPlaying ? 0.14 : 0.075)
+             }
+             if (root.state === "Selected") {
+-                return Qt.lighter(Kirigami.Theme.highlightColor, 1.1)
++                return Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.22)
+             }
+             return Qt.alpha(Kirigami.Theme.backgroundColor, root.alpha)
+         }
+@@ -240,25 +240,19 @@
+     }
+ 
+     function getLabelColor() {
+-        if (root.state === "Hovered") {
+-            return Kirigami.Theme.highlightedTextColor
+-        }
+-        if (root.state === "Highlighted") {
+-            return Kirigami.Theme.highlightedTextColor
+-        }
+         return Kirigami.Theme.textColor
+     }
+ 
+     function getFontSize() {
+         if (Window.window === null) {
+-            return 13
++            return Kirigami.Theme.defaultFont.pointSize
+         }
+ 
+         const mainWindow = Window.window as Main
+         if (mainWindow.isFullScreen() && PlaylistSettings.bigFontFullscreen) {
+             return 19
+         } else {
+-            return 13
++            return Kirigami.Theme.defaultFont.pointSize
+         }
+     }
+ 
+--- a/org/kde/haruna/playlist/PlaylistSectionDelegate.qml
++++ b/org/kde/haruna/playlist/PlaylistSectionDelegate.qml
+@@ -19,7 +19,7 @@
+     required property string section
+     required property PlaylistFilterProxyModel model
+ 
+-    property real alpha: PlaylistSettings.overlayVideo ? 0.6 : 1
++    property real alpha: 1
+ 
+     implicitWidth: ListView.view.width
+     implicitHeight: content.implicitHeight + Kirigami.Units.largeSpacing * 3
+--- a/org/kde/haruna/qml/Footer.qml
++++ b/org/kde/haruna/qml/Footer.qml
+@@ -49,8 +49,10 @@
+         padding: Kirigami.Units.smallSpacing
+         position: ToolBar.Footer
+         hoverEnabled: true
++        // over a film it is dark in the light look too
++        Kirigami.Theme.colorSet: root.isFloating ? Kirigami.Theme.Complementary : Kirigami.Theme.Window
+         background: Rectangle {
+-            color: Qt.alpha(Kirigami.Theme.backgroundColor, root.isFloating ? 0.8 : 1.0)
++            color: Kirigami.Theme.backgroundColor
+             radius: root.isFloating ? Kirigami.Units.cornerRadius : 0
+         }
+ 
+@@ -222,6 +224,26 @@
+ 
+                     Layout.fillWidth: true
+                     Layout.preferredHeight: 20
++                    Layout.leftMargin: Kirigami.Units.largeSpacing
++                }
++
++                LabelWithTooltip {
++                    id: timeInfo
++
++                    text: "%1 / %2".arg(root.m_mpv.formattedPosition).arg(root.m_mpv.formattedDuration)
++                    toolTipText: KI18n.i18nc("@info:tooltip", "Remaining: %1", root.m_mpv.formattedRemaining)
++                    alwaysShowToolTip: true
++                    horizontalAlignment: Qt.AlignHCenter
++                    visible: root.m_mpv.duration > 0
++
++                    Layout.minimumWidth: textMetrics.width
++
++                    TextMetrics {
++                        id: textMetrics
++
++                        font: timeInfo.font
++                        text: "000:00:00 / 000:00:00"
++                    }
+                 }
+ 
+                 ToolButton {
+@@ -247,10 +269,8 @@
+                     id: volumeSlider
+ 
+                     m_mpv: root.m_mpv
+-                    label.font.pointSize: root.isSmallSize ? 8 : 10
+ 
+                     Layout.preferredWidth: root.isSmallSize ? 60 : 100
+-                    Layout.preferredHeight: 20
+                 }
+ 
+                 Loader {
+@@ -262,35 +282,18 @@
+             }
+ 
+             RowLayout {
++                visible: root.Window.visibility === Window.FullScreen // else the title bar has the name
++
+                 LabelWithTooltip {
+                     id: mediaTitleLabel
+ 
+                     text: root.m_mpv.mediaTitle
+-                    font.pointSize: 9
++                    leftPadding: Kirigami.Units.largeSpacing
+                     toolTipText: root.m_mpv.mediaTitle
+                     elide: Text.ElideRight
+ 
+                     Layout.fillWidth: true
+                 }
+-
+-                LabelWithTooltip {
+-                    id: timeInfo
+-
+-                    text: "%1 / %2".arg(root.m_mpv.formattedPosition).arg(root.m_mpv.formattedDuration)
+-                    font.pointSize: 9
+-                    toolTipText: KI18n.i18nc("@info:tooltip", "Remaining: %1", root.m_mpv.formattedRemaining)
+-                    alwaysShowToolTip: true
+-                    horizontalAlignment: Qt.AlignHCenter
+-
+-                    Layout.minimumWidth: textMetrics.width
+-
+-                    TextMetrics {
+-                        id: textMetrics
+-
+-                        font: timeInfo.font
+-                        text: "000:00:00 / 000:00:00"
+-                    }
+-                }
+             }
+         }
+ 
+--- a/org/kde/haruna/qml/HProgressBar.qml
++++ b/org/kde/haruna/qml/HProgressBar.qml
+@@ -73,16 +73,24 @@
+ 
+         background: Rectangle {
+             id: progressBarBG
+-            color: Kirigami.Theme.alternateBackgroundColor
++            color: "transparent"
+             scale: slider.mirrored ? -1 : 1
+ 
+             Rectangle {
++                width: parent.width
++                height: Kirigami.Units.smallSpacing
++                anchors.verticalCenter: parent.verticalCenter
++                radius: height / 2
++                color: Qt.alpha(Kirigami.Theme.textColor, 0.2)
++            }
++
++            Rectangle {
+                 id: loopIndicator
+                 property double startPosition: -1
+                 property double endPosition: -1
+                 width: endPosition === -1 ? 1 : (endPosition / root.m_mpv.duration * progressBarBG.width) - x
+                 height: parent.height
+-                color: Qt.hsla(0, 0, 0, 0.4)
++                color: Qt.alpha(Kirigami.Theme.textColor, 0.2)
+                 visible: startPosition !== -1
+                 x: startPosition / root.m_mpv.duration * progressBarBG.width
+                 z: 110
+@@ -107,11 +115,23 @@
+ 
+             Rectangle {
+                 width: slider.position * parent.width
+-                height: parent.height
++                height: Kirigami.Units.smallSpacing
++                anchors.verticalCenter: parent.verticalCenter
++                radius: height / 2
+                 color: Kirigami.Theme.highlightColor
+             }
+ 
+             Rectangle {
++                x: slider.position * (parent.width - width)
++                width: Kirigami.Units.iconSizes.small
++                height: width
++                anchors.verticalCenter: parent.verticalCenter
++                radius: height / 2
++                color: "white"
++                visible: root.m_mpv.duration > 0
++            }
++
++            Rectangle {
+                 id: progressBarToolTip
+ 
+                 property int margin: Kirigami.Units.smallSpacing
+@@ -134,7 +154,7 @@
+                 color: Kirigami.Theme.backgroundColor
+                 radius: Kirigami.Units.cornerRadius
+                 border.width: 1
+-                border.color: Qt.darker(Kirigami.Theme.backgroundColor, 1.2)
++                border.color: Kirigami.ColorUtils.linearInterpolation(color, Kirigami.Theme.textColor, 0.1)
+ 
+                 ColumnLayout {
+                     id: layout
+@@ -263,8 +283,8 @@
+                 x: slider.mirrored
+                    ? progressBarBG.width - (startTime / root.m_mpv.duration * progressBarBG.width)
+                    : startTime / root.m_mpv.duration * progressBarBG.width
+-                y: 0
+-                height: slider.height
++                y: (slider.height - height) / 2
++                height: Kirigami.Units.largeSpacing
+                 width: 2
+                 color: Kirigami.Theme.textColor
+             }
+--- a/org/kde/haruna/qml/Haruna/Components/HamburgerMenu.qml
++++ b/org/kde/haruna/qml/Haruna/Components/HamburgerMenu.qml
+@@ -49,7 +49,7 @@
+                ? root.height + Kirigami.Units.largeSpacing
+                : -height - Kirigami.Units.largeSpacing
+             visible:  root.isOpen
+-            closePolicy: Popup.CloseOnReleaseOutside
++            closePolicy: Popup.CloseOnReleaseOutside | Popup.CloseOnEscape
+             onClosed: root.isOpen = menu.visible
+             modal: true
+ 
+--- a/org/kde/haruna/qml/Haruna/Components/ResizeablePage.qml
++++ b/org/kde/haruna/qml/Haruna/Components/ResizeablePage.qml
+@@ -40,6 +40,8 @@
+ 
+     Rectangle {
+         anchors.fill: parent
++        Kirigami.Theme.inherit: false
++        Kirigami.Theme.colorSet: Kirigami.Theme.View
+         color: Kirigami.Theme.backgroundColor
+ 
+         // Playlist and Transcript override this Item
+--- a/org/kde/haruna/qml/MpvVideo.qml
++++ b/org/kde/haruna/qml/MpvVideo.qml
+@@ -335,71 +335,52 @@
+         property bool play: false
+         property int size: 200
+ 
+-        visible: root.playbackState === MpvItem.PlaybackState.Stopped
+-                 || (root.playbackState === MpvItem.PlaybackState.Loading && root.isRemoteUrl)
++        visible: root.playbackState === MpvItem.PlaybackState.Loading && root.isRemoteUrl
++        Kirigami.Theme.inherit: false
++        Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
+         anchors.centerIn: parent
+         radius: Kirigami.Units.cornerRadius
+         width: root.width > size ? size : root.width - 10
+         height: root.height > size ? size : root.height - 10
+-        color: play ? Qt.alpha(Kirigami.Theme.backgroundColor, 0.6) : "transparent"
++        color: Kirigami.Theme.backgroundColor
+ 
+         ColumnLayout {
+             anchors.centerIn: parent
+ 
+-            Item {
+-                property int spriteSize: {
+-                    const _paddedMaxHeight = root.height - Kirigami.Units.largeSpacing * 2 - loadingText.implicitHeight
+-                    const _clampedHeight = Math.min(Kirigami.Units.iconSizes.enormous, _paddedMaxHeight)
+-                    return Math.max(Kirigami.Units.iconSizes.small, _clampedHeight)
+-                }
++            BusyIndicator {
++                running: loadingIndicator.play
+                 Layout.alignment: Qt.AlignHCenter
+-                Layout.preferredWidth: spriteSize
+-                Layout.preferredHeight: spriteSize
+-
+-                Loader {
+-                    id: loadingIndicatorSprite
+-
+-                    anchors.fill: parent
+-                    active: true
+-                    asynchronous: true
+-                    sourceComponent: AnimatedSprite {
+-                        finishBehavior: AnimatedSprite.FinishAtInitialFrame
+-                        frameCount: 8
+-                        // Do NOT use frameRate. It causes flickering. Use frameDuration instead
+-                        frameDuration: Math.round(1000.0 / 30.0)
+-                        frameHeight: 192
+-                        frameWidth: 192
+-                        interpolate: false
+-                        source: "qrc:/data/animations/192-haruna-animation-sliding.png"
+-                        reverse: false
+-                        running: loadingIndicator.play
+-                        onRunningChanged: currentFrame = 0
+-                    }
+-                }
+             }
+ 
+-            Text {
++            Label {
+                 id: loadingText
+ 
+                 text: KI18n.i18nc("@label:title", "Loading…")
+-                visible: loadingIndicator.play
+-
+-                font {
+-                    bold: true
+-                    pointSize: 16
+-                }
+-
+                 Layout.alignment: Qt.AlignHCenter
+             }
++        }
++    }
+ 
+-            layer.enabled: true
+-            layer.samplerName: "maskSource"
+-            layer.effect: ShaderEffect {
+-                property color colorSource: loadingIndicator.play ? Qt.alpha(Kirigami.Theme.textColor, 0.65) : "#222"
+-                fragmentShader: "qrc:/shader/colorfill.frag.qsb"
+-                Kirigami.Theme.inherit: false
+-                Kirigami.Theme.colorSet: Kirigami.Theme.Window
+-            }
++    ColumnLayout {
++        anchors.centerIn: parent
++        visible: root.playbackState === MpvItem.PlaybackState.Stopped
++        spacing: Kirigami.Units.largeSpacing * 2
++        Kirigami.Theme.inherit: false
++        Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
++
++        Kirigami.Icon {
++            source: "folder-videos-symbolic"
++            color: Kirigami.Theme.disabledTextColor
++            implicitWidth: Kirigami.Units.iconSizes.huge
++            implicitHeight: implicitWidth
++            Layout.alignment: Qt.AlignHCenter
++        }
++
++        Button {
++            action: HarunaApp.actions.openFileAction
++            Kirigami.Theme.inherit: false
++            Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
++            Layout.alignment: Qt.AlignHCenter
+         }
+     }
+ }
+--- a/org/kde/haruna/qml/Osd.qml
++++ b/org/kde/haruna/qml/Osd.qml
+@@ -27,8 +27,10 @@
+         y: Kirigami.Units.largeSpacing
+         width: textWidth > root.maxWidth ? root.maxWidth : undefined
+         visible: false
++        Kirigami.Theme.inherit: false
++        Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
+         background: Rectangle {
+-            color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.8)
++            color: Kirigami.Theme.backgroundColor
+             radius: Kirigami.Units.cornerRadius
+         }
+         padding: Kirigami.Units.largeSpacing
+--- a/org/kde/haruna/qml/VolumeSlider.qml
++++ b/org/kde/haruna/qml/VolumeSlider.qml
+@@ -6,7 +6,6 @@
+ 
+ import QtQuick
+ import QtQuick.Controls
+-import Qt5Compat.GraphicalEffects
+ 
+ import org.kde.kirigami as Kirigami
+ import org.kde.haruna
+@@ -17,29 +16,13 @@
+ 
+     required property MpvItem m_mpv
+ 
+-    property alias label: volumeLabel
+-
+     from: 0
+     to: root.m_mpv.volumeMax
+     value: root.m_mpv.volume
+     implicitWidth: 100
+-    implicitHeight: 25
+     wheelEnabled: true
+     stepSize: AudioSettings.volumeStep
+-    leftPadding: 0
+-    rightPadding: 0
+-
+-    handle: Item { visible: false }
+-    background: Rectangle {
+-        color: Kirigami.Theme.alternateBackgroundColor
+-        scale: root.mirrored ? -1 : 1
+-
+-        Rectangle {
+-            width: root.position * parent.width
+-            height: parent.height
+-            color: Kirigami.Theme.highlightColor
+-        }
+-    }
++    Kirigami.StyleHints.tickMarkStepSize: -1
+ 
+     onPressedChanged: {
+         root.m_mpv.volume = value.toFixed(0)
+@@ -52,13 +35,4 @@
+ 
+         root.m_mpv.volume = value.toFixed(0)
+     }
+-
+-    Label {
+-        id: volumeLabel
+-        text: root.value
+-        anchors.centerIn: root
+-        color: "#fff"
+-        layer.enabled: true
+-        layer.effect: DropShadow { verticalOffset: 1; color: "#111"; radius: 5; spread: 0.3; samples: 17 }
+-    }
+ }
