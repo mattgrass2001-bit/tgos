@@ -20,5 +20,5 @@ about() {
   echo "/dev/$1${model:+ ($model)}"
 }
 more=; ((${#disks[@]} == 2)) || more=" and $((${#disks[@]} - 2)) more"
-exec "${0%/*}/tgos-show-notice" --urgency=critical --icon=drive-harddisk "Two disks hold the same TGOS" \
+exec "${0%/*}/tgos-show-notice" --urgency=critical --icon=drive-harddisk --hint=string:x-tgos-opens:disks --hint=boolean:x-tgos-steps-aside:true "Two disks hold the same TGOS" \
   "The PC can't tell them apart, so files and updates may go to either one. Shut down and unplug the disk that you don't want to use. They're $(about "${disks[0]}") and $(about "${disks[1]}")$more."

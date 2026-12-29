@@ -2,6 +2,7 @@
 verifier's reading of it. The initrd's script runs here as it is, on a small system root of the test's own."""
 from __future__ import annotations
 
+import copy
 import os
 import re
 import shutil
@@ -746,6 +747,19 @@ def test_only_the_missing_lab_run_is_marked_for_the_dashboard():
 def test_a_pc_that_judges_itself_need_not_have_its_own_version_listed():
     unlisted = words(deployment=DEPLOYMENT.replace(DEPLOYMENT[-4:], "0000"))
     assert k14(words=unlisted, mode="local")[0].status == "pass" and k14(words=unlisted, mode="remote")[0].status == "unknown"
+
+
+@pytest.mark.parametrize("mode", ["remote", "local"])
+def test_a_damaged_part_of_the_list_says_nothing_about_a_version_that_it_names(mode):
+    """K-11 says that the list is damaged, because that part may hold a withdrawal. Which version runs is known all the same."""
+    from test_deployment_pin import LISTED
+    damaged = copy.copy(LISTED)
+    damaged.skipped = ["deployments.json entry 3: no object"]
+    k, c, _v = k14(words=words(), mode=mode, reference=damaged)
+    assert c["K-11"].status == "unknown" and "cannot be read" in c["K-11"].detail and k.status == "pass", (c["K-11"].detail, k.detail)
+    assert k14(words=words(changed(services=1)), mode=mode, reference=damaged)[0].status == "warn"
+    unlisted = words(deployment=DEPLOYMENT.replace(DEPLOYMENT[-4:], "0000"))
+    assert k14(words=unlisted, mode=mode, reference=damaged)[0].status == ("pass" if mode == "local" else "unknown")
 
 
 def test_it_does_not_apply_to_other_starts():

@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
+import org.tgos.look
 
 T.ProgressBar {
     id: control
@@ -26,7 +27,7 @@ T.ProgressBar {
                     width: Math.max(height, parent.width * control.position)
                     radius: height / 2
                     color: Kirigami.Theme.highlightColor
-                    Behavior on width { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+                    Behavior on width { enabled: !Standing.covered(control.Screen); NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
                 }
             }
         }

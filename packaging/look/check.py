@@ -29,7 +29,13 @@ WORDS = {"startplasma-wayland": ("plasma-workspace/env", "/kdedefaults", "/packa
          # programs that look in their own folder, or on the disk, for the page that we put there: the emoji, the keys of the on-screen keyboard, the choice of screens
          "plasma-emojier": ("org.kde.plasma.emoji.app", "Emojier"),
          "plasma-keyboard": ("qml_org_kde_plasma_keyboard_main_qml", "panelFillScreenWidth", "soundEnabled", "vibrationEnabled", "vibrationMs"),
-         "../libexec/kscreen_osd_service": ("org.kde.kscreen.osd", "OsdSelector", "actions", "clicked", "moveRight")}
+         "../libexec/kscreen_osd_service": ("org.kde.kscreen.osd", "OsdSelector", "actions", "clicked", "moveRight"),
+         # the question for the password of a Wi-Fi or a VPN: the style puts plain words in the place of these (kstyle/tgosadapt.cpp)
+         "../lib64/qt6/plugins/kf6/kded/networkmanagement.so": ("14PasswordDialog", "Authenticate %1", "VPN secrets (%1) dialog", 'Provide the secrets for the VPN connection "%1":',
+                                                               'Incorrect password for the Wi-Fi network "%1". Please try again.', 'Incorrect password for the connection "%1". Please try again.'),
+         # and who opens our window for a new Bluetooth device
+         "../lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_bluetooth.so": ("bluedevil-wizard",),
+         "../lib64/qt6/qml/org/kde/plasma/private/bluetooth/libbluetoothplugin.so": ("org.kde.bluedevilwizard",)}
 INSIDE = "org.kde.plasma.keyboard", "org.kde.plasma.login"   # modules that are in the program that asks for our file, and nowhere on the disk
 LANGUAGES = "cs", "da", "de", "es", "fi", "fr", "it", "ja", "ko", "nb", "nl", "pl", "pt", "pt_BR", "ru", "sv", "tr", "uk", "zh_CN", "zh_TW"
 OSD, TIPS = f"{MODULES}/org/kde/plasma/workspace/osd", f"{MODULES}/org/kde/plasma/core"
@@ -171,6 +177,29 @@ def untranslated(root: Path, files: list[Path]) -> list[str]:
     return gone
 
 
+def nowhere(root: Path) -> list[str]:
+    """What a press on a notice opens (org/tgos/notices/Ways.qml): a page or a program that the base no longer has would open nothing, and nobody would hear of it. The same for the
+    names of the parts that send the notices, and for a program that shows a window now, or takes a picture instead of showing one."""
+    text = re.sub(r"(?m)^\s*//.*$", "", (root / MODULES / "org/tgos/notices/Ways.qml").read_text())
+    gone, programs, kinds = [], root / "usr/share/applications", root / "usr/share/knotifications6"
+    for way, name in sorted(set(re.findall(r'"(settings|about|program) ([\w.-]+)"', text))):
+        if way == "program" and name != "com.heroicgameslauncher.hgl" and not (programs / f"{name}.desktop").is_file():
+            gone.append(f"the program {name}, which a press on a notice opens")
+        if way != "program" and not list(root.glob(f"usr/lib64/qt6/plugins/plasma/kcms/{'kinfocenter' if way == 'about' else 'systemsettings*'}/{name}.so")):
+            gone.append(f"the page {name}, which a press on a notice opens")
+    for part, kind in sorted(set(re.findall(r'"([\w.-]+?)(?:/([\w-]+))?": "', text[text.index("places: ("):text.index("plugged: (")]))):
+        if part in ("x-tgos-opens", "uupd", "Announcements", "TGOS"):           # they send no name of a part
+            continue
+        said = (kinds / f"{part}.notifyrc").read_text() if (kinds / f"{part}.notifyrc").is_file() else ""
+        if not said or kind and "-" not in kind and f"[Event/{kind}]" not in said:       # with a "-" it is the notice's picture
+            gone.append(f"the notice {part}/{kind}".rstrip("/"))
+    for name in re.findall(r'"([\w.-]+)"', re.search(r"(?s)windowless: \[(.*?)\]", text)[1]):
+        entry = programs / f"{name}.desktop"
+        if name not in ("org.kde.spectacle", "waydroid-container-restart") and entry.is_file() and "NoDisplay=true" not in entry.read_text():
+            gone.append(f"{name} without a window of its own: a press on its notice could open it now")
+    return gone
+
+
 def windows(root: Path) -> list[str]:
     """What moves windows, chooses between them and shows where one will land. KWin finds our files by their place alone: one that it no longer asks for does nothing, and
     one that uses a name KWin no longer has is not loaded, so windows would jump, or Alt+Tab would show a message about a broken installation."""
@@ -277,7 +306,8 @@ def after(root: Path) -> list[str]:
             gone.append(what)
 
     for program, words in WORDS.items():
-        code = (root / "usr/bin" / program).read_bytes()
+        file = root / "usr/bin" / program
+        code = file.read_bytes() if file.is_file() else b""
         gone += [f'"{word}" in {program}' for word in words if word.encode() not in code and word.encode("utf-16le") not in code]
     for module, kind, what in (OSD, "OsdWindow", "the window for short messages"), (TIPS, "ToolTipArea", "the small window beside the pointer"):
         types, own = ("".join(f.read_text() for f in (root / module).glob(name)) for name in ("*.qmltypes", "qmldir"))
@@ -305,10 +335,11 @@ def after(root: Path) -> list[str]:
     gone += untranslated(root, ours + [root / f.relative_to(FILES) for f in sorted([*FILES.rglob("*.js"), *(FILES / KWIN).rglob("*.qml")])])
     # what a notice says of itself: a name that KDE has changed would only be empty, and nobody would hear of it
     told = "".join(f.read_text() for f in (root / MODULES / "org/kde/notificationmanager").glob("*.qmltypes"))
-    cards = [root / MODULES / "org/tgos/notices" / name for name in ("Card.qml", "List.qml", "Preview.qml")] + [root / PACKAGES / "org.kde.plasma.notifications/contents/ui/Popup.qml"]
+    cards = [root / MODULES / "org/tgos/notices" / name for name in ("Card.qml", "List.qml", "Preview.qml", "Ways.qml")] + [root / PACKAGES / "org.kde.plasma.notifications/contents/ui/Popup.qml"]
     for name in sorted({n for f in cards for n in re.findall(r"\b(?:note|line\.model|place\.model|(?<![\w.])model)\??\.(\w+)", f.read_text())}):
         if name != "accessibleDescription" and f'"{name[0].upper()}{name[1:]}Role"' not in told and not re.search(rf'name: "{name}"', told):
             gone.append(f'"{name}" of a notice')
+    gone += nowhere(root)
     for what, place in NEEDED.items():
         need(f"{what}, {place}", place)
     # what our pages take from KDE's programs by a name that stands in no list of a module: a page without it stands, and does nothing

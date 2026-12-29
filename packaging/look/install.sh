@@ -18,16 +18,20 @@ for page in lockscreen/LockScreen logout/Logout; do
   [ ! -e "$kde/$page.qml" ] || grep -q 'tgos-' "$kde/$page.qml" || mv "$kde/$page.qml" "$kde/${page%/*}/KDE.qml"
 done
 
+# our window for a new Bluetooth device is made with the small window of packaging/apps, which comes first. In a build without that folder KDE's own stays
+without=
+[ -e "$DESTDIR/usr/libexec/tgos/small-window" ] || without='*bluedevil*wizard*'
+
 cd "$HERE/files"
 while IFS= read -r -d '' file; do
   mode=0644
   case $file in ./usr/libexec/org/*) ;; ./usr/libexec/*) mode=0755 ;; esac
   install -D -m "$mode" "$file" "$DESTDIR/$file"
-done < <(find . -name __pycache__ -prune -o -type f -print0)
+done < <(find . -name __pycache__ -prune -o -type f ! -name "$without" -print0)
 while IFS= read -r -d '' link; do
   mkdir -p "$DESTDIR/${link%/*}"
   cp -P --remove-destination "$link" "$DESTDIR/$link"
-done < <(find . -type l -print0)
+done < <(find . -type l ! -name "$without" -print0)
 
 # the compiled parts (build/, and the first stage of image/Containerfile). The image itself, which is "/", must have them. A folder may be without: the unit tests have no
 # compiler, and neither has somebody who only looks at the rest
