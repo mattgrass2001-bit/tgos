@@ -4335,7 +4335,7 @@ class AtTheBar(Messages):
         (v.dir / "run").mkdir(exist_ok=True)
         monkeypatch.setattr(v, "click", self.click)
         monkeypatch.setattr(v, "qmp", self.qmp)
-        monkeypatch.setattr(ec, "windows_of", lambda v: {title: {"frame": [500, 100, 900, 640], "active": n == len(self.windows) - 1} for n, title in enumerate(self.windows)})
+        monkeypatch.setattr(ec, "windows_of", lambda v: {title: {"frame": [500, 100, 900, 640], "inside": [500, 142, 900, 598], "active": n == len(self.windows) - 1} for n, title in enumerate(self.windows)})
 
     def has(self, what):
         return what not in self.lacks
@@ -4537,7 +4537,7 @@ class Drives(AtTheBar):
 
     def host(self, *cmd, **more):
         words = [str(c) for c in cmd]
-        out = f"{'other' if self.touched and Path(words[-1]).stem == 'plain' else 'same'} x" if words[0] == "sha256sum" else str(39000003 if self.has("a copy that stays") else 38000000) if words[0] == "sh" else ""
+        out = f"{'other' if self.touched and Path(words[-1]).stem == 'plain' else 'same'} x" if words[0] == "sha256sum" else "whole" if words[0] == "bash" and ("mtype" not in words[2] or self.has("a copy that stays")) else "torn" if words[0] == "bash" else ""
         return subprocess.CompletedProcess(words, 0, out)
 
     def cut(self):
@@ -4713,11 +4713,12 @@ class Formatting(AtTheBar):
     def __init__(self, v, monkeypatch, *lacks):
         super().__init__(v, monkeypatch, *lacks)
         self.window, self.on, self.open, self.changed, self.gone = "", "", {}, set(), False
-        self.reads = self.spread = self.disks = self.menu = self.key = False
+        self.reads = self.spread = self.disks = self.key = False
+        self.menu = ""
         self.asked_about = ""
         monkeypatch.setattr(ec, "run", self.host)
         monkeypatch.setattr(ec, "wait", lambda seconds: None)
-        monkeypatch.setattr(ec, "right_click", lambda v, x, y: setattr(self, "menu", self.has("an entry in the menu")))
+        monkeypatch.setattr(ec, "right_click", lambda v, x, y: setattr(self, "menu", self.pointed))
 
     def host(self, *cmd, **more):
         words = [str(c) for c in cmd]
@@ -4725,10 +4726,14 @@ class Formatting(AtTheBar):
         return subprocess.CompletedProcess(words, 0, f"{name in self.changed} x" if words[0] == "sha256sum" else (ec.REPO / "LICENSE").read_text() if words[0] == "mtype" and "boot" not in self.changed else "")
 
     def shown(self):
-        return {"GPARTED": ("list item", "")}
+        return {"GPARTED": ("list item", ""), "47 GB HDD": ("list item", "")}
 
     def qmp(self, command, **what):
         self.gone = self.gone or command == "device_del"
+        if command == "send-key" and what["keys"][0]["data"] == "ret" and (self.has("an entry in the menu") if self.menu == "GPARTED" else not self.has("a menu without it")):
+            self.window, self.on = "ask", "boot"
+        elif command == "send-key" and what["keys"][0]["data"] == "esc":
+            self.window = ""
 
     def keys(self, names):
         if names == ("ret",) and self.window == "ask":
@@ -4750,8 +4755,6 @@ class Formatting(AtTheBar):
             self.open, self.window = {self.on: "exfat" if self.has("a new file system") else "vfat"}, ""
 
     def inside(self, which):
-        if which == "[d]olphin":
-            return {"Format…": ("menu item", "")} if self.menu else {}
         if which == "[g]nome-disks":
             return {"Next": ("push button", "")} | ({"Warning: all data on the volume will be lost": ("label", ""), "/dev/nvme0n1p1": ("label", "")} if self.disks == "confirm" else {}) if self.disks else {}
         title = "Format the drive with the TGOS update key?" if self.key and self.has("the name of the key") else "Format “GPARTED”?" if self.has("the name of the drive") else "Format this drive?"
@@ -4778,8 +4781,10 @@ class Formatting(AtTheBar):
         if "TGOS-update-keys" in command:
             self.key, self.open = True, {}
             return 0, ""
-        if "windows_of" in command:
+        if "qdbus-qt6 org.kde.KWin" in command:
             return 0, ""
+        if "--property=TGOS_DRIVE " in command:
+            return 0, "47 GB HDD"
         if "avc: " in command:
             return 0, "avc: denied" * (not self.has("peace with SELinux"))
         if "--unit=lab-files" in command:
@@ -5043,7 +5048,7 @@ PARTS_OF_THE_DESK = {
         ("a quiet PC", "no process that waits for one"), ("icons", "two sticks are plugged in, and each has an icon"), ("care", "nothing on them was opened by itself"), ("a way in", "its icon opens it in Files"),
         ("care for what is open", "while a program reads from it it isn't ejected"), ("the name of the program", "while a program reads from it it isn't ejected"), ("care for the other stick", "and it is the same to the last byte"),
         ("a way onto it", "a file that is dropped on the icon is copied"), ("a question before it replaces", "one with a name that is taken replaces nothing"), ("an ejector", "“Eject” closes it"),
-        ("a copy that stays", "everything is on the stick that was taken out in that moment: 38000000"), ("an icon that keeps its place", "an icon stays when the process ends"),
+        ("a copy that stays", "everything is on the stick that was taken out in that moment: torn"), ("an icon that keeps its place", "an icon stays when the process ends"),
         ("an end of an icon", "a stick that nobody opened is pulled out"), ("an icon for a blank stick", "a blank stick has an icon too"),
         ("a word about a wrong password", "asks for its password, and a wrong one is told"), ("the right password", "the right one opens it"), ("the name of what is inside", "one icon, which has the name of what is in it"),
         ("an end without a word", "it is pulled out without a word"), ("nothing left open", "nothing of it is left open"), ("an icon for a card", "a card in a built-in reader has an icon"), ("a way into a card", "it opens too"),
@@ -5055,7 +5060,7 @@ PARTS_OF_THE_DESK = {
         ("the way back", "when the game ends the notice is there: 0")]),
     "a-drive-is-formatted": (Formatting, [
         ("care for the system", "“Format…” is offered for the drives beside the system's own"), ("care for the second half", "it goes from all of a disk that the system has spread to"),
-        ("a refusal", "and asked for by hand, the disk of the system"), ("an entry in the menu", "the menu of a drive in Files has it"), ("the name of the drive", "the question names the drive and its size"),
+        ("a refusal", "and asked for by hand, the disk of the system"), ("a menu without it", "nothing in the menu of the system's drive (47 GB HDD) leads to it: "), ("an entry in the menu", "“Format…” in the menu of a drive in Files asks first"), ("the name of the drive", "The question names the drive and its size"),
         ("Enter as Cancel", "Enter is “Cancel”"), ("care for what is open", "while a program reads from it nothing is deleted"), ("a new file system", "then all of it is one empty place for files"),
         ("care for the other disks", "every other disk is the same to the last byte"), ("care for another system", "a disk with another system is refused"), ("the way to Disks", "Disks asks about the one partition"),
         ("the name of the key", "the drive with the key of the updates is named"), ("care for another stick", "another one in its place"), ("peace with SELinux", "no protection of the system stopped these programs")]),

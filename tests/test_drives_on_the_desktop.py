@@ -1229,7 +1229,7 @@ def screen(m, monkeypatch):
     monkeypatch.setattr(m.GLib, "idle_add", lambda *what: now.idle.append(what), raising=False)
     monkeypatch.setattr(m, "small_window", lambda: types.SimpleNamespace(SmallWindow=SmallWindow, page=lambda icon, title, text, main, other, wheel: (View(title, text, main, other), None)))
     monkeypatch.setattr(m, "later", later)
-    monkeypatch.setattr(m.subprocess, "Popen", lambda argv, **_: now.ran.append(argv))
+    monkeypatch.setattr(m.os, "execv", lambda program, argv: now.ran.append((now.window.gone, argv)))
     now.page, now.press, now.pass_, now.finish, now.later = page, press, pass_, finish, later
     return now
 
@@ -1280,7 +1280,17 @@ def test_an_error_of_our_own_has_a_page_with_a_button(m, stick, screen):
 
 def test_try_again_opens_the_same_volume(m, stick, screen):
     opened(m, stick, screen, "failed", lambda: screen.press("Try Again"), name="Photos", reason="Why.", again="/the/volume")
-    assert screen.ran == [["/usr/libexec/tgos/tgos-drives", "open", "/the/volume"]] and screen.window.gone
+    assert screen.ran == [(True, ["/usr/libexec/tgos/tgos-drives", "open", "/the/volume"])], "in the same process, when the window is gone: systemd ended a second one, and nobody was asked for the password again"
+    screen.ran.clear()
+    opened(m, stick, screen, "failed", lambda: screen.press("Close"), name="Photos", reason="Why.", again="/the/volume")
+    assert screen.window.gone and screen.ran == []
+
+
+@pytest.mark.parametrize("words, kind", [("32 GB USB", "32 GB USB drive"), ("128 GB SD", "128 GB SD card"), ("2 TB SSD", "2 TB SSD"), ("1 TB HDD", "1 TB HDD"), ("4 TB RAID", "4 TB RAID")])
+def test_a_drive_is_called_what_it_is_once(m, stick, words, kind):
+    drive = stick.all()["sdb"]
+    drive.words = words
+    assert drive.kind() == kind
 
 
 # --- how it starts -------------------------------------------------------------------------------------------------------------------------

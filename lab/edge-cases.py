@@ -11246,7 +11246,7 @@ GLib.MainLoop().run()
 # where in its window something with this name is, the first one: from the left, from the top, how wide, how high
 WHERE = SCREEN_READER[:SCREEN_READER.index("desktop, seen")] + r"""
 for program in (A.get_desktop(0).get_child_at_index(i) for i in range(A.get_desktop(0).get_child_count())):
-    for x in below(program) if program else ():
+    for x in below(program) if program and program.get_process_id() in map(int, sys.argv[2:] or [program.get_process_id()]) else ():
         if x.get_name() == sys.argv[1] and x.get_state_set().contains(A.StateType.SHOWING):
             at = x.get_component_iface().get_extents(A.CoordType.WINDOW)
             print(at.x, at.y, at.width, at.height)
@@ -11585,7 +11585,7 @@ def drives_that_come_and_go(v: Edge):
     keys(v, 0.1, "esc")
     wait(3)
     v.r.check(asks and v.answer("cat /run/media/tgos/*/lab-letter.txt 2>/dev/null") == "hello", "one with a name that is taken replaces nothing: a window asks first")
-    v.out("pkill -x dolphin; cp $(for f in ~/Desktop/*; do grep -qs '^Name=GPARTED' \"$f\" && echo \"$f\"; done | head -1) ~/Desktop/mine; seq 1 40000000 > /run/media/tgos/*/lab-long.txt")
+    v.out("pkill -x dolphin; cp $(for f in ~/Desktop/*; do grep -qs '^Name=GPARTED' \"$f\" && echo \"$f\"; done | head -1) ~/Desktop/mine; seq 1 40000000 > /run/media/tgos/GPARTED/lab-long.txt")
     in_the_desktop(v, "lab-reads", "sh", "-c", "exec 3< /run/media/tgos/GPARTED/LICENSE.txt; exec sleep 900")
     now = starts("eject", boot)
     for _ in range(60):
@@ -11607,8 +11607,9 @@ def drives_that_come_and_go(v: Edge):
     v.picture("drives-05-ejected")
     v.r.check(any("can be taken out now" in x for x in now) and left == "2 GB USB", f"“Eject” closes it, and its icon goes, also a copy of it with another name: {words(now)} {left}")
     in_app(v, DRIVE_WINDOW, "Close")
-    there = run("sh", "-c", "strings -n 5 \"$1\" | grep -cxE 'hello|goodbye|[0-9]{7,8}'", "sh", files["boot"]).stdout.strip()
-    v.r.check(there == str(2 + 40000000 - 999999), f"everything is on the stick that was taken out in that moment: {there} lines")
+    there, whole = (run("bash", "-c", f"{{ {what}; }} 2>&1 | sha256sum | cut -c1-16", "bash", f"{files['boot']}@@1M").stdout.strip()
+                    for what in ('for f in letter last long; do mtype -i "$1" "::lab-$f.txt"; done', "echo hello; echo goodbye; seq 1 40000000"))
+    v.r.check(bool(there) and there == whole, f"everything is on the stick that was taken out in that moment: {there} {whole}")
 
     v.out("systemctl --user stop tgos-drives")
     was = v.answer(ICONS)
@@ -11804,25 +11805,32 @@ def a_drive_is_formatted(v: Edge):
         now = starts("format", on)
         v.r.check("TGOS runs from it." in now and "Format" not in now, f"and asked for by hand, {what} ({on}) is refused: {words(now)}")
         in_app(v, DRIVE_WINDOW, "Close")
-    v.out(f"sudo btrfs device remove {half}p1 /var")
+    v.out(f"sudo btrfs device remove {half}p1 /var && sudo udevadm trigger --settle {half} {half}p1 {half}p2")
 
     in_the_desktop(v, "lab-files", "dolphin", "--new-window", v.answer("echo $HOME"))
     wait(10)
-    at, frame = v.answer("python3 -W ignore ~/lab-where.py GPARTED", 60).split(), next((x["frame"] for title, x in windows_of(v).items() if "Files" in title), None)
-    if len(at) == 4 and frame:
-        right_click(v, frame[0] + int(at[0]) + 40, frame[1] + int(at[1]) + int(at[3]) // 2)
-    v.picture("format-01-menu")
-    now = in_app(v, "[d]olphin")
-    v.r.check("Format…" in now, f"the menu of a drive in Files has it: {at} {frame} {[k for k, x in now.items() if 'menu' in x[0]]}")
-    v.out("systemctl --user stop lab-files")
-
-    now = starts("format", boot)
+    in_kwin(v, 'for (const w of workspace.windowList()) if (w.resourceClass == "org.kde.dolphin") w.frameGeometry = {x: 400, y: 20, width: 1200, height: 980};')      # high enough for all of the list
+    wait(2)
+    for name, picture in ((v.answer(f"udevadm info -q property --value --property=TGOS_DRIVE {system}"), "00-menu-of-the-system"), ("GPARTED", "01-menu")):
+        at = v.answer(f"python3 -W ignore ~/lab-where.py {shlex.quote(name)} $(pgrep -x dolphin)", 60).split()
+        inside = next((x["inside"] for title, x in windows_of(v).items() if "Files" in title), None)
+        if len(at) != 4 or not inside:
+            raise Failed(f"no drive in Files is called {name}: {names(in_app(v, '[d]olphin'), 'list item')}")
+        right_click(v, inside[0] + int(at[0]) + 40, inside[1] + int(at[1]) + int(at[3]) // 2)
+        on_the_keys(v, "up*3")                                       # the last two hide the line and the whole group. A screen reader hears nothing of a menu of Files
+        v.picture(f"format-{picture}")
+        on_the_keys(v, "ret")
+        now = page()
+        if name != "GPARTED":
+            v.r.check(not now, f"nothing in the menu of the system's drive ({name}) leads to it: {words(now)}")
+            on_the_keys(v, "esc")                                    # the window with its properties
     v.picture("format-02-question")
-    v.r.check("Format “GPARTED”?" in now and any("Everything on this 4 GB USB drive is deleted and can't be brought back." in x for x in now), f"the question names the drive and its size, and says that everything on it goes: {words(now)}")
+    v.r.check("Format “GPARTED”?" in now and any("Everything on this 4 GB USB drive is deleted and can't be brought back." in x for x in now), f"“Format…” in the menu of a drive in Files asks first. The question names the drive and its size, and says that everything on it goes: {words(now)}")
     keys(v, 0.1, "ret")
     wait(2)
     there = run("mtype", "-i", f"{files['boot']}@@1M", "::LICENSE.txt").stdout
     v.r.check(not in_app(v, DRIVE_WINDOW) and not mounted() and there == (REPO / "LICENSE").read_text(), f"Enter is “Cancel”: nothing is deleted, and the stick is closed again: {mounted()}")
+    v.out("systemctl --user stop lab-files; true")
     starts("open", boot)
     in_the_desktop(v, "lab-reads", "sh", "-c", "exec 3< /run/media/tgos/GPARTED/LICENSE.txt; exec sleep 900")
     starts("format", boot)

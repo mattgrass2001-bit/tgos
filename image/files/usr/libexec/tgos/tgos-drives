@@ -86,7 +86,7 @@ class Drive:
 
     def kind(self) -> str:
         """32 GB USB drive"""
-        return self.words + (" card" if self.words.endswith(" SD") else " drive")
+        return self.words + {" SD": " card", "USB": " drive"}.get(self.words[-3:], "")
 
     def same(self, other: "Drive | None") -> bool:
         """Whether it is this very drive, with nothing new on it. Its name says little: the next stick gets it."""
@@ -831,7 +831,7 @@ def window(bus, drive: Drive | None, page: str, name: str = "", reason: str = ""
     class App(Adw.Application):
         def __init__(self):
             super().__init__(application_id="org.tgos.drives", flags=Gio.ApplicationFlags.NON_UNIQUE)
-            self.drive, self.window, self.steps, self.pages, self.doing = drive, None, {}, 0, ""
+            self.drive, self.window, self.steps, self.pages, self.doing, self.opens = drive, None, {}, 0, "", False
 
         def do_activate(self):
             for step in "open", "ask", "format", "eject", "close":    # one for each, and not "the left button": a page that fades out can't answer the question of the next one
@@ -880,8 +880,7 @@ def window(bus, drive: Drive | None, page: str, name: str = "", reason: str = ""
             elif step == "eject":
                 self.wait("ejecting", later(put_out, bus, self.drive))
             else:
-                if step == "open":
-                    subprocess.Popen([PROGRAM, "open", again or self.drive.path], start_new_session=True)
+                self.opens = step == "open"
                 self.window.close()
 
         def wait(self, page_, work_):
@@ -914,7 +913,11 @@ def window(bus, drive: Drive | None, page: str, name: str = "", reason: str = ""
             self.doing = "closed"
             return False
 
-    return App().run([])
+    app = App()
+    app.run([])
+    if app.opens:                                                    # in the place of this process: systemd ends a second one together with it
+        os.execv(PROGRAM, [PROGRAM, "open", again or app.drive.path])
+    return 0
 
 
 def main(argv: list[str]) -> int:
