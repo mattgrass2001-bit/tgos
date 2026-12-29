@@ -268,7 +268,7 @@ Done when: every case of 0.9's page says **shown**, its release criteria hold on
 
 - Bring `dev` (and `next`) up to `main` after the release of 0.1.8 is merged.
 - Delete the `wip/` branches that were merged (`wip/0.1.8`).
-- Remove the files that the work on 0.1.8 left in the lab ([status.md](status.md#the-lab)), after a separate decision.
+- *Done on 2026-12-29:* the files that earlier work left in the lab on the development PC are removed ([status.md](status.md#the-lab)).
 
 ## What has to be done by hand
 
@@ -276,7 +276,7 @@ Decisions still to be made, and actions only the maintainer can take. None of th
 
 | What | Why it matters | Where it is described |
 |---|---|---|
-| Start the lab after a restart of the development PC (root) | Automated work has no root; the lab is down after every restart | [status.md](status.md#the-lab) |
+| Start the lab on the development PC again, only if something needs it there (root) | Automated work has no root; the lab there was emptied on 2026-12-29, and lab runs use GitHub's machines | [status.md](status.md#the-lab) |
 | Run the restart tests on the real PC (task 1) | Only the maintainer can restart that PC | [HANDOFF-restart-tests.md](../HANDOFF-restart-tests.md) |
 | Record a whole match of more titles: Goose Goose Duck, Enlisted (task 5; Fortnite is done, E-122); and run `sudo tgos status` before and after the next one | Needs accounts and a person | [games record](../evidence/physical/games-2026-12-11.md) |
 | The new update keys exist since 2026-12-29 (E-707). Next: a GitHub token for the development PC that can push but cannot change or delete a secret, the old one revoked, and the account's recovery codes on paper. **Never delete, rename or replace the secret `TGOS_SIGNING_KEY`** | PCs with 0.1.6 to 0.1.10 get their updates through it, and a token that can do everything can also delete it | [update-keys.md](update-keys.md#the-first-key-on-github-stays), KI-14, KI-401 |
