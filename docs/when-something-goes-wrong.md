@@ -261,7 +261,7 @@ From version 0.9 on, each USB drive and card has an icon on the desktop while it
 Steam and `tgos games` see the games on a drive only while the drive is open. A USB drive stays closed after the login until something opens it.
 
 1. Open the drive in the file manager. Then restart Steam: click **Steam** at the top left, then **Exit**, and start it again.
-2. To have it opened at every login: **System Settings** > **Disks & Cameras** > **Device Auto-Mount**, and choose "On Login" for that drive
+2. To have it opened at every login: **Settings** (System Settings up to 0.1.10) > **Disks & Cameras** > **Device Auto-Mount**, and choose "On Login" for that drive
    ([KDE's help](https://docs.kde.org/stable_kf6/en/plasma-desktop/kcontrol/solid-device-automounter/index.html)).
 3. Still missing? `ujust check-game-drives` in a terminal looks at each drive of Steam and says what keeps it from working.
 
@@ -354,7 +354,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A debugger does not attach to a program that runs already | start it with `sudo`. In Protected Gaming Mode that does not help from version 0.9 on: start the program from the debugger, or start General Mode |
 | A tool for the graphics card or the fans finds nothing in `/sys/kernel/debug`, from version 0.9 on also with a line for that folder in `/etc/fstab` | start General Mode. Protected Gaming Mode keeps the folder closed, because the graphics card's memory can be read there |
 | A tool that reads a running game does not find it (automatic splits, positional audio, some overlays), from version 0.9 on | `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf`. It counts in General Mode only |
-| In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from version 0.9 on | a route to them in the network's settings: System Settings, Wi-Fi & Internet, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
+| In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from version 0.9 on | a route to them in the network's settings: Settings, Wi-Fi & Internet, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
 
 To close it again, delete the file (or the files) and restart.
 
@@ -381,7 +381,7 @@ To bring the old way back: `sudo mkdir -p /etc/systemd/resolved.conf.d && sudo t
 
 From version 0.9 on, TGOS treats a Wi-Fi network without a password as a public place. Other devices there cannot reach games that you host, Remote Play or KDE Connect on your PC. Online games and everything that your PC starts itself work as always.
 
-Is it your own network? Give it a password; that is the better way. Or say that you trust it: System Settings, Wi-Fi & Networking, your network, "Firewall zone": `FedoraWorkstation`. Or in a terminal, with the network's name:
+Is it your own network? Give it a password; that is the better way. Or say that you trust it: Settings, Wi-Fi & Networking, your network, "Firewall zone": `FedoraWorkstation`. Or in a terminal, with the network's name:
 `nmcli connection modify "NAME" connection.zone FedoraWorkstation`. Then connect again. TGOS leaves a zone alone that you chose yourself.
 
 ## "I shared a folder with a right-click, and it doesn't work"

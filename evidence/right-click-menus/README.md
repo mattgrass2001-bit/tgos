@@ -32,7 +32,7 @@ programs, files, folders and games.
 | - a second right click on the same game or program in the start menu, also a slow one | before: the start button's menu, and the game's tile stayed dark. After: the tile's own menu each time |
 | - a file dropped on the desktop while its icons are hidden | before: it went into the folder that nobody saw there. After: it lands on the desktop |
 | - the button "More" of Files' bar for selecting, with a folder | before: the menu of the empty space, without "Move to Trash". After: KDE's list and our two entries |
-| - the start button taken off the bar, and another one put there | before: the bar's menu lost Show Desktop and Task Manager. After: both are there, and the name "Taskbar Settings" too |
+| - the start button taken off the bar, and another one put there | before: the bar's menu lost Show Desktop and Task Manager (System Monitor since E-1119). After: both are there, and the name "Taskbar Settings" too |
 | - "Pin to Start" on the desktop's icon of a program, of a copy of it and of a game's starter | before: no such entry. After: the tile appears, and the entry then says "Unpin from Start" and takes it away |
 | - "Pin to Taskbar" on the same icons, on the bar as it came | before: no such entry. After: the button appears on the bar, the entry then says "Unpin from Taskbar" and takes it away. Files, which stands there as the standard program for folders, is known, too |
 | - a program that is started over the bus (Screenshot) with two shortcuts on the desktop | after the repair the second one starts it, too |
@@ -51,6 +51,19 @@ programs, files, folders and games.
 | - words | "Shut Down or Log Out" in French, Italian, Korean, Polish and Ukrainian now has KDE's word for shutting down, as the entry inside it; "Search" in Polish has the word of the search field. Read, not checked by a native speaker |
 | Both compiled parts taken away | the desktop, the start menu and Files come up, with KDE's entries |
 | The keyboard alone (the menu key, arrows, Enter) | every entry can be reached |
+
+## The bar's menu and the name of the program (E-1119)
+
+The bar's menu said "Task Manager" and opened System Monitor. Now the entry has the name that the program itself has in the language of the desktop. In the same container:
+
+| Tried | Seen |
+|---|---|
+| A right click on the bar in English, German and Norwegian (Bokmål), and a press on the entry | "System Monitor", "Systemmonitor", "Systemovervåking"; the window that opens has the same name in its title |
+| "task manager" and "taskmgr" in the start menu, in English | System Monitor is the first result, and Enter opens it |
+| KDE's search for programs in the 21 languages of the start menu, with "task manager" and with the name that Windows has there | with TGOS's keywords all 43 searches find it, as the first result. With KDE's own, "task manager" found it in 8 of the 21 languages, and the Windows name in 2 of the 20 other than English (Korean and Russian): [both runs](task-manager-search.txt) |
+
+The other entries of the start button's menu that open a program already read its name from the program. Two help texts of TGOS said "System Settings" for the program that the start menu calls "Settings"; they say "Settings" now. KDE's own texts call the
+buttons of the bar "Task Manager" in a few places of Settings; they stay ([KI-731](../../docs/known-issues.md)).
 
 ## How fast they open (E-1116)
 

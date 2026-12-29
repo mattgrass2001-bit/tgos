@@ -12,7 +12,7 @@ enum class Word {
     ShortcutName, // %1 is the name of what it leads to
     ShortcutMade,
     CopiedTo, // %1 is a folder or a drive
-    DesktopShortcut, Uninstall, ShowIcons, TaskManager, ShowDesktop, TaskbarSettings, ShutDown, Search, Run, PinBar, UnpinBar,
+    DesktopShortcut, Uninstall, ShowIcons, ShowDesktop, TaskbarSettings, ShutDown, Search, Run, PinBar, UnpinBar,
 };
 Q_ENUM_NS(Word)
 

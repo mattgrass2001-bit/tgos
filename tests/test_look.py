@@ -2399,6 +2399,24 @@ def test_no_language_gets_a_sentence_for_a_name():
     assert "Name[de]=Bildschirmfoto\n" in said and "Name[el]=Στιγμιότυπα\n" in said and "Dienstprogramm" not in said
 
 
+@pytest.mark.parametrize("language", ["", "hu", *check.LANGUAGES])
+def test_what_windows_calls_a_program_finds_it_in_every_language(language):
+    """KDE's search reads the keywords of one language only, splits at blanks what was typed, and wants for each part a keyword that begins with it (servicerunner.cpp of Plasma 6.8.4)."""
+    names = program(LOOK / "names.py")
+    text = "# a comment\n[Desktop Entry]\nName=System Monitor\nKeywords=task;manager;cpu;\nKeywords[de]=prozess;speicher;\nKeywords[fr]=tâche ; gestionnaire ;\nKeywords[hu]=feladat;kezelő\nExec=x\n\n[Desktop Action a]\nName=Open\n"
+    for name, words in names.SEARCHED.items():
+        assert set(words) == {"en", *check.LANGUAGES} and name in names.NAMES
+        said = names.searched(text, words)
+        assert names.searched(said, words) == said and [x for x in said.split("\n") if not x.startswith("Keywords")] == [x for x in text.split("\n") if not x.startswith("Keywords")]
+        entry = said.split("\n[Desktop Action")[0]
+        keywords = dict(re.findall(r"(?m)^Keywords(?:\[(\w+)\])?=(.*);$", entry))
+        found = keywords[language].split(";")
+        assert "" not in found and found == [x.strip() for x in found] and len(found) == len(set(found))
+        for typed in (words["en"], words.get(language, "")):
+            assert all(any(x.lower().startswith(part.lower()) for x in found) for part in typed.split()), typed
+    assert "speicher" in keywords["de"] and "gestionnaire" in keywords["fr"] and "cpu" in keywords["nb"], "KDE's own words stay"
+
+
 def test_the_build_stops_when_a_language_has_no_name_for_a_program(base):
     file = base / "usr/share/applications/io.github.kolunmi.Bazaar.desktop"
     file.parent.mkdir(parents=True, exist_ok=True)
