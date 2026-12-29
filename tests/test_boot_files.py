@@ -22,10 +22,12 @@ import gzip
 import hashlib
 import json
 import re
+import shutil
 import struct
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -53,6 +55,7 @@ KERNEL_EV, INITRD_EV = 88, 93
 K735_FILE = "4da7444c0b19515b5e0ba302d59e73cc2be5fb491fe803451df4f9d296354016"
 K735_AUTH = "ddc846e0eee958cee60d5db88b26d9cc153db6f9017c06bfb4df95387003e330"
 INITRD_735 = "82821ce657efe784e5ee93ff4c9005b801cf3a0bf207921fd3791a588054fff8"
+K735 = "7.3.5-ogc3.1.fc45.x86_64"
 K736_FILE = "bdf8e89daa152f482a73aadff4878cf89fe05e6ceab6716de732fe0fe7381562"
 K736_AUTH = "b063c38eeef0b2810fa029ae1002f33c88eee5c9763e0e4e722efeaa3532b3e2"
 INITRD_736 = "25cacde12b1dd17406dd8765d910ce4db7485e4c606f6a37d937d1506b2f3553"
@@ -87,12 +90,12 @@ def append(log: bytes, *records: bytes) -> bytes:
     return log + b"".join(records)
 
 
-def local(log: bytes, vec: Path = VEC / PROT, wk=WK, bound=REQUIRED_BOUND_PCRS):
+def local(log: bytes, vec: Path = VEC / PROT, wk=WK, bound=REQUIRED_BOUND_PCRS, mode: str = "local"):
     """evaluate() as `tgos status` runs it on that vector: log bound to the local TPM, its MOK variables, seal ok, the
     honest protected-mode enforcement facts. Returns (checks by id, verdict)."""
     mb = measured.interpret(tcg.parse(log), bound_pcrs=set(bound), shims=wk.shims)
     mv = {n: (vec / "mok" / n).read_bytes() for n in S.MOK_NAMES}
-    ctx = EvalContext(mode="local", log_bound=True, mok_binding=measured.bind_mok_variables(mb, mv), mok_variables=mv,
+    ctx = EvalContext(mode=mode, log_bound=True, mok_binding=measured.bind_mok_variables(mb, mv), mok_variables=mv,
                       boot_seal="ok")
     facts = enforcement_ok(mb.kernel_cmdline.raw) if mb.kernel_cmdline else {}
     checks = evaluate(mb, RuntimeState(**dict(cs.CLEAN_RUNTIME, **facts)), wk, ctx)
@@ -242,12 +245,41 @@ def test_a_second_initrd_after_the_published_one_fails():
 
 def test_an_initrd_before_the_published_one_fails():
     k = k10(S.rewrite(raw(), insert_before={INITRD_EV: pcr9(9, OTHER)}))
-    assert k.status == FAIL and "is not the published initrd" in k.detail, k.detail
+    assert k.status == FAIL and "is no initrd that boot-files.json" in k.detail, k.detail
 
 
 def test_no_initrd_fails():
     k = k10(S.rewrite(raw(), replace={INITRD_EV: None}))
     assert k.status == FAIL and "no initrd after the kernel file" in k.detail, k.detail
+
+
+def test_with_a_damaged_part_the_text_accuses_nobody_on_the_pc_itself_either(tmp_path, wk_copy):
+    """D-467, point 2: that part may be the one for this start."""
+    from tgos.policy import bootfiles
+    log = redigest(raw(), INITRD_EV, OTHER)
+    for broken, accuses in (([], True), ([{"image": "tgos"}], False)):
+        data = json.loads(LIST.read_text())
+        data["entries"] += broken
+        path = tmp_path / "boot-files.json"
+        path.write_text(json.dumps(data))
+        wk_copy.bootfiles = bootfiles.BootFilesList.load(path)
+        k = k10(log, wk=wk_copy)
+        assert k.status == FAIL and k.evidence["cause"] == "not listed" and ("so this one was exchanged or built on this PC" in k.detail) == accuses, k.detail
+        assert ("Otherwise the initrd was exchanged" in k.detail and "1 part(s) that cannot be read" in k.detail) == (not accuses), k.detail
+
+
+@pytest.mark.parametrize("which", [0, 1])
+def test_a_withdrawal_names_any_of_the_files_of_a_kernel_that_was_signed_again(wk_copy, which):
+    """One kernel, two files. The entry that withdraws it has the digest of one of them, and a wrong one in the other place."""
+    from tgos.policy import bootfiles
+    entry = next(e for e in bootfiles.BootFilesList.load(LIST).entries if e.vmlinuz_sha256 == K735_FILE)
+    files = sorted([K735_FILE, "0" * 64])
+    both = [dataclasses.replace(entry, vmlinuz_sha256=f) for f in files]
+    wk_copy.bootfiles = bootfiles.BootFilesList(both, "test list")
+    assert k10(raw(), wk=wk_copy).status == PASS, "control"
+    wk_copy.bootfiles = bootfiles.BootFilesList([*both, dataclasses.replace(entry, vmlinuz_authenticode_sha256="1" * 64, vmlinuz_sha256=files[which], kernel_version="x", withdrawn="a flaw")], "test list")
+    k = k10(raw(), wk=wk_copy)
+    assert k.status == FAIL and k.evidence["cause"] == "withdrawn" and "a flaw" in k.detail, k.detail
 
 
 def test_the_kernel_file_measured_twice_fails():
@@ -340,6 +372,550 @@ def test_the_published_kernel_with_another_variants_initrd_passes_only_as_that_v
     assert k.status == PASS and k.evidence["matched"]["image"] == "tgos-nvidia", k.detail
 
 
+# --- a withdrawal that cannot be read (D-466, E-911) ------------------------------------------------------------------
+def list_with(tmp_path, change, name="boot-files.json"):
+    """The published list after `change(entries)`, read as the program reads it. The start in raw() is 7.3.5's, entries 0 and 1."""
+    from tgos.policy.bootfiles import BootFilesList
+    data = json.loads(LIST.read_text())
+    change(data["entries"])
+    (tmp_path / name).write_text(json.dumps(data))
+    return BootFilesList.load(tmp_path / name)
+
+
+def withdrawn_beside(changes: dict):
+    """One more entry with 7.3.5's kernel, that withdraws it, after these changes to it."""
+    return lambda entries: entries.append({**entries[0], "withdrawn": "a flaw (test)", **changes})
+
+
+@pytest.mark.parametrize("changes", [
+    {"withdrawn": ["a flaw (test)"]}, {"withdrawn": True}, {"withdrawn": None}, {"withdrawn": "x" * 301}, {"withdrawn": {"why": "a flaw"}},
+    {"initrd": []}, {"initrd": [{"sha256": "00" * 31}]}, {"kernel_version": ""}, {"vmlinuz_sha256": "?"}, {"image": 7}, {"releases": "0.1.6"},
+    {"pins_deployment": "no"}, {"vmlinuz_authenticode_sha256": K735_AUTH.upper(), "x": 1}, {"vmlinuz_authenticode_sha256": f" {K735_AUTH} "},
+    {"withdrawn": "", "Withdrawn": "a flaw"}, {"withdrawn": "", "withdrawal": "a flaw"}, {"withdrawn": "", "withrawn": "a flaw"},
+    {"withdrawn": "", "withdrawn ": "a flaw"}, {"withdrawn": "", "kernel_withdrawn": "a flaw"}, {"withdrawn": "", "withdrawnreason_for_the_kernel": "a flaw"},
+    {"withdrawn": "", "withrawn_since": "2027-01-01"}, {"withdrawn": "", "reason whitdrawn": "a flaw"},
+    {"withdrawn": "", "initrd": [{"sha256": INITRD_735, "withdrawn": "a flaw"}]}, {"withdrawn": "", "notes": {"more": [{"Withdrawn": "a flaw"}]}}], ids=lambda c: " ".join(f"{k}={v}"[:30] for k, v in c.items()))
+def test_a_withdrawal_that_cannot_be_read_refuses_its_kernel(tmp_path, wk_copy, changes):
+    lst = wk_copy.bootfiles = list_with(tmp_path, withdrawn_beside(changes))
+    assert len(lst) == ENTRIES and len(lst.skipped) == 1 and not lst.unusable
+    assert set(lst.refused) == {K735_AUTH, *([] if changes.get("vmlinuz_sha256") else [K735_FILE]), *([] if "kernel_version" in changes else [K735])}
+    c, v = local(raw(), wk=wk_copy)
+    k = c["K-10"]
+    assert k.status == FAIL and "cannot be read" in k.detail and f"entry {ENTRIES}" in k.detail and v["state"] == "not_met", k.detail
+    assert k.evidence["cause"] == "list unreadable" and k.evidence["unreadable"] == lst.skipped and k.remediation.startswith("The start files were not compared: the list of")
+    other = local(raw(V018), vec=V018, wk=wk_copy)[0]["K-10"]
+    assert other.status == PASS and other.evidence["unreadable"] == lst.skipped          # another kernel, and the result still names it
+
+
+@pytest.mark.parametrize("change", [
+    withdrawn_beside({"vmlinuz_authenticode_sha256": K735_AUTH[:-1]}), withdrawn_beside({"vmlinuz_authenticode_sha256": None}),
+    withdrawn_beside({"vmlinuz_authenticode_sha256": [K735_AUTH]}), lambda e: e.append("withdrawn"), lambda e: e.append(None),
+    lambda e: e.append([]), lambda e: e.extend([e[0]] * 1000)],
+    ids=["a digit is missing", "no kernel", "a list", "text", "null", "a list for an entry", "too many entries"])
+def test_a_withdrawal_that_names_no_kernel_refuses_every_one(tmp_path, wk_copy, change):
+    lst = wk_copy.bootfiles = list_with(tmp_path, change)
+    assert lst.unusable and lst.skipped
+    for vec in (VEC / PROT, V018):
+        k = k10(raw(vec), vec=vec, wk=wk_copy)
+        assert k.status == FAIL and "nothing passes until it is repaired" in k.detail, k.detail
+
+
+@pytest.mark.parametrize("text", [
+    lambda t: t.replace('"withdrawn": ""', '"withdrawn": "a flaw", "withdrawn": ""', 1), lambda t: t.replace('"entries":', '"withdrawn": ["7.3.5"], "entries":', 1),
+    lambda t: t.replace('"entries":', '"withdrawals": ["7.3.5"], "entries":', 1), lambda t: t[:-20], lambda t: t.replace("tgos-boot-files/1", "tgos-boot-files/2"),
+    lambda t: t.replace('"entries":', '"notes": {"withdrawn": ["7.3.5"]}, "entries":', 1), lambda t: "\ufeff" + t],
+    ids=["two of the key", "outside the entries", "outside, another name", "cut off", "another format", "outside, in an object", "a mark before the first byte"])
+def test_a_list_that_is_there_and_cannot_be_read_refuses_also_beside_a_good_one(tmp_path, wk_copy, text):
+    """As the list of an installed version beside the running one's. Of two equal keys, most readers keep the last."""
+    from tgos.policy.bootfiles import BootFilesList
+    changed = text(LIST.read_text())
+    assert changed != LIST.read_text()
+    (tmp_path / "boot-files.json").write_text(changed)
+    bad, good = BootFilesList.load(tmp_path / "boot-files.json"), BootFilesList.load(LIST)
+    for lists in ([bad], [good, bad], [bad, good]):
+        wk_copy.bootfiles = BootFilesList.union(lists)
+        k = k10(raw(), wk=wk_copy)
+        assert k.status == FAIL and "nothing passes" in k.detail and k.evidence["cause"] == "list unreadable" and k.remediation.startswith("The start files were not compared: "), k.detail
+
+
+def test_a_refused_kernel_stays_refused_beside_a_list_that_names_it(tmp_path, wk_copy):
+    """The withdrawal that cannot be read is in one version's list, the good entry in another's, in both orders."""
+    from tgos.policy.bootfiles import BootFilesList
+    bad, good = list_with(tmp_path, withdrawn_beside({"withdrawn": 7})), BootFilesList.load(LIST)
+    for lists in ([bad, good], [good, bad]):
+        wk_copy.bootfiles = BootFilesList.union(lists)
+        k = k10(raw(), wk=wk_copy)
+        assert k.status == FAIL and k.evidence["cause"] == "list unreadable" and "entry" in k.detail, k.detail
+        assert k10(raw(V018), vec=V018, wk=wk_copy).status == PASS
+
+
+@pytest.mark.parametrize("cause, withdrawn", [("withdrawn", "a flaw (test)"), ("list unreadable", 7)])
+@pytest.mark.parametrize("wrong", [{"vmlinuz_authenticode_sha256": "0" + K735_AUTH[1:]}, {"vmlinuz_sha256": "0" + K735_FILE[1:]},
+                                   {"vmlinuz_authenticode_sha256": K735_FILE, "vmlinuz_sha256": K735_AUTH},
+                                   {"vmlinuz_authenticode_sha256": "0" + K735_AUTH[1:], "vmlinuz_sha256": "0" + K735_FILE[1:]}],
+                         ids=["Authenticode", "the file's", "swapped", "both"])
+def test_a_withdrawal_with_one_wrong_digest_of_the_kernel_counts(tmp_path, wk_copy, wrong, cause, withdrawn):
+    """A kernel has one digest of each kind. With a digit wrong in one, or the two swapped, the entry would withdraw a kernel that does not exist. With one
+    wrong in both, the version still says which kernel is meant."""
+    wk_copy.bootfiles = list_with(tmp_path, withdrawn_beside({"withdrawn": withdrawn, **wrong}))
+    k = k10(raw(), wk=wk_copy)
+    assert k.status == FAIL and k.evidence["cause"] == cause, k.detail
+    assert k10(raw(V018), vec=V018, wk=wk_copy).status == PASS
+    r = subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "bootfiles.py"), "--file", str(tmp_path / "boot-files.json"), "verify"],
+                       capture_output=True, text=True)
+    assert r.returncode != 0 and ("is listed with 2 different " in r.stderr) == (cause == "withdrawn"), r.stderr
+
+
+def tool(*args) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-I", *map(str, args)], capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("change, said", [
+    (lambda e: e[0].update(status="withdrawn"), "the unknown key 'status'"), (lambda e: e[0]["initrd"][0].update(note=""), "the unknown key 'note'"),
+    (lambda e: e.append({**e[0], "vmlinuz_sha256": "1" * 64, "vmlinuz_authenticode_sha256": "2" * 64, "withdrawn": "a flaw"}), "listed with 2 different Authenticode digests"),
+    (lambda e: e.append({**e[0], "kernel_version": "7.3.99-test.fc45.x86_64", "vmlinuz_authenticode_sha256": "2" * 64, "withdrawn": "a flaw"}),
+     f"the kernel file {K735_FILE[:16]}... is listed with 2 different Authenticode digests")],
+    ids=["in an entry", "in an initrd", "a kernel that nobody has", "a file with two digests"])
+def test_verify_names_what_the_programs_read_past(tmp_path, change, said):
+    """A program ignores a key that it does not know, because the list of a later version may have it. Before a list is published it is a mistake."""
+    list_with(tmp_path, change)
+    r = tool(ROOT / "tools/bootfiles.py", "--file", tmp_path / "boot-files.json", "verify")
+    assert r.returncode == 1 and said in r.stderr, r.stderr
+    (tmp_path / "boot-files.json").write_text(LIST.read_text().replace('"entries":', '"blocked": [], "entries":', 1))
+    assert "the unknown key 'blocked'" in tool(ROOT / "tools/bootfiles.py", "--file", tmp_path / "boot-files.json", "verify").stderr
+    assert tool(ROOT / "tools/bootfiles.py", "verify").returncode == 0
+
+
+@pytest.mark.parametrize("where, key", [("entry", "status"), ("list", "blocked")])
+def test_verify_names_the_same_in_the_list_of_deployments(tmp_path, where, key):
+    d = json.loads((ROOT / "data/reference/deployments.json").read_text())
+    (d["entries"][0] if where == "entry" else d)[key] = "x"
+    (tmp_path / "deployments.json").write_text(json.dumps(d))
+    r = tool(ROOT / "tools/deployments.py", "--file", tmp_path / "deployments.json", "verify")
+    assert r.returncode == 1 and f"the unknown key '{key}'" in r.stderr, r.stderr
+    assert tool(ROOT / "tools/deployments.py", "verify").returncode == 0
+
+
+def test_no_tool_writes_a_list_again_that_has_a_key_twice(tmp_path):
+    """Of two values the tool would keep the last, and the withdrawal would be gone from a list that is good again."""
+    twice = '"withdrawn": "a flaw", "withdrawn": ""'
+    kernel = {"kernel_version": "7.3.5-x", "images": ["tgos"], "releases": ["0.1.6"], "modules": {"1" * 64: "a.ko"}, "withdrawn": ""}
+    lists = {"bootfiles": (LIST.read_text(), ("--image", "tgos", "--release", "0.9.0", "--base", "x", "--root", fake_root(tmp_path / "root")[0])),
+             "deployments": (json.dumps({"format": "tgos-deployments/1", "entries": [{"image": "tgos", "cfs_sha256": "1" * 64, "releases": ["0.2.0"], "withdrawn": ""}]}),
+                             ("--image", "tgos", "--release", "0.9.0", "--cfs-sha256", "2" * 64)),
+             "kernelmodules": (json.dumps({"format": "tgos-kernel-modules/1", "kernels": [kernel]}), ("--kernel", "7.3.5-x", "--reason", "another flaw"))}
+    for name, (text, args) in lists.items():
+        path = tmp_path / f"{name}.json"
+        path.write_text(text.replace('"withdrawn": ""', twice, 1))
+        before = path.read_text()
+        assert twice in before
+        r = tool(ROOT / f"tools/{name}.py", *(("withdraw", "--list", path) if name == "kernelmodules" else ("--file", path, "add")), *args)
+        assert r.returncode != 0 and "duplicate JSON key 'withdrawn'" in r.stderr + r.stdout and path.read_text() == before, (name, r.stderr[-400:])
+
+
+def test_the_pcs_own_entry_cannot_be_read_and_the_pc_is_not_accused(tmp_path, wk_copy):
+    """It withdraws nothing, so no other entry is refused. Only the text and the advice are about the list."""
+    wk_copy.bootfiles = list_with(tmp_path, lambda e: [x.update(image=3) for x in e if x["kernel_version"].startswith("7.3.5")])
+    assert not wk_copy.bootfiles.refused and not wk_copy.bootfiles.unusable
+    for mode in ("local", "remote"):
+        k = k10(raw(), wk=wk_copy, mode=mode)
+        assert k.status == FAIL and k.evidence["cause"] == "not listed" and "'image' is missing" in k.detail, k.detail
+        assert "exchanged or built on this PC" not in k.detail
+        assert k.remediation.startswith("The list of published" if mode == "local" else "The verifier's list of published") and "it may be the one for this start" in k.remediation
+        assert ("Whoever runs the verifier" in k.remediation) == (mode == "remote")
+    assert k10(raw(V018), vec=V018, wk=wk_copy).status == PASS
+
+
+def test_without_any_entry_the_advice_is_about_the_list(tmp_path, wk_copy):
+    from tgos.policy.bootfiles import BootFilesList
+    (tmp_path / "empty.json").write_text('{"format": "tgos-boot-files/1", "entries": []}')
+    for path in (tmp_path / "none.json", tmp_path / "empty.json"):
+        wk_copy.bootfiles = BootFilesList.load(path)
+        for mode in ("local", "remote"):
+            k = k10(raw(), wk=wk_copy, mode=mode)
+            assert k.status == FAIL and k.evidence["cause"] == "list unreadable", k.detail
+            assert k.remediation.startswith("The start files were not compared: the " + ("list" if mode == "local" else "verifier's list")), k.remediation
+
+
+def test_another_reason_than_the_list_keeps_its_own_advice(wk_copy, monkeypatch):
+    """A log that the TPM does not confirm shows nothing about the list, whatever it says."""
+    k = k10(redigest(raw(), INITRD_EV, OTHER), bound=set(REQUIRED_BOUND_PCRS) - {9})
+    assert k.status != PASS and k.evidence["cause"] == "" and "list" not in k.remediation, (k.detail, k.remediation)
+
+
+def test_what_is_there_and_cannot_be_read_is_not_overlooked(tmp_path, monkeypatch):
+    """The list of an installed version that is a directory, or a link to nothing. Only what does not exist is no list."""
+    from tgos.policy import bootfiles
+    deploy = tmp_path / "ostree/deploy"
+    paths = [deploy / "default/deploy" / (c * 64 + ".0") / bootfiles.DEPLOYMENT_BOOT_FILES for c in "abcd"]
+    for p in paths:
+        p.parent.mkdir(parents=True)
+    (deploy / "default/deploy" / ("a" * 64 + ".0.origin")).write_text("[origin]\n")           # ostree's own file beside a version is no version
+    paths[0].write_text(LIST.read_text())
+    paths[1].mkdir()
+    paths[2].symlink_to("nothing.json")
+    (tmp_path / "ostree-booted").write_text("")
+    monkeypatch.setattr(bootfiles, "OSTREE_DEPLOY_ROOT", deploy)
+    monkeypatch.setattr(bootfiles, "OSTREE_BOOTED", tmp_path / "ostree-booted")
+    assert bootfiles.local_boot_files_sources() == paths[:3]
+    for p, there in zip(paths, (False, True, True, False)):
+        assert bool(bootfiles.BootFilesList.load(p).unusable) == there, p
+    wk = WellKnownKeys.load()
+    monkeypatch.setattr(wk.shims, "source", "", raising=False)
+    k = k10(raw(), wk=wk)
+    assert k.status == FAIL and k.evidence["cause"] == "list unreadable" and k.remediation.startswith("The start files were not compared: "), k.detail
+
+
+def test_without_the_running_versions_own_list_the_others_do_not_speak_for_it(tmp_path, monkeypatch):
+    """They would say that the initrd was exchanged, or pass a kernel that the missing list withdraws."""
+    from tgos.policy import bootfiles
+    older = tmp_path / "ostree/deploy/default/deploy" / ("b" * 64 + ".0") / bootfiles.DEPLOYMENT_BOOT_FILES
+    older.parent.mkdir(parents=True)
+    older.write_text(LIST.read_text())
+    (tmp_path / "ostree-booted").write_text("")
+    for name, value in (("DEFAULT_BOOT_FILES", tmp_path / "gone.json"), ("OSTREE_DEPLOY_ROOT", tmp_path / "ostree/deploy"), ("OSTREE_BOOTED", tmp_path / "ostree-booted")):
+        monkeypatch.setattr(bootfiles, name, value)
+    wk = WellKnownKeys.load()
+    monkeypatch.setattr(wk.shims, "source", "", raising=False)
+    for log in (raw(), redigest(raw(), INITRD_EV, OTHER)):
+        k = k10(log, wk=wk)
+        assert k.status == FAIL and k.evidence["cause"] == "list unreadable" and "gone.json: missing" in k.detail and "exchanged" not in k.detail, k.detail
+
+
+def own_lists(tmp_path: Path, shims: str) -> tuple[Path, list[WellKnownKeys]]:
+    """A verifier's own folder of lists, with its shim allowlist whole, missing or a link to nothing, and its keys as each way of loading them gives them."""
+    folder = tmp_path / shims / "reference"
+    folder.mkdir(parents=True)
+    if shims == "whole":
+        (folder / "shim-allowlist.json").write_bytes((ROOT / "data/reference/shim-allowlist.json").read_bytes())
+    elif shims == "a link to nothing":
+        (folder / "shim-allowlist.json").symlink_to("nothing.json")
+    shutil.copytree(ROOT / "data/wellknown-keys", folder.parent / "wellknown-keys")
+    return folder, [WellKnownKeys.load(folder.parent / "wellknown-keys"), WellKnownKeys.load(shim_allowlist=folder / "shim-allowlist.json")]
+
+
+@pytest.mark.parametrize("shims", ["whole", "missing", "a link to nothing"])
+@pytest.mark.parametrize("name", ["boot-files.json", "deployments.json", "kernel-modules.json", "grub-allowlist.json", "kernel-fixes.json"])
+def test_a_verifiers_own_list_is_never_replaced_by_the_default_one(tmp_path, monkeypatch, name, shims):
+    """In its own folder of lists, whatever state its shim allowlist is in: a whole list counts, and a link to nothing lists nothing."""
+    from tgos.policy import bootfiles, deployment, kernelfixes, kernelmodules
+    monkeypatch.setattr(kernelfixes.KernelFixes, "load", classmethod(lambda cls, path: cls({}, problem=str(path) if path.exists() else f"{path} (missing)")))
+    read = {"boot-files.json": bootfiles.boot_files_for, "deployments.json": deployment.deployments_for, "kernel-modules.json": kernelmodules.kernel_modules_for,
+            "grub-allowlist.json": measured.grub_allowlist_for,
+            "kernel-fixes.json": lambda wk: SimpleNamespace(source=kernelfixes.kernel_fixes_for(wk).problem)}[name]
+    default, (folder, loaded) = ROOT / "data/reference" / name, own_lists(tmp_path, shims)
+    for wk in loaded:
+        assert read(wk).source.startswith(str(default)), "control: no list there"
+    (folder / name).write_bytes(default.read_bytes())
+    for wk in loaded:
+        assert read(wk).source == str(folder / name)
+    (folder / name).unlink()
+    (folder / name).symlink_to("nothing.json")
+    for wk in loaded:
+        assert read(wk).source.startswith(str(folder / name) + " ("), read(wk).source
+
+
+@pytest.mark.parametrize("shims", ["whole", "missing", "a link to nothing"])
+def test_a_withdrawal_in_a_verifiers_own_list_counts(tmp_path, shims):
+    """The published list still names the version. The verifier's own one withdraws it, and its shim allowlist is not whole."""
+    folder, loaded = own_lists(tmp_path, shims)
+    for wk in loaded:
+        assert k10(raw(), wk=wk).status == PASS, "control: the published list"
+    d = json.loads(LIST.read_text())
+    for e in d["entries"]:
+        e["withdrawn"] = "a flaw (test)"
+    (folder / "boot-files.json").write_text(json.dumps(d))
+    for wk in loaded:
+        k = k10(raw(), wk=wk)
+        assert k.status == FAIL and k.evidence["cause"] == "withdrawn", k.detail
+
+
+NAMES = ["boot-files.json", "deployments.json", "kernel-modules.json", "grub-allowlist.json", "kernel-fixes.json"]
+
+
+@pytest.mark.parametrize("away", ["the list", "the folder", "the folder behind a link"])
+def test_an_own_list_that_goes_away_while_the_verifier_runs_is_missing(tmp_path, away):
+    """Copied by removing it first, or on a disk that is unmounted: the lists of the package do not take its place, and the withdrawal in it stays
+    in force. Found by a second review; it was so before D-466 too."""
+    from tgos.policy.deployment import deployments_for
+    from tgos.policy.kernelfixes import kernel_fixes_for
+    from tgos.policy.kernelmodules import kernel_modules_for
+    folder = tmp_path / "op/reference"
+    shutil.copytree(ROOT / "data/reference", tmp_path / "disk/reference" if "link" in away else folder)
+    shutil.copytree(ROOT / "data/wellknown-keys", tmp_path / "op/wellknown-keys")
+    if "link" in away:
+        folder.symlink_to(tmp_path / "disk/reference")
+    lst = json.loads(LIST.read_text())
+    for e in lst["entries"]:
+        e["withdrawn"] = "a flaw (test)"
+    (folder / "boot-files.json").write_text(json.dumps(lst))
+    wk = WellKnownKeys.load(tmp_path / "op/wellknown-keys")
+    assert k10(raw(), wk=wk).evidence["cause"] == "withdrawn", "control"
+    whole = WellKnownKeys.load(tmp_path / "op/wellknown-keys")
+    if away == "the list":
+        for name in NAMES:
+            (folder / name).rename(folder / f"{name}.old")
+    else:
+        (tmp_path / "disk" if "link" in away else folder).rename(tmp_path / "away")
+    for keys in (wk, whole):                    # one that has judged before, and one that has not
+        for mode in ("remote", "local"):
+            c, v = local(raw(), wk=keys, mode=mode)
+            assert c["K-10"].status == c["K-1"].status == FAIL and v["state"] == "not_met" and c["K-10"].evidence["cause"] == "list unreadable", c["K-10"].detail
+            assert c["K-12"].status != PASS and kernel_fixes_for(keys).problem == "it is missing" and not (deployments_for(keys).entries or kernel_modules_for(keys).kernels)
+    if away == "the list":                      # and back again
+        for name in NAMES:
+            (folder / f"{name}.old").rename(folder / name)
+        assert k10(raw(), wk=wk).evidence["cause"] == "withdrawn"
+
+
+@pytest.mark.parametrize("asked", [True, False], ids=["a PC asks during the outage", "no PC asks"])
+def test_after_an_outage_of_its_folder_the_verifier_judges_as_before(tmp_path, asked):
+    """The folder never had three of the lists, so the installed version's count for them. While nobody can look into it they are missing, as its own are; once it
+    is back, they are the installed version's again. Otherwise each PC would be refused until somebody restarts the verifier."""
+    op = tmp_path / "op"
+    shutil.copytree(ROOT / "data/reference", op / "reference")
+    shutil.copytree(ROOT / "data/wellknown-keys", op / "wellknown-keys")
+    for name in ("grub-allowlist.json", "deployments.json", "kernel-modules.json"):
+        (op / "reference" / name).unlink()
+    wk = WellKnownKeys.load(op / "wellknown-keys")
+    before = {i: c.status for i, c in local(raw(), wk=wk, mode="remote")[0].items()}
+    assert before["K-1"] == before["K-10"] == PASS
+    (op / "reference").rename(tmp_path / "away")
+    (op / "reference").symlink_to(tmp_path / "not mounted")
+    if asked:
+        c, v = local(raw(), wk=wk, mode="remote")
+        assert c["K-1"].status == c["K-10"].status == FAIL and v["state"] == "not_met"
+    (op / "reference").unlink()
+    (tmp_path / "away").rename(op / "reference")
+    assert {i: c.status for i, c in local(raw(), wk=wk, mode="remote")[0].items()} == before
+    (op / "reference/boot-files.json").unlink()                         # one that it had stays the one that counts
+    assert k10(raw(), wk=wk, mode="remote").evidence["cause"] == "list unreadable"
+
+
+def test_a_folder_of_lists_that_is_a_link_to_nothing_has_no_whole_list(tmp_path):
+    """The disk is not mounted when the verifier starts: the operator's lists are missing, and nobody else's are used."""
+    from tgos.policy.bootfiles import boot_files_for
+    from tgos.policy.deployment import deployments_for
+    from tgos.policy.kernelfixes import kernel_fixes_for
+    from tgos.policy.kernelmodules import kernel_modules_for
+    shutil.copytree(ROOT / "data/wellknown-keys", tmp_path / "wellknown-keys")
+    wk = WellKnownKeys.load(tmp_path / "wellknown-keys")
+    assert wk.shims.builds and boot_files_for(wk).entries, "control: no such folder"
+    (tmp_path / "reference").symlink_to(tmp_path / "disk/reference")
+    wk = WellKnownKeys.load(tmp_path / "wellknown-keys")
+    assert not wk.shims.builds and k10(raw(), wk=wk).evidence["cause"] == "list unreadable"
+    assert not (measured.grub_allowlist_for(wk) or deployments_for(wk).entries or kernel_modules_for(wk).kernels) and kernel_fixes_for(wk).problem == "it is missing"
+
+
+@pytest.mark.parametrize("named", [".", "keys", "op/../op/wellknown-keys", "op/wellknown-keys/"])
+def test_the_lists_are_found_however_the_folder_of_keys_is_named(tmp_path, monkeypatch, named):
+    from tgos.policy.bootfiles import boot_files_for
+    for name in ("reference", "wellknown-keys"):
+        shutil.copytree(ROOT / "data" / name, tmp_path / "op" / name)
+    (tmp_path / "keys").symlink_to("op/wellknown-keys")
+    monkeypatch.chdir(tmp_path / "op/wellknown-keys" if named == "." else tmp_path)
+    wk = WellKnownKeys.load(Path(named))
+    monkeypatch.chdir(tmp_path)
+    assert Path(boot_files_for(wk).source).samefile(tmp_path / "op/reference/boot-files.json") and Path(wk.shims.source).samefile(tmp_path / "op/reference/shim-allowlist.json")
+    assert set(wk.own_lists) == set(NAMES)
+
+
+def test_the_lists_beside_a_link_to_the_folder_of_keys_come_first(tmp_path):
+    """The operator keeps the lists, and takes the keys from the installed package."""
+    from tgos.policy.bootfiles import boot_files_for
+    for folder in ("package", "op"):
+        shutil.copytree(ROOT / "data/reference", tmp_path / folder / "reference")
+    shutil.copytree(ROOT / "data/wellknown-keys", tmp_path / "package/wellknown-keys")
+    (tmp_path / "op/wellknown-keys").symlink_to("../package/wellknown-keys")
+    wk = WellKnownKeys.load(tmp_path / "op/wellknown-keys")
+    assert Path(boot_files_for(wk).source) == tmp_path / "op/reference/boot-files.json" and Path(wk.shims.source).parent == tmp_path / "op/reference"
+
+
+def test_the_earliest_day_of_any_installed_list_counts_for_an_initrd_too(tmp_path):
+    """D-331's day, as the one of a GRUB build (D-332): the running version's own list, first in the union, had the last word."""
+    from tgos.policy.bootfiles import BootFilesList
+
+    def dated(day: str) -> BootFilesList:
+        (tmp_path / day).mkdir(exist_ok=True)
+        return list_with(tmp_path / day, lambda e: [x.update(report_refusal={**x["report_refusal"], "from": day}) for x in e if x.get("report_refusal")])
+    early, late = dated("2027-02-01"), dated("2027-03-01")
+    for lists, day in (([late], "2027-03-01"), ([early], "2027-02-01"), ([late, early], "2027-02-01"), ([early, late], "2027-02-01")):
+        wk = WellKnownKeys.load()
+        wk.bootfiles = BootFilesList.union(lists)
+        k = k10(raw(), wk=wk)
+        assert k.status == PASS and k.evidence["matched"]["report_refusal"]["from"] == day
+
+
+def test_keys_without_a_folder_of_lists_use_the_shim_allowlists(tmp_path):
+    """A caller that puts `wk` together itself: the lists beside its shim allowlist count, as they always did."""
+    from tgos.policy.bootfiles import boot_files_for
+    from tgos.policy.wellknown import ShimAllowlist
+    folder, _ = own_lists(tmp_path, "whole")
+    (folder / "boot-files.json").write_bytes(LIST.read_bytes())
+    default = WellKnownKeys.load()
+    for wk in (WellKnownKeys(default.keys, ShimAllowlist.load(folder / "shim-allowlist.json")), default):
+        wk.shims = ShimAllowlist.load(folder / "shim-allowlist.json")
+        assert boot_files_for(wk).source == str(folder / "boot-files.json")
+
+
+@pytest.mark.parametrize("key", ["report_refusals", "reportrefusal", "refusal", "report_refussal"])
+def test_a_refusal_that_nobody_would_read_costs_the_entry(tmp_path, key):
+    """D-331's day from which on an entry is refused: under another key it would never come."""
+    from tgos.policy.bootfiles import BootFilesList
+    lst = list_with(tmp_path, lambda e: [x.update({key: x.pop("report_refusal")}) for x in e if x.get("report_refusal")])
+    assert lst.skipped and all(f"the key '{key}'" in s for s in lst.skipped) and len(lst.skipped) == sum(e.report_refusal is not None for e in BootFilesList.load(LIST).entries)
+    assert lst.entries and not any(e.report_refusal for e in lst.entries)
+
+
+@pytest.mark.parametrize("text", ["[]", "null", "7", '"boot files"'])
+def test_the_tool_says_that_a_file_is_no_list(tmp_path, text):
+    p = tmp_path / "boot-files.json"
+    p.write_text(text)
+    r = tool(ROOT / "tools" / "bootfiles.py", "--file", p, "verify")
+    assert r.returncode == 1 and "not a tgos-boot-files/1 file" in r.stderr and "Traceback" not in r.stderr, r.stderr
+
+
+def test_a_log_that_proves_nothing_says_nothing_about_the_list(tmp_path, wk_copy):
+    """The kernel's and GRUB's PCRs are not all bound to the TPM: that is what the row says, and no advice about a damaged list."""
+    wk_copy.bootfiles = list_with(tmp_path, lambda e: e.append({"withdrawn": 7}))
+    control = k10(raw(), wk=wk_copy)
+    assert control.evidence["cause"] == "list unreadable", control.detail
+    k = k10(raw(), wk=wk_copy, bound=set(REQUIRED_BOUND_PCRS) - {9})
+    assert k.status != PASS and not k.evidence.get("cause") and "list" not in k.remediation, (k.detail, k.remediation)
+
+
+def test_what_cannot_be_a_withdrawal_costs_no_other_entry_its_pass(tmp_path, wk_copy):
+    """The other side: an entry that cannot be read and withdraws nothing, a key that a later version may bring, and a list that is
+    not there refuse no kernel that another entry names."""
+    from tgos.policy.bootfiles import BootFilesList
+    harmless = [lambda e: e.append({**e[0], "initrd": []}), lambda e: e.append({**e[0], "releases": 1, "withdrawn": ""}),
+                lambda e: e.append({k: v for k, v in e[0].items() if k != "withdrawn"} | {"image": 3}),
+                lambda e: [x.update(with_drivers="none", drawn_by="a later version", published="2027-01-01", superseded_by="") for x in e]]
+    for change in harmless:
+        wk_copy.bootfiles = list_with(tmp_path, change)
+        assert not (wk_copy.bootfiles.refused or wk_copy.bootfiles.unusable), wk_copy.bootfiles.skipped
+        assert k10(raw(), wk=wk_copy).status == PASS
+    wk_copy.bootfiles = BootFilesList.union([BootFilesList.load(LIST), BootFilesList.load(tmp_path / "none" / "boot-files.json")])
+    assert k10(raw(), wk=wk_copy).status == PASS
+
+
+def test_control_the_published_list_has_only_keys_that_the_reader_knows():
+    known = {"image", "kernel_version", "base", "published_images", "vmlinuz_sha256", "vmlinuz_authenticode_sha256", "vmlinuz_size", "initrd",
+             "releases", "withdrawn", "pins_deployment", "records_state", "report_refusal"}
+    data = json.loads(LIST.read_text())
+    assert set(data) == {"format", "description", "entries"} and all(set(e) <= known for e in data["entries"])
+    assert all(set(f) <= {"path", "sha256", "size"} for e in data["entries"] for f in e["initrd"])
+    assert data["format"] == "tgos-boot-files/1"                    # never another name in this file: an older version refuses its start then
+
+
+def test_the_build_and_the_tool_stop_at_a_withdrawal_that_cannot_be_read(tmp_path):
+    from tgos.policy.bootfiles import check_image_root, own_initramfs_entries
+    root, entry = fake_root(tmp_path / "root")
+    listed_, broken = dict(entry), {**entry, "withdrawn": 7}
+    (tmp_path / "l.json").write_text(json.dumps({"format": "tgos-boot-files/1", "entries": [listed_, broken]}))
+    from tgos.policy.bootfiles import BootFilesList
+    lst = BootFilesList.load(tmp_path / "l.json")
+    problems = check_image_root(root, "tgos", lst)
+    assert len(problems) == 1 and "may withdraw it and cannot be read" in problems[0], problems
+    other = {**listed_, "initrd": [{"sha256": "11" * 32}]}
+    (tmp_path / "l.json").write_text(json.dumps({"format": "tgos-boot-files/1", "entries": [other, broken]}))
+    assert own_initramfs_entries(root, "tgos", BootFilesList.load(tmp_path / "l.json"), "base", "9") == []
+    r = subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "bootfiles.py"), "--file", str(tmp_path / "l.json"), "verify"],
+                       capture_output=True, text=True)
+    assert r.returncode != 0 and "'withdrawn' is missing or not a short string" in r.stdout + r.stderr, r.stdout + r.stderr
+
+
+def test_the_verifier_says_at_its_start_what_it_cannot_read(tmp_path, monkeypatch, capsys):
+    from tgos import cli
+    from tgos.verifier import service
+    copy = shutil.copytree(ROOT / "data", tmp_path / "data", ignore=shutil.ignore_patterns("tpm-roots")) / "reference"
+    monkeypatch.setattr(service, "serve", lambda *a: None)
+
+    def start() -> str:
+        assert cli.main(["verifier", "--state", str(tmp_path / "state"), "--wellknown", str(copy.parent / "wellknown-keys")]) == 0
+        return capsys.readouterr().out
+
+    whole = start()
+    assert f"list of published start files boot-files.json ({ENTRIES} entries" in whole and "newest release 0.1.10" in whole and "cannot be read" not in whole
+    assert f"read from {copy}/boot-files.json" in whole and "NO PC passes" not in whole
+    assert [ln for ln in whole.splitlines() if "read once" in ln] == [ln for ln in whole.splitlines() if "list of first boot loaders (shim)" in ln] != []
+    list_with(copy, withdrawn_beside({"withdrawn": 7}))
+    out = start()
+    assert f"cannot be read: boot-files.json entry {ENTRIES}: 'withdrawn'" in out and "may withdraw are refused until it is repaired" in out and "NO PC passes" not in out
+    list_with(copy, lambda e: e.append(None))
+    assert "NO PC passes until the list is repaired" in start()
+    (copy / "boot-files.json").write_text('{"format": "tgos-boot-files/1", "entries": []}')
+    assert "that list names no start files, so NO PC passes until there is a whole one" in start()
+    assert f"list of GRUB builds: " in whole and f"read from {copy}/grub-allowlist.json" in whole and f"read from {copy}/shim-allowlist.json" in whole
+    (copy / "shim-allowlist.json").unlink()
+    (copy / "shim-allowlist.json").symlink_to("nothing.json")
+    assert f"list of first boot loaders (shim): 0, read from {copy}/shim-allowlist.json (missing), so NO PC passes" in start()
+    note = f"[verifier] not in {copy}, so this installed version's own count: "
+    assert note not in whole
+    (copy / "deployments.json").unlink()
+    assert note + "deployments.json\n" in start()
+    copy.rename(tmp_path / "put aside")
+    out = start()
+    assert note + "shim-allowlist.json, " + ", ".join(NAMES[:1] + NAMES[3:4] + NAMES[1:3] + NAMES[4:]) in out and f"read from {ROOT}/data/reference/boot-files.json" in out
+
+
+# --- what K-10 says when the list does not name the start files, or withdraws them (D-467, E-912) ----------------------
+def test_a_verifier_with_an_older_list_says_that_the_list_may_be_older(tmp_path, wk_copy, vfy):  # noqa: F811
+    """0.1.9 brought a new initrd for 0.1.8's kernel. Here the list ends one release earlier than the PC's."""
+    wk_copy.bootfiles = list_with(tmp_path, lambda e: e.__setitem__(slice(None), [
+        {**x, "releases": ["0.1.5"], "initrd": [{"sha256": OTHER}]} if x["kernel_version"].startswith("7.3.5") else x for x in e[:2]]))
+    k = k10(raw(), wk=wk_copy, mode="remote")
+    assert k.status == FAIL and "the newest release it names is 0.1.5" in k.detail and "a release that this list does not name yet" in k.detail
+    assert "cannot tell which" in k.detail and "was exchanged or built on this PC" not in k.detail, k.detail
+    assert k.remediation.startswith("A verifier whose list is older than the PC's release has to update its TGOS package")
+    assert k.evidence["cause"] == "not listed" and k.evidence["newest_release"] == "0.1.5"
+    wk_copy.bootfiles = list_with(tmp_path, lambda e: e.__setitem__(slice(None), e[2:4]))              # and the kernel is not named either
+    k = k10(raw(), wk=wk_copy, mode="remote")
+    assert "newest release it names is 0.1.8" in k.detail and "or it runs another kernel" in k.detail and k.evidence["cause"] == "not listed"
+
+
+def test_a_verifier_that_does_not_know_a_newer_grub_does_not_speak_of_the_start_files(wk_copy):
+    """A newer release can bring a newer GRUB. K-1 names it, and K-10 has compared nothing: no word about an initramfs built on the PC."""
+    published = measured.GrubAllowlist.load(measured.DEFAULT_GRUB_ALLOWLIST)._by_digest
+    wk_copy.grubs = measured.GrubAllowlist([b for d, b in published.items() if bytes.fromhex(d) not in raw(V018)], "an older list")
+    assert 0 < len(wk_copy.grubs) < len(published), "control"
+    c, v = local(raw(V018), vec=V018, wk=wk_copy, mode="remote")
+    k = c["K-10"]
+    assert k.status == FAIL and k.evidence["cause"] == "no kernel" and v["state"] == "not_met", k.detail
+    assert "MB-2 and K-1 say" in k.remediation and "initramfs" not in k.remediation and c["K-1"].status == FAIL
+    assert "A remote verifier needs the build in its" in c["K-1"].remediation
+
+
+@pytest.mark.parametrize("mode", ["remote", "local"])
+def test_a_kernel_that_was_signed_again_is_a_release_that_the_list_may_not_know(wk_copy, mode):
+    """The signature is no part of the Authenticode digest, so a verifier with an older list knows the kernel and not its file."""
+    k = k10(redigest(raw(), KERNEL_EV, OTHER), wk=wk_copy, mode=mode)
+    assert k.status == FAIL and "PCR 9 holds no measurement of the kernel file of" in k.detail
+    older = "a release that this list does not name yet, with the same kernel signed again; the newest release it names is" in k.detail
+    assert older == (k.evidence["cause"] == "not listed") == k.remediation.startswith("A verifier whose list is older") == (mode == "remote"), k.detail
+
+
+def test_control_the_pcs_own_list_names_what_is_installed_so_the_file_was_changed(wk_copy):
+    k = k10(redigest(raw(), INITRD_EV, OTHER))
+    assert "was exchanged or built on this PC" in k.detail and "A verifier whose list is older" not in k.remediation
+
+
+def test_a_withdrawn_version_is_named_as_the_pcs_own_and_the_advice_is_to_update(tmp_path, wk_copy):
+    """Two releases share a kernel (0.1.8 and 0.1.9 today). The withdrawal counts for both, and the text names the PC's."""
+    from tgos.dashboard import simple
+    for change in (lambda e: [x.update(withdrawn="a flaw (test)") for x in e if x["kernel_version"].startswith("7.3.6")],
+                   lambda e: [x.update(withdrawn="a flaw (test)") for x in e if x["releases"] == ["0.1.9"]]):
+        wk_copy.bootfiles = list_with(tmp_path, change)
+        k = k10(raw(V018), vec=V018, wk=wk_copy)
+        assert k.status == FAIL and "the kernel of tgos 7.3.6-ogc4.1.fc45.x86_64 (0.1.8) was withdrawn: a flaw (test)" in k.detail, k.detail
+        assert k.remediation.startswith("This version of TGOS was withdrawn. Install the TGOS update and restart.") and k.evidence["cause"] == "withdrawn"
+        said, whole = simple.advice(k.remediation)
+        assert whole and said.startswith("Install TGOS updates, then restart. If you went back") and "ujust tgos-updates status" in said
+    at = next(e.index for e in tcg.parse(raw(V018)).events if e.pcr == 9 and e.digests.get("sha256") == bytes.fromhex(INITRD_736))
+    unknown = redigest(raw(V018), at, OTHER)
+    assert "the kernel of 7.3.6-ogc4.1.fc45.x86_64 was withdrawn" in k10(unknown, vec=V018, wk=wk_copy).detail
+
+
 # =========================================================================================================================
 # 4. The remote verifier: its own copy, the real Verifier
 # =========================================================================================================================
@@ -353,7 +929,7 @@ def test_the_verifier_refuses_an_exchanged_initrd(vfy):  # noqa: F811
     bad = honest(vfy, PROT, redigest(raw(), INITRD_EV, OTHER))
     bc = {c["id"]: c for c in bad["checks"]}
     bv = bad["verdicts"]["eac_linux_v2_platform_requirements"]
-    assert bc["K-10"]["status"] == FAIL and "exchanged or built on this PC" in bc["K-10"]["detail"], bc["K-10"]
+    assert bc["K-10"]["status"] == FAIL and "or the initrd was exchanged or built on the PC" in bc["K-10"]["detail"], bc["K-10"]
     assert bv["state"] == "not_met" and bv["failing"] == sorted(set(gv["failing"]) | {"K-10"}), (gv, bv)
 
 
@@ -456,7 +1032,7 @@ def test_the_gate_passes_an_image_whose_files_are_listed(tmp_path):
     (lambda e: e.update(vmlinuz_authenticode_sha256="00" * 32), "is not in test list"),
     (lambda e: e.update(image="tgos-nvidia"), "is not in test list"),
     (lambda e: e.update(kernel_version="7.9.8-test.fc45.x86_64"), "is not in test list"),
-    (lambda e: e.update(withdrawn="test reason"), "withdrawn (test reason)"),
+    (lambda e: e.update(withdrawn="test reason"), "was withdrawn: test reason"),
 ], ids=["initrd", "kernel-file", "authenticode", "variant", "version", "withdrawn"])
 def test_the_gate_stops_an_image_whose_files_are_not_listed(tmp_path, change, why):
     from tgos.policy.bootfiles import check_image_root

@@ -10,6 +10,8 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import os
+import re
 import threading
 import warnings
 from dataclasses import dataclass, field
@@ -19,7 +21,8 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 
-from .structures import ROCA_PROBLEM, PublicArea, rsa_key_has_roca_fingerprint
+from ..evidence import strict_json_loads
+from .structures import ROCA_PROBLEM, PublicArea, parse_public, rsa_key_has_roca_fingerprint
 
 # The library warns when a certificate's serial number is zero or negative, and says that a future release will raise an
 # exception instead. Real firmware and TPM vendors issue such certificates (E-064); nobody who reads `tgos status`, the
@@ -119,11 +122,12 @@ class TrustAnchor:
     lenient: bool = False
     subject_name: x509.Name | None = None   # strict anchors: Name equality ignores ASN.1 string-type differences
 
-    def issues(self, cert: x509.Certificate) -> bool:
-        """True if `cert` names this anchor as issuer (DER or Name equality) and its signature verifies."""
-        named = self.subject_der == cert.issuer.public_bytes() or (
+    def issues(self, cert: x509.Certificate, original: "LenientIntermediate | None" = None) -> bool:
+        """True if `cert` names this anchor as issuer and its signature verifies. `original`: `cert` is the copy to read of
+        this certificate (_load_repaired_leaf), whose bytes the issuer signed."""
+        named = _same_name(self.subject_der, cert.issuer.public_bytes()) or (
             self.subject_name is not None and self.subject_name == cert.issuer)
-        return named and _signed_by(cert, self.public_key)
+        return named and (_signed_by(cert, self.public_key) if original is None else original.signed_by(self.public_key))
 
 
 def _der_element(buf: bytes, pos: int) -> tuple[int, int, int, int]:
@@ -149,6 +153,8 @@ def _der_element(buf: bytes, pos: int) -> tuple[int, int, int, int]:
 
 def _der_time(buf: bytes, start: int, end: int, tag: int) -> dt.datetime:
     text = buf[start:end].decode("ascii").rstrip("Z")
+    if tag == 0x17 and len(text) == 10:         # no seconds; strptime would take the minute's two digits for a minute and a second
+        text += "00"
     fmt = "%y%m%d%H%M%S" if tag == 0x17 else "%Y%m%d%H%M%S"
     return dt.datetime.strptime(text, fmt).replace(tzinfo=dt.timezone.utc)
 
@@ -326,7 +332,7 @@ class Revocations:
             raw = Path(path).read_bytes()
             if len(raw) > REVOCATIONS_MAX_BYTES:
                 raise ValueError(f"larger than {REVOCATIONS_MAX_BYTES} bytes")
-            doc = json.loads(raw.decode("utf-8"))
+            doc = strict_json_loads(raw.decode("utf-8"))              # of a key that stands twice, one value would be lost (D-466)
             if not isinstance(doc, dict) or doc.get("format") != REVOCATIONS_FORMAT:
                 raise ValueError(f"not of format {REVOCATIONS_FORMAT}")
             issuers, names, crls, revoked = doc.get("issuers"), doc.get("names"), doc.get("crls"), doc.get("revoked")
@@ -359,8 +365,8 @@ class Revocations:
                     (key, name, {"issuer": name[1] if name else key_name, "date": str(e["date"]),
                                  "reason": str(e["reason"]), "crl": str(e["crl"])}))
         except Exception as exc:  # noqa: BLE001 - any defect, also RecursionError or an unknown key type (RV37-2)
-            self.problems.append(f"the trust set's revocation list {path} could not be read ({type(exc).__name__}: "
-                                 f"{str(exc)[:160]}), so no EK certificate is accepted until it is fixed (D-119)")
+            self.problems.append(f"the trust set's revocation list {path.name} could not be read ({type(exc).__name__}: "
+                                 f"{(exc.strerror if isinstance(exc, OSError) else None) or str(exc):.160}), so no EK certificate is accepted until it is fixed (D-119)")
             return
         for serial, items in found.items():
             self.by_serial.setdefault(serial, []).extend(items)
@@ -368,11 +374,11 @@ class Revocations:
 
     def revoked(self, serial: int | None, signed_by, issuer_der: bytes, issuer_text: str | None = None) -> str:
         """Why a certificate is revoked, or "": an entry with its serial number whose issuer key verifies its signature
-        (`signed_by(key)`) and, when the entry has an issuer name, whose name is the certificate's issuer (the same DER,
-        or the same name read as text). Two CAs can share one key under different names, each with its own serial
+        (`signed_by(key)`) and, when the entry has an issuer name, whose name is the certificate's issuer (the same DER
+        in any order of its SETs, or the same name read as text). Two CAs can share one key under different names, each with its own serial
         numbers and CRL (review RV37-1)."""
         for key, name, e in self.by_serial.get(serial, ()) if serial is not None else ():
-            if name is not None and issuer_der != name[0] and (issuer_text is None or issuer_text != name[1]):
+            if name is not None and not _same_name(issuer_der, name[0]) and (issuer_text is None or issuer_text != name[1]):
                 continue
             if signed_by(key):
                 return (f"was revoked by its issuer {e['issuer']} on {e['date']} (reason: {e['reason']}; CRL {e['crl']}; "
@@ -429,15 +435,22 @@ class LenientIntermediate:
         except Exception:  # noqa: BLE001 - any failure means "not signed by this key"
             return False
 
-    def issues(self, cert: x509.Certificate) -> bool:
-        """True only for a VERIFIED intermediate that `cert` names (byte-equal DER) and whose key verifies `cert`."""
-        return (self.verified_by is not None and cert.issuer.public_bytes() == self.subject_der
-                and _signed_by(cert, self.public_key))
+    def signed_by_certificate(self, issuer: x509.Certificate) -> bool:
+        try:
+            return self.signed_by(issuer.public_key())
+        except Exception:  # noqa: BLE001 - a key type that the library does not support signed nothing
+            return False
+
+    def issues(self, cert: x509.Certificate, original: "LenientIntermediate | None" = None) -> bool:
+        """True only for a VERIFIED intermediate that `cert` names and whose key verifies `cert`, or the `original` that `cert`
+        is the copy to read of."""
+        return (self.verified_by is not None and _same_name(self.subject_der, cert.issuer.public_bytes())
+                and (_signed_by(cert, self.public_key) if original is None else original.signed_by(self.public_key)))
 
 
-def parse_lenient_intermediate(der: bytes, label: str) -> LenientIntermediate:
+def parse_lenient_intermediate(der: bytes, label: str, leaf: bool = False) -> LenientIntermediate:
     """Split one DER Certificate that a strict parser refuses. Raises ValueError for anything that is not exactly one
-    Certificate SEQUENCE of tbsCertificate, signatureAlgorithm and a BIT STRING signature."""
+    Certificate SEQUENCE of tbsCertificate, signatureAlgorithm and a BIT STRING signature. `leaf`: the EK certificate itself."""
     from cryptography.hazmat.primitives.serialization import load_der_public_key
 
     tag, c0, c1, cend = _der_element(der, 0)
@@ -461,7 +474,7 @@ def parse_lenient_intermediate(der: bytes, label: str) -> LenientIntermediate:
     tag_na, na_s, na_e, _ = _der_element(der, after_nb)
     tbs = der[c0:tbs_end]
     exts = _extension_map(tbs)
-    ca, path_length, key_usage, unknown = _ca_constraints(exts)
+    ca, path_length, key_usage, unknown = _ca_constraints(exts, leaf)
     eku = _eku(exts[OID_EXTENDED_KEY_USAGE][1]) if OID_EXTENDED_KEY_USAGE in exts else None
     return LenientIntermediate(
         label=label, sha256=hashlib.sha256(der).hexdigest(), tbs=tbs, signature=der[b0 + 1:b1], sig_oid=sig_oid,
@@ -470,6 +483,137 @@ def parse_lenient_intermediate(der: bytes, label: str) -> LenientIntermediate:
         not_before=_der_time(der, nb_s, nb_e, tag_nb), not_after=_der_time(der, na_s, na_e, tag_na),
         is_ca=ca, path_length=path_length, key_usage=key_usage, unknown_critical=unknown,
         eku=None if eku is None else tuple(eku), dice=_dice_extensions(exts), serial=serial)
+
+
+# --- An EK certificate that is not strict DER (AT-05, D-465) ----------------------------------------------------------
+# Real EK certificates break DER in ways that a strict parser refuses as a whole, so every PC with such a chip was "not met"
+# at every verifier. Three are read (evidence/fixes/honest-pcs/README.md):
+#   - the members of a SET inside a name in another order than DER's: 13 of the 17 stored Nuvoton roots have such a name,
+#     and a chip's certificate repeats its root's name as the issuer;
+#   - an extension's critical flag FALSE, the DEFAULT, written out: Intel's EK certificates of the platforms before its On-Die CA;
+#   - a time without its seconds, "1606071212Z": AMD's EK certificates from the issuer TPMINTRM. It means the full minute.
+# The certificate is then read from a copy that differs in nothing but these, and the library reads the copy as strictly as any
+# other certificate, so every other defect is refused. The copy says what the certificate holds and proves nothing: the
+# signature must verify over the ORIGINAL bytes, and every rule of the chain walk holds as for any other certificate.
+def _tlv(tag: int, content: bytes) -> bytes:
+    """One DER element."""
+    n = len(content)
+    size = n.to_bytes((n.bit_length() + 7) // 8, "big")
+    return bytes([tag, n] if n < 0x80 else [tag, 0x80 | len(size), *size]) + content
+
+
+def _elements(buf: bytes) -> list[tuple[int, bytes]]:
+    """(tag, content) of the elements that fill `buf`. ValueError if one's length is not in DER's one form, so that writing it
+    again with _tlv() gives the same bytes."""
+    out = [(tag, buf[s:e]) for tag, s, e in _children(buf, 0, len(buf))]
+    if b"".join(_tlv(*x) for x in out) != buf:
+        raise ValueError("a length is not in DER's shortest form")
+    return out
+
+
+def _one(buf: bytes, tag: int, what: str) -> bytes:
+    """The content of `buf`, which is one element with this tag."""
+    found = _elements(buf)
+    if len(found) != 1 or found[0][0] != tag:
+        raise ValueError(f"{what} is not one element with the tag {tag:#04x}")
+    return found[0][1]
+
+
+def _name_in_order(name: bytes) -> bytes:
+    """`name`, one Name, with the members of each SET sorted by their bytes, as DER has them: the same bytes, moved."""
+    rdns = [_elements(_one(_tlv(*rdn), 0x31, "a part of a name")) for rdn in _elements(_one(name, 0x30, "a name"))]
+    return _tlv(0x30, b"".join(_tlv(0x31, b"".join(sorted(_tlv(*m) for m in members))) for members in rdns))
+
+
+def _same_name(a: bytes, b: bytes) -> bool:
+    """Whether two DER names are the same, whatever the order inside their SETs: a SET has none (X.501). The order never changes a
+    name's length, so only a name as long as the other is read: a PC sends the name, and the walk compares it with every stored one."""
+    try:
+        return a == b or (len(a) == len(b) and _name_in_order(a) == _name_in_order(b))
+    except ValueError:
+        return False
+
+
+def _without_false_flags(field: bytes) -> bytes:
+    """The [3] field of a tbsCertificate without the critical flags that say FALSE, which DER leaves out."""
+    out = []
+    for ext in _elements(_one(_one(field, 0xA3, "the extensions field"), 0x30, "the extensions")):
+        items = _elements(_one(_tlv(*ext), 0x30, "an extension"))
+        if len(items) == 3 and items[1] == (0x01, b"\x00"):
+            del items[1]
+        out.append(_tlv(0x30, b"".join(_tlv(*i) for i in items)))
+    return _tlv(0xA3, _tlv(0x30, b"".join(out)))
+
+
+def _with_seconds(validity: bytes) -> bytes:
+    """The validity field with ":00" where a UTCTime has no seconds."""
+    times = _elements(_one(validity, 0x30, "the validity"))
+    return _tlv(0x30, b"".join(_tlv(tag, text[:10] + b"00Z" if tag == 0x17 and re.fullmatch(rb"[0-9]{10}Z", text) else text)
+                               for tag, text in times))
+
+
+def _strict_copy(der: bytes) -> tuple[bytes, str]:
+    """`der`, one DER Certificate, without the defects named above, and which of them it had."""
+    cert = _elements(_one(der, 0x30, "the certificate"))
+    fields, repaired = _elements(_one(_tlv(*cert[0]), 0x30, "the tbsCertificate")) if cert else [], []
+    if not fields:
+        raise ValueError("an empty certificate")
+    issuer = 3 if fields[0][0] == 0xA0 else 2                   # after the version, if one is there, and two more fields
+    for i, element in enumerate(fields):
+        old = _tlv(*element)
+        if i in (issuer, issuer + 2):
+            new, what = _name_in_order(old), "the parts of a name are not in DER's order"
+        elif i == issuer + 1:
+            new, what = _with_seconds(old), "a time has no seconds"
+        elif element[0] == 0xA3:
+            new, what = _without_false_flags(old), "an extension's critical flag FALSE is written out"
+        else:
+            continue
+        if new != old:
+            fields[i] = _elements(new)[0]
+            repaired += [what] * (what not in repaired)
+    cert[0] = (0x30, b"".join(_tlv(*f) for f in fields))
+    return _tlv(0x30, b"".join(_tlv(*c) for c in cert)), "; ".join(repaired)
+
+
+def _load_leaf(der: bytes) -> tuple[x509.Certificate, LenientIntermediate | None, str]:
+    """An EK certificate: (the certificate, None, "") for one in strict DER. For one that only those defects keep from it: the
+    copy to read, the original split into its signed bytes, its signature and its issuer's name, and what was repaired in the
+    copy. Any other one raises what the strict reader says, and what it says about the copy when that is something else."""
+    try:
+        return _load_path_certificate(der), None, ""
+    except Exception as strict:
+        try:
+            return _load_repaired_leaf(der)
+        except Exception as second:  # noqa: BLE001 - not even readable that way
+            if str(second) == str(strict) or isinstance(second, _NoKnownDefect):
+                raise strict from None
+            raise ValueError(f"{strict}; and without the defects that TGOS allows (D-465): {second}") from None
+
+
+class _NoKnownDefect(ValueError):
+    """A certificate that is not strict DER for another reason than the known defects."""
+
+
+def certifies(der: bytes, ek_public: bytes) -> bool:
+    """Whether `der` is a certificate for the key `ek_public` (TPM2B_PUBLIC). It says nothing about who signed it."""
+    try:
+        return _same_key(_load_leaf(der)[0], parse_public(ek_public))
+    except Exception:  # noqa: BLE001 - what cannot be read is no certificate for it
+        return False
+
+
+def _load_repaired_leaf(der: bytes) -> tuple[x509.Certificate, LenientIntermediate, str]:
+    try:
+        copy, repaired = _strict_copy(der)
+    except ValueError:
+        repaired = ""
+    if not repaired:
+        raise _NoKnownDefect("none of the known defects")
+    split = parse_lenient_intermediate(der, "EK certificate", leaf=True)
+    if split.sig_oid not in _SIG_ALGS or split.tbs_sig_oid != split.sig_oid:
+        raise ValueError(f"signature algorithm {split.sig_oid} (inside the signed part {split.tbs_sig_oid}) is not supported")
+    return _load_path_certificate(copy), split, repaired
 
 
 @dataclass
@@ -492,10 +636,13 @@ class TrustStore:
         if str(path) not in self.revocations.sources:
             self.revocations.add_file(path)
 
-    def revoked(self, cert) -> str:
-        """Why `cert` (a strict certificate or a pinned non-strict intermediate) is revoked, or ""."""
+    def revoked(self, cert, original: "LenientIntermediate | None" = None) -> str:
+        """Why `cert` (a strict certificate or a pinned non-strict intermediate) is revoked, or "". `original`: `cert` is the
+        copy to read of this certificate (_load_repaired_leaf), whose bytes the issuer signed."""
         if self.revocations is None:
             return ""
+        if original is not None:
+            return self.revocations.revoked(original.serial, original.signed_by, original.issuer_der, cert.issuer.rfc4514_string())
         if isinstance(cert, LenientIntermediate):
             return self.revocations.revoked(cert.serial, cert.signed_by, cert.issuer_der)
         return self.revocations.revoked(cert.serial_number, lambda key: _signed_by(cert, key), cert.issuer.public_bytes(),
@@ -588,10 +735,15 @@ class TrustStore:
         skipped = []
         before = len(self.lenient_intermediates)
         # D-119: the revocation list sits next to the index of the hash-pinned trust set that covers this directory
-        # (data/tpm-roots/revoked.json for data/tpm-roots/physical), so the documented command uses it without a flag.
-        found = find_pinned_index(Path(directory) / PINNED_INDEX_NAME, levels=2)
-        if found is not None and (found[0] / REVOCATIONS_NAME).exists():
-            self.add_revocations(found[0] / REVOCATIONS_NAME)
+        # (data/tpm-roots/revoked.json for data/tpm-roots/physical), so the documented command uses it without a flag. It counts
+        # also where that index cannot be read or is missing, and each one that is there counts: beside the folder as it was named and beside the one that a
+        # link of that name leads to (D-466).
+        above = [d := Path(directory).resolve(), *list(d.parents)[:2]]
+        named = [d := Path(os.path.abspath(directory)), *list(d.parents)[:2]]
+        for found in {os.path.realpath(d / REVOCATIONS_NAME): d / REVOCATIONS_NAME for d in (*named, *above) if os.path.lexists(d / REVOCATIONS_NAME)}.values():
+            self.add_revocations(found)
+        if (index := next((d / PINNED_INDEX_NAME for d in above if os.path.lexists(d / PINNED_INDEX_NAME)), None)) and not load_pinned_index(index):
+            skipped.append(f"{index.name}: not a readable list of the trust set, so no certificate that is not strict DER is used")
         for p in sorted(Path(directory).glob("**/*")):
             if p.is_file() and p.suffix.lower() in (".pem", ".crt", ".cer", ".der"):
                 try:
@@ -1085,10 +1237,13 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
     res = EKCertResult()
     now = now or dt.datetime.now(dt.timezone.utc)
     try:
-        leaf = _load_path_certificate(cert_der)
-    except Exception as exc:
+        leaf, original, repaired = _load_leaf(cert_der)
+    except Exception as exc:  # noqa: BLE001 - whatever the library raises for bytes that are no certificate
         res.problems.append(f"EK certificate is not valid DER X.509: {exc}")
         return res
+    if original is not None:                # what its issuer signed (D-465)
+        res.warnings.append(f"the EK certificate is not strict DER: {repaired}. It is read from a copy in DER's form, and its "
+                            "signature is verified over its original bytes (D-465)")
     try:
         exts = _extension_map(leaf.tbs_certificate_bytes)
         attrs = _tcg_attributes(leaf, res.warnings)
@@ -1110,7 +1265,7 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
         res.warnings.append("EK certificate outside its validity period (TPMs often outlive EK certificate dates)")
     if store.revocations is not None:   # D-119
         res.problems += store.revocations.problems
-        why = store.revoked(leaf)
+        why = store.revoked(leaf, original)
         if why:
             res.problems.append("EK certificate " + why)
 
@@ -1135,7 +1290,8 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
     chain, current = [leaf], leaf
     final_anchor, odca_only, dice_layers = None, [], []
     for _ in range(6):
-        anchor = next((a for a in store.anchors if a.issues(current)), None)
+        signed = original if current is leaf else None
+        anchor = next((a for a in store.anchors if a.issues(current, signed)), None)
         if anchor:
             final_anchor = anchor
             res.trust, res.anchor = anchor.klass, anchor.label
@@ -1156,7 +1312,7 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
             # every step)
             if any(c is x or c == x for x in chain):
                 continue
-            if c.subject == current.issuer and _issued_by(current, c):
+            if c.subject == current.issuer and (_issued_by(current, c) if signed is None else signed.signed_by_certificate(c)):
                 problems, cautions = _strict_issuer_problems(c, below, now, child_not_before=child_not_before)
                 # D-119: a revoked candidate is one with a problem, so a renewed copy that is not revoked is used
                 # instead (a maker that re-issues a CA under the same key revokes the old certificate, not the key).
@@ -1166,7 +1322,7 @@ def _validate_ek_certificate(cert_der: bytes, ek: PublicArea, store: TrustStore,
         # with a configured anchor (TrustStore.verify_lenient); `current` must verify under its key. The walk ends at
         # that anchor, which is checked again here.
         # Every one that issues `current`, so a revoked copy does not hide a renewed one (review RV37-6).
-        for li in (x for x in lenient if x.issues(current) and x.signed_by(x.verified_by.public_key)):
+        for li in (x for x in lenient if x.issues(current, signed) and x.signed_by(x.verified_by.public_key)):
             problems, cautions = _issuer_problems(li.label, li.not_before, li.not_after, li.is_ca, li.path_length,
                                                   li.key_usage, li.unknown_critical, li.eku, below, child_not_before,
                                                   now)

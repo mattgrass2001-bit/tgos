@@ -297,6 +297,27 @@ def test_k12_is_unknown_when_k10_does_not_pass():
     assert c["K-10"].status != PASS and c["K-12"].status == UNKNOWN and "K-10 does not pass" in c["K-12"].detail
 
 
+def test_k12_is_unknown_when_the_running_versions_own_list_is_missing(tmp_path, monkeypatch):
+    """D-466, point 7: another installed version's list names this kernel, and the running version's own list, which may withdraw it, is missing."""
+    own, other = tmp_path / "gone.json", tmp_path / "other" / "kernel-modules.json"
+    other.parent.mkdir()
+    other.write_bytes(km.DEFAULT_LIST.read_bytes())
+    monkeypatch.setattr(bootfiles, "local_boot_files_sources", lambda: [other.parent / "boot-files.json"])
+    monkeypatch.setattr(km, "DEFAULT_LIST", own)
+    monkeypatch.setattr(km, "pinned_or", lambda wk, name, default: default)             # as on a PC, where the default copy is the one beside the shim allowlist
+    k = run(entries())["K-12"]
+    assert k.status == UNKNOWN and "gone.json: missing" in k.detail, k.detail
+    own.write_bytes(other.read_bytes())
+    assert run(entries())["K-12"].status == WARN, "control: with its own list"
+
+
+def test_what_a_list_says_of_itself_is_said_once(tmp_path):
+    p = tmp_path / "kernel-modules.json"
+    p.write_text("no list")
+    lst = km.KernelModulesList.load(p)
+    assert len(lst.skipped) == 1 and km.KernelModulesList.union([lst, km.KernelModulesList.load(p)]).skipped == lst.skipped
+
+
 def test_k12_does_not_apply_to_a_general_start():
     assert run(entries(G018), vec=G018)["K-12"].status == NA
 
@@ -530,6 +551,30 @@ def test_rk3_a_list_with_an_unreadable_part_is_not_judged(tmp_path, entry):
     assert k.status == UNKNOWN and "could not read" in k.detail and k.evidence["skipped"], k.detail
 
 
+def test_a_module_list_with_a_key_twice_is_not_read(tmp_path):
+    """Two readers of the same file must not see two different lists (D-466)."""
+    p = tmp_path / "kernel-modules.json"
+    kernel = json.dumps({"kernel_version": K736, "modules": KERNEL.files, "withdrawn": "a flaw"})
+    p.write_text('{"format": "%s", "kernels": [%s]}' % (km.FORMAT, kernel[:-1] + ', "withdrawn": null}'))
+    lst = km.KernelModulesList.load(p)
+    assert lst.kernels == [] and "(unreadable)" in lst.label and lst.skipped
+    p.unlink()
+    assert km.KernelModulesList.load(p).label == "kernel-modules.json (missing)" and km.KernelModulesList.load(p).skipped == []
+    p.symlink_to("nothing.json")                    # there, and not readable: no missing list
+    lst = km.KernelModulesList.load(p)
+    assert "(unreadable)" in lst.label and lst.skipped == ["kernel-modules.json: a link to nothing"]
+
+
+@pytest.mark.parametrize("outside", [{"withdrawn": ["a flaw"]}, {"notes": {"withdrawals": "a flaw"}}])
+def test_a_withdrawal_outside_the_module_lists_kernels_is_named(tmp_path, outside):
+    p = tmp_path / "kernel-modules.json"
+    p.write_text(json.dumps({"format": km.FORMAT, "kernels": [{"kernel_version": K736, "modules": KERNEL.files}], **outside}))
+    wk = WellKnownKeys.load()
+    wk.kernel_modules = km.KernelModulesList.load(p)
+    assert wk.kernel_modules.skipped == ["kernel-modules.json: a withdrawal outside the kernels"]
+    assert run(entries(), wk=wk)["K-12"].status == UNKNOWN
+
+
 def test_a_withdrawal_in_an_installed_deployments_list_wins(tmp_path, monkeypatch):
     """`tgos status` on an ostree system reads every installed deployment's list too (a rollback boots an older one)."""
     ref = tmp_path / "deploy" / "usr/lib/tgos/data/reference"
@@ -540,6 +585,13 @@ def test_a_withdrawal_in_an_installed_deployments_list_wins(tmp_path, monkeypatc
     k = run(entries())["K-12"]
     assert k.status == FAIL and "withdrawn: a module with a known flaw" in k.detail, k.detail
     assert "installed kernel-module list" in k.evidence["reference"]
+
+
+def test_the_list_of_another_installed_version_that_is_a_link_to_nothing_is_named(tmp_path, monkeypatch):
+    monkeypatch.setattr(bootfiles, "local_boot_files_sources", lambda: [tmp_path / "boot-files.json"])
+    assert km.kernel_modules_for(WellKnownKeys.load()).skipped == [], "control: none is there"
+    (tmp_path / "kernel-modules.json").symlink_to("nothing.json")
+    assert km.kernel_modules_for(WellKnownKeys.load()).skipped == ["kernel-modules.json: a link to nothing"]
 
 
 def test_the_list_limits(tmp_path, monkeypatch):
