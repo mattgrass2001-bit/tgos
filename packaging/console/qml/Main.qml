@@ -30,7 +30,32 @@ Window {
     // Another program is in front, or was when the menu was opened over it: no page of ours shows. The menu, what is open and every question lie over that program, and it stays in sight.
     // Behind a window that fills the screen KWin asks for no picture. So ours draws itself empty as soon as it is covered, and nothing else can flash up when it comes to the front.
     readonly property var foremost: windows.item?.foremost ?? null
-    readonly property bool covered: !active && !!foremost && windows.item.shows(foremost) && (page !== "starting" || foremost.whole)
+    // Over a game that is the window in use nothing of ours takes its place, because many a game leaves the full screen then. The menu and all that is opened from it move into a window of their own (Over.qml), and
+    // this one stays behind the game, as plain ground for one that has become smaller. The service holds the controller meanwhile, so the game doesn't hear what is pressed.
+    property bool floats: false
+    property bool fades: false           // and what lay over it is on its way out
+    readonly property bool ours: active || floats        // the buttons are for us
+    readonly property bool airy: glass || floats || fades
+    function reach(): void {             // whatever was just put in `over` lies over the window in use from here on
+        const list = windows.item;
+        sinks.stop();
+        if (floats) { return }
+        if (!active && !lifts && pad.item?.alone && lid.item && stage === 3 && visiting && under && under === list.foremost && !list.wants(under) && (under.fills || list.game(under))) { floats = true; fades = false } else { fades = false; rise() }
+    }
+    function sink(): void { fades = true; floats = false; sinks.restart() }          // back to the game, which never was away. In this order, or the window would go for a moment
+    function land(): void {              // our own pages come: this window is in front now, and has everything again as soon as it is
+        if (!visiting) { clear = false; under = null }
+        up();
+        lands.restart();
+    }
+    readonly property bool strange: active || (windows.item?.foremost?.win ?? "") !== last         // something else is in front meanwhile: another window has opened, or the game has closed
+    onStrangeChanged: if (strange && (floats || fades)) { floats = fades = false }
+    readonly property bool grounds: floats && (!visiting || over === "leaving")
+    onGroundsChanged: if (grounds) { Qt.callLater(() => { if (grounds) { land() } }) }
+    onFloatsChanged: { settle(); if (!floats) { lands.stop() } }
+    Timer { id: sinks; interval: Look.quick * 1000 + 200; onTriggered: window.fades = false }
+    Timer { id: lands; interval: 700; onTriggered: window.floats = false }         // KWin has let nobody in
+    readonly property bool covered: !ours && !!foremost && windows.item.shows(foremost) && (page !== "starting" || foremost.whole)
     property bool clear: false
     property var under: null             // the window that the menu was opened over
     property bool yields: false          // that window is about to be in front again
@@ -38,10 +63,10 @@ Window {
     property string beneath              // the page that was there when the settings were opened over a program
     readonly property bool laid: page === "settings" && beneath !== "" && visiting           // the settings lie over that program, as the menu does
     onLaidChanged: if (!laid && page === "settings") { settings.laid = false; settle(); Qt.callLater(() => beneath = "") }          // it has closed meanwhile, and they are a page like any other
-    readonly property bool asking: !active && !lifts && !!foremost && windows.item.wants(foremost)         // a program wants an answer, in a small window of its own: that alone has the buttons now
+    readonly property bool asking: !ours && !lifts && !!foremost && windows.item.wants(foremost)         // a program wants an answer, in a small window of its own: that alone has the buttons now
     readonly property var through: under ?? (asking ? below() : null)
-    readonly property bool glass: clear && (active || lifts || !foremost || asking ? !!through && windows.item.shown.includes(through) && !through.low : foremost.whole)       // a game may put itself away as soon as something lies over it
-    readonly property bool behind: clear && !active
+    readonly property bool glass: clear && (active || lifts || !foremost || asking ? !!through && windows.item.shown.includes(through) && !through.low && !windows.item.bare(through) : foremost.whole)       // a game may put itself away as soon as something lies over it
+    readonly property bool behind: clear && !ours && !fades
     readonly property string face: behind ? "" : over       // so what lies over the page moves in when it can be seen, and is gone at once when it can't
     readonly property bool still: calm || behind
     property bool lifts: false           // on its way to the front, as soon as it is empty
@@ -55,12 +80,12 @@ Window {
     onVisitingChanged: settle()
     readonly property bool lost: visiting && over === "quit" && !(under && windows.item.shown.includes(under))       // the game under the question has closed
     onLostChanged: if (lost) { Qt.callLater(() => { if (lost) { visiting = clear = false; under = null } }) }
-    function returns(): void { if (visiting && !over && !laid && active && !yields) { over = "menu"; back() } }
+    function returns(): void { if (visiting && !over && !laid && ours && !yields) { over = "menu"; back() } }
     function settle(): void { if (covered) { clear = true; yields = false; if (turns) { Qt.callLater(turn) } } else if (over) { yields = false } else if (active && !yields && !visiting) { clear = false; under = null } }
     function turn(): void { if (turns && covered) { page = "starting" } }
     function rise(): void { if (active || !clear || empty) { up() } else { lifts = true; soon.restart() } }
     function up(): void { lifts = false; soon.stop(); requestActivate(); windows.item?.front() }
-    function yieldTo(): void { yields = clear; if (yields) { given.restart() } }
+    function yieldTo(): void { if (floats) { sink(); return } yields = clear; if (yields) { given.restart() } }
     Timer { id: soon; interval: 80; onTriggered: window.up() }
     Timer { id: given; interval: 700; onTriggered: { window.yields = false; window.settle() } }          // it didn't come
 
@@ -93,7 +118,7 @@ Window {
     function back(): void {
         release(false);
         if (over === "switch" && switcher.fromMenu) { switcher.fromMenu = false; over = "menu" }
-        else if ((over === "menu" || over === "switch") && visiting) { yieldTo(); over = ""; visiting = false; if (!windows.item.back(last) && !(under && windows.item.back(under.win)) && running) { front() } }
+        else if ((over === "menu" || over === "switch") && visiting) { yieldTo(); over = ""; visiting = false; if (fades) { return } if (!windows.item.back(last) && !(under && windows.item.back(under.win)) && running) { front() } }
         else if (over === "keep") { kept(false) }
         else if (over === "notice") { told() }
         else if (over === "leaving") { if (leaving.long) { asked = false; over = "" } else { leaving.refuse() } }
@@ -119,14 +144,14 @@ Window {
     function stays(): bool {             // it stays until it has its answer
         release(false);
         if (over !== "keep" && over !== "leaving" && over !== "typing" && !(over === "sure" && sure.request.held)) { return false }
-        if (active) { top.refuse() } else { rise() }
+        if (ours) { top.refuse() } else { rise() }
         return true;
     }
     function below(): var { return clear ? windows.item.shown.find(w => !windows.item.wants(w) && !w.low) ?? null : null }        // the program that a question of somebody else lies over
     function center(): void {
         if (stays()) { return }
-        if (visiting && (active || lifts)) { switcher.fromMenu = false; over = "menu"; if (laid) { lift() } back(); return }          // whatever lies over the program goes, and it is in front again
-        if (active || lifts) { switcher.fromMenu = false; if (over === "menu" || over === "switch") { back() } else { visiting = false; over = "menu" } return }
+        if (visiting && (ours || lifts)) { switcher.fromMenu = false; over = "menu"; if (laid) { lift() } back(); return }          // whatever lies over the program goes, and it is in front again
+        if (ours || lifts) { switcher.fromMenu = false; if (over === "menu" || over === "switch") { back() } else { visiting = false; over = "menu" } return }
         const list = windows.item, seen = list?.active();
         visiting = !!seen && seen.name !== list.mine && (!list.system.includes(seen.name) || list.wants(seen));         // while ours opens, KDE says so before Qt does
         under = !visiting ? null : list.wants(seen) ? below() : seen;
@@ -136,20 +161,20 @@ Window {
             if (!list.its().includes(seen) && (!running || !list.launchers.includes(seen.name) && (!there || list.game(seen)))) { adopt(seen) }     // somebody opened it on the desktop, or in a store
         }
         over = "menu";
-        rise();
+        reach();
     }
     // The center button is held: what is open, side by side
     function tasks(): void {
         if (stays()) { return }
         const list = windows.item;
         if (!list?.there) { center(); return }                    // without KDE's list nobody knows what is open
-        if ((active || lifts) && over === "switch") { switcher.fromMenu = false; back(); return }
+        if ((ours || lifts) && over === "switch") { switcher.fromMenu = false; back(); return }
         if (laid) { over = "menu"; lift() }
-        if (!active) { const seen = list.active(); visiting = !!seen && seen.name !== list.mine && (!list.system.includes(seen.name) || list.wants(seen)); last = seen?.win ?? ""; under = !visiting ? null : list.wants(seen) ? below() : seen } else if (over !== "menu") { visiting = false }
+        if (!ours) { const seen = list.active(); visiting = !!seen && seen.name !== list.mine && (!list.system.includes(seen.name) || list.wants(seen)); last = seen?.win ?? ""; under = !visiting ? null : list.wants(seen) ? below() : seen } else if (over !== "menu") { visiting = false }
         look();
         switcher.start(false);
         over = "switch";
-        rise();
+        reach();
     }
     function card(w: var): var {
         const list = windows.item, its = !!running && !running.tool && list.its().includes(w), game = its ? running : known(w), name = game?.name ?? list.called(w), title = w.model.display ?? "";
@@ -173,14 +198,15 @@ Window {
     }
     function goTo(key: string): void {
         if (key.startsWith("tray:")) { wake(key); return }
-        const list = windows.item, w = list.of(w => w.win === key)[0], its = !!w && !!running && list.its().includes(w);
+        const list = windows.item, w = list.of(w => w.win === key)[0], stays = floats && w === under, its = !!w && !!running && list.its().includes(w);
         if (key === "desktop") { switcher.resume = true; host.desktop(() => over = "switch"); return }
         if (key !== "home" && !w) { switcher.refuse(); return }
+        if (floats && w && !stays) { list.front() }              // this window comes between the two, or the game would lie behind the other program
         if (w && list.wants(w)) { if (clear) { yieldTo() } } else if (w) { clear = true; under = w === under ? under : null; yieldTo() }        // no page of ours comes between the list and that window
         over = "";
         visiting = switcher.fromMenu = false;
         page = its ? "starting" : key === "home" || page === "starting" ? "home" : page;             // where somebody is when that window closes
-        if (w) { list.back(key) }
+        if (w && !stays) { list.back(key) }
     }
     function shut(key: string): void {
         const list = windows.item, w = list.of(w => w.win === key)[0];
@@ -236,7 +262,16 @@ Window {
         if (open) { starting.opened = true; ahead.restart(); if (!entry.tool) { return } }
         host.ask(entry.tool ? "launch" : "play", { id: entry.id }, answer => { if (answer.error && starting.game === entry && !starting.opened) { starting.failed = true; running = null } });
     }
-    function front(): void { yieldTo(); over = ""; visiting = false; turns = there && page !== "starting"; if (!turns) { page = "starting" } windows.item?.forward() }
+    function front(): void {
+        const stays = floats && windows.item.its().includes(under);          // it lies under the menu, and is the window in use
+        if (floats && !stays) { windows.item.front() }
+        yieldTo();
+        over = "";
+        visiting = false;
+        turns = there && page !== "starting";
+        if (!turns) { page = "starting" }
+        if (!stays) { windows.item?.forward() }
+    }
     function quit(): void {
         const next = wanted;
         if (there && !windows.item.lives) {
@@ -379,7 +414,7 @@ Window {
         id: host
         property var kept: null
         property var wifi: null          // Wifi.qml, while the settings have it
-        readonly property bool active: window.active
+        readonly property bool active: window.ours
         readonly property string controller: pad.item?.kind ?? ""
         readonly property var running: window.running
         function ask(what: string, value: var, done: var): void { if (service.item) { service.item.ask(what, value, done) } else { done({ error: "no service" }) } }
@@ -456,11 +491,12 @@ Window {
     Timer { interval: 5000; running: !!window.running && starting.gaveUp && window.page !== "starting" && window.over !== "change"; onTriggered: window.drop() }       // it never opened, and nobody waits for it anymore
     Connections {                        // a new window of the game belongs in front. KWin does that itself when the start carried the press of the button along, and not every launcher hands it on
         target: windows.item
+        function onBared(w: var): void { if (!window.ours && !window.lifts) { window.clear = true; window.yieldTo(); windows.item.front(); windows.item.raise([w]) } }        // this window goes right behind it
         function onOpened(): void { if (window.page === "starting" && !window.over) { ahead.restart() } }
     }
     Timer { id: ahead; interval: 500; onTriggered: if (window.active && window.page === "starting" && !window.over) { windows.item.forward() } }
     readonly property var news: notices.item?.waiting[0] ?? null           // a notice waits until nothing else asks for an answer and no game is about to open
-    Timer { interval: 400; running: window.active && !!window.news && !window.over && !window.pressed && window.page !== "starting"; onTriggered: { notice.since = Date.now(); notice.title = window.news.title; notice.text = window.news.text; window.over = "notice" } }
+    Timer { interval: 400; running: window.ours && !!window.news && !window.over && !window.pressed && window.page !== "starting"; onTriggered: { notice.since = Date.now(); notice.title = window.news.title; notice.text = window.news.text; window.over = "notice" } }
     onNewsChanged: if (over === "notice") { over = "" }       // told, or taken back by whoever sent it. The next one opens on its own
     function told(): void { if (Date.now() - notice.since < 600) { notice.refuse() } else { over = ""; notices.item?.told() } }      // a press that was meant for what was there before does not count
     readonly property alias windowsItem: windows.item
@@ -471,35 +507,37 @@ Window {
     Connections { target: service.item; function onWanted(): void { window.requestActivate(); windows.item?.front() } }
     Loader { id: sound; source: "Sound.qml" }
     Loader { id: notices; source: "Notices.qml" }
-    Binding { target: notices.item; property: "front"; value: window.active; when: !!notices.item }
+    Binding { target: notices.item; property: "front"; value: window.ours; when: !!notices.item }
     Binding { target: notices.item; property: "alone"; value: window.shell; when: !!notices.item }
     Connections { target: notices.item; function onPassing(title: string): void { toast.say(title, "bell") } }
     // The messages that also count during a game. While it is in front they lie over it (Above.qml), if no desktop is there: that one shows the volume itself
-    function tell(words: string, icon: string): void { (active || !above.item ? toast : above.item).say(words, icon) }
+    function tell(words: string, icon: string): void { (ours || !above.item ? toast : above.item).say(words, icon) }
     Loader { id: above; source: "Above.qml"; active: window.shell && window.stage === 3 }          // not "asynchronous": behind a game Qt took its time with that, and the first messages were lost
     Binding { target: above.item; property: "calm"; value: window.calm; when: !!above.item }
+    Binding { target: above.item; property: "ours"; value: window.ours; when: !!above.item }
     readonly property alias aboveItem: above.item
-    Connections { target: sound.item; function onTurned(): void { if (window.active ? window.over !== "menu" && window.page !== "settings" : above.item) { window.tell(sound.item.muted ? qsTr("Sound off") : Math.round(sound.item.level * 100) + "%", sound.item.muted ? "volume-x" : "volume-2") } } }
+    Connections { target: sound.item; function onTurned(): void { if (window.ours ? window.over !== "menu" && window.page !== "settings" : above.item) { window.tell(sound.item.muted ? qsTr("Sound off") : Math.round(sound.item.level * 100) + "%", sound.item.muted ? "volume-x" : "volume-2") } } }
     Loader { id: pad; source: "Pad.qml" }
-    Binding { target: pad.item; property: "all"; value: window.active; when: !!pad.item }
+    Binding { target: pad.item; property: "how"; value: window.floats ? "hold" : window.active ? "all" : "center"; when: !!pad.item }
     Connections {
         target: pad.item
         function onCame(is: bool): void { window.tell(is ? qsTr("Your controller is connected.") : qsTr("Your controller is disconnected."), "gamepad-2") }
-        function onGo(x: int, y: int): void { if (window.active) { pointer.hide(); window.go(x, y) } }
-        function onPress(down: bool): void { if (window.active) { pointer.hide(); window.press(down) } }
+        function onGo(x: int, y: int): void { if (window.ours) { window.rest(); window.go(x, y) } }
+        function onPress(down: bool): void { if (window.ours) { window.rest(); window.press(down) } }
         function onKey(what: string): void {
-            pointer.hide();
+            window.rest();
             const early = window.early();
             if (what === "center") { window.center() }
             else if (what === "switch") { window.tasks() }
             else if (early) { return }
-            else if (window.active) {
+            else if (window.ours) {
                 const act = { back: window.back, more: window.more, start: window.begin, drop: () => window.release(false), x: window.cross }[what];       // "{...}[what]?.()" crashes Qt 6.12.1's compiler
                 if (act) { act() }
             }
         }
     }
-    onActiveChanged: { settle(); if (!active) { release(false); if (over === "quit") { stuck.restart() } } else if (home.ready) { read() } }
+    function rest(): void { pointer.hide(); lid.item?.hide() }
+    onOursChanged: { settle(); if (!ours) { release(false); if (over === "quit") { stuck.restart() } } else if (home.ready) { read() } }
     Timer { id: stuck; interval: 300; onTriggered: if (window.over === "quit" && windows.item?.active()?.name === "org.kde.kwin.killer") { windows.item.front() } }       // KWin's own question about a program that hangs needs a mouse, and ours is here
     Binding { target: Look; property: "scale"; value: sheet.scale }
     Binding { target: Look; property: "dense"; value: sheet.scale * (window.devicePixelRatio || Screen.devicePixelRatio) }           // the screen itself only knows the next whole number: 2 for 175 %
@@ -523,7 +561,6 @@ Window {
         anchors.centerIn: parent
         scale: Math.min(window.width / 1920, window.height / 1080)
         opacity: window.stage ? goes.value : 0.004
-        focus: true
 
         Item {
             id: pages
@@ -609,6 +646,25 @@ Window {
                 Spring { id: begun; target: window.page === "starting" ? 1 : 0; calm: window.calm }
             }
         }
+        // always in this window: Qt doesn't draw such a ring anymore once it has moved into another one
+        Loader {
+            id: ring
+            anchors.centerIn: parent
+            width: window.width / sheet.scale; height: window.height / sheet.scale
+            active: window.stage < 3 || window.homeward
+            sourceComponent: Dial { sheet: Look.scale; back: window.homeward; began: back ? 0 : Look.began; word: back ? qsTr("Desktop") : qsTr("Console mode"); opens: window.stage === 2 }
+        }
+    }
+    Loader { id: lid; source: "Over.qml"; onLoaded: item.open = Qt.binding(() => window.floats || window.fades) }
+    Item {
+        id: cover                        // what may lie over a game. It is in this window, on top of the pages, or in the one of Over.qml
+        parent: lid.item?.open ? lid.item.place : window.contentItem
+        z: 1
+        width: 1920
+        height: 1080
+        anchors.centerIn: parent
+        scale: sheet.scale
+        opacity: sheet.opacity
         Settings {
             id: settings
             anchors.fill: parent
@@ -622,13 +678,6 @@ Window {
             shown: into.value
             onBeside: window.center()
             Spring { id: into; target: settings.open && (!window.clear || window.laid) ? 1 : 0; response: settings.laid ? Look.slow : Look.quick; calm: window.still; Component.onCompleted: jump() }
-        }
-        Loader {
-            id: ring
-            anchors.centerIn: parent
-            width: window.width / sheet.scale; height: window.height / sheet.scale
-            active: window.stage < 3 || window.homeward
-            sourceComponent: Dial { sheet: Look.scale; back: window.homeward; began: back ? 0 : Look.began; word: back ? qsTr("Desktop") : qsTr("Console mode"); opens: window.stage === 2 }
         }
         Menu {
             id: menu
@@ -652,7 +701,7 @@ Window {
             calm: window.still
             open: window.face === "switch"
             clock: now.text
-            glass: window.glass
+            glass: window.airy
             came: window.visiting && cards[0]?.key === window.last
             cards: open ? (windows.item?.shown ?? []).map(w => window.card(w)).concat(window.tray) : []
             onChosen: key => window.goTo(key)
@@ -731,11 +780,14 @@ Window {
         Hints {                          // of the page or of what lies over it. None while the ring is there, and none when another program has the screen
             anchors { left: parent.left; right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 }
             calm: window.still
-            grounded: window.glass && window.over !== "switch"
+            grounded: window.airy && window.over !== "switch"
             list: window.stage < 3 || window.behind || window.clear && !window.over && !window.laid ? [] : window.top.hints
         }
         Toast { id: toast; calm: window.calm }
-
+    }
+    Item {
+        id: keys
+        focus: true
         Keys.onPressed: event => event.accepted = typed(event.key, event.text, event.isAutoRepeat)
         function typed(key: int, text: string, again: bool): bool {
             pointer.hide();
@@ -757,6 +809,7 @@ Window {
     Rectangle {                          // somebody else's question is in front: what lies behind it can't be pressed, and looks like it
         id: dim
         anchors.fill: parent
+        z: 1
         color: "#b804060a"
         opacity: dims.value
         visible: opacity > 0
@@ -769,8 +822,8 @@ Window {
             Words { id: needs; anchors.centerIn: parent; text: qsTr("This window needs a mouse or keyboard."); color: Look.text; sheet: 1; size: Look.plain * Look.scale }
         }
     }
-    Pointer { id: pointer; anchors.fill: parent }
-    Timer { id: now; property real time: Date.now(); readonly property string text: new Date(time).toLocaleTimeString(Qt.locale("en_US"), "h:mm AP"); interval: 1000; repeat: true; running: window.active; triggeredOnStart: true; onTriggered: time = Date.now() }
+    Pointer { id: pointer; anchors.fill: parent; z: 2 }
+    Timer { id: now; property real time: Date.now(); readonly property string text: new Date(time).toLocaleTimeString(Qt.locale("en_US"), "h:mm AP"); interval: 1000; repeat: true; running: window.ours; triggeredOnStart: true; onTriggered: time = Date.now() }
 
     Component.onCompleted: {             // "list=file:…" on the command line: a list for the tests instead of this PC's
         if (!listFile) { if (!service.item) { take({}) } return }

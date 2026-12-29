@@ -11,7 +11,8 @@ ListModel {
     property bool filterByVirtualDesktop
     property bool filterByActivity
     function at(name: string): int { for (let i = 0; i < count; i++) { if (get(i).AppId === name) { return i } } return -1 }
-    function front(name: string): void { for (let i = 0; i < count; i++) { setProperty(i, "IsActive", get(i).AppId === name) } }
+    property int layers: 0
+    function front(name: string): void { for (let i = 0; i < count; i++) { setProperty(i, "IsActive", get(i).AppId === name); if (get(i).AppId === name) { setProperty(i, "StackingOrder", ++layers) } } }
     function active(): bool { for (let i = 0; i < count; i++) { if (get(i).IsActive) { return true } } return false }
     function makeModelIndex(row: int): int { return row }
     function requestActivate(row: int): void { const name = get(row).AppId; Pc.note("front", name); Pc.raised(name) }

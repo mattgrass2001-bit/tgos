@@ -45,7 +45,7 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("Notices.qml", "active: notices.alone && !desktop.registered", "active: false", "every program's notices"),
     ("Main.qml", "opacity: veil.value * (1 - switcher.shown)", "opacity: 1 - switcher.shown", "lie over a program"),
     ("Main.qml", "target: window.glass ? 0 : 1", "target: 1", "lie over a program"),
-    ("Windows.qml", "if (fills && foremost) { fit(foremost) }", "", "gets the whole screen"),
+    ("Windows.qml", "if (fills && foremost) { fit(foremost);", "if (fills && foremost) {", "gets the whole screen"),
     ("Main.qml", "!over && !slow && !tried && ", "!over && ", "while the desktop is still ending"),
     ("Home.qml", "textureSize: Look.dots(shape.width, shape.height)", "", "4K screen"),
     ("Words.qml", "renderType: Text.NativeRendering", "renderType: Text.CurveRendering", "4K screen"),
@@ -57,7 +57,7 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("Main.qml", "if (yields || early()) { return }", "if (yields) { return }", "the ring on the way in"),
     ("Main.qml", 'going === "desktop" && !calm', 'going === "desktop"', "without animations"),
     ("Main.qml", "settings.laid = visiting; if (visiting) {", "settings.laid = false; if (false) {", "the settings and everything else from the menu"),
-    ("Main.qml", "if (visiting && !over && !laid && active && !yields)", "if (false)", "the settings and everything else from the menu"),
+    ("Main.qml", "if (visiting && !over && !laid && ours && !yields)", "if (false)", "the settings and everything else from the menu"),
     ("Windows.qml", "!houses.steam.names.includes(w.name) && !w.full", "!w.full", "left as they are"),
     ("Main.qml", "if (visiting && list.wants(seen)) { last = seen.win }", "if (visiting && list.wants(seen)) { }", "get lost behind our screens"),
     ("Main.qml", "if (lost) { visiting = clear = false; under = null }", "", "as soon as the game has closed"),
@@ -73,7 +73,14 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("ConsolePage.qml", 'password.on ? sure() : turn("password")', 'turn("password")', "the PC asks for the password"),
     ("ConsolePage.qml", "...password.fixed ? [] :", "...", "the PC asks for the password"),
     ("Above.qml", "if (!seen) { visible = false }", "", "over a game the volume"),
-    ("Main.qml", "(active || !above.item ? toast : above.item).say", "toast.say", "over a game the volume")],
+    ("Main.qml", "(ours || !above.item ? toast : above.item).say", "toast.say", "over a game the volume"),
+    ("Main.qml", "{ floats = true; fades = false } else", "{ rise() } else", "take nothing away"),
+    ("Main.qml", "fades = true; floats = false; sinks", "floats = false; fades = true; sinks", "take nothing away"),
+    ("Main.qml", 'window.floats ? "hold" : ', "", "take nothing away"),
+    ("Main.qml", "if (floats && w && !stays) { list.front() }", "", "our window in its place"),
+    ("Main.qml", " && !windows.item.bare(through)", "", "plain ground"),
+    ("Windows.qml", "; if (bare(foremost)) { soon.start() }", "", "plain ground"),
+    ("Windows.qml", "if (once && !whole && windows.game(one))", "if (false)", "plain ground")],
     ids=["quitting closes every program", "'Go back' turns the PC off", "an error in a function", "it ends by itself after a second", "it ends before the cases are over", "B at home ends it",
          "Steam's window counts as the game", "nothing leads from the menu back to the game", "Sleep turns the PC off", "Alt+F4 leaves nothing behind", "nobody waits for the desktop", "nobody takes the notices",
          "a page of ours stands behind the menu", "the program behind the menu can't be seen", "a window keeps the size it had on the desktop", "console mode covers what somebody opened", "a picture is drawn small and enlarged", "letters are drawn in another way", "a button stretches its words", "a page stretches its words",
@@ -81,7 +88,8 @@ def test_what_the_buttons_do_on_every_screen(qt):
          "the settings take the place of the game", "nothing leads back into the game", "Steam gets KWin's full screen", "a password window stays behind", "nothing is there while a game closes",
          "the name of a game jumps when its page opens", "the picture of another game stays", "what the buttons do lies over a game", "covers lie under what the buttons do",
          "console mode covers the game after a crash", "nobody hears of the crash", "the desktop is ended while it comes", "a crash on the way to the desktop leads back", "a crash forgets the game", "the password goes without a question", "a locked setting is offered",
-         "the small window stays over the game", "a message is told behind the game"])
+         "the small window stays over the game", "a message is told behind the game", "the menu takes the keys away from the game", "the menu blinks as it closes",
+         "the game hears what is pressed in the menu", "a game lies behind the next program", "another program shows behind a small game", "nothing goes behind a small game", "a game stays small"])
 def test_a_screen_that_does_the_wrong_thing_is_noticed(qt, tmp_path, file, old, new, word):
     """Otherwise the test above could be green because it sees nothing."""
     shutil.copytree(QML, tmp_path / "qml")

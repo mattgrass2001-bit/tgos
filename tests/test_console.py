@@ -400,7 +400,7 @@ def test_what_of_a_game_still_runs(tmp_path, monkeypatch):
     ("sure", False, True, ["menu", ""]), ("", False, True, ["menu", ""])])
 def test_the_center_button_hides_no_question_that_holds_up_a_restart(over, held, active, then):
     """The PC restarts after two minutes, whatever is on the screen. Half a password isn't thrown away either."""
-    world = f"""over: {json.dumps(over)}, active: {json.dumps(active)}, did: "", visiting: false, center: 0, stays: 0, switcher: {{ }}, release() {{ }}, back() {{ }}, sure: {{ request: {{ held: {json.dumps(held)} }} }}, rise() {{ world.did = "in front" }}, lifts: false,
+    world = f"""over: {json.dumps(over)}, active: {json.dumps(active)}, ours: {json.dumps(active)}, did: "", visiting: false, center: 0, stays: 0, switcher: {{ }}, release() {{ }}, back() {{ }}, sure: {{ request: {{ held: {json.dumps(held)} }} }}, rise() {{ world.did = "in front" }}, lifts: false,
         top: {{ refuse() {{ world.did = "refused" }} }}, windows: {{ item: {{ }} }}"""
     assert by_node(world, functions("Main.qml", "stays", "center") + "center(); return [over, did]") == then
 
@@ -804,7 +804,8 @@ def base(tmp_path):
         folder = tmp_path / "usr/lib64/qt6/qml" / module.replace(".", "/")
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "qmldir").write_text("")
-    (tmp_path / "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes").write_text(" ".join(f'"{name}"' for name in re.findall(r"LayerShell\.Window\.(\w+)", (CONSOLE / "qml/Above.qml").read_text())))
+    (tmp_path / "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes").write_text(" ".join(f'"{name}"' for name in re.findall(r"LayerShell\.Window\.(\w+)", (CONSOLE / "qml/Above.qml").read_text() + (CONSOLE / "qml/Over.qml").read_text())))
+    (tmp_path / "usr/lib64/libtaskmanager.so.6").write_text("StackingOrder")
     units = tmp_path / "usr/lib/systemd/user"
     units.mkdir(parents=True)
     (units / "plasma-plasmashell.service").write_text("[Service]\nType=dbus\nBusName=org.kde.plasmashell\n")
@@ -873,6 +874,20 @@ def test_a_layer_that_lost_a_name_stops_the_build(base):
     names.write_text(names.read_text().replace('"KeyboardInteractivityNone"', ""))
     p = install(base)
     assert p.returncode != 0 and names.name in p.stderr
+
+
+def test_a_list_of_windows_that_lost_their_order_stops_the_build(base):
+    (base / "usr/lib64/libtaskmanager.so.6").write_text("StackingOrders are gone".replace("StackingOrder", "Order"))
+    p = install(base)
+    assert p.returncode != 0 and "list of windows" in p.stderr
+
+
+def test_the_menu_over_a_game_takes_no_key_either():
+    """The game stays the window in use. Many a game leaves the full screen when it isn't: Battlefield 4 was a small window beside the menu. The mouse is for the menu, so this one hears it."""
+    text = (CONSOLE / "qml/Over.qml").read_text()
+    asked = dict(re.findall(r"^ +LayerShell\.Window\.(\w+): (.*)$", text, re.M))
+    assert (asked["layer"], asked["keyboardInteractivity"], asked["activateOnShow"]) == ("LayerShell.Window.LayerOverlay", "LayerShell.Window.KeyboardInteractivityNone", "false")
+    assert asked["scope"] == '"on-screen-display"' and "Qt.WindowDoesNotAcceptFocus" in text and "WindowTransparentForInput" not in text and not re.search(r"Keys|requestActivate", text)
 
 
 def test_the_window_over_a_game_takes_no_key_no_pointer_and_no_touch():

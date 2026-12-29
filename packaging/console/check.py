@@ -14,9 +14,11 @@ for module in sorted({m for f in qml.glob("*.qml") for m in re.findall(r"^import
     if not (root / "usr/lib64/qt6/qml" / module.replace(".", "/") / "qmldir").is_file():
         wrong.append(f"the base has no QML module {module}")
 names = root / "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes"
-asked = set(re.findall(r"LayerShell\.Window\.(\w+)", (qml / "Above.qml").read_text()))
-if not names.is_file() or not all(f'"{name}"' in names.read_text() for name in asked):          # then no message would lie over a game, and nothing would say so
-    wrong.append("KDE's part for windows over all others has changed: LayerShellQtQml.qmltypes (Above.qml)")
+asked = set(re.findall(r"LayerShell\.Window\.(\w+)", (qml / "Above.qml").read_text() + (qml / "Over.qml").read_text()))
+if not names.is_file() or not all(f'"{name}"' in names.read_text() for name in asked):          # then neither a message nor the menu would lie over a game, and nothing would say so
+    wrong.append("KDE's part for windows over all others has changed: LayerShellQtQml.qmltypes (Above.qml, Over.qml)")
+if not any(b"StackingOrder" in file.read_bytes() for file in (root / "usr/lib64").glob("libtaskmanager.so.*")):
+    wrong.append("KDE's list of windows no longer says which one lies in front of which (bare() in Windows.qml)")
 for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec", "qsb-qt6"):
     if not (root / "usr/bin" / program).is_file():
         wrong.append(f"the base has no {program}")

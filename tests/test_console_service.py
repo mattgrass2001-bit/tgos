@@ -197,6 +197,14 @@ def test_two_questions_that_take_long_do_not_hold_up_a_third(serving, monkeypatc
     assert got[3] == [{"here": True}] and got[:2] == [[], []]
 
 
+def test_when_the_service_ends_it_lets_go_of_the_controllers(serving, monkeypatch):
+    """It ends without Python's own way out, so nothing else would close them in their proper way."""
+    done = []
+    monkeypatch.setattr(service.pad, "serve", lambda bus, known: lambda: done.append("closed"))
+    serving(lambda bus: bus.at(1, bus.leaves, ":1.7") or bus.at(0.5, bus.call, ":1.7", service.PATH, "Ask", "quick", "{}"))
+    assert done == ["closed"]
+
+
 def test_without_controllers_the_service_still_answers(serving, monkeypatch, capsys):
     """There is still a keyboard, and the games and the settings are asked for here too."""
     def broken(bus, known):
@@ -271,12 +279,12 @@ def test_the_program_ends_with_qts_answer_and_at_ctrl_c(qt):
 
 def test_the_ring_is_there_before_the_screens_and_not_without_animations(qt, tmp_path):
     code, called = qt(1, app.MOVES)
-    assert code == 7 and called[3:] == ["engine", "shown", "exec", "load", "shown", "exec"]
+    assert code == 7 and called[2:] == ["engine", "shown", "exec", "load", "shown", "exec"]
     (tmp_path / "config").mkdir()
     (tmp_path / "config/kdeglobals").write_text("[KDE]\nAnimationDurationFactor=0\n")
     called.clear()
     code, called = qt(1)
-    assert code == 7 and called[3:] == ["engine", "shown", "exec"]
+    assert code == 7 and called[2:] == ["engine", "shown", "exec"]
 
 
 @pytest.mark.parametrize("windows, ring, ends, says", [(0, app.MOVES, 1, "can't be shown"), (1, 0, 0, ""), (1, 15, 15, "")], ids=["the screens don't open", "it is closed at once", "somebody ends it"])

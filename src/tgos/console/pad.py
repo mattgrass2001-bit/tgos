@@ -1,9 +1,11 @@
 """Tells the console mode's screens which button of a controller was pressed: a direction, A, B, Y, X, Start, the center button. And whose signs the buttons carry.
 
-It opens the same devices as tgos-controller-activity and by the same tests, read-only and without grabbing them, so a game sees every event as before.
-Nothing is made up: no key, no pointer, no second controller. How much it listens is up to the screens:
+It opens the same devices as tgos-controller-activity and by the same tests, read-only, so a game sees every event as before. Two things are left out of that (own.py): with some controllers the center
+button is ours alone while the screens are open, and while the menu lies over a game, no other program hears the controller. Nothing is made up: no key, no pointer, no second controller. How much it
+listens is up to the screens:
 
   all       one of our screens is in front: every button counts.
+  hold      the menu, or whatever was opened from it, lies over a game that is still the window in use: every button counts, and only here.
   center    a game or another program is in front: the center button and nothing else. The kernel is told so (EVIOCSMASK), so nothing else reaches this
             program, and a stick that moves does not even wake it up.
   none      the PC is locked, or nobody can say whether it is: the devices are closed.
@@ -16,7 +18,8 @@ import os
 import time
 from pathlib import Path
 
-from .buttons import Known, Layout, layout
+from . import own
+from .buttons import C, Known, Layout, layout
 from .devices import EV_ABS, EV_KEY, EV_SYN, GONE, HELPER, LOCK, READ, SYN_DROPPED, are_down, centers, helper, its_layout, mask, waiting
 
 PATH, FACE = "/org/tgos/Pad", "org.tgos.Pad1"
@@ -26,8 +29,10 @@ HOLD = 0.5                      # seconds after which the center button is held 
 FIRST, NEXT = 0.42, 0.11        # seconds until a held direction goes on, and from then on
 ON, OFF = 0.55, 0.35            # the way of the stick to one side at which a direction begins and ends
 MIDDLE, STILL, RESTS = 0.2, 0.05, 0.3       # how near the middle a stick rests, how much it may tremble there, and the seconds after which we believe it: a pedal only passes the middle
+FREE = 0.3                      # how much of its way a stick or a trigger that nobody touches may be off
 LONG = 6.0                      # seconds that such a stick may be held: a foot can rest on half a pedal, too, and then the choice must not run without end
 BACK = 2.0                      # seconds that the last controller may be away: a cable that is put into a wireless one makes it go and come back
+SOON, LATE, LET = 0.02, 2.0, 1.0       # how often we look whether a controller rests, so that nobody else hears it from there on. After LATE it is held as it is: a stick that is worn out never rests. And after LET it is everybody's again
 TWICE = 0.04                    # the same press from a second device within this time is one press: Steam shows some controllers a second time
 
 
@@ -163,31 +168,75 @@ class Pad:
 class Pads:
     """Every controller together, and how much of it is told on."""
 
-    def __init__(self, devices, tell, about, clock=time.monotonic, masks=mask, known: Known | None = None):
+    def __init__(self, devices, tell, about, clock=time.monotonic, masks=mask, known: Known | None = None, owner=own):
         self.devices, self.tell, self.about, self.clock, self.masks, self.known = devices, tell, about, clock, masks, known     # devices: a Watcher of the helper, about: the helper
+        self.owner, self.alone = owner, False           # the screens are open: the center button is ours alone
         self.pads: dict[str, tuple[int, Pad]] = {}
         self.mode = "center"
         self.locked = True                              # until the lock says otherwise
         self.said: dict[tuple, tuple[float, str]] = {}
         self.pressed = ""                               # the controller whose A is down
         self.lost: set[str] = set()                     # the controllers of which the kernel threw events away, until all that still waits is read
+        self.ours: set[str] = set()                     # the controllers that nobody else hears
+        self.since = 0.0                                # when that was asked for, or its end
         self.last = ""                                  # the controller that was used last
         self.kind = ""                                  # its signs
         self.center = True                              # whether it has a center button
 
     def listen(self, mode: str) -> None:
-        if mode in ("all", "center") and mode != self.mode:
-            self.mode = mode
+        if mode in ("all", "hold", "center") and mode != self.mode:
+            self.mode, self.since = mode, self.clock()
             self.quiet()
+
+    def grasp(self) -> bool:
+        """Take the controllers for ourselves, or let go of them, each as soon as it rests: what is held in that moment would stay held for the game, because it hears of the end no more. True: one is
+        still waited for."""
+        wants, late = self.mode == "hold", self.clock() - self.since
+        for node in [n for n in self.pads if (n in self.ours) != wants]:
+            if not self.read(node):
+                continue
+            fd, pad = self.pads[node]
+            keys, axes, now = are_down(self.devices, fd, self.about), self.about.read_axes(fd, self.devices.ioctl), self.clock()
+            for what in pad.missed(axes, keys, now):    # asking for the buttons has thrown away what came just now
+                self.say(node, what)
+            if wants and (late >= LATE or not keys and rests(axes)):
+                self.owner.hold(fd, True, self.devices.ioctl)
+                self.ours.add(node)
+                self.begin(fd, pad)
+            elif not wants and (late >= LET or not keys):
+                self.owner.hold(fd, False, self.devices.ioctl)
+                self.ours.discard(node)
+        return any((node in self.ours) != wants for node in self.pads)
+
+    def alone_(self) -> bool:
+        """Whether nobody else hears the controllers once we hold them. Some can be read in another way, too."""
+        return bool(self.pads) and all(self.owner.only(node) for node in self.pads)
+
+    def own(self, alone: bool) -> None:
+        """The screens are open, or they are gone."""
+        if alone == self.alone:
+            return
+        self.alone = alone
+        for node, (fd, _pad) in self.pads.items():
+            if node in self.ours:
+                self.owner.hold(fd, False, self.devices.ioctl)
+            if not alone:
+                self.owner.give(fd, self.devices.ioctl)
+        self.ours.clear()
+        self.pads.clear()                               # each of them is looked at anew
+        self.pressed = ""
+        self.lost.clear()
+        self.scan()
 
     def lock(self, locked: bool) -> None:
         self.locked = locked
         self.pressed = ""
         if locked:
             for node in list(self.devices.devices):
-                self.devices.close(node)
+                self.devices.close(node)                # and with it the kernel lets everybody hear it again
             self.pads.clear()
             self.lost.clear()
+            self.ours.clear()
 
     def quiet(self) -> None:
         for fd, pad in self.pads.values():
@@ -195,7 +244,7 @@ class Pads:
         self.pressed = ""
 
     def begin(self, fd: int, pad: Pad) -> None:
-        everything = self.mode == "all"
+        everything = self.mode != "center"
         self.masks(fd, *pad.wanted(everything))
         pad.rest(self.about.read_axes(fd, self.devices.ioctl) if everything else None)
 
@@ -205,9 +254,13 @@ class Pads:
         self.devices.scan()
         now = {node: opened[0] for node, opened in self.devices.devices.items()}
         self.pads = {node: known for node, known in self.pads.items() if now.get(node) == known[0]}
+        self.ours &= {*self.pads}
         for node, fd in now.items():
             if node not in self.pads:
-                pad = Pad(self.devices.devices[node][2], its_layout(self.devices, node, self.about, self.known))
+                its = its_layout(self.devices, node, self.about, self.known)
+                if self.alone and self.owner.take(fd, self.devices.ioctl):
+                    its = its._replace(does={code: what for code, what in its.does.items() if what != "center"} | {C: "center"})
+                pad = Pad(self.devices.devices[node][2], its)
                 self.pads[node] = (fd, pad)
                 self.begin(fd, pad)
 
@@ -243,6 +296,7 @@ class Pads:
     def gone(self, node: str) -> None:
         self.pads.pop(node, None)
         self.lost.discard(node)
+        self.ours.discard(node)
         if node in self.devices.devices:
             self.devices.close(node)
         self.drop(node)
@@ -254,7 +308,7 @@ class Pads:
             self.tell("key", "drop")
 
     def say(self, node: str, what: tuple) -> None:
-        if self.locked or self.mode != "all" and what not in (("key", "center"), ("key", "switch")):
+        if self.locked or self.mode != "all" and not (self.mode == "hold" and node in self.ours) and what not in (("key", "center"), ("key", "switch")):       # what a game hears too is for the game
             return
         if what == ("press", False):                    # A comes up on the controller whose press counts, and never on another one: that one must not hide it as the same event
             if self.pressed == node:
@@ -294,7 +348,7 @@ class Pads:
 
     def wait(self) -> float | None:
         """Seconds until something that is held counts, a direction again or the center button for the first time; None: nothing is held, so nobody has to wake up."""
-        times = [pad.again for _fd, pad in self.pads.values() if pad.again and self.mode == "all"] + [pad.center + HOLD for _fd, pad in self.pads.values() if pad.center is not None]
+        times = [pad.again for _fd, pad in self.pads.values() if pad.again and self.mode != "center"] + [pad.center + HOLD for _fd, pad in self.pads.values() if pad.center is not None]
         return max(0.0, min(times) - self.clock()) if times else None
 
     def here(self, sys_input: Path = Path("/sys/class/input")) -> bool:
@@ -313,6 +367,18 @@ class Pads:
         return min((n for n in found if 0 <= n <= 100), default=-1)
 
 
+def rests(axes: dict[int, list]) -> bool:
+    """Whether both sticks, the d-pad and the triggers are let go. [least, most, now] of each axis. The right stick is RX and RY, and Z and RZ then the triggers; without RX it is Z and RZ."""
+    sticks = {STICK_X, STICK_Y, 0x03, 0x04} | ({0x02, 0x05} if 0x03 not in axes else set())
+    for code, (low, high, now) in ((code, axis[:3]) for code, axis in axes.items()):
+        if high <= low or now is None:
+            continue
+        way = (now - low) / (high - low)
+        if (code in sticks or code in (HAT_X, HAT_Y)) and abs(way - 0.5) > FREE / 2 or code not in sticks and code in (0x02, 0x05, 0x09, 0x0a) and way > FREE:
+            return False
+    return True
+
+
 ABOUT = """<node><interface name="org.tgos.Pad1">
 <method name="Listen"><arg name="how" type="s" direction="in"/></method>
 <signal name="Go"><arg name="x" type="i"/><arg name="y" type="i"/></signal>
@@ -322,24 +388,25 @@ ABOUT = """<node><interface name="org.tgos.Pad1">
 <signal name="Kind"><arg name="kind" type="s"/></signal>
 <signal name="Center"><arg name="there" type="b"/></signal>
 <signal name="Here"><arg name="is" type="b"/></signal>
+<signal name="Alone"><arg name="can" type="b"/></signal>
 <property name="Front" type="b" access="read"/>
 </interface></node>"""
 
 
-def serve(bus, known=lambda who: None) -> None:
-    """Read the controllers for as long as GLib's main loop runs, and tell on this bus. KNOWN hears who listens."""
+def serve(bus, known=lambda who: None):
+    """Read the controllers for as long as GLib's main loop runs, and tell on this bus. KNOWN hears who listens. It returns what has to be called at the end."""
     from gi.repository import Gio, GLib, GLibUnix
 
     about = helper(Path(os.environ.get("TGOS_PAD_HELPER") or HELPER))
-    kinds = {"go": ("Go", "(ii)"), "press": ("Press", "(b)"), "key": ("Key", "(s)"), "battery": ("Battery", "(i)"), "kind": ("Kind", "(s)"), "center": ("Center", "(b)"), "here": ("Here", "(b)")}
+    kinds = {"go": ("Go", "(ii)"), "press": ("Press", "(b)"), "key": ("Key", "(s)"), "battery": ("Battery", "(i)"), "kind": ("Kind", "(s)"), "center": ("Center", "(b)"), "here": ("Here", "(b)"), "alone": ("Alone", "(b)")}
 
     def tell(what, *values):
         name, form = kinds[what]
         bus.emit_signal(None, PATH, FACE, name, GLib.Variant(form, values))
 
-    pads = Pads(about.Watcher(poke=lambda: (True, "")), tell, about, known=Known())
+    pads = Pads(about.Watcher(poke=lambda: (True, ""), closer=own.close), tell, about, known=Known())
     heard: dict[str, tuple[int, int]] = {}      # controller -> (its file, GLib's number for waiting on it)
-    later = {"held": 0, "scan": 0, "asker": 0, "battery": None, "here": None, "gone": 0}
+    later = {"held": 0, "scan": 0, "asker": 0, "battery": None, "here": None, "gone": 0, "alone": None, "grasp": 0}
 
     def sync():
         for node, (fd, source) in list(heard.items()):
@@ -350,6 +417,10 @@ def serve(bus, known=lambda who: None) -> None:
             if node not in heard:
                 heard[node] = (fd, GLibUnix.fd_add_full(GLib.PRIORITY_HIGH, fd, GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, ready, node))
         here()
+        grasp()
+        if (alone := pads.alone_()) != later["alone"]:
+            later["alone"] = alone
+            tell("alone", alone)
         charge = pads.battery()
         if charge != later["battery"]:
             later["battery"] = charge
@@ -382,6 +453,29 @@ def serve(bus, known=lambda who: None) -> None:
             heard.pop(node, None)               # returning False takes the wait away
             return False
         hold()
+        return True
+
+    def grasp():
+        """Again and again until every controller is ours, or everybody's: that takes as long as somebody still has a finger on it."""
+        if not later["grasp"] and grasps():
+            later["grasp"] = GLib.timeout_add(round(SOON * 1000), again_)
+
+    def grasps():
+        waits = pads.grasp()
+        own.alarm(pads.ours)
+        for node in [n for n in heard if n not in pads.pads]:
+            GLib.source_remove(heard.pop(node)[1])
+        return waits
+
+    def again_():
+        waits = grasps()
+        if not waits:
+            later["grasp"] = 0
+        hold()
+        return waits
+
+    def lives(*_):                              # and as long as they are ours, the kernel ends this program when it stops here for too long, and everybody hears them again
+        own.alarm(pads.ours)
         return True
 
     def hold():
@@ -427,6 +521,8 @@ def serve(bus, known=lambda who: None) -> None:
 
     def left(*_):                               # the screens are gone
         pads.listen("center")
+        pads.own(False)
+        sync()
         hold()
 
     def call(_bus, sender, _path, _face, _method, values, answer):
@@ -434,9 +530,11 @@ def serve(bus, known=lambda who: None) -> None:
         if later["asker"]:
             Gio.bus_unwatch_name(later["asker"])
         later["asker"] = Gio.bus_watch_name_on_connection(bus, sender, Gio.BusNameWatcherFlags.NONE, None, left)
+        pads.own(True)
         pads.listen(values.unpack()[0])
+        grasp()
         hold()
-        later["battery"], pads.kind = None, ""  # say both again: the one who listens may have come just now
+        later["battery"], pads.kind, later["alone"] = None, "", None  # say both again: the one who listens may have come just now
         if later["here"] is not None:
             tell("here", later["here"])
         sync()
@@ -447,7 +545,7 @@ def serve(bus, known=lambda who: None) -> None:
         answer.return_value(None)
 
     def front(*_):                              # one of our screens is in front: TGOS's notices ask, because a program that fills the screen hides them
-        return GLib.Variant("b", pads.mode == "all" and not pads.locked)
+        return GLib.Variant("b", pads.mode != "center" and not pads.locked)
 
     bus.register_object_with_closures2(PATH, Gio.DBusNodeInfo.new_for_xml(ABOUT).interfaces[0], call, front, None)
     bus.signal_subscribe(LOCK[0], LOCK[2], "ActiveChanged", LOCK[1], None, Gio.DBusSignalFlags.NONE, lock)
@@ -456,4 +554,6 @@ def serve(bus, known=lambda who: None) -> None:
     folder.connect("changed", soon)
     later["folder"] = folder                    # nothing else keeps it, and without it a new controller is only found at the next look
     GLib.timeout_add_seconds(15, look)
+    GLib.timeout_add_seconds(2, lives)
     look()
+    return lambda: pads.lock(True)
