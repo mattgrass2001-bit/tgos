@@ -170,8 +170,8 @@ They have the entries of Windows 10, in its order, with the same word for the sa
 | A program in the start menu | Pin to Start, Pin to Taskbar and back, Create Desktop Shortcut, Uninstall (what came from the Store) | `Actions.qml` |
 | A game in the start menu | Create Desktop Shortcut, Open File Location, Don't Show Here, Uninstall (Steam asks first) | `Menu.qml` |
 
-- **An entry that opens a program has the program's name**, in every language: it is read from the program's own entry and is in no list of words. What Windows calls the same thing finds the program in the start menu:
-  the search reads only the keywords of its own language, so `names.py` adds "task manager" and the Windows name to each language's line (`SEARCHED`).
+- **An entry that opens a program has the program's name**, in every language: it is read from the program's own entry and is in no list of words. System Monitor is also found as "task manager" and by
+  the name that Windows has for that in each language. The search reads only the keywords of its own language, so `names.py` adds the words to each language's line (`SEARCHED`).
 - **An entry that we do not know stays**, between Open and Send To: what a program or KDE Connect adds is not lost. A menu without the entries that every menu of Files and of the desktop has is left as it is.
 - **A shortcut is a link** for a folder or a document, and a starter (`.desktop`) for a program, for a file that needs the files beside it, and on a drive that cannot hold links. The starter opens the address as a double click would, and keeps it in `X-TGOS-Target`.
   The copy of a program's own entry has `DBusActivatable=false`, because KDE takes the file's name for the program's address on the bus. Ctrl+Z takes a shortcut back.

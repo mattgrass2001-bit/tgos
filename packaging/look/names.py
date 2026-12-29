@@ -108,14 +108,15 @@ def asking(text: str, name: str, icon: str) -> str:
 
 def searched(text: str, words: dict[str, str]) -> str:
     """The words for the search, with WORDS. The English ones go into every language's line, because the search reads only the line of its own language."""
-    head, rest = re.match(r"(?s)(.*?\[Desktop Entry\]\n)(.*)$", text).groups()
-    known = {lang: said for lang, said in re.findall(r"(?m)^Keywords(?:\[([^\]]+)\])?\s*=\s*(.*)$", rest)}
+    head, entry, rest = re.match(r"(?s)(.*?\[Desktop Entry\]\n)(.*?)((?:\n\[.*)?)\Z", text).groups()
+    line = r"(?m)^Keywords(?:\[([^\]]+)\])?[ \t]*=[ \t]*(.*)$\n?"
+    known = dict(re.findall(line, entry))
     lines = ""
     for lang in dict.fromkeys(["", *known, *words]):
         said = [word.strip() for word in known.get(lang, known.get("", "")).split(";")] + f"{words['en']} {words.get(lang, '')}".lower().split()
         if lang != "en":
             lines += f"Keywords{lang and f'[{lang}]'}={';'.join(filter(None, dict.fromkeys(said)))};\n"
-    return head + lines + re.sub(r"(?m)^Keywords(\[[^\]]+\])?\s*=.*\n", "", rest)
+    return head + lines + re.sub(line, "", entry) + rest
 
 
 def main(root: Path) -> None:

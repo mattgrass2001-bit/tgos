@@ -60,7 +60,7 @@ The bar's menu said "Task Manager" and opened System Monitor. Now the entry has 
 |---|---|
 | A right click on the bar in English, German and Norwegian (Bokmål), and a press on the entry | "System Monitor", "Systemmonitor", "Systemovervåking"; the window that opens has the same name in its title |
 | "task manager" and "taskmgr" in the start menu, in English | System Monitor is the first result, and Enter opens it |
-| KDE's search for programs in the 21 languages of the start menu, with "task manager" and with the name that Windows has there | with TGOS's keywords all 43 searches find it, as the first result. With KDE's own, "task manager" found it in 8 of the 21 languages, and the Windows name in 2 of the 20 other than English (Korean and Russian): [both runs](task-manager-search.txt) |
+| KDE's search for programs in the 21 languages of the start menu, with "task manager" and with the name that Windows has there | with TGOS's keywords all 43 searches find it, as the first result. With KDE's own, "task manager" found it in 8 of the 21 languages, one of them Norwegian under its English name (a `FAIL` in the record), and the Windows name in 2 of the 20 other than English (Korean and Russian): [both runs](task-manager-search.txt) |
 
 The other entries of the start button's menu that open a program already read its name from the program. Two help texts of TGOS said "System Settings" for the program that the start menu calls "Settings"; they say "Settings" now. KDE's own texts call the
 buttons of the bar "Task Manager" in a few places of Settings; they stay ([KI-731](../../docs/known-issues.md)).

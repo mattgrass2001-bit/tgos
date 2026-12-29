@@ -2417,6 +2417,13 @@ def test_what_windows_calls_a_program_finds_it_in_every_language(language):
     assert "speicher" in keywords["de"] and "gestionnaire" in keywords["fr"] and "cpu" in keywords["nb"], "KDE's own words stay"
 
 
+@pytest.mark.parametrize("before, after", [
+    ("Name=x\n", "Keywords=task;manager;\nName=x\n"), ("Keywords=\nExec=foo;bar\n", "Keywords=task;manager;\nExec=foo;bar\n"), ("Name=x\nKeywords=a;task", "Keywords=a;task;manager;\nName=x\n"),
+    ("Name=x\n\n[Desktop Action a]\nKeywords=b;\n", "Keywords=task;manager;\nName=x\n\n[Desktop Action a]\nKeywords=b;\n")], ids=["none", "empty", "last line", "of an action"])
+def test_words_for_the_search_touch_nothing_else(before, after):
+    assert program(LOOK / "names.py").searched("[Desktop Entry]\n" + before, {"en": "Task Manager"}) == "[Desktop Entry]\n" + after
+
+
 def test_the_build_stops_when_a_language_has_no_name_for_a_program(base):
     file = base / "usr/share/applications/io.github.kolunmi.Bazaar.desktop"
     file.parent.mkdir(parents=True, exist_ok=True)

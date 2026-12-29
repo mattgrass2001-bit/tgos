@@ -354,7 +354,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A debugger does not attach to a program that runs already | start it with `sudo`. In Protected Gaming Mode that does not help from version 0.9 on: start the program from the debugger, or start General Mode |
 | A tool for the graphics card or the fans finds nothing in `/sys/kernel/debug`, from version 0.9 on also with a line for that folder in `/etc/fstab` | start General Mode. Protected Gaming Mode keeps the folder closed, because the graphics card's memory can be read there |
 | A tool that reads a running game does not find it (automatic splits, positional audio, some overlays), from version 0.9 on | `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf`. It counts in General Mode only |
-| In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from version 0.9 on | a route to them in the network's settings: Settings, Wi-Fi & Internet, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
+| In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from version 0.9 on | a route to them in the network's settings: Settings, Wi-Fi & Networking, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
 
 To close it again, delete the file (or the files) and restart.
 
