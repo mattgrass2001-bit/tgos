@@ -1,0 +1,55 @@
+// The ring between the desktop and console mode. On the way in it lights up from cold to hot and then opens, and the home screen lies behind it. On the way back it closes and cools down.
+// All of it is drawn from one clock that runs in the part of Qt that draws (Animator), so it goes on while the rest of the program is busy: the screens of console mode need up to a second until they are there.
+import QtQuick
+import QtQuick.Window
+
+Item {
+    id: dial
+    property bool back: false            // on the way to the desktop
+    property string word
+    property real began: 0               // when it began to move, in another window (0: here and now)
+    property bool opens: false           // it grows past the edges of the screen
+    readonly property int high: Math.max(1, Math.round(Window.height * Screen.devicePixelRatio))         // of the screen, in its real dots
+    function go(): void { clock.stop(); clock.from = began ? Math.max(0.001, (Date.now() - began) / 1000) : 0; clock.to = clock.from + 60; clock.start() }
+    Component.onCompleted: { if (began) { go() } if (back) { go(); closing.start() } }
+    onOpensChanged: if (opens) { opening.start() }
+
+    ShaderEffect {
+        id: light
+        property real t: 0
+        property real away: 0
+        readonly property real back: dial.back ? 1 : 0
+        readonly property real wide: width / Math.max(1, height)
+        readonly property real grain: 1 / dial.high
+        readonly property real span: face.dots / dial.high
+        readonly property var emblem: face
+        anchors.fill: parent
+        blending: true
+        fragmentShader: "dial.frag.qsb"
+        Component.onCompleted: { if (dial.back) { away = 1 } if (dial.began) { t = Math.max(0.001, (Date.now() - dial.began) / 1000) } }
+        UniformAnimator { id: clock; target: light; uniform: "t"; duration: 60000 }
+        UniformAnimator { id: closing; target: light; uniform: "away"; from: 1; to: 0; duration: 500; easing.type: Easing.InOutCubic }
+        UniformAnimator { id: opening; target: light; uniform: "away"; from: 0; to: 1; duration: 750; easing.type: Easing.InOutCubic }
+    }
+    Item {                               // a picture for the ring to draw, and not on the screen itself
+        id: face
+        readonly property int dots: 2 * Math.round(dial.high * 0.27)
+        width: dial.height * light.span
+        height: width
+        visible: false
+        layer { enabled: true; smooth: true; textureSize: Qt.size(face.dots, face.dots) }
+        Image {
+            anchors.centerIn: parent
+            width: dial.height * 0.13
+            height: width
+            sourceSize: Qt.size(Math.round(dial.high * 0.13 * 1.5), 0)
+            source: "shield.svg"
+        }
+        Text {
+            anchors { horizontalCenter: parent.horizontalCenter; top: parent.verticalCenter; topMargin: dial.height * 0.18 }
+            text: dial.word
+            color: Look.text
+            font { pixelSize: Math.round(dial.height * 0.0315); weight: Font.DemiBold }
+        }
+    }
+}

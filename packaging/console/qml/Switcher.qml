@@ -8,6 +8,8 @@ Item {
     property bool held: false
     property string clock
     property var cards: []               // what is open now: [{key, name, below, image, icon, game}], the last used one first
+    property bool glass: false           // another program shows behind it
+    readonly property real shown: show.value
     property bool came: false            // from the first of them. Then the controller stands on the second: that is where most want to go
     property var known: ({})             // key → card, also of one that has just closed
     property var closing: ({})           // key → it was asked to close
@@ -19,6 +21,7 @@ Item {
     readonly property var card: known[key] ?? null
     readonly property bool window: key !== "home" && key !== "desktop" && !!card && !card.tray
     readonly property var fixed: [{ key: "home", name: qsTr("Home"), drawing: "house" }, { key: "desktop", name: qsTr("Desktop"), drawing: "monitor" }]
+    readonly property var hints: [{ button: "yes", text: qsTr("Open") }].concat(window ? [{ button: "cross", text: qsTr("Close") }] : [], [{ button: "no", text: qsTr("Back") }])
     signal chosen(string key)
     signal shut(string key)
 
@@ -38,8 +41,9 @@ Item {
     function fill(): void {
         const was = key, all = cards.concat(fixed);
         keys.clear();
-        for (const c of all) { keys.append({ key: c.key, gone: false }) }
         known = all.reduce((to, c) => { to[c.key] = c; return to }, {});
+        places = all.reduce((to, c, i) => { to[c.key] = i ? to[all[i - 1].key] + size(all[i - 1].key) + 44 : 0; return to }, {});       // each stands there from its first picture on
+        for (const c of all) { keys.append({ key: c.key, gone: false }) }
         const back_ = resume, at = back_ ? all.findIndex(c => c.key === was) : -1;
         index = at >= 0 ? at : came && cards.length ? 1 : 0;
         resume = false;
@@ -83,20 +87,20 @@ Item {
 
     visible: show.value > 0
     enabled: open
-    Spring { id: show; target: switcher.open ? 1 : 0; response: 0.3; calm: switcher.calm }
+    Spring { id: show; target: switcher.open ? 1 : 0; response: Look.slow; calm: switcher.calm }
 
-    Rectangle { anchors.fill: parent; opacity: show.value; color: "#f507090d"; MouseArea { anchors.fill: parent } }
+    Rectangle { anchors.fill: parent; opacity: show.value; color: switcher.glass ? "#cc060810" : "#07090d"; MouseArea { anchors.fill: parent } }
     Item {
         anchors.fill: parent
         opacity: show.value
-        Text { x: 96; y: 60; text: switcher.cards.length ? qsTr("Open now") : qsTr("Nothing else is open"); color: "white"; font { pixelSize: 56; weight: Font.DemiBold } }
-        Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: switcher.clock; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
+        Text { x: 96; y: 60; text: switcher.cards.length ? qsTr("Open now") : qsTr("Nothing else is open"); color: "white"; font { pixelSize: Look.title; weight: Font.DemiBold } }
+        Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: switcher.clock; color: Look.text; font { pixelSize: Look.plain; features: { "tnum": 1 } } }
         Item {
             id: strip
             y: 360 + 40 * (1 - show.value)
             x: slide.value + nudge.x
             transform: Translate { y: nudge.y }
-            Spring { id: slide; calm: switcher.calm; response: 0.34; target: switcher.wide <= 1728 ? (1920 - switcher.wide) / 2 : Math.max(1824 - switcher.wide, Math.min(96, 960 - (switcher.places[switcher.key] ?? 0) - switcher.size(switcher.key) / 2)) }
+            Spring { id: slide; calm: switcher.calm; response: Look.slow; target: switcher.wide <= 1728 ? (1920 - switcher.wide) / 2 : Math.max(1824 - switcher.wide, Math.min(96, 960 - (switcher.places[switcher.key] ?? 0) - switcher.size(switcher.key) / 2)) }
             Repeater {
                 model: keys
                 Card {
@@ -120,17 +124,10 @@ Item {
                     scale: 0.9 + 0.1 * there.value
                     visible: opacity > 0.01
                     onClicked: if (here) { switcher.act() } else { switcher.index = index }
-                    Spring { id: to; target: switcher.places[one.key] ?? 0; calm: switcher.calm; response: 0.34; Component.onCompleted: jump() }
+                    Spring { id: to; target: switcher.places[one.key] ?? 0; calm: switcher.calm; response: Look.slow; Component.onCompleted: jump() }
                     Spring { id: there; target: one.gone ? 0 : 1; calm: switcher.calm; Component.onCompleted: jump() }
                 }
             }
-        }
-        Row {
-            anchors { right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 }
-            spacing: 44
-            Hint { button: "yes"; text: qsTr("Open") }
-            Hint { visible: switcher.window; button: "cross"; text: qsTr("Close") }
-            Hint { button: "no"; text: qsTr("Back") }
         }
     }
     function refuse(): void { nudge.go(1, 0) }

@@ -17,5 +17,7 @@ ListModel {
     function requestActivate(row: int): void { const name = get(row).AppId; Pc.note("front", name); Pc.raised(name) }
     function requestClose(row: int): void { const name = get(row).AppId; Pc.note("close", name); if (!Pc.deaf) { Qt.callLater(() => { const i = at(name); if (i >= 0) { remove(i) } }) } }
     function requestToggleMinimized(row: int): void { const w = get(row); Pc.note("minimize", w.AppId); setProperty(row, "IsMinimized", !w.IsMinimized) }
+    function requestToggleMaximized(row: int): void { const w = get(row); Pc.note("maximize", w.AppId); setProperty(row, "IsMaximized", !w.IsMaximized) }
+    function requestToggleFullScreen(row: int): void { const w = get(row); Pc.note("full", w.AppId); setProperty(row, "IsFullScreen", !w.IsFullScreen) }
     Component.onCompleted: Pc.windows = all
 }

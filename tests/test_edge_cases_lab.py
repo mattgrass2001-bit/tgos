@@ -2818,7 +2818,9 @@ class Sofa:
         self.game, self.asked, self.drawn, self.typed, self.wifi, self.small, self.old, self.opens, self.inside, self.late, self.menu_keys = "", [], 0, "", "", 0, 0, False, False, False, ""
         self.pulled, self.x11, self.starts, self.moves = False, False, 1, 99 if "an arrow that comes" in lacks else 0           # of the mouse, up to the last press of the controller
         self.told, self.how, self.files, self.plugged, self.going, self.off = "", "", False, False, "", False
+        self.held = True                                                          # the center button opens it on the desktop
         self.fell = self.no_desk = False                                          # console mode has ended by itself; the desktop can't start
+        self.once, self.me, self.desktops = False, 4000, 1                        # it has crashed in the last ten minutes; its process; how often the desktop has started
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         self.locks = 0
         monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.key(names[0]))
@@ -2851,7 +2853,7 @@ class Sofa:
         self.off = self.plugged = self.x11 = False
         self.starts, self.game, self.front, self.path = self.starts + 1, "", "", []
         self.runs = self.opens and "after signing in" not in self.lacks and (not self.fell or "the desktop after a crash at the sign-in" in self.lacks)
-        self.page, self.over, self.at, self.inside, self.fell = "home", [], {"home": 0, "page": 0, "line": 0}, False, False
+        self.page, self.over, self.at, self.inside, self.fell, self.once = "home", [], {"home": 0, "page": 0, "line": 0}, False, False, False
 
     # --- the screens
     def items(self):
@@ -2862,12 +2864,12 @@ class Sofa:
             return sorted(["Hades"] * (self.game == "game") + ["Files"] * self.files, key=lambda name: name != {"game": "Hades", "files": "Files"}.get(self.path[0] if self.path else "")) + ["Home", "Desktop"]
         return {"home": ["Hades", "Portal", "Celeste"][:1 if "the games" in self.lacks else 3] + ["Library", "Get games", "Settings"], "game": ["Play"], "menu": (["Keep playing", "Home", "Quit"] if self.game else ["Home", "Library", "Desktop"]) + ["Desktop"] * (bool(self.game) and "the way out over a game" not in self.lacks) + ["Power"],
                 "change": ["Keep playing", "Quit game"], "stores": ["Steam", "Lutris"], "sizes": ["1920 × 1080", "1280 × 720"], "keep": ["Go back", "Keep it"], "typing": ["q"], "notice": ["OK"],
-                "hangs": ["Go back", "Force quit"], "desktop": ["Stay", "Desktop"], "no desktop": ["Stay here", "Try again"], "power": ["Sleep", "Turn off", "Restart", "Cancel"], "held": ["Go back", "x anyway" if "KWin's question" in self.lacks else self.going + " anyway"]}[here]
+                "hangs": ["Go back", "Force quit"], "desktop": ["Stay", "Desktop"], "no desktop": ["Stay here", "Try again"], "power": ["Cancel", "Sleep", "Restart", "Turn off"], "held": ["Go back", "x anyway" if "KWin's question" in self.lacks else self.going + " anyway"]}[here]
 
     def lines(self):
         if not self.inside:
             return list(self.PAGES)
-        return {"Wi-Fi": ["Wi-Fi", "Lab Wi-Fi"], "TV and picture": ["Resolution, 1920 × 1080"], "Console mode": ["Start in console mode after signing in", "Go to the desktop"]}[self.PAGES[self.at["page"]]]
+        return {"Wi-Fi": ["Wi-Fi", "Lab Wi-Fi"], "TV and picture": ["Resolution, 1920 × 1080"], "Console mode": ["Start in console mode after signing in", "Hold the center button to open it", "Go to the desktop"]}[self.PAGES[self.at["page"]]]
 
     def key_of(self):
         here = self.over[-1] if self.over else self.page
@@ -2986,7 +2988,7 @@ class Sofa:
 
     def screen_reader(self):
         i, items = self.at.get(self.key_of(), 0), self.items()
-        lines = [f"button|{x}|{'here' if n == i and not self.front else ''}|{'on' if self.opens and x.startswith('Start in console') else ''}" for n, x in enumerate(items)]
+        lines = [f"button|{x}|{'here' if n == i and not self.front else ''}|{'on' if self.opens and x.startswith('Start in console') or self.held and x.startswith('Hold the center') else ''}" for n, x in enumerate(items)]
         return "\n".join(["frame|TGOS||", *["heading|Hades||"] * (self.key_of() == "home"), *[f"alert|{self.told}||"] * (self.over == ["notice"]), *["heading|Portal||"] * (self.x11 and self.over == ["menu"] and "a game from the desktop" not in self.lacks), *lines])
 
     def ssh(self, command):
@@ -3021,8 +3023,21 @@ class Sofa:
             self.front, self.over, self.page = "", [], "home" if not self.runs else self.page
             self.runs, self.fell = True, False
             return 0, ""
-        if m := re.match(r"kill -(KILL|STOP) 4000$", command):
-            self.runs, self.fell = m[1] == "STOP" and "an end when it hangs" in self.lacks, True
+        if command == ec.TEN_MINUTES_LATER:
+            self.once = False
+            return 0, ""
+        if command == ec.ITS_STARTS:
+            return 0, str(self.desktops)
+        if m := re.match(r"kill -(KILL|STOP) (\d+)$", command):
+            if int(m[2]) != self.me or m[1] == "STOP" and "an end when it hangs" in self.lacks:
+                return 0, ""
+            self.runs, self.over, self.path, self.page = not self.once and "a second opening" not in self.lacks, [], [], "home"
+            self.once, self.fell, self.me, self.desktops = True, not self.runs, self.me + 1, self.desktops + ("no desktop in between" in self.lacks)
+            self.front = "" if "a game that stays in front" in self.lacks else self.front
+            self.game = "" if "a game that is known again" in self.lacks else self.game
+            return 0, ""
+        if command.startswith("kill $(pgrep -f '[g]ame.py"):
+            self.game = self.front = ""
             return 0, ""
         if "plasma-plasmashell.service.d" in command:
             self.no_desk = command.startswith("mkdir")
@@ -3043,8 +3058,10 @@ class Sofa:
             return 0, "859 300" if len([a for a in self.v.asked if a[0] == "input-send-event"]) > self.moves or "an arrow that is not there" in self.lacks else "none"
         if "lab-console/reader.py" in command and "base64" not in command:
             return 0, self.screen_reader() if self.runs else ""
+        if command == ec.TAKES_FLATPAKS_NOTICES:
+            return 0, "" if "Flatpaks' notices" in self.lacks else "plasmashell"
         if command == ec.THE_CONSOLE:
-            return 0, "4000" if self.runs else ""
+            return 0, str(self.me) if self.runs else ""
         if "-u tgos-console.service | grep -E -A8 'Traceback" in command:
             return 0, "Traceback (most recent call last):" if "a quiet other half" in self.lacks else ""
         if m := re.search(r"-u lab-monkey-(\d)", command):
@@ -3091,7 +3108,7 @@ class Sofa:
             return 0, "active" if self.runs else "inactive"
         if "autostart/org.tgos.Console.desktop" in command:
             return 0, str(int(self.opens))
-        if "grep -E 'tgos/console|" in command:
+        if "grep -E 'tgos[/_-]console|" in command:
             return 0, "      3 file:///usr/share/tgos/console/Main.qml:7: TypeError: Cannot read property 'x' of null" if "a quiet log" in self.lacks else ""
         if command.startswith("coredumpctl"):
             return 0, "SIGSEGV present /usr/bin/python3.15" if "a program that stays" in self.lacks else ""
@@ -3121,8 +3138,10 @@ def test_a_console_mode_with_something_wrong_does_not_pass(lacks, said, tmp_path
 
 
 @pytest.mark.parametrize("lacks, said", [
-    ("the desktop's end", "time 1: the console mode is there"), ("the way out", "time 1: the desktop is there"), ("the desktop after it", "time 1: the desktop is there"),
-    ("the desktop after a crash", "crashes, and the desktop is there by itself"), ("the desktop after a crash", "it crashes then, and the desktop is there by itself"), ("an end when it hangs", "hangs, and the desktop is there by itself"),
+    ("the desktop's end", "time 1: the console mode is there"), ("the way out", "time 1: the desktop is there"), ("Flatpaks' notices", "time 1: the desktop takes the notices of Flatpaks again: ''"), ("the desktop after it", "time 1: the desktop is there"),
+    ("the desktop after a crash", "crashes once more, and the desktop is there by itself"), ("the desktop after a crash", "crashes after signing in once more, and the desktop is there by itself"),
+    ("an end when it hangs", "hangs, and is open again by itself"), ("an end when it hangs", "hangs once more, and the desktop is there by itself"), ("a second opening", "the console mode crashes, and is open again by itself"),
+    ("a second opening", "crashes after signing in, and is open again by itself"), ("no desktop in between", "no desktop has started in between"), ("a game that stays in front", "the game is still in front"), ("a game that is known again", "the menu knows the game"),
     ("a question when it can't start", "a desktop that can't start: "), ("the lock's page", "the lock comes over the console mode"), ("a lock that opens", "takes the password"), ("after signing in", "after signing in the PC starts in console mode"),
     ("the desktop after a crash at the sign-in", "the next sign-in leads to the desktop"), ("a quiet log", "the console mode's log has no error"), ("a program that stays", "nothing else has crashed"),
 ])
@@ -3132,6 +3151,181 @@ def test_a_console_mode_that_leaves_no_desktop_does_not_pass(lacks, said, tmp_pa
     v.disks = Sofa(v, monkeypatch, lacks)
     ec.CASES["the-console-mode-in-the-desktops-place"][0](v)
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+class Shelf(Sofa):
+    """The same with two programs that were open on the desktop before, on a screen that shows whose color is there."""
+    SHOWN = {"Green": (0, 170, 0), "Blue": (0, 0, 200), "game": (150, 20, 30)}
+
+    def __init__(self, v, monkeypatch, *lacks):
+        super().__init__(v, monkeypatch, *lacks)
+        self.now, self.loud = ec.time.time(), False
+        monkeypatch.setattr(ec.time, "time", lambda: self.now)
+        monkeypatch.setattr(v, "screen", self.screen)
+        monkeypatch.setattr(ec, "in_kwin", self.in_kwin)
+        monkeypatch.setattr(ec, "windows_of", lambda v: {"Green": {"frame": [0, 0, 2194, 1190 if not self.fell else 1234], "full": "KWin's full screen" not in self.lacks}, "Blue": {"frame": [600, 300, 900, 600], "full": True}})
+
+    def ssh(self, command):
+        self.loud = self.loud or "set-sink-volume" in command and "a message over the game" not in self.lacks
+        return super().ssh(command)
+
+    def in_kwin(self, _v, code):
+        there = self.loud and "onScreenDisplay" in code
+        self.loud = self.loud and (not there or "a message that goes" in self.lacks)           # it is gone the next time that somebody asks
+        return ["9"] * there
+
+    def screen(self):
+        self.now += 1
+        seen = self.front or ("" if "a menu over it" in self.lacks else (self.path or [""])[0])
+        color = bytes(self.SHOWN.get("" if self.over == ["panel"] and "settings over it" in self.lacks else seen, (7, 9, 13)))
+        return 10, 100, color * 950 + (bytes((7, 9, 13)) if "the place of the bar" in self.lacks else color) * 50
+
+    def items(self):
+        if self.over == ["switch"]:
+            return sorted(["Green", "Blue"] + ["Hades"] * (self.game == "game"), key=lambda name: name.replace("Hades", "game") not in self.path) + ["Home", "Desktop"]
+        if self.over == ["menu"]:
+            return super().items()[:-1] + ["Settings", "Power"]
+        return ["Wi-Fi"] if self.over == ["panel"] else super().items()
+
+    def press(self, word):
+        if self.over == ["panel"]:
+            self.front, self.over, self.path = self.path[0], [], []
+        elif self.over == ["switch"] and word in ("A", "B"):
+            name = self.items()[self.at["switch"]] if word == "A" else (self.path or [""])[0]
+            self.front, self.over, self.path, self.page = {"Home": "", "Hades": "game"}.get(name, name), [], [], "home"
+        else:
+            super().press(word)
+
+    def act(self, name):
+        if name == "Settings" and self.path:
+            self.over, self.at["panel"] = ["panel"], 0
+            return
+        super().act(name)
+        self.fell = name == "Desktop" and "the sizes from before" in self.lacks
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the place of the bar", "Green has the whole screen, down to where the bar was"), ("a menu over it", "hold over Green, and back"), ("a menu over it", "center over Hades, and back"), ("settings over it", "settings over Blue, and back"),
+    ("KWin's full screen", "and KWin says so"), ("the switcher", "the controller gets to 'Green'"), ("a message over the game", "the volume shows over the game"), ("a message that goes", "gone after some seconds"),
+    ("the sizes from before", "both have the size from before"), ("a quiet log", "the console mode's log has no error")])
+def test_a_console_mode_that_hides_what_is_open_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Shelf(v, monkeypatch, lacks)
+    ec.CASES["the-console-mode-over-other-programs"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+class Holds(Sofa):
+    """What waits on the desktop for the center button of a controller, and the page in Settings, on a healthy PC."""
+    PLACES = "Console Mode", ec.OPEN_IT, ec.SIGNING_IN, ec.HOLDING, "Show menu"       # where the keyboard goes there with Tab
+
+    def __init__(self, v, monkeypatch, *lacks):
+        super().__init__(v, monkeypatch, *lacks)
+        self.times, self.settings, self.place, self.was_locked = 0, False, 0, False
+
+    def has_it_open(self):
+        return (self.held or "a switch that stops it" in self.lacks) and (self.plugged or "a controller that leaves" in self.lacks and self.pulled) and (not self.locked or "a closed controller" in self.lacks) and not (self.was_locked and not self.locked and "a controller after the lock" in self.lacks)
+
+    def comes(self):
+        self.runs, self.front, self.page, self.over, self.inside, self.at = True, "", "home", [], False, {"home": 0, "page": 0, "line": 0}
+
+    def press(self, word):
+        if not word.startswith("hold:"):
+            return super().press(word)
+        if (float(word[5:]) >= 5 or "the five seconds" in self.lacks) and self.has_it_open() and not self.runs and "the button" not in self.lacks and not (self.front == "game" and "a game in front" in self.lacks):
+            self.times += 2 if "once" in self.lacks else 1
+            self.comes()
+            if "a quiet release" in self.lacks:
+                self.over, self.at["menu"] = ["menu"], 0
+
+    def key(self, name):
+        if name == "tab" and "the keyboard" not in self.lacks:
+            self.place = (self.place + 1) % len(self.PLACES)
+        elif name == "spc" and self.settings:
+            at = self.PLACES[self.place]
+            if at == ec.OPEN_IT and "the page's button" not in self.lacks:
+                self.comes()
+                self.settings = "Settings behind it" not in self.lacks
+            elif at == ec.SIGNING_IN:
+                self.opens = "signing in" not in self.lacks
+            elif at == ec.HOLDING:
+                self.held = not self.held and "a switch that goes back on" not in self.lacks
+
+    def act(self, name):
+        if name == ec.HOLDING_THERE:
+            self.held = "one home" in self.lacks
+        else:
+            super().act(name)
+
+    def screen_reader(self):
+        said = super().screen_reader()
+        return said.replace("Hold the center button to open it||on", "Hold the center button to open it||") if "the same in console mode" in self.lacks else said
+
+    def page_in_settings(self):
+        on = {ec.SIGNING_IN: self.opens, ec.HOLDING: self.held and not (self.times > 2 and "a page that looks again" in self.lacks and self.asked_there)}
+        return "\n".join(f"check box|{x}|{'here' if n == self.place else ''}|{'on' if on.get(x) else ''}" for n, x in enumerate(self.PLACES) if x != ec.OPEN_IT or "the page" not in self.lacks)
+
+    asked_there = False                                                           # another program has changed the switch
+
+    def ssh(self, command):
+        if "reader.py ettings" in command:
+            return 0, self.page_in_settings() if self.settings else ""
+        if command == ec.ITS_CONTROLLERS:
+            return 0, str(int(self.has_it_open()))
+        if command == ec.IT_WAS_HELD:
+            return 0, str(self.times)
+        if command == ec.WHOSE_CONSOLE:
+            return 0, "app-org.kde.systemsettings@1.service\nsystemsettings" if "its own parent" in self.lacks and self.settings else "tgos-console-mode.service\ntgos-console-bu" if "its own parent" in self.lacks else "tgos-console-mode.service\nsystemd"
+        if "--unit=app-lab-settings" in command:
+            self.settings = True
+            return 0, ""
+        if "is-active app-lab-settings" in command:
+            return 0, "active" if self.settings else "inactive"
+        if "is-enabled tgos-console-button.service" in command:
+            return 0, "enabled" if self.held else "masked"
+        if command.endswith("tgos-console-settings button on"):
+            self.held = self.asked_there = True
+            return 0, ""
+        if "app-steam-app400-9" in command:
+            self.game = self.front = "game" if "systemd-run" in command else ""
+            return 0, ""
+        said = super().ssh(command)
+        self.was_locked = self.was_locked or self.locked
+        return said
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the five seconds", "on the desktop: held for 3 seconds, nothing opens"), ("the button", "on the desktop: held for 12 seconds, console mode opens, once"), ("once", "but it was asked for 2 times"), ("the desktop's end", "on the desktop: held for 12 seconds, console mode opens"),
+    ("a quiet release", "letting it go does nothing in console mode"), ("its own parent", "console mode belongs to the person's own systemd"), ("its own parent", "which is no child of Settings"), ("the desktop after it", "the desktop is there again"),
+    ("a game in front", "in a game: held for 6 seconds, console mode opens"), ("the five seconds", "in a game: held for 3 seconds, nothing opens"), ("a frozen game", "the game goes on behind it"),
+    ("a closed controller", "and no controller is open"), ("a closed controller", "on a locked PC: held for 6 seconds, nothing opens"), ("a controller after the lock", "the controller is open again"),
+    ("a controller that leaves", "nothing stays open"), ("a controller that comes later", "one that is plugged in later is open by itself"), ("a controller that comes later", "with a controller that came later: held for 6 seconds, console mode opens"),
+    ("the page", "opens in Settings, with its button and its two switches"), ("the keyboard", "the keyboard gets to 'Open it with the controller'"), ("a switch that stops it", "then no controller is open"), ("a switch that stops it", "switched off: held for 6 seconds, nothing opens"),
+    ("a switch that goes back on", "it goes on again"), ("signing in", "the switch for signing in goes on"), ("the page's button", "the button opens console mode"), ("Settings behind it", "Settings stays open behind it"), ("the same in console mode", "console mode's own settings show the same"),
+    ("one home", "what is switched off there is off in Settings too"), ("one home", "switched off in console mode: held for 6 seconds, nothing opens"), ("a page that looks again", "the open page shows it"),
+    ("a quiet log", "the console mode's log has no error"), ("a program that stays", "nothing has crashed")])
+def test_a_center_button_or_a_page_in_settings_with_something_wrong_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Holds(v, monkeypatch, lacks)
+    ec.CASES["the-center-button-opens-the-console-mode"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")), (tmp_path / "case.txt").read_text()
+
+
+def test_the_made_up_controller_holds_the_center_button_for_as_long_as_a_case_says(monkeypatch):
+    """lab/console/controller.py with a stand-in for the kernel."""
+    program, now, told = compile((REPO / "lab/console/controller.py").read_text(), "controller.py", "exec"), [0.0], []
+    with monkeypatch.context() as here:
+        here.setattr(ec.os, "open", lambda *a: 99)
+        here.setattr("fcntl.ioctl", lambda *a: 0)
+        here.setattr(ec.os, "write", lambda fd, data: told.append((round(now[0], 2), *struct.unpack_from("<HHi", data, 16))))
+        here.setattr(ec.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
+        here.setattr(ec.sys, "stdin", io.StringIO("A center hold\nhold:6 1 l"))
+        exec(program, {})
+    down = {(kind, code): at for at, kind, code, value in told if value}
+    held = [(code, round(at - max(t for t, k, c, v in told if (k, c) == (kind, code) and v and t <= at), 2)) for at, kind, code, value in told if not value]
+    assert held == [(0x130, 0.08), (0x13C, 0.08), (0x13C, 0.8), (0x13C, 6.0), (0x10, 0.08)] and len(down) == 3
 
 
 class QuickSofa(Sofa):
@@ -5693,7 +5887,8 @@ def healthy(name, tmp_path, monkeypatch):
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),
                **dict.fromkeys(("a-password-typed-at-once", "a-password-typed-at-once-with-two-monitors", "a-password-typed-at-once-with-two-graphics-cards"), lambda: LoginScreen(v, monkeypatch=monkeypatch)),
                "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
-               "the-console-mode-with-a-controller": lambda: Sofa(v, monkeypatch), "the-console-mode-in-the-desktops-place": lambda: Sofa(v, monkeypatch), "random-presses-in-the-console-mode": lambda: Sofa(v, monkeypatch), "the-console-mode-answers-at-once": lambda: QuickSofa(v, monkeypatch),
+               "the-center-button-opens-the-console-mode": lambda: Holds(v, monkeypatch),
+               "the-console-mode-with-a-controller": lambda: Sofa(v, monkeypatch), "the-console-mode-in-the-desktops-place": lambda: Sofa(v, monkeypatch), "the-console-mode-over-other-programs": lambda: Shelf(v, monkeypatch), "random-presses-in-the-console-mode": lambda: Sofa(v, monkeypatch), "the-console-mode-answers-at-once": lambda: QuickSofa(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops, "a-pc-at-work-stays-awake": lambda: Untouched(v, monkeypatch), "a-long-shortage-ends-an-app-and-not-the-desktop": Oomd,
                "a-security-chip-that-linux-cannot-use": lambda: SilentChip(v, monkeypatch), "a-security-chip-that-stops-answering": lambda: SilentChip(v, monkeypatch), "an-update-that-cannot-use-the-chip": lambda: SilentChip(v, monkeypatch), "an-old-version-without-a-chip-gets-the-repair": lambda: SilentChip(v, monkeypatch),
@@ -5722,6 +5917,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
 
 
 @pytest.mark.parametrize("name, part", [
+    *(("the-center-button-opens-the-console-mode", part) for part in ("lab-console/reader.py", "reader.py ettings", "sudo ls -l /proc/$p/fd", "button was held for", "is-enabled tgos-console-button", "/proc/$p/cgroup", "coredumpctl")),
     *(("the-console-mode-with-a-controller", part) for part in ("lab-console/reader.py", "tgos-console --in-its-place$", "lab game drawn", "/run/lab-controller", "nmcli -t -f NAME", "kscreen-doctor -o", "coredumpctl")),
     ("random-presses-in-the-console-mode", "-u lab-monkey-"), ("random-presses-in-the-console-mode", "coredumpctl"), ("the-console-mode-in-the-desktops-place", "coredumpctl"), ("the-console-mode-in-the-desktops-place", "tgos-console --in-its-place$"),
     *((IN, part) for part in ("VirtualKeyboard visible", "authentication failure", "org.tgos.SignIn Letters", "coredumpctl", "avc: +denied", "org/tgos/signin/|", "tgos-lock: ")), (FAILS, "tgos-sign-in: "), (FAILS, "sudo pgrep -u plasmalogin"),
