@@ -33,12 +33,11 @@ of those 5 s if a button or the d-pad was pressed in between, or if a stick, tri
 is stored, logged or sent anywhere.
 
 A controller sends up to 1000 reports a second while a stick moves, also one that only trembles, and this program must not wake for each
-(KI-579). So it sleeps for the 5 s after a call, whatever the controllers do. And after every look at a controller it asks the kernel to send
+(KI-579). So for the 5 s after a call it waits for the first press of a button only. And after every look at a controller it asks the kernel to send
 it nothing of that one's sticks, triggers and pedals for a while (EVIOCSMASK on its own open file; games get all of it): until the 5 s are
 over, or for a moment when nothing counted. That moment doubles from 16 ms to a quarter of a second while the reports go on, so a flick of a stick
 that lay still counts, and only a flick shorter than a quarter of a second of a stick that trembles can be missed. After that it asks once where
-they are. Buttons and the d-pad still wake it at once, and the kernel keeps those pressed during the 5 s, unless its memory runs full (after
-some twenty presses, or when the controller leaves): then the next press counts.
+they are. Buttons and the d-pad still wake it at once.
 
 To switch it off for one user: `systemctl --user mask --now tgos-controller-activity.service` (to switch it on again: `unmask`, then `start`).
 """
@@ -281,6 +280,7 @@ class Watcher:
         self.hushed: dict[str, float] = {}                     # node -> until when the kernel sends nothing of its sticks
         self.paused: dict[str, tuple[float, float]] = {}       # node -> (the end, the length) of its last pause()
         self.last_poke: float | None = None
+        self.pressed = False                                   # a button since the last call
         self.poke_failed = False
 
     def scan(self) -> None:
@@ -342,6 +342,8 @@ class Watcher:
         for axis in axes.values():
             axis[2] = axis[2] or None                   # Linux says 0 for an axis until its first report, which then only says where it rests (128 of 0..255 for many sticks)
         self.devices[str(node)] = (fd, ident, axes, also_types)
+        if rest := self.rest():                         # back again within the seconds after a call: its sticks would push a press out too
+            self.hush(str(node), self.clock() + rest)
         log(6, f"watching game controller {node.name} ({self.name_of(node)})")
 
     def note(self, node: Path, ident, why: str) -> None:
@@ -417,7 +419,7 @@ class Watcher:
         return moved
 
     def rest(self) -> float:
-        """Seconds until the desktop may be told again. Nothing has to be known before that."""
+        """Seconds until the desktop may be told again."""
         return 0.0 if self.last_poke is None else max(0.0, self.last_poke + POKE_SECONDS - self.clock())
 
     def call(self) -> None:
@@ -435,9 +437,9 @@ class Watcher:
     def step(self, timeout: float, select_fn=select.select) -> None:
         """Wait for at most TIMEOUT seconds, and look at the controllers that have something to say."""
         if rest := self.rest():
-            select_fn([], [], [], min(timeout, rest))
+            self.sleep(min(timeout, rest), select_fn)
             return
-        now, active = self.clock(), False
+        now, active, self.pressed = self.clock(), self.pressed, False
         for node in [node for node, until in self.hushed.items() if until <= now]:
             active = self.listen(node) or active
         timeout = 0.0 if active else min([timeout, *(until - now for until in self.hushed.values())])
@@ -454,6 +456,19 @@ class Watcher:
                 self.pause(node)
         if active:
             self.call()
+
+    def sleep(self, timeout: float, select_fn) -> None:
+        """Between two calls only buttons are waited for, and only for the first press: it is told at the end, also when its controller has gone by then."""
+        by_fd = {} if self.pressed else {known[0]: node for node, known in self.devices.items()}
+        end = self.clock() + timeout
+        try:
+            readable, _w, _x = select_fn(list(by_fd), [], [], timeout)
+        except InterruptedError:
+            return
+        for fd in readable:
+            self.pressed = self.read(by_fd[fd]) or self.pressed
+        if readable and not self.pressed:               # a button that was let go, or one that repeats
+            select_fn([], [], [], min(HUSH_SECONDS, max(0.0, end - self.clock())))
 
     def run(self, select_fn=select.select, steps: int | None = None) -> int:
         next_scan = self.clock()
