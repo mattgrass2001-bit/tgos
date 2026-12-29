@@ -13817,7 +13817,7 @@ def menu_of(v: Edge, start_of_its_name: str) -> None:
 @case("D-580", 25)
 def the_menus_of_a_right_click(v: Edge):
     """The menus with Windows' entries, by the keyboard and by the right button: shortcuts to files, programs, games and on a drive that holds no links, their way back, a path as text, the desktop without its icons,
-    the start button's restart. What an entry does is read from the disk, not from the screen."""
+    the end of a program that hangs, the start button's restart. What an entry does is read from the disk, not from the screen."""
     monitor, = a_desktop_to_look_at(v)
     stick = "/var/mnt/lab-stick"
     script = "printf '#!/bin/sh\\ntouch ~/lab-ran\\n'"
@@ -13914,13 +13914,24 @@ def the_menus_of_a_right_click(v: Edge):
     wait(8)
     the_desktop_is_well(v, "filemenu|org.tgos.menus|FolderViewLayer|plasma.kickoff")
 
+    v.out("systemd-run --user -q --wait --collect kstart --application org.kde.kwrite")      # in a unit of its own, as from the start menu
+    wait(8)
+    v.r.check(v.answer("pkill -STOP -u tgos -x kwrite && echo hangs") == "hangs", "a program is open, and hangs")
+    right_click(v, 1139, 1046)                              # the first button after the six that are pinned
+    v.picture("menus-08-end-task")
+    on_the_keys(v, "up*2", "ret")
+    wait(3)
+    v.r.check(v.answer("pgrep -u tgos -x kwrite || echo gone") == "gone", "End Task ends it")
+    v.r.check(v.answer("systemctl --user list-units --failed --plain --no-legend 'app-*'") == "", "its unit doesn't stand among what has failed")
+    v.r.check("app-org.kde.kwrite" in v.answer("sudo journalctl -b -q -o cat -t tgos-end-task || true"), "the journal says who ended it")
+
     old = v.out(BOOT_ID)
     right_click(v, 38, 1046)
     on_the_keys(v, "down*11", "right", "up*2")
-    v.picture("menus-08-start-button")
+    v.picture("menus-09-start-button")
     on_the_keys(v, "ret")
     wait(4)
-    v.picture("menus-09-restart")
+    v.picture("menus-10-restart")
     on_the_keys(v, "ret")
     v.another_start(old)
     v.r.check(True, "Restart in the start button's menu restarts the PC")

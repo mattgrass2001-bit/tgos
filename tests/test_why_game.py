@@ -1431,6 +1431,41 @@ def test_a_game_that_was_ended_from_outside_did_not_crash(signal):
     assert w.cause == "stopped" and not w.save and not w.notify
 
 
+@pytest.mark.parametrize("line, stopped", [
+    ("ended 7 processes of app-steam-app1938090-77.scope: 77 78", True), ("ended 7 processes of app-other@1.service: 4000 4242", False), ("ended 7 processes of app-steam-app19380-77.scope: 77", False),
+    ("still there after 5 seconds, waiting in the kernel: app-steam-app1938090-77.scope", False), ("", False)])
+def test_who_ends_a_game_from_the_taskbar_hears_of_no_crash(pc, line, stopped):
+    """Steam can lack the code then: the process that counts the game's others was ended too. And it says so of the game that was ended, and of no other."""
+    pc.game("1938090", "Call of Duty")
+    pc.ran("1938090")
+    crashes = journal()
+
+    def run(argv, **k):
+        if "SYSLOG_IDENTIFIER=tgos-end-task" not in argv:
+            return crashes(argv, **k)
+        s = W.sessions(pc.home)[-1]
+        assert f"--since=@{int(s.end) - 30}" in argv and f"--until=@{int(s.end) + 5}" in argv and f"_UID={os.getuid()}" in argv
+        return types.SimpleNamespace(returncode=0, stdout=line + "\n", stderr="")
+    f, w, _text = explained(pc, run)
+    assert f.ended is stopped and (w.cause == "stopped" and not w.notify and not w.save) is stopped
+
+
+def test_a_process_of_a_game_that_was_ended_from_the_taskbar(pc):
+    pc.game("1938090", "Call of Duty")
+    pc.ran("1938090")
+    s = W.sessions(pc.home)[-1]
+    asked = []
+
+    def run(argv, **k):
+        asked.append(argv)
+        return types.SimpleNamespace(returncode=0, stdout=f"ended 2 processes of app-steam@1f.service: 5 {max(s.pids)}\n", stderr="")
+    assert W.by_end_task(s, run)
+    s.flatpak = True                                             # the numbers in its log are the sandbox's own
+    assert not W.by_end_task(s, run)
+    s.flatpak, s.end = False, None
+    assert not W.by_end_task(s, run) and len(asked) == 2
+
+
 def test_a_signal_that_the_launcher_wrote_is_not_a_crash_that_the_system_recorded():
     w, text = of([entry()], launcher="epic", code=None, signal=11)
     assert w.cause == "crash" and w.title == "Game X crashed after 20 seconds" and "The game's launcher recorded the crash (signal 11: the program used a wrong memory address)." in text

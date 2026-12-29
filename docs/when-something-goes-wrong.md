@@ -97,7 +97,7 @@ More, including a screen that stays dark after the monitor was off: [Recovery](i
 The graphics card hung, and the system restarted it. That can happen on any PC once in a while, and usually costs only the game.
 From version 0.9 on a notice tells you, also over the game. It comes about ten seconds after the stop, or up to about a minute later if the card is still restarting.
 
-1. **The game is frozen:** close it with **Alt** and **F4**, and start it again. If it does not close, press **Stop** in Steam, or say yes if the system asks whether to end it.
+1. **The game is frozen:** close it with **Alt** and **F4**, and start it again. If it does not close, press **Stop** in Steam, or say yes if the system asks whether to end it. From version 0.9 on, a right click on its button on the taskbar also has **End Task**: that ends any program at once, and what it had not saved is lost.
    **The game or Steam is gone:** start it again. **The game goes on:** nothing to do.
 2. **The notice says to restart the PC,** or the picture does not come back: save what you can and restart. With a black screen, use the three keys of the
    [section above](#the-pc-hangs-or-the-screen-stays-black-no-update-before).

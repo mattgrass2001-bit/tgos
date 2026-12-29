@@ -401,6 +401,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-580](#d-580) | A shortcut is a link where a link does the job, and a starter where it does not | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by a few changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-583](#d-583) | "End Task" on the taskbar ends all of a program at once, by its unit, and never what has a window of its own or belongs to the desktop | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-585](#d-585) | The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has | accepted, for version 0.9; UNIT and VIRTUAL | 2026-12-29 |
 | [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; UNIT | 2026-12-29 |
@@ -10975,6 +10976,27 @@ does (2026-12-22)**
 - **Rejected:** (1) Files and the desktop as our own build of KDE's source: two large programs to rebuild with each repair of KDE's. (2) Entries added at the end only: "Create Shortcut" below "Properties", and KDE's order around it.
 - **Consequences:** two more compiled parts that follow the base ([D-501](#d-501)).
 - **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md), `tests/test_look_menus.py`.
+
+### D-583
+
+**"End Task" on the taskbar ends all of a program at once, by its unit, and never what has a window of its own or belongs to the desktop (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** "Close" asks a program to close. One that hangs does not answer, and KDE's own question whether to end it comes only after a wait and ends one process. Windows 11 has "End Task" in the same menu.
+- **Decision:** the entry stands above "Close", which keeps its place. A press ends the program with SIGKILL, without a question, as the word says. What ends is the unit that systemd has for the program: KDE, Flatpak and Steam give each program or game one, so
+  helper processes, a sandbox and Proton with its Wine go too, but not what the program has sent off for good (`nohup`, a daemon). First all of it is stopped (SIGSTOP), so that nothing starts anew meanwhile. The tree of the processes decides where others share the unit,
+  and it ends too little rather than another program with unsaved work:
+  1. Another program with a window is in the same unit, such as Heroic or Lutris and its game. It goes on, also when its launcher ends, and so does the sandbox that both are in. Windows programs of one Wine share its server, so there only the process with the window ends.
+  2. The program was started by one that starts others, by a list of names: a launcher that sits in the tray while its game runs, KDE Connect, Flatpak's helper for programs outside of a sandbox. That one goes on, unless the window is its own: Steam ends with all that stands between it and its window.
+  3. The program was started in a terminal: it ends with what it started itself. The shell goes on, and so does a text editor in the terminal that it was opened from.
+  4. It is a terminal, or has one in it: the kernel tells the shells that their terminal is gone, as when the window is closed.
+- **Never:** a part of the desktop, of the system or of another account, by the unit and the owner of the process, and never the bar that waits for the end. The menu then has no entry. The helper has the rights of the person and no others.
+- **No false notice:** the end is written into the journal, and `tgos why` then says that a game was ended from outside. SIGKILL leaves no crash record.
+- **When the kernel does not let go,** because the program waits for a drive or a graphics card that does not answer, a notice says after five seconds that it can't be ended yet.
+- **Rejected:** (1) Only the process of the window: Steam opens its window anew, and helpers go on unseen. (2) SIGTERM first and SIGKILL later: that is what "Close" is for, and a program that hangs would stay for seconds. (3) Always the whole unit: the launcher would take the game with it, and
+  a program from a terminal the terminal. (4) To read which Wine a process belongs to from its environment: that reads the memory of a game, which nothing in TGOS does ([INV-22](security-invariants.md)).
+- **Consequences:** what is not saved is lost. Programs that share a process end together: all windows of one browser, and a web page that was installed as an app with them.
+- **Evidence:** E-1118, [record](../evidence/right-click-menus/README.md#end-task-e-1118), `tests/test_end_task.py`.
 
 ### D-585
 
