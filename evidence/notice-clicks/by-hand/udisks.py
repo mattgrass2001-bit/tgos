@@ -53,6 +53,8 @@ def called(_b, _s, path, face, name, args, inv):
     elif name == "Unmount":
         WORLD[path][FS]["MountPoints"] = V("aay", []); bus.emit_signal(None, path, "org.freedesktop.DBus.Properties", "PropertiesChanged", V("(sa{sv}as)", (FS, {"MountPoints": V("aay", [])}, []))); inv.return_value(None)
     elif name in ("Check", "Repair"): GLib.timeout_add(int(SLOW * 1000), lambda: inv.return_value(V("(b)", (True,))) or False)
+    elif name in ("Eject", "PowerOff") and os.environ.get("EJECTS"):       # as a real stick: it has no power anymore, and is gone
+        inv.return_value(None); GLib.timeout_add(100, lambda: unplug() and False)
     else: inv.return_value(None)
 def manager(_b, _s, _p, _f, _n, _a, inv): inv.return_value(V("(a{oa{sa{sv}}})", (WORLD if there else {},)))
 def plug():
