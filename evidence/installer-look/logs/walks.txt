@@ -2,31 +2,38 @@
 welcome            ''                                       fine
 main               ''                                       fine
 keyboard           'entered'                                fine
-keyboard-add       ''                                       fine
-keyboard-options   ''                                       fine
+keyboard-add       'a question'                             fine
+keyboard-options   'a question'                             fine
 languages          'entered'                                fine
 time               'entered'                                fine
-time-servers       ''                                       fine
+time-servers       'a question'                             fine
 disk-none          'entered []'                             fine
 disk               "['nvme0n1']"                            fine
-disk-summary       ''                                       fine
-disk-refresh       ''                                       fine
-disk-passphrase    ''                                       fine
-disk-too-full      "['sda']"                                fine
-disk-reclaim       ''                                       fine
+disk-summary       'a question'                             fine
+disk-refresh       'a question'                             fine
+disk-again         'main page\nentered'                     fine
+disk-passphrase    'a question'                             fine
+disk-too-full      "['sda']\na question"                    fine
+disk-reclaim       'a question'                             fine
 disk-reclaim-all   'pressed'                                fine
+disk-errors        'a question'                             fine
 disk-add           'entered\npressed'                       fine
 custom             "entered ['nvme0n1']\npressed"           fine
-custom-made        ''                                       fine
-custom-add         ''                                       fine
-custom-disks       ''                                       fine
-custom-remove      ''                                       fine
-custom-done        ''                                       fine
+custom-made        'pressed'                                fine
+custom-add         'a question'                             fine
+custom-add-used    'pressed'                                fine
+custom-disks       'a question'                             fine
+custom-done        'a question'                             fine
+custom-there       "entered ['sda']\npressed\nsda2"         fine
+custom-remove      'a question'                             fine
+custom-several     'sda1 sda2'                              fine
 advanced           "entered ['nvme0n1']\npressed"           fine
-advanced-new       ''                                       fine
-advanced-done      ''                                       fine
+advanced-new       'a question'                             fine
+advanced-done      'pressed'                                fine
+advanced-there     "entered ['sda']\npressed"               fine
+advanced-delete    'a question'                             fine
 network            'entered'                                fine
-network-add        ''                                       fine
+network-add        'a question'                             fine
 network-settings   'pressed'                                fine
 root               'entered'                                fine
 root-on            ''                                       fine
@@ -34,44 +41,52 @@ account            'entered'                                fine
 account-weak       ''                                       fine
 account-reserved   ''                                       fine
 account-good       ''                                       fine
-account-advanced   ''                                       fine
+account-advanced   'a question'                             fine
+account-no-administrator 'entered\nmain page'                     fine
 main-ready         ''                                       fine
-quit               ''                                       fine
-error              ''                                       fine
+quit               'a question'                             fine
+error              'a question'                             fine
 progress           ''                                       fine
 progress-done      ''                                       fine
 key                ''                                       fine
 key-off            ''                                       fine
-crash              ''                                       fine
+crash              'a question'                             fine
 == light, 1920x1080
 welcome            ''                                       fine
 main               ''                                       fine
 keyboard           'entered'                                fine
-keyboard-add       ''                                       fine
-keyboard-options   ''                                       fine
+keyboard-add       'a question'                             fine
+keyboard-options   'a question'                             fine
 languages          'entered'                                fine
 time               'entered'                                fine
-time-servers       ''                                       fine
+time-servers       'a question'                             fine
 disk-none          'entered []'                             fine
 disk               "['nvme0n1']"                            fine
-disk-summary       ''                                       fine
-disk-refresh       ''                                       fine
-disk-passphrase    ''                                       fine
-disk-too-full      "['sda']"                                fine
-disk-reclaim       ''                                       fine
+disk-summary       'a question'                             fine
+disk-refresh       'a question'                             fine
+disk-again         'main page\nentered'                     fine
+disk-passphrase    'a question'                             fine
+disk-too-full      "['sda']\na question"                    fine
+disk-reclaim       'a question'                             fine
 disk-reclaim-all   'pressed'                                fine
+disk-errors        'a question'                             fine
 disk-add           'entered\npressed'                       fine
 custom             "entered ['nvme0n1']\npressed"           fine
-custom-made        ''                                       fine
-custom-add         ''                                       fine
-custom-disks       ''                                       fine
-custom-remove      ''                                       fine
-custom-done        ''                                       fine
+custom-made        'pressed'                                fine
+custom-add         'a question'                             fine
+custom-add-used    'pressed'                                fine
+custom-disks       'a question'                             fine
+custom-done        'a question'                             fine
+custom-there       "entered ['sda']\npressed\nsda2"         fine
+custom-remove      'a question'                             fine
+custom-several     'sda1 sda2'                              fine
 advanced           "entered ['nvme0n1']\npressed"           fine
-advanced-new       ''                                       fine
-advanced-done      ''                                       fine
+advanced-new       'a question'                             fine
+advanced-done      'pressed'                                fine
+advanced-there     "entered ['sda']\npressed"               fine
+advanced-delete    'a question'                             fine
 network            'entered'                                fine
-network-add        ''                                       fine
+network-add        'a question'                             fine
 network-settings   'pressed'                                fine
 root               'entered'                                fine
 root-on            ''                                       fine
@@ -79,44 +94,52 @@ account            'entered'                                fine
 account-weak       ''                                       fine
 account-reserved   ''                                       fine
 account-good       ''                                       fine
-account-advanced   ''                                       fine
+account-advanced   'a question'                             fine
+account-no-administrator 'entered\nmain page'                     fine
 main-ready         ''                                       fine
-quit               ''                                       fine
-error              ''                                       fine
+quit               'a question'                             fine
+error              'a question'                             fine
 progress           ''                                       fine
 progress-done      ''                                       fine
 key                ''                                       fine
 key-off            ''                                       fine
-crash              ''                                       fine
+crash              'a question'                             fine
 == dark, 1280x720
 welcome            ''                                       fine
 main               ''                                       fine
 keyboard           'entered'                                fine
-keyboard-add       ''                                       fine
-keyboard-options   ''                                       fine
+keyboard-add       'a question'                             fine
+keyboard-options   'a question'                             fine
 languages          'entered'                                fine
 time               'entered'                                fine
-time-servers       ''                                       fine
+time-servers       'a question'                             fine
 disk-none          'entered []'                             fine
 disk               "['nvme0n1']"                            fine
-disk-summary       ''                                       fine
-disk-refresh       ''                                       fine
-disk-passphrase    ''                                       fine
-disk-too-full      "['sda']"                                fine
-disk-reclaim       ''                                       fine
+disk-summary       'a question'                             fine
+disk-refresh       'a question'                             fine
+disk-again         'main page\nentered'                     fine
+disk-passphrase    'a question'                             fine
+disk-too-full      "['sda']\na question"                    fine
+disk-reclaim       'a question'                             fine
 disk-reclaim-all   'pressed'                                fine
+disk-errors        'a question'                             fine
 disk-add           'entered\npressed'                       fine
 custom             "entered ['nvme0n1']\npressed"           fine
-custom-made        ''                                       fine
-custom-add         ''                                       fine
-custom-disks       ''                                       fine
-custom-remove      ''                                       fine
-custom-done        ''                                       fine
+custom-made        'pressed'                                fine
+custom-add         'a question'                             fine
+custom-add-used    'pressed'                                fine
+custom-disks       'a question'                             fine
+custom-done        'a question'                             fine
+custom-there       "entered ['sda']\npressed\nsda2"         fine
+custom-remove      'a question'                             fine
+custom-several     'sda1 sda2'                              fine
 advanced           "entered ['nvme0n1']\npressed"           fine
-advanced-new       ''                                       fine
-advanced-done      ''                                       fine
+advanced-new       'a question'                             fine
+advanced-done      'pressed'                                fine
+advanced-there     "entered ['sda']\npressed"               fine
+advanced-delete    'a question'                             fine
 network            'entered'                                fine
-network-add        ''                                       fine
+network-add        'a question'                             fine
 network-settings   'pressed'                                fine
 root               'entered'                                fine
 root-on            ''                                       fine
@@ -124,44 +147,52 @@ account            'entered'                                fine
 account-weak       ''                                       fine
 account-reserved   ''                                       fine
 account-good       ''                                       fine
-account-advanced   ''                                       fine
+account-advanced   'a question'                             fine
+account-no-administrator 'entered\nmain page'                     fine
 main-ready         ''                                       fine
-quit               ''                                       fine
-error              ''                                       fine
+quit               'a question'                             fine
+error              'a question'                             fine
 progress           ''                                       fine
 progress-done      ''                                       fine
 key                ''                                       fine
 key-off            ''                                       fine
-crash              ''                                       fine
+crash              'a question'                             fine
 == dark, 800x600
 welcome            ''                                       fine
 main               ''                                       fine
 keyboard           'entered'                                fine
-keyboard-add       ''                                       fine
-keyboard-options   ''                                       fine
+keyboard-add       'a question'                             fine
+keyboard-options   'a question'                             fine
 languages          'entered'                                fine
 time               'entered'                                fine
-time-servers       ''                                       fine
+time-servers       'a question'                             fine
 disk-none          'entered []'                             fine
 disk               "['nvme0n1']"                            fine
-disk-summary       ''                                       fine
-disk-refresh       ''                                       fine
-disk-passphrase    ''                                       fine
-disk-too-full      "['sda']"                                fine
-disk-reclaim       ''                                       fine
+disk-summary       'a question'                             fine
+disk-refresh       'a question'                             fine
+disk-again         'main page\nentered'                     fine
+disk-passphrase    'a question'                             fine
+disk-too-full      "['sda']\na question"                    fine
+disk-reclaim       'a question'                             fine
 disk-reclaim-all   'pressed'                                fine
+disk-errors        'a question'                             fine
 disk-add           'entered\npressed'                       fine
 custom             "entered ['nvme0n1']\npressed"           fine
-custom-made        ''                                       fine
-custom-add         ''                                       fine
-custom-disks       ''                                       fine
-custom-remove      ''                                       fine
-custom-done        ''                                       fine
+custom-made        'pressed'                                fine
+custom-add         'a question'                             fine
+custom-add-used    'pressed'                                fine
+custom-disks       'a question'                             fine
+custom-done        'a question'                             fine
+custom-there       "entered ['sda']\npressed\nsda2"         fine
+custom-remove      'a question'                             fine
+custom-several     'sda1 sda2'                              fine
 advanced           "entered ['nvme0n1']\npressed"           fine
-advanced-new       ''                                       fine
-advanced-done      ''                                       fine
+advanced-new       'a question'                             fine
+advanced-done      'pressed'                                fine
+advanced-there     "entered ['sda']\npressed"               fine
+advanced-delete    'a question'                             fine
 network            'entered'                                fine
-network-add        ''                                       fine
+network-add        'a question'                             fine
 network-settings   'pressed'                                fine
 root               'entered'                                fine
 root-on            ''                                       fine
@@ -169,12 +200,66 @@ account            'entered'                                fine
 account-weak       ''                                       fine
 account-reserved   ''                                       fine
 account-good       ''                                       fine
-account-advanced   ''                                       fine
+account-advanced   'a question'                             fine
+account-no-administrator 'entered\nmain page'                     fine
 main-ready         ''                                       fine
-quit               ''                                       fine
-error              ''                                       fine
+quit               'a question'                             fine
+error              'a question'                             fine
 progress           ''                                       fine
 progress-done      ''                                       fine
 key                ''                                       fine
 key-off            ''                                       fine
-crash              ''                                       fine
+crash              'a question'                             fine
+== dark, German, 1366x768
+welcome            ''                                       fine
+main               ''                                       fine
+keyboard           'entered'                                fine
+keyboard-add       'a question'                             fine
+keyboard-options   'a question'                             fine
+languages          'entered'                                fine
+time               'entered'                                fine
+time-servers       'a question'                             fine
+disk-none          'entered []'                             fine
+disk               "['nvme0n1']"                            fine
+disk-summary       'a question'                             fine
+disk-refresh       'a question'                             fine
+disk-again         'main page\nentered'                     fine
+disk-passphrase    'a question'                             fine
+disk-too-full      "['sda']\na question"                    fine
+disk-reclaim       'a question'                             fine
+disk-reclaim-all   'pressed'                                fine
+disk-errors        'a question'                             fine
+disk-add           'entered\npressed'                       fine
+custom             "entered ['nvme0n1']\npressed"           fine
+custom-made        'pressed'                                fine
+custom-add         'a question'                             fine
+custom-add-used    'pressed'                                fine
+custom-disks       'a question'                             fine
+custom-done        'a question'                             fine
+custom-there       "entered ['sda']\npressed\nsda2"         fine
+custom-remove      'a question'                             fine
+custom-several     'sda1 sda2'                              fine
+advanced           "entered ['nvme0n1']\npressed"           fine
+advanced-new       'a question'                             fine
+advanced-done      'pressed'                                fine
+advanced-there     "entered ['sda']\npressed"               fine
+advanced-delete    'a question'                             fine
+network            'entered'                                fine
+network-add        'a question'                             fine
+network-settings   'pressed'                                fine
+root               'entered'                                fine
+root-on            ''                                       fine
+account            'entered'                                fine
+account-weak       ''                                       fine
+account-reserved   ''                                       fine
+account-good       ''                                       fine
+account-advanced   'a question'                             fine
+account-no-administrator 'entered\nmain page'                     fine
+main-ready         ''                                       fine
+quit               'a question'                             fine
+error              'a question'                             fine
+progress           ''                                       fine
+progress-done      ''                                       fine
+key                ''                                       fine
+key-off            ''                                       fine
+crash              'a question'                             fine

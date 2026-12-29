@@ -55,6 +55,8 @@ def signs(out, c):
                 (out / folder / f"{name}-symbolic.svg").write_text(line(drawing, {"Text": "#" + c["text"]}).replace('viewBox="0 0 24 24"', f'width="16" height="16" viewBox="{box}"'))
         for disk in "drive-harddisk", "drive-removable-media":
             (out / folder / f"{disk}.svg").write_text((out / folder / f"{disk}-symbolic.svg").read_text())
+    for eye, drawing in ("on", "eye"), ("off", "eye-off"):          # in a password's field. Anaconda's own are dark gray pictures
+        (out / "small" / f"anaconda-password-show-{eye}.svg").write_text(line(drawing, {"Text": "#" + c["mute"]}).replace('viewBox="0 0 24 24"', 'width="16" height="16" viewBox="0 0 24 24"'))
     (out / "small" / "process-working-symbolic.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path fill="#{c["text"]}" d="{BUSY}"/></svg>\n')
     (out / "entry" / "tgos-chosen.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#{c["select"]}"/>'
                                                    '<path d="M5 8.2 7.2 10.4 11.2 5.9" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>\n')

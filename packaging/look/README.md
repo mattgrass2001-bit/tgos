@@ -303,7 +303,7 @@ The installer is Fedora's (Anaconda, GTK 3) with all of its pages and questions.
 | File | What it is |
 |---|---|
 | `installer/look.css` | the style sheet; `draw/installer.py` writes the names of the colors above it, dark (what the medium gets) or light |
-| `installer/product` | files that the running installer gets, each at its place. `org_tgos_look/look.py` does what a style sheet can't: the card in the middle, "Done" at the bottom right, a page's name in one line, round corners for a chosen row |
+| `installer/product` | files that the running installer gets, each at its place. `org_tgos_look/look.py` does what a style sheet can't: the card in the middle, "Done" at the bottom right, a page's name in one line, round corners for a chosen row. `etc` has the wallpaper before the first page |
 | `installer/words.txt` | Anaconda's English words and ours, one line for each, and four of blivet-gui, the page for the advanced partitioning. The other languages keep the installer's words |
 | `installer/grounds` | the wallpaper, dark and light, as small as the installer needs it |
 

@@ -17,7 +17,9 @@ printf '[Localization]\nuse_geolocation = False\n' >/etc/anaconda/conf.d/99-cont
 sed -i -E 's/^(def do_startup_wl_actions\(.*\):)$/\1\n    return/' "$site64/pyanaconda/display.py"
 cp /share/inside.py "$site64/sitecustomize.py"
 
-dconf update              # anaconda.service does this first
+# what systemd starts before the installer (tgos-look.service)
+before=$(sed -n 's/^ExecStart=//p' /etc/systemd/system/tgos-look.service 2>/dev/null)
+[ -z "$before" ] || $before || echo "TGOS: what comes before the installer failed: $before" >/tmp/before.log
 XDG_SESSION_TYPE=wayland LD_PRELOAD=/share/open.so gnome-kiosk --wayland --no-x11 --headless --virtual-monitor "$SIZE" --wayland-display wl-sysinstall-0 >/tmp/kiosk.log 2>&1 &
 for _ in $(seq 100); do [ ! -S /run/user/0/wl-sysinstall-0 ] || break; sleep .1; done
 export WAYLAND_DISPLAY=wl-sysinstall-0 XDG_SESSION_TYPE=wayland

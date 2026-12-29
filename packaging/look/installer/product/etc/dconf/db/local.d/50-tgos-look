@@ -1,3 +1,4 @@
-# TGOS: what the screen shows before the installer's first window is there: the same wallpaper instead of a plain gray
+# TGOS: what the screen shows before the installer's first window is there: the same wallpaper instead of a plain gray. gnome-kiosk reads it by way of /etc/dconf/profile/gnomekiosk
 [org/gnome/desktop/background]
 picture-uri='file:///usr/share/anaconda/pixmaps/tgos/ground.jpg'
+picture-options='zoom'

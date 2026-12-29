@@ -108,7 +108,7 @@ def test_the_defaults_take_the_place_of_the_kickstart_file(tmp_path):
     fat.write_bytes(extract(out, "/images/efiboot.img"))
     for name, data in EFI.items():
         assert run("mcopy", "-n", "-i", fat, f"::/EFI/BOOT/{name}", "-").stdout == data
-    assert b"inst.ks" not in run("mcopy", "-n", "-i", fat, "::/EFI/BOOT/grub.cfg", "-").stdout
+    assert run("mcopy", "-n", "-i", fat, "::/EFI/BOOT/grub.cfg", "-").stdout.decode() == text                       # UEFI shows this one
     assert out.read_bytes().count(fat.read_bytes()) == 2                                                            # as a file and as the EFI partition: no old copy is left
     tree = defaults(out)
     more = {str(p.relative_to(PRODUCT)): p.read_bytes() for p in PRODUCT.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
@@ -151,6 +151,21 @@ def test_the_files_for_the_installer_get_the_rights_of_a_system_and_nothing_stra
     (conf / "link.conf").symlink_to("/etc/passwd")
     r, out = finish(tmp_path / "in.iso", script=repo / "lab" / SCRIPT.name)
     assert r.returncode == 1 and "something else than files and folders" in r.stderr and nothing_left(out)
+
+
+@pytest.mark.skipif(not LOOK.exists(), reason="without the look")
+def test_no_medium_comes_out_with_half_a_look_or_with_a_look_over_our_own_files(tmp_path):
+    iso = medium(tmp_path)
+    r, out = finish(iso, None, SCRIPT, tmp_path / "AdwaitaSans-Regular.ttf")                                        # a font that can't be read
+    assert r.returncode == 1 and "AdwaitaSans-Regular.ttf" in r.stderr and nothing_left(out)
+    repo = tmp_path / "repo"
+    for folder in "lab", "image/installer/product", "packaging/look":
+        shutil.copytree(REPO / folder, repo / folder, symlinks=True, ignore=lambda at, names: [n for n in names if n == "__pycache__" or at.endswith("/lab") and n != SCRIPT.name])
+    twice = "etc/anaconda/conf.d/90-tgos.conf"
+    (repo / "packaging/look/installer/product" / twice).parent.mkdir(parents=True)
+    (repo / "packaging/look/installer/product" / twice).write_text("[User Interface]\n")
+    r, out = finish(iso, script=repo / "lab" / SCRIPT.name)
+    assert r.returncode == 1 and "the look has files that" in r.stderr and twice in r.stderr and nothing_left(out)
 
 
 def test_the_medium_still_starts_everywhere_and_keeps_its_names(tmp_path):

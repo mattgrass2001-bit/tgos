@@ -85,11 +85,12 @@ def pick(*names):
     return s._selected_disks
 
 
-def pick_partition(name):
-    """Chooses one that is on the disk already, on the page for dividing it by hand."""
+def pick_partition(name, too=False):
+    """Chooses one that is on the disk already, on the page for dividing it by hand. TOO: with Ctrl, in addition to the one before."""
     one = next(x for x in walk(page()) if type(x).__name__ == "MountPointSelector" and x.device_name == name)
     click = Gdk.Event.new(Gdk.EventType.BUTTON_PRESS)
     click.button.button = 1
+    click.button.state = Gdk.ModifierType.CONTROL_MASK if too else 0
     one.emit("button-press-event", click)
     return one.device_name
 
@@ -309,9 +310,59 @@ def titled(words):
     return all(w[0].isupper() or not w[0].isalpha() or i and w in SMALL_WORDS or w == "iSCSI" for i, w in enumerate(words.split()))
 
 
+def foreign(x):
+    """A picture with colors of its own that is not the look's: Anaconda's are drawn for a white page. One that ends in -symbolic takes the color of the text."""
+    names = [x.get_icon_name(at) for at in (Gtk.EntryIconPosition.PRIMARY, Gtk.EntryIconPosition.SECONDARY)] if isinstance(x, Gtk.Entry) else [x.get_property("icon-name")]
+    for name in filter(None, names):
+        found = Gtk.IconTheme.get_default().lookup_icon(name, 16, 0)
+        if not found or not re.search("/TGOS/|-symbolic[.]", found.get_filename() or ""):
+            yield f"NOT OUR SIGN {name} {found.get_filename() if found else 'nowhere'}"
+
+
+def seen(x):
+    """Whether it can really be seen: neither hidden nor made invisible by a style sheet."""
+    return x.get_mapped() and x.get_opacity() > .5 and all(w.get_style_context().get_property("opacity", w.get_state_flags()) > .4 for w in (x, x.get_parent()) if w)
+
+
+def untrue():
+    """Where the look shows something else than what the installer knows: which disk is chosen, which entry is missing, which button goes on, that nothing is written yet."""
+    p, marked = page(), []
+    for x in walk(p):
+        if isinstance(x, AnacondaWidgets.DiskOverview) and x.get_mapped() and x.get_style_context().has_class("tgos-chosen") != x.get_chosen():
+            yield f"WRONG DISK: {x.get_property('name')} is {'' if x.get_chosen() else 'not '}chosen"
+        if isinstance(x, AnacondaWidgets.SpokeSelector):
+            marked += [x] if seen(x.tgos_needed) else []
+            if seen(x.tgos_needed) != x.get_incomplete():
+                yield f"WRONG SIGN at {x.get_property('title')}"
+        if isinstance(x, Gtk.InfoBar) and x.get_ancestor(Gtk.Revealer).get_reveal_child() and not (seen(x) and any(seen(y) and y.get_text() for y in walk(x) if isinstance(y, Gtk.Label))):
+            yield "MESSAGE HIDDEN"
+    if isinstance(p, AnacondaWidgets.HubWindow) and bool(marked) != bool(main().current_action._incompleteSpokes):
+        yield f"WRONG SIGNS: {len(marked)} of {[type(s).__name__ for s in main().current_action._incompleteSpokes]}"
+    if hasattr(p, "tgos_line") and "INSTALLING" not in globals() and not (seen(p.tgos_line) and p.tgos_line.get_text()):
+        yield "NOT SAID that nothing is written yet"
+    if "INSTALLING" not in globals() and hasattr(p, "get_quit_button") and not seen(p.get_quit_button()):
+        yield "NO WAY OUT"
+    names = {Gtk.Buildable.get_name(x): x for x in walk(p)}
+    if (here := names.get("local_untouched_label")) and spoke("StorageSpoke")._selected_disks and not seen(here):          # Anaconda says it from the first chosen one on
+        yield "NOT SAID that other disks stay as they are"
+    if here and any("MADEUP" not in (x.get_tooltip_text() or "") for x in walk(p) if isinstance(x, AnacondaWidgets.DiskOverview)):         # how inside.py names them
+        yield "NO SERIAL NUMBER in a disk's tooltip"
+    for w in (w for w in tops() if isinstance(w, Gtk.Dialog)):
+        answers = [x for x in walk(w.get_action_area()) if isinstance(x, Gtk.Button) and x.get_visible()]
+        main_ones = [x for x in walk(w) if isinstance(x, Gtk.Button) and any(x.get_style_context().has_class(c) for c in ("suggested-action", "destructive-action"))]
+        if answers and main_ones != answers[-1:]:
+            yield f"WRONG MAIN BUTTON: {[plain(x.get_label()) for x in main_ones]}"
+        for x in main_ones:
+            word = plain(english(x.get_label() or "")).rpartition("\x04")[2]
+            deletes = word.startswith("Delete") or Gtk.Buildable.get_name(w) == "confirm_delete_dialog"        # blivet-gui's, where it is called OK
+            if "Cancel" in word or deletes != x.get_style_context().has_class("destructive-action"):
+                yield f"WRONG COLOR of the button {word}"
+
+
 def check():
-    """What is wrong on the page that can be seen without eyes: words that are cut or lie outside their window, letters that no font has, and with the look a button in small letters."""
-    out = []
+    """What is wrong on the page that can be seen without eyes: words that are cut or lie outside their window, letters that no font has, and with the look what it shows wrongly, a button in small letters or
+    a picture of another theme."""
+    out = list(untrue()) if hasattr(main(), "tgos_look") else []
     look = hasattr(main(), "tgos_look") and os.environ.get("LANG", "").startswith("en")
     for table in (x for w in tops() for x in walk(w if w is not main() else page()) if isinstance(x, Gtk.TreeView) and x.get_mapped() and x.get_model()):
         for text in {re.sub("<[^>]*>", "", v) for row in table.get_model() for v in row if isinstance(v, str)}:
@@ -327,6 +378,10 @@ def check():
         for x in walk(w if w is not main() else page()) if hasattr(main(), "tgos_look") else ():
             if isinstance(x, Gtk.ScrolledWindow) and x.get_mapped():
                 out += hidden(x)
+            if isinstance(x, (Gtk.Image, Gtk.Entry)) and x.get_mapped():
+                out += foreign(x)
+            if isinstance(x, Gtk.Label) and x.get_mapped() and re.search(r"(color|foreground)=['\"](black|(dark )?gr[ae]y|red|green|blue)", x.get_label()):
+                out.append(f"FEDORA'S COLOR in {x.get_text()!r}")
         for x in walk(w if w is not main() else page()):
             if not (x.get_mapped() and isinstance(x, (Gtk.Label, Gtk.Button, Gtk.Entry))):
                 continue

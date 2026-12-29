@@ -91,7 +91,7 @@ GUI|Network|Wireless	_Select network	_Select Network
 GUI|Storage	_Add a disk...	_Add a Disk...
 GUI|Storage	_Full disk summary and boot loader...	_Full Disk Summary and Boot Loader...
 # the system's own account
-The root account is used for administering the system.\n\nThe root user (also known as super user) has complete access to the entire system. For this reason, logging into this system as the root user is best done only to perform system maintenance or administration.	Root can change everything in the system. TGOS works without it: an administrator does the same with their own password.
+The root account is used for administering the system.\n\nThe root user (also known as super user) has complete access to the entire system. For this reason, logging into this system as the root user is best done only to perform system maintenance or administration.	Root can change everything in the system. It can stay off when your account is an administrator: TGOS needs one of the two.
 GUI|Password	D_isable root account	_Off
 Disabling the root account will lock the account and disable remote access with root account. This will prevent unintended administrative access to the system.	Nobody can sign in as root, at this PC or over the network.
 GUI|Password	_Enable root account	O_n
@@ -121,13 +121,14 @@ Confirm delete operation	Delete this device?
 Are you sure you want delete device {name}?	If you delete {name}, everything on it is lost once you press Install TGOS.
 Following children of {name} will be also removed by this action:\n	Also removed, because they are part of {name}:\n
 Also delete following parent devices of {name}:	Also delete the devices that {name} is part of:
-# what it does while it installs; what is not here keeps the installer's own words
+# what it does while it installs, in this order; also in text mode, where no bar is. What is not here keeps the installer's own words
 Setting up the installation environment	Getting ready
-Configuring storage	Dividing the disk
-Running pre-installation scripts	Getting ready
-Running pre-installation tasks	Getting ready
+# this one comes twice: before the copy, when the disk is divided, and after it
+Configuring storage	Setting up the disk
+Running pre-installation scripts	Preparing to copy TGOS
+Running pre-installation tasks	Preparing to copy TGOS
 Installing the software	Copying TGOS to the disk
-Deployment starting: {}	Copying TGOS to the disk. This can take 15 minutes or more, and the bar stands still meanwhile.
+Deployment starting: {}	Copying TGOS to the disk. This can take 15 minutes or more, and nothing moves here meanwhile.
 Deployment complete: {}	TGOS is on the disk
 Installing boot loader	Making the PC start TGOS
 Performing post-installation setup tasks	Setting up TGOS

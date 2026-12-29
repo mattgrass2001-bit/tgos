@@ -661,6 +661,20 @@ def test_the_page_never_holds_up_a_finished_installation(facts, monkeypatch, que
     assert a.window.mock_calls == [mock.call.set_may_continue(True), mock.call.emit("continue-clicked")]
 
 
+@pytest.mark.parametrize("look, px", [(None, 30), ("card", 23), ("no size", 30), ("old", 30)])
+def test_the_page_has_large_letters_and_does_not_need_the_look(facts, monkeypatch, look, px):
+    """On a screen of 1920x1080. With TGOS's look the page is a card that grows with the screen; with none, or with a fault in it, the whole window."""
+    monkeypatch.setattr(facts, "key_is_queued", lambda: True)
+    a = Anaconda(facts)
+    page = a.page("gui").KernelKeySpoke(None, None, None)
+    size = lambda: {"card": (1340, 962)}[look]                                                                       # noqa: E731
+    page.main_window = types.SimpleNamespace(get_size=lambda: (1920, 1080), **({"tgos_look": types.SimpleNamespace(**({} if look == "old" else {"across_the_room": size}))} if look else {}))
+    page.initialize()
+    page.refresh()
+    assert facts.PASSWORD in [c.kwargs["label"] for c in a.gtk.Label.call_args_list] and a.idle == []
+    assert f"label {{ font-size: {px}px" in a.gtk.CssProvider.return_value.load_from_data.call_args.args[0].decode()
+
+
 def test_the_page_comes_after_the_installation_and_its_layout_has_what_the_code_uses(facts):
     page = Anaconda(facts).page("gui").KernelKeySpoke
     assert page.postForHub == "hub" and page.priority > 0                                                                # Anaconda's page with "Reboot System" has 0

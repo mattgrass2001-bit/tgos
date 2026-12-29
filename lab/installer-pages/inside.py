@@ -90,7 +90,7 @@ def listen():
                 traceback.print_exc(file=out)
         with open("/share/said.tmp", "w") as f:
             f.write(out.getvalue())
-        os.rename("/share/said.tmp", "/share/said")
+        os.rename("/share/said.tmp", "/share/said-" + code.partition("\n")[0].strip("# "))
         return False
     threading.Thread(target=loop, daemon=True).start()
 

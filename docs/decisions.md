@@ -10101,7 +10101,7 @@ does (2026-12-22)**
   1. `packaging/look/installer/words.txt` has Fedora's text and ours side by side. A program makes the message files for English from it, the place where Anaconda looks for a translation. No file of Anaconda's is changed.
   2. The same words hold in Anaconda's text mode, so each has to be right there too.
   3. Every other language keeps Anaconda's words. A half translated page would be worse than a long sentence.
-  4. A text that warns of lost data keeps its warning, and what the installer puts into a text (a size, a name) stays in it. A test compares each pair, and `lab/installer-pages/same_words.py` compares all that can be read on 50 pages and questions, with the look and without it. What is left out on purpose is a list with the text that has to stand there instead.
+  4. A text that warns of lost data keeps its warning, and what the installer puts into a text (a size, a name) stays in it. A test compares each pair, and `lab/installer-pages/same_words.py` compares all that can be read on 52 pages and questions, with the look and without it. What is left out on purpose is a list with the text that has to stand there instead.
   5. The page about the root account is called "System account", says what root can do, and is still there: whoever wants it finds it.
 - **Consequences:** a picture or a guide made with an older installer names other buttons ([install-and-recovery.md](install-and-recovery.md)).
 - **Evidence:** E-1075, [record](../evidence/installer-look/README.md#the-words).

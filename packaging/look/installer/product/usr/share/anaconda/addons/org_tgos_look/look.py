@@ -107,16 +107,28 @@ def sentence(text):
     """A heading in capitals only, as a sentence. German writes every noun with a capital: there each word keeps its own, but for the few in Anaconda's headings that are none."""
     if not capitals(text):
         return text
-    if os.environ.get("LANG", "").startswith(("de", "lb")):
+    language = os.environ.get("LANG", "")[:2]
+    if language == "el":            # its capitals have lost the accents that small letters need
+        return text
+    if language in ("de", "lb"):
         text = re.sub(r"[^\W\d]+", lambda word: word[0].lower() if word[0].lower() in NO_NOUNS else word[0].capitalize(), text)
     else:
-        text = text.lower()
+        text = text[:1] + (text[1:].replace("İ", "i").replace("I", "ı") if language in ("tr", "az") else text[1:]).lower()
     return re.sub("tgos", "TGOS", text[:1].upper() + text[1:], flags=re.IGNORECASE)
 
 
 def unnumbered(text):
     """TGOS 45 is TGOS: the installer names the version of Fedora that it comes from."""
     return re.sub(rf"\b({re.escape(get_product_name())})[ -]{re.escape(get_product_version())}\b", r"\1", text)
+
+
+def in_two_lines(text):
+    """Broken at the space that is nearest to its middle."""
+    spaces = [at for at, c in enumerate(text) if c == " "]
+    if not spaces or "\n" in text:
+        return text
+    at = min(spaces, key=lambda at: abs(at - len(text) // 2))
+    return text[:at] + "\n" + text[at + 1:]
 
 
 def small(w, h):
@@ -132,6 +144,7 @@ def rounded(cr, x, y, w, h, r):
 
 class Ground:
     """What all pages lie on: the wallpaper with the card. It is drawn once for each size of the screen and then only copied, so that a page can fade in on a slow PC too."""
+    across_the_room = False     # read from there, so the card grows with the screen
 
     def __init__(self, stack):
         self.stack, self.picture, self.size = stack, None, None
@@ -140,18 +153,23 @@ class Ground:
         stack.connect("draw", self.draw)
 
     @staticmethod
+    def larger(w, h):
+        return max(1, min(w / 1280, h / 800)) if Ground.across_the_room else 1
+
+    @staticmethod
     def place(w, h):
         """The card: left, top, width, height."""
         if small(w, h):
             return 0, 0, w, h
-        x, y = max(EDGE, (w - WIDTH) // 2), max(EDGE, (h - HEIGHT) // 2)
+        k = Ground.larger(w, h)
+        x, y = max(EDGE, (w - int(WIDTH * k)) // 2), max(EDGE, (h - int(HEIGHT * k)) // 2)
         return x, y, w - 2 * x, h - 2 * y
 
     @guarded
     def draw(self, stack, cr):
         size = stack.get_allocated_width(), stack.get_allocated_height(), stack.get_scale_factor()
-        if size != self.size:
-            self.size, self.picture = size, self.paint(*size)
+        if (*size, self.across_the_room) != self.size:
+            self.size, self.picture = (*size, self.across_the_room), self.paint(*size)
         cr.set_source_surface(self.picture, 0, 0)
         cr.paint()
 
@@ -230,19 +248,32 @@ class Look:
         size = main.get_allocated_width(), main.get_allocated_height()
         if size == self.size or min(size) < 2:
             return
+        self.edges(main, size)
+
+    def edges(self, main, size):
+        if size[0] > main.get_display().get_monitor(0).get_geometry().width and (page := self.stack.get_visible_child()):      # what a page got after it came
+            GLib.idle_add(guarded(self.fit), page)
         self.size, (w, h) = size, size
         looks(main, "tgos-small", small(w, h))
         looks(main, "tgos-low", h < 800)
         looks(main, "tgos-lower", SMALL[1] <= h < 740)
         x, y, _w, _h = Ground.place(w, h)
-        side = int(w * SIDE)
+        side, k = int(w * SIDE), Ground.larger(w, h)
         old, self.margins = self.margins, self.sheet(lambda css: css.load_from_data((
             f"AnacondaStandaloneWindow > box.background, AnacondaHubWindow > box.background {{ margin: {y}px {x}px {y}px {x - side}px; }}\n"
             f"AnacondaStandaloneWindow > box.background:dir(rtl), AnacondaHubWindow > box.background:dir(rtl) {{ margin: {y}px {x - side}px {y}px {x}px; }}\n"
-            f"AnacondaSpokeWindow > box.background {{ margin: {y}px {x}px; }}").encode()))
+            f"AnacondaSpokeWindow > box.background {{ margin: {y}px {x}px; }}\n"
+            + (f"#anaconda-name-label {{ font-size: {13.5 * k}pt; }} AnacondaStandaloneWindow buttonbox button {{ font-size: {10 * k}pt; min-height: {36 * k}px; padding: 0 {10 * k}px; }}" if k > 1 else "")).encode()))
         self.put_on(self.margins)
         if old:
             Gtk.StyleContext.remove_provider_for_screen(Gdk.Screen.get_default(), old)
+
+    def across_the_room(self):
+        """For a page that is read from a chair in front of a television: the card, and with it all later ones, takes as much of the screen as it does on one of 1280x800. Returns what the page has for itself."""
+        Ground.across_the_room = True
+        self.edges(self.main, self.size)
+        self.stack.queue_draw()
+        return self.get_size()
 
     def get_size(self):
         """What a page has for itself in the card."""
@@ -357,7 +388,7 @@ class Look:
         window = what if isinstance(what, Gtk.Widget) else stack.get_visible_child()
         if not window:
             return
-        for part in (self.letters, self.top, self.hub, self.button, self.name, self.line, self.disks, self.by_hand, self.advanced, self.search, self.account, self.clock, self.progress):
+        for part in (self.letters, self.top, self.hub, self.button, self.name, self.line, self.disks, self.by_hand, self.advanced, self.search, self.account, self.clock, self.progress, self.fit):
             guarded(part)(window)
         guarded(self.arrows)(self.main.current_action)
         self.seen.add(window)
@@ -370,6 +401,23 @@ class Look:
         elif isinstance(widget, AnacondaWidgets.DiskOverview):      # new ones at every visit and after "Refresh..."
             Look.disk(widget)
         return True         # and the next one too
+
+    def fit(self, window):
+        """In some languages the words make a page wider than a small screen, and the window grows with it, on every later page too. First what asks for a width gives way. Then words go on in a second line,
+        the longest ones first and no more of them than it takes."""
+        too_wide = lambda: window.get_preferred_width()[0] > self.main.get_display().get_monitor(0).get_geometry().width            # noqa: E731
+        if not too_wide():
+            return
+        for wide in (w for w in walk(window) if isinstance(w, (Gtk.Entry, Gtk.Label)) and w.get_width_chars() > 14):
+            wide.set_width_chars(14)
+        words = [w for w in walk(window) if isinstance(w, Gtk.Label) and w.get_ellipsize() == Pango.EllipsizeMode.NONE and not w.get_line_wrap() and not w.get_ancestor(Gtk.TreeView)]
+        for label in sorted(words, key=lambda w: -w.get_preferred_width()[0]):
+            if not too_wide():
+                break
+            if label.get_use_markup() or not label.get_ancestor(Gtk.Button):
+                label.set_line_wrap(True)
+            else:       # a button asks for the height of one line, however many it wraps into
+                label.set_label(in_two_lines(label.get_label()))
 
     # ---- the parts of a page
 
@@ -648,7 +696,7 @@ class Look:
     @staticmethod
     def no_root(hub):
         """Anaconda wants an administrator and does not care which: it marks the root account as missing until a person's own account is there. Only the own one is needed, so only that one is marked.
-        Whoever makes an own account without the administrator's rights still sees the mark at the root account."""
+        With an own account that is no administrator, both are marked: a change on either of the two pages is enough."""
         if hasattr(hub, "tgos_marks") or "_updateCompleteness" in vars(hub):
             return
         hub.tgos_marks = hub._updateCompleteness
@@ -661,8 +709,9 @@ class Look:
         def unmark():
             pages = {type(s).__name__: s for s in hub._spokes.values()}
             root, own = pages.get("PasswordSpoke"), pages.get("UserSpoke")
-            if root and own and not own.completed and not root.completed:
-                root.selector.set_incomplete(False)
+            if root and own and root.mandatory and not root.completed:
+                root.selector.set_incomplete(own.completed)
+                own.selector.set_incomplete(True)
         hub._updateCompleteness = update
         unmark()
 
@@ -754,8 +803,6 @@ class Look:
             looks(strength, "tgos-head", False)
             looks(strength, "dim-label")
         for box in (w for w in walk(window) if isinstance(w, Gtk.CheckButton) and window not in self.seen):
-            for label in (w for w in walk(box) if isinstance(w, Gtk.Label) and strength):
-                label.set_line_wrap(True)           # one line of it is wider than a screen of 800 in French
             for label in (w for w in walk(box) if isinstance(w, Gtk.Label) and "\n" in w.get_text()):
                 gray = color(label, "mute")
                 quiet = Pango.attr_foreground_new(*(round(c * 65535) for c in (gray.red, gray.green, gray.blue)))
@@ -777,6 +824,7 @@ class Look:
             parts["partitionsScrolledWindow"].set_min_content_width(230)
         gone(parts["label4"])           # what every page says below its name
         parts["partitionsViewport"].get_child().set_border_width(8)
+        parts["pageLabel"].connect("notify::label", self.anew)          # how many mount points the button with the minus removes
         for name in "availableSpace", "totalSpace":
             parts[name + "Viewport"].set_shadow_type(Gtk.ShadowType.NONE)
             for label in (w for w in walk(parts[name + "Viewport"]) if isinstance(w, Gtk.Label)):
@@ -786,7 +834,14 @@ class Look:
         """How many changes wait stands in a button, as a link in a fixed blue, and is written anew with every change."""
         waiting = parts_of(window).get("label_actions")
         if waiting and window not in self.seen:
-            waiting.connect("notify::label", guarded(lambda label, _: FIXED.search(label.get_label()) and Look.label(label)))
+            waiting.connect("notify::label", self.anew)
+
+    @staticmethod
+    @guarded
+    def anew(label, _):
+        """A text that Anaconda writes again while it can be seen, each time in its own colors."""
+        if FIXED.search(label.get_label()):
+            Look.label(label)
 
     def search(self, window):
         """The search for network disks: two fields that made the window wider than a screen of 800, and in Polish and Arabic one row that has to become two. It has the name of the button that leads to it,

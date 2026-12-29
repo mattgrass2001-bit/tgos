@@ -84,6 +84,13 @@ class KernelKeySpoke(StandaloneSpoke):
         self.window.emit("continue-clicked")
         return GLib.SOURCE_REMOVE
 
+    def _size(self):
+        """How much of the screen the page has: with TGOS's look a card, else all of it. A fault in the look must not cost the page: without its password nobody gets past the blue screen."""
+        try:
+            return self.main_window.tgos_look.across_the_room()
+        except Exception:  # pylint: disable=broad-except
+            return self.main_window.get_size()
+
     def _start(self, title, size):
         """The page's frame: the one button, the title, and words large enough to read from a chair on every screen. SIZE: the letters' pixels on a screen of 1280x800. The page with more
         words has smaller ones, so that all of it is on the screen at once (KI-690). On a small screen it scrolls."""
@@ -91,7 +98,7 @@ class KernelKeySpoke(StandaloneSpoke):
         self.window.get_continue_button().set_label("_Restart Now")
         self.window.set_may_continue(False)
         self.window.set_property("window-name", title)
-        width, height = getattr(self.main_window, "tgos_look", self.main_window).get_size()     # with TGOS's look the page is a card, not the whole screen
+        width, height = self._size()
         px = max(13, round(size * min(width / 1280, height / 800)))
         style = Gtk.CssProvider()
         style.load_from_data(CSS.format(px=px, big=round(px * 1.35), small=round(px * 0.8)).encode())

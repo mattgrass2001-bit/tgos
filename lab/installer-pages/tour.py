@@ -47,7 +47,8 @@ STEPS = [
     ("custom-disks", "ask(lambda: press('Modify...'))", .6, CLOSE),
     ("custom-done", "ask(lambda: press('Done'))", 1.5, ACCEPT + AGAIN),
     ("custom-there", "print(enter('StorageSpoke'), pick('sda')); part('customRadioButton').set_active(True); print(press('Done')); settle(2); print(pick_partition('sda2'))", .6, ""),
-    ("custom-remove", "ask(lambda: press('removeButton'))", .6, CLOSE + AGAIN),
+    ("custom-remove", "ask(lambda: press('removeButton'))", .6, CLOSE),
+    ("custom-several", "print(pick_partition('sda1'), pick_partition('sda2', too=True))", .6, AGAIN),
     ("advanced", "print(enter('StorageSpoke'), pick('nvme0n1')); part('blivetguiRadioButton').set_active(True); print(press('Done'))", 3, ""),
     ("advanced-new", "ask(lambda: press('button_add'))", 1, CLOSE),
     ("advanced-done", "soon(lambda: press('Done'))", 1.5, AGAIN),
@@ -63,6 +64,7 @@ STEPS = [
     ("account-reserved", "fill(username_entry='power', password_entry='Blue-Lantern-42-Road', password_confirmation_entry='Blue-Lantern-42-Road')", .6, ""),
     ("account-good", "fill(username_entry='alex', password_entry='Blue-Lantern-42-Road', password_confirmation_entry='Blue-Lantern-42-Road')", .6, ""),
     ("account-advanced", "ask(lambda: press('advanced_button'))", .6, CLOSE + HUB),
+    ("account-no-administrator", "print(enter('UserSpoke')); part('admin_checkbox').set_active(False); " + HUB, .6, "print(enter('UserSpoke')); part('admin_checkbox').set_active(True); " + HUB),
     ("main-ready", "", 1, ""),
     ("quit", "ask(lambda: press('Quit'))", .6, CLOSE),
     ("error", "ask(lambda: main_error('The following error occurred while installing the payload. This is a fatal error and installation will be aborted.\\n\\nThe command \\'ostree container image deploy --sysroot=/mnt/sysimage --image=/run/install/repo/container --transport=oci\\' exited with the code 1:\\nerror: Importing: Unencapsulating base: Layer sha256:0123456789: failed to write the file system: No space left on device'))", .6, CLOSE),
@@ -72,6 +74,14 @@ STEPS = [
     ("key-off", "kernel_key(off=True)", .8, ""),
     ("crash", "ask(lambda: 1 / 0)", 2.5, ""),
 ]
+# What has to be seen in these steps with the look, whatever the language
+STANDS = {
+    "custom-add-used": "any(isinstance(x, Gtk.Label) and seen(x) and x.get_style_context().has_class('tgos-bad') for x in walk(question()))",       # the error in red
+    "account-no-administrator": "all(seen(spoke(name).selector.tgos_needed) for name in ('UserSpoke', 'PasswordSpoke'))",        # a change on either page is enough
+    "progress-done": "json.dumps(INSTALLING.builder.get_object('rebootLabel').get_text().partition('\\n')[0]) in texts()",         # that it is installed
+    "key": "KEY.builder and __import__('org_tgos_kernel_key.kernel_key', fromlist=['x']).PASSWORD in texts()",
+}
+STANDS["key-off"] = STANDS["key"]
 
 
 def main(argv: list[str]) -> int:
@@ -91,6 +101,8 @@ def main(argv: list[str]) -> int:
         if not only or name in only:
             one.picture(out / f"{name}.png")
             faults = ("" if came else "DID NOT COME ABOUT\n") + one.do("print(*check(), sep='\\n')").strip()
+            if name in STANDS and "True" not in one.do(f"print(not hasattr(main(), 'tgos_look') or bool({STANDS[name]}))"):
+                faults += "\nNOT THERE: " + STANDS[name]
             texts[name] = json.loads(one.do("print(texts())"))
             print(f"{name:18} {said.strip()[:60]!r:40} {faults or 'fine'}".replace("\n", "\n" + " " * 20), flush=True)
             wrong += [name] * bool(faults)
@@ -111,7 +123,7 @@ def main(argv: list[str]) -> int:
     (out / "texts.json").write_text(json.dumps(texts, indent=1, ensure_ascii=False))
     # the plain installer has faults of its own, and they are Fedora's
     looked = one.do("print(hasattr(main(), 'tgos_look'), os.path.exists('/usr/share/anaconda/addons/org_tgos_look/look.py') and 'tgos.plain' not in open('/proc/cmdline').read())").split()
-    failed = [line for line in one.log("anaconda").splitlines() if "a part of the look failed" in line or "goes on without the look" in line]
+    failed = [line for line in one.log("anaconda").splitlines() if re.search("a part of the look failed|goes on without the look|page about the kernel key has a fault", line)]
     print(*failed, sep="\n", end="\n" if failed else "")
     if looked[1:] == ["True"] and looked[0] != "True":
         failed.append("the look is not on")

@@ -81,15 +81,17 @@ class Installer:
             time.sleep(.3)
 
     def do(self, code: str, limit: float = 30, helpers: bool = False) -> str:
-        """Runs code in the installer's window program. Returns what it printed; nothing in time is an empty text."""
-        said = self.share / "said"
-        said.unlink(missing_ok=True)
-        (self.share / "do.tmp").write_text(((HERE / "helpers.py").read_text() if helpers else "") + "\n" + code)
+        """Runs code in the installer's window program. Returns what it printed; nothing in time is an empty text. The number: an answer that comes too late is not taken for the next one's."""
+        number = time.time_ns()
+        said = self.share / f"said-{number}"
+        (self.share / "do.tmp").write_text(f"# {number}\n" + ((HERE / "helpers.py").read_text() if helpers else "") + "\n" + code)
         os.rename(self.share / "do.tmp", self.share / "do.py")
         end = time.time() + limit
         while time.time() < end:
             if said.exists():
-                return said.read_text()
+                text = said.read_text()
+                said.unlink()
+                return text
             time.sleep(.03)
         (self.share / "do.py").unlink(missing_ok=True)
         return ""
