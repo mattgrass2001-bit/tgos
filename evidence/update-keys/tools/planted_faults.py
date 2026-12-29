@@ -209,7 +209,7 @@ def tried(number, fault):
     shutil.copytree(REPO, d, ignore=shutil.ignore_patterns(".git", "evidence", "__pycache__"), symlinks=True)
     (d / file).write_text((d / file).read_text().replace(old, new))
     tests = ["tests/test_update_keys.py", "-k", "not the_record_has"] if file == PROGRAM else ["tests/test_update_keys.py", "tests/test_update_source.py", "-k", "not the_record_has and not the_rule_about_the_first_key"]
-    p = subprocess.run(["timeout", "150", sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", f"--basetemp={d}/tmp", *tests], cwd=d, env=os.environ | {"PYTHONPATH": "src"}, capture_output=True, text=True)
+    p = subprocess.run(["timeout", "600", sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", f"--basetemp={d}/tmp", *tests], cwd=d, env=os.environ | {"PYTHONPATH": "src"}, capture_output=True, text=True)
     shutil.rmtree(d)
     return p.returncode in (1, 124), "the tests do not end" if p.returncode == 124 else next((x.split(" ")[1].split("::")[1] for x in p.stdout.splitlines() if x.startswith("FAILED")), "")
 
