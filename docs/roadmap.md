@@ -187,6 +187,7 @@ graphics memory, KI-222), both tested without hardware. Next for the Mesa one, t
 ([KI-278](known-issues.md)), and no driver for Fanatec wheels ([KI-277](known-issues.md); it also needs Terra's package repaired). The next base is the first stable Bazzite whose kernel has both the USB change taken back (`b8aedefa151e`) and the
 fixes of 7.3.10. If it has the repair for AMD's built-in graphics too (`8125240b6d69`, [KI-280](known-issues.md)), so much the better. On 2026-12-23 Linux 7.3.11 came out with all three, and it repairs 549 of the 552 published flaws of 0.1.10's kernel (E-660, [record](../evidence/fixes/kernel-flaws-7.3.9/README.md)); no Bazzite has it yet. A program looks for it each day ([base-news.yml](../.github/workflows/base-news.yml), on `main` since 2026-12-23), and
 `tools/new-base.py` makes the change in one step ([D-342](decisions.md#d-342), [how](build-and-test.md#changing-the-base)). The version after 0.1.10 waits for it a few days if it has to.
+On 2026-12-28 `dev` moved to Bazzite 45.20261228, which has the same kernel and Mesa 26.3.3 ([D-570](decisions.md#d-570), E-1105, [record](../evidence/fixes/base-45.20261228/README.md)). That is not the base this task waits for.
 Done when such a base is pinned by the steps of task 9, or 0.1.10 already stands on one.
 
 ### 11. A protected layer under the kernel: wait, and look again

@@ -1,0 +1,132 @@
+--- 45.20261221/usr/share/bazzite-updater/config.ini
++++ 45.20261228/usr/share/bazzite-updater/config.ini
+@@ -12,12 +12,16 @@
+ allowEarlyExit=true
+ systemUpdateCommand=/usr/libexec/uupd-update
+ systemRollbackCommand=bazzite-rollback-helper rollback -y
+-automaticUpdateTimer=uupd.timer
+-# Set to true if you don't want a notification when the app opens if automatic updates are disabled.
+-disableAutoUpdateNotification=false
+ 
+ [Rebase]
+ # invalid ostree data always disables the rebase page.
+ enabled=true
+ 
++[AutomaticUpdates]
++# gives the ability to toggle on/off automatic updates within the GUI
++allowChangingAutoUpdates=false
++automaticUpdateTimer=uupd.timer
++# Set to true if you don't want a notification when the app opens if automatic updates are disabled.
++disableAutoUpdateNotification=false
++
+ # modify the KAboutData object for the OS in ./KAboutData_OS.json
+
+--- 45.20261221/usr/lib/bootupd/updates/EFI.json
++++ 45.20261228/usr/lib/bootupd/updates/EFI.json
+@@ -1 +1 @@
+-{"timestamp":"2026-12-21T01:19:59.002792868Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+\ No newline at end of file
++{"timestamp":"2026-12-22T02:00:17.706727949Z","version":"grub2-1:2.12-84.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-84.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+\ No newline at end of file
+
+--- 45.20261221/usr/lib/bootupd/updates/BIOS.json
++++ 45.20261228/usr/lib/bootupd/updates/BIOS.json
+@@ -1 +1 @@
+-{"timestamp":"2026-10-14T16:23:02Z","version":"grub2-tools-1:2.12-83.fc45.x86_64","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"}],"default-bootloader":null}
+\ No newline at end of file
++{"timestamp":"2026-12-18T23:54:33Z","version":"grub2-tools-1:2.12-84.fc45.x86_64","versions":[{"name":"grub2","rpm_evr":"1:2.12-84.fc45"}],"default-bootloader":null}
+\ No newline at end of file
+
+--- 45.20261221/usr/lib/systemd/system/bpfrag.service
++++ 45.20261228/usr/lib/systemd/system/bpfrag.service
+@@ -32,6 +32,16 @@
+ ProtectKernelModules=yes
+ ProtectKernelLogs=yes
+ ProtectControlGroups=yes
++# Nor open devices, map memory that's both writable and executable, or talk
++# to anything but D-Bus (unix), the kernel (netlink) and the network card's
++# settings (an ioctl on an inet socket).
++PrivateDevices=yes
++MemoryDenyWriteExecute=yes
++RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET
++# The usual calls of a system service, and bpf(). Anything else fails with
++# an error bpfrag reports, rather than killing it mid-match.
++SystemCallFilter=@system-service bpf
++SystemCallErrorNumber=EPERM
+ ProtectSystem=full
+ ProtectHome=read-only
+ PrivateTmp=yes
+
+--- 45.20261221/usr/lib/os-release
++++ 45.20261228/usr/lib/os-release
+@@ -1,5 +1,5 @@
+ NAME="Bazzite"
+-VERSION="45.20261221 (Kinoite)"
++VERSION="45.20261228 (Kinoite)"
+ RELEASE_TYPE=stable
+ ID=bazzite
+ ID_LIKE="fedora"
+@@ -17,7 +17,7 @@
+ SUPPORT_END=2027-12-08
+ VARIANT="KDE"
+ VARIANT_ID=bazzite
+-OSTREE_VERSION='45.20261221'
+-BUILD_ID="Stable (F45.20261221)"
+-BOOTLOADER_NAME="Bazzite Stable (F45.20261221)"
+-IMAGE_ID="bazzite-45.20261221"
++OSTREE_VERSION='45.20261228'
++BUILD_ID="Stable (F45.20261228)"
++BOOTLOADER_NAME="Bazzite Stable (F45.20261228)"
++IMAGE_ID="bazzite-45.20261228"
+
+--- 45.20261221/usr/share/ublue-os/image-info.json
++++ 45.20261228/usr/share/ublue-os/image-info.json
+@@ -6,6 +6,6 @@
+   "image-branch": "stable",
+   "base-image-name": "kinoite",
+   "fedora-version": "45",
+-  "version": "45.20261221",
+-  "version-pretty": "Stable (F45.20261221)"
++  "version": "45.20261228",
++  "version-pretty": "Stable (F45.20261228)"
+ }
+
+--- 45.20261221/usr/share/drirc.d/00-anv-defaults.conf
++++ 45.20261228/usr/share/drirc.d/00-anv-defaults.conf
+@@ -13,6 +13,9 @@
+         <application name="Breaking Limit" executable="GPUScoreVulkan">
+             <option name="anv_assume_full_subgroups_with_barrier" value="true" />
+         </application>
++        <application name="Crimson Desert" executable="CrimsonDesert.exe">
++            <option name="anv_scale_uncompressed_to_bc_copy_offset" value="true" />
++        </application>
+         <application name="Detroit: Become Human" executable="DetroitBecomeHuman.exe">
+             <option name="anv_assume_full_subgroups" value="32" />
+         </application>
+@@ -88,7 +91,12 @@
+             <option name="anv_force_filter_addr_rounding" value="true" />
+             <option name="anv_promote_cbv_to_push_buffers" value="true" />
+             <option name="anv_fake_image_compression_control_xe2_plus" value="false" />
++            <option name="anv_force_sparse_residency_non_resident_strict" value="true" />
+             <option name="anv_enable_push_pointer_promotion" value="true" />
++            <!-- Vkd3d-proton uses explicitly the DGC access mask bit,
++                 so we can ignore the implicit usages required by the
++                 Vulkan Spec. -->
++            <option name="anv_ignore_implicit_dgc_access_mask" value="true" />
+         </engine>
+         <!-- Needed to avoid XeSS code paths. -->
+         <application name="Marvel's Spider-Man Remastered" executable="Spider-Man.exe">
+@@ -180,6 +188,12 @@
+         <application name="Call of Duty: Black Ops III" executable="BlackOps3.exe">
+             <option name="anv_enable_opt_divergent_atomics" value="1" />
+         </application>
++        <application name="Dune: Awakening" executable="DuneSandbox-Win64-Shipping.exe">
++            <!-- Missing barrier between clear/init shader & write
++                 shader.
++            -->
++            <option name="anv_barrier_post_untyped_clear_shader" value="true" />
++        </application>
+         <application name="Horizon Forbidden West" executable="HorizonForbiddenWest.exe">
+             <!-- Missing barrier between clear/init shader & write
+                  shader.
+

@@ -66,7 +66,7 @@ requirements; it is **not** "EAC-approved" — Epic's service makes its own deci
 ## 2. Base distribution (decision D-002)
 
 TGOS is a **bootc-derived image built `FROM ghcr.io/ublue-os/bazzite`**, pinned by digest
-`sha256:f4657136…` (Bazzite 45.20261221, for the version after 0.1.9; 0.1.8 and 0.1.9 use `sha256:c2644983…`, 45.20261207, and 0.1.7 `sha256:b0c3d992…`, 45.20261125), keeping the Universal-Blue-signed kernel and out-of-tree modules
+`sha256:be42c890…` (Bazzite 45.20261228, on `dev` since 2026-12-29, [D-570](decisions.md#d-570); 0.1.10 uses `sha256:f4657136…`, 45.20261221; 0.1.8 and 0.1.9 use `sha256:c2644983…`, 45.20261207, and 0.1.7 `sha256:b0c3d992…`, 45.20261125), keeping the Universal-Blue-signed kernel and out-of-tree modules
 and the Fedora shim/GRUB **byte-for-byte**. Rationale and alternatives are in
 [research/R8](../research/R8-distro-evaluation.md); the short version:
 
@@ -566,7 +566,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   repository (secret scanning and push protection, private vulnerability reporting, rules for `main` and the version tags) are on
   since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)). There is no
   fixed schedule: Bazzite's security fixes reach a TGOS PC only when the project publishes a version with them. 0.1.7, like 0.1.6, was built on
-  45.20261125; 0.1.8 moved to 45.20261207 with kernel 7.3.6-ogc4.1, and the version after 0.1.9 moves to 45.20261221 with kernel 7.3.9-ogc1.1 (§2).
+  45.20261125; 0.1.8 moved to 45.20261207 with kernel 7.3.6-ogc4.1, 0.1.10 to 45.20261221 with kernel 7.3.9-ogc1.1, and `dev` to 45.20261228 with the same kernel and a newer Mesa (§2).
   The installer ISO of 0.1.8 has been published since 2026-12-16, in three parts ([D-100](decisions.md#d-100)). The repository is under Apache-2.0 since 2026-12-15 ([D-098](decisions.md#d-098)).
 - **GRUB after a rollback** — bootupd updates GRUB on the EFI partition but never downgrades it, so an older deployment may
   run with a newer GRUB than its own reference list knows. Local status therefore also accepts GRUB builds listed by any

@@ -227,6 +227,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-340](#d-340) | A judge sees which published repairs the started kernel lacks: K-15, shown and not counted; `--require-fixes DAYS` is a relying party's own limit | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-341](#d-341) | Network parts that programs reach in networks of their own (tunnels in routes, queues of the firewall, more kinds of devices) are closed there by the guards | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-342](#d-342) | A newer Bazzite is noticed the same day by a program, put under TGOS in one step, and can be released alone with a short test plan; TGOS builds no kernel of its own | accepted; UNIT | 2026-12-23 |
+| [D-570](#d-570) | `dev` moves to Bazzite 45.20261228 for Mesa 26.3.3 and does not wait for a base with a newer kernel | accepted, for version 0.9; the comparison read, without a PC | 2026-12-28 |
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
@@ -7221,6 +7222,26 @@ does (2026-12-22)**
   5. *A program that changes the base and publishes by itself.* The change logs and new programs with root's rights need a reader ([D-231](#d-231)).
 - **Consequences:** one more scheduled run on GitHub, which reads the registry for some seconds a day and may write issues, nothing else. A gap at Bazzite stays: on 2026-12-23 no Bazzite has Linux 7.3.10 or 7.3.11.
 - **Evidence:** E-663, [record](../evidence/fixes/kernel-in-time/README.md), `tests/test_new_base.py`, `tests/test_base_news.py`.
+
+### D-570
+
+**`dev` moves to Bazzite 45.20261228 for Mesa 26.3.3 and does not wait for a base with a newer kernel (2026-12-28)**
+
+- **Status:** accepted, for `dev` and so for version 0.9 (E-1105). The comparison of the two bases was read, without a PC. That Mesa 26.3.3 repairs the fault named below is Mesa's statement and our reading of its commit; it was measured on no PC of ours.
+- **Context:** [Roadmap task 10](roadmap.md#10-the-base-after-0110) waits for the first stable Bazzite whose kernel has the repairs of Linux 7.3.10. Bazzite 45.20261228 is not that base: its kernel is the file of 45.20261221, 7.3.9-ogc1.1. But it brings Mesa 26.3.3.
+  In 26.3.2, Anti-Lag of the Radeon Vulkan driver counted its own waiting as frame time, and after a sudden change of load the frame rate could fall from 60 to about 20 for 20 to 50 seconds (`095f9492aad`, Mesa's release notes). 26.3.3 also repairs a race between two threads in
+  the part that draws through Wayland (`95edc94a06a`) and wrong pictures on the Radeon RX 9000 series. Uneven frames in games were reported from the development PC, which has such a card, on 2026-12-27; their cause is not found, and nothing here shows that this fault is it.
+  Of 2,224 packages 21 differ, and the rest of the graphics path (KWin, Xwayland, gamescope, the firmware) is the same ([record](../evidence/fixes/base-45.20261228/README.md)).
+- **Decision:** `lab/bases.sh` pins the two editions of 45.20261228. Because the kernel is the same file, its three tables, the list of known flaws and the parameter sweep are not made again. The comparison of the bases, the builds of both editions and runs on virtual PCs
+  for the start, games, the desktop and the update stay, as [D-342](#d-342) asks. Task 10 stays open: the base with a newer kernel is taken by the same steps when Bazzite has it.
+- **Rejected alternatives and why:**
+  1. *Wait for the base with Linux 7.3.10 or newer and take Mesa with it.* Nobody outside Bazzite knows the day; on 2026-12-28 its `testing` had 7.3.9-ogc2.1. This move costs no sweep and makes the later one no harder.
+  2. *Mesa 26.3.3 as packages of our own on the old base.* TGOS would ship a graphics driver that the base's makers did not build and try together with the rest. The same packages come from Terra with this base.
+  3. *Bazzite's `testing`.* It is what Bazzite does not want on every PC yet ([D-342](#d-342)), and its kernel is still 7.3.9.
+  4. *Stay on 45.20261221 until 0.9 is released.* The developer builds are played on, and a known fault of the driver with a published repair would stay in them.
+- **Consequences:** Mesa's shader cache is keyed by the driver's build, so after this update every game compiles its shaders again at its first start, and a comparison of frame times between a build before and a build after needs a warm-up first.
+  What held for 45.20261221 holds on: the flaws that Linux 7.3.10 and 7.3.11 repair, [KI-276](known-issues.md) and [KI-280](known-issues.md). bootupd's record in the base is right again ([KI-275](known-issues.md)); `image/build/bootupd-record.py` stays in the build and has nothing to correct.
+- **Evidence:** E-1105, [record](../evidence/fixes/base-45.20261228/README.md), `data/reference/boot-files.json`, `data/reference/kernel-modules.json`.
 
 ### D-266
 

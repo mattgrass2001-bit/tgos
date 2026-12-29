@@ -11,7 +11,7 @@ TGOS record: [KI-275](../known-issues.md), [D-230](../decisions.md#d-230), [E-50
 podman run --rm ghcr.io/ublue-os/kinoite-main:45 sh -c 'ls /usr/lib/efi/grub2; grep -o "\"version\":\"[^\"]*\"" /usr/lib/bootupd/updates/EFI.json'
 ```
 
-Both must name the same version. After Fedora's next build of its base they agree again by themselves, until the next GRUB update meets an older base.
+Both must name the same version. After Fedora's next build of its base they agree again by themselves, until the next GRUB update meets an older base. Bazzite 45.20261228 was such a case: its record names 2.12-84 (read on 2026-12-28, E-1105).
 
 ## Proposed text
 
