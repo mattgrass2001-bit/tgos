@@ -18,7 +18,6 @@ Every case that is not shown yet is in this table, and nothing else is.
 | Cases | What is missing | How it ends |
 |---|---|---|
 | 5.13 | Seven days without a restart | runs in a VM since 2026-12-22, until about 2026-12-30 |
-| 9.16 | The two ways across by hand when GitHub's first key is lost, on a whole PC | both cases of [lab/key-cases.py](../lab/key-cases.py) run in a VM; needed only for a version with the new keys |
 | 12.10 | Console mode on an installed system in a VM (E-890) | three cases of `lab/edge-cases.py` wait in the queue on GitHub |
 
 After that only the [last pass on the version itself](#when-testing-ends) is left. The look at a real chip that `stable` waits for, two attestations of 0.9 on the development PC (case 8.13), is done with a pre-release (E-848).
@@ -203,7 +202,7 @@ The other cases of this section need a graphics card ([1.0](release-criteria-1.0
 | 9.13 | The lab's build and GitHub's build differ | U | **shown** (E-055, E-059: then nothing is published) |
 | 9.14 | The release server is gone for good, and the PC goes back to Bazzite | V | **shown** (VIRTUAL, E-039, E-144). Bazzite's images are on GitHub's registry too. If GitHub itself is gone, a Bazzite installer is the way, which is no work of TGOS's |
 | 9.15 | The version that brings new update keys is withdrawn, and a PC has no older version on its disk | U, V | **shown** (UNIT and VIRTUAL, E-704): the PC refuses the older version, by the daily update and by hand, and stays as it is. A version with a higher number and the new keys arrives by the daily update. In the VM the versions differ in number and keys only, so the way from 0.9's system to that of 0.1.10 is still to be shown by the take-back's own release run. It has to be ready before 0.9 goes to all PCs ([D-362](decisions.md#d-362)) |
-| 9.16 | The key on GitHub that PCs with 0.1.6 to 0.1.10 know is lost after the new keys were made | U, V | **open**: a version that is signed with the new key only is refused by such a PC, as shown for 9.7 (E-412). The two ways across by hand, over the version that brought the new keys and over a developer build, are ready as cases of [lab/key-cases.py](../lab/key-cases.py) and have not run yet ([D-363](decisions.md#d-363), [guide](update-keys.md#the-first-key-on-github-stays)) |
+| 9.16 | The key on GitHub that PCs with 0.1.6 to 0.1.10 know is lost after the new keys were made | U, V | **shown** ([E-706](../evidence/update-keys/README.md#new-keys-without-the-first-ones-e-706), VIRTUAL, with small images made for it): a version that is signed with the new key only is refused by such a PC, and it stays as it is. By hand it gets across over the version that brought the new keys, or over the developer build that both keys have signed, each by its own number, and then takes `stable` again. After that it refuses a version that the first key alone has signed ([D-363](decisions.md#d-363), [guide](update-keys.md#the-first-key-on-github-stays)) |
 
 ## 10. Anti-cheat and real games
 

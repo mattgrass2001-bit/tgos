@@ -192,7 +192,7 @@ How much depends on that key gets less with each step:
 | after the first tested version with the new keys, which both keys sign, too | go there by its number, and on ([the way](install-and-recovery.md#6-updates)): `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.9.0` (NVIDIA: `tgos-nvidia:0.9.0`), restart, then the same with `stable`. A signature that is there stays good |
 | never | nothing by hand: the daily update brings every version |
 
-So the time in which a loss would leave those PCs only the long way ends with the first developer build that has the new keys, some hours after `make`. The second and third way have a test for a whole TGOS with test keys, which has not run yet **[UNTESTED]**.
+So the time in which a loss would leave those PCs only the long way ends with the first developer build that has the new keys, some hours after `make`. The second and third way were gone on a whole TGOS in a VM, with test keys and by the builds' own numbers ([E-706](../evidence/update-keys/README.md#new-keys-without-the-first-ones-e-706), VIRTUAL).
 
 There is no date on which the key can go. Nobody can count the PCs that still run 0.1.10, because TGOS reports nothing. Whoever steals it can reach only those PCs, and the developer builds from before the change of keys.
 

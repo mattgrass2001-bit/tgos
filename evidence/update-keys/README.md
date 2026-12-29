@@ -118,7 +118,8 @@ With keys made for the test:
   5,803 said "Done". In all of them both copies opened with their papers and held the published keys. In five of them GitHub has no developer key, because a wrong "yes" said that it has one; the job for developer builds then stops before `latest` moves. The other runs left no `update-keys.json` behind. In a copy of the program that does not read the stick back, 23 of 400 runs were found out, and in one that sends another
   developer key to GitHub 243 of 400.
 - **The sticks** (VIRTUAL): the ten moments of E-705 again, now for a stick from `copy`, whose keys PCs trust, and for one from `make`, whose keys are new and worth nothing when it stops ([out/pulled-out.txt](out/pulled-out.txt)).
-- **What a PC does when the first key is lost** has two cases for a whole TGOS in a VM ([lab/key-cases.py](../../lab/key-cases.py), 9.16). They have not run yet.
+- **What a PC does when the first key is lost** (VIRTUAL, 13 of 13 and 12 of 12 checks, [out/vm-the-first-key-is-lost.txt](out/vm-the-first-key-is-lost.txt), made by [lab/key-cases.py](../../lab/key-cases.py), case 9.16; the scripts and the program are those of commit 7349b777): a whole TGOS that knows only the first keys refuses a version that only the new key has signed, says why, and stays as it is. By hand it goes to the version that brought the new keys, by its number, and from
+  there to `stable`. In the second case no tested version was ever signed with the first key: it refuses the newest developer build, which has the developer key's signature alone, goes to the one that both keys have signed, by its own number, and from there to the tested version with `ujust tgos-updates`. After each way it trusts the new keys only, and it refuses a newer version that the first key has signed.
 
 **Four independent reviews** read the first version (commit 39944940): one on its security, which found the program good as it was and eight points around it, and three on the code, on what a person at the terminal would do wrong, and on the claims. Those three found 35 points, and a second look confirmed each. The gravest:
 
@@ -136,7 +137,7 @@ All are repaired, and each repair of the program and of the scripts has a test t
 - At the terminal: a passphrase that was pasted passed for one that is on paper, an Enter too many ended a nearly finished `make`, two `make` at the same time took each other's file away, and on a desktop in French or Spanish the download was looked for in the wrong folder. The stick got the program file that lay there minutes later, and nothing compared it.
 - Nothing on a stick said whether its `make` got to its end. Now `make` puts `update-keys.json` on each stick at its end, and `check` looks for it.
 
-They are repaired, each with a test or a planted fault, except two. When the stick is full or is pulled out while it is written, `make` still ends, and the papers have to be written again. When GitHub's first key is lost before `make`, the program stops, and needs an addition first ([KI-400](../../docs/known-issues.md)).
+25 are repaired. Three are written down only. When the stick is full or is pulled out while it is written, `make` still ends, and the papers have to be written again. When GitHub's first key is lost before `make`, the program stops, and needs an addition first. After a second developer key, PCs on earlier developer builds need two commands by hand, and the job does not say so ([KI-400](../../docs/known-issues.md)).
 
 **Not shown:** GitHub's real job with both signatures, the real secret, a real stick, a real cloud drive, the real keys.
 
