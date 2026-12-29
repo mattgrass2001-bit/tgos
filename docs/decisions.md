@@ -10531,6 +10531,7 @@ does (2026-12-22)**
   "Give access to" and "Include in library", "Scan with Defender", "Cast to Device", the sizes of tiles. "Print", "Edit" and "Rotate" are in the programs that "Open" starts. "Open file location" of a program in the start menu would show its entry in
   a folder of the system. At the start button: Event Viewer, Device Manager and Computer Management. At the bar: Toolbars, "Lock the taskbar", and the entries that put all windows side by side.
 - **Different from Windows:** "Search" at the start button opens the start menu, whose search it is. "Show Desktop Icons" is for the screen that was pressed on. A folder's menu keeps KDE's "Create New".
+  A starter that KDE would ask about before it runs has no entry for pinning. On a screen below about 700 points the start button's menu leaves out its first group.
 - **Consequences:** the menus are longer than KDE's by two or three entries.
 - **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md).
 

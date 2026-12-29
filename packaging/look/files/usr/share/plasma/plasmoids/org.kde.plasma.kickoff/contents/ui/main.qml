@@ -239,7 +239,7 @@ PlasmoidItem {
     // The menu of the start button: the places that Windows 10 has there, then the menu itself. A program that is not in the system has no entry
     Component { id: line; PlasmaCore.Action { isSeparator: true } }
     Component {
-        id: place
+        id: spot
         PlasmaCore.Action {
             required property string program
             onTriggered: root.more.start(program)
@@ -272,10 +272,12 @@ PlasmoidItem {
         icon.name: "system-run"
         onTriggered: DBus.SessionBus.asyncCall({ service: "org.kde.krunner", path: "/App", iface: "org.kde.krunner.App", member: "display", arguments: [] })
     }
-    function group(programs: var, others = []): var {
+    // KDE's menus of the bar don't scroll: on a low screen, such as 1920x1080 at 200 %, the upper entries would be above its edge
+    readonly property bool low: place.height > 0 && place.height < Kirigami.Units.gridUnit * (hiddenOnes.visible ? 41 : 39)
+    function group(programs: var, others = [], visible = true): var {
         const found = programs.map(id => [id, more.program(id)]).filter(x => x[1].name);
-        const places = found.map(([id, about]) => place.createObject(root, { program: id, text: about.name.replace(/&/g, "&&"), "icon.name": about.icon })).concat(others);
-        return places.concat(places.length ? line.createObject(root) : []);
+        const places = found.map(([id, about]) => spot.createObject(root, { program: id, text: about.name.replace(/&/g, "&&"), "icon.name": about.icon, visible })).concat(others);
+        return places.concat(places.length ? line.createObject(root, { visible }) : []);
     }
 
     // The menu of the bar, wherever it has nothing else. The bar belongs to all that is on it, so another start button may have been here
@@ -337,7 +339,7 @@ PlasmoidItem {
 
     Component.onCompleted: {
         Plasmoid.activationTogglesExpanded = true;
-        const own = more ? [...group(["io.github.kolunmi.Bazaar", "kcm_powerdevilprofilesconfig", "org.kde.kinfocenter", "kcm_networkmanagement", "org.gnome.DiskUtility", "org.kde.konsole"]),
+        const own = more ? [...group(["io.github.kolunmi.Bazaar", "kcm_powerdevilprofilesconfig", "org.kde.kinfocenter", "kcm_networkmanagement", "org.gnome.DiskUtility", "org.kde.konsole"], [], Qt.binding(() => !low)),
                             ...group(["systemsettings", "org.kde.dolphin"], [search, run]), ending, line.createObject(root)] : [];
         for (const action of [...own, editing, hiddenOnes]) {
             Plasmoid.contextualActions.push(action);

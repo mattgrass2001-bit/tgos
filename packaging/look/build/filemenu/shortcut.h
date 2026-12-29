@@ -40,8 +40,8 @@ bool takesFiles(const QString &folder);
 //! a word on the screen, as with the volume: an answer to a press whose result is behind a window
 void say(const QString &icon, const QString &text);
 
-//! a shortcut on the desktop to an installed program, whose entry in the start menu is ENTRY
-void makeProgramShortcut(const QString &entry, const Done &done);
+//! a shortcut on the desktop to a program of the start menu, whose entry is ENTRY. Not TRUSTED: KDE asks before it starts the copy, as it would ask about the entry
+void makeProgramShortcut(const QString &entry, bool trusted, const Done &done);
 
 //! a shortcut on the desktop to a game: OPEN is its address, or "app:NAME" with the launcher that has it, and PICTURE the file of its cover or empty
 void makeGameShortcut(const QString &name, const QString &open, const QString &picture, const Done &done);

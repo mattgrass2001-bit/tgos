@@ -9,7 +9,7 @@ programs, files, folders and games.
 
 | Where | What runs | Level |
 |---|---|---|
-| Unit tests, `tests/test_look_menus.py`, `tests/test_look.py`, `tests/test_look_programs.py`, `bench/tests/test_uiperf.py` | the words in all languages, the names of KDE's entries that the build asks for, the changes of KDE's two files and their stop when a file reads otherwise, the places of games | UNIT |
+| Unit tests, `tests/test_look_menus.py`, `tests/test_look.py`, `tests/test_look_programs.py`, `bench/tests/test_uiperf.py` | the words in all languages, the names of KDE's entries that the build asks for, the changes of KDE's three files and their stop when a file reads otherwise, the places of games | UNIT |
 | A container | the pinned base's own files (Bazzite 45.20261221) with the look and the compiled parts, KWin 6.8.4 with a virtual screen, `plasmashell` and Files as an ordinary account; automated input with mouse and keyboard, a picture after each step | UNIT: nothing started, no graphics card |
 | A whole PC, virtual or real | not yet | |
 
@@ -17,7 +17,7 @@ programs, files, folders and games.
 
 | Tried | Seen |
 |---|---|
-| Light, dark, 1280x720, 200 %, German, Arabic (from right to left), Hungarian, British English | every menu fits on the screen and its words are whole. Hungarian is not one of the 21 languages of `words.js`; some entries are English there |
+| Light, dark, 1280x720, 2560x1440 at 200 %, German, Arabic (from right to left), Hungarian, British English | every menu fits on the screen and its words are whole. Hungarian is not one of the 21 languages of `words.js`; some entries are English there |
 | A file, a folder, a program, a zip file, a picture, several files at once | the entries of each kind in the same order; "Pin to Start" and "Open File Location" only where they do something |
 | "Create Shortcut", then Ctrl+Z | the shortcut stands beside the file, and Ctrl+Z takes it away. A second one is called " (2)" |
 | "Send To", "Desktop" | a link on the desktop, which opens the file |
@@ -38,6 +38,16 @@ programs, files, folders and games.
 | - a program that is started over the bus (Screenshot) with two shortcuts on the desktop | after the repair the second one starts it, too |
 | - a Windows program pinned to Start | before: the sign of a script. After: the sign of a program |
 | - "Search" and "Run" at the start button | the start menu, and KRunner |
+| What a third review found in those repairs, before and after its own repair: | |
+| - a `.desktop` file from outside, not marked as a program: "Pin to Start", then "Create Desktop Shortcut" on the new tile, then a double click on the desktop | before: its command ran, without KDE's question. After: such a file has no entry for pinning, and a copy of a tile that was pinned in another way is not marked as a program either, so KDE asks |
+| - a shortcut named "Portal 2 - Shortcut", and one with an accent, `%`, `#`, `'` and a Japanese letter: "Pin to Taskbar", then a new start of the desktop | before: the entry said "Pin to Taskbar" again, and a press wrote a second line for the same file. After: "Unpin from Taskbar", which takes the button away, in the icon's menu and in the start menu |
+| - a starter named "100% Orange Juice", pinned from its icon and unpinned in the start menu | before: it stayed in KDE's list and was back after the next start of the desktop. After: it is gone from the list |
+| - the tile of a starter that is on the bar | before: "Pin to Taskbar", which did nothing. After: "Unpin from Taskbar" |
+| - a second bar with KDE's own buttons, which nobody has changed yet | before: "Pin to Taskbar" was gray, or left that bar out. After: the program is added to both bars, the four buttons stay, and the entry takes it off both |
+| - "Create Desktop Shortcut" on the browser's tile | before: a link and no notice. After: a copy of its entry and the notice, as for every program |
+| - the start button's menu at 1920x1080 and 200 % (960x540 points) | before: the upper five entries were above the edge of the screen, and nothing scrolled. After: the menu has no first group there and fits. The menus of the desktop, of a file and of a button on the bar fit there, too |
+| - a long press with a finger on a game in the start menu | before: the game started. After: its menu opens; a long press with the mouse starts the game as before |
+| - words | "Shut Down or Log Out" in French, Italian, Korean, Polish and Ukrainian now has KDE's word for shutting down, as the entry inside it; "Search" in Polish has the word of the search field. Read, not checked by a native speaker |
 | Both compiled parts taken away | the desktop, the start menu and Files come up, with KDE's entries |
 | The keyboard alone (the menu key, arrows, Enter) | every entry can be reached |
 

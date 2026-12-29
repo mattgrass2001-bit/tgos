@@ -27,6 +27,7 @@
 #include <Solid/Device>
 #include <Solid/StorageAccess>
 #include <Solid/StorageDrive>
+#include <Solid/StorageVolume>
 
 #include <QAction>
 #include <QDBusConnection>
@@ -34,6 +35,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -41,6 +43,7 @@
 #include <QMimeData>
 #include <QMimeDatabase>
 #include <QPointer>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QWidgetAction>
@@ -199,7 +202,14 @@ Tile tileOf(const KFileItem &item, const QString &path)
     if (const KService::Ptr service = KService::serviceByStorageId(info.isSymLink() ? QFileInfo(info.symLinkTarget()).fileName() : info.fileName())) {
         return {programs(), QStringLiteral("applications:") + service->storageId()};
     }
-    return KDesktopFile(path).hasApplicationType() ? Tile{programs(), QStringLiteral("applications:") + path} : Tile{};
+    // the start menu and the bar refuse to start one that KDE would ask about. Once somebody has said yes to that question, it can be pinned
+    if (!KDesktopFile(path).hasApplicationType() || !KDesktopFile::isAuthorizedDesktopFile(path)) {
+        return {};
+    }
+    QUrl starter; // as the start menu writes it: with "%" and "#" in another form, its own "Unpin" does not find the tile
+    starter.setScheme(QStringLiteral("applications"));
+    starter.setPath(path);
+    return {programs(), starter.toString()};
 }
 
 //! the start menu's list of what is pinned, which KDE's activity manager keeps
@@ -218,9 +228,20 @@ QDBusPendingCall onTheBars(const QString &first, const QString &each, const QStr
     message.setAutoStartService(false);
     message << first
             + QStringLiteral("for (const bar of panels()) for (const w of bar.widgets()) if (w.type == 'org.kde.plasma.icontasks' || w.type == 'org.kde.plasma.taskmanager') {"
-                             " w.currentConfigGroup = ['General']; if (w.configKeys.indexOf('launchers') >= 0) {")
-            + each + QStringLiteral("}}") + last;
+                             " w.currentConfigGroup = ['General'];")
+            + each + QStringLiteral("}") + last;
     return QDBusConnection::sessionBus().asyncCall(message, 2000);
+}
+
+//! what a bar shows whose buttons nobody has changed yet: its settings name none, and a list that we write takes the place of these
+QJsonArray kdesButtons()
+{
+    QFile settings(QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("plasma/plasmoids/org.kde.plasma.icontasks/contents/config/main.xml")));
+    if (!settings.open(QIODevice::ReadOnly)) {
+        return {};
+    }
+    static const QRegularExpression list(QStringLiteral("<entry name=\"launchers\"[^>]*>.*?<default>([^<]*)</default>"), QRegularExpression::DotMatchesEverythingOption);
+    return QJsonArray::fromStringList(list.match(QString::fromUtf8(settings.readAll())).captured(1).split(QLatin1Char(','), Qt::SkipEmptyParts));
 }
 
 //! what belongs to one opening of a menu
@@ -357,7 +378,9 @@ private:
             const Solid::Device parent = device.parent();
             const auto drive = parent.as<Solid::StorageDrive>();
             if (access && access->isAccessible() && drive && (drive->isRemovable() || drive->isHotpluggable()) && takesFiles(access->filePath()) && !(m_folder + QLatin1Char('/')).startsWith(access->filePath() + QLatin1Char('/'))) {
-                menu->addAction(copyTo("drive-removable-media-usb", device.displayName(), access->filePath()));
+                const auto volume = device.as<Solid::StorageVolume>();
+                const QString label = volume ? volume->label() : QString();         // the name that Files shows. displayName() leaves out the name that udev gives a drive without a label
+                menu->addAction(copyTo("drive-removable-media-usb", label.isEmpty() ? device.displayName() : label, access->filePath()));
             }
         }
     }
@@ -424,33 +447,35 @@ private:
     QAction *pinToBar(const QString &id)
     {
         auto action = new QAction(QIcon::fromTheme(QStringLiteral("window-pin")), word(Word::PinBar), this);
-        auto watcher = new QDBusPendingCallWatcher(onTheBars(QStringLiteral("const all = [];"), QStringLiteral("all.push([].concat(w.readConfig('launchers', [])));"), QStringLiteral("print(JSON.stringify(all));")), action);
+        auto watcher = new QDBusPendingCallWatcher(onTheBars(QStringLiteral("const all = [];"), QStringLiteral("all.push(w.configKeys.indexOf('launchers') < 0 ? null : [].concat(w.readConfig('launchers', [])));"), QStringLiteral("print(JSON.stringify(all));")), action);
         connect(watcher, &QDBusPendingCallWatcher::finished, action, [action, id](QDBusPendingCallWatcher *answer) {
             const QDBusPendingReply<QString> said = *answer;
             const QJsonArray bars = QJsonDocument::fromJson(said.isValid() ? said.value().toUtf8() : QByteArray()).array();
-            QJsonArray with, without;
-            bool there = false;
+            QJsonArray with, without; // null for a bar that stays as it is
+            bool there = false, possible = false;
             for (const QJsonValue &bar : bars) {
+                const QJsonArray launchers = bar.isNull() ? kdesButtons() : bar.toArray();
+                const bool known = !bar.isNull() || !launchers.isEmpty();
                 QJsonArray rest;
-                const QJsonArray launchers = bar.toArray();
                 for (const QJsonValue &launcher : launchers) {
-                    if (isLauncherOf(launcher.toString(), id)) {
-                        there = true;
-                    } else {
+                    if (!isLauncherOf(launcher.toString(), id)) {
                         rest.append(launcher);
                     }
                 }
-                without.append(rest);
+                const bool here = rest.size() < launchers.size();
+                there |= here;
+                possible |= known;
+                without.append(here ? QJsonValue(rest) : QJsonValue());
                 rest.append(id);
-                with.append(rest);
+                with.append(known ? QJsonValue(rest) : QJsonValue());
             }
-            action->setEnabled(!bars.isEmpty()); // no bar has buttons
+            action->setEnabled(possible); // no bar has buttons
             if (there) {
                 action->setText(word(Word::UnpinBar));
                 action->setIcon(QIcon::fromTheme(QStringLiteral("window-unpin")));
             }
             connect(action, &QAction::triggered, action, [now = there ? without : with] {
-                onTheBars(QStringLiteral("const now = %1; let n = 0;").arg(QString::fromUtf8(QJsonDocument(now).toJson(QJsonDocument::Compact))), QStringLiteral("w.writeConfig('launchers', now[n++]);"));
+                onTheBars(QStringLiteral("const now = %1; let n = 0;").arg(QString::fromUtf8(QJsonDocument(now).toJson(QJsonDocument::Compact))), QStringLiteral("const list = now[n++]; if (list) w.writeConfig('launchers', list);"));
             });
         });
         return action;

@@ -24,7 +24,7 @@ def test_every_language_of_the_start_menu_has_every_word():
         assert len(words) == len(NAMES) and all(words), language
         assert {n for n, w in zip(NAMES, words) if "%1" in w} == {"ShortcutName", "CopiedTo"}, language
         assert "/" not in words[NAMES.index("ShortcutName")], "it is the name of a file"
-        for ours, theirs in (("Pin", "pin"), ("Unpin", "unpin"), ("PinBar", "pinBar"), ("UnpinBar", "unpinBar")):
+        for ours, theirs in (("Pin", "pin"), ("Unpin", "unpin"), ("PinBar", "pinBar"), ("UnpinBar", "unpinBar"), ("Search", "search")):
             assert words[NAMES.index(ours)] == of_the_menu[language][keys.index(theirs)], f"{language}: the same thing has the same name in Files and in the start menu"
 
 
@@ -50,7 +50,13 @@ def test_the_build_asks_for_every_name_that_the_menus_know_kdes_entries_by(tmp_p
     layer = tmp_path / check.PACKAGES / "org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml"
     layer.parent.mkdir(parents=True)
     assert [line for line in check.right_click(tmp_path) if not line.startswith("the program")] == [
-        f"our entries in {layer.relative_to(tmp_path)}, for the menu of the desktop", f'{check.KRUNNER}, for "Run" in the menu of the start button']
+        f"our entries in {layer.relative_to(tmp_path)}, for the menu of the desktop", f'{check.KRUNNER}, for "Run" in the menu of the start button',
+        "usr/bin/kioclient, which shortcuts start", "usr/bin/kde-open, which shortcuts start", f'KDE\'s own list of programs in {check.TASKBAR[0]}/contents/config/main.xml, for "Pin to Taskbar"']
+    for opener in check.OPENERS:
+        (tmp_path / opener).touch()
+    buttons = tmp_path / check.TASKBAR[0] / "contents/config/main.xml"
+    buttons.parent.mkdir(parents=True)
+    buttons.write_text('<entry name="launchers" type="StringList">\n <label>x</label>\n <default>applications:a.desktop,preferred://browser</default>\n</entry>')
     layer.write_text("import org.tgos.menus")
     (tmp_path / check.KRUNNER).parent.mkdir(parents=True)
     (tmp_path / check.KRUNNER).touch()
@@ -84,6 +90,19 @@ def test_the_menu_of_a_tile_comes_with_the_release_of_the_button():
     for name in "Game.qml", "Entry.qml":
         text = (MENU / name).read_text()
         assert "menuWanted(" not in "".join(re.findall(r"onPressed:.*", text)) and re.search(r"onClicked: mouse => \{ if \(mouse\.button === Qt\.RightButton\) \{ \w+\.menuWanted\(", text), name
+        assert re.search(r"onPressAndHold: mouse => \{ if \(finger[^{]*\) \{ \w+\.menuWanted\(.*\} else \{ mouse\.accepted = false \} \}", text), f"{name}: a finger has no right button, and a long press with the mouse is a click"
+
+
+def test_a_starter_from_outside_is_not_made_a_program():
+    """KDE asks before it starts a .desktop file that is not marked as a program. Neither pinning nor a copy may be a way around the question."""
+    tile = re.search(r"(?s)^Tile tileOf\(.*?^\}", FILES, re.M)[0]
+    assert tile.index("isAuthorizedDesktopFile(path)") < tile.index('setScheme(QStringLiteral("applications"))'), "a file that KDE would ask about has no entry for pinning"
+    shortcut = (BUILD / "filemenu/shortcut.cpp").read_text()
+    both = re.findall(r"(?s)^(?:static )?void make(?:Program)?Shortcut\(.*?^\}", shortcut, re.M)
+    assert len(both) == 2
+    for made in both:
+        assert re.search(r"put\(copyOf\(\w+\), .*, (?:trusted|KDesktopFile::isAuthorizedDesktopFile\(\w+\)), \w+, round\);", made), made[:80]
+    assert "!service->menuId().isEmpty() || KDesktopFile::isAuthorizedDesktopFile(service->entryPath())" in OTHER
 
 
 def kdes_desktop(root):

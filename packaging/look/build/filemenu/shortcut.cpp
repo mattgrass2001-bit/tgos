@@ -67,6 +67,13 @@ QString targetOf(const QString &path)
     return {};
 }
 
+//! the same file has several names: the start menu writes "applications:/its/path", and the bar an address in which blanks and accents stand as they are after a new start
+static QUrl addressOf(const QString &name)
+{
+    const QUrl url(name);
+    return url.scheme() == QLatin1String("applications") && url.path().startsWith(QLatin1Char('/')) ? QUrl::fromLocalFile(url.path()) : url;
+}
+
 bool isLauncherOf(const QString &launcher, const QString &id)
 {
     const QString plain = launcher.section(QLatin1Char('\n'), -1); // the ids of the activities it is for stand in lines before it
@@ -75,7 +82,7 @@ bool isLauncherOf(const QString &launcher, const QString &id)
         return service && id == QLatin1String("applications:") + service->storageId();
     };
     return !id.isEmpty()
-        && (plain == id || (plain == QLatin1String("preferred://filemanager") && standard(QStringLiteral("inode/directory")))
+        && (plain == id || (addressOf(id).isValid() && addressOf(plain) == addressOf(id)) || (plain == QLatin1String("preferred://filemanager") && standard(QStringLiteral("inode/directory")))
             || (plain == QLatin1String("preferred://browser") && standard(QStringLiteral("x-scheme-handler/https"))));
 }
 
@@ -363,7 +370,7 @@ void makeShortcuts(const QList<QUrl> &targets, const QString &folder, QWidget *w
     }
 }
 
-void makeProgramShortcut(const QString &entry, const Done &done)
+void makeProgramShortcut(const QString &entry, bool trusted, const Done &done)
 {
     const auto round = std::make_shared<Round>(done);
     const QString desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
@@ -373,7 +380,7 @@ void makeProgramShortcut(const QString &entry, const Done &done)
         return;
     }
     // a copy, and not a link: KDE's desktop would give a link's new name to the program in the start menu, too
-    put(copyOf(file), freeName(desktop, QFileInfo(entry).completeBaseName(), QStringLiteral(".desktop"), &round->taken), true, nullptr, round);
+    put(copyOf(file), freeName(desktop, QFileInfo(entry).completeBaseName(), QStringLiteral(".desktop"), &round->taken), trusted, nullptr, round);
 }
 
 void makeGameShortcut(const QString &name, const QString &open, const QString &picture, const Done &done)

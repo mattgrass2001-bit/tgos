@@ -2,6 +2,8 @@
 #include "shortcut.h"
 #include "words.h"
 
+#include <KApplicationTrader>
+#include <KDesktopFile>
 #include <KIO/ApplicationLauncherJob>
 #include <KIO/JobUiDelegateFactory>
 #include <KIO/OpenUrlJob>
@@ -88,7 +90,8 @@ public:
     {
         const KService::Ptr service = entry(id);
         if (service) {
-            Tgos::makeProgramShortcut(service->entryPath(), made);
+            // a file that somebody pinned is in no menu of programs, and may come from anywhere
+            Tgos::makeProgramShortcut(service->entryPath(), !service->menuId().isEmpty() || KDesktopFile::isAuthorizedDesktopFile(service->entryPath()), made);
         }
         return service;
     }
@@ -128,11 +131,14 @@ public:
     }
 
 private:
-    //! by the start menu's own name for it, "applications:org.kde.dolphin.desktop"
-    static KService::Ptr entry(QString id)
+    //! by the start menu's own name for it: "applications:org.kde.dolphin.desktop", "applications:/a/file.desktop", or the browser, whichever it is
+    static KService::Ptr entry(const QString &id)
     {
-        id.remove(QLatin1String("applications:"));
-        return id.endsWith(QLatin1String(".desktop")) ? KService::serviceByStorageId(id) : KService::Ptr();
+        if (id == QLatin1String("preferred://browser")) {
+            return KApplicationTrader::preferredService(QStringLiteral("x-scheme-handler/https"));
+        }
+        const QUrl url(id);
+        return url.path().endsWith(QLatin1String(".desktop")) && !url.hasQuery() ? KService::serviceByStorageId(url.path()) : KService::Ptr();
     }
 
     //! the answer to a press whose result may be behind a window

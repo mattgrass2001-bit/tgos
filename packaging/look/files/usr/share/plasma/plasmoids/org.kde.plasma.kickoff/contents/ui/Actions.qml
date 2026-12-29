@@ -15,9 +15,12 @@ Item {
     function show(model: var, entry: Item, x: real, y: real): void {
         const favorites = menu.pinned, id = entry.model.favoriteId ?? "";
         const more = menu.start.more, own = [], places = [];
+        const onBar = Boolean(more) && menu.start.buttons(id).length > 0;     // KDE doesn't find a pinned file there, and would go on offering to pin it
         for (const x of Array.from(entry.model.actionList ?? [])) {
             if (x.actionId === "addToTaskManager") {
-                places.unshift(Object.assign({}, x, { text: menu.words.pinBar }));
+                if (!onBar) {
+                    places.unshift(Object.assign({}, x, { text: menu.words.pinBar }));
+                }
             } else if (x.actionId === "addToDesktop") {
                 places.push(Object.assign({}, x, { text: more?.word("DesktopShortcut") ?? x.text, icon: "user-desktop" }));
             } else if (x.actionId !== "manageApplication" || !more) {
@@ -26,7 +29,7 @@ Item {
                 own.push(Object.assign({}, x, { text: more.word("Uninstall"), icon: "edit-delete" }));
             }
         }
-        if (more && !places.some(x => x.actionId === "addToTaskManager") && menu.start.buttons(id).length) {
+        if (onBar) {
             places.unshift({ text: menu.words.unpinBar, icon: "window-unpin", unpinBar: true });
         }
         const pin = [];

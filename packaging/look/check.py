@@ -58,6 +58,7 @@ MENUS = {"usr/bin/plasmashell": "evaluateScript currentConfigGroup configKeys re
          f"{MODULES}/org/kde/private/desktopcontainment/folder/libfolderplugin.so": "newMenu showTarget cut copy paste pasteto rename trash del remove properties undo restoreFromTrash emptyTrash FolderModel "
                                                                                     "RemoveAction runSelected document-properties view-sort"}
 KRUNNER = "usr/share/dbus-1/services/org.kde.krunner.service"
+OPENERS = "usr/bin/kioclient", "usr/bin/kde-open"               # every shortcut that is made there starts one of them (build/filemenu/shortcut.cpp)
 KWIN, KWINS = "usr/share/kwin", "usr/lib64/libkwin.so.6"        # our files for windows, and the library that reads them
 MOTIONS = "scale", "squash", "maximize", "fullscreen", "fadingpopups"
 GTK3 = "usr/share/themes/Breeze/gtk-3.0/gtk.css"
@@ -467,6 +468,10 @@ def right_click(root: Path) -> list[str]:
         gone.append(f"our entries in {desktop.relative_to(root)}, for the menu of the desktop")
     if not (root / KRUNNER).is_file():
         gone.append(f'{KRUNNER}, for "Run" in the menu of the start button')
+    gone += [f"{file}, which shortcuts start" for file in OPENERS if not (root / file).exists()]
+    buttons = root / TASKBAR[0] / "contents/config/main.xml"
+    if not buttons.is_file() or not re.search(r'(?s)<entry name="launchers"[^>]*>.*?<default>[^<]+</default>', buttons.read_text()):
+        gone.append(f'KDE\'s own list of programs in {buttons.relative_to(root)}, for "Pin to Taskbar"')
     button = (root / PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml").read_text()
     programs = [name for part in re.findall(r"(?s)\bgroup\(\[(.*?)\]\)", button) for name in re.findall(r'"([\w.-]+)"', part)] + re.findall(r'more\.start\("([\w.-]+)"\)', button)
     return gone + [f"the program {name}, for the menu of the start button" for name in programs if not (root / f"usr/share/applications/{name}.desktop").is_file()]
