@@ -2,7 +2,7 @@
 """FSR 4 is on by default for some graphics cards (usr/lib/systemd/user-environment-generators/20-tgos-upscaling, D-550). This step makes Bazzite's switch for it, `ujust global-fsr4`,
 which Setup Portal uses too, know about that default:
 
-  1. Where the default counts, "off" is written down as PROTON_FSR4_UPGRADE="0". Bazzite's recipe deletes the person's file instead, and then "off" looks like "never chosen" and the default would come back. On every
+  1. Where the default counts, or an "off" is written down already (a card in a case of its own can be unplugged), "off" is written down as PROTON_FSR4_UPGRADE="0". Bazzite's recipe deletes the person's file instead, and then "off" looks like "never chosen" and the default would come back. On every
      other PC it goes on deleting: there "0" would also take away what a version of Proton does by itself.
   2. Where the switch has written nothing, it shows what the next sign-in gives: the default, or a file of the person's own. That is for the answer alone: a change of the model does not write it down.
 
@@ -26,7 +26,7 @@ EDITS = [
     ("""        write_settings '' auto
         printf '%s\\n' 'Global FSR 4 provider and model overrides have been removed. You can still configure FSR separately for individual games.'
 """, f"""        # Changed by The TGOS Authors on 2026-12-28: where TGOS turns FSR 4 on by itself, "off" is written down, so that it stays off.
-        if [[ -n $(/{GENERATOR}) ]]; then
+        if [[ -n $(/{GENERATOR}) || $(get_upgrade) == 0 ]]; then
             write_settings 0 auto
             printf '%s\\n' 'Global FSR 4 is now off, and it stays off after updates. To use it in a single game, set PROTON_FSR4_UPGRADE=1 %command% as its launch option.'
         else
@@ -34,15 +34,15 @@ EDITS = [
             printf '%s\\n' 'Global FSR 4 provider and model overrides have been removed. You can still configure FSR separately for individual games.'
         fi
 """),
-    ("""'Remove global FSR 4 overrides' 'Cancel') || return 0""", """'Turn FSR 4 off' 'Cancel') || return 0"""),
+    ("""'Remove global FSR 4 overrides' 'Cancel') || return 0""", """'Turn the FSR 4 setting off' 'Cancel') || return 0"""),
     ("""            'Remove global FSR 4 overrides')
                 disable
-""", """            'Turn FSR 4 off')
+""", """            'Turn the FSR 4 setting off')
                 disable
 """),
 ]
-# What Setup Portal calls this choice. Only a text: when a later base words it otherwise, the build goes on.
-LABEL = ('label: "Remove Global FSR 4 Overrides"', 'label: "Turn FSR 4 Off"')
+# What Setup Portal calls this choice. "The setting", because some versions of Proton turn FSR 4 on without it (docs/tweaks.md). Only a text: when a later base words it otherwise, the build goes on.
+LABEL = ('label: "Remove Global FSR 4 Overrides"', 'label: "Turn the FSR 4 Setting Off"')
 
 
 def main() -> int:

@@ -6,7 +6,8 @@
 # card behind one may still wake the PC. Boards for AM5 processors need something else and are left alone.
 #
 # This sets the port's own switch. /proc/acpi/wakeup, which guides use, turns the same switch around at each write: a unit of one's own that writes there at each start would let the port wake the PC again after this rule.
-# So where a file of the PC's owner names it, this does nothing and that repair goes on working. Bazzite's switch is such a unit.
+# So where a file of the PC's owner names it, this does nothing and that repair goes on working. Bazzite's switch is such a unit. A script outside /etc cannot be read yet when this runs: /usr/local, /opt and /home are in
+# /var, which most starts mount later. There the unit counts that starts it, when a name in its command speaks of the wake or the sleep.
 # To leave a PC as its firmware wants it: sudo ln -s /dev/null /etc/udev/rules.d/72-tgos-disk-wakes-nothing.rules
 #
 # "add": the coldplug after the switch from the initramfs, when every device is there already.
@@ -15,6 +16,7 @@ SUBSYSTEM!="pci", GOTO="tgos_wake_end"
 ATTR{class}!="0x0108*", GOTO="tgos_wake_end"
 ATTR{[dmi/id]board_vendor}!="Gigabyte Technology Co., Ltd.", GOTO="tgos_wake_end"
 ATTR{[dmi/id]board_name}!="A520*|B550*", GOTO="tgos_wake_end"
-PROGRAM=="/usr/bin/grep -rIqs --exclude=72-tgos-* /proc/acpi/wakeup /etc/systemd/system /etc/tmpfiles.d /etc/udev/rules.d /etc/rc.d /usr/local/bin", GOTO="tgos_wake_end"
+PROGRAM=="/usr/bin/grep -rIqs --exclude=72-tgos-* /proc/acpi/wakeup /etc/systemd/system /etc/tmpfiles.d /etc/udev/rules.d /etc/rc.d", GOTO="tgos_wake_end"
+PROGRAM=="/usr/bin/grep -riIqsE '^Exec.*/(usr/local|opt|home|root|var)/.*(wake|gpp|sleep|suspend)' /etc/systemd/system", GOTO="tgos_wake_end"
 ATTR{../power/wakeup}=="enabled", ATTR{../power/wakeup}="disabled"
 LABEL="tgos_wake_end"

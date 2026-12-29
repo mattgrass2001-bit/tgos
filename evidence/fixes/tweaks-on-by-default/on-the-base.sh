@@ -34,12 +34,12 @@ both() {
 }
 both base
 echo; echo "== TGOS's files and the lines of image/build/build.sh"
-for f in etc/sudoers.d/enable-pwfeedback usr/lib/systemd/user-environment-generators/20-tgos-upscaling usr/lib/udev/rules.d/72-tgos-{broadcom-wifi,mediatek-wifi,logitech-wheels,disk-wakes-nothing}.rules; do
+for f in etc/sudoers.d/enable-pwfeedback usr/lib/systemd/user-environment-generators/20-tgos-upscaling usr/lib/udev/rules.d/72-tgos-{broadcom-wifi,mediatek-wifi,disk-wakes-nothing}.rules; do
   mode=$(sed -n '/^  case "\$f" in$/,/^  esac$/p' "$repo/image/build/build.sh" | cat <(echo "f=./$f") - <(echo 'echo $mode') | bash); echo "$mode $f"
   install -D -m "$mode" "$repo/image/files/$f" "$R/$f"
 done
 chroot "$R" /usr/bin/python3 -I /tweaks/build/fsr4-default.py
 sed -n '/^while read -r list line; do$/,/^LINES$/p' "$repo/image/build/build.sh" >"$R/tweaks/lines.sh"; [ -s "$R/tweaks/lines.sh" ]; inside bash -eu /tweaks/lines.sh; echo "the lines of the base on which the rules stand are there"
-inside udevadm verify --no-summary /usr/lib/udev/rules.d/72-tgos-{broadcom-wifi,mediatek-wifi,logitech-wheels,disk-wakes-nothing}.rules >"$work/said" 2>&1 || { cat "$work/said"; exit 1; }; echo "udev finds nothing wrong with the rules"
+inside udevadm verify --no-summary /usr/lib/udev/rules.d/72-tgos-{broadcom-wifi,mediatek-wifi,disk-wakes-nothing}.rules >"$work/said" 2>&1 || { cat "$work/said"; exit 1; }; echo "udev finds nothing wrong with the rules"
 for f in usr/share/ublue-os/just/99-bazzite-fsr4.just usr/share/yafti/yafti.yml; do echo "-- $f"; diff "$base/$f" "$R/$f" || true; done
 echo; both tgos

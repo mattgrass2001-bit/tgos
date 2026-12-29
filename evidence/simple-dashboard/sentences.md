@@ -556,11 +556,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 ## How to do it, and when it did not work
 
-- The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+- The commands: Run them in Terminal, which is in the start menu. If sudo asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 - The blue screen: It's the key setup screen, and it shows up once, right after the restart. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
 
-- The blue screen: It's the key setup screen, and it shows up once, right after the restart. The command asks for a password of 8 to 16 characters first: pick one and write it down. When the blue screen shows up, press a key within 10 seconds, or the request is dropped. Choose "Change Secure Boot state" with the arrow keys. It asks for three characters of your password by their numbers: type each one and press Enter. When it asks "Enable Secure Boot" press the down arrow once for Yes, then Enter, and Enter once more for Reboot. The keys are those of a US keyboard.
+- The blue screen: It's the key setup screen, and it shows up once, right after the restart. The command asks for a password of 8 to 16 characters first: pick one and write it down. Nothing shows while you type it. When the blue screen shows up, press a key within 10 seconds, or the request is dropped. Choose "Change Secure Boot state" with the arrow keys. It asks for three characters of your password by their numbers: type each one and press Enter. When it asks "Enable Secure Boot" press the down arrow once for Yes, then Enter, and Enter once more for Reboot. The keys are those of a US keyboard.
 
 - The BIOS settings: Also called firmware setup. Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 

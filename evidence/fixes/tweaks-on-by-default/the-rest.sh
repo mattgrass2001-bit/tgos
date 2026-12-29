@@ -13,6 +13,10 @@ ujust() { PATH=/tmp/as-root:$PATH just --justfile /usr/share/ublue-os/just/"$1" 
 [ "$1" = base ] || cp -p /etc/sudoers.d/enable-pwfeedback /tmp/ours
 ujust 80-bazzite.just password-feedback on | tail -n 1; is "turned on with Bazzite's switch" "$(typed)" "****************** and it is accepted"
 [ "$1" = base ] || is "TGOS's file and the one that the switch writes (mode, owner, size, text)" "$(cd /tmp; stat -c '%a %U %G %s' ours; cat ours)" "$(cd /etc/sudoers.d; stat -c '%a %U %G %s' enable-pwfeedback; cat enable-pwfeedback)"
+slip() { python3 -I /tweaks/type-a-password.py "$1" | sed 's/^.* and it/it/'; }                          # the backspace key sends 0x7f, Ctrl+U 0x15, Ctrl+W 0x17
+is "a wrong ö, one Backspace, the rest" "$(slip $'only-ö\x7ffor-this-test')" "it is refused"; is "a wrong ö, two Backspaces, the rest" "$(slip $'only-ö\x7f\x7ffor-this-test')" "it is accepted"
+is "a wrong x, one Backspace, the rest" "$(slip $'only-x\x7ffor-this-test')" "it is accepted"; is "a wrong word, Ctrl+U, the password" "$(slip $'wrong\x15only-for-this-test')" "it is accepted"
+is "a wrong word, Ctrl+W, the password" "$(slip $'wrong\x17only-for-this-test')" "it is refused"
 ujust 80-bazzite.just password-feedback off; is "turned off with it" "$(typed)" "nothing shown and it is accepted"; is "its file" "$(ls /etc/sudoers.d)" ""
 
 echo "== $1: the driver that udev loads for a device"
@@ -33,7 +37,6 @@ drivers() {                                                # the same: which dri
 new() { [ "$who" = tgos ] && echo "$(for d; do printf '%s (by a rule of TGOS) ' "$d"; done | sed 's/ $//')" || echo none; }
 pci() { local v=$1 c=$2 d=$3; drivers 0000:04:00.0 pci "pci:v0000${v^^}d0000${d}sv00001028sd00000019bc${c:0:2}sc${c:2:2}i00" vendor="0x$v" class="0x${c}00"; }
 usb() { drivers 1-4 usb "usb:v${1^^}p${2^^}d0100dc00dsc00dp00icFFiscFFipFFin00" idVendor="$1" idProduct="$2"; }
-logitech() { drivers "0003:046D:$1.0001" hid "hid:b0003g0001v0000046Dp0000$1"; }
 
 is "Wi-Fi card BCM4350 (Dell XPS 13 of 2015)" "$(pci 14e4 0280 43A3)" "$(new brcmfmac)"
 is "Wi-Fi card BCM43602 (MacBook Pro of 2015)" "$(pci 14e4 0280 43BA)" "$(new brcmfmac)"
@@ -44,7 +47,7 @@ ujust 50-akmods.just configure-broadcom-wl enable; is "BCM4350 after \`ujust con
 ujust 50-akmods.just configure-broadcom-wl disable; is "BCM4350 after \`ujust configure-broadcom-wl disable\`" "$(pci 14e4 0280 43A3)" "brcmfmac$([ "$who" = base ] || echo ' brcmfmac (by a rule of TGOS)')"
 rm /etc/modprobe.d/broadcom-wl-blacklist.conf; cp -p /tmp/of-the-base /etc/modprobe.d/default-disable-broadcom-wl.conf
 own() { echo "$1" >/etc/modprobe.d/mine.conf; is "$2 with the line \"$1\" in a file of one's own" "$("${@:3}")" none; rm /etc/modprobe.d/mine.conf; }
-own "blacklist brcmfmac" BCM4350 pci 14e4 0280 43A3; own "blacklist mt76x2u" MT7612U usb 0e8d 7612; own "blacklist hid_logitech" "wheel G29" logitech C24F
+own "blacklist brcmfmac" BCM4350 pci 14e4 0280 43A3; own "blacklist mt76x2u" MT7612U usb 0e8d 7612
 
 is "USB Wi-Fi adapter with MT7612U" "$(usb 0e8d 7612)" "$(new xone_dongle mt76x2u)"
 is "USB Wi-Fi adapter ASUS USB-AC55" "$(usb 0b05 17eb)" "$(new xone_dongle mt76x2u)"
@@ -54,19 +57,15 @@ all=$(sed -nE 's/^alias usb:v(....)p(....)d\*.* mt76x2u$/\1:\2/p' "/usr/lib/modu
 echo "  the adapters that only mt76x2u knows: $all"
 missed=""; for i in $all; do [ "$(usb "$(tr A-F a-f <<<"${i%:*}")" "$(tr A-F a-f <<<"${i#*:}")")" = "$(new xone_dongle mt76x2u)" ] || missed+="$i "; done; is "each of them as above; others" "$missed" ""
 
-is "wheel G29" "$(logitech C24F)" "$(new hid_logitech)"
-is "wheel G27" "$(logitech C29B)" "$(new hid_logitech)"
-is "wheel G923 for PlayStation and PC" "$(logitech C266)" hid_logitech_dd
-is "wheel G920" "$(logitech C262)" hid_logitech_hidpp
-all=$(sed -nE 's/^alias hid:b0003g\*v0000046Dp0000(....) hid_logitech$/\1/p' "/usr/lib/modules/$kernel/modules.alias" | sort | tr '\n' ' ')
-echo "  the devices that hid_logitech knows: $all"
-missed=""; for i in $all; do [ "$(logitech "$i")" = "$(new hid_logitech)" ] || missed+="$i "; done; is "each of them as above; others" "$missed" ""
-if [ "$who" = tgos ]; then is "the numbers in the rule" "$(grep '^KERNEL==' /usr/lib/udev/rules.d/72-tgos-logitech-wheels.rules | grep -oE '046D:....' | cut -d: -f2 | sort | tr '\n' ' ')" "$all"; fi
-cp -p /etc/modprobe.d/hid-logitech-dd.conf /tmp/of-the-base; sed -i '/^blacklist hid-logitech-new$/d' /etc/modprobe.d/hid-logitech-dd.conf
-is "wheel G29, when somebody has taken out the line against hid-logitech-new" "$(logitech C24F)" hid_logitech_new
-cp -p /tmp/of-the-base /etc/modprobe.d/hid-logitech-dd.conf
-unit() { mkdir -p /etc/systemd/system; printf '[Service]\nType=oneshot\nExecStart=%s\n[Install]\nWantedBy=multi-user.target\n' "$1" >/etc/systemd/system/mine.service; }
-unit "/usr/sbin/modprobe hid-logitech-new"; is "wheel G29, when a unit of one's own loads hid-logitech-new (what udev does)" "$(logitech C24F)" none; rm /etc/systemd/system/mine.service
+echo "== $1: the driver for older Logitech wheels, which the initramfs loads at each start"
+knows() { sed -nE "s/^alias hid:b0003g\\*v0000046Dp0000(....) $1\$/\1/p" "/usr/lib/modules/$kernel/modules.alias" | sort; }
+echo "  the devices that the kernel's hid_logitech knows: $(knows hid_logitech | tr '\n' ' ')"
+is "those of them that hid_logitech_new does not know" "$(comm -23 <(knows hid_logitech) <(knows hid_logitech_new))" ""
+if [ "$who" = base ]; then
+  lsinitrd "/usr/lib/modules/$kernel/initramfs.img" 2>/dev/null | sed -nE 's|^.* ([^ ]*/)?([^/ ]+/[^/ ]+)$|\2|p' >/tmp/initramfs
+  is "in the initramfs: the driver, and the list that loads it" "$(grep -xE 'new-lg4ff/hid-logitech-new.ko.xz|modules-load.d/new-lg4ff.conf' /tmp/initramfs | sort | tr '\n' ' ')" "modules-load.d/new-lg4ff.conf new-lg4ff/hid-logitech-new.ko.xz "
+  is "in the initramfs: the list of /etc that would keep it from loading" "$(grep hid-logitech-dd.conf /tmp/initramfs)" ""
+fi
 
 echo "== $1: the port above an NVMe disk"
 mkdir -p /sys/class/dmi /sys/devices/virtual/dmi/id; ln -sfn /sys/devices/virtual/dmi/id /sys/class/dmi/id; ln -sfn /sys/class/dmi /sys/devices/virtual/dmi/id/subsystem; echo >/sys/devices/virtual/dmi/id/uevent
@@ -75,11 +74,13 @@ port() {                                                   # BOARD MAKER CLASS W
   device 0000:00:01.1/0000:01:00.0 pci "pci:v0000144Dd0000A808sv00sd00bc${3:0:2}sc${3:2:2}i02" class="0x${3}02" ../power/wakeup="$4"
   sed -n 's|^.*skipping writing "\([a-z]*\)" to sysfs attribute "../power/wakeup".*$|power/wakeup becomes \1|p' /tmp/said
 }
+unit() { mkdir -p /etc/systemd/system; printf '[Service]\nType=oneshot\nExecStart=%s\n[Install]\nWantedBy=multi-user.target\n' "$1" >/etc/systemd/system/mine.service; }
 G="Gigabyte Technology Co., Ltd."
 for b in "B550 AORUS ELITE V2" "A520M K V2"; do is "$b" "$(port "$b" "$G" 0108 enabled)" "$(tgos 'power/wakeup becomes disabled' '')"; done
 is "B650 AORUS ELITE AX" "$(port "B650 AORUS ELITE AX" "$G" 0108 enabled)" ""
 is "a board of another maker" "$(port "ROG STRIX B550-F GAMING" "ASUSTeK COMPUTER INC." 0108 enabled)" ""
 is "a network card behind the port" "$(port "B550 AORUS ELITE V2" "$G" 0200 enabled)" ""
 unit "/bin/sh -c 'echo GPP0 > /proc/acpi/wakeup'"; is "B550 AORUS ELITE V2 with the unit from the Arch wiki, which turns the switch around at each start" "$(port "B550 AORUS ELITE V2" "$G" 0108 enabled)" ""; rm /etc/systemd/system/mine.service
+unit "/usr/local/bin/no-wake.sh"; is "B550 AORUS ELITE V2 with a unit that starts a script /usr/local/bin/no-wake.sh, which can't be read yet" "$(port "B550 AORUS ELITE V2" "$G" 0108 enabled)" ""; rm /etc/systemd/system/mine.service
 is "a port that may not wake the PC already" "$(port "B550 AORUS ELITE V2" "$G" 0108 disabled)" ""
 exit $bad
