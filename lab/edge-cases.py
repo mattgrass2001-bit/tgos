@@ -10913,7 +10913,7 @@ def at_the_tv(v: Edge, hardware: str, width: int, height: int) -> None:
     log_in(v)
 
 
-@case("D-450", 60)
+@case("12.10 D-450", 60)
 def the_console_mode_with_a_controller(v: Edge):
     """The console mode on the installed system, from the start menu to the way back to the desktop: a made-up controller, made-up Steam games that a stand-in for Steam opens, the menu over a running game, every page of the
     settings with the system's own services behind it, a Wi-Fi network with a wrong and a right password, a resolution that nobody confirms, the lock screen, and opening after signing in. KWin draws with the processor here,
@@ -11054,7 +11054,7 @@ def the_console_mode_with_a_controller(v: Edge):
     v.verdict()
 
 
-@case("D-453", 20)
+@case("12.10 D-453", 20)
 def random_presses_in_the_console_mode(v: Edge):
     """Thousands of presses at random in the console mode of an installed PC, with the system's own services behind every page. It must never be in a state that nobody should get into, say an error, crash or get slower, and
     B must lead home from wherever it ends. It changes the resolution, forgets networks and opens launchers as it goes; only the ways that switch the PC off are taken away."""
@@ -11076,7 +11076,7 @@ def random_presses_in_the_console_mode(v: Edge):
     v.verdict()
 
 
-@case("D-454", 35)
+@case("12.10 D-454", 35)
 def the_console_mode_answers_at_once(v: Edge):
     """What `the-look-answers-at-once` does for the desktop, for the console mode: every press is answered at once, nothing hitches while it moves, and nothing is drawn while nobody presses anything. The keys of a keyboard stand
     for the controller. The processor draws here, so this finds what waits for something, not how smooth a real PC is."""
