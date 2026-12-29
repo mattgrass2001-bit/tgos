@@ -40,6 +40,7 @@ FAT = {"vfat", "msdos", "exfat", "fuse.exfat", "exfat-fuse"}
 # Where a drive is mounted by a person or by the desktop. If a library there is on the system's own file systems, nothing was mounted in that place.
 DRIVE_FOLDERS = ("/mnt/", "/var/mnt/", "/media/", "/run/media/")
 SYSTEM_MOUNTS = {"/", "/var"}
+DEVICES = "/sys/class/block"
 IN_MEMORY = {"tmpfs", "ramfs"}          # /run, where the desktop and the start mount drives
 # What the system says of a path when nothing is wrong with the drive
 NO_ERROR_OF_THE_DRIVE = {errno.ENOENT, errno.ENOTDIR, errno.EACCES, errno.EPERM, errno.ELOOP, errno.ENAMETOOLONG, errno.EINVAL}
@@ -157,14 +158,23 @@ def mount_of(path: str, mounts: list[Mount]) -> Mount | None:
 
 
 def read_only(m: Mount) -> bool:
-    """Is it mounted read-only, or has the file system stopped every change after an error? ext4 calls that `emergency_ro`, or `shutdown` when the disk is gone, and leaves `ro` out (seen on Linux 6.18)."""
-    return bool((m.options | m.super_options) & {"ro", "emergency_ro", "shutdown"})
+    """Is it mounted read-only, or has the file system stopped every change after an error? ext4 calls that `emergency_ro` and leaves `ro` out (seen on Linux 6.18)."""
+    return bool((m.options | m.super_options) & {"ro", "emergency_ro"})
+
+
+def write_protected(m: Mount) -> bool:
+    """Does the device itself take no changes, as a card does whose lock switch is on?"""
+    try:
+        with open(os.path.join(DEVICES, os.path.basename(os.path.realpath(m.source)), "ro"), encoding="ascii") as f:
+            return f.read().strip() == "1"
+    except (OSError, ValueError):
+        return False
 
 
 def stopped(m: Mount) -> bool:
-    """Did Linux stop every change on it because of an error? Whoever mounts a drive read-only makes the mount and the file system so. After an error the file system alone is.
-    A driver for NTFS does the same with a drive that Windows left unfinished, which is no error."""
-    return "emergency_ro" in m.super_options or m.fstype in FAT | {"btrfs", "ext4", "f2fs"} and "ro" in m.super_options and "rw" in m.options
+    """Did Linux stop every change on it because of an error? Whoever mounts a drive read-only makes the mount and the file system so. After an error the file system alone is, and so is
+    Btrfs on a device that is write-protected (seen on Linux 6.18). A driver for NTFS does the same with a drive that Windows left unfinished, which is no error."""
+    return "emergency_ro" in m.super_options or m.fstype in FAT | {"btrfs", "ext4", "f2fs"} and "ro" in m.super_options and "rw" in m.options and not write_protected(m)
 
 
 def error_in(library: str) -> tuple[str, int] | None:
@@ -615,6 +625,8 @@ def check(raw: str, home: str, mounts: list[Mount], end: float = float("inf"), i
     look = "no mount found for it"
     broken = error_in(raw)
     where = mount_of(os.path.realpath(broken[0]), mounts) if broken else m
+    if broken and where is not None and where.fstype == "autofs":          # it mounts when it is first used, and is not plugged in: "No such device"
+        broken, where = None, m
     if broken and not (where is not None and stopped(where)) or where is not None and "shutdown" in where.super_options:
         return on_the_drive(where), [Finding("problem", f"This drive answers with an error{f' ({os.strerror(broken[1])})' if broken else ''}: Steam cannot play, install or update games here. "
                                                         "If it is on a server, see that the server is on. If it is a disk, see that it is plugged in, and restart the PC. If this comes back, the drive may be failing.")]
@@ -661,6 +673,7 @@ def check(raw: str, home: str, mounts: list[Mount], end: float = float("inf"), i
                                               "If this comes back, the drive may be failing."))
             elif ro and not windows_left_it:
                 out.append(Finding("problem", "The drive is mounted read-only: Steam cannot install or update games here." + (
+                    " The drive itself refuses every change: a card can have a lock switch on its side." if write_protected(m) else
                     " TGOS opens a card or a drive read-only when it has errors or its lock switch is on. Copy what matters to you to another drive first. Then the app Disks can repair it, but not if a notice "
                     "said that a repair can empty files." if m.fstype in FAT | {"ext4", "f2fs"} and m.point.startswith("/run/media/") else "")))
             if windows_left_it:

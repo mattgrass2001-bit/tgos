@@ -264,6 +264,10 @@ def test_a_folder_that_is_not_there_is_a_problem_that_names_the_mount(box):
     assert "To have it opened at every login, a USB drive too, switch it on in System Settings, under Disks & Cameras > Device Auto-Mount." in done.stdout          # the names in Plasma 6.8.4
     assert done.returncode == 1 and "The folder is not there" in done.stdout and "nofail" in done.stdout
     assert levels(done.stdout) == ["PROBLEM"]
+    link = box.tmp / "link"
+    link.symlink_to(gone)
+    done = box.run([link], [])
+    assert done.returncode == 1 and "The folder is not there" in done.stdout and "not a folder" not in done.stdout
 
 
 def test_a_library_behind_a_link_is_judged_by_the_drive_the_link_leads_to(box):
@@ -477,10 +481,14 @@ def pc():
             subprocess.run(["chattr", "-R", "-i", d], capture_output=True)
 
 
-def as_daemon(library, home, drives=(), mounts=()) -> str:
-    """What the check says to the account `daemon`, which then runs the commands."""
+# The program as a module, for a Python of its own.
+AS_M = f"import importlib.machinery as im, importlib.util as iu; s = iu.spec_from_loader('g', im.SourceFileLoader('g', {str(HELPER)!r})); m = iu.module_from_spec(s); s.loader.exec_module(m)"
+
+
+def as_daemon(library, home, drives=(), mounts=(), locked=()) -> str:
+    """What the check says to the account `daemon`, which then runs the commands. `locked`: folders that count as locked against every change."""
     me = pwd.getpwnam("daemon")
-    script = (f"import importlib.machinery, os; os.setgroups([]); os.setgid({me.pw_gid}); os.setuid({me.pw_uid}); m = importlib.machinery.SourceFileLoader('g', {str(HELPER)!r}).load_module(); "
+    script = (f"{AS_M}; import os; os.setgroups([]); os.setgid({me.pw_gid}); os.setuid({me.pw_uid}); real = m.locked; m.locked = lambda p: p in {tuple(locked)!r} or real(p); "
               f"m.DRIVE_FOLDERS += {tuple(drives)!r}; print('\\n'.join(m.show(f.text) for f in m.check({str(library)!r}, {str(home)!r}, m.read_mounts({chr(10).join([ROOT_LINE, *mounts])!r}))[1]))")
     said = subprocess.run([sys.executable, "-B", "-W", "ignore", "-c", script], capture_output=True, text=True, check=True).stdout
     for command in re.findall(r"`(sudo chown [^`]+)`", said):
@@ -518,6 +526,7 @@ ADVICE = {
     "formatted": ([f"{LIB}/"], None, True),
     "steamapps elsewhere": ([f"{LIB}/", f"{LIB}/steamapps -> {OTHER}", f"{OTHER}/common/"], None, True),
     "steamapps under another name": ([f"{LIB}/", f"{LIB}/steamapps -> disk/games", "disk/games/common/Game/", "disk/games/compatdata/10/pfx/"], None, True),
+    "steamapps leads to a folder that isn't Steam's": ([f"{LIB}/ daemon", f"{LIB}/steamapps -> disk/backup daemon", "disk/backup/etc/"], None, True),
     "all but compatdata mine": ([f"{LIB}/ daemon", f"{LIB}/steamapps/ daemon", f"{LIB}/steamapps/compatdata/"], None, True),
     "compatdata elsewhere": ([f"{LIB}/steamapps/", f"{LIB}/steamapps/compatdata -> disk/proton", "disk/proton/10/pfx/drive_c/"], None, True),
     "compatdata in the library": ([f"{LIB}/steamapps/", f"{LIB}/steamapps/compatdata -> {LIB}/proton", f"{LIB}/proton/10/pfx/"], None, True),
@@ -559,8 +568,7 @@ ADVICE = {
 def test_whoever_follows_the_advice_gets_to_the_end_of_it(pc, case):
     """The check is run again and again, and each time its commands as well. It ends when nothing is left to do, or with words instead of a command, and what is `secret` or another account's stays as it is."""
     there, words, command = ADVICE[case]
-    if "locked" in case and not shutil.which("chattr"):
-        pytest.skip("needs chattr")
+    locked = []
     home = pc / "home"
     home.mkdir()
     number = lambda who: int(who) if who.isdigit() else pwd.getpwnam(who).pw_uid
@@ -575,21 +583,23 @@ def test_whoever_follows_the_advice_gets_to_the_end_of_it(pc, case):
             path.mkdir(parents=True, exist_ok=True)
             os.chown(path, number((more or ["root"])[0]), 0)
             if "locked" in more:
-                if subprocess.run(["chattr", "+i", str(path)], capture_output=True).returncode:
-                    pytest.skip("this file system or this container can't lock a folder")
+                if not shutil.which("chattr") or subprocess.run(["chattr", "+i", str(path)], capture_output=True).returncode:
+                    locked.append(str(path))                     # a container may not do it: then the program is told that it is
             else:
                 path.chmod(int((more[1:] or ["755"])[0], 8))
     not_mine = lambda: {p: p.lstat().st_uid for p in (pc, *pc.rglob("*")) if p.lstat().st_uid not in (0, OLD, pwd.getpwnam("daemon").pw_uid) or "secret" in p.parts or p.is_relative_to(pc / "shared")}
     before = not_mine()
     library = f"{pc}/{'shared/Lib' if 'her library' in case else LIB}{'/' if 'slash' in case else ''}"
     mounts = [mount_line(str(pc), "ext4"), mount_line(f"{pc}/ro", "ext4", n=41, opts="ro"), mount_line(f"{pc}/ntfs", "ntfs3", n=42), mount_line(f"{pc}/other", "ext4", n=43)]
-    said = [as_daemon(library, home, (f"{pc}/",), mounts) for _ in range(4)]
+    said = [as_daemon(library, home, (f"{pc}/",), mounts, locked) for _ in range(4)]
     assert ("chown" in said[0]) is command and "``" not in said[0], said[0]
     assert "chown" not in said[2] and said[2] == said[3], said[2:]
     assert words.replace("TMP", str(pc)) in said[3] if words else not re.search("cannot write|Windows folder", said[3]), said[3]
     assert not_mine() == before
     if case == "steamapps under another name":
         assert (pc / "disk/games/common/Game").stat().st_uid == pwd.getpwnam("daemon").pw_uid
+    if case == "steamapps leads to a folder that isn't Steam's":
+        assert (pc / "disk/backup/etc").stat().st_uid == 0
 
 
 @AS_ROOT
@@ -825,12 +835,13 @@ def test_a_library_that_leads_into_the_system_gets_no_command(box, monkeypatch):
     link = box.real.parent / "library"
     link.symlink_to("/etc")
     owned_by(m, monkeypatch, {link: 0, "/etc": 0, "/usr/share": 0, "/usr": 0, "/": 0, "/var": 0, "/home": 0, "/srv": 0}, {})
-    for lib, says in ((str(link), f"It leads to {os.path.realpath('/etc')}, a folder of the system."), *((d, "It is a folder of the system.") for d in ("/usr/share", "/", "/var", "/home", "/srv", "/usr"))):
+    for lib, says in ((str(link), f"It leads to {os.path.realpath('/etc')}, a folder of the system."), *((d, "It is a folder of the system." if os.path.realpath(d) == d else f"It leads to {os.path.realpath(d)}, a folder of the system.")          # /home and /srv are links on TGOS
+                                for d in ("/usr/share", "/", "/var", "/home", "/srv", "/usr"))):
         text, = [f.text for f in m.check(lib, str(box.home), m.read_mounts(ROOT_LINE))[1] if "cannot write" in f.text]
         assert says in text and "chown" not in text, lib
     # a drive that is mounted right there is one: on Bazzite /mnt, /srv and /opt are links that the system made
-    text, = [f.text for f in m.check("/srv", str(box.home), m.read_mounts("\n".join([ROOT_LINE, mount_line("/srv", "ext4", n=41)])))[1] if "cannot write" in f.text]
-    assert '`sudo chown -h "$USER" /srv`' in text
+    text, = [f.text for f in m.check("/srv", str(box.home), m.read_mounts("\n".join([ROOT_LINE, mount_line(os.path.realpath("/srv"), "ext4", n=41)])))[1] if "cannot write" in f.text]
+    assert f'`sudo chown -h "$USER" {os.path.realpath("/srv")}`' in text
     owned_by(m, monkeypatch, {box.real: 0}, {})
     for d in ("/var/usrlocal/bin", "/var/usrlocal", "/var/lib", "/etc"):
         monkeypatch.setattr(m.os.path, "realpath", lambda p, d=d: d)
@@ -846,7 +857,13 @@ def test_a_path_in_a_command_is_quoted(box, monkeypatch):
     (lib / "steamapps/compatdata/10/pfx").mkdir(parents=True)
     owned_by(m, monkeypatch, {lib / "steamapps/compatdata/10/pfx": 0}, {})
     text, = [f.text for f in m.check(str(lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if "Windows folder" in f.text]
-    assert subprocess.run(["bash", "-c", "printf %s\\\\n " + text.split('"$USER" ')[1].split("`")[0]], capture_output=True, text=True).stdout == f"{lib}/steamapps/compatdata/10\n"
+    said_by_bash = lambda words: subprocess.run(["bash", "-c", "printf %s\\\\n " + words.split("`")[0]], capture_output=True, text=True).stdout          # noqa: E731
+    assert said_by_bash(text.split('"$USER" ')[1]) == f"{lib}/steamapps/compatdata/10\n"
+    lib.chmod(0o555)
+    owned_by(m, monkeypatch, {}, {str(lib)})
+    text, = [f.text for f in m.check(str(lib), str(box.home), m.read_mounts(ROOT_LINE))[1] if "cannot write" in f.text]
+    assert said_by_bash(text.split("`chmod u+rwx ")[1]) == f"{lib}\n"
+    lib.chmod(0o755)
 
 
 def test_a_folder_in_one_that_may_not_be_entered_is_not_called_missing(box, monkeypatch):
@@ -896,6 +913,29 @@ def test_steams_own_folder_on_a_drive_that_does_not_answer(box, monkeypatch, cap
     assert m.main(["--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)]) == 1
     out = capsys.readouterr().out
     assert out.count("did not answer") == 1 and f"{os.path.realpath(box.home)}/.local/share/Steam\n  Drive: nas:/games mounted at" in out and "1 problem in 1 library" in out
+
+
+def test_a_list_that_does_not_answer_is_named_and_the_other_list_is_checked(box, monkeypatch, capsys):
+    """Steam and its Flatpak have one each. The first one was found, and then its drive stopped answering."""
+    m = load()
+    first, second = box.tmp / "Steam/a.vdf", box.tmp / "b.vdf"
+    first.parent.mkdir()
+    for f in (first, second):
+        f.write_text(vdf(str(box.lib)))
+    real = Path.read_text
+    monkeypatch.setattr(Path, "read_text", lambda self, *a, **k: time.sleep(60) if self == first else real(self, *a, **k))
+    monkeypatch.setattr(m.in_time, "__defaults__", (0.3,))
+    (box.tmp / "mi").write_text(ROOT_LINE + "\n")
+    assert m.main(["--vdf", str(first), "--vdf", str(second), "--mountinfo", str(box.tmp / "mi"), "--home", str(box.home)]) == 1
+    out = capsys.readouterr().out
+    assert out.count("  PROBLEM: This drive ") == 1 and f"\n{first}\n" in out and f"\n{box.lib}\n" in out and "1 problem in 2 libraries" in out, out
+
+
+def test_no_test_loads_a_program_as_python_3_15_cannot_do_it_anymore():
+    """`load_module()` is gone there, and Fedora 45 has that version: the unit tests in the lab stopped."""
+    here = Path(__file__).resolve().parent
+    old = "load_" + "module("
+    assert not [p.name for p in here.rglob("*.py") if f".{old}" in p.read_text(encoding="utf-8")]
 
 
 def test_the_drive_that_is_named_is_the_one_that_does_not_answer(box, monkeypatch, capsys):
@@ -995,6 +1035,30 @@ def test_a_drive_that_linux_closed_after_an_error(box, fstype, options, on_the_w
     done = box.run([box.lib], [mount_line(str(box.real), fstype, options, on_the_whole)])
     assert (says in done.stdout if says else ANSWERS not in done.stdout and CLOSED not in done.stdout), done.stdout
     assert (done.returncode == 0) == ("ro" not in options + "," + on_the_whole and "shutdown" not in on_the_whole) and ("READ-ONLY" in done.stdout) == (says == CLOSED or not says and done.returncode == 1), done.stdout
+
+
+@pytest.mark.parametrize("fstype", ["btrfs", "ext4", "vfat"])
+@pytest.mark.parametrize("switch", ["1", "0", None])
+def test_a_card_whose_lock_switch_is_on_has_no_error(box, monkeypatch, tmp_path, fstype, switch):
+    """Btrfs on a write-protected device looks in the table of mounts as it does after an error (seen on Linux 6.18): "Copy what you need from it ... the drive may be failing"."""
+    m = load()
+    monkeypatch.setattr(m, "DEVICES", str(tmp_path / "block"))
+    if switch:
+        (tmp_path / "block/sdb1").mkdir(parents=True)
+        (tmp_path / "block/sdb1/ro").write_text(switch + "\n")
+    said = " ".join(f.text for f in m.check(str(box.lib), str(box.home), m.read_mounts("\n".join([ROOT_LINE, mount_line(str(box.real), fstype, "rw,relatime", "ro")])))[1])
+    assert (CLOSED in said) is (switch != "1") and ("The drive is mounted read-only" in said and "lock switch" in said) is (switch == "1") and "app Disks" not in said, said
+
+
+def test_a_drive_that_mounts_when_it_is_used_and_is_not_plugged_in(box, monkeypatch):
+    """systemd answers "No such device" for its place."""
+    m = load()
+    fails(m, monkeypatch, str(box.lib), errno.ENODEV)
+    monkeypatch.setattr(m, "disks", lambda: [])
+    said = {}
+    for fstype in ("autofs", "ext4"):
+        said[fstype] = " ".join(f.text for f in m.check(str(box.lib), str(box.home), m.read_mounts("\n".join([ROOT_LINE, mount_line(str(box.real), fstype)])))[1])
+    assert ANSWERS in said["ext4"] and ANSWERS not in said["autofs"] and "failing" not in said["autofs"] and "The folder is not there" in said["autofs"], said
 
 
 @pytest.mark.parametrize("number,where", [(errno.EIO, ""), (errno.ENOTCONN, ""), (errno.ESTALE, ""), (errno.EUCLEAN, "steamapps"), (errno.EIO, "steamapps/compatdata"), (errno.EACCES, None), (errno.ENOENT, None)])
@@ -1119,7 +1183,7 @@ def test_a_damaged_list_does_not_keep_the_other_steams_from_being_checked(box, f
 
 def test_what_a_silent_drive_holds_keeps_nothing_of_the_program(box):
     """The process that is left behind had the program's output open, so `... | less` never ended; and it is told to end."""
-    code = (f"import sys, time; sys.argv = ['x']; from importlib.machinery import SourceFileLoader as L; m = L('x', {str(HELPER)!r}).load_module()\n"
+    code = (f"import sys, time; sys.argv = ['x']; {AS_M}\n"
             "import signal; pids = []; fork = m.os.fork; m.os.fork = lambda: pids.append(fork()) or pids[-1]\n"
             "ends = lambda: signal.signal(signal.SIGTERM, signal.SIG_IGN) and 0 or time.sleep(20)\n"
             "print(m.in_time(ends, 0.3), flush=True); time.sleep(0.2); print(m.os.waitpid(pids[0], m.os.WNOHANG)[1], flush=True)\n"
