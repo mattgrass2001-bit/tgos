@@ -12695,7 +12695,8 @@ THE_DESKTOP = "pgrep -u $USER -x plasmashell || true"
 THE_LAB_GAME = "pgrep -f '[g]ame.py steam_app_' || true"
 # What the screens say, and what the other half says, whatever its lines are like: it says nothing on a good day.
 WHAT_IT_SAYS = ("(journalctl --user -b --no-pager -o cat | grep -E 'tgos/console|tgos-console|org.tgos.Console'; journalctl --user -b --no-pager -o cat -u tgos-console.service -u tgos-console-mode.service)"
-                " | grep -vE 'Started|Stopped|Starting|Stopping|Consumed|Activating|Deactivated' | sort | uniq -c | sort -rn | head -30")
+                # the last one is Qt's, in every program that has asked a portal for something before it says its name there. Nothing of the console mode needs that name
+                " | grep -vE 'Started|Stopped|Starting|Stopping|Consumed|Activating|Deactivated|Failed to register with host portal' | sort | uniq -c | sort -rn | head -30")
 
 
 class Couch:
@@ -13045,8 +13046,9 @@ def the_console_mode_in_the_desktops_place(v: Edge):
         v.picture(f"place-02-into-it-{n}")
         v.r.check(bool(v.answer(THE_CONSOLE)) and not v.answer(THE_DESKTOP) and v.answer(editor) == "active", f"time {n}: the console mode is there, the desktop has ended, and the program is still open")
         to_the_desktop(v, couch)
+        came = the_desktop_comes(v)
         v.picture(f"place-03-and-back-{n}")
-        v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1 and v.answer(editor) == "active", f"time {n}: the desktop is there, the console mode has ended, and the program is still open")
+        v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1 and v.answer(editor) == "active", f"time {n}: the desktop is there, the console mode has ended, and the program is still open: {came}")
     the_console_mode_falls(v, couch)
 
     v.answer("systemd-run --user -q --wait --collect tgos-console")
@@ -13074,8 +13076,9 @@ def the_console_mode_in_the_desktops_place(v: Edge):
     a_console_after_signing_in(v)
     couch.plug_in()
     to_the_desktop(v, couch)
+    came = the_desktop_comes(v)                         # its first start in this session
     v.picture("place-09-and-to-the-desktop")
-    v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, "and from there to the desktop")
+    v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, f"and from there to the desktop: {came}")
     nothing_is_said(v)
     fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
     v.r.check(not fell, "nothing else has crashed" + (f":\n{fell}" if fell else ""))
@@ -13086,6 +13089,12 @@ def to_the_desktop(v: Edge, couch: Couch) -> None:
     couch.press("center", 2)
     if couch.choose("Desktop", "r", 2):
         couch.choose("Desktop", "r", 8)
+
+
+def the_desktop_comes(v: Edge) -> str:
+    """Waits up to a minute more until the console mode has given way to the desktop, and says how long that was, or what both have said when it doesn't come."""
+    after = v.answer(f"for i in $(seq 0 60); do [ -z \"$({THE_CONSOLE})\" ] && [ -n \"$({THE_DESKTOP})\" ] && echo $i && break; sleep 1; done", 120)
+    return f"{after} s after the first 8" if after else "not within a minute:\n" + v.answer("journalctl --user -b --no-pager -o short-monotonic -u tgos-console-mode -u tgos-console -u plasma-plasmashell | tail -40")
 
 
 def the_console_mode_falls(v: Edge, couch: Couch) -> None:
