@@ -621,6 +621,22 @@ def test_a_list_counts_wherever_the_certificates_are_read_from(world, ek, tmp_pa
     assert any("could not be read" in p for p in ekcert.validate_ek_certificate(_leaf(ek, ik), ek[1], st).problems)
 
 
+def test_a_list_beside_a_link_that_the_way_leaves_again_does_not_count(world, ek, tmp_path):
+    """here/up leads to there/deep, so here/up/../set is there/set: a list in `here` belongs to other certificates."""
+    root, k, ik, _ica = world
+    here, there = tmp_path / "here", tmp_path / "there"
+    here.mkdir()
+    (there / "deep").mkdir(parents=True)
+    (here / "up").symlink_to(there / "deep")
+    (there / "set").symlink_to(root)
+    for place, counts in ((here, False), (there, True)):
+        _write_list(place, [(k.public_key(), 0x5001)])
+        st = ekcert.TrustStore()
+        st.add_dir(Path(f"{here}/up/../set"), "physical")
+        r = ekcert.validate_ek_certificate(_leaf(ek, ik), ek[1], st)
+        assert r.ok is not counts and (st.revocations is not None) is counts, (place, r.problems)
+
+
 def test_a_folder_named_in_full_is_read_where_the_working_folder_is_gone(world, monkeypatch, tmp_path):
     root, *_ = world
     (tmp_path / "gone").mkdir()
