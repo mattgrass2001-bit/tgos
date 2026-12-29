@@ -43,6 +43,11 @@ The program needed 31 MiB of memory.
 Plasma's list had two entries of a program that knew of none, and the PC didn't sleep anymore. This version waits as long as it takes: the list is empty after each round, and the PC sleeps 20 seconds later ([`late-output.txt`](container/late-output.txt)).
 In the first round both show a `Suspend` at the end of the standstill: Plasma's idle time was over before its program could read the call.
 
+## A whole TGOS with KDE (VIRTUAL)
+
+The lab's case `a-pc-at-work-stays-awake`, with Plasma's sleep set to 3 minutes and a game of Steam's as a stand-in ([`lab-run-52410131432.txt`](lab-run-52410131432.txt), 5 checks, 0 failed). Without the program the PC slept 3.0 minutes after the last input, with
+the game open. With it the PC stayed awake for the 8 minutes that the case waits, and slept 4.0 minutes after the game had ended. Two earlier runs with earlier versions ended the same way.
+
 ## Tests
 
 `tests/test_stay_awake.py` (127): each kind of work alone and each just below its bound; a download that pauses; short jobs now and then, which are no work; numbers that go up and down around a bound; the swap; a device that comes in between; the battery; the restart of

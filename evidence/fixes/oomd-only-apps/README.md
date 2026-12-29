@@ -56,7 +56,15 @@ ones, and the game 20 times. Neither was ended. Each part of the desktop was as 
 
 The desktop's stand-ins were as before in all three. In an earlier run, which didn't stop after some refusals, the app was still there after 480 s with SELinux on, and `app.slice` stood still for 91 % of the time.
 
-**The case now** runs the first round with SELinux as the image has it: the app is ended, or the refusal is on record. In the next two SELinux writes down and refuses nothing, as after a repair of the policy. LAB-PENDING
+**The case now** runs the first round with SELinux as the image has it: the app is ended, or the refusal is on record. In the next two SELinux writes down and refuses nothing, as after a repair of the policy. On a whole TGOS with KDE (GitHub's run 52410131432, [`selinux/lab-run-52410131432.txt`](selinux/lab-run-52410131432.txt), 8 checks, 0 failed):
+
+| SELinux | Who fills the memory | What happened |
+|---|---|---|
+| on | an app | chosen 3 times, each time `Permission denied`; it went on, and so did the game |
+| only writes down | an app | ended; the game went on |
+| only writes down | the game | ended |
+
+KWin, the panel, the sound and five more parts of KDE's own desktop had the same process after each round, and no restart.
 
 ## Limits
 
