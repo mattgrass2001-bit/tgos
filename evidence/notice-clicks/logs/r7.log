@@ -1,0 +1,25 @@
+== Files was minimized
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|Pictures — Dolphin|active=true|minimized=false|wants=false
+== Files was covered
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|Pictures — Dolphin|active=true|minimized=false|wants=false
+== two windows
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|Pictures — Dolphin|active=false|minimized=false|wants=false
+   org.kde.dolphin|Music — Dolphin|active=true|minimized=false|wants=false
+== two windows, the file is in the older one
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|Pictures — Dolphin|active=true|minimized=false|wants=false
+   org.kde.dolphin|Music — Dolphin|active=false|minimized=false|wants=false
+== two windows, a folder that is in none
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|Pictures — Dolphin|active=false|minimized=false|wants=false
+   org.kde.dolphin|Music — Dolphin|active=false|minimized=false|wants=false
+   org.kde.dolphin|Home — Dolphin|active=true|minimized=false|wants=false
+== new windows instead of tabs
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|Pictures — Dolphin|active=false|minimized=false|wants=false
+   org.kde.dolphin|Music — Dolphin|active=false|minimized=false|wants=false
+   org.kde.dolphin|Home — Dolphin|active=true|minimized=false|wants=false
+   org.kde.dolphin|New — Dolphin|active=false|minimized=false|wants=false

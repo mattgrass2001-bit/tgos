@@ -1,0 +1,18 @@
+== there
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.freedesktop.impl.portal.desktop.kde|Choose Application|active=true|minimized=false|wants=false
+   cards : 
+== deleted, title pressed
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.freedesktop.impl.portal.desktop.kde|Choose Application|active=false|minimized=false|wants=false
+   org.kde.dolphin|Pictures — Dolphin|active=true|minimized=false|wants=false
+   cards : 
+== deleted, its picture pressed
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.freedesktop.impl.portal.desktop.kde|Choose Application|active=false|minimized=false|wants=false
+   org.kde.dolphin|Pictures — Dolphin|active=true|minimized=false|wants=false
+   cards : 
+== the folder is gone too
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.freedesktop.impl.portal.desktop.kde|Choose Application|active=false|minimized=false|wants=false
+   org.kde.dolphin|Pictures — Dolphin|active=true|minimized=false|wants=false
