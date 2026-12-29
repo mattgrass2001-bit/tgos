@@ -320,9 +320,11 @@ Window {
         going = "desktop";
         leaving.text = qsTr("Opening your desktop…");
         over = "leaving";
+        notices.item?.portal(false);
         host.ask("desktop", {}, answer => {
             if (answer.desktop) { done(); return }
             going = "";
+            notices.item?.portal(true);
             host.question({ title: qsTr("The desktop didn’t open"), text: qsTr("Try again, or stay here and restart your PC from the menu."), stay: qsTr("Stay here"), go: qsTr("Try again"), icon: "monitor" }, desk);
         });
     }

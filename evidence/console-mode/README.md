@@ -1,8 +1,8 @@
-# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 and E-1164, from 2026-12-24 on)
 
 What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-459](../../docs/decisions.md#d-450). For version 0.9.
 
-**Almost nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** The one exception is [the first use on a real PC](#the-first-use-on-a-real-pc-e-899), and [the seventeen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for the rest.
+**Almost nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** The one exception is [the first use on a real PC](#the-first-use-on-a-real-pc-e-899), and [the eighteen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for the rest.
 
 ## How it was tried
 
@@ -12,7 +12,7 @@ What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [pack
 | A container with the pinned base (45.20261221) | The base's real KWin 6.8.4 and Plasma on a virtual screen, console mode installed as the image build does it, a stand-in for Steam ([`lab/console/launcher.sh`](../../lab/console/launcher.sh)) and one for its games. Another one with the base's Qt 6.12.1 and made-up networks, sound outputs and a TV, for every settings page | UNIT: nothing started |
 | A container with a whole session of that base | `systemd --user`, `startplasma-wayland`, KWin on a virtual screen, kded, the notices' and the sign-out parts of Plasma, and `plasmashell`, with the units of the image; keys stand for the controller | UNIT: nothing started, no sign-in screen, no graphics card |
 | `tests/test_console_screens.py` ([`lab/console/screens.py`](../../lab/console/screens.py)), in every run of the unit tests, and with the image's own Qt in the image checks of a pull request | The screens themselves in Qt without a screen, on a PC that is made up: somebody presses buttons, windows, networks and devices come and go, and each case says what has to come of it | UNIT |
-| The lab cases `the-console-mode-in-the-desktops-place`, `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode`, `the-console-mode-answers-at-once` (`lab/edge-cases.py`) | An installed TGOS in a VM on one of GitHub's machines, with a controller that the kernel makes up, the system's own services, a made-up Wi-Fi router, sound card and TV | VIRTUAL |
+| The lab cases `the-console-mode-in-the-desktops-place`, `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode`, `the-console-mode-answers-at-once` (`lab/edge-cases.py`) | An installed TGOS in a VM on one of GitHub's machines, with a controller that the kernel makes up, the system's own services, a made-up Wi-Fi router, sound card and TV | VIRTUAL. A fifth one, `the-center-button-opens-the-console-mode`, was not run yet |
 
 ## What it looks like
 
@@ -238,6 +238,53 @@ In a container with a whole session of the base (UNIT, no graphics card), with [
 A walk through every screen with the controller alone found twenty things, of which these are repaired: from the third game on the home screen showed a blurred picture in place of the sharp one; a password window could get lost behind the home screen; the page of a running game had no way into it; after "Quit game" the screen was black until the question had gone, and then two titles faded through each other;
 "Power" began on "Sleep"; the words of a chosen line moved; two lists stood on different lines; dates read like a table's; a password that is too short didn't say so; a game that didn't start couldn't be started again from there. The rest is [KI-760](../../docs/known-issues.md).
 
+## The center button on the desktop (E-1163)
+
+[D-605](../../docs/decisions.md#d-605), on 2026-12-29: `tgos-console-button.service` opens console mode when the center button of a controller is held for five seconds on the desktop. It was tried in two halves, because neither place has everything (UNIT): the kernel of the base in a small virtual PC, with controllers that the kernel makes up and
+stand-ins for the lock, for systemd and for its list of sessions ([`button/kernel.txt`](button/kernel.txt)), and a whole session of the base in a container, with everything real but the controller ([`button/session.txt`](button/session.txt), with the steps).
+
+| Case | Where | What happens |
+|---|---|---|
+| Nobody touches anything for 20 seconds; a stick moves 5,794 times in 20 seconds; other buttons | kernel | the program doesn't wake up once and takes no processor time |
+| Memory | both | 18.6 MB, 9.8 MB of it its own; 19.0 MB in the session, with the made-up controllers in it |
+| Held for 3 seconds; for 4.5 seconds, let go, and 1 second more | kernel | nothing |
+| Held for 12 seconds | kernel | one start, after five seconds |
+| A second controller says the same press, as Steam's does | kernel | one start |
+| The controller goes away while the button is held | kernel | nothing |
+| The PC is locked while the button is held | both | the controller is closed at once and nothing opens. After unlocking it is open again (kernel, with the stand-in for the lock) |
+| The lock's service goes away, and comes back | kernel | no controller is open meanwhile |
+| Another person's desktop is on the screen | kernel | nothing, and the journal says why |
+| A game that fills the screen is in front | session | systemd starts console mode within half a second after the five, and a second later it lies over the game. The game stays open. Console mode is a child of `systemd --user` |
+| Held for 6 seconds while console mode is open | session | nothing |
+| Back to the desktop, and once more | session | it opens again |
+| `kill -9` | session | systemd starts it again after ten seconds |
+| Switched off (`systemctl --user mask --now`) | session | the program is gone, and holding the button does nothing. Switched on, it runs at once |
+
+Not shown: a real controller, Steam beside it, unlocking with KWin's own lock, and a PC that sleeps while the button is held. For the last one the program uses a clock of the kernel that stands still during sleep (read, and with a made-up clock in the tests).
+
+## The page in Settings (E-1164)
+
+[D-606](../../docs/decisions.md#d-606), on 2026-12-29: the page "Console Mode" in the desktop's Settings, compiled as the image build does it, in a whole session of the base in a container (UNIT). [In the dark](pictures/the-page-in-settings.webp), at 175 percent, and [in the light](pictures/the-page-in-settings-light.webp), both with the look of TGOS;
+[the same two switches in console mode](pictures/settings-console-mode.webp). [`button/page.txt`](button/page.txt) has the steps and what they said.
+
+| Case | What happens |
+|---|---|
+| Settings opens, on its first page or on this one | "Console Mode" stands below "Quick Settings", at the top of the list |
+| Searching for console, couch, big picture, tv or controller | only this page is left. "start" finds it among ten |
+| Each switch pressed with the mouse, and with the keys (Tab, Space) | it counts at once: the entry in the list of what starts by itself comes and goes, and `tgos-console-button.service` ends, or runs again |
+| Somebody changes one of them elsewhere, also when the folder for it was not there before | the page shows it within a second |
+| A change that fails | "That didn't work. Try again.", and the switch goes back to what is true. The next press works |
+| "Open Console Mode" | console mode comes as from the start menu, as a child of `systemd --user`. Settings stays open behind it and answers meanwhile. After Desktop it is there again |
+| Console mode's own page | shows both switches as they are, and what is changed there is changed for Settings too |
+| A screen reader | finds the button, both switches with their state, and the words that explain them |
+
+A page for Settings that is not compiled was not found: KDE Frameworks 6 loads a program part for each page (read). Reading or changing a switch takes 0.17 seconds on this machine, beside the window.
+
+Not shown: the page on an installed system, and with a real screen reader.
+
+**The lab case for both**, `the-center-button-opens-the-console-mode` in [`lab/edge-cases.py`](../../lab/edge-cases.py), was not run in a VM yet. It needs an image that has this change. What it presses and asks was tried in the same container (UNIT), with stand-ins for the VM, for the controller and for the lock:
+[33 checks passed](button/case.txt). The controller that it makes up was tried with the base's kernel: held for 3 seconds nothing opens, held for 6 and for 12 seconds the program opens console mode once each.
+
 ## The first use on a real PC (E-899)
 
 The development build of 598eb3a3 was opened on the development PC on 2026-12-29 and used with an Xbox Wireless Controller over Bluetooth (reported, not recorded). Three things were wrong on the screen. Each was then seen in a container with the same code, and is repaired (UNIT):
@@ -295,3 +342,4 @@ All 52 are repaired. On the code from before, 48 of the new tests fail and 7 can
 - HDR and variable refresh rate: the switches were tried with a made-up TV.
 - Heroic, Lutris and Epic's launcher with a real game.
 - Bluetooth pairing with a real controller, and waking from sleep.
+- Opening console mode with the center button of a real controller, and whether that controller stays on.

@@ -667,7 +667,7 @@ def test_another_program_has_the_services_name(serving, capsys):
 
 
 def test_the_screens_ask_only_what_the_service_answers():
-    asked = {m for f in QML for called in re.findall(r"""\bask\(([^,]+),""", f.read_text()) for m in re.findall('"(\\w+)"', called)}
+    asked = {m for f in QML for called in re.findall(r"""\bask\(([^,]+),|for \(const what of \[([^\]]+)\]\) \{ ask\(what,""", f.read_text()) for m in re.findall('"(\\w+)"', "".join(called))}
     assert asked == set(F.ANSWERS)
 
 
@@ -795,8 +795,11 @@ def base(tmp_path):
     units.mkdir(parents=True)
     (units / "plasma-plasmashell.service").write_text("[Service]\nType=dbus\nBusName=org.kde.plasmashell\n")
     (units / "plasma-core.target").write_text("[Unit]\nWants=plasma-plasmashell.service\n")
-    for unit in ("plasma-ksmserver.service", "plasma-ksplash.service", "plasma-kwin_wayland.service"):
+    for unit in ("plasma-ksmserver.service", "plasma-ksplash.service", "plasma-kwin_wayland.service", "graphical-session.target"):
         (units / unit).write_text("")
+    for file, text in (("lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_landingpage.so", ""), ("share/systemsettings/categories/settings-root-category.desktop", "X-KDE-System-Settings-Category=rootcategory\n")):
+        (tmp_path / "usr" / file).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "usr" / file).write_text(text)
     (tmp_path / "usr/share/dbus-1/services").mkdir(parents=True)
     (tmp_path / "usr/share/dbus-1/services/org.kde.LogoutPrompt.service").write_text("")
     (tmp_path / "usr/lib64/libQt6Core.so.6.12.1").write_text("libglib-2.0.so.0")
@@ -805,6 +808,8 @@ def base(tmp_path):
         (tmp_path / "usr/bin" / program).write_text("")
     (tmp_path / "usr/bin/qsb-qt6").write_text('#!/bin/sh\ncp "$5" "$4"\n')           # qsb-qt6 --glsl VERSIONS -o INTO FROM
     (tmp_path / "usr/bin/qsb-qt6").chmod(0o755)
+    (tmp_path / "usr/bin/ksmserver").write_text("isShuttingDown")
+    (tmp_path / "usr/lib64/libsystemd.so.0").write_text("".join(f"{name}\0" for name in re.findall(r"sd_\w+", (CONSOLE.parents[1] / "src/tgos/console/button.py").read_text())))
     (tmp_path / "usr/lib64/libkwin.so.6").write_text("closeWaylandWindows cancellogout getWindowInfo clientMachine")
     lines, numbers = [f"{n:024x}00000000,Pad,a:b1,b:b2," for n in range(100)], [struct.pack("<HHI8x", n, 0x054c, 34) for n in range(0x05c4, 0x05c4 + 50)]
     (tmp_path / "usr/lib64/libSDL3.so.0").write_bytes("\0".join(["", *lines, ""]).encode() + b"".join(numbers) + bytes(16))
@@ -820,16 +825,21 @@ def test_the_installation(base):
     assert p.returncode == 0, p.stderr
     shown = {f.name for f in (base / "usr/share/tgos/console").iterdir()}
     assert shown == {f.name for f in (CONSOLE / "qml").iterdir()} | {buttons.TABLE.name, "dial.frag.qsb"} and buttons.TABLE.parent == app.SCREENS.parent
-    for file, module in (("usr/bin/tgos-console", "tgos.console.app"), ("usr/libexec/tgos/tgos-console-service", "tgos.console.service"), ("usr/libexec/tgos/tgos-console-shell", "tgos.console.shell")):
+    for file, module in (("usr/bin/tgos-console", "tgos.console.app"), ("usr/libexec/tgos/tgos-console-service", "tgos.console.service"), ("usr/libexec/tgos/tgos-console-shell", "tgos.console.shell"),
+                         ("usr/libexec/tgos/tgos-console-button", "tgos.console.button")):
         text = (base / file).read_text()
         assert module in text and "@" not in text and os.access(base / file, os.X_OK)
     unit = (base / "usr/lib/systemd/user/tgos-console.service").read_text()
     bus = (base / "usr/share/dbus-1/services/org.tgos.ConsoleService.service").read_text()
     assert "ExecStart=/usr/libexec/tgos/tgos-console-service" in unit and f"BusName={service.NAME}" in unit and f"Name={service.NAME}" in bus and "SystemdService=tgos-console.service" in bus
+    for name, target in (("tgos-console-first.service", "plasma-core.target"), ("tgos-console-button.service", "graphical-session.target")):
+        link = base / f"usr/lib/systemd/user/{target}.wants/{name}"
+        assert link.is_symlink() and link.resolve() == (base / "usr/lib/systemd/user" / name).resolve() and link.is_file(), "nothing starts it"
     assert (base / f"usr/share/applications/{app.APP}.desktop").is_file() and app.SCREENS == Path("/usr/share/tgos/console/Main.qml")
 
 
-@pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/qsb-qt6", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0", "usr/lib/systemd/user/plasma-plasmashell.service"])
+@pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/qsb-qt6", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0", "usr/lib/systemd/user/plasma-plasmashell.service",
+                                  "usr/lib64/libsystemd.so.0", "usr/bin/ksmserver"])
 def test_a_base_that_lacks_a_part_stops_the_build(base, gone):
     shutil.rmtree(base / gone) if (base / gone).is_dir() else (base / gone).unlink()
     p = install(base)

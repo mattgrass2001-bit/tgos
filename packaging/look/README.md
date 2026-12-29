@@ -61,11 +61,12 @@ A style for Qt's widgets, a frame for windows, a menu that is put in order and t
 | `build/filemenu` | the menus of files, folders and empty space in Files and on the desktop, `kf6/kfileitemaction/org.tgos.filemenu.so` ([below](#the-menus-of-a-right-click)) | by hand |
 | `build/menus` | the QML module `org.tgos.menus` for the menus of the desktop, the start button, the start menu and the bar. Shortcuts and words are those of `build/filemenu` | by hand |
 | `build/places` | the list of places and drives in Files and in the windows for opening and saving, `libKF6KIOFileWidgets.so.6.33.0`, in the place of the base's file | KDE's KIO 6.33.0 (LGPL-2.0-or-later and others) and our `patches/*.patch` ([D-590](../../docs/decisions.md#d-590)) |
+| `../console/settings` | the page "Console Mode" in Settings, `plasma/kcms/systemsettings/kcm_tgos_console.so` ([console mode's files](../console/README.md)) | by hand |
 | `build/style` | the widget style `styles/tgos6.so` | KDE's Breeze 6.8.4 (GPL-2.0-or-later and others, `LICENSES/` in its archive) and our `patches/*.patch` |
 
 The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):
 
-1. `build/fetch.sh DIR` runs before the image build. It fetches the packages of `build/packages.txt` and the archives of `build/*/sources.txt`, each with a checksum.
+1. `build/fetch.sh DIR` runs before the image build. It fetches the packages of `packages.txt` and the archives of each part's `sources.txt`, each with a checksum.
    `lab/image-build.sh` and `lab/github/this-checkout.sh` call it.
 2. `build/run.sh` runs in the first stage of `image/Containerfile`, on the same base as the image. It installs the packages there, runs each part's `build.sh` and checks
    the results: only the files that the parts' `makes.txt` name, no library or symbol that the base lacks, nothing exported but Qt's two names for a plugin, no name of a
@@ -74,6 +75,7 @@ The base has no C++ compiler and the image build has no network. So the work has
 
 **A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...` or `usr/lib64/qt6/qml/org/tgos/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
 what a `build.sh` can use. A header that is missing is one more line in `packages.txt`.
+Another folder of `packaging/` can bring a part along, with a `packages.txt` of its own: `packaging/console/settings` is console mode's page in Settings. Such a part is compiled and checked with the others, and is gone with its folder.
 
 **After a new base** `run.sh` may stop and name the lines of `packages.txt` that no longer fit. For each of them:
 

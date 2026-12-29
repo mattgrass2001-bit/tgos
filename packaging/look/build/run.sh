@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compiles every part, that is every folder here with a build.sh, and checks what comes out. It runs in a throwaway stage of the image build that starts from the same base
+# Compiles every part, that is every folder here and in packaging/*/ with a build.sh, and checks what comes out. It runs in a throwaway stage of the image build that starts from the same base
 # as the image (image/Containerfile), as root and without a network. Nothing of the stage reaches the image but OUT.
 #
 # usage: packaging/look/build/run.sh SOURCES OUT        SOURCES is the folder that fetch.sh filled, OUT gets usr/lib64/qt6/plugins/... Environment: JOBS, SOURCE_DATE_EPOCH
@@ -16,14 +16,16 @@ OUT=$(cd "$2" && pwd)
 die() { printf '%s\n' "packaging/look/build/run.sh: $1" "${@:2}" >&2; exit 1; }
 [[ -z $(ls -A "$OUT") ]] || die "$OUT is not empty"
 
+source "$HERE/parts.sh"          # PACKAGING, parts, lists
+
 # --- 1. the files, once more by their checksums -----------------------------------------------------------------------------------------
 rpms=()
-for list in "$HERE/packages.txt" "$HERE"/*/sources.txt; do
+for list in "${lists[@]}"; do
   while read -r sum address _; do
     [[ -n $sum && $sum != \#* ]] || continue
     file=$SOURCES/${address##*/}
     [[ -f $file ]] || die "${file##*/} is missing. packaging/look/build/fetch.sh fetches it before the build"
-    [[ $(sha256sum <"$file") == "$sum "* ]] || die "${file##*/} has not the checksum of ${list#"$HERE"/}"
+    [[ $(sha256sum <"$file") == "$sum "* ]] || die "${file##*/} has not the checksum of ${list#"$PACKAGING"/}"
     [[ $list != */packages.txt ]] || rpms+=("$file")
   done <"$list"
 done
@@ -38,24 +40,23 @@ while read -r name version source; do
   have=${base[${source%-*-*}]:-}
   [[ -z $have || "$have " == *" $source "* ]] || old+=("  $name $version is made from $source, the base has$have")
 done <<<"$listed"
-(( ! ${#old[@]} )) || die "The base has other versions than packaging/look/build/packages.txt. These lines have to be renewed (packaging/look/README.md, \"The compiled parts\"):" "${old[@]}"
+(( ! ${#old[@]} )) || die "The base has other versions than packages.txt. These lines have to be renewed (packaging/look/README.md, \"The compiled parts\"):" "${old[@]}"
 rpm -i --replacepkgs --nodeps --nosignature --noscripts --notriggers --excludedocs "${rpms[@]}"
 
 # --- 3. the parts, one after the other ----------------------------------------------------------------------------------------------------
 work=$(mktemp -d "${TMPDIR:-/tmp}/look-build.XXXXXX"); trap 'rm -rf "$work"' EXIT
-parts=("$HERE"/*/build.sh)
 for part in "${parts[@]}"; do
-  name=$(basename "${part%/build.sh}"); start=$SECONDS
+  name=${part%/build.sh} name=${name#"$HERE"/} name=${name#"$PACKAGING"/} name=${name//\//-} start=$SECONDS         # frame, console-settings
   mkdir "$work/$name"
   # what Fedora builds its own programs with, C++20, no debug information, and no name of this folder in the result
   ( cd "$work/$name" && env -i PATH=/usr/bin:/usr/sbin HOME="$work" LC_ALL=C.UTF-8 TZ=UTC SOURCES="$SOURCES" DESTDIR="$OUT" JOBS="$JOBS" SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" \
-      CXXFLAGS="-std=gnu++20 -O2 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Werror=return-type -Werror=format-security -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -D_GLIBCXX_ASSERTIONS -fstack-protector-strong -fstack-clash-protection -fcf-protection -ffile-prefix-map=$work/$name=. -ffile-prefix-map=$HERE=." \
+      CXXFLAGS="-std=gnu++20 -O2 -fPIC -fvisibility=hidden -fvisibility-inlines-hidden -Wall -Werror=return-type -Werror=format-security -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3 -D_GLIBCXX_ASSERTIONS -fstack-protector-strong -fstack-clash-protection -fcf-protection -ffile-prefix-map=$work/$name=. -ffile-prefix-map=$PACKAGING=. -ffile-prefix-map=$HERE=." \
       LDFLAGS="-Wl,-z,relro,-z,now -Wl,--as-needed -Wl,--no-undefined -Wl,-s" bash "$part" ) || die "the part $name could not be built, see above"
   echo "$name: $((SECONDS - start)) s"
 done
 
 # --- 4. what came out: the files that the parts promise and no others, and each of them fit for the image ------------------------------------
-promised=$(cat /dev/null "$HERE"/*/makes.txt | LC_ALL=C sort)
+promised=$(cat /dev/null "${parts[@]/%build.sh/makes.txt}" | LC_ALL=C sort)
 made=$(cd "$OUT" && find . ! -type d -printf '%P\n' | LC_ALL=C sort)
 [[ "$made" == "$promised" ]] || die "The compiled files are not those of */makes.txt (< promised, > made):" "$(diff <(echo "$promised") <(echo "$made") || true)"
 exported() { nm -D --defined-only --extern-only "$1" | awk '{print $NF}' | LC_ALL=C sort -u; }
@@ -69,7 +70,7 @@ while read -r path; do
   [[ -f $file && ! -L $file && $head == *"DYN (Shared object file)"* ]] || { bad+=("$path is no shared object"); continue; }
   [[ $parts_of == *GNU_RELRO* && $dynamic == *NOW* ]] || bad+=("$path is not closed after loading (RELRO, NOW)")
   [[ $dynamic != *PATH* ]] || bad+=("$path looks for libraries in a folder of its own (RPATH)")
-  ! grep -qaF -e "$work" -e "$HERE" -e "$SOURCES" "$file" || bad+=("$path names a folder of the build")
+  ! grep -qaF -e "$work" -e "$PACKAGING" -e "$SOURCES" "$file" || bad+=("$path names a folder of the build")
   if [[ -e /$path ]]; then                           # in the place of a library of the base: the same name for the loader, and everything that programs may take from it
     [[ $(soname "$file") == "$(soname "/$path")" ]] || bad+=("$path has another name inside than the base's: $(soname "$file")")
     theirs=$(exported "/$path"); [[ -n $theirs ]] || bad+=("$path: nm finds nothing in the base's")

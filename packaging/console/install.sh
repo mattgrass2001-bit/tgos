@@ -41,6 +41,23 @@ put 0644 first.conf /usr/lib/systemd/user/plasma-plasmashell.service.d/tgos-cons
 put 0644 sign-in.sh /etc/xdg/plasma-workspace/env/tgos-console.sh
 install -d -m 0755 "$DESTDIR/usr/lib/systemd/user/plasma-core.target.wants"
 ln -sfn ../tgos-console-first.service "$DESTDIR/usr/lib/systemd/user/plasma-core.target.wants/tgos-console-first.service"
+put 0755 launcher.py.in $LIBEXECDIR/tgos/tgos-console-button tgos.console.button
+put 0644 tgos-console-button.service /usr/lib/systemd/user/tgos-console-button.service
+install -d -m 0755 "$DESTDIR/usr/lib/systemd/user/graphical-session.target.wants"
+ln -sfn ../tgos-console-button.service "$DESTDIR/usr/lib/systemd/user/graphical-session.target.wants/tgos-console-button.service"
+
+# Its page in Settings: compiled before, like the parts of the look (packaging/look/README.md, "The compiled parts"). Where nothing was compiled, as in the unit tests, there is none
+put 0755 launcher.py.in $LIBEXECDIR/tgos/tgos-console-settings tgos.console.facts
+page=$(<"$HERE/settings/makes.txt") compiled=${COMPILED:-/compiled}
+if [[ -f $compiled/$page ]]; then
+  install -D -m 0755 "$compiled/$page" "$DESTDIR/$page"
+  put 0644 settings/kcm_tgos_console.desktop /usr/share/applications/kcm_tgos_console.desktop
+elif [[ -d $compiled/usr ]]; then
+  echo "console mode's page in Settings is missing: $compiled has no $page" >&2; exit 1
+else
+  echo "console mode's page in Settings is left out: nothing was compiled"
+fi
+
 put 0644 org.tgos.Console.desktop /usr/share/applications/org.tgos.Console.desktop
 put 0644 org.tgos.Console.svg /usr/share/icons/hicolor/scalable/apps/org.tgos.Console.svg
 put 0644 LICENSE.lucide /usr/share/licenses/tgos/LICENSE.console-lucide

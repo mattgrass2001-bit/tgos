@@ -12,6 +12,7 @@ import pytest
 
 from consolebus import Bus
 from tgos.console import buttons as T
+from tgos.console import devices as D
 from tgos.console import pad as P
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -241,7 +242,7 @@ class Room:
 
     def ioctl(self, fd, request, room):
         its = self.is_[fd].its
-        if request == P.EVIOCGKEY:                      # the kernel says which are down and throws the waiting events of buttons away (evdev.c, evdev_handle_get_val)
+        if request == D.EVIOCGKEY:                      # the kernel says which are down and throws the waiting events of buttons away (evdev.c, evdev_handle_get_val)
             try:
                 os.write(self.is_[fd].end, b"".join(self.EVENT.pack(*e) for e in self.EVENT.iter_unpack(os.read(fd, 1 << 16)) if e[2] != KEY))
             except BlockingIOError:
@@ -620,7 +621,7 @@ def test_the_masks_as_the_kernel_reads_them():
 
     def ioctl(fd, request, raw):
         kind, size, at = struct.unpack("@IIQ", raw)
-        assert request == P.EVIOCSMASK and size % 8 == 0                       # drivers/input/evdev.c takes whole words only
+        assert request == D.EVIOCSMASK and size % 8 == 0                       # drivers/input/evdev.c takes whole words only
         seen[kind] = ctypes.string_at(at, size)
     assert P.mask(3, *one().wanted(False), ioctl)
     assert ABOUT.bits_from_bytes(seen[KEY]) == {CENTER, HOME} and not any(seen[ABS]) and not any(seen[2]) and not any(seen[4])
@@ -644,7 +645,7 @@ def test_with_the_real_program_that_knows_controllers_and_one_that_types_too(tmp
         return out
 
     def ioctl(fd, request, raw):
-        if request == P.EVIOCSMASK:
+        if request == D.EVIOCSMASK:
             kind, size, at = struct.unpack("@IIQ", raw)
             masks.setdefault(names[fd], {})[kind] = ABOUT.bits_from_bytes(ctypes.string_at(at, size))
             return raw

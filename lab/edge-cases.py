@@ -13043,9 +13043,10 @@ THE_SCREEN = "systemd-run --user -q --wait --collect --pipe kscreen-doctor"     
 THE_CONSOLE = "pgrep -f '[/]tgos-console --in-its-place$' | head -1"
 ITS_UNIT = "systemctl --user is-active tgos-console-mode || true"
 THE_DESKTOP = "pgrep -u $USER -x plasmashell || true"
+TAKES_FLATPAKS_NOTICES = "busctl --user status org.freedesktop.impl.portal.desktop.plasmanotify 2>/dev/null | sed -n 's/^Comm=//p'"
 THE_LAB_GAME = "pgrep -f '[g]ame.py steam_app_' || true"
 # What the screens say, and what the other half says, whatever its lines are like: it says nothing on a good day.
-WHAT_IT_SAYS = ("(journalctl --user -b --no-pager -o cat | grep -E 'tgos/console|tgos-console|org.tgos.Console'; journalctl --user -b --no-pager -o cat -u tgos-console.service -u tgos-console-mode.service)"
+WHAT_IT_SAYS = ("(journalctl --user -b --no-pager -o cat | grep -E 'tgos[/_-]console|org.tgos.Console'; journalctl --user -b --no-pager -o cat -u tgos-console.service -u tgos-console-mode.service -u tgos-console-button.service)"
                 # the last one is Qt's, in every program that has asked a portal for something before it says its name there. Nothing of the console mode needs that name
                 " | grep -vE 'Started|Stopped|Starting|Stopping|Consumed|Activating|Deactivated|Failed to register with host portal' | sort | uniq -c | sort -rn | head -30")
 
@@ -13070,15 +13071,15 @@ class Couch:
         wait(3)
 
     def press(self, words: str, after: float = 1.5) -> None:
-        """A B X Y center, hold (the center button, for longer), l r u d, or seconds to wait, one after the other."""
+        """A B X Y center, hold (the center button, for longer), hold:5 (for so many seconds), l r u d, or seconds to wait, one after the other."""
         self.v.answer(f"echo '{words}' | sudo tee -a /run/lab-controller >/dev/null")
-        time.sleep(0.35 * len(words.split()))
+        time.sleep(sum(0.35 + float(word.partition(":")[2] or 0) for word in words.split()))
         wait(after)
 
-    def sees(self) -> list[list[str]]:
-        """What it says, one line for each thing: what it is, its name, whether the controller is on it, whether it is on."""
+    def sees(self, program: str = "") -> list[list[str]]:
+        """What it says, one line for each thing: what it is, its name, whether the controller is on it, whether it is on. PROGRAM: a part of another program's name, for its windows."""
         for _ in range(4):                                  # the first question only makes the program start to answer
-            if seen := [x.split("|") for x in self.v.answer("timeout 60 python3 ~/lab-console/reader.py").splitlines() if x.count("|") == 3]:
+            if seen := [x.split("|") for x in self.v.answer(f"timeout 60 python3 ~/lab-console/reader.py {program}".rstrip()).splitlines() if x.count("|") == 3]:
                 return seen
             wait(1)
         return []
@@ -13402,6 +13403,7 @@ def the_console_mode_in_the_desktops_place(v: Edge):
         v.r.check(bool(v.answer(THE_CONSOLE)) and not v.answer(THE_DESKTOP) and v.answer(editor) == "active", f"time {n}: the console mode is there, the desktop has ended, and the program is still open")
         to_the_desktop(v, couch)
         came = the_desktop_comes(v)
+        v.r.check((takes := v.answer(TAKES_FLATPAKS_NOTICES)) == "plasmashell", f"time {n}: the desktop takes the notices of Flatpaks again: {takes!r}")
         v.picture(f"place-03-and-back-{n}")
         v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1 and v.answer(editor) == "active", f"time {n}: the desktop is there, the console mode has ended, and the program is still open: {came}")
     the_console_mode_falls(v, couch)
@@ -13563,6 +13565,143 @@ def the_console_mode_falls(v: Edge, couch: Couch) -> None:
     couch.choose("Try again", "r", 12)
     v.r.check(not v.answer(THE_CONSOLE) and bool(v.answer(THE_DESKTOP)), "Try again: the desktop is there")
     v.answer("systemctl --user stop app-lab-editor")
+
+
+THE_BUTTON = "tgos-console-button.service"                    # waits on the desktop until somebody holds the center button
+ITS_CONTROLLERS = f"p=$(systemctl --user show -P MainPID {THE_BUTTON}); sudo ls -l /proc/$p/fd 2>/dev/null | grep -c /dev/input/event || true"
+IT_WAS_HELD = f"journalctl --user -b --no-pager -o cat -u {THE_BUTTON} | grep -c 'button was held for' || true"            # how often, for long enough
+WHOSE_CONSOLE = f"p=$({THE_CONSOLE}); sed 's|.*/||' /proc/$p/cgroup; ps -o comm= -p $(ps -o ppid= -p $p)"
+IN_SETTINGS = "ettings"                                       # "System Settings" or "systemsettings", whichever name it gives a screen reader
+OPEN_IT, SIGNING_IN, HOLDING, HOLDING_THERE = "Open Console Mode", "Start in console mode after signing in", "Open it with the controller", "Hold the center button to open it"         # the last one is in console mode's own settings
+
+
+def the_button_opens_it(v: Edge, couch: Couch, times: int, what: str, seconds: int = 6) -> None:
+    """The center button is held for long enough, for the TIMESth time in this session."""
+    couch.press(f"hold:{seconds}", 14)
+    held = int(v.answer(IT_WAS_HELD)) - times + 1
+    v.r.check(bool(v.answer(THE_CONSOLE)) and not v.answer(THE_DESKTOP) and held == 1, f"{what}: held for {seconds} seconds, console mode opens, once" + ("" if held == 1 else f", but it was asked for {held} times"))
+
+
+def the_button_does_nothing(v: Edge, couch: Couch, times: int, what: str, seconds: int = 6) -> None:
+    """It has opened console mode TIMES times before."""
+    couch.press(f"hold:{seconds}", 8)
+    seen = int(v.answer(IT_WAS_HELD)) - times
+    v.r.check(not v.answer(THE_CONSOLE) and bool(v.answer(THE_DESKTOP)) and not seen, f"{what}: held for {seconds} seconds, nothing opens" + (", but something saw it" if seen else ""))
+
+
+def with_the_keyboard(v: Edge, couch: Couch, name: str) -> bool:
+    """Tab until the keyboard is on this part of the page in Settings, and then the space bar."""
+    for _ in range(20):
+        if any(x[1] == name and x[2] for x in couch.sees(IN_SETTINGS)):
+            keys(v, 0.1, "spc")
+            wait(3)
+            return True
+        keys(v, 0.1, "tab")
+    v.r.check(False, f"the keyboard gets to {name!r} in Settings")
+    return False
+
+
+def are_on(seen: list[list[str]], *names: str) -> list[bool]:
+    return [any(x[1].startswith(name) and x[3] for x in seen) for name in names]
+
+
+@case("12.10 D-605 D-606", 30)
+def the_center_button_opens_the_console_mode(v: Edge):
+    """Holding the center button of a controller for five seconds on the desktop, and the page Console Mode in Settings. Three seconds do nothing. Five open console mode, once: on the desktop, with a game in front, and with a
+    controller that is plugged in later. A locked PC and a switch that is off do nothing, and no controller is open then. The page is worked with the keyboard, and shows the same as console mode's own settings. A made-up
+    controller and a made-up game take part: this says nothing about Steam, which has the same button, or about a controller that switches itself off."""
+    couch, _ = signed_in_with_games(v)
+    v.r.check((n := v.answer(ITS_CONTROLLERS)) == "1", f"on the desktop it has the controller open: {n}")
+    the_button_does_nothing(v, couch, 0, "on the desktop", 3)
+    the_button_opens_it(v, couch, 1, "on the desktop", 12)
+    v.picture("button-01-from-the-desktop")
+    v.r.check(couch.at() == "Hades", f"letting it go does nothing in console mode: {couch.at()!r}")
+    v.r.check((whose := v.answer(WHOSE_CONSOLE)) == "tgos-console-mode.service\nsystemd", f"console mode belongs to the person's own systemd: {whose}")
+    to_the_desktop(v, couch)
+    came = the_desktop_comes(v)
+    v.r.check(bool(v.answer(THE_DESKTOP)), f"the desktop is there again: {came}")
+
+    v.answer("systemd-run --user -q --collect --unit=app-steam-app400-9 python3 $HOME/lab-console/game.py steam_app_400")
+    wait(10)
+    v.r.check(the_games_life(v)[1], "a game is in front, over the whole screen")
+    the_button_does_nothing(v, couch, 1, "in a game", 3)
+    v.r.check(the_games_life(v)[1], "and the game is still in front")
+    the_button_opens_it(v, couch, 2, "in a game")
+    v.picture("button-02-from-a-game")
+    before = the_games_life(v)[0]
+    wait(4)
+    v.r.check(the_games_life(v)[0] > before, "the game goes on behind it")
+    v.answer("systemctl --user stop app-steam-app400-9")
+    wait(3)
+    to_the_desktop(v, couch)
+    the_desktop_comes(v)
+
+    page = locked(v)
+    wait(3)
+    v.r.check((n := v.answer(ITS_CONTROLLERS)) == "0", f"the PC is locked ({page}), and no controller is open: {n}")
+    the_button_does_nothing(v, couch, 2, "on a locked PC")
+    v.picture("button-03-locked")
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    wait(4)
+    v.r.check((n := v.answer(ITS_CONTROLLERS)) == "1" and not v.answer(THE_CONSOLE), f"it is unlocked, the controller is open again, and what was held before opens nothing: {n}")
+
+    couch.unplug()
+    v.r.check((n := v.answer(ITS_CONTROLLERS)) == "0", f"the controller is unplugged, and nothing stays open: {n}")
+    couch.plug_in()
+    v.r.check((n := v.answer(ITS_CONTROLLERS)) == "1", f"one that is plugged in later is open by itself: {n}")
+    the_button_opens_it(v, couch, 3, "with a controller that came later")
+    to_the_desktop(v, couch)
+    the_desktop_comes(v)
+
+    the_page_in_settings(v, couch, 3)
+    nothing_is_said(v)
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma|settings' || true")
+    v.r.check(not fell, "nothing has crashed" + (f":\n{fell}" if fell else ""))
+    v.verdict()
+
+
+def the_page_in_settings(v: Edge, couch: Couch, times: int) -> None:
+    """The center button has opened console mode TIMES times so far."""
+    v.answer("systemd-run --user -q --collect --unit=app-lab-settings systemsettings kcm_tgos_console")
+    wait(15)
+    v.picture("button-04-the-page-in-settings")
+    seen = couch.sees(IN_SETTINGS)
+    missing = {OPEN_IT, SIGNING_IN, HOLDING} - {x[1] for x in seen}
+    v.r.check(not missing, "the page Console Mode opens in Settings, with its button and its two switches" + (f"; not there: {sorted(missing)}" if missing else ""))
+    v.r.check(are_on(seen, SIGNING_IN, HOLDING) == [False, True], "nobody has changed anything: signing in leads to the desktop, and the controller opens console mode")
+
+    if with_the_keyboard(v, couch, HOLDING):
+        now = v.answer(f"systemctl --user is-enabled {THE_BUTTON} || true")
+        v.r.check(not are_on(couch.sees(IN_SETTINGS), HOLDING)[0] and now == "masked", f"the switch for the controller goes off, and with it the program: {now}")
+        v.r.check((n := v.answer(ITS_CONTROLLERS)) == "0", f"then no controller is open: {n}")
+        the_button_does_nothing(v, couch, times, "switched off")
+        with_the_keyboard(v, couch, HOLDING)
+        n = v.answer(ITS_CONTROLLERS)
+        v.r.check(are_on(couch.sees(IN_SETTINGS), HOLDING)[0] and n == "1", f"it goes on again, and the controller is open at once: {n}")
+    if with_the_keyboard(v, couch, SIGNING_IN):
+        v.r.check(are_on(couch.sees(IN_SETTINGS), SIGNING_IN)[0] and v.answer("cat ~/.config/autostart/org.tgos.Console.desktop | grep -c ^Exec=tgos-console$") == "1", "the switch for signing in goes on, and console mode is to open then")
+    v.picture("button-05-both-switches-on")
+
+    if with_the_keyboard(v, couch, OPEN_IT):
+        wait(12)
+        whose = v.answer(WHOSE_CONSOLE)
+        v.r.check(bool(v.answer(THE_CONSOLE)) and whose == "tgos-console-mode.service\nsystemd", f"the button opens console mode, which is no child of Settings: {whose}")
+        v.r.check(v.answer("systemctl --user is-active app-lab-settings || true") == "active", "Settings stays open behind it")
+        couch.choose("Settings", "r", 4)
+        couch.to("Console mode", "d")
+        couch.press("r", 2)
+        v.picture("button-06-the-same-in-console-mode")
+        v.r.check(are_on(couch.sees(), SIGNING_IN, HOLDING_THERE) == [True, True], "console mode's own settings show the same")
+        couch.choose(HOLDING_THERE, "d", 3)
+        to_the_desktop(v, couch)
+        the_desktop_comes(v)
+        v.picture("button-07-changed-from-there")
+        v.r.check(are_on(couch.sees(IN_SETTINGS), SIGNING_IN, HOLDING) == [True, False], "what is switched off there is off in Settings too")
+        the_button_does_nothing(v, couch, times, "switched off in console mode")
+        v.answer("/usr/libexec/tgos/tgos-console-settings button on")
+        wait(3)
+        v.r.check(are_on(couch.sees(IN_SETTINGS), HOLDING)[0], "another program switches it on, and the open page shows it")
+        the_button_opens_it(v, couch, times + 1, "switched on again")
 
 
 def the_ways_to_turn_it_off(v: Edge, couch: Couch, hardware: str) -> None:

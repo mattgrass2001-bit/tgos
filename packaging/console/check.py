@@ -29,6 +29,15 @@ if not (root / "usr/share/dbus-1/services/org.kde.LogoutPrompt.service").is_file
     wrong.append("KDE's screen for signing out has another name (the last way out in src/tgos/console/shell.py)")
 if not any(b"libglib-2.0.so.0" in file.read_bytes() for file in (root / "usr/lib64").glob("libQt6Core.so.6*")):
     wrong.append("Qt's loop is no longer GLib's (beat() in src/tgos/console/app.py)")
+systemd = root / "usr/lib64/libsystemd.so.0"
+if not systemd.is_file() or not all(name.encode() + b"\0" in systemd.read_bytes() for name in sorted(set(re.findall(r"\.(sd_\w+)\(", (src / "tgos/console/button.py").read_text())))):
+    wrong.append("libsystemd.so.0 lacks a function that src/tgos/console/button.py calls")
+if not (root / "usr/bin/ksmserver").is_file() or b"isShuttingDown" not in (root / "usr/bin/ksmserver").read_bytes() or not (units / "graphical-session.target").is_file():
+    wrong.append("Plasma's ksmserver no longer says whether the session ends, or says it in another way (why_not() in src/tgos/console/button.py, Session.qml)")
+page = root / Path(__file__).with_name("settings").joinpath("makes.txt").read_text().strip()
+top = root / "usr/share/systemsettings/categories/settings-root-category.desktop"
+if not (page.parent / "kcm_landingpage.so").is_file() or not top.is_file() or "X-KDE-System-Settings-Category=rootcategory" not in top.read_text().splitlines():
+    wrong.append("Settings has its pages in another place, or no top of the list anymore (settings/page.json, settings/makes.txt)")
 if root == Path("/"):               # inside the image: Qt can be asked itself
     sys.path.insert(0, str(src))
     from tgos.console import app

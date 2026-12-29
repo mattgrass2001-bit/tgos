@@ -890,6 +890,7 @@ QtObject {
             yield* answer("go");
             yield ["what it says", () => at === "home/sure" && m.top.title === "The desktop didn’t open"];
             is("on the answer that is safe", m.top.index, 0);
+            is("the notices of Flatpaks were given back for the desktop, and taken again", Pc.did.filter(d => /Name$/.test(d[0])).map(d => d[0]), ["ReleaseName", "RequestName"]);
             press("A");
             is("then", [at, quits], ["home/-", 0]);
             m.leave("off");
@@ -1141,6 +1142,33 @@ QtObject {
             yield* moments();
             seen("one less above");
             is("the line", list.at, was);
+        },
+        "both ways into console mode have their switch, and show what Settings on the desktop has made of them": function* () {
+            const pc = { start: false, button: true }, ways = what => v => { if (v.on !== undefined) { pc[what] = v.on } return { on: pc[what] } };
+            Pc.answers = Object.assign({}, Pc.answers, { start: ways("start"), button: ways("button") });
+            const list = () => parts(m.top, p => p.rows && p.card)[0], shown = () => list().rows.filter(r => r.toggled !== undefined).map(r => [r.key, r.toggled]);
+            yield* pick("settings");
+            press("dddddd");
+            yield ["the lines", () => m.top.ready && list().rows.length === 3];
+            is("the lines", shown(), [["start", 0], ["button", 1]]);
+            const line = list().rows[1];
+            is("the words", [line.text, line.about], ["Hold the center button to open it", "5 seconds, on the desktop"]);
+            press("rdA");
+            yield ["the second one is off", () => !pc.button && shown()[1][1] === 0];
+            is("only that one", [shown(), pc], [[["start", 0], ["button", 0]], { start: false, button: false }]);
+            press("uA");
+            yield ["the first one is on", () => pc.start && shown()[0][1] === 1];
+            is("and only that one", shown(), [["start", 1], ["button", 0]]);
+            pc.button = true;                // somebody has pressed the switch in Settings meanwhile
+            elsewhere.requestActivate();
+            yield ["another window is in front", () => !m.active];
+            Pc.windows.front(mine);
+            m.requestActivate();
+            yield ["the switch in Settings shows here too", () => shown()[1][1] === 1];
+            Pc.answers = Object.assign({}, Pc.answers, { button: { error: "systemctl: no" } });
+            press("dA");
+            yield* moments();
+            is("one that can't be changed stays", shown(), [["start", 1], ["button", 1]]);
         },
         "a network that goes away while its page closes says nothing": function* () {
             for (const leave of [() => { m.page = "home" }, () => press("d")]) {

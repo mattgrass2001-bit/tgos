@@ -1,5 +1,5 @@
 """What the console mode's settings show and change where no part of KDE does it for a screen of ours: the picture on the TV, updates, the security checks, the
-launchers that are here and the games they start, and starting straight into console mode. Everything runs as the person who is signed in, and needs no password.
+launchers that are here and the games they start, and the switches for the ways into console mode. Everything runs as the person who is signed in, and needs no password.
 
 `answer(what, value)` takes and gives plain dictionaries (service.py carries them as JSON). A question that can't be answered gives {"error": why}, for the log.
 """
@@ -12,6 +12,7 @@ import re
 import select
 import signal
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import asdict, dataclass, field
@@ -527,6 +528,26 @@ def start(value: dict, file: Path | None = None) -> dict:
         return {"on": False}
 
 
+BUTTON = "tgos-console-button.service"
+
+
+def button(value: dict) -> dict:
+    """Whether holding the center button opens console mode from the desktop (button.py). Off is systemd's own word for it, a masked unit: nothing of it runs then, and no controller is open."""
+    if value.get("on") is True:
+        shell.systemctl("reset-failed", BUTTON)                 # one that crashed too often starts again too
+        steps = [("unmask", BUTTON), ("start", BUTTON)]
+    else:
+        steps = [("mask", "--now", BUTTON)] if value.get("on") is False else []
+    for step in steps:
+        code, said = shell.systemctl(*step)
+        if code:
+            raise Failed(f"systemctl {' '.join(step)}: {said}")
+    code, said = shell.systemctl("show", "-P", "LoadState", BUTTON)
+    if code:
+        raise Failed(f"systemctl show: {said}")
+    return {"on": said == "loaded"}
+
+
 LISTED: dict[str, library.Game] = {}
 
 
@@ -540,7 +561,7 @@ def games() -> dict:
 PICTURE = Picture(note=trial(), sign_in=autostart().with_name("org.tgos.Console.picture.desktop"))
 ANSWERS = {
     "games": lambda v: games(), "play": play, "launchers": lambda v: {"launchers": launchers()}, "launch": launch, "unit": lambda v: {"unit": unit(v.get("pid"))}, "stop": stop, "alive": alive,
-    "tray": lambda v: {"tray": tray.items(unit)}, "wake": wake, "alone": lambda v: shell.take(), "desktop": lambda v: shell.give(), "start": start, "updates": lambda v: updates(), "security": lambda v: security(),
+    "tray": lambda v: {"tray": tray.items(unit)}, "wake": wake, "alone": lambda v: shell.take(), "desktop": lambda v: shell.give(), "start": start, "button": button, "updates": lambda v: updates(), "security": lambda v: security(),
     "screen": lambda v: PICTURE.change(v) if len(v) > 1 else PICTURE.screen(str(v.get("name", ""))), "keep": lambda v: PICTURE.keep(), "back": lambda v: PICTURE.restore() or {},
 }
 
@@ -552,3 +573,24 @@ def answer(what: str, value: dict) -> dict:
         return ANSWERS[what](value)
     except Exception as e:  # noqa: BLE001 - one question that fails must not end the service, which also has the controller
         return {"error": f"{type(e).__name__}: {e}"}
+
+
+def main(argv: list[str] | None = None) -> int:
+    """tgos-console-settings [start|button on|off]: the switches of console mode for its page in Settings (packaging/console/settings), which has them from here and changes them here.
+    It prints both as they are then, also when a change failed; null: nobody can say."""
+    words = sys.argv[1:] if argv is None else argv
+    switches = ("start", "button")
+    if words and (len(words) != 2 or words[0] not in switches or words[1] not in ("on", "off")):
+        print("usage: tgos-console-settings [start|button on|off]", file=sys.stderr)
+        return 2
+    said = answer(words[0], {"on": words[1] == "on"}) if words else {}
+    now = {what: answer(what, {}) for what in switches}
+    for each in (said, *now.values()):
+        if "error" in each:
+            print(each["error"], file=sys.stderr)
+    print(json.dumps({what: now[what].get("on") for what in switches}))
+    return int(None in (each.get("on") for each in now.values()) or bool(words) and now[words[0]].get("on") != (words[1] == "on"))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

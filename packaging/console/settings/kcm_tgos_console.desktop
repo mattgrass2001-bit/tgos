@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+NoDisplay=true
+X-KDE-AliasFor=systemsettings
+X-KDE-OnlyShowOnQtPlatforms=wayland
+Exec=systemsettings kcm_tgos_console
+Icon=input-gamepad
+Name=Console Mode

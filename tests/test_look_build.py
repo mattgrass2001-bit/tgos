@@ -14,8 +14,11 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 LOOK = REPO / "packaging/look"
 BUILD = LOOK / "build"
-LISTS = [BUILD / "packages.txt", *sorted(BUILD.glob("*/sources.txt"))]
+PACKAGING = REPO / "packaging"
 PARTS = sorted(p.parent.name for p in BUILD.glob("*/build.sh"))
+OTHERS = sorted(p.parent for p in PACKAGING.glob("*/*/build.sh"))                           # what other folders of packaging/ bring along, and take with them when they are left out
+PACKAGES = [BUILD / "packages.txt", *(p / "packages.txt" for p in OTHERS if (p / "packages.txt").exists())]
+LISTS = [*PACKAGES, *sorted(BUILD.glob("*/sources.txt")), *(p / "sources.txt" for p in OTHERS if (p / "sources.txt").exists())]
 SUM = lambda data: hashlib.sha256(data).hexdigest()                                       # noqa: E731
 
 
@@ -34,13 +37,14 @@ def test_every_line_of_the_lists_is_a_checksum_and_addresses_of_one_file():
     names = [x[1].rsplit("/", 1)[1] for x in everything]
     assert len(set(names)) == len(names) and len({x[0] for x in everything}) == len(names), "a file stands there twice"
     # two versions of one package, for example after a line was added for a new base and the old one forgotten
-    packages = [x[1].rsplit("/", 1)[1].rsplit("-", 2)[0] for x in lines(LISTS[0])]
-    assert all(x[1].endswith(".rpm") for x in lines(LISTS[0])) and len(set(packages)) == len(packages)
+    rpms = [x[1] for path in PACKAGES for x in lines(path)]
+    packages = [x.rsplit("/", 1)[1].rsplit("-", 2)[0] for x in rpms]
+    assert all(x.endswith(".rpm") for x in rpms) and len(set(packages)) == len(packages)
 
 
 def test_every_part_says_what_it_makes_and_no_two_make_the_same():
     assert PARTS and PARTS == sorted(p.parent.name for p in BUILD.glob("*/makes.txt"))
-    makes = [x for part in PARTS for x in (BUILD / part / "makes.txt").read_text().splitlines()]
+    makes = [x for part in [*(BUILD / name for name in PARTS), *OTHERS] for x in (part / "makes.txt").read_text().splitlines()]
     assert len(set(makes)) == len(makes) and all(re.fullmatch(r"usr/lib64/(qt6/(plugins|qml/org/tgos)/[\w./]+\.so|lib\w+\.so(\.\d+){3})", x) for x in makes)
 
 
@@ -68,8 +72,8 @@ def server(tmp_path):
 def step(tmp_path, packages, name="build", **parts):
     """A copy of the scripts with another list, and other parts."""
     copy = tmp_path / name
-    copy.mkdir()
-    for script in ("fetch.sh", "run.sh", "lib.sh"):
+    copy.mkdir(parents=True)
+    for script in ("fetch.sh", "run.sh", "lib.sh", "parts.sh"):
         shutil.copy(BUILD / script, copy)
     (copy / "packages.txt").write_text("# a list\n\n" + "".join(f"{total}  {' '.join(addresses)}\n" for total, *addresses in packages))
     for part, files in parts.items():
@@ -133,6 +137,24 @@ def test_fetch_asks_the_network_only_for_what_it_does_not_have(tmp_path, server)
     assert (tmp_path / "one/a-1.rpm").read_bytes() == (tmp_path / "cache/a-1.rpm").read_bytes() == b"a"
 
 
+def test_a_folder_beside_the_look_brings_its_own_part(tmp_path, server):
+    """Console mode's page in Settings is compiled with the rest, and a version without the folder of console mode asks for nothing of it."""
+    at, web, asked = server
+    for name in "qt-1-1.rpm", "kcm-1-1.rpm", "source-1.tar.xz":
+        (web / name).write_bytes(name.encode())
+    copy = step(tmp_path, [(SUM(b"qt-1-1.rpm"), f"{at}/qt-1-1.rpm")], name="packaging/look/build")
+    page = tmp_path / "packaging/console/settings"
+    page.mkdir(parents=True)
+    (page / "build.sh").write_text(MAKE)
+    (page / "packages.txt").write_text(f"{SUM(b'kcm-1-1.rpm')}  {at}/kcm-1-1.rpm\n")
+    (page / "sources.txt").write_text(f"{SUM(b'source-1.tar.xz')}  {at}/source-1.tar.xz\n")
+    assert fetch(copy, tmp_path / "with").returncode == 0
+    assert sorted(p.name for p in (tmp_path / "with").iterdir()) == ["kcm-1-1.rpm", "qt-1-1.rpm", "source-1.tar.xz"]
+    shutil.rmtree(page.parent)
+    assert fetch(copy, tmp_path / "without").returncode == 0
+    assert [p.name for p in (tmp_path / "without").iterdir()] == ["qt-1-1.rpm"]
+
+
 # --- run.sh --------------------------------------------------------------------------------------------------------------------------------
 RPM = """#!/bin/sh
 case "$*" in
@@ -143,8 +165,8 @@ esac
 """
 
 
-def run(tmp_path, base_qt="qt6-qtbase-6.12.1-1.fc45.src.rpm", **parts):
-    copy = step(tmp_path, [(SUM(b"qt"), "https://x/qt.rpm"), (SUM(b"patch"), "https://x/patch.rpm")], **parts)
+def run(tmp_path, base_qt="qt6-qtbase-6.12.1-1.fc45.src.rpm", copy=None, **parts):
+    copy = copy or step(tmp_path, [(SUM(b"qt"), "https://x/qt.rpm"), (SUM(b"patch"), "https://x/patch.rpm")], **parts)
     if not (tmp_path / "sources").exists():
         (tmp_path / "sources").mkdir()
         (tmp_path / "sources/qt.rpm").write_bytes(b"qt")
@@ -192,6 +214,19 @@ def test_a_part_that_fails_or_makes_something_else_stops_the_step(tmp_path, scri
     done = run(tmp_path, one={"build_sh": script, "makes_txt": makes})
     assert done.returncode and says in done.stderr, done.stderr
     assert not list(tmp_path.glob("look-build.*")), "its work folder is gone"
+
+
+@pytest.mark.parametrize("makes, says", [("usr/lib64/b.so\n", "< usr/lib64/b.so"), ("usr/lib64/a.so\n", "usr/lib64/a.so is no shared object")])
+def test_a_part_from_beside_the_look_is_checked_like_the_others(tmp_path, makes, says):
+    copy = step(tmp_path, [(SUM(b"qt"), "https://x/qt.rpm")], name="packaging/look/build")
+    page = tmp_path / "packaging/console/settings"
+    page.mkdir(parents=True)
+    (page / "packages.txt").write_text(f"{SUM(b'patch')}  https://x/patch.rpm\n")
+    (page / "build.sh").write_text(MAKE)
+    (page / "makes.txt").write_text(makes)
+    done = run(tmp_path, copy=copy)
+    assert done.returncode and says in done.stderr, done.stderr
+    assert re.search(r"installed: .*sources/qt\.rpm .*sources/patch\.rpm\n", done.stdout) and re.search(r"^console-settings: \d+ s$", done.stdout, re.M)
 
 
 THEIRS = next((str(p)[1:] for p in (Path("/usr/lib/x86_64-linux-gnu/libz.so.1"), Path("/usr/lib64/libz.so.1"), Path("/usr/lib/libz.so.1")) if p.exists()), "")
@@ -283,7 +318,7 @@ def test_the_containerfile_compiles_in_a_stage_of_its_own_without_a_network():
 
 
 def test_nothing_in_the_step_itself_uses_the_network():
-    for script in (BUILD / "run.sh", BUILD / "lib.sh", *BUILD.glob("*/build.sh")):
+    for script in (BUILD / "run.sh", BUILD / "lib.sh", BUILD / "parts.sh", *BUILD.glob("*/build.sh"), *(part / "build.sh" for part in OTHERS)):
         assert not re.search(r"(?m)^[^#]*\b(dnf|curl|wget|git)\b", script.read_text()), script
 
 

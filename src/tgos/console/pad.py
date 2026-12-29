@@ -12,24 +12,15 @@ The screens hear of it on the session bus (service.py), where every program of t
 """
 from __future__ import annotations
 
-import ctypes
-import fcntl
-import importlib.machinery
-import importlib.util
 import os
-import struct
 import time
 from pathlib import Path
 
-from .buttons import Known, Layout, layout, number
+from .buttons import Known, Layout, layout
+from .devices import EV_ABS, EV_KEY, EV_SYN, GONE, HELPER, LOCK, READ, SYN_DROPPED, are_down, centers, helper, its_layout, mask, waiting
 
-HELPER = Path("/usr/libexec/tgos/tgos-controller-activity")
 PATH, FACE = "/org/tgos/Pad", "org.tgos.Pad1"
-LOCK = ("org.freedesktop.ScreenSaver", "/org/freedesktop/ScreenSaver", "org.freedesktop.ScreenSaver")
 
-EV_SYN, EV_KEY, EV_ABS, SYN_DROPPED = 0, 1, 3, 3
-EVIOCGKEY = 0x80604518          # _IOC(_IOC_READ, 'E', 0x18, 96): which buttons are down
-EVIOCSMASK = 0x40104593         # _IOW('E', 0x93, struct input_mask): which events of one kind the kernel gives to this reader, and to nobody else's harm
 STICK_X, STICK_Y, HAT_X, HAT_Y = 0x00, 0x01, 0x10, 0x11
 HOLD = 0.5                      # seconds after which the center button is held and not pressed
 FIRST, NEXT = 0.42, 0.11        # seconds until a held direction goes on, and from then on
@@ -72,7 +63,7 @@ class Pad:
 
     def wanted(self, everything: bool) -> tuple[set[int], set[int]]:
         """The codes of its buttons and of its axes that count: all that mean something, or the center button alone."""
-        return ({*self.does, *self.dpad}, {*self.axes} & {STICK_X, STICK_Y, HAT_X, HAT_Y}) if everything else ({code for code, what in self.does.items() if what == "center"}, set())
+        return ({*self.does, *self.dpad}, {*self.axes} & {STICK_X, STICK_Y, HAT_X, HAT_Y}) if everything else (centers(self.does), set())
 
     def place(self, code: int, value: int | None) -> bool:
         """Where one axis is now. False: it moves nothing here."""
@@ -165,28 +156,6 @@ class Pad:
         return [("go", *self.way)]
 
 
-def helper(path: Path = HELPER):
-    """The module of tgos-controller-activity, which knows what a controller is."""
-    loader = importlib.machinery.SourceFileLoader("tgos_controller_activity", str(path))
-    spec = importlib.util.spec_from_loader(loader.name, loader)
-    module = importlib.util.module_from_spec(spec)
-    loader.exec_module(module)
-    return module
-
-
-def mask(fd: int, keys: set[int], axes: set[int], ioctl=fcntl.ioctl) -> bool:
-    """Tell the kernel which buttons and axes of this controller we want. False: it did not take it."""
-    done = True
-    for kind, size, wanted in ((EV_KEY, 96, keys), (EV_ABS, 8, axes), (2, 8, set()), (4, 8, set())):        # sizes: KEY_CNT / 8, ABS_CNT / 8. EV_REL and EV_MSC never:
-        codes = bytes(sum(1 << code % 8 for code in wanted if code // 8 == at) for at in range(size))         # some controllers type too, and that is none of ours
-        room = ctypes.create_string_buffer(codes, len(codes))
-        try:
-            ioctl(fd, EVIOCSMASK, struct.pack("@IIQ", kind, len(codes), ctypes.addressof(room)))
-        except OSError:
-            done = False
-    return done
-
-
 class Pads:
     """Every controller together, and how much of it is told on."""
 
@@ -234,38 +203,25 @@ class Pads:
         self.pads = {node: known for node, known in self.pads.items() if now.get(node) == known[0]}
         for node, fd in now.items():
             if node not in self.pads:
-                axes, ioctl = self.devices.devices[node][2], self.devices.ioctl
-                pad = Pad(axes, layout(self.devices.driver_of(Path(node)), self.about.fd_capabilities(fd, ioctl)[0], axes, number(fd, ioctl), self.known))
+                pad = Pad(self.devices.devices[node][2], its_layout(self.devices, node, self.about, self.known))
                 self.pads[node] = (fd, pad)
                 self.begin(fd, pad)
 
     def read(self, node: str) -> bool:
         """What waits on one controller. False: it is gone."""
         fd, pad = self.pads[node]
-        event = self.about.EVENT
-        size = event.size
-        for _ in range(16):                             # a device that floods must not hold the others up
-            try:
-                data = os.read(fd, size * 64)
-            except BlockingIOError:
-                self.found(node)
-                return True
-            except InterruptedError:
-                continue
-            except OSError:
-                data = b""
-            if not data:
+        for got in waiting(fd, self.about.EVENT):
+            if got is GONE:
                 self.gone(node)
                 return False
-            for at in range(0, len(data) - size + 1, size):
-                kind, code, value = event.unpack_from(data, at)[2:]
-                if kind == EV_SYN and code == SYN_DROPPED:
-                    self.lost.add(node)
-                for what in pad.event(kind, code, value, self.clock()):
-                    self.say(node, what)
-            if len(data) < size * 64:
+            if got is READ:
                 self.found(node)
-                return True
+                break
+            kind, code, value = got
+            if kind == EV_SYN and code == SYN_DROPPED:
+                self.lost.add(node)
+            for what in pad.event(kind, code, value, self.clock()):
+                self.say(node, what)
         return True
 
     def found(self, node: str) -> None:
@@ -274,10 +230,7 @@ class Pads:
             return
         self.lost.discard(node)
         fd, pad = self.pads[node]
-        try:
-            keys = self.about.bits_from_bytes(self.devices.ioctl(fd, EVIOCGKEY, bytes(96)))
-        except OSError:
-            keys = set()
+        keys = are_down(self.devices, fd, self.about)
         for what in pad.missed(self.about.read_axes(fd, self.devices.ioctl), keys, self.clock()):
             self.say(node, what)
         if not any(pad.does.get(code) == "yes" for code in keys):

@@ -336,6 +336,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-457](#d-457) | Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does | accepted, with [D-450](#d-450); UNIT | 2026-12-29 |
 | [D-459](#d-459) | Console mode takes the place of Plasma's shell, in the same session, and one of the two is always there | accepted, for version 0.9, changes [D-450](#d-450); UNIT | 2026-12-29 |
+| [D-605](#d-605) | Holding the center button for five seconds on the desktop opens console mode, on by default, and what listens for it hears nothing else | accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459); UNIT | 2026-12-29 |
+| [D-606](#d-606) | Console mode has a compiled page in Settings, which asks console mode's own program for its two switches | accepted, for version 0.9, adds to [D-459](#d-459) and [D-501](#d-501); UNIT | 2026-12-29 |
 | [D-607](#d-607) | Whatever console mode opens over a program lies over it, and programs get KWin's own full screen | accepted, for version 0.9, adds to [D-458](#d-458) and [D-459](#d-459); UNIT | 2026-12-29 |
 | [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
@@ -10175,6 +10177,37 @@ does (2026-12-22)**
   the desktop would end before console mode has drawn anything, and nobody could say that it doesn't come back. (4) Plasma Bigscreen and gamescope: for the reasons in [D-450](#d-450).
 - **Consequences:** what lives in the shell is missing meanwhile: the clipboard's history, things on the desktop, the start menu, the menus of tray programs, the buttons of a notice ([KI-533](known-issues.md)). For every account a drop-in lies on Plasma's unit: it keeps the desktop from starting while a file in the runtime folder says that console mode comes first, and lets the programs that were started from the desktop go on when only the desktop ends. The build stops when Plasma's units have other names.
 - **Evidence:** E-1140, [record](../evidence/console-mode/README.md#console-mode-in-the-desktops-place-e-1140), `tests/test_console_shell.py`, `lab/console/screens.qml`.
+
+### D-605
+
+**Holding the center button for five seconds on the desktop opens console mode, on by default, and what listens for it hears nothing else (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459); UNIT, not on an installed system, and with no real controller.
+- **Context:** somebody on the couch has the controller in the hand, and the start menu wants a mouse. Steam already uses a short press of the center button, also on the desktop and in games.
+- **Decision:**
+  1. `tgos-console-button.service`, a unit of the person's systemd, runs with the desktop session, and not on the sign-in page. It opens the controllers read-only, by the same tests as D-452, and the kernel leaves out everything but the center button (`EVIOCSMASK`): in a game nothing wakes it up. While the PC is locked, or nobody can say whether it is, no controller is open.
+  2. After five seconds without letting go it has systemd start `tgos-console-mode.service`, and nothing in between shows that it counts. The clock stands still while the PC sleeps, and the kernel is asked once more whether the button is down. A shorter press does nothing here. All controllers that are held at that moment count as one press, because Steam shows each controller a second time.
+  3. Nothing opens while the PC is locked, another person's desktop is on the screen, the session ends, or console mode is open already.
+  4. It is on by default. The switch for it masks the unit (`systemctl --user mask`), so while it is off nothing of it runs and no controller is open. systemd's own file for that is the only place where it is written down.
+- **Rejected:** (1) Let `tgos-console-service` do it: it would run in every session, with GLib and all of console mode's questions, and its modules alone take 38 MB. (2) A shortcut in Steam's own layouts: it works only while Steam runs, and we would write into Steam's files. (3) A shorter time: it would get in the way of Steam's menu.
+  (4) A setting in a file of ours that the program reads: the program would have to run to find out that it isn't wanted.
+- **Consequences:** a small program runs in every session (19 MB). Some controllers turn themselves off when the center button is held for longer, an Xbox controller after about six seconds as reports on the web say. Whether five are enough before that is [step 18](console-mode.md#what-only-a-real-pc-can-answer) for a real PC.
+- **Evidence:** E-1163, [record](../evidence/console-mode/README.md#the-center-button-on-the-desktop-e-1163), `tests/test_console_button.py`.
+
+### D-606
+
+**Console mode has a compiled page in Settings, which asks console mode's own program for its two switches (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-459](#d-459) and [D-501](#d-501); UNIT, not on an installed system yet.
+- **Context:** the switches for console mode were in its own settings only, so somebody had to be in console mode to find them.
+- **Decision:**
+  1. The page is a plugin for KDE's System Settings with KDE's own forms. It follows light and dark, the size of the screen and the keys by itself. It stands at the top of the list, below "Quick Settings".
+  2. It is compiled in the first stage of the image build, with the parts of the look (D-501). Its folder is `packaging/console/settings`, so a version without console mode has no page. `qmllint` reads the page there against the base's own forms: a new base that no longer knows a word of it stops the build.
+  3. It holds no setting. `tgos-console-settings` reads and changes them with the same lines of Python as console mode's own page. Everything the page starts runs beside it, and console mode is started by the person's systemd.
+- **Rejected:** (1) A page without a compiler: KDE Frameworks 6 has no pages that are QML alone (read), and an entry in `plasma/systemsettings/externalmodules` opens a window of its own instead of a page. (2) A page in the dashboard: console mode is no question of security, and somebody who looks for a setting opens Settings.
+  (3) To place it below "Game Controller": that page is in the list only while a controller is connected.
+- **Consequences:** one more package for the compile step, `kf6-kcmutils-devel`, whose version has to follow the base ([how](../packaging/look/README.md#the-compiled-parts)).
+- **Evidence:** E-1164, [record](../evidence/console-mode/README.md#the-page-in-settings-e-1164), `tests/test_console_settings.py`.
 
 ### D-607
 

@@ -1,7 +1,7 @@
 # Console mode
 
 Console mode is a second interface for the whole PC, made for a television and a controller, with the look of the desktop and the same games. It takes the desktop's place: while it is open there is no desktop, no bar and no start menu behind it, and leaving it brings
-them back. It is optional: it opens from the start menu, or in place of the desktop after signing in when somebody switches that on, and one folder leaves it out of a version.
+them back. It is optional: it opens from the start menu, with the controller, or in place of the desktop after signing in when somebody switches that on, and one folder leaves it out of a version.
 
 **State on 2026-12-29: complete as a first version, for version 0.9 ([D-450](decisions.md#d-450) to [D-459](decisions.md#d-459)).** It has run in containers with the real base (UNIT), and on 2026-12-29 on an installed system in a virtual PC (VIRTUAL, [E-890](../evidence/console-mode/README.md#the-installed-system-e-890-e-1139)). On a real PC it was
 [opened once](../evidence/console-mode/README.md#the-first-use-on-a-real-pc-e-899), with a controller, before the switcher was there and when the desktop still ran on behind it. Nothing here was seen with a television or a real launcher. [What only a real PC can answer](#what-only-a-real-pc-can-answer) is a list of short steps for that.
@@ -31,7 +31,9 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
 ## Getting in and out
 
 - **In:** the start menu, "Console Mode". What is open stays open. When its own picture is on the screen, the desktop behind it ends; while the desktop still copies files, it stays until they are done, and console mode says so.
-- **After signing in:** Settings, Console mode, "Start in console mode after signing in", which is off. The PC then starts in console mode, and no desktop starts before it. KDE's settings show the switch too, in their list of what starts by itself.
+- **In with the controller:** hold the center button (Xbox, PS, home) for five seconds on the desktop, also with a game in front, which stays open. A shorter press does nothing here and is Steam's, as before. While the PC is locked nothing listens. It is on by default ([D-605](decisions.md#d-605)), with a switch in Settings.
+- **After signing in:** "Start in console mode after signing in", which is off. The PC then starts in console mode, and no desktop starts before it.
+- **Both switches** are in Settings on the desktop, on the page "Console Mode" right at the top of the list, with a button that opens console mode, and in console mode's own settings under "Console mode". Each has one home, so both places show the same: the first is an entry in the person's list of what starts by itself, which KDE's page for that list shows too, and the second is systemd's mask for the unit.
 - **On the way in** a ring lights up from blue to red, with TGOS's shield in it, and opens onto the home screen. It is there after about a third of a second and covers the time that the screens need. A press of any button opens it at once.
 - **Out with the controller:** the center button, then Desktop. The ring closes and cools down while the desktop starts behind it, and console mode closes once the bar is there, wherever the ring is by then. Words come only when that takes longer than three seconds. A game that is open stays open, minimized in the taskbar.
 - **Out with a keyboard:** Alt+F4 asks the same question.
@@ -39,7 +41,7 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
 - **When the desktop doesn't start,** console mode stays and says so: "Stay here" or "Try again". The PC can be restarted from the menu.
 - **When console mode crashes or hangs,** systemd ends it, a hang after 20 seconds at most, and the desktop comes back by itself with everything that was open. The next sign-in leads to the desktop then, once, also with the switch above.
 - **When neither of the two starts,** KDE's own screen for signing out, restarting and turning off comes.
-- **For an account that never opens it,** nothing of it runs. At each sign-in a few lines of shell look whether the switch is on. There is one exception: when the PC goes off while a new picture is on trial, the next sign-in starts the service once, which brings the old picture back and ends ([D-453](decisions.md#d-453)).
+- **For an account that never opens it,** one small program of it runs, the one that waits for the center button (19 MB). With that switched off, nothing of it runs. At each sign-in a few lines of shell look whether the switch is on. And when the PC goes off while a new picture is on trial, the next sign-in starts the service once, which brings the old picture back and ends ([D-453](decisions.md#d-453)).
 
 All of this was [tried in a whole desktop session](../evidence/console-mode/README.md#console-mode-in-the-desktops-place-e-1140) of the base in a container (UNIT, E-1140).
 
@@ -57,6 +59,8 @@ This way what TGOS hangs on the desktop session goes on working: the lock screen
 | The program, [`src/tgos/console/app.py`](../src/tgos/console/app.py) | The base has no program that shows a file of ours, and the image is built without a compiler. So this calls seven public functions of Qt. The build stops when Qt lacks one of them |
 | The exchange, [`src/tgos/console/shell.py`](../src/tgos/console/shell.py) | Ends the desktop once console mode is on the screen, starts it before console mode closes, and brings it back after a crash. One of the two is always there |
 | The other half, [`src/tgos/console/service.py`](../src/tgos/console/service.py) | A process of its own on the session bus, started by the first question and gone with the screens. It reads the controllers ([`pad.py`](../src/tgos/console/pad.py); where their buttons are: [`buttons.py`](../src/tgos/console/buttons.py)) and answers what KDE has no part for ([`facts.py`](../src/tgos/console/facts.py)): the picture on the TV, updates, the security checks, the launchers |
+| The way in with a controller, [`src/tgos/console/button.py`](../src/tgos/console/button.py) | `tgos-console-button.service` runs with the desktop session. It opens the controllers read-only and has the kernel hand over the center button alone, so a stick that moves doesn't wake it up. While the PC is locked, or nobody can say whether it is, no controller is open. After five seconds it asks the kernel whether the button is still down, looks whether the PC is locked, the session is the one on the screen and doesn't end, and console mode isn't open already, and has the person's systemd start `tgos-console-mode.service` |
+| The page in Settings, [`packaging/console/settings`](../packaging/console/settings) | A plugin for KDE's System Settings, made of KDE's own forms and compiled with the parts of the look, because Settings takes a page in no other way ([D-606](decisions.md#d-606)). It holds no setting: `tgos-console-settings` reads and changes both switches with the lines of `facts.py` that console mode uses, in a process of its own, and the page asks again when somebody changes one elsewhere |
 | The games, [`src/tgos/console/library.py`](../src/tgos/console/library.py) | The launchers' own files, read only. Offline, with the pictures that the launchers already saved. A process of its own reads them, and has 4 seconds: a drive that doesn't answer costs its own games and not the others |
 
 | Instead of this | Why not |
@@ -71,7 +75,7 @@ This way what TGOS hangs on the desktop session goes on working: the lock screen
 
 1. **It never starts a game or a launcher as its own child.** The person's own systemd opens the launcher's entry of the start menu with the address of the game (`steam://`, `heroic://`, `lutris:`, `com.epicgames.launcher://`), as the start menu does. In Protected Gaming Mode a
    program may open the memory of what it started ([INV-22](security-invariants.md#inv-22)), so a console that started games could read all of them. The lab case walks from a started game up to the first process and fails when the console is on the way.
-2. **Nothing goes into a game:** no library, no Vulkan layer, no made-up controller, key or pointer. While a game is in front the console listens for the center button only.
+2. **Nothing goes into a game:** no library, no Vulkan layer, no made-up controller, key or pointer. While a game is in front the console listens for the center button only, and so does the program that waits for it on the desktop. Neither writes anything to a controller.
 3. **It never freezes a game**, never claims to be a Steam Deck, and records nothing by itself.
 4. **The lock is KWin's.** The console draws no lock of its own. While the PC is locked it does not listen to the controller at all.
 5. **Starting in console mode and signing in without a password are two switches.** The first is an entry in the person's own autostart list. The second is KDE's own setting, asks for the administrator's password, and is off.
@@ -94,6 +98,7 @@ can be seen on any picture. Contrast is at least 4.5 to 1. Over a running game a
 | X / Square | in the menu over a game: quit, after one question; in the switcher: close, and what could be a game asks first; while typing: delete | the game's |
 | Y / Triangle | more about the chosen game; while typing: space | the game's |
 | Center button, held for half a second | everything that is open | the same |
+| Center button, held for five seconds on the desktop | opens console mode | the same, with a game of the desktop in front |
 | Center button | our menu; not while something is typed or a question holds up a restart | our menu. Steam uses this button too: [step 4](#what-only-a-real-pc-can-answer) |
 
 **A mouse works too.** Its arrow is on the screen only while the mouse moves and for three seconds after that, and goes with the next press of the controller or of a key.
@@ -114,9 +119,12 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | A program and a game under our menu, on a screen of 3840 by 2160 at 175 % that was open on the desktop before; there and back; everything with a controller | VIRTUAL, E-1141 | 15 of 15 and 24 of 24 checks passed, and 76 of 78 with a controller: once the games came later than the case waited, and a screen reader didn't get the name of the game in the menu. Both are repaired, without another run |
 | The settings over a program, KWin's full screen, a password window over a game and over the home screen | UNIT, in a container with the base's real KWin, E-1142 | as described here |
 | The switcher with the base's real KWin | UNIT, in a container, E-1138 | as described here |
+| The center button on the desktop, with a controller that the kernel makes up: 3, 4.5 and 12 seconds, a second controller that says the same press, one that goes away while it is held, the lock | UNIT: the base's own kernel in a small virtual PC without TGOS, E-1163 | opens once after five seconds, and only then. 18.6 MB of memory, 9.8 MB of it its own. It didn't wake up once while a stick moved 5,794 times in 20 seconds |
+| The same in a whole session of the base, with a made-up controller: on the desktop, with a game in front, with the lock on, after a crash of the program, switched off | UNIT, in a container, E-1163 | console mode lies over the game, which stays open. systemd is its parent |
+| The page in Settings: both switches with a mouse, with the keys and as a screen reader finds them, a change that fails, one that is made elsewhere, the button that opens console mode, the search | UNIT, in a container with a whole session of the base, E-1164 | as described here. Console mode is a child of systemd, and Settings stays open and answers meanwhile |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 91 cases, three of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 92 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer
@@ -151,6 +159,10 @@ Short steps, in the order of an evening on the couch. Each is a yes or a no, and
 
 16. `python3 bench/consoleperf.py` from a checkout, on the TV's own refresh rate (`--refresh 120` for 120 Hz). It ends with 0 when every screen answers within 50 ms and no movement misses two pictures.
 17. `bench/gameperf.py` with one game, started from the desktop and from console mode. Are the frame times the same?
+
+**The way in with the controller**
+
+18. On the desktop, hold the center button for five seconds, and then once more in a game of Steam's. Does console mode open, and only then? Is the controller still on? An Xbox controller turns itself off when the button is held for longer, after about six seconds as reports on the web say. Does Steam do something at the same time?
 
 Step 5 decides the most. Linux tells every program every button, and from Proton's code (read) a Windows game may hear the buttons while our menu has the focus. If it does, the menu over a game becomes a way back to the home screen, or it holds the controller for itself while it is open, which makes nothing up but needs a decision record.
 
