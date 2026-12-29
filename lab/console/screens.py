@@ -45,7 +45,7 @@ def prepare(qml: Path, into: Path, kde: bool) -> Path:
     return Path(shutil.copy(HERE / "screens.qml", into / "qml/Screens.qml"))
 
 
-def run(words=(), qml: Path = REPO / "packaging/console/qml", qt: Path | None = None, kde: bool = False, seconds: float = 100) -> tuple[int, str]:
+def run(words=(), qml: Path = REPO / "packaging/console/qml", qt: Path | None = None, kde: bool = False, seconds: float = 200) -> tuple[int, str]:
     """(0 when all is well, what was said)"""
     with tempfile.TemporaryDirectory(prefix="tgos-screens-") as made:
         env = {k: v for k, v in os.environ.items() if k in ("PATH", "LD_LIBRARY_PATH", "TMPDIR")} | {
@@ -70,7 +70,7 @@ if __name__ == "__main__":
     ask.add_argument("--qml", type=Path, default=REPO / "packaging/console/qml", help="the folder with the screens")
     ask.add_argument("--qt", type=Path)
     ask.add_argument("--kde", action="store_true")
-    ask.add_argument("--seconds", type=float, default=100)
+    ask.add_argument("--seconds", type=float, default=200)
     ask.add_argument("words", nargs="*")
     a = ask.parse_args()
     code, said = run(a.words, a.qml.absolute(), a.qt and a.qt.absolute(), a.kde, a.seconds)

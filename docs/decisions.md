@@ -10382,8 +10382,10 @@ does (2026-12-22)**
 - **Decision:**
   1. The menu and all that opens from it move into a window of their own on KWin's layer over all others. It takes no keys and never becomes the window in use. The mouse works in it, and a click in it doesn't reach the game.
   2. Console mode's main window lies right behind the game as plain ground, so no other program can be seen beside a game that got smaller.
-  3. A game that got smaller by itself while something else was in use gets the full screen back when it is the window in use again: at once, and again if it goes back within a second, five times at most.
-  4. With a controller that can't be held ([D-615](#d-615)) the menu is a window in use, as before. Then 2 and 3 still hold.
+  3. A game that got smaller by itself while something else was in use gets the full screen back when it is the window in use again: within a second, and five times in a row at most, so nobody fights with a game that wants to be small.
+  4. Three things still need our own window in front, over the game: a text field, because somebody may type on a real keyboard, the question before the PC turns off, and the end of the last controller, because only the keyboard is left then. When KWin takes the menu's window away, as it does when the screen goes, the controller is the
+     game's again at once, and the center button opens the menu anew.
+  5. With a controller that can't be held ([D-615](#d-615)) the menu is a window in use, as before. Then 2 and 3 still hold.
 - **Rejected:** (1) A layer or a library inside the game that draws the menu: nothing of ours goes into a game. (2) To refuse the change of size: KWin can force it, and a game that believes to be small would draw into a corner. (3) To tell the game that it is still in use: a lie to the game.
 - **Consequences:** keys typed on a real keyboard go to the game while the menu lies over it; Escape doesn't close the menu there ([KI-770](known-issues.md)). An anti-cheat that lists windows could see one of ours over the game, as with every overlay on Linux that is a window; no TGOS text says that one allows it.
 - **Evidence:** E-1173, [record](../evidence/console-mode/README.md#the-menu-takes-nothing-from-the-game-e-1173), `packaging/console/qml/Over.qml`, `Main.qml`, `Windows.qml`, `lab/console/screens.qml`.

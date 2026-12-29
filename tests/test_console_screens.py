@@ -80,7 +80,11 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("Main.qml", "if (floats && w && !stays) { list.front() }", "", "our window in its place"),
     ("Main.qml", " && !windows.item.bare(through)", "", "plain ground"),
     ("Windows.qml", "; if (bare(foremost)) { soon.start() }", "", "plain ground"),
-    ("Windows.qml", "if (once && !whole && windows.game(one))", "if (false)", "plain ground")],
+    ("Windows.qml", "if (once && !whole && windows.game(one))", "if (false)", "plain ground"),
+    ("Windows.qml", "if (returns[win] <= 5)", "if (true)", "left alone in the end"),
+    ("Over.qml", "if (over.open) { over.taken() }", "", "a TV that is turned off"),
+    ("Main.qml", ' || over === "typing" || !pad.item?.here', ' || !pad.item?.here', "types on a real keyboard"),
+    ("Main.qml", ' || over === "typing" || !pad.item?.here', ' || over === "typing"', "the last controller goes")],
     ids=["quitting closes every program", "'Go back' turns the PC off", "an error in a function", "it ends by itself after a second", "it ends before the cases are over", "B at home ends it",
          "Steam's window counts as the game", "nothing leads from the menu back to the game", "Sleep turns the PC off", "Alt+F4 leaves nothing behind", "nobody waits for the desktop", "nobody takes the notices",
          "a page of ours stands behind the menu", "the program behind the menu can't be seen", "a window keeps the size it had on the desktop", "console mode covers what somebody opened", "a picture is drawn small and enlarged", "letters are drawn in another way", "a button stretches its words", "a page stretches its words",
@@ -89,7 +93,8 @@ def test_what_the_buttons_do_on_every_screen(qt):
          "the name of a game jumps when its page opens", "the picture of another game stays", "what the buttons do lies over a game", "covers lie under what the buttons do",
          "console mode covers the game after a crash", "nobody hears of the crash", "the desktop is ended while it comes", "a crash on the way to the desktop leads back", "a crash forgets the game", "the password goes without a question", "a locked setting is offered",
          "the small window stays over the game", "a message is told behind the game", "the menu takes the keys away from the game", "the menu blinks as it closes",
-         "the game hears what is pressed in the menu", "a game lies behind the next program", "another program shows behind a small game", "nothing goes behind a small game", "a game stays small"])
+         "the game hears what is pressed in the menu", "a game lies behind the next program", "another program shows behind a small game", "nothing goes behind a small game", "a game stays small",
+         "a game and we fight over its size", "a menu that nobody can see", "a password goes into the game", "nobody can close the menu"])
 def test_a_screen_that_does_the_wrong_thing_is_noticed(qt, tmp_path, file, old, new, word):
     """Otherwise the test above could be green because it sees nothing."""
     shutil.copytree(QML, tmp_path / "qml")
