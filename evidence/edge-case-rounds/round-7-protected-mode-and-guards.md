@@ -4,6 +4,7 @@
 
 high, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired in the texts ([E-923](../fixes/secure-boot-off/README.md), KI-554): the drivers still wait for Secure Boot
 - **When:** Secure Boot is off (firmware reset or firmware update, another system needs it off, or off since the installation) and TGOS starts in Protected Gaming Mode on a PC that needs a driver from outside the kernel: xone dongle, Broadcom wl, some wheels, or the NVIDIA image.
 - **What happens:** Secure Boot is off (firmware reset, or off since the installation, which the installer allows) and TGOS starts in Protected Gaming Mode. The kernel does not read the list with Universal Blue's key then, so signature enforcement refuses all these drivers; General mode loads them, and TGOS says only that the PC does not meet the requirements.
 - **Smallest repair:** Add one sentence to the four texts about Secure Boot being off (SB-1's advice, the installer's page, the switch tool, the help page): some drivers, such as NVIDIA's, do not load until it is on again, and General mode loads them until then. Correct the wording of criterion 11.8.
@@ -36,6 +37,7 @@ high, rare, shown by a run, new since 0.1.10
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-925](../fixes/yubikey-and-tablet-nodes/README.md), KI-556); no real key was tried
 - **When:** A YubiKey with its keyboard (OTP) interface switched on. A person without root opens a KeePassXC database with challenge-response, or runs ykchalresp or `ykman otp`. Both modes.
 - **What happens:** A YubiKey with its keyboard (OTP) interface on: TGOS takes the person's right to its USB node and its OTP hidraw node, which the base gives on purpose. Challenge-response without root is refused, while FIDO logins, typed codes and the smart-card part stay; the documented way back opens only the hidraw node, not the USB node that libusb needs.
 - **Smallest repair:** Add ENV{ID_SECURITY_TOKEN}!="1" to the USB line and to the last hidraw line of rule 72 (tried in the model: both nodes come back, the key's event node stays closed). Or document a rule for both nodes, with KeePassXC's error words on the help page.
@@ -46,6 +48,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-922](../fixes/missing-words/README.md), KI-552)
 - **When:** The protected entry lacks proc_mem.force_override=ptrace, module_blacklist=ryzen_smu, efi=disable_early_pci_dma or ima_policy=critical_data, and tgos.mode=protected is still there. This comes from `sudo rpm-ostree upgrade` by hand on a PC with added packages, an update cut short between loading the version and adding the words, a busy rpm-ostree (KI-283), or a word deleted by hand.
 - **What happens:** The entry has tgos.mode=protected but lacks efi=disable_early_pci_dma, proc_mem.force_override=ptrace or module_blacklist=ryzen_smu, for example after `sudo rpm-ostree upgrade` by hand from 0.1.10 on a PC with added packages. Every check, the dashboard and `tgos mode status` stay as with all words, and later updates do not add the word; a missing ima_policy=critical_data shows only as a warning in K-12, which is not counted.
 - **Smallest repair:** Let PM-1's text and `tgos mode status` compare the command line with the running image's /usr/lib/bootc/kargs.d/10-tgos-protected.toml and name each missing word with `ujust tgos-restore-parameters`, without counting it. Correct the sentences in tgos-update-kargs, KI-08 and D-060.
@@ -56,6 +59,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-925](../fixes/yubikey-and-tablet-nodes/README.md), KI-557); no real tablet was tried
 - **When:** `ujust opentabletdriver install`, a restart, and a tablet with a boot mouse or boot keyboard interface (for example Huion 256c:006e).
 - **What happens:** After `ujust opentabletdriver install` the recipe's file 71-opentabletdriver.rules gives the tablet's nodes to the person, and TGOS's file 72 removes that from the USB node when the tablet has a boot keyboard or boot mouse interface. OpenTabletDriver opens that node to read the names by which it recognizes such tablets, and the recipe has also blacklisted the kernel's drivers hid_uclogic and wacom.
 - **Smallest repair:** Let the build change the recipe so that it installs its file under a name between 72-tgos-input-access.rules and 73-seat-late.rules, and removes the same name at uninstall. Add a line to docs/linux-annoyances.md for PCs that already have the file 71.
@@ -66,6 +70,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, rare, shown by a run, new since 0.1.10
 
+- **State:** repaired ([E-922](../fixes/missing-words/README.md), KI-553)
 - **When:** A PC with 0.1.10 where the player added module_blacklist=nouveau (or i915, amdgpu, a Wi-Fi driver) with `rpm-ostree kargs`, because that driver freezes the PC. Then the update to 0.9.
 - **What happens:** A PC with 0.1.10 has module_blacklist=nouveau (or another driver) added with rpm-ostree kargs. The update appends TGOS's own word behind it and logs it as an ordinary change; the kernel keeps only the last such word, so the player's driver is no longer refused in Protected Gaming Mode, while the General mode line keeps the player's word and loses TGOS's.
 - **Smallest repair:** In tgos-update-kargs and after a bootc update, when the next start's line has an earlier module_blacklist= with other names, add those names as modprobe.blacklist= (or join them into the last word) and log it. Let K-6 name the earlier word as the one without effect and print the joined word.
@@ -96,6 +101,7 @@ medium, rare, shown by a run, 0.1.10 has it
 
 medium, rare, shown by a run, new since 0.1.10
 
+- **State:** repaired ([E-926](../fixes/names-in-the-base/README.md), KI-558): the build stops
 - **When:** The base brings a kernel in which one of the hooks of the six guards has other arguments or is gone, or a member of a kernel structure (for example skc_net) has another name.
 - **What happens:** With a kernel whose hook or structure member has changed, the image builds, one to several of the six guards are missing at the start, and the unit stands as failed with the reason in the journal. The VM case kernel-parts-that-no-game-needs finds it, but docs/build-and-test.md:996 names it beside the release run, and builds on GitHub start no VM; D-264 and the record say more than the build does.
 - **Smallest repair:** In the build, after memory-guard.py has read the types, call every entry of tgos-kernel-guards' GUARDS with everything closed (hook, arguments, assemble) and stop on any error. It took about 3 seconds and 209 MB in all here.
@@ -106,6 +112,7 @@ medium, rare, shown by a run, new since 0.1.10
 
 medium, rare, shown by a run, new since 0.1.10
 
+- **State:** repaired ([E-926](../fixes/names-in-the-base/README.md), KI-559): the build stops when a name is gone; a new class of session shows only in the VM case `a-usb-device-waits-until-the-pc-is-unlocked`
 - **When:** A later systemd leaves out the property LockedHint or gives sessions a new class, or KDE renames the program of its lock screen, or the person uses another desktop whose locker never sets the hint.
 - **What happens:** Only after a change of the base: without LockedHint or with a new session class, new devices and SD cards wait at an open desktop, with a line in the journal only. The reverse (a locked PC counts as open) needs a renamed lock program and also a restarted logind, or another desktop that the owner added and whose locker sets no hint.
 - **Smallest repair:** Let build.sh stop when systemd-logind no longer has the word LockedHint, or libKScreenLocker no longer has SetLockedHint and kscreenlocker_greet. Add the case a-usb-device-waits-until-the-pc-is-unlocked to the steps for a new base.
@@ -126,6 +133,7 @@ medium, rare, shown by a run, new since 0.1.10
 
 medium, rare, shown by a run, new since 0.1.10
 
+- **State:** repaired ([E-924](../fixes/guards-off/README.md), KI-555)
 - **When:** tgos-kernel-guards fails (types do not fit, lsm= without bpf, no memory, its limit of 30 s on an overloaded start) or is masked. Or tgos-devices-while-locked was masked with the help page's line and forgotten, or fails at every start. Or a part was opened in /etc/tgos and forgotten.
 - **What happens:** tgos-kernel-guards fails, or tgos-devices-while-locked fails at every start: the dashboard, `tgos status` and the notices stay as they were, and the guards are not tried again before the next start. A unit that somebody masked, or a part opened in /etc/tgos, does show as a changed setting in K-14 on a Protected start, but without saying which protection is off.
 - **Smallest repair:** Let `tgos status` and the dashboard ask systemd for the state of the two units and show one line, not counted, when one is masked, failed or still activating a minute after the start.

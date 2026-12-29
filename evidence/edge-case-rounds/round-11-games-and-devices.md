@@ -15,7 +15,7 @@ holds a release, rare, shown by a run, 0.1.10 has it
 
 high, now and then, shown by a run, 0.1.10 has it
 
-- **State:** repaired in pull request 375 (E-960, UNIT); not seen with the device
+- **State:** repaired in pull request 375 ([E-960](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** Pair an Xbox Elite Series 2 (045E:0B22) over Bluetooth with any controller firmware except 5.17 (for example 5.23), then start Steam or a game. The cable is not affected.
 - **What happens:** The controller has a keyboard part, so udev calls it a keyboard and TGOS's rule 72 takes both its event node and its hidraw node from the player; in Bazzite both are given. Only the old node /dev/input/js0 stays, which few old programs read, so 'dead in every game' is nearly right; the cable is not affected.
 - **Smallest repair:** Ship a TGOS hardware database entry for id-input:modalias:input:b0005v045Ep0B22* with ID_INPUT_JOYSTICK=1 (all firmware) and list it in udev-check.py's KNOWN_HWDB, with the corrected reason that this controller does have a keyboard part. Decide separately whether its hidraw node also stays, as for Valve's controllers, and correct docs/linux-annoyances.md:407.
@@ -26,6 +26,7 @@ high, now and then, shown by a run, 0.1.10 has it
 
 medium, common, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-963](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** Grand Theft Auto V Enhanced (3240220) is installed and the player plays only the story mode. Look at `tgos games`, `tgos games --find 'GTA V'` or the page Games.
 - **What happens:** With GTA V Enhanced installed, `tgos games` and the page Games say that BattlEye is not turned on for Linux and that the game should be played on Windows. They leave out that the story mode runs without the anti-cheat, which `tgos why` does say about the same game.
 - **Smallest repair:** In advice(), when a pending or windows entry has `offline_play`, say that only online play is closed on Linux and that the named part runs without the anti-cheat, and give it a headline of its own so that it does not stand under 'Play these on Windows'. Add `offline_play` to other titles only with a source for each; GTA V Legacy (271590) is not on the list at all and has the same state.
@@ -36,6 +37,7 @@ medium, common, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, new since 0.1.10
 
+- **State:** repaired ([E-963](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** Install a game that is not among the 124 entries but uses such an anti-cheat: Battlefield V or 1 (EA Javelin), EA SPORTS FC 25, FC 27 Lite (own app 4407750), GTA V Legacy. Open the page Games, then start the game.
 - **What happens:** Battlefield V (1238810), EA SPORTS FC 25 (2669320) or FC 27 Lite (4407750, a demo) stand beside Stardew Valley under "Not on TGOS's list", with no sentence that TGOS knows nothing about them. `tgos why` has shipped=['javelin'] but says "closed after 14 seconds without saying why" and "Try another Proton version", and for a recorded crash even "This looks like an ordinary crash, not like a failed security check".
 - **Smallest repair:** Put back one sentence under "Not on TGOS's list" (command and page): TGOS has nothing on their anti-cheat, see ProtonDB. In `tgos why`, when no entry exists and shipped_anti_cheats() holds javelin, say that EA Javelin has no Linux version instead of the Proton advice and the "ordinary crash" sentence; do this for Javelin only, not for BattlEye, Easy Anti-Cheat or ACE. Add the popular Javelin titles with their own app ids and reword the README's sentence.
@@ -46,6 +48,7 @@ medium, now and then, shown by a run, new since 0.1.10
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-962](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** On Windows, before the installation: Battlefield 6 in the EA app, Rainbow Six Siege in Ubisoft Connect or Warzone in Battle.net, and only harmless games in Steam. Run `python tools\check-windows-pc.py`.
 - **What happens:** A Windows PC has Battlefield 6 in the EA app, Rainbow Six Siege in Ubisoft Connect or Warzone in Battle.net, and only unlisted games in Steam, Epic or Riot. The check names its three sources in the heading, then says that none of the installed games is on the list, and no line says that other launchers were not read.
 - **Smallest repair:** Word the sentence as "None of the games that this check can read (Steam, Epic Games Launcher, Riot Client)" and add one line that names the launchers it does not read and how to look a title up. Reading Windows' uninstall keys is a later improvement.
@@ -78,6 +81,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, new since 0.1.10
 
+- **State:** repaired ([E-963](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** THE FINALS (2073850), started through Proton, ends within the first minutes without a crash record, and Steam's tool "Proton EasyAntiCheat Runtime" (1826330) is not installed.
 - **What happens:** THE FINALS, started through Proton, ends within 5 minutes without a crash record, and Steam's Easy Anti-Cheat tool is not installed. TGOS saves a report (and shows a notice when it ended within 2 minutes) that says 'a part of its anti-cheat is missing', also after an ordinary end with code 0, and tells the player to install that tool.
 - **Smallest repair:** In gather() set missing_runtime only when that anti-cheat is in f.shipped or its own log exists in the prefix; otherwise mention the tool at most as something to try. Take easy-anti-cheat out of the entry the-finals and battleye out of fortnite, or mark them as named by an old tracker entry only.
@@ -88,6 +92,7 @@ medium, now and then, shown by a run, new since 0.1.10
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-963](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** ARC Raiders, THE FINALS, The Crew Motorfest or Space Marine 2 is installed, with Proton as Steam picked it or as the player set it for all games.
 - **What happens:** ARC Raiders, THE FINALS, The Crew Motorfest and Space Marine 2 show only that the game runs through Proton. After a failed start `tgos why` says "Try another Proton version" without naming the one that is known to work or to crash.
 - **Smallest repair:** An optional dated field in games.yaml (needs or avoid a Proton version, source, seen on), printed as one sentence in advice() for open games and used in again() of whygame.py in place of the general Proton sentence. It names Valve's own Proton versions only (D-150).
@@ -98,6 +103,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-962](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** A USB SSD or hard disk with a Steam library (ext4 or btrfs, with a name), always plugged in. Start the PC and log in; Steam starts before anybody opens the drive.
 - **What happens:** The base's drive service skips every hot-pluggable drive and KDE's auto-mount is off, so an ext4 or btrfs USB drive stays closed after each login while Steam starts by itself. `ujust check-game-drives` advises only opening it in the file manager or an entry in /etc/fstab.
 - **Smallest repair:** Add KDE's setting (System Settings, Disks & Cameras, Device Auto-Mount, on login for this device) to the check's text for a folder that is not there and to the help page. The base's own way, the drive name `steamgames`, could be named too after one test.
@@ -108,6 +114,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** decided: the list says why, and TGOS does not recommend it ([D-482](../../docs/decisions.md#d-482))
 - **When:** A player looks up Roblox, or has the Flatpak org.vinegarhq.Sober installed and playing.
 - **What happens:** A player looks up Roblox and is told to play it on Windows; the README says the same. The list does not mention Sober, which its makers say runs Roblox on Linux without Roblox's support.
 - **Smallest repair:** Record a decision that weighs Sober against CONTRIBUTING.md rule 1 and D-150 (which does not spell out workarounds). Then let the entry say as a fact that Roblox has no Linux version, that an unofficial program exists, and that Roblox does not support it and can end it.
@@ -118,7 +125,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
-- **State:** repaired in pull request 375 (E-961, UNIT)
+- **State:** repaired in pull request 375 ([E-961](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** A Steam launch option copied from a guide or ProtonDB with a setting behind gamemoderun: `gamemoderun MANGOHUD=1 %command%` or `gamemoderun PROTON_USE_WINED3D=1 %command%`.
 - **What happens:** A Steam launch option has NAME=value between gamemoderun and %command%, which GameMode's own script allows. TGOS's stand-in tries to start a program called "MANGOHUD=1", ends with 127, and the game closes at once.
 - **Smallest repair:** When the first word looks like NAME=value, or GAMEMODERUNEXEC is set, end with `exec env -- $GAMEMODERUNEXEC "$@"`; otherwise keep the plain exec.
@@ -129,6 +136,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-963](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** A player who wants to play cups looks at Fortnite on the page Games, in `tgos games` or in the README's table.
 - **What happens:** Fortnite is shown as "Played on TGOS" without a limit. That Epic leaves Linux out of tournaments stands only in the details, the Advanced view, the guide and the trust-gap document.
 - **Smallest repair:** Add one optional field for a closed part of an open game (for Fortnite: tournaments, with Epic as source), and let advice() add one sentence such as 'Epic doesn't let Linux PCs into tournaments.' Put the same words into the README's row; leave Dark and Darker as it is.
@@ -139,7 +147,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
-- **State:** repaired in pull request 375 (E-960, UNIT); not seen with the device
+- **State:** repaired in pull request 375 ([E-960](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** Pair an Xbox Elite Series 2 over Bluetooth, also with firmware 5.17. Steam wants its hidraw node, which the base gives in 60-steam-input.rules:199-200 and 71-microsoft-gdu.rules:19.
 - **What happens:** The controller's single HID device also declares a keyboard, so TGOS takes its hidraw node from the player's programs. With firmware 5.17 the controller still works through its event node, paddles probably included; trigger rumble, battery level and profile over Microsoft's own protocol are probably lost (read in SDL, not tried with Steam).
 - **Smallest repair:** Extend D-077 by a short list of exact controllers (045E:0B22 first) whose descriptor has a Game Pad application collection beside the keyboard, with a decision record. Correct docs/linux-annoyances.md:407 and the reason text in udev-check.py.
@@ -150,7 +158,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, read in the code, 0.1.10 has it
 
-- **State:** repaired in pull request 375 (E-960, UNIT); not seen with the device
+- **State:** repaired in pull request 375 ([E-960](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** A Thrustmaster wheel with the base's hid-tmff2 or hid-t150 driver (T300RS, T248, TX, TS-PC, TS-XW, T150, TMX) or the HORI truck wheel 0f0d:017a is connected on the desktop; no game is needed.
 - **What happens:** The helper that counts controller input opens the wheel within about 3 seconds of its connection and keeps it open. By the driver's own help a T300RS, T248, TX, TS-PC or TS-XW then draws more power and runs its fan without a game; the T150 and TMX also get an 'open' command, whose effect is not known; the HORI wheel in its mode 'auto' decides on the axes for Wine by TGOS's helper instead of the game.
 - **Smallest repair:** Add tmff2, hid-tmff-new, hid-t150 and hid-hori-control-systems to DRIVERS_NOT_OPENED, and say in D-057 that these wheels do not keep the screen awake by themselves.
@@ -171,6 +179,7 @@ medium, now and then, not settled, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-962](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** `ujust check-game-drives` for a library that this person cannot write: (a) it belongs to another account of this PC, (b) the drive is mounted read-only, (c) exFAT or FAT mounted by /etc/fstab with only `nofail`, as the check itself advises.
 - **What happens:** Whenever the folder is not writable, `ujust check-game-drives` says that it belongs to root and prints a chown. For another account's library this changes the owner of the top folder only: the check then finds nothing wrong for the second person, whose Steam still cannot write in steamapps, and prints the same command to the first person.
 - **Smallest repair:** Print the chown only if the folder's owner is root, the mount is writable and the file system is not FAT or exFAT. Otherwise say whose folder it is and suggest a library folder of one's own, or name uid= and gid= for FAT and exFAT in /etc/fstab; for a read-only drive say only that.
@@ -191,6 +200,7 @@ medium, rare, read in the code, 0.1.10 has it
 
 medium, rare, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-962](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** Steam's list names a library on a network share or drive that hangs (server off, dead mount) beside healthy ones. Open the page Games or run `ujust tgos-games`.
 - **What happens:** Steam's list names a library on a mounted share or drive that does not answer, beside healthy ones. The page Games shows none of the installed games ('Your game libraries weren't read'), and `tgos games` prints nothing while the drive is silent and does not react to Ctrl+C; neither names the drive.
 - **Smallest repair:** Call steam_read after each library that was read, and note the path before it is touched, so that the dashboard can show what it has and name the slow folder. In `tgos games` use the same reading thread with a limit.
@@ -212,6 +222,7 @@ medium, rare, shown by a run, 0.1.10 has it
 
 medium, rare, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-962](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** The library's top folder belongs to the person but `steamapps` in it to another account number (after the check's own chown, or a drive from another PC). Run `ujust check-game-drives`.
 - **What happens:** The check tries only the library's top folder. If steamapps below it belongs to another account number, for example on a drive from another Linux PC after the chown that the check itself advises, it reports 0 problems although Steam cannot write there.
 - **Smallest repair:** Try the library folder and, where they exist, steamapps, steamapps/common, steamapps/downloading and steamapps/compatdata, and name the first one that cannot be written, as a PROBLEM. When a folder inside is the one that fails, say that the owner of what is in steamapps has to be changed too.
@@ -233,6 +244,7 @@ medium, rare, read in the code, 0.1.10 has it
 
 medium, rare, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-962](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** ~/.local/share/Steam or its steamapps is a link to a second drive that is not mounted, or the folder may not be read. Open the page Games or run `tgos games`.
 - **What happens:** If ~/.local/share/Steam or its steamapps is a dead link, or may not be read, `tgos games` and the page Games say "No game library was found" without a word about the link. Libraries on other drives that config/libraryfolders.vdf still names are not read either.
 - **Smallest repair:** In steam_roots, keep a folder that is a dead link, cannot be read, or has a config/libraryfolders.vdf: report one problem that names it, and still read the libraries from config/.
@@ -243,6 +255,7 @@ medium, rare, shown by a run, 0.1.10 has it
 
 medium, rare, shown by a run, 0.1.10 has it
 
+- **State:** repaired ([E-963](../../DEVELOPMENT.md)), tried without a virtual PC; not in 0.1.10
 - **When:** Dead by Daylight is installed from the Epic Games Store through Heroic or legendary. Look at the page Games or `tgos games`.
 - **What happens:** Dead by Daylight from the Epic Games Store is installed through Heroic or legendary. `tgos games` says that the game runs through Proton, without a word that the evidence is about the Steam copy and that a tracker calls the Epic copy broken (reports of 2024).
 - **Smallest repair:** Give an entry an optional note for each store, fill it for Dead by Daylight with the tracker's note and its date, and show it when the copy comes from that store. For other games found through another store add one short sentence that the evidence is about the Steam version.

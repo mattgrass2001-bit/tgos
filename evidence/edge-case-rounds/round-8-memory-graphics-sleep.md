@@ -4,6 +4,7 @@
 
 medium, common, shown by a run, 0.1.10 has it
 
+- **State:** repaired on `dev` ([D-475](../../docs/decisions.md#d-475))
 - **When:** A 100 GB download in Steam or a browser and no input. After 15 minutes Plasma puts a desktop PC to sleep.
 - **What happens:** Neither TGOS nor the base changes Plasma's setting, so a PC without input sleeps after 15 minutes on AC power (10 on battery), unless a program holds it off. By a report Steam does not do that while it downloads, so the download stops until somebody wakes the PC; nothing is lost.
 - **Smallest repair:** Ship /etc/xdg/powerdevilrc with a longer time or no automatic sleep on AC power (for example [AC][SuspendAndShutdown] AutoSuspendAction=0, with the screen still going off), and name the setting on the help page. Watching Steam's download folder would be more work for the same result.
@@ -54,6 +55,7 @@ medium, now and then, shown by a run, new since 0.1.10
 
 medium, now and then, read in the code, 0.1.10 has it
 
+- **State:** the sleep is repaired on `dev` ([D-475](../../docs/decisions.md#d-475)); the screen locks after its 5 minutes as before
 - **When:** A game that does not ask to keep the screen on, and 15 minutes without input: a queue, a cutscene, a flight on autopilot, an idle game, a watched match.
 - **What happens:** A game that does not hold the screen awake runs without any input. Plasma locks after 5 minutes and sleeps after 15 on AC power (10 on battery), because TGOS counts only the movements of a controller; the sleep cuts the connection.
 - **Smallest repair:** While a Steam game runs and uses the processor (tgos-game-memory already knows when a game was left alone for five minutes), let a program of its own hold off the sleep, not the lock, under a readable name and with an upper limit of some hours. This needs a decision record beside D-057.
@@ -135,6 +137,7 @@ medium, rare, shown by a run, 0.1.10 has it
 
 medium, rare, read in the code, 0.1.10 has it
 
+- **State:** doesn't happen today, because SELinux refuses `systemd-oomd` the end of anybody (KI-567); prepared for on `dev` ([D-476](../../docs/decisions.md#d-476))
 - **When:** A long hard shortage: app.slice or session.slice waits for memory more than 80 % of the time for 20 s, for example many programs that together need a little more than there is (KI-328 b), or a slow leak with a slow disk.
 - **What happens:** If app.slice or session.slice waits for memory more than 80 % of the time for 20 s, oomd ends the whole group whose memory is being reclaimed fastest and does not look at oom_score_adj. That can be the game, or KWin and with it the session; it was never seen, and the picture has stood still for 20 s by then.
 - **Smallest repair:** Add ManagedOOMPreference=avoid to the drop-ins of app-steam-.scope and of KWin. Do not give it to plasmashell as well: all of session.slice's large groups marked alike would leave the choice as it is today.
