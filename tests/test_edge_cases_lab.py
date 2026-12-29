@@ -4785,6 +4785,8 @@ class Formatting(AtTheBar):
             return 0, ""
         if "--property=TGOS_DRIVE " in command:
             return 0, "47 GB HDD"
+        if "ntfs-nag" in command:
+            return 0, "active" + "\nexfat count: 0 -> new exfat count: 1" * (not self.has("peace with the notice of Bazzite"))
         if "avc: " in command:
             return 0, "avc: denied" * (not self.has("peace with SELinux"))
         if "--unit=lab-files" in command:
@@ -5061,7 +5063,7 @@ PARTS_OF_THE_DESK = {
     "a-drive-is-formatted": (Formatting, [
         ("care for the system", "“Format…” is offered for the drives beside the system's own"), ("care for the second half", "it goes from all of a disk that the system has spread to"),
         ("a refusal", "and asked for by hand, the disk of the system"), ("a menu without it", "nothing in the menu of the system's drive (47 GB HDD) leads to it: "), ("an entry in the menu", "“Format…” in the menu of a drive in Files asks first"), ("the name of the drive", "The question names the drive and its size"),
-        ("Enter as Cancel", "Enter is “Cancel”"), ("care for what is open", "while a program reads from it nothing is deleted"), ("a new file system", "then all of it is one empty place for files"),
+        ("Enter as Cancel", "Enter is “Cancel”"), ("care for what is open", "while a program reads from it nothing is deleted"), ("a new file system", "then all of it is one empty place for files"), ("peace with the notice of Bazzite", "and no notice calls its file system unsupported"),
         ("care for the other disks", "every other disk is the same to the last byte"), ("care for another system", "a disk with another system is refused"), ("the way to Disks", "Disks asks about the one partition"),
         ("the name of the key", "the drive with the key of the updates is named"), ("care for another stick", "another one in its place"), ("peace with SELinux", "no protection of the system stopped these programs")]),
     "typing-with-a-finger": (Finger, [

@@ -84,6 +84,18 @@ Left: a partition that Windows named in another language than English ([KI-744](
 
 Reviews of earlier versions, which were in no build, found five faults that could have deleted files without a clear question. They are repaired, and each repair has a unit test.
 
+## A whole virtual PC (E-1130)
+
+**First run, 2026-12-29:** 42 of 46 checks passed. Real udisks, udev, SELinux and file systems, a system disk, three built-in disks and up to three USB sticks (made-up drives of QEMU). The four that failed:
+
+| Failed | Cause | Now |
+|---|---|---|
+| After a wrong password for an encrypted stick, "Try Again" closed the window and no new question came (two checks) | `tgos-drives` started itself a second time and ended. It runs as a unit of systemd, which stops everything in a unit with its first process | the same process goes on with the second try (`os.execv`) |
+| The copy that has to be whole on a stick that was pulled out was never written | a mistake in the case | the case writes it, and compares the sums of three files |
+| "Format…" in the menu of a drive in Files was not found | a mistake in the case: it looked at the icon on the desktop, and a screen reader hears nothing of a menu of Files | the case uses the mouse and the keys |
+
+The pictures showed one more: Bazzite's notice "Unsupported filesystem" lay over the drive that TGOS had just formatted ([D-593](../../docs/decisions.md#d-593)).
+
 ## Not shown
 
 A whole PC, virtual or real. Nothing of this shows that udev starts the program with a real drive, or that SELinux lets it work. The case for the virtual PC asks both. CDs, phones and cameras have no icon ([KI-744](../../docs/known-issues.md)).

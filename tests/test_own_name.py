@@ -250,6 +250,21 @@ def test_a_text_that_stands_there_twice_is_named_and_left(tmp_path):
     assert old in path.read_text() and path.read_text().count(new) == before.count(new)
 
 
+@pytest.mark.parametrize("drives, kind, count", [
+    ('FSTYPE="exfat" HOTPLUG="1" MOUNTPOINT="/run/media/anna/PHOTOS"', "exfat", 0),                 # a stick, also one that "Format…" made
+    ('FSTYPE="exfat" HOTPLUG="0" MOUNTPOINT="/run/media/anna/GAMES"', "exfat", 1),
+    ('FSTYPE="exfat" HOTPLUG="0" MOUNTPOINT=""', "exfat", 0),
+    ('FSTYPE="ntfs" HOTPLUG="1" MOUNTPOINT="/run/media/anna/OLD"\nFSTYPE="exfat" HOTPLUG="1" MOUNTPOINT="/run/media/anna/PHOTOS"\nFSTYPE="ntfs" HOTPLUG="0" MOUNTPOINT="/run/media/anna/Windows 11"', "ntfs", 2),
+    ('FSTYPE="ntfs" HOTPLUG="0" MOUNTPOINT=""\nFSTYPE="" HOTPLUG="0" MOUNTPOINT="/run/media/exfat"', "ntfs", 0)])
+def test_unsupported_filesystem_is_not_said_of_a_stick_with_exfat(tmp_path, drives, kind, count):
+    """The changed line of the base's script, with a small `lsblk` in the place of the real one (D-593)."""
+    line, = (new for name, _old, new, *_ in own.EDITS if name.endswith("ntfs-exfat-monitor-script") and "lsblk" in new)
+    (tmp_path / "lsblk").write_text(f"#!/bin/sh\n[ \"$*\" = '-Po FSTYPE,HOTPLUG,MOUNTPOINT' ] && printf '%s\\n' '{drives}'\n")
+    (tmp_path / "lsblk").chmod(0o755)
+    said = subprocess.run(["bash", "-c", "query_filesystem() {\n" + line + "}\nquery_filesystem " + kind], env={"PATH": f"{tmp_path}:/usr/bin:/bin"}, capture_output=True, text=True)
+    assert (said.stdout, said.stderr) == (f"{count}\n", "")
+
+
 def test_a_list_of_makers_in_other_words_is_named(tmp_path):
     makers = base(tmp_path) / own.UPDATER / "KAboutData_OS.json"
     makers.write_text(makers.read_text().replace('"task": "Maintainer"', '"task": "Developer"'))

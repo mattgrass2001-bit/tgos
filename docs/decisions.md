@@ -405,6 +405,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-592](#d-592) | “Format…” is in the menu of every drive except those that TGOS runs from | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-593](#d-593) | No “Unsupported filesystem” for a USB drive or a card with exFAT | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-597](#d-597) | A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive | accepted, for version 0.9; UNIT | 2026-12-29 |
@@ -11055,6 +11056,19 @@ does (2026-12-22)**
   formatted: udisks 2.12.0 asks for an administrator's password for it and unmounts nothing. (4) The time at which udisks first saw the drive as its identity: udisks has one object for two equal sticks without a serial number, and the time stays the first
   one's. (5) To format built-in drives in TGOS's own window as well: which file system and what name depends on what the partition is for, and Disks asks both.
 - **Evidence:** E-1132, [record](../evidence/clear-drives/README.md#format-e-1132), `tests/test_drives_format.py`, `tests/test_drive_names.py`.
+
+### D-593
+
+**No “Unsupported filesystem” for a USB drive or a card with exFAT (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** Bazzite's service `ntfs-nag` shows "Unsupported filesystem" for each NTFS or exFAT volume that is opened, says that games on it will cause problems, and stays on the screen until somebody presses a button. The first run of "Format…" in a whole
+  virtual PC showed it over the drive that TGOS had just formatted ([D-592](#d-592)). Most flash drives and larger cards are sold with exFAT, for files between PCs.
+- **Decision:** the service leaves out exFAT on a drive that `lsblk` calls `HOTPLUG`: USB drives and cards. NTFS anywhere, and exFAT on a drive that is built in, get the notice as before. The build changes the one line of Bazzite's script
+  (`image/build/own-name.py`).
+- **Consequences:** somebody who puts a Steam library on an external drive with exFAT no longer hears from this notice that it is a bad place. `ujust check-game-drives` says so for each library.
+- **Rejected:** (1) To switch the service off: a library on Windows' own disk is the mistake that it is for. (2) To format with Btrfs or ext4: Windows and macOS can't read it.
+- **Evidence:** `tests/test_own_name.py`; the pictures of the first run are in the [record](../evidence/clear-drives/README.md#a-whole-virtual-pc-e-1130).
 
 ### D-595
 

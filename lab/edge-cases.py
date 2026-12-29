@@ -11847,6 +11847,8 @@ def a_drive_is_formatted(v: Edge):
     there = mounted()
     room = v.answer(f"findmnt -nrbo SIZE {there[0].split()[0]}") if len(there) == 1 else ""
     v.r.check(len(there) == 1 and there[0].endswith(" exfat") and room.isdigit() and int(room) > sizes["boot"] * 0.98, f"then all of it is one empty place for files, open in Files: {there}, {room or 'no'} bytes of {sizes['boot']}")
+    said = v.answer("systemctl --user is-active ntfs-nag.service; journalctl --user -b --no-pager -o cat -u ntfs-nag.service | grep 'new exfat count'")
+    v.r.check(said == "active", f"and no notice calls its file system unsupported (D-593): {said}")
     v.r.check(before == sha("plain", "data", "other"), "every other disk is the same to the last byte")
     v.out("pkill -x dolphin; true")
 
