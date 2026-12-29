@@ -2,7 +2,6 @@
 #include "shortcut.h"
 #include "words.h"
 
-#include <KApplicationTrader>
 #include <KIO/ApplicationLauncherJob>
 #include <KIO/JobUiDelegateFactory>
 #include <KIO/OpenUrlJob>
@@ -94,17 +93,9 @@ public:
         return service;
     }
 
-    //! whether LAUNCHER, a line in the settings of the bar's buttons, is the program that the start menu calls ID
     Q_INVOKABLE bool isLauncherOf(const QString &launcher, const QString &id) const
     {
-        const QString plain = launcher.section(QLatin1Char('\n'), -1);          // the ids of the activities it is for stand in lines before it
-        const auto standard = [&id](const QString &type) {
-            const KService::Ptr service = KApplicationTrader::preferredService(type);
-            return service && id == QLatin1String("applications:") + service->storageId();
-        };
-        return !id.isEmpty()
-            && (plain == id || (plain == QLatin1String("preferred://filemanager") && standard(QStringLiteral("inode/directory")))
-                || (plain == QLatin1String("preferred://browser") && standard(QStringLiteral("x-scheme-handler/https"))));
+        return Tgos::isLauncherOf(launcher, id);
     }
 
     //! a game of the start menu, as recent-games describes it: its name, what opens it, its picture

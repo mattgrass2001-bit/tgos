@@ -260,9 +260,22 @@ PlasmoidItem {
         visible: Plasmoid.configuration.hiddenGames.length > 0
         onTriggered: { Plasmoid.configuration.hiddenGames = []; root.take(root.allGames) }
     }
-    function group(programs: var): var {
+    PlasmaCore.Action {
+        id: search
+        text: root.more?.word("Search") ?? ""
+        icon.name: "search"
+        onTriggered: root.expanded = true                   // the cursor stands in its search
+    }
+    PlasmaCore.Action {
+        id: run
+        text: root.more?.word("Run") ?? ""
+        icon.name: "system-run"
+        onTriggered: DBus.SessionBus.asyncCall({ service: "org.kde.krunner", path: "/App", iface: "org.kde.krunner.App", member: "display", arguments: [] })
+    }
+    function group(programs: var, others = []): var {
         const found = programs.map(id => [id, more.program(id)]).filter(x => x[1].name);
-        return found.map(([id, about]) => place.createObject(root, { program: id, text: about.name.replace(/&/g, "&&"), "icon.name": about.icon })).concat(found.length ? line.createObject(root) : []);
+        const places = found.map(([id, about]) => place.createObject(root, { program: id, text: about.name.replace(/&/g, "&&"), "icon.name": about.icon })).concat(others);
+        return places.concat(places.length ? line.createObject(root) : []);
     }
 
     // The menu of the bar, wherever it has nothing else. The bar belongs to all that is on it, so another start button may have been here
@@ -282,6 +295,17 @@ PlasmoidItem {
         visible: Boolean(root.more?.program("org.kde.plasma-systemmonitor").name)
         onTriggered: root.more.start("org.kde.plasma-systemmonitor")
     }
+    // the bar that this start button has put its entries into
+    property QtObject onBar: null
+    property QtObject barSettings: null
+    Connections {
+        target: root.onBar
+        function onContextualActionsAboutToShow(): void { root.fillBar() }
+    }
+    Connections {                                           // KDE gives this entry its name again whenever it makes the window of the bar
+        target: root.barSettings
+        function onChanged(): void { root.nameSettings() }
+    }
     // the places on this bar where a program is pinned
     function buttons(id: string): var {
         const found = [];
@@ -294,31 +318,32 @@ PlasmoidItem {
         return found;
     }
     function fillBar(): void {
-        const bar = Plasmoid.containment;
-        if (Plasmoid.formFactor !== PlasmaCore.Types.Horizontal && Plasmoid.formFactor !== PlasmaCore.Types.Vertical || Array.from(bar.contextualActions).some(x => x?.objectName === showDesktop.objectName)) {
-            return;
+        if (!onBar || Plasmoid.containment !== onBar) {
+            return;                                         // it was moved to another place
         }
-        for (const action of [line.createObject(root), showDesktop, taskManager, line.createObject(root)]) {
-            bar.contextualActions.push(action);
+        if (!Array.from(onBar.contextualActions).some(x => x?.objectName === showDesktop.objectName)) {
+            for (const action of [line.createObject(root), showDesktop, taskManager, line.createObject(root)]) {
+                onBar.contextualActions.push(action);
+            }
         }
-        bar.contextualActionsAboutToShow.connect(root.nameSettings);
+        barSettings = onBar.internalAction("configure");
+        nameSettings();
     }
-    // KDE gives this entry its name whenever it makes the window of the bar
     function nameSettings(): void {
-        const settings = Plasmoid.containment.internalAction("configure");
-        if (settings) {
-            settings.text = more.word("TaskbarSettings");
+        if (barSettings) {
+            barSettings.text = more.word("TaskbarSettings");
         }
     }
 
     Component.onCompleted: {
         Plasmoid.activationTogglesExpanded = true;
         const own = more ? [...group(["io.github.kolunmi.Bazaar", "kcm_powerdevilprofilesconfig", "org.kde.kinfocenter", "kcm_networkmanagement", "org.gnome.DiskUtility", "org.kde.konsole"]),
-                            ...group(["systemsettings", "org.kde.dolphin"]), ending, line.createObject(root)] : [];
+                            ...group(["systemsettings", "org.kde.dolphin"], [search, run]), ending, line.createObject(root)] : [];
         for (const action of [...own, editing, hiddenOnes]) {
             Plasmoid.contextualActions.push(action);
         }
-        if (more) {
+        if (more && [PlasmaCore.Types.Horizontal, PlasmaCore.Types.Vertical].includes(Plasmoid.formFactor)) {
+            onBar = Plasmoid.containment;
             fillBar();
         }
     }

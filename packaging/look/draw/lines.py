@@ -509,7 +509,7 @@ globe #1f74c9 file-code: text-html application-xhtml+xml viewhtml *web-template 
 calendar #cf3f3f file-clock: text-calendar text-vcalendar x-office-calendar application-x-kplato
 contact #2a86a0 file-user: x-office-address-book x-office-contact text-x-vcard text-directory text-x-ldif
 mail #2f7ddb file-text: message* x-mail-distribution-list application-msoutlook application-vnd.stardivision.mail viewbib
-app-window #4a5568 file-cog: application-x-ms-dos-executable application-x-msdownload application-x-ms-shortcut application-x-desktop
+app-window #4a5568 file-cog: application-x-ms-dos-executable application-x-msdownload application-vnd.microsoft.portable-executable application-x-dosexec application-x-ms-shortcut application-x-desktop
 gamepad-2 #57637a file-play: application-x-*-rom application-vnd.nintendo* application-x-godot*
 square-terminal #333b47 file-terminal: application-x-shellscript text-x-shellscript text-x-script application-x-executable* application-x-awk text-x-generic.svapplication-x-awk application-x-perl application-x-m4
 cog #5d6a7e file-cog: application-x-sharedlib application-x-object application-x-core application-x-plasma application-x-theme application-octet-stream application-x-rdata x-kde-nsplugin-generated application-x-designer

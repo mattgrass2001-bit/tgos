@@ -35,6 +35,8 @@
 #include <QDBusPendingReply>
 #include <QDir>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QMenu>
 #include <QMimeData>
 #include <QMimeDatabase>
@@ -56,6 +58,7 @@ public:
         , m_found(std::move(found))
     {
         setVisible(false);
+        setSeparator(true); // Files' bar for selecting shows the entries that nobody sees too, when it has room: a line there, and not an empty button
     }
 
 protected:
@@ -173,13 +176,51 @@ bool isProgram(const KFileItem &item)
         || (!item.isDir() && !item.isDesktopFile() && item.isExecutable() && QMimeDatabase().mimeTypeForName(item.mimetype()).inherits(QStringLiteral("application/x-executable")));
 }
 
+//! what the start menu pins, and as what: a program is a tile with its name and its sign, everything else a file
+struct Tile {
+    QString agent, what;
+};
+
+QString programs()
+{
+    return QStringLiteral("org.kde.plasma.favorites.applications");
+}
+
+Tile tileOf(const KFileItem &item, const QString &path)
+{
+    if (path.isEmpty()) {
+        return {};
+    }
+    if (!item.isDesktopFile()) {
+        return item.isDir() || isProgram(item) ? Tile{QStringLiteral("org.kde.plasma.favorites.documents"), path} : Tile{};
+    }
+    const QFileInfo info(path);
+    // the copy on the desktop has the file name of the entry in the start menu, and that one stays when the icon goes
+    if (const KService::Ptr service = KService::serviceByStorageId(info.isSymLink() ? QFileInfo(info.symLinkTarget()).fileName() : info.fileName())) {
+        return {programs(), QStringLiteral("applications:") + service->storageId()};
+    }
+    return KDesktopFile(path).hasApplicationType() ? Tile{programs(), QStringLiteral("applications:") + path} : Tile{};
+}
+
 //! the start menu's list of what is pinned, which KDE's activity manager keeps
-QDBusMessage pinned(const char *method, const QString &path)
+QDBusMessage pinned(const char *method, const Tile &tile)
 {
     auto message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.ActivityManager"), QStringLiteral("/ActivityManager/Resources/Linking"),
                                                   QStringLiteral("org.kde.ActivityManager.ResourcesLinking"), QLatin1String(method));
-    message << QStringLiteral("org.kde.plasma.favorites.documents") << path << QStringLiteral(":global");
+    message << tile.agent << tile.what << QStringLiteral(":global");
     return message;
+}
+
+//! runs in KDE's desktop, which alone knows what is pinned on its bars. EACH is done with W, the buttons of each bar, FIRST before and LAST after all of them
+QDBusPendingCall onTheBars(const QString &first, const QString &each, const QString &last = QString())
+{
+    auto message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.plasmashell"), QStringLiteral("/PlasmaShell"), QStringLiteral("org.kde.PlasmaShell"), QStringLiteral("evaluateScript"));
+    message.setAutoStartService(false);
+    message << first
+            + QStringLiteral("for (const bar of panels()) for (const w of bar.widgets()) if (w.type == 'org.kde.plasma.icontasks' || w.type == 'org.kde.plasma.taskmanager') {"
+                             " w.currentConfigGroup = ['General']; if (w.configKeys.indexOf('launchers') >= 0) {")
+            + each + QStringLiteral("}}") + last;
+    return QDBusConnection::sessionBus().asyncCall(message, 2000);
 }
 
 //! what belongs to one opening of a menu
@@ -361,13 +402,13 @@ private:
         return action;
     }
 
-    QAction *pin()
+    QAction *pin(const Tile &tile)
     {
         auto action = new QAction(QIcon::fromTheme(QStringLiteral("window-pin")), word(Word::Pin), this);
-        connect(action, &QAction::triggered, this, [action, path = m_path] {
-            QDBusConnection::sessionBus().asyncCall(pinned(action->property("there").toBool() ? "UnlinkResourceFromActivity" : "LinkResourceToActivity", path));
+        connect(action, &QAction::triggered, this, [action, tile] {
+            QDBusConnection::sessionBus().asyncCall(pinned(action->property("there").toBool() ? "UnlinkResourceFromActivity" : "LinkResourceToActivity", tile));
         });
-        auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(pinned("IsResourceLinkedToActivity", m_path), 1000), action);
+        auto watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(pinned("IsResourceLinkedToActivity", tile), 1000), action);
         connect(watcher, &QDBusPendingCallWatcher::finished, action, [action](QDBusPendingCallWatcher *answer) {
             const QDBusPendingReply<bool> there = *answer;
             if (there.isValid() && there.value()) {
@@ -375,6 +416,42 @@ private:
                 action->setText(word(Word::Unpin));
                 action->setIcon(QIcon::fromTheme(QStringLiteral("window-unpin")));
             }
+        });
+        return action;
+    }
+
+    //! the same for the bar, for what is a program there. Dragging the icon to the bar does it too
+    QAction *pinToBar(const QString &id)
+    {
+        auto action = new QAction(QIcon::fromTheme(QStringLiteral("window-pin")), word(Word::PinBar), this);
+        auto watcher = new QDBusPendingCallWatcher(onTheBars(QStringLiteral("const all = [];"), QStringLiteral("all.push([].concat(w.readConfig('launchers', [])));"), QStringLiteral("print(JSON.stringify(all));")), action);
+        connect(watcher, &QDBusPendingCallWatcher::finished, action, [action, id](QDBusPendingCallWatcher *answer) {
+            const QDBusPendingReply<QString> said = *answer;
+            const QJsonArray bars = QJsonDocument::fromJson(said.isValid() ? said.value().toUtf8() : QByteArray()).array();
+            QJsonArray with, without;
+            bool there = false;
+            for (const QJsonValue &bar : bars) {
+                QJsonArray rest;
+                const QJsonArray launchers = bar.toArray();
+                for (const QJsonValue &launcher : launchers) {
+                    if (isLauncherOf(launcher.toString(), id)) {
+                        there = true;
+                    } else {
+                        rest.append(launcher);
+                    }
+                }
+                without.append(rest);
+                rest.append(id);
+                with.append(rest);
+            }
+            action->setEnabled(!bars.isEmpty()); // no bar has buttons
+            if (there) {
+                action->setText(word(Word::UnpinBar));
+                action->setIcon(QIcon::fromTheme(QStringLiteral("window-unpin")));
+            }
+            connect(action, &QAction::triggered, action, [now = there ? without : with] {
+                onTheBars(QStringLiteral("const now = %1; let n = 0;").arg(QString::fromUtf8(QJsonDocument(now).toJson(QJsonDocument::Compact))), QStringLiteral("w.writeConfig('launchers', now[n++]);"));
+            });
         });
         return action;
     }
@@ -402,8 +479,8 @@ private:
 
     void arrange()
     {
-        if (!m_menu) {
-            return;
+        if (!m_menu || (m_files && !m_menu->inherits("DolphinContextMenu"))) {
+            return; // the button "More" of Files' selection mode shows the same entries in a menu without the others
         }
         QHash<Kind, QList<QAction *>> known;
         const QList<QAction *> actions = m_menu->actions();
@@ -480,20 +557,26 @@ private:
                 opens += openWith(known[Kind::Open], known[Kind::OpenWith]);
             }
             QList<QAction *> pins;
-            if (one && !m_path.isEmpty() && (folder || isProgram(m_items.first()))) {
-                pins.append(pin());
+            if (const Tile tile = one && !m_drives ? tileOf(m_items.first(), m_path) : Tile{}; !tile.what.isEmpty()) {
+                pins.append(pin(tile));
+                if (tile.agent == programs()) {
+                    pins.append(pinToBar(tile.what.startsWith(QLatin1String("applications:/")) ? QUrl::fromLocalFile(m_path).toString(QUrl::FullyEncoded) : tile.what));
+                }
             }
             pins += known[Kind::Places];
             QList<QAction *> copies = known[Kind::Cut] + known[Kind::Copy];
             copies += known.contains(Kind::CopyPath) ? known[Kind::CopyPath] : QList<QAction *>{copyPath()};
             copies += known[Kind::Paste];
-            groups = {front, known[Kind::Restore], opens, pins + known[Kind::Terminal], others, {m_sendTo}, copies, known[Kind::Duplicate] + QList<QAction *>{m_shortcut} + known[Kind::Delete] + known[Kind::Rename], known[Kind::Properties]};
+            groups = {front, known[Kind::Restore], opens, pins + known[Kind::New] + known[Kind::Terminal], others, {m_sendTo}, copies, known[Kind::Duplicate] + QList<QAction *>{m_shortcut} + known[Kind::Delete] + known[Kind::Rename], known[Kind::Properties]};
         } else {
             const QAction *properties = known[Kind::Properties].first();
             QList<QAction *> views = known[Kind::Sort], pastes = known[Kind::Paste];
             for (QAction *view : std::as_const(known[Kind::View])) {
                 auto action = new QAction(view->icon(), word(Word::View), this); // "Change View Mode" is what Files' other menus go on calling it
                 action->setMenu(view->menu());
+                connect(action, &QObject::destroyed, view, [view] {
+                    view->setMenu(view->menu()); // the menu forgets whose it is together with ours, and the button in the bar would open it at each move of the mouse
+                });
                 views.prepend(action);
             }
             if (QAction *group = besides(properties, "group_by")) {

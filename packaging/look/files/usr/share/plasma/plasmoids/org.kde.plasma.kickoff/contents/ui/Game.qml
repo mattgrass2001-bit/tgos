@@ -102,7 +102,7 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onPressed: mouse => { if (mouse.button === Qt.RightButton) game.menuWanted(mouse.x, mouse.y) }
-        onClicked: mouse => { if (mouse.button === Qt.LeftButton) game.activated() }
+        // the menu comes with the release: one that opens during the press keeps the release, and this place then takes no second press
+        onClicked: mouse => { if (mouse.button === Qt.RightButton) { game.menuWanted(mouse.x, mouse.y) } else { game.activated() } }
     }
 }

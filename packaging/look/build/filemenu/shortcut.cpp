@@ -1,6 +1,7 @@
 #include "shortcut.h"
 #include "words.h"
 
+#include <KApplicationTrader>
 #include <KConfig>
 #include <KConfigGroup>
 #include <KDesktopFile>
@@ -12,6 +13,7 @@
 #include <KIO/StoredTransferJob>
 #include <KJobUiDelegate>
 #include <KJobWidgets>
+#include <KService>
 
 #include <QCryptographicHash>
 #include <QDBusConnection>
@@ -63,6 +65,18 @@ QString targetOf(const QString &path)
         return target.isLocalFile() ? target.toLocalFile() : QString();
     }
     return {};
+}
+
+bool isLauncherOf(const QString &launcher, const QString &id)
+{
+    const QString plain = launcher.section(QLatin1Char('\n'), -1); // the ids of the activities it is for stand in lines before it
+    const auto standard = [&id](const QString &type) {
+        const KService::Ptr service = KApplicationTrader::preferredService(type);
+        return service && id == QLatin1String("applications:") + service->storageId();
+    };
+    return !id.isEmpty()
+        && (plain == id || (plain == QLatin1String("preferred://filemanager") && standard(QStringLiteral("inode/directory")))
+            || (plain == QLatin1String("preferred://browser") && standard(QStringLiteral("x-scheme-handler/https"))));
 }
 
 bool isDrive(const KFileItem &item)
@@ -231,11 +245,24 @@ static void put(const QByteArray &text, const QString &path, bool trusted, QWidg
     watch(job, window, round);
 }
 
+//! an entry of the start menu under another name: KDE takes the file's name for the program's address on the bus, and "org.kde.kwrite (2)" is none
+static QByteArray copyOf(QFile &entry)
+{
+    QByteArrayList lines = entry.read(1024 * 1024).split('\n');
+    const bool hasCommand = std::any_of(lines.cbegin(), lines.cend(), [](const QByteArray &line) { return line.startsWith("Exec"); });
+    for (QByteArray &line : lines) {
+        if (hasCommand && line.startsWith("DBusActivatable")) {
+            line = "DBusActivatable=false";
+        }
+    }
+    return lines.join('\n');
+}
+
 //! the sign of its kind, by a name that the look has: KDE shows another file's sign for one that it does not find
 static QString signOf(const KFileItem &item)
 {
     const QMimeType type = QMimeDatabase().mimeTypeForName(item.mimetype());
-    if (!item.isLocalFile() && type.isDefault()) {
+    if (!item.isLocalFile() && type.isDefault() && (item.isDir() || item.permissions() == KFileItem::Unknown)) {
         return QStringLiteral("folder-remote"); // a name on a server that says nothing
     }
     const QString generic = type.genericIconName();
@@ -299,7 +326,7 @@ static void makeShortcut(const QUrl &target, const QString &folder, QWidget *win
         const QString to = freeName(folder, path.endsWith(ending) ? info.completeBaseName() : info.fileName(), ending, &round->taken);
         QFile file(path);
         if (file.open(QIODevice::ReadOnly)) {
-            put(file.read(1024 * 1024), to, KDesktopFile::isAuthorizedDesktopFile(path), window, round); // one that KDE asks about is asked about in the copy too
+            put(copyOf(file), to, KDesktopFile::isAuthorizedDesktopFile(path), window, round); // one that KDE asks about is asked about in the copy too
         } else {
             round->good = false;
         }
@@ -346,7 +373,7 @@ void makeProgramShortcut(const QString &entry, const Done &done)
         return;
     }
     // a copy, and not a link: KDE's desktop would give a link's new name to the program in the start menu, too
-    put(file.read(1024 * 1024), freeName(desktop, QFileInfo(entry).completeBaseName(), QStringLiteral(".desktop"), &round->taken), true, nullptr, round);
+    put(copyOf(file), freeName(desktop, QFileInfo(entry).completeBaseName(), QStringLiteral(".desktop"), &round->taken), true, nullptr, round);
 }
 
 void makeGameShortcut(const QString &name, const QString &open, const QString &picture, const Done &done)

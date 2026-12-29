@@ -24,7 +24,7 @@ def test_every_language_of_the_start_menu_has_every_word():
         assert len(words) == len(NAMES) and all(words), language
         assert {n for n, w in zip(NAMES, words) if "%1" in w} == {"ShortcutName", "CopiedTo"}, language
         assert "/" not in words[NAMES.index("ShortcutName")], "it is the name of a file"
-        for ours, theirs in (("Pin", "pin"), ("Unpin", "unpin")):
+        for ours, theirs in (("Pin", "pin"), ("Unpin", "unpin"), ("PinBar", "pinBar"), ("UnpinBar", "unpinBar")):
             assert words[NAMES.index(ours)] == of_the_menu[language][keys.index(theirs)], f"{language}: the same thing has the same name in Files and in the start menu"
 
 
@@ -43,10 +43,17 @@ def test_the_build_asks_for_every_name_that_the_menus_know_kdes_entries_by(tmp_p
     where = "usr/bin/dolphin"
     for file, names in check.MENUS.items():
         (tmp_path / file).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / file).write_bytes(b"".join(n.encode() + b"\0" for n in names.split()[::2]) + b"\0" + b"".join((n + "\0").encode("utf-16le") for n in names.split()[1::2]))
+        (tmp_path / file).write_bytes(b"\0" + b"".join(b"\0" + n.encode() + b"\0" for n in names.split()[::2]) + b"\0\0\0" + b"".join((n + "\0").encode("utf-16le") for n in names.split()[1::2]))
     button = tmp_path / check.PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml"
     button.parent.mkdir(parents=True)
     button.write_text((MENU / "main.qml").read_text())
+    layer = tmp_path / check.PACKAGES / "org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml"
+    layer.parent.mkdir(parents=True)
+    assert [line for line in check.right_click(tmp_path) if not line.startswith("the program")] == [
+        f"our entries in {layer.relative_to(tmp_path)}, for the menu of the desktop", f'{check.KRUNNER}, for "Run" in the menu of the start button']
+    layer.write_text("import org.tgos.menus")
+    (tmp_path / check.KRUNNER).parent.mkdir(parents=True)
+    (tmp_path / check.KRUNNER).touch()
     gone = check.right_click(tmp_path)
     programs = [re.fullmatch(r"the program ([\w.-]+), for the menu of the start button", line)[1] for line in gone]
     assert len(programs) == 9 and {"org.kde.konsole", "systemsettings", "org.kde.plasma-systemmonitor"} < set(programs)
@@ -56,6 +63,27 @@ def test_the_build_asks_for_every_name_that_the_menus_know_kdes_entries_by(tmp_p
     assert check.right_click(tmp_path) == []
     (tmp_path / where).write_bytes((tmp_path / where).read_bytes().replace(b"view_mode\0", b"view_modes\0").replace("view_mode\0".encode("utf-16le"), "view_modes\0".encode("utf-16le")))
     assert check.right_click(tmp_path) == [f'"view_mode" in {where}, for the menu of a right click']
+
+
+@pytest.mark.parametrize("name, longer", [("del", "model"), ("trash", "emptytrash"), ("remove", "autoremove")])
+def test_a_short_name_is_not_found_at_the_end_of_a_longer_one(name, longer, tmp_path):
+    folder = next(file for file in check.MENUS if file.endswith("libfolderplugin.so"))
+    (tmp_path / check.PACKAGES / "org.kde.plasma.kickoff/contents/ui").mkdir(parents=True)
+    (tmp_path / check.PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml").write_text("")
+    (tmp_path / folder).parent.mkdir(parents=True)
+    for code_page in "utf-8", "utf-16le":
+        said = f'"{name}" in {folder}, for the menu of a right click'
+        (tmp_path / folder).write_bytes(b"\0\0" + f"{longer}\0".encode(code_page))
+        assert said in check.right_click(tmp_path)
+        (tmp_path / folder).write_bytes(b"\0\0" + f"{name}\0".encode(code_page))
+        assert said not in check.right_click(tmp_path)
+
+
+def test_the_menu_of_a_tile_comes_with_the_release_of_the_button():
+    """One that opens during the press keeps the release, and Qt then gives the tile no second press."""
+    for name in "Game.qml", "Entry.qml":
+        text = (MENU / name).read_text()
+        assert "menuWanted(" not in "".join(re.findall(r"onPressed:.*", text)) and re.search(r"onClicked: mouse => \{ if \(mouse\.button === Qt\.RightButton\) \{ \w+\.menuWanted\(", text), name
 
 
 def kdes_desktop(root):

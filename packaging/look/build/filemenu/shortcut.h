@@ -29,6 +29,9 @@ QString targetOf(const QString &path);
 bool isWindowsProgram(const KFileItem &item);
 
 //! the icon of a plugged-in drive, which goes when the drive does: a copy of it would stay and lead nowhere
+//! whether LAUNCHER, a line in the settings of the bar's buttons, is the program that the start menu calls ID ("applications:org.kde.dolphin.desktop")
+bool isLauncherOf(const QString &launcher, const QString &id);
+
 bool isDrive(const KFileItem &item);
 
 //! a place where files can be made

@@ -28,6 +28,16 @@ programs, files, folders and games.
 | The Trash in Files | Restore, Cut, Copy, Delete, Properties; Restore puts the file back |
 | "Show Desktop Icons", "Sort By", "Refresh", "Paste Shortcut" on the desktop | each does what it says |
 | Start button, bar | "Taskbar Settings" opens the bar's settings; "Unpin from Taskbar" takes the program off the bar; the power entries have what the account may do |
+| What the second review found besides the shortcuts, before and after its repair: | |
+| - a second right click on the same game or program in the start menu, also a slow one | before: the start button's menu, and the game's tile stayed dark. After: the tile's own menu each time |
+| - a file dropped on the desktop while its icons are hidden | before: it went into the folder that nobody saw there. After: it lands on the desktop |
+| - the button "More" of Files' bar for selecting, with a folder | before: the menu of the empty space, without "Move to Trash". After: KDE's list and our two entries |
+| - the start button taken off the bar, and another one put there | before: the bar's menu lost Show Desktop and Task Manager. After: both are there, and the name "Taskbar Settings" too |
+| - "Pin to Start" on the desktop's icon of a program, of a copy of it and of a game's starter | before: no such entry. After: the tile appears, and the entry then says "Unpin from Start" and takes it away |
+| - "Pin to Taskbar" on the same icons, on the bar as it came | before: no such entry. After: the button appears on the bar, the entry then says "Unpin from Taskbar" and takes it away. Files, which stands there as the standard program for folders, is known, too |
+| - a program that is started over the bus (Screenshot) with two shortcuts on the desktop | after the repair the second one starts it, too |
+| - a Windows program pinned to Start | before: the sign of a script. After: the sign of a program |
+| - "Search" and "Run" at the start button | the start menu, and KRunner |
 | Both compiled parts taken away | the desktop, the start menu and Files come up, with KDE's entries |
 | The keyboard alone (the menu key, arrows, Enter) | every entry can be reached |
 

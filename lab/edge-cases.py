@@ -12611,6 +12611,10 @@ def the_menus_of_a_right_click(v: Edge):
     on_the_keys(v, "down", "ret")
     wait(2)
     v.r.check("steam://rungameid/400" in v.answer("cat ~/Desktop/Portal.desktop"), "and a game")
+    right_click(v, 100, 620)                                # the start menu is still open
+    on_the_keys(v, "down", "ret")
+    wait(2)
+    v.r.check(v.answer("test -e ~/Desktop/'Portal (2).desktop' && echo there") == "there", "a second right click on the same game opens the same menu")
     keys(v, 0.1, "esc")
 
     choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "
@@ -12627,7 +12631,7 @@ def the_menus_of_a_right_click(v: Edge):
 
     old = v.out(BOOT_ID)
     right_click(v, 38, 1046)
-    on_the_keys(v, "down*9", "right", "up*2")
+    on_the_keys(v, "down*11", "right", "up*2")
     v.picture("menus-08-start-button")
     on_the_keys(v, "ret")
     wait(4)

@@ -4402,13 +4402,13 @@ class Menus:
             return
         did, self.typed = " ".join(self.typed).removeprefix("esc "), []
         for keys, name in (("n o t e s compose up*4 ret", "Lab/notes - Shortcut.txt"), ("n o t e s compose up*8 right ret", "Desktop/notes - Shortcut.txt"), ("r u n compose up*4 ret", "Lab/run - Shortcut.desktop"),
-                           ("l e t t e r compose up*4 ret", "stick/letter - Shortcut.desktop"), ("k o n s o l e compose down*3 ret", "Desktop/org.kde.konsole.desktop"), ("right 100 down ret", "Desktop/Portal.desktop")):
+                           ("l e t t e r compose up*4 ret", "stick/letter - Shortcut.desktop"), ("k o n s o l e compose down*3 ret", "Desktop/org.kde.konsole.desktop"), ("right 100 down ret", "Desktop/Portal (2).desktop" if "Desktop/Portal.desktop" in self.files else "Desktop/Portal.desktop")):
             if did.endswith(keys) and name not in self.lacks:
                 self.files.add(name)
         self.clip = "/home/tgos/Lab/notes.txt" if did.endswith("up*5 ret") and "the path" not in self.lacks else self.clip
         if did == "right 1200 down right up ret" and "the icons" not in self.lacks:
             self.icons = not self.icons
-        self.asks, self.start = did == "right 38 down*9 right up*2 ret" and "Restart" not in self.lacks, "another" if did == "ret" and self.asks else self.start
+        self.asks, self.start = did == "right 38 down*11 right up*2 ret" and "Restart" not in self.lacks, "another" if did == "ret" and self.asks else self.start
 
     def ssh(self, command):
         if command == ec.BOOT_ID:
@@ -4417,7 +4417,7 @@ class Menus:
             self.ran = "Lab/run - Shortcut.desktop" in self.files and "a question" not in self.lacks
         for part, answer in {"readlink ~/Lab": ("Lab/notes - Shortcut.txt", "/home/tgos/Lab/notes.txt"), "readlink ~/Desktop": ("Desktop/notes - Shortcut.txt", "/home/tgos/Lab/notes.txt"), "test -L ": ("Lab/notes - Shortcut.txt", "there"),
                              "grep ^X-TGOS-Target=": ("stick/letter - Shortcut.desktop", "X-TGOS-Target=file:///var/mnt/lab-stick/letter.txt"), "test -x ~/Desktop/org.kde.konsole": ("Desktop/org.kde.konsole.desktop", "there"),
-                             "cat ~/Desktop/Portal.desktop": ("Desktop/Portal.desktop", 'Exec=kde-open "steam://rungameid/400"')}.items():
+                             "'Portal (2).desktop'": ("Desktop/Portal (2).desktop", "there"), "cat ~/Desktop/Portal.desktop": ("Desktop/Portal.desktop", 'Exec=kde-open "steam://rungameid/400"')}.items():
             if part in command:
                 return 0, answer[1] if answer[0] in self.files else ""
         for part, answer in {"wl-paste": self.clip, "test -e ~/lab-ran": "ran" * self.ran, "^showIcons=false": str(int(not self.icons)), "coredumpctl -q": "plasmashell" * ("a desktop that stays" in self.lacks), "echo $HOME": "/home/tgos",
@@ -4430,7 +4430,7 @@ class Menus:
 @pytest.mark.parametrize("lacks, said", [
     ("Lab/notes - Shortcut.txt", "Create Shortcut makes a link beside a file"), ("the way back", "Ctrl+Z takes the shortcut away"), ("the path", "Copy as Path copies the path"), ("Desktop/notes - Shortcut.txt", "Send To, Desktop"),
     ("Lab/run - Shortcut.desktop", "a shortcut to a program starts it"), ("a question", "a shortcut to a program starts it"), ("stick/letter - Shortcut.desktop", "the shortcut is a starter"), ("the icons", "hides the icons, and shows them again: ['0', '0']"),
-    ("Desktop/org.kde.konsole.desktop", "puts a program of the start menu on the desktop"), ("Desktop/Portal.desktop", "and a game"), ("a quiet log", "nothing to say against these files"), ("a desktop that stays", "no program of the desktop has crashed"),
+    ("Desktop/org.kde.konsole.desktop", "puts a program of the start menu on the desktop"), ("Desktop/Portal.desktop", "and a game"), ("Desktop/Portal (2).desktop", "a second right click on the same game"), ("a quiet log", "nothing to say against these files"), ("a desktop that stays", "no program of the desktop has crashed"),
 ])
 def test_a_menu_whose_entry_does_nothing_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)

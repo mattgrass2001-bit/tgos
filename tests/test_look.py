@@ -439,6 +439,27 @@ def test_the_build_stops_when_kde_has_changed_a_place_that_we_change(name, tmp_p
         taskbar.package(tmp_path)
 
 
+PROGRAM = "[Desktop Entry]\nName=x\n" + "".join(f"Name[{language}]=x\nGenericName[{language}]=x\n" for language in check.LANGUAGES)            # it has a name in every language
+
+
+def with_what_a_notice_opens(root):
+    """The pages of Settings and of About This PC, the programs, and the lists of KDE's notices that org/tgos/notices/Ways.qml names, where the base has them."""
+    ways = (root / check.MODULES / "org/tgos/notices/Ways.qml").read_text()
+    for kind, name in set(re.findall(r'"(settings|about|program) ([\w.-]+)"', ways)):
+        folder = {"settings": "usr/lib64/qt6/plugins/plasma/kcms/systemsettings", "about": "usr/lib64/qt6/plugins/plasma/kcms/kinfocenter", "program": "usr/share/applications"}[kind]
+        if name != "com.heroicgameslauncher.hgl":                # it comes from Flathub, later
+            (root / folder).mkdir(parents=True, exist_ok=True)
+            file = root / folder / f"{name}.{'desktop' if kind == 'program' else 'so'}"
+            file.touch()
+            if kind == "program" and not file.stat().st_size:
+                file.write_text(PROGRAM)
+    (root / "usr/share/knotifications6").mkdir(parents=True, exist_ok=True)
+    for name in {line.split()[2] for line in check.nowhere(root) if line.startswith("the notice ")}:
+        part, _, kind = name.partition("/")
+        with open(root / f"usr/share/knotifications6/{part}.notifyrc", "a") as file:
+            file.write(f"[Event/{kind}]\n")
+
+
 @pytest.fixture
 def base(installed, tmp_path):
     """A base that has all that the look relies on, as empty files."""
@@ -494,9 +515,16 @@ def base(installed, tmp_path):
     # what the menus of a right click know KDE's entries by, and the programs in the menu of the start button
     for file, names in check.MENUS.items():
         (root / file).parent.mkdir(parents=True, exist_ok=True)
-        (root / file).write_text("".join(f"{name}\0" for name in names.split()))
+        with (root / file).open("ab") as program:                # the desktop's own program is among them, and other checks read it too
+            program.write("".join(f"\0\0{name}\0" for name in names.split()).encode())
+    (root / check.KRUNNER).parent.mkdir(parents=True, exist_ok=True)
+    (root / check.KRUNNER).write_text("[D-BUS Service]\n")
+    layer = root / check.PACKAGES / "org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml"
+    layer.parent.mkdir(parents=True, exist_ok=True)
+    layer.write_text("import org.tgos.menus")
     for name in re.findall(r"the program ([\w.-]+), for the menu of the start button", "\n".join(check.right_click(root))):
-        (root / f"usr/share/applications/{name}.desktop").write_text("[Desktop Entry]\nName=x\n" + "".join(f"Name[{language}]=x\nGenericName[{language}]=x\n" for language in check.LANGUAGES))
+        (root / f"usr/share/applications/{name}.desktop").write_text(PROGRAM)
+    with_what_a_notice_opens(root)
     return root
 
 
@@ -1836,6 +1864,18 @@ runpy.run_path({str(LOOK / 'files/usr/libexec/tgos/recent-games')!r}, run_name="
     started = time.monotonic()
     done = subprocess.run([sys.executable, tmp_path / "stuck.py"], env={"HOME": str(tmp_path), "XDG_DATA_DIRS": str(tmp_path / "none"), "PATH": os.environ["PATH"]}, capture_output=True, text=True, timeout=30)
     assert [g["name"] for g in json.loads(done.stdout)] == ["Heroic's"] and done.returncode == 0 and time.monotonic() - started < 6
+
+
+def test_a_drive_that_does_not_answer_when_asked_for_a_games_folder_costs_no_game(recent, tmp_path, monkeypatch):
+    for app, name in (11, "Quail"), (12, "Heron"):
+        steam_game(tmp_path, app, name)
+        (tmp_path / ".local/share/Steam/steamapps/common" / name).mkdir(parents=True)
+        listed = tmp_path / f".local/share/Steam/steamapps/appmanifest_{app}.acf"
+        listed.write_text(listed.read_text().replace('"StateFlags"', f'"installdir"\t"{name}"\n\t"StateFlags"'))
+    asked = os.path.realpath
+    monkeypatch.setattr(os.path, "realpath", lambda path, **more: time.sleep(8) if str(path).endswith("common/Quail") else asked(path, **more))
+    started = time.monotonic()
+    assert {g["name"]: Path(g["folder"]).name for g in recent.recent(tmp_path)} == {"Quail": "", "Heron": "Heron"} and time.monotonic() - started < 4
 
 
 def test_an_account_without_games(recent, tmp_path, capsys):

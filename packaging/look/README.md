@@ -150,17 +150,19 @@ They have the entries of Windows 10, in its order, with the same word for the sa
 
 | Where | What stands there besides KDE's own entries | Made by |
 |---|---|---|
-| A file, a folder, several of them (Files, desktop) | Open, Open File Location, Open With as one list, Pin to Start, Send To (desktop, zip, Bluetooth, Documents, plugged-in drives), Copy as Path, Create Shortcut | `build/filemenu` |
+| A file, a folder, several of them (Files, desktop) | Open, Open File Location, Open With as one list, Pin to Start, Pin to Taskbar (a program's icon), Send To (desktop, zip, Bluetooth, Documents, plugged-in drives), Copy as Path, Create Shortcut | `build/filemenu` |
 | Empty space in a folder | View, Sort By, Group By, Refresh, Paste Shortcut, Undo | `build/filemenu` |
-| Empty desktop | View with "Show Desktop Icons", Sort By, Refresh, Paste Shortcut | `desktop.py`, which changes two files of KDE's by their exact text |
-| Start button | Store, Power Management, About This PC, Wi-Fi & Networking, Disks, Terminal, Settings, Files, Shut Down or Sign Out | `main.qml` of the start menu |
+| Empty desktop | View with "Show Desktop Icons" (for each screen by itself), Sort By, Refresh, Paste Shortcut | `desktop.py`, which changes three files of KDE's by their exact text |
+| Start button | Store, Power Management, About This PC, Wi-Fi & Networking, Disks, Terminal, Settings, Files, Search, Run (KRunner), Shut Down or Log Out | `main.qml` of the start menu |
 | Bar | Show Desktop, Task Manager, Taskbar Settings | `main.qml` of the start menu |
 | A program in the start menu | Pin to Start, Pin to Taskbar and back, Create Desktop Shortcut, Uninstall (what came from the Store) | `Actions.qml` |
 | A game in the start menu | Create Desktop Shortcut, Open File Location, Don't Show Here, Uninstall (Steam asks first) | `Menu.qml` |
 
 - **An entry that we do not know stays**, between Open and Send To: what a program or KDE Connect adds is not lost. A menu without the entries that every menu of Files and of the desktop has is left as it is.
 - **A shortcut is a link** for a folder or a document, and a starter (`.desktop`) for a program, for a file that needs the files beside it, and on a drive that cannot hold links. The starter opens the address as a double click would, and keeps it in `X-TGOS-Target`.
-  A copy of a starter that KDE would ask about is asked about, too. Ctrl+Z takes a shortcut back.
+  The copy of a program's own entry has `DBusActivatable=false`, because KDE takes the file's name for the program's address on the bus. A copy of a starter that KDE would ask about is asked about, too. Ctrl+Z takes a shortcut back.
+- **A tile of the start menu opens its menu when the button is released.** A menu that opens during the press takes the release with it, and Qt then gives the tile no second press.
+- **What the start menu pins** is a program by the name of its entry (`applications:org.kde.kwrite.desktop`), a starter by its path with the same word before it, everything else as a file. KDE's list changes a bare path of a starter into that form, and nobody finds it again under the old one. What stands on the bar only KDE's desktop knows: the menu asks it with a few lines of its scripting (`evaluateScript`), also from Files.
 - **Without the compiled parts** the desktop and the start menu come up with KDE's entries. The module is loaded with `Qt.createQmlObject`, because an `import` of what is missing takes the whole file with it.
 - **After a new KDE** `check.py` asks for the names by which `build/filemenu` knows KDE's entries (`MENUS`), and `desktop.py` stops the build when a place that it changes reads otherwise.
 - KDE's "Assign Tags" and "Move to New Folder" are off at first. All of it can be chosen in Files' settings, "Context Menu".
