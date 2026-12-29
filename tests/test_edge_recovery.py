@@ -1198,6 +1198,111 @@ def test_an_update_that_nobody_could_name_does_not_come_back_either():
         assert pc.start() == "healthy"
 
 
+def with_a_held_count(kind="dies", menu=("A", "O"), **how):
+    """The update N doesn't start, the store gives no answer, and A runs as the second line with its count at the end."""
+    pc = PC({"A": "ok", "O": "ok", "N": kind}, list(menu), **how)
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    pc.store_silent = True
+    for _ in range(9):
+        if pc.start(choice=1 if kind == "noload" else None) == "healthy" and pc.env[COUNT] == "-1":      # GRUB stops in its menu, and somebody chooses there
+            break
+    assert pc.booted == "A" and pc.menu[0] == "N" and pc.env[COUNT] == "-1"
+    return pc
+
+
+def the_update_goes(pc):
+    """`ujust tgos-updates repair` removes the damaged one, and says of this start what `record` could not. Its steps: tests/test_repair_updates.py."""
+    pc.tgos("menu-turns")
+    pc.write()
+    pc.menu.remove("N")
+    both_stay(pc)
+
+
+def both_stay(pc):
+    pc.checked = True
+    pc.tgos("record")
+    pc.tgos("arm-next")
+
+
+def removed_by_hand(pc):
+    pc.write()
+    pc.menu.remove("N")
+
+
+REPAIRS = [the_update_goes, both_stay, lambda pc: pc.keep(), removed_by_hand]
+
+
+@pytest.mark.parametrize("order", [True, False], ids=["a restart", "a reset"])
+@pytest.mark.parametrize("after", REPAIRS, ids=["the update goes", "both stay", "Keep", "removed by hand"])
+@pytest.mark.parametrize("menu", [("A", "O"), ("A",)], ids=["an older version", "a new PC"])
+@pytest.mark.parametrize("kind", ["dies", "noload", "fails"])
+def test_after_a_repair_of_the_store_the_working_version_starts_by_itself(kind, menu, after, order):
+    """GRUB's count of -1, which was kept without an answer, starts the menu's second line. After the repair that was the version that never starts, or "UEFI Firmware Settings", at every start."""
+    if kind == "noload" and after is removed_by_hand and not order:
+        pytest.skip("nothing of TGOS ran since, and the next test says what holds then")
+    pc = with_a_held_count(kind, menu)
+    pc.store_silent = False
+    after(pc)
+    if order:
+        pc.shut_down()
+    elif after is removed_by_hand:
+        pc.tgos("arm-next")                                 # the session goes on, and the PC wakes up once
+    for _ in range(6):
+        assert pc.start() == "healthy" and pc.booted == "A", (pc.menu, pc.env)
+        pc.shut_down()
+    assert pc.menu[0] == "A" and (after not in REPAIRS[1:3] or [e["digest"] for e in pc.listed] == [digest("N")])
+
+
+@pytest.mark.parametrize("after", REPAIRS[:3], ids=["the update goes", "both stay", "Keep"])
+def test_a_power_loss_in_that_repair_leaves_no_pc_that_starts_nothing(after):
+    for cut in range(40):
+        pc = with_a_held_count()
+        pc.store_silent, pc.writes_left = False, cut
+        try:
+            after(pc)
+            done = True
+        except PowerLoss:
+            done = False
+        pc.writes_left = None
+        said = [pc.start() for _ in range(6)]
+        assert said[-1] == "healthy" and pc.booted == "A" and "firmware" not in said, (cut, said, pc.menu, pc.env)
+        if done:
+            return
+    raise AssertionError("never done")
+
+
+@pytest.mark.parametrize("menu", [("A", "O"), ("A",)])
+def test_the_notice_of_two_weeks_without_an_update_does_not_end_the_held_count(menu):
+    """`no_answer` leaves a note of this start, which reads as if greenboot's check had been noted: the count was not written back, and the update that never starts got every start from then on."""
+    pc = with_a_held_count(menu=menu)
+    for overdue in (False, True, True, False, True):
+        pc.overdue = overdue
+        pc.shut_down()
+        assert pc.start() == "healthy" and pc.booted == "A" and pc.env[COUNT] == "-1", overdue
+
+
+def test_a_version_that_grub_cannot_load_does_not_stop_in_the_menu_for_good():
+    """Its last start brings the count to 0. With one more each time, the person had to choose the working version at every start."""
+    pc = with_a_held_count("noload")
+    for _ in range(5):
+        pc.shut_down()
+        assert pc.start() == "healthy" and pc.booted == "A"
+
+
+def test_no_empty_count_is_written():
+    """greenboot reports an invalid value then, and neither counts nor restarts after a failed check."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"])
+    pc.record_silent = True                                 # so `arm` counts nothing
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    assert ID in pc.env and COUNT not in pc.env
+    pc.store_silent = True
+    assert pc.start(choice=1) == "healthy" and pc.booted == "A"
+    pc.shut_down()
+    assert pc.env.get(COUNT, "none") != ""
+
+
 def test_the_copy_is_on_the_disk_before_grubs_file_is_written(tmp_path, monkeypatch):
     """The power can go in that write and damage the file. Without fsync the copy can then be empty, or have no name yet."""
     fu, order, real, replace = program(), [], os.fsync, os.replace

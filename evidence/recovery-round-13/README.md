@@ -10,7 +10,7 @@ rescue stick (MX-02, 04, 06, 07, 18, 23, 26, 27, 30) and one is about the update
 | [accounts.sh](accounts.sh), [output](accounts-with-the-bases-programs.txt) | accounts that come along to the version before (KI-601), with the base's own `useradd`, `usermod`, `chage`, `chpasswd` and `groupadd` |
 | [labels.sh](labels.sh), [output](labels-with-the-bases-programs.txt) | labels after SELinux was off (KI-605), with the base's own policy, `find` and `restorecon` |
 | [damaged-disk.sh](damaged-disk.sh), [output](a-damaged-disk-in-the-container.txt) | `tgos-files`, the program on the installer stick, with a real btrfs disk whose root list is damaged (KI-606) |
-| [update-store.sh](update-store.sh), [small-registry.py](small-registry.py), [output](update-store-with-the-bases-programs.txt) | `ujust tgos-updates repair` (KI-609), with the base's own ostree, bootc and skopeo, a small registry, a store with nine kinds of damage, and one that isn't damaged |
+| [update-store.sh](update-store.sh), [small-registry.py](small-registry.py), [output](update-store-with-the-bases-programs.txt) | `ujust tgos-updates repair` (KI-609), with the base's own ostree, bootc and skopeo, a small registry, a store with sixteen kinds of damage, and one that isn't damaged |
 
 **What the four show (UNIT: the base's programs in a container, no whole PC).**
 
@@ -37,4 +37,8 @@ rescue stick (MX-02, 04, 06, 07, 18, 23, 26, 27, 30) and one is about the update
   answer, because the program had deleted the notes on every layer. Now only the notes of damaged layers go. (6) After the repair nothing counted the starts of the next update until the next restart; one that never starts would
   have stayed for good. The repair now notes this start as a good one when its check has passed.
   A plain update with an empty list still loses that folder: only the repair looks for it. No fault of a disk that leaves one behind was seen.
+  A look at those repairs found more, and the script shows seven of them since then. (7) In the older version the repair removed the newer one with the account `kid`, which was made there. The account comes along now. (8) GRUB's count, which TGOS keeps in a start
+  without an answer, stood at its end after such a repair, and GRUB would have opened the firmware's settings at every start. It is gone after the next step of TGOS. (9) Some damaged records crash `ostree admin status` and bootc. The program goes on without them.
+  (10) A damaged `.origin` file beside another version's folder stops ostree and bootc. It goes. (11) rpm-ostree's own notes on the images below added packages (`rpmostree/base/N`) stopped the repair for good. (12) When TGOS's note named a second build with the same number, the program
+  said to run it again, forever. It names the way out now. (13) That way out has to work in 0.1.10 too, which has no repair: `ostree admin undeploy` alone, as first proposed, left a note behind that stopped the next update, so a second command removes it.
 

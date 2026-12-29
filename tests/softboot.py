@@ -122,6 +122,9 @@ class Note:
     def write_text(self, text):
         self.text = text
 
+    def unlink(self, missing_ok=False):
+        self.text = None
+
 
 class PC:
     """kinds: what a version does at a start:
@@ -145,6 +148,7 @@ class PC:
         self.held = Note()                                  # `held_count`, in /run
         self.bootc_misses = 0                               # nor on this many questions of the next start
         self.record_silent = False                          # `record` gets no answer from rpm-ostree, so this start has no note that its check passed
+        self.overdue = False                                # ... but one that no update has come for two weeks (`no_answer`)
         self.entries_misses = False                         # ostree's files in the boot menu cannot be read
         self.elsewhere = ()                                 # versions that belong to another system on this PC (another stateroot)
         self.began = []                                     # units that were started
@@ -161,7 +165,7 @@ class PC:
         fu.CMDLINE = Text(lambda: f"BOOT_IMAGE=(hd0,gpt2)/ostree/x/vmlinuz rw {self.kernel(self.booted)} quiet\n")
         fu.MENU = types.SimpleNamespace(glob=lambda which: [Text(lambda v=v: None if self.entries_misses else self.entry(v)) for v in reversed(self.menu)])
         fu.time = types.SimpleNamespace(**vars(fu.time) | {"sleep": lambda s: None})          # nothing here answers later
-        fu.checked_now = lambda: self.checked
+        fu.checked_now = lambda: self.checked or self.overdue
         fu.load = lambda quiet=False: [dict(e) for e in self.listed]
         fu.save = self.save_list
         fu.tell = lambda kind, left, now, why="", lost="", late=None: self.told.append(kind)

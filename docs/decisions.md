@@ -9913,6 +9913,7 @@ does (2026-12-22)**
   (4) Other directions: a missing account in a newer version is one that somebody deleted. (5) The images' own dates, to tell which of two versions with one number is newer: they are the date of the Bazzite base, so two builds on one base have the same.
 - **Consequences:** `ujust tgos-updates hold` in a version that was picked in the boot menu asks for the password twice. An account that is deleted in the picked version, and is still there when the newer one runs once more, comes along when the older one is picked again and kept.
   An image that a person loads there with `bootc` or `rpm-ostree` by hand still costs the accounts of the newer version. The accounts are there some seconds after the login screen of the first start, which can show the older list until the next restart. A changed password of an account that both versions have still goes back with the version, as before. An account that was made in the older version does not come along when the PC goes back up to the newer one; `ujust tgos-updates hold` there names it first.
+  `ujust tgos-updates repair` can remove a newer version whose record is damaged. rpm-ostree gives no answer then, so the versions are told by their folders, and the accounts of the last version that the PC used come along right before it goes.
 - **Evidence:** E-990, [the base's own programs](../evidence/recovery-round-13/accounts-with-the-bases-programs.txt), `tests/test_after_going_back.py`, the VM case `an-account-made-after-the-update-comes-along`.
 
 ### D-497
@@ -10759,5 +10760,8 @@ does (2026-12-22)**
 - **Also decided (2026-12-29):** the count of starts left stays when rpm-ostree gives no answer. A new version that never starts stood first in the boot menu, the person picked the good one, and its store was damaged: greenboot had already ended the count in
   that start, and TGOS, which couldn't ask which version was which, left it so. The new version was then tried at every restart without a count, and the PC never left it. TGOS now reads from ostree's own files which line of the boot menu runs, keeps the count
   that it found, and writes it back when no answer comes. `ujust tgos-updates repair` notes the start as a good one, so the next update is counted too.
+  That count is about the first line of the boot menu, and it ends when another version is the first line or only one is left: after a repair, or when the person keeps this version. GRUB starts the second line at the end of a count, which would then be the version
+  that never starts, or the firmware's settings, for good. A count whose last start is used up counts as ended, so that a version that GRUB can't load doesn't stop the PC in GRUB's menu every time. Right before the repair removes a version, the count begins
+  anew, so no power loss in between leaves a PC that starts nothing.
 - **Consequences:** a version in which rpm-ostree itself is broken passes this check too. It did not before on a PC with a watchdog, and passed on one without. TGOS tells of it at the login after two weeks without an update.
 - **Evidence:** E-996, `tests/test_watchdog_check.py`, `tests/test_edge_recovery.py`, the VM case `a-damaged-update-store-and-a-watchdog`.

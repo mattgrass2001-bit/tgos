@@ -571,7 +571,7 @@ show another person's name: look at each folder whose own name and owner don't m
 The page Updates or `ujust tgos-updates` says that the state of updates can't be read, or a notice says that this PC's update system is damaged (from version 0.9 on). The PC works, but it gets no updates.
 
 1. Restart the PC and run `ujust update`. If it ends without an error, all is well.
-2. If not, run `ujust tgos-updates repair` (up to 0.1.10, go on with step 5). It loads the version that runs once more (up to 10 GB) and writes the update system's lists anew. Your files, programs and settings stay. If the other version on this PC is damaged too, it goes, with the accounts and settings that were made in it. Until the next update there is none to go back to then.
+2. If not, run `ujust tgos-updates repair` (up to 0.1.10, go on with step 5). It loads the version that runs once more (up to 10 GB) and writes the update system's lists anew. Your files, programs and settings stay. If the other version on this PC is damaged too, it goes, with the settings that were changed in it. Accounts that were made in a newer one come along. Until the next update there is none to go back to then. When this version can't be loaded again, the command says what to do in the other one.
 3. Run `ujust update` again.
 4. If the command says that `rpm-ostree` still stops, and this began with an update: restart the PC, choose the version before it in [the boot menu](#four-things-to-know-first), and run `ujust tgos-updates back` there.
 5. If that doesn't help either, copy your files to another disk and [install TGOS again](install-and-recovery.md#2-install-from-the-iso).

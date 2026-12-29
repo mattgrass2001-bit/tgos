@@ -1543,6 +1543,7 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
     (gave_up("error: something that nobody has seen yet"), "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),
     (gave_up("error: Reading deployment 0: No such metadata object 3f0a.commit"), "exit-code", "update system is damaged", "ujust tgos-updates repair"),
     (gave_up("error: Upgrading: Missing base image ref ostree/container/blob/sha256_3A_1f"), "exit-code", "update system is damaged", "ujust tgos-updates repair"),
+    (gave_up("error: Switching: Switching (ostree): Staging: Pruning images: Input/output error"), "exit-code", "update system is damaged", "ujust tgos-updates repair"),
     ("", "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),                                        # uupd did not even begin
 ])
 def test_the_notice_and_the_page_say_the_same_reason_and_step(desk, days, capsys, said, result, why, step):

@@ -137,6 +137,62 @@ def test_the_update_that_comes_after_a_week_in_the_older_version_brings_them_fir
     assert day(home, home.pc) and home.main(["x", "record"]) == 0 and home.ran == MADE  # once
 
 
+def folders(fu, new=NEW, old=OLD):
+    """What `ujust tgos-updates repair` gives the program: the folders of the versions, with the image's own files."""
+    for c, number in (("b", new), ("a", old)):
+        lib = fu.DEPLOY / f"default/deploy/{c * 64}.0/usr/lib"
+        lib.mkdir(parents=True)
+        (lib / "os-release").write_text(f'NAME="TGOS"\nOSTREE_VERSION=\'{number}\'\n')
+    fu.on_pc([])
+    return ["x", "bring-from", "b" * 64 + ".0", "a" * 64 + ".0", GOOD]
+
+
+def test_the_accounts_of_a_newer_version_come_along_before_a_repair_removes_it(home, capsys):
+    """rpm-ostree gives no answer then, so the start has written no name down. The repair in the older version removed the newer one with `kid`, and the next new account could open kid's files."""
+    call = folders(home)
+    ran_before(home, entry="b" * 64 + ".0")
+    assert home.main(call) == 0 and home.ran == MADE and not home.pc.calls
+    assert capsys.readouterr().out == "These accounts were made in it and are here now too: kid.\n" and not home.accounts_file().exists()
+
+
+def test_what_is_for_the_journal_does_not_stand_between_the_words_for_a_person(tmp_path, capsys, monkeypatch):
+    from softboot import program
+    fu, journal = program(), []
+    monkeypatch.setattr(fu.syslog, "syslog", lambda *a: journal.append(a))
+    fu.DEPLOY = tmp_path
+    assert fu.main(["x", "bring-from", "b" * 64 + ".0", "a" * 64 + ".0", GOOD]) == 1
+    assert capsys.readouterr().out == "Accounts that were made in it couldn't be read. Their files stay in /home.\n" and [p for p, _ in journal] == [3]
+    fu.main(["x", "no such word"])
+    fu.log(5, "as before")
+    assert capsys.readouterr().out == "as before\n" and len(journal) == 1
+
+
+def test_who_cannot_come_along_is_named_before_that_version_goes(home, capsys):
+    call = folders(home)
+    ran_before(home, entry="b" * 64 + ".0")
+    home.refuses.add("useradd")
+    assert home.main(call) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("These accounts are in TGOS 0.1.10 and don't come along: kid. Their files stay in /home.") and home.names_in(home.accounts_file())["who"] == ["kid"]
+
+
+@pytest.mark.parametrize("why", ["it never ran", "it is the older one", "deleted here since"])
+def test_a_repair_brings_nobody_back_who_was_deleted_here(home, capsys, why):
+    call = folders(home, *((OLD, NEW) if why == "it is the older one" else ()))
+    ran_before(home, *((GOOD, OLD) if why == "it never ran" else (BAD, OLD) if why == "it is the older one" else ()))
+    if why == "deleted here since":
+        home.write_json(home.here_file(), {"of": [GOOD, "b" * 64 + ".0"], "who": ["owner", "kid"]})
+    assert home.main(call) == 0 and home.ran == [] and capsys.readouterr().out == ""
+
+
+def test_a_version_whose_files_cannot_be_read_does_not_hold_up_the_repair(home, capsys):
+    call = folders(home)
+    ran_before(home)
+    (home.there / "passwd").unlink()
+    assert home.main(call) == 1 and capsys.readouterr().out == "Accounts that were made in it couldn't be read. Their files stay in /home.\n"
+    assert home.main(["x", "bring-from", "../../etc", "a" * 64 + ".0", GOOD]) == 2
+
+
 def picked(fu):
     fu.on_pc([dep(NEW, BAD), dep(OLD, GOOD, booted=True)])
     assert fu.main(["x", "record"]) == 0
