@@ -1,0 +1,40 @@
+the Windows line with TGOS's step:
+menuentry 'Windows Boot Manager (on /dev/vda1)' --class windows --class os $menuentry_id_option 'osprober-efi-ABCD-1234' {
+	if [ -n "${boot_counter}" -a "${boot_counter}" -ge 0 ]; then
+	  increment boot_counter
+	  if [ "${env_block}" ]; then save_env -f "${env_block}" boot_counter; else save_env boot_counter; fi
+	fi
+	insmod part_gpt
+	insmod fat
+	search --no-floppy --fs-uuid --set=root ABCD-1234
+	chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+}
+
+as Bazzite writes it: boot_counter not set -> Windows is picked, windows starts -> boot_counter not set
+as Bazzite writes it: boot_counter 4 -> Windows is picked, windows starts -> boot_counter 3
+as Bazzite writes it: boot_counter 1 -> Windows is picked, windows starts -> boot_counter 0
+as Bazzite writes it: boot_counter 0 -> Windows is picked, windows starts -> boot_counter -1
+as Bazzite writes it: boot_counter -1 -> Windows is picked, windows starts -> boot_counter -1
+as Bazzite writes it: boot_counter -2 -> Windows is picked, windows starts -> boot_counter -3
+as Bazzite writes it: Windows once more, windows starts -> boot_counter 3
+as Bazzite writes it: Windows once more, windows starts -> boot_counter 2
+as Bazzite writes it: Windows once more, windows starts -> boot_counter 1
+as Bazzite writes it: Windows once more, windows starts -> boot_counter 0
+as Bazzite writes it: Windows once more, windows starts -> boot_counter -1
+as Bazzite writes it: then nothing is picked: B starts -> boot_counter -1
+as Bazzite writes it: the first line starts and never finishes: A (boot_counter 3), A (boot_counter 2), A (boot_counter 1), A (boot_counter 0), B (boot_counter -1)
+as Bazzite writes it, on a boot disk that refuses every write: Windows is picked, windows starts after 5 s -> boot_counter 4; GRUB says 2 times that it cannot write, and 0 times to press a key
+with TGOS's step: boot_counter not set -> Windows is picked, windows starts -> boot_counter not set
+with TGOS's step: boot_counter 4 -> Windows is picked, windows starts -> boot_counter 4
+with TGOS's step: boot_counter 1 -> Windows is picked, windows starts -> boot_counter 1
+with TGOS's step: boot_counter 0 -> Windows is picked, windows starts -> boot_counter -1
+with TGOS's step: boot_counter -1 -> Windows is picked, windows starts -> boot_counter -1
+with TGOS's step: boot_counter -2 -> Windows is picked, windows starts -> boot_counter -3
+with TGOS's step: Windows once more, windows starts -> boot_counter 4
+with TGOS's step: Windows once more, windows starts -> boot_counter 4
+with TGOS's step: Windows once more, windows starts -> boot_counter 4
+with TGOS's step: Windows once more, windows starts -> boot_counter 4
+with TGOS's step: Windows once more, windows starts -> boot_counter 4
+with TGOS's step: then nothing is picked: A starts -> boot_counter 3
+with TGOS's step: the first line starts and never finishes: A (boot_counter 3), A (boot_counter 2), A (boot_counter 1), A (boot_counter 0), B (boot_counter -1)
+with TGOS's step, on a boot disk that refuses every write: Windows is picked, windows starts after 14 s -> boot_counter 4; GRUB says 3 times that it cannot write, and 1 times to press a key

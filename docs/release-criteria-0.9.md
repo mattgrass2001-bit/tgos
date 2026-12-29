@@ -19,6 +19,7 @@ Every case that is not shown yet is in this table, and nothing else is.
 |---|---|---|
 | 5.13 | Seven days without a restart | runs in a VM since 2026-12-22, until about 2026-12-30 |
 | 12.10 | Console mode on an installed system in a VM (E-890) | three cases of `lab/edge-cases.py` wait in the queue on GitHub |
+| 12.12 | A game is played when the daily update comes | shown with stand-ins; the run in a whole virtual PC is prepared (E-1127) |
 
 After that only the [last pass on the version itself](#when-testing-ends) is left. The look at a real chip that `stable` waits for, two attestations of 0.9 on the development PC (case 8.13), is done with a pre-release (E-848).
 
@@ -240,6 +241,8 @@ What was added for 0.9, and what can go wrong with it. The hardening of 0.9 has 
 | 12.8 | P1 | Programs still work with every part of the kernel closed that no game needs: Steam, Windows programs, Flatpak's sandbox, containers, shared networks | V | **shown** (VIRTUAL, E-542, E-661, [programs](../evidence/fixes/kernel-surface/README.md), [networks](../evidence/fixes/closed-modules/firewall/README.md), [guards](../evidence/fixes/kernel-guards/README.md)). Nobody signed in to Steam, and no game and no app from Flatpak was started |
 | 12.9 | P0 | The older version is started once from the boot menu, and the daily update runs there | U, V | **shown** (VIRTUAL, E-855, [record](../evidence/older-version-once/README.md)): with 0.1.10 the password, the account and the Wi-Fi network that were made in the newer version were gone afterward ([KI-490](known-issues.md)). With the repair the update waits, the newer version comes back with them, and its own next update brings them along ([D-430](decisions.md#d-430)), also when the older version is pinned and the third line. Only when the version that is picked has the repair: 0.1.10 beside 0.9 does not wait. The rules one by one: UNIT |
 | 12.10 | P1 | Console mode with a controller: a game starts, hangs, closes; another program, a password window or a notice opens; the controller goes away and comes back; the lock; a picture the TV can't show; a restart that a program holds up; presses at random | U, V | **partly** (UNIT, E-891, E-892, E-894, [record](../evidence/console-mode/README.md)): in containers with the base's real KWin. The installed system in a VM: E-890, to run. A real controller, a television and real launchers: 1.0 |
+| 12.11 | P1 | Windows is started four times in a row from GRUB's own menu | U, V | **shown** (VIRTUAL, E-857, [record](../evidence/windows-from-the-menu/README.md)): with 0.1.10 the PC went back to the older version and called the newer one bad ([KI-492](known-issues.md)). With the repair four starts change nothing, also when an update was loaded before them ([D-431](decisions.md#d-431)). A program that prints its name stands in for Windows |
+| 12.12 | P1 | A game is played when the daily update comes | U, V | **partly** (UNIT, [record](../evidence/updates-during-a-game/README.md), E-1125, E-1126): with the image's own systemd the update waits until the game has ended, on three days at most ([D-433](decisions.md#d-433)), and what runs beside a game has a small share of the processor ([D-434](decisions.md#d-434)). @@LEVEL1211@@ |
 
 ## 13. Several things at once
 

@@ -219,15 +219,36 @@ def unit(path) -> configparser.ConfigParser:
 
 
 def test_the_update_of_homebrew_is_never_root_and_follows_each_update():
-    service = unit(UNITS / "tgos-homebrew-update.service")["Service"]
+    service = unit(UNITS / "tgos-homebrew-update@.service")["Service"]
     assert (service["User"], service["NoNewPrivileges"], service["ExecStart"]) == ("1000", "yes", "/usr/libexec/tgos/tgos-homebrew-update")
     for name in ("uupd", "uupd-manual"):
-        assert dict(unit(UNITS / f"{name}.service.d/50-tgos-homebrew.conf")["Unit"]) == {"OnSuccess": "tgos-homebrew-update.service"}
+        assert dict(unit(UNITS / f"{name}.service.d/50-tgos-homebrew.conf")["Unit"]) == {"OnSuccess": "tgos-homebrew-update@%N.service"}
+
+
+def test_no_unit_that_looks_how_the_run_before_it_ended_can_be_started_by_two():
+    """systemd tells it ($MONITOR_SERVICE_RESULT) only when one loaded unit alone could have started this one. On a PC uupd-manual.service is always loaded, so a unit that both updaters name is told nothing
+    (KI-740: Homebrew's update ran beside the game every ten minutes)."""
+    asks = [p.name for p in (REPO / "image/files/usr/libexec/tgos").iterdir() if p.is_file() and b"MONITOR_SERVICE_RESULT" in p.read_bytes()]
+    started = [p for p in UNITS.glob("*.service") if any(f"/{name}" in p.read_text() for name in asks)]
+    assert asks == ["tgos-homebrew-update"] and [p.name for p in started] == ["tgos-homebrew-update@.service"]
+    names = [line.split("=", 1)[1].strip() for p in UNITS.rglob("*") if p.is_file() for line in p.read_text().splitlines() if line.startswith(("OnSuccess=", "OnFailure=")) and "homebrew" in line]
+    assert names == ["tgos-homebrew-update@%N.service"] * 2
+
+
+def test_two_updates_of_homebrew_run_one_after_the_other(tmp_path):
+    """Both updaters can end at nearly the same time, and `brew` gives up when another one runs."""
+    brew, heard = tmp_path / "bin/brew", tmp_path / "heard"
+    brew.parent.mkdir()
+    brew.write_text(f'#!/bin/sh\necho "in $1" >> {heard}\nsleep 0.3\necho "out $1" >> {heard}\n')
+    brew.chmod(0o755)
+    text = (REPO / "image/files/usr/libexec/tgos/tgos-homebrew-update").read_text().replace("/usr/libexec/tgos/tgos-own-homebrew", "true").replace("/home/linuxbrew/.linuxbrew/bin/brew", str(brew))
+    both = [subprocess.Popen(["bash", "-c", text], stdout=subprocess.DEVNULL) for _ in range(2)]
+    assert [p.wait(20) for p in both] == [0, 0] and heard.read_text().split("\n")[:-1] == ["in update", "out update", "in upgrade", "out upgrade"] * 2
 
 
 @pytest.mark.skipif(shutil.which("systemd-analyze") is None, reason="systemd-analyze is not installed")
 def test_systemd_understands_the_service(tmp_path):
-    text = (UNITS / "tgos-homebrew-update.service").read_text().replace("/usr/libexec/tgos/tgos-homebrew-update", "/bin/true")
-    (tmp_path / "tgos-homebrew-update.service").write_text(text)
-    done = subprocess.run(["systemd-analyze", "verify", "--man=no", "--recursive-errors=no", tmp_path / "tgos-homebrew-update.service"], capture_output=True, text=True)
+    text = (UNITS / "tgos-homebrew-update@.service").read_text().replace("/usr/libexec/tgos/tgos-homebrew-update", "/bin/true")
+    (tmp_path / "tgos-homebrew-update@.service").write_text(text)
+    done = subprocess.run(["systemd-analyze", "verify", "--man=no", "--recursive-errors=no", tmp_path / "tgos-homebrew-update@uupd.service"], capture_output=True, text=True)
     assert done.returncode == 0 and "tgos-homebrew-update" not in done.stderr, done.stderr

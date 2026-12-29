@@ -24,7 +24,7 @@ class Lived(PC):
         return self.state(), self.fresh, last.read_text() if last.exists() else None
 
     def restore(self, s):
-        (menu, env, listed, rolled_back), self.fresh, last = s
+        (menu, env, listed, rolled_back, self.ended_once), self.fresh, last = s
         self.off()
         self.menu, self.env, self.listed, self.rolled_back = list(menu), dict(env), [dict(e) for e in listed], rolled_back
         self.fu.STAGED.there = self.fu.LOCKED.there = False

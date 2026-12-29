@@ -122,7 +122,7 @@ def view(res: CommandResult) -> UpdatesView:
         v.restart = f"After the restart, this PC runs {what}." if what else "After the restart, this PC runs this version again, with the change that's loaded."
     elif isinstance(nxt, dict):
         what = "" if nxt.get("same") is True else _text(nxt.get("version")) or "another version"
-        v.next_start = (f"The next start runs {what}, not the version that runs now." if what else
+        v.next_start = (f"The next start runs {what}, not the version that runs now. {_text(nxt.get('stay'))}".strip() if what else
                         "The next start runs this version with other packages, another address or other kernel parameters.")
         v.restart = f"After the restart, this PC runs {what}." if what else "After the restart, this PC runs this version again, but with other packages, another address or other kernel parameters."
     v.not_written, v.check, v.lost = _text(doc.get("not_written")), _text(doc.get("check")), _text(doc.get("lost"))

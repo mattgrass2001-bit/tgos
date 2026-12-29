@@ -709,7 +709,8 @@ def test_a_health_check_that_did_not_pass_fails(pc, tmp_path):
 
 
 @pytest.mark.parametrize("line", ["WARN  greenboot > GRUB kernel fallback detected",
-                                  "WARN  greenboot > FALLBACK BOOT DETECTED! Default rpm-ostree deployment has been rolled back."])
+                                  "WARN  greenboot > FALLBACK BOOT DETECTED! Default rpm-ostree deployment has been rolled back.",
+                                  "TGOS goes back here in greenboot's place: expected deployment sha256:aa, booted 4e00."])
 def test_a_fallback_fails_even_with_a_passing_check(pc, tmp_path, line):
     greenboot(pc, line, "INFO  greenboot > greenboot health-check passed.")
     assert fails(pc, tmp_path, GREEN, "FAIL").startswith(f"passed; {' '.join(line.split())}; unit Result=success")

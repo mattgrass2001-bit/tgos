@@ -17,6 +17,11 @@ in the image's copy again, also where the damaged file refused them. When the im
 The keys that the rules name are files in /etc too, and an update keeps a changed one in the same way: a new key of a new version (after a theft, threat model R8) would never
 arrive (KI-101). So they are compared with the image's own copy in /usr/etc, which ostree keeps as the image has it, and put back if they differ, are missing or are links (D-072).
 
+Two more things end all updates while TGOS's rule is right, and both are repaired (KI-496). `registries.d/tgos.yaml` tells the container tools to fetch the signatures: without it every
+update is refused as unsigned. So it is looked after like the keys. And bootc loads nothing while the default rule of policy.json accepts everything (`podman image trust set -t accept
+default`, or a policy.json of a person's own), so the image's default, which refuses, comes back. What it accepted stays accepted, by a rule for each kind of place, as in Bazzite's own
+policy.json. TGOS's rule is for a narrower place and wins over it.
+
 Every file is opened without blocking and read only if it is a regular file of a sane size (the review of E-152, RU-2): a FIFO would stop this unit forever, and uupd waits
 for it; a sparse file of a terabyte would end it with a MemoryError. A key file that is anything else is put back. A policy.json that is anything else is replaced by the image's
 copy with TGOS's rule, as a missing one is: the container tools would read a FIFO, or a large file, all the same. The rule is repaired before the keys are looked at, and nothing
@@ -46,6 +51,10 @@ SKOPEO = "/usr/bin/skopeo"
 ROOTS_OWN = Path("/root/.config/containers/policy.json")          # /root is a link to /var/roothome: the file survives every update
 ETC = Path("/etc")
 IMAGE_ETC = Path("/usr/etc")                                       # the image's own /etc, as ostree keeps it
+REGISTRIES = "/etc/containers/registries.d/tgos.yaml"               # where the signatures of TGOS's images are; written by image/build/update-source.py
+REFUSE = [{"type": "reject"}]                                      # the default rule of the image; update-source.py stops the build at any other
+ACCEPT = [{"type": "insecureAcceptAnything"}]
+PLACES = ("atomic", "containers-storage", "dir", "docker", "docker-archive", "docker-daemon", "oci", "oci-archive", "sif", "tarball")      # every kind of place that the container tools take a rule for
 MAX_POLICY = 1 << 20                # bytes. Bazzite's policy.json has about 1 KiB; a larger file is not one that a person wrote
 MAX_KEY = 1 << 16                   # bytes. A PEM public key has a few hundred
 ROOT_UID = 0                        # the owner that a file of the rule must have (the tests, which run as another user, change it)
@@ -127,10 +136,10 @@ def text_of(path: Path) -> str:
 
 
 def keys(rules: dict) -> tuple[list[str], list[str]]:
-    """Put back the key files in /etc that RULES name, from the image's copy in /usr/etc, if they differ, are missing, are links or are not root's alone. Returns the files put back, and the
+    """Put back REGISTRIES and the key files in /etc that RULES name, from the image's copy in /usr/etc, if they differ, are missing, are links or are not root's alone. Returns the files put back, and the
     files that could not be checked or put back."""
     put, failed = [], []
-    for name in sorted({k for rule in rules.values() for r in rule for k in r.get("keyPaths", []) + [r.get("keyPath")] if k}):
+    for name in [REGISTRIES, *sorted({k for rule in rules.values() for r in rule for k in r.get("keyPaths", []) + [r.get("keyPath")] if k})]:
         if not Path(name).is_relative_to("/etc"):
             continue                                                # only /etc changes between two versions
         mine, image = ETC / Path(name).relative_to("/etc"), IMAGE_ETC / Path(name).relative_to("/etc")
@@ -146,12 +155,14 @@ def keys(rules: dict) -> tuple[list[str], list[str]]:
         except OSError:
             pass
         try:
+            mine.parent.mkdir(parents=True, exist_ok=True)
             write(mine, want)
         except OSError as e:
-            log(3, f"{name} is not the image's key and cannot be put back ({e}): updates are checked with a key that is not TGOS's")
+            log(3, f"{name} is not the image's and cannot be put back ({e}): " +
+                ("updates are refused as unsigned" if name == REGISTRIES else "updates are checked with a key that is not TGOS's"))
             failed.append(name)
             continue
-        log(5, f"{name}: put back the key of this version (the file was missing, a link or different)")
+        log(5, f"{name}: put back the {'file' if name == REGISTRIES else 'key'} of this version (the file was missing, a link or different)")
         put.append(name)
     return put, failed
 
@@ -159,9 +170,16 @@ def keys(rules: dict) -> tuple[list[str], list[str]]:
 def repair(policy: dict, rules: dict) -> tuple[list[str], list[str]]:
     """Put RULES into POLICY. Returns the scopes whose rule was missing or different (put back), and the scopes whose rule was in the way (removed): a rule for a single
     repository, tag or digest under TGOS's namespace would win over TGOS's rule for the namespace (the most specific one counts). It may be an old one, one that switches the
-    check off, or that of another version of TGOS, whose developer builds had a key of their own. A scope that RULES itself names stays."""
+    check off, or that of another version of TGOS, whose developer builds had a key of their own. A scope that RULES itself names stays. A default rule that accepts everything becomes the
+    image's: bootc refuses to load anything with it ("specifies a default of `insecureAcceptAnything`; refusing usage"). Each of PLACES without a rule for the rest gets one that says the same,
+    or podman and Distrobox would refuse every image on a PC whose policy.json has nothing but that default."""
     if not policy.get("default"):
         raise ValueError("it has no default rule")                    # the container tools: "Default policy is missing"
+    open_to_all = all(r.get("type") == "insecureAcceptAnything" for r in policy["default"])
+    if open_to_all:
+        policy["default"] = REFUSE
+        for place in PLACES:
+            policy.setdefault("transports", {}).setdefault(place, {}).setdefault("", ACCEPT)
     docker = policy.setdefault("transports", {}).setdefault("docker", {})
     wrong = [scope for scope, rule in rules.items() if docker.get(scope) != rule]
     docker.update({scope: rules[scope] for scope in wrong})
@@ -171,7 +189,7 @@ def repair(policy: dict, rules: dict) -> tuple[list[str], list[str]]:
             del docker[scope]
             removed.append(scope)
             log(4, f"{POLICY}: removed the rule for {scope}, which would have won over TGOS's rule for {ns}")
-    return wrong, removed
+    return (["the default"] if open_to_all else []) + wrong, removed
 
 
 def skopeo_says(policy: Path | dict) -> str:

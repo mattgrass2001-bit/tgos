@@ -1,0 +1,38 @@
+loaded beside uupd.service: uupd-manual.service loaded inactive dead Universal Blue Update Oneshot Service - Manual Activation
+A: a game is played when the daily update comes
+[4 s] tries=0 brews=0 uupd=inactive exec-condition  after-game.timer=active retry.timer=active note={"since": ...}
+[10 s] tries=0 brews=0 uupd=inactive exec-condition  after-game.timer=active retry.timer=active note={"since": ...}
+[16 s] tries=0 brews=0 uupd=inactive exec-condition  after-game.timer=active retry.timer=active note={"since": ...}
+B: it ends: one try, in the slice of the updates
+[24 s] tries=1 brews=1 uupd=inactive success  after-game.timer=inactive retry.timer=inactive note=none
+in /tgosbackground.slice/uupd.service, CPUWeight=5
+In that slice too: tgosbackground.slice tgosbackground.slice tgosbackground.slice tgosbackground.slice
+C: a game that is only left open
+[31 s] tries=2 brews=2 uupd=inactive success  after-game.timer=inactive retry.timer=active note=none
+D: a game is played, and the network is busy after it
+[47 s] tries=2 brews=2 uupd=inactive exec-condition  after-game.timer=active retry.timer=active note={"since": ...}
+[52 s] tries=5 brews=2 uupd=activating exit-code  after-game.timer=inactive retry.timer=active note={"since": ...}
+E: three days have passed since the first run that was left out; the updater itself finds the PC busy at first
+[71 s] tries=11 brews=2 uupd=activating exit-code  after-game.timer=inactive retry.timer=active note={"since": ...}
+[83 s] tries=14 brews=2 uupd=failed start-limit-hit  after-game.timer=inactive retry.timer=active note={"since": ...}
+[96 s] tries=15 brews=3 uupd=inactive success  after-game.timer=inactive retry.timer=active note=none
+F: the daily update is switched off while it waits for a game
+[99 s] tries=15 brews=3 uupd=inactive exec-condition  after-game.timer=active retry.timer=active note={"since": ...}
+[111 s] tries=15 brews=3 uupd=inactive exec-condition  after-game.timer=inactive retry.timer=inactive note={"since": ...}
+G: uupd.service is masked while it waits
+[115 s] tries=15 brews=3 uupd=inactive exec-condition  after-game.timer=active retry.timer=active note={"since": ...}
+[122 s] tries=15 brews=3 uupd=inactive exec-condition  after-game.timer=inactive retry.timer=active note={"since": ...}
+tgos-update-retry.service: inactive exec-condition
+H: stopped while the program looks for a game
+[124 s] tries=15 brews=3 uupd=failed signal  after-game.timer=inactive retry.timer=active note={"since": ...}
+told: signal, EXIT_CODE not set;
+I: the program is gone, has a mistake, is killed, and nobody plays
+[124 s] tries=16 brews=3 uupd=inactive success  after-game.timer=inactive retry.timer=active note=none
+[124 s] tries=17 brews=4 uupd=inactive success  after-game.timer=inactive retry.timer=active note=none
+[124 s] tries=18 brews=5 uupd=inactive success  after-game.timer=inactive retry.timer=active note=none
+What the commands after a run were told, from H on: 1 signal, EXIT_CODE not set; 3 success, EXIT_CODE exited;
+What the journal says:
+      7 A game is played, but the daily update has waited for 3 days: it starts now, with a small share of the processor.
+      6 A game is played, so the daily update waits. It is tried again in ten minutes, and after 3 days it starts all the same (D-433).
+      6 Condition check resulted in uupd.service - Universal Blue Update Oneshot Service being skipped.
+      6 uupd.service: Skipped due to 'exec-condition'.

@@ -79,6 +79,16 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 done
 install -D -m 0644 "$CTX/image/README.md" /usr/share/doc/tgos/image-README.md
 
+# A boot menu made by grub2-mkconfig can have lines for other systems, Windows for example. GRUB takes one off greenboot's count of starts each time its menu comes up,
+# whatever is picked there, so four Windows starts in a row made the PC leave a good version of TGOS. The script that writes those lines gets a step that puts the one
+# back (KI-492, D-431). The build stops when the script no longer has the places for it, or when Fedora's part of greenboot counts in another way.
+op=/etc/grub.d/30_os-prober
+[[ "$(grep -cx '\. "$pkgdatadir/grub-mkconfig_lib"' "$op")" == 1 && "$(grep -cE "menuentry ['\"]" "$op")" == "$(grep -c '^[[:space:]]*save_default_entry | ' "$op")" ]] \
+  || { echo "$op writes its lines in another way: read it for os-prober-count.sh (KI-492)" >&2; exit 1; }
+grep -qxF '    decrement boot_counter' /etc/grub.d/08_fallback_counting || { echo "08_fallback_counting counts in another way: read it for os-prober-count.sh (KI-492)" >&2; exit 1; }
+grep -q '^  increment boot_counter$' "$op" || sed -i "/^\. \"\$pkgdatadir\/grub-mkconfig_lib\"$/r $CTX/image/build/os-prober-count.sh" "$op"
+sh -n "$op"
+[[ "$(grep -c '^  increment boot_counter$' "$op")" == 1 ]] || { echo "$op did not get TGOS's step (KI-492)" >&2; exit 1; }
 # --- 4. Protected Gaming Mode kernel parameters (bootc kargs.d), from the kernel actually in this image -------
 python3 "$CTX/image/build/gen-kargs.py" --conf /usr/lib/tgos/data/protected-kargs.conf --modules /usr/lib/modules \
   --out /usr/lib/bootc/kargs.d/10-tgos-protected.toml --report "$REPORT_DIR/kargs-report.json"
@@ -101,6 +111,8 @@ ln -sfn ../tgos-verity-migrate.timer /usr/lib/systemd/system/timers.target.wants
 ln -sfn ../tgos-verity-migrate.path /usr/lib/systemd/system/paths.target.wants/tgos-verity-migrate.path
 # A quarter of an hour into each start: whether the version that starts by itself is in use again, where updates have waited for it (D-430).
 ln -sfn ../tgos-in-use.timer /usr/lib/systemd/system/timers.target.wants/tgos-in-use.timer
+# An hour into each start: whether uupd had put the last update off, in the start before (KI-495).
+ln -sfn ../tgos-update-retry.timer /usr/lib/systemd/system/timers.target.wants/tgos-update-retry.timer
 # Once greenboot's check has passed, a kernel panic restarts the PC only if a report of it is kept, else it stops the PC (D-130, D-250). The report is
 # made at the next start, and that start also counts the ends without a shutdown; a unit of its own notes that a shutdown began.
 ln -sfn ../tgos-crash-report.service /usr/lib/systemd/system/sysinit.target.wants/tgos-crash-report.service
@@ -255,7 +267,8 @@ sh -n /usr/libexec/tgos/tgos-own-homebrew; bash -n /usr/libexec/tgos/tgos-homebr
 # uupd 1.5.10 uses with both. After another word, such as `update`, the version would be loaded and removed, as before D-305.)
 for t in bootc rpm-ostree; do
   f=/usr/libexec/tgos/tgos-ask-first-$t; bash -n "$f"
-  [[ -x $f && "$("$f" --version)" == "$("/usr/bin/$t" --version)" ]] || { echo "$f does not hand on to $t" >&2; exit 1; }
+  v=$("/usr/bin/$t" --version) && [[ -n $v ]] || { echo "the base has no $t: updates, the list of skipped versions and the way back need it (KI-493)" >&2; exit 1; }
+  [[ -x $f && "$("$f" --version)" == "$v" ]] || { echo "$f does not hand on to $t" >&2; exit 1; }
   grep -qx "Environment=UUPD_[A-Z]*_BINARY=$f" /usr/lib/systemd/system/uupd.service.d/20-tgos-failed-updates.conf
 done
 [[ $(env $(sed -n 's/^Environment=\(UUPD_.*\)/\1/p' /usr/lib/systemd/system/uupd-manual.service.d/20-tgos-failed-updates.conf) uupd config-dump | jq -r '.modules.system | .["bootc-binary"], .["rpm-ostree-binary"]' | xargs) == \
@@ -383,7 +396,8 @@ fi
 # uupd's own words in the journal, so a base whose uupd words it otherwise must stop the build. (Its command `hw-check` has the same words, so
 # this does not see a change in the update's own line alone.)
 grep -qF 'Hardware checks failed' /usr/bin/uupd || { echo "uupd no longer says \"Hardware checks failed\": adapt tgos-update-retry.service" >&2; exit 1; }
-# Why an update did not come is read from its words too (D-387; `judged` in tgos-failed-updates). Without them a metered connection would count as an update that worked.
+# Why an update did not come is read from its words too (D-387; `judged` in tgos-failed-updates). Without them a metered connection would count as an update that worked, and would not
+# be tried again within the hour (KI-495).
 for w in 'network is metered' 'network not online' 'battery percent below' module_fail exit_code; do
   grep -qF "$w" /usr/bin/uupd || { echo "uupd no longer says \"$w\": adapt \"judged\" in tgos-failed-updates" >&2; exit 1; }
 done
@@ -394,6 +408,7 @@ done
 /usr/bin/tgos mode --help >/dev/null
 bash -n /usr/libexec/tgos/tgos-protected-hardening
 bash -n /usr/libexec/tgos/tgos-panic-restart-end
+python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-update-may-start
 # Reports of kernel panics (D-250) were written for a kernel that can keep a dump in the firmware's variables, leaves that off until somebody switches it on, and does not
 # restart after a panic by itself, and for systemd-pstore.service, which keeps the dump where tgos-crash-report could not. A base with others stops the build.
 python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /usr/libexec/tgos/tgos-crash-report
@@ -526,6 +541,30 @@ bf=$( { grep -rlsIE '^[[:space:]]*([^#;[:space:]].*)?grub2-set-bootflag' /usr/li
 [[ -z "$bf" || "$bf" == "/usr/lib/systemd/user/grub-boot-success.service " ]] || { echo "files that run grub2-set-bootflag: $bf- only grub-boot-success.service has TGOS's drop-in (D-113)" >&2; exit 1; }
 u=/usr/lib/systemd/user/grub-boot-success.service
 [[ "$(ls -A "$u.d")" == "20-tgos-greenboot.conf" && ! -e "/etc/systemd/user/${u##*/}.d" ]] || { echo "another drop-in changes ${u##*/}: read it for 20-tgos-greenboot.conf (D-113)" >&2; exit 1; }
+# Updates come by themselves only because the base switches uupd.timer on: one link in /etc. A base without that link, or with a timer of another name, would take it
+# off every installed PC on which nobody changed it (ostree's merge of /etc). No notice would come, because TGOS takes "off" for the person's own choice, and the
+# repair could not come by itself either (KI-491). So the build stops unless the timer is on, has a time, starts uupd.service, and that runs the updater with its part
+# for the system; and at every file beside TGOS's own that changes one of the two units, until a person has read it.
+[[ "$(systemctl --root=/ is-enabled uupd.timer 2>&1)" == enabled ]] || { echo "the base's daily update timer uupd.timer is not enabled: PCs with this image would get no more updates (KI-491)" >&2; exit 1; }
+o=$(find /usr/lib/systemd/system/uupd.timer.d /usr/lib/systemd/system/uupd.service.d /etc/systemd/system -path '*/uupd.*' ! -path '*.wants/*' ! -type d ! -name '[1-7]0-tgos-*.conf' 2>/dev/null || true)
+[[ -z "$o" ]] || { echo "the base changes the daily update's units in another place: $o: read it (KI-491)" >&2; exit 1; }
+t=$(cat /usr/lib/systemd/system/uupd.timer)
+{ [[ "$(grep '^On' <<<"$t")" == 'OnCalendar=*-*-* 04:00:00' ]] && grep -qx 'Persistent=true' <<<"$t" && ! grep -E '^Unit=' <<<"$t" | grep -qvx 'Unit=uupd.service'; } || { echo "the base's uupd.timer does not run once a day at 4 a.m., does not make up for that when the PC was off then, or starts something other than uupd.service: read it for the daily update, and for the days that tgos-failed-updates counts by D-430 (KI-491)" >&2; exit 1; }
+grep -qE '^ExecStart=/usr/bin/uupd( |$)' /usr/lib/systemd/system/uupd.service || { echo "uupd.service does not run /usr/bin/uupd: read it for the daily update (KI-491)" >&2; exit 1; }
+{ ! grep -q -e '--disable-module-system' /usr/lib/systemd/system/uupd.service && [[ $(uupd config-dump | jq .modules.system.disable) == false ]]; } || { echo "uupd's part for the system is switched off: PCs with this image would get no more updates (KI-491)" >&2; exit 1; }
+# What a later base could change without a word, and TGOS's updates and its way back rely on (KI-493). Each line stops the build until a person has read the change.
+# A second updater that the base switches on would load the versions that updates skip, and bootc's own one restarts the PC by itself.
+on=$(find /etc/systemd/system /usr/lib/systemd/system -path '*.wants/*' \( -name 'bootc-fetch-apply-updates.*' -o -name 'rpm-ostreed-automatic.*' \))
+[[ -z "$on" ]] || { echo "the base switches on another updater: $on" >&2; exit 1; }
+# The checks that greenboot runs at a start, by name: one more that has to pass, or one that the base no longer switches off, could send many PCs back to the version before.
+checks=$(cd /usr/lib/greenboot/check && find . /etc/greenboot/check ! -type d | sort | xargs)
+[[ "$checks" == "./required.d/01_repository_dns_check.sh ./required.d/02_watchdog.sh ./wanted.d/01_update_platforms_check.sh" ]] || { echo "greenboot runs other checks: $checks" >&2; exit 1; }
+grep -qxF 'DISABLED_HEALTHCHECKS=("01_repository_dns_check.sh" "01_update_platforms_check.sh")' /etc/greenboot/greenboot.conf || { echo "greenboot.conf switches off other checks than those of the network" >&2; exit 1; }
+# Words of other programs that TGOS's own look for: ostree's for an update that could not be written into the boot menu (KI-250), bootupd's for a newer boot loader (KI-230).
+grep -qaF 'ostree-finalize-staged.service failed on previous boot' /usr/lib64/libostree-1.so.1 || { echo "ostree words a failed update in another way: read not_written() in tgos-failed-updates" >&2; exit 1; }
+LC_ALL=C grep -qaP 'Updates available: (?!`)' /usr/libexec/bootupd || { echo "bootupd words its news in another way: read tgos-boot-loader-room" >&2; exit 1; }
+# One more part of the boot loader would keep GRUB's repairs from PCs without Microsoft's certificate of 2023 (tgos-boot-loader-update, D-217).
+[[ "$(ls /usr/lib/efi | xargs)" == "grub2 shim" ]] || { echo "/usr/lib/efi has other parts than GRUB and shim: read D-217 again" >&2; exit 1; }
 # Of the two recipes check-anticheat TGOS's must be the one that runs: Bazzite's can take protected kernel parameters away. And Bazzite's check, which TGOS's recipe starts, must be there.
 [[ "$(ujust --show check-anticheat)" == *"ujust tgos-mode general"* ]] || { echo "ujust check-anticheat is not TGOS's recipe" >&2; exit 1; }
 just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just --show check-anticheat >/dev/null

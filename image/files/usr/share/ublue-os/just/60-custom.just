@@ -234,7 +234,12 @@ tgos-updates WHAT="":
             + (if (ref | test("-dev:")) then ", build " + ((."container-image-reference-digest" // "sha256:unknown") | .[7:19]) else "" end) + ")";
         first(.deployments[] | select(.booted)) as $b | .deployments[0] as $n | '"$1" <<<"$status"; }
     now=$(q '$b | name')
-    if [[ $(q 'if ($n.booted | not) and $n.staged != true and ($b | ref) == $o and ($hold or ($n | ref) != $o) then "same" else "" end') == same ]]; then
+    if [[ $(q 'if ($b | ref) == $o and ($n | ref) == $o and ($n.booted or $n.staged == true) then "done" else "" end') == done ]]; then
+        # `bootc switch` changes nothing then, but on a PC with an added package it loads the version again without the package (E-862): greenboot had made the held version, picked in the
+        # boot menu, the next start already, and `hold` there asked whether to go on without the packages.
+        echo "Nothing to change: version $now runs and follows $src already."
+        loaded=$(q '$n.staged == true')
+    elif [[ $(q 'if ($n.booted | not) and $n.staged != true and ($b | ref) == $o and ($hold or ($n | ref) != $o) then "same" else "" end') == same ]]; then
         # The running version already follows that address (it was held before, or it is the image or channel asked for), so `bootc switch`
         # would change nothing, and the other version would start again. Make the running one the next start: that lasts, because
         # the updater finds the running image at that address. The other version stays as the previous one. Without "hold" only if the
@@ -263,12 +268,22 @@ tgos-updates WHAT="":
             echo "Restart the computer first, then run this again. (To drop that change instead: sudo rpm-ostree cleanup -p)"
             exit 1
         fi
-        next=$(q 'if $n.checksum == $b.checksum then "" elif $n.staged == true then "the loaded update " + ($n | name) else "version " + ($n | name) end')
+        # `bootc switch` writes a new origin with nothing but the image: every local rpm-ostree change, also one loaded for the next start, is dropped.
+        added=$(q '[.deployments[] | select(.booted or .staged == true) | (."requested-packages" // [])[], (."requested-local-packages" // [])[],
+            (."requested-local-fileoverride-packages" // [])[], ((."requested-base-removals" // [])[] | "removed: \(.)"),
+            ((."requested-base-local-replacements" // [])[] | "replaced: \(.)"),
+            ((."requested-base-remote-replacements" // [])[] | if type == "array" then "replaced from \(.[0]): \(.[1] | join(" "))" else "replaced: \(.)" end),
+            (if ."regenerate-initramfs" then "initramfs settings" else empty end),
+            (if (."initramfs-etc" // []) != [] then "initramfs files" else empty end)] | map(tostring) | unique | join(", ")')
+        # The first line can be the running image once more, with a kernel parameter and with the settings since then: the same checksum, but another entry.
+        next=$(q 'if $n.booted or ($n.staged == true and $n.checksum == $b.checksum) then "" elif $n.staged == true then "the loaded update " + ($n | name)
+            else "version " + ($n | name) + (if $n.checksum == $b.checksum then " with other kernel parameters" else "" end) end')
         # "hold" keeps the running version, and the next restart removes every other one that is not pinned: never without a question, if another version goes.
         # tgos-keep-version (D-157) keeps the next one after the running one if there is room, when it has another image: so that one only may go.
         may_go='def kept: .deployments | map(select(."container-image-reference-digest" != $b."container-image-reference-digest")) as $o
             | if any($o[]; .pinned == true) then empty else .[([.[] | .booted] | index(true)):] | map(select(IN($o[]))) | first // empty | name end; '
-        gone=$(q "$may_go"'([.deployments[] | select((.booted or .pinned == true) | not) | select(.checksum != $b.checksum) | name] | unique) - [kept] | join(", ")')
+        gone=$(q "$may_go"'([.deployments[] | select((.booted or .pinned == true) | not) | select(.checksum != $b.checksum or (. == $n and .staged != true))
+            | name + (if .checksum == $b.checksum then " with other kernel parameters" else "" end)] | unique) - [kept] | join(", ")')
         kept=$(q "$may_go"'kept')
         if [[ -n $hold && ( -n $next || -n $gone || -n $kept ) ]]; then
             [[ -z $next ]] || echo "You run version $now. Without hold, the next start would run $next."
@@ -280,13 +295,13 @@ tgos-updates WHAT="":
             [[ -n $next || $what != hold ]] || echo "Did $this cause the trouble? Answer no and run: ujust tgos-updates $way"
             ask "Keep $now?"
         fi
-        # `bootc switch` writes a new origin with nothing but the image: every local rpm-ostree change, also one loaded for the next start, is dropped.
-        added=$(q '[.deployments[] | select(.booted or .staged == true) | (."requested-packages" // [])[], (."requested-local-packages" // [])[],
-            (."requested-local-fileoverride-packages" // [])[], ((."requested-base-removals" // [])[] | "removed: \(.)"),
-            ((."requested-base-local-replacements" // [])[] | "replaced: \(.)"),
-            ((."requested-base-remote-replacements" // [])[] | if type == "array" then "replaced from \(.[0]): \(.[1] | join(" "))" else "replaced: \(.)" end),
-            (if ."regenerate-initramfs" then "initramfs settings" else empty end),
-            (if (."initramfs-etc" // []) != [] then "initramfs files" else empty end)] | map(tostring) | unique | join(", ")')
+        # A version that was picked in the boot menu, and another one starts next: what is loaded from here takes that one's place, with the settings of this one (KI-490).
+        # Not where `bootc switch` loads nothing, because this version follows that address already. With an added package it loads the version again without the package (E-862).
+        if [[ -z $hold && -n $next && $(q '($n.booted or $n.staged == true or $n.pinned == true) | not') == true && ( -n $added || $(q '($b | ref) == $o') != true ) ]]; then
+            echo "You run version $now. The next start would run $next."
+            echo "The restart removes $next with the settings that you changed there. To keep them, answer no, restart the PC, and run this again there."
+            ask "Go on without them?"
+        fi
         if [[ -n $added ]]; then
             echo "This PC has local changes made with rpm-ostree: $added"
             echo "They are not taken along. Make them again after the restart."

@@ -111,7 +111,8 @@ is on and starts from, which you must not give to TGOS as a whole disk. The note
   drives locked, and TGOS opens them read-only. To write to them, turn Fast Startup off in Windows (Control Panel, Power
   Options, "Choose what the power buttons do", "Change settings that are currently unavailable") and shut Windows down. A disk,
   stick or card that was pulled out of Windows without "Eject" is read-only too: plug it into Windows once more and eject it there.
-- **Starting Windows afterward:** TGOS's boot menu does not list Windows. Make TGOS the first entry in the firmware's boot
+- **Starting Windows afterward:** TGOS's boot menu does not list Windows. (It does after `ujust regenerate-grub` or `ujust grub-timeout`. Use that line only if one of the two has run in 0.9 or later: in a menu that an earlier version wrote, four starts of Windows in a row
+  send TGOS back to its older version, [KI-492](known-issues.md).) Make TGOS the first entry in the firmware's boot
   order (it is called "Bazzite" there) and start Windows the other way, once each time:
   - from TGOS, type `boot-windows` in a terminal (§3). It asks for your password and restarts straight into Windows; the
     start after that is TGOS again. It is Bazzite's: it sets the firmware's choice for the next start only (`efibootmgr
@@ -598,8 +599,13 @@ A switch always takes a restart: the TPM measures the new kernel parameters at b
 **Since 0.1.6 TGOS updates itself.** Once a day, at 4 in the morning or within about 15 minutes after the next start if the
 PC was off then, Bazzite's updater (`uupd`) looks at `ghcr.io/mattgrass2001-bit/tgos:stable` (the NVIDIA image: `tgos-nvidia`)
 and loads a new version in the background. It is used from the next restart on. Since 0.1.9 a notice at the login then says
-"TGOS was updated to ...". From 0.9 on a notice also says once that a loaded version waits for a restart ("System Update Ready"). Nothing is loaded over a metered connection. A new TGOS on the same Bazzite is about 0.3 GB, one with a newer Bazzite a few GB.
+"TGOS was updated to ...". From 0.9 on a notice also says once that a loaded version waits for a restart ("System Update Ready"). Nothing is loaded over a connection that is marked as metered. A new TGOS on the same Bazzite is about 0.3 GB, one with a newer Bazzite a few GB.
 
+- **A phone's hotspot** is not always recognized as metered, an iPhone's for example. Mark it once: System Settings, Wi-Fi, that network, and set **Metered** to **Yes**, or `nmcli connection modify NAME connection.metered yes` with the network's name.
+  From 0.9 on TGOS tries again every hour, and an hour after each start of the PC, until it is on another connection.
+- **While you play, the daily update waits** (from 0.9 on). It starts within a quarter of an hour after the game ends. After three days it no longer waits, and runs beside the game with a small share of the processor. `ujust update` never waits.
+- **While an update is being loaded, Sleep does nothing,** and a laptop stays on when its lid is closed. `sudo systemctl stop uupd` stops the update; the next one goes on with the parts that are there.
+  On a PC with packages from `rpm-ostree install` also run `sudo rpm-ostree cancel` **[UNTESTED]**.
 - **Only signed versions.** TGOS accepts an image from that address, and from any other name under
   `ghcr.io/mattgrass2001-bit`, only with a signature of the project's key or of its spare. Anything else is refused, and the
   PC stays as it is.
@@ -824,10 +830,13 @@ when that one starts next.
 - **From 0.9 on the daily update waits** in the version that you picked. An update that is loaded there takes over that version's settings and the place of the newer version, so the newer one's settings would be lost.
   The page Updates and `ujust tgos-updates status` say "Updates wait for a restart". They go on when the version that you use otherwise runs again: after about a quarter of an hour the update that waited starts there by itself ([D-430](decisions.md#d-430)).
 - **After seven days they go on,** with the settings of the version that you picked, and those of the other one are lost with the next new version. Days on which the PC is off do not count.
+  The page Updates says so, and names what keeps the other version's settings: a restart, or, once a new version is loaded, one command before it.
 - **To stay with the older version,** run `ujust tgos-updates back` in it, or press the button on the page Updates. Updates go on at once then.
 - **Between a tested version and a developer build** `back` changes nothing, because the two follow different addresses. In the tested version run `ujust tgos-updates`, in the developer build `ujust tgos-updates dev`: the version that
   runs starts next, nothing is loaded, and updates go on. `ujust tgos-updates hold` keeps the version that runs too, but it stops all updates ([§6](#6-updates)).
-- **0.1.10 and earlier versions do not wait.** To pick one of them, do it in this order ([how this was tried](../evidence/older-version-once/README.md)):
+- **Between two developer builds with the same number** `back` changes nothing either. When a newer build with the repair is out, `sudo bootc upgrade` in the build that works loads it at once, with the settings of that build.
+- **If an update waits for the restart, restart normally once before you pick the older line.** Otherwise the version that you pick stays the one that starts next, until the next daily update.
+- **0.1.10, earlier versions and Bazzite itself do not wait.** On a PC that was switched from Bazzite, the older line is Bazzite until the first update of TGOS (with Bazzite the steps are **[UNTESTED]**). To pick one of them, do it in this order ([how this was tried](../evidence/older-version-once/README.md)):
   1. **Let the day's update run in the newer version first.** It runs once a day: at 4 a.m., or within about 15 minutes after the next start if the PC was off then. The dashboard's page Updates and `ujust tgos-updates status` name the
      next run, or say that it runs now. When it has ended and the next one is shortly after 4 a.m., none comes before that.
   2. **If the page shows a version that is loaded for the next start, restart normally into that one first.** The version that you ran until now is then the older one in the
@@ -838,7 +847,7 @@ when that one starts next.
   **You switched automatic updates off?** That setting can be missing in the older version, and its daily update runs then. Switch them on for this in the newer version (`sudo systemctl enable --now uupd.timer`), go through the steps, and switch them off again afterward.
 
   **Leave 0.1.8 out of this.** Once picked, it stays the version that starts next ([D-135](decisions.md#d-135)).
-- **Load nothing by hand in the version that you picked** if you want the other one back. `sudo bootc upgrade` and `sudo rpm-ostree install NAME` take its place in every version, `ujust update` and the updater app do so in 0.1.10 and
+- **Load nothing by hand in the version that you picked** if you want the other one back. `sudo bootc upgrade`, `sudo rpm-ostree install NAME`, `ujust tgos-updates dev` and `ujust tgos-updates nvidia` take its place in every version (the last two ask first, from 0.9 on), `ujust update` and the updater app do so in 0.1.10 and
   earlier ones, and `sudo rpm-ostree cleanup -p` removes it.
 
 ## 7. Recovery
@@ -851,6 +860,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 
 | What you see | What to do |
 |---|---|
+| "You are in emergency mode", after a second drive was taken out | **Connect the drive again and restart.** A line for it in `/etc/fstab` says that the PC must not start without it. To take the drive out for good, delete that line first (`sudo nano /etc/fstab`), or add `,nofail` to its options. |
 | Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. Since 0.1.9 (E-258) a protected start also stops, with *Freezing execution* or a restart before the login, when it cannot check its system files or measure them; General starts as before ([KI-151](known-issues.md)). Since 0.1.9 (E-273) the PC counts such starts: after four starts in a row that stop before the system's start-up check, the fifth runs the previous version and keeps it, and a notice at the login says so ([D-135](decisions.md#d-135)). A frozen start counts once you switch the PC off and on. Since 0.1.9 a kernel panic between the initramfs and that check restarts the PC by itself after 30 seconds ([D-130](decisions.md#d-130)). Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
 | *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** follow the steps that the PC shows (since 0.1.8), or [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
 | A black screen with `grub>` | **TGOS's start program found no boot menu:** TGOS's partitions are gone, their disk is not connected, or TGOS's boot partition is damaged. If you deleted them to get rid of TGOS, finish with [§7.5](#75-removing-tgos-and-keeping-windows). Otherwise check the disk's cable and see "Nothing boots" below. |

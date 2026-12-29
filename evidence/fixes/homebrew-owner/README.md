@@ -12,13 +12,13 @@ updates them. The first was tried with the base's own shells, the second was rea
 - `/usr/libexec/tgos/tgos-own-homebrew` answers whether Homebrew's folder is the account's own. It never says yes to root, and looks at the upper folder too.
 - `image/build/homebrew-owner.py` has the three files ask it before they run anything, and takes the folder out of `secure_path`. It stops the build when one of the three is not the file that was read, or when a file for logins, services, the menu or `ujust` names the folder in a new way. Nine files may, each with the lines that were read: three units that work as the first account or before anybody has logged in, and six that start `brew` for whoever asks for it with a click or with `ujust`.
 - `ujust setup-sunshine` has root run `/usr/libexec/sunshine-postinst`, which found the program that Homebrew installed through `secure_path`. It names Homebrew's folder itself now.
-- The same step switches off `uupd`'s part for Homebrew in `/usr/lib/uupd/config.json`, and the build asks `uupd config-dump` whether that arrived. `tgos-homebrew-update.service` updates Homebrew's programs after each successful update of the system. It starts as account 1000 and never has another account's rights.
+- The same step switches off `uupd`'s part for Homebrew in `/usr/lib/uupd/config.json`, and the build asks `uupd config-dump` whether that arrived. `tgos-homebrew-update.service` (since version 0.9 the template `tgos-homebrew-update@.service`) updates Homebrew's programs after each successful update of the system. It starts as account 1000 and never has another account's rights.
 
 ## What changes for people
 
 - For the first account nothing, except that `sudo NAME` does not find a program of Homebrew. `sudo "$(command -v NAME)"` does.
 - A second account does not find the programs that the first one installed, and `ujust clean-system` says so with an error for `brew`. Whoever trusts them adds this line to their own `~/.bashrc`: `eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"`.
-- Homebrew's programs are updated after the system, not with it. `ujust update` ends before that, and `journalctl -u tgos-homebrew-update` shows it. When the update of the system fails, they wait for the next one.
+- Homebrew's programs are updated after the system, not with it. `ujust update` ends before that, and `journalctl -u 'tgos-homebrew-update*'` shows it. When the update of the system fails, they wait for the next one.
 - A file `/etc/uupd/config.json` that somebody has made replaces the setting. It needs `"brew": {"disable": true}` too.
 - Whoever has changed `/etc/sudoers` or one of the two files in `/etc/profile.d` keeps the old text after the update.
 

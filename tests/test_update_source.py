@@ -154,7 +154,10 @@ def test_the_build_passes_the_variant_on_and_the_image_has_its_own_date():
 
 
 # --- at every start: the rule is still there (review PC-1 and UY-10) ----------------------------------------------------------------------------------------------------------
-def rule(tmp_path: Path, policy, monkeypatch, default=None, skopeo="/nonexistent/skopeo"):
+STORE = "containers/registries.d/tgos.yaml"                    # tells the container tools to fetch the signatures of TGOS's images
+
+
+def rule(tmp_path: Path, policy, monkeypatch, default=None, skopeo="/nonexistent/skopeo", store=None):
     m = module("update_rule", FILES / "usr/libexec/tgos/tgos-update-rule")
     monkeypatch.setattr(m, "SKOPEO", str(skopeo))
     monkeypatch.setattr(m, "ROOT_UID", os.geteuid())           # the files of the test are the test user's, as root's are on a PC (failed for any run that is not root's)
@@ -171,6 +174,11 @@ def rule(tmp_path: Path, policy, monkeypatch, default=None, skopeo="/nonexistent
         for d in ("etc", "usr-etc"):
             (tmp_path / d / k[len("/etc/"):]).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(FILES / k.lstrip("/"), tmp_path / d / k[len("/etc/"):])
+    for d in ("usr-etc", "etc")[:1 if store else 2]:
+        (tmp_path / d / STORE).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / d / STORE).write_text(us.registries(SRC))
+    if store:
+        store(tmp_path / "etc" / STORE)
     before = (tmp_path / "etc/policy.json").stat().st_ino if policy is not None else None
     rc = m.main()
     after = tmp_path / "etc/policy.json"
@@ -200,6 +208,58 @@ def test_a_changed_file_gets_the_rule_of_this_version_back(tmp_path, monkeypatch
     assert rc == 0 and written and ("put back the rule" in out) is put_back and ("would have won over TGOS's rule:" in out) is narrower   # the journal says which (F4)
     assert docker.pop(SRC["namespace"]) == RULE                                                                       # and the owner's own rule is still there
     assert docker == BAZZITE["transports"]["docker"] | OWN | {k: v for k, v in us.rules_for(SRC).items() if k != SRC["namespace"]}
+
+
+def half(f: Path) -> None:
+    f.parent.mkdir(parents=True)
+    f.write_text("docker:\n")
+
+
+def elsewhere(f: Path) -> None:
+    f.parent.mkdir(parents=True)
+    f.symlink_to("/dev/null")
+
+
+@pytest.mark.parametrize("store", [lambda f: None, lambda f: f.parent.mkdir(parents=True), half, elsewhere], ids=["no-folder", "missing", "half", "a-link"])
+def test_the_file_that_says_where_the_signatures_are_comes_back(tmp_path, monkeypatch, capsys, store):
+    """Without it the container tools refuse every update as unsigned, for good, and this program said that all was well (KI-496)."""
+    rc, _, written = rule(tmp_path, us.with_rules(BAZZITE, SRC), monkeypatch, store=store)
+    out, there = capsys.readouterr().out, tmp_path / "etc" / STORE
+    assert rc == 0 and not written and there.read_text() == us.registries(SRC) and not there.is_symlink()
+    assert "tgos.yaml: put back the file of this version" in out and "accepted only with" not in out
+
+
+def test_a_default_rule_that_accepts_everything_gives_way_and_every_other_rule_stays(tmp_path, monkeypatch, capsys):
+    """bootc loads nothing with it: "containers-policy.json specifies a default of `insecureAcceptAnything`; refusing usage" (KI-496)."""
+    policy = us.with_rules(BAZZITE, SRC)
+    policy["transports"]["docker"] |= OWN
+    rc, text, written = rule(tmp_path, policy | {"default": ANY}, monkeypatch)
+    out = capsys.readouterr().out
+    now = json.loads(text)
+    assert rc == 0 and written and now["default"] == [{"type": "reject"}] and now["transports"]["docker"] == policy["transports"]["docker"]
+    assert {place: scopes for place, scopes in now["transports"].items() if place in policy["transports"]} == policy["transports"]
+    assert "missing or different for the default" in out
+
+
+FEDORA = {"default": ANY, "transports": {"docker": {"registry.redhat.io": BAZZITE["transports"]["docker"]["registry.redhat.io"]}, "docker-daemon": {"": ANY}}}
+
+
+@pytest.mark.parametrize("own", [{"default": ANY}, FEDORA, {"default": ANY, "transports": {"docker": {"": [{"type": "reject"}]}}}], ids=["only the default", "Fedora's", "docker refused"])
+def test_what_a_default_rule_accepted_stays_accepted(tmp_path, monkeypatch, own):
+    """A policy.json of a person's own often has the default rule alone. With the image's default in its place podman and Distrobox refused every image."""
+    rc, text, _ = rule(tmp_path, json.loads(json.dumps(own)), monkeypatch)
+    now, kinds = json.loads(text), {"docker", "docker-daemon", "docker-archive", "containers-storage", "oci", "oci-archive", "dir", "atomic", "sif", "tarball"}
+    assert rc == 0 and now["default"] == [{"type": "reject"}] and set(now["transports"]) == kinds
+    had = own.get("transports", {})
+    assert all(now["transports"][kind][""] == had.get(kind, {}).get("", ANY) for kind in kinds)
+    assert {k: v for k, v in now["transports"]["docker"].items() if k in had.get("docker", {})} == had.get("docker", {})
+    assert now["transports"]["docker"]["ghcr.io/mattgrass2001-bit"] == us.with_rules(BAZZITE, SRC)["transports"]["docker"]["ghcr.io/mattgrass2001-bit"]
+
+
+@pytest.mark.parametrize("default", [[{"type": "reject"}], [{"type": "signedBy", "keyType": "GPGKeys", "keyPath": "/etc/pki/own.gpg"}]])
+def test_a_default_rule_of_the_persons_own_that_refuses_something_stays(tmp_path, monkeypatch, default):
+    rc, _, written = rule(tmp_path, us.with_rules(BAZZITE, SRC) | {"default": default}, monkeypatch)
+    assert rc == 0 and not written
 
 
 def test_a_policy_in_roots_home_is_named_in_the_journal(tmp_path, monkeypatch, capsys):
@@ -400,7 +460,7 @@ def test_the_helper_judges_the_change_of_order_by_the_order(tmp_path, tool, rc, 
 @linux
 def test_a_switch_that_loads_nothing_asks_for_no_restart(tmp_path):
     """Fourth review: "Restart the computer now." after bootc's "Image specification is unchanged." sent people into a restart for nothing."""
-    test_the_helper_for_updates(tmp_path, "", "desktop", NORMAL, "", 0, SWITCH + "tgos:stable", ["Nothing had to be loaded, and no restart is needed."], ["Restart the computer now."], tool="unchanged")
+    test_the_helper_for_updates(tmp_path, "", "desktop", QUEUED, "", 0, SWITCH + "tgos:stable", ["Nothing had to be loaded, and no restart is needed."], ["Restart the computer now."], tool="unchanged")
 
 
 # --- Bazzite's rollback and rebase helper (third review, F1 and F2) ---------------------------------------------------------------------------------------------------------------
@@ -612,17 +672,27 @@ DIGEST = "sha256:" + "d" * 64
 ON_DEV = [dep(V7, "tgos-dev:latest", booted=True, digest=DIGEST), dep(V6, "tgos:stable")]                # a PC that follows the developer builds
 DEV_ASKS = "before any test has run on them"
 SWITCH, FIRST = "AS ROOT: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/", "AS ROOT: /usr/libexec/tgos/tgos-failed-updates put-first"
-GOES = "The next restart removes: "
+REMOVES = f"The next start would run version {named(V7, 'tgos:stable')}.\nThe restart removes version {named(V7, 'tgos:stable')} with the settings that you changed there."
+GOES, SAME = "The next restart removes: ", "Nothing to change: version " + V6
 ASKED = "Without hold, the next start would run "
 
 
 @linux
 @pytest.mark.parametrize("argument, variant, deployments, answer, rc, want, says, never", [
     # follow, change the image, hold: nothing to ask
-    ("", "desktop", NORMAL, "", 0, SWITCH + "tgos:stable", [], [ASKED, "local changes"]),
+    ("", "desktop", NORMAL, "", 0, None, [SAME, "Nothing had to be loaded, and no restart is needed."], [ASKED, "local changes"]),
+    ("", "desktop", [dep(V6, "tgos:0.1.6", booted=True)], "", 0, SWITCH + "tgos:stable", [], [ASKED, "local changes", SAME]),
     ("", "nvidia-open", NORMAL, "", 0, SWITCH + "tgos-nvidia:stable", [], [ASKED]),
     ("nvidia", "desktop", NORMAL, "", 0, SWITCH + "tgos-nvidia:stable", [], [ASKED, FIRST]),
-    ("desktop", "nvidia-open", NORMAL, "", 0, SWITCH + "tgos:stable", [], [ASKED]),
+    ("desktop", "nvidia-open", [dep(V6, "tgos-nvidia:stable", booted=True)], "", 0, SWITCH + "tgos:stable", [], [ASKED]),
+    # the running version follows the address and starts next: nothing to do, and an added package stays (E-862). greenboot makes a held version that is picked in the boot menu the next start when
+    # a new one never started; a loaded one from the same address (an update, a package more) stays too
+    ("hold", "desktop", [dep(V6, "tgos:0.1.6", booted=True, pinned=True, requested_packages=["cowsay"]), dep(V7, "tgos-dev:latest", requested_packages=["cowsay"])], "", 0, None,
+     [SAME, "stays on version 0.1.6", "no restart is needed"], [GOES, "local changes", "[y/N]"]),
+    ("hold", "desktop", [dep(V6, "tgos:0.1.6", staged=True, checksum="with-cowsay", requested_packages=["cowsay"]), dep(V6, "tgos:0.1.6", booted=True)], "", 0, None,
+     [SAME, "stays on version 0.1.6", "Restart the computer now."], ["local changes", "[y/N]"]),
+    ("", "desktop", [dep(V7, "tgos:stable", staged=True, requested_packages=["cowsay"]), dep(V6, "tgos:stable", booted=True, requested_packages=["cowsay"])], "", 0, None,
+     [SAME, "Restart the computer now."], ["local changes", "[y/N]"]),
     ("hold", "desktop", [dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:0.1.6", ["stays on version 0.1.6", "Restart the computer now."], [ASKED, GOES]),
     # hold in the newest version: the restart removes the previous one, so it asks, and names the way back if the running version is the bad one (fourth review, REV4-R2)
     ("hold", "desktop", NORMAL, "y\n", 0, SWITCH + "tgos:0.1.6", [GOES + named(V5, "tgos:stable") + ".", "This keeps TGOS 0.1.6 and stops all updates.", "Did TGOS 0.1.6 cause the trouble? Answer no and run: ujust tgos-updates back.", "stays on version 0.1.6"], [ASKED]),
@@ -669,7 +739,7 @@ ASKED = "Without hold, the next start would run "
     ("hold", "desktop", [dep(V6, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "y\n", 1, None, ["Restart the computer first", "rpm-ostree cleanup -p"], [ASKED]),
     ("nvidia", "desktop", [dep(V6, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "", 1, None, ["Restart the computer first"], []),
     ("", "desktop", [dep(V6, "tgos:0.1.6", staged=True), dep(V6, "tgos:0.1.6", booted=True)], "", 1, None, ["Restart the computer first"], []),            # held PC, "follow again"
-    ("", "desktop", [dep(V6, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos:stable", [], ["Restart the computer first"]),  # bootc changes nothing here
+    ("", "desktop", [dep(V6, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "", 0, None, [SAME, "Restart the computer now."], ["Restart the computer first"]),
     # the plain helper leaves two versions of one address alone: following new versions is what the default entry does
     ("", "desktop", QUEUED, "", 0, SWITCH + "tgos:stable", [], [ASKED, FIRST]),
     # but when the running version follows the tested versions and ANOTHER address would start next, it puts the running one first: the tested version from the boot menu
@@ -683,27 +753,44 @@ ASKED = "Without hold, the next start would run "
     ("hold", "desktop", [dep(V7, "tgos-dev:latest", checksum="newer", digest="sha256:" + "b" * 64), dep(V7, "tgos-dev:latest", booted=True, checksum="older", digest=DIGEST)], "y\n", 0,
      SWITCH + "tgos-dev@" + DIGEST, [ASKED + "version " + V7 + " (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build bbbbbbbbbbbb)",
                                      "You run version " + V7 + " (ghcr.io/mattgrass2001-bit/tgos-dev:latest, build dddddddddddd)"], []),
+    # the older version was picked in the boot menu for one start: whatever is loaded from there takes the place of the newer one, with the older one's settings (KI-490)
+    ("nvidia", "desktop", QUEUED, "n\n", 1, None, [REMOVES, "answer no, restart the PC, and run this again there.", "Nothing changed."], []),
+    ("nvidia", "desktop", QUEUED, "y\n", 0, SWITCH + "tgos-nvidia:stable", [REMOVES], [ASKED]),
+    ("dev", "desktop", QUEUED, "y\nn\n", 1, None, [DEV_ASKS, REMOVES, "Nothing changed."], []),
+    ("dev", "desktop", QUEUED, "y\ny\n", 0, SWITCH + "tgos-dev:latest", [REMOVES], []),
+    ("nvidia", "desktop", [dep(V7, "tgos:stable", pinned=True), dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos-nvidia:stable", [], ["The restart removes", "[y/N]"]),
+    ("nvidia", "desktop", [dep(V7, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True)], "", 0, SWITCH + "tgos-nvidia:stable", [], ["The restart removes", "[y/N]"]),
+    # also at the address that this version follows already: with an added package `bootc switch` loads it again without the package
+    ("", "desktop", [dep(V7, "tgos:stable", requested_packages=["cowsay"]), dep(V6, "tgos:stable", booted=True, requested_packages=["cowsay"])], "n\n", 1, None, [REMOVES, "Nothing changed."], []),
+    ("desktop", "desktop", [dep(V7, "tgos:stable", requested_packages=["cowsay"]), dep(V6, "tgos:stable", booted=True, requested_packages=["cowsay"])], "y\ny\n", 0,
+     SWITCH + "tgos:stable", [REMOVES, "local changes made with rpm-ostree: cowsay"], []),
+    # and when the first line is the running image once more, with a kernel parameter and the settings since then
+    ("nvidia", "desktop", [dep(V6, "tgos:stable", serial=1), dep(V6, "tgos:stable", booted=True, serial=0)], "n\n", 1, None,
+     [f"The restart removes version {named(V6, 'tgos:stable')} with other kernel parameters with the settings that you changed there.", "Nothing changed."], []),
+    ("hold", "desktop", [dep(V6, "tgos:stable", serial=1), dep(V6, "tgos:stable", booted=True, serial=0)], "n\n", 1, None,
+     [ASKED + f"version {named(V6, 'tgos:stable')} with other kernel parameters.", f"{GOES}{named(V6, 'tgos:stable')} with other kernel parameters.", "Nothing changed."], []),
+    ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, serial=1), dep(V6, "tgos:stable", serial=0)], "", 0, SWITCH + "tgos:0.1.6", ["stays on version 0.1.6"], [ASKED, GOES]),
     # local rpm-ostree changes, in the running version or loaded for the next start (PC-4, UY-8, PENDING-CHANGES)
-    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_packages=["cowsay"]), dep(V5, "tgos:stable", requested_packages=["earlier"])], "y\n", 0,
+    ("", "desktop", [dep(V6, "tgos:0.1.6", booted=True, requested_packages=["cowsay"]), dep(V5, "tgos:stable", requested_packages=["earlier"])], "y\n", 0,
      SWITCH + "tgos:stable", ["local changes made with rpm-ostree: cowsay"], ["earlier"]),
-    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_packages=["cowsay"])], "n\n", 0, None, ["cowsay", "Nothing changed."], []),
+    ("", "desktop", [dep(V6, "tgos:0.1.6", booted=True, requested_packages=["cowsay"])], "n\n", 0, None, ["cowsay", "Nothing changed."], []),
     # (a deployment with a package added has a commit of its own, so its checksum differs from the running one)
     ("nvidia", "desktop", [dep(V6, "tgos:stable", staged=True, checksum="with-vlc", requested_packages=["vlc"]), dep(V6, "tgos:stable", booted=True)], "n\n", 0, None,
      ["local changes", "vlc", "Nothing changed."], ["Restart the computer first"]),
     ("hold", "desktop", [dep(V6, "tgos:stable", booted=True, requested_base_removals=["firefox"])], "n\n", 0, None, ["removed: firefox"], []),
     # rpm-ostree 2026.3 gives remote replacements as pairs of a source and its packages, and local ones as names (read from the real daemon in the fourth review)
-    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_base_remote_replacements=[["repo=updates-testing", ["mesa-va-drivers", "mesa-vulkan-drivers"]]])], "n\n", 0, None,
+    ("", "desktop", [dep(V6, "tgos:0.1.6", booted=True, requested_base_remote_replacements=[["repo=updates-testing", ["mesa-va-drivers", "mesa-vulkan-drivers"]]])], "n\n", 0, None,
      ["replaced from repo=updates-testing: mesa-va-drivers mesa-vulkan-drivers"], ['["']),
-    ("", "desktop", [dep(V6, "tgos:stable", booted=True, requested_base_local_replacements=["mesa-26.1-1.fc45.x86_64"])], "n\n", 0, None, ["replaced: mesa-26.1-1.fc45.x86_64"], []),
-    ("", "desktop", [dep(V6, "tgos:stable", booted=True, regenerate_initramfs=True)], "n\n", 0, None, ["initramfs settings"], []),
-    ("", "desktop", [dep(V6, "tgos:stable", booted=True, regenerate_initramfs=False, requested_packages=[])], "", 0, SWITCH + "tgos:stable", [], ["local changes"]),
+    ("", "desktop", [dep(V6, "tgos:0.1.6", booted=True, requested_base_local_replacements=["mesa-26.1-1.fc45.x86_64"])], "n\n", 0, None, ["replaced: mesa-26.1-1.fc45.x86_64"], []),
+    ("", "desktop", [dep(V6, "tgos:0.1.6", booted=True, regenerate_initramfs=True)], "n\n", 0, None, ["initramfs settings"], []),
+    ("", "desktop", [dep(V6, "tgos:0.1.6", booted=True, regenerate_initramfs=False, requested_packages=[])], "", 0, SWITCH + "tgos:stable", [], ["local changes"]),
     ("other", "desktop", NORMAL, "", 2, None, ["usage"], []),
     # the developer builds: a question first, then the repositories of their own; a PC stays there for "hold", "nvidia" and "desktop", and no word brings the tested versions back
     ("dev", "desktop", NORMAL, "y\n", 0, SWITCH + "tgos-dev:latest", [DEV_ASKS, "brings the tested versions back"], [FIRST, "stays on"]),
     ("dev", "nvidia-open", [dep(V6, "tgos-nvidia:stable", booted=True)], "y\n", 0, SWITCH + "tgos-nvidia-dev:latest", [DEV_ASKS], []),
     ("dev", "desktop", NORMAL, "n\n", 1, None, [DEV_ASKS, "Nothing changed."], []),
     ("dev", "desktop", NORMAL, "", 1, None, ["Nothing changed."], []),
-    ("dev", "desktop", ON_DEV, "", 0, SWITCH + "tgos-dev:latest", [], [DEV_ASKS]),
+    ("dev", "desktop", ON_DEV, "", 0, None, ["Nothing to change: version " + V7, "tgos-dev:latest already."], [DEV_ASKS]),
     ("hold", "desktop", ON_DEV, "y\n", 0, SWITCH + "tgos-dev@" + DIGEST, ["This keeps the developer build that runs now", "The next restart may remove: " + named(V6, "tgos:stable"),
      "Answer no and run: ujust tgos-updates (that brings the tested versions back).", "stays on this developer build until you run: ujust tgos-updates dev"], [DEV_ASKS, "stays on version", GOES]),
     ("hold", "desktop", [dep(V7, "tgos-dev:latest", booted=True), dep(V6, "tgos:stable")], "", 1, None, ["cannot be held"], []),                   # no digest in the status
@@ -804,7 +891,7 @@ def test_a_switch_that_fails_is_not_called_done(tmp_path, tool, rc, word):
     says, never = "You closed the password window, so nothing was changed.", "Nothing changed. The message above says why. Usual reasons: no internet connection"
     if tool == "refuses":
         says, never = never, says
-    test_the_helper_for_updates(tmp_path, word, "desktop", NORMAL if word != "hold" else [dep(V6, "tgos:stable", booted=True)], "y\n", rc, None, [says], [*done, never], tool=tool)
+    test_the_helper_for_updates(tmp_path, word, "desktop", {"hold": [dep(V6, "tgos:stable", booted=True)], "": [dep(V6, "tgos:0.1.6", booted=True)]}.get(word, NORMAL), "y\n", rc, None, [says], [*done, never], tool=tool)
 
 
 # --- the tested images ------------------------------------------------------------------------------------------------------------------------------------------------------

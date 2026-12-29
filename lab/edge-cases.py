@@ -4103,6 +4103,43 @@ def the_older_version_from_the_third_line(v: Edge):
     still("at the end")
 
 
+FAILS_ONCE = r"#!/bin/bash\n# LAB ONLY: fails in one start, a minute and a half after its login\n[ -e /var/lib/lab-fails-once ] || exit 0\nrm /var/lib/lab-fails-once; sync; sleep 90; exit 1\n"
+
+
+@case("12.9 KI-490 D-430", 50)
+def the_second_line_with_an_added_package_and_a_third_one(v: Edge):
+    """A PC with a package that a person added, and three lines in the boot menu, because the older version is pinned. An update hangs at each start, so GRUB starts the second line after four tries. There greenboot goes
+    back with `rpm-ostree`, which makes the line after the running one the first: the pinned version, which nobody picked. TGOS does it before greenboot. The check of that start fails once, so the PC restarts right after
+    greenboot's step: the next start is the version that was in use, with its settings and the package (E-864)."""
+    v.update("good")
+    v.restart()
+    v.runs("good", "the newer version")
+    v.r.say(v.answer("sudo ostree admin pin 1"))
+    mine = settings_are_changed(v)
+    v.r.say(v.answer("sudo rpm-ostree install cowsay 2>&1 | tail -3", 1800))
+    v.restart()
+    v.runs("good", "with the package")
+    v.out(f"sudo mkdir -p /etc/greenboot/check/required.d; printf '{FAILS_ONCE}' | sudo tee /etc/greenboot/check/required.d/50-lab-fails-once.sh; sudo chmod 755 /etc/greenboot/check/required.d/50-lab-fails-once.sh; "
+          "sudo touch /var/lib/lab-fails-once; sync")
+    v.update("hang")
+    v.r.check((menu := v.names()).split(" | ")[-1] == "older" and menu.count("|") >= 2, f"the pinned version is the last line: {menu}")
+    v.ssh("sudo systemctl reboot --no-block", 30)
+    starts = v.until_login(up=False)
+    v.r.check(starts == ["stopped"] * 4 + ["login"], f"the update is tried four times, then the second line starts: {starts}")
+    v.r.check((end := v.start_ends_in()) == "restarted", f"greenboot's check fails there once, so the PC restarts: {end}")
+    v.up()
+    lines = v.names()
+    v.r.check(lines == "*good | hang | older", f"the version that was in use runs, and the pinned one is the third line still: {lines}")
+    v.r.say("greenboot's journal of the start before: " + v.answer("sudo journalctl -b -1 -u greenboot-healthcheck.service -o cat --no-pager | grep -E \"in greenboot's place|FALLBACK|fallback detected|[Rr]ollback|first entry\" | cut -c1-300"))
+    now = a_persons_settings(v)
+    v.r.check(now == mine, f"the password, the account and the network are there: {now.split()}")
+    v.r.check((there := v.answer("rpm -q --qf '%{NAME}' cowsay")) == "cowsay", f"and the package: {there}")
+    v.runs("good", "after the way back")
+    v.restart()
+    v.runs("good", "the next start")
+    v.verdict()
+
+
 @case("KI-490", 30)
 def the_older_version_once_after_the_days_update(v: Edge):
     """What the guide says for a look at 0.1.10 or an earlier version, whose updates do not wait: let the daily update run in the newer version first, and go back before the next one is due at 4 a.m. The timer runs the
@@ -4129,6 +4166,123 @@ def the_older_version_once_after_the_days_update(v: Edge):
     now = a_persons_settings(v)
     v.r.check(now == mine, f"the password, the account and the network are there: {now.split()}")
     v.verdict()
+
+
+MOK_MANAGER = "to perform MOK management"                      # shim's program for keys says it and waits ten seconds
+
+
+def windows_is_picked(v: Edge, times: int) -> None:
+    """The PC restarts, and TIMES times in a row the line of Windows is picked in GRUB's own menu; each time the PC is reset once the program behind that line runs. The start after that is under way at the end."""
+    log = (v.dir / "logs/serial.log").open(errors="replace")
+    log.seek(0, 2)
+    v.console_from = v.console_length()
+    v.ssh("sudo systemctl reboot --no-block", 30)
+    for n in range(times):
+        for word, keys in (("GRUB", "\x1b[B" * 2 + "\r"), (MOK_MANAGER, "")):
+            text, end = "", time.time() + 300 * SLOWER
+            while word not in text:
+                text += log.read()
+                if time.time() > end:
+                    raise Failed(f"start {n + 1}: {word!r} is not on the console, but {text[-600:]!r}")
+                time.sleep(0.2)
+            if keys:
+                v.type(keys)                                # its line is the third, below the two versions of TGOS
+        log.seek(0, 2)
+        v.qmp("system_reset")
+
+
+@case("12.11 KI-492 D-431", 45)
+def windows_from_the_boot_menu(v: Edge):
+    """`ujust regenerate-grub` writes a boot menu with a line for Windows, and Windows is started from it four times in a row. That is no reason to leave the version of TGOS that worked, nor to skip an update that was
+    loaded before. There is no Windows in the lab: a program that shim accepts, its own for keys, stands where Windows's boot loader is. What counts is GRUB's part, which is over when that program runs."""
+    v.r.say(v.out(f"{EFI_MOUNTED}; sudo systemctl daemon-reload; mountpoint -q /boot/efi || sudo mount /boot/efi"))
+    v.r.say(v.answer("sudo mkdir -p /boot/efi/EFI/Microsoft/Boot; sudo cp /boot/efi/EFI/fedora/mmx64.efi /boot/efi/EFI/Microsoft/Boot/bootmgfw.efi; echo a stand-in | sudo tee /boot/efi/EFI/Microsoft/Boot/BCD; "
+                     "ujust regenerate-grub 2>&1 | tail -5", 300))
+    lines = v.answer("sudo grep -cE \"^menuentry 'Windows Boot Manager.*osprober-efi\" /boot/grub2/grub.cfg; sudo grep -c 'increment boot_counter' /boot/grub2/grub.cfg").split()
+    v.r.check(lines[0] == "1", f"the menu has a line for Windows (and the step that puts the count back stands in it {lines[1]} times)")
+    if lines[0] != "1":
+        v.r.say(v.out("sudo os-prober 2>&1; sudo grep -E '^(menuentry|submenu|### BEGIN)' /boot/grub2/grub.cfg; cat /etc/default/grub; sudo find /boot/efi/EFI -maxdepth 3"))
+        return
+    v.restart()
+    v.runs("older", "with GRUB's own menu")
+    windows_is_picked(v, 4)
+    v.up()
+    v.runs("older", "after four starts of Windows")
+    note = v.answer("tr -d '\\n' </run/tgos/update-notice.json; echo; sudo cat /var/lib/tgos/failed-updates.json 2>/dev/null || echo no list").splitlines()
+    v.r.check(json.loads(note[0])["kind"] == "none" and note[1] == "no list", f"nobody is told of a version that did not start: {' '.join(note)}")
+    v.update("good")
+    windows_is_picked(v, 4)
+    v.up()
+    v.runs("good", "an update that was loaded before four starts of Windows")
+    note = v.answer("sudo cat /var/lib/tgos/failed-updates.json 2>/dev/null || echo no list")
+    v.r.check(note == "no list" or not json.loads(note)["entries"], f"updates skip nothing: {note}")
+    v.verdict()
+
+
+STEAM_GAME_440 = "app-steam-app440-1.scope"
+A_LOOP_ON_ONE_CORE = """import os, sys, time
+os.sched_setaffinity(0, {0})
+while True:
+    begun = time.thread_time()
+    while time.thread_time() - begun < 0.5:
+        pass
+    time.sleep(float(sys.argv[1]))
+"""
+NO_LOAD = "for i in $(seq 60); do [ $(awk '{print ($1 < 1 && $2 < 1)}' /proc/loadavg) = 1 ] && break; sleep 10; done; cat /proc/loadavg"           # uupd itself puts an update off when the PC is busy
+
+
+def a_game_is_played(v: Edge, rest: float) -> None:
+    """A stand-in for a game that Steam started: a loop on the PC's first core, in a control group with the name that Steam gives. It pauses for REST seconds after each half second of work."""
+    there = v.answer(f"echo {base64.b64encode(A_LOOP_ON_ONE_CORE.encode()).decode()} | base64 -d >$HOME/lab-game.py; systemd-run --user --quiet --collect --unit=lab-steam "
+                     f"systemd-run --user --quiet --scope --slice=app.slice --unit={STEAM_GAME_440} python3 -I $HOME/lab-game.py {rest}; sleep 5; "
+                     f"cat /sys/fs/cgroup/user.slice/user-*.slice/user@*.service/app.slice/{STEAM_GAME_440}/cgroup.procs | wc -l")
+    v.r.check(there == "1", f"a stand-in for a game runs in {STEAM_GAME_440}: {there} process")
+
+
+def share_beside_the_game(v: Edge, where: str) -> float:
+    """How much of the first core a program in the slice WHERE gets there beside the game, when both take all they can: percent of what the two use in 20 seconds."""
+    said = v.answer(f"sudo systemd-run --quiet --collect --unit=lab-work --slice={where} --property=CPUAffinity=0 bash -c 'while :; do :; done'; sleep 3; "
+                    f"both() {{ awk '/^usage_usec/ {{print $2}}' /sys/fs/cgroup/{where}/lab-work.service/cpu.stat /sys/fs/cgroup/user.slice/user-*.slice/user@*.service/app.slice/{STEAM_GAME_440}/cpu.stat; }}; "
+                    "both; sleep 20; both; sudo systemctl stop lab-work.service").split()
+    if len(said) != 4 or not all(x.isdigit() for x in said):
+        raise Failed(f"the processor time of the two cannot be read: {said}")
+    work, game = int(said[2]) - int(said[0]), int(said[3]) - int(said[1])
+    return 100 * work / max(work + game, 1)
+
+
+@case("12.12 KI-740 KI-741", 45)
+def a_game_is_played_when_the_daily_update_comes(v: Edge):
+    """A stand-in for a game of Steam keeps a core busy when the daily update comes. The update waits, that counts as no failure, and the page Updates says what it waits for. A busy program in the slice for work in
+    the background gets a small part of the game's core, where one among the system's other services gets half of it. The game ends, and within a quarter of an hour the update comes by itself. Then a game is played
+    again, and the next update has waited for three days: it comes beside the game. The game's stand-in only computes; what an update does to the picture of a real game is not looked at."""
+    note = "/var/lib/tgos/update-after-game.json"
+    v.out(f"sudo loginctl enable-linger $(id -un); sudo touch {STAMP}; sudo systemctl enable --now uupd.timer")
+    a_game_is_played(v, 0)
+    v.serve("good")
+    v.out("sudo timeout 1800 systemctl start uupd.service", 2000)
+    said = v.answer("systemctl show -P Result uupd.service; systemctl is-active tgos-update-after-game.timer; systemctl is-failed uupd.service; "
+                    f"sudo test -e {note} && echo noted || echo no note; ujust tgos-updates status | grep -c 'it waits while a game is played, at most three days'")
+    brew = v.answer("sleep 5; systemctl list-units --all --no-legend --plain uupd-manual.service | wc -l; sudo journalctl -b -u tgos-homebrew-update@uupd.service -o cat --no-pager | grep -e \"The system's update was left out\" -e 'Homebrew is not there' | sort -u")
+    v.r.check(said.split("\n") == ["exec-condition", "active", "inactive", "noted", "1"] and not any(e["staged"] for e in v.menu()), f"the daily update waits for the game, and the page says so: {', '.join(said.split(chr(10)))}; {v.names()}")
+    v.r.check(brew == "1\nThe system's update was left out because a game is played: nothing to do", f"the unit for Homebrew's programs, which systemd starts all the same, knows that and does nothing: {brew}")
+    ours, system = share_beside_the_game(v, "tgosbackground.slice"), share_beside_the_game(v, "system.slice")
+    v.r.check(ours < 25 and system > 30, f"a busy program beside the game gets {ours:.1f} % of its core in tgosbackground.slice, and {system:.1f} % in system.slice")
+    slices = v.answer("systemctl show -P Slice uupd.service rpm-ostreed.service tgos-homebrew-update@uupd.service tgos-verity-migrate.service fstrim.service | xargs")
+    v.r.check(slices.split() == ["tgosbackground.slice"] * 5, f"updates, Homebrew, the walk over the files and the trim are in that slice: {slices}")
+    v.out(f"systemctl --user stop {STEAM_GAME_440}")
+    took = v.answer("s=$(date +%s); used=none; for i in $(seq 240); do n=$(awk '/^usage_usec/ {print int($2 / 1000000)}' /sys/fs/cgroup/tgosbackground.slice/cpu.stat 2>/dev/null); used=${n:-$used}; rpm-ostree status --json | jq -e '.deployments[0].staged' >/dev/null && break; sleep 10; done; echo $((($(date +%s) - s) / 60)); "
+                    f"systemctl show -P Result uupd.service; sudo test -e {note} && echo noted || echo no note; echo $used", 3600).split("\n")
+    v.r.check(v.names().startswith("+good") and took[1:3] == ["success", "no note"], f"the game has ended, and the update came by itself after {took[0]} minutes: {', '.join(took[1:3])}; {v.names()}")
+    v.r.check(took[3].isdigit() and int(took[3]) > 0, f"what it did counted in the slice for work in the background: {took[3]} seconds of the processor")
+    v.restart()
+    v.runs("good", "the update that waited for a game")
+    a_game_is_played(v, 0.8)
+    v.serve("kernel")
+    v.r.say("the load of the PC: " + v.out(NO_LOAD))
+    v.out(f"echo {{\\\"since\\\": $(($(date +%s) - 3 * 86400 - 60))}} | sudo tee {note}; sudo timeout 1800 systemctl start uupd.service", 2000)
+    said = v.answer(f"systemctl show -P Result uupd.service; systemctl --user is-active {STEAM_GAME_440}; sudo test -e {note} && echo noted || echo no note; "
+                    "sudo journalctl -b -u uupd.service -o cat --no-pager | grep -c 'the daily update has waited for 3 days: it starts now'")
+    v.r.check(said.split("\n") == ["success", "active", "no note", "1"] and v.names().startswith("+kernel"), f"after three days the update comes beside the game: {', '.join(said.split(chr(10)))}; {v.names()}")
 
 
 @case("13.5 D-304 D-305 D-379", 30)
@@ -4361,9 +4515,9 @@ def homebrews_folder_is_run_only_for_its_owner(v: Edge):
     v.r.check(second not in who, f"nor does one of another account: {who.get(second, 'nothing')}")
     update = "for u in uupd uupd-manual; do systemctl show -p OnSuccess --value $u.service; done; uupd config-dump | jq .modules.brew.disable; sudo uupd --hw-check=false --disable-module-system --disable-module-flatpak 2>&1 | tail -3 | sed 's/^/uupd: /'"
     said = v.out(f"sudo truncate -s 0 /run/lab-who; {update}; cat /run/lab-who")
-    v.r.check(said.split()[:3] == ["tgos-homebrew-update.service", "tgos-homebrew-update.service", "true"] and not re.search(r"^\d+ ", said, re.M), f"the update of the system runs nothing out of it, and has another service do that afterward: {said[:400]}")
-    who = ran("sudo systemctl start tgos-homebrew-update.service")
-    v.r.check(set(who) == {me} and "tgos-homebrew-update" in who[me], f"which works as the owner: {who} {v.out('systemctl show -p Result tgos-homebrew-update.service').strip()}")
+    v.r.check(said.split()[:3] == ["tgos-homebrew-update@uupd.service", "tgos-homebrew-update@uupd-manual.service", "true"] and not re.search(r"^\d+ ", said, re.M), f"the update of the system runs nothing out of it, and has another service do that afterward: {said[:400]}")
+    who = ran("sudo systemctl start tgos-homebrew-update@uupd-manual.service")
+    v.r.check(set(who) == {me} and "tgos-homebrew-update" in who[me], f"which works as the owner: {who} {v.out('systemctl show -p Result tgos-homebrew-update@uupd-manual.service').strip()}")
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=lab2\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u lab2 -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the second account's desktop has started")
@@ -12292,8 +12446,8 @@ def a_long_shortage_ends_an_app_and_not_the_desktop(v: Edge):
     v.out("mkdir -p ~/.config/systemd/user/slice.d; printf '[Slice]\\nManagedOOMMemoryPressureLimit=40%%\\n' >~/.config/systemd/user/slice.d/99-lab.conf")          # for each slice that is watched
     watched = [re.sub(r".*/user@\d+\.service", "session", line) for line in
                v.out("systemctl --user daemon-reload; sleep 3; oomctl --no-pager | grep -A60 'Pressure Monitored' | grep -o 'Path: .*' | sed 's|^Path: ||'").splitlines()]
-    v.r.check({"/system.slice", "session/app.slice"} <= set(watched) and all(re.match(r"/system\.slice$|session/app\.slice(/|$)", path) for path in watched),
-              f"systemd-oomd watches the system's services and a person's apps, and no other part of the session ({watched})")
+    v.r.check({"/system.slice", "session/app.slice"} <= set(watched) and all(re.match(r"/(system|tgosbackground)\.slice$|session/app\.slice(/|$)", path) for path in watched),
+              f"systemd-oomd watches the system's services, work in the background and a person's apps, and no other part of the session ({watched})")
     marked = "sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*/||g' | cut -c1-200"
     refusals = ("{ sudo ausearch --input-logs -m avc -ts boot </dev/null 2>/dev/null; sudo journalctl -b --no-pager -o cat; } | grep -oE '^Failed to kill cgroup .*|denied .*comm=\"systemd-oomd\".*' | "
                 "sed -E 's|/user[^ ]*/||g; s/ (pid|ino|dev)=[^ ]*//g' | sort | uniq -c")

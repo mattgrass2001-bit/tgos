@@ -1,0 +1,21 @@
+[Unit]
+Description=TGOS: update the programs that Homebrew installed (after %i.service)
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-324, D-279. Started by OnSuccess= of uupd.service (as tgos-homebrew-update@uupd.service) and of uupd-manual.service: once a day, and with each update that somebody asks for. A unit of its own for
+# each of the two, because systemd tells how the run before it ended only when a single unit can have started this one. It works as the account with the number 1000, to which
+# brew-setup.service gives Homebrew's folder, and nothing of it ever runs as root. uupd's own part for Homebrew is switched off in /usr/lib/uupd/config.json.
+# Not when uupd left its own updates out because the connection is metered (KI-429): it ends without an error then, and tgos-failed-updates has noted why.
+# Nor when that run was left out because a game is played (KI-740): systemd starts this one all the same, and the program looks how the run ended.
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=1000
+ExecCondition=/usr/bin/bash -c '! grep --quiet --no-messages "why.: .metered" /var/lib/tgos/update-tries.json'
+ExecStart=/usr/libexec/tgos/tgos-homebrew-update
+NoNewPrivileges=yes
+Nice=19
+Slice=tgosbackground.slice
+IOSchedulingClass=idle
+TimeoutStartSec=2h

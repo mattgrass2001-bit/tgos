@@ -1,0 +1,15 @@
+[Unit]
+Description=TGOS: work in the background
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-741, D-434. For the updates (uupd, rpm-ostree, Homebrew), the walk over a new version's files (tgos-verity-migrate) and the weekly trim.
+# systemd shares the processor between its slices first. All that ran in system.slice, which has the same share as user.slice, where everything of the person's runs: when a game needed the whole
+# processor, such work took half of its core or more, whatever its Nice= was. A slice of its own beside these two gets a small share when there is not enough for all, and everything that is free otherwise.
+# Not "idle", and not less than 5 (E-1126): work that holds a lock of the file system keeps others waiting for as long as it does not run.
+
+[Slice]
+CPUWeight=5
+# The start of the PC and greenboot's check ask rpm-ostree, and no game runs then.
+StartupCPUWeight=100
+# As the base has it for system.slice (10-oomd-per-slice-defaults.conf): when this work alone fills the memory, it is ended, and not the game.
+ManagedOOMMemoryPressure=kill
+ManagedOOMMemoryPressureLimit=80%

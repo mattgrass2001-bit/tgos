@@ -600,12 +600,11 @@ def test_the_day_after_a_failed_download_tries_again(desk, monkeypatch):
     for _ in range(7):
         assert not day(desk, pc)
         clock[0] += 86400
-    monkeypatch.setitem(globals(), "upgrade", lambda *a: None)
-    for _ in range(3):
-        assert day(desk, pc) and lies_there(pc, BAD)
-        clock[0] += 86400
-    monkeypatch.undo()
-    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
+    with monkeypatch.context() as m:                                                       # not `monkeypatch.undo()`: it takes back the made-up folders of the fixture too
+        m.setitem(globals(), "upgrade", lambda *a: None)
+        for _ in range(3):
+            assert day(desk, pc) and lies_there(pc, BAD)
+            clock[0] += 86400
     assert day(desk, pc) and pc.next_start() == NEXT
 
 
@@ -645,11 +644,17 @@ def test_the_settings_are_in_the_second_line(desk, tool, never_ran):
     assert day(desk, pc, tool=tool) and not desk.waits_file().exists()
 
 
-def test_a_version_that_is_gone_holds_nothing_up(desk):
+def test_a_version_that_is_gone_holds_nothing_up_for_more_than_a_week(desk, monkeypatch):
+    """Nobody knows then which of the two is in use."""
+    clock = [1766000000.0]
+    monkeypatch.setattr(desk.time, "time", lambda: clock[0])
     on(desk, Net([dep(NEWER, NEXT, booted=True), dep(OLD, GOOD)]))
     assert desk.main(["x", "record"]) == 0
     pc = on(desk, Net([dep(NEW, BAD), dep(OLD, GOOD, booted=True)]))                        # what ran last was removed by hand
     pc.names = ("sha256:" + "7" * 64, NEWER)
+    for _ in range(7):
+        assert not day(desk, pc) and lies_there(pc, BAD)
+        clock[0] += 86400
     assert day(desk, pc)
 
 
@@ -799,6 +804,29 @@ def test_a_version_that_did_not_run_last_holds_nothing_up(fu, back):
     pc.names = (NEXT, NEWER)
     on(fu, pc)
     assert day(fu, pc) and pc.next_start() == NEXT and not fu.waits_file().exists()
+
+
+@pytest.mark.parametrize("tool", PROGRAMS)
+def test_an_update_waits_for_a_version_that_was_loaded_by_hand_and_has_not_run(fu, tool):
+    """0.1.10 was in use. From 0.1.9 the person loaded another version by hand, which took its place, and then a pinned third one is picked. The note names 0.1.10, which is gone: so the first line counts
+    as the one in use, and not as an update that has not run yet."""
+    third, hand = "sha256:" + "3" * 64, "sha256:" + "4" * 64
+    on(fu, Net([dep(NEW, BAD, booted=True), dep(OLD, GOOD), dep("45.20261125-tgos.0.1.8", third) | {"pinned": True}]))
+    assert fu.main(["x", "record"]) == 0
+    pc = Net([dep("45.20261215-tgos.0.1.12", hand), dep(OLD, GOOD), dep("45.20261125-tgos.0.1.8", third, booted=True) | {"pinned": True}])
+    pc.names = NEXT, NEWER
+    on(fu, pc)
+    assert fu.main(["x", "record"]) == 0
+    assert not day(fu, pc, tool=tool) and lies_there(pc, hand) and [d["container-image-reference-digest"] for d in pc.deps] == [hand, GOOD, third]
+
+
+def test_the_page_names_a_version_that_is_not_tgos_and_a_developer_build_as_what_they_are(desk):
+    bazzite = dep("44.20261220", BAD) | {"container-image-reference": "ostree-image-signed:docker://ghcr.io/ublue-os/bazzite:stable"}
+    build = lambda d, **more: dep(NEW, d, **more) | {"container-image-reference": "ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest"}
+    for first, now, called in ((bazzite, dep(NEW, GOOD, booted=True), "44.20261220 (not a TGOS version)"), (build(BAD), build(GOOD, booted=True), f"TGOS 0.1.10 pre-release (build {BAD[7:19]})")):
+        desk.write_json(desk.waits_file(), {"format": desk.WAITS_FORMAT, "for": desk.entry_of(first), "days": 8, "last": int(desk.time.time())})
+        assert desk.at_stake([first, now], now).startswith(f"The next new version replaces {called} and the settings") and desk.at_stake([first, now], now).endswith(f"restart the PC now. {called} starts then.")
+        assert f"The restart removes {called} with the settings" in desk.at_stake([dep(NEWER, NEXT, staged=True), first, now], now)
 
 
 @pytest.mark.parametrize("tool", PROGRAMS)

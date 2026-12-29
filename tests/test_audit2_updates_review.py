@@ -63,6 +63,8 @@ def layout(tmp: Path, policy: dict) -> None:
         for k in SRC["keys"] + SRC["dev"].get("keys", []):
             rel = Path(k).relative_to("/etc")
             shutil.copy(FILES / "etc" / rel, tmp / top / rel)
+        (tmp / top / "containers/registries.d").mkdir()
+        (tmp / top / "containers/registries.d/tgos.yaml").write_text(us.registries(SRC))
     (tmp / "usr-etc/containers/policy.json").write_text(json.dumps(policy))
     (tmp / "etc/containers/policy.json").write_text(json.dumps(policy))
 

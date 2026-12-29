@@ -4808,7 +4808,7 @@ def healthy(name, tmp_path, monkeypatch):
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "the-older-version-once-and-the-daily-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-after-the-days-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-with-an-added-package": lambda: PickedOnce(v, monkeypatch), "the-older-version-from-the-third-line": lambda: PickedOnce(v, monkeypatch), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-new-passphrase-with-the-pin": lambda: Secret(v), "a-forgotten-login-password": lambda: Forgotten(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "the-older-version-once-and-the-daily-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-after-the-days-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-with-an-added-package": lambda: PickedOnce(v, monkeypatch), "the-older-version-from-the-third-line": lambda: PickedOnce(v, monkeypatch), "the-second-line-with-an-added-package-and-a-third-one": lambda: SecondLine(v, monkeypatch), "windows-from-the-boot-menu": lambda: WindowsLine(v, monkeypatch), "a-game-is-played-when-the-daily-update-comes": lambda: PlaysThen(v, monkeypatch), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-new-passphrase-with-the-pin": lambda: Secret(v), "a-forgotten-login-password": lambda: Forgotten(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v), "a-players-own-start-options": lambda: StartOptions(v),
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
@@ -4890,8 +4890,9 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-controller-with-a-thousand-reports-a-second", "/var/lab-fast-pad.py '"), ("a-controller-with-a-thousand-reports-a-second", "SimulateUserActivity; true"),
     ("a-pc-that-goes-off-without-a-word", "lab-notices.service; journalctl"), ("a-pc-that-goes-off-without-a-word", "-u tgos-crash-report.service"), ("a-pc-that-goes-off-without-a-word", "avc: +denied"),
     ("a-pc-that-goes-off-without-a-word", "[t]gos-dashboard --page problems"), ("a-notice-waits-for-a-full-screen-program", "lab-notices.service; journalctl"), ("a-notice-waits-for-a-full-screen-program", "local/state/tgos/crash-told"),
-    *(("the-older-version-once-and-the-daily-update", part) for part in ("id -u lab-anna", "chpasswd", "status --json")), *(("the-older-version-once-with-an-added-package", part) for part in ("rpm-ostree install cowsay", "chpasswd", "rpm -q --qf")), *(("the-older-version-once-after-the-days-update", part) for part in ("id -u lab-anna", "Finished uupd.service", "tomorrow 04:00")),
+    *(("the-older-version-once-and-the-daily-update", part) for part in ("id -u lab-anna", "chpasswd", "status --json")), *(("a-game-is-played-when-the-daily-update-comes", part) for part in ("cgroup.procs", "lab-work.service", "-P Result uupd.service", "-P Slice", "seq 240")), *(("windows-from-the-boot-menu", part) for part in ("mmx64.efi", "osprober-efi", "update-notice.json", "|| echo no list")), *(("the-older-version-once-with-an-added-package", part) for part in ("rpm-ostree install cowsay", "chpasswd", "rpm -q --qf")), *(("the-older-version-once-after-the-days-update", part) for part in ("id -u lab-anna", "Finished uupd.service", "tomorrow 04:00")),
     *(("the-older-version-from-the-third-line", part) for part in ("editenv - list | sort", "ostree admin pin", "rpm-ostree install cowsay", "chpasswd", "id -u lab-anna", "rpm -q --qf", "status --json", "btime")),
+    *(("the-second-line-with-an-added-package-and-a-third-one", part) for part in ("chpasswd", "id -u lab-anna", "rpm -q --qf")),
     ("a-notice-waits-for-a-full-screen-program", "Inhibited"), ("a-notice-waits-for-a-full-screen-program", "--(update|crash)-notice"), ("a-notice-waits-for-a-full-screen-program", "is-active tgos-crash-notice.service"),
     ("a-program-that-crashes", "member=Notify$"), ("a-program-that-crashes", "grep ' lab-tool '"), ("a-program-that-crashes", "tgos why --list"), ("a-program-that-crashes", "pgrep -c -u tgos"), ("a-part-of-the-desktop-crashes", "member=Notify$"),
     ("a-notice-that-nobody-saw", "member=Notify$"), ("a-notice-that-nobody-saw", "tgos/waiting"), ("a-notice-that-nobody-saw", "Inhibited"), ("a-notice-that-nobody-saw", "tgos why --list"), ("a-notice-that-nobody-saw", "--timestamp=unix"),
@@ -7603,6 +7604,148 @@ class PickedOnce:
         return None
 
 
+class SecondLine(PickedOnce):
+    """The same PC, whose update never finishes a start, and what makes the first line after the start of the second one. That start's check fails."""
+
+    def __init__(self, v, monkeypatch, wrong=""):
+        super().__init__(v, monkeypatch, wrong)
+        monkeypatch.setattr(v, "start_ends_in", self.start_ends_in)
+
+    def until_login(self, choose_at=None, up=True, **kw):
+        self.restart(1)
+        return ["stopped"] * 4 + ["login"]
+
+    def start_ends_in(self, limit=420):
+        if self.wrong == "the check passes":
+            return "system"
+        self.menu.insert(0, self.menu.pop(2 if self.wrong == "greenboot goes back" else 1))
+        self.restart()
+        return "restarted"
+
+
+class WindowsLine:
+    """A PC with GRUB's own menu, whose third line is Windows, and GRUB's count of starts (KI-492). WRONG: the line of Windows does not put the count back, or is not there."""
+
+    def __init__(self, v, monkeypatch, wrong=""):
+        self.v, self.wrong, self.menu, self.loaded, self.count, self.left = v, wrong, ["older", "0.1.10"], None, 4, None
+        self.log = v.dir / "logs/serial.log"
+        self.log.write_text("the start before\nGRUB\n")
+        monkeypatch.setattr(v, "restart", self.restart)
+        monkeypatch.setattr(v, "qmp", self.qmp)
+        monkeypatch.setattr(v, "type", self.type)
+        monkeypatch.setattr(v, "up", self.starts)
+
+    def says(self, text):
+        with self.log.open("a") as f:
+            f.write(text + "\n")
+
+    def shut_down(self):
+        if self.loaded:
+            self.menu, self.loaded, self.count = [self.loaded, self.v.now], None, 4
+        self.says("GRUB")
+
+    def restart(self):
+        self.shut_down()
+        self.starts()
+
+    def qmp(self, command, **_):
+        assert command == "system_reset"
+        self.says("GRUB")
+
+    def type(self, keys):
+        assert keys == "\x1b[B" * 2 + "\r"
+        self.count -= self.wrong == "it is counted"
+        self.says("Press any key to perform MOK management")
+
+    def starts(self):
+        if self.count == 0:
+            self.left = self.menu[0]
+            self.menu.reverse()
+        self.v.now, self.count = self.menu[0], 4
+
+    def ssh(self, command):
+        if command == "rpm-ostree status --json":
+            entries = [(self.loaded, False, True)] * bool(self.loaded) + [(n, n == self.v.now, False) for n in self.menu]
+            return 0, json.dumps({"deployments": [{"version": "45-tgos.0.1.9", "container-image-reference-digest": IMAGES.get(n, "sha256:x"), "booted": b, "staged": s} for n, b, s in entries]})
+        if "reboot --no-block" in command:
+            self.shut_down()
+        if "osprober-efi" in command:
+            return 0, "0\n0" if self.wrong == "no line" else "1\n3"
+        if "start uupd.service" in command:
+            self.loaded = self.v.served
+            return 0, "exit 0"
+        if "|| echo no list" in command:
+            entries = json.dumps({"entries": [{"digest": IMAGES[self.left]}]}) if self.left == "good" else "no list"
+            return 0, (json.dumps({"kind": "start_count_ended" if self.left else "none"}) + "\n" if "update-notice" in command else "") + entries
+        return None
+
+
+@pytest.mark.parametrize("wrong, says", [("", ()), ("no line", ("a line for Windows",)), ("it is counted", ("after four starts of Windows (boot menu: *0.1.9 | older", "nobody is told", "updates skip nothing"))])
+def test_the_case_of_windows_in_the_boot_menu_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = WindowsLine(v, monkeypatch, wrong)
+    ec.windows_from_the_boot_menu(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert bool(failed) == bool(says) and all(any(s in line for line in failed) for s in says), failed
+
+
+class PlaysThen:
+    """A PC on which a game is played when the daily update comes (KI-740, KI-741). WRONG: what is not as it should be."""
+
+    def __init__(self, v, monkeypatch, wrong=""):
+        self.v, self.wrong, self.menu, self.loaded, self.plays, self.long = v, wrong, ["older", "0.1.10"], None, False, False
+        monkeypatch.setattr(v, "restart", self.restart)
+
+    def restart(self):
+        self.menu, self.loaded, self.plays = [self.loaded, self.menu[0]] if self.loaded else self.menu, None, False
+        self.v.now = self.menu[0]
+
+    def ssh(self, command):
+        wrong, v = self.wrong, self.v
+        if command == "rpm-ostree status --json":
+            entries = [(self.loaded, False, True)] * bool(self.loaded) + [(n, n == v.now, False) for n in self.menu]
+            return 0, json.dumps({"deployments": [{"version": "45-tgos.0.1.9", "container-image-reference-digest": IMAGES.get(n, "sha256:x"), "booted": b, "staged": s} for n, b, s in entries]})
+        if "lab-game.py" in command:
+            self.plays = wrong != "no game"
+            return 0, str(int(self.plays))
+        if "lab-work.service" in command:
+            share = {"tgosbackground.slice": 50 if wrong == "no slice of its own" else 5, "system.slice": 50}[re.search(r"--slice=(\S+)", command)[1]]
+            return 0, f"1000 2000\n{1000 + share * 1000} {2000 + (100 - share) * 1000}"
+        if "start uupd.service" in command:
+            self.long = "3 * 86400" in command
+            if not self.plays or wrong == "it does not wait" or self.long and wrong != "it waits for good":
+                self.loaded = v.served
+            return 0, ""
+        if "is-active tgos-update-after-game.timer" in command:
+            return 0, "success\ninactive\ninactive\nno note\n0" if self.loaded else "exec-condition\nactive\ninactive\nnoted\n1"
+        if "tgos-homebrew-update@uupd.service -o cat" in command:
+            return 0, "1\n" + ("Homebrew is not there, or belongs to another account than number 1000: nothing to do" if wrong == "Homebrew is not told" else "The system's update was left out because a game is played: nothing to do")
+        if "-P Slice" in command:
+            return 0, " ".join(["tgosbackground.slice"] * 4 + ["system.slice" if wrong == "the trim" else "tgosbackground.slice"])
+        if f"--user stop {ec.STEAM_GAME_440}" in command:
+            self.plays = False
+        if "seq 240" in command:
+            self.loaded = v.served if wrong != "it never comes" else self.loaded
+            return 0, "11\nsuccess\nno note\n40" if self.loaded else "40\nexec-condition\nnoted\n0"
+        if "has waited for 3 days" in command:
+            return 0, "success\nactive\nno note\n1" if self.loaded else "exec-condition\nactive\nnoted\n0"
+        return None
+
+
+@pytest.mark.parametrize("wrong, says", [("", ()), ("no game", ("a stand-in for a game runs", "waits for the game")), ("it does not wait", ("waits for the game",)), ("no slice of its own", ("a busy program beside the game gets 50.0 %",)),
+                                         ("the trim", ("the trim are in that slice",)), ("Homebrew is not told", ("the unit for Homebrew's programs",)), ("it never comes", ("came by itself", "counted in the slice", "that waited for a game")), ("it waits for good", ("after three days",))])
+def test_the_case_of_a_game_when_the_update_comes_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = PlaysThen(v, monkeypatch, wrong)
+    ec.a_game_is_played_when_the_daily_update_comes(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert bool(failed) == bool(says) and all(any(s in line for line in failed) for s in says), failed
+
+
 @pytest.mark.parametrize("wrong, says", [("", ()), ("every update", ("the update \"good\" is not loaded", "says why", "found nothing newer", "the update \"kernel\" is not loaded", "a newer version out", "had to wait")),
                                          ("a newer one", ("the update \"kernel\" is not loaded", "had to wait")), ("the page", ("says why",)), ("back", ("the update \"clash\" is loaded", "came at once")),
                                          ("the menu is not used", ("for this one start",)), ("the password does not change", ("a new password",))])
@@ -7625,6 +7768,17 @@ def test_the_case_of_the_third_line_sees_what_is_wrong(wrong, says, tmp_path, mo
     v = Dry(tmp_path)
     v.disks = PickedOnce(v, monkeypatch, wrong)
     ec.the_older_version_from_the_third_line(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert bool(failed) == bool(says) and all(any(s in line for line in failed) for s in says), failed
+
+
+@pytest.mark.parametrize("wrong, says", [("", ()), ("greenboot goes back", ("the pinned one is the third line still", "the network are there", "after the way back")), ("the check passes", ("fails there once",))])
+def test_the_case_of_the_second_line_sees_what_is_wrong(wrong, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = SecondLine(v, monkeypatch, wrong)
+    ec.the_second_line_with_an_added_package_and_a_third_one(v)
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert bool(failed) == bool(says) and all(any(s in line for line in failed) for s in says), failed
@@ -7671,8 +7825,8 @@ class Homebrew:
         if command in ("id -u", "id -u lab2"):
             return 0, "1001" if "lab2" in command else "1000"
         if "uupd config-dump" in command:
-            return 0, "\n\nfalse\nuupd: updated\n1000 /usr/bin/pkexec" if self.as_before else "tgos-homebrew-update.service\ntgos-homebrew-update.service\ntrue\nuupd: updated"
-        if "start tgos-homebrew-update.service" in command:
+            return 0, "\n\nfalse\nuupd: updated\n1000 /usr/bin/pkexec" if self.as_before else "tgos-homebrew-update@uupd.service\ntgos-homebrew-update@uupd-manual.service\ntrue\nuupd: updated"
+        if "start tgos-homebrew-update@uupd-manual.service" in command:
             return 0, f"\n{0 if self.by_root else 1000} /usr/bin/bash /usr/libexec/tgos/tgos-homebrew-update"
         if "sudo lab-of-homebrew" in command:
             return 0, "0 sudo lab-of-homebrew" if self.sudo else "sudo: lab-of-homebrew: command not found"

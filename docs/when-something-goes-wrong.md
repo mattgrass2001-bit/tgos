@@ -25,8 +25,8 @@ password, each character shows as a star.
 **Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
 update (a new password, a Wi-Fi network saved for all users) go back to how they were.
 
-**An older version for one start:** pick its line in the boot menu. The next restart brings the newer version back. When the version that you picked is 0.9 or newer, the settings that you changed in the other
-one come back too, if you restart within a week. In 0.1.10 and older ones the daily update can replace the newer version, and a password, an account or a Wi-Fi network from there is then gone: read
+**An older version for one start:** pick its line in the boot menu. The next restart brings the newer version back. (If an update waits for a restart, restart normally once first.) When the version that you picked is 0.9 or newer, the settings that you changed in the other
+one come back too, if you restart within a week. In 0.1.10 and older ones, and in Bazzite itself, the daily update can replace the newer version, and a password, an account or a Wi-Fi network from there is then gone: read
 [the rule for them](install-and-recovery.md#61-an-older-version-for-one-start) first. To stay with the older version, press **Keep TGOS ...** on the page **Updates** there.
 
 ## "A game (or something else) stopped working after an update"
@@ -474,11 +474,18 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 - **"TGOS started the previous version"**: if you chose it in the boot menu, nothing is wrong. Otherwise the newer version did
   not start, and updates may load it again. To skip it, press **Keep TGOS ...** on that page. If it says the version
   failed to start several times in a row and this happens again, see [Recovery](install-and-recovery.md#7-recovery).
+- **The notice says "If you started Windows from the boot menu each time, nothing is wrong"** (from version 0.9 on): TGOS counts the starts that don't finish, and an old boot menu counted those of Windows too.
+  Your newer version is still on the PC, with your passwords, accounts and settings. Updates wait for it for seven days on which the PC is used; after that a new version takes its place, with the older settings. Get it back before that:
+  1. Run `ujust regenerate-grub` in Terminal. It writes a boot menu that doesn't count Windows.
+  2. Restart, and pick the second line in the boot menu. That is the newer version. If the page Updates shows a version that is loaded for the next start, run `sudo rpm-ostree cleanup -p` first, or the second line is another one.
+  3. Run `sudo /usr/libexec/tgos/tgos-failed-updates put-first` in Terminal there. From then on that version starts by itself.
 - **"TGOS started without your last change to it"** (from version 0.9 on): the PC runs without a package or a kernel setting that you added. Either the start with it did not work, or you picked the
   other line in the boot menu. If you still need the change, make it again.
 - **"TGOS couldn't install the last update"** ("could not" up to 0.1.10): TGOS works as before, but newer versions do not arrive. If it says that something is
   full, make room. For "the boot partition", see the page Updates, which names the older version that takes up the room and the command that
   lets it go, or [Recovery](install-and-recovery.md#7-recovery). The daily update then tries again.
+  If it says that the PC was switched off without shutting down: TGOS finishes an update while it shuts down. Run `ujust update` in Terminal and choose **Restart** in the start menu when it is done. From then on switch the PC off in the start menu, not at the power strip.
+  If it says that SELinux's rules couldn't be built: a module that you or a program added on this PC may not fit the new version. The page Updates names it with its number. Remove it with `sudo semodule -X NUMBER -r NAME`, then run `ujust update` and restart.
 - **"TGOS didn't install an older version"** (from version 0.9 on): nothing to do. The update offered a lower number than the one you run, so TGOS skipped it. Only if the
   [page of releases](https://github.com/mattgrass2001-bit/tgos/releases) says that your version was withdrawn, go back as described above.
 - **"This start of TGOS didn't pass its checks"** (from version 0.9 on): the PC runs, but something in it is not right. Restart it once. If the notice comes again, run `ujust update` in a
@@ -490,13 +497,17 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 
 | What it says | What to do |
 |---|---|
-| The connection is marked as metered, the PC was not fully online, or it was busy | Run `ujust update` in a terminal while the PC is online |
+| The connection is marked as metered, the PC was not fully online, or it was busy | Run `ujust update` in a terminal while the PC is online. A network that asks you to sign in first, or a filter that blocks `fedoraproject.org`, also counts as not fully online |
 | The PC was saving its battery | Plug it in, then run `ujust update` |
 | The update was not finished when the PC was switched off | Run `ujust update` and leave the PC on until it is done |
 | The update server could not be reached | Check the internet connection. TGOS tries again every day; `ujust update` tries now |
 | The disk is full | Free some space, then run `ujust update` |
 | TGOS's signature could not be verified | Restart the PC. If it comes again, see [Updates](install-and-recovery.md#6-updates). The PC refused the update to protect you, so do not turn that check off |
-| A package that you added does not fit | `sudo rpm-ostree uninstall NAME`, then `ujust update` |
+| A file in `/etc/containers/registries.d` has a mistake in it | Run `ujust update`: one of the last lines names the file. Move it out of that folder (`sudo mv FILE /root/`), then run `ujust update` again. TGOS puts its own file, `tgos.yaml`, back at every start |
+| A package that you added does not fit | `rpm-ostree status` lists what you added. `sudo rpm-ostree uninstall NAME` removes a package (LayeredPackages), `sudo rpm-ostree override reset NAME` takes back one of the system's own that you replaced (LocalOverrides). Then run `ujust update` |
+| One of the PC's package sources didn't answer | Run `ujust update`: one of the last lines names the source. With packages of your own, every source that is switched on has to answer. If the source is gone for good, open its file in `/etc/yum.repos.d`, change `enabled=1` to `enabled=0`, and run `ujust update` again |
+| The certificate isn't valid on this PC's date | Set the date and time in System Settings, then run `ujust update` |
+| The update server didn't hand it out | Wait a few days. If it goes on, look for news on the [page of releases](https://github.com/mattgrass2001-bit/tgos/releases) |
 | A newer version is out, but the update server didn't offer it at the last update | Run `ujust update` and restart. If the page Updates still says it, load the version by its number. [Updates](install-and-recovery.md#6-updates) has the steps, and says how to get back to daily updates |
 | Updates wait for a restart | Restart the PC within a week. You picked another version in the boot menu, and updates go on in the one that you use otherwise. After a week they go on here, and the settings that you changed in the other one are lost ([more](install-and-recovery.md#61-an-older-version-for-one-start)) |
 | Only that it did not work | Run `ujust update`. The last lines say why |

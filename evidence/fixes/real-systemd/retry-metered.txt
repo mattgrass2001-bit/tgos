@@ -1,0 +1,14 @@
+A: the connection is metered
+[3 s] tries=1 brews=0 uupd=inactive success  retry.timer=active retry.service=no success 
+[13 s] tries=2 brews=0 uupd=inactive success  retry.timer=active retry.service=yes success 
+[24 s] tries=3 brews=0 uupd=inactive success  retry.timer=active retry.service=yes success 
+B: another connection from now on: one more try, then none
+[35 s] tries=4 brews=1 uupd=inactive success  retry.timer=active retry.service=yes success 
+[47 s] tries=4 brews=1 uupd=inactive success  retry.timer=inactive retry.service=no exec-condition 
+C: metered again at the next daily run, and a busy network after it
+[50 s] tries=5 brews=1 uupd=inactive success  retry.timer=active retry.service=no exec-condition 
+[64 s] tries=8 brews=1 uupd=failed start-limit-hit  retry.timer=active retry.service=yes success 
+D: the daily update is switched off while the timer waits
+[74 s] tries=9 brews=1 uupd=inactive success  retry.timer=active retry.service=yes success 
+[86 s] tries=9 brews=1 uupd=inactive success  retry.timer=inactive retry.service=no exec-condition 
+[98 s] tries=9 brews=1 uupd=inactive success  retry.timer=inactive retry.service=no exec-condition 

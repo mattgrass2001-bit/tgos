@@ -1,10 +1,11 @@
 [Unit]
 Description=TGOS: try the daily update again that uupd put off
 Documentation=file:///usr/share/doc/tgos/image-README.md
-# KI-188, D-163. Only while the daily update is switched on, now (is-active) and from the next start on (is-enabled), and only when its last run
-# failed: one that goes on, waits for its own next try, or went well is left alone.
-# The journal's line: only when uupd itself refused to run (a busy network, a low battery, a busy PC), which shows no message. When a part of
-# the update failed, uupd shows "Some System Updates Failed" at every try; more tries would only bring more of them.
+# KI-188, D-163. Only while the daily update is switched on, now (is-active) and from the next start on (is-enabled) and uupd.service not masked, and only when uupd itself
+# refused to run, which shows no message: one that goes on, waits for its own next try, or went well is left alone.
+# The journal's lines: a busy network, a low battery or a busy PC ends uupd with an error; a metered connection ends it without one (KI-495), and
+# the laptop may be on another line an hour later. A run that was left out because a game is played (KI-740) comes here after ten minutes. The last run may be one of an earlier start of
+# the PC, and the unit is "inactive" then, however that run ended. When a part of the update failed, uupd shows "Some System Updates Failed" at every try; more tries would only bring more of them.
 # reset-failed: three tries in ten minutes have used up uupd's start limit. --no-block: this does not wait for the update, which runs as
 # uupd.service with its own checks and limits.
 
@@ -12,7 +13,7 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 Type=oneshot
 ExecCondition=/usr/bin/systemctl --quiet is-active uupd.timer
 ExecCondition=/usr/bin/systemctl --quiet is-enabled uupd.timer
-ExecCondition=/usr/bin/systemctl --quiet is-failed uupd.service
-ExecCondition=/usr/bin/bash -c 'journalctl --quiet --unit=uupd.service --invocation=0 --output=cat | grep --quiet "Hardware checks failed"'
+ExecCondition=/usr/bin/bash -c '[[ $$(systemctl show --property=LoadState --value uupd.service) == loaded ]]'
+ExecCondition=/usr/bin/bash -c 'said=$$(journalctl --quiet --unit=uupd.service --invocation=0 --output=cat); case $$(systemctl is-active uupd.service) in failed) grep --quiet "Hardware checks failed" <<<"$$said" ;; inactive) grep --quiet -e "Hardware checks failed" -e "network is metered" -e "A game is played, so" <<<"$$said" ;; *) false ;; esac'
 ExecStart=/usr/bin/systemctl reset-failed uupd.service
 ExecStart=/usr/bin/systemctl --no-block start uupd.service

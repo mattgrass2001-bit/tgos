@@ -1,7 +1,8 @@
 [Unit]
-Description=TGOS: an hour after a failed daily update
+Description=TGOS: an hour after the daily update, and after each start
 Documentation=file:///usr/share/doc/tgos/image-README.md
-# KI-188, D-163. Started by uupd.service when it fails (OnFailure= in 40-tgos-retry.conf), never by itself: no [Install] section.
+# KI-188, D-163. Started by uupd.service when it ends (OnFailure= and OnSuccess= in 40-tgos-retry.conf), and by each start of the PC (a link in timers.target.wants, made by the image's build):
+# uupd.timer makes up for a missed 4 a.m. once, so a laptop that did that on a metered connection and was switched off within the hour had no other try that day.
 # RemainAfterElapse=no: the timer is inactive again after it ran, so that the next failure can start it.
 
 [Timer]

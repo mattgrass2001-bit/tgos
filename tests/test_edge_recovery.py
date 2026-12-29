@@ -5,6 +5,7 @@ not know of each other (GRUB's count, greenboot's check, `tgos-failed-updates`),
 go between any two of them. `walk` (tests/softboot.py) goes through every state that they can leave behind. UNIT: a simulation of GRUB
 and greenboot by their sources around the real `tgos-failed-updates`.
 """
+import contextlib
 import re
 import shutil
 import subprocess
@@ -55,6 +56,412 @@ def test_a_third_line_leaves_no_trace(kind, how):
     states, bad, worst = walk({"A": "ok", "O": "ok", "N": kind}, ["A", "O"], ["N"], **{"pins": ("O",), "cuts": 1, "failing_writes": False} | how)
     assert not bad, told(bad)
     assert len(states) > 100 and worst <= 5
+
+
+@pytest.mark.parametrize("names_updates", [True, False], ids=["greenboot names the update", "TGOS names it"])
+@pytest.mark.parametrize("kind", ["ok", *BROKEN, "unchecked"])
+def test_with_an_added_package_the_third_line_never_becomes_the_first(kind, names_updates):
+    """greenboot goes back with `rpm-ostree` there, which takes the entry after the running one. `walk` looks after every start, and after every power loss, that a version which nobody picked is not the next start."""
+    states, bad, worst = walk({"A": "ok", "O": "ok", "N": kind}, ["A", "O"], ["N"], pins=("O",), cuts=1, failing_writes=False, layered=True, names_updates=names_updates)
+    assert not bad, told(bad)
+    assert len(states) > 100 and worst <= 5
+
+
+@pytest.mark.parametrize("then", ["power loss", "fails"])
+def test_the_second_line_with_an_added_package_and_a_third_one(then):
+    """N never finishes a start, so GRUB starts the second line A. The power goes at any write of that start, or its check fails once: the pinned O stays the third line, and A runs in the end. Before, O was the next
+    start, and the next daily update there removed A with its settings (KI-490, D-430)."""
+    def there():
+        pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"], pins=("O",))
+        pc.layered = True
+        assert pc.start() == "healthy"
+        pc.shut_down("N")
+        assert [pc.start() for _ in range(4)] == ["dies"] * 4 and pc.menu == ["N", "A", "O"]
+        return pc
+
+    pc, cut, said = there(), 0, []
+    if then == "fails":
+        pc.kinds["A"] = "fails"
+        assert pc.start() == "again" and pc.booted == "A" and pc.menu[0] != "O"
+        pc.kinds["A"] = "ok"
+    while then == "power loss":
+        pc.writes_left = cut
+        try:
+            assert pc.start() == "healthy" and cut > 3
+            said += pc.told
+            break
+        except PowerLoss:
+            assert pc.menu in (["N", "A", "O"], ["A", "N", "O"]), cut
+            pc.writes_left, cut = None, cut + 1
+            assert pc.start() in ("healthy", "dies") and pc.booted in ("A", "N")
+            pc = there()
+    pc.writes_left = None
+    for _ in range(2):
+        assert (pc.start(), pc.booted) == ("healthy", "A") and pc.menu == ["A", "N", "O"]
+        said += pc.told
+    assert said.count("count_ended") == 1 and digest("N") in [e["digest"] for e in pc.fu.load()]
+
+
+def test_a_version_that_grub_cannot_load_is_told_when_tgos_goes_back_in_greenboots_place():
+    """greenboot does not write its line "GRUB kernel fallback detected" then, and `record` reads TGOS's own."""
+    pc = PC({"A": "ok", "O": "ok", "N": "noload"}, ["A", "O"], pins=("O",))
+    pc.layered = True
+    pc.start()
+    pc.shut_down("N")
+    assert pc.start() == "healthy" and pc.menu == ["A", "N", "O"] and pc.told == ["not_started"]
+
+
+@pytest.mark.parametrize("then", ["power loss", "fails"])
+def test_when_ostree_fails_in_that_start_grub_does_not_wait_at_its_menu(then):
+    """GRUB cannot load N and started A by `fallback`, which goes with greenboot's trigger. ostree cannot turn the menu around in that whole start, and its check fails or the power goes."""
+    pc = PC({"A": "ok", "O": "ok", "N": "noload"}, ["A", "O"], pins=("O",))
+    pc.layered = True
+    pc.start()
+    pc.shut_down("N")
+    real, check = pc.fu.run, pc.check
+
+    def run(cmd, timeout=30):
+        if cmd[:3] == ["ostree", "admin", "set-default"]:
+            raise subprocess.TimeoutExpired(cmd, timeout)
+        return real(cmd, timeout)
+
+    def power_goes(_):
+        raise PowerLoss
+
+    pc.fu.run, pc.rollback_fails = run, True
+    if then == "fails":
+        pc.kinds["A"] = "fails"
+        assert pc.start() != "healthy"
+    else:
+        pc.check = power_goes
+        with pytest.raises(PowerLoss):
+            pc.start()
+    assert pc.booted == "A" and pc.menu == ["N", "A", "O"]
+    pc.kinds["A"], pc.fu.run, pc.rollback_fails, pc.check = "ok", real, False, check
+    assert [(pc.start(), pc.booted) for _ in range(2)] == [("healthy", "A")] * 2 and pc.menu == ["A", "N", "O"]
+
+
+@pytest.mark.parametrize("pins", [(), ("O",)], ids=["two lines", "a pinned third one"])
+def test_a_count_of_greenboots_own_that_ended_never_brings_the_broken_version_for_good(pins):
+    """N was left, so nothing is counted, and in the session that loads M `record` got no answer. Then only greenboot counts M's starts. At the end of its count GRUB starts the second line at every start until a check
+    passes: once the way back had made M that line, a power loss left the PC in M at every start, for good."""
+    def there():
+        pc = PC({"A": "ok", "O": "ok", "N": "dies", "M": "fails"}, ["A", "O"], pins=pins)
+        pc.layered = True
+        pc.start()
+        pc.shut_down("N")
+        while pc.start() != "healthy":
+            pass
+        pc.shut_down()
+        pc.record_silent = True
+        pc.start()
+        pc.shut_down("M")
+        pc.record_silent = False
+        assert pc.start() == "again" and pc.env["boot_counter"] and not pc.env.get("tgos_counted")
+        pc.kinds["M"] = "dies"
+        while pc.env["boot_counter"] != "-1":
+            assert pc.start() == "dies" and pc.booted == "M"
+            if pc.env["boot_counter"] == "0":
+                break
+        return pc
+
+    cut = 1
+    while True:
+        pc = there()
+        pc.writes_left = cut
+        try:
+            assert pc.start() == "healthy" and pc.booted == "A" and cut > 5
+            return
+        except PowerLoss:
+            pc.writes_left = None
+        starts = [(pc.start(), pc.booted) for _ in range(8)]
+        assert starts[-3:] == [("healthy", "A")] * 3 and pc.menu[0] == "A", (cut, starts)
+        cut += 1
+
+
+# --- one program gives no answer in the start that comes back (D-430, item 8) ----------------------------------------------------------------------------------------------
+@contextlib.contextmanager
+def without(pc, program, first=0, lasting=True):
+    """PROGRAM gives no answer from its call number FIRST on, or in that call alone. greenboot's own way back needs the same program."""
+    real, seen, failed = pc.fu.run, [], pc.rollback_fails
+
+    def run(cmd, timeout=30):
+        if cmd[0] == program:
+            seen.append(cmd)
+            if len(seen) - 1 == first or lasting and len(seen) > first:
+                raise subprocess.TimeoutExpired(cmd, timeout)
+        return real(cmd, timeout)
+
+    pc.fu.run = run
+    pc.rollback_fails = failed or lasting and program in ("ostree", "rpm-ostree" if pc.layered else "bootc")
+    try:
+        yield
+    finally:
+        pc.fu.run, pc.rollback_fails = real, failed
+
+
+def goes_on(pc, n=8):
+    """The next N starts, with a restart in order after each that can be used."""
+    said = []
+    for _ in range(n):
+        said.append((pc.start(), pc.booted if pc.booted else None))
+        if said[-1][0] in ("healthy", "stays"):
+            pc.shut_down()
+    return said
+
+
+LINES = [((), False), ((), True), (("O",), False), (("O",), True)]
+LINE_IDS = ["two lines", "two lines and a package", "three lines", "three lines and a package"]
+
+
+def left_with_the_menu_as_it_was(kind, pins, layered):
+    """N does not start, and ostree cannot turn the menu around in the whole start that comes back to A."""
+    pc = PC({"A": "ok", "O": "ok", "N": kind}, ["A", "O"], pins=pins)
+    pc.layered = layered
+    pc.start()
+    pc.shut_down("N")
+    if kind == "dies":
+        assert [pc.start() for _ in range(4)] == ["dies"] * 4
+    with without(pc, "ostree"):
+        assert pc.start() == "healthy" and pc.booted == "A" and pc.menu[:2] == ["N", "A"]
+    assert pc.env[COUNT] == "0" and pc.env[SUCCESS] == "0" and ID not in pc.env
+    return pc
+
+
+@pytest.mark.parametrize("pins, layered", LINES, ids=LINE_IDS)
+@pytest.mark.parametrize("how", ["the next start", "put-first", "back", "back without a passed check", "back while bootc is silent"])
+@pytest.mark.parametrize("kind", ["dies", "noload"])
+def test_a_count_that_ended_begins_anew_before_the_menu_is_turned_around(kind, how, pins, layered):
+    """With 0 there GRUB starts the second line until a check has passed. That is A, until the menu is turned around: from then on it is N, for good when the power goes before the next check has passed. A second
+    test of the way back found it with `back`, which the help page names for just this moment, and the power needed not even go."""
+    cut = 1
+    while True:
+        pc = left_with_the_menu_as_it_was(kind, pins, layered)
+        pc.writes_left = cut
+        try:
+            if how == "the next start":
+                assert pc.start() == "healthy"
+            elif how == "put-first":
+                assert pc.keep()
+            else:
+                if how.endswith("check"):
+                    pc.checked = False
+                    AFTER = pc.fu.checked_now
+                    pc.fu.checked_now = lambda: False
+                with without(pc, "bootc") if how.endswith("silent") else contextlib.nullcontext():
+                    done = pc.back()
+                    if how.endswith("silent") and not layered:
+                        assert not done and pc.menu[:2] == ["N", "A"]      # it asks bootc itself
+                        return
+                    assert done
+                if how.endswith("check"):
+                    pc.fu.checked_now = AFTER
+            assert pc.menu[:2] == ["A", "N"]
+            whole = True
+        except PowerLoss:
+            whole = False
+        pc.writes_left = None
+        said = goes_on(pc)
+        assert said[-3:] == [("healthy", "A")] * 3 and pc.menu[0] == "A", (cut, said)
+        assert not whole or {v for _, v in said} == {"A"}, said
+        if whole:
+            assert cut > 2
+            return
+        cut += 1
+
+
+def test_back_changes_nothing_when_a_count_that_ended_cannot_begin_anew(capsys):
+    pc = left_with_the_menu_as_it_was("dies", ("O",), True)
+    before = list(pc.menu), dict(pc.env), list(pc.listed)
+    what = pc.fu.plan(pc.fu.status(), set())
+    real = pc.fu.run
+
+    def run(cmd, timeout=30):
+        if cmd[0] == "grub2-editenv" and cmd[2] != "list":
+            raise subprocess.CalledProcessError(1, cmd)
+        return real(cmd, timeout)
+
+    pc.fu.run = run
+    assert pc.fu.back_now(pc.fu.digest(what["bad"]), pc.fu.entry_of(what["good"])) == 1
+    assert "Nothing changed. Restart the computer, then run it again." in capsys.readouterr().out
+    assert (pc.menu, pc.env, pc.listed) == before
+
+
+@pytest.mark.parametrize("pins, layered", LINES, ids=LINE_IDS)
+@pytest.mark.parametrize("kind", ["dies", "noload"])
+def test_the_version_that_was_left_stays_left_while_ostree_cannot_turn_the_menu_around(kind, pins, layered):
+    """As long as that lasts, with a restart in order and after a power loss: A runs, GRUB does not wait at its menu, and N is not tried four more times after each start of A."""
+    pc = left_with_the_menu_as_it_was(kind, pins, layered)
+    with without(pc, "ostree"):
+        assert goes_on(pc, 5) == [("healthy", "A")] * 5
+        assert [(pc.start(), pc.booted) for _ in range(5)] == [("healthy", "A")] * 5
+        pc.kinds["A"] = "dies"
+        assert [pc.start() for _ in range(6)] == ["dies"] * 6
+        pc.kinds["A"] = "ok"
+        assert goes_on(pc, 2) == [("healthy", "A")] * 2 and pc.menu[:2] == ["N", "A"]
+    assert goes_on(pc, 2) == [("healthy", "A")] * 2 and pc.menu[:2] == ["A", "N"] and COUNT not in pc.env
+    assert pc.told.count("count_ended") <= 1 and [e["digest"] for e in pc.listed] == ([digest("N")] if kind == "dies" else [])
+
+
+@pytest.mark.parametrize("pins, layered", LINES, ids=LINE_IDS)
+@pytest.mark.parametrize("kind, first", [("dies", "fails"), ("fails", "fails"), ("noload", "noload")])
+def test_four_early_ends_do_not_bring_a_version_back_that_only_greenboot_counted(kind, first, pins, layered):
+    """`record` had no answer in the session that loaded M, so TGOS counts nothing. A runs well, and later four of its starts end early. GRUB started M then, for good, or waited at its menu."""
+    pc = PC({"A": "ok", "O": "ok", "M": first}, ["A", "O"], pins=pins)
+    pc.layered = layered
+    pc.start()
+    pc.shut_down()
+    pc.record_silent = True
+    pc.start()
+    pc.shut_down("M")
+    pc.record_silent = False
+    for _ in range(8):
+        if pc.start() == "healthy":
+            break
+        pc.kinds["M"] = kind
+    assert pc.booted == "A"
+    pc.shut_down()
+    assert goes_on(pc, 1) == [("healthy", "A")]
+    pc.kinds["A"] = "dies"
+    assert [(pc.start(), pc.booted) for _ in range(4)] == [("dies", "A")] * 4
+    pc.kinds["A"] = "ok"
+    assert goes_on(pc) == [("healthy", "A")] * 8 and pc.menu[0] == "A"
+
+
+@pytest.mark.parametrize("pins, layered", LINES, ids=LINE_IDS)
+@pytest.mark.parametrize("program, first, lasting", [("bootc", 0, False), ("bootc", 1, False), ("rpm-ostree", 0, False), ("rpm-ostree", 1, False), ("ostree", 0, False), ("ostree", 0, True), *(("grub2-editenv", n, False) for n in range(7)), ("journalctl", 0, True)])
+def test_one_program_without_an_answer_when_only_greenboot_counted(program, first, lasting, pins, layered):
+    """greenboot's own count of M has ended, one program gives no answer in the start that comes back, and the power goes at any write of it."""
+    def there():
+        pc = PC({"A": "ok", "O": "ok", "N": "dies", "M": "fails"}, ["A", "O"], pins=pins)
+        pc.layered = layered
+        pc.start()
+        pc.shut_down("N")
+        while pc.start() != "healthy":
+            pass
+        pc.shut_down()
+        pc.record_silent = True
+        pc.start()
+        pc.shut_down("M")
+        pc.record_silent = False
+        assert pc.start() == "again"
+        pc.kinds["M"] = "dies"
+        assert [pc.start() for _ in range(3)] == ["dies"] * 3
+        return pc
+
+    cut, moments = 1, 0
+    while True:
+        pc = there()
+        pc.writes_left = cut
+        try:
+            with without(pc, program, first, lasting):
+                assert (pc.start(), pc.booted) == ("healthy", "A")
+            cut = 0
+        except PowerLoss:
+            pass
+        pc.writes_left = None
+        if cut and pc.menu[0] == "M" and COUNT not in pc.env and program == "ostree":      # the moment between greenboot's clearing of the count and `arm-next` (`test_the_moment_after_the_check_of_a_third_line`)
+            moments += 1
+            cut += 1
+            continue
+        said = goes_on(pc)
+        assert said[-3:] == [("healthy", "A")] * 3 and pc.menu[0] == "A", (cut, said)
+        if not cut:
+            assert moments <= 2
+            return
+        cut += 1
+
+
+@pytest.mark.parametrize("then", ["power loss", "fails"])
+def test_a_version_that_works_is_not_listed_because_the_menu_could_not_be_turned_around(then):
+    """N works. At its first start somebody picks A, and ostree cannot make it the first line, as greenboot wants there. greenboot's trigger must go, and what follows is no count of N's that ended."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"], pins=("O",))
+    pc.layered = True
+    pc.start()
+    pc.shut_down("N")
+    check = pc.check
+
+    def power_goes(_):
+        raise PowerLoss
+
+    with without(pc, "ostree"):
+        if then == "fails":
+            pc.kinds["A"] = "fails"
+            assert pc.start(1) != "healthy"
+        else:
+            pc.check = power_goes
+            with pytest.raises(PowerLoss):
+                pc.start(1)
+    pc.check, pc.kinds["A"] = check, "ok"
+    assert goes_on(pc, 6) == [("healthy", "A")] * 6 and pc.listed == [] and not {"count_ended", "start_count_ended"} & set(pc.told)
+
+
+@pytest.mark.parametrize("pins, layered", LINES, ids=LINE_IDS)
+@pytest.mark.parametrize("kind", ["dies", "noload"])
+def test_a_check_that_fails_there_leaves_the_pc_at_rest(kind, pins, layered):
+    """N does not start, the menu cannot be turned around, and A's check fails too. A stays usable: no more than one restart, and no start of N in between."""
+    pc = PC({"A": "ok", "O": "ok", "N": kind}, ["A", "O"], pins=pins)
+    pc.layered = layered
+    pc.start()
+    pc.shut_down("N")
+    if kind == "dies":
+        assert [pc.start() for _ in range(4)] == ["dies"] * 4
+    pc.kinds["A"] = "fails"
+    with without(pc, "ostree"):
+        said = goes_on(pc, 6)
+    assert [v for _, v in said] == ["A"] * 6 and [r for r, _ in said].count("again") <= 1 and said[-1][0] == "stays"
+    pc.kinds["A"] = "ok"
+    assert goes_on(pc, 2) == [("healthy", "A")] * 2 and pc.menu[0] == "A"
+
+
+def test_grubs_environment_that_cannot_be_read_leaves_the_third_line_where_it_is():
+    """greenboot has made the pinned O the first line, and `record` puts it right. It cannot read whether a count has ended, which is no reason to leave O there."""
+    pc = PC({"A": "ok", "O": "ok", "N": "noload"}, ["A", "O"], pins=("O",))
+    pc.layered = True
+    pc.start()
+    pc.shut_down("N")
+    with without(pc, "grub2-editenv", 1):
+        assert pc.start() == "healthy" and pc.booted == "A" and pc.menu[0] == "A"
+    assert goes_on(pc, 3) == [("healthy", "A")] * 3
+
+
+@pytest.mark.parametrize("pins, layered", LINES, ids=LINE_IDS)
+@pytest.mark.parametrize("kind", BROKEN)
+def test_an_update_is_counted_although_rpm_ostree_gave_record_no_answer(kind, pins, layered):
+    """greenboot's check passed. `record` could not ask what is on the PC and left no note, so TGOS took the check for one that had not passed, and counted nothing: an update that never starts, loaded in that session,
+    was started at every start."""
+    pc = PC({"A": "ok", "O": "ok", "N": kind}, ["A", "O"], pins=pins)
+    pc.layered = layered
+    assert pc.start() == "healthy"
+    pc.shut_down()
+    with without(pc, "rpm-ostree"):
+        assert pc.start() == "healthy" and pc.checked
+    pc.shut_down("N")
+    assert goes_on(pc)[-3:] == [("healthy", "A")] * 3 and pc.menu[:2] == ["A", "N"]
+    assert [e["digest"] for e in pc.listed] == ([] if kind == "noload" else [digest("N")])
+
+
+@pytest.mark.parametrize("kind", ["dies", "noload"])
+def test_a_first_line_that_was_left_is_not_started_again_after_a_start_without_a_note(kind):
+    """N was left, the menu could not be turned around, and `record` did not get to its end. The check cleared the count, and the next start would be N's, without a count."""
+    pc = PC({"A": "ok", "O": "ok", "N": kind}, ["A", "O"])
+    pc.start()
+    pc.shut_down("N")
+    if kind == "dies":
+        assert [pc.start() for _ in range(4)] == ["dies"] * 4
+    pc.rollback_fails, pc.record_silent = True, True
+    for _ in range(3):
+        assert (pc.start(), pc.booted) == ("healthy", "A") and pc.menu == ["N", "A"] and pc.env[COUNT] == "0"
+    pc.rollback_fails, pc.record_silent = False, False
+    assert goes_on(pc, 3) == [("healthy", "A")] * 3 and pc.menu == ["A", "N"]
+
+
+def test_a_reset_after_a_start_in_which_bootc_was_silent():
+    """N is still the first line and cannot be loaded. The check of A passed and cleared the count. `arm-next` cannot ask bootc which line N is, and TGOS's own note says it: the reset button must not end in GRUB's menu."""
+    pc = left_with_the_menu_as_it_was("noload", ("O",), True)
+    with without(pc, "ostree"), without(pc, "bootc", 2):
+        assert pc.start() == "healthy" and pc.booted == "A" and pc.menu[0] == "N"
+    assert pc.start() == "healthy" and pc.booted == "A"
 
 
 @pytest.mark.parametrize("kind", ["ok", *BROKEN])
@@ -264,6 +671,15 @@ def test_the_second_line_picked_beside_an_update_that_was_not_written():
 def test_the_place_in_a_title(text, place):
     found = PC({"A": "ok"}, ["A"]).fu.PLACE.search(text)
     assert (found and found[1]) == place
+
+
+def test_bootc_gives_no_answer_once_when_the_second_line_is_picked():
+    """Another program holds ostree's lock at that moment. Without an answer greenboot takes the pick for a way back of GRUB's and makes that version the default (KI-490)."""
+    pc = PC({"A": "ok", "O": "ok"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.shut_down()
+    pc.bootc_misses = 1
+    assert pc.start(1) == "healthy" and pc.booted == "O" and pc.menu == ["A", "O"]
 
 
 def test_bootc_gives_no_answer_once_when_the_second_line_is_picked():
