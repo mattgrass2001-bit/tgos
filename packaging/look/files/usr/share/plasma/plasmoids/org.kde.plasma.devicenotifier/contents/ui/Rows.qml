@@ -85,7 +85,7 @@ Column {
             readonly property bool busy: drive.busy
             readonly property bool wanted: !rows.only || rows.only.includes(model.deviceUdi)
             // read before the row is gone
-            readonly property var last: ({ deviceDescription: model.deviceDescription, deviceIcon: model.deviceIcon, deviceMessage: model.deviceMessage, deviceState: model.deviceState,
+            readonly property var last: ({ deviceDescription: drive.called, deviceIcon: model.deviceIcon, deviceMessage: model.deviceMessage, deviceState: model.deviceState,
                                            deviceIsBusy: false, deviceMounted: false, deviceOperationResult: 0, deviceSize: 0, deviceFreeSpace: 0 })
             width: rows.width
             visible: wanted || before.visible
