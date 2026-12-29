@@ -19,7 +19,7 @@ HERE = "/dev/sdb1"
     ("nothing known of it", lambda m, s: None, "can't tell"),
     ("the kernel has no number for it", lambda m, s: (s.disk("sdb"), (m.SYS / "class/block/sdb/diskseq").unlink()), "can't tell"),
     ("the person has it open", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/run/media/player/A", HERE))), ""),
-    ("somebody else has it open", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/run/media/other/A", HERE))), "Another account"),
+    ("somebody else has it open", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/run/media/anna/A", HERE))), "Another account"),
     ("somebody whose name begins alike", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/run/media/player2/A", HERE))), "Another account"),
     ("the person mounted it by hand", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/var/mnt/my\\040stick", HERE))), "in use as /var/mnt/my stick"),
     ("in a folder of the person", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/var/home/player/stick", HERE))), "in use as /var/home/player/stick"),
