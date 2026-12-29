@@ -12,8 +12,14 @@ Each build has a file named after its commit, and a second one, with the package
 | `dev-g6058851`, with the startup and disk password screens (digest `sha256:92ebc27da6ed...`) | `dev-ge6ac8ea`, and back to 0.1.10 | | [PASS, 53 checks](dev-g6058851-cowsay-after-ge6ac8ea.txt), loaded from the running `dev-ge6ac8ea` |
 | `dev-gf4896dd`, with the sign-in, lock and power screens and the repair of KI-638 (digest `sha256:426340b3040b...`) | `dev-ge6ac8ea`, and back to 0.1.10 | | [PASS, 53 checks](dev-gf4896dd-cowsay-after-ge6ac8ea.txt), loaded from the running `dev-ge6ac8ea`; [again](dev-gf4896dd-cowsay-after-ge6ac8ea-2.txt) with the load program as it is since E-849 |
 | `dev-ge99f33e`, with the repair of the bar (KI-479), the button for an account without a password, and updates that wait in an older version (KI-490) (digest `sha256:d768a0bcff82...`) | `dev-gf4896dd`, and back to 0.1.10 | | [PASS, 53 checks](dev-ge99f33e-cowsay-after-gf4896dd.txt), loaded from the running `dev-gf4896dd` |
+| `dev-g598eb3a`, the first with the console mode that was looked at to the end (digest `sha256:d528b95076ef...`) | `dev-ge99f33e` | [PASS, 28 checks](dev-g598eb3a-after-ge99f33e.txt) | |
+| `dev-g6a26392`, with the console mode's repairs, the right-click menus and the second reading of the look (digest `sha256:a8c727b13455...`) | `dev-g598eb3a` | [PASS, 30 checks](dev-g6a26392-after-g598eb3a.txt) | [PASS, 30 checks](dev-g6a26392-cowsay-after-g598eb3a.txt) |
+| `dev-g9a53e15`, the candidate for 0.9.0: the console mode in the desktop's place, and the first build signed with the new update keys (digest `sha256:22be61f6c772...`) | `dev-g598eb3a` | [PASS, 30 checks](dev-g9a53e15-after-g598eb3a.txt) | [PASS, 30 checks](dev-g9a53e15-cowsay-after-g598eb3a.txt) |
 
-What the run with a package shows, step by step: a copy of 0.1.10 waits for the restart, as on the development PC. The load program is stopped 10 seconds after rpm-ostree began to load, and takes the build back. Then it loads the build with the package
+The last three were looked at in a shorter way (`next-0.1.10` in `lab/edge-cases-1.0/pc.sh`): the PC goes from 0.1.10 to the build that runs on the development PC, and from there to the new one, held to its digest, with both older ones in the boot menu. Then somebody signs in once, and every part is
+opened and photographed: the bar, the start menu, Files, the window for opening a file, Settings, System Updater, the console mode and the way out of it, and the lock screen three times. The way back was not run with them.
+
+What the long run with a package shows, step by step: a copy of 0.1.10 waits for the restart, as on the development PC. The load program is stopped 10 seconds after rpm-ostree began to load, and takes the build back. Then it loads the build with the package
 and the two new kernel parameters; the build starts, passes the check of the start, and has every protected parameter. 0.1.10, chosen in the boot menu, runs, and `ujust tgos-updates hold` makes it the next start. The build is loaded and started once more, and
 `load-dev-build.py --back` brings 0.1.10 back. The package is there in every start.
 
@@ -63,4 +69,11 @@ TGOS's sign-in page came and opened the desktop at the first try, greenboot's ch
 or read error. A media player came back six times after one had left, without a crash. The last start took 43.2 s; the first ten minutes of the three had 201 to 240 warnings or worse, 108 of them errors each time. Games ran and the PC slept and woke in these starts. Three helpers of KDE and Fedora end with an error in every start, as they did with 0.1.9 and 0.1.10: `thermald`, the login screen's `kactivitymanagerd`, and a program that waits a minute for a splash screen that has already closed.
 **Two faults are reported there, not recorded:** games stutter, and a tiled window that is dragged leaves trails. The logs show no cause for either.
 
-**Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the lock screen, how smooth games run, and a way back from a build that runs.
+`dev-g598eb3a` was loaded there from the running `dev-ge99f33e` on 2026-12-29, 02:14:38 to 02:16:55 UTC, and the PC started it at 02:21 UTC (E-854). Read eight minutes later: it is held to its digest, with the added packages and all 30 kernel parameters; `tgos status` ends with 0, 25 checks passed and none that counts failed;
+no unit is in a failed state, nothing crashed, and Plasma and KWin did not restart. The start took 44.8 s, against 43.2 and 44.4 in the two before it. The console mode was opened three times with a controller over Bluetooth and ended without an error. Two faults were seen in it: the pointer stayed on the screen, and
+the buttons of the question before the desktop were not centered. Both are repaired in `dev-g6a26392`, which that PC never got.
+
+The candidate, `dev-g9a53e15`, was loaded from the running `dev-g598eb3a` on 2026-12-29, 06:50:34 to 06:52:23 UTC, for the next restart (E-1158). The version that runs trusts the old developer key only, and took the build: it is [signed with the old and the new one](../update-keys/README.md#the-first-developer-build-with-the-new-keys-e-709).
+Read back: held to its digest, the added packages and all 30 kernel parameters are the same, `dev-g598eb3a` and the pinned 0.1.10 stay in the boot menu. That PC has not started it yet.
+
+**Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the start of the candidate, the lock screen, how smooth games run, and a way back from a build that runs.
