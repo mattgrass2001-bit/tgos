@@ -1913,10 +1913,12 @@ _R_MOKMANAGER = ("shim ran MokManager on this boot because a MOK request was pen
                  "`mokutil --list-delete`, and withdraw it with `sudo mokutil --revoke-import` / `sudo mokutil "
                  "--revoke-delete`.")
 # KI-607, D-499: ostree and grub2-mkconfig wrote the menu of an old installation, and bootupd 0.3 stops at its link before it updates anything (KI-233).
-OLD_MENU_COMMAND = "sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service"
+# First whether the new GRUB fits: systemd takes that program's no for a skipped unit and not for an error, and the old GRUB would go on with the new menu.
+OLD_MENU_COMMAND = ("sudo /usr/libexec/tgos/tgos-boot-loader-room && "
+                    "sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service")
 R_OLD_MENU = ("On a PC that was installed with an older Bazzite and changed to TGOS later, bootupd may never have updated GRUB: it stops where "
               "/boot/grub2/grub.cfg is a link, and `systemctl status bootloader-update.service` shows that it failed. "
-              f"`{OLD_MENU_COMMAND}` replaces the link and then brings this version's GRUB; restart after it. If it ends with an error, the firmware may lack Microsoft UEFI CA 2023, "
+              f"`{OLD_MENU_COMMAND}` replaces the link and then brings this version's GRUB; restart after it. It changes nothing when the EFI partition is too full, and says so. If it ends with another error, the firmware may lack Microsoft UEFI CA 2023, "
               "without which bootupd writes no boot file at all: `fwupdmgr refresh` and then `fwupdmgr update`, a firmware update from the PC's maker or Windows Update can add it. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first. Then run the command again.")
 _R_GRUB_UNLISTED = ("The ESP holds a GRUB build (its Authenticode SHA-256 is named in the detail) that this appraiser's "
                     "GRUB allowlist does not list. bootupd updates the ESP's GRUB but never downgrades it, so after a "

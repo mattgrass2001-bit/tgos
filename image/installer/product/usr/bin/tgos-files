@@ -4,17 +4,20 @@ and the installer says "No Linux systems found" (KI-606, D-498).
 
   tgos-files                    opens the Linux disks for reading only and lists people's folders, with a number for each, and the drives that can take a copy
   tgos-files DRIVE              copies the home folders to that drive, without Steam's games
-  tgos-files DRIVE NUMBER ...   copies the folders with these numbers
+  tgos-files DRIVE NUMBER ...   copies the folders with these numbers; 1/Pictures is the folder Pictures in number 1
   tgos-files DRIVE all          copies the whole list, with Steam's games
+  tgos-files DRIVE ... --inside copies to a disk inside the PC, which it otherwise refuses
 
-Nothing here writes to a disk of the PC: an encrypted one and a volume group are opened for reading only, and no file system plays back its journal, which even an ordinary read-only mount
-would do. On the other drive everything goes into a new folder, so nothing that is there is ever replaced."""
+Nothing here writes to a disk of the PC that is only read: the kernel is told first that the disk can't be written to, an encrypted one and a volume group are opened for reading only, and no
+file system plays back its journal, which even an ordinary read-only mount would do. On the other drive everything goes into a new folder, so nothing that is there is ever replaced."""
+import collections
 import errno
 import fnmatch
 import itertools
 import json
 import os
 import re
+import shlex
 import signal
 import stat
 import subprocess
@@ -25,9 +28,13 @@ AT = "/run/tgos-files"                                      # one folder for eac
 TTY, SYS = "/dev/tty", "/sys"
 TINY = 256 << 20                                            # smaller partitions are the firmware's or a boot loader's
 HOMES = ["home/*", "home[0-9][0-9]/*", "@home/*"] + [       # TGOS's installer gives home a part of its own, and home00 to a second system; else it is in the system's folder
-    f"{system}{home}" for system in ("", "@/", "root/", "root[0-9][0-9]/") for home in ("home/*", "var/home/*", "ostree/deploy/*/var/home/*")]
+    f"{system}{home}" for system in ("", "@/", "@rootfs/", "root/", "root[0-9][0-9]/") for home in ("home/*", "var/home/*", "ostree/deploy/*/var/home/*")]
 A_HOME_HAS = (".bashrc", ".profile", ".config", ".local")   # tells a home folder at the top of a disk, which can be a home partition
 NOBODYS = ("lost+found", "linuxbrew")
+# At the top of a disk: a system's own folders and subvolumes, what is in /boot, and copies that this program made. Everything else there is somebody's
+A_SYSTEMS = re.compile(r"[.@]|vmlinu|initrd|initramfs|config-\d|System\.map|symvers|(elf-)?memtest|bootupd-state|tgos-files-\d|((root|home|var)(\d\d)?|lib(32|64|x32)?|loader(\.\d)?|grub2?|swap(file|\.img)?|timeshift(-btrfs)?"
+                       r"|afs|bin|boot|cdrom|dev|efi|EFI|etc|lost\+found|media|mnt|opt|ostree|proc|run|sbin|snap|snapshots|srv|sys|sysroot|tgos|tmp|usr)$")
+NO_PERSONS = re.compile(r"/($|(usr|etc|dev|proc|sys|bin|sbin|lib\w*|tmp|app|(var/)?run(?!/media)|var/(lib|tmp|cache|log))(/|$))")          # where a link leads: each Windows game has some of these
 GAMES = ("common", "shadercache", "downloading")            # in a folder `steamapps`. Not compatdata: it holds what Windows games have saved
 QUIET = ("BitLocker", "ntfs", "vfat", "exfat", "swap", "iso9660", "squashfs", "erofs", "udf")          # not Linux's, or without a person's files
 
@@ -36,12 +43,14 @@ WORSE = "It is badly damaged, but it can be read. A copied file can be damaged t
 MISSING = "Another disk that belongs to it is missing or locked, so some files can't be read."
 # How a file system opens without a write to its disk, the gentlest way first. Only rescue=all gives up the checksums, which tell a damaged file from a good one
 WAYS = {"btrfs": [f"ro,subvolid=5,{way}{more}" for way in ("rescue=nologreplay", "rescue=nologreplay,rescue=ignorebadroots,rescue=usebackuproot", "rescue=all,rescue=usebackuproot") for more in ("", ",degraded")],
-        "xfs": ["ro,norecovery,nouuid"], **dict.fromkeys(("ext2", "ext3", "ext4"), ["ro,noload"])}
+        "xfs": ["ro,norecovery,nouuid"], "ext2": ["ro"], "ext3": ["ro,noload"], "ext4": ["ro,noload"]}                     # ext2 has no journal, and refuses noload
 # How the other drive opens for writing. Without utf8, FAT refuses each name with a letter that English doesn't have
 FOR_THE_COPY = {"vfat": ("vfat", "rw,utf8"), "exfat": ("exfat", "rw"), "ntfs": ("ntfs3", "rw"), "btrfs": ("btrfs", "rw"), "xfs": ("xfs", "rw"), **dict.fromkeys(("ext2", "ext3", "ext4"), ("ext4", "rw"))}
 THE_DRIVE_IS_GONE = (errno.EIO, errno.ENOSPC, errno.EDQUOT, errno.EROFS, errno.ENODEV, errno.ENXIO)
+WINDOWS = ("vfat", "exfat", "ntfs")
 NOT_ON_FAT = re.compile(r'[\x00-\x1f"*:<>?\\|\udc80-\udcff]|[. ]+$')
-WHY = {errno.EIO: "can't be read, or not to its end", errno.EUCLEAN: "damaged", errno.EFBIG: "too large for this drive (FAT32 takes files up to 4 GB)"}
+WHY = {errno.EIO: "can't be read, or not to its end", errno.EUCLEAN: "damaged", errno.EFBIG: "too large for this drive (FAT32 takes files up to 4 GB)",
+       errno.ENOSPC: "too many files in one folder for this drive", errno.EEXIST: "this drive has no free name for it"}
 
 
 def run(*command):
@@ -58,6 +67,11 @@ def size(n):
 def shown(name):
     """A file's name for the screen: some hold signs that a terminal would obey."""
     return "".join(c if c.isprintable() else "?" for c in name)
+
+
+def plain(name):
+    """NAME as it can be typed here. The keyboard is a US one, so a ? stands for each letter that English doesn't have."""
+    return re.sub("[^ -~]", "?", name)
 
 
 # --- the disks -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -84,7 +98,7 @@ def disks():
             add(child, whole)
 
     run("udevadm", "settle")
-    for whole in json.loads(run("lsblk", "-Jbpo", "NAME,KNAME,TYPE,SIZE,FSTYPE,UUID,MODEL,HOTPLUG,SUBSYSTEMS,MOUNTPOINTS").stdout or '{"blockdevices": []}')["blockdevices"]:
+    for whole in json.loads(run("lsblk", "-Jbpo", "NAME,KNAME,TYPE,SIZE,FSTYPE,UUID,MODEL,HOTPLUG,SUBSYSTEMS,FSROOTS,MOUNTPOINTS").stdout or '{"blockdevices": []}')["blockdevices"]:
         if whole["type"] not in ("loop", "rom") and not whole["name"].startswith("/dev/zram"):          # the installer's own
             add(whole, whole)
     for d in found.values():
@@ -98,7 +112,7 @@ def where(device):
 
 
 def the_stick(pc):
-    """The whole disks that hold the installer."""
+    """The whole disks that hold the installer, and other sticks that start a PC."""
     return {on for d in pc.values() if d["fstype"] == "iso9660" or any((m or "").startswith("/run/install/") for m in d["mountpoints"]) for on in d["on"]}
 
 
@@ -111,60 +125,94 @@ def open_volume_groups():
 def unlock():
     for d in disks().values():
         if d["fstype"] == "crypto_LUKS" and not d.get("children"):
+            run("blockdev", "--setro", d["name"])           # cryptsetup tries to repair a damaged header by itself, also with --readonly
             print(f"\n{d['short']} ({where(d)}) is encrypted. Type its passphrase and press Enter.\nNothing shows while you type, and the keyboard is a US one.\nIf you don't know it, press Enter three times.")
             with open(TTY) as tty:
                 subprocess.run(["cryptsetup", "open", "--readonly", "--tries", "3", d["name"], "tgos-files-" + os.path.basename(d["name"])], stdin=tty)
 
 
 def open_disk(device, folder):
-    """Opens a file system in FOLDER for reading only. The answer is what the person has to know about it, or None when no way opens it."""
+    """Opens a file system in FOLDER for reading only. (is it open?, what the person has to know about it, or why it isn't)"""
     os.makedirs(folder, exist_ok=True)
-    installers = next((m for m in device["mountpoints"] if m and not m.startswith(AT)), None)
+    # Not a place that shows one folder of the disk only: the installer opens the system's version that way beside the whole disk, and lsblk names it first
+    installers = next((m for m, root in zip(device["mountpoints"], device["fsroots"]) if m and root == "/" and not m.startswith(AT)), None)
     if os.path.ismount(folder):                             # still open from before, because somebody is in it
         pass
     elif installers and device["fstype"] != "btrfs":        # opens only once, so the folder shows what the installer has opened. A btrfs opens again, and as a whole
         run("mount", "--bind", "-o", "ro", installers, folder)
+    elif run("blockdev", "--setro", device["name"]).returncode and device["fstype"].startswith("ext"):
+        # ext4 writes with `ro,noload` too, unless the disk itself is read-only: it frees files that were deleted while a program had them open, beside a journal that still waits. A test disk
+        # didn't open anymore after that
+        return False, "it can't be protected from changes, so it stays closed"
     else:
         any(run("mount", "-t", device["fstype"], "-o", way, device["name"], folder).returncode == 0 for way in WAYS[device["fstype"]])
     if not os.path.ismount(folder):
-        return None
+        return False, "in use by something else" if any(device["mountpoints"]) else "damaged, and no way to open it worked"
     how = run("findmnt", "-no", "OPTIONS", folder).stdout   # the kernel's word: a btrfs that was open already stays as it was opened first
     state = (re.findall(r"BTRFS.* state (\w+)\)", run("dmesg").stdout) or [""])[-1]                      # with a C, the list of the checksums itself is damaged
     said = [WORSE] if "ignoredatacsums" in how or "ignorebadroots" in how and "C" in state else [DAMAGED] if "ignorebadroots" in how else []
-    return " ".join(said + [MISSING] * ("degraded" in how))
+    return True, " ".join(said + [MISSING] * ("degraded" in how))
 
 
 # --- the list ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+def listed(folder):
+    """(what is in FOLDER, the error that ended the list or None). With a damaged spot in it, the names before the spot are still good. os.walk and os.listdir throw them away."""
+    names = []
+    try:
+        with os.scandir(folder) as entries:
+            for x in entries:
+                names.append(x)
+    except OSError as e:
+        return names, e
+    return names, None
+
+
 def spread(folder, pattern, unread):
-    """Like glob, but a folder that can't be read is noted in UNREAD."""
+    """Like glob, but a folder that can't be read, or not to its end, is noted in UNREAD."""
     paths = [folder]
     for part in pattern.split("/"):
         inside = []
         for path in paths:
-            try:
-                inside += [os.path.join(path, x) for x in sorted(os.listdir(path)) if fnmatch.fnmatchcase(x, part) and x[0] != "."]
-            except (FileNotFoundError, NotADirectoryError):
-                pass
-            except OSError:
+            names, error = listed(path)
+            inside += sorted(x.path for x in names if fnmatch.fnmatchcase(x.name, part) and (x.name[0] != "." or part[0] == "."))
+            if error and not isinstance(error, (FileNotFoundError, NotADirectoryError)):
                 unread.add(path)
         paths = inside
     return paths
 
 
-def people(folder, unread):
-    """(path, is it a home folder?) of each folder of a person's on the disk that is open in FOLDER."""
+def encrypted(path, st):
+    """Whether this is a home folder that opens only with its person's password: systemd's kinds, which are a file or a folder, and the older one of Ubuntu and Mint."""
+    at, name = os.path.split(path)
+    if not stat.S_ISDIR(st.st_mode):
+        return stat.S_ISREG(st.st_mode) and name.endswith(".home")
+    return os.path.islink(f"{path}/.Private") or os.path.lexists(f"{at}/.ecryptfs/{name}") or name.endswith(".homedir") and not os.path.lexists(f"{path}/.identity")
+
+
+def people(folder, unread, locked):
+    """(path, is it a home folder?) of each folder of a person's on the disk that is open in FOLDER. LOCKED gets the encrypted ones."""
     found = []
     for pattern in (*HOMES, "*"):
         for path in spread(folder, pattern, unread):
             try:
                 st = os.lstat(path)
-                if not stat.S_ISDIR(st.st_mode) or os.path.realpath(path) != path or os.path.basename(path) in NOBODYS or any(p.startswith(path + "/") for p, _ in found):
+                if os.path.realpath(path) != path or os.path.basename(path) in NOBODYS or path in locked or any(p.startswith(path + "/") for p, _ in found):
                     continue
-                home = pattern != "*" or st.st_uid >= 1000 and not set(A_HOME_HAS).isdisjoint(os.listdir(path))
+                if encrypted(path, st):
+                    locked.append(path)
+                    continue
+                if not stat.S_ISDIR(st.st_mode):
+                    continue
             except OSError:
                 unread.add(path)
                 continue
+            home = pattern != "*"
+            if not home and st.st_uid >= 1000:
+                names, error = listed(path)
+                home = not {x.name for x in names}.isdisjoint(A_HOME_HAS)
+                if error:
+                    unread.add(path)
             if home or 1000 <= st.st_uid < 60000:
                 found.append((path, home))
     return found
@@ -189,23 +237,31 @@ def look():
             if d["fstype"] not in QUIET and not d.get("children") and d["size"] > TINY:
                 closed.append((d, "encrypted, and it stayed locked. To try again, type tgos-files" if d["fstype"] == "crypto_LUKS" else "new, damaged, or of a kind that this program doesn't know"))
             continue
-        said = open_disk(d, folder := os.path.join(AT, d["short"]))
-        if said is None:
-            closed.append((d, "damaged, and no way to open it worked"))
+        opened, said = open_disk(d, folder := os.path.join(AT, d["short"]))
+        if not opened:
+            closed.append((d, said))
             continue
         group = {f"/dev/{x}" for x in os.listdir(its)} if os.path.isdir(its := f"{SYS}/fs/btrfs/{d['uuid']}/devices") else set()
         if d["kname"] in group:                             # a btrfs over several disks. A mere copy of a disk has the same UUID and is not among them
             members |= group
             d["on"] = {name: text for x in pc.values() if x["kname"] in group for name, text in x["on"].items()}
-        unread, new = set(), []
-        for path, home in people(folder, unread):
+        unread, locked, new = set(), [], []
+        found = people(folder, unread, locked)
+        for path, home in found:
             st = os.stat(path)
             if (st.st_dev, st.st_ino) not in seen:
                 seen.add((st.st_dev, st.st_ino))
-                new.append({"path": path, "home": home, "on": sorted(d["on"]), "where": where(d), "said": said})
-        folders += new
+                place = os.path.relpath(os.path.dirname(path), AT).split("/")
+                new.append({"path": path, "home": home, "only": None, "name": shown(os.path.basename(path)), "place": shown("/".join(place if len(place) < 5 else [*place[:2], "...", place[-1]]))})
+        # Without a home folder it can be a disk for films or a backup. Its loose files and the folders that belong to root get one number together
+        taken = [path for path, _ in found] + locked
+        if rest := [x.name for x in listed(folder)[0] if x.path not in taken and not A_SYSTEMS.match(x.name)] if not any(home for _, home in found) else []:
+            more = f" and {len(rest) - 3} more" if len(rest) > 3 else ""
+            new.append({"path": folder, "home": False, "only": [plain(x) for x in rest], "name": shown(", ".join(sorted(rest)[:3]))[:50] + more, "place": d["short"]})
+        folders += [{**f, "parts": [], "on": sorted(d["on"]), "where": where(d), "said": said} for f in new]
+        closed += [(d, f"the home folder {shown(os.path.basename(x))} is encrypted, and this program can't open it") for x in locked]
         if unread or said and not new:
-            closed.append((d, "some of its folders can't be read" if unread else "damaged, or a disk that belongs to it is missing, and no person's folder was found"))
+            closed.append((d, "some of its folders can't be read, or not to their end" if unread else "damaged, or a disk that belongs to it is missing, and no person's folder was found"))
         if said and new:
             told.append(f"{d['short']} ({where(d)}): {said}")
         if not new:
@@ -215,65 +271,111 @@ def look():
     with open(os.path.join(AT, "list"), "w") as f:
         json.dump({"folders": folders, "never": sorted(never)}, f)
 
-    print("-" * 70, *told, sep="\n")
+    # The text screen shows 25 lines and can't go back, so what matters most comes last
+    print("-" * 70)
+    homes, others = ([f"  {n}  {f['name']}  ({f['where']}: {f['place']})" for n, f in enumerate(folders, 1) if f["home"] == home] for home in (True, False))
+    if others:
+        print("Other folders and files, for example games:", *others, sep="\n")
     if closed:
         print("This program can't look into:", *(f"  {d['short']}, {size(d['size'])} ({where(d)}): {why}" for d, why in closed), sep="\n")
         print("Files may still be there. A data rescue service can help, but only before you\ninstall anything on that disk.\n")
+    if homes:
+        print("Your files are here:", *homes, sep="\n")
+    else:
+        print("No home folder was found. If the PC went off suddenly, type `exit`, start the stick\nagain, and choose 1 instead of 3 before tgos-files.")
     if not folders:
-        print("No folder with a person's files was found. If the PC went off suddenly, type\n`exit`, start the stick again, and choose 1 instead of 3 before tgos-files.")
         return 1
-    for home, title in (True, "Your files are here:"), (False, "Other folders, for example with games:"):
-        if lines := [f"  {n}  {shown(os.path.basename(f['path']))}  ({f['where']})  {shown(f['path'])}" for n, f in enumerate(folders, 1) if f["home"] == home]:
-            print(title, *lines, sep="\n")
-    print("Files from the last moments before the PC stopped can be missing.\n")
-    print(offer(pc, never | stick, folders))
+    print(*told, "Files from the last moments before the PC stopped can be missing.\n", sep="\n")
+    print(offer(pc, never, folders))
     return 0
 
 
+def refused(d, pc, never, folders):
+    """Why this drive can't take the copy, as the rest of a sentence, or None."""
+    if d["on"].keys() & the_stick(pc):
+        return "is the TGOS stick itself, or another one that starts a PC"
+    if d["on"].keys() & never and (d["fstype"] in FOR_THE_COPY or d["parts"] or d.get("children")):
+        return "is on a disk that holds your files, or may hold some. A copy there would be lost together with them"
+    if d["fstype"] == "BitLocker":
+        return "is locked with BitLocker"
+    if d["fstype"] == "crypto_LUKS" or d["type"] in ("crypt", "lvm"):
+        return "is encrypted or in a volume group, and this program only reads such drives"
+    if d["fstype"] not in FOR_THE_COPY and not d["parts"]:
+        return "has no file system that this program can write to, and it never formats a drive"
+    if all(d["on"].keys() & set(f["on"]) for f in folders):
+        return "holds these folders itself"
+    return None
+
+
 def offer(pc, never, folders):
-    """What to type next: a line for each drive that was plugged in from outside, has a file system, and is on none of the disks NEVER."""
-    there = [d for d in pc.values() if d["outside"] and d["fstype"] in FOR_THE_COPY and not d["parts"] and d["size"] > TINY and not d["on"].keys() & never]
+    """What to type next: first each drive from outside that can't take the copy, with the reason, and last a line for each one that can."""
+    drives = {d["name"]: (d, refused(d, pc, never, folders)) for d in pc.values() if d["outside"] and not d["parts"] and not d.get("children") and d["size"] > TINY}
+    there = [d for d, why in drives.values() if not why]
+    lines = [f"  {d['short']} ({where(d)}) {why}." for d, why in drives.values() if why and not any(d["on"].keys() & x["on"].keys() for x in there)]
+    if lines:
+        lines = ["These drives can't take the copy:", *lines]
     if not there:
-        return "To copy them, plug in a USB stick or a USB disk, wait a few seconds, and type\ntgos-files again."
-    homes = any(f["home"] for f in folders)
-    lines = [f"To copy {'the home folders' if homes else 'them'} to a drive, type its line and press Enter:", *(f"  tgos-files {d['short']}      ({where(d)})" for d in there)]
-    if len(folders) > 1:
-        lines.append(f"To copy only some folders, add their numbers: tgos-files {there[0]['short']} 1 2")
+        return "\n".join([*lines, "To copy them, plug in a USB stick or a USB disk, wait a few seconds, and type\ntgos-files again."])
+    homes, drive = any(f["home"] for f in folders), there[0]["short"]
+    numbers = [str(n) for n, f in enumerate(folders, 1) if not there[0]["on"].keys() & set(f["on"])]
     if homes:
-        lines += ["Steam's games are left out, because Steam can load them again. A few games keep", f"saves or mods in their own folder. The whole list, with games: tgos-files {there[0]['short']} all"]
-    return "\n".join(lines)
+        lines += ["Steam's games are left out, because Steam can load them again. A few games keep", "saves or mods in their own folder. To copy the whole list, with games:", f"  tgos-files {drive} all"]
+    if len(numbers) > 1:
+        lines += ["To copy only some folders, add their numbers:", f"  tgos-files {drive} {numbers[0]} {numbers[1]}"]
+    return "\n".join([*lines, f"To copy {'the home folders' if homes else 'them'} to a drive, type its line and press Enter:", *(f"  tgos-files {d['short']}      ({where(d)})" for d in there)])
 
 
 # --- the copy ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-def walk(top, games, unreadable=None):
-    for folder, dirs, files in os.walk(top, onerror=unreadable):
-        if not games and os.path.basename(folder) == "steamapps":
-            dirs[:] = [d for d in dirs if d not in GAMES]
+def walk(top, games, only=None, broken=lambda folder: None):
+    """(folder, the folders in it, its files and links) from TOP down. A folder that is taken out of the list isn't walked. ONLY: the paths below TOP that count, as `plain` gives them, or None
+    for all. BROKEN hears of each folder whose list can't be read to its end."""
+    todo = [(top, only)]
+    while todo:
+        folder, only = todo.pop()
+        below, dirs, files = {}, [], []                     # BELOW: what counts in each folder here. An empty path is the folder itself, with all that is in it
+        for path in only or ():
+            below.setdefault(path.partition("/")[0], []).append(path.partition("/")[2])
+        names, error = listed(folder)
+        if error:
+            broken(folder)
+        for x in names:
+            if only is None or plain(x.name) in below:
+                try:
+                    (dirs if x.is_dir(follow_symlinks=False) else files).append(x.name)
+                except OSError:
+                    files.append(x.name)
+        if not games and only is None and os.path.basename(folder) == "steamapps":
+            dirs = [d for d in dirs if d not in GAMES]
         yield folder, dirs, files
+        for d in reversed(dirs):
+            inside = below.get(plain(d), [""])
+            todo.append((os.path.join(folder, d), None if "" in inside else inside))
 
 
-def needs(top, games, block):
-    """(the size of all files, the room that they take in blocks of the other drive)"""
-    plain = room = 0
-    for folder, dirs, files in walk(top, games):
-        room += block * (1 + len(dirs))
-        for name in files:
+def needs(f, games, block):
+    """(the size of all files, {a part of the folder, one step below what was chosen: the room that it takes in blocks of the other drive}, {the part: its real names})"""
+    total, parts, real = 0, collections.Counter(), {}
+    deep = max((p.count("/") + 2 for p in f["parts"]), default=1)
+    for folder, dirs, files in walk(f["path"], games, f["only"]):
+        for name in dirs + files:
             try:
-                st = os.lstat(os.path.join(folder, name))
+                st = os.lstat(path := os.path.join(folder, name))
             except OSError:
                 continue
-            if stat.S_ISREG(st.st_mode):
-                plain += st.st_size
-                room += (st.st_size + block - 1) // block * block
-    return plain, room
+            part = "/".join(path[len(f["path"]) + 1:].split("/")[:deep])
+            n = st.st_size if stat.S_ISREG(st.st_mode) else 0                   # also for a file with holes, which takes less room on its disk: the copy fills them
+            total += n
+            parts[plain(part)] += block * (stat.S_ISDIR(st.st_mode) + (n + block - 1) // block)
+            real.setdefault(plain(part), set()).add(part)
+    return total, parts, real
 
 
 class Copy:
     """Not `cp`: on FAT it loses one of two names that differ in capitals only, without a word, and on a Linux drive all would belong to root."""
 
-    def __init__(self, to, total):
-        self.to, self.total, self.done, self.files, self.links, self.lost, self.renamed, self.last, self.above = to, total, 0, 0, 0, [], [], 0, ""
+    def __init__(self, to, total, windows):
+        self.to, self.total, self.windows, self.done, self.files, self.links, self.lost, self.renamed, self.away, self.last, self.above, self.now = to, total, windows, 0, 0, 0, [], [], [], 0, "", None
 
     def show(self, name, every=1):
         if time.monotonic() - self.last >= every:
@@ -283,20 +385,36 @@ class Copy:
     def lose(self, error, path=None):
         self.lost.append(f"{shown((path or error.filename).removeprefix(self.above))}: {WHY.get(error.errno, error.strerror)}")
 
+    def broken(self, folder):
+        self.lost.insert(0, f"{shown(folder.removeprefix(self.above))}: the list of this folder is damaged, so files in it may be missing")
+
+    def has_room(self, n):
+        """FAT says that there is no room when one folder has too many names, too, however empty the drive is."""
+        room = os.statvfs(self.to)
+        return room.f_bavail * room.f_frsize > n + (1 << 20) and bool(room.f_favail or not room.f_files)
+
+    def note_a_link(self, link, to):
+        """Whether LINK leads out of the folder that is copied, for example to pictures on a second disk. An absolute one is as the system on that disk sees it."""
+        top = self.now["path"]
+        if to[0] == "/":
+            inside = f"/{'home/' * self.now['home']}{os.path.basename(top)}/" in f"{to}/"
+        else:
+            inside = f"{os.path.normpath(os.path.join(os.path.dirname(link), to))}/".startswith(f"{top}/")
+        if not inside and not NO_PERSONS.match(to):
+            self.away.append(f"{shown(link.removeprefix(self.above))} leads to {shown(to)}")
+
     def place(self, folder, name, make):
-        """MAKE(path) for NAME in FOLDER. The name changes a little when the drive can't keep it, or has it already: for FAT, Save and save are one name."""
-        new, n = name, 1
-        while True:
+        """MAKE(path) for NAME in FOLDER. The name changes a little when the drive has it already (for FAT, Save and save are one name), and first of all when Windows can't open it: NTFS takes
+        such a name without a word, and for one with a colon it makes a hidden part of another file."""
+        new = NOT_ON_FAT.sub("_", name) if self.windows else name
+        for n in itertools.count(1):
             path = os.path.join(folder, new if n == 1 else f"-{n}".join(os.path.splitext(new)))
             try:
                 made = make(path)
                 break
             except FileExistsError:
-                n += 1
-            except OSError as e:
-                if e.errno not in (errno.EINVAL, errno.ENOENT) or new != name or not NOT_ON_FAT.search(name):
+                if n == 1000:
                     raise
-                new = NOT_ON_FAT.sub("_", name)
         if os.path.basename(path) != name:
             self.renamed.append(f"{shown(path.removeprefix(self.to + '/'))}   (was: {shown(name)})")
         return path, made
@@ -338,6 +456,8 @@ class Copy:
             st = os.lstat(source)
             if stat.S_ISREG(st.st_mode):
                 data = open(source, "rb", buffering=0)
+            elif stat.S_ISLNK(st.st_mode):
+                self.note_a_link(source, to := os.readlink(source))
         except OSError as e:
             return self.lose(e)
         try:                                                # the other drive
@@ -348,18 +468,19 @@ class Copy:
                 into[source] = self.place(folder, name, lambda p: os.mkdir(p, st.st_mode & 0o777))[0], st
             elif stat.S_ISLNK(st.st_mode):                  # a socket, a pipe or a device holds no file either
                 try:
-                    os.symlink(os.readlink(source), os.path.join(folder, name))
+                    os.symlink(to, os.path.join(folder, name))
                 except OSError:
                     self.links += 1
         except OSError as e:
-            if e.errno in THE_DRIVE_IS_GONE:
+            if e.errno in THE_DRIVE_IS_GONE and not (e.errno == errno.ENOSPC and self.has_room(st.st_size)):
                 raise
             self.lose(e, source)
 
-    def folder(self, top, games):
-        self.above, into = os.path.dirname(top) + "/", {}
+    def folder(self, f, games):
+        top, into = f["path"], {}
+        self.now, self.above = f, os.path.dirname(top) + "/"
         self.one(top, self.to, into)
-        for folder, dirs, files in walk(top, games, self.lose) if into else ():
+        for folder, dirs, files in walk(top, games, f["only"], self.broken) if into else ():
             here, st = into.pop(folder)
             for name in dirs + files:
                 self.one(os.path.join(folder, name), here, into)
@@ -378,24 +499,32 @@ def copy(name, words):
         sys.exit("No folder with a person's files was found, so there is nothing to copy. To look again, type tgos-files.")
     d = next((d for d in pc.values() if name.removeprefix("/dev/") in (d["short"], d["name"].removeprefix("/dev/"))), None)
     if not d:
-        sys.exit(f"There is no drive with the name {shown(name)}.\n{offer(pc, never | the_stick(pc), folders)}")
+        sys.exit(f"There is no drive with the name {shown(name)}.\n{offer(pc, never, folders)}")
     name = f"{d['short']} ({where(d)})"
-    if d["on"].keys() & the_stick(pc):
-        sys.exit(f"{name} is the TGOS stick itself. Plug in another drive.")
-    if d["on"].keys() & never and (d["fstype"] or d["parts"]):
-        sys.exit(f"{name} is on a disk that holds your files, or may hold some. A copy there would be lost together with them. Plug in another drive.")
+    if why := refused(d, pc, never, folders):
+        sys.exit(f"{name} {why}. Plug in another drive. One as it comes from a shop is ready to use.")
     if d["parts"]:
         sys.exit(f"{name} is a whole drive. Type the name of a part of it: {', '.join(d['parts'])}")
-    if d["fstype"] not in FOR_THE_COPY:
-        sys.exit(f"{name} has no file system that this program can write to. It never formats a drive. A drive as it comes from a shop is ready to use.")
+    if not d["outside"] and "--inside" not in words:
+        sys.exit(f"{name} is a disk inside this PC. To copy to it anyway, type:\n  {shlex.join(['tgos-files', d['short'], *words, '--inside'])}")
 
-    games, numbers = "all" in words, [w for w in words if w != "all"]
-    if not all(w.isdecimal() and 1 <= int(w) <= len(folders) for w in numbers):
-        sys.exit(f"The numbers are 1 to {len(folders)}. {again}")
-    homes = [n for n, f in enumerate(folders, 1) if f["home"]]
-    chosen = {n: folders[n - 1] for n in sorted(map(int, numbers)) or (homes if homes and not games else range(1, len(folders) + 1))}
-    if any(d["on"].keys() & set(f["on"]) for f in chosen.values()):
-        sys.exit(f"{name} holds one of these folders itself. Plug in another drive, or choose other numbers. {again}")
+    games, typed, chosen = "all" in words, [w for w in words if w not in ("all", "--inside")], {}
+    for w in typed:
+        n, _, part = w.strip("/").partition("/")
+        if not (n.isdecimal() and 1 <= int(n) <= len(folders)):
+            sys.exit(f"The numbers are 1 to {len(folders)}. {again}")
+        f = chosen.setdefault(int(n), {**folders[int(n) - 1]})
+        f["parts"] = [*f["parts"], plain(part)]
+    for f in chosen.values():                               # `1 1/Pictures` is all of number 1
+        f["parts"] = f["parts"] if all(f["parts"]) else []
+        f["only"] = f["parts"] or f["only"]
+    if not typed:
+        homes = [n for n, f in enumerate(folders, 1) if f["home"]]
+        chosen = {n: folders[n - 1] for n in (homes if homes and not games else range(1, len(folders) + 1))}
+    if own := [n for n, f in chosen.items() if d["on"].keys() & set(f["on"])]:
+        if typed:
+            sys.exit(f"{name} holds one of these folders itself. Plug in another drive, or choose other numbers. {again}")
+        print(f"Left out, because {d['short']} holds them itself:", *(f"  {n}  {chosen.pop(n)['name']}" for n in own), sep="\n")
     if not all(os.path.isdir(f["path"]) for f in chosen.values()):
         sys.exit(f"These folders are not open anymore. {again}")
 
@@ -404,8 +533,9 @@ def copy(name, words):
         if os.path.ismount(ours):
             run("umount", ours)
     if used := [m for m in disks()[d["name"]]["mountpoints"] if m] or [to] * os.path.ismount(to):
-        sys.exit(f"{name} is in use. Type these two lines, then try again:\n  cd /\n  umount {used[0]}")
+        sys.exit(f"{name} is in use. Type these two lines, then try again:\n  cd /\n  umount {shlex.quote(used[0])}")
     kind, how = FOR_THE_COPY[d["fstype"]]
+    run("blockdev", "--setrw", d["name"])                   # the only disk that is written to, and it can have been looked into before
     tried = run("mount", "-t", kind, "-o", f"{how},nosuid,nodev", d["name"], to)
     if tried.returncode or not os.path.ismount(to):         # and nothing is written below: without the drive it would go into the installer's memory
         sys.exit(f"{name} can't be opened for writing. Nothing was copied. If it was last used with Windows, eject it there first, or use another drive.\n({shown(tried.stderr.partition(chr(10))[0])})")
@@ -414,7 +544,7 @@ def copy(name, words):
     os.umask(0)
     complete, problem = False, None
     try:
-        complete = fill(name, d["short"], to, chosen, games)
+        complete = fill(name, d, to, chosen, games)
         print("Writing the rest to the drive. This can take some minutes. Don't unplug it yet.")
     except SystemExit as e:
         problem = e.code
@@ -433,47 +563,81 @@ def copy(name, words):
     if os.path.ismount(to):
         print(f"{d['short']} is still in use. Type `exit`, and unplug it only when the PC restarts.")
         return 1
-    print(f"You can unplug {d['short']} now. `exit` restarts the PC.")
+    print(f"You can unplug {d['short']} now. " * d["outside"] + "`exit` restarts the PC.")
     return 0 if complete and saved else 1
 
 
-def fill(name, short, to, chosen, games):
+def too_small(name, d, free, block, chosen, sizes, takes):
+    """Says what takes the room, and a line with something that fits."""
+    def word(n, part):
+        return shlex.quote(f"{n}/{part}") if part else str(n)
+
+    parts = []
+    for n, (_, of, real) in sizes.items():
+        above = {p.rpartition("/")[0] for p in of}          # the folder that was chosen, itself
+        parts += [(r, n, p, "" if real[p] == {p} else f"  ({shown(', '.join(sorted(real[p])))})") for p, r in of.items() if p not in above]
+    parts.sort(key=lambda x: -x[0])
+    print(f"{name} is too small. It has {size(free)} free, and this needs {size(sum(takes.values()))}:", *(f"  {n}  {chosen[n]['name']}: {size(r)}" for n, r in takes.items()),
+          "The largest parts:", *(f"  {size(r):>7}  {word(n, p)}{called}" for r, n, p, called in parts[:10]), *[f"  {size(sum(x[0] for x in parts[10:])):>7}  {len(parts) - 10} more"] * (len(parts) > 10), sep="\n")
+    # What fits as a whole, and then the largest parts of the rest, without those that begin with a dot, which few people know
+    example, whole = [], set()
+    for n, r in takes.items():
+        if r <= free:
+            example += [word(n, p) for p in chosen[n]["parts"] or [""]]
+            whole.add(n)
+            free -= r
+    for r, n, p, _ in parts:
+        r += block * (p.count("/") + 1)
+        if r <= free and n not in whole and len(example) < 3 and "/." not in f"/{p}":
+            example.append(word(n, p))
+            free -= r
+    if not example:
+        sys.exit("Nothing was copied. Use a larger drive.")
+    sys.exit(f"Nothing was copied. Use a larger drive, or copy what fits, for example:\n  tgos-files {d['short']} {' '.join(example)}{'' if d['outside'] else ' --inside'}")
+
+
+def fill(name, d, to, chosen, games):
     """The copy itself, on the drive that is open at TO. True when every file is in it."""
     room = os.statvfs(to)
     if room.f_flag & os.ST_RDONLY:
         sys.exit(f"{name} is write-protected. Nothing was copied. Look for a small switch on it, or use another drive.")
     print("Adding up the files ...")
-    free, sizes = room.f_bavail * room.f_frsize, {n: needs(f["path"], games or not f["home"], room.f_frsize) for n, f in chosen.items()}
-    if (need := sum(r for _, r in sizes.values())) > free:
-        fits = next((n for n, (_, r) in sizes.items() if r <= free), None)
-        sys.exit("\n".join([f"{name} is too small. It has {size(free)} free, and this needs {size(need)}:",
-                            *(f"  {n}  {shown(os.path.basename(chosen[n]['path']))}: {size(r)}" for n, (_, r) in sizes.items()),
-                            "Nothing was copied. Use a larger drive" + (f", or choose what fits, for example: tgos-files {short} {fits}" if fits else ".")]))
+    free, sizes = room.f_bavail * room.f_frsize, {n: needs(f, games or not f["home"], room.f_frsize) for n, f in chosen.items()}
+    if wrong := [f"{n}/{p}" for n, f in chosen.items() for p in f["parts"] if p not in sizes[n][1]]:
+        sys.exit(f"There is no {shown(wrong[0])}. Nothing was copied. After the number comes the name of a folder in it, for example 1/Pictures.")
+    takes = {n: parts.total() + room.f_frsize for n, (_, parts, _) in sizes.items()}
+    if sum(takes.values()) > free:
+        too_small(name, d, free, room.f_frsize, chosen, sizes, takes)
     for number in itertools.count(1):
         try:
             os.mkdir(new := os.path.join(to, f"tgos-files-{number}"), 0o755)
             break
         except FileExistsError:
             pass
-    c = Copy(new, sum(p for p, _ in sizes.values()))
+    c = Copy(new, sum(total for total, _, _ in sizes.values()), d["fstype"] in WINDOWS)
     print(f"Copying to {name}, into the new folder tgos-files-{number}. Ctrl+C stops it.")
     for f in chosen.values():
-        print(f"{shown(os.path.basename(f['path']))} ({f['where']}):")
-        c.folder(f["path"], games or not f["home"])
+        print(f"{f['name']} ({f['where']}):")
+        c.folder(f, games or not f["home"])
         c.show("", every=0)
         print()
-    if c.lost or c.renamed:
+    leads = "Links to other places. What lies there isn't in this copy, unless you chose it too:"
+    if c.lost or c.renamed or c.away:
         with open(os.path.join(new, "tgos-files.txt"), "x", encoding="utf-8") as f:
-            f.write("\n".join([*(["Not copied, or not completely:", *c.lost, ""] if c.lost else []), *(["Other names, because this drive can't keep the old ones or had them already:", *c.renamed, ""] if c.renamed else [])]))
+            for title, lines in ("Not copied, or not completely:", c.lost), ("Other names, because this drive can't keep the old ones or had them already:", c.renamed), (leads, c.away):
+                if lines:
+                    f.write("\n".join([title, *lines, "\n"]))
     print(f"Files in the folder tgos-files-{number} on the drive: {c.files} ({size(c.done)})")
     if c.links:
         print(f"Links left out, because this drive can't keep them: {c.links}. A link holds no file.")
     if c.renamed:
         print(f"Names changed a little, because this drive can't keep them or had them already: {len(c.renamed)}")
+    if c.away:
+        print(leads, *(f"  {x}" for x in c.away[:3]), *[f"  and {len(c.away) - 3} more"] * (len(c.away) > 3), sep="\n")
     if c.lost:
         print(f"NOT in the copy, or not completely: {len(c.lost)}", *(f"  {x}" for x in c.lost[:5]), sep="\n")
-    if c.lost or c.renamed:
-        print(f"The file tgos-files.txt in that folder names all of them.")
+    if c.lost or c.renamed or c.away:
+        print("The file tgos-files.txt in that folder names all of them.")
     for said in sorted({f"{f['where']}: {f['said']}" for f in chosen.values() if f["said"].startswith(WORSE)}):
         print(said)
     return not c.lost

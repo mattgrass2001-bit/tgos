@@ -330,7 +330,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-495](#d-495) | The version that a finished count of starts left is also noted in a file, and used when GRUB's memory was lost | accepted, for version 0.9, adds to [D-135](#d-135); VIRTUAL | 2026-12-24 |
 | [D-496](#d-496) | After going back, accounts that were made in the newer version are made in the older one too | accepted, for version 0.9; VIRTUAL, in part UNIT | 2026-12-24 |
 | [D-497](#d-497) | The first start with SELinux after one without gives the files their labels | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
-| [D-498](#d-498) | The stick has a program that finds people's files, also on a damaged disk, copies them to another drive, and never writes to the PC's disks | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-498](#d-498) | The stick has a program that finds people's files, also on a damaged disk, copies them to another drive, and never writes to a disk that it copies from | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-499](#d-499) | The advice for an old installation's boot menu is one command that a person runs | accepted, for version 0.9, adds to [D-196](#d-196); VIRTUAL | 2026-12-24 |
 | [D-510](#d-510) | Our pages for signing in, for the lock and for restarting lie over KDE's own, which come when ours can't | accepted, with [D-415](#d-415) | 2026-12-24 |
 | [D-511](#d-511) | What these pages do, and what they leave out | accepted, with [D-510](#d-510) | 2026-12-24 |
@@ -9647,17 +9647,28 @@ does (2026-12-22)**
 
 ### D-498
 
-**The stick has a program that finds people's files, also on a damaged disk, copies them to another drive, and never writes to the PC's disks (2026-12-24)**
+**The stick has a program that finds people's files, also on a damaged disk, copies them to another drive, and never writes to a disk that it copies from (2026-12-24)**
 
 - **Status:** accepted, for version 0.9. UNIT, and real file systems in a container.
 - **Context:** the installer's rescue mode mounts a disk only in the ordinary way. For a btrfs disk with a damaged list it says "No Linux systems found", although the kernel can still read the files. The help page's next paragraph was the
   reinstallation, which erases them (KI-606). The first form of the program only printed the commands for the copy. A review of it found four ways to lose files with them: a drive that did not open, so that `cp` filled the installer's memory; a second
   person of the same name, or an older copy on the drive, whose files were replaced; a second run that opened one disk over another; and "no files" when the installer had opened only the system's part of the disk.
 - **Decision:** `tgos-files` lists people's folders, and `tgos-files DRIVE` copies them.
-  - It opens every disk for reading only and without playing back its log. For btrfs it takes the gentlest way that works. `rescue=all` comes last, because it gives up the checksums, and the program says so then. The kernel's word counts, not the option:
+  - It opens every disk for reading only and without playing back its log. Before that it tells the kernel that the disk can't be written to (`blockdev --setro`), because ext4 writes with `ro,noload` too: it frees the files that were
+    deleted while a program had them open. A second review found this: after the list alone, a test disk whose journal still waited didn't mount anymore, and `e2fsck -p` stopped with "run fsck manually". When `--setro` fails, an ext2, ext3 or
+    ext4 disk stays closed, and the program says so. Only the drive that takes the copy is set back (`--setrw`), right before it is opened for writing.
+  - For btrfs it takes the gentlest way that works. `rescue=all` comes last, because it gives up the checksums, and the program says so then. The kernel's word counts, not the option:
     with a damaged list of the checksums it gives them up by itself.
-  - It writes to the other drive only after it has seen it open there, into a folder that is new for each copy. It refuses the PC's own disks, also below encryption or as the second disk of a btrfs, and the stick itself. It compares the space first.
-  - It names each file that could not be read, and each partition that it could not look into.
+  - It writes to the other drive only after it has seen it open there, into a folder that is new for each copy. It refuses a disk that holds home folders, also below encryption or as the second disk of a btrfs, one that it couldn't look into, and the stick itself. Every other disk inside the PC is
+    refused too, because a slip such as `sda3` for `sdb1` would write into Windows' partition. Not every drive from outside is recognized as one, so `tgos-files sda3 --inside` copies there anyway, and the refusal shows that line.
+  - It never writes to an encrypted drive or a volume group, because it opens those for reading only. Each plugged-in drive that can't take the copy is named with the reason.
+  - It compares the space first. When the folders don't fit, it lists the largest parts of them, and `tgos-files sdb1 1/Pictures` copies one part. A `?` stands for a letter that a US keyboard doesn't have. A file with holes counts with its
+    whole size, because its copy has no holes.
+  - On FAT, exFAT and NTFS a name that Windows can't open is changed before the first try, not after an error: Linux's NTFS driver takes such a name without a word, and makes a hidden part of another file of one with a colon.
+  - It names each file that could not be read, each folder whose list is damaged (what stands before the damaged spot is copied), each partition that it could not look into, encrypted home folders, and links that lead out of the copy.
+    One folder with more files than FAT can keep costs only the rest of that folder.
+  - A disk without a home folder that has files of its own, for example films, gets one number for them.
+  - The text screen has 25 lines and can't go back, so the list ends with the home folders, the warnings and the line to type.
   - Steam's installed games are left out, unless asked for. `steamapps/compatdata` is copied: it holds what Windows games have saved.
   - The guide says to choose `3` ("Skip to shell") in the installer's menu. With `1` the installer opens the disk for writing and plays back its log before the program looks at it.
 - **Rejected:** (1) `btrfs check --repair` or `btrfs rescue`: they write, and can make it worse. (2) Commands for a person to type, which was the first form: each depends on the one before, and nothing stops a tired person whose `mount` failed. The choice of
@@ -9666,7 +9677,8 @@ does (2026-12-22)**
   (5) To go by lsblk's `HOTPLUG` for the drives that it offers, as the first form did: with util-linux 2.42.4 of Fedora 45 it says 0 for a USB disk when the mainboard doesn't say what the port is for, and then no drive was ever offered (seen in the
   lab, E-996). It goes by the USB port in the disk's path now, and by the kernel's word for an SD card.
 - **Consequences:** the person types two short lines. The program needs Python, which the installer needs too. A saved file from the last moments before the PC stopped can be missing, and the program says so.
-- **Evidence:** E-992, [output](../evidence/recovery-round-13/a-damaged-disk-in-the-container.txt), `tests/test_tgos_files.py`, the VM case `a-damaged-disk-and-the-stick`.
+- **Evidence:** E-992, [output](../evidence/recovery-round-13/a-damaged-disk-in-the-container.txt), `tests/test_tgos_files.py`, the VM case `a-damaged-disk-and-the-stick`. NTFS and FAT drives, encrypted drives and volume groups are covered by stand-ins only: the container's kernel can't open them. The disks
+  below a volume group are not set to read-only themselves, only its volumes.
 
 ### D-499
 
@@ -9674,7 +9686,7 @@ does (2026-12-22)**
 
 - **Status:** accepted, for version 0.9. Adds to [D-196](#d-196), which stays: TGOS doesn't move the menu by itself. VIRTUAL.
 - **Context:** on a PC that was changed from an old Bazzite, bootupd 0.3.2 stops at the linked menu, so its GRUB stays as old as the installation ([KI-233](known-issues.md)). A GRUB before 2.12-81 is on no list of TGOS, and MB-2, K-1 and K-10 fail at every start. The advice there was to update TGOS and to restart, which changes nothing (KI-607).
-- **Decision:** the advice of these checks names `sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service`, for the case that the PC runs the newest version already. The second half updates GRUB in the same breath, so the old GRUB never has to read the new menu, which was D-196's reason against doing it at a start.
+- **Decision:** the advice of these checks names `sudo /usr/libexec/tgos/tgos-boot-loader-room && sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service`, for the case that the PC runs the newest version already. The first part looks whether the new GRUB fits on the EFI partition ([D-179](#d-179)): without it systemd skips the update, the command ends without an error, and the old GRUB goes on with the new menu (found in the second review). The last part updates GRUB in the same breath, so the old GRUB never has to read the new menu, which was D-196's reason against doing it at a start.
   `tools/switch-from-bazzite.py` notes such a menu before it asks its question. One sentence says what to do when the command ends with an error: with Secure Boot on, bootupd renews no boot loader on firmware that lacks Microsoft's certificate of 2023 (KI-260), and `fwupdmgr update` or a newer BIOS brings it.
 - **Rejected:** (1) To run it by itself: a PC that can't start any more is worse than one that fails a check, and nobody may be there. (2) To put older GRUBs on the list: they have published flaws.
 - **Consequences:** a person decides, with the stick at hand. A power loss between the two halves leaves an old GRUB with the new menu.

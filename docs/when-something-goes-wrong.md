@@ -565,11 +565,12 @@ You need a USB stick with the TGOS installer. No stick any more? Make one on ano
 [Install from the ISO](install-and-recovery.md#2-install-from-the-iso), steps 1 and 2. Start the broken PC from the stick with
 its one-time boot menu key (often F8, F11 or F12), with Secure Boot on.
 
-**If you want your files first:** get a second USB stick or a USB disk with enough room. In the stick's menu choose "Troubleshooting", "Rescue a TGOS system".
+**If you want your files first:** get a second USB stick or a USB disk with enough room, one that isn't encrypted. In the stick's menu choose "Troubleshooting", "Rescue a TGOS system".
 Type `3` and press Enter, then press Enter once more for a command line. The keyboard layout is US.
 
 1. Type `tgos-files` and press Enter. It finds your files, also on a damaged disk, and changes nothing there. For an encrypted disk it asks for the passphrase.
 2. Plug in the other drive, wait a few seconds, and type `tgos-files` again. It shows what to type for the copy, for example `tgos-files sdb1`.
+   If your files don't fit on the drive, it lists the largest folders. `tgos-files sdb1 1/Pictures` copies only the folder Pictures of number 1.
 3. Wait until it says that you can unplug the drive. Then type `exit`, and the PC restarts.
 
 The copy goes into a new folder on the drive. Steam's games are left out, because Steam can load them again. `tgos-files` is on a stick with version 0.9 or later.

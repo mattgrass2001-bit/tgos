@@ -6,6 +6,8 @@ import errno
 import itertools
 import json
 import os
+import re
+import shlex
 import subprocess
 import types
 from pathlib import Path
@@ -23,12 +25,14 @@ class Pc:
     def __init__(self, tmp_path, capsys):
         self.dir, self.capsys, self.whole, self.opens, self.mounts, self.log = tmp_path, capsys, [], {}, {}, []
         self.owned, self.passphrases, self.groups, self.dmesg, self.owners, self.saved, self.sticks_fast, self.fat, self.room, self.flags, self.fails = {}, {}, [], "", {}, True, False, False, 10**12, 0, {}
+        self.roots, self.read_only, self.protects, self.written, self.names_left = {}, set(), True, set(), 10**6
         p = self.program = types.ModuleType("tgos_files")
         exec(compile(PROGRAM.read_text(), PROGRAM, "exec"), p.__dict__)
         p.AT, p.SYS, p.TTY, p.run, p.open = str(tmp_path / "run"), str(tmp_path / "sys"), "/dev/null", self.run, self.open
         p.os = types.ModuleType("os")
         p.os.__dict__.update(vars(os), geteuid=lambda: 0, umask=lambda mode: None, lstat=self.lstat, open=self.create, mkdir=self.mkdir, symlink=self.symlink, chown=lambda path, uid, gid: self.owned.update({os.path.basename(path): uid}),
-                             statvfs=lambda path: types.SimpleNamespace(f_flag=self.flags, f_bavail=self.room // 512, f_frsize=512))
+                             statvfs=lambda path: types.SimpleNamespace(f_flag=self.flags | os.ST_RDONLY * any(path.startswith(m) and d in self.read_only for m, d in self.mounts.items()), f_bavail=self.room // 512, f_frsize=512,
+                                                                        f_files=10**6, f_favail=self.names_left))
         p.os.path = types.ModuleType("path")
         p.os.path.__dict__.update(vars(os.path), ismount=lambda path: str(path) in self.mounts)
         p.signal = types.SimpleNamespace(**{x: x for x in ("SIGINT", "SIGTERM", "SIGHUP", "SIG_IGN", "default_int_handler")}, signal=lambda *a: None)
@@ -74,15 +78,21 @@ class Pc:
         match command:
             case ("lsblk", *_):
                 def full(d):
-                    return {**d, "mountpoints": [m for m, x in self.mounts.items() if x == d["name"]] or [None], "children": [full(x) for x in d["children"]]}
+                    return {**d, "mountpoints": (on := [m for m, x in self.mounts.items() if x == d["name"]]) or [None], "fsroots": [self.roots.get(m, "/") for m in on] or [None], "children": [full(x) for x in d["children"]]}
                 out = json.dumps({"blockdevices": [full(d) for d in self.whole]})
             case ("mount", "--bind", "-o", "ro", source, folder):
                 os.rmdir(folder)
                 os.rename(source, folder)
                 self.mounts[folder] = self.mounts.pop(source)
+            case ("blockdev", way, device):
+                code = 0 if self.protects else 1
+                if self.protects:
+                    self.read_only = self.read_only | {device} if way == "--setro" else self.read_only - {device}
             case ("mount", "-t", kind, "-o", how, device, folder):
                 needs = self.opens[device]
-                code = 0 if kind in ("vfat", "exfat", "ntfs3") or "rw" in how and needs or needs and all(x in how for x in needs.split()) or kind != "btrfs" and needs == SOUND else 32
+                if kind.startswith("ext") and "rw" not in how and device not in self.read_only:          # as Linux does it, also with `ro,noload`
+                    self.written.add(device)
+                code = 32 if kind == "ext2" and "noload" in how else 0 if kind in ("vfat", "exfat", "ntfs3") or "rw" in how and needs or needs and all(x in how for x in needs.split()) or kind != "btrfs" and needs == SOUND else 32
                 if code == 0 and self.opens[device] != "says yes, and is not there":
                     os.rmdir(folder)
                     os.rename(self.there(device), folder)
@@ -172,6 +182,11 @@ def pc(tmp_path, capsys):
     return Pc(tmp_path, capsys)
 
 
+def offered(text):
+    """The words of each line that the program shows for typing."""
+    return [shlex.split(x) for x in re.findall(r"^  (tgos-files .+?)(?:  +\(.*)?$", text, re.M)]
+
+
 def usual(pc, *files, opens=SOUND):
     """TGOS's disk and a stick from the shop."""
     pc.disk("nvme0n1", pc.device("nvme0n1p1", "vfat", size=6 * 10**8), pc.device("nvme0n1p3", "btrfs", files or ["home/kid/diary"], opens=opens), model="Lab SSD")
@@ -182,12 +197,13 @@ def test_the_two_commands_in_the_usual_case(pc):
     usual(pc)
     at = pc.program.AT
     code, text = pc.typed()
-    assert code == 0 and f"  1  kid  (Lab SSD, 100 GB)  {at}/nvme0n1p3/home/kid\nFiles from the last moments before the PC stopped can be missing.\n" in text
-    assert "type its line and press Enter:\n  tgos-files sdb1      (Lab Stick, 100 GB)\nSteam's games are left out" in text
-    assert [x for x in pc.log if x.startswith("mount")] == [f"mount -t btrfs -o ro,subvolid=5,rescue=nologreplay /dev/nvme0n1p3 {at}/nvme0n1p3"]
+    assert code == 0 and "  1  kid  (Lab SSD, 100 GB: nvme0n1p3/home)\nFiles from the last moments before the PC stopped can be missing.\n" in text
+    assert text.endswith("Steam's games are left out, because Steam can load them again. A few games keep\nsaves or mods in their own folder. To copy the whole list, with games:\n  tgos-files sdb1 all\n"
+                         "To copy the home folders to a drive, type its line and press Enter:\n  tgos-files sdb1      (Lab Stick, 100 GB)\n")
+    assert [x for x in pc.log if x.startswith(("mount", "blockdev"))] == ["blockdev --setro /dev/nvme0n1p3", f"mount -t btrfs -o ro,subvolid=5,rescue=nologreplay /dev/nvme0n1p3 {at}/nvme0n1p3"]
     code, text = pc.typed("sdb1")
     assert code == 0 and "Files in the folder tgos-files-1 on the drive: 1 (0 MB)" in text and text.endswith("You can unplug sdb1 now. `exit` restarts the PC.\n")
-    assert [x for x in pc.log if x.split()[0] in ("mount", "sync", "umount")] == [f"mount -t vfat -o rw,utf8,nosuid,nodev /dev/sdb1 {at}/copy", f"sync -f {at}/copy", f"umount {at}/copy"]
+    assert [x for x in pc.log if x.split()[0] in ("blockdev", "mount", "sync", "umount")] == ["blockdev --setrw /dev/sdb1", f"mount -t vfat -o rw,utf8,nosuid,nodev /dev/sdb1 {at}/copy", f"sync -f {at}/copy", f"umount {at}/copy"]
     assert pc.on("sdb1", "tgos-files-1/kid/diary").read_text() == "x" and pc.on("sdb1", "old/thing").exists()
 
 
@@ -238,7 +254,7 @@ def test_a_write_protected_drive_and_one_that_is_too_small(pc):
     pc.flags, pc.room = 0, 3 * 512
     (Path(pc.program.AT) / "nvme0n1p3/home/mum/film").write_text("x" * 3000)
     code, text = pc.typed("sdb1")
-    assert code == 1 and "sdb1 (Lab Stick, 100 GB) is too small." in text and "  1  kid: 0 MB\n  2  mum: 0 MB\nNothing was copied. Use a larger drive, or choose what fits, for example: tgos-files sdb1 1\n" in text
+    assert code == 1 and "sdb1 (Lab Stick, 100 GB) is too small." in text and "  1  kid: 0 MB\n  2  mum: 0 MB\nThe largest parts:\n     0 MB  2/film\n     0 MB  1/diary\nNothing was copied. Use a larger drive, or copy what fits, for example:\n  tgos-files sdb1 1\n" in text
     assert os.listdir(pc.on("sdb1")) == ["old"]
     assert pc.typed("sdb1", "1")[0] == 0 and os.listdir(pc.on("sdb1", "tgos-files-1")) == ["kid"]
 
@@ -269,7 +285,7 @@ def test_a_disk_keeps_its_folder_when_another_one_is_unlocked_later(pc):
     code, text = pc.typed()
     assert [x for x in pc.log if "cryptsetup" in x] == asked[:1] and "can't look into" not in text
     at = pc.program.AT
-    assert [x.split()[-1] for x in text.splitlines() if x.startswith("  ")] == [f"{at}/nvme0n1p3/home/kid", f"{at}/nvme0n1p4/home/old", f"{at}/sda2/home/kid"]
+    assert re.findall(r"^  \d  (\S+)  \(.*: (\S+)\)$", text, re.M) == [("kid", "nvme0n1p3/home"), ("old", "nvme0n1p4/home"), ("kid", "sda2/home")]
     assert (Path(at) / "sda2/home/kid/diary").exists() and (Path(at) / "nvme0n1p3/home/kid/thesis").exists()
 
 
@@ -281,7 +297,7 @@ def test_what_the_installer_has_opened(pc):
     pc.installer_opens("/dev/sda3", "sysimage-home")
     code, text = pc.typed()
     at = pc.program.AT
-    assert f"{at}/nvme0n1p3/home/kid\n" in text and f"{at}/sda3/kid\n" in text and "Other folders" not in text
+    assert "  1  kid  (Lab SSD, 100 GB: nvme0n1p3/home)\n  2  kid  (Lab Disk, 100 GB: sda3)\n" in text and "Other folders" not in text
     assert f"mount --bind -o ro {pc.dir}/sysimage-home {at}/sda3" in pc.log
 
 
@@ -295,7 +311,7 @@ def test_a_damaged_btrfs_opens_in_the_gentlest_way_that_works(pc, opens, dmesg, 
     pc.dmesg, said = dmesg, " ".join(getattr(pc.program, x) for x in says)
     code, text = pc.typed()
     ways = [x.split()[4] for x in pc.log if x.startswith("mount")]
-    assert code == 0 and len(ways) == tries and (f"\nnvme0n1p3 (Lab SSD, 100 GB): {said}\nYour files are here:" in text if says else "-\nYour files are here:" in text)
+    assert code == 0 and len(ways) == tries and (f"-\nYour files are here:\n  1  kid  (Lab SSD, 100 GB: nvme0n1p3/home)\n" + (f"nvme0n1p3 (Lab SSD, 100 GB): {said}\n" if says else "") + "Files from the last") in text
     assert all(LAST not in w for w in ways[:4]) and all(w.startswith("ro,subvolid=5,rescue=") for w in ways)
     code, text = pc.typed("sdb1")
     assert code == 0 and (pc.program.WORSE in text) == ("WORSE" in says)
@@ -305,7 +321,7 @@ def test_nothing_plays_back_a_journal_or_writes_to_a_disk():
     program = PROGRAM.read_text()
     ways = {}
     exec(program[program.index("WAYS = {"):program.index("# How the other drive opens")], ways)
-    assert ways["WAYS"]["ext4"] == ["ro,noload"] and ways["WAYS"]["xfs"] == ["ro,norecovery,nouuid"]          # nouuid: a disk and its copy
+    assert ways["WAYS"]["ext4"] == ways["WAYS"]["ext3"] == ["ro,noload"] and ways["WAYS"]["ext2"] == ["ro"] and ways["WAYS"]["xfs"] == ["ro,norecovery,nouuid"]          # nouuid: a disk and its copy
     assert all(w.startswith("ro,") and ("rescue=nologreplay" in w or "rescue=all" in w) for w in ways["WAYS"]["btrfs"])
     assert program.count('"cryptsetup"') == program.count('"cryptsetup", "open", "--readonly"') == 1
     assert not any(word in program for word in ("btrfs check", "fsck", "mkfs", "wipefs", '"dd"', "zero-log", "--force"))
@@ -318,7 +334,7 @@ def test_a_btrfs_over_two_disks_is_one(pc, opens):
         pc.disk(f"sd{x}", pc.device(f"sd{x}2", "btrfs", ["home/kid/diary"] if x == "a" else [], uuid="u", opens=opens), model=f"Disk {x}")
         (pc.dir / "sys/fs/btrfs/u/devices" / f"sd{x}2").mkdir(parents=True)
     code, text = pc.typed()
-    assert code == 0 and "  1  kid  (Disk a, 100 GB and Disk b, 100 GB)" in text and "can't look into" not in text
+    assert code == 0 and "  1  kid  (Disk a, 100 GB and Disk b, 100 GB: sda2/home)" in text and "can't look into" not in text
     assert pc.typed() == (code, text)
     code, text = pc.typed("sdb2")
     assert code == 1 and "sdb2 (Disk b, 100 GB) is on a disk that holds your files" in text
@@ -328,7 +344,7 @@ def test_a_copy_of_a_disk_is_a_disk_of_its_own(pc):
     for x in "ab":
         pc.disk(f"sd{x}", pc.device(f"sd{x}2", "btrfs", [f"home/kid/{x}"], uuid="u"), model=f"Disk {x}")
     (pc.dir / "sys/fs/btrfs/u/devices/sda2").mkdir(parents=True)
-    assert "  1  kid  (Disk a, 100 GB)" in (text := pc.typed()[1]) and "  2  kid  (Disk b, 100 GB)" in text
+    assert "  1  kid  (Disk a, 100 GB: sda2/home)" in (text := pc.typed()[1]) and "  2  kid  (Disk b, 100 GB: sdb2/home)" in text
 
 
 def test_the_drive_for_the_copy_does_not_stay_open(pc):
@@ -336,10 +352,12 @@ def test_the_drive_for_the_copy_does_not_stay_open(pc):
     usual(pc)
     pc.whole[1]["children"][0]["fstype"] = "ext4"
     pc.owners["/old"] = 0
+    pc.there("/dev/sdb1").joinpath("old").rename(pc.there("/dev/sdb1") / "lost+found")
     pc.typed()
     assert "/dev/sdb1" not in pc.mounts.values()
+    pc.there("/dev/sdb1").joinpath("lost+found").rename(pc.there("/dev/sdb1") / "old")
     pc.owners["/old"] = 1000                                                                             # and one with a folder of a person's stays open
-    assert "Other folders, for example with games:\n  2  old" in pc.typed()[1] and "/dev/sdb1" in pc.mounts.values()
+    assert "Other folders and files, for example games:\n  2  old  (Lab Stick, 100 GB: sdb1)\n" in pc.typed()[1] and "/dev/sdb1" in pc.mounts.values()
     assert "sdb1 (Lab Stick, 100 GB) holds one of these folders itself." in pc.typed("sdb1", "2")[1]
     assert pc.typed("sdb1")[0] == 0 and pc.on("sdb1", "tgos-files-1/kid/diary").exists()
 
@@ -355,9 +373,9 @@ def test_the_pcs_own_disk_and_the_stick_take_no_copy(pc):
     pc.disk("sdf", outside=True)
     pc.mounts["/run/install/repo"] = "/dev/sdd"
     code, text = pc.typed()
-    assert code == 0 and [x.split()[1] for x in text.splitlines() if x.startswith("  tgos-files ")] == ["sde1", "sde2"]
+    assert code == 0 and [x[1] for x in offered(text)] == ["sde1", "sde1", "sde1", "sde2"]
     pc.log.clear()
-    for name, says in {"nvme0n1p1": "is on a disk that holds your files", "/dev/nvme0n1p2": "is on a disk that holds your files", "mapper/vg-home": "is on a disk that holds your files", "sda1": "or may hold some", "sdc2": "is the TGOS stick itself",
+    for name, says in {"nvme0n1p1": "is on a disk that holds your files", "/dev/nvme0n1p2": "is on a disk that holds your files", "mapper/vg-home": "is on a disk that holds your files", "sda1": "or may hold some", "sdc2": "is the TGOS stick itself, or another one that starts a PC",
                        "sdd": "is the TGOS stick itself", "sde": "is a whole drive. Type the name of a part of it: sde1, sde2", "sdf": "has no file system that this program can write to", "sdx": "There is no drive with the name sdx."}.items():
         code, text = pc.typed(name)
         assert code == 1 and says in text, name
@@ -365,26 +383,27 @@ def test_the_pcs_own_disk_and_the_stick_take_no_copy(pc):
     pc.mounts["/mnt"] = "/dev/sde1"
     assert pc.typed("sde1")[1].endswith("is in use. Type these two lines, then try again:\n  cd /\n  umount /mnt\n")
     pc.whole[-2]["children"][0]["fstype"] = "zfs_member"
-    assert "has no file system that this program can write to. It never formats a drive." in pc.typed("sde1")[1]
+    assert "has no file system that this program can write to, and it never formats a drive. Plug in another drive. One as it comes from a shop is ready to use.\n" in pc.typed("sde1")[1]
 
 
-@pytest.mark.parametrize("home", ["home/kid", "home00/kid", "root/home/kid", "root/ostree/deploy/default/var/home/kid", "root00/var/home/kid", "ostree/deploy/default/var/home/kid", "@home/kid", "@/home/kid", "var/home/kid"])
+@pytest.mark.parametrize("home", ["home/kid", "home00/kid", "root/home/kid", "root/ostree/deploy/default/var/home/kid", "root00/var/home/kid", "ostree/deploy/default/var/home/kid", "@home/kid", "@/home/kid", "@rootfs/home/kid", "var/home/kid"])
 @pytest.mark.parametrize("uid", [0, 500, 1000, 60001, 1234567890])
 def test_every_home_folder_counts_whoever_owns_it(pc, home, uid):
     """One that was copied back as root, or of an account of a company, was left out without a word."""
     usual(pc, f"{home}/diary", *(f"{home[:-3]}{x}/thing" for x in ("linuxbrew", "lost+found", ".snapshots")))
     pc.owners[home] = uid
     text = pc.typed()[1]
-    assert f"  1  kid  (Lab SSD, 100 GB)  {pc.program.AT}/nvme0n1p3/{home}\nFiles from" in text
+    place = {"root/ostree/deploy/default/var/home/kid": "root/.../home", "ostree/deploy/default/var/home/kid": "ostree/.../home"}.get(home, home[:-4])
+    assert f"  1  kid  (Lab SSD, 100 GB: nvme0n1p3/{place})\nFiles from" in text
 
 
 def test_home_folders_come_first_and_other_folders_only_when_asked_for(pc):
     """A disk with games came first, and filled the stick."""
-    pc.disk("sda", pc.device("sda1", "ext4", ["SteamLibrary/steamapps/common/Game/data", "backup-of-root/x", "mum/.bashrc", "lost+found/"]))
+    pc.disk("sda", pc.device("sda1", "ext4", ["SteamLibrary/steamapps/common/Game/data", "backup-of-root/x", "mum/.bashrc", "lost+found/"]))                    # with a home folder, root's folders are a system's
     pc.owners |= {"/backup-of-root": 0, "/mum": 1001}
     usual(pc)
     code, text = pc.typed()
-    assert [x.split()[1] for x in text.splitlines() if x.startswith("  ") and x[2].isdigit()] == ["mum", "kid", "SteamLibrary"] and "Other folders, for example with games:\n  3" in text
+    assert [x.split()[1] for x in text.splitlines() if x.startswith("  ") and x[2].isdigit()] == ["SteamLibrary", "mum", "kid"] and "Other folders and files, for example games:\n  3" in text
     assert pc.typed("sdb1")[0] == 0 and sorted(os.listdir(pc.on("sdb1", "tgos-files-1"))) == ["kid", "mum"]
     assert pc.typed("sdb1", "3", "2")[0] == 0 and sorted(os.listdir(pc.on("sdb1", "tgos-files-2"))) == ["SteamLibrary", "kid"]
     assert pc.on("sdb1", "tgos-files-2/SteamLibrary/steamapps/common/Game/data").exists()
@@ -410,14 +429,366 @@ def test_a_disk_that_it_can_not_look_into_is_named(pc):
     code, text = pc.typed()
     named = text.split("This program can't look into:\n")[1].split("Files may still be there. A data rescue service can help, but only before you\ninstall anything on that disk.")[0]
     assert code == 1 and [x.split(",")[0].strip() for x in named.splitlines()] == ["sda0", "sda1", "sda2", "sda3", "sdb"] and "sda0, 100 GB (Lab Disk, 100 GB): damaged, and no way to open it worked" in named
-    assert "No folder with a person's files was found. If the PC went off suddenly, type\n`exit`, start the stick again, and choose 1 instead of 3 before tgos-files." in text
+    assert text.endswith("No home folder was found. If the PC went off suddenly, type `exit`, start the stick\nagain, and choose 1 instead of 3 before tgos-files.\n")
 
 
-def test_folders_that_can_not_be_read_are_named_too(pc, monkeypatch):
-    usual(pc, "home/kid/diary")
-    pc.program.os.listdir = lambda path: (_ for _ in ()).throw(OSError(errno.EIO, "Input/output error", path)) if str(path).endswith("/home") else os.listdir(path)
+@pytest.fixture
+def damaged_lists(pc, monkeypatch):
+    """The list of each folder in the answer has a damaged spot after two names. Python's own listdir and walk give nothing of such a list."""
+    folders = []
+
+    def half(path="."):
+        if not str(path).endswith(tuple(folders) or "-"):
+            return scandir(path)
+
+        class Half:
+            __enter__, __exit__ = lambda self: self, lambda self, *a: None
+
+            def __iter__(self):
+                with scandir(path) as names:
+                    yield from sorted(names, key=lambda x: x.name)[:2]
+                raise OSError(errno.EIO, "Input/output error", str(path))
+
+            def __next__(self):
+                self.names = getattr(self, "names", None) or iter(self)
+                return next(self.names)
+        return Half()
+
+    def none(path="."):
+        if str(path).endswith(tuple(folders) or "-"):
+            raise OSError(errno.EIO, "Input/output error", str(path))
+        return listdir(path)
+    scandir, listdir = os.scandir, os.listdir
+    monkeypatch.setattr(os, "scandir", half)
+    pc.program.os.scandir, pc.program.os.listdir = half, none
+    return folders
+
+
+def test_the_files_before_a_damaged_spot_in_a_folders_list_are_copied(pc, damaged_lists):
+    """Of 4000 photos the kernel still named 2038, and none of them was in the copy."""
+    usual(pc, "home/kid/Pictures/1", "home/kid/Pictures/2", "home/kid/Pictures/3", "home/kid/Texts/t", *(f"home/kid/broken{n}" for n in range(6)))
+    damaged_lists.append("/Pictures")
+    pc.typed()
+    code, text = pc.typed("sdb1")
+    assert code == 1 and sorted(os.listdir(pc.on("sdb1", "tgos-files-1/kid/Pictures"))) == ["1", "2"] and pc.on("sdb1", "tgos-files-1/kid/Texts/t").exists()
+    assert "NOT in the copy, or not completely: 7\n  kid/Pictures: the list of this folder is damaged, so files in it may be missing\n" in text
+
+
+def test_a_damaged_spot_in_the_list_of_home_does_not_hide_all_people(pc, damaged_lists):
+    usual(pc, "home/kid/diary", "home/mum/diary", "home/old/diary")
+    damaged_lists.append("/nvme0n1p3/home")
     code, text = pc.typed()
-    assert code == 1 and "  nvme0n1p3, 100 GB (Lab SSD, 100 GB): some of its folders can't be read\n" in text
+    assert code == 0 and re.findall(r"^  \d  (\S+)", text, re.M) == ["kid", "mum"] and "  nvme0n1p3, 100 GB (Lab SSD, 100 GB): some of its folders can't be read, or not to their end\n" in text
+
+
+@pytest.mark.parametrize("kind, opens", [("btrfs", SOUND), ("btrfs", LAST), ("ext4", SOUND), ("ext3", SOUND), ("ext2", SOUND), ("xfs", SOUND)])
+def test_the_kernel_is_told_that_a_disk_can_not_be_written_to_before_it_is_opened(pc, kind, opens):
+    """`ro,noload` is not enough for ext4: it freed files that were deleted while a program had them open, although the journal still waited, and the disk didn't open anymore after that."""
+    pc.disk("nvme0n1", pc.device("nvme0n1p3", kind, ["home/kid/diary"], opens=opens))
+    pc.disk("sdb", pc.device("sdb1", "ext4", ["old/thing"]), outside=True)
+    pc.typed()
+    first = {}
+    for n, x in enumerate(pc.log):
+        first.setdefault(" ".join((x.split()[0], x.split()[-2] if x.startswith("mount") else x.split()[-1])), n)
+    assert not pc.written and all(first[f"blockdev /dev/{x}"] < first[f"mount /dev/{x}"] for x in ("nvme0n1p3", "sdb1"))
+    code, text = pc.typed("sdb1")
+    at = pc.program.AT
+    assert code == 0 and pc.read_only == {"/dev/nvme0n1p3"} and [x for x in pc.log if x.startswith(("mount", "umount", "blockdev"))] == [
+        f"umount {at}/sdb1", "blockdev --setrw /dev/sdb1", f"mount -t ext4 -o rw,nosuid,nodev /dev/sdb1 {at}/copy", f"umount {at}/copy"]
+
+
+def test_a_disk_that_can_not_be_protected_stays_closed_when_its_kind_would_write(pc):
+    pc.disk("sda", pc.device("sda1", "btrfs", ["home/kid/diary"]), pc.device("sda2", "ext4", ["home/mum/diary"]))
+    pc.protects = False
+    text = pc.typed()[1]
+    assert not pc.written and "  1  kid  " in text and "mum" not in text and "  sda2, 100 GB (Lab Disk, 100 GB): it can't be protected from changes, so it stays closed\n" in text
+
+
+def test_an_encrypted_disk_can_not_be_written_to_before_its_header_is_read(pc):
+    pc.disk("sda", pc.device("sda1", "crypto_LUKS"))
+    pc.passphrases["/dev/sda1"] = "ext4", ["home/kid/diary"]
+    pc.typed()
+    did = [x for x in pc.log if x.startswith(("blockdev", "cryptsetup", "mount"))]
+    assert did[:2] == ["blockdev --setro /dev/sda1", "cryptsetup open --readonly --tries 3 /dev/sda1 tgos-files-sda1"] and did[2] == "blockdev --setro /dev/mapper/tgos-files-sda1" and not pc.written
+
+
+def test_a_folder_of_the_home_folder_can_be_copied_when_the_whole_does_not_fit(pc):
+    """The only answer was "Use a larger drive", for a home folder with games of a shop other than Steam."""
+    usual(pc, *(f"home/kid/Small {n}/x" for n in range(12)), "home/kid/Texts/a", "home/kid/Texts/new/b", "home/kid/.cache/c", "home/kid/Vidéos/d")
+    for name, n in {"Games/Heroic/data": 9000, "Pictures/1.jpg": 2000, "My Music/song": 1000, "Vidéos/film": 1500, ".cache/web": 3000, "Texts/new/b": 700}.items():
+        pc.put("/dev/nvme0n1p3", f"home/kid/{name}", "x" * n * 1000)
+    pc.typed()
+    pc.room = 5 * 10**6
+    code, text = pc.typed("sdb1")
+    assert code == 1 and "sdb1 (Lab Stick, 100 GB) is too small. It has 5 MB free, and this needs 17 MB:\n  1  kid: 17 MB\nThe largest parts:\n     9 MB  1/Games\n     3 MB  1/.cache\n     2 MB  1/Pictures\n     2 MB  '1/Vid?os'  (Vidéos)\n     1 MB  '1/My Music'\n     1 MB  1/Texts\n" in text
+    assert text.count("'1/Small ") == 4 and "     0 MB  8 more\nNothing was copied. Use a larger drive, or copy what fits, for example:\n  tgos-files sdb1 1/Pictures '1/Vid?os' '1/My Music'\n" in text and not (pc.on("sdb1") / "tgos-files-1").exists()
+    assert pc.typed(*offered(text)[0][1:])[0] == 0 and sorted(os.listdir(pc.on("sdb1", "tgos-files-1/kid"))) == ["My Music", "Pictures", "Vidéos"]
+    assert pc.typed("sdb1", "1/Texts/new/", "1/.cache")[0] == 0 and sorted(str(x.relative_to(pc.on("sdb1", "tgos-files-2/kid"))) for x in pc.on("sdb1", "tgos-files-2/kid").rglob("*") if x.is_file()) == [".cache/c", ".cache/web", "Texts/new/b"]
+    (Path(pc.program.AT) / "nvme0n1p3/home/mum").mkdir()
+    pc.typed()
+    pc.room = 10**6
+    line = offered(pc.typed("sdb1")[1])[0]                                                               # who fits as a whole, and the largest parts of the other
+    assert line[:4] == ["tgos-files", "sdb1", "2", "1/Texts"] and pc.typed(*line[1:])[0] == 0
+    text = pc.typed("sdb1", "1/Texts", "1/Pictures")[1]                                                  # one level deeper, and what fits of it
+    assert "The largest parts:\n     2 MB  1/Pictures/1.jpg\n     1 MB  1/Texts/new\n     0 MB  1/Texts/a\n" in text and "  tgos-files sdb1 1/Texts/new 1/Texts/a\n" in text and pc.typed(*offered(text)[0][1:])[0] == 0
+    for wrong in "1/Musik", "1/Texts/../Pictures", "1//", "1/Texts/new/b/c":
+        code, text = pc.typed("sdb1", "1/Texts", wrong)
+        assert code == 1 and f"There is no {wrong.rstrip('/')}. Nothing was copied." in text or wrong == "1//"
+
+
+def test_a_part_of_the_home_folder_that_is_a_link_or_a_folder_of_games(pc):
+    usual(pc, "home/kid/.local/share/Steam/steamapps/common/Game/data", "home/kid/diary")
+    (pc.there("/dev/nvme0n1p3") / "home/kid/Pictures").symlink_to("/var/mnt/data/Pictures")
+    pc.typed()
+    code, text = pc.typed("sdb1", "1/Pictures")
+    assert code == 0 and "  kid/Pictures leads to /var/mnt/data/Pictures\n" in text
+    assert pc.typed("sdb1", "1/.local/share/Steam/steamapps/common/Game")[0] == 0 and pc.on("sdb1", "tgos-files-2/kid/.local/share/Steam/steamapps/common/Game/data").exists()
+
+
+def test_a_file_with_holes_counts_with_the_room_that_its_copy_takes(pc):
+    usual(pc)
+    with open(pc.there("/dev/nvme0n1p3") / "home/kid/windows.img", "wb") as f:
+        f.truncate(10**10)
+    pc.typed()
+    pc.room = 10**9
+    assert "It has 1.0 GB free, and this needs 10 GB:\n  1  kid: 10 GB\nThe largest parts:\n    10 GB  1/windows.img\n     0 MB  1/diary\n" in (text := pc.typed("sdb1")[1]) and offered(text) == [["tgos-files", "sdb1", "1/diary"]]
+
+
+def test_a_folder_with_more_files_than_fat_can_keep_costs_only_the_rest_of_that_folder(pc):
+    """FAT says "no space" then, too. Everything after a browser's cache was missing, on a drive that was nearly empty."""
+    usual(pc, "home/kid/.cache/1", "home/kid/.cache/2", "home/kid/Pictures/one.jpg", "home/kid/Texts/t")
+    pc.typed()
+    pc.fails = {".cache/2": errno.ENOSPC}
+    code, text = pc.typed("sdb1")
+    assert code == 1 and "NOT in the copy, or not completely: 1\n  kid/.cache/2: too many files in one folder for this drive\n" in text and "Files in the folder tgos-files-1 on the drive: 3 " in text
+    pc.names_left = 0                                                                                    # and a Linux drive that is full with files, however small
+    assert "NOT complete, because the drive takes no more files" in pc.typed("sdb1")[1]
+
+
+@pytest.mark.parametrize("kind, files, why", [
+    ("BitLocker", [], "is locked with BitLocker"), ("apfs", [], "has no file system that this program can write to, and it never formats a drive"), (None, [], "has no file system that this program can write to, and it never formats a drive"),
+    ("udf", [], "has no file system that this program can write to, and it never formats a drive"), ("iso9660", [], "is the TGOS stick itself, or another one that starts a PC"),
+    ("crypto_LUKS", [], "is encrypted or in a volume group, and this program only reads such drives"),
+    ("ext4", ["home/kid/diary"], "is on a disk that holds your files, or may hold some. A copy there would be lost together with them")])
+def test_a_drive_that_was_plugged_in_and_can_not_take_the_copy_is_named_with_the_reason(pc, kind, files, why):
+    """The program only asked for a drive, again and again, as if none was there."""
+    pc.disk("nvme0n1", pc.device("nvme0n1p1", "ntfs"), pc.device("nvme0n1p3", "btrfs", ["home/kid/diary"]))
+    pc.disk("sdb", pc.device("sdb1", "vfat", size=10**8), pc.device("sdb2", kind, files), model="WD Elements", outside=True)
+    text = pc.typed()[1]
+    assert text.endswith(f"\nThese drives can't take the copy:\n  sdb2 (WD Elements, 100 GB) {why}.\nTo copy them, plug in a USB stick or a USB disk, wait a few seconds, and type\ntgos-files again.\n")
+    assert pc.typed("sdb2") == (1, f"sdb2 (WD Elements, 100 GB) {why}. Plug in another drive. One as it comes from a shop is ready to use.\n")
+    pc.disk("sdc", pc.device("sdc1", "vfat"), pc.device("sdc2", "udf"), model="Good Stick", outside=True)                         # a drive with one good part isn't named for its other parts
+    assert "  sdb2 (WD Elements, 100 GB) " in (text := pc.typed()[1]) and "sdc2" not in text and "  tgos-files sdc1      (Good Stick, 100 GB)\n" in text
+
+
+def test_a_disk_inside_the_pc_takes_the_copy_only_when_it_is_said(pc):
+    """`tgos-files sda3` instead of sdb1 wrote into Windows' partition."""
+    usual(pc)
+    pc.disk("sda", pc.device("sda3", "ntfs"), model="Windows Disk")
+    assert "sda3" not in pc.typed()[1]
+    assert pc.typed("sda3") == (1, "sda3 (Windows Disk, 100 GB) is a disk inside this PC. To copy to it anyway, type:\n  tgos-files sda3 --inside\n")
+    code, text = pc.typed("sda3", "1/diary", "all")
+    assert code == 1 and text == "sda3 (Windows Disk, 100 GB) is a disk inside this PC. To copy to it anyway, type:\n  tgos-files sda3 1/diary all --inside\n" and not any(x.startswith(("mount", "blockdev")) for x in pc.log)
+    pc.room = 1
+    assert "Use a larger drive." in pc.typed("sda3", "--inside")[1]
+    pc.room = 10**12
+    code, text = pc.typed(*offered(text)[0][1:])
+    assert code == 0 and pc.on("sda3", "tgos-files-1/kid/diary").exists() and "You can unplug" not in text and text.endswith("\n`exit` restarts the PC.\n")
+    code, text = pc.typed("nvme0n1p3", "--inside")
+    assert code == 1 and "is on a disk that holds your files" in text
+
+
+def test_a_disk_without_a_home_folder_that_has_files_is_named(pc):
+    """A disk with films, or folders made with sudo, was passed over without a word."""
+    usual(pc)
+    pc.disk("sda", pc.device("sda1", "ext4", ["wedding.mkv", "Photos/a.jpg", "Our house/plan", "Zoo/z", "lost+found/", ".Trash-0/x", "tgos-files-1/kid/diary", "config-backup/x"]), pc.device("sda2", "ext4", ["SteamLibrary/x", "notes.txt"]), model="Data Disk")
+    pc.disk("nvme1n1", pc.device("nvme1n1p2", "ext4", ["vmlinuz-6.1", "initramfs-6.1.img", "config-6.1", "loader/x", "loader.0/x", "grub2/x", "efi/x", "ostree/x", "boot/", "bootupd-state.json", ".vmlinuz.hmac"]),
+            pc.device("nvme1n1p3", "btrfs", ["root/usr/x", "home/", "var/x", "@log/x", "snapshots/x"]), pc.device("nvme1n1p4", "ext4", ["bin/x", "usr/x", "etc/x", "lib64/x", "vmlinuz", "initrd.img.old", "swapfile", "opt/x"]))
+    pc.owners |= {x: 0 for x in ("Photos", "config-backup", "Our house", "Zoo", "tgos-files-1", *"loader loader.0 grub2 efi ostree boot @log snapshots bin usr lib64 opt".split())}
+    text = pc.typed()[1]
+    assert "Other folders and files, for example games:\n  2  Our house, Photos, Zoo and 2 more  (Data Disk, 100 GB: sda1)\n  3  SteamLibrary  (Data Disk, 100 GB: sda2)\n  4  notes.txt  (Data Disk, 100 GB: sda2)\nYour files are here:\n  1  kid" in text and "nvme1n1" not in text
+    assert pc.typed("sdb1", "2")[0] == 0 and sorted(os.listdir(pc.on("sdb1", "tgos-files-1/sda1"))) == ["Our house", "Photos", "Zoo", "config-backup", "wedding.mkv"]
+    assert pc.typed("sdb1", "2/Our house")[0] == 0 and os.listdir(pc.on("sdb1", "tgos-files-2/sda1")) == ["Our house"]
+    assert pc.typed("sdb1", "all")[0] == 0 and sorted(os.listdir(pc.on("sdb1", "tgos-files-3"))) == ["SteamLibrary", "kid", "sda1", "sda2"] and os.listdir(pc.on("sdb1", "tgos-files-3/sda2")) == ["notes.txt"]
+
+
+def test_the_way_to_the_installers_first_choice_is_named_when_only_other_folders_were_found(pc):
+    pc.disk("sda", pc.device("sda1", "ext4", ["wedding.mkv"]))
+    code, text = pc.typed()
+    assert code == 0 and "  1  wedding.mkv  (Lab Disk, 100 GB: sda1)\nNo home folder was found. If the PC went off suddenly, type `exit`" in text
+
+
+def test_an_encrypted_home_folder_is_named_as_one_that_stays_closed(pc):
+    """The one of Ubuntu and Mint was listed, 0 files were copied, and the program said that the drive can be unplugged."""
+    pc.disk("sda", pc.device("sda1", "ext4", ["home/.ecryptfs/kid/.Private/ECRYPTFS_FNEK_ENCRYPTED.FW", "home/kid/", "home/mum/diary", "home/dad.home", "home/new.homedir/x8Gf", "home/old.homedir/.identity", "home/note"]))
+    (pc.there("/dev/sda1") / "home/kid/.Private").symlink_to("/home/.ecryptfs/kid/.Private")
+    pc.disk("sdc", pc.device("sdc1", "ext4", ["kid/x"]))                                                  # a home partition
+    (pc.there("/dev/sdc1") / "kid/.Private").symlink_to("/home/.ecryptfs/kid/.Private")
+    text = pc.typed()[1]
+    assert re.findall(r"^  \d  (\S+)", text, re.M) == ["mum", "old.homedir"]
+    assert re.findall(r"^  (\S+), 100 GB \(Lab Disk, 100 GB\): the home folder (\S+) is encrypted, and this program can't open it$", text, re.M) == [("sda1", "dad.home"), ("sda1", "kid"), ("sda1", "new.homedir"), ("sdc1", "kid")]
+
+
+def test_an_encrypted_drive_that_was_unlocked_is_no_drive_for_the_copy(pc):
+    """It was offered, and the line was refused because "sdb1 has no file system"."""
+    pc.disk("nvme0n1", pc.device("nvme0n1p3", "btrfs", ["home/kid/diary"]))
+    pc.disk("sdb", pc.device("sdb1", "crypto_LUKS"), model="Backup Disk", outside=True)
+    pc.passphrases["/dev/sdb1"] = "ext4", ["lost+found/"]
+    text = pc.typed()[1]
+    assert not offered(text) and "  sdb1 (Backup Disk, 100 GB) is encrypted or in a volume group, and this program only reads such drives.\n" in text and text.count("sdb1 (") == 2
+    for name in "sdb1", "mapper/tgos-files-sdb1":
+        assert "is encrypted or in a volume group" in pc.typed(name)[1]
+
+
+def test_a_place_that_shows_only_the_systems_version_is_not_taken_for_the_disk(pc):
+    """After choice 1 the installer has an ext4 or xfs disk open twice, and lsblk names the last one first. The home folders are not in it."""
+    pc.disk("sda", pc.device("sda3", "ext4", ["ostree/deploy/default/var/home/kid/diary"]))
+    (version := pc.dir / "sysroot/var/home").mkdir(parents=True)
+    pc.mounts[str(pc.dir / "sysroot")], pc.roots[str(pc.dir / "sysroot")] = "/dev/sda3", "/ostree/deploy/default/deploy/abc.0"
+    pc.installer_opens("/dev/sda3")
+    code, text = pc.typed()
+    assert code == 0 and "  1  kid  (Lab Disk, 100 GB: sda3/ostree/.../home)\n" in text and f"mount --bind -o ro {pc.dir}/sysimage {pc.program.AT}/sda3" in pc.log and version.exists()
+
+
+def test_a_disk_of_which_only_a_part_is_open_is_not_called_damaged(pc):
+    pc.disk("sda", pc.device("sda3", "ext4", ["ostree/deploy/default/var/home/kid/diary"], opens=None))                          # Linux refuses it then: "already mounted"
+    pc.mounts["/mnt/sysroot"], pc.roots["/mnt/sysroot"] = "/dev/sda3", "/ostree/deploy/default/deploy/abc.0"
+    text = pc.typed()[1]
+    assert "mount -t ext4 -o ro,noload /dev/sda3" in " ".join(pc.log) and "  sda3, 100 GB (Lab Disk, 100 GB): in use by something else\n" in text
+
+
+def test_a_sound_ext2_opens(pc):
+    pc.disk("sda", pc.device("sda1", "ext2", ["home/kid/diary"]))
+    assert "  1  kid  (Lab Disk, 100 GB: sda1/home)\n" in pc.typed()[1]
+
+
+@pytest.mark.parametrize("kind", ["ntfs", "vfat", "exfat", "ext4"])
+def test_names_that_windows_can_not_open_change_before_they_are_tried(pc, kind):
+    """NTFS takes them all from Linux. Of `a:b` it makes a hidden part of the file a and says that the name is taken, so the program tried a:b-2, a:b-3 and so on without an end."""
+    usual(pc, "home/kid/Who?.mp3", "home/kid/What is this?/one", "home/kid/setup.exe", "home/kid/setup.exe:Zone.Identifier", "home/kid/dot.")
+    pc.whole[1]["children"][0]["fstype"], tries, new = kind, [], pc.new
+
+    def ntfs(path):
+        if ":" in os.path.basename(path) and "/copy/" in str(path) and kind == "ntfs":
+            tries.append(path)
+            assert len(tries) < 5000, "it goes on and on"
+            raise FileExistsError(errno.EEXIST, "File exists", path)
+        return new(path)
+    pc.new = ntfs
+    pc.typed()
+    code, text = pc.typed("sdb1")
+    names = sorted(os.listdir(pc.on("sdb1", "tgos-files-1/kid")))
+    if kind == "ext4":
+        assert code == 0 and names == ["What is this?", "Who?.mp3", "dot.", "setup.exe", "setup.exe:Zone.Identifier"] and "Names changed" not in text
+    else:
+        assert code == 0 and not tries and names == ["What is this_", "Who_.mp3", "dot_", "setup.exe", "setup.exe_Zone.Identifier"] and "had them already: 4\n" in text
+
+
+def test_a_drive_that_calls_every_name_taken_ends_the_search(pc):
+    usual(pc, "home/kid/one", "home/kid/two")
+    pc.typed()
+    tries, new = [], pc.new
+
+    def taken(path):
+        if "/one" in str(path) and "/copy/" in str(path):
+            tries.append(path)
+            assert len(tries) < 5000, "it goes on and on"
+            raise FileExistsError(errno.EEXIST, "File exists", path)
+        return new(path)
+    pc.new = taken
+    code, text = pc.typed("sdb1")
+    assert code == 1 and "  kid/one: this drive has no free name for it\n" in text and pc.on("sdb1", "tgos-files-1/kid/two").exists()
+
+
+def test_a_drive_with_a_folder_of_its_own(pc):
+    """The shown line with `all`, and the one with 1 and 2, named the drive's own folder too, and both were refused."""
+    pc.disk("sdb", pc.device("sdb1", "ext4", ["Backup/x"]), outside=True, model="Linux USB")
+    pc.disk("sdc", pc.device("sdc1", "ext4", ["Films/x", "Games/x"]))
+    pc.disk("sdd", pc.device("sdd1", "btrfs", ["home/kid/diary"]))
+    text = pc.typed()[1]
+    assert ["tgos-files", "sdb1", "1", "3"] in offered(text) and "  2  Backup  " in text
+    code, text = pc.typed("sdb1", "all")
+    assert code == 0 and "Left out, because sdb1 holds them itself:\n  2  Backup\n" in text and sorted(os.listdir(pc.on("sdb1", "tgos-files-1"))) == ["Films", "Games", "kid"]
+
+
+def test_a_drive_that_holds_everything_that_was_found_is_not_offered(pc):
+    pc.disk("sdb", pc.device("sdb1", "ext4", ["Backup/x"]), outside=True, model="Linux USB")
+    text = pc.typed()[1]
+    assert not offered(text) and "  sdb1 (Linux USB, 100 GB) holds these folders itself.\n" in text
+
+
+def test_links_that_lead_out_of_the_copy_are_named(pc):
+    """Pictures was a link to a second disk. The program said that all is copied."""
+    usual(pc, "home/kid/Texts/t", "home/kid/.wine/drive_c/x")
+    home = pc.there("/dev/nvme0n1p3") / "home/kid"
+    for name, to in {"Pictures": "/var/mnt/data/kid/Pictures", "Videos": "../mum/Videos", "Desk": "Texts", "Mail": "/var/home/kid/Texts", ".wine/z:": "/", ".wine/c:": "drive_c", ".wine/py": "/usr/bin/python3", "Stick": "/run/media/kid/USB", "Zoo": "/data/Zoo"}.items():
+        (home / name).symlink_to(to)
+    pc.typed()
+    for pc.fat in True, False:
+        code, text = pc.typed("sdb1")
+        named = text.split("Links to other places. What lies there isn't in this copy, unless you chose it too:\n")[1].split("The file tgos-files.txt in that folder names all of them.\n")[0].splitlines()
+        assert code == 0 and len(named) == 4 and named[3] == "  and 1 more"
+    listed = pc.on("sdb1", "tgos-files-2/tgos-files.txt").read_text().splitlines()[1:-1]
+    assert sorted(listed) == ["kid/Pictures leads to /var/mnt/data/kid/Pictures", "kid/Stick leads to /run/media/kid/USB", "kid/Videos leads to ../mum/Videos", "kid/Zoo leads to /data/Zoo"]
+
+
+def test_what_matters_most_is_on_a_screen_of_25_lines(pc):
+    """With ten folders on a second disk, the home folders and the warning had left the screen, and the text screen can't go back."""
+    names = ["SteamLibrary", "Heroic", "Lutris", "GOG Games", "Videos", "Music", "Backup of the old PC", "Emulation", "Bottles", "Mods"]
+    pc.disk("nvme0n1", pc.device("nvme0n1p2", "ext4", ["loader/"]), pc.device("nvme0n1p3", "btrfs", ["home/kid/x", "home/mum/x"], opens=LAST), pc.device("nvme0n1p4", None), model="Samsung SSD 990 PRO 2TB")
+    pc.disk("sda", pc.device("sda1", "ext4", [f"{n}/x" for n in names]), model="Samsung SSD 870 EVO 1TB")
+    pc.disk("sdb", pc.device("sdb1", "exfat"), outside=True, model="SanDisk Ultra USB 3.0")
+    pc.disk("sdc", pc.device("sdc1", "BitLocker"), outside=True, model="WD Elements")
+    text = pc.typed()[1]
+    screen = "\n".join([line[i:i + 80] for line in text.splitlines() for i in range(0, max(len(line), 1), 80)][-24:])                  # one line is left for what is typed
+    assert all(x in screen for x in ("Your files are here:\n  1  kid  (", "\n  2  mum  (", "It is badly damaged", "is locked with BitLocker")) and screen.endswith("  tgos-files sdb1      (SanDisk Ultra USB 3.0, 100 GB)")
+
+
+DRIVES = {"FAT": ("vfat", []), "exFAT": ("exfat", []), "NTFS": ("ntfs", ["System Volume Information/x"]), "ext4": ("ext4", ["lost+found/"]), "xfs": ("xfs", []), "btrfs": ("btrfs", []), "files at the top": ("ext4", ["film.mkv"]),
+          "a person's folder": ("ext4", ["Backup/x"]), "an older copy": ("ext4", ["tgos-files-1/kid/diary"]), "a backup of home": ("ext4", ["home/kid/diary"]), "locked": ("crypto_LUKS", []), "BitLocker": ("BitLocker", []), "new": (None, [])}
+
+
+@pytest.mark.parametrize("also_ones_own", [False, True], ids=["alone", "beside a disk with games"])
+@pytest.mark.parametrize("home", [True, False], ids=["a home folder", "only other folders"])
+@pytest.mark.parametrize("drive", [*DRIVES, "unlocked", "in a volume group", "too small", "without partitions", "two drives", "opened by hand"])
+def test_every_line_that_is_shown_works_when_it_is_typed(pc, drive, home, also_ones_own):
+    pc.disk("nvme0n1", pc.device("nvme0n1p3", "btrfs", ["home/kid/My Music/a", "home/kid/Texts/b", "home/kid/c"] if home else ["Films/My Music/a", "Films/c"]))
+    if also_ones_own:
+        pc.disk("sda", pc.device("sda1", "ext4", ["SteamLibrary/x", "GOG Games/x", "note.txt"]))
+    kind, files = DRIVES.get(drive, ("vfat", []))
+    if drive == "without partitions":
+        pc.disk("sdb", fstype="vfat", outside=True)
+    elif drive == "in a volume group":
+        pc.disk("sdb", pc.device("sdb1", "LVM2_member", children=[pc.device("mapper/usb-one", "ext4", [], kind="lvm")]), outside=True)
+    elif drive == "unlocked":
+        pc.disk("sdb", pc.device("sdb1", "crypto_LUKS"), outside=True)
+        pc.passphrases["/dev/sdb1"] = "ext4", []
+    else:
+        pc.disk("sdb", pc.device("sdb1", kind, files), outside=True)
+    if drive == "two drives":
+        pc.disk("sdc", pc.device("sdc1", "ext4", ["Backup/x"]), outside=True)
+    if drive == "opened by hand":
+        (pc.dir / "My Stick").mkdir()
+        pc.mounts[str(pc.dir / "My Stick")] = "/dev/sdb1"
+    text = pc.typed()[1]
+    good = drive not in ("a backup of home", "locked", "BitLocker", "new", "unlocked", "in a volume group")
+    lines = offered(text)
+    assert bool(lines) == good and ("These drives can't take the copy:\n  sdb1 " in text or "These drives can't take the copy:\n  usb-one " in text) != good
+    if drive == "too small":
+        whole = lines.pop(0) if home else lines.pop()
+        room, pc.room = pc.room, 3 * 512
+        lines += offered(pc.typed(*whole[1:])[1])
+        assert lines and pc.typed(*lines[-1][1:])[0] == 0, lines[-1]
+        pc.room = room
+    if drive == "opened by hand":
+        text = pc.typed(*lines[-1][1:])[1]
+        umount = shlex.split(re.search("^  (umount .*)$", text, re.M)[1])
+        assert umount == ["umount", str(pc.dir / "My Stick")]
+        pc.run(*umount)
+    for line in lines:
+        code, text = pc.typed(*line[1:])
+        assert code == 0 and "You can unplug" in text, (line, text)
+    assert not pc.written
 
 
 def test_volume_groups_open_for_reading_only(pc):
@@ -472,7 +843,7 @@ def test_files_that_can_not_be_read_are_named_and_the_others_copied(pc):
 def test_a_copy_that_ends_early_says_so_and_closes_the_drive(pc, error, says):
     usual(pc, "home/kid/a/1", "home/kid/b/2")
     pc.typed()
-    pc.fails = {"/b": error}
+    pc.fails, pc.room = {"/b": error}, 1 << 20                                                          # room for the files, and then no more
     code, text = pc.typed("sdb1")
     assert code == 1 and says in text and "Files in the folder" not in text and text.endswith("You can unplug sdb1 now. `exit` restarts the PC.\n") and pc.log[-1].startswith("umount")
 

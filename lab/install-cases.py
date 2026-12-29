@@ -500,8 +500,8 @@ def a_damaged_disk_and_the_stick(v: Pc):
         return said
 
     def finds_both(said: str, what: str) -> None:
-        folders = re.findall(r"^  \d  \S+  \(.*\)  (/run/tgos-files/\S+)$", said, re.M)
-        v.r.check(len(folders) == 2 and any(x.endswith(f"/{me}") for x in folders) and any(x.endswith("/second") for x in folders), f"{what}: tgos-files finds the files on both damaged disks: {folders}")
+        folders = re.findall(r"^  \d  (\S+)  \(.*: (\S+)\)$", said, re.M)                      # the person, and the place on the disk
+        v.r.check(len(folders) == 2 and {name for name, _ in folders} == {me, "second"}, f"{what}: tgos-files finds the files on both damaged disks: {folders}")
         v.r.check(said.count("It is damaged, but it can be read.") == 2, f"{what}: and says that both are damaged")
 
     rescue("1")
@@ -518,7 +518,7 @@ def a_damaged_disk_and_the_stick(v: Pc):
     line = re.search(r"^  (tgos-files \S+)  ", said, re.M)
     v.picture("rescue-1-8-with-a-drive")
     for own in ("vda3", "vdb"):
-        v.r.check("is on a disk that holds your files" in (no := typed(f"tgos-files {own}")) and "lab-end 1" in no, f"it copies nothing to the PC's own disk {own}")
+        v.r.check(bool(re.search("is on a disk that holds your files|is encrypted", no := typed(f"tgos-files {own}"))) and "lab-end 1" in no, f"it copies nothing to the PC's own disk {own}")
     said = typed(line[1], 300) if line else "it shows no line for the copy"
     v.picture("rescue-1-9-copied")
     v.r.check("You can unplug" in said and "lab-end 0" in said, "the line that it shows, typed word for word, copies the files")

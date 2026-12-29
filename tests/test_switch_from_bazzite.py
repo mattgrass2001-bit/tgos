@@ -370,7 +370,8 @@ def test_the_guide_has_the_command_of_the_checks_for_an_old_boot_menu():
     """KI-607, D-499: one command in one go, so that an old GRUB never has to read the new menu."""
     from tgos.policy import measured
     guide = (REPO / "docs/install-and-recovery.md").read_text()
-    assert measured.OLD_MENU_COMMAND in guide and measured.OLD_MENU_COMMAND == "sudo bootupctl migrate-static-grub-config && sudo systemctl restart bootloader-update.service"
+    assert measured.OLD_MENU_COMMAND in guide and measured.OLD_MENU_COMMAND == ("sudo /usr/libexec/tgos/tgos-boot-loader-room && sudo bootupctl migrate-static-grub-config && "
+                                                                             "sudo systemctl restart bootloader-update.service")
 
 
 # --- a security chip that the firmware names and Linux cannot use (KI-535, D-460) --------------------------------------------------------
