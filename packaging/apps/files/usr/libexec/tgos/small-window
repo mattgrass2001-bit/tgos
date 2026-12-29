@@ -3,7 +3,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk, Pango  # noqa: E402
+from gi.repository import Adw, Gdk, Gtk, Pango  # noqa: E402
 
 SIZE = 460, 380
 
@@ -41,3 +41,15 @@ class SmallWindow(Adw.ApplicationWindow):
         keys = Gtk.ShortcutController(scope=Gtk.ShortcutScope.GLOBAL)
         keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("Escape"), Gtk.CallbackAction.new(lambda *_: self.close() or True)))
         self.add_controller(keys)
+        self.down = set()
+        held = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        held.connect("key-pressed", self.pressed)
+        held.connect("key-released", lambda *_: self.down.clear())
+        self.connect("notify::is-active", lambda *_: self.down.clear())
+        self.add_controller(held)
+
+    def pressed(self, _keys, key: int, *_) -> bool:
+        """A key that is held presses one button, and not the one on the page after it as well."""
+        again = key in self.down and key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space)
+        self.down.add(key)
+        return again

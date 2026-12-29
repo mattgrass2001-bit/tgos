@@ -12,6 +12,8 @@ has written down (/run/udev/data).
 """
 import concurrent.futures
 import contextlib
+import ctypes
+import errno
 import hashlib
 import importlib.machinery
 import importlib.util
@@ -27,11 +29,13 @@ from pathlib import Path
 from gi.repository import Gio, GLib
 
 UDISKS, TOP = "org.freedesktop.UDisks2", "/org/freedesktop/UDisks2"
+NOTICES = "org.freedesktop.Notifications"
 NOTES, SYS, MOUNTS, SWAPS = Path("/run/udev/data"), Path("/sys"), Path("/proc/self/mountinfo"), Path("/proc/swaps")
 PROGRAM, PERSON = "/usr/libexec/tgos/tgos-drives", GLib.get_user_name()
 ENTRY = Path("/usr/share/applications/org.tgos.drives.desktop")       # the words of an icon and of its menu, in every language that has them
 MACHINE = Path("/etc/machine-id")
 KEY = "X-TGOS-Drive"                                                 # says in an icon's file which drive it stands for, by its mark. The desktop's menu and this program find the icons by it
+SYSTEM = re.compile(r"/(?!(var/)?(mnt|home/[^/]+)/)((sysroot|boot|efi|var|etc|usr|ostree)(/|$)|$)")       # not what somebody mounted by hand: /mnt and /home are in /var
 START = re.compile(r"(?i)c12a7328-f81f-11d2-ba4b-00a0c93ec93b|0xef")
 GB, TB = 10**9, 10**12
 REASONS = (("wrong fs type|bad superblock|can't read superblock|unknown filesystem|not configured in kernel|structure needs cleaning",
@@ -40,7 +44,8 @@ REASONS = (("wrong fs type|bad superblock|can't read superblock|unknown filesyst
            ("no medium|input/output error|no such device|does ?n.t exist|unknownobject", "It doesn't answer anymore. Take it out and plug it in again."),
            ("read-only|write.protected", "It's locked against changes."))
 ANOTHER = "Another account on this PC has it open. Eject it there, or take it out and plug it in again."
-HELD = "It's part of an LVM or RAID volume that's active, and TGOS can't close that. KDE Partition Manager can."
+HELD = "It's part of an LVM or RAID volume that's active. To take it out, shut down the PC first."
+OURS = "An error in TGOS stopped this. The journal has the details."
 
 
 @dataclass
@@ -71,8 +76,9 @@ class Drive:
     readonly: bool
     parts: list[tuple[str, str, int]] = field(default_factory=list)  # all that is on it, also what opens nowhere: name in udisks, UUID, size
     rest: int = 0                                                    # how much of it TGOS doesn't show. The small partitions of Windows and others don't count
-    joined: bool = False                                             # it belongs together with other drives: RAID, LVM, one Btrfs on several
+    joined: str = ""                                                 # "yes" when it belongs together with other drives, "maybe" for a RAID or LVM, which can also be alone on it
     volumes: list[Volume] = field(default_factory=list)
+    hidden: list[Volume] = field(default_factory=list)               # what no list shows and something has mounted all the same: Bazzite opens everything on a card
 
     def called(self) -> str:
         return self.volumes[0].name if self.volumes else self.words
@@ -86,7 +92,13 @@ class Drive:
         return other is not None and (self.path, self.size, self.turn, self.parts) == (other.path, other.size, other.turn, other.parts)
 
     def open(self) -> bool:
-        return any(v.at or v.locked and v.inside for v in self.volumes)
+        return any(v.at or v.locked and v.inside for v in self.hidden + self.volumes)
+
+    def folders(self) -> list[str]:
+        return [x for v in self.hidden + self.volumes for x in v.at]
+
+    def systems(self) -> bool:
+        return any(SYSTEM.match(x) for x in self.folders())
 
 
 # --- what is there -------------------------------------------------------------------------------------------------------------------------
@@ -124,6 +136,7 @@ def drives(objects: dict) -> dict[str, Drive]:
         box = objects.get(block["Drive"], {}).get(f"{UDISKS}.Drive")
         if box and words and block["Size"] and f"{UDISKS}.Partition" not in objects[path]:
             out[path] = Drive(path, device, block["Drive"], words, block["Size"], bool(note(block["DeviceNumber"], "TGOS_DRIVE_EXTERNAL")), turn_of(device), box["MediaRemovable"], fixed, block["ReadOnly"])
+    tables = {o[f"{UDISKS}.Partition"]["Table"] for o in objects.values() if f"{UDISKS}.Partition" in o}
     for path, block in sorted(blocks.items(), key=lambda x: x[1]["DeviceNumber"]):
         faces = objects[path]
         part = faces.get(f"{UDISKS}.Partition", {})
@@ -132,16 +145,25 @@ def drives(objects: dict) -> dict[str, Drive]:
             continue
         locked = f"{UDISKS}.Encrypted" in faces
         inside = next((p for p, b in blocks.items() if b["CryptoBackingDevice"] == path), "") if locked else path
-        if part or block["IdType"] or block["IdUsage"]:
+        lost = path not in tables and faces.get(f"{UDISKS}.PartitionTable", {}).get("Type", "dos") not in ("dos", "gpt")       # a table that this PC can't read. The same disk in another case can have one
+        if part or block["IdType"] or block["IdUsage"] or lost:
             drive.parts.append((path, block["IdUUID"], block["Size"]))
-        for b in block, blocks.get(inside, block):
-            drive.joined |= b["IdUsage"] == "raid" or b["IdType"] == "btrfs" and (len(together[b["IdUUID"]]) > 1 or note(b["DeviceNumber"], "ID_BTRFS_READY") == "0")
-        if block["HintIgnore"] or not (locked or f"{UDISKS}.Filesystem" in faces):
-            if not part.get("IsContainer") and (path, block["IdUUID"], block["Size"]) in drive.parts and not (block["HintIgnore"] and block["Size"] < GB):
-                drive.rest += block["Size"]
+        if path in tables:                                           # an installer's image has a file system and a table over the same place, and an old RAID can have left its mark behind one
             continue
+        for b in block, blocks.get(inside, block):
+            if b["IdType"] == "btrfs" and (len(together[b["IdUUID"]]) > 1 or note(b["DeviceNumber"], "ID_BTRFS_READY") == "0"):
+                drive.joined = "yes"
+            elif b["IdUsage"] == "raid":
+                drive.joined = drive.joined or "maybe"
+        shown = not block["HintIgnore"] and (locked or f"{UDISKS}.Filesystem" in faces)
+        if not shown and not part.get("IsContainer") and (path, block["IdUUID"], block["Size"]) in drive.parts and not (block["HintIgnore"] and block["Size"] < GB):
+            drive.rest += block["Size"]
+        if not (locked or f"{UDISKS}.Filesystem" in faces):
+            continue
+        if block["IdType"] == "btrfs":                               # one Btrfs on several drives is open on all of them, and udisks shows that on one
+            path = inside = next((p for p, b in blocks.items() if b["IdType"] == "btrfs" and b["IdUUID"] == block["IdUUID"] and objects[p].get(f"{UDISKS}.Filesystem", {}).get("MountPoints")), path) if drive.joined else path
         name = block["HintName"] or block["IdLabel"] or note(block["DeviceNumber"], "TGOS_DRIVE") or drive.words
-        drive.volumes.append(Volume(path, path_of(block["Device"]).removeprefix("/dev/"), re.sub(r"[\x00-\x1f\x7f]", " ", name).strip()[:60] or drive.words, block["IdUUID"], locked,
+        (drive.volumes if shown else drive.hidden).append(Volume(path, path_of(block["Device"]).removeprefix("/dev/"), re.sub(r"[\x00-\x1f\x7f]", " ", name).strip()[:60] or drive.words, block["IdUUID"], locked,
                                     bool(START.fullmatch(part.get("Type", ""))), block["Size"],
                                     [path_of(x) for x in objects.get(inside, {}).get(f"{UDISKS}.Filesystem", {}).get("MountPoints", [])], inside))
     return {d.device: d for d in out.values()}
@@ -150,10 +172,9 @@ def drives(objects: dict) -> dict[str, Drive]:
 def find(all_: dict[str, Drive], word: str) -> tuple[Drive | None, Volume | None]:
     """The drive and the volume that WORD means. A word for the whole drive means the first thing on it that opens."""
     word, _, mark = word.partition("@")
+    if mark:                                                         # whatever the kernel calls it now. Where only the name tells two apart, it is in the mark
+        return marks(all_).get(mark, (None, None))
     name = word.rsplit("/", 1)[-1]
-    if mark:
-        drive, volume = marks(all_).get(mark, (None, None))
-        return (drive, volume) if drive and (volume or drive).device == name else (None, None)
     for drive in all_.values():
         if name == drive.device:
             return drive, next(iter(drive.volumes), None)
@@ -180,8 +201,9 @@ def this_pc() -> str:
 
 
 def marks(all_: dict[str, Drive]) -> dict[str, tuple[Drive, Volume | None]]:
-    """What has an icon, by a mark that the same stick has each time it is plugged in: each volume of a drive that can be taken out, or the drive itself when it has nothing to open."""
-    here = [(d, v) for d in all_.values() if d.outside for v in d.volumes or [None]]
+    """What has an icon, by a mark that the same stick has each time it is plugged in: each volume of a drive that can be taken out, or the drive itself when it has nothing to open.
+    Not the drive that TGOS runs from: it stays in."""
+    here = [(d, v) for d in all_.values() if d.outside and not d.systems() for v in d.volumes or [None]]
     names, pc = [v.uuid if v else "" for _, v in here], this_pc()
     return {pc + short(x if x and names.count(x) == 1 else f"{x} {(v or d).device}", 12): (d, v) for (d, v), x in zip(here, names)}         # two copies of one stick have the same UUID
 
@@ -203,11 +225,12 @@ def there(desktop: Path) -> dict[str, list[Path]]:
     for file in desktop.iterdir():
         with contextlib.suppress(OSError):
             about = file.lstat()
-            if not stat.S_ISREG(about.st_mode) or about.st_size > 20000:
+            if file.name.startswith(".") or not stat.S_ISREG(about.st_mode) or about.st_size > 20000:
                 continue
             text = file.read_text(errors="replace")
             found = re.search(rf"^{KEY}=({pc}\w+)$", text, re.M)
-            if found and f"\nExec={PROGRAM} open " in text:
+            starts = text.startswith("[Desktop Entry]\n") and (file.name.endswith(".desktop") or about.st_mode & stat.S_IXUSR)       # a letter in which somebody asks about an icon can have its text in it
+            if found and starts and f"\nExec={PROGRAM} open " in text:
                 out.setdefault(found[1], []).append(file)
             elif not text and re.fullmatch(rf"tgos-drive-{pc}\w+\.desktop", file.name):         # the PC lost its power before it was written
                 out.setdefault("", []).append(file)
@@ -237,21 +260,17 @@ def told():
         print(f"tgos-drives: {e}", file=sys.stderr)
 
 
-class Kept(Exception):
-    """Nothing on the drive was changed, and why."""
-
-
-def noted() -> Path:
-    """A folder with the text of each icon as it was written last. An icon that is noted here and not on the desktop was thrown away."""
-    return Path(GLib.get_user_state_dir()) / "tgos/drives"
+def noted(desktop: Path) -> Path:
+    """A folder with the text of each icon of this Desktop folder as it was written last. An icon that is noted here and not on the desktop was thrown away."""
+    return Path(GLib.get_user_state_dir()) / "tgos/drives" / short(str(desktop), 12)
 
 
 class Watch:
     """The icons stay when the person signs out: Plasma forgets where an icon was put as soon as its file is gone. What was taken out meanwhile goes at the next sign-in. So this program can be ended at any time."""
 
     def __init__(self, bus, desktop: Path, template: str):
-        self.bus, self.desktop, self.template, self.notes, self.timer = bus, desktop, template, noted(), 0
-        self.shown = {}
+        self.bus, self.desktop, self.template, self.notes, self.timer = bus, desktop, template, noted(desktop), 0
+        self.shown, self.pause, self.failed = {}, 0, 0.0
         with contextlib.suppress(OSError):
             self.shown = {file.name: text for file in self.notes.iterdir() if (text := file.read_text(errors="replace"))}
 
@@ -275,14 +294,28 @@ class Watch:
 
     def again(self) -> bool:
         self.timer = 0
-        try:
-            self.look(wanted(drives(ask(self.bus)), self.template))
-        except (GLib.Error, OSError) as e:                           # as soon as udisks is there it looks again
-            print(f"tgos-drives: {e}", file=sys.stderr)
+        if not plugged() and not self.shown and not there(self.desktop):       # nothing to do, and no reason to start udisks
+            self.soon(60000, self.end_if_none)
             return False
-        if not plugged():
+        try:
+            want = wanted(drives(ask(self.bus)), self.template)
+            self.look(want)
+        except (GLib.Error, OSError) as e:
+            print(f"tgos-drives: {e}", file=sys.stderr)
+            self.retry()
+            return False
+        if want.keys() - self.shown.keys():                          # the disk is full. Somebody may have plugged the drive in to make room
+            self.soon(30000)
+        elif not plugged():
             self.soon(60000, self.end_if_none)
         return False
+
+    def retry(self) -> None:
+        """Looks again after udisks has ended or gave no answer. Asking starts it again: after a second, and less and less often when it keeps ending."""
+        now = time.monotonic()
+        self.pause = 1000 if now - self.failed > 1800 else min(self.pause * 4, 900000)
+        self.failed = now
+        self.soon(self.pause)
 
     def soon(self, wait: int = 250, what=None) -> None:
         if self.timer:
@@ -297,7 +330,7 @@ class Watch:
     def run(self) -> int:
         for signal_, face in ("InterfacesAdded", None), ("InterfacesRemoved", None), ("PropertiesChanged", f"{UDISKS}.Block"):
             self.bus.signal_subscribe(UDISKS, None, signal_, None, face, 0, lambda *_: self.soon())
-        Gio.bus_watch_name_on_connection(self.bus, UDISKS, 0, lambda *_: self.soon(), lambda *_: self.soon(1000))       # it says nothing of the drives that it finds when it starts. Asking starts it again
+        Gio.bus_watch_name_on_connection(self.bus, UDISKS, 0, lambda *_: self.soon(), lambda *_: self.retry())          # it says nothing of the drives that it finds when it starts
         self.again()
         GLib.MainLoop().run()
         return 0
@@ -344,9 +377,9 @@ def settled(bus, *paths: str) -> dict[str, Drive]:
         time.sleep(0.5)
 
 
-def offered(drive: "Drive", title: str, text: str, action: str) -> bool:
-    """Shows a notice with a button for half a minute, once for each time that the drive is plugged in. Whether it was pressed. It is in no list afterward, where nothing would hear a press on it anymore."""
-    note_ = Path(GLib.get_user_runtime_dir()) / f"tgos/offered-{drive.turn}"
+def offered(drive: Drive, title: str, text: str, action: str) -> bool:
+    """Shows a notice with a button, once for each time that the drive is plugged in. Whether it was pressed. It is in no list afterward, where nothing would hear a press on it anymore."""
+    note_, pressed, loop = Path(GLib.get_user_runtime_dir()) / f"tgos/offered-{drive.turn}", [], GLib.MainLoop()
     try:
         note_.parent.mkdir(mode=0o700, exist_ok=True)
         note_.touch(exist_ok=False)
@@ -354,12 +387,31 @@ def offered(drive: "Drive", title: str, text: str, action: str) -> bool:
         return False
     except OSError as e:
         print(f"tgos-drives: {e}", file=sys.stderr)
+
+    def heard(_bus, _from, _path, _face, what, given):
+        which, *more = given.unpack()
+        if which != number:
+            return
+        if what == "ActivationToken":                                # with it the window comes to the front
+            os.environ["XDG_ACTIVATION_TOKEN"] = more[0]
+        elif what == "ActionInvoked":
+            pressed.append(True)
+        if what in ("ActionInvoked", "NotificationClosed"):          # not after half a minute: under the pointer it stays, and its button has to do something for as long
+            loop.quit()
+
     try:
-        out = subprocess.run(["notify-send", "--urgency=normal", "--app-name=Drives", f"--icon={icon(drive)}", "--hint=string:desktop-entry:org.tgos.drives", "--transient", "--expire-time=30000",
-                              f"--action=do={action}", title, GLib.markup_escape_text(text)], capture_output=True, text=True, check=False, timeout=90, env=os.environ | {"LC_ALL": "C.UTF-8"})
-    except subprocess.TimeoutExpired:
-        return False
-    return "do" in out.stdout.split()
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        bus.signal_subscribe(NOTICES, NOTICES, None, "/org/freedesktop/Notifications", None, 0, heard)
+        hints = {"desktop-entry": GLib.Variant("s", "org.tgos.drives"), "transient": GLib.Variant("b", True), "urgency": GLib.Variant("y", 1)}
+        shows = GLib.Variant("(susssasa{sv}i)", ("Drives", 0, icon(drive), title, GLib.markup_escape_text(text), ["do", action], hints, 30000))
+        number = bus.call_sync(NOTICES, "/org/freedesktop/Notifications", NOTICES, "Notify", shows, GLib.VariantType("(u)"), 0, -1, None).unpack()[0]
+        GLib.timeout_add(600000, loop.quit)
+        loop.run()
+        if not pressed:
+            bus.call_sync(NOTICES, "/org/freedesktop/Notifications", NOTICES, "CloseNotification", GLib.Variant("(u)", (number,)), None, 0, -1, None)
+    except GLib.Error as e:
+        print(f"tgos-drives: {e.message}", file=sys.stderr)
+    return bool(pressed)
 
 
 def of_another(at: str) -> bool:
@@ -368,12 +420,32 @@ def of_another(at: str) -> bool:
     return bool(whose) and whose[2] != PERSON and not os.access(whose[1], os.X_OK)
 
 
-def mount(bus, volume: Volume) -> str:
+def elsewhere(at: str) -> str:
+    """Why this program closes nothing that is mounted there. KDE would ask for an administrator's password and close it."""
+    return ANOTHER if of_another(at) else "TGOS runs from it." if SYSTEM.match(at) else ""
+
+
+def kde(bus, drive: Drive, volume: Volume, what: str) -> str:
+    """Mounts or unmounts in KDE's own way. It asks for the password of an encrypted one, tells Files and a terminal in the folder to leave it, and the list of drives in the bar knows what came of it. What it says when it fails."""
+    through = 0
+    with subprocess.Popen(["solid-hardware6", what, volume.path], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace", env=os.environ | {"LC_ALL": "C.UTF-8", "LANGUAGE": ""}) as does:
+        while True:
+            try:
+                return does.communicate(timeout=1)[1].partition("Error:")[2].strip()
+            except subprocess.TimeoutExpired:                        # it waits forever when the drive is pulled out, or when another program opens or closes it at the same time
+                with contextlib.suppress(GLib.Error):
+                    now = find(settled(bus, volume.path, volume.inside), volume.path)[1]
+                    through += not now or turn_of(drive.device) != drive.turn or bool(now.at) == (what == "mount")
+                if through == 5:
+                    does.kill()
+
+
+def mount(bus, drive: Drive, volume: Volume) -> str:
     """The folder of the volume, or nothing when the person doesn't give the password of an encrypted one."""
-    if not volume.at:                                                # KDE's own way: it asks for the password, and the list of drives in the bar knows what came of it
-        done = subprocess.run(["solid-hardware6", "mount", volume.path], capture_output=True, text=True, errors="replace", check=False, env=os.environ | {"LC_ALL": "C.UTF-8", "LANGUAGE": ""})
-        said = done.stderr.partition("Error:")[2].strip()
-        volume = find(settled(bus, volume.path, volume.inside), volume.path)[1] or volume       # KDE waits 25 seconds for an answer, and a big disk can take longer
+    if not volume.at:
+        said = kde(bus, drive, volume, "mount")
+        for _ in range(2):                                           # KDE waits 25 seconds for an answer, and a big disk can take longer. What is in an encrypted one is known only after the first look
+            volume = find(settled(bus, volume.path, volume.inside), volume.path)[1] or volume
         if not volume.at and volume.locked and re.search("incorrect passphrase|no key available|operation not permitted", said, re.I):
             raise ValueError("That isn't its password.")
         if not volume.at and (said or not volume.locked):
@@ -384,17 +456,43 @@ def mount(bus, volume: Volume) -> str:
     return min(folders, key=lambda x: not x.startswith("/run/media/"), default="")
 
 
+def copied(files: list[str], folder: str) -> str:
+    """Copies the files that were dropped on an icon. KDE asks about names that are taken, and shows how far it is. When a drive is full it only ends: then this is why not everything is there."""
+    try:
+        room = os.statvfs(folder)
+        free = room.f_bavail * room.f_frsize
+        if not subprocess.run(["kioclient", "--interactive", "copy", *(Path(f).absolute().as_uri() for f in files), Path(folder).as_uri()], check=False).returncode:
+            return ""
+        sizes = {}
+        for file in map(Path, files):
+            for one in [file] if not file.is_dir() else (Path(at) / x for at, _, names in os.walk(file) for x in names):
+                with contextlib.suppress(OSError):
+                    sizes[one] = one.lstat().st_size
+        if sum(sizes.values()) > free:
+            return f"That's {GLib.format_size(sum(sizes.values()))}, and {GLib.format_size(free)} was free on the drive."
+        big = max(sizes, key=sizes.get, default=None)
+        if big and sizes[big] >= 2**32 and any(at == folder and kind == "vfat" for _, at, kind, _ in mounts()):
+            return f"“{big.name}” is larger than 4 GB. The format of this drive, FAT32, can't hold a file of that size."
+        missing = [Path(f).name for f in files if not os.path.lexists(Path(folder) / Path(f).name)]
+        return f"“{missing[0]}”{f' and {len(missing) - 1} more' if missing[1:] else ''} isn't there. Copy {'them' if missing[1:] else 'it'} again." if missing else ""       # nothing missing: the person said no to KDE's question
+    except OSError as e:
+        return why(e.strerror)
+
+
 def open_(bus, drive: Drive, volume: Volume | None, files: list[str]) -> int:
     if not volume:
         return window(bus, drive, "nothing" if not drive.parts else "unreadable" if drive.rest or drive.joined or drive.volumes else "hidden")
     try:
-        folder = mount(bus, volume)
+        folder = mount(bus, drive, volume)
     except ValueError as e:
         return window(bus, drive, "failed", volume.name, str(e), volume.path)
     if not folder:
         return 1
-    subprocess.run(["kioclient", "--interactive", "copy", *(Path(f).absolute().as_uri() for f in files), Path(folder).as_uri()] if files else ["kde-open", folder], check=False)     # systemd may end what is left behind
-    if drive.outside and volume.start and volume.size * 2 < drive.size and not files and offered(
+    if files:                                                        # both wait: systemd may end what is left behind
+        reason = copied(files, folder)
+        return window(bus, drive, "not copied", volume.name, reason) if reason else 0
+    subprocess.run(["kde-open", folder], check=False)
+    if drive.outside and volume.start and volume.size * 2 < drive.size and offered(
             drive, f"“{volume.name}” is a boot drive", f"Files fit on {GLib.format_size(volume.size)} of this {drive.kind()}. Erase it to use all of it.", "Erase and Set Up…"):
         return window(bus, drive, "ask")
     return 0
@@ -408,31 +506,45 @@ def users_of(folders: list[str]) -> list[str]:
             used = [os.readlink(process / "cwd"), *(os.readlink(x) for x in (process / "fd").iterdir())]
             if not any(u == f or u.startswith(f + "/") for u in used for f in folders):
                 continue
-            unit = re.search(r"/app-(?:flatpak-)?([^/]+?)(?:@\w*\.service|-\d+\.scope|\.service)", (process / "cgroup").read_text())
+            unit = re.search(r"/app-(?:flatpak-)?([^/]+?)(?:@\w*\.service|-\d+\.scope|\.service)", (process / "cgroup").read_text(errors="replace"))
             entry = unit and Gio.DesktopAppInfo.new(re.sub(r"\\x([0-9a-f]{2})", lambda m: chr(int(m[1], 16)), unit[1]) + ".desktop")
-            out.add(entry.get_display_name() if entry else (process / "comm").read_text().strip())
-        except (OSError, TypeError):                                 # gone by now, somebody else's, or a name without an entry
+            name = (process / "comm").read_text(errors="replace").strip("\ufffd\n")          # the kernel cuts it at 15 bytes, also in the middle of a letter
+            out.add(entry.get_display_name() if entry else name)
+        except (OSError, TypeError, ValueError):                     # gone by now, somebody else's, or a name without an entry
             continue
     return sorted(out)
 
 
-def closed(bus, drive: Drive, kde: bool) -> Drive | None:
-    """Closes everything on the drive and waits until it is written. Gives what is there of the drive then. KDE's own way tells Files and a terminal in it to leave the folder, and turns the drive off in the end."""
+def on_it(folder: str) -> bool:
+    """Writes what the PC still keeps for this folder's drive. Whether all of it arrived, also what was written before: an unmount says nothing of what got lost."""
+    try:
+        at = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+    except OSError as e:
+        return e.errno != errno.EIO                                  # closed by now, or another account's
+    try:
+        return ctypes.CDLL(None).syncfs(at) == 0
+    finally:
+        os.close(at)
+
+
+def closed(bus, drive: Drive, out: bool) -> Drive | None:
+    """Closes everything on the drive and waits until it is written. Gives what is there of the drive then. When it is to be taken OUT, that is KDE's own way, which also turns it off."""
     def tell(path: str, face: str, method: str) -> None:
         try:
             call(bus, path, face, method)
         except GLib.Error as e:                                      # what is still open afterward says enough
             print(f"tgos-drives: {e.message}", file=sys.stderr)
 
-    paths = [drive.path, drive.drive, *(x for v in drive.volumes for x in (v.path, v.inside))]
-    for volume in drive.volumes:
+    volumes = drive.hidden + drive.volumes
+    paths = [drive.path, drive.drive, *(x for v in volumes for x in (v.path, v.inside))]
+    for volume in volumes:
         for _ in volume.at:
-            if kde:
-                subprocess.run(["solid-hardware6", "unmount", volume.path], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if out and volume in drive.volumes:
+                print(f"tgos-drives: {kde(bus, drive, volume, 'unmount') or 'closed'}", file=sys.stderr)
             else:
                 tell(volume.inside, "Filesystem", "Unmount")
     left = settled(bus, *paths).get(drive.device)
-    for volume in left.volumes if left else []:
+    for volume in left.hidden + left.volumes if left else []:
         if volume.locked and volume.inside and not volume.at:
             tell(volume.path, "Encrypted", "Lock")
     return settled(bus, *paths).get(drive.device)
@@ -456,11 +568,13 @@ def held(device: str) -> bool:
 
 def still_used(drive: Drive) -> str:
     """Why it doesn't close, after everything that TGOS can close is closed."""
-    at = [x for v in drive.volumes for x in v.at]
-    if any(of_another(x) for x in at):
-        return ANOTHER
+    at = drive.folders()
+    if reason := next(filter(None, map(elsewhere, at)), ""):
+        return reason
     if users := users_of(at):
         return f"{' and '.join(users)} {'have' if len(users) > 1 else 'has'} files on it open. Close {'them' if len(users) > 1 else 'it'} and try again."
+    if by_hand := [x for x in at if not x.startswith("/run/media/")]:
+        return f"It's mounted as {by_hand[0]}, and your account can't close that."
     if at:
         return "A program has files on it open. Close it and try again."
     return HELD if held(drive.device) else "Something still uses it. Wait a moment and try again."
@@ -469,24 +583,34 @@ def still_used(drive: Drive) -> str:
 def put_out(bus, drive: Drive) -> tuple[str, str]:
     """Closes the drive so that it can be taken out. The page that comes after it and its reason, or nothing when it is closed."""
     try:
-        left = closed(bus, drive, True)
+        now = drives(ask(bus)).get(drive.device)                     # what the window knows can be old
+        if not now or now.turn != drive.turn:
+            return "gone", "It was taken out. If it wasn't ejected first, the last files on it may be missing or damaged: plug it in again and check them." if drive.open() else ""
+        if reason := next(filter(None, map(elsewhere, now.folders())), ""):
+            return "in use", reason
+        if not all([on_it(x) for x in now.folders()]):
+            return "early" if turn_of(now.device) != now.turn else "lost", ""
+        left = closed(bus, now, True)
         if left and (left.open() or held(left.device)):
             return "in use", still_used(left)
         if left:                                                     # a stick ends here, a hard disk stops turning. A card has neither, and can be taken out as it is
             try:
-                call(bus, drive.drive, "Drive", "Eject" if drive.stick else "PowerOff")
+                call(bus, now.drive, "Drive", "Eject" if now.stick else "PowerOff")
             except GLib.Error as e:
                 print(f"tgos-drives: {e.message}", file=sys.stderr)
-                if re.search("busy|in use", e.message, re.I) and "part of the same device" not in e.message and settled(bus, drive.path, drive.drive).get(drive.device):
+                if re.search("busy|in use", e.message, re.I) and "part of the same device" not in e.message and settled(bus, now.path, now.drive).get(now.device):
                     return "in use", still_used(left)                # somebody still writes to it. With a second drive in the same box it only goes on turning
+                if re.search("error syncing", e.message, re.I):
+                    return "lost", ""
     except GLib.Error as e:
         return "in use", why(e.message)
     with contextlib.suppress(OSError):                               # the other tgos-drives was faster
-        for mark, files in there(Path(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or "/nowhere")).items():
+        desktop = Path(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or "/nowhere")
+        for mark, files in there(desktop).items():
             for file in files:
                 if re.search(rf"^Exec=.* /dev/{re.escape(drive.device)}(p?\d+)?@", file.read_text(errors="replace"), re.M):
                     file.unlink(missing_ok=True)
-                    (noted() / mark).unlink(missing_ok=True)         # nobody threw it away: a card that stays in its slot has its icon again after the next sign-in
+                    (noted(desktop) / mark).unlink(missing_ok=True)         # nobody threw it away: a card that stays in its slot has its icon again after the next sign-in
     return "", ""
 
 
@@ -496,9 +620,18 @@ def eject(bus, drive: Drive) -> int:
     work = later(put_out, bus, drive)
     try:
         page, reason = work.result(1)
-    except concurrent.futures.TimeoutError:
+    except Exception:                                                # not through yet. The window also says it when the work ended in an error
         return window(bus, drive, "ejecting", work=work)
     return window(bus, drive, page, "", reason) if page else 0
+
+
+def mounts() -> list[tuple[str, str, str, str]]:
+    """Everything that is mounted: the number of the device, where, the kind of file system, what."""
+    out = []
+    for line in os.fsdecode(MOUNTS.read_bytes()).split("\n")[:-1]:
+        left, right = (x.split(" ") for x in line.split(" - ", 1))
+        out.append((left[2], re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), left[4]), right[0], right[1]))
+    return out
 
 
 def taken(drive: Drive) -> str:
@@ -512,11 +645,9 @@ def taken(drive: Drive) -> str:
             return "It's built into this PC."
         if names & drive.fixed:
             return "It's set up as a fixed drive of this PC, in /etc/fstab or /etc/crypttab."
-        for line in os.fsdecode(MOUNTS.read_bytes()).split("\n")[:-1]:
-            left, right = line.split(" - ", 1)
-            number, at, source = left.split(" ")[2], left.split(" ")[4].replace("\\040", " "), right.split(" ")[1]
+        for number, at, _, source in mounts():
             if (number in numbers or (source.startswith("/dev/") and os.path.basename(os.path.realpath(source)) in names)) and not at.startswith(f"/run/media/{PERSON}/"):
-                return ANOTHER if of_another(at) else "TGOS runs from it." if re.match(r"/(sysroot|boot|efi|var|etc|usr|ostree)?(/|$)", at) else f"It's in use as {at}."
+                return elsewhere(at) or f"It's in use as {at}."
         if any(os.path.basename(os.path.realpath(line.split(" ")[0])) in names for line in os.fsdecode(SWAPS.read_bytes()).split("\n")[1:-1]):
             return "TGOS uses it as memory (swap)."
         for together in (SYS / "fs/btrfs").glob("*/devices"):          # one file system on several drives
@@ -529,6 +660,10 @@ def taken(drive: Drive) -> str:
     return "" if drive.turn else "TGOS can't tell what uses it."
 
 
+class Kept(Exception):
+    """Nothing on the drive was changed, and why."""
+
+
 def unchanged(bus, drive: Drive) -> Drive:
     now = drives(ask(bus)).get(drive.device)
     if not drive.same(now):
@@ -536,28 +671,34 @@ def unchanged(bus, drive: Drive) -> Drive:
     return now
 
 
+def ready(bus, drive: Drive) -> Drive:
+    """Closes everything on the drive, so that it can be erased. Raises Kept when it isn't to be erased."""
+    try:
+        if reason := taken(unchanged(bus, drive)):
+            raise Kept(reason)
+        left = closed(bus, unchanged(bus, drive), False)
+        if left and (left.open() or held(left.device)):
+            raise Kept(still_used(left))
+        return unchanged(bus, drive)                                 # closing can take minutes
+    except GLib.Error as e:
+        raise Kept(why(e.message)) from e
+
+
 def set_up(bus, drive: Drive) -> str:
     """Erases the drive and gives it one empty partition that every system reads. Returns its folder. Raises Kept, GLib.Error or ValueError, with what to tell the person."""
-    if reason := taken(unchanged(bus, drive)):
-        raise Kept(reason)
-    left = closed(bus, unchanged(bus, drive), False)
-    if left and (left.open() or held(left.device)):
-        raise Kept(still_used(left))
-    now = unchanged(bus, drive)                                      # closing can take minutes
-    for last in False, True:
+    now = ready(bus, drive)
+    for again in False, True:
         try:                                                         # not with "tear-down": it closes nothing that is mounted, and asks for an administrator's password
             call(bus, now.path, "Block", "Format", "(sa{sv})", "dos" if now.size < 2 * TB else "gpt", {})
             break
         except GLib.Error as e:
-            if re.search("busy|in use", e.message, re.I):            # udisks takes the whole drive for itself before it writes
-                raise Kept(still_used(now)) from e
-            if re.search("not authorized", e.message, re.I):
-                raise Kept(why(e.message)) from e
-            if last or "Timed out waiting for object" not in e.message:       # what an old RAID left behind comes to light when the table over it is gone
+            if re.search("busy|in use|not authorized", e.message, re.I):       # udisks takes the whole drive for itself before it writes
+                raise (ValueError if again else Kept)(why(e.message, still_used(now))) from e
+            if again or "Timed out waiting for object" not in e.message:       # what an old RAID left behind comes to light when the table over it is gone
                 raise
     true = GLib.Variant("b", True)
     new = call(bus, now.path, "PartitionTable", "CreatePartitionAndFormat", "(ttssa{sv}sa{sv})", 2**20, 0, "", "", {}, "exfat", {"update-partition-type": true}, answer="(o)")[0]
-    return mount(bus, Volume(new, "", now.words, "", False, False, now.size, [], new))
+    return mount(bus, now, Volume(new, "", now.words, "", False, False, now.size, [], new))
 
 
 def erase(bus, drive: Drive) -> tuple[str, str]:
@@ -582,8 +723,8 @@ def later(what, *args) -> concurrent.futures.Future:
 # --- the window ----------------------------------------------------------------------------------------------------------------------------
 def says(page: str, drive: Drive | None, name: str = "", reason: str = "", holds: str = "") -> dict:
     """The words of a page of the window, and what its buttons do: (word, "open" | "ask" | "erase" | "eject" | "close")."""
-    if not drive:
-        return {"title": "This drive isn't there", "text": "It was taken out. Plug it in again to use it.", "main": None, "other": ("Close", "close")}
+    if not drive or page == "gone":
+        return {"title": "This drive isn't there", "text": reason or "It was taken out. Plug it in again to use it.", "main": None, "other": ("Close", "close")}
     alone = len(drive.volumes) == 1 and not drive.rest
     title = f"“{name or drive.called()}”" if name or alone or not drive.volumes else f"This {drive.kind()}"
     set_up_ = ("Erase and Set Up…", "ask") if drive.outside else None
@@ -598,6 +739,13 @@ def says(page: str, drive: Drive | None, name: str = "", reason: str = "", holds
                 + " If you don't need them, right-click its icon to erase it." * drive.outside}
     if page == "failed":
         return {"title": f"{title} can't be opened", "text": reason, "main": ("Try Again", "open"), "other": ("Close", "close")}
+    if page == "not copied":
+        return {"title": f"Not everything was copied to {title}", "text": reason, "main": None, "other": ("Close", "close")}
+    if page == "early":
+        return {"title": f"{title} was taken out too early", "text": "Not everything was written. The last files on it may be missing or damaged: plug it in again and check them.", "main": None, "other": ("Close", "close")}
+    if page == "lost":
+        return {"title": f"{title} didn't take every file", "text": "Some of what was written to it didn't arrive, and it may be worn out. Check the last files on it before you delete them anywhere else.",
+                "main": ("Eject", "eject"), "other": ("Close", "close")}
     if page == "in use":
         return {"title": f"{title} is still in use", "text": reason, "main": ("Eject", "eject"), "other": ("Close", "close")}
     if page == "ejecting":
@@ -634,7 +782,7 @@ def what_it_holds(drive: Drive) -> str:
     if drive.rest:
         out.append(f"{GLib.format_size(drive.rest)} that TGOS doesn't show")
     text = f" That includes {', '.join(out[:-1])}{', and ' if len(out) > 1 else ''}{out[-1]}." if out else ""
-    return text + " It belongs to a group of drives, such as a RAID: files on the others are lost too." * drive.joined
+    return text + {"": "", "yes": " It belongs to a group of drives: files on the others are lost too.", "maybe": " It may belong to a group of drives, such as a RAID: files on the others can be lost too."}[drive.joined]
 
 
 def small_window():
@@ -717,7 +865,11 @@ def window(bus, drive: Drive | None, page: str, name: str = "", reason: str = ""
 
         def worked(self, done, after):
             self.busy = False
-            page_, reason_ = done.result()
+            try:
+                page_, reason_ = done.result()
+            except Exception as e:                                   # a page without a button that never goes would be worse
+                print(f"tgos-drives: {e!r}", file=sys.stderr)
+                page_, reason_ = "in use" if after else "not done", OURS
             if page_ or (after and self.window.get_visible()):
                 self.show(page_ or after, "", reason_)
                 self.window.present()
