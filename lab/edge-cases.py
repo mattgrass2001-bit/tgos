@@ -1206,6 +1206,24 @@ def an_extra_package_does_not_fit(v: Edge):
     v.runs("clash", "without the package the update arrives")
 
 
+AN_UPDATER_THAT_STAYS = (f"printf '[Service]\\nExecStart=\\nExecStart=/bin/sh -c \"/usr/bin/uupd --hw-check=false --log-level=debug --json; exec /usr/bin/sleep 1500\"\\n{DO_NOT_ASK}\\n' "
+                         "| sudo tee /etc/tgos-lab-uupd.conf")
+
+
+def loaded_again(v: Edge, name: str, n: int) -> bool:
+    """The daily update loads NAME, which TGOS has on its list, and AN_UPDATER_THAT_STAYS is still at work afterward."""
+    v.out("sudo mkdir -p /run/systemd/system/uupd.service.d; sudo cp /etc/tgos-lab-uupd.conf /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload; "
+          "sudo systemctl reset-failed uupd.service; sudo systemctl start --no-block uupd.service")
+    until = time.time() + 900 * SLOWER
+    while not any(e["staged"] for e in v.menu()) and time.time() < until:
+        time.sleep(5)
+    there = v.names()
+    if v.r.check(there.startswith("+" + name), f"round {n}: the update is loaded again, and the updater still runs ({there}, {v.out('systemctl is-active uupd.service')})"):
+        return True
+    v.r.say(v.out("sudo journalctl -b -o cat --no-pager -u uupd.service | tail -30 | cut -c1-400"))
+    return False
+
+
 @case("2.5", 90)
 def a_failed_version_comes_again_at_the_shutdown(v: Edge):
     """A PC with an extra package takes its updates through rpm-ostree. A version that never finished a start is loaded again by the daily update, and the PC is restarted while the updater
@@ -1221,18 +1239,10 @@ def a_failed_version_comes_again_at_the_shutdown(v: Edge):
     v.runs("older", f"the version that hangs was tried {seen.count('stopped')} times")
     v.update("hang", arrives=False)
     # The updater stays "at work" after its own command, so that what TGOS does after it happens at the shutdown. It loads the version, as when the registry named another one before.
-    v.out(f"printf '[Service]\\nExecStart=\\nExecStart=/bin/sh -c \"/usr/bin/uupd --hw-check=false --log-level=debug --json; exec /usr/bin/sleep 1500\"\\n{DO_NOT_ASK}\\n' "
-          "| sudo tee /etc/tgos-lab-uupd.conf; printf 'for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do bootc status --json >/dev/null; done\\n' | sudo tee /etc/tgos-lab-asks.sh")
+    v.out(AN_UPDATER_THAT_STAYS + "; printf 'for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do bootc status --json >/dev/null; done\\n' | sudo tee /etc/tgos-lab-asks.sh")
     refused = locked = 0
     for n in range(1, v.rounds + 1):
-        v.out("sudo mkdir -p /run/systemd/system/uupd.service.d; sudo cp /etc/tgos-lab-uupd.conf /run/systemd/system/uupd.service.d/90-lab.conf; sudo systemctl daemon-reload; "
-              "sudo systemctl reset-failed uupd.service; sudo systemctl start --no-block uupd.service")
-        until = time.time() + 900 * SLOWER
-        while not any(e["staged"] for e in v.menu()) and time.time() < until:
-            time.sleep(5)
-        there = v.names()
-        if not v.r.check(there.startswith("+hang"), f"round {n}: the update is loaded again, and the updater still runs ({there}, {v.out('systemctl is-active uupd.service')})"):
-            v.r.say(v.out("sudo journalctl -b -o cat --no-pager -u uupd.service | tail -30 | cut -c1-400"))
+        if not loaded_again(v, "hang", n):
             break
         if n % 3 == 1:
             how = "bootc asked all the time (" + v.out("sudo systemd-run --quiet --unit=lab-asks --property=Type=oneshot --property=RemainAfterExit=yes "
@@ -1260,6 +1270,43 @@ def a_failed_version_comes_again_at_the_shutdown(v: Edge):
         v.runs("older", f"round {n}")
     v.r.check(refused > 0, f"rpm-ostree was refused ostree's lock at least once in these rounds ({refused} times), so they tried what KI-283 is about")
     v.r.check(locked > 0 or v.rounds < 2, f"in {locked} round(s) rpm-ostree's service was gone and ostree itself kept the version out of the boot menu")
+
+
+@case("2.5 KI-116", 75)
+def a_version_that_was_left_comes_again_at_the_shutdown(v: Edge):
+    """Case 7 of lab/updates-back-test.sh, --rounds times, on a PC without added packages. A newer version was left with `ujust tgos-updates back`, the daily update loads it again, rpm-ostree's service has ended,
+    and the PC is restarted while the updater still runs. TGOS tells ostree not to write that version into the boot menu (D-086), and greenboot must not take the next start for GRUB's way back (KI-116). In
+    0.9.0's first release run all of that held, but the journal had no word about greenboot's trigger. So what was said at each shutdown is kept, and what GRUB's memory holds after it."""
+    v.update("good")
+    v.restart()
+    v.runs("good", "the newer version")
+    v.r.say(v.out("printf 'y\\ny\\n' | sudo timeout 300 ujust tgos-updates back 2>&1 | tail -4"))
+    v.restart()
+    v.runs("older", "after the way back")
+    v.out(AN_UPDATER_THAT_STAYS)
+    silent = []
+    for n in range(1, v.rounds + 1):
+        if not loaded_again(v, "good", n):
+            break
+        v.out("sudo systemctl stop rpm-ostreed.service")
+        old, at = v.out(BOOT_ID), v.out("date +%s")
+        v.ssh("sudo systemctl reboot --no-block", 60)
+        seen = v.until_login()
+        journal = f"sudo journalctl _BOOT_ID={old.replace('-', '')} -S @{at} -o short-monotonic --no-hostname --no-pager"
+        locked = v.out(f"{journal} | grep -c 'It does not start: the PC shuts down'")
+        shutdown = v.out(f"{journal} -u greenboot-set-rollback-trigger.service | cut -c1-400 | tail -20")
+        start = v.out("sudo journalctl -b -u greenboot-healthcheck.service -o cat --no-pager | grep -E 'trigger|into the boot menu|GRUB kernel fallback' | cut -c1-400")
+        v.r.check(seen == ["login"] and locked == "1" and "GRUB kernel fallback" not in start, f"round {n}: ostree was told not to write it into the boot menu ({locked}), and the next start was the "
+                                                                                             f"version that works, which greenboot did not take for a way back ({seen})")
+        if not ("is locked and will not be written into the boot menu" in shutdown or "was not written into the boot menu" in start):
+            silent.append(n)
+            v.r.say(f"--- round {n}, the whole end of that shutdown:\n" + v.out(f"{journal} | grep -E 'greenboot|tgos-failed-updates|uupd|finalize|journald|rpm-ostree' | cut -c1-300 | tail -80"))
+        v.r.say(f"--- round {n}, greenboot's unit at the shutdown:\n{shutdown}\n--- greenboot's check at the next start:\n{start}")
+        if not v.runs("older", f"round {n}"):
+            break
+    v.restart()
+    v.runs("older", "after one more restart")
+    v.r.check(not silent, f"in every round TGOS said what it did with greenboot's trigger (not in {silent})")
 
 
 WHAT_THE_UPDATE_NOTICE_SAYS = """

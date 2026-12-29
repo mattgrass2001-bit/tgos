@@ -794,7 +794,7 @@ class Dry(ec.Edge):
         if ("uupd.service" in command and " start " in command or "bootc upgrade" in command) and not self.full and "lab-cut" not in command and not (self.package and self.served == "clash"):
             # With an extra package, a version that never finished a start is removed: at once, or at the shutdown while the updater still runs.
             again = self.package and self.hung and self.served == "hang"
-            self.at_the_shutdown = again and "90-lab.conf" in command
+            self.at_the_shutdown = (again or self.left) and "90-lab.conf" in command
             self.next = self.now if again and not self.at_the_shutdown else self.served
         self.switched = self.switched or "bootc switch" in command
         self.next = self.served if "sudo bootc switch" in command else self.next
@@ -922,12 +922,18 @@ class Dry(ec.Edge):
             return 0, base64.b64encode(b"\0" * 10240).decode()                      # an empty folder
         if "--unit=lab-asks" in command:
             self.asks = True
+        if "ujust tgos-updates back" in command:
+            self.left = True
         if "seq 90" in command and command.endswith("systemctl is-active rpm-ostreed.service"):
             self.service = self.stays
             return 0, "active" if self.service else "inactive"
         if "grep -c 'It was removed again'" in command or "grep -c 'It does not start: the PC shuts down'" in command:
             assert re.search(r"_BOOT_ID=[0-9a-f]+ -S @[0-9]+ ", command), command
             return 0, str(int(self.removed and self.had_service == ("removed again" in command)))
+        if command == "sudo systemctl stop rpm-ostreed.service":
+            self.service = False
+        if "-u greenboot-set-rollback-trigger.service" in command:
+            return 0, "the loaded update sha256:10104e969d4f is locked and will not be written into the boot menu (D-086)" if self.has_words else ""
         if "/tmp/lab-tries" in command:
             return 0, "3\n1" if self.asks and self.lock_is_met else "1\n1"
         if "|Stopped target basic.target'" in command:
@@ -970,6 +976,7 @@ class Dry(ec.Edge):
     clock, again, awake, efi_full, old_settings, beside, net = 0.0, "", True, False, False, "", ""
     hung, at_the_shutdown, removes_it, shutdown_lines, keeps = False, False, True, "", True
     asks, removed, lock_is_met, wrong, switched = False, False, True, "", False
+    left, has_words = False, True                                                    # whether the journal says what became of greenboot's trigger
     service, had_service, stays = True, True, False
     pins_the_key, judged_in_this_start = False, False
     old_verifier, initrd, knows = False, "bb", False
@@ -5731,6 +5738,18 @@ def test_a_run_in_which_rpm_ostrees_service_never_ended_does_not_show_the_other_
     v.rounds, v.stays = 3, True
     ec.CASES[COMES_AGAIN][0](v)
     assert v.r.bad == 1 and "FAILED: in 0 round(s) rpm-ostree's service was gone" in (tmp_path / "case.txt").read_text()
+
+
+@pytest.mark.parametrize("what, says", [({"has_words": False}, "in every round TGOS said what it did with greenboot's trigger (not in [1, 2])"),
+                                        ({"removes_it": False}, "round 1: ostree was told not to write it into the boot menu (0)")], ids=["no word", "not locked"])
+def test_a_shutdown_that_says_nothing_of_the_trigger_is_found(what, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    vars(v).update(what)
+    v.rounds = 2
+    ec.CASES["a-version-that-was-left-comes-again-at-the-shutdown"][0](v)
+    said = (tmp_path / "case.txt").read_text()
+    assert v.r.bad and "FAILED: " + says in said and ("--- round 1, the whole end of that shutdown:" in said) is ("has_words" in what)
 
 
 def test_the_lab_looks_for_words_that_the_program_says():
