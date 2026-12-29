@@ -48,7 +48,7 @@ log "TGOS $VER: release build"
 if (( TESTS )); then
   log "unit tests"
   # pytest keeps every test's folder, and the lab's /tmp is memory: 27,263 tests left 8 GB there, and the kernel ended the lab's container when the first PC started beside them.
-  T=$(mktemp -d /tmp/ut.XXXXXX); rc=0
+  T=$(mktemp -d /tmp/ut-XXXXXX); rc=0                                            # no dot: a test makes a kernel word of its path
   ( cd "$REPO" && PYTHONPATH=src python3 -m pytest -q -rfEs -p no:cacheprovider --basetemp="$T/t" tests/ bench/tests/ ) >"$EV/unit-tests.txt" 2>&1 || rc=1
   log "the tests' folders took $(du -sm "$T" 2>/dev/null | cut -f1) MB; $(rm -rf --one-file-system "$T" 2>/dev/null || true; du -sm "$T" 2>/dev/null | cut -f1 | grep . || echo 0) MB are left"
   (( rc == 0 )) \

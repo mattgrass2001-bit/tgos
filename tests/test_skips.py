@@ -122,6 +122,6 @@ def test_the_release_build_stops_when_a_test_was_left_out_or_failed(tmp_path, lo
     assert says in r.stderr and ("error: unit tests" in r.stderr) is bool(code) and kept.exists()
     # what the tests wrote is gone, whatever came of them: /tmp is memory in the lab, and a whole PC has to fit beside it afterward
     where = Path((tmp_path / "where").read_text().strip())
-    assert where.parent.parent == Path("/tmp") and not where.parent.exists() and " MB; 0 MB are left" in r.stdout + r.stderr
+    assert where.parent.parent == Path("/tmp") and "." not in str(where) and not where.parent.exists() and " MB; 0 MB are left" in r.stdout + r.stderr
     if tests:       # their names, also with more skipped tests than fit on a page
         assert r.stdout.startswith("FAILED tests/test_a.py::test_one - assert 1 == 2\nERROR tests/test_b.py::test_two\n1 failed, 5 passed")
