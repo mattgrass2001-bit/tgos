@@ -1988,7 +1988,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   `MemoryMax=96M` (all in effect in a systemd 262 user manager on the development PC: seccomp mode 2, no new privileges).
 - **Since 0.9 (E-960):** it also reads a controller with letter keys that has a gamepad's buttons and stick, without getting its keys ([D-480](#d-480)), and leaves the devices of three more drivers closed: `tmff2`, `hid-t150` (Thrustmaster's
   wheels) and `hid-hori-control-systems` (HORI's truck wheel), which act on the wheel when it is opened ([KI-572](known-issues.md)). With these wheels only Steam, the launcher or the game keeps the screen on.
-- **Since 0.9 (E-966):** it no longer reads every report of a controller. After a call it sleeps for the 5 s, and in between the kernel sends it nothing of the sticks ([D-484](#d-484)).
+- **Since 0.9 (E-966):** it no longer reads every report of a controller. In the 5 s after a call only the first press of a button wakes it, and the kernel sends it nothing of the sticks ([D-484](#d-484)).
 - **Rejected alternatives and why:**
   1. Turning KWin's plugin on in `/etc/xdg/kwinrc` (`[Plugins] gamecontrollerEnabled=true`): it brings back the 6.7.0
      complaint (sticks move the pointer, Start opens the menu when no game holds the controller), the hotplug race KWin named,
@@ -9700,15 +9700,15 @@ does (2026-12-22)**
 - **Context:** some controllers send a report every millisecond while a stick moves, or while it only trembles. The service of [D-057](#d-057) waited for the next one of each controller, so it woke up to 1000 times a second beside every game played with a
   controller, and beside a controller that lies there ([KI-579](known-issues.md)). That was 1 % of a processor core at 250 reports a second, 3.6 % at 1000 and 4.1 % with two such controllers (measured in [edge case GL-57](../evidence/edge-case-rounds/round-11-games-and-devices.md)). It needs to know one thing every 5 s.
 - **Decision:**
-  1. After it has told the desktop that somebody is there, it waits for the end of the 5 s and for no controller.
+  1. After it has told the desktop that somebody is there, it waits for the end of the 5 s, and only for the first press of a button or the d-pad in them. That press is remembered, also when its controller has gone by the end.
   2. After each look at a controller it asks the kernel to send nothing of that one's sticks, triggers and pedals to its own open file (`EVIOCSMASK`; the game gets everything as before): until the end of the 5 s, or for a short pause when nothing
-     counted. The pause is 16 thousandths of a second for a stick that lay still, and doubles up to a quarter of a second while the reports go on. Then it asks once where they are (`EVIOCGABS`) and listens again. The kernel wakes nobody for a report in which nothing is left.
+     counted. A controller that comes within the 5 s is asked the same at once. The pause is 16 thousandths of a second for a stick that lay still, and doubles up to a quarter of a second while the reports go on. Then it asks once where they are (`EVIOCGABS`) and listens again. The kernel wakes nobody for a report in which nothing is left.
   3. Buttons and the d-pad are never left out. A press at any other time still counts at once, and a press during the 5 s is told at their end, as before. The kernel holds
-     at least 64 events for each program and, when they are full, only the newest one: a very fast series of presses, or a button that the controller repeats, can lose that call at the end of the 5 s. The next press counts.
+     at least 64 events for each program and, when they are full, only the newest one, so the press is fetched when it comes and not at the end of the 5 s.
 - **Rejected:** (1) To look at every controller once in 5 s and at nothing in between: the kernel's memory for one file holds some hundredths of a second of such a stick, so a short press would be lost. (2) To leave the sticks out for good and ask where they are now
   and then: a controller that lies still would wake the PC for nothing, where it now wakes nobody. (3) Longer than 5 s between two calls: the screen could go dark sooner after the last press. (4) A program in C: the cost was the number of times it
   woke, not the language.
-- **Consequences:** a stick that is pushed and let go within a quarter of a second may not count, but only on a controller whose sticks tremble all the time. A stick that is pushed and let go during the 5 s does not count again at their end, and neither does what a controller did that was unplugged by then. The next press or movement does.
+- **Consequences:** a stick that is pushed and let go within a quarter of a second may not count, but only on a controller whose sticks tremble all the time. A stick that is pushed and let go during the 5 s does not count again at their end. The next press or movement does. A button that the controller repeats wakes the service four times a second during the 5 s.
 - **Evidence:** E-966, `tests/test_controller_activity.py`, [record](../evidence/fixes/controller-activity/README.md#how-often-it-wakes-2026-12-29).
 
 ### D-445
