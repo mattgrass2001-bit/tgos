@@ -192,6 +192,8 @@ def test_without_the_enforcement_report_the_verdict_is_met_and_the_baseline_is_n
     ({"proc_cmdline": "BOOT_IMAGE=/vmlinuz root=UUID=x ro"}, "MB-3"),       # another command line than the measured one
     ({"selinux": "permissive"}, "K-7"),
     ({"cpu_flags": ["fpu", "sse2"]}, "CPU-1"),                                # no SMEP, SMAP or UMIP
+    ({"cpu_flags": []}, "CPU-1"),                                              # none of the flags that the agent reports (KI-549)
+    ({"cpu_flags": ["smap", "umip"]}, "CPU-1"), ({"cpu_flags": ["smep", "umip"]}, "CPU-1"), ({"cpu_flags": ["umip"]}, "CPU-1"),
     ({"virtualization": "kvm"}, "VIRT-1"),                                    # a hypervisor, on a physical TPM's anchor
 ])
 def test_a_failure_that_the_attester_reports_keeps_the_baseline_from_met(tmp_path, report, check):
@@ -200,9 +202,85 @@ def test_a_failure_that_the_attester_reports_keeps_the_baseline_from_met(tmp_pat
     r = signed["result"]
     found = [c for c in r["checks"] if c["id"] == check]
     assert len(found) == 1 and found[0]["status"] in ("fail", "warn") and found[0]["basis"] == "runtime", found
+    if check == "CPU-1":                       # a server can read what is missing, and so can the player (D-469)
+        gone = [f for f in ("smep", "smap", "umip") if f not in report["cpu_flags"]]
+        assert found[0]["evidence"] == {"missing": gone} and f"missing: {', '.join(gone)}" in found[0]["detail"] and "SMEP and SMAP" in found[0]["remediation"], found
     v1 = r["verdicts"]["tgos_baseline_v1"]
     assert v1["state"] == "not_met" and check in v1["missing"], v1
     assert any(x.startswith(f"{check} is {found[0]['status']} on the basis 'runtime'") for x in v1["reasons"]), v1
+
+
+@pytest.mark.parametrize("flags, missing, status", [
+    ("fpu vme sse2 sse4_2 aes xsave avx vmx", ["smep", "smap", "umip"], "fail"), ("fpu sse2 avx smep erms", ["smap", "umip"], "fail"),
+    ("fpu sse2 avx2 smep smap", ["umip"], "warn"), ("fpu sse2 avx2 smep smap umip", [], "pass")])
+def test_what_the_agent_reads_of_the_processor_is_what_the_check_names(tmp_path, flags, missing, status):
+    """From /proc/cpuinfo to the check. A processor without any of the flags that the agent sends got no CPU-1 at all (KI-549)."""
+    from tgos.policy import checks
+    from tgos.policy.wellknown import WellKnownKeys
+    from tgos.status import collectors
+    (tmp_path / "proc").mkdir()
+    for text, wanted in ((f"processor\t: 0\nvendor_id\t: GenuineIntel\nflags\t\t: {flags}\n\n", True), ("", False)):
+        (tmp_path / "proc/cpuinfo").write_text(text)
+        runtime = collectors.collect_runtime(root=str(tmp_path))
+        found = [(c.status, c.evidence["missing"]) for c in checks.evaluate(None, runtime, WellKnownKeys.load(), checks.EvalContext(mode="local")) if c.id == "CPU-1"]
+        assert found == ([(status, missing)] if wanted else []), text
+
+
+def test_a_processor_that_never_had_umip_meets_the_baseline(tmp_path):
+    """D-469: Ryzen 1000 and 2000, and Intel's desktop chips up to the 10th generation. The result names it."""
+    _, signed = appraise(tmp_path, cpu_flags=["fpu", "smep", "smap"])
+    r = signed["result"]
+    cpu = next(c for c in r["checks"] if c["id"] == "CPU-1")
+    assert cpu["status"] == "warn" and cpu["evidence"] == {"missing": ["umip"]} and "missing: umip" in cpu["detail"] and not cpu["remediation"], cpu
+    assert "(attester-reported, not TPM-bound)" in cpu["detail"], "it is the PC's own word"
+    assert r["verdicts"]["tgos_baseline_v1"]["state"] == "met" and r["verdicts"]["eac_linux_v2_platform_requirements"]["state"] == "met"
+
+
+def test_a_maker_that_wants_umip_can_still_insist(tmp_path):
+    """The signed check says in `evidence.missing` what isn't there, so a game server's own rule can refuse it."""
+    from tgos import session
+
+    def with_umip(result: dict) -> list[str]:
+        cpu = [c for c in result["checks"] if c["id"] == "CPU-1"]
+        return session.strict_rules()(result) + ([] if len(cpu) == 1 and cpu[0]["evidence"].get("missing") == [] else ["no UMIP"])
+    for flags, wanted in ((["smep", "smap"], ["no UMIP"]), (["smep", "smap", "umip"], [])):
+        _, signed = appraise(tmp_path, cpu_flags=flags)
+        assert with_umip(signed["result"]) == session.strict_rules()(signed["result"]) + wanted
+        assert not [p for p in session.strict_rules()(signed["result"]) if "CPU-1" in p]
+
+
+@pytest.mark.parametrize("flags", [["smep", "smap"], ["smep", "umip"], ["smap", "umip"]])
+def test_a_start_option_that_clears_processor_features_is_no_old_processor(tmp_path, monkeypatch, flags):
+    honest = seal.protected_args()
+    monkeypatch.setattr(seal, "protected_args", lambda: honest + " clearcpuid=umip")
+    _, signed = appraise(tmp_path, cpu_flags=flags)
+    r = signed["result"]
+    cpu = next(c for c in r["checks"] if c["id"] == "CPU-1")
+    assert cpu["status"] == "fail" and "clearcpuid= on the start line" in cpu["detail"], cpu
+    assert next(c for c in r["checks"] if c["id"] == "K-6")["status"] == "fail" and r["verdicts"]["tgos_baseline_v1"]["state"] == "not_met"
+
+
+@pytest.mark.parametrize("words, flags, named", [
+    (["--", "clearcpuid=umip"], ["smep", "smap"], True), (['x="y clearcpuid=umip z"'], ["smep", "smap"], True), (["xclearcpuid=umip"], ["smep", "smap"], False),
+    (["clearcpuid=304"], ["smep", "smap", "umip"], False)], ids=["after --", "in quotes", "control: another word", "control: nothing is missing"])
+def test_the_kernel_reads_the_option_on_the_whole_line(words, flags, named):
+    """arch/x86/lib/cmdline.c knows no quotes and no "--". Where nothing is missing, K-6 alone refuses the option."""
+    import test_cmdline_semantics as cs
+    from tgos.eventlog import tcg
+    from tgos.evidence import REQUIRED_BOUND_PCRS
+    from tgos.policy import checks, measured
+    from tgos.policy.wellknown import WellKnownKeys
+    mb = measured.interpret(tcg.parse(cs.log_for(cs.STOCK_ARGV + words)), bound_pcrs=set(REQUIRED_BOUND_PCRS))
+    runtime = checks.RuntimeState(**dict(cs.CLEAN_RUNTIME, cpu_flags=flags))
+    cpu = next(c for c in checks.evaluate(mb, runtime, WellKnownKeys.load(), checks.EvalContext(mode="local", log_bound=True)) if c.id == "CPU-1")
+    assert ("clearcpuid= on the start line" in cpu.detail) == named and (cpu.status == checks.FAIL) == named == ("clearcpuid=" in cpu.remediation), (cpu.status, cpu.detail)
+
+
+@pytest.mark.parametrize("word", ["clearcpuid=umip", "clearcpuid=514", "clearcpuid=smep", "nosmep", "nosmap"])
+def test_control_a_start_option_that_takes_a_protection_away_fails_on_the_measured_line(word):
+    from tgos.policy import cmdline
+    found = cmdline.k6_findings(cmdline.parse(f"BOOT_IMAGE=/vmlinuz root=UUID=x ro tgos.mode=protected {word}"))
+    assert any(word.split("=")[0] in f for f in found.gating), found
 
 
 def test_an_opened_sysctl_fails_pm2_and_so_the_baseline(tmp_path):

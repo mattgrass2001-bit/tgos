@@ -1,0 +1,288 @@
+diff --git a/src/filewidgets/kfileplacesitem.cpp b/src/filewidgets/kfileplacesitem.cpp
+index 21f7b5d..eceacb7 100644
+--- a/src/filewidgets/kfileplacesitem.cpp
++++ b/src/filewidgets/kfileplacesitem.cpp
+@@ -9,6 +9,7 @@
+ 
+ #include <QDateTime>
+ #include <QDir>
++#include <QFile>
+ #include <QIcon>
+ 
+ #include <KBookmarkManager>
+@@ -29,6 +30,30 @@
+ #include <solid/storagedrive.h>
+ #include <solid/storagevolume.h>
+ 
++// TGOS: the drive that the running system is on is mounted at many places, /etc among them, and Solid names any one of them. The person's files are what one looks for on it.
++// Without them, that is with a home folder on another drive, it is the whole system. Everything else keeps its own folder, and the answer for it is empty
++static QString systemFolderOf(const QString &path)
++{
++    const KMountPoint::List mounts = KMountPoint::currentMountPoints();
++    const auto source = [&mounts](const QString &of) {
++        const KMountPoint::Ptr mount = mounts.findByPath(of);
++        return mount ? mount->mountedFrom() : QString();
++    };
++    const QString own = source(path);
++    if (!own.startsWith(QLatin1Char('/'))) {
++        return QString();
++    }
++    if (own == source(QDir::homePath())) {
++        return QDir::homePath();
++    }
++    for (const QString &part : {QStringLiteral("/sysroot"), QStringLiteral("/usr"), QStringLiteral("/etc")}) {
++        if (own == source(part)) {
++            return QDir::rootPath();
++        }
++    }
++    return QString();
++}
++
+ static bool isTrash(const KBookmark &bk)
+ {
+     return bk.url().toString() == QLatin1String("trash:/");
+@@ -208,7 +233,7 @@ void KFilePlacesItem::setBookmark(const KBookmark &bookmark)
+             m_groupType = KFilePlacesModel::PlacesType;
+         }
+     } else {
+-        if (m_drive && m_drive->isRemovable()) {
++        if (m_drive && m_drive->isRemovable() && m_systemFolder.isEmpty()) {
+             m_groupType = KFilePlacesModel::RemovableDevicesType;
+         } else if (m_networkShare) {
+             m_groupType = KFilePlacesModel::RemoteType;
+@@ -327,7 +352,11 @@ QVariant KFilePlacesItem::deviceData(int role) const
+         switch (role) {
+         case Qt::DisplayRole:
+             if (m_deviceDisplayName.isEmpty()) {
+-                m_deviceDisplayName = d.displayName();
++                // TGOS: udev's name for a drive comes first (UDISKS_NAME). Solid means to do that, but its description() asks for "HintName" where it never is
++                m_deviceDisplayName = m_volume && !m_driveWords.isEmpty() ? m_volume->label() : QString();
++                if (m_deviceDisplayName.isEmpty()) {
++                    m_deviceDisplayName = d.displayName();
++                }
+             }
+             return m_deviceDisplayName;
+         case Qt::DecorationRole:
+@@ -346,7 +375,7 @@ QVariant KFilePlacesItem::deviceData(int role) const
+                 }
+ 
+                 if (!mountedFrom.isEmpty()) {
+-                    return i18nc("@info:tooltip path (mounted from)", "%1 (from %2)", m_access->filePath(), mountedFrom);
++                    return i18nc("@info:tooltip path (mounted from)", "%1 (from %2)", folder(), mountedFrom);
+                 }
+             } else if (!m_backingFile.isEmpty()) {
+                 return m_backingFile;
+@@ -357,7 +386,7 @@ QVariant KFilePlacesItem::deviceData(int role) const
+         }
+         case KFilePlacesModel::UrlRole:
+             if (m_access) {
+-                const QString path = m_access->filePath();
++                const QString path = folder();
+                 return path.isEmpty() ? QUrl() : QUrl::fromLocalFile(path);
+             } else if (m_disc && (m_disc->availableContent() & Solid::OpticalDisc::Audio) != 0) {
+                 Solid::Block *block = d.as<Solid::Block>();
+@@ -410,6 +439,9 @@ QVariant KFilePlacesItem::deviceData(int role) const
+         case KFilePlacesModel::DeviceAccessibilityRole:
+             return deviceAccessibility();
+ 
++        case DriveRole:
++            return m_driveWords.isEmpty() ? QVariant() : QVariant(m_driveWords);
++
+         case KFilePlacesModel::FixedDeviceRole: {
+             if (m_drive != nullptr) {
+                 return !m_drive->isRemovable();
+@@ -537,6 +569,7 @@ bool KFilePlacesItem::updateDeviceInfo(const QString &udi)
+         m_player = m_device.as<Solid::PortableMediaPlayer>();
+         m_networkShare = m_device.as<Solid::NetworkShare>();
+         m_deviceIconName = m_device.icon();
++        m_driveWords = noteOf(m_device, "TGOS_DRIVE");
+         m_emblems = m_device.emblems();
+ 
+         if (m_networkShare) {
+@@ -597,15 +630,42 @@ bool KFilePlacesItem::updateDeviceInfo(const QString &udi)
+         m_opticalDrive = nullptr;
+         m_networkShare = nullptr;
+         m_deviceIconName.clear();
++        m_driveWords.clear();
+         m_emblems.clear();
+     }
+ 
+     return true;
+ }
+ 
++QString KFilePlacesItem::noteOf(const Solid::Device &device, const char *key)
++{
++    const auto block = device.as<Solid::Block>();
++    if (!block) {
++        return QString();
++    }
++    QFile notes(QStringLiteral("/run/udev/data/b%1:%2").arg(block->deviceMajor()).arg(block->deviceMinor()));
++    if (!notes.open(QIODevice::ReadOnly)) {
++        return QString();
++    }
++    const QByteArray start = QByteArrayLiteral("E:") + key + '=';
++    const QList<QByteArray> lines = notes.readAll().split('\n');
++    for (const QByteArray &line : lines) {
++        if (line.startsWith(start)) {
++            return QString::fromUtf8(line.mid(start.size()));
++        }
++    }
++    return QString();
++}
++
++QString KFilePlacesItem::folder() const
++{
++    return m_systemFolder.isEmpty() ? m_access->filePath() : m_systemFolder;
++}
++
+ void KFilePlacesItem::onAccessibilityChanged(bool isAccessible)
+ {
+     m_isAccessible = isAccessible;
++    m_systemFolder = isAccessible && !m_networkShare ? systemFolderOf(m_access->filePath()) : QString();
+     m_isCdrom = m_device.is<Solid::OpticalDrive>() || m_opticalDrive || (m_volume && m_volume->fsType() == QLatin1String("iso9660"));
+     m_emblems = m_device.emblems();
+ 
+@@ -616,7 +676,7 @@ void KFilePlacesItem::onAccessibilityChanged(bool isAccessible)
+ 
+     m_isTeardownAllowed = isAccessible;
+     if (m_isTeardownAllowed) {
+-        if (m_access->filePath() == QDir::rootPath()) {
++        if (m_access->filePath() == QDir::rootPath() || !m_systemFolder.isEmpty()) {
+             m_isTeardownAllowed = false;
+         } else {
+             const auto homeDevice = Solid::Device::storageAccessFromPath(QDir::homePath());
+diff --git a/src/filewidgets/kfileplacesitem_p.h b/src/filewidgets/kfileplacesitem_p.h
+index 491ba48..e2b6ac7 100644
+--- a/src/filewidgets/kfileplacesitem_p.h
++++ b/src/filewidgets/kfileplacesitem_p.h
+@@ -66,6 +66,11 @@ public:
+     static KBookmark createDeviceBookmark(KBookmarkManager *manager, const Solid::Device &device);
+     static KBookmark createTagBookmark(KBookmarkManager *manager, const QString &tag);
+ 
++    //* TGOS: what a drive is, in the words it is sold with: "1 TB HDD". The style writes it below the name
++    static constexpr int DriveRole = 0x0D21E590;
++    //* TGOS: what udev noted down about a drive (85-tgos-drives.rules). Reads no drive. Empty without a note
++    static QString noteOf(const Solid::Device &device, const char *key);
++
+ Q_SIGNALS:
+     void itemChanged(const QString &id, const QList<int> &roles = {});
+ 
+@@ -80,6 +85,8 @@ private:
+ 
+     static QString generateNewId();
+     bool updateDeviceInfo(const QString &udi);
++    //* TGOS: the folder that a press on the drive opens
++    QString folder() const;
+ 
+     KBookmarkManager *m_manager;
+     KBookmark m_bookmark;
+@@ -92,6 +99,8 @@ private:
+     bool m_isSetupInProgress;
+     bool m_isEjectInProgress;
+     bool m_isReadOnly;
++    QString m_systemFolder; // TGOS: set for a drive that the running system is on
++    QString m_driveWords; // TGOS: DriveRole
+     QString m_text;
+     Solid::Device m_device;
+     QPointer<Solid::StorageAccess> m_access;
+diff --git a/src/filewidgets/kfileplacesmodel.cpp b/src/filewidgets/kfileplacesmodel.cpp
+index 30b974a..8af3ee5 100644
+--- a/src/filewidgets/kfileplacesmodel.cpp
++++ b/src/filewidgets/kfileplacesmodel.cpp
+@@ -882,6 +882,28 @@ bool KFilePlacesModelPrivate::isBalooUrl(const QUrl &url) const
+     return ((scheme == QLatin1String("timeline")) || (scheme == QLatin1String("search")));
+ }
+ 
++// TGOS: the drives come right after the person's own folders, where one sees them without scrolling
++static int positionOf(KFilePlacesModel::GroupType type)
++{
++    switch (type) {
++    case KFilePlacesModel::PlacesType:
++        return 0;
++    case KFilePlacesModel::DevicesType:
++        return 1;
++    case KFilePlacesModel::RemovableDevicesType:
++        return 2;
++    default:
++        return 3 + int(type);
++    }
++}
++
++// TGOS: the root of the system is no drive. It is put together from an image and a folder, and Solid lists it besides the drive that both are on
++static bool isRootOfTheSystem(const Solid::Device &device)
++{
++    const auto access = device.as<Solid::StorageAccess>();
++    return access && !device.is<Solid::Block>() && access->filePath() == QLatin1String("/");
++}
++
+ QList<KFilePlacesItem *> KFilePlacesModelPrivate::loadBookmarkList()
+ {
+     QList<KFilePlacesItem *> items;
+@@ -889,6 +911,7 @@ QList<KFilePlacesItem *> KFilePlacesModelPrivate::loadBookmarkList()
+     KBookmarkGroup root = bookmarkManager->root();
+     KBookmark bookmark = root.first();
+     QList<Solid::Device> devices{availableDevices};
++    devices.removeIf(isRootOfTheSystem);
+     QList<QString> tagsList = tags;
+ 
+     while (!bookmark.isNull()) {
+@@ -968,7 +991,7 @@ QList<KFilePlacesItem *> KFilePlacesModelPrivate::loadBookmarkList()
+ 
+     // return a sorted list based on groups
+     std::stable_sort(items.begin(), items.end(), [](KFilePlacesItem *itemA, KFilePlacesItem *itemB) {
+-        return (itemA->groupType() < itemB->groupType());
++        return positionOf(itemA->groupType()) < positionOf(itemB->groupType());
+     });
+ 
+     return items;
+@@ -1425,7 +1448,7 @@ QAction *KFilePlacesModel::teardownActionForIndex(const QModelIndex &index) cons
+             if (teardownInProgress) {
+                 text = i18nc("@action:inmenu", "Safely Removing…");
+             } else {
+-                text = i18nc("@action:inmenu", "&Safely Remove");
++                text = i18nc("@action:inmenu", "&Eject"); // TGOS: one word for it, here, on the desktop and in the menus of other systems
+             }
+             iconName = QStringLiteral("media-eject");
+         } else {
+diff --git a/src/filewidgets/kfileplacesview.cpp b/src/filewidgets/kfileplacesview.cpp
+index 3159fc4..cb0f09a 100644
+--- a/src/filewidgets/kfileplacesview.cpp
++++ b/src/filewidgets/kfileplacesview.cpp
+@@ -55,6 +55,7 @@
+ #include <set>
+ 
+ #include "kfileplaceeditdialog.h"
++#include "kfileplacesitem_p.h"
+ #include "kfileplacesmodel.h"
+ 
+ using namespace std::chrono_literals;
+@@ -87,6 +88,7 @@ QSize KFilePlacesViewDelegate::sizeHint(const QStyleOptionViewItem &option, cons
+     QStyleOptionViewItem hintOption(option);
+     hintOption.features |= QStyleOptionViewItem::HasDecoration;
+     hintOption.decorationSize = {m_iconSize, m_iconSize};
++    hintOption.index = index; // TGOS: a drive has two lines, and the style says how high they are
+ 
+     int height = QApplication::style()->sizeFromContents(QStyle::CT_ItemViewItem, &hintOption, {}, option.widget).height();
+ 
+@@ -1050,6 +1052,11 @@ void KFilePlacesView::setUrl(const QUrl &url)
+     QModelIndex index = placesModel->closestItem(url);
+     QModelIndex current = selectionModel()->currentIndex();
+ 
++    // TGOS: "Home" and the drive that it is on open the same folder. The line that was pressed stays the chosen one
++    if (index.isValid() && current.isValid() && !placesModel->isHidden(current) && placesModel->url(current).matches(url, QUrl::StripTrailingSlash)) {
++        index = current;
++    }
++
+     if (index.isValid()) {
+         if (current != index && placesModel->isHidden(current) && !d->m_showAll) {
+             d->addDisappearingItem(d->m_delegate, current);
+@@ -1251,7 +1258,8 @@ void KFilePlacesView::contextMenuEvent(QContextMenuEvent *event)
+                 }
+             }
+ 
+-            if (placesModel->setupNeeded(index)) {
++            // TGOS: a press on a drive opens it, so its menu has no separate step for that
++            if (placesModel->setupNeeded(index) && !placesModel->data(index, KFilePlacesItem::DriveRole).isValid()) {
+                 mount = new QAction(QIcon::fromTheme(QStringLiteral("media-mount")), i18nc("@action:inmenu", "Mount"), &menu);
+             }
+         }

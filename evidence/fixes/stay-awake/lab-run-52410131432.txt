@@ -1,0 +1,20 @@
+a-pc-at-work-stays-awake: cases KI-560. VIRTUAL. 2026-12-29 00:09:21Z, seed 1798502922, 512e278105b60db9c6e9864d529abd580354a219, as installed
+the PC runs sha256:d59f257a951791c0fbe5c14b9d76b0110b4154a518d353a7b8645e83832d1b24: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g1177982 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+at the start: MemAvailable: 4321 MB; Slab: 173 MB; ls: cannot access '/proc/2582': No such file or directory
+ls: cannot access '/proc/2594': No such file or directory
+ls: cannot access '/proc/2595': No such file or directory
+open files: 2495; processes: 272; plasmashell: 366752 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: without the program the PC goes to sleep with a game open (3.0 minutes)
++++ ok: with it the PC stays awake for 8 minutes (None), and Plasma's list says who asked for that:
+active active
+a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
++++ ok: when the game has ended the PC goes to sleep (4.0 minutes)
++++ ok: and the journal says so:
+Started tgos-stay-awake.service - TGOS: a PC on AC power doesn't go to sleep in the middle of a download or a game.
+Stopping tgos-stay-awake.service - TGOS: a PC on AC power doesn't go to sleep in the middle of a download or a game...
+Stopped tgos-stay-awake.service - TGOS: a PC on AC power doesn't go to sleep in the middle of a download or a game.
+Started tgos-stay-awake.service - TGOS: a PC on AC power doesn't go to sleep in the middle of a download or a game.
+This PC doesn't go to sleep by itself for now: a game is open
+This PC may go to sleep by itself
+RESULT: PASS (5 checks passed, 0 failed)

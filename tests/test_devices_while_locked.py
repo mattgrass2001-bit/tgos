@@ -178,8 +178,10 @@ class Kernel:
         if where == "ignore_special_drivers":
             path.write_text(value)
             return True
-        if where == "hid/drivers/hid-generic/unbind":
-            (self.hid / "devices" / value / "driver").unlink()
+        if where in ("hid/drivers/hid-generic/unbind", "hid/drivers/special/unbind"):
+            if uw.driver(h := self.hid / "devices" / value) != path.parent.name:
+                return False                                                      # ENODEV
+            (h / "driver").unlink()
             return True
         if where in ("hid/drivers/hid-generic/bind", "hid/drivers/special/bind"):
             h = self.hid / "devices" / value / "driver"
@@ -394,6 +396,53 @@ def test_the_limit_holds_at_each_locking(pc):
             pc.door.look()
         assert pc.log.count(("hid/drivers/hid-generic/bind", keyboard.name)) == uw.AGAIN and not uw.driver(keyboard), lock
         pc.door.open()
+        assert uw.driver(keyboard) == "hid-generic", lock
+
+
+@pytest.mark.parametrize("parts", [1, 2], ids=["a keyboard that somebody has silenced", "a tablet whose driver leaves a part alone"])
+def test_what_came_back_without_a_driver_stays_without_one(pc, parts):
+    """The PC is locked, a known device leaves and comes back, and a rule or its own driver leaves it, or a part of it, without a driver again. Then somebody plugs in a new keyboard."""
+    silence = lambda: pc.write(pc.hid / "drivers/hid-generic/unbind", parts_for_hid(pc, "1-1")[-1].name)
+    pc.plug("1-1", KEYS * parts, says=b"of the house")
+    silence()
+    pc.door.remember()
+    pc.door.close()
+    pc.pull("1-1")
+    pc.plug("1-1", KEYS * parts, says=b"of the house")
+    pc.door.look()
+    silence()
+    pc.door.look()
+    pc.plug("1-2", KEYS)
+    wanted = {f"1-1:1.{n}": "hid-generic" for n in range(parts - 1)} | {f"1-1:1.{parts - 1}": "", "1-2:1.0": "hid-generic"}
+    for _ in range(3):
+        pc.door.look()
+        assert hid_drivers(pc) == wanted
+    pc.door.open()
+    assert hid_drivers(pc) == wanted
+
+
+def test_a_keyboard_that_was_there_before_gets_its_own_driver_back_at_the_unlocking(pc):
+    pc.special = {"1532": True}
+    pc.plug("1-1", KEYS, ids=("1532", "0001"), says=b"of the house")
+    pc.door.close()
+    pc.plug("1-2", KEYS)
+    pc.door.look()
+    pc.write(pc.hid / "drivers/special/unbind", parts_for_hid(pc, "1-1")[0].name)
+    pc.door.look()
+    assert hid_drivers(pc) == {"1-1:1.0": "hid-generic", "1-2:1.0": "hid-generic"}
+    pc.door.open()
+    assert hid_drivers(pc) == {"1-1:1.0": "special", "1-2:1.0": "hid-generic"}
+
+
+def test_a_keyboard_between_two_drivers_is_not_taken_for_one_that_somebody_has_silenced(pc):
+    """A rule takes it away in the moment in which another one comes: at the look before it had a driver."""
+    pc.plug("1-1", KEYS, says=b"of the house")
+    pc.door.close()
+    pc.door.look()
+    pc.write(pc.hid / "drivers/hid-generic/unbind", parts_for_hid(pc, "1-1")[0].name)
+    pc.plug("1-2", KEYS)
+    pc.door.look()
+    assert hid_drivers(pc) == {"1-1:1.0": "hid-generic", "1-2:1.0": "hid-generic"}
 
 
 def test_with_the_switch_off_no_keyboard_is_given_a_driver(pc):

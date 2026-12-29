@@ -81,8 +81,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **secureboot**
 
-- Engine: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen.
-- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+- Engine: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. Until Secure Boot is on, Protected Gaming Mode does not load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
 
 **pk_test_key**
 
@@ -94,6 +94,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.
 - Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
 
+**sbat**
+
+- Engine: Apply shim/SBAT updates (fwupd / distro updates). With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Install TGOS updates, and run `fwupdmgr update` in Terminal.
+
 **no_mark_general**
 
 - Engine: Restart into Protected Gaming Mode, the default start of TGOS.
@@ -103,6 +108,51 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - Engine: Restart into Protected Gaming Mode, the default start of TGOS. If this was the default start of TGOS, its boot entry has lost the protected parameters: run ujust tgos-restore-parameters, then restart. On another system this verifier has no list to compare with, so it cannot say that the start is known.
 - Simple: Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Terminal, run `ujust tgos-restore-parameters`. Then restart.
+
+**files_withdrawn**
+
+- Engine: This version of TGOS was withdrawn. Install the TGOS update and restart. If this PC went back to this version from a newer one, `ujust tgos-updates status` names the command that loads the newer one again.
+- Simple: Install TGOS updates, then restart. If you went back to this version from a newer one, `ujust tgos-updates status` in Terminal shows the command that loads the newer one again.
+
+**files_unreadable**
+
+- Engine: The start files were not compared: the list of published versions (data/reference/boot-files.json) is missing or has a part that cannot be read. Install the TGOS update and restart. If this stays, the damaged list is the previous version's, and the update after that one replaces it, or a pinned version's: `ostree admin status` shows that one, and with `sudo ostree admin pin --unpin NUMBER` the next update removes it.
+- Simple: This says nothing about the files on this PC: the list of TGOS versions that they're compared with is damaged. Install TGOS updates, then restart. If this comes back, the next update after that one replaces the damaged list. If you pinned an older version, the damaged list can be that one's.
+
+**files_not_reached**
+
+- Engine: The start files were not compared, because the way this PC started is not the one that TGOS accepts: MB-2 and K-1 say what stood in the way and what to do. This says nothing about the start files themselves.
+- Simple: This says nothing about the start files themselves. What to do stands at the other failed checks: once they pass, TGOS compares the files.
+
+**verifier_files_unreadable**
+
+- Engine: The start files were not compared: the verifier's list of published versions (data/reference/boot-files.json) is missing or has a part that cannot be read. Whoever runs the verifier has to put a whole copy from the TGOS package there. Check again after that.
+- Simple: This says nothing about the files on this PC: the service's list of TGOS versions is damaged. Whoever runs the service has to replace it. Check again later.
+
+**verifier_files_part_unreadable**
+
+- Engine: The verifier's list of published versions (data/reference/boot-files.json) has a part that cannot be read, and it may be the one for this start. Whoever runs the verifier has to put a whole copy from the TGOS package there first. If this stays after that, the PC's own files are the reason:
+- Simple: The service's list of TGOS versions is damaged in one place. Whoever runs the service has to replace it. If this comes back after that:
+
+**files_part_unreadable**
+
+- Engine: The list of published versions (data/reference/boot-files.json) has a part that cannot be read, and it may be the one for this start. Install the TGOS update and restart. If this stays, the PC's own files are the reason:
+- Simple: The list of TGOS versions that this check compares with is damaged in one place. Install TGOS updates, then restart. If this comes back:
+
+**files_not_listed**
+
+- Engine: A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/boot-files.json) first. If its list names the release that the PC runs, the PC's own files are the reason:
+- Simple: The service that checked this PC doesn't know these start files. If your TGOS version is new, it may not know that version yet: have the PC checked again later. If it does know your version:
+
+**grub_not_listed**
+
+- Engine: A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/grub-allowlist.json) first. If its list names the GRUB of the release that the PC runs, the PC is the reason:
+- Simple: The service that checked this PC doesn't know this boot program. If your TGOS version is new, it may not know that version yet: have the PC checked again later. If it does know your version:
+
+**shim_not_listed**
+
+- Engine: A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) first. If its list names the shim of the release that the PC runs, the PC is the reason:
+- Simple: The service that checked this PC doesn't know this boot program. If your TGOS version is new, it may not know that version yet: have the PC checked again later. If it does know your version:
 
 **no_record**
 
@@ -133,6 +183,26 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - Engine: The list of the enrolled Machine Owner Keys could not be read or checked, so nothing shows that all of them are well-known. Delete no key because of this. Restart once in the normal way; if this comes back, report it to TGOS with the output of sudo tgos status --json.
 - Simple: Restart the PC normally. If this comes back, report it to TGOS. Include what `sudo tgos status --json` prints in Terminal. Don't delete a key because of this.
+
+**a sentence of one check**
+
+- Engine: TGOS keeps these drivers blocked through modprobe, so nothing needs to be done about them.
+- Simple: 
+
+**a sentence of one check**
+
+- Engine: No list of blocked drivers stops a driver that is part of the kernel itself, so nothing can be done about that with this parameter.
+- Simple: 
+
+**a sentence of one check**
+
+- Engine: TGOS keeps the other ones blocked through modprobe, so nothing needs to be done about them.
+- Simple: 
+
+**a sentence of one check**
+
+- Engine: Remove the other listed parameters from the default (Protected Gaming Mode) boot entry with sudo rpm-ostree kargs --delete=<parameter>, then reboot.
+- Simple: Another start option was added too, and the Advanced view names it. If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. Then restart.
 
 **bpf**
 
@@ -209,6 +279,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine: Boot TGOS through its boot menu (shim -> GRUB -> kernel). A kernel or UKI that shim starts directly from a firmware boot entry with load options (GRUB skipped) is not accepted: make the firmware's TGOS boot entry start \EFI\fedora\shimx64.efi without load options (`sudo bootupctl update` restores TGOS's entry).
 - Simple: Start TGOS normally, without a boot menu or boot program of your own. If that doesn't help, run `sudo bootupctl update` in Terminal, then restart.
 
+**_R_NO_LIST**
+
+- Engine: A list of accepted boot programs (data/reference/shim-allowlist.json or grub-allowlist.json) is missing or empty where this check was made. Without it no PC passes, and that says nothing about this one. At a verifier, whoever runs it has to put a whole copy from the TGOS package there and start the verifier again. If this PC checked itself, install the TGOS update and restart.
+- Simple: This says nothing about this PC: the list of accepted boot programs is missing where it was checked. Install TGOS updates, then restart. If a service checked this PC, whoever runs the service has to put the list back.
+
 **_R_NOT_GRUB**
 
 - Engine: Boot TGOS through its GRUB boot menu entries: GRUB must load the kernel with one 'linux' command, paired with its kernel command line in PCR 8; a kernel started any other way is not accepted.
@@ -236,8 +311,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **_R_SHIM_VALIDATION**
 
-- Engine: Re-enable shim's image validation: `sudo mokutil --enable-validation`, confirm it in MokManager on the next boot, then boot TGOS.
-- Simple: In Terminal, run `sudo mokutil --enable-validation`. Then restart and confirm it on the blue screen.
+- Engine: Re-enable shim's image validation: `sudo mokutil --enable-validation`, confirm it in MokManager on the next boot, then boot TGOS. If this PC's disk is encrypted, have its passphrase ready first.
+- Simple: If this PC's disk is encrypted, have its passphrase ready first: the next start may ask for it. In Terminal, run `sudo mokutil --enable-validation`. Then restart and confirm it on the blue screen.
 
 **a sentence of one check**
 
@@ -281,7 +356,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **_R_DBX_MISSING** stays as the engine writes it: This appraiser has no copy of Microsoft's dbx list (src/tgos/status/dbxlist.py is empty), so it cannot tell a revoked boot program from another. Reinstall TGOS or the verifier, or regenerate the list with tools/gen-dbx-list.py.
 
-**_R_MOKPOLICY** stays as the engine writes it: shim logged its MokPolicy variable into PCR 14 in a form TGOS cannot accept (the detail says why). TGOS accepts MokPolicy 0x00 or 0x01 (MOK_POLICY_REQUIRE_NX) directly after shim's MokListTrusted measurement, from a listed shim build that logs it there. MokPolicy is a boot-services-only UEFI variable (GUID 605dab50-e046-4300-abb6-3dd810dd8b23) that mokutil cannot change: remove it, or set it to 0 or 1, with the tool that set it, e.g. from the UEFI shell `dmpstore -d MokPolicy -guid 605dab50-e046-4300-abb6-3dd810dd8b23`. If the detail says it is in place of MokListTrusted, shim did not measure MokListTrusted because the MokListTrusted variable exists (`mokutil --untrust-mok`); `sudo mokutil --trust-mok` (confirmed in MokManager on the next boot) makes shim measure it again, and also lets the kernel trust your enrolled MOK keys again.
+**_R_MOKPOLICY** stays as the engine writes it: shim logged its MokPolicy variable into PCR 14 in a form TGOS cannot accept (the detail says why). TGOS accepts MokPolicy 0x00 or 0x01 (MOK_POLICY_REQUIRE_NX) directly after shim's MokListTrusted measurement, from a listed shim build that logs it there. MokPolicy is a boot-services-only UEFI variable (GUID 605dab50-e046-4300-abb6-3dd810dd8b23) that mokutil cannot change: remove it, or set it to 0 or 1, with the tool that set it, e.g. from the UEFI shell `dmpstore -d MokPolicy -guid 605dab50-e046-4300-abb6-3dd810dd8b23`. If the detail says it is in place of MokListTrusted, shim did not measure MokListTrusted because the MokListTrusted variable exists (`mokutil --untrust-mok`); `sudo mokutil --trust-mok` (confirmed in MokManager on the next boot) makes shim measure it again, and also lets the kernel trust your enrolled MOK keys again. If this PC's disk is encrypted, have its passphrase ready first.
 
 **ek_chain** stays as the engine writes it: Not a firmware setting: the TPM is enabled and works (the AK is bound to it and the quote verified), but this verifier could not complete its EK certificate chain - a gap in the verifier's trust store. Report the TPM model and the chain problem shown in the detail to the verifier's operator.
 
@@ -307,6 +382,9 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine (a pattern): `Remove [^\n:]+? from TGOS's boot entries: (?P<cmd>sudo rpm-ostree kargs [^\n]+?) \(spelled as 'rpm-ostree kargs' lists it\), then reboot\. TGOS never sets these parameters and the protected entry needs none of them\.`
 - Simple: A start option was added to TGOS that weakens the protection. In Terminal, run `{cmd}`. Then restart.
 
+- Engine (a pattern): `The kernel reads only the last list of blocked drivers\. Add one that names them all: (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\.`
+- Simple: In Terminal, run `{cmd}`. Then restart.
+
 - Engine (a pattern): `The parameter [^\n]+? needs quotes, and a protected start must not have any: [^\n]+? Remove it with (?P<cmd>sudo rpm-ostree kargs [^\n]+?), then reboot\. What it was for, such as a laptop workaround, then does not work in Protected Gaming Mode\.`
 - Simple: A start option with quotation marks was added to TGOS, and Protected Gaming Mode doesn't allow those. In Terminal, run `{cmd}`. Then restart. If you needed the option to make something work on this PC, that won't work in Protected Gaming Mode anymore.
 
@@ -322,19 +400,33 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **IO-2, warn: The memory protection isn't in its strictest setting** For a brief moment, a device could still reach memory that it already gave back.
 
-**K-7, fail: SELinux, the guard between programs, isn't active** Someone switched it off. If a program gets taken over, it could do more harm. If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. If not, write `SELINUX=enforcing` in the file /etc/selinux/config. Then restart. Files that were written while it was off may need new labels.
+**K-7, fail: SELinux isn't active** SELinux limits what each program can access, and someone switched it off. If a program gets taken over, it could do more harm. If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. If not, write `SELINUX=enforcing` in the file /etc/selinux/config. Then restart. Files that were written while it was off may need new labels.
 
 **K-8, fail: Programs sit in predictable places in memory** That makes them easier to attack. If you added the start options nokaslr or norandmaps, or changed kernel.randomize_va_space, undo that. Then restart.
 
 **K-9, warn: Programs can see more of each other than they should** A limit on what programs can read from each other and from the system isn't set. Protected Gaming Mode sets these limits. If you're in it, restart.
 
-**CPU-1, fail: A protection of the processor is missing** The processor doesn't have it, or it's switched off. If you added the start options nosmep or nosmap, remove them.
+**CPU-1, fail: A protection of the processor is missing** The processor doesn't have it, or it's switched off. If you added the start options nosmep, nosmap or clearcpuid, remove them.
+
+**CPU-1, warn: This processor doesn't have one newer protection** It hides where a few of the system's tables are in memory, and many processors from before 2020 don't have it. TGOS doesn't need it: the two protections that count are on.
 
 **SB-2, warn: A device was checked with a different kind of key** While starting up, the PC checked a device, for example a graphics card, with a key that isn't meant for operating systems. TGOS itself started the right way. Epic hasn't said whether it accepts that key.
 
 **K-6, warn: A start option was added to TGOS** The Advanced view names it and says what it does. If you don't need it, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. Then restart.
 
 ## Warnings about the hardware
+
+**KERNEL-GUARDS: Programs may reach parts of the system that TGOS closes** TGOS keeps parts of the kernel (the core of the system) that no game needs away from ordinary programs. Right now, some of that may not work. Restart the PC normally. If this comes back, report it to TGOS.
+
+**KERNEL-GUARDS-MASKED: Programs may reach parts of the system that TGOS closes** TGOS keeps parts of the kernel (the core of the system) that no game needs away from ordinary programs. Someone switched that off on this PC. If you did that on purpose, nothing. If not, run `sudo systemctl unmask tgos-kernel-guards.service` in Terminal, then restart.
+
+**KERNEL-GUARDS-MASKED-AT-START: Programs may reach parts of the system that TGOS closes** TGOS keeps parts of the kernel (the core of the system) that no game needs away from ordinary programs. Something switched that off for this start of the PC. If you did that on purpose, nothing. If not, run `sudo rpm-ostree kargs --delete-if-present=systemd.mask=tgos-kernel-guards.service` in Terminal, then restart.
+
+**LOCKED-PC: New devices may not wait while the PC is locked** When the PC is locked, TGOS holds back most of what someone plugs in, until you unlock it. Right now, that may not work. Restart the PC normally, into the desktop. If this comes back, report it to TGOS.
+
+**LOCKED-PC-MASKED: New devices may not wait while the PC is locked** When the PC is locked, TGOS holds back most of what someone plugs in, until you unlock it. Someone switched that off on this PC. If you did that on purpose, nothing. If not, run `sudo systemctl unmask tgos-devices-while-locked.service` in Terminal, then restart.
+
+**LOCKED-PC-MASKED-AT-START: New devices may not wait while the PC is locked** When the PC is locked, TGOS holds back most of what someone plugs in, until you unlock it. Something switched that off for this start of the PC. If you did that on purpose, nothing. If not, run `sudo rpm-ostree kargs --delete-if-present=systemd.mask=tgos-devices-while-locked.service` in Terminal, then restart.
 
 **SOFTWARE-TPM: The security chip looks like a software one** It names a maker (IBM) whose code imitated chips use. That's a sign of a virtual machine, so TGOS doesn't count it as a real chip.
 
@@ -384,6 +476,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - open: Open to Linux
 
+- offline: Online play needs Windows
+
 - pending: Not on Linux yet
 
 - windows: Windows only
@@ -394,6 +488,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - open: The publisher has opened a way to play it on Linux.
 
+- offline: Online play is closed on Linux. The part that each line names doesn't need the anti-cheat.
+
 - pending: The anti-cheat could run on Linux, but the publisher hasn't turned it on, or only for Valve's SteamOS. Play these on Windows.
 
 - windows: The anti-cheat runs on Windows only.
@@ -403,6 +499,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - verified: pass
 
 - open: unknown
+
+- offline: unknown
 
 - pending: fail
 
@@ -426,6 +524,18 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - The PC started with an old boot program that has known security holes
 
+- This version of TGOS was withdrawn
+
+- The list of TGOS versions that the start files are compared with is damaged
+
+- The system's start files aren't on the list of TGOS versions that they were compared with
+
+- The system's start files weren't compared, because this PC started in another way than TGOS's own
+
+- The boot program isn't on the list of boot programs that it was compared with
+
+- The list of accepted boot programs is missing, so the start couldn't be judged
+
 - It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself. Whether a game lets you play is up to its publisher and its anti-cheat.
 
 - For games with anti-cheat, the publisher decides whether you can play on Linux. Here's where each one stands. (Proton is the part of Steam that runs Windows games on Linux.)
@@ -436,13 +546,13 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 ## How to do it, and when it did not work
 
-- The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+- The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
-- The blue screen: It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
+- The blue screen: It's the key setup screen, and it shows up once, right after the restart. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
 
-- The blue screen: It shows up once, right after the restart, and it's not a crash. The command asks for a password of 8 to 16 characters first: pick one and write it down. When the blue screen shows up, press a key within 10 seconds, or the request is dropped. Choose "Change Secure Boot state" with the arrow keys. It asks for three characters of your password by their numbers: type each one and press Enter. When it asks "Enable Secure Boot" press the down arrow once for Yes, then Enter, and Enter once more for Reboot. The keys are those of a US keyboard.
+- The blue screen: It's the key setup screen, and it shows up once, right after the restart. The command asks for a password of 8 to 16 characters first: pick one and write it down. When the blue screen shows up, press a key within 10 seconds, or the request is dropped. Choose "Change Secure Boot state" with the arrow keys. It asks for three characters of your password by their numbers: type each one and press Enter. When it asks "Enable Secure Boot" press the down arrow once for Yes, then Enter, and Enter once more for Reboot. The keys are those of a US keyboard.
 
-- The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+- The BIOS settings: Also called firmware setup. Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 - If you already do that, the firmware may say that Secure Boot is on without checking anything, like some MSI boards do. On an MSI board, choose "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" in the BIOS settings, whichever it has.
 
@@ -460,7 +570,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - The system didn't allow it. Only someone signed in at this PC itself can do this.
 
-- The system didn't allow it. It needs the password of an administrator on this PC. Try again, and type it carefully.
+- The system didn't allow it. It needs the password of an administrator on this PC. Try again.
 
 - The PC didn't restart: another program won't allow it right now, for example because it's installing new firmware. Don't switch the PC off. Wait until that's done, then try again. Nothing was changed.
 
