@@ -1,0 +1,24 @@
+# the-console-mode-over-other-programs, 2026-12-29, console mode's files of commit 57e5ebd0 on the developer build before it, run 52561926206 (E-1142)
+
++++ ok: the version under test runs: no service is started again and again
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1 tgos_start_measured=c8d69f5fb3b7d52262e114a314d61cde4120d62983aaaf7ad06a74c0b01e9450)
++++ ok: tgos status: exit 3
++++ ok: the desktop is open
++++ ok: on the desktop one fills the place above the bar, and one is small: {'Green': [0, 0, 2194, 1182], 'Blue': [783, 380, 720, 470]}
++++ ok: Green has the whole screen, down to where the bar was, and KWin says so: ((0, 170, 0), (0, 170, 0)), {'name': 'Green', 'frame': [0, 0, 2194, 1234], 'inside': [0, 0, 2194, 1234], 'full': True, 'active': True, 'minimized': False}
++++ ok: hold over Green, and back: it can be seen in each of 142 pictures, and no page of ours: [(0, 170, 0), (4, 95, 9), (6, 67, 12), (7, 42, 15), (7, 43, 15), (7, 44, 15), (7, 47, 15), (7, 52, 14)]
++++ ok: center over Green, and back: it can be seen in each of 140 pictures, and no page of ours: [(0, 170, 0), (6, 144, 7), (13, 122, 15), (20, 108, 23), (20, 109, 23), (21, 108, 23), (21, 108, 24)]
++++ ok: settings over Green, and back: it can be seen in each of 141 pictures, and no page of ours: [(0, 170, 0), (13, 100, 16), (15, 93, 18), (19, 85, 23), (24, 83, 28), (27, 82, 31), (29, 82, 33), (30, 82, 34)]
++++ ok: Blue has the whole screen, down to where the bar was, and KWin says so: ((0, 0, 200), (0, 0, 200)), {'name': 'Blue', 'frame': [0, 0, 2194, 1234], 'inside': [0, 0, 2194, 1234], 'full': True, 'active': True, 'minimized': False}
++++ ok: hold over Blue, and back: it can be seen in each of 145 pictures, and no page of ours: [(0, 0, 200), (3, 4, 127), (5, 6, 91), (6, 7, 71), (7, 8, 55), (7, 8, 56), (7, 8, 57), (7, 8, 61)]
++++ ok: center over Blue, and back: it can be seen in each of 141 pictures, and no page of ours: [(0, 0, 200), (13, 13, 144), (18, 18, 131), (19, 20, 128), (20, 21, 126), (21, 21, 125)]
++++ ok: settings over Blue, and back: it can be seen in each of 137 pictures, and no page of ours: [(0, 0, 200), (13, 14, 118), (15, 16, 109), (20, 21, 98), (25, 26, 95), (29, 30, 94), (30, 31, 94)]
++++ ok: the game is in front
++++ ok: hold over Hades, and back: it can be seen in each of 132 pictures, and no page of ours: [(35, 22, 23), (36, 22, 23), (37, 22, 23), (41, 24, 24), (47, 27, 25), (64, 34, 28), (146, 70, 42)]
++++ ok: center over Hades, and back: it can be seen in each of 127 pictures, and no page of ours: [(85, 47, 39), (98, 60, 46), (101, 63, 48), (101, 64, 48), (102, 64, 48), (106, 64, 46), (107, 58, 41), (146, 70, 42)]
++++ ok: settings over Hades, and back: it can be seen in each of 127 pictures, and no page of ours: [(68, 47, 44), (69, 47, 42), (69, 47, 43), (69, 47, 44), (69, 48, 44), (75, 54, 48), (79, 58, 50), (82, 49, 38), (85, 63, 53), (85, 64, 53), (94, 56, 41), (94, 57, 41)]
++++ ok: and it is in front again
++++ ok: the desktop is there, and both have the size from before: {'Green': [0, 0, 2194, 1182], 'Blue': [783, 380, 720, 470]}, 4 s after the first 8
++++ ok: the console mode's log has no error:
+RESULT: PASS (18 checks passed, 0 failed)
+1 of 1 cases passed

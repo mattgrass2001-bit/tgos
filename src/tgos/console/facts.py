@@ -383,9 +383,19 @@ def entry(files, folders: list[Path] | None = None) -> str:
     return next((f for f in files if f for d in (folders if folders is not None else data_folders()) if (d / "applications" / f).is_file()), "")
 
 
+def icon(file: str, folders: list[Path] | None = None) -> str:
+    """What this start menu entry has as its icon: a name, or a file."""
+    for d in folders if folders is not None else data_folders():
+        try:
+            return re.search(r"^Icon *= *(.*?) *$", (d / "applications" / file).read_text(errors="replace"), re.M)[1]
+        except (OSError, TypeError):
+            continue
+    return ""
+
+
 def launchers(folders: list[Path] | None = None) -> list[dict]:
     """The programs to get games with that are on this PC."""
-    return [{"id": picture, "name": name, "about": about} for name, picture, files, _address, about in LAUNCHERS if entry(files, folders)]
+    return [{"id": picture, "name": name, "about": about, "icon": icon(file, folders)} for name, picture, files, _address, about in LAUNCHERS if (file := entry(files, folders))]
 
 
 def opens(file: str, address: str = "") -> None:

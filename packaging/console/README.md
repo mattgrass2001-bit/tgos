@@ -7,14 +7,16 @@ What [console mode](../../docs/console-mode.md) is made of. The image build runs
 | `qml/Main.qml` | The window: a sheet of 1920 by 1080 points, scaled to the screen. Every press comes in here, whether from a controller or a keyboard, and goes to what is on top |
 | `qml/Intro.qml`, `Dial.qml`, `dial.frag` | The ring on the way in and out: the first window, which is there while `Main.qml` is being made, the ring, and how it is drawn. `install.sh` translates the drawing for the graphics card with the base's `qsb-qt6` |
 | `qml/Home.qml`, `Library.qml`, `GamePage.qml`, `Starting.qml` | The home screen, every installed game, the page of one game, and what stands there between Play and the game |
+| `qml/Scene.qml`, `Backdrop.qml`, `Name.qml` | The picture of a game and its name, which stay while the home screen, the page of the game and its start take each other's place |
+| `qml/Hints.qml`, `Hint.qml`, `Sign.qml` | What the buttons do now, at one place for all pages, lists and questions. Each says its own in `hints` |
 | `qml/Menu.qml`, `Question.qml`, `Choice.qml`, `Typing.qml`, `Toast.qml`, `Leaving.qml` | What lies over them: the menu, a question, a list to choose from, the keyboard, a short notice, the PC on its way to off |
 | `qml/Scrim.qml`, `Panel.qml` | What the menu and the settings have in common over a program: the shade toward the panel, and its ground |
-| `qml/Switcher.qml`, `Card.qml`, `Icon.qml` | What is open, side by side: holding the center button brings it |
+| `qml/Switcher.qml`, `Card.qml`, `Own.qml`, `Icon.qml` | What is open, side by side: holding the center button brings it. `Own.qml` is the icon of a program, sharp at every size |
 | `qml/Notices.qml` | The notices that have to be told on the television, and KWin's question about programs that do not close |
 | `qml/Settings.qml`, `*Page.qml`, `Page.qml`, `Rows.qml` | The settings, a file for each page, and the list that most of them are |
 | `qml/Wifi.qml`, `Joining.qml`, `Pairing.qml` | What goes on when a page of the settings is left: the networks in reach, an attempt to join one (the Wi-Fi and the cable have one each), and adding a controller or headphones |
 | `qml/Windows.qml`, `Pad.qml`, `Service.qml`, `Sound.qml`, `Session.qml`, `Calm.qml` | The ways to the system: KDE's list of windows, the controller, our service, sound, power, reduced motion. Each is loaded on its own, so one that fails takes nothing else along |
-| `qml/Look.qml`, `lines.js`, `Line.qml` | Colors and corners, and the line drawings ([Lucide](https://lucide.dev), `LICENSE.lucide`) |
+| `qml/Look.qml`, `lines.js`, `Line.qml` | Colors, corners, the sizes of letters and the times of movements, and the line drawings ([Lucide](https://lucide.dev), `LICENSE.lucide`) |
 | `qml/Pointer.qml` | The arrow of the mouse: there only while the mouse is used |
 | `qml/Spring.qml`, `Nudge.qml` | The movements. A spring can turn around at any moment and keeps its speed at every refresh rate; a nudge answers a press that leads nowhere |
 | `settings/` | The page "Console Mode" in Settings, a plugin for KDE's System Settings ([D-606](../../docs/decisions.md#d-606)). `main.qml` is what it shows, `page.cpp` what its switches do. The image build compiles it with the parts of the look ([how](../look/README.md#the-compiled-parts)); its own list, `packages.txt`, names what that needs besides |

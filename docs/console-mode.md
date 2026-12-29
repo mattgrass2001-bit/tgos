@@ -13,7 +13,8 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
 
 - **Home:** the games that were played last, with the picture and the name of the one that is chosen, and Library, Get games and Settings behind them.
 - **Library:** every installed game of Steam, Heroic (Epic Games, GOG, Amazon Games and ZOOM Platform), Lutris and Epic's own launcher, with a tab for each store. Not yet: programs that somebody added to Steam by hand.
-- **A page for each game:** play, last played, play time, size.
+- **A page for each game:** play, last played, play time, size. The picture and the name of the game stay where they are from the home screen to this page and to the start of the game; only what lies over them changes.
+- **What the buttons do** stands at the bottom right, at the same place on every page, in every list and at every question.
 - **The menu over a game,** by the controller's center button, with the game in sight behind it: keep playing, home, quit, volume, where the sound goes, what's open, settings, the desktop, the controller's battery, power, and the notices that came meanwhile. One game at a time: starting a second one asks to quit the first. When the first was open before console mode, both can stay.
   The settings, every list and every question that the menu leads to lie over the game too ([D-607](decisions.md#d-607)).
 - **Other programs, and games that run in a window,** get the whole screen: KWin's own full screen, as if somebody had chosen it in the menu of the window. On the way to the desktop they get their size back. Windows with one size, questions and Steam stay as they are. A browser hides its tabs then, as with F11.
@@ -22,7 +23,7 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
   from before this one. A goes there, X closes it, B goes back. The menu leads there too: "What's open". It reads KDE's list of windows and shows no picture of what is in them ([D-458](decisions.md#d-458)). A program that is made for a mouse says so.
   Programs without a window that would sit in the desktop's tray, such as a voice chat, have a card there too that says "In the background".
 - **Notices:** while no game is in front, one line at the top says from whom something came. All of them wait in the menu under "Notices". An urgent one is asked in large, also over the home screen, and has to be closed.
-- **Get games** opens a launcher that is on the PC: Steam in its own full-screen interface, Heroic and Lutris as they are.
+- **Get games** opens a launcher that is on the PC: Steam in its own full-screen interface, Heroic and Lutris as they are. What works only on the desktop, such as setting up a network with a user name, says so and has a button that leads there.
 - **Settings:** Wi-Fi with passwords and the network cable, Bluetooth with pairing, sound outputs and microphones, resolution, refresh rate, HDR and variable refresh rate, updates, the result of the security checks with the names of what needs attention, and starting in console mode after signing in.
 - **Turning off and restarting.** When a program on the desktop doesn't close, for example because it asks whether to save, the question comes to the TV: go back, or turn off anyway.
 - **Typing with the controller** in fields of its own. A keyboard that is plugged in types there too.
@@ -86,8 +87,8 @@ This way what TGOS hangs on the desktop session goes on working: the lock screen
 
 ## Measures for the couch
 
-For a sheet of 1920 by 1080 points that is scaled to the screen: margins of 96 and 60, no text below 28, text for reading 32, titles 56, corners 44, 32 and 22. The colors are the desktop's own for dark, and a test compares them. The chosen thing grows, gets light and a ring in white and near-black, so that it
-can be seen on any picture. Contrast is at least 4.5 to 1. Over a running game a panel is nearly solid, because words on clear glass over a moving picture are hard to read. A movement is a spring without overshoot that can turn around at any moment.
+For a sheet of 1920 by 1080 points that is scaled to the screen: margins of 96 and 60, letters of 28, 32, 44 and 56 and only the name of a game larger, corners 44, 32 and 22. Everything ends above one line at the bottom, where the buttons are named. The colors are the desktop's own for dark, and a test compares them. The chosen thing grows, gets light and a ring in white and near-black, so that it
+can be seen on any picture. Contrast is at least 4.5 to 1. Over a running game a panel is nearly solid, because words on clear glass over a moving picture are hard to read. A movement is a spring without overshoot that can turn around at any moment: one time for what is pressed, one for what changes its place, one for what comes from the side.
 
 **What lies above what:** at the bottom one of our pages, then the program or the game, then a question of somebody else's, then our menu and what it leads to. What is on top alone has the buttons. B goes one step back. The center button closes everything that lies over a program and leads straight into it.
 
@@ -117,14 +118,15 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | The ring on the way in and out, with the base's real KWin and desktop, on a screen at 175 % | UNIT, in a container without a graphics card, E-1141 | it goes on while the screens are being made, the bar of the desktop never lies over it, and with animations turned off it isn't there. How smooth it is with a graphics card was not measured |
 | The first use on a real PC, with an Xbox Wireless Controller over Bluetooth | reported from the development PC, not recorded; the repairs UNIT, E-899 | three faults in what the screens look like: the arrow of the mouse, the place of the answers, long lists. Repaired |
 | A program and a game under our menu, on a screen of 3840 by 2160 at 175 % that was open on the desktop before; there and back; everything with a controller | VIRTUAL, E-1141 | 15 of 15 and 24 of 24 checks passed, and 76 of 78 with a controller: once the games came later than the case waited, and a screen reader didn't get the name of the game in the menu. Both are repaired, without another run |
-| The settings over a program, KWin's full screen, a password window over a game and over the home screen | UNIT, in a container with the base's real KWin, E-1142 | as described here |
+| The settings over a program, KWin's full screen, a password window over a game and over the home screen | UNIT, in a container with the base's real KWin, E-1142; the settings and the full screen VIRTUAL on the installed system | as described here; 18 of 18 checks passed |
+| One picture and name for three pages, the buttons at one place, every screen looked at | UNIT, in a container with the base's real KWin, E-1167 | as described here |
 | The switcher with the base's real KWin | UNIT, in a container, E-1138 | as described here |
 | The center button on the desktop, with a controller that the kernel makes up: 3, 4.5 and 12 seconds, a second controller that says the same press, one that goes away while it is held, the lock | UNIT: the base's own kernel in a small virtual PC without TGOS, E-1163 | opens once after five seconds, and only then. 18.6 MB of memory, 9.8 MB of it its own. It didn't wake up once while a stick moved 5,794 times in 20 seconds |
 | The same in a whole session of the base, with a made-up controller: on the desktop, with a game in front, with the lock on, after a crash of the program, switched off | UNIT, in a container, E-1163 | console mode lies over the game, which stays open. systemd is its parent |
 | The page in Settings: both switches with a mouse, with the keys and as a screen reader finds them, a change that fails, one that is made elsewhere, the button that opens console mode, the search | UNIT, in a container with a whole session of the base, E-1164 | as described here. Console mode is a child of systemd, and Settings stays open and answers meanwhile |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 92 cases, three of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 95 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer

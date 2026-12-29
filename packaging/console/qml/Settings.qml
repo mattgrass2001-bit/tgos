@@ -9,6 +9,7 @@ Item {
     property bool held: false
     property bool laid: false            // a panel over the program that is open, at the place of the menu it was opened from
     property real shown: 1
+    readonly property var hints: (!inside ? [{ button: "yes", text: qsTr("Open") }] : list.rows[list.index]?.act ? [{ button: "yes", text: qsTr("Select") }] : []).concat([{ button: "no", text: qsTr("Back") }])
     signal beside()                      // the mouse has pressed beside the panel
     readonly property int wide: laid ? 360 : 470          // the sections
     property string clock
@@ -60,13 +61,13 @@ Item {
         x: settings.laid ? parent.width - 54 - width : 0
         y: settings.laid ? 54 : 0
         width: settings.laid ? 1340 : parent.width
-        height: parent.height - 2 * y
+        height: settings.laid ? parent.height - 182 : parent.height
         transform: Translate { x: settings.laid ? 90 * (1 - settings.shown) + nudge.x : 0; y: settings.laid ? nudge.y : 0 }
         Panel { visible: settings.laid; anchors.fill: parent }
-        Text { x: settings.laid ? 50 : 96; y: settings.laid ? 40 : 60; text: qsTr("Settings"); color: Look.text; font { pixelSize: settings.laid ? 44 : 56; weight: Font.DemiBold } }
-        Text { anchors { right: parent.right; rightMargin: settings.laid ? 50 : 96 } y: settings.laid ? 49 : 76; text: settings.clock; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
+        Text { x: settings.laid ? 50 : 96; y: settings.laid ? 40 : 60; text: qsTr("Settings"); color: Look.text; font { pixelSize: settings.laid ? Look.large : Look.title; weight: Font.DemiBold } }
+        Text { anchors { right: parent.right; rightMargin: settings.laid ? 50 : 96 } y: settings.laid ? 49 : 76; text: settings.clock; color: Look.text; font { pixelSize: Look.plain; features: { "tnum": 1 } } }
         Item {
-            anchors { fill: parent; topMargin: settings.laid ? 134 : 184; leftMargin: settings.laid ? 50 : 96; rightMargin: settings.laid ? 50 : 96; bottomMargin: settings.laid ? 36 : 60 }
+            anchors { fill: parent; topMargin: settings.laid ? 134 : 184; leftMargin: settings.laid ? 50 : 96; rightMargin: settings.laid ? 50 : 96; bottomMargin: settings.laid ? 36 : 128 }
             transform: Translate { x: settings.laid ? 0 : nudge.x; y: settings.laid ? 0 : nudge.y }
             Column {
                 x: -24; y: list.pad          // its lines stand beside those of the page
@@ -92,7 +93,7 @@ Item {
                 anchors { left: parent.left; leftMargin: settings.laid ? 390 : 540; right: parent.right; top: parent.top; bottom: parent.bottom }
                 opacity: come.value
                 transform: Translate { y: 28 * (1 - come.value) }
-                Spring { id: come; target: 1; response: 0.26; calm: settings.calm }
+                Spring { id: come; target: 1; response: Look.quick; calm: settings.calm }
                 Loader {
                     id: view
                     readonly property string wanted: settings.open ? settings.sections[settings.index].page : ""
@@ -127,7 +128,7 @@ Item {
                     wrapMode: Text.Wrap
                     lineHeight: 1.15
                     color: Look.mute
-                    font.pixelSize: 30
+                    font.pixelSize: Look.small
                 }
             }
         }

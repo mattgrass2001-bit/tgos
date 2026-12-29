@@ -381,8 +381,8 @@ Window {
         function restart(): void {
             question({ title: qsTr("Restart now?"), text: window.running ? window.two ? qsTr("%1 and another game are still running. Save first.").arg(window.running.name) : qsTr("%1 is still running. Save first.").arg(window.running.name) : qsTr("It takes about a minute."), stay: qsTr("Not now"), go: qsTr("Restart"), icon: "rotate-ccw" }, () => window.leave("restart"));
         }
-        function desktop(not: var): void {
-            question({ title: qsTr("Go to the desktop?"), text: window.running ? qsTr("%1 stays open. You’ll need a mouse or keyboard.").arg(window.running.name) : qsTr("You’ll need a mouse or keyboard."), stay: qsTr("Stay"), go: qsTr("Desktop"), icon: "monitor" },
+        function desktop(not: var, why: var): void {          // `why`: what can only be done there, {title, text}
+            question({ title: why?.title ?? qsTr("Go to the desktop?"), text: why?.text ?? (window.running ? qsTr("%1 stays open. You’ll need a mouse or keyboard.").arg(window.running.name) : qsTr("You’ll need a mouse or keyboard.")), stay: why ? qsTr("Not now") : qsTr("Stay"), go: qsTr("Desktop"), icon: "monitor" },
                 () => { window.over = ""; window.visiting = false; window.page = "home"; if (!window.trial) { window.desk() } }, not);
         }
     }
@@ -393,9 +393,9 @@ Window {
         host.ask("launchers", {}, answer => {
             const all = (answer.launchers ?? []).map(l => Object.assign({ tool: true, store: "" }, l));
             if (answer.error) { host.say(qsTr("That didn’t work."), "circle-alert"); return }
-            if (!all.length) { host.say(qsTr("Get Steam on the desktop first."), "monitor") }
+            if (!all.length) { host.desktop(null, { title: qsTr("Get Steam first"), text: qsTr("Install it on the desktop, with a mouse or keyboard. After that it opens from here.") }) }
             else if (all.length === 1) { play(all[0]) }
-            else { host.choose(qsTr("Get games"), all.map(l => ({ text: l.name, about: l.about, what: () => play(l) }))) }
+            else { host.choose(qsTr("Get games"), all.map(l => ({ text: l.name, about: l.about, own: l.icon, what: () => play(l) }))) }
         });
     }
     property string list_                // the list of games as it was read last, so that the same one changes nothing on the screen
@@ -506,9 +506,22 @@ Window {
             scale: homeward_.value * 0.08 + (window.stage < 3 ? 1.12 - 0.12 * window.settles : 1)
             Spring { id: homeward_; target: window.homeward ? 1 : 0; response: 0.6; calm: window.still }
             Spring { id: veil; target: window.clear ? 0 : 1; calm: window.still; Component.onCompleted: jump() }
+            Scene {                      // the picture and the name of a game, for the three pages that are about one
+                id: scene
+                readonly property var about: ({ library: library.game, game: game.game, starting: starting.game })[place] ?? home.here
+                readonly property var whose: about === home.here ? home.pictured : about
+                anchors.fill: parent
+                calm: window.calm
+                place: window.page
+                game: about
+                image: whose ? whose.hero || whose.wide || "" : ""
+            }
             Home {
                 id: home
                 anchors.fill: parent
+                told: scene.shown
+                telling: scene.said
+                behind: scene.picture
                 calm: window.calm
                 clock: now.text
                 running: window.running?.id ?? ""
@@ -519,9 +532,9 @@ Window {
                     { name: qsTr("Settings"), about: qsTr("Wi-Fi, controllers, sound and your TV"), image: Qt.resolvedUrl("settings.svg").toString(), page: "settings" }]
                 onChosen: entry => { if (entry.page === "store") { window.shop() } else if (entry.page) { window.page = entry.page } else { window.play(entry) } }
                 visible: opacity > 0
-                opacity: 1 - away.value
-                scale: 1 + 0.03 * away.value
-                Spring { id: away; target: window.page === "home" ? 0 : 1; calm: window.calm }
+                opacity: 1 - gone_.value
+                away: gone_.value
+                Spring { id: gone_; target: window.page === "home" ? 0 : 1; calm: window.calm }
             }
             Library {
                 id: library
@@ -547,8 +560,9 @@ Window {
                 there: window.there
                 onChosen: entry => window.play(entry)
                 visible: opacity > 0
-                opacity: shown.value
-                Spring { id: shown; target: window.page === "game" ? 1 : 0; calm: window.calm }
+                opacity: shown
+                shown: seen.value
+                Spring { id: seen; target: window.page === "game" ? 1 : 0; calm: window.calm }
             }
             Starting {
                 id: starting
@@ -561,7 +575,8 @@ Window {
                 onResumed: window.front()
                 onRetried: { const entry = starting.game; window.drop(); window.play(entry) }
                 visible: opacity > 0
-                opacity: begun.value
+                opacity: shown
+                shown: begun.value
                 Spring { id: begun; target: window.page === "starting" ? 1 : 0; calm: window.calm }
             }
         }
@@ -577,7 +592,7 @@ Window {
             scale: laid ? 1 : 0.97 + 0.03 * into.value
             shown: into.value
             onBeside: window.center()
-            Spring { id: into; target: settings.open && (!window.clear || window.laid) ? 1 : 0; response: settings.laid ? 0.3 : 0.28; calm: window.still; Component.onCompleted: jump() }
+            Spring { id: into; target: settings.open && (!window.clear || window.laid) ? 1 : 0; response: settings.laid ? Look.slow : Look.quick; calm: window.still; Component.onCompleted: jump() }
         }
         Loader {
             id: ring
@@ -594,6 +609,7 @@ Window {
             clock: now.text
             battery: pad.item?.charge >= 0 ? pad.item.charge + "%" : ""
             game: window.running
+            icon: { const list = windows.item; return !window.running?.tool ? null : (list?.shown.length ? list.its()[0]?.model.decoration : null) ?? window.running.icon ?? null }
             there: window.there
             minutes: !window.since ? -1 : window.running ? (now.time - window.since) / 60000 : 0
             sound: sound.item
@@ -676,10 +692,16 @@ Window {
             anchors.fill: parent
             calm: window.still
             open: window.face === "notice"
+            alone: true
             answers: [{ text: qsTr("OK"), icon: "check", what: "ok" }]
             onChosen: window.told()
         }
         Leaving { id: leaving; anchors.fill: parent; calm: window.still; open: window.face === "leaving"; hides: window.going !== "desktop"; ring: window.homeward }
+        Hints {                          // of the page or of what lies over it. None while the ring is there, and none when another program has the screen
+            anchors { left: parent.left; right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 }
+            calm: window.still
+            list: window.stage < 3 || window.behind || window.clear && !window.over && !window.laid ? [] : window.top.hints
+        }
         Toast { id: toast; calm: window.calm }
 
         Keys.onPressed: event => event.accepted = typed(event.key, event.text, event.isAutoRepeat)
@@ -712,7 +734,7 @@ Window {
             width: needs.width + 88 * sheet.scale; height: 92 * sheet.scale; radius: height / 2
             color: Look.panel
             border { width: 2 * sheet.scale; color: Look.edge }
-            Text { id: needs; anchors.centerIn: parent; text: qsTr("This window needs a mouse or keyboard."); color: Look.text; font.pixelSize: 32 * sheet.scale }
+            Text { id: needs; anchors.centerIn: parent; text: qsTr("This window needs a mouse or keyboard."); color: Look.text; font.pixelSize: Look.plain * sheet.scale }
         }
     }
     Pointer { id: pointer; anchors.fill: parent }

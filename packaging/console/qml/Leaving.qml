@@ -15,6 +15,7 @@ Rectangle {
     property int waited: 0
     function move(x: int, y: int): bool { return nudge.go(x, y) }
     function act(): void { nudge.go(0, 1) }
+    readonly property var hints: long ? [{ button: "no", text: qsTr("Hide") }] : []
     function refuse(): void { nudge.go(1, 0) }
     onOpenChanged: if (open) { waited = 0 }
     Timer { interval: 1000; repeat: true; running: leaving.open && !leaving.long; onTriggered: leaving.waited++ }
@@ -36,10 +37,9 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 24
             Ring { anchors.verticalCenter: parent.verticalCenter; calm: leaving.calm }
-            Text { text: leaving.text; color: Look.text; font { pixelSize: 44; weight: Font.DemiBold } }
+            Text { text: leaving.text; color: Look.text; font { pixelSize: Look.large; weight: Font.DemiBold } }
         }
-        Text { visible: leaving.long; anchors.horizontalCenter: parent.horizontalCenter; text: leaving.about; color: Look.mute; font.pixelSize: 32 }
+        Text { visible: leaving.long; anchors.horizontalCenter: parent.horizontalCenter; text: leaving.about; color: Look.mute; font.pixelSize: Look.plain }
     }
-    Hint { visible: leaving.long; anchors { right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 } button: "no"; text: qsTr("Hide") }
     Nudge { id: nudge; calm: leaving.calm }
 }

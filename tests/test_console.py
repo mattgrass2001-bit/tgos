@@ -223,7 +223,7 @@ def test_the_page_security_says_what_is_wrong(monkeypatch):
 
 def entry(folder, name):
     (folder / "applications").mkdir(parents=True, exist_ok=True)
-    (folder / "applications" / name).write_text("[Desktop Entry]\n")
+    (folder / "applications" / name).write_text(f"[Desktop Entry]\nIcon={name.split('.')[-2]}\n" if "." in name[:-8] else "[Desktop Entry]\n")
 
 
 def test_the_launchers_that_are_here(tmp_path):
@@ -234,6 +234,7 @@ def test_the_launchers_that_are_here(tmp_path):
     entry(tmp_path / "b", "com.epicgames.launcher.desktop")
     found = F.launchers([tmp_path / "a", tmp_path / "b"])
     assert [(x["id"], x["name"], bool(x["about"])) for x in found] == [("steam", "Steam", False), ("heroic", "Heroic", False), ("lutris", "Lutris", True), ("epic", "Epic Games", True)]      # the last two need a mouse
+    assert [x["icon"] for x in found] == ["", "hgl", "Lutris", "launcher"]
     windows = (CONSOLE / "qml/Windows.qml").read_text()
     houses = dict(re.findall(r'(\w+): \{ names: \[([^\]]*)\], unit:', windows))
     assert set(houses) == {x["id"] for x in found}                          # it knows the windows of each of them
@@ -753,10 +754,12 @@ def test_every_drawing_that_is_named_is_there():
     assert {"wifi", "wifi-off", "wifi-low", "tv", "x", "circle-alert", "battery-low"} <= named      # what the search has to find
 
 
-def test_text_is_big_enough_for_a_couch_and_has_two_weights():
+def test_text_is_big_enough_for_a_couch_and_has_four_sizes_and_two_weights():
+    look = (CONSOLE / "qml/Look.qml").read_text()
+    assert [int(re.search(rf"readonly property int {name}: (\d+)", look)[1]) for name in ("small", "plain", "large", "title")] == [28, 32, 44, 56]
     for f in QML:
         text = f.read_text()
-        assert all(int(n) >= 28 for n in re.findall(r"pixelSize: (\d+)", text) if n != "22"), f.name                 # 22: the letter in the round sign of a button
+        assert f.name in ("Name.qml", "Sign.qml", "Plate.qml", "Dial.qml") or not [size for size in re.findall(r"pixelSize: ([^;}\n]*)", text) if re.search(r"\d{2}", size)], f.name        # a game's name, the letter in the round sign of a button, a name in place of a picture and the ring have their own
         assert set(re.findall(r"weight: Font\.(\w+)", text)) <= {"DemiBold", "Bold"} and ("Font.Bold" not in text or f.name == "Name.qml"), f.name
 
 
@@ -1291,7 +1294,7 @@ def test_no_finding_is_cut_off_on_the_page_security():
     assert page_of_security(said) == [["This virtual machine didn't meet the security requirements", "when it was last checked"], [*("•  " + t for t in long[:5]), "And 2 more.", ON_THE_DESKTOP]]
     assert page_of_security(said | {"look": "pass", "text": "It passed.", "attention": long[:1]})[1] == ["It passed.", "•  " + long[0], ON_THE_DESKTOP]
     rows = re.search(r"^    rows: (.*)$", (CONSOLE / "qml/SecurityPage.qml").read_text(), re.M)[1]
-    assert rows == "!said || said.error ? [] : [first(said.title)]"             # no finding in a line
+    assert rows.count("first(") == 1 and rows.count("text:") == 1 and "attention.map" not in rows            # no finding in a line: only what the check says, and the way to the desktop
 
 
 # --- a question that hangs ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1336,7 +1339,7 @@ def bound(file, name, of, deep=4):
     return f"(world => {{ with (world) {{ {value if value.startswith(('{', 'if ')) else f'return ({value})'} }} }})({of})"
 
 
-HOST = """host = { choose(title, options) { log.push("choose " + title); host.options = options }, question(request, yes) { log.push("ask " + request.title); host.yes = yes; host.text = request.text }, say(words) { log.push("say " + words) },
+HOST = """host = { choose(title, options) { log.push("choose " + title); host.options = options }, question(request, yes) { log.push("ask " + request.title); host.yes = yes; host.text = request.text }, say(words) { log.push("say " + words) }, desktop(not, why) { log.push("desktop " + why.title) },
     type(request, done) { log.push("type " + request.title); host.done = done }, pick(text) { host.options.find(o => o.text === text).what() } }"""
 WORDS = "String.prototype.arg = function(x) { return this.replace(/%\\d/, x) }; const qsTr = text => text, log = [];"
 NET = """const net = (name, more) => Object.assign({ index: 0, name, key: "wifi " + name, place: "wifi " + name, wireless: true, cable: false, saved: true, secret: true, locked: false, active: false, busy: false, ending: false, failed: false, fresh: false, company: false,
@@ -1457,7 +1460,7 @@ def test_a_network_that_needs_a_name_is_not_forgotten_without_a_warning():
     active, away, new = (nets.replace("ACTIVE", a).replace("SAVED", s) for a, s in (("true", "true"), ("false", "true"), ("false", "false")))
     ask = 'row("{}").act(); host.pick("Forget this network"); return host.text'
     assert [network_page(active, ask.format(name)) for name in ("Work", "Home", "Cafe")] == ["You’ll need the desktop to set it up again.", "You’ll need its password to join it again.", "Your PC won’t join it by itself anymore."]
-    assert network_page(away, 'row("Work").act(); return log') == ["connect Work "] and network_page(new, 'row("Work").act(); return log') == ["say Set this one up on the desktop first."]
+    assert network_page(away, 'row("Work").act(); return log') == ["connect Work "] and network_page(new, 'row("Work").act(); return log') == ["desktop Work needs the desktop"]
 
 
 PADS = """const pad = (hci, address, more) => Object.assign({ ubi: "/org/bluez/" + hci + "/dev_" + address, address, name: "Pad", friendlyName: "Pad", icon: "input-gaming", paired: true, connected: true, trusted: true, battery: null,

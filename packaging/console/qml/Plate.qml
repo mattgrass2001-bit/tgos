@@ -40,7 +40,7 @@ Item {
             maximumLineCount: 4
             elide: Text.ElideRight
             readonly property int longest: Math.max(1, ...plate.word.split(/\s/).map(w => w.length))
-            font { pixelSize: Math.min(plate.wordSize, Math.max(18, width / longest / 0.62)); weight: Font.DemiBold }          // no word is broken in two
+            font { pixelSize: Math.min(plate.wordSize, Math.max(24, width / longest / 0.62)); weight: Font.DemiBold }          // no word is broken in two
         }
         Image {
             id: picture

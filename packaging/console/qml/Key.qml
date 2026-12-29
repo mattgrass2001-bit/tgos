@@ -6,6 +6,7 @@ Item {
     id: key
     property string text
     property string icon
+    property var own: null               // or the icon of a program
     property string value                // what it is set to, on the right
     property string button               // the button of the controller that does the same (Sign.qml)
     property string head                 // not a button: a word above others
@@ -33,9 +34,9 @@ Item {
     Accessible.focusable: true
     Accessible.focused: here
 
-    Text { visible: key.head !== ""; anchors { left: parent.left; leftMargin: 24; bottom: parent.bottom; bottomMargin: 10 } text: key.head; color: Look.mute; font { pixelSize: 28; weight: Font.DemiBold } }
+    Text { visible: key.head !== ""; anchors { left: parent.left; leftMargin: 24; bottom: parent.bottom; bottomMargin: 10 } text: key.head; color: Look.mute; font { pixelSize: Look.small; weight: Font.DemiBold } }
     Spring { id: focus_; target: key.here ? 1 : 0; calm: key.calm }
-    Spring { id: push; target: key.pressed ? 1 : 0; response: key.pressed ? 0.09 : 0.26; calm: key.calm }
+    Spring { id: push; target: key.pressed ? 1 : 0; response: key.pressed ? Look.press : Look.quick; calm: key.calm }
 
     Item {
         id: body
@@ -56,22 +57,23 @@ Item {
             anchors.centerIn: parent
             spacing: 10
             Line { anchors.horizontalCenter: parent.horizontalCenter; name: key.tall ? key.icon : ""; size: 42; color: key.ink }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, key.width - 24); text: key.text; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.ink; font { pixelSize: 28; weight: Font.DemiBold } }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, key.width - 24); text: key.text; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.ink; font { pixelSize: Look.small; weight: Font.DemiBold } }
         }
         Row {
             id: words
             visible: !key.tall
-            readonly property int start: key.icon !== "" ? 84 : 24
+            readonly property int start: key.icon !== "" || key.own ? 84 : 24
             x: 24
             anchors.verticalCenter: parent.verticalCenter
             spacing: 24
             Line { visible: key.icon !== ""; anchors.verticalCenter: parent.verticalCenter; name: key.tall ? "" : key.icon; color: key.ink }
+            Own { visible: !!key.own; anchors.verticalCenter: parent.verticalCenter; icon: key.own }
             Column {
                 visible: key.level < 0
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
-                Text { id: name; width: Math.min(implicitWidth, key.width - 48 - words.start - more.width); text: key.text; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.ink; font { pixelSize: 32 } }
-                Text { id: second; visible: key.about !== ""; width: Math.min(implicitWidth, key.width - 48 - words.start - more.width); text: key.about; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.here ? Look.inkMute : Look.mute; font.pixelSize: 28 }
+                Text { id: name; width: Math.min(implicitWidth, key.width - 48 - words.start - more.width); text: key.text; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.ink; font { pixelSize: Look.plain } }
+                Text { id: second; visible: key.about !== ""; width: Math.min(implicitWidth, key.width - 48 - words.start - more.width); text: key.about; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.here ? Look.inkMute : Look.mute; font.pixelSize: Look.small }
             }
         }
         Row {
@@ -88,7 +90,7 @@ Item {
                 elide: Text.ElideRight
                 maximumLineCount: 1
                 color: key.here ? Look.inkMute : Look.mute
-                font { pixelSize: 30; features: { "tnum": 1 } }
+                font { pixelSize: Look.plain; features: { "tnum": 1 } }
             }
             Ring { visible: key.busy; anchors.verticalCenter: parent.verticalCenter; calm: key.calm; color: key.here ? Look.inkMute : Look.text }
             Line { visible: key.marked && !key.busy; anchors.verticalCenter: parent.verticalCenter; name: key.marked ? "check" : ""; color: key.here ? Look.ink : Look.active }
@@ -100,7 +102,7 @@ Item {
                 color: key.toggled === 1 ? Look.blue : key.here ? "#b9c0ca" : "#40ffffff"
                 Behavior on color { ColorAnimation { duration: key.calm ? 0 : 160 } }
                 Rectangle { x: 4 + 32 * way.value; anchors.verticalCenter: parent.verticalCenter; width: 36; height: 36; radius: 18; color: "white" }
-                Spring { id: way; target: key.toggled === 1 ? 1 : 0; response: 0.22; calm: key.calm }
+                Spring { id: way; target: key.toggled === 1 ? 1 : 0; response: Look.quick; calm: key.calm }
             }
         }
         Rectangle {
@@ -116,7 +118,7 @@ Item {
                 color: Look.blue
                 Rectangle { anchors { horizontalCenter: parent.right; verticalCenter: parent.verticalCenter } width: 32; height: 32; radius: 16; color: key.here ? Look.blue : "white" }
             }
-            Spring { id: slide; target: key.level; response: 0.18; calm: key.calm }
+            Spring { id: slide; target: key.level; response: Look.quick; calm: key.calm }
         }
         Rectangle {
             visible: key.button !== ""

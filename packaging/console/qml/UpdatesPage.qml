@@ -4,7 +4,8 @@ Page {
     id: page
     wait: !said
     note: !said ? "" : words(said)
-    rows: !said || said.error ? [] : [{ key: "version", text: qsTr("Version"), icon: "download", value: said.running }].concat(said.ready || said.other ? [{ key: "restart", text: said.ready ? qsTr("Restart to update") : qsTr("Restart"), icon: "rotate-ccw", act: () => host.restart() }] : [])
+    rows: !said ? [] : said.error ? [there] : [{ key: "version", text: qsTr("Version"), icon: "download", value: said.running }].concat(said.ready || said.other ? [{ key: "restart", text: said.ready ? qsTr("Restart to update") : qsTr("Restart"), icon: "rotate-ccw", act: () => host.restart() }] : [], said.look || said.held || said.off ? [there] : [])
+    readonly property var there: ({ key: "desktop", text: qsTr("Go to the desktop"), icon: "monitor", act: () => host.desktop() })         // where the dashboard is
 
     function words(said: var): string {
         if (said.error || said.look) { return qsTr("Open the security dashboard on the desktop to see what’s going on.") }

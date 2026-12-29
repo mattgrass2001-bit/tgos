@@ -28,55 +28,32 @@ Item {
     function act(): void { if (here) { chosen(here) } }
     onRowChanged: index = Math.max(0, Math.min(index, row.length - 1))
 
-    Backdrop { id: back; anchors.fill: parent; calm: home.calm; image: whose ? whose.hero || whose.wide || "" : ""; readonly property var whose: home.game ?? home.games[Math.min(7, home.games.length) - 1] ?? null }
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient { GradientStop { position: 0.42; color: "#0004060a" } GradientStop { position: 0.7; color: "#6b04060a" } GradientStop { position: 1; color: "#d904060a" } }
-    }
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#a604060a" } GradientStop { position: 0.52; color: "#0004060a" } }
-    }
+    property var told: null              // what the name on the screen says, and how much of it is there (Scene.qml)
+    property real telling: 0
+    property Item behind: null           // the picture, for the glass of the bar
+    property real away: 0                // another page is there: the bar has gone down
+    readonly property var pictured: game ?? games[Math.min(7, games.length) - 1] ?? null
+    readonly property var hints: (here ? [{ button: "yes", text: here.page ? qsTr("Open") : here.id === running ? there ? qsTr("Keep playing") : qsTr("Keep waiting") : qsTr("Play") }] : []).concat(game ? [{ button: "more", text: qsTr("More") }] : [], [{ button: "start", text: qsTr("Menu") }])
 
-    // the name of the game, what there is to know about it, and what the buttons do
-    Column {
-        id: words
-        property var shown: null
+    Text {                               // what there is to know about it, below its name
         x: 96
-        anchors { bottom: parent.bottom; bottomMargin: 252 }
-        width: 1100
-        spacing: 26
-        opacity: home.here && shown === home.here ? 1 : 0
-        Behavior on opacity { enabled: words.opacity < 1; NumberAnimation { duration: home.calm ? 0 : 200 } }
-        Connections {
-            target: home
-            function onHereChanged(): void { swap.restart() }
-        }
-        Timer { id: swap; interval: 70; running: true; onTriggered: words.shown = home.here }
-        Name { game: words.shown; width: parent.width }
-        Text {
-            text: !words.shown ? "" : words.shown.page ? words.shown.about : home.facts(words.shown)
-            textFormat: Text.PlainText
-            color: Look.text
-            font.pixelSize: 32
-        }
-        Row {
-            spacing: 44
-            Hint { button: "yes"; text: words.shown?.page ? qsTr("Open") : words.shown && words.shown.id === home.running ? home.there ? qsTr("Keep playing") : qsTr("Keep waiting") : qsTr("Play") }
-            Hint { visible: !words.shown?.page; button: "more"; text: qsTr("More") }
-            Hint { button: "start"; text: qsTr("Menu") }
-        }
+        anchors { bottom: parent.bottom; bottomMargin: 318 }
+        opacity: home.telling
+        text: !home.told ? "" : home.told.page ? home.told.about : home.facts(home.told)
+        textFormat: Text.PlainText
+        color: Look.text
+        font.pixelSize: Look.plain
     }
     function facts(game): string { return [game.store, When.played(game.last), When.long(game.minutes)].filter(f => f).join(" · ") }
 
     Item {
         id: bar
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 96; rightMargin: 96; bottomMargin: 54 }
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 96; rightMargin: 96; bottomMargin: 128 }
         height: 150
-        transform: Translate { x: nudge.x; y: nudge.y }
+        transform: Translate { x: nudge.x; y: nudge.y + 70 * home.away }
 
         Rectangle { anchors { fill: parent; topMargin: 26 } radius: Look.big; color: "black"; opacity: 0.5; layer.enabled: true; layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 64; autoPaddingEnabled: true } }
-        ShaderEffectSource { id: under; sourceItem: back; sourceRect: Qt.rect(bar.x, bar.y, bar.width, bar.height); anchors.fill: parent; visible: false; textureSize: Qt.size(bar.width / 4, bar.height / 4) }
+        ShaderEffectSource { id: under; sourceItem: home.behind; sourceRect: Qt.rect(bar.x, bar.y, bar.width, bar.height); anchors.fill: parent; visible: false; textureSize: Qt.size(bar.width / 4, bar.height / 4) }
         Rectangle { id: shape; anchors.fill: parent; radius: Look.big; visible: false; layer { enabled: true; smooth: true; textureSize: Look.dots(shape.width, shape.height) } }
         MultiEffect { anchors.fill: parent; source: under; autoPaddingEnabled: false; blurEnabled: true; blur: 1; blurMax: 48; saturation: 0.35; maskEnabled: true; maskSource: shape; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
         Rectangle { anchors.fill: parent; radius: Look.big; color: "#9e14181f"; border { width: 2; color: Look.edge } }
@@ -117,8 +94,8 @@ Item {
         Row {
             anchors { right: parent.right; rightMargin: 34; verticalCenter: parent.verticalCenter }
             spacing: 24
-            Text { visible: text !== ""; text: home.battery; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
-            Text { text: home.clock; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
+            Text { visible: text !== ""; text: home.battery; color: Look.text; font { pixelSize: Look.plain; features: { "tnum": 1 } } }
+            Text { text: home.clock; color: Look.text; font { pixelSize: Look.plain; features: { "tnum": 1 } } }
         }
     }
     function refuse(): void { nudge.go(1, 0) }

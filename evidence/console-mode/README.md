@@ -1,4 +1,4 @@
-# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 and E-1164, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1167, from 2026-12-24 on)
 
 What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-459](../../docs/decisions.md#d-450). For version 0.9.
 
@@ -237,6 +237,20 @@ In a container with a whole session of the base (UNIT, no graphics card), with [
 
 A walk through every screen with the controller alone found twenty things, of which these are repaired: from the third game on the home screen showed a blurred picture in place of the sharp one; a password window could get lost behind the home screen; the page of a running game had no way into it; after "Quit game" the screen was black until the question had gone, and then two titles faded through each other;
 "Power" began on "Sleep"; the words of a chosen line moved; two lists stood on different lines; dates read like a table's; a password that is too short didn't say so; a game that didn't start couldn't be started again from there. The rest is [KI-760](../../docs/known-issues.md).
+
+On the installed system in a VM, `the-console-mode-over-other-programs` passed with 18 of 18 checks (VIRTUAL, [`vm/over-2.txt`](vm/over-2.txt)): the settings lie over a program and the center button leads back into it, and a program has KWin's full screen.
+
+## One picture, and one place for the buttons (E-1167)
+
+On 2026-12-29, in the same container (UNIT, no graphics card): every screen was looked at again, side by side, at 1920 by 1080.
+
+- The home screen, the page of a game and the page while it starts had a picture and a title each, which faded into each other. Now there is one of each, and it doesn't move. A case of the unit tests looks at every picture on the way through the three pages.
+- After a game with a picture, one without a picture showed a black screen, or the picture of the game before. It has the ground of the home screen now.
+- What the buttons do stood at the bottom right on four pages, below the title on the home screen, and nowhere on the others. Now it is one line at one place, and every page ends above it. A case goes through all pages, lists and questions and looks for anything below it.
+- In the library the name of a chosen game with a long name lay over the cover below it. A bar at the right shows how much more there is.
+- Letters had twelve sizes and movements ten times. There are four and three.
+- A weak Wi-Fi shows the whole sign, faint, with its lower part lit. The stores in "Get games" have their icons, and so has a program at the top of the menu.
+- Four texts that sent somebody to the desktop have a button that leads there.
 
 ## The center button on the desktop (E-1163)
 

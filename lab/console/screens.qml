@@ -215,7 +215,8 @@ QtObject {
         },
         "the way to new games says what is missing, and asks when there is a choice": function* () {
             yield* pick("store");
-            is("without a store", [at, toast()], ["home/-", "Get Steam on the desktop first."]);
+            is("without a store there is a way to the desktop", [at, m.top.title, m.top.answers.map(a => a.text)], ["home/sure", "Get Steam first", ["Not now", "Desktop"]]);
+            press("B");
             Pc.answers = Object.assign({}, Pc.answers, { launchers: { launchers: [{ id: "steam", name: "Steam", about: "" }, { id: "lutris", name: "Lutris", about: "" }] } });
             press("A");
             yield ["the choice between two", () => at === "home/choice"];
@@ -577,7 +578,7 @@ QtObject {
             Pc.answers = Object.assign({}, Pc.answers, { launchers: { launchers: [] } });
             press("A");
             yield* moments();
-            is("said without a store", words(), "Get Steam on the desktop first.");
+            is("said without a store", m.top.title, "Get Steam first");
         },
         "of two games of one launcher each keeps its name, and quitting one leaves the other": function* () {
             m.take({ games: games.concat({ id: "heroic:gog:8", name: "Hill Street", store: "GOG", last: 0, minutes: 0, size: 0, tall: "", wide: "", hero: "", logo: "" }), left_out: [] });
@@ -1288,6 +1289,63 @@ QtObject {
             Pc.answers = Object.assign({}, Pc.answers, { alive: { alive: false } });
             yield* over("home/-");
         },
+        "the picture and the name of a game stay where they are when its page opens and when it starts": function* () {
+            m.take({ games: games.map(g => Object.assign({}, g, { hero: m.top.apps[0].image })), left_out: [] });
+            yield* pick("steam:620", "Y");
+            press("B");
+            const scene = parts(m.contentItem, p => p.foot !== undefined)[0], called = () => parts(m.contentItem, p => p.toString().startsWith("Name_")), where = () => { const all = called(); return all.length === 1 ? [all[0].opacity, on(all[0]).x, on(all[0]).y, scene.picture.shown.opacity] : ["names", all.length] };
+            yield ["its name and its picture", () => scene.said === 1 && scene.picture.shown.opacity === 1 && scene.shown.id === "steam:620"];
+            const was = where(), seen = [], halfway = [];
+            const watch = function* (to) { for (let i = 0; i < 400 && !to(); i++) { seen.push(where()); halfway.push(m.top.shown ?? m.top.away); yield } for (let i = 0; i < 20; i++) { seen.push(where()); yield } };
+            press("Y");
+            yield* watch(() => at === "game/-" && m.top.shown === 1);
+            press("B");
+            yield* watch(() => at === "home/-" && m.top.away === 0);
+            press("A");
+            yield* watch(() => at === "starting/-" && m.top.shown === 1);
+            is("moved or faded", seen.filter(s => JSON.stringify(s) !== JSON.stringify(was)).slice(0, 3), []);
+            is("the pages were seen on their way", halfway.filter(s => s > 0 && s < 1).length > 5, true);
+        },
+        "a game without a picture has the ground of the home screen, and not the picture of another": function* () {
+            m.take({ games: games.map((g, i) => Object.assign({}, g, { hero: i ? "" : m.top.apps[0].image, wide: "" })), left_out: [] });
+            const scene = parts(m.contentItem, p => p.foot !== undefined)[0], sheets = () => scene.picture.children.filter(c => c.up !== undefined).map(c => c.opacity);
+            yield ["the first one's picture", () => sheets().includes(1)];
+            is("one of the two", sheets().sort(), [0, 1]);
+            press("r");
+            yield ["nothing of it is left", () => sheets().every(o => o === 0)];
+            m.take({ games: games.map((g, i) => Object.assign({}, g, { hero: i === 1 ? "file:///nowhere.png" : i ? "" : m.top.apps[0].image, wide: "" })), left_out: [] });
+            yield* moments();
+            yield ["nor behind one that can't be read", () => sheets().every(o => o === 0)];
+            press("l");
+            yield ["and it comes back", () => sheets().includes(1)];
+        },
+        "what the buttons do stands at one place, whatever is open, and nothing lies under it": function* () {
+            m.take({ games: Array.from({ length: 40 }, (_, i) => Object.assign({}, games[0], { id: "steam:" + (1000 + i), name: "Game number " + i })).concat(games), left_out: [] });
+            yield* moments();
+            const strip = parts(m.contentItem, p => p.now !== undefined && p.list !== undefined)[0], line = strip.children[0];
+            const seen = function* (what, buttons) {
+                yield [what, () => JSON.stringify(strip.shown.map(h => h.button)) === JSON.stringify(buttons) && line.opacity === 1];
+                yield* moments();
+                const is_ = on(line), under = parts(m.top, p => typeof p.contentWidth === "number" && p.text).filter(t => { const b = t.mapToItem(m.top.parent, 0, 0, t.contentWidth, t.contentHeight); return b.y + b.height > is_.y && b.y < is_.y + is_.height && b.x + b.width > is_.x });
+                is(what + ": where", [Math.round(is_.x + is_.width), Math.round(is_.y + is_.height / 2)], [1824, 998]);
+                is(what + ": under it", under.map(t => t.text), []);
+            };
+            yield* seen("home", ["yes", "more", "start"]);
+            press("Y"); yield* seen("the page of a game", ["yes", "no"]);
+            press("B"); yield* pick("library"); yield ["the library", () => m.top.game && m.page === "library"]; yield* seen("the library", ["yes", "no"]);
+            press("ddd"); yield* seen("further down", ["yes", "no"]);
+            press("B"); yield* pick("settings"); yield* seen("the settings", ["yes", "no"]);
+            press("C"); yield* seen("the menu", ["yes", "no"]);
+            m.choose("power"); yield* seen("a question", ["yes", "no"]);
+            press("B"); m.choose("switch"); yield* seen("what is open", ["yes", "no"]);
+            press("B"); press("B"); m.asks.type({ title: "Password", secret: true, least: 1, most: 9 }, () => { }); yield* seen("typing", ["no"]);
+            press("B"); m.asks.choose("Pick", Array.from({ length: 30 }, (_, i) => ({ text: "Line " + i, what: () => { } }))); yield* seen("a list", ["yes", "no"]);
+            press("B"); m.page = "home";
+            open("steam_app_400", 44, "app-steam-app400-7.scope");
+            yield ["a game is in front", () => !m.active && m.clear];
+            is("nothing of it over a game", strip.shown.length, 0);
+            press("H"); yield* seen("the menu over the game", ["yes", "no"]);
+        },
         "from the page of a running game one press leads into it, and one that didn't start can be started again": function* () {
             open("steam_app_400", 44, "app-steam-app400-7.scope");
             yield ["the game", () => !m.active && !!m.running];
@@ -1300,7 +1358,7 @@ QtObject {
             yield* over("home/-");
             let asked = 0;
             Pc.answers = Object.assign({}, Pc.answers, { play: () => { asked++; return { error: "nothing" } } });
-            m.play(m.sheets.children[0].games[0]);
+            m.play(parts(m.contentItem, p => p.games && p.told !== undefined)[0].games[0]);
             yield ["it didn't start", () => m.top.failed];
             m.closed = 0;                // the presses right after a game has closed were meant for it
             press("A");
@@ -1537,7 +1595,7 @@ QtObject {
     function opens(): void {
         Look.began = Date.now();
         Look.intro = names[n].startsWith("the ring") ? intro.createObject(all) : null;
-        if (names[n].startsWith("the ring on")) { Pc.longest = 200 }
+        if (names[n].startsWith("the ring on") || names[n].startsWith("the picture and the name")) { Pc.longest = 200 }
         m = main.createObject(null, { bye: code => { quits++; Pc.note("ends", code) } });
         Pc.windows.append({ IsWindow: true, AppId: mine, AppName: "Console mode", AppPid: 5, WinIdList: "win5", IsActive: true, IsFullScreen: true, IsMaximized: false, IsMaximizable: true, IsFullScreenable: true, IsMinimized: false, display: "TGOS", LauncherUrlWithoutIcon: "" });
         m.requestActivate();

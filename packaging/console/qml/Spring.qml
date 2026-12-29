@@ -6,7 +6,7 @@ FrameAnimation {
     id: spring
     property real target: 0
     property real value: 0
-    property real response: 0.28         // seconds; 90% of the way after two thirds of it
+    property real response: Look.quick         // seconds; 90% of the way after two thirds of it
     property bool calm: false            // reduced motion: be there at once
     property real speed: 0
 

@@ -11,6 +11,7 @@ Item {
     property int notes: 0                // notices that wait
     property int others: -1              // how many windows are open; -1: nobody knows
     property var game: null              // the running game
+    property var icon: null              // of the program, when it has no picture
     property bool there: true            // and it has a window by now
     property int minutes: 0              // how long it has been running, -1: nobody saw it start
     property var sound: null
@@ -19,6 +20,7 @@ Item {
     readonly property var blocks: game ? [{ text: game.tool ? qsTr("Go back") : there ? qsTr("Keep playing") : qsTr("Keep waiting"), icon: "play", what: "close" }, { text: qsTr("Home"), icon: "house", what: "home" }, { text: !there ? qsTr("Stop") : game.tool ? qsTr("Quit") : qsTr("Quit game"), icon: "x", what: "quit", button: "cross" }]
         : [{ text: qsTr("Home"), icon: "house", what: "home" }, { text: qsTr("Library"), icon: "layout-grid", what: "library" }, { text: qsTr("Desktop"), icon: "monitor", what: "desktop" }]
     readonly property var rows: ["top"].concat(sound?.there ? game && notes ? ["volume"] : ["volume", "output"] : [], notes ? ["notes"] : [], others < 0 ? [] : ["switch"], ["settings"], game ? ["desktop"] : [], ["power"])
+    readonly property var hints: (row === "volume" ? [] : [{ button: "yes", text: qsTr("Select") }]).concat([{ button: "no", text: qsTr("Back") }])
     signal chosen(string what)
 
     function move(x: int, y: int): bool {
@@ -40,12 +42,12 @@ Item {
 
     visible: show.value > 0
     enabled: open
-    Spring { id: show; target: menu.open ? 1 : 0; response: 0.3; calm: menu.calm }
+    Spring { id: show; target: menu.open ? 1 : 0; response: Look.slow; calm: menu.calm }
 
     Scrim { anchors.fill: parent; opacity: show.value; onPressed: menu.chosen("close") }
     Item {
         id: panel
-        anchors { right: parent.right; top: parent.top; bottom: parent.bottom; margins: 54 }
+        anchors { right: parent.right; top: parent.top; bottom: parent.bottom; margins: 54; bottomMargin: 128 }
         width: 680
         opacity: show.value
         transform: Translate { x: 90 * (1 - show.value) + nudge.x; y: nudge.y }
@@ -59,25 +61,25 @@ Item {
             spacing: 14
             Item {
                 width: parent.width; height: 124
-                Plate { id: art; visible: !!menu.game; x: 10; width: 116; height: 116; radius: Look.key; image: menu.game ? menu.game.tall || menu.game.wide || "" : ""; word: menu.game ? menu.game.name.charAt(0) : ""; wordSize: 52 }
+                Plate { id: art; visible: !!menu.game; x: 10; width: 116; height: 116; radius: Look.key; image: menu.game ? menu.game.tall || menu.game.wide || "" : ""; word: menu.game && !own.there ? menu.game.name.charAt(0) : ""; wordSize: 52; Own { id: own; visible: !art.image; anchors.centerIn: parent; size: 72; icon: menu.icon } }
                 Column {
                     anchors { left: menu.game ? art.right : parent.left; leftMargin: 24; right: time.left; rightMargin: 20; verticalCenter: art.verticalCenter }
                     spacing: 2
-                    Text { Accessible.role: Accessible.Heading; Accessible.name: text; width: parent.width; text: menu.game ? menu.game.name : qsTr("Menu"); textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95; color: "white"; font { pixelSize: menu.game ? 35 : 44; weight: Font.DemiBold } }
-                    Text { visible: !!menu.game; text: !menu.there ? qsTr("Starting…") : menu.game?.tool || menu.minutes < 0 ? qsTr("Running") : When.playing(menu.minutes); color: Look.mute; font.pixelSize: 28 }
+                    Text { Accessible.role: Accessible.Heading; Accessible.name: text; width: parent.width; text: menu.game ? menu.game.name : qsTr("Menu"); textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95; color: "white"; font { pixelSize: menu.game ? Look.plain : Look.large; weight: Font.DemiBold } }
+                    Text { visible: !!menu.game; text: !menu.there ? qsTr("Starting…") : menu.game?.tool || menu.minutes < 0 ? qsTr("Running") : When.playing(menu.minutes); color: Look.mute; font.pixelSize: Look.small }
                 }
                 Column {
                     id: time
                     anchors { right: parent.right; rightMargin: 14; verticalCenter: art.verticalCenter }
                     spacing: 2
-                    Text { anchors.right: parent.right; text: menu.clock; color: Look.text; font { pixelSize: 32; features: { "tnum": 1 } } }
+                    Text { anchors.right: parent.right; text: menu.clock; color: Look.text; font { pixelSize: Look.plain; features: { "tnum": 1 } } }
                     Row {                // the controller's battery
                         visible: menu.battery !== ""
                         anchors.right: parent.right
                         spacing: 10
                         Accessible.name: qsTr("Controller") + " " + menu.battery
                         Line { anchors.verticalCenter: parent.verticalCenter; name: "gamepad-2"; size: 30; color: Look.mute }
-                        Text { text: menu.battery; color: Look.mute; font { pixelSize: 28; features: { "tnum": 1 } } }
+                        Text { text: menu.battery; color: Look.mute; font { pixelSize: Look.small; features: { "tnum": 1 } } }
                     }
                 }
             }
