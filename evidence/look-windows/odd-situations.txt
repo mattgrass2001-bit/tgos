@@ -1,0 +1,180 @@
+# Odd situations of the windows, 2026-12-29 (E-1017 and E-1018, UNIT).
+# The KWin 6.8.4 of the base 45.20261221 in a container, drawn by the processor, automated input. "Old" is the look before the repairs.
+
+== The shadow of a window that is without the keyboard for a moment, motion ten times slower. How bright one point under the shadow is: 203 with the keyboard, 227 without
+-- repaired: time in seconds and the value from then on
+with the keyboard 203 without 227
+away for 0.2 s: 0.01:203
+  largest step 0 lightest 203 in 652 looks
+away for 0.5 s: 0.0:203 0.69:207 0.81:203
+  largest step 4 lightest 207 in 658 looks
+away for 0.8 s: 0.0:203 0.69:207 0.87:211 0.99:215 1.11:211 1.22:207 1.41:203
+  largest step 4 lightest 215 in 700 looks
+-- old: the largest step was 24, 20 and 12 for 0.2, 0.5 and 0.8 s (the value fell to 227 at once)
+
+== The first time that a window loses the keyboard after full screen, and after it opened. The usual speed. The first version of the repair went 203, 227, 203 and then faded
+0 first loss after full screen: 0.01:203 0.395:207 0.409:211 0.427:215 0.443:227 looks 353
+0 second loss: 0.009:203 0.388:207 0.403:211 0.42:215 0.437:227 looks 352
+1 first loss after full screen: 0.008:203 0.382:207 0.398:211 0.414:215 0.431:227 looks 358
+1 second loss: 0.008:203 0.394:207 0.412:211 0.426:215 0.443:227 looks 356
+2 first loss after full screen: 0.009:203 0.385:207 0.401:211 0.416:215 0.434:227 looks 335
+2 second loss: 0.008:203 0.382:207 0.396:211 0.41:215 0.426:227 looks 354
+0 first loss of a new window: 0.008:203 0.398:207 0.415:211 0.429:215 0.447:227 looks 331
+1 first loss of a new window: 0.007:203 0.384:207 0.402:211 0.419:215 0.435:227 looks 325
+2 first loss of a new window: 0.008:203 0.377:207 0.393:211 0.411:215 0.428:227 looks 337
+-- the same in two more runs
+0 first loss after full screen: 0.008:203 0.384:207 0.4:211 0.418:215 0.433:227 looks 347
+1 first loss after full screen: 0.008:203 0.394:207 0.41:211 0.424:215 0.442:227 looks 319
+2 first loss after full screen: 0.008:203 0.391:207 0.408:211 0.423:215 0.442:227 looks 319
+0 first loss after full screen: 0.009:203 0.394:207 0.399:211 0.417:215 0.43:227 looks 341
+1 first loss after full screen: 0.008:203 0.387:207 0.403:211 0.418:215 0.436:227 looks 345
+2 first loss after full screen: 0.009:203 0.389:207 0.406:211 0.422:215 0.439:227 looks 336
+
+== A window of 480 by 340 that can't be resized: x, y, width, height after each step. The other lines count the points of the screen that are not as KWin draws them anew: up to 179, all at the status icon beside the clock
+-- a program for Wayland
+at rest: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+maximize: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+maximize later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: maximize: 178
+not as drawn anew: maximize-back: 178
+left: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+left later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: left: 178
+not as drawn anew: left-back: 178
+top: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+top later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: top: 178
+not as drawn anew: top-back: 178
+vertical: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+vertical later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: vertical: 178
+not as drawn anew: vertical-back: 178
+minimize: 600 300 480 340 resizeable false maximizable false max 0 tile false min true full false
+minimize later: 600 300 480 340 resizeable false maximizable false max 0 tile false min true full false
+not as drawn anew: minimize: 178
+not as drawn anew: minimize-back: 178
+full: 0 0 480 300 resizeable false maximizable false max 0 tile false min false full true
+full later: 0 0 480 300 resizeable false maximizable false max 0 tile false min false full true
+not as drawn anew: full: 178
+not as drawn anew: full-back: 178
+resize: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+resize later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: resize: 179
+not as drawn anew: resize-back: 179
+before the double click: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+double click on the title bar: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: double: 0
+before: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: edge-held: 0
+edge let go: -198 480 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: edge: 0
+before: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: top-edge-held: 0
+top-edge let go: 700 0 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: top-edge: 0
+before: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: corner-held: 0
+corner let go: 1719 0 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: corner: 0
+-- a program for X11
+at rest: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+maximize: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+maximize later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: maximize: 178
+not as drawn anew: maximize-back: 178
+left: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+left later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: left: 178
+not as drawn anew: left-back: 178
+top: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+top later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: top: 178
+not as drawn anew: top-back: 178
+vertical: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+vertical later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: vertical: 178
+not as drawn anew: vertical-back: 178
+minimize: 600 300 480 340 resizeable false maximizable false max 0 tile false min true full false
+minimize later: 600 300 480 340 resizeable false maximizable false max 0 tile false min true full false
+not as drawn anew: minimize: 178
+not as drawn anew: minimize-back: 178
+full: 0 0 1920 1080 resizeable false maximizable false max 0 tile false min false full true
+full later: 0 0 1920 1080 resizeable false maximizable false max 0 tile false min false full true
+not as drawn anew: full: 0
+not as drawn anew: full-back: 178
+resize: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+resize later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: resize: 179
+not as drawn anew: resize-back: 179
+before the double click: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+double click on the title bar: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: double: 0
+before: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: edge-held: 0
+edge let go: -198 480 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: edge: 0
+before: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: top-edge-held: 0
+top-edge let go: 700 0 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: top-edge: 0
+before: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: corner-held: 0
+corner let go: 1719 0 480 340 resizeable false maximizable false max 0 tile false min false full false
+not as drawn anew: corner: 0
+
+== Two windows side by side, the right one used last: which window a press on the left one goes to
+Right 600,279,720,470 | Left 640,300.4166666666667,720,470.00000000000006 active Left
+Left 0,0,960,1028 | Right 960,0,960,1028 active Right
+press 20 points before the edge: Left
+press 9 points before the edge: Left
+press 7 points before the edge: Left
+press 5 points before the edge: Left
+press 3 points before the edge: Right
+press 1 points before the edge: Right
+press -1 points before the edge: Right
+drag from 2 points before the edge: Left 0,0,760,1028 | Right 760,0,1160,1028 active Right
+Left 0,0,960,1028 | Right 960,0,960,1028 active Right
+drag from 2 points after it, the left one used last: Right 1160,0,760,1028 | Left 0,0,1160,1028 active Left
+Left 0,0,960,1028 | Right 960,0,960,1028 active Right
+press on the cross of the left one, 5 points before the edge: Right 960,0,960,1028 active Right
+-- two screens, a maximized window on the left one, a tiled one beside it on the right one; the left window's cross is pressed 1 point before the shared edge, and the window closes
+Left 0,0,1920,1028 | Right 1920,0,960,1080 active Right
+press on the cross of the left one near the edge: Right 1920,0,960,1080 active Right
+
+== Alt+Tab over six windows (the cards are 5 4 3 2 1 0), a press on the cross of one card, Alt let go: which window is active, and which are open
+chosen 2, closed 4: repaired Window 2 open 0,1,3,5,2, old Window 1 open 0,2,3,5,1
+chosen 3, closed 3: repaired Window 2 open 0,1,4,5,2, old Window 1 open 0,2,4,5,1
+chosen 4, closed 1: repaired Window 4 open 0,2,3,5,4, old Window 4 open 0,2,3,5,4
+chosen 0, closed 4: repaired Window 0 open 1,2,3,5,0, old Window 5 open 0,1,2,3,5
+chosen 0, closed 0: repaired Window 5 open 1,2,3,4,5, old Window 5 open 1,2,3,4,5
+chosen 4, closed 0: repaired Window 4 open 1,2,3,5,4, old Window 4 open 1,2,3,5,4
+-- seven windows, several close at once or one opens, repaired
+order 6..0, chosen 5, 5 and 4 close at once: Window 3 | open, lowest first: 0,1,2,6,3
+order 6..0, chosen 3, 6 5 and 3 close at once: Window 2 | open, lowest first: 0,1,4,2
+order 6..0, chosen 4, the program of 4 and 3 is killed: Window 2 | open, lowest first: 0,1,5,6,2
+order 6..0, chosen 4, a new window 8 opens: Window 4 | open, lowest first: 0,1,2,3,5,6,8,4
+order 3 2 Parent 1 0, chosen Parent, its question opens, then 3 closes: Parent | open, lowest first: 0,1,2,Parent,Dialog
+
+== Title letters of 10 points: name, x, y, width and height of five windows, then those that are left after a press at the right end of each title bar (none)
+GEO N40 60 100 40 130
+GEO N60 160 100 60 130.00000000000006
+GEO N74 280 100 74 130
+GEO N120 414 100 120 130
+GEO N300 594 100 300 130
+LEFT 
+
+== Title letters of 18 points: name, x, y, width and height of five windows, then those that are left after a press at the right end of each title bar (none)
+GEO N40 60 100 40 132
+GEO N60 160 100 60 132.00000000000006
+GEO N74 280 100 74 132
+GEO N120 414 100 120 132
+GEO N300 594 100 300 132
+LEFT 
+
+== Title letters of 28 points: name, x, y, width and height of five windows, then those that are left after a press at the right end of each title bar (none)
+GEO N40 60 100 40 171
+GEO N60 160 100 60 171.00000000000006
+GEO N74 280 100 74 171
+GEO N120 414 100 120 170.99999999999994
+GEO N300 594 100 300 171
+LEFT 

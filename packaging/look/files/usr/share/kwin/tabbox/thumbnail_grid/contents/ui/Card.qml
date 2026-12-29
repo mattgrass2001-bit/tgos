@@ -48,13 +48,15 @@ Item {
         width: card.width - 16
         height: card.height - card.nameHeight - 24
 
-        // for a window that KWin has no picture of, which happens with one that was minimized all the time
-        Kirigami.Icon { anchors.centerIn: parent; visible: card.minimized; width: 48; height: 48; source: card.icon }
+        // for a window that KWin has no picture of, which happens with one that was minimized all the time, and for one that is only a few points large
+        Kirigami.Icon { anchors.centerIn: parent; visible: card.minimized || picture.tiny; width: 48; height: 48; source: card.icon }
 
         Item {
             id: picture
             // never larger than the window itself
             readonly property real part: Math.min(1, place.width / Math.max(1, thumbnail.implicitWidth), place.height / Math.max(1, thumbnail.implicitHeight))
+            readonly property bool tiny: thumbnail.implicitWidth > 0 && Math.min(width, height) < 24
+            visible: !tiny
             anchors.centerIn: parent
             width: Math.max(1, Math.round(thumbnail.implicitWidth * part))
             height: Math.max(1, Math.round(thumbnail.implicitHeight * part))
