@@ -60,7 +60,7 @@ A style for Qt's widgets, a frame for windows, a menu that is put in order and t
 | `build/frame` | the frame of windows, `org.kde.kdecoration3/org.tgos.frame.so` | `frame.cpp`, by hand |
 | `build/filemenu` | the menus of files, folders and empty space in Files and on the desktop, `kf6/kfileitemaction/org.tgos.filemenu.so` ([below](#the-menus-of-a-right-click)) | by hand |
 | `build/menus` | the QML module `org.tgos.menus` for the menus of the desktop, the start button, the start menu and the bar. Shortcuts and words are those of `build/filemenu` | by hand |
-| `build/places` | the list of places and drives in Files and in the windows for opening and saving, `libKF6KIOFileWidgets.so.6.33.0`, in the place of the base's file | KDE's KIO 6.33.0 (LGPL-2.0-or-later and others) and our `patches/0001-drives.patch` |
+| `build/places` | the list of places and drives in Files and in the windows for opening and saving, `libKF6KIOFileWidgets.so.6.33.0`, in the place of the base's file | KDE's KIO 6.33.0 (LGPL-2.0-or-later and others) and our `patches/*.patch` ([D-590](../../docs/decisions.md#d-590)) |
 | `build/style` | the widget style `styles/tgos6.so` | KDE's Breeze 6.8.4 (GPL-2.0-or-later and others, `LICENSES/` in its archive) and our `patches/*.patch` |
 
 The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):

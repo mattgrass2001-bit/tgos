@@ -242,6 +242,20 @@ Words in quotation marks where a game's name belongs are the name that a file on
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.
 
+## "The files on my USB drive aren't there"
+
+From version 0.9 on, each USB drive and card has an icon on the desktop while it is plugged in. It opens the drive, and a right click has **Eject**.
+
+- **"TGOS finds nothing on this 32 GB USB drive"**: a new drive that nobody has formatted looks like this. To use it for files, format it in **Disks**. If files should be on it, it is damaged or has a format that TGOS cannot read: try it in another
+  PC first, because formatting deletes everything on it.
+- **"No files on this 32 GB USB drive"**: it only has partitions that a PC starts from or repairs itself with.
+- **The drive opens, but most of its size is missing**: it was made for starting a PC, for example as an installer, and only a small part of it holds files. To use all of it, save what you need from it and format the whole drive in **Disks**.
+- **"can't be opened"**: the drive is damaged, or its format is one that TGOS does not read, such as a Mac's. Try another port and another PC before you format it, because your files may still be on it.
+- **"didn't take every file"**: some of what was copied to it did not arrive. Check the last files on the drive before you delete the originals, and copy them again to another one.
+- **A window about "KDE Wallet" comes with an encrypted drive**: it can keep the passwords of drives. Press **Cancel** if you'd rather type the password each time; the question for it comes next.
+- **"is still in use"**: the window names the program that has files on the drive open. Close it, then press **Eject** again. A copy that looks finished can still be on its way to the drive: leave it plugged in while the window says **Ejecting…**.
+- **No icon at all**: plug it into another port. Drives plugged in while the PC is locked appear when you unlock it.
+
 ## "The games on my other drive are gone"
 
 Steam and `tgos games` see the games on a drive only while the drive is open. A USB drive stays closed after the login until something opens it.

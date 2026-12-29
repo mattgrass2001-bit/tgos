@@ -4212,6 +4212,135 @@ class Stick(AtTheBar):
         return super().ssh(command)
 
 
+class Drives(AtTheBar):
+    """Sticks and a card with their icons on the desktop, and the window of tgos-drives. WINDOW is the page that it shows, for the drive ON."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        super().__init__(v, monkeypatch, *lacks)
+        self.plugged, self.names, self.open, self.window, self.on, self.stale = [], {"boot": "GPARTED", "plain": "2 GB USB", "blank": "1 GB USB", "card": "PHOTOS"}, {}, "", "", []
+        self.reads = self.locked = self.touched = False
+        self.letter = self.new = ""
+        monkeypatch.setattr(ec, "run", self.host)
+        monkeypatch.setattr(ec, "wait", lambda seconds: None)
+        monkeypatch.setattr(v, "cut", self.cut)
+
+    def host(self, *cmd, **more):
+        words = [str(c) for c in cmd]
+        out = f"{'other' if self.touched and Path(words[-1]).stem == 'plain' else 'same'} x" if words[0] == "sha256sum" else str(39000003 if self.has("a copy that stays") else 38000000) if words[0] == "sh" else ""
+        return subprocess.CompletedProcess(words, 0, out)
+
+    def cut(self):
+        self.stale = self.icons() if self.has("a file that is left") else []
+        self.plugged, self.open, self.window = [], {}, ""
+
+    def icons(self):
+        return sorted([self.names[x] for x in self.plugged] + self.stale)
+
+    def qmp(self, command, **what):
+        name = what.get("node-name") or what.get("id")
+        if command in ("device_add", "blockdev-insert-medium") and (name != "card" or self.has("an icon for a card")) and (name != "blank" or self.locked or self.has("an icon for a blank stick")):
+            self.plugged.append(name)
+            if self.has("care") is False:
+                self.open[name] = "vfat"
+        elif command in ("device_del", "blockdev-remove-medium") and name in self.plugged:
+            self.plugged.remove(name)
+            self.stale += [self.names[name]] if name == "blank" and self.locked and self.open and not self.has("an end without a word") or name == "plain" and not self.has("an end of an icon") else []
+            self.open = {k: x for k, x in self.open.items() if k != name or not self.has("nothing left open")}
+
+    def shown(self):
+        return {x: ("canvas", "") for x in self.icons() if self.has("icons") and x != "PHOTOS"}
+
+    def click(self, x, y):
+        """On the icon of the boot stick."""
+
+    def opens(self, name):
+        self.open[name] = "ext4" if name == "blank" else "vfat"
+        self.names["blank"] = "PRIVATE" if name == "blank" and self.has("the name of what is inside") else self.names["blank"]
+        self.touched = not self.has("care for the other stick")
+        self.windows.append(f"{'PRIVATE' if name == 'blank' else self.names[name]} — Files")
+
+    def keys(self, names):
+        if names == ("esc",):
+            self.windows = [x for x in self.windows if "Exists" not in x]
+        elif names == ("ret",) and self.has("a way in"):
+            self.opens("boot")
+        elif names[-1] == "ret":
+            if "".join(names[:-1]) == "holiday" and self.has("the right password"):
+                self.opens("blank")
+            elif self.has("a word about a wrong password"):
+                self.window = "wrong"
+
+    def eject(self):
+        if self.reads and self.has("care for what is open"):
+            self.window = "in use" if self.has("the name of the program") else "in use by one"
+        elif self.has("an ejector"):
+            self.open.pop(self.on, None)
+            self.plugged, self.window = [x for x in self.plugged if x != self.on], "out" * (self.on == "boot")
+
+    def pages(self):
+        if not self.window:
+            return {}
+        name = self.names.get(self.on, "")
+        text = {"in use": (f"“{name}” is still in use", "sleep has files on it open. Close it and try again.", "Eject", "Close"), "in use by one": (f"“{name}” is still in use", "A program has files on it open.", "Eject", "Close"),
+                "nothing": ("TGOS finds nothing on this 1 GB USB drive", "If it's new, format it in Disks.", "Close"), "out": (f"“{name}” can be taken out now", "Everything is written.", "Close"),
+                "wrong": ("“1 GB USB” can't be opened", "That isn't its password.", "Try Again", "Close")}[self.window]
+        return {x: ("button" if x in ("Eject", "Close", "Try Again") else "label", "") for x in text}
+
+    def ssh(self, command):
+        if asked := re.fullmatch(r"python3 -W ignore ~/lab-app-reader\.py '\[t\]gos-drives \(open\|eject\)' ?(.*?) *", command):
+            words = shlex.split(asked[1])
+            if words:
+                self.window = ""
+                if words[0] == "Eject":
+                    self.eject()
+                return 0, "True"
+            return 0, "\n".join(f"{kind}|{name}|{more}||" for name, (kind, more) in self.pages().items())
+        if command.startswith("for f in ~/Desktop/*; do grep -qs ^X-TGOS-Drive="):
+            return 0, "\n".join([*(self.icons() if self.has("icons") else []), *(x for x in self.open if "findmnt" in command)])
+        if "pgrep -fc '[t]gos-drives watch'" in command:
+            return 0, str(int(bool(self.plugged) or not self.has("a quiet PC")))
+        if command.startswith("findmnt -nro TARGET,FSTYPE"):
+            return 0, "\n".join(f"/run/media/tgos/{'PRIVATE' if x == 'blank' else self.names[x]} {kind}" for x, kind in sorted(self.open.items()))
+        if command.startswith("lsblk -dnrbo"):
+            return 0, "/dev/mmcblk0" if "| grep mmcblk" in command else "/dev/sda" if f"== {4 << 30} " in command else "/dev/sdb"
+        if command.startswith("lsblk -nro TYPE"):
+            return 0, "0"
+        if "sudo chpasswd" in command:                               # somebody signs in soon
+            self.stale = self.stale if not self.has("a clean start") else []
+        if "cryptsetup luksFormat" in command:
+            self.locked = True
+            return 0, ""
+        if command.startswith("echo ") and command.endswith("> ~/lab-letter.txt"):
+            self.new = command.split()[1]
+            return 0, ""
+        if "lab-letter.txt 2>/dev/null" in command:
+            return 0, self.letter
+        if "systemctl --user stop tgos-drives" in command and not self.has("an icon that keeps its place"):
+            self.names["plain"] = ""
+        if "systemctl --user start tgos-drives" in command:
+            self.names["plain"] = "2 GB USB"
+        if "avc: " in command:
+            return 0, "avc: denied" * (not self.has("peace with SELinux"))
+        if "--unit=lab-reads" in command or "stop lab-reads" in command:
+            self.reads = "--unit" in command
+            return 0, ""
+        if asked := re.search(r"--unit=lab-(open|eject) /usr/libexec/tgos/tgos-drives \w+ (/dev/\w+)", command):
+            what, self.on = asked[1], {"/dev/mmcblk0": "card", "/dev/sda": "boot", "/dev/sdb": "plain" if "plain" in self.plugged else "blank"}[asked[2]]
+            if what == "eject":
+                self.eject()
+            elif self.on == "boot":
+                if self.letter and self.has("a question before it replaces"):
+                    self.windows.append("File Already Exists")
+                elif self.has("a way onto it"):
+                    self.letter = self.new
+            elif self.on == "blank" and not self.locked:
+                self.window = "nothing"
+            elif self.on == "card" and self.has("a way into a card"):
+                self.opens("card")
+            return 0, ""
+        return super().ssh(command)
+
+
 class Finger(AtTheBar):
     """A touch screen, two fields and the keys on the screen."""
     ROWS = (377, "qwertyuiop"), (442, "asdfghjkl"), (571, "zxcvbnm")
@@ -4431,6 +4560,15 @@ PARTS_OF_THE_DESK = {
         ("a message", "a stick that is plugged in says so"), ("the keyboard", "the keyboard stays where somebody writes"), ("a stick that nobody opened", "nothing on it was opened by itself"), ("a way in", "a press opens it in Files"),
         ("how much room", "its line says how much room it has"), ("care", "while a program reads from it, it stays"), ("the name of the program", "the line names the program"), ("a way out", "then it can go"), ("a word at the end", "and the line says so"),
         ("a message that goes", "the message goes by itself"), ("a clean end", "nothing of it is left: /run/media"), ("a list that forgets", "it goes from the list")]),
+    "drives-that-come-and-go": (Drives, [
+        ("a quiet PC", "no process that waits for one"), ("icons", "two sticks are plugged in, and each has an icon"), ("care", "nothing on them was opened by itself"), ("a way in", "its icon opens it in Files"),
+        ("care for what is open", "while a program reads from it it isn't ejected"), ("the name of the program", "while a program reads from it it isn't ejected"), ("care for the other stick", "and it is the same to the last byte"),
+        ("a way onto it", "a file that is dropped on the icon is copied"), ("a question before it replaces", "one with a name that is taken replaces nothing"), ("an ejector", "“Eject” closes it"),
+        ("a copy that stays", "everything is on the stick that was taken out in that moment: 38000000"), ("an icon that keeps its place", "an icon stays when the process ends"),
+        ("an end of an icon", "a stick that nobody opened is pulled out"), ("an icon for a blank stick", "a blank stick has an icon too"),
+        ("a word about a wrong password", "asks for its password, and a wrong one is told"), ("the right password", "the right one opens it"), ("the name of what is inside", "one icon, which has the name of what is in it"),
+        ("an end without a word", "it is pulled out without a word"), ("nothing left open", "nothing of it is left open"), ("an icon for a card", "a card in a built-in reader has an icon"), ("a way into a card", "it opens too"),
+        ("peace with SELinux", "no protection of the system stopped these programs"), ("a file that is left", "the PC is cut off with a stick in it"), ("a clean start", "the next time somebody signs in without it, it is gone")]),
     "typing-with-a-finger": (Finger, [
         ("a mouse without keys", "a click with the mouse brings no keys"), ("keys", "a finger on a field does (dark)"), ("a window that moves", "the window goes out of their way"), ("letters", "what the keys write is in the field: nothing"), ("a way to be rid of them", "the key at the end takes them away")]),
     "one-picture-or-two": (TwoPictures, [

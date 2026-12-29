@@ -194,6 +194,21 @@ def test_a_part_that_fails_or_makes_something_else_stops_the_step(tmp_path, scri
     assert not list(tmp_path.glob("look-build.*")), "its work folder is gone"
 
 
+THEIRS = next((str(p)[1:] for p in (Path("/usr/lib/x86_64-linux-gnu/libz.so.1"), Path("/usr/lib64/libz.so.1"), Path("/usr/lib/libz.so.1")) if p.exists()), "")
+
+
+@pytest.mark.skipif(not THEIRS or not all(map(shutil.which, ("gcc", "nm", "readelf"))), reason="no compiler here")
+@pytest.mark.parametrize("name, says", [("libother.so.1", "has another name inside than the base's: libother.so.1"), ("libz.so.1", "lacks what the base's gives to programs: ")])
+def test_a_library_in_the_place_of_the_bases_has_all_that_programs_take_from_it(tmp_path, name, says):
+    """The list of drives is in a library that every program with a file window loads (D-590). One without a function that a program needs would keep that program from starting."""
+    build = f"""mkdir -p "$DESTDIR/{Path(THEIRS).parent}"
+        echo 'int one(void) {{ return 1; }}' | gcc -shared -fPIC -Wl,-z,relro,-z,now -Wl,-soname={name} -x c - -o "$DESTDIR/{THEIRS}"
+        """
+    done = run(tmp_path, one={"build_sh": build, "makes_txt": THEIRS + "\n"})
+    assert done.returncode and f"{THEIRS} {says}" in done.stderr, done.stderr
+    assert ("another name" in done.stderr) == (name != "libz.so.1") and "exports more than Qt asks for" not in done.stderr
+
+
 # --- the way into the image ----------------------------------------------------------------------------------------------------------------
 @pytest.fixture
 def small_look(tmp_path):

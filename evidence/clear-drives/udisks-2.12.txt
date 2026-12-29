@@ -1,0 +1,24 @@
+== 22 42 47 another account has it open
+ok    Open says so
+ok    Eject says so, and the icon stays
+== 36 Eject while it is still written
+ok    both presses still wait, and the icon is there
+ok    then both say that it can be taken out, and the icon is gone
+ok    the film is whole on a copy of the stick from that moment
+== 36 PowerOff says busy
+ok    another program writes to the stick itself: the icon stays
+ok    and it goes afterward
+ok    another program writes to the hard disk itself: the icon stays
+ok    and it goes afterward
+== 39 files dropped on the icon
+ok    a new file is copied
+ok    a name that is taken: KDE asks and waits, and the old file is as it was
+ok    no room: a window says so
+== NEW the icon is pressed while Eject still writes
+ok    8 s after everything is written the window doesn't say Ejecting anymore
+== NEW the second drive of a Btrfs pair
+ok    a press on its icon opens it, or doesn't say that it should be pulled out while it's open
+ok    and one of the two icons ejects it
+== NEW mounted by the administrator
+ok    Eject blames no program
+16 checks, 0 failed
