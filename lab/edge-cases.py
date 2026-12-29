@@ -1970,7 +1970,8 @@ def nothing_free_at_the_login(v: Edge) -> None:
     began = time.time()
     v.restart()                                            # which gives a few MB back
     up = time.time()
-    v.out("sudo systemctl stop plasmalogin.service")
+    v.out("sudo systemctl stop plasmalogin.service; d=/var/lib/systemd/coredump; mountpoint -q $d || "       # a core needs room too
+          "sudo mount -t tmpfs -o size=1g,mode=0755,rootcontext=$(stat -c %C $d) tmpfs $d")
     stopped = time.time()
     v.out(f"sleep 5; {rest.format('b')}; sudo systemctl start plasmalogin.service")
     free = v.out("df --output=avail -B1 /var | tail -1")
@@ -1985,7 +1986,39 @@ def nothing_free_at_the_login(v: Edge) -> None:
                       "echo '--- the journal service, every three seconds'; sudo cat /run/lab-journald.txt"))
 
 
+# Where a program was ended for a mapped file that had no room: which file, and where in it. From the notes of its core: NT_SIGINFO has the address, NT_FILE the files.
+MAPPED_FILE = r"""
+import glob, os, struct
+from compression import zstd
+for path in sorted(glob.glob("/var/lib/systemd/coredump/core.*"), key=os.path.getmtime)[:6]:
+    core = (zstd.open if path.endswith(".zst") else open)(path, "rb").read()
+    at, size, count = *struct.unpack_from("<Q", core, 32), *struct.unpack_from("<HH", core, 54)
+    notes = {}
+    for n in range(count):
+        kind, _, start, _, _, length = struct.unpack_from("<IIQQQQ", core, at + n * size)
+        end = start + length
+        while kind == 4 and start < end:
+            name, desc, note = struct.unpack_from("<III", core, start)
+            start += 12 + (name + 3 & ~3)
+            notes.setdefault(note, core[start:start + desc])
+            start += desc + 3 & ~3
+    signal, _, code = struct.unpack_from("<iii", notes[0x53494749])
+    address, = struct.unpack_from("<Q", notes[0x53494749], 16)
+    files, page = struct.unpack_from("<QQ", notes[0x46494C45])
+    names = notes[0x46494C45][16 + 24 * files:].split(b"\0")
+    for n in range(files):
+        low, high, offset = struct.unpack_from("<QQQ", notes[0x46494C45], 16 + 24 * n)
+        if low <= address < high:
+            print(os.path.basename(path), "signal", signal, "code", code, "in", names[n].decode(), "at byte", offset * page + address - low)
+            break
+    else:
+        print(os.path.basename(path), "signal", signal, "code", code, "address", hex(address), "in no mapped file")
+"""
+
+
 def why_no_login_screen(v: Edge) -> None:
+    v.r.say("--- the files that had no room\n" + v.out(f"echo {base64.b64encode(MAPPED_FILE.encode()).decode()} | base64 -d | sudo python3 -I - 2>&1 | tail -12; "
+                                                       "sudo coredumpctl info --no-pager COREDUMP_COMM=plasma-login-gr 2>&1 | grep -v '^ *Module ' | cut -c1-220 | tail -75"))
     v.r.say(v.out("systemctl status plasmalogin.service --no-pager -l | head -40; echo '--- what waits in the kernel'; ps -eo pid,etimes,stat,wchan:30,args | awk '$3 ~ /^D/'; "
                   "for p in $(pidof systemd-journald) $(ps -eo pid,stat | awk '$2 ~ /^D/ {print $1}'); do echo \"$p $(cat /proc/$p/comm)\"; sudo cat /proc/$p/stack; done; ps -o pid,etimes,stat,wchan:30,args -u plasmalogin; coredumpctl --no-pager --no-legend 2>&1 | tail -8; "
                   "sudo ls -la /var/lib/plasmalogin /var/lib/plasmalogin/.cache; sudo lsattr /var/lib/plasmalogin/.cache; "
