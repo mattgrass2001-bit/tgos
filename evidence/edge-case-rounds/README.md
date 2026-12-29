@@ -42,6 +42,7 @@ The numbers count every case, also one that is left out of the files because [SE
 | [round-12-releases-and-help.md](round-12-releases-and-help.md) | How TGOS is built, tested, signed and published, the update keys, the guide and the help page, the change of names | `dev` at ae80e48f and the open branches of 2026-12-24 | 69 | 70 | 66 (51 by a run) | 4 |
 | [round-13-several-things-together.md](round-13-several-things-together.md) | Several parts at the same time: faults that meet, rescues that are needed twice, a PC over a year, changes made by others | `dev` at ae80e48f, `v0.1.10` | 52 | 48 | 46 (41 by a run) | 2 |
 | [round-14-public-reports.md](round-14-public-reports.md) | Problems that players and Linux users report in public, each one tried on TGOS | `dev` at ae80e48f, `v0.1.10` | 60 | 62 | 57 (35 by a run) | 5 |
+| [round-16-finished-look.md](round-16-finished-look.md) | The finished look of the desktop: bar, start menu, status panel, notices, clipboard, media, window frames and motion, Alt+Tab, the style inside programs, and what the look does to accounts over versions | 11779820 | 70 | 69 | 64 (64 by a run) | 2 handled, 3 not TGOS's |
 
 ## Repairs, attacked
 
