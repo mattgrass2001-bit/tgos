@@ -76,7 +76,8 @@ Item {
         border { width: 2; color: Look.edge }
         opacity: show.value
         transform: Translate { x: nudge.x; y: 70 * (1 - show.value) + nudge.y }
-        Text { id: head; x: 40; y: 30; width: parent.width - 80; text: typing.title; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: Look.text; font.pixelSize: 32 }
+        Text { id: head; x: 40; y: 30; width: parent.width - 80 - (short_.visible ? short_.width + 24 : 0); text: typing.title; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: Look.text; font.pixelSize: 32 }
+        Text { id: short_; visible: !typing.fits && typing.least > 1; anchors { right: parent.right; rightMargin: 40; baseline: head.baseline } text: qsTr("At least %1 characters").arg(typing.least); color: Look.mute; font.pixelSize: 28 }        // why Done is gray
         Rectangle {
             id: field
             anchors { left: parent.left; right: parent.right; top: head.bottom; leftMargin: 36; rightMargin: 36; topMargin: 18 }

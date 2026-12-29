@@ -32,7 +32,7 @@ QtObject {
     function open(name: string, pid: int, unit: string, behind: bool, title: var): void {        // a window opens, in front of everything unless it is BEHIND
         const answers = Pc.answers, known = answers.unit;
         Pc.answers = Object.assign({}, answers, { unit: v => v.pid === pid ? { unit: unit } : known ? known(v) : { unit: "" } });
-        Pc.windows.append({ IsWindow: true, AppId: name, AppName: name, AppPid: pid, WinIdList: "win" + pid + "-" + Pc.windows.count, IsActive: false, IsFullScreen: fills, IsMaximized: false, IsMaximizable: false, IsMinimized: false, display: title ?? name, LauncherUrlWithoutIcon: "" });
+        Pc.windows.append({ IsWindow: true, AppId: name, AppName: name, AppPid: pid, WinIdList: "win" + pid + "-" + Pc.windows.count, IsActive: false, IsFullScreen: fills, IsMaximized: false, IsMaximizable: false, IsFullScreenable: true, IsMinimized: false, display: title ?? name, LauncherUrlWithoutIcon: "" });
         if (!behind) { inFront(name) }
     }
     function close(name: string): void { const at = Pc.windows.at(name); if (at >= 0) { Pc.windows.remove(at) } }
@@ -811,11 +811,37 @@ QtObject {
             press("lA");
             is("home", at, "home/-");
         },
-        "no window that asks for a password is among what is open": function* () {
-            for (const name of ["org.kde.polkit-kde-authentication-agent-1", "ksshaskpass", "pinentry-qt", "org.kde.kwalletd6", "zenity", "plasmashell", "kate"]) { open(name, 60, "", true) }
-            yield* moments();
-            press("H");
-            is("what is open", m.top.cards.map(c => c.name), ["kate"]);
+        "a window that asks for a password can't get lost behind our screens": function* () {
+            open("steam_app_400", 44, "app-steam-app400-7.scope");
+            yield ["the game", () => !m.active && m.clear];
+            for (const name of ["plasmashell", "krunner"]) { open(name, 60, "", true) }
+            for (const name of ["org.kde.polkit-kde-authentication-agent-1", "ksshaskpass", "xdg-desktop-portal-kde"]) {
+                open(name, 60, "", true);
+                inFront(name);
+                yield [name, () => !m.active && m.windowsItem.foremost?.name === name];
+                is("it alone has the buttons", [m.asking, m.glass], [true, true]);
+                press("C");
+                yield ["the menu over it", () => m.active && at === "home/menu"];
+                is("and the game behind both", [m.visiting, m.glass, m.under?.name], [true, true, "steam_app_400"]);
+                press("B");
+                yield ["back to it", () => !m.active];
+                is("in front", Pc.of("front").pop(), [name]);
+                press("H");
+                yield ["what is open", () => m.active && m.top.open && m.over === "switch"];
+                is("it is the first, and nothing of the desktop is there", m.top.cards.map(c => c.below === "Waiting for an answer").concat(m.top.cards.length), [true, false, 2]);
+                m.choose("home");
+                yield ["home", () => at === "home/-" && !m.clear];
+                press("H");
+                yield* moments();
+                const card = m.top.cards.find(c => c.below === "Waiting for an answer");
+                m.goTo(card.key);
+                yield ["from home too", () => !m.active && m.windowsItem.foremost?.name === name];
+                yield ["home is dim behind it", () => m.asking && !m.glass];
+                close(name);
+                yield* moments();
+                inFront("steam_app_400");
+                yield ["the game again", () => !m.active && m.clear];
+            }
         },
         "holding the center button hides nothing that waits for an answer": function* () {
             yield* picture();
@@ -1166,6 +1192,92 @@ QtObject {
             if (to === "sure") { press("BlA") }
             yield ["the home screen", () => at === "home/-" && pages.opacity === 1 && ground.opacity === 1];
         },
+        "the settings and everything else from the menu lie over the game, and lead back into it": function* () {
+            const pages = m.sheets, ground = m.floors, seen = [], note = () => seen.push([at, pages.visible, ground.visible, m.clear, m.glass, m.active].join(" "));
+            fills = true;
+            open("steam_app_400", 44, "app-steam-app400-7.scope");
+            yield ["nothing of ours behind it", () => !m.active && m.empty && !pages.visible && !ground.visible];
+            pages.visibleChanged.connect(note); ground.visibleChanged.connect(note);
+            for (const [ways, there] of [[["B", "B"], "settings/-"], [["C"], "settings/-"], [["r", "B", "B", "B"], "settings/-"]]) {
+                press("C");
+                yield ["the menu", () => m.active && at === "home/menu" && m.top.open];
+                m.choose("settings");
+                yield* moments();
+                is("the settings", [at, m.laid, m.top.laid, m.top.opacity], [there, true, true, 1]);
+                for (const k of ways) { press(k); yield* moments() }
+                yield ["the game, after " + ways.join(" "), () => !m.active];
+                yield* moments();
+                is("where it is then", [at, Pc.of("front").pop(), m.top.game?.name], ["home/-", ["steam_app_400"], m.running.name]);
+            }
+            for (const what of ["power", "desktop", "quit"]) {
+                press("C");
+                yield ["the menu", () => m.active && m.over === "menu"];
+                m.choose(what);
+                yield* moments();
+                is("a question over the game: " + what, [m.over !== "menu" && m.over !== "", m.glass], [true, true]);
+                press("B"); press("B");
+                yield ["the game after " + what, () => !m.active];
+                yield* moments();
+            }
+            press("C");
+            yield ["the menu", () => m.active && m.over === "menu"];
+            m.choose("power");
+            yield* answer("sleep");
+            yield ["the game after sleep", () => !m.active];
+            press("C");
+            yield ["the menu", () => m.active && m.over === "menu"];
+            m.choose("settings");
+            yield* moments();
+            press("H");
+            yield ["what is open, from the settings", () => m.over === "switch" && m.top.open];
+            is("the game is first", [m.page, m.visiting, m.top.cards[0].name], ["home", true, m.running.name]);
+            press("B");
+            yield ["the game", () => !m.active];
+            is("a page of ours came between", seen, []);
+            pages.visibleChanged.disconnect(note); ground.visibleChanged.disconnect(note);
+            press("C");
+            yield ["the menu", () => m.active && m.over === "menu"];
+            m.choose("settings");
+            yield* moments();
+            close("steam_app_400");
+            pass(12);
+            yield ["the settings as a page, once the game has closed", () => at === "settings/-" && !m.laid && ground.visible];
+            press("B");
+            is("home", at, "home/-");
+        },
+        "home is there as soon as the game has closed that was quit, and nothing else before it": function* () {
+            open("steam_app_400", 44, "app-steam-app400-7.scope");
+            yield ["the game", () => !m.active && m.clear];
+            press("C");
+            yield ["the menu", () => m.active && m.over === "menu"];
+            m.choose("quit");
+            yield* answer("end");
+            is("the game is still there", [at, m.glass], ["home/quit", true]);
+            Pc.answers = Object.assign({}, Pc.answers, { alive: { alive: true } });
+            m.windowsItem.ending = false;            // it takes a while until all of it is gone
+            close("steam_app_400");
+            yield ["home behind the question", () => at === "home/quit" && !m.clear && m.floors.visible && m.sheets.visible];
+            Pc.answers = Object.assign({}, Pc.answers, { alive: { alive: false } });
+            yield* over("home/-");
+        },
+        "from the page of a running game one press leads into it, and one that didn't start can be started again": function* () {
+            open("steam_app_400", 44, "app-steam-app400-7.scope");
+            yield ["the game", () => !m.active && !!m.running];
+            m.page = "starting";
+            m.requestActivate();
+            yield ["its page", () => m.active && at === "starting/-" && !m.clear];
+            press("A");
+            yield ["the game again", () => !m.active];
+            close("steam_app_400");
+            yield* over("home/-");
+            let asked = 0;
+            Pc.answers = Object.assign({}, Pc.answers, { play: () => { asked++; return { error: "nothing" } } });
+            m.play(m.sheets.children[0].games[0]);
+            yield ["it didn't start", () => m.top.failed];
+            m.closed = 0;                // the presses right after a game has closed were meant for it
+            press("A");
+            yield ["it is asked for again", () => asked === 2];
+        },
         "without the desktop a program gets the whole screen, and its own size back on the way there": function* () {
             const large = (name, pid, unit, now, can) => { open(name, pid, unit, true); const i = Pc.windows.at(name); Pc.windows.setProperty(i, "IsMaximizable", can); Pc.windows.setProperty(i, "IsMaximized", now); inFront(name) };
             for (const one of [["kate", 41, "app-org.kde.kate@1.service", false, true], ["org.kde.kcalc", 42, "app-org.kde.kcalc@1.service", false, false], ["org.kde.dolphin", 43, "app-org.kde.dolphin@1.service", true, true], ["steam_app_400", 44, "app-steam-app400-7.scope", false, true]]) {
@@ -1174,17 +1286,34 @@ QtObject {
                 yield* moments();
                 pass(3);
             }
-            is("made as large as the screen", Pc.of("maximize"), [["kate"]]);
+            is("KWin's own full screen, and not for what has one size only", Pc.of("full"), [["kate"], ["org.kde.dolphin"], ["steam_app_400"]]);
+            Pc.windows.setProperty(Pc.windows.at("kate"), "IsFullScreen", false);         // somebody has made it smaller
             inFront("kate");
             yield* moments();
-            is("once", Pc.of("maximize").length, 1);
+            is("once", Pc.of("full").length, 3);
+            Pc.windows.setProperty(Pc.windows.at("kate"), "IsFullScreen", true);
             press("C");
             yield ["the menu", () => m.active && m.over === "menu"];
             m.asks.desktop();
             yield* answer("go");
             ends = 1;
             yield ["the end of console mode", () => { pass(1); return quits === 1 }];
-            is("and back", Pc.of("maximize"), [["kate"], ["kate"]]);
+            is("and back", Pc.of("full").slice(3).map(w => w[0]).sort(), ["kate", "org.kde.dolphin", "steam_app_400"]);
+            is("nothing is put away that fills the screen only here", Pc.of("minimize"), []);
+        },
+        "a game that fills the screen by itself, Steam and a question of a launcher are left as they are": function* () {
+            const comes = (name, pid, unit) => { open(name, pid, unit, true); Pc.windows.setProperty(Pc.windows.at(name), "IsMaximizable", true); inFront(name) };
+            comes("steam_app_400", 44, "app-steam-app400-7.scope");
+            yield ["the game", () => !m.active && m.windowsItem.foremost?.name === "steam_app_400"];
+            yield* moments();
+            Pc.windows.setProperty(Pc.windows.at("steam_app_400"), "IsFullScreen", true);
+            pass(3);
+            for (const [name, unit] of [["steam", "app-steam@1.service"], ["zenity", "app-heroic@1.service"], ["org.kde.polkit-kde-authentication-agent-1", "plasma-polkit-agent.service"]]) {
+                comes(name, 50, unit);
+                yield* moments();
+                pass(3);
+            }
+            is("asked of none", Pc.of("full"), []);
         },
         "the ring on the way in gives way to the home screen, and on the way back it is there again": function* () {
             const rings = () => within(m, p => p.opens !== undefined && p.high !== undefined, []), pages = m.sheets.parent;
@@ -1289,7 +1418,7 @@ QtObject {
             if (m.face === "switch") {
                 const names = m.top.cards.map(c => c.key);
                 if (!["home", "desktop", ...names].includes(m.top.key) && broken("the controller is on nothing: " + m.top.key)) { return }
-                if (m.top.cards.some(c => ["ksshaskpass", "zenity", mine].includes(c.name)) && broken("a card of a window that nobody goes to")) { return }
+                if (m.top.cards.some(c => ["plasmashell", mine].includes(c.name)) && broken("a card of a window that nobody goes to")) { return }
                 if (new Set(names).size !== names.length && broken("a card twice")) { return }
             }
         }
@@ -1382,7 +1511,7 @@ QtObject {
         Look.intro = names[n].startsWith("the ring") ? intro.createObject(all) : null;
         if (names[n].startsWith("the ring on")) { Pc.longest = 200 }
         m = main.createObject(null, { bye: code => { quits++; Pc.note("ends", code) } });
-        Pc.windows.append({ IsWindow: true, AppId: mine, AppName: "Console mode", AppPid: 5, WinIdList: "win5", IsActive: true, IsFullScreen: true, IsMaximized: false, IsMaximizable: true, IsMinimized: false, display: "TGOS", LauncherUrlWithoutIcon: "" });
+        Pc.windows.append({ IsWindow: true, AppId: mine, AppName: "Console mode", AppPid: 5, WinIdList: "win5", IsActive: true, IsFullScreen: true, IsMaximized: false, IsMaximizable: true, IsFullScreenable: true, IsMinimized: false, display: "TGOS", LauncherUrlWithoutIcon: "" });
         m.requestActivate();
     }
     function* whole(name: string) { yield* cases[name](); yield* moments() }         // it ends a moment after it has decided to

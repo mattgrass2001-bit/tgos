@@ -1,4 +1,4 @@
-# Console mode: what was seen where (E-890 to E-899, E-1138 and E-1140, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, from 2026-12-24 on)
 
 What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-459](../../docs/decisions.md#d-450). For version 0.9.
 
@@ -208,6 +208,35 @@ Meanwhile the lock, passwords and the network belong to parts of the session tha
 Tried with a session slowed down by hand ([`shell/early.txt`](shell/early.txt)): before the repair no desktop came, with it the desktop is there at once. While that was checked, one more was closed: KDE's picture for the sign-in, when it comes later than console mode, would have lain over it for half a minute. What else was found is rare and is [KI-534](../../docs/known-issues.md).
 
 Tests: 42 in `tests/test_console_shell.py`, and ten more cases with the screens in a real Qt. Three planted faults in the new screens were all noticed.
+
+## Sharp pictures, no page behind a program, and the ring (E-1141)
+
+Reported from the development PC on `dev-g9a53e15`, not recorded (3840 by 2160 at 175 %): text looked enlarged; a program that had been open on the desktop left the home screen in sight where the bar had been; and the switcher came up over the home screen instead of the program. The causes, found in the files and seen in a container:
+
+- Everything with round corners or a shade was drawn at 1920 by 1080 and enlarged, and so were the letters. They have every dot of the screen now.
+- KWin had given the window its place beside a bar that had gone. Such a program has the whole screen now.
+- Our window came to the front with a page in it before the switcher was drawn. It is empty first now, and the program stays in sight.
+
+On an installed system in a VM (VIRTUAL), with the repairs of commit f2795af5:
+
+| Case | Result |
+|---|---|
+| `the-console-mode-over-other-programs`, new: on a screen of 3840 by 2160 at 175 % two programs from the desktop and a game, with the switcher and the menu over each. Pictures one after another, from the press on | [all 15 checks passed](vm/over-1.txt). In each of 1,463 pictures the program could be seen, and no page of ours |
+| `the-console-mode-in-the-desktops-place` | [all 24 checks passed](vm/place-3.txt) |
+| `the-console-mode-with-a-controller` | [76 checks passed, 2 failed](vm/controller-4.txt). After signing in at 3840 by 2160 the games weren't there after 25 seconds, without a graphics card; the case waits longer now and prints how long. And the menu had no name of the game for a screen reader, because the page behind it, which had said it, isn't there anymore; the menu says it now. Neither was run again yet |
+
+The ring on the way in and out was seen in the container only (UNIT), at 100 % and at 175 %. It goes on while the screens are being made, for which the program needs about a second there. Pressed at eight moments of the way out, killed and hung on the way in: the desktop was there each time. With animations turned off there is no ring.
+
+## Panels, full screen, and a walk with the controller (E-1142)
+
+In a container with a whole session of the base (UNIT, no graphics card), with [KWin's list of windows](shell/over.txt) after each step ([D-607](../../docs/decisions.md#d-607)):
+
+- Settings, opened from the menu over Kate and over a made-up game, lie over it as a panel, on every page. The center button leads straight back, B by way of the menu.
+- Kate, which had a window of 640 by 508 on the desktop, has KWin's full screen in console mode, and its size again on the desktop.
+- A password window over a game and over the home screen: the center button puts the menu over it, and B leads back to it.
+
+A walk through every screen with the controller alone found twenty things, of which these are repaired: from the third game on the home screen showed a blurred picture in place of the sharp one; a password window could get lost behind the home screen; the page of a running game had no way into it; after "Quit game" the screen was black until the question had gone, and then two titles faded through each other;
+"Power" began on "Sleep"; the words of a chosen line moved; two lists stood on different lines; dates read like a table's; a password that is too short didn't say so; a game that didn't start couldn't be started again from there. The rest is [KI-760](../../docs/known-issues.md).
 
 ## The first use on a real PC (E-899)
 

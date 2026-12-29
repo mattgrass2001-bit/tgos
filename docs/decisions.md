@@ -336,6 +336,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-457](#d-457) | Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does | accepted, with [D-450](#d-450); UNIT | 2026-12-29 |
 | [D-459](#d-459) | Console mode takes the place of Plasma's shell, in the same session, and one of the two is always there | accepted, for version 0.9, changes [D-450](#d-450); UNIT | 2026-12-29 |
+| [D-607](#d-607) | Whatever console mode opens over a program lies over it, and programs get KWin's own full screen | accepted, for version 0.9, adds to [D-458](#d-458) and [D-459](#d-459); UNIT | 2026-12-29 |
 | [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
@@ -10174,6 +10175,22 @@ does (2026-12-22)**
   the desktop would end before console mode has drawn anything, and nobody could say that it doesn't come back. (4) Plasma Bigscreen and gamescope: for the reasons in [D-450](#d-450).
 - **Consequences:** what lives in the shell is missing meanwhile: the clipboard's history, things on the desktop, the start menu, the menus of tray programs, the buttons of a notice ([KI-533](known-issues.md)). For every account a drop-in lies on Plasma's unit: it keeps the desktop from starting while a file in the runtime folder says that console mode comes first, and lets the programs that were started from the desktop go on when only the desktop ends. The build stops when Plasma's units have other names.
 - **Evidence:** E-1140, [record](../evidence/console-mode/README.md#console-mode-in-the-desktops-place-e-1140), `tests/test_console_shell.py`, `lab/console/screens.qml`.
+
+### D-607
+
+**Whatever console mode opens over a program lies over it, and programs get KWin's own full screen (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-458](#d-458) and [D-459](#d-459); UNIT, not on an installed system yet.
+- **Context:** the menu lay over the game, and the settings from the menu took its place. A program from the desktop kept the size of its window, so the home screen could be seen around it. A window that asked for a password could end up behind our screens, where nothing led back to it.
+- **Decision:**
+  1. One order: our page, the program, a question of somebody else's, our menu and everything it leads to. As long as somebody has come from a program, no page of ours is drawn, and when nothing lies over that program anymore, it is in front again.
+  2. B goes one step back. The center button closes everything that lies over the program and leads into it.
+  3. The settings are the same page twice: a page from the home screen, a panel at the right edge from the menu over a program.
+  4. A program that comes to the front, and a game that has been there in a window for 2.5 seconds, is asked into KWin's own full screen, once each, over the list of windows that KDE's task bars use. On the way to the desktop it is asked back. Not asked: a window that can't be maximized, the questions of launchers and of KDE, and Steam, which would go on drawing behind a game.
+  5. The windows that ask for passwords and files are in the switcher, and the menu leads back to them. Our screens never answer them.
+- **Rejected:** (1) To make windows as large as the screen without KWin's full screen: KWin then keeps them in the layer of ordinary windows, and a program doesn't know that it fills the screen. (2) To change the size of every window, also of questions: they are made for one size. (3) To type into a password window with the controller: that needs a made-up keyboard, which console mode doesn't have ([D-452](#d-452)).
+- **Consequences:** a browser hides its tabs and its address, as with F11, until the desktop is back or somebody presses that key. A game that is asked into full screen may show the change of size for a moment.
+- **Evidence:** E-1142, [record](../evidence/console-mode/README.md#panels-full-screen-and-a-walk-with-the-controller-e-1142), `tests/test_console_screens.py`, and the lab case `the-console-mode-over-other-programs`.
 
 ### D-510
 

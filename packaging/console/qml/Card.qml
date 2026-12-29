@@ -43,7 +43,7 @@ Item {
     }
     Column {
         y: plate.height + 18 + 14 * card.grown
-        x: 6
+        x: 6 - 0.04 * plate.width * card.grown           // at the left edge of the picture, also when that has grown
         width: card.width - 12
         spacing: 4
         Text { width: parent.width; text: card.name; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: Qt.rgba(1, 1, 1, 0.8 + 0.2 * card.grown); font { pixelSize: 34; weight: Font.DemiBold } }

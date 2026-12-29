@@ -3144,33 +3144,41 @@ class Shelf(Sofa):
         monkeypatch.setattr(ec.time, "time", lambda: self.now)
         monkeypatch.setattr(v, "screen", self.screen)
         monkeypatch.setattr(ec, "in_kwin", lambda v, code: [])
-        monkeypatch.setattr(ec, "windows_of", lambda v: {"Green": {"frame": [0, 0, 2194, 1190 if not self.fell else 1234]}, "Blue": {"frame": [600, 300, 900, 600]}})
+        monkeypatch.setattr(ec, "windows_of", lambda v: {"Green": {"frame": [0, 0, 2194, 1190 if not self.fell else 1234], "full": "KWin's full screen" not in self.lacks}, "Blue": {"frame": [600, 300, 900, 600], "full": True}})
 
     def screen(self):
         self.now += 1
         seen = self.front or ("" if "a menu over it" in self.lacks else (self.path or [""])[0])
-        color = bytes(self.SHOWN.get(seen, (7, 9, 13)))
+        color = bytes(self.SHOWN.get("" if self.over == ["panel"] and "settings over it" in self.lacks else seen, (7, 9, 13)))
         return 10, 100, color * 950 + (bytes((7, 9, 13)) if "the place of the bar" in self.lacks else color) * 50
 
     def items(self):
         if self.over == ["switch"]:
             return sorted(["Green", "Blue"] + ["Hades"] * (self.game == "game"), key=lambda name: name.replace("Hades", "game") not in self.path) + ["Home", "Desktop"]
-        return super().items()
+        if self.over == ["menu"]:
+            return super().items()[:-1] + ["Settings", "Power"]
+        return ["Wi-Fi"] if self.over == ["panel"] else super().items()
 
     def press(self, word):
-        if self.over == ["switch"] and word in ("A", "B"):
+        if self.over == ["panel"]:
+            self.front, self.over, self.path = self.path[0], [], []
+        elif self.over == ["switch"] and word in ("A", "B"):
             name = self.items()[self.at["switch"]] if word == "A" else (self.path or [""])[0]
             self.front, self.over, self.path, self.page = {"Home": "", "Hades": "game"}.get(name, name), [], [], "home"
         else:
             super().press(word)
 
     def act(self, name):
+        if name == "Settings" and self.path:
+            self.over, self.at["panel"] = ["panel"], 0
+            return
         super().act(name)
         self.fell = name == "Desktop" and "the sizes from before" in self.lacks
 
 
 @pytest.mark.parametrize("lacks, said", [
-    ("the place of the bar", "Green has the whole screen, down to where the bar was"), ("a menu over it", "hold over Green, and back"), ("a menu over it", "center over Hades, and back"), ("the switcher", "the controller gets to 'Green'"),
+    ("the place of the bar", "Green has the whole screen, down to where the bar was"), ("a menu over it", "hold over Green, and back"), ("a menu over it", "center over Hades, and back"), ("settings over it", "settings over Blue, and back"),
+    ("KWin's full screen", "and KWin says so"), ("the switcher", "the controller gets to 'Green'"),
     ("the sizes from before", "both have the size from before"), ("a quiet log", "the console mode's log has no error")])
 def test_a_console_mode_that_hides_what_is_open_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)

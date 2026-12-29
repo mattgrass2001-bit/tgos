@@ -21,7 +21,7 @@ Item {
         id: word
         visible: !logo.visible
         width: parent.width
-        text: name.game ? name.game.name : ""
+        text: (name.game?.name ?? "").replace(/ ([-–—]) /g, "\u00a0$1 ")          // no line begins with a dash
         textFormat: Text.PlainText
         horizontalAlignment: name.centered ? Text.AlignHCenter : Text.AlignLeft
         wrapMode: Text.Wrap
@@ -30,6 +30,6 @@ Item {
         lineHeight: 0.95
         color: "white"
         readonly property int size: text.length <= 30 ? 112 : text.length <= 46 ? 84 : 66      // "Warhammer 40,000: Space Marine 2 - Master Crafted Edition" has to fit too
-        font { pixelSize: size; weight: Font.Bold; letterSpacing: -3 }
+        font { pixelSize: size; weight: Font.DemiBold }
     }
 }

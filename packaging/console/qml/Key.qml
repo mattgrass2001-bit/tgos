@@ -40,11 +40,12 @@ Item {
     Item {
         id: body
         anchors.fill: parent
-        scale: (1 + (key.tall ? 0.045 : 0.018) * focus_.value) * (1 - 0.05 * push.value)
+        scale: (1 + (key.tall ? 0.045 * focus_.value : 0)) * (1 - (key.tall ? 0.05 : 0.02) * push.value)
         Rectangle { anchors { fill: parent; topMargin: 14 } radius: face.radius; color: "black"; opacity: 0.4 * focus_.value; visible: opacity > 0.01; layer.enabled: visible; layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 32; autoPaddingEnabled: true } }
         Rectangle {
             id: face
-            anchors.fill: parent
+            readonly property real grown: key.tall ? 0 : focus_.value            // the ground of a line, and never its words, so they stay in one column
+            anchors { fill: parent; leftMargin: -5 * grown; rightMargin: -5 * grown; topMargin: -2 * grown; bottomMargin: -2 * grown }
             radius: Look.key
             color: key.here ? "white" : key.tall ? "#1affffff" : key.current ? Look.edge : "#00ffffff"
             Behavior on color { ColorAnimation { duration: key.calm ? 0 : 110 } }

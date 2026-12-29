@@ -14,7 +14,10 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
 - **Home:** the games that were played last, with the picture and the name of the one that is chosen, and Library, Get games and Settings behind them.
 - **Library:** every installed game of Steam, Heroic (Epic Games, GOG, Amazon Games and ZOOM Platform), Lutris and Epic's own launcher, with a tab for each store. Not yet: programs that somebody added to Steam by hand.
 - **A page for each game:** play, last played, play time, size.
-- **The menu over a game,** by the controller's center button: keep playing, home, quit, volume, where the sound goes, what's open, settings, the desktop, the controller's battery, power, and the notices that came meanwhile. One game at a time: starting a second one asks to quit the first. When the first was open before console mode, both can stay.
+- **The menu over a game,** by the controller's center button, with the game in sight behind it: keep playing, home, quit, volume, where the sound goes, what's open, settings, the desktop, the controller's battery, power, and the notices that came meanwhile. One game at a time: starting a second one asks to quit the first. When the first was open before console mode, both can stay.
+  The settings, every list and every question that the menu leads to lie over the game too ([D-607](decisions.md#d-607)).
+- **Other programs, and games that run in a window,** get the whole screen: KWin's own full screen, as if somebody had chosen it in the menu of the window. On the way to the desktop they get their size back. Windows with one size, questions and Steam stay as they are. A browser hides its tabs then, as with F11.
+- **A window that asks for a password or a file** stays in sight. It lies over what was there, which gets dark, and a line says that it needs a mouse or keyboard. The center button and B lead back to it, and so does the switcher.
 - **A switcher:** the center button, held for half a second, shows everything that is open side by side: the picture of a game or the icon of a program, and its name. What was used last stands first, Home and Desktop stand at the end, and the controller is on the window that somebody came
   from before this one. A goes there, X closes it, B goes back. The menu leads there too: "What's open". It reads KDE's list of windows and shows no picture of what is in them ([D-458](decisions.md#d-458)). A program that is made for a mouse says so.
   Programs without a window that would sit in the desktop's tray, such as a voice chat, have a card there too that says "In the background".
@@ -82,6 +85,8 @@ This way what TGOS hangs on the desktop session goes on working: the lock screen
 For a sheet of 1920 by 1080 points that is scaled to the screen: margins of 96 and 60, no text below 28, text for reading 32, titles 56, corners 44, 32 and 22. The colors are the desktop's own for dark, and a test compares them. The chosen thing grows, gets light and a ring in white and near-black, so that it
 can be seen on any picture. Contrast is at least 4.5 to 1. Over a running game a panel is nearly solid, because words on clear glass over a moving picture are hard to read. A movement is a spring without overshoot that can turn around at any moment.
 
+**What lies above what:** at the bottom one of our pages, then the program or the game, then a question of somebody else's, then our menu and what it leads to. What is on top alone has the buttons. B goes one step back. The center button closes everything that lies over a program and leads straight into it.
+
 | Button | On our screens | In a game |
 |---|---|---|
 | A / Cross | open, play | the game's |
@@ -106,10 +111,12 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | Speed: the answer to each press and the longest stop in a movement | UNIT in a container, E-893; VIRTUAL on the installed system, E-1139 | without a graphics card a press shows after 60 ms or less, and the longest stop in a movement is 58 ms (medians of five starts, the limit is 100 ms for both). On the installed system, without a graphics card too: 67 ms and 67 ms or less (medians of fifteen times). One of the nine steps was over the limit once: closing the menu, with 100.3 ms (E-1139) |
 | The ring on the way in and out, with the base's real KWin and desktop, on a screen at 175 % | UNIT, in a container without a graphics card, E-1141 | it goes on while the screens are being made, the bar of the desktop never lies over it, and with animations turned off it isn't there. How smooth it is with a graphics card was not measured |
 | The first use on a real PC, with an Xbox Wireless Controller over Bluetooth | reported from the development PC, not recorded; the repairs UNIT, E-899 | three faults in what the screens look like: the arrow of the mouse, the place of the answers, long lists. Repaired |
+| A program and a game under our menu, on a screen of 3840 by 2160 at 175 % that was open on the desktop before; there and back; everything with a controller | VIRTUAL, E-1141 | 15 of 15 and 24 of 24 checks passed, and 76 of 78 with a controller: once the games came later than the case waited, and a screen reader didn't get the name of the game in the menu. Both are repaired, without another run |
+| The settings over a program, KWin's full screen, a password window over a game and over the home screen | UNIT, in a container with the base's real KWin, E-1142 | as described here |
 | The switcher with the base's real KWin | UNIT, in a container, E-1138 | as described here |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 87 cases, three of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 91 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer

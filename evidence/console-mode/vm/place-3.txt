@@ -1,0 +1,27 @@
+# the-console-mode-in-the-desktops-place, 2026-12-29, console mode's files of commit f2795af5, run 52547585117 (E-1141)
+
++++ ok: the version under test runs: no service is started again and again
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1 tgos_start_measured=c8d69f5fb3b7d52262e114a314d61cde4120d62983aaaf7ad06a74c0b01e9450)
++++ ok: tgos status: exit 3
++++ ok: the desktop is open
++++ ok: time 1: the console mode is there, the desktop has ended, and the program is still open
++++ ok: time 1: the desktop is there, the console mode has ended, and the program is still open: 0 s after the first 8
++++ ok: time 2: the console mode is there, the desktop has ended, and the program is still open
++++ ok: time 2: the desktop is there, the console mode has ended, and the program is still open: 0 s after the first 8
++++ ok: time 3: the console mode is there, the desktop has ended, and the program is still open
++++ ok: time 3: the desktop is there, the console mode has ended, and the program is still open: 0 s after the first 8
++++ ok: the console mode is open, before it crashes
++++ ok: the console mode crashes, and the desktop is there by itself
++++ ok: with the program that was open
++++ ok: the console mode is open, before it hangs
++++ ok: the console mode hangs, and the desktop is there by itself
++++ ok: a desktop that can't start: the console mode stays, and says so: 'Stay here'
++++ ok: Try again: the desktop is there
++++ ok: the lock comes over the console mode and takes the password: the page stands
++++ ok: after signing in the PC starts in console mode, and no desktop starts behind it: no plasmashell
++++ ok: it crashes then, and the desktop is there by itself
++++ ok: the next sign-in leads to the desktop
++++ ok: and from there to the desktop: 1 s after the first 8
++++ ok: the console mode's log has no error:
++++ ok: nothing else has crashed
+RESULT: PASS (24 checks passed, 0 failed)

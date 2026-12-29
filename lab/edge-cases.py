@@ -13327,7 +13327,11 @@ def the_console_mode_with_a_controller(v: Edge):
     at_the_tv(v, hardware, 3840, 2160)
     a_console_after_signing_in(v)
     v.picture("console-23-after-signing-in")
-    v.r.check(bool(v.answer(THE_CONSOLE)) and couch.at() == "Hades", f"after signing in the console mode is there, on a screen of 3840x2160: {couch.at()!r}")
+    since = time.time()                                 # 3840x2160 dots without a graphics card take their time
+    while (at := couch.at()) != "Hades" and time.time() < since + 60 * SLOWER:
+        wait(3)
+    v.picture("console-23-the-games")
+    v.r.check(bool(v.answer(THE_CONSOLE)) and at == "Hades", f"after signing in the console mode is there, on a screen of 3840x2160: {at!r}, {time.time() - since:.0f} s after the first 25")
     the_ways_to_turn_it_off(v, couch, hardware)
     fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
     v.r.check(not fell, "nothing has crashed" + (f":\n{fell}" if fell else ""))
@@ -13446,7 +13450,8 @@ def shares_of_color(shot: tuple[int, int, bytes], top: float = 0, bottom: float 
 @case("12.10 KI-534", 30)
 def the_console_mode_over_other_programs(v: Edge):
     """What a program looks like in the console mode that was open on the desktop before, on a screen of 3840x2160 at 175 %: one that filled the desktop beside the bar, one that had a smaller window, and a game. Each has the
-    whole screen, also where the bar was. Holding the center button, and the menu, lie over it: in no picture on the way there or back is there a page of the console mode. On the desktop both have the size they had."""
+    whole screen, KWin's own, also where the bar was. Holding the center button, the menu and the settings from there lie over it: in no picture on the way there or back is there a page of the console mode. On the desktop
+    both have the size they had."""
     couch, _ = signed_in_with_games(v, "KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1")
     v.monitor.size(*BIG)
     wait(10)
@@ -13469,11 +13474,11 @@ def the_console_mode_over_other_programs(v: Edge):
         couch.press("hold", 4)
         couch.choose(name, "r", 4)
 
-    def over(name: str, is_there, press: str) -> None:
+    def over(name: str, is_there, press: str, back: str = "B") -> None:
         """Pictures one after another, from the press on."""
         seen = []
-        for way in (press, "B"):
-            v.answer(f"echo '{way}' | sudo tee -a /run/lab-controller >/dev/null")
+        for way in (press, back):
+            v.answer(f"echo '{'A' if way == 'settings' else way}' | sudo tee -a /run/lab-controller >/dev/null")
             until = time.time() + 5 * SLOWER
             while time.time() < until:
                 seen.append(shares_of_color(shot := v.screen(), 0, 0.3))
@@ -13484,14 +13489,22 @@ def the_console_mode_over_other_programs(v: Edge):
                 v.picture(f"over-{name.lower()}-{press}")
         v.r.check(len(seen) > 6 and all(map(is_there, seen)), f"{press} over {name}, and back: it can be seen in each of {len(seen)} pictures, and no page of ours: {sorted(set(seen))[:12]}")
 
+    def settings_over(name: str, is_there) -> None:
+        """From the menu, and with the center button straight back."""
+        couch.press("center", 2)
+        if couch.to("Settings", "d"):
+            over(name, is_there, "settings", "center")
+
     for name, is_there in (("Green", green), ("Blue", blue)):
         goes_to(name)
         shot = v.screen()
         v.picture(f"over-{name.lower()}")
         parts = shares_of_color(shot, 0, 0.3), shares_of_color(shot, 0.95, 1)
-        v.r.check(all(is_there(c) and max(c) > 130 for c in parts), f"{name} has the whole screen, down to where the bar was: {parts}, {windows_of(v).get(name)}")
+        it = windows_of(v).get(name, {})
+        v.r.check(all(is_there(c) and max(c) > 130 for c in parts) and it.get("full"), f"{name} has the whole screen, down to where the bar was, and KWin says so: {parts}, {it}")
         over(name, is_there, "hold")
         over(name, is_there, "center")
+        settings_over(name, is_there)
     couch.press("hold", 3)
     couch.choose("Home", "r", 3)
     couch.to("Hades", "l")
@@ -13499,6 +13512,7 @@ def the_console_mode_over_other_programs(v: Edge):
     v.r.check(the_games_life(v)[1], "the game is in front")
     over("Hades", game, "hold")
     over("Hades", game, "center")
+    settings_over("Hades", game)
     v.r.check(the_games_life(v)[1], "and it is in front again")
     couch.press("center", 3)
     couch.press("X", 3)

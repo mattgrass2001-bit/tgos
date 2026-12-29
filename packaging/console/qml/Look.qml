@@ -19,6 +19,7 @@ QtObject {
     readonly property int big: 44                    // the bar, menus, questions
     readonly property int tile: 32                   // pictures, cards
     readonly property int key: 22                    // buttons, fields, lines
+    readonly property int gap: 4                     // between two lines of a list
     property real scale: 1                           // the sheet of 1920 by 1080 points on this screen, in the screen's own points (Main.qml)
     property real dense: 1                           // how many real dots of the screen one point of the sheet has
     function dots(width: real, height: real): size { return Qt.size(Math.max(1, Math.round(width * dense)), Math.max(1, Math.round(height * dense))) }        // the size of a picture that is sharp there. Qt's own answer knows nothing of the sheet

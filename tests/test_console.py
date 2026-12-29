@@ -262,7 +262,7 @@ def by_node(world, code):
 def by_windows(open_, code):
     """What CODE returns inside Windows.qml, with these windows open: (name, program, unit[, is it an X11 window]). A window that is put into `open` later is made with w()."""
     file = (CONSOLE / "qml/Windows.qml").read_text()
-    lists = {name: re.sub(r"\s+// .*", "", re.search(rf"^    readonly property var {name}: (.*?)\n(?=    \S)", file, re.M | re.S)[1]) for name in ("small", "houses", "launchers", "system")}
+    lists = {name: re.sub(r"\s+// .*", "", re.search(rf"^    readonly property var {name}: (.*?)\n(?=    \S)", file, re.M | re.S)[1]) for name in ("small", "prompts", "houses", "launchers", "system")}
     names = re.findall(r"^    function (\w+)\(", file, re.M)
     given = "open: [], foremost: null, fills: false, grown: [], looked: [], start: null, before: [], late: false, playing: false, closing: false, ending: false, counted: 0, others: [], asked: null, awaited: null, lives: false, shown: [], unseen: '', unit: '', first: 0, since: 0, me: '', mine: 'org.tgos.console', asks: [], heard: []"
     code = f"""{" ".join(f"{name} = {js};" for name, js in lists.items())} {functions("Windows.qml", *names)}
@@ -326,8 +326,8 @@ def test_the_game_that_was_given_up_is_not_taken_for_the_next_one():
 def test_a_program_that_fills_the_screen_is_not_the_game(entry, first):
     """Firefox showed a video in full screen beside a game, and "Quit game" closed both."""
     other = ("org.mozilla.firefox", 51, "app-flatpak-org.mozilla.firefox-7.scope")
-    assert by_windows([], f"""follow({{ id: "{entry}" }}); {f"open.push(w(...{json.dumps(first)}));" if first else ""} const film = w(...{json.dumps(other)}); film.full = true; open.push(film); count(); return its().map(w => w.name)""") == ([first[0]] if first else [])
-    assert by_windows([], f"""follow({{ id: "heroic:gog:1" }}); const it = w("a.exe", 52, null); it.full = true; open.push(it); count(); const early = playing; it.unit = "init.scope"; count(); return [early, playing]""") == [False, True]
+    assert by_windows([], f"""follow({{ id: "{entry}" }}); {f"open.push(w(...{json.dumps(first)}));" if first else ""} const film = w(...{json.dumps(other)}); film.full = film.fills = true; open.push(film); count(); return its().map(w => w.name)""") == ([first[0]] if first else [])
+    assert by_windows([], f"""follow({{ id: "heroic:gog:1" }}); const it = w("a.exe", 52, null); it.full = it.fills = true; open.push(it); count(); const early = playing; it.unit = "init.scope"; count(); return [early, playing]""") == [False, True]
 
 
 def test_a_game_that_was_open_before_can_be_shown_and_quit():
@@ -1552,7 +1552,7 @@ def test_a_list_finds_its_place_again_when_its_length_changes():
         assert re.search(r"Spring \{ id: slide; .*calm: \w+\.calm \|\| !\w+\.going && !slide\.running", text)
 
 
-@pytest.mark.parametrize("file", ["Question.qml", "Choice.qml", "Typing.qml", "Menu.qml", "Leaving.qml"])
+@pytest.mark.parametrize("file", ["Question.qml", "Choice.qml", "Typing.qml", "Scrim.qml", "Leaving.qml"])
 def test_a_click_beside_a_question_reaches_nothing_behind_it(file):
     """Behind the question of the power button a click chose another game, and a second one started it."""
     text = (CONSOLE / "qml" / file).read_text()
@@ -1569,3 +1569,10 @@ def test_a_click_beside_a_question_reaches_nothing_behind_it(file):
         return found[:-1]
     areas = [m.start() for m in re.finditer(r"MouseArea \{ anchors\.fill: parent[;} ]", text)]
     assert any(all("anchors.fill: parent" in head for head in around(at)) for at in areas)
+
+
+@pytest.mark.parametrize("file", ["Menu.qml", "Settings.qml"])
+def test_a_panel_over_a_game_keeps_the_mouse_from_it(file):
+    """Both lie over the game at the right edge, and everything beside them is the scrim."""
+    text = (CONSOLE / "qml" / file).read_text()
+    assert re.search(r"^    Scrim \{ .*anchors\.fill: parent;.* onPressed: ", text, re.M) and text.index("    Scrim {") < text.index("        Panel {")

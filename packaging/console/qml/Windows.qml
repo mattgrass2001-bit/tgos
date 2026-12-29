@@ -28,33 +28,27 @@ Item {
         const first = active();
         foremost = first && first.name !== mine ? first : null;
         if (fills && foremost) { fit(foremost) }
-        shown = of(shows).sort((a, b) => b.used - a.used || b.index - a.index);
+        shown = of(w => shows(w) || wants(w)).sort((a, b) => b.used - a.used || b.index - a.index);
         if (awaited) { const w = shown.find(w => !awaited.old.includes(w.win)); if (w) { awaited = null; Qt.callLater(back, w.win) } }
         unseen = of(w => !nobodys(w) && game(w) && !belongs(w)).slice(-1)[0]?.win ?? "";
     }
-    // Without the desktop a program has the whole screen, also one whose window was smaller there, or made room for the bar. It gets its size back on the way to the desktop.
+    // Without the desktop everything that is open has the whole screen: KWin's own full screen, as if somebody had chosen it in the menu of the window. It gets its size back on the way to the desktop.
+    // Not a window that has one size only, such as a question or the picture while a launcher starts, and not Steam, whose own interface for the couch fills the screen by itself: a Steam that KWin
+    // has made full would go on drawing behind a game (org.tgos.steamrests). Each window is asked once, so somebody can still make it smaller.
     property bool fills: false
-    property var grown: []               // the windows that were made as large as the screen
-    property var looked: []              // and those that were that large already: KWin should have given them the bar's place, and it is looked after once
-    function fit(w: var): void {
-        if (!shows(w) || w.unit === null || launchers.includes(w.name) || game(w) || w.full || !w.model.IsMaximizable) { return }
-        if (!w.model.IsMaximized) { if (!grown.includes(w.win) && !looked.includes(w.win)) { grown.push(w.win); grow(w) } }
-        else if (!looked.includes(w.win) && !grown.includes(w.win)) { looked.push(w.win); short_.of = w; short_.restart() }
-    }
-    function grow(w: var): void { all.requestToggleMaximized(all.makeModelIndex(w.index)) }
-    Timer {
-        id: short_
-        property var of: null
-        interval: 1000
-        onTriggered: { const w = of, has = w?.model.Geometry, room = w?.model.ScreenGeometry; if (has && room && w.model.IsMaximized && !w.full && (has.height < room.height - 4 || has.width < room.width - 4)) { windows.grow(w); again.restart() } }
-    }
-    Timer { id: again; interval: 300; onTriggered: { const w = short_.of; if (w && !w.model.IsMaximized) { windows.grow(w) } } }
+    property var grown: []               // the windows that were made full
+    function small_(w: var): bool { return shows(w) && w.unit !== null && !houses.steam.names.includes(w.name) && !w.full && !grown.includes(w.win) && !!w.model.IsFullScreenable && !!w.model.IsMaximizable }
+    function fit(w: var): void { if (!small_(w)) { return } if (game(w)) { if (settles.of !== w.win) { settles.of = w.win; settles.restart() } } else { grow(w) } }
+    function grow(w: var): void { grown.push(w.win); all.requestToggleFullScreen(all.makeModelIndex(w.index)) }
+    Timer { id: settles; property string of; interval: 2500; onTriggered: { const w = windows.active(); if (windows.fills && w?.win === of && windows.small_(w)) { windows.grow(w) } of = "" } }        // many a game opens in a window and fills the screen by itself a moment later
     // Somebody has asked a program without a window to show one: the next that opens comes to the front
     property var awaited: null
     function wait(over: var): void { awaited = { old: of(shows).map(w => w.win), over: over }; patient.restart() }
     Timer { id: patient; interval: 10000; onTriggered: { const w = windows.awaited; windows.awaited = null; w?.over() } }
     property var asked: null             // the windows that KWin has asked to close. It asks nothing of one that opens after that, and doesn't wait for it
     function shows(w: var): bool { return w.name !== mine && !system.includes(w.name) && !small.includes(w.name) }         // never one that asks for a password
+    // One that wants an answer, and that KDE or a launcher has opened: a password, a file. Nobody may lose it behind our screens
+    function wants(w: var): bool { return small.includes(w.name) || prompts.includes(w.name) }
     function holds(w: var): bool { return w.name !== mine && !w.x11 }
     function fix(on: bool): void { asked = on ? of(holds).map(w => w.win) : null; look() }
     readonly property string mine: me.toLowerCase()
@@ -63,9 +57,9 @@ Item {
         lutris: { names: ["lutris", "net.lutris.lutris"], unit: /lutris/i }, epic: { names: ["com.epicgames.launcher", "epicgameslauncher", "epicgameslauncher.exe"], unit: /epicgames|lutris|heroic/i } })
     readonly property var launchers: [].concat(...Object.values(houses).map(h => h.names), small)
     readonly property var small: ["zenity", "org.gnome.zenity", "yad", "kdialog", "org.kde.kdialog"]        // the questions that scripts of the launchers ask
-    readonly property var system: ["polkit-kde-authentication-agent-1", "org.kde.polkit-kde-authentication-agent-1", "kwalletd6", "org.kde.kwalletd6", "ksecretd", "org.kde.ksecretd", "plasmashell", "org.kde.plasmashell",
-        "krunner", "org.kde.krunner", "kded6", "org.kde.kded6", "xdg-desktop-portal-kde", "org.freedesktop.impl.portal.desktop.kde", "ksmserver-logout-greeter", "org.kde.kwin.killer", "kwin_killer_helper",
-        "ksshaskpass", "org.kde.ksshaskpass", "pinentry", "pinentry-qt", "org.gnupg.pinentry-qt", "gcr-prompter", "org.gnome.keyring.systemprompter"]
+    readonly property var prompts: ["polkit-kde-authentication-agent-1", "org.kde.polkit-kde-authentication-agent-1", "kwalletd6", "org.kde.kwalletd6", "ksecretd", "org.kde.ksecretd", "xdg-desktop-portal-kde",
+        "org.freedesktop.impl.portal.desktop.kde", "ksshaskpass", "org.kde.ksshaskpass", "pinentry", "pinentry-qt", "org.gnupg.pinentry-qt", "gcr-prompter", "org.gnome.keyring.systemprompter"]
+    readonly property var system: prompts.concat(["plasmashell", "org.kde.plasmashell", "krunner", "org.kde.krunner", "kded6", "org.kde.kded6", "ksmserver-logout-greeter", "org.kde.kwin.killer", "kwin_killer_helper"])
     signal opened()                      // one more window of what was started
     signal entered(string steam, string name)      // a game was started in the store that is open: Steam's number of it, and what its program is called
     signal either(var w)                 // a window has opened that belongs to this game or to the one that was given up before
@@ -74,7 +68,7 @@ Item {
     function number(w: var): string { return /^steam_app_([1-9]\d*)$/.exec(w.name)?.[1] ?? /^app-steam-app(\d+)-/.exec(w.unit ?? "")?.[1] ?? "" }
     function called(w: var): string { const m = w.model; return (/^applications:/.test(m.LauncherUrlWithoutIcon) ? m.AppName : m.display) || m.AppName || m.AppId }       // what the start menu calls it, or else the title of its window
     function game(w: var): bool { return number(w) !== "" || Object.values(houses).some(h => h.unit.test(w.unit ?? "")) }
-    function silent(w: var): bool { return game(w) || !w.unit || w.full || /^steam_|\.exe$/.test(w.name) }           // a game, or it could be one, as whatever Proton starts for another launcher: that closes without asking about what isn't saved
+    function silent(w: var): bool { return game(w) || !w.unit || w.fills || /^steam_|\.exe$/.test(w.name) }           // a game, or it could be one, as whatever Proton starts for another launcher: that closes without asking about what isn't saved
     function old(w: var): bool { return before.includes(w.win) }
     function nobodys(w: var): bool { return w.name === mine || system.includes(w.name) || launchers.includes(w.name) }
     function belongs(w: var): bool {
@@ -88,7 +82,7 @@ Item {
         if (s.names.includes(w.name)) { return s.all || !old(w) }
         if (old(w)) { return late && !!w.unit && houses[s.house].unit.test(w.unit) }
         if (w.unit === null) { return false }                    // the answer is on its way
-        return houses[s.house].unit.test(w.unit) || !s.names.length && (w.unit === "" || w.full && !/^app-/.test(w.unit))      // nobody can say whose it is: the first one that opens, or that fills the screen
+        return houses[s.house].unit.test(w.unit) || !s.names.length && (w.unit === "" || w.fills && !/^app-/.test(w.unit))      // nobody can say whose it is: the first one that opens, or that fills the screen
     }
     function its(): var { const found = of(belongs), fresh = found.filter(w => !old(w) || start.all || start.tool || number(w)); return fresh.length ? fresh : found }
 
@@ -155,11 +149,11 @@ Item {
     property bool ending: false          // somebody has asked it to quit
     function quit(): void { ending = true; for (const w of its()) { all.requestClose(all.makeModelIndex(w.index)) } }
     function aside(): bool {             // what fills the screen, so that the desktop can be seen
-        const found = of(w => w.full && w.name !== mine && !w.model.IsMinimized), large = of(w => grown.includes(w.win) && w.model.IsMaximized);
+        const found = of(w => w.fills && w.name !== mine && !w.model.IsMinimized), large = of(w => w.full && !w.fills);
         for (const w of found) { all.requestToggleMinimized(all.makeModelIndex(w.index)) }
         fills = false;
+        for (const w of large) { all.requestToggleFullScreen(all.makeModelIndex(w.index)) }
         grown = [];
-        for (const w of large) { grow(w) }
         return found.length + large.length > 0;
     }
     function pids(): var { return its().map(w => w.pid).filter(p => p > 1) }
@@ -188,6 +182,7 @@ Item {
             readonly property string name: (model.AppId ?? "").toLowerCase()
             readonly property int pid: model.AppPid ?? 0
             readonly property bool full: !!model.IsFullScreen
+            readonly property bool fills: full && !windows.grown.includes(win)          // by its own will
             readonly property bool whole: full || !!model.IsMaximized
             readonly property bool low: !!model.IsMinimized
             property var unit: null      // null: not known yet, "": nobody can say

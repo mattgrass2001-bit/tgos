@@ -1,6 +1,5 @@
 // The menu of the center button: over our own screens and, when a game runs, over the game. Nearly solid, so that it can be read over anything.
 import QtQuick
-import QtQuick.Effects
 
 Item {
     id: menu
@@ -43,12 +42,7 @@ Item {
     enabled: open
     Spring { id: show; target: menu.open ? 1 : 0; response: 0.3; calm: menu.calm }
 
-    Rectangle {
-        anchors.fill: parent
-        opacity: show.value
-        gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0.4; color: "#33030509" } GradientStop { position: 1; color: "#b8030509" } }
-        MouseArea { anchors.fill: parent; onClicked: menu.chosen("close") }
-    }
+    Scrim { anchors.fill: parent; opacity: show.value; onPressed: menu.chosen("close") }
     Item {
         id: panel
         anchors { right: parent.right; top: parent.top; bottom: parent.bottom; margins: 54 }
@@ -57,8 +51,7 @@ Item {
         transform: Translate { x: 90 * (1 - show.value) + nudge.x; y: nudge.y }
         Accessible.role: Accessible.PopupMenu
         Accessible.name: qsTr("Menu")
-        Rectangle { anchors { fill: parent; topMargin: 30 } radius: Look.big; color: "black"; opacity: 0.55; layer.enabled: true; layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 64; autoPaddingEnabled: true } }
-        Rectangle { anchors.fill: parent; radius: Look.big; color: Look.panel; border { width: 2; color: Look.edge } MouseArea { anchors.fill: parent } }
+        Panel { anchors.fill: parent }
 
         Column {
             x: 26; y: 30
@@ -70,7 +63,7 @@ Item {
                 Column {
                     anchors { left: menu.game ? art.right : parent.left; leftMargin: 24; right: time.left; rightMargin: 20; verticalCenter: art.verticalCenter }
                     spacing: 2
-                    Text { width: parent.width; text: menu.game ? menu.game.name : qsTr("Menu"); textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95; color: "white"; font { pixelSize: menu.game ? 35 : 44; weight: Font.DemiBold } }
+                    Text { Accessible.role: Accessible.Heading; Accessible.name: text; width: parent.width; text: menu.game ? menu.game.name : qsTr("Menu"); textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95; color: "white"; font { pixelSize: menu.game ? 35 : 44; weight: Font.DemiBold } }
                     Text { visible: !!menu.game; text: !menu.there ? qsTr("Starting…") : menu.game?.tool || menu.minutes < 0 ? qsTr("Running") : When.playing(menu.minutes); color: Look.mute; font.pixelSize: 28 }
                 }
                 Column {
@@ -105,12 +98,16 @@ Item {
                     }
                 }
             }
-            Key { visible: !!menu.sound?.there; width: parent.width; icon: menu.sound?.muted ? "volume-x" : "volume-2"; text: qsTr("Volume"); level: menu.sound?.level ?? 0; here: menu.row === "volume"; pressed: here && menu.held; calm: menu.calm; onClicked: menu.row = "volume" }
-            Key { visible: menu.rows.includes("output"); width: parent.width; icon: "headphones"; text: qsTr("Play sound on"); about: menu.sound?.output ?? ""; here: menu.row === "output"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "output"; menu.act() } }
-            Key { visible: menu.notes > 0; width: parent.width; icon: "bell"; text: qsTr("Notices"); value: menu.notes; here: menu.row === "notes"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "notes"; menu.act() } }
-            Key { visible: menu.others >= 0; width: parent.width; icon: "gallery-horizontal"; text: qsTr("What’s open"); value: menu.others || ""; here: menu.row === "switch"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "switch"; menu.act() } }
-            Key { width: parent.width; icon: "sliders-horizontal"; text: qsTr("Settings"); here: menu.row === "settings"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "settings"; menu.act() } }
-            Key { visible: !!menu.game; width: parent.width; icon: "monitor"; text: qsTr("Desktop"); here: menu.row === "desktop"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "desktop"; menu.act() } }
+            Column {
+                width: parent.width
+                spacing: Look.gap
+                Key { visible: !!menu.sound?.there; width: parent.width; icon: menu.sound?.muted ? "volume-x" : "volume-2"; text: qsTr("Volume"); level: menu.sound?.level ?? 0; here: menu.row === "volume"; pressed: here && menu.held; calm: menu.calm; onClicked: menu.row = "volume" }
+                Key { visible: menu.rows.includes("output"); width: parent.width; icon: "headphones"; text: qsTr("Play sound on"); about: menu.sound?.output ?? ""; here: menu.row === "output"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "output"; menu.act() } }
+                Key { visible: menu.notes > 0; width: parent.width; icon: "bell"; text: qsTr("Notices"); value: menu.notes; here: menu.row === "notes"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "notes"; menu.act() } }
+                Key { visible: menu.others >= 0; width: parent.width; icon: "gallery-horizontal"; text: qsTr("What’s open"); value: menu.others || ""; here: menu.row === "switch"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "switch"; menu.act() } }
+                Key { width: parent.width; icon: "sliders-horizontal"; text: qsTr("Settings"); here: menu.row === "settings"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "settings"; menu.act() } }
+                Key { visible: !!menu.game; width: parent.width; icon: "monitor"; text: qsTr("Desktop"); here: menu.row === "desktop"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "desktop"; menu.act() } }
+            }
         }
         Key { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 26 } icon: "power"; text: qsTr("Power"); here: menu.row === "power"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "power"; menu.act() } }
     }

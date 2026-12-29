@@ -47,8 +47,8 @@ Item {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             sourceSize: Qt.size(Look.dots(back.width, 1).width, 0)
-            visible: sheet.whole
-            layer { enabled: !sheet.whole && art.status === Image.Ready; smooth: true; textureSize: Look.dots(art.width, art.height) }
+            visible: sheet.whole             // the layer stays on while the next picture loads: the effect below would keep the one that is gone
+            layer { enabled: !sheet.whole; smooth: true; textureSize: Look.dots(art.width, art.height) }
         }
         Rectangle { id: fades; anchors.fill: art; visible: false; layer { enabled: !sheet.whole; textureSize: Qt.size(16, 512) } gradient: Gradient { GradientStop { position: 0.5; color: "white" } GradientStop { position: 1; color: "transparent" } } }
         Loader { anchors.fill: art; active: !sheet.whole; sourceComponent: MultiEffect { source: art; autoPaddingEnabled: false; maskEnabled: true; maskSource: fades; maskThresholdMin: 0.5; maskSpreadAtMin: 1 } }

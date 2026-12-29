@@ -81,7 +81,7 @@ Item {
             width: list.width
             topPadding: list.pad
             bottomPadding: list.pad
-            spacing: 4
+            spacing: Look.gap
             Repeater {
                 id: each
                 model: list.rows.length
