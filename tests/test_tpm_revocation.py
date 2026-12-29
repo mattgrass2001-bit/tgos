@@ -289,6 +289,100 @@ def test_a_stored_anchor_that_its_issuer_revoked_is_not_used(world, ek):
     assert not r.ok, r
 
 
+@pytest.fixture
+def two_folders(world, tmp_path):
+    """An operator's own folder that stores the issuing CA as a root, and the trust set whose list revokes that CA."""
+    root, k, ik, ica = world
+    own = tmp_path / "own"
+    own.mkdir()
+    (own / "ica.crt").write_bytes(ica.public_bytes(DER))
+    (root / "intermediates" / "test" / "test-ica.crt").unlink()
+    return own, root
+
+
+@pytest.mark.parametrize("order", ["own folder first", "trust set first", "list beside the intermediates", "list by hand"])
+@pytest.mark.parametrize("which", ["this one", "another"])
+def test_a_revoked_anchor_is_dropped_whichever_was_read_first(world, two_folders, ek, order, which):
+    """The list counts for each stored root, also for one that was read before it."""
+    root, k, ik, _ica = world
+    own, _root = two_folders
+    _write_list(root, [(k.public_key(), 0x5001 if which == "this one" else 0x5002)])
+    st = ekcert.TrustStore()
+    if order == "own folder first":
+        st.add_dir(own, "physical")
+        assert ekcert.validate_ek_certificate(_leaf(ek, ik), ek[1], st).ok, "control: no list was read yet"
+        st.add_dir(root / "physical", "physical")
+    elif order == "trust set first":
+        st.add_dir(root / "physical", "physical")
+        st.add_dir(own, "physical")
+    else:
+        st.add_dir(own, "physical")
+        st.add_dir(root / "intermediates", "physical", as_intermediate=True) if order != "list by hand" else st.add_revocations(root / LIST)
+    r = ekcert.validate_ek_certificate(_leaf(ek, ik), ek[1], st)
+    assert r.ok is (which == "another"), r.problems
+    assert [d.startswith("own/ica.crt was revoked by its issuer") for d in st.dropped_anchors] == [True] * (which == "this one")
+    assert ("own/ica.crt" in [a.label for a in st.anchors]) is (which == "another")
+    assert r.ok or any("no trusted issuer found" in p for p in r.problems), r.problems
+
+
+def test_a_root_that_is_not_strict_der_is_looked_up_too(tmp_path, ek):
+    """Fourteen of the stored roots are not strict DER. A CA like them that its issuer revoked is no anchor either."""
+    k, ik = (ec.generate_private_key(ec.SECP256R1()) for _ in range(2))
+    der = _cert("Test Issuing CA", "Test Vendor Root", ik.public_key(), k, serial=0x5001).public_bytes(DER)
+    tbs = ekcert.parse_lenient_intermediate(der, "x").tbs
+    at = tbs.index(bytes.fromhex("0603551d0f0101ff"))                           # keyUsage: critical written as 01 01 01, which is not DER
+    tbs = tbs[:at + 7] + b"\x01" + tbs[at + 8:]
+    odd = _tlv(0x30, tbs + bytes.fromhex("300a06082a8648ce3d040302") + _tlv(0x03, b"\0" + k.sign(tbs, ec.ECDSA(hashes.SHA256()))))
+    with pytest.raises(ValueError):
+        ekcert.load_certificate(odd)
+    (tmp_path / "ica.crt").write_bytes(odd)
+    for serial, ok in ((0x5002, True), (0x5001, False)):
+        _write_list(tmp_path, [(k.public_key(), serial)])
+        for first in (True, False):
+            st = ekcert.TrustStore()
+            if not first:
+                st.add_revocations(tmp_path / LIST)
+            st.add_file(tmp_path / "ica.crt", "physical", "ica")
+            st.add_revocations(tmp_path / LIST)
+            assert ekcert.validate_ek_certificate(_leaf(ek, ik), ek[1], st).ok is ok and len(st.dropped_anchors) == (not ok), (serial, first)
+
+
+@pytest.mark.parametrize("another_root", [False, True])
+def test_a_pinned_non_strict_ca_below_a_dropped_root_needs_another(world, two_folders, ek, another_root):
+    """It is used only below an anchor that verified it, so it goes with that anchor, unless another one of its issuer's key and name is there."""
+    root, k, ik, ica = world
+    own, _root = two_folders
+    low_key = ec.generate_private_key(ec.SECP256R1())
+    low = _cert("Test Lower CA", "Test Issuing CA", low_key.public_key(), ik, serial=0x6001)
+    st = ekcert.TrustStore()
+    st.add_dir(own, "physical")
+    if another_root:                                                            # the CA renewed under its key: only the old certificate is revoked
+        (own / "renewed.crt").write_bytes(_cert("Test Issuing CA", "Test Vendor Root", ik.public_key(), k, serial=0x5009).public_bytes(DER))
+        st.add_file(own / "renewed.crt", "physical", "own/renewed.crt")
+    st.lenient_intermediates.append(ekcert.parse_lenient_intermediate(low.public_bytes(DER), "test/lower.crt"))
+    assert [li.verified_by.label for li in st.verify_lenient()] == ["own/ica.crt"]
+    leaf = _cert("", "Test Lower CA", ek[0].public_key(), low_key, ca=False, leaf=True).public_bytes(DER)
+    assert ekcert.validate_ek_certificate(leaf, ek[1], st).ok
+    _write_list(root, [(k.public_key(), 0x5001)])
+    st.add_revocations(root / LIST)
+    assert [li.verified_by.label for li in st.usable_lenient()] == ["own/renewed.crt"] * another_root
+    r = ekcert.validate_ek_certificate(leaf, ek[1], st)
+    assert r.ok is another_root and (another_root or not r.anchor), r
+
+
+def test_the_verifiers_start_names_a_root_that_a_list_read_later_revokes(world, two_folders, monkeypatch, capsys, tmp_path):
+    from tgos import cli
+    from tgos.verifier import service
+    root, k, _ik, _ica = world
+    own, _root = two_folders
+    _write_list(root, [(k.public_key(), 0x5001)])
+    seen = []
+    monkeypatch.setattr(service, "serve", lambda v, *a: seen.append(v))
+    assert cli.main(["verifier", "--trust-physical-dir", str(own), "--trust-physical-dir", str(root / "physical"), "--state", str(tmp_path / "s")]) == 0
+    assert "trust anchor NOT used: own/ica.crt was revoked by its issuer" in capsys.readouterr().out
+    assert "own/ica.crt" not in [a.label for a in seen[0].store.anchors]
+
+
 @pytest.mark.parametrize("twice", ["revoked", "serial"])
 def test_a_list_with_a_key_twice_is_not_read(world, ek, twice):
     """Of two values the last would win without a word (D-466)."""
@@ -360,6 +454,72 @@ def test_each_list_that_covers_the_folder_counts(world, ek, tmp_path, where):
             (root / LIST).write_bytes(revoking if where == "beside the target of a link" else b"{")
     r = _check(used, ek, _leaf(ek, ik))
     assert not r.ok and any("revoked" in p or "could not be read" in p for p in r.problems), r.problems
+
+
+@pytest.mark.parametrize("place", ["below the folder", "beside a link in the middle", "beside a link above the folder"])
+def test_a_list_counts_wherever_the_certificates_are_read_from(world, ek, tmp_path, place):
+    root, k, ik, _ica = world
+    way = tmp_path / "a" / "b" / "c" / "d"
+    way.mkdir(parents=True)
+    if place == "below the folder":
+        shutil.move(root, way / "set")
+        used, beside = way, way / "set"
+    elif place == "beside a link in the middle":                                # used -> middle -> root/physical
+        other = tmp_path / "e" / "f" / "g"
+        other.mkdir(parents=True)
+        (other / "middle").symlink_to(root)
+        (way / "used").symlink_to("../../../../e/f/g/middle")
+        used, beside = way / "used", other
+    else:                                                                       # a/b/c/d/up -> e/f/g, and the folder is up/set -> root
+        other = tmp_path / "e" / "f" / "g"
+        other.mkdir(parents=True)
+        (way / "up").symlink_to(other)
+        (other / "set").symlink_to(root)
+        used, beside = way / "up" / "set", other
+    st = ekcert.TrustStore()
+    st.add_dir(used, "physical")
+    assert ekcert.validate_ek_certificate(_leaf(ek, ik), ek[1], st).ok and st.revocations is None, "control: no list anywhere"
+    _write_list(beside, [(k.public_key(), 0x5001)])
+    st = ekcert.TrustStore()
+    st.add_dir(used, "physical")
+    r = ekcert.validate_ek_certificate(_leaf(ek, ik), ek[1], st)
+    assert not r.ok and len(st.revocations.sources) == 1 and any("was revoked by its issuer" in d for d in st.dropped_anchors), (r.problems, st.revocations)
+    (beside / LIST).write_text("{")
+    st = ekcert.TrustStore()
+    st.add_dir(used, "physical")
+    assert any("could not be read" in p for p in ekcert.validate_ek_certificate(_leaf(ek, ik), ek[1], st).problems)
+
+
+@pytest.mark.parametrize("key, where", [("Revoked", "top"), ("withdrawn", "top"), ("entries", "top"), ("note", "top"), ("serials", "entry")])
+def test_a_key_that_nothing_reads_makes_the_list_unreadable(world, ek, key, where):
+    """What stands under it could be a revocation. The stored list has none: test_the_stored_list_revokes_exactly_the_three_nationz_first_issues."""
+    root, k, ik, _ica = world
+    _write_list(root, [(k.public_key(), 0x9999)])
+    assert _check(root, ek, _leaf(ek, ik)).ok, "control"
+    doc = json.loads((root / LIST).read_text())
+    if where == "top":
+        doc[key] = [{**doc["revoked"][0], "serial": "0x5001"}]
+    else:
+        doc["revoked"][0][key] = ["0x5001"]
+    (root / LIST).write_text(json.dumps(doc))
+    r = _check(root, ek, _leaf(ek, ik))
+    assert not r.ok and any("could not be read" in p and repr(key) in p for p in r.problems), r.problems
+
+
+def test_a_withdrawal_in_the_index_is_said_to_withdraw_nothing(world, ek, monkeypatch, capsys, tmp_path):
+    """The index pins the stored files. A CA is withdrawn by the list of revocations, or by taking its file out."""
+    root, k, ik, _ica = world
+    assert not [s for s in _verifier_store(root).skipped if "nothing reads" in s]
+    idx = _index(root)
+    idx["files"][-1]["withdrawn"] = "stolen"
+    _write_index(root, idx)
+    said = {s for s in _verifier_store(root).skipped if "nothing reads the key 'withdrawn' of intermediates/test/test-ica.crt" in s}
+    assert len(said) == 1 and LIST in said.pop()
+    from tgos import cli
+    from tgos.verifier import service
+    monkeypatch.setattr(service, "serve", lambda *a: None)
+    assert cli.main(["verifier", "--trust-physical-dir", str(root / "physical"), "--state", str(tmp_path / "s")]) == 0
+    assert "nothing reads the key 'withdrawn'" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("damage", ["not json", "format", "hash", "key swapped", "serial", "missing issuer",
@@ -528,8 +688,38 @@ def test_add_crl_binds_entries_to_the_key_when_no_stored_ca_has_its_issuer_name(
     root, _k, ik, _ica = world
     r = _add(root, _crl(ik, issuer="Test Issuing CA (other spelling)", revoked=[(0x77, None)]))
     assert r["issuer_name_bound"] is False and r["verified_with"] == ["intermediates/test/test-ica.crt"]
-    assert json.loads((root / LIST).read_text())["revoked"][0]["issuer_name_sha256"] is None
-    assert not _check(root, ek, _leaf(ek, ik, serial=0x77)).ok
+    doc = json.loads((root / LIST).read_text())
+    assert doc["revoked"][0]["issuer_name_sha256"] is None and doc["names"] == {}
+    r = _check(root, ek, _leaf(ek, ik, serial=0x77))
+    assert not r.ok and any("was revoked by its issuer" in p for p in r.problems), r.problems
+    assert _check(root, ek, _leaf(ek, ik, serial=0x78)).ok, "the list can be read, so any other certificate passes"
+
+
+@pytest.mark.parametrize("kind", ["UTF8String", "PrintableString", "BMPString"])
+@pytest.mark.parametrize("serial", [0x77, 0x78])
+def test_a_name_of_several_parts_in_one_set_is_the_same_in_each_text_type(world, ek, kind, serial):
+    """The text type changes DER's order inside the SET, and with it the name read as RFC 4514 text."""
+    root, k, _ik, _ica = world
+    key = ec.generate_private_key(ec.SECP256R1())
+
+    def name(kind) -> x509.Name:
+        return x509.Name([x509.RelativeDistinguishedName([x509.NameAttribute(NameOID.COMMON_NAME, "CA", _type=x509.name._ASN1Type[kind]),
+                                                          x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Vendor"), x509.NameAttribute(NameOID.LOCALITY_NAME, "X")])])
+
+    def cert(subject, issuer, pub, signer, **kw):
+        c = _cert("CA", "CA", pub, signer, **kw)
+        b = x509.CertificateBuilder().subject_name(subject).issuer_name(issuer).public_key(pub).serial_number(c.serial_number)
+        b = b.not_valid_before(c.not_valid_before_utc).not_valid_after(c.not_valid_after_utc)
+        for e in c.extensions:
+            b = b.add_extension(e.value, critical=e.critical)
+        return b.sign(signer, hashes.SHA256())
+    _store_file(root, "physical/test/one-set.crt", cert(name("UTF8String"), name("UTF8String"), key.public_key(), key))
+    entry = x509.RevokedCertificateBuilder().serial_number(0x77).revocation_date(NOW - dt.timedelta(days=2)).build()
+    crl = (x509.CertificateRevocationListBuilder().issuer_name(name("UTF8String")).last_update(NOW - dt.timedelta(days=1))
+           .next_update(NOW + dt.timedelta(days=30)).add_revoked_certificate(entry).sign(key, hashes.SHA256()))
+    assert _add(root, crl)["issuer_name_bound"] is True
+    r = _check(root, ek, cert(x509.Name([]), name(kind), ek[0].public_key(), key, ca=False, leaf=True, serial=serial).public_bytes(DER))
+    assert r.ok is (serial == 0x78) and (r.ok or any(p.startswith("EK certificate was revoked") for p in r.problems)), r.problems
 
 
 def test_add_crl_refuses_an_issuer_key_the_verifier_cannot_use(world):

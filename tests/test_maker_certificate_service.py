@@ -163,6 +163,14 @@ def test_a_tpm_that_stores_its_certificate_never_asks(pc, verifier, tmp_path):
     tool.write_text(tool.read_text().replace('[ "$1" = 0x01c00002 ] && exit 1\n', ""))
     for _ in range(2):
         assert state(pc.attest(verifier.url, verifier.key)) == VIRTUAL and service.calls == 0 and not kept(pc).exists()
+    out, plain = tmp_path / "nv", service.certificate                    # and one that holds it inside an OCTET STRING, in a place that is larger than that
+    out.write_bytes(b"\x04\x82" + len(plain).to_bytes(2, "big") + plain + b"\xff" * 90)
+    pc._tool("tpm2_nvundefine", "-C", "p", "0x01c00002")
+    pc._tool("tpm2_nvdefine", "-C", "p", "-s", str(out.stat().st_size), "-a", "ppwrite|authread|ownerread|ppread|platformcreate|no_da", "0x01c00002")
+    pc._tool("tpm2_nvwrite", "-C", "p", "-i", str(out), "0x01c00002")
+    pc.state_file()
+    done = pc.attest(verifier.url, verifier.key)
+    assert state(done) == VIRTUAL and service.calls == 0 and not kept(pc).exists(), done.stderr[-600:]
     stranger = softpc.SoftVerifier(tmp_path / "stranger", softpc.Maker(tmp_path / "another-maker")).start()                 # it does not know this TPM's maker
     done = pc.attest(stranger.url, stranger.key)
     stranger.kill()
@@ -521,7 +529,8 @@ def test_how_the_tool_is_called(tmp_path, monkeypatch, maker, wanted):
 
 
 @pytest.mark.parametrize("maker, own, said", [("INTC", 1, True), ("INTC", 0, False), ("INTC", None, False), ("AMD", 1, False)])
-@pytest.mark.parametrize("fails", ["HTTP response code said error", "Could not resolve host", "", b'{"error":"none"}'], ids=["error", "no connection", "nothing", "no certificate"])
+@pytest.mark.parametrize("fails", ["HTTP response code said error", "Could not resolve host", "", b'{"error":"none"}', 'ERROR: Unexpected EK cert response: missing "certificate" field'],
+                         ids=["error", "no connection", "nothing", "no certificate", "no field"])
 def test_an_intel_tpm_that_made_its_own_key_gets_intels_advice(tmp_path, monkeypatch, maker, own, said, fails):
     """The tool gave it, and with -x it does not look."""
     def run(cmd, cwd):
@@ -578,6 +587,17 @@ def test_what_the_tpm_holds_and_is_no_certificate_of_its_key_does_not_replace_th
         store(other, place)
         assert agent.prepare_keys(w)[1] is None and asked == [1] * n and not (w / agent.STORED_CERT).exists()
         pc._tool("tpm2_nvundefine", "-C", "p", place)
+
+
+def test_the_forms_of_a_stored_certificate():
+    """Keylime unwraps an OCTET STRING too, for TPMs that store the certificate so. Whether it is a good one is the verifier's question."""
+    der = b"\x30\x81\x80" + b"\x02\x01\x05" * 42 + b"\xff\xff"             # a genuine one can end in 0xFF
+    held = b"\x04\x81" + bytes([len(der)]) + der
+    for raw in (der, der + b"\xff" * 9, held, held + b"\xff" * 9, b"\x04\x81" + bytes([len(der) + 9]) + der + b"\xff" * 9):
+        assert agent._first_der(raw) == der, raw
+    for raw in (b"", b"\x04", b"\x30", b"\xff" * 99, der[:-1], held[:-1], b"\x04\x81" + bytes([len(held)]) + held, b"\x04\x03\x02\x01\x05", b"\x04\x02\xff\xff",
+                b"\x04\x81" + bytes([len(der) - 1]) + der, b"\x04\x84\x7f\xff\xff\xff" + der, b"\x04\x80" + der, b"\x04\x00" + der, b"\x31" + der[1:]):
+        assert agent._first_der(raw) is None, raw
 
 
 def test_the_forms_of_an_answer():

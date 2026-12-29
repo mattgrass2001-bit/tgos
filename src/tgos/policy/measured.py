@@ -402,6 +402,11 @@ def cut(text: str, limit: int = TEXT_LIMIT) -> str:
     return text if len(text) <= limit else f"{text[:limit]}… [{len(text)} characters]"
 
 
+def logged(entry) -> str:
+    """How a text names an application of the log. The PC itself wrote the path, so it has no quote of its own: boot_problem_remediation() leaves it out."""
+    return "logged as '" + cut(entry.path or entry.type_name).replace("'", "\u2019") + "'"
+
+
 def named(items, what: str, limit: int = LISTED_NAMED) -> list[str]:
     """A list of per-event texts as a check's detail or evidence shows it (KI-112): texts that differ only in their event
     numbers (`#123`) are one kind, named once by its first text with the number of the others; at most `limit` kinds are
@@ -723,7 +728,7 @@ def _pcr4_applications(log: tcg.EventLog, mb: MeasuredBoot, shims) -> None:
     preshim: list[tuple[int, str]] = []
     if shim is not None and shim is not first:
         mb.preshim_shim_index = shim.index
-        preshim = [(a.index, f"#{a.index} application logged as '{cut(a.path or a.type_name)}'")
+        preshim = [(a.index, f"#{a.index} application {logged(a)}")
                    for a in mb.boot_apps if a.index < shim.index]
     for idx, marker in mb.pcr4_boot_attempts:
         if shim is not None and idx < shim.index:
@@ -1557,7 +1562,7 @@ def dbx_problems(mb: MeasuredBoot, shims=None, grubs: GrubAllowlist | None = Non
         grub = grubs.match(r.sha256) if grubs is not None else None
         if grub is not None:
             listed.append(f"the GRUB allowlist lists it as {grub.label}")
-        out.append(f"PCR {r.pcr} #{r.index} (Authenticode SHA-256 {r.sha256}, logged as '{cut(r.path or r.type_name)}')"
+        out.append(f"PCR {r.pcr} #{r.index} (Authenticode SHA-256 {r.sha256}, {logged(r)})"
                    + (f" and {n - 1} more PCR 2 or PCR 4 measurement(s) with the same digest are " if n > 1 else " is ")
                    + f"{P_REVOKED} for 64-bit x86 PCs ({r.table}: {what}; added {r.added}; the list as of "
                    f"{dbxlist.LIST_DATE}, {dbxlist.SOURCE}): a program that Microsoft revoked was measured on this boot"
@@ -1578,7 +1583,7 @@ def _unlisted_second_stage(app: BootApp, grubs: GrubAllowlist, where: str, shim_
                            mokmanagers: frozenset[str]) -> str:
     """Why the application after shim (or after MokManager) is not accepted. The logged name only picks the wording; the
     decision is the digest's: nothing but a listed GRUB build (or the listed MokManager) is accepted in this place."""
-    ident = f"{where} (#{app.index}: Authenticode SHA-256 {app.sha256}, logged as '{cut(app.path or app.type_name)}')"
+    ident = f"{where} (#{app.index}: Authenticode SHA-256 {app.sha256}, {logged(app)})"
     if not len(grubs):
         return (f"{ident} cannot be judged ({P_NO_LIST}: {list_name(grubs.source) or 'no list'}). Without a list of GRUB builds no PC passes, so this says nothing "
                 "about the start of this one")
@@ -1626,7 +1631,7 @@ def tgos_boot_path(mb: MeasuredBoot, shims, grubs: GrubAllowlist | None = None) 
     mokmanagers = frozenset(lookup(shim.sha256)) if shim is not None and callable(lookup) else frozenset()
     if shim_pos:
         bp.preboot = apps[:shim_pos]
-        items = [f"#{a.index} application logged as '{cut(a.path or a.type_name)}'" for a in bp.preboot[:3]]
+        items = [f"#{a.index} application {logged(a)}" for a in bp.preboot[:3]]
         items += [f"#{i} firmware action '{t}'" for i, t in mb.pcr4_boot_attempts if i < shim.index][:3]
         bp.problems.append(
             f"{len(bp.preboot)} PCR 4 application(s) measured before the allowlisted {build.label} shim (#{shim.index}): "
@@ -2125,7 +2130,7 @@ def boot_problem_remediation(problem: str) -> str | None:
     """Specific remediation for an MB-2/K-1 problem string that measured.py produced (also inside the joined and
     prefixed texts checks.py builds from them), else None. The first matching kind wins; the order puts the most
     specific and most actionable first."""
-    p = problem or ""
+    p = re.sub("logged as '[^']*'", "", problem or "")                  # a path there says nothing about the kind
     if P_REVOKED in p:
         return _R_REVOKED
     if P_DBX_MISSING in p:

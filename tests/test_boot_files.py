@@ -842,10 +842,13 @@ def test_the_verifier_says_at_its_start_what_it_cannot_read(tmp_path, monkeypatc
     from tgos import cli
     from tgos.verifier import service
     copy = shutil.copytree(ROOT / "data", tmp_path / "data", ignore=shutil.ignore_patterns("tpm-roots")) / "reference"
-    monkeypatch.setattr(service, "serve", lambda *a: None)
+    served = []
+    monkeypatch.setattr(service, "serve", lambda *a: served.append(a))
 
-    def start() -> str:
-        assert cli.main(["verifier", "--state", str(tmp_path / "state"), "--wellknown", str(copy.parent / "wellknown-keys")]) == 0
+    def start(exit_code: int = 0) -> str:
+        served.clear()
+        assert cli.main(["verifier", "--state", str(tmp_path / "state"), "--wellknown", str(copy.parent / "wellknown-keys")]) == exit_code
+        assert len(served) == (exit_code == 0)
         return capsys.readouterr().out
 
     whole = start()
@@ -860,9 +863,21 @@ def test_the_verifier_says_at_its_start_what_it_cannot_read(tmp_path, monkeypatc
     (copy / "boot-files.json").write_text('{"format": "tgos-boot-files/1", "entries": []}')
     assert "that list names no start files, so NO PC passes until there is a whole one" in start()
     assert f"list of GRUB builds: " in whole and f"read from {copy}/grub-allowlist.json" in whole and f"read from {copy}/shim-allowlist.json" in whole
+    shims = (copy / "shim-allowlist.json").read_bytes()
     (copy / "shim-allowlist.json").unlink()
     (copy / "shim-allowlist.json").symlink_to("nothing.json")
-    assert f"list of first boot loaders (shim): 0, read from {copy}/shim-allowlist.json (missing), so NO PC passes" in start()
+    # This list is read once, so a verifier without it would refuse every PC for as long as it runs. It ends, and a service manager tries again.
+    assert f"list of first boot loaders (shim): 0, read from {copy}/shim-allowlist.json (missing), so NO PC passes" in start(2)
+    (copy / "nothing.json").write_bytes(shims)                                                  # the share is there again
+    assert "NO PC passes until there is a whole one" in start() and served
+    (copy / "nothing.json").unlink()
+    copy.rename(tmp_path / "share")
+    copy.symlink_to("nothing")                                                                  # the whole folder
+    assert "list of first boot loaders (shim): 0" in start(2)
+    copy.unlink()
+    (tmp_path / "share").rename(copy)
+    (copy / "shim-allowlist.json").unlink()
+    (copy / "shim-allowlist.json").write_bytes(shims)
     note = f"[verifier] not in {copy}, so this installed version's own count: "
     assert note not in whole
     (copy / "deployments.json").unlink()
@@ -896,7 +911,18 @@ def test_a_verifier_that_does_not_know_a_newer_grub_does_not_speak_of_the_start_
     k = c["K-10"]
     assert k.status == FAIL and k.evidence["cause"] == "no kernel" and v["state"] == "not_met", k.detail
     assert "MB-2 and K-1 say" in k.remediation and "initramfs" not in k.remediation and c["K-1"].status == FAIL
-    assert "A remote verifier needs the build in its" in c["K-1"].remediation
+    from tgos import whygame
+    from tgos.dashboard import simple
+    for i in ("MB-2", "K-1"):
+        assert c[i].remediation.startswith("A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/grub-allowlist.json) first."), c[i].remediation
+        assert "A remote verifier needs the build in its" in c[i].remediation
+        said, whole = simple.advice(c[i].remediation)
+        assert whole and said.startswith("The service that checked this PC doesn't know this boot program."), said
+        checked = whygame.Checks([], [i], [], {i: c[i].remediation}, "")
+        assert whygame.failed_name(checked, i) == simple._finding(i, checked, {}).title == whygame.LOADER_UNKNOWN
+    c, _v = local(raw(V018), vec=V018, wk=wk_copy)                       # the PC's own list, which its update brings
+    for i in ("MB-2", "K-1"):
+        assert c[i].status == FAIL and c[i].remediation.startswith("The ESP holds a GRUB build"), c[i].remediation
 
 
 @pytest.mark.parametrize("mode", ["remote", "local"])
@@ -911,6 +937,30 @@ def test_a_kernel_that_was_signed_again_is_a_release_that_the_list_may_not_know(
 def test_control_the_pcs_own_list_names_what_is_installed_so_the_file_was_changed(wk_copy):
     k = k10(redigest(raw(), INITRD_EV, OTHER))
     assert "was exchanged or built on this PC" in k.detail and "A verifier whose list is older" not in k.remediation
+    assert "newest release" not in k.detail                                 # its installed version is newer, and stands there as an image build
+
+
+PHRASES = ("P_REVOKED", "P_DBX_MISSING", "P_PRESHIM", "P_MOKMANAGER", "P_GRUB_ROLLBACK", "P_NO_LIST", "P_DIRECT")
+
+
+@pytest.mark.parametrize("phrase", PHRASES)
+@pytest.mark.parametrize("which", ["another program", "GRUB"])
+def test_a_path_in_the_log_does_not_choose_the_advice(wk_copy, phrase, which):
+    """The PC itself writes the path, and TGOS's words can stand in it."""
+    mb = measured.interpret(tcg.parse(raw(V018)), shims=wk_copy.shims)
+    published = measured.GrubAllowlist.load(measured.DEFAULT_GRUB_ALLOWLIST)._by_digest
+    wk_copy.grubs = measured.GrubAllowlist([b for d, b in published.items() if d != mb.boot_apps[1].sha256], "an older list")
+    end = "/other.efi" if which == "another program" else "/grubx64.efi"
+
+    def said(path: str) -> list[str]:
+        mb.boot_apps[1] = dataclasses.replace(mb.boot_apps[1], path=path)
+        c = {c.id: c for c in evaluate(mb, RuntimeState(), wk_copy, EvalContext(mode="local", log_bound=True))}
+        assert all(c[i].status == FAIL and measured.logged(mb.boot_apps[1]) in c[i].detail for i in ("K-1", "MB-2")), c["K-1"].detail
+        return [c[i].remediation for i in ("K-1", "MB-2")]
+    plain = said("/EFI/fedora" + end)
+    assert plain[0].startswith("Boot TGOS through its boot menu" if which == "another program" else "The ESP holds a GRUB build"), plain
+    for odd in (getattr(measured, phrase), f"') {getattr(measured, phrase)} ('", f"') {getattr(measured, phrase)} (logged as '"):
+        assert said(f"/EFI/{odd}{end}") == plain, odd
 
 
 def test_a_withdrawn_version_is_named_as_the_pcs_own_and_the_advice_is_to_update(tmp_path, wk_copy):

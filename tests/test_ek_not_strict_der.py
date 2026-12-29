@@ -257,8 +257,7 @@ def test_a_ca_that_the_tpm_sends_counts_only_under_a_stored_root(ek):  # noqa: F
                 .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True).sign(signer, hashes.SHA256())
                 .public_bytes(DER))
 
-    store = ekcert.TrustStore([ekcert.TrustAnchor(rootc.subject.public_bytes(), root_key.public_key(), "physical", "root", "root",
-                                                  subject_name=rootc.subject)])
+    store = ekcert.TrustStore([ekcert.TrustAnchor(rootc.subject.public_bytes(), root_key.public_key(), "physical", "root", "root")])
     der = leaf(ek[0], one_set(members(members(name.public_bytes())[0])[::-1]), inter_key)
     assert not _strict(der) and A.accepted(check(der, ek, store, [inter(root_key)]))
     assert A.refused(check(der, ek, store), "no trusted issuer found")
@@ -341,24 +340,97 @@ def test_the_key_usage_that_a_strict_certificate_may_have_is_read_here_too(ek): 
         assert A.accepted(res) if usage != "03020106" else A.refused(res, "keyCertSign"), (usage, res.problems)
 
 
-def test_a_long_name_is_not_sorted_for_every_stored_certificate(ek, monkeypatch):  # noqa: F811
-    """A PC sends the name, and the store has hundreds of others: a name of another length is another name."""
-    calls, real = [], ekcert._name_in_order
-    monkeypatch.setattr(ekcert, "_name_in_order", lambda name: calls.append(len(name)) or real(name))
+def test_a_long_name_is_not_read_for_every_stored_certificate(ek, monkeypatch):  # noqa: F811
+    """A PC sends the name, and the store has hundreds of others: one longer than any maker's is not read, and any other one once."""
     store = ekcert.TrustStore()
     store.add_dir(NUVOTON.parent, "physical")
-    parts = members(members(store.anchors[0].subject_der)[0])
-    long = one_set([A._tlv(0x30, bytes.fromhex("0603550403") + A._tlv(0x0C, i.to_bytes(2, "big").hex().encode())) for i in range(999, 0, -1)] + parts)
-    assert len(long) > 12_000 and len(store.anchors) > 40
-    assert A.refused(check(leaf(ek[0], long, A.ca_key()), ek, store))
-    assert len(calls) <= 4                                  # the copy's two names, and never one for each anchor
+    assert len(store.anchors) > 40 and max(len(a.subject_der) for a in store.anchors) * 4 < ekcert.NAME_MAX_BYTES
+    calls, real = [], ekcert._elements
+    monkeypatch.setattr(ekcert, "_elements", lambda buf: calls.append(buf) or real(buf))
+    for members_, times in ((999, 0), (50, 1)):
+        name = one_set([A._tlv(0x30, bytes.fromhex("0603550403") + A._tlv(0x0C, f"{i:04}".encode())) for i in range(members_)])
+        assert (len(name) > ekcert.NAME_MAX_BYTES) is (times == 0)
+        calls.clear()
+        assert not any(ekcert._same_name(a.subject_der, name) for a in store.anchors)
+        assert calls.count(name) == times, "as often as the name is read"
+        assert A.refused(check(leaf(ek[0], name, A.ca_key()), ek, store), "no trusted issuer found")
+
+
+def text(value: str, tag: int) -> bytes:
+    return A._tlv(tag, value.encode({0x1E: "utf-16-be", 0x1C: "utf-32-be"}.get(tag, "utf-8")))
+
+
+def named(*parts: tuple[str, int], one: bool = False) -> bytes:
+    """A Name with these texts as its common name, organization and unit: a SET for each, or one for all."""
+    attrs = [A._tlv(0x30, bytes.fromhex(oid) + text(*p)) for oid, p in zip(("0603550403", "060355040a", "060355040b"), parts, strict=False)]
+    return one_set(sorted(attrs)) if one else A._tlv(0x30, b"".join(A._tlv(0x31, a) for a in attrs))
+
+
+TYPES = {"UTF8String": 0x0C, "PrintableString": 0x13, "BMPString": 0x1E, "UniversalString": 0x1C}
+
+
+def an_issuing_ca(name: bytes, key, root_key, root: bytes) -> bytes:
+    parts = tbs_parts(A.make_cert("CA", "Root", key.public_key(), root_key, ca=True, key_usage=A.CA_KU).tbs_certificate_bytes)
+    parts[3], parts[5] = root, name
+    return signed(A._tlv(0x30, b"".join(parts)), root_key)
+
+
+@pytest.mark.parametrize("one", [False, True])
+@pytest.mark.parametrize("kind", TYPES)
+@pytest.mark.parametrize("strict", [True, False])
+def test_the_text_type_of_the_issuers_name_does_not_count(ek, kind, one, strict):  # noqa: F811
+    """RFC 5280, 7.1. Eight of the stored issuing CAs write their root's name in another type than the root. The key decides."""
+    root_key, key, other = A.ca_key(), A.ca_key(), A.ca_key()
+    mine, theirs = (named(("Issuing CA 1", t), ("Vendor", 0x0C), ("TPM", t), one=one) for t in (0x0C, TYPES[kind]))
+    root = A._name("Vendor Root").public_bytes()
+    store = ekcert.TrustStore([ekcert.TrustAnchor(root, root_key.public_key(), "physical", "root", "root")])
+    ca = an_issuing_ca(mine, key, root_key, root)
+    assert _strict(ca)
+
+    def one_leaf(name: bytes, signer) -> bytes:
+        parts = tbs_parts(ekcert.parse_lenient_intermediate(leaf(ek[0], name, signer) if strict else intel(ek[0], signer), "x", leaf=True).tbs)
+        parts[3] = name
+        der = signed(A._tlv(0x30, b"".join(parts)), signer)
+        assert _strict(der) is strict
+        return der
+    assert A.accepted(check(one_leaf(theirs, key), ek, store, [ca]))
+    assert A.refused(check(one_leaf(theirs, other), ek, store, [ca]), "no trusted issuer found")
+    assert A.refused(check(one_leaf(theirs, key), ek, store), "no trusted issuer found")
+    another = named(("Issuing CA 2", TYPES[kind]), ("Vendor", 0x0C), ("TPM", TYPES[kind]), one=one)
+    assert A.refused(check(one_leaf(another, key), ek, store, [ca]), "no trusted issuer found"), "the CA's key alone is not enough"
+    straight = ekcert.TrustStore([ekcert.TrustAnchor(mine, key.public_key(), "physical", "root", "root")])
+    assert A.accepted(check(one_leaf(theirs, key), ek, straight)) and A.refused(check(one_leaf(another, key), ek, straight), "no trusted issuer found")
+
+
+def test_a_certificate_that_names_two_algorithms_stays_refused_whatever_its_names_text_type(ek):  # noqa: F811
+    """The library refuses it below a CA; so does the check that stands in for the library's where only the text type differs."""
+    root_key, key = A.ca_key(), A.ca_key()
+    root = A._name("Vendor Root").public_bytes()
+    store = ekcert.TrustStore([ekcert.TrustAnchor(root, root_key.public_key(), "physical", "root", "root")])
+    ca = an_issuing_ca(named(("CA", 0x0C)), key, root_key, root)
+    for kind in (0x0C, 0x13):
+        parts = tbs_parts(ekcert.load_certificate(leaf(ek[0], named(("CA", kind)), key)).tbs_certificate_bytes)
+        assert A.accepted(check(signed(A._tlv(0x30, b"".join(parts)), key), ek, store, [ca]))
+        parts[2] = bytes.fromhex("300a06082a8648ce3d040303")                # inside: SHA-384, and the signature is one over SHA-256
+        assert A.refused(check(signed(A._tlv(0x30, b"".join(parts)), key), ek, store, [ca]), "no trusted issuer found"), kind
+
+
+@pytest.mark.parametrize("a, b, same", [
+    (named(("x", 0x0C)), named(("x", 0x1E)), True), (named(("x", 0x0C)), named(("X", 0x0C)), False), (named(("x", 0x0C)), named(("x ", 0x13)), False),
+    (named(("a", 0x0C), ("b", 0x0C)), named(("a", 0x0C)), False), (named(("a", 0x0C), ("b", 0x0C)), named(("a", 0x0C), ("b", 0x0C), one=True), False),
+    (one_set([A._tlv(0x30, bytes.fromhex("0603550403") + A._tlv(0x03, b"\x00x"))]), one_set([A._tlv(0x30, bytes.fromhex("0603550403") + A._tlv(0x0C, b"\x00x"))]), False),
+    (one_set([A._tlv(0x30, bytes.fromhex("0603550403") + A._tlv(0x0C, b"\xff"))]), one_set([A._tlv(0x30, bytes.fromhex("0603550403") + A._tlv(0x13, b"\xff"))]), False),
+    (one_set([A._tlv(0x30, bytes.fromhex("0603550403"))]), one_set([A._tlv(0x30, bytes.fromhex("060355040a"))]), False)])
+def test_which_names_are_the_same(a, b, same):
+    """The same characters under the same attributes in the same parts; what is no text is itself only."""
+    assert ekcert._same_name(a, b) is same and ekcert._same_name(b, a) is same and ekcert._same_name(a, a)
 
 
 @pytest.mark.parametrize("form", ["a name", "Intel", "AMD"])
 def test_below_a_stored_ca_that_is_not_strict_itself(ek, tmp_path, form):  # noqa: F811
     """data/tpm-roots has such CAs, each pinned by its SHA-256 (D-039). Both sides are read from their original bytes then."""
-    store, key, cn = A.lenient_trust_set(tmp_path)
-    cn = A._name(cn).public_bytes()
+    store, key, cn_text = A.lenient_trust_set(tmp_path)
+    cn = A._name(cn_text).public_bytes()
 
     def one(signer, issuer=cn) -> bytes:
         der = {"Intel": intel, "AMD": amd}[form](ek[0], signer) if form != "a name" else leaf(ek[0], issuer, signer, subject=one_set(
@@ -370,6 +442,7 @@ def test_below_a_stored_ca_that_is_not_strict_itself(ek, tmp_path, form):  # noq
     res = check(one(key), ek, store)
     assert A.accepted(res) and any("lenient" in c for c in res.chain_shown), (res.problems, res.chain_shown)
     assert A.refused(check(one(A.ca_key()), ek, store), "no trusted issuer found")
+    assert cn == named((cn_text, 0x0C)) and A.accepted(check(one(key, named((cn_text, 0x13))), ek, store))
     assert A.refused(check(one(key, A._name("Pinned Lenient CB").public_bytes()), ek, store), "no trusted issuer found")
 
 
@@ -424,8 +497,7 @@ def intel(ek_key, key, *, edit=lambda exts: exts, **kw) -> bytes:
 def vendor() -> tuple[ekcert.TrustStore, ec.EllipticCurvePrivateKey]:
     key = A.ca_key()
     root = A.make_cert("Vendor Root", "Vendor Root", key.public_key(), key, ca=True, key_usage=A.CA_KU)
-    return ekcert.TrustStore([ekcert.TrustAnchor(root.subject.public_bytes(), key.public_key(), "physical", "root", "root",
-                                                 subject_name=root.subject)]), key
+    return ekcert.TrustStore([ekcert.TrustAnchor(root.subject.public_bytes(), key.public_key(), "physical", "root", "root")]), key
 
 
 def test_an_intel_certificate_is_accepted(ek):  # noqa: F811

@@ -8,6 +8,7 @@ swtpm CA). A virtual classification can never be upgraded to physical by policy.
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import hashlib
 import json
 import os
@@ -120,14 +121,13 @@ class TrustAnchor:
     not_before: dt.datetime | None = None
     not_after: dt.datetime | None = None
     lenient: bool = False
-    subject_name: x509.Name | None = None   # strict anchors: Name equality ignores ASN.1 string-type differences
+    certificate: "x509.Certificate | LenientIntermediate | None" = None    # to look it up in the lists of revocations (D-119)
 
     def issues(self, cert: x509.Certificate, original: "LenientIntermediate | None" = None) -> bool:
         """True if `cert` names this anchor as issuer and its signature verifies. `original`: `cert` is the copy to read of
         this certificate (_load_repaired_leaf), whose bytes the issuer signed."""
-        named = _same_name(self.subject_der, cert.issuer.public_bytes()) or (
-            self.subject_name is not None and self.subject_name == cert.issuer)
-        return named and (_signed_by(cert, self.public_key) if original is None else original.signed_by(self.public_key))
+        return _same_name(self.subject_der, cert.issuer.public_bytes()) and (
+            _signed_by(cert, self.public_key) if original is None else original.signed_by(self.public_key))
 
 
 def _der_element(buf: bytes, pos: int) -> tuple[int, int, int, int]:
@@ -192,7 +192,7 @@ def _lenient_anchor(der: bytes, klass: str, label: str) -> TrustAnchor:
     spki = der[fields[5][1]:fields[5][4]]
     return TrustAnchor(subject_der=subj, public_key=load_der_public_key(spki), klass=klass, label=label,
                        display=f"{label} (non-strict encoding)", not_before=_der_time(der, nb_s, nb_e, tag_nb),
-                       not_after=_der_time(der, na_s, na_e, tag_na), lenient=True)
+                       not_after=_der_time(der, na_s, na_e, tag_na), lenient=True, certificate=parse_lenient_intermediate(der, label))
 
 
 def _signed_by(child: x509.Certificate, public_key) -> bool:
@@ -335,6 +335,8 @@ class Revocations:
             doc = strict_json_loads(raw.decode("utf-8"))              # of a key that stands twice, one value would be lost (D-466)
             if not isinstance(doc, dict) or doc.get("format") != REVOCATIONS_FORMAT:
                 raise ValueError(f"not of format {REVOCATIONS_FORMAT}")
+            if other := set(doc) - {"format", "about", "issuers", "names", "crls", "revoked"}:       # never read past (D-466)
+                raise ValueError(f"it has a key that is not known: {sorted(other)[0]!r:.60}")
             issuers, names, crls, revoked = doc.get("issuers"), doc.get("names"), doc.get("crls"), doc.get("revoked")
             if not isinstance(issuers, dict) or not isinstance(names, dict) or not isinstance(crls, list) \
                     or not isinstance(revoked, list):
@@ -356,6 +358,8 @@ class Revocations:
                 by_name[digest] = (der, str(name["text"]))
             found: dict[int, list] = {}
             for e in revoked:
+                if other := set(e) - {"issuer_key_sha256", "issuer_name_sha256", "serial", "date", "reason", "crl"}:
+                    raise ValueError(f"an entry has a key that is not known: {sorted(other)[0]!r:.60}")
                 key, key_name = keys[e["issuer_key_sha256"]]
                 name = None if e["issuer_name_sha256"] is None else by_name[e["issuer_name_sha256"]]
                 serial = e["serial"]
@@ -374,8 +378,8 @@ class Revocations:
 
     def revoked(self, serial: int | None, signed_by, issuer_der: bytes, issuer_text: str | None = None) -> str:
         """Why a certificate is revoked, or "": an entry with its serial number whose issuer key verifies its signature
-        (`signed_by(key)`) and, when the entry has an issuer name, whose name is the certificate's issuer (the same DER
-        in any order of its SETs, or the same name read as text). Two CAs can share one key under different names, each with its own serial
+        (`signed_by(key)`) and, when the entry has an issuer name, whose name is the certificate's issuer (_same_name, or
+        the same RFC 4514 text). Two CAs can share one key under different names, each with its own serial
         numbers and CRL (review RV37-1)."""
         for key, name, e in self.by_serial.get(serial, ()) if serial is not None else ():
             if name is not None and not _same_name(issuer_der, name[0]) and (issuer_text is None or issuer_text != name[1]):
@@ -525,13 +529,33 @@ def _name_in_order(name: bytes) -> bytes:
     return _tlv(0x30, b"".join(_tlv(0x31, b"".join(sorted(_tlv(*m) for m in members))) for members in rdns))
 
 
-def _same_name(a: bytes, b: bytes) -> bool:
-    """Whether two DER names are the same, whatever the order inside their SETs: a SET has none (X.501). The order never changes a
-    name's length, so only a name as long as the other is read: a PC sends the name, and the walk compares it with every stored one."""
+# The text types of a name and how each holds its characters, as the library reads them (a PrintableString with other bytes than ASCII is out there)
+_TEXT_TYPES = {**dict.fromkeys((0x0C, 0x12, 0x13, 0x14, 0x16, 0x1A), "utf-8"), 0x1C: "utf-32-be", 0x1E: "utf-16-be"}
+NAME_MAX_BYTES = 1024                       # the longest name in data/tpm-roots has 180
+
+
+@functools.lru_cache(maxsize=256)
+def _name_read(name: bytes) -> tuple[frozenset, ...] | None:
+    """A DER name as its parts in their order, each a set of (attribute, value). A text is its characters, whatever text type holds
+    them; anything else stays its tag and its bytes. None: not readable, or longer than any maker's. A PC sends the name, and the
+    walk compares it with that of every anchor, so what was read is kept."""
+    def value(tag: int, content: bytes):
+        return content.decode(_TEXT_TYPES[tag]) if tag in _TEXT_TYPES else (tag, content)
+
+    if len(name) > NAME_MAX_BYTES:
+        return None
     try:
-        return a == b or (len(a) == len(b) and _name_in_order(a) == _name_in_order(b))
-    except ValueError:
-        return False
+        parts = [[_elements(_one(_tlv(*m), 0x30, "a member of a name")) for m in _elements(_one(_tlv(*rdn), 0x31, "a part of a name"))]
+                 for rdn in _elements(_one(name, 0x30, "a name"))]
+        return tuple(frozenset((attribute, value(*held)) for attribute, held in members) for members in parts)
+    except ValueError:                                  # UnicodeDecodeError is one too, and so is a member of another number of elements
+        return None
+
+
+def _same_name(a: bytes, b: bytes) -> bool:
+    """Whether two DER names are the same, whatever the order inside their SETs, because a SET has none (X.501), and whatever text
+    types they are written in (RFC 5280, 7.1). It only finds the key that has to verify the signature; it proves nothing."""
+    return a == b or ((read := _name_read(a)) is not None and read == _name_read(b))
 
 
 def _without_false_flags(field: bytes) -> bytes:
@@ -616,6 +640,17 @@ def _load_repaired_leaf(der: bytes) -> tuple[x509.Certificate, LenientIntermedia
     return _load_path_certificate(copy), split, repaired
 
 
+def _ways(directory: Path) -> list[Path]:
+    """The folder as it was named, and each name that a link on the way to it leads to, one link after the other."""
+    ways = [Path(os.path.abspath(directory))]
+    for _ in range(40):                                                 # as many links as Linux follows
+        link = next((p for p in (*reversed(ways[-1].parents), ways[-1]) if p.is_symlink()), None)
+        if link is None:
+            break
+        ways.append(Path(os.path.abspath(link.parent / os.readlink(link) / ways[-1].relative_to(link))))
+    return ways
+
+
 @dataclass
 class TrustStore:
     anchors: list[TrustAnchor] = field(default_factory=list)
@@ -630,11 +665,27 @@ class TrustStore:
 
     def add_revocations(self, path: Path) -> None:
         """Read a revocation list (format tgos-tpm-revocations/1) once; add_dir does this for the list of the trust set
-        that covers a directory. A list that cannot be read refuses every EK certificate."""
+        that covers a directory. A list that cannot be read refuses every EK certificate. The list counts for every anchor,
+        whichever was read first."""
         if self.revocations is None:
             self.revocations = Revocations()
         if str(path) not in self.revocations.sources:
             self.revocations.add_file(path)
+            kept = [a for a in self.anchors if self._not_revoked(a)]
+            if len(kept) < len(self.anchors):
+                self.anchors = kept
+                for li in self.lenient_intermediates:                   # one that a dropped anchor verified needs another
+                    if li.verified_by is not None and not any(li.verified_by is a for a in kept):
+                        li.verified_by = None
+                self.verify_lenient()
+
+    def _not_revoked(self, anchor: TrustAnchor) -> bool:
+        """Whether no list revokes this anchor; one that is revoked is noted. Microsoft's package stores some issuing CAs as roots,
+        and one that its issuer revoked is no anchor."""
+        why = self.revoked(anchor.certificate) if anchor.certificate is not None else ""
+        if why:
+            self.dropped_anchors.append(f"{anchor.label} {why}")
+        return not why
 
     def revoked(self, cert, original: "LenientIntermediate | None" = None) -> str:
         """Why `cert` (a strict certificate or a pinned non-strict intermediate) is revoked, or "". `original`: `cert` is the
@@ -669,15 +720,12 @@ class TrustStore:
         for der in ders:
             try:
                 c = load_certificate(der)
-                why = self.revoked(c)
-                if why:   # Microsoft's package stores some issuing CAs as roots; one its issuer revoked is no anchor
-                    self.dropped_anchors.append(f"{label or c.subject.rfc4514_string()} {why}")
-                    continue
-                self.anchors.append(TrustAnchor(c.subject.public_bytes(), c.public_key(), klass,
-                                                label or c.subject.rfc4514_string(), c.subject.rfc4514_string(),
-                                                c.not_valid_before_utc, c.not_valid_after_utc, subject_name=c.subject))
+                anchor = TrustAnchor(c.subject.public_bytes(), c.public_key(), klass, label or c.subject.rfc4514_string(),
+                                     c.subject.rfc4514_string(), c.not_valid_before_utc, c.not_valid_after_utc, certificate=c)
             except ValueError:
-                self.anchors.append(_lenient_anchor(der, klass, label or Path(path).name))
+                anchor = _lenient_anchor(der, klass, label or Path(path).name)
+            if self._not_revoked(anchor):
+                self.anchors.append(anchor)
 
     def _add_pinned_lenient(self, path: Path, der: bytes, label: str, strict_error: Exception) -> None:
         """Keep a non-strict intermediate aside (unverified) if, and only if, the hash-pinned trust set lists exactly
@@ -732,19 +780,25 @@ class TrustStore:
         """Load every certificate under `directory`; unparsable files are skipped and reported, never trusted. A
         non-strict intermediate pinned in the trust set index is used only once its signature verified with a configured
         anchor (verify_lenient, run here; run it again if anchors are added later); until then it is reported here."""
+        from ..policy.bootfiles import withdrawal_keys          # here, because the policy package imports this module
+
         skipped = []
         before = len(self.lenient_intermediates)
         # D-119: the revocation list sits next to the index of the hash-pinned trust set that covers this directory
         # (data/tpm-roots/revoked.json for data/tpm-roots/physical), so the documented command uses it without a flag. It counts
         # also where that index cannot be read or is missing, and each one that is there counts: beside the folder as it was named and beside the one that a
-        # link of that name leads to (D-466).
+        # link of that name leads to, beside each link on the way, and in each folder whose certificates are read (D-466).
         above = [d := Path(directory).resolve(), *list(d.parents)[:2]]
-        named = [d := Path(os.path.abspath(directory)), *list(d.parents)[:2]]
-        for found in {os.path.realpath(d / REVOCATIONS_NAME): d / REVOCATIONS_NAME for d in (*named, *above) if os.path.lexists(d / REVOCATIONS_NAME)}.values():
+        inside = sorted(Path(directory).glob("**/*"))
+        beside = [d / REVOCATIONS_NAME for way in (*_ways(directory), above[0]) for d in (way, *list(way.parents)[:2])]
+        for found in {os.path.realpath(p): p for p in (*beside, *(p for p in inside if p.name == REVOCATIONS_NAME)) if os.path.lexists(p)}.values():
             self.add_revocations(found)
-        if (index := next((d / PINNED_INDEX_NAME for d in above if os.path.lexists(d / PINNED_INDEX_NAME)), None)) and not load_pinned_index(index):
-            skipped.append(f"{index.name}: not a readable list of the trust set, so no certificate that is not strict DER is used")
-        for p in sorted(Path(directory).glob("**/*")):
+        if index := next((d / PINNED_INDEX_NAME for d in above if os.path.lexists(d / PINNED_INDEX_NAME)), None):
+            if not (pinned := load_pinned_index(index)):
+                skipped.append(f"{index.name}: not a readable list of the trust set, so no certificate that is not strict DER is used")
+            skipped += [f"{index.name}: nothing reads the key {odd[0]!r:.60} of {name}, so it withdraws nothing. A CA is withdrawn by {REVOCATIONS_NAME}, or by "
+                        "removing its file" for name, entry in pinned.items() if (odd := withdrawal_keys(entry))]
+        for p in inside:
             if p.is_file() and p.suffix.lower() in (".pem", ".crt", ".cer", ".der"):
                 try:
                     self.add_file(p, klass, label=f"{p.parent.name}/{p.name}", as_intermediate=as_intermediate)
@@ -1047,8 +1101,20 @@ def _tcg_attributes(cert: x509.Certificate, warnings: list[str] | None = None) -
     return out
 
 
+def _one_algorithm(der: bytes) -> bool:
+    """Whether a certificate names its signature's algorithm inside the signed part as beside the signature."""
+    _, c0, _, _ = _der_element(der, 0)
+    _, t0, t1, outside = _der_element(der, c0)
+    inside = _tbs_fields(der, t0, t1)[1]
+    return der[inside[1]:inside[4]] == der[outside:_der_element(der, outside)[3]]
+
+
 def _issued_by(child: x509.Certificate, parent: x509.Certificate) -> bool:
+    """Whether `child` names `parent` as its issuer and the parent's key signed it. The library compares the names' text types
+    too, which say nothing (D-465); then the rest of what it checks is checked here."""
     try:
+        if child.issuer == parent.subject and child.issuer.public_bytes() != parent.subject.public_bytes():
+            return _one_algorithm(child.public_bytes(serialization.Encoding.DER)) and _signed_by(child, parent.public_key())
         child.verify_directly_issued_by(parent)
         return True
     except Exception:

@@ -115,6 +115,7 @@ OLD_LOADER = "The PC started with an old boot program that has known security ho
 # K-10 for another reason than files that somebody exchanged (D-466, D-467).
 WITHDRAWN = "This version of TGOS was withdrawn"
 LIST_DAMAGED = "The list of TGOS versions that the start files are compared with is damaged"
+LOADER_UNKNOWN = "The boot program isn't on the list of boot programs that it was compared with"
 NO_LIST = "The list of accepted boot programs is missing, so the start couldn't be judged"               # K-1 and MB-2
 FILES_UNKNOWN = "The system's start files aren't on the list of TGOS versions that they were compared with"
 FILES_NOT_REACHED = "The system's start files weren't compared, because this PC started in another way than TGOS's own"
@@ -336,8 +337,8 @@ def failed_name(c: Checks, i: str) -> str:
                              ("verifier_files_part_unreadable", FILES_UNKNOWN), ("files_not_listed", FILES_UNKNOWN), ("files_not_reached", FILES_NOT_REACHED)):
             if REMEDIATION[advice] in fix:
                 return name
-    if i in ("K-1", "MB-2") and _R_NO_LIST in fix:
-        return NO_LIST
+    if i in ("K-1", "MB-2") and (_R_NO_LIST in fix or REMEDIATION["grub_not_listed"] in fix):
+        return NO_LIST if _R_NO_LIST in fix else LOADER_UNKNOWN
     return OLD_LOADER if old_loader(i, fix) else PLAIN[i][1]
 
 

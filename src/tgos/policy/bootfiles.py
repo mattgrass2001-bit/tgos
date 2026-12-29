@@ -596,13 +596,13 @@ def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | N
     if f.cause:
         f.problems.append(why)
         return f
-    age = f"the newest release it names is {reference.newest_release or 'unknown'}"
+    age = "" if own_list else f"; the newest release it names is {reference.newest_release or 'unknown'}"        # its image's own entry is no release
     unread = (f". The list has {len(reference.skipped)} part(s) that cannot be read, and one of them may be for this start "
               f"({_first(reference.skipped)})") if reference.skipped else ""
     if not kernels:
         f.cause = "not listed"
         f.problems.append(f"the kernel (PCR 4 Authenticode {kernel_authenticode[:16]}...) is not the kernel of a "
-                          f"published TGOS release in {reference.label}; {age}" + unread +
+                          f"published TGOS release in {reference.label}{age}" + unread +
                           ("" if own_list else ". Either the PC runs a release that this list does not name yet, or a developer build, or "
                                                "it runs another kernel"))
         return f
@@ -613,7 +613,7 @@ def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | N
         f.cause = "" if own_list or not pcr9 else "not listed"
         f.problems.append(f"PCR 9 holds no measurement of the kernel file of {accepted[0].label}: GRUB did not load "
                           "this kernel's file, or PCR 9 was not bound" +
-                          (f", or the PC runs a release that this list does not name yet, with the same kernel signed again; {age}{unread}" if f.cause else ""))
+                          (f", or the PC runs a release that this list does not name yet, with the same kernel signed again{age}{unread}" if f.cause else ""))
         return f
     if len(at) > 1:
         f.problems.append(f"the kernel file is measured {len(at)} times in PCR 9 (#{', #'.join(str(pcr9[i][0]) for i in at[:4])}):"
@@ -641,7 +641,7 @@ def boot_files_finding(pcr9: list[tuple[int, str]], kernel_authenticode: str | N
             f.cause = "not listed"
             f.problems.append(f"the initrd measured after the kernel file (PCR 9 #{pcr9[pos + 1][0]}, SHA-256 "
                               f"{after[0][:16]}...) is no initrd that {reference.label} names for the kernel "
-                              f"{accepted[0].kernel_version}; {age}{unread}. " +
+                              f"{accepted[0].kernel_version}{age}{unread}. " +
                               ("The list is this PC's own and names the initrd of each installed version, so this one was exchanged "
                                "or built on this PC (rpm-ostree initramfs --enable)" if own_list and not unread else
                                "Otherwise the initrd was exchanged or built on this PC (rpm-ostree initramfs --enable)" if own_list else
