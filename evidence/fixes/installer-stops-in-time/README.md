@@ -48,8 +48,8 @@ no warning comes; on an empty disk it is 31 and 43 GiB. A disk sold as "64 GB" l
 
 ## Seen
 
-VIRTUAL means here a VM in software emulation (QEMU 8.2.2, no KVM). Its installer is the real Anaconda 45.30 of Fedora 45 with TGOS's files, started from a small system of our own, because the ISO is built on GitHub's machines. **The
-finished ISO was not started.**
+VIRTUAL means here a VM in software emulation (QEMU 8.2.2, no KVM). Its installer is the real Anaconda 45.30 of Fedora 45 with TGOS's files, started from a small system of our own. The last row is
+the finished ISO, on GitHub's machines with KVM.
 
 | What | Level | How |
 |---|---|---|
@@ -61,7 +61,8 @@ finished ISO was not started.**
 | Text mode on a disk with Windows' three partitions and 70 GiB of free space, only the marked answers, and a user: the installer makes `/boot` and `/` in the free space. Windows' partitions have the same number, kind and place, every byte of the reserved one and of the big one (NTFS) is as before, and so are Windows' files on the EFI partition that both share | VIRTUAL, the case `text-mode-next-to-windows` up to the copy, on a small medium that holds no TGOS | [next-to-windows.txt](next-to-windows.txt) |
 | The BIOS boot menu shows the words on 80 x 25 signs, as a USB stick and as a DVD, and Enter restarts the PC. With Enter pressed again and again from the start of the PC on, it still waits (7 of 7 starts; the menu before the review restarted the PC in 3 of 3). Before, it offered "Install TGOS" and began by itself after 60 seconds | VIRTUAL, SeaBIOS and GRUB 2.12 | [boot-menu.txt](boot-menu.txt) |
 | The installer started the old BIOS way without that menu, in both modes: it shows the words before any page and waits, although Enter was pressed 691 and 694 times before them. The next Enter restarts the PC. The disk is as before | VIRTUAL, the case `started-the-old-bios-way`, on a small medium; what a helper of ours changed is in the file | [started-the-old-bios-way.txt](started-the-old-bios-way.txt) |
-| The finished medium: the BIOS menu and the defaults have these texts, the UEFI menu loses only `inst.ks=`, and a rescue is not stopped | UNIT | `tests/test_interactive_iso.py`, `tests/test_installer.py` |
+| The medium in the unit tests: the BIOS menu and the defaults have these texts, the UEFI menu loses only `inst.ks=`, and a rescue is not stopped | UNIT | `tests/test_interactive_iso.py`, `tests/test_installer.py` |
+| **The finished ISO of commit `895f6843`, 2026-12-29:** 31 of 31 checks in three cases. Text mode beside a Windows marks "Use Free Space", refuses the login name that the system uses, installs, and the installed TGOS still runs four minutes after its start; Windows' partitions, every byte of its big one and its files on the EFI partition are as before. With 5 and 20 GB of free space the installation does not begin, with 35 GB it warns and could begin, and every byte of the disk is as before. Started the old BIOS way, from the stick's menu and without it, it says what to do, waits, and writes nothing | VIRTUAL, KVM, the whole medium | [finished-stick.txt](finished-stick.txt) |
 
 **The graphical installer was not seen with this change.** In our small system its display did not start, and Anaconda changed to text mode by itself. Its source was read: three places in Anaconda look at the value that the line sets, the
 page for the disk of text mode, the one of the graphical installer and the partitioning itself. The graphical page sets the same value ("only free space") by itself each time it is left. Which disk is marked, and whether the page counts
@@ -69,8 +70,8 @@ as answered, does not depend on it. The rule for the size is in the check that b
 
 Anaconda gives the EFI partition that it shares with Windows the name "EFI System Partition" in the partition table, as it did before. Windows does not go by that name.
 
-The cases for the finished ISO are `text-mode-next-to-windows`, `too-little-free-space` and `started-the-old-bios-way` in `lab/install-cases.py`. They have to run on a machine with KVM. The second and the third ran here to their end on the
-small medium, the first as far as the table says; it got two repairs by it: TGOS's page comes in two parts on a small console, and the name of the EFI partition may change. No real PC was tried **[UNTESTED]**.
+The cases for the finished ISO are `text-mode-next-to-windows`, `too-little-free-space` and `started-the-old-bios-way` in `lab/install-cases.py`. The second and the third ran first to their end on the small medium, the first as far as the
+table says; it got two repairs by it: TGOS's page comes in two parts on a small console, and the name of the EFI partition may change. All three passed on the finished ISO on 2026-12-29. No real PC was tried **[UNTESTED]**.
 
 ## Review
 

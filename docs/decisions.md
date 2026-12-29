@@ -325,7 +325,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-435](#d-435) | TGOS is written in American English, and a check in the unit tests keeps it so | accepted; UNIT | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-441](#d-441) | Each built-in drive is mounted for itself, and none that a hibernated Linux may still use | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
-| [D-442](#d-442) | The installer stops before it writes, and says what is wrong in plain words | accepted, for version 0.9; VIRTUAL (software emulation, not the finished ISO) | 2026-12-24 |
+| [D-442](#d-442) | The installer stops before it writes, and says what is wrong in plain words | accepted, for version 0.9; VIRTUAL (the finished ISO in text mode) | 2026-12-24 |
 | [D-443](#d-443) | Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question | accepted, for version 0.9, adds to [D-440](#d-440); VIRTUAL | 2026-12-24 |
 | [D-444](#d-444) | Nothing on TGOS's disk is taken into use because of its type in the partition table | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
 | [D-450](#d-450) | Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out | accepted, for version 0.9; UNIT | 2026-12-24 |
@@ -9543,7 +9543,7 @@ does (2026-12-22)**
 
 **The installer stops before it writes, and says what is wrong in plain words (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-872). VIRTUAL in software emulation, with Fedora's real Anaconda 45.30 on a small medium of our own; the finished ISO was not started.
+- **Status:** accepted, for version 0.9 (E-872). VIRTUAL in software emulation, with Fedora's real Anaconda 45.30 on a small medium of our own, and on 2026-12-29 with the finished ISO in text mode.
 - **Context:** three times the installer let a person go on to a damage or a dead end. In text mode "Use All Space" was marked, so whoever pressed only "continue" planned to erase the disk with Windows on it ([KI-508](known-issues.md)). It took 500 MB of free space for enough, made its partitions, and the copy stopped
   when the disk was full. It accepted a login name that the system uses itself, and the new system had no account ([KI-510](known-issues.md)). And it installed on a PC that started the stick the old BIOS way, where TGOS never meets the requirements ([KI-509](known-issues.md)).
 - **Decision:**
