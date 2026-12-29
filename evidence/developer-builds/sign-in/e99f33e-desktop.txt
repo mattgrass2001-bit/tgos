@@ -1,0 +1,77 @@
+the-look-on-the-desktop: cases D-415. VIRTUAL. 2026-12-26 04:56:33Z, seed 1798260950, 4dda21a12af74219fb62abd729cb58ba81b9c941, as installed
+the PC runs sha256:d768a0bcff821d162a71c5db2fc310976b7d60abe1ba5de533d3e54141d32b0b: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-ge99f33e on Bazzite Stable (F45.20261221)
+picture: look-01-login.png
+picture: look-02-loading-0.png
+picture: look-02-loading-1.png
+picture: look-02-loading-2.png
+picture: look-02-loading-3.png
+picture: look-02-loading-4.png
+picture: look-02-loading-5.png
++++ ok: the desktop is open
+picture: look-03-desktop.png
++++ ok: the glass is there: KWin blurs what is behind the bar
++++ ok: windows and pop-ups move when they open, close and grow
++++ ok: one floating bar in the order of the design: bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock
++++ ok: the account has the look's settings: TGOSDark | TGOS-Dark | org.tgos.dark.desktop | Adwaita Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1 | tgos
+picture: look-04-start-menu.png
++++ ok: the start menu shows the games that were played last: ['Hades', 'Portal']
++++ ok: and the pinned programs, all apps and the way to switch off: Start, Firefox, Files, Steam, Lutris, Store, Security, Settings, Welcome, Show hidden icons, Network: Connected, Status, Saturday, December 26, 2026, 4:58 AM, Saturday, December 26, 2026, Hades, Portal, All apps, Photos, Videos, Music, Calculator, Screenshot, Account: TGOS lab, Power
+picture: look-04-start-menu-all-apps.png
++++ ok: every program is in the list of all apps: efox, Files, Steam, Lutris, Store, Security, Settings, Welcome, Show hidden icons, Network: Connected, Status, Saturday, December 26, 2026, 4:58 AM, Saturday, December 26, 2026, Pinned, About This PC, Archives, Btrfs Assistant, Calculator, Desktop Sharing, Disk Usage, Disks, Account: TGOS lab, Power
+picture: look-04-start-menu-keyboard.png
+picture: look-04-start-menu-search.png
++++ ok: a program can be found and opened with the keyboard alone
+picture: look-04-terminal.png
++++ ok: a fast typist gets the program of that name, too
+picture: look-13-status.png
++++ ok: a click on the signs in the bar opens the status panel: Audio Volume slider; Sound button; Brightness slider; Network button Connected; Do Not Disturb check box; Dark Mode check box on
++++ ok: the volume is what the slider says: Volume: 0.40
++++ ok: Do Not Disturb goes on and off: ['on', 'b true', '', 'b false']
+picture: look-13-status-sound.png
++++ ok: the page Sound: Start; Firefox; Files; Steam; Lutris; Store; Security; Settings; Welcome; ~ : bash — Terminal; Show hidden icons; Network: Connected; Status; Saturday, December 26, 2026; 4:59 AM, Saturday, December 26, 2026; Back; QEMU USB Audio Analog Stereo
++++ ok: and back
+picture: look-13-status-network.png
++++ ok: the page Network: Start; Firefox; Files; Steam; Lutris; Store; Security; Settings; Welcome; ~ : bash — Terminal; Show hidden icons; Network: Connected; Status; Saturday, December 26, 2026; 4:59 AM, Saturday, December 26, 2026; Back; Wired connection 1
++++ ok: and back
++++ ok: a press on Dark Mode gives TGOSLight, and the switch stands off
+picture: look-13-status-light.png
++++ ok: a press on Dark Mode gives TGOSDark, and the switch stands on
+picture: look-13-status-dark.png
++++ ok: Escape closes the panel
+picture: look-05-windows.png
+picture: look-05-settings.png
+picture: look-06-maximized.png
+picture: look-07-light.png
++++ ok: light is chosen
++++ ok: the bar is the same in light
+picture: look-08-light-menu.png
+picture: look-09-1280x720.png
++++ ok: the bar is on a screen of 1280x720 points: 1280x720
+picture: look-09-1920x1080.png
++++ ok: the bar is on a screen of 1920x1080 points: 1920x1080
+picture: look-09-3440x1440.png
++++ ok: the bar is on a screen of 3440x1440 points: 3440x1440
+picture: look-09-3840x2160.png
++++ ok: the bar is on a screen of 3840x2160 points: 3840x2160
+picture: look-10-shut-down.png
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
+picture: look-11-locked.png
+picture: look-12-locked-password.png
++++ ok: the desktop has nothing to say against the look's files:
+1 tgos-lock: the page stands
+      1 Watching absolute paths is not supported "/var/home/tgos/.cache/tgos/settings-ab132c1fe607.colors"
++++ ok: no program of the desktop has crashed
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: an account with KDE's own panel: the desktop is open
+picture: look-14-old-account.png
++++ ok: its panel is the floating bar: bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock
++++ ok: what was pinned there stays, and the file as it was is kept: 1 1
++++ ok: the start menu finds the page of the settings that the help page names: Start, Terminal, Files, Welcome, Show hidden icons, Network: Connected, Status, Saturday, December 26, 2026, 5:06 AM, Saturday, December 26, 2026, Clear search, Global Theme, Global Theme - Settings, Account: TGOS lab, Power
+picture: look-16-global-theme.png
+picture: look-16-kdes-own-desktop.png
++++ ok: KDE's own desktop comes back when somebody chooses it: bottom | 40 | fill | true | kickoff pager icontasks marginsseparator systemtray digitalclock showdesktop
++++ ok: with KDE's own desktop: the desktop is open after a restart
++++ ok: and the look leaves it alone
+picture: look-17-back-to-the-look.png
++++ ok: and TGOS's own desktop comes back the same way: bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock
+RESULT: PASS (38 checks passed, 0 failed)
