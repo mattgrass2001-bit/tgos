@@ -85,6 +85,17 @@ def test_a_short_name_is_not_found_at_the_end_of_a_longer_one(name, longer, tmp_
         assert said not in check.right_click(tmp_path)
 
 
+def test_an_entry_that_opens_a_program_has_the_programs_name():
+    """The bar's menu said "Task Manager" and opened a program whose window and whose place in the start menu say "System Monitor"."""
+    button = (MENU / "main.qml").read_text()
+    opening = [part for part in re.findall(r"(?s)PlasmaCore\.Action \{(.*?)\n    \}\n", button) if re.search(r'more\.start\("', part)]
+    assert opening
+    for part in opening:
+        program = re.search(r'more\.start\("([\w.-]+)"\)', part)[1]
+        assert f'about: root.more?.program("{program}")' in part and 'text: (about.name ?? "").replace(/&/g, "&&")' in part and "word(" not in part, program
+    assert not any("Task" in words[0] and "Taskbar" not in words[0] for words in zip(LISTS["en"]))
+
+
 def test_the_menu_of_a_tile_comes_with_the_release_of_the_button():
     """One that opens during the press keeps the release, and Qt then gives the tile no second press."""
     for name in "Game.qml", "Entry.qml":

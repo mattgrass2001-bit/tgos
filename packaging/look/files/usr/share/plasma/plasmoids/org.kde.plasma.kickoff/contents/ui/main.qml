@@ -290,11 +290,12 @@ PlasmoidItem {
             service: "org.kde.kglobalaccel", path: "/component/kwin", iface: "org.kde.kglobalaccel.Component", member: "invokeShortcut", arguments: [new DBus.string("Show Desktop")]
         })
     }
-    PlasmaCore.Action {
-        id: taskManager
-        text: root.more?.word("TaskManager") ?? ""
-        icon.name: "org.kde.plasma-systemmonitor"
-        visible: Boolean(root.more?.program("org.kde.plasma-systemmonitor").name)
+    PlasmaCore.Action {                                     // Windows has its Task Manager here. An entry that opens a program has the program's own name, as in the start menu
+        id: systemMonitor
+        readonly property var about: root.more?.program("org.kde.plasma-systemmonitor") ?? ({})
+        text: (about.name ?? "").replace(/&/g, "&&")
+        icon.name: about.icon ?? ""
+        visible: Boolean(about.name)
         onTriggered: root.more.start("org.kde.plasma-systemmonitor")
     }
     // the bar that this start button has put its entries into
@@ -324,7 +325,7 @@ PlasmoidItem {
             return;                                         // it was moved to another place
         }
         if (!Array.from(onBar.contextualActions).some(x => x?.objectName === showDesktop.objectName)) {
-            for (const action of [line.createObject(root), showDesktop, taskManager, line.createObject(root)]) {
+            for (const action of [line.createObject(root), showDesktop, systemMonitor, line.createObject(root)]) {
                 onBar.contextualActions.push(action);
             }
         }
