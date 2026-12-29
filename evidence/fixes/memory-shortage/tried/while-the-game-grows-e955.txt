@@ -1,5 +1,5 @@
 Tried and left out (E-955, KI-566): while a game that does not fit grows, another app gets a limit only if it has grown by more than the game has.
-The difference to the program that run-e955.txt names (sha256 8cfd627f...), then the shortages of review.py and bound.py with it. The lines of the program itself are in simulation/run-e955.txt.
+The difference to the program as it was before its rule about files in /tmp went out (sha256 8cfd627f...; in all of these shortages the one that run-e955.txt names does the same), then the shortages of review.py and bound.py with it. The lines of the program itself are in simulation/run-e955.txt.
 
 --- tgos-game-memory
 +++ while-the-game-grows.py

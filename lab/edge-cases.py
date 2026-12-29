@@ -12231,30 +12231,39 @@ def a_game_with(share: tuple[int, int, int]) -> str:
             + f"; for i in $(seq 200); do grep -q ready {SHORT}/game.txt && break; sleep 1; done; sleep 15")
 
 
-def a_game_that_is_too_large(v: Edge, name: str, what: str) -> None:
+def a_game_that_is_too_large(v: Edge, name: str, what: str) -> bool:
     """The game needs four fifths of the memory, which is more than what may stay out of the swap, and a script keeps a journal in memory. The game is the largest program by far, so the kernel can choose it when it chooses among all.
-    With the old settings that is only written down. With the new ones the script is ended at its limit, and the game goes on (GM-04, KI-566)."""
+    With the old settings that is only written down. With the new ones the script is ended at its limit, and the game goes on (GM-04, KI-566). True where the kernel ended a program before there was anything to limit (KI-329)."""
     hog = "app-org.example.Hog-1.scope"
     v.ssh(UNTIL_THE_DESKTOP)
     v.out(a_game_with((20, 35, 25)), 400)
     before = v.out(DESKTOP)
     now = v.out(f"cat {APPS}/{GAME_UNIT}/memory.swap.max {APPS}/{GAME_UNIT}/memory.max | xargs echo larger:; journalctl --user -b -o cat -u tgos-game-memory.service | grep '^the games need'; free -m | xargs")
-    left = v.out(IN_A_SCOPE.format(hog, f"{SCORE}python3 {SHORT}/journal_hog.py 220", "hog") + f"; for i in $(seq 60); do [ 1 ]; systemctl --user is-active -q {hog} && break; sleep 1; done; for i in $(seq 600); do [ 1 ]; awk '/^SwapFree/ {{print int($2 / 1024)}}' /proc/meminfo; "
-                 f"systemctl --user is-active -q {hog} && systemctl --user is-active -q {GAME_UNIT} || break; sleep 0.5; done | tail -n 3 | xargs echo swap:", 1200)
+    left = v.out(IN_A_SCOPE.format(hog, f"{SCORE}python3 {SHORT}/journal_hog.py 220", "hog") + f"; for i in $(seq 60); do [ 1 ]; systemctl --user is-active -q {hog} && break; sleep 1; done; for i in $(seq 1000); do [ 1 ]; awk '/^SwapFree/ {{print int($2 / 1024)}}' /proc/meminfo; "
+                 f"systemctl --user is-active -q {hog} && systemctl --user is-active -q {GAME_UNIT} || break; sleep 0.5; done | tail -n 3 | xargs echo swap:", 1500)      # nearly the whole swap has to fill beside such a game: 390 s in the slowest runs of the other case. The game's stand-in ends after 900 s
     alive = v.out(f"sleep 5; systemctl --user is-active {GAME_UNIT} {hog} | xargs echo alive:")
     limit = v.out(f"journalctl --user -b -o cat -u tgos-game-memory.service | grep '^{hog} has grown by' | tail -n 1")
     same = v.out(DESKTOP) == before and len(before.split()) > 2
     ended = v.out(ENDED_BY)
     v.out(f"pkill -TERM -x frames; systemctl --user kill -s KILL {hog} || true; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1; done")
     v.r.say(f"{what}: {now}\n{left}, {alive}\n{limit}\n{ended}\n" + v.out(f"grep -h '^{{' {SHORT}/game.txt"))
+    free = min([int(x) for x in re.findall(r"\d+", left)] or [-1])
+    if not ended and alive == "alive: active active":
+        v.r.check(False, f"{what}: the wait was over before the memory was full, so this round says nothing ({left}, {limit or 'no limit'})")
+        return False
     if name == "until-0.1.10":
         v.r.check("Out of memory: Killed process" in ended, f"{what}: the memory ran out, and the kernel chose among all programs ({ended or 'nobody was ended'})")
-        return
+        return False
+    if len(ended.splitlines()) == 1 and ended.startswith("Out of memory: Killed process") and not limit and free > 3000:            # in the first moment in which it takes memory back, with most of the swap free
+        v.r.say(f"{what}: the kernel ended a program at the start of the shortage, before there was anything to limit (KI-329)")
+        return True
     v.r.check("larger: max max" in now and "the games need" in now, f"{what}: the game needs more than what may stay out of the swap, and has no limit ({now.splitlines()[:1]})")
     v.r.check("it may take that and no more" in limit, f"{what}: the program that takes the memory got a limit beside such a game ({limit or 'none'})")
     v.r.check(bool(ended) and all(re.search(r"\(python3\)|Hog-1", x) for x in ended.splitlines()) and alive == "alive: active failed", f"{what}: the kernel ended that program and nobody else, and the game goes on ({ended or 'nobody'}; {alive})")
+    v.r.check(0 <= free < 1000, f"{what}: it was ended when the swap was nearly full, not before ({left} MiB free at the end)")
     v.r.check(same, f"{what}: the desktop is the same as before")
     the_unit_ends(v, what)
+    return False
 
 
 def steams_own_group_fills_the_memory(v: Edge) -> None:
@@ -12331,11 +12340,13 @@ def a_shortage_beside_a_game_that_is_too_large(v: Edge):
     """On a PC with 12 GB: a game that needs more than what may stay out of the swap, and a program that takes all the memory, with this version's settings and with those until 0.1.10, --rounds times in turns.
     Then Steam's own programs fill the memory beside a game that fits. Both can only be seen with a real kernel: whom it ends, and at which limit (E-955)."""
     with a_pc_with_12_gb(v):
+        early = 0
         for n in range(1, v.rounds + 1):
             for name, settings in SHORTAGES.items():
                 v.out(settings)
                 v.restart()
-                a_game_that_is_too_large(v, name, f"round {n}, a large game, {name}")
+                early += a_game_that_is_too_large(v, name, f"round {n}, a large game, {name}")
+        v.r.check(early < v.rounds and early <= max(v.rounds // 3, 1), f"in {v.rounds - early} of {v.rounds} rounds the program came to its limit, and in at most one of three the kernel ended a program before that (KI-329)")
         put(v, "steam.sh", STEAMS_PROGRAMS.encode())
         v.restart()
         steams_own_group_fills_the_memory(v)

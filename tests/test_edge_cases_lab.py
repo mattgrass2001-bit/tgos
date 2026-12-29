@@ -5465,6 +5465,7 @@ GREW = "app-steam@lab.service has grown by 1500 MiB in 10 s, and 1400 MiB are le
     ("ended beside a large game", "Out of memory: Killed process 4242 (frames)", "ended that program and nobody else"), ("ended beside a large game", "", "ended that program and nobody else"),
     ("ended beside a large game", "Memory cgroup out of memory: Killed process 4711 (python3)\nOut of memory: Killed process 9 (plasmashell)", "ended that program and nobody else"),
     ("| xargs echo alive:", "alive: failed active", "and the game goes on"), ("| xargs echo alive:", "", "and the game goes on"),
+    ("| xargs echo swap:", "swap: 5900 5890 5880", "when the swap was nearly full, not before"), ("| xargs echo swap:", "swap:", "when the swap was nearly full, not before"),
     ("ended among all programs", "", "the memory ran out"), ("ended among all programs", "Memory cgroup out of memory: Killed process 4711 (python3)", "the memory ran out"),
     ("pgrep -u tgos -x plasmashell; pgrep", "0", "the desktop is the same"),
     ("for i in $(seq 25); do case $(systemctl --user is-active", "inactive success\n/sys/fs/cgroup/x/app-steam@lab.service/memory.max\na game runs", "no app has a limit"), ("grep -cE 'Traceback", "1", "has not failed in between"),
@@ -5476,6 +5477,27 @@ GREW = "app-steam@lab.service has grown by 1500 MiB in 10 s, and 1400 MiB are le
     ("ended in Steam's own group", "Out of memory: Killed process 4300 (steam)", "ended only some of them")])
 def test_the_case_with_a_game_that_is_too_large_notices_each_fault(asked, answer, said, tmp_path, monkeypatch):
     test_the_case_of_a_memory_shortage_notices_each_fault(asked, answer, said, tmp_path, monkeypatch, "a-shortage-beside-a-game-that-is-too-large")
+
+
+@pytest.mark.parametrize("rounds, ended, passes", [(1, "Out of memory: Killed process 4242 (frames)", False), (3, "Out of memory: Killed process 4242 (frames)", False), (3, "", True)])
+def test_an_ending_in_the_first_moment_of_a_shortage_is_no_fault_of_the_limit(rounds, ended, passes, tmp_path, monkeypatch):
+    """KI-329: the kernel ends a program with most of the swap free, before anything can have a limit. That is written down. A run in which it happened in more than one round of three has shown nothing."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None); monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
+    v = Dry(tmp_path); v.rounds = rounds
+    v.programs = v.programs | {"ended beside a large game": ended or v.programs["ended beside a large game"], **({"| xargs echo swap:": "swap: 5900 5890 5880", "grep '^app-org.example.Hog-1.scope has grown by'": ""} if ended else {})}
+    ec.CASES["a-shortage-beside-a-game-that-is-too-large"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert not failed if passes else len(failed) == 1 and f"in 0 of {rounds} rounds the program came to its limit" in failed[0], failed
+
+
+def test_a_round_that_was_too_short_says_so(tmp_path, monkeypatch):
+    """Nearly the whole swap has to fill beside such a game, and a slow virtual PC takes its time: that is no fault of the limit."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None); monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
+    v = Dry(tmp_path)
+    v.programs = v.programs | {"ended beside a large game": "", "| xargs echo alive:": "alive: active active", "grep '^app-org.example.Hog-1.scope has grown by'": "", "| xargs echo swap:": "swap: 2100 2095 2090"}
+    ec.CASES["a-shortage-beside-a-game-that-is-too-large"][0](v)
+    failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
+    assert failed and all("the wait was over before the memory was full" in line for line in failed if "a large game, shipped" in line) and any("a large game, shipped" in line for line in failed), failed
 
 
 @pytest.mark.parametrize("ended, says", [("steam", "first the client"), ("fossilize_repla", "first a smaller one")])

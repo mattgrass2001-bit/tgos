@@ -36,7 +36,7 @@ in 425 seconds the panel three times, KDE's session program, the program that as
 
 ## Why it ends nobody on a PC (KI-567, E-952)
 
-**A whole TGOS (VIRTUAL).** The lab's case `a-long-shortage-ends-an-app-and-not-the-desktop` made the same two rounds with KDE's own desktop (GitHub's run 51686455803, [`selinux/lab-run-51686455803.txt`](selinux/lab-run-51686455803.txt)). `systemd-oomd` chose the app that filled the memory 9 times, beside some small
+**A whole TGOS (VIRTUAL).** The lab's case `a-long-shortage-ends-an-app-and-not-the-desktop` made the same two rounds with KDE's own desktop (GitHub's run 51686455803, [`selinux/lab-run-51686455803.txt`](selinux/lab-run-51686455803.txt)). `systemd-oomd` chose the app that filled the memory 8 times, beside some small
 ones, and the game 20 times. Neither was ended. Each part of the desktop was as before in both rounds.
 
 **Read in systemd 262 (THEORETICAL).** To end a control group it writes to the group's file `cgroup.kill`. When that is refused it doesn't try another way, and says so only at the log level `debug`. The file belongs to the person, and `systemd-oomd` runs under an account of its own. So it needs the capability

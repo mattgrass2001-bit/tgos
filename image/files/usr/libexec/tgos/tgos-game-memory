@@ -266,12 +266,13 @@ class Last:
         return sum(self.files[name][0] for name in most)
 
     def left_behind(self, shmem: int) -> None:
-        """The files that a program has written to /tmp and /dev/shm stay in the memory when it ends. Then nothing is free again, and the next app that needs a little is ended too. The journal says why (KI-566)."""
+        """The files that a program has written to /tmp and /dev/shm stay in the memory when it ends. Then nothing is free again, and the next app that needs a little is ended too. The journal says why (KI-566).
+        "At least": what the kernel has moved into the swap is counted with the app's other memory there, and nothing says how much of it are files."""
         before, of = self.shared
         ended = {app: size for app, size in of.items() if not app.exists()}
         stay = sum(ended.values()) - max(before - shmem, 0)
         if stay > SMALL:
-            print(f"{max(ended, key=ended.get).name} has ended at its limit, and {stay / (1 << 30):.1f} GiB of shared memory that it had are still in use: most likely files in /tmp or /dev/shm, which stay until somebody deletes them", flush=True)
+            print(f"{max(ended, key=ended.get).name} has ended at its limit, and at least {stay / (1 << 30):.1f} GiB of shared memory that it had are still in use: most likely files in /tmp or /dev/shm, which stay until somebody deletes them", flush=True)
         self.shared = shmem, {app: numbers(app / "memory.stat").get("shmem", 0) for app in self.capped}
 
     def look(self, apps: Path, played: list[Path]) -> None:

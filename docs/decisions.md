@@ -9973,7 +9973,7 @@ does (2026-12-22)**
   2. *A margin at the bound.* Games that were let go because they were too large come back when they need a 64th of the memory less than the bound. A need that swings around it changed the setting up to 22 times in a made-up shortage, and once now.
   3. *One bound for all accounts.* What the games of other accounts need that are kept out of the swap is taken off the bound. Of two accounts that both hold games the one whose folder sorts later (`user-1001` after `user-1000`) gives way, so they do
      not take turns.
-  4. *What no limit can hold is said in the journal.* When an app with a limit has ended and more than 256 MiB of its shared memory is still in use (most likely files in `/tmp`), the journal names the app and says how much. What the graphics driver takes belongs to no app's group;
+  4. *What no limit can hold is said in the journal.* When an app with a limit has ended and more than 256 MiB of its shared memory is still in use (most likely files in `/tmp`), the journal names the app and says how much at least: what lies in the swap by then is not counted, so with most of it there nothing is said. What the graphics driver takes belongs to no app's group;
      the journal says it once when that is most of what went away. Who gets a limit does not change.
 - **Rejected alternatives and why:** (the numbers are in [step 14](../evidence/fixes/memory-shortage/README.md#the-way-there))
   1. *No limit for a group in which the kernel would end Steam's client* (GM-11). It was built and taken out again. Without the limit the kernel chooses among all programs, and a game of more than about 6 GiB on a PC with 32 GB (3 with 16) comes before the

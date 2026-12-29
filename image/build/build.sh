@@ -145,10 +145,24 @@ cat "$REPORT_DIR/systemd-analyze-verify.txt"
 # --user needs a runtime directory, which a build step does not have; without one it checks nothing ("Failed to initialize manager").
 XDG_RUNTIME_DIR=$(mktemp -d) systemd-analyze verify --user --man=no /usr/lib/systemd/user/tgos-*.service /usr/lib/systemd/user/tgos-*.timer /usr/lib/systemd/user/tgos-*.path >>"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 \
   || echo "systemd-analyze verify --user exit $? (see report)" >>"$REPORT_DIR/systemd-analyze-verify.txt"
+# The files that TGOS puts beside units of the base: systemd passes over a key there that it does not know, and nothing says so. A unit of an app is made when the app starts, so a stand-in is looked at.
+# Not looked at: files for a whole group of names (app-steam-.scope.d) and for units that the base makes while it runs.
+for scope in system user; do
+  units=() stand_ins=$(mktemp -d)
+  for dir in "/usr/lib/systemd/$scope"/*.d; do
+    compgen -G "$dir/*tgos*" >/dev/null || continue
+    unit=${dir%.d}
+    if [[ "$unit" == *@.service ]]; then
+      unit="$stand_ins/$(basename "${unit/@/@tgos}")"; printf '[Service]\nExecStart=/usr/bin/true\n' >"$unit"
+    fi
+    if [ -f "$unit" ]; then units+=("$unit"); fi
+  done
+  XDG_RUNTIME_DIR=$(mktemp -d) systemd-analyze verify "--$scope" --man=no "${units[@]}" >>"$REPORT_DIR/systemd-analyze-verify.txt" 2>&1 || echo "systemd-analyze verify --$scope exit $? (units of the base)" >>"$REPORT_DIR/systemd-analyze-verify.txt"
+done
 if grep -E 'Failed to initialize manager' "$REPORT_DIR/systemd-analyze-verify.txt"; then
   echo "systemd-analyze could not check the TGOS units" >&2; exit 1
 fi
-if grep -E '^/usr/lib/systemd/(system|user)/([^:/]+\.d/[0-9]+-)?tgos-[^:]+:[0-9]+:' "$REPORT_DIR/systemd-analyze-verify.txt"; then
+if grep -E '^/usr/lib/systemd/(system|user)/([^:/]+\.d/([0-9]+-)?)?tgos-[^:]+:[0-9]+:' "$REPORT_DIR/systemd-analyze-verify.txt"; then
   echo "systemd-analyze reported problems in TGOS units" >&2; exit 1
 fi
 for u in /usr/lib/systemd/system/tgos-*.service; do

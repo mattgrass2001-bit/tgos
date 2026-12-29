@@ -733,7 +733,7 @@ def test_only_what_an_ended_app_has_left_in_the_memory_is_said(pc, capsys, had, 
     last.capped = {pc.apps / HOG: (0, 0, []), pc.apps / NEW: (0, 0, [])}; last.left_behind(1 * GIB + had * MIB); pc.gone(BROWSER); pc.gone(NEW)
     if ends: pc.gone(HOG)
     last.capped = {}; last.left_behind(1 * GIB + left * MIB); last.left_behind(1 * GIB + left * MIB)
-    out = capsys.readouterr().out; assert out.count("ended") == out.count(f"{HOG} has ended at its limit, and 0.5 GiB of shared memory that it had are still in use") == said
+    out = capsys.readouterr().out; assert out.count("has ended at its limit") == out.count(f"{HOG} has ended at its limit, and at least 0.5 GiB of shared memory that it had are still in use") == said
 
 
 @pytest.mark.parametrize("rate, room", [(0, False), (0, True), (1000, False), (4000, False)], ids=["slowly", "and the swap has room again", "in a second", "before the next look"])
@@ -743,7 +743,7 @@ def test_the_journal_says_once_that_an_ended_program_has_left_files(pc, capsys, 
     def gone(name): real(name); s.left += 8 * GIB * room
     pc.gone = gone; assert s.until_a_limit()
     while not s.ended: s.step()
-    s.steps(20); said = re.findall(r"(\S+) has ended at its limit, and ([0-9.]+) GiB of shared memory", capsys.readouterr().out)
+    s.steps(20); said = re.findall(r"(\S+) has ended at its limit, and at least ([0-9.]+) GiB of shared memory", capsys.readouterr().out)
     assert [name for name, _ in said] == [HOG] and float(said[0][1]) > 0.3
 
 
@@ -1310,14 +1310,31 @@ def test_the_desktop_is_never_the_kernels_choice_before_a_game_or_steam():
     assert ours == {UNITS / f"plasma-{x}.service.d/30-tgos-memory.conf" for x in ("kwin_wayland", "plasmashell")}
 
 
-def test_the_build_stops_when_systemd_does_not_know_a_key_of_these_files():
-    """systemd passes over such a line. What it says of the files of the base stops nothing."""
-    pattern = re.search(r"^if grep -E '(\^/usr/lib/systemd/[^']+)' \"\$REPORT_DIR/systemd-analyze-verify.txt\"; then$", (ROOT / "image/build/build.sh").read_text(), re.M)[1]
+def test_the_build_stops_when_systemd_does_not_know_a_key_of_these_files(tmp_path):
+    """systemd passes over such a line. What it says of the files of the base stops nothing. It reads a file beside a unit only with that unit, so the build names those of the base too, and a stand-in for Steam's."""
+    build = (ROOT / "image/build/build.sh").read_text()
+    pattern = re.search(r"^if grep -E '(\^/usr/lib/systemd/[^']+)' \"\$REPORT_DIR/systemd-analyze-verify.txt\"; then$", build, re.M)[1]
     says = "/usr/lib/systemd/{}:5: Unknown key 'NoSuchKey' in section [Slice], ignoring."
-    for file in ("user/-.slice.d/20-tgos-memory.conf", "user/session.slice.d/20-tgos-memory.conf", "user/app-steam@.service.d/50-tgos-memory.conf", "system/tgos-game-memory.service"):
+    for file in ("user/-.slice.d/20-tgos-memory.conf", "user/session.slice.d/20-tgos-memory.conf", "user/app-steam@.service.d/50-tgos-memory.conf", "system/tgos-game-memory.service", "system/systemd-pcrphase.service.d/tgos-protected.conf"):
         assert re.search(pattern, says.format(file))
     for file in ("user/slice.d/10-oomd-per-slice-defaults.conf", "system/sddm.service", "user/dconf.service.d/50-other.conf"):
         assert not re.search(pattern, says.format(file))
+    looks = re.search(r"^for scope in system user; do\n.*?^done\n", build, re.M | re.S)[0]
+    shutil.copytree(ROOT / "image/files/usr/lib/systemd", tmp_path / "systemd")
+    for unit in ("system/usbmuxd.service", "system/sddm.service", "user/session.slice", "user/background.slice", "user/plasma-kwin_wayland.service", "user/plasma-plasmashell.service"):
+        (tmp_path / "systemd" / unit).write_text("[Unit]\n")
+    (tmp_path / "systemd/system/sddm.service.d").mkdir()
+    (tmp_path / "systemd/system/sddm.service.d/10-base.conf").write_text("[Unit]\n")
+    r = subprocess.run(["bash", "-c", 'set -euo pipefail; systemd-analyze() { [ -d "$XDG_RUNTIME_DIR" ]; printf "%s\\n" "$@"; return 1; }; ' + looks.replace("/usr/lib/systemd", str(tmp_path / "systemd"))],
+                       env={**os.environ, "REPORT_DIR": str(tmp_path)}, capture_output=True, text=True)
+    lines = (tmp_path / "systemd-analyze-verify.txt").read_text()
+    asked = {line.removeprefix(f"{tmp_path}/systemd/") for line in lines.splitlines() if line.startswith(f"{tmp_path}/systemd/") and ":" not in line}
+    assert r.returncode == 0, r.stderr
+    assert {"system/usbmuxd.service", "user/session.slice", "user/background.slice", "user/plasma-kwin_wayland.service", "user/plasma-plasmashell.service"} <= asked and "system/sddm.service" not in asked
+    assert re.search(r"^/\S+/app-steam@tgos\.service$", lines, re.M) and "--system\n" in lines and "--user\n" in lines
+    # Not looked at is the file for the units of Steam's games, which systemd makes: it has the keys of the one for Steam itself, which is.
+    keys = [set(re.findall(r"^(\w+=\S+)", (UNITS / d / "50-tgos-memory.conf").read_text(), re.M)) for d in ("app-steam-.scope.d", "app-steam@.service.d")]
+    assert keys[0] - keys[1] == {"Wants=tgos-game-memory.service"}
 
 
 def test_systemd_oomd_may_end_apps_and_no_part_of_the_desktop():
