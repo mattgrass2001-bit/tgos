@@ -21,14 +21,14 @@ EFI, DATA, LINUX = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "ebd0a0a2-b9e5-4433-8
 DRIVES = {
     "nvme0n1": ("", 2000398934016, 0, [(1, 100 * MB, "vfat", "", "E", EFI, "/boot/efi", True), (2, 16 * MB, "", "", "", "e3c9e316-0b5c-4db8-817d-f92df00215ae", "", True),
                                        (5, 2048 * MB, "ext4", "", "B", LINUX, "/boot", None), (6, 1990 * GB, "btrfs", "tgos_fedora", "R", LINUX, "/etc", None)]),
-    "sda": ("", 1000204886016, 7200, [(1, 128 * MB, "", "", "", "e3c9e316-0b5c-4db8-817d-f92df00215ae", "", True), (2, 1000 * GB, "ntfs", "Toshiba", "T", DATA, "/run/media/player/Toshiba", None)]),
+    "sda": ("", 1000204886016, 7200, [(1, 128 * MB, "", "", "", "e3c9e316-0b5c-4db8-817d-f92df00215ae", "", True), (2, 1000 * GB, "ntfs", "Archive", "T", DATA, "/run/media/player/Archive", None)]),
     "sdb": ("usb", 31042043904, 0, [(1, 1024 * MB, "vfat", "GPARTED", "G", EFI, "", True)]),
     "sdc": ("usb", 31042043904, 0, [(1, 31041000000, "exfat", "", "X", DATA, "", None)]),
     "sdd": ("usb", 61530439680, 0, []),                                                                                         # nothing on it that opens
     "mmcblk0": ("sdio", 127865454592, 0, [(1, 127864000000, "ext4", "steamgames", "S", LINUX, "", None)]),
     "sde": ("usb", 4000787030016, 5400, [(1, 4000786000000, "ntfs", "My Passport", "P", DATA, "", None)]),
 }
-AT = {"T": "/run/media/player/Toshiba", "G": "/run/media/player/GPARTED", "X": "/run/media/player/X", "S": "/run/media/player/steamgames", "P": "/run/media/player/My Passport"}
+AT = {"T": "/run/media/player/Archive", "G": "/run/media/player/GPARTED", "X": "/run/media/player/X", "S": "/run/media/player/steamgames", "P": "/run/media/player/My Passport"}
 FIELDS = {
     "Block": "Device:ay PreferredDevice:ay Symlinks:aay DeviceNumber:t Id:s Size:t ReadOnly:b Drive:o MDRaid:o MDRaidMember:o IdUsage:s IdType:s IdVersion:s IdLabel:s IdUUID:s Configuration:a(sa{sv}) "
              "CryptoBackingDevice:o HintPartitionable:b HintSystem:b HintIgnore:b HintAuto:b HintName:s HintIconName:s HintSymbolicIconName:s UserspaceMountOptions:as",

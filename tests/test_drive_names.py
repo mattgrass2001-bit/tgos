@@ -70,7 +70,7 @@ def test_a_drive_has_the_name_that_is_on_its_box(pc, size, on, turns, type, word
 
 def test_a_name_that_a_person_gave_stays(pc):
     pc.disk("sda", 1000204886016, parts={1: 128 * 2**20, 2: 1000 * GB}, turns=1)
-    said = pc.ask("sda2", ID_FS_TYPE="ntfs", ID_FS_USAGE="filesystem", ID_FS_LABEL="Toshiba", ID_FS_UUID="AA")
+    said = pc.ask("sda2", ID_FS_TYPE="ntfs", ID_FS_USAGE="filesystem", ID_FS_LABEL="Archive", ID_FS_UUID="AA")
     assert said == {"TGOS_DRIVE": "1 TB HDD"}
 
 

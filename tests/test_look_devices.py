@@ -69,6 +69,7 @@ def test_a_drive_has_one_name_everywhere():
     assert drive.count("deviceDescription") == 1 and 'called: String(known.properties.HintName ?? "") || device.deviceDescription\n' in drive and "deviceDescription: drive.called," in rows
     known = next(blocks(drive, r"DBus\.Properties"))
     assert all(x in known for x in ("busType: DBus.BusType.System\n", 'service: "org.freedesktop.UDisks2"\n', 'iface: "org.freedesktop.UDisks2.Block"\n', 'startsWith("/org/freedesktop/UDisks2/")'))
+    assert '"%1 free of %2", amount(device.deviceFreeSpace), amount(device.deviceSize)' in drive and "Locale.DataSizeSIFormat" in drive, "the name says GB, and so do Files"
     assert re.search(r'words: device\.deviceMessage === i18nd\("plasma_applet_org\.kde\.plasma\.devicenotifier", "Unknown error type"\) \? "" :', drive)
 
 

@@ -65,6 +65,9 @@ Item {
         }
     }
 
+    // in the units of the name and of Files, those on the box: KDE counts a stick of 32 GB as 28.9 GiB here
+    function amount(bytes: double): string { return Qt.locale().formattedDataSize(bytes, bytes >= 1e6 && bytes / 1000 ** Math.floor(Math.log10(bytes) / 3) < 9.95 ? 1 : 0, Locale.DataSizeSIFormat) }
+
     readonly property string status: {
         switch (busy ? stage : 0) {
         case Kde.StateInfo.Mounting: return i18ndc("plasma_applet_org.kde.plasma.devicenotifier", "Accessing is a less technical word for Mounting; translation should be short and mean 'Currently mounting this device'", "Accessing…");
@@ -73,7 +76,7 @@ Item {
         case Kde.StateInfo.Checking: return Say.it(i18ndc("plasma_applet_org.kde.plasma.devicenotifier", "Translation should be short and mean 'Currently checking the device for filesystem errors'", "Checking…"));
         case Kde.StateInfo.Repairing: return Say.it(i18ndc("plasma_applet_org.kde.plasma.devicenotifier", "Translation should be short and mean 'The storage device contains filesystem errors and is being repaired'", "Repairing…"));
         }
-        return message || (sized ? i18ndc("plasma_applet_org.kde.plasma.devicenotifier", "@info:status Free disk space", "%1 free of %2", device.deviceFreeSpaceText, device.deviceSizeText) : here ? i18nd("plasma_applet_org.kde.plasma.devicenotifier", "Open in File Manager") : "");
+        return message || (sized ? i18ndc("plasma_applet_org.kde.plasma.devicenotifier", "@info:status Free disk space", "%1 free of %2", amount(device.deviceFreeSpace), amount(device.deviceSize)) : here ? i18nd("plasma_applet_org.kde.plasma.devicenotifier", "Open in File Manager") : "");
     }
     Timer { id: patience; interval: 1000 }
     onStageChanged: if (stage === Kde.StateInfo.Unmounting) { patience.restart() }
