@@ -575,16 +575,19 @@ def test_a_store_that_stays_damaged_is_told(change, bad, tmp_path, monkeypatch):
 
 
 class NeverLeft(DamagedStore):
-    """The same PC with an update that never starts. COUNTS False: once nothing answers, that update comes again at every second start. AFTER False: nothing counts its starts right after the repair."""
+    """The same PC with an update that never starts. COUNTS False: once nothing answers, that update comes again at every second start. AFTER False: nothing counts its starts right after the repair.
+    ENDS False: the ended count stays after the repair."""
 
-    def __init__(self, v, monkeypatch, counts=True, after=True):
+    def __init__(self, v, monkeypatch, counts=True, after=True, ends=True):
         super().__init__(v)
-        self.counts, self.after, self.good, self.lost = counts, after, "older", False
+        self.counts, self.after, self.ends, self.good, self.lost = counts, after, ends, "older", False
         monkeypatch.setattr(v, "until_login", self.until_login)
 
     def until_login(self, *a, **kw):
         if not self.after and not self.broken and not self.lost:
             raise ec.Failed("more than 9 starts stopped")
+        if self.v.next == self.v.now and not self.broken and not self.lost:
+            return ["login"] if self.ends else ["firmware", "login"]
         again, self.broken = self.broken and self.counts, self.lost
         self.v.now = self.v.next = self.v.last = self.good
         return ["login"] if again else ["stopped"] * 4 + ["login"]
@@ -603,6 +606,7 @@ class NeverLeft(DamagedStore):
 
 @pytest.mark.parametrize("name, change, bad", [
     ("an-update-that-never-starts-and-a-damaged-store", {}, ()), ("an-update-that-never-starts-and-a-damaged-store", {"counts": False}, ("start 1 after that is the version before again, at once",)),
+    ("an-update-that-never-starts-and-a-damaged-store", {"ends": False}, ("the first start after the repair is this version too, at once",)),
     ("a-damaged-update-store", {}, ()), ("a-damaged-update-store", {"after": False}, ("more than 9 starts stopped",))])
 def test_an_update_that_comes_again_and_again_is_told(name, change, bad, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)

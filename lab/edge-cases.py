@@ -11691,6 +11691,11 @@ def an_update_that_never_starts_and_a_damaged_store(v: Edge):
         v.r.check(starts == ["login"], f"start {n} after that is the version before again, at once ({starts})")
     if repaired(v):
         v.runs("older", "after the repair")
+        v.r.say(v.out("sudo grub2-editenv - list; sudo ostree admin status"))
+        v.ssh("sudo systemctl reboot --no-block", 30)       # before anything is loaded: an ended count that stayed after the repair started the menu's second line, which was the firmware's settings by then
+        starts = v.until_login()
+        v.r.check(starts == ["login"], f"the first start after the repair is this version too, at once ({starts})")
+        v.runs("older", "after the repair and a restart")
         v.update("good")
         v.restart()
         v.runs("good", "and the next update arrives")
