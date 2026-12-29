@@ -4,8 +4,8 @@ Every PC with TGOS takes an update only with a signature of a key that its runni
 they are, how a version is signed, and what to do when a key is lost or stolen. The reasons are in [D-360](decisions.md#d-360), [D-361](decisions.md#d-361) and [D-363](decisions.md#d-363), the risk in
 the [threat model, R8](threat-model.md#r8--compromised-signing-key--open-by-nature).
 
-**State on 2026-12-29:** the tools are ready and tried with test keys (UNIT, VIRTUAL). The new keys do not exist yet, so everything is still as before: GitHub's job signs every
-version with the first main key, which is a secret there ([KI-14](known-issues.md#security-residual-risks)). Every step below that uses a real key is **[UNTESTED]**.
+**State on 2026-12-29:** the new keys exist. `make` ran once on the development PC (E-707, PHYSICAL), and their public halves, each with a good proof, are in [release/update-keys.json](../release/update-keys.json) and in the source of the version after 0.1.10.
+Up to 0.1.10, PCs know the first two keys only, and GitHub's job has signed every version so far with the first main key, which is a secret there ([KI-14](known-issues.md#security-residual-risks)). The other steps below were tried with test keys (UNIT, VIRTUAL). With the real ones they are **[UNTESTED]**.
 
 ## The keys
 
@@ -104,7 +104,7 @@ a copy that somebody took before stays good, with the same passphrase.
 - The working stick stays at hand, not in the PC. The safe stick and its paper go to two other places. `to-print.txt` on the safe stick is the same keys
   for paper, in case the stick fails; it is worth nothing without the passphrase. A printed page is the last way out: it has to be typed into files again, `openssl` can open those, and `update-keys.py` cannot, because the page lacks `keys.json`.
 - The maintainer looks once whether GitHub's list of secrets has `TGOS_DEV_SIGNING_KEY` beside `TGOS_SIGNING_KEY`. Without it no developer build with the new keys comes out.
-- The project puts `update-keys.json` into `release/` and runs `tools/new-update-keys.py` on a commit whose version is not published yet. It writes the
+- The project puts `update-keys.json` into `release/` and runs `tools/new-update-keys.py` on a commit whose version is not published yet (done on 2026-12-29). It writes the
   public keys into the image, `data/update-source.json` and `tools/switch-from-bazzite.py`, and refuses a key without a good proof.
 - **When the first developer build with these keys is out,** the project checks that a PC with 0.1.10 accepts both editions, and notes its number [below](#the-developer-build-that-leads-across).
 - The program ends with a look at GitHub. If `TGOS_SIGNING_KEY` is gone or another one since `make` began, it says so: then change nothing more on GitHub and read [the table](#when-something-goes-wrong). When GitHub does not answer, it asks you to look at the page.

@@ -16,7 +16,7 @@ name: TGOS image
 #
 # Keys (docs/update-keys.md, D-360, D-363): whoever can push here can read every secret of this repository, so the keys that PCs with the version after 0.1.10 and later ones trust for tested
 # versions are not here. The maintainer signs those versions by hand, and the job "sign" puts the signatures (release/signatures/VERSION.json) next to the images. Two keys are here:
-#   TGOS_DEV_SIGNING_KEY   for the developer builds, once it is made
+#   TGOS_DEV_SIGNING_KEY   for the developer builds only
 #   TGOS_SIGNING_KEY       the main key of 0.1.6 to 0.1.10. PCs with those versions know no other key that still signs, so the jobs "sign" and "dev" sign along with it. NEVER delete, rename or
 #                          replace it, and never delete this repository: GitHub cannot give a secret back, and those PCs would get no update anymore.
 #

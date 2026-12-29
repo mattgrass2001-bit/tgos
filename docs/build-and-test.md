@@ -720,8 +720,8 @@ those digests. The images are at `ghcr.io/OWNER/tgos` and `ghcr.io/OWNER/tgos-nv
 
 Runs for tags and runs by hand go one at a time. Pushes to `dev` have a group of their own, in which a newer push cancels
 the run of an older one. The image checks have a group for each pull request and each `release/...` branch, in which a newer
-push to the same one replaces its run. The only secret so far is `TGOS_SIGNING_KEY` (its first line the passphrase, then the private key), used
-by `sign and publish` and by `publish the developer build`. `TGOS_DEV_SIGNING_KEY`, for the developer builds only, comes beside it
+push to the same one replaces its run. There are two secrets. `TGOS_SIGNING_KEY` (its first line the passphrase, then the private key) is used
+by `sign and publish` and by `publish the developer build`. `TGOS_DEV_SIGNING_KEY` is for the developer builds only
 ([D-360](decisions.md#d-360)). `TGOS_SIGNING_KEY` stays for good: it signs for PCs with 0.1.6 to 0.1.10, which accept the first two keys only ([D-363](decisions.md#d-363)). Never delete, rename or replace it. Both are the maintainer's ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 6). Which key is where, and what to
 do if one is lost or stolen, is in [update-keys.md](update-keys.md). The settings of the repository since 2026-12-11: `main` cannot be
 deleted or rewritten, version tags can never be moved or deleted, workflows may use only GitHub's own actions, pinned by

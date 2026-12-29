@@ -48,13 +48,13 @@ TARGETS = {"ghcr.io/ublue-os/bazzite": f"{NAMESPACE}/tgos",
            "ghcr.io/ublue-os/bazzite-nvidia-open": f"{NAMESPACE}/tgos-nvidia"}
 KEYS = {
     "/etc/pki/containers/tgos-updates.pub": """-----BEGIN PUBLIC KEY-----
-MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBC3GTF9UImqWU8hPmTG4zAFn/koY
-l4hQu6uBjlvp3kYI4lm6NEbPoRvlKWRHhd3suBEESK+hSBzT2tebSjgQXg==
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAWin8Y2RgVhv3RZJnh7qVkBzgNTO
+GLEXFipPSnmoX+j2vzHoivyRLWaVgicYowO1fwlSPH17uiDeIibgmLwACA==
 -----END PUBLIC KEY-----
 """,
     "/etc/pki/containers/tgos-updates-backup.pub": """-----BEGIN PUBLIC KEY-----
-MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1KJirVBIe33zrC5SIOndEzCbk/g0
-p3QloDgfOGih2KkoPjRYc8KGeZRlyinx5jba7qzw1HCELYhG4WxfcaKtCQ==
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtlNgbAwWJdNwysXzHBjV91/hKnWO
+BKWWiMXLkKQ+3VvhVUlEuqWX3nJcUDyfkMu5fptlVBLKZtWI9TuqpgOJZw==
 -----END PUBLIC KEY-----
 """,
 }
