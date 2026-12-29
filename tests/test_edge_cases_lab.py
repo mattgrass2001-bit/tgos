@@ -8941,7 +8941,7 @@ class QuickCard:
 
 
 @pytest.mark.parametrize("change, says", [({}, None), ({"slow": True}, None), ({"slow": True, "silent": True}, "without a reason: 2"), ({"always": True}, "it opened in 0 of 3 rounds"),
-                                          ({"late": True}, "after a login opens within a minute; seconds until then: [None]")], ids=["healthy", "the lock", "no reason", "never", "after a login"])
+                                          ({"late": True, "silent": True}, "after each login open within a minute each; seconds until then: [None, None, None, None, None]")], ids=["healthy", "the lock", "no reason", "never", "after a login"])
 def test_the_case_of_a_card_that_comes_back_at_once(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)
