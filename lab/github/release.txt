@@ -1,3 +1,6 @@
 # The release run on one of GitHub's machines (.github/workflows/lab-release.yml): one line with the version before, for example 0.1.9. The version that is tested is the one of
 # src/tgos/__init__.py on this branch. A push of a branch wip/... or release/... that changes this file starts it. With comments only, no machine for a run is started; before a merge
 # it goes back to that. A new run after a fix needs a change here in the same push, for example in a comment.
+# The way back from 0.9.0 (D-362): the content of 0.1.10 with the new update keys. 0.9.0 itself is not published yet, so the PC starts with the developer build of its candidate:
+# 0.9.0 is tgos-dev@sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1
+0.9.0
