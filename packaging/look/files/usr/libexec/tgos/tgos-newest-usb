@@ -1,0 +1,66 @@
+#!/usr/bin/python3 -I
+"""Says what the USB device is that was plugged in last, for a press on the desktop's notice "USB Device Detected" (org/tgos/notices/Ways.qml): it prints one of the names that the page
+knows. A drive is opened by tgos-drives; without that program, or if it can't, the answer is "files", where the drive stands in the list. Only notes of the kernel and of udev are read."""
+import subprocess
+import sys
+from pathlib import Path
+
+DRIVES = Path(__file__).with_name("tgos-drives")
+AUDIO, INPUT, PICTURES, PRINTER, STORAGE, HUB, RADIO = "01", "03", "06", "07", "08", "09", "e0"
+
+
+def read(file: Path) -> str:
+    try:
+        return file.read_text("utf-8", "replace").strip()
+    except OSError:                                         # pulled out a moment ago
+        return ""
+
+
+def newest(root: Path) -> Path | None:
+    """The device that udev has seen last. Hubs don't count: the ones inside a PC are always there, and a dock brings one along with its devices."""
+    def since(device: Path) -> int:
+        note = read(root / "run/udev/data" / f"c{read(device / 'dev')}")
+        return max((int(line[2:]) for line in note.splitlines() if line.startswith("I:") and line[2:].isdecimal()), default=0)
+    found = [d for d in (root / "sys/bus/usb/devices").glob("*") if ":" not in d.name and read(d / "bDeviceClass") not in ("", HUB)]
+    return max(found, key=since, default=None)
+
+
+def kind(device: Path) -> tuple[str, str]:
+    """The name for the page, and the drive if there is one."""
+    parts = sorted(p for p in device.resolve().glob("*:*") if (p / "bInterfaceClass").exists())       # its own: what is plugged into it has one level more
+    classes = [read(p / "bInterfaceClass") for p in parts]
+    inside = [f for p in parts for f in p.rglob("*") if f.parent.name in ("block", "net") or f.name.startswith("js") and f.parent.name.startswith("input")]
+    of = {name: sorted(f.name for f in inside if f.parent.name == name) for name in ("block", "net")}
+    if of["block"] or STORAGE in classes or PICTURES in classes:                                      # a phone and a camera are in Files as well
+        return "files", next(iter(of["block"]), "")
+    if any(f.name.startswith("js") for f in inside):
+        return "controller", ""
+    if AUDIO in classes:                                    # a headset has keys too
+        return "sound", ""
+    if of["net"]:
+        return "network", ""
+    if PRINTER in classes:
+        return "printer", ""
+    if any(c == RADIO and read(p / "bInterfaceSubClass") == read(p / "bInterfaceProtocol") == "01" for p, c in zip(parts, classes)):
+        return "bluetooth", ""
+    for part, c in zip(parts, classes):                     # a mouse for games says of its second part that it is a keyboard
+        if c == INPUT and (name := {"01": "keyboard", "02": "mouse"}.get(read(part / "bInterfaceProtocol"))):
+            return name, ""
+    return "other", ""
+
+
+def main(root: Path = Path("/"), drives: Path = DRIVES) -> None:
+    device = newest(root)
+    name, drive = kind(device) if device else ("other", "")
+    if drive and drives.exists():
+        opener = subprocess.Popen([drives, "open", f"/dev/{drive}"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            if opener.wait(10) == 0:
+                return
+        except subprocess.TimeoutExpired:                   # it asks something in a window of its own
+            return
+    print(name)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

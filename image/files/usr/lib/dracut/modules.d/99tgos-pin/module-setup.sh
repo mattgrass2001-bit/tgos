@@ -30,12 +30,14 @@
 # - tgos-panic-restart.service (D-130): on every start, kernel.panic becomes 30 s where it was 0, so a kernel panic
 #   (for example a system init that cannot be loaded) restarts the PC and the count goes on; the real root's
 #   tgos-panic-restart-end puts the system's own setting back once greenboot's check has passed.
+# - tgos-keep-blacklist.service (KI-553, D-472): on tgos.mode=protected boots, modprobe refuses the drivers of an earlier
+#   module_blacklist=, of which the kernel keeps only the last: TGOS's own. `false` is what modprobe runs in their place.
 # - tgos-nsswitch.conf (D-384): the initrd finds the groups of /usr/lib/group, which udev and systemd-tmpfiles ask for.
 
 check() {
     # Say which program is missing: dracut logs require_binaries' reason only at debug level (first CI build of PR 130).
     local b missing=0
-    for b in sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount /usr/lib/systemd/systemd-pcrextend \
+    for b in sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount false /usr/lib/systemd/systemd-pcrextend \
         /usr/libexec/tgos/tgos-memory-guard; do
         find_binary "$b" > /dev/null 2>&1 || { derror "tgos-pin: '$b' not found"; missing=1; }
     done
@@ -49,7 +51,7 @@ depends() {
 }
 
 install() {
-    inst_multiple sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount /usr/libexec/tgos/tgos-memory-guard
+    inst_multiple sha256sum readlink lsattr sleep systemctl smartctl find timeout mount umount false /usr/libexec/tgos/tgos-memory-guard
     # smartctl's drive database, where the base has it (smartctl falls back to its built-in copy)
     [ -f /usr/share/smartmontools/drivedb.h ] && inst_simple /usr/share/smartmontools/drivedb.h
     inst_simple "$moddir/tgos-measure-deployment.sh" /usr/libexec/tgos-measure-deployment
@@ -59,15 +61,18 @@ install() {
     inst_simple "$moddir/tgos-rawio-lock.sh" /usr/libexec/tgos-rawio-lock
     inst_simple "$moddir/tgos-initrd-smart.sh" /usr/libexec/tgos-initrd-smart
     inst_simple "$moddir/tgos-panic-restart.sh" /usr/libexec/tgos-panic-restart
+    inst_simple "$moddir/tgos-keep-blacklist.sh" /usr/libexec/tgos-keep-blacklist
     chmod 0755 "$initdir/usr/libexec/tgos-measure-deployment" "$initdir/usr/libexec/tgos-pin-config" \
         "$initdir/usr/libexec/tgos-pcr-cap" "$initdir/usr/libexec/tgos-rawio-lock" "$initdir/usr/libexec/tgos-initrd-smart" \
-        "$initdir/usr/libexec/tgos-panic-restart" "$initdir/usr/libexec/tgos-read-settings"
+        "$initdir/usr/libexec/tgos-panic-restart" "$initdir/usr/libexec/tgos-read-settings" \
+        "$initdir/usr/libexec/tgos-keep-blacklist"
     inst_simple "$moddir/tgos-measure-deployment.service" "$systemdsystemunitdir/tgos-measure-deployment.service"
     inst_simple "$moddir/tgos-pin-config.service" "$systemdsystemunitdir/tgos-pin-config.service"
     inst_simple "$moddir/tgos-rawio-lock.service" "$systemdsystemunitdir/tgos-rawio-lock.service"
     inst_simple "$moddir/tgos-memory-guard.service" "$systemdsystemunitdir/tgos-memory-guard.service"
     inst_simple "$moddir/tgos-initrd-smart.service" "$systemdsystemunitdir/tgos-initrd-smart.service"
     inst_simple "$moddir/tgos-panic-restart.service" "$systemdsystemunitdir/tgos-panic-restart.service"
+    inst_simple "$moddir/tgos-keep-blacklist.service" "$systemdsystemunitdir/tgos-keep-blacklist.service"
     inst_simple "$moddir/tgos-pcrphase-initrd.conf" "$systemdsystemunitdir/systemd-pcrphase-initrd.service.d/tgos-protected.conf"
     inst_simple "$moddir/tgos-crash-reboot.conf" /usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf
     inst_simple "$moddir/tgos-nsswitch.conf" /etc/nsswitch.conf
@@ -90,4 +95,5 @@ install() {
     $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-memory-guard.service
     $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-initrd-smart.service
     $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-panic-restart.service
+    $SYSTEMCTL -q --root "$initdir" add-wants sysinit.target tgos-keep-blacklist.service
 }

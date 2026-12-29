@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from resources import resources                              # noqa: E402  beside this file
+from resources import replaced, resources                    # noqa: E402  beside this file
 
 PROGRAM = "usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.taskmanager.so"
 PACKAGE = "usr/share/plasma/plasmoids/org.kde.plasma.icontasks"
@@ -93,8 +93,10 @@ CHANGES = {
         ('        Component.onCompleted: editModeAction = Plasmoid.containment.internalAction("configure")\n', ""),
     ],
     "main.qml": [
+        # a program that starts turns a ring for up to 20 s (klaunchrc), and a game is over the whole screen long before
+        ("            PlasmaComponents3.BusyIndicator {}\n", "            PlasmaComponents3.BusyIndicator { running: !Standing.covered(Screen) }\n"),
         ("PlasmoidItem {\n    id: tasks\n", 'PlasmoidItem {\n    id: tasks\n    readonly property var words: Words.of(Qt.locale().name, (domain, context, text) => context ? i18ndc(domain, context, text) : i18nd(domain, text))\n'),
-        ("import org.kde.plasma.workspace.dbus as DBus\n", 'import org.kde.plasma.workspace.dbus as DBus\nimport "words.js" as Words\n'),
+        ("import org.kde.plasma.workspace.dbus as DBus\n", 'import org.kde.plasma.workspace.dbus as DBus\nimport org.tgos.look\nimport "words.js" as Words\n'),
     ],
     # the sign for sound has a ground of its own: it stands over the corner of a picture of any color
     "AudioStream.qml": [
@@ -129,10 +131,7 @@ OURS = "ToolTipInstance.qml", "PipeWireThumbnail.qml", "TaskBadgeOverlay.qml", "
 
 def changed(name: str, text: str) -> str:
     kdes = text
-    for old, new in CHANGES.get(name, []):
-        if old not in text:
-            raise SystemExit(f"taskbar.py: KDE's {name} no longer has these lines, so look at what is new there:\n{old}")
-        text = text.replace(old, new)
+    text = replaced("taskbar.py", name, text, CHANGES.get(name, []))
     # the texts stay in KDE's catalog, whatever the package is called
     now = re.sub(r"\bi18n(c|p|cp)?\((?!\s*\))", lambda m: f'i18nd{m[1] or ""}("{DOMAIN}", ', text)
     # KDE's licenses ask that a changed file says so, with the date

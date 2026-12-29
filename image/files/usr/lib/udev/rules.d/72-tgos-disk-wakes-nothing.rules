@@ -1,0 +1,20 @@
+# TGOS: a PC with a Gigabyte board for AMD's AM4 processors stays asleep (D-552).
+#
+# On some of these boards the PCIe port of the NVMe disk ("GPP0") wakes the PC as soon as it sleeps. The Arch wiki names B550I AORUS, B550 AORUS ELITE V2, B550 AORUS ELITE AX V2, B550M DS3H, B550M AORUS PRO-P and
+# A520M K V2, and nixos-hardware switches the wake of these ports off for every Gigabyte B550. Bazzite has `ujust toggle-gigabyte-wake-fix` for it, which is off.
+# A disk never has to wake a PC. So the port directly above an NVMe disk (PCI class 01 08) loses that right on these boards, also on one without the fault, and every other port keeps it: a USB controller or a network
+# card behind one may still wake the PC. Boards for AM5 processors need something else and are left alone.
+#
+# This sets the port's own switch. /proc/acpi/wakeup, which guides use, turns the same switch around at each write: a unit of one's own that writes there at each start would let the port wake the PC again after this rule.
+# So where a file of the PC's owner names it, this does nothing and that repair goes on working. Bazzite's switch is such a unit.
+# To leave a PC as its firmware wants it: sudo ln -s /dev/null /etc/udev/rules.d/72-tgos-disk-wakes-nothing.rules
+#
+# "add": the coldplug after the switch from the initramfs, when every device is there already.
+ACTION!="add", GOTO="tgos_wake_end"
+SUBSYSTEM!="pci", GOTO="tgos_wake_end"
+ATTR{class}!="0x0108*", GOTO="tgos_wake_end"
+ATTR{[dmi/id]board_vendor}!="Gigabyte Technology Co., Ltd.", GOTO="tgos_wake_end"
+ATTR{[dmi/id]board_name}!="A520*|B550*", GOTO="tgos_wake_end"
+PROGRAM=="/usr/bin/grep -rIqs --exclude=72-tgos-* /proc/acpi/wakeup /etc/systemd/system /etc/tmpfiles.d /etc/udev/rules.d /etc/rc.d /usr/local/bin", GOTO="tgos_wake_end"
+ATTR{../power/wakeup}=="enabled", ATTR{../power/wakeup}="disabled"
+LABEL="tgos_wake_end"

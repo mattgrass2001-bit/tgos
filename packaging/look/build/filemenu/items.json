@@ -1,0 +1,7 @@
+{
+    "KPlugin": {
+        "Name": "TGOS",
+        "Description": "Shortcuts, Send To and the order of the menu, as in Windows 10",
+        "MimeTypes": ["application/octet-stream", "inode/directory"]
+    }
+}

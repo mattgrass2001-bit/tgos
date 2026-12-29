@@ -1,0 +1,186 @@
+diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
+index 937dd56..9cf75bf 100644
+--- a/kstyle/breezestyle.cpp
++++ b/kstyle/breezestyle.cpp
+@@ -4067,7 +4067,8 @@ QSize Style::itemViewItemSizeFromContents(const QStyleOption *option, const QSiz
+     // call base class
+     const QSize size(ParentStyleClass::sizeFromContents(CT_ItemViewItem, option, contentsSize, widget));
+     if (widget && widget->inherits("KFilePlacesView")) {
+-        return size.expandedTo(QSize(0, Places::LineHeight));
++        const auto place = qstyleoption_cast<const QStyleOptionViewItem *>(option);
++        return size.expandedTo(QSize(0, place ? Places::height(place->index) : Places::LineHeight));
+     }
+     if (!qobject_cast<const QTableView *>(widget)) {
+         const QMargins margins = _helper->itemViewItemMargins(qstyleoption_cast<const QStyleOptionViewItem *>(option));
+diff --git a/kstyle/tgosplaces.cpp b/kstyle/tgosplaces.cpp
+index 3a2049c..4110128 100644
+--- a/kstyle/tgosplaces.cpp
++++ b/kstyle/tgosplaces.cpp
+@@ -10,6 +10,8 @@
+ #include "breezemetrics.h"
+ 
+ #include <KColorScheme>
++#include <KFormat>
++#include <KLocalizedString>
+ 
+ #include <QAbstractItemView>
+ #include <QFontDatabase>
+@@ -32,6 +34,7 @@ enum Role {
+     GroupHiddenRole = 0x21a4b936,
+     TeardownOverlayRecommendedRole = 0x032EDCCE,
+     DeviceAccessibilityRole = 0x023FFD93,
++    DriveRole = 0x0D21E590, // KFilePlacesItem::DriveRole of our KIO (../../places): "1 TB HDD", and nothing for what is no drive
+ };
+ constexpr int SetupInProgress = 1, TeardownInProgress = 3; // KFilePlacesModel::DeviceAccessibility
+ 
+@@ -62,10 +65,16 @@ int Places::width(const QFontMetrics &font)
+ }
+ 
+ //_____________________________________________________
+-qreal Places::used(const QString &path, QAbstractItemView *view)
++int Places::height(const QModelIndex &index)
++{
++    return index.data(DriveRole).isValid() ? DriveHeight : LineHeight;
++}
++
++//_____________________________________________________
++Places::Space Places::space(const QString &path, QAbstractItemView *view)
+ {
+     if (path.isEmpty()) {
+-        return -1;
++        return {};
+     }
+     Space &space = _spaces[path];
+     if (!space.waits && (space.asked == 0 || _clock.elapsed() - space.asked > 60000)) {
+@@ -74,16 +83,18 @@ qreal Places::used(const QString &path, QAbstractItemView *view)
+         const QPointer<QAbstractItemView> list(view);
+         _pool->start([self, list, path]() {
+             const QStorageInfo info(path); // what nobody can write on is always full: a disc, and the system's own files
+-            const qreal used = info.isValid() && !info.isReadOnly() && info.bytesTotal() > 0 ? 1.0 - qreal(info.bytesFree()) / qreal(info.bytesTotal()) : -1.0;
++            const bool known = info.isValid() && !info.isReadOnly() && info.bytesTotal() > 0;
++            const qreal used = known ? 1.0 - qreal(info.bytesFree()) / qreal(info.bytesTotal()) : -1.0;
++            const qint64 free = known ? info.bytesAvailable() : -1;
+             QMetaObject::invokeMethod(
+                 qApp,
+-                [self, list, path, used]() {
++                [self, list, path, used, free]() {
+                     if (!self) {
+                         return;
+                     }
+                     Space &space = self->_spaces[path];
+-                    const bool changed = !qFuzzyCompare(space.used + 2, used + 2);
+-                    space = {used, qMax<qint64>(1, self->_clock.elapsed()), false};
++                    const bool changed = !qFuzzyCompare(space.used + 2, used + 2) || space.free != free;
++                    space = {used, free, qMax<qint64>(1, self->_clock.elapsed()), false};
+                     if (changed && list) {
+                         list->viewport()->update();
+                     }
+@@ -91,7 +102,7 @@ qreal Places::used(const QString &path, QAbstractItemView *view)
+                 Qt::QueuedConnection);
+         });
+     }
+-    return space.used;
++    return space;
+ }
+ 
+ //_____________________________________________________
+@@ -176,15 +187,49 @@ bool Places::draw(const QStyleOptionViewItem *option, QPainter *painter, bool ke
+     }
+ 
+     // how full it is
+-    qreal used = -1;
++    Space space;
+     const QUrl url = index.data(UrlRole).toUrl();
+     if (index.data(CapacityBarRecommendedRole).toBool()) {
+-        used = this->used(url.isLocalFile() ? url.toLocalFile() : QString(), const_cast<QAbstractItemView *>(view));
++        space = this->space(url.isLocalFile() ? url.toLocalFile() : QString(), const_cast<QAbstractItemView *>(view));
+     }
+-    if (used >= 0) {
++    const qreal used = space.used;
++    const QString name = index.data(Qt::DisplayRole).toString();
++
++    // a drive has a second line below its name: what it is, unless that is its name, and how much is free on it. Closed it is what it is, with its size
++    const QString drive = index.data(DriveRole).toString();
++    QStringList about;
++    if (!drive.isEmpty() && drive != name) {
++        about.append(space.free < 0 ? drive : drive.section(QLatin1Char(' '), -1));
++    }
++    if (!drive.isEmpty() && space.free >= 0) {
++        // in the units that drives are sold in, as in "1 TB HDD", and with one digit after the point only where it says something
++        constexpr auto units = KFormat::MetricBinaryDialect;
++        qreal number = space.free;
++        while (number >= 999.5) {
++            number /= 1000;
++        }
++        about.append(i18ndc("dolphin", "@info:status Free disk space", "%1 free", KFormat().formatByteSize(space.free, number < 9.95 ? 1 : 0, units)));
++    }
++    const QFont small = QFontDatabase::systemFont(QFontDatabase::SmallestReadableFont);
++    const QString below = about.join(QStringLiteral(" · "));
++    const int belowHeight = below.isEmpty() ? 0 : QFontMetrics(small).height();
++
++    if (used >= 0 || belowHeight) {
+         const int height = option->fontMetrics.height();
+-        const int top = ground.top() + (ground.height() - height - 5) / 2;
+-        const QRectF groove = mirrored(QRect(words.left(), top + height + 2, words.width(), 3));
++        const int top = ground.top() + (ground.height() - height - belowHeight - (used >= 0 ? 5 : 0)) / 2;
++        if (belowHeight) {
++            const QRect line(words.left(), top + height, words.width(), belowHeight);
++            painter->setFont(small);
++            painter->setPen(KColorScheme(QPalette::Active, KColorScheme::Window).foreground(KColorScheme::InactiveText).color());
++            painter->drawText(mirrored(line),
++                              int(QStyle::visualAlignment(option->direction, Qt::AlignLeft)) | Qt::AlignVCenter | Qt::TextSingleLine,
++                              QFontMetrics(small).elidedText(below, Qt::ElideRight, line.width()));
++        }
++        words.setTop(top);
++        words.setHeight(height);
++    }
++    if (used >= 0) {
++        const QRectF groove = mirrored(QRect(words.left(), words.top() + words.height() + belowHeight + 2, words.width(), 3));
+         QRectF fill = groove;
+         fill.setWidth(qMax(3.0, groove.width() * qMin(1.0, used)));
+         if (option->direction == Qt::RightToLeft) {
+@@ -198,15 +243,8 @@ bool Places::draw(const QStyleOptionViewItem *option, QPainter *painter, bool ke
+         painter->setBrush(used > 0.95 ? KColorScheme(QPalette::Active, KColorScheme::View).foreground(KColorScheme::NegativeText).color()
+                                       : palette.color(QPalette::Active, QPalette::Highlight));
+         painter->drawRoundedRect(fill, 1.5, 1.5);
+-        words.setTop(top);
+-        words.setHeight(height);
+     }
+ 
+-    // its name. The system's own files have none in KIO, where the root of the file system is an image instead of a disk
+-    QString name = index.data(Qt::DisplayRole).toString();
+-    if (name.isEmpty() && url.isLocalFile() && url.toLocalFile() == QLatin1String("/")) {
+-        name = QStringLiteral("TGOS");
+-    }
+     painter->setPen(text);
+     painter->setFont(option->font);
+     painter->drawText(mirrored(words),
+diff --git a/kstyle/tgosplaces.h b/kstyle/tgosplaces.h
+index 94f8296..57b615e 100644
+--- a/kstyle/tgosplaces.h
++++ b/kstyle/tgosplaces.h
+@@ -39,18 +39,22 @@ public:
+ 
+     //* the height of a line with the room to the next one
+     static constexpr int LineHeight = 34;
++    //* the height of a drive, which has a second line: what it is, and how much is free
++    static constexpr int DriveHeight = 52;
++    static int height(const QModelIndex &index);
+     //* what counts as the sign at the end of a line that takes a drive out
+     static constexpr int ActionSize = 26;
+ 
+ private:
+     struct Space {
+         qreal used = -1;
++        qint64 free = -1;
+         qint64 asked = 0;
+         bool waits = false;
+     };
+ 
+-    //* how full it is, from 0 to 1, or -1 as long as nobody knows. Never waits for a drive
+-    qreal used(const QString &path, QAbstractItemView *view);
++    //* how full it is, from 0 to 1, and how many bytes are free. Both are -1 as long as nobody knows. Never waits for a drive
++    Space space(const QString &path, QAbstractItemView *view);
+ 
+     const Helper *const _helper;
+     QHash<QString, Space> _spaces;

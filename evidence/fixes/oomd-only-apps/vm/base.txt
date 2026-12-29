@@ -1,0 +1,46 @@
+=== 22.55 7.3.9-ogc1.1.fc45.x86_64 systemd 262 (262.2-1.fc45)
+               total        used        free      shared  buff/cache   available
+Mem:            3896         234        3741           0          84        3662
+Swap:           1948           0        1948
+user@1000: active
+watched: Path: /system.slice Path: U Path: U/app.slice Path: U/background.slice Path: U/session.slice
+=== 64.83 ROUND game-fills
+    what fills the memory has ended after 43 s
+    full: U=83.35 app=75.18 session=81.11 background=0.00
+    Marked U/app.slice/app-steam-app236390-4711.scope for U/app.slice being 96.21% > 80.00% for > 20s
+    the desktop is as before
+=== 163.71 ROUND other-fills
+    what fills the memory has ended after 141 s
+    full: U=77.47 app=60.92 session=71.39 background=63.53
+    Marked U/session.slice/plasma-kwin_wayland.service for U/session.slice being 93.39% > 80.00% for > 20s
+    Marked U/session.slice/plasma-plasmashell.service for U/session.slice being 87.46% > 80.00% for > 20s
+    Marked U/session.slice/plasma-ksmserver.service for U/session.slice being 87.80% > 80.00% for > 20s
+    Marked U/app.slice/app-org.example.Other-1.scope for U being 94.73% > 80.00% for > 20s
+    CHANGED: plasma-plasmashell plasma-kwin_wayland plasma-ksmserver
+=== 362.36 ROUND game-fills
+    what fills the memory has ended after 42 s
+    full: U=92.05 app=78.82 session=79.07 background=74.99
+    Marked U/app.slice/app-steam-app236390-4711.scope for U being 94.94% > 80.00% for > 20s
+    the desktop is as before
+=== 456.68 ROUND other-fills
+    what fills the memory has ended after 66 s
+    full: U=83.90 app=65.32 session=83.03 background=75.44
+    Marked U/session.slice/plasma-kwin_wayland.service for U/session.slice being 94.74% > 80.00% for > 20s
+    Marked U/app.slice/app-org.example.Other-1.scope for U being 97.01% > 80.00% for > 20s
+    CHANGED: plasma-kwin_wayland
+=== 577.59 ROUND game-fills
+    what fills the memory has ended after 44 s
+    full: U=77.91 app=77.94 session=84.39 background=75.80
+    Marked U/app.slice/app-steam-app236390-4711.scope for U being 96.11% > 80.00% for > 20s
+    the desktop is as before
+=== 670.90 ROUND other-fills
+    what fills the memory has ended after 104 s
+    full: U=41.69 app=29.51 session=45.34 background=36.46
+    Marked U/session.slice/plasma-kwin_wayland.service for U/session.slice being 93.53% > 80.00% for > 20s
+    Marked U/session.slice/plasma-plasmashell.service for U/session.slice being 93.93% > 80.00% for > 20s
+    Marked U/app.slice/app-org.example.Other-1.scope for U being 94.15% > 80.00% for > 20s
+    Marked U/background.slice/plasma-powerdevil.service for U/background.slice being 81.86% > 80.00% for > 20s
+    CHANGED: plasma-plasmashell plasma-kwin_wayland plasma-powerdevil
+--- kernel:
+user@1000: active
+=== 852.59 end

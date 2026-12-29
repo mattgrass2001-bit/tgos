@@ -1,0 +1,83 @@
+# Console mode: what was seen where (E-890 to E-894, from 2026-12-24 on)
+
+What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-454](../../docs/decisions.md#d-450). For version 0.9.
+
+**Nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** [The seventeen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for that.
+
+## How it was tried
+
+| Where | What runs | Level |
+|---|---|---|
+| Unit tests: `tests/test_console.py`, `tests/test_pad.py`, `tests/test_library.py` | The console's other half with a stand-in for the session bus, the TV, systemd and `/dev/input`; the readers of the launchers' files on made-up ones; the installation; the build's own check | UNIT |
+| A container with the pinned base (45.20261221) | The base's real KWin 6.8.4 and Plasma on a virtual screen, console mode installed as the image build does it, a stand-in for Steam ([`lab/console/launcher.sh`](../../lab/console/launcher.sh)) and one for its games. Another one with the base's Qt 6.12.1 and made-up networks, sound outputs and a TV, for every settings page | UNIT: nothing started |
+| The lab cases `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode`, `the-console-mode-answers-at-once` (`lab/edge-cases.py`) | An installed TGOS in a VM on one of GitHub's machines, with a controller that the kernel makes up, the system's own services, a made-up Wi-Fi router, sound card and TV | VIRTUAL |
+
+## What it looks like
+
+From the containers, at 1280 by 720, with made-up games that have no pictures of their own: [home](pictures/home.webp), [the menu over a game](pictures/menu-over-a-game.webp), [a program that holds up a restart](pictures/a-program-does-not-close.webp), [Bluetooth](pictures/settings-bluetooth.webp), [a new picture that goes back by itself](pictures/a-picture-on-trial.webp), [typing with the controller](pictures/typing.webp).
+
+## The installed system (E-890)
+
+Not run yet.
+
+## Quitting a game, and turning the PC off (E-891)
+
+The base's real KWin with other programs open. [`kwin/cases.txt`](kwin/cases.txt) has the presses, [`kwin/said.txt`](kwin/said.txt) the windows from the lowest to the highest after each step, with a star at the one in front.
+
+| Case | What happens |
+|---|---|
+| A game runs and Firefox opens above it; center button, X, "Quit game" | The game closes. Firefox stays, and so does what is in it |
+| A password window opens over the home screen | It stays in front, and the controller presses nothing behind it. When a game that was starting already opens then, it opens above the password window, as on the desktop |
+| A store is opened, and a game is started in the store | The menu is the game's. After "Quit game" the store is back in front |
+| A game that somebody opened outside of console mode | The center button's menu knows it by its name |
+| A game never opens | After 20 seconds the screen says so. Another game can be started at any time |
+| The launcher asks something instead of opening the game | Its window comes to the front, and the menu leads back to it |
+| A game hangs and does not close | After ten seconds there is "Force quit". Then the next game starts as usual |
+| Restart, while a program on the desktop does not close | "Kate isn't closing", with "Go back" and "Restart anyway". Going back stops the restart and shows that program |
+| Restart, and the program closes a little later by itself | The restart goes on |
+| Keys of a keyboard, while console mode is well and while its program is stopped as if it hung | Alt+Tab goes to the other program and back, Meta opens the start menu above it, Alt+F4 closes it. When it hangs, KWin asks after a few seconds whether to end it |
+
+Before 2026-12-28 the two about a restart had a fault: KWin asks every window to close, console mode's too, so it was gone when KWin's notice came, and that notice needs a mouse ([D-453](../../docs/decisions.md#d-453)).
+
+## Presses at random (E-892)
+
+[`lab/console/monkey.qml`](../../lab/console/monkey.qml) presses everything in an order that a number decides, faster than a person can, while games open, close and fail at random, and notices come in between. After each press it looks whether the screens are in a state that nobody should get into. At the end B has to lead home.
+
+Every run is 3,500 presses, drawn by the processor in a container with the base's Qt, made-up networks, sound and TV, and a stand-in for the list of windows (UNIT, 2026-12-28). The installed system gets the same presses with the real list of windows (E-890).
+
+| Orders | Code | Result |
+|---|---|---|
+| 41, 42, 43 | before the question about a program that does not close | nothing found |
+| 51, 52, 53, with the menus' last entries chosen more often | with it | **one fault:** when a game that never opened was given up in the moment somebody asked to quit it, "Quit this game?" stayed on the screen without a game. Both answers led on, so nobody was stuck |
+| 51, 52, 53 again | with the repair | nothing found; each ended on the home screen after at most one press of B |
+
+[`random.txt`](random.txt) has where the last three were, state by state.
+
+## Speed (E-893)
+
+`bench/consoleperf.py`, five fresh starts, a library of 300 games with covers of real size, 1920 by 1080, drawn by the processor (four cores, no graphics card). The limit without a graphics card is 100 ms for both.
+
+All 48 steps are within the limits ([`speed.txt`](speed.txt), 2026-12-28): the slowest answer is 60 ms (the next tab in the library), the longest stop in a movement 58 ms (coming back to the home screen), both medians of the five starts. The worst single values are 74 ms and 66 ms. Nothing is drawn while nobody presses anything.
+
+On a PC with a graphics card the limits are 50 ms and two refreshes of the screen. That is [step 16](../../docs/console-mode.md#what-only-a-real-pc-can-answer).
+
+## The review (E-894)
+
+A second line of work read all of it on 2026-12-24 and tried what it found: 52 faults, 10 of them high. A third look confirmed every one. The worst:
+
+- "Quit game" closed every program that had been opened after the game.
+- "Turn off" opened KDE's own question, which needs a mouse.
+- A game that never opened could not be quit, and no other one could be started.
+- Bluetooth could be switched off with the only controller, and not on again.
+- A resolution that the TV cannot show could stay, because going back was tried once.
+- A program of the desktop could take the place of the console's other half and tell the page Security what it liked. That can be made harder, not impossible ([KI-527](../../docs/known-issues.md)).
+
+All 52 are repaired. On the code from before, 48 of the new tests fail and 7 cannot even start.
+
+## Not shown
+
+- Whether a game hears the buttons that are meant for our menu ([KI-525](../../docs/known-issues.md)), and whether Steam's own menu comes with ours ([KI-526](../../docs/known-issues.md)).
+- How smooth it is on a graphics card, at 120 Hz, and at 4K.
+- HDR and variable refresh rate: the switches were tried with a made-up TV.
+- Heroic, Lutris and Epic's launcher with a real game.
+- Bluetooth pairing with a real controller, and waking from sleep.
