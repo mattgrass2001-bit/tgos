@@ -174,23 +174,24 @@ def counted(proc: Path = Path("/proc")) -> dict[str, int]:
     return found
 
 
-def processor(proc: Path = Path("/proc")) -> dict[int, tuple[str, int]]:
-    """The processor time of each program so far, in hundredths of a second."""
+def processor(proc: Path = Path("/proc")) -> dict[tuple[int, int], tuple[str, int]]:
+    """The processor time of each program so far, in hundredths of a second. A program is its number and the moment it began: its name can change, and the kernel's workers carry the name of what they did last."""
     found = {}
     for file in proc.glob("[0-9]*/stat"):
         try:
             name, _, rest = file.read_text(errors="replace").partition("(")[2].rpartition(")")
         except OSError:
             continue
-        found[int(file.parent.name)] = re.sub(r"\d+", "N", name), sum(int(x) for x in rest.split()[11:13])
+        rest = rest.split()
+        found[int(file.parent.name), int(rest[19])] = "the kernel's workers" if name.startswith("kworker/") else re.sub(r"\d+", "N", name), sum(int(x) for x in rest[11:13])
     return found
 
 
-def busiest(before: dict[int, tuple[str, int]], after: dict[int, tuple[str, int]], seconds: float) -> str:
+def busiest(before: dict[tuple[int, int], tuple[str, int]], after: dict[tuple[int, int], tuple[str, int]], seconds: float) -> str:
     """The programs that used the processors most in this time, in percent of one processor."""
     many = Counter()
-    for pid, (name, ticks) in after.items():
-        many[name] += ticks - (before[pid][1] if pid in before and before[pid][0] == name else 0)
+    for which, (name, ticks) in after.items():
+        many[name] += ticks - before.get(which, (name, 0))[1]
     return ", ".join(f"{name} {100 * ticks / os.sysconf('SC_CLK_TCK') / seconds:.1f}%" for name, ticks in many.most_common(8) if ticks > 0)
 
 

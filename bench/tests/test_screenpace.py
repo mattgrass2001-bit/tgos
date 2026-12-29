@@ -650,11 +650,12 @@ def test_what_the_programs_used_and_waited_for_is_counted(tmp_path):
     assert sp.counted(tmp_path) == {"programs_started": 70, "switches": 5000, "memory_stalls": 7, "compactions": 9, "waited_for_cpu_ms": 0, "waited_for_memory_ms": 12, "waited_for_io_ms": 0}
     for pid, name, user in (1, "Game Thread) 7", 300), (2, "kworker/3:1", 5), (3, "kworker/4:1", 5):
         (tmp_path / str(pid)).mkdir()
-        (tmp_path / str(pid) / "stat").write_text(f"{pid} ({name}) S 1 1 1 0 -1 4194560 100 0 0 0 {user} 100 7 7 20 0\n")
+        (tmp_path / str(pid) / "stat").write_text(f"{pid} ({name}) S 1 1 1 0 -1 4194560 100 0 0 0 {user} 100 7 7 20 0 5 0 {pid * 1000} 0\n")
     before = sp.processor(tmp_path)
-    assert before == {1: ("Game Thread) N", 400), 2: ("kworker/N:N", 105), 3: ("kworker/N:N", 105)}
+    assert before == {(1, 1000): ("Game Thread) N", 400), (2, 2000): ("the kernel's workers", 105), (3, 3000): ("the kernel's workers", 105)}
     tick = os.sysconf("SC_CLK_TCK")
-    assert sp.busiest(before, {1: ("Game Thread) N", 400 + 5 * tick), 2: ("new", tick), 3: ("kworker/N:N", 105)}, 10) == "Game Thread) N 50.0%, new 10.0%"
+    after = {(1, 1000): ("a new name", 400 + 5 * tick), (2, 9000): ("began since then", tick), (3, 3000): ("the kernel's workers", 105)}
+    assert sp.busiest(before, after, 10) == "a new name 50.0%, began since then 10.0%"
 
 
 def test_a_service_that_ends_between_two_looks_is_counted(monkeypatch):
