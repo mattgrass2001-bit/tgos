@@ -1,6 +1,6 @@
 // A list of lines on a card, moved so that the one the controller is on can be seen. Each entry of `rows`:
 //   key       what it is, so that the controller stays on it when others come and go
-//   text, about, value, icon, level, toggled, marked, opens, busy      as in Key.qml
+//   text, about, value, icon, own, level, toggled, marked, opens, busy      as in Key.qml
 //   first     where the controller comes in; else the marked line, else the first that can be pressed
 //   head      only a word above the lines that follow
 //   act()     what a press does, false when it did nothing; turn(x) what left and right do, and says whether it did something. A line without either is only read.
@@ -81,7 +81,7 @@ Item {
             width: list.width
             topPadding: list.pad
             bottomPadding: list.pad
-            spacing: 4
+            spacing: Look.gap
             Repeater {
                 id: each
                 model: list.rows.length
@@ -91,7 +91,7 @@ Item {
                     x: list.pad
                     width: lines.width - 2 * x
                     opacity: list.more ? Math.pow(Math.max(0, Math.min(1, (y + height + lines.y) / height, (room - y - lines.y) / height)), 1.5) : 1
-                    head: row.head ?? ""; text: row.text ?? ""; about: row.about ?? ""; value: row.value ?? ""; icon: row.icon ?? ""
+                    head: row.head ?? ""; text: row.text ?? ""; about: row.about ?? ""; value: row.value ?? ""; icon: row.icon ?? ""; own: row.own ?? null
                     level: row.level ?? -1; toggled: row.toggled ?? -1; marked: row.marked ?? false; opens: row.opens ?? false; busy: row.busy ?? false; current: row.current ?? false
                     here: list.here && list.index === index
                     pressed: here && list.held
@@ -108,6 +108,6 @@ Item {
         const to = lines.focused.y + lines.focused.height / 2 - height / 2;
         return tops.reduce((best, y) => Math.abs(y - to) < Math.abs(best - to) ? y : best, 0);
     }
-    Spring { id: slide; target: list.wanted; response: 0.34; calm: list.calm || !list.going && !slide.running }
-    Spring { id: tall; target: list.end; response: 0.34; calm: list.calm || !list.going && !slide.running; Component.onCompleted: jump() }        // lines of two heights end at two places
+    Spring { id: slide; target: list.wanted; response: Look.slow; calm: list.calm || !list.going && !slide.running }
+    Spring { id: tall; target: list.end; response: Look.slow; calm: list.calm || !list.going && !slide.running; Component.onCompleted: jump() }        // lines of two heights end at two places
 }

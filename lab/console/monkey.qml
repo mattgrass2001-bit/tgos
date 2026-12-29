@@ -23,8 +23,8 @@ Main {
         if (!["home", "library", "game", "starting", "settings"].includes(page)) { bad("no such page") }
         if (over && !questions[over]) { bad("no such question") }
         if ((over === "change" || over === "quit") && !running) { bad("a question without a game") }
-        if (visiting && over !== "menu" && over !== "switch" && over !== "change" && over !== "quit" && over !== "power" && over !== "sure") { bad("visiting without a menu") }
-        if (visiting && !running && over !== "switch" && over !== "sure") { bad("visiting nobody") }
+        if (visiting && !laid && over !== "menu" && over !== "switch" && over !== "change" && over !== "quit" && over !== "power" && over !== "sure") { bad("visiting without a menu") }
+        if (visiting && !laid && !running && over !== "switch" && over !== "sure") { bad("visiting nobody") }
         if (over === "notice" && !noticesItem?.waiting.length) { bad("a notice without words") }
         if (typeof top?.move !== "function" || typeof top?.act !== "function" || typeof top?.refuse !== "function") { bad("nothing answers the controller") }
         if (top?.index !== undefined && Array.isArray(top?.row) && top.index >= Math.max(1, top.row.length)) { bad("on " + top.index + " of " + top.row.length) }

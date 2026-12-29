@@ -5,7 +5,7 @@ Page {
     id: page
     wait: !said
     note: !said ? "" : words(said)
-    rows: !said || said.error ? [] : [first(said.title)]
+    rows: !said ? [] : (said.error ? [] : [first(said.title)]).concat(said.error || said.look !== "pass" || said.attention.length ? [{ key: "desktop", text: qsTr("Go to the desktop"), icon: "monitor", act: () => host.desktop() }] : [])
 
     function first(title: string): var {       // a line is as long as the card, and the end of a longer one can't be seen
         const [what, when] = title.split(/ (?=when it was last checked$)/);

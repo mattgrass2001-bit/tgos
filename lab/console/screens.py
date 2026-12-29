@@ -39,8 +39,8 @@ def prepare(qml: Path, into: Path, kde: bool) -> Path:
         return Path(shutil.copy(HERE / "open.qml", into / "qml/Open.qml"))
     shutil.copytree(HERE / "pc", into / "pc")
     modules(into / "pc")
-    for f in (into / "qml").glob("*.qml"):                  # the one thing that a stand-in can't have: a type with a small first letter
-        f.write_text(re.sub(r"\bnew DBus\.(\w+)\(", r"DBus.Value.\1(", f.read_text()))
+    for f in (into / "qml").glob("*.qml"):                  # what a stand-in can't have: a type with a small first letter, and one that adds something to a window
+        f.write_text(re.sub(r"^import org\.kde\.layershell.*\n|^ +LayerShell\.Window\..*\n", "", re.sub(r"\bnew DBus\.(\w+)\(", r"DBus.Value.\1(", f.read_text()), flags=re.M))
     return Path(shutil.copy(HERE / "screens.qml", into / "qml/Screens.qml"))
 
 

@@ -25,7 +25,7 @@ Page {
         else if (net.saved && !net.cable && net.failed) {       // the password may be another one by now
             host.choose(name, [{ text: qsTr("Try again"), icon: "refresh-cw", what: () => connect("") }].concat(net.secret ? [{ text: qsTr("Type the password again"), icon: "keyboard", what: type }] : [], [forget]));
         }
-        else if (net.company && !net.saved) { host.say(qsTr("Set this one up on the desktop first."), "monitor") }
+        else if (net.company && !net.saved) { host.desktop(null, { title: qsTr("%1 needs the desktop").arg(name), text: qsTr("It asks for more than a password. Set it up there once, and it works here too.") }) }
         else if (net.locked) { type() }
         else if (net.free && !net.saved) { host.question({ title: qsTr("Join %1?").arg(name), text: qsTr("It has no password, so anyone nearby can join it too."), stay: qsTr("Not now"), go: qsTr("Join"), icon: "wifi" }, () => connect("")) }
         else { connect("") }

@@ -21,16 +21,66 @@ Window {
     readonly property var top: ({ menu: menu, switch: switcher, power: power, change: change, quit: change, sure: sure, choice: choice, typing: typing, keep: keep, notice: notice, leaving: leaving }[over] ?? { library: library, game: game, starting: starting, settings: settings }[page] ?? home)
 
     visible: true
-    visibility: Window.FullScreen
+    visibility: again === "game" ? Window.Minimized : Window.FullScreen
     width: 1920
     height: 1080
-    color: "#07090d"
+    color: "transparent"                 // `ground` is what hides whatever lies behind
     title: "TGOS"
+
+    // Another program is in front, or was when the menu was opened over it: no page of ours shows. The menu, what is open and every question lie over that program, and it stays in sight.
+    // Behind a window that fills the screen KWin asks for no picture. So ours draws itself empty as soon as it is covered, and nothing else can flash up when it comes to the front.
+    readonly property var foremost: windows.item?.foremost ?? null
+    readonly property bool covered: !active && !!foremost && windows.item.shows(foremost) && (page !== "starting" || foremost.whole)
+    property bool clear: false
+    property var under: null             // the window that the menu was opened over
+    property bool yields: false          // that window is about to be in front again
+    property bool turns: false           // the page of the game takes the place of the home screen once the game is in front and nobody sees it
+    property string beneath              // the page that was there when the settings were opened over a program
+    readonly property bool laid: page === "settings" && beneath !== "" && visiting           // the settings lie over that program, as the menu does
+    onLaidChanged: if (!laid && page === "settings") { settings.laid = false; settle(); Qt.callLater(() => beneath = "") }          // it has closed meanwhile, and they are a page like any other
+    readonly property bool asking: !active && !lifts && !!foremost && windows.item.wants(foremost)         // a program wants an answer, in a small window of its own: that alone has the buttons now
+    readonly property var through: under ?? (asking ? below() : null)
+    readonly property bool glass: clear && (active || lifts || !foremost || asking ? !!through && windows.item.shown.includes(through) && !through.low : foremost.whole)       // a game may put itself away as soon as something lies over it
+    readonly property bool behind: clear && !active
+    readonly property string face: behind ? "" : over       // so what lies over the page moves in when it can be seen, and is gone at once when it can't
+    readonly property bool still: calm || behind
+    property bool lifts: false           // on its way to the front, as soon as it is empty
+    property bool empty: false           // the last picture that was drawn had nothing in it
+    property bool next: false            // and the one that is being drawn
+    onAfterAnimating: next = glass && behind
+    readonly property alias sheets: pages
+    readonly property alias floors: ground
+    // One rule for everything that is opened over a program, also from there on: as long as somebody is `visiting`, no page of ours shows, and when nothing lies over that program anymore, it is in front again.
+    onCoveredChanged: settle()
+    onVisitingChanged: settle()
+    readonly property bool lost: visiting && over === "quit" && !(under && windows.item.shown.includes(under))       // the game under the question has closed
+    onLostChanged: if (lost) { Qt.callLater(() => { if (lost) { visiting = clear = false; under = null } }) }
+    function returns(): void { if (visiting && !over && !laid && active && !yields) { over = "menu"; back() } }
+    function settle(): void { if (covered) { clear = true; yields = false; if (turns) { Qt.callLater(turn) } } else if (over) { yields = false } else if (active && !yields && !visiting) { clear = false; under = null } }
+    function turn(): void { if (turns && covered) { page = "starting" } }
+    function rise(): void { if (active || !clear || empty) { up() } else { lifts = true; soon.restart() } }
+    function up(): void { lifts = false; soon.stop(); requestActivate(); windows.item?.front() }
+    function yieldTo(): void { yields = clear; if (yields) { given.restart() } }
+    Timer { id: soon; interval: 80; onTriggered: window.up() }
+    Timer { id: given; interval: 700; onTriggered: { window.yields = false; window.settle() } }          // it didn't come
+
+    // From the desktop: the ring of the first window (Intro.qml) goes on in ours, on top of the home screen, and opens. Ours can't be seen until KWin has let it in and everything in it was drawn once.
+    property int stage: Look.intro ? 0 : 3               // 0: not to be seen, 1: the ring lies over the home screen, 2: it opens, 3: it is gone
+    property real settles: stage === 3 ? 1 : 0
+    transientParent: stage < 2 ? Look.intro : null       // so KWin keeps the bar of the desktop below both of them
+    Timer { interval: 200; running: window.stage === 0 && window.drawn && !window.calm; onTriggered: { ring.item?.go(); window.stage = 1; opens.interval = Math.max(100, 1050 + Look.began - Date.now()); opens.start() } }
+    Timer { id: opens; onTriggered: window.unveil() }
+    function unveil(): void { opens.stop(); stage = 2; Look.intro?.close(); Look.intro = null; settling.start() }
+    function early(): bool { const is = stage < 2; if (is && drawn) { unveil() } return is }                 // a press while there is nothing to press yet: the ring opens at once
+    Timer { interval: 1; running: window.stage < 3 && window.calm; onTriggered: { opens.stop(); window.stage = 3; Look.intro?.close(); Look.intro = null } }
+    NumberAnimation { id: settling; target: window; property: "settles"; from: 0; to: 1; duration: 850; easing.type: Easing.OutCubic; onFinished: window.stage = 3 }
+    readonly property bool homeward: going === "desktop" && !calm            // the ring on the way back
 
     // One press of a direction or of a button, wherever it comes from: a key, a controller. A button counts when it is let go where it was pressed.
     property var pressed: null
-    function go(x: int, y: int): void { release(false); top.move(x, y) }
+    function go(x: int, y: int): void { release(false); if (!yields && !early()) { top.move(x, y) } }
     function press(down: bool): void {
+        if (yields || early()) { return }
         if (down && Date.now() - closed < 1000) { closed = Date.now(); top.refuse(); return }       // it was meant for the game that has just closed, and so is the next one right after it
         if (down) { release(false); pressed = top; pressed.held = true } else { release(true) }
     }
@@ -43,7 +93,7 @@ Window {
     function back(): void {
         release(false);
         if (over === "switch" && switcher.fromMenu) { switcher.fromMenu = false; over = "menu" }
-        else if ((over === "menu" || over === "switch") && visiting) { over = ""; visiting = false; if (!windows.item.back(last) && running) { front() } }
+        else if ((over === "menu" || over === "switch") && visiting) { yieldTo(); over = ""; visiting = false; if (!windows.item.back(last) && !(under && windows.item.back(under.win)) && running) { front() } }
         else if (over === "keep") { kept(false) }
         else if (over === "notice") { told() }
         else if (over === "leaving") { if (leaving.long) { asked = false; over = "" } else { leaving.refuse() } }
@@ -52,11 +102,12 @@ Window {
         else if (over === "change" && switcher.resume && !wanted) { over = "switch" }
         else if (over) { over = over !== "menu" && over !== "switch" && (over === "power" || !wanted) ? "menu" : "" }
         else if (page === "game") { page = from }
-        else if (page === "settings") { if (!settings.back()) { page = "home" } }
+        else if (page === "settings") { if (settings.back()) { return } if (laid) { over = "menu"; lift() } else { page = "home" } }
         else if (page === "library") { page = "home" }
         else if (page === "starting") { if (starting.gaveUp) { drop() } page = "home" }
         else { home.refuse() }
     }
+    function lift(): void { const was = beneath; page = was; beneath = "" }          // the settings go, and what they lay over stays
     function more(): void {
         release(false);
         if (over === "typing") { typing.add(" ") }
@@ -68,37 +119,41 @@ Window {
     function stays(): bool {             // it stays until it has its answer
         release(false);
         if (over !== "keep" && over !== "leaving" && over !== "typing" && !(over === "sure" && sure.request.held)) { return false }
-        if (active) { top.refuse() } else { requestActivate(); windows.item?.front() }
+        if (active) { top.refuse() } else { rise() }
         return true;
     }
+    function below(): var { return clear ? windows.item.shown.find(w => !windows.item.wants(w) && !w.low) ?? null : null }        // the program that a question of somebody else lies over
     function center(): void {
         if (stays()) { return }
-        if (active) { switcher.fromMenu = false; if (over === "menu" || over === "switch") { back() } else { visiting = false; over = "menu" } return }
+        if (visiting && (active || lifts)) { switcher.fromMenu = false; over = "menu"; if (laid) { lift() } back(); return }          // whatever lies over the program goes, and it is in front again
+        if (active || lifts) { switcher.fromMenu = false; if (over === "menu" || over === "switch") { back() } else { visiting = false; over = "menu" } return }
         const list = windows.item, seen = list?.active();
-        visiting = !!seen && seen.name !== list.mine && !list.system.includes(seen.name);         // while ours opens, KDE says so before Qt does
-        if (visiting) {
+        visiting = !!seen && seen.name !== list.mine && (!list.system.includes(seen.name) || list.wants(seen));         // while ours opens, KDE says so before Qt does
+        under = !visiting ? null : list.wants(seen) ? below() : seen;
+        if (visiting && list.wants(seen)) { last = seen.win }
+        else if (visiting) {
             last = seen.win;
             if (!list.its().includes(seen) && (!running || !list.launchers.includes(seen.name) && (!there || list.game(seen)))) { adopt(seen) }     // somebody opened it on the desktop, or in a store
         }
         over = "menu";
-        requestActivate();
-        list?.front();
+        rise();
     }
     // The center button is held: what is open, side by side
     function tasks(): void {
         if (stays()) { return }
         const list = windows.item;
         if (!list?.there) { center(); return }                    // without KDE's list nobody knows what is open
-        if (active && over === "switch") { switcher.fromMenu = false; back(); return }
-        if (!active) { const seen = list.active(); visiting = !!seen && seen.name !== list.mine && !list.system.includes(seen.name); last = seen?.win ?? "" } else if (over !== "menu") { visiting = false }
+        if ((active || lifts) && over === "switch") { switcher.fromMenu = false; back(); return }
+        if (laid) { over = "menu"; lift() }
+        if (!active) { const seen = list.active(); visiting = !!seen && seen.name !== list.mine && (!list.system.includes(seen.name) || list.wants(seen)); last = seen?.win ?? ""; under = !visiting ? null : list.wants(seen) ? below() : seen } else if (over !== "menu") { visiting = false }
         look();
         switcher.start(false);
         over = "switch";
-        requestActivate();
-        list.front();
+        rise();
     }
     function card(w: var): var {
         const list = windows.item, its = !!running && !running.tool && list.its().includes(w), game = its ? running : known(w), name = game?.name ?? list.called(w), title = w.model.display ?? "";
+        if (list.wants(w)) { return { key: w.win, name: title || name, image: "", icon: w.model.decoration ?? null, below: qsTr("Waiting for an answer") } }
         return { key: w.win, name: name, image: game ? game.wide || game.hero || game.tall || "" : "", icon: game ? null : w.model.decoration ?? null,
             below: its ? there && since ? When.playing((Date.now() - since) / 60000) : qsTr("Running") : game || list.game(w) || list.launchers.includes(w.name) ? title === name ? "" : title : qsTr("Needs a mouse") + (title && title !== name ? " · " + title : "") };
     }
@@ -121,6 +176,7 @@ Window {
         const list = windows.item, w = list.of(w => w.win === key)[0], its = !!w && !!running && list.its().includes(w);
         if (key === "desktop") { switcher.resume = true; host.desktop(() => over = "switch"); return }
         if (key !== "home" && !w) { switcher.refuse(); return }
+        if (w && list.wants(w)) { if (clear) { yieldTo() } } else if (w) { clear = true; under = w === under ? under : null; yieldTo() }        // no page of ours comes between the list and that window
         over = "";
         visiting = switcher.fromMenu = false;
         page = its ? "starting" : key === "home" || page === "starting" ? "home" : page;             // where somebody is when that window closes
@@ -180,10 +236,15 @@ Window {
         if (open) { starting.opened = true; ahead.restart(); if (!entry.tool) { return } }
         host.ask(entry.tool ? "launch" : "play", { id: entry.id }, answer => { if (answer.error && starting.game === entry && !starting.opened) { starting.failed = true; running = null } });
     }
-    function front(): void { over = ""; visiting = false; page = "starting"; windows.item?.forward() }
+    function front(): void { yieldTo(); over = ""; visiting = false; turns = there && page !== "starting"; if (!turns) { page = "starting" } windows.item?.forward() }
     function quit(): void {
         const next = wanted;
-        if (there && !windows.item.lives) { over = "quit"; windows.item.quit(); return }
+        if (there && !windows.item.lives) {
+            if (clear && page === "starting") { page = "home"; const at = home.row.findIndex(g => g.id === running.id); if (at >= 0) { home.index = at } }          // nobody sees it, and it is there as soon as the game is gone
+            over = "quit";
+            windows.item.quit();
+            return;
+        }
         drop();                          // nothing of it is open
         wanted = null;
         over = "";
@@ -241,47 +302,69 @@ Window {
     // Console mode takes the place of the desktop, once its own picture is there, and gives it back before it closes (tgos.console.shell)
     property bool shell: false           // no desktop is behind it
     property bool drawn: false
-    onFrameSwapped: if (!drawn) { drawn = true; Qt.callLater(replace) }
-    function replace(): void {
-        host.ask("alone", {}, answer => {
-            shell = !!answer.alone;
-            if (!active && !running && !over) { windows.item?.front() }          // KWin may leave a window that opens by itself behind the one in use
-            if (answer.busy && !later.running) { toast.say(qsTr("Your desktop is still copying files."), "monitor") }
-            if (answer.busy || answer.error) { later.restart() }
-        });
+    onFrameSwapped: { empty = next; if (lifts && empty) { up() } if (!drawn) { drawn = true; Qt.callLater(replace) } }
+    property bool slow: false            // the desktop takes its time to end: a program that somebody opens meanwhile has the whole screen all the same, and stays in front afterward
+    property bool copies: false          // or it can't end yet
+    property bool tried: false           // and we ask once more
+    function replace(): void { if (!again) { toFront() } lasts.restart(); host.ask("alone", {}, replaced) }
+    function toFront(): void { if (!active && !over && !slow && !tried && (again ? again !== "game" || !windows.item?.active() : !running)) { windows.item?.front() } }          // KWin may leave a window that opens by itself behind the one in use
+    function replaced(answer: var): void {
+        lasts.stop();
+        toFront();
+        shell = !!answer.alone;
+        copies = !!answer.busy;
+        slow = slow && !!answer.error;
+        if (answer.busy && !later.running) { toast.say(qsTr("Your desktop is still copying files."), "monitor") }
+        if ((answer.busy || answer.error) && going !== "desktop") { later.restart() }        // on the way to the desktop the next question would end the one that is just coming
     }
-    Timer { id: later; interval: 5000; onTriggered: window.replace() }
+    function fill(): void { if (windows.item) { windows.item.fills = shell || slow || copies; windows.item.look() } }
+    onSlowChanged: fill()
+    onCopiesChanged: fill()
+    Timer { id: lasts; interval: 3000; onTriggered: window.slow = true }
+    Timer { id: later; interval: 5000; onTriggered: { window.tried = true; window.replace() } }
+    // After a crash the next console mode opens by itself (tgos.console.shell), and what was in front then stays there. So the service knows at any time whether that is a program or one of our pages
+    property string again: Qt.application.arguments.find(a => a.startsWith("again="))?.slice(6) ?? ""         // "game" or "home": the last one has closed by itself
+    property bool hides: again === "game"        // KWin puts every new window in front, unless it is minimized. So ours opens like that and takes its place behind the game, which never loses the buttons
+    Timer { property int times: 0; interval: 100; repeat: true; running: window.hides; onTriggered: { const is = windows.item?.behind() ?? false; if (is || ++times > 30) { window.hides = false; if (!is) { window.hide(); window.showFullScreen() } } } }
+    readonly property bool theirs: clear || visiting || !active && !!foremost && windows.item.shows(foremost)
+    property bool stood: false
+    Timer { interval: 300; running: window.stood !== window.theirs && window.going !== "desktop"; onTriggered: { window.stood = window.theirs; host.ask("stands", { in: window.theirs ? "game" : "home" }, () => { }) } }
+    Timer { interval: 400; running: window.again !== "" && window.active && window.stage === 3 && home.ready && window.page === "home" && !window.clear && !window.over; onTriggered: { window.again = ""; toast.say(qsTr("Console mode closed by itself and is back."), "rotate-ccw") } }
     function desk(): void {
         if (going === "desktop") { return }
-        const done = () => { if (windows.item?.aside()) { aside.start() } else { bye(0) } };
+        const done = () => { aside.interval = Math.max(windows.item?.aside() ? 400 : 1, calm || !shell ? 1 : 300); goes.start(); aside.start() };
         later.stop();
-        if (!shell) { done(); return }
+        lasts.stop();
+        if (!shell && !slow) { done(); return }
         going = "desktop";
         leaving.text = qsTr("Opening your desktop…");
         over = "leaving";
+        notices.item?.portal(false);
         host.ask("desktop", {}, answer => {
             if (answer.desktop) { done(); return }
             going = "";
+            notices.item?.portal(true);
+            if (!shell) { tried = true; replace() }
             host.question({ title: qsTr("The desktop didn’t open"), text: qsTr("Try again, or stay here and restart your PC from the menu."), stay: qsTr("Stay here"), go: qsTr("Try again"), icon: "monitor" }, desk);
         });
     }
     readonly property var held: notices.item?.held ?? null
     onHeldChanged: if (held) { hold() } else if (over === "sure" && sure.request.held) { asked = false; over = going = "" }         // somebody has answered it on the desktop. If the PC goes off, it does so without us
     onAskedChanged: windows.item?.fix(asked)
-    onOverChanged: { if (over === "menu") { toast.leave() } if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) } }       // whatever took its place: as long as nobody has answered, the PC goes off all the same
+    onShellChanged: fill()
+    onOverChanged: { settle(); if (!over && visiting) { Qt.callLater(returns) } if (over === "menu") { toast.leave() } if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) } }       // whatever took its place: as long as nobody has answered, the PC goes off all the same
     function hold(): void {
         if (shell && held && !going) { going = "end" }                // somebody has asked for the end of the session elsewhere, and only here can it be answered
         if (!held || held.id === answered || !going || going === "desktop" || over === "sure" && sure.request.held) { return }
         const one = others.length < 2, off = going === "off", end = going === "end", text = one ? qsTr("It may be asking you to save.") : qsTr("%1 and %2 may be asking you to save.").arg(others.slice(0, -1).join(", ")).arg(others.slice(-1)[0]);
         host.question({ held: true, title: one ? qsTr("%1 isn’t closing").arg(others[0] ?? qsTr("A program")) : qsTr("Some programs aren’t closing"), text: text + " " + (end ? qsTr("In 2 minutes it closes anyway.") : off ? qsTr("In 2 minutes your PC turns off anyway.") : qsTr("In 2 minutes your PC restarts anyway.")),
             stay: qsTr("Go back"), go: end ? qsTr("Close anyway") : off ? qsTr("Turn off anyway") : qsTr("Restart anyway"), icon: end ? "x" : off ? "power" : "rotate-ccw" }, () => { over = "leaving"; answered = held?.id ?? -1; notices.item.go(true) }, () => { asked = false; going = ""; answered = held?.id ?? -1; notices.item.go(false); windows.item.show() });
-        requestActivate();               // the program's own question may lie over ours, and it needs a mouse
-        windows.item?.front();
+        rise();                          // the program's own question may lie over ours, and it needs a mouse
     }
     function choose(what: string): void {
         const act = {
             close: () => { if (running) { front() } else { over = "" } }, cancel: back,
-            home: () => { over = ""; visiting = false; page = "home" }, library: () => { over = ""; visiting = false; page = "library" }, settings: () => { over = ""; visiting = false; page = "settings" }, desktop: () => host.desktop(running ? () => over = "menu" : null),
+            home: () => { over = ""; visiting = false; page = "home" }, library: () => { over = ""; visiting = false; page = "library" }, settings: () => { settings.laid = visiting; if (visiting) { beneath = page; page = "settings"; over = "" } else { over = ""; page = "settings" } }, desktop: () => host.desktop(running ? () => over = "menu" : null),
             beside: () => { const next = wanted; running = wanted = null; over = ""; play(next) },
             quit: () => { wanted = null; switcher.resume = false; if (!running) { top.refuse() } else if (there) { over = "change" } else { quit() } }, end: quit, force: () => { change.forced = true; host.ask("stop", { pids: windows.item.pids() }, answer => { }) },
             notes: () => host.choose(qsTr("Notices"), notices.item.kept.map(n => ({ text: n.title || n.from, about: n.title ? n.from : "", icon: "bell", what: () => { over = ""; notices.item.open(n.id) } }))),
@@ -318,20 +401,21 @@ Window {
         function restart(): void {
             question({ title: qsTr("Restart now?"), text: window.running ? window.two ? qsTr("%1 and another game are still running. Save first.").arg(window.running.name) : qsTr("%1 is still running. Save first.").arg(window.running.name) : qsTr("It takes about a minute."), stay: qsTr("Not now"), go: qsTr("Restart"), icon: "rotate-ccw" }, () => window.leave("restart"));
         }
-        function desktop(not: var): void {
-            question({ title: qsTr("Go to the desktop?"), text: window.running ? qsTr("%1 stays open. You’ll need a mouse or keyboard.").arg(window.running.name) : qsTr("You’ll need a mouse or keyboard."), stay: qsTr("Stay"), go: qsTr("Desktop"), icon: "monitor" },
+        function desktop(not: var, why: var): void {          // `why`: what can only be done there, {title, text}
+            question({ title: why?.title ?? qsTr("Go to the desktop?"), text: why?.text ?? (window.running ? qsTr("%1 stays open. You’ll need a mouse or keyboard.").arg(window.running.name) : qsTr("You’ll need a mouse or keyboard.")), stay: why ? qsTr("Not now") : qsTr("Stay"), go: qsTr("Desktop"), icon: "monitor" },
                 () => { window.over = ""; window.visiting = false; window.page = "home"; if (!window.trial) { window.desk() } }, not);
         }
     }
-    Timer { id: aside; interval: 400; onTriggered: window.bye(0) }          // KWin has put the game out of the way by then
+    Timer { id: aside; onTriggered: window.bye(0) }                        // KWin has put the game out of the way by then
+    NumberAnimation { id: goes; property real value: 1; target: goes; property: "value"; to: 0; duration: window.calm || !window.shell ? 1 : 260; easing.type: Easing.OutCubic }        // the desktop is there, and shows through at once
     function kept(is: bool): void { const done = host.kept; host.kept = null; over = ""; if (done) { done(is) } }
     function shop(): void {
         host.ask("launchers", {}, answer => {
             const all = (answer.launchers ?? []).map(l => Object.assign({ tool: true, store: "" }, l));
             if (answer.error) { host.say(qsTr("That didn’t work."), "circle-alert"); return }
-            if (!all.length) { host.say(qsTr("Get Steam on the desktop first."), "monitor") }
+            if (!all.length) { host.desktop(null, { title: qsTr("Get Steam first"), text: qsTr("Install it on the desktop, with a mouse or keyboard. After that it opens from here.") }) }
             else if (all.length === 1) { play(all[0]) }
-            else { host.choose(qsTr("Get games"), all.map(l => ({ text: l.name, about: l.about, what: () => play(l) }))) }
+            else { host.choose(qsTr("Get games"), all.map(l => ({ text: l.name, about: l.about, own: l.icon, what: () => play(l) }))) }
         });
     }
     property string list_                // the list of games as it was read last, so that the same one changes nothing on the screen
@@ -351,7 +435,7 @@ Window {
     }
     property int tries: 0                // a launcher that was busy, a drive that comes late: ask again, less and less often
     Timer { interval: 4000 * (1 + window.tries); repeat: true; running: library.unread && window.active && window.tries < 15; onTriggered: { window.tries++; window.read() } }
-    onPageChanged: Qt.callLater(claim)
+    onPageChanged: { turns = false; Qt.callLater(claim) }
     readonly property bool shelf: page === "library"
     onShelfChanged: if (shelf) { tries = 0; if (home.ready) { read() } }
     Connections {
@@ -389,114 +473,169 @@ Window {
     Binding { target: notices.item; property: "front"; value: window.active; when: !!notices.item }
     Binding { target: notices.item; property: "alone"; value: window.shell; when: !!notices.item }
     Connections { target: notices.item; function onPassing(title: string): void { toast.say(title, "bell") } }
-    Connections { target: sound.item; function onTurned(): void { if (window.active && window.over !== "menu" && window.page !== "settings") { toast.say(sound.item.muted ? qsTr("Sound off") : Math.round(sound.item.level * 100) + "%", sound.item.muted ? "volume-x" : "volume-2") } } }
+    // The messages that also count during a game. While it is in front they lie over it (Above.qml), if no desktop is there: that one shows the volume itself
+    function tell(words: string, icon: string): void { (active || !above.item ? toast : above.item).say(words, icon) }
+    Loader { id: above; source: "Above.qml"; active: window.shell && window.stage === 3 }          // not "asynchronous": behind a game Qt took its time with that, and the first messages were lost
+    Binding { target: above.item; property: "calm"; value: window.calm; when: !!above.item }
+    readonly property alias aboveItem: above.item
+    Connections { target: sound.item; function onTurned(): void { if (window.active ? window.over !== "menu" && window.page !== "settings" : above.item) { window.tell(sound.item.muted ? qsTr("Sound off") : Math.round(sound.item.level * 100) + "%", sound.item.muted ? "volume-x" : "volume-2") } } }
     Loader { id: pad; source: "Pad.qml" }
     Binding { target: pad.item; property: "all"; value: window.active; when: !!pad.item }
     Connections {
         target: pad.item
+        function onCame(is: bool): void { window.tell(is ? qsTr("Your controller is connected.") : qsTr("Your controller is disconnected."), "gamepad-2") }
         function onGo(x: int, y: int): void { if (window.active) { pointer.hide(); window.go(x, y) } }
         function onPress(down: bool): void { if (window.active) { pointer.hide(); window.press(down) } }
         function onKey(what: string): void {
             pointer.hide();
+            const early = window.early();
             if (what === "center") { window.center() }
             else if (what === "switch") { window.tasks() }
+            else if (early) { return }
             else if (window.active) {
                 const act = { back: window.back, more: window.more, start: window.begin, drop: () => window.release(false), x: window.cross }[what];       // "{...}[what]?.()" crashes Qt 6.12.1's compiler
                 if (act) { act() }
             }
         }
     }
-    onActiveChanged: if (!active) { release(false); if (over === "quit") { stuck.restart() } } else if (home.ready) { read() }
+    onActiveChanged: { settle(); if (!active) { release(false); if (over === "quit") { stuck.restart() } } else if (home.ready) { read() } }
     Timer { id: stuck; interval: 300; onTriggered: if (window.over === "quit" && windows.item?.active()?.name === "org.kde.kwin.killer") { windows.item.front() } }       // KWin's own question about a program that hangs needs a mouse, and ours is here
+    Binding { target: Look; property: "scale"; value: sheet.scale }
+    Binding { target: Look; property: "dense"; value: sheet.scale * Screen.devicePixelRatio }
     Binding { target: Look; property: "pad"; value: pad.item?.kind || "xbox" }
     readonly property bool weak: (pad.item?.charge ?? -1) >= 0 && pad.item.charge <= 15
-    onWeakChanged: if (weak) { toast.say(qsTr("Your controller’s battery is low."), "battery-low") }
+    onWeakChanged: if (weak) { tell(qsTr("Your controller’s battery is low."), "battery-low") }
     Loader { id: session; source: "Session.qml" }
 
+    Rectangle {
+        id: ground
+        anchors.fill: parent
+        color: "#07090d"
+        opacity: window.stage ? floor.value * goes.value : 0
+        visible: opacity > 0
+        Spring { id: floor; target: window.glass ? 0 : 1; calm: window.still; Component.onCompleted: jump() }
+    }
     Item {
         id: sheet
         width: 1920
         height: 1080
         anchors.centerIn: parent
         scale: Math.min(window.width / 1920, window.height / 1080)
+        opacity: window.stage ? goes.value : 0.004
         focus: true
 
-        Home {
-            id: home
+        Item {
+            id: pages
             anchors.fill: parent
-            calm: window.calm
-            clock: now.text
-            running: window.running?.id ?? ""
-            there: window.there
-            battery: pad.item?.charge >= 0 ? pad.item.charge + "%" : ""
-            apps: [{ name: qsTr("Library"), about: qsTr("Every game you’ve installed"), image: Qt.resolvedUrl("library.svg").toString(), page: "library" },
-                { name: qsTr("Get games"), about: qsTr("Open a store"), image: Qt.resolvedUrl("store.svg").toString(), page: "store" },
-                { name: qsTr("Settings"), about: qsTr("Wi-Fi, controllers, sound and your TV"), image: Qt.resolvedUrl("settings.svg").toString(), page: "settings" }]
-            onChosen: entry => { if (entry.page === "store") { window.shop() } else if (entry.page) { window.page = entry.page } else { window.play(entry) } }
+            opacity: veil.value * (1 - switcher.shown)
             visible: opacity > 0
-            opacity: 1 - away.value
-            scale: 1 + 0.03 * away.value
-            Spring { id: away; target: window.page === "home" ? 0 : 1; calm: window.calm }
-        }
-        Library {
-            id: library
-            anchors.fill: parent
-            calm: window.calm
-            clock: now.text
-            games: home.games
-            ready: home.ready
-            onChosen: entry => { game.game = entry; window.from = "library"; window.page = "game" }
-            visible: opacity > 0
-            opacity: Math.max(open.value, warm.running ? 0.004 : 0)
-            scale: 0.97 + 0.03 * open.value
-            Timer { interval: 900; running: home.ready && home.games.length > 0; onTriggered: if (window.page === "home") { warm.start() } }
-            Timer { id: warm; interval: 250 }            // drawn once where nobody sees it, while nothing moves, so that opening it for the first time doesn't have to make forty covers at once
-            Spring { id: open; target: window.page === "library" ? 1 : 0; calm: window.calm }
-        }
-        GamePage {
-            id: game
-            anchors.fill: parent
-            calm: window.calm
-            clock: now.text
-            running: !!game.game && window.running?.id === game.game.id
-            there: window.there
-            onChosen: entry => window.play(entry)
-            visible: opacity > 0
-            opacity: shown.value
-            Spring { id: shown; target: window.page === "game" ? 1 : 0; calm: window.calm }
+            scale: homeward_.value * 0.08 + (window.stage < 3 ? 1.12 - 0.12 * window.settles : 1)
+            Spring { id: homeward_; target: window.homeward ? 1 : 0; response: 0.6; calm: window.still }
+            Spring { id: veil; target: window.clear ? 0 : 1; calm: window.still; Component.onCompleted: jump() }
+            Scene {                      // the picture and the name of a game, for the three pages that are about one
+                id: scene
+                readonly property var about: ({ library: library.game, game: game.game, starting: starting.game })[place] ?? home.here
+                readonly property var whose: about === home.here ? home.pictured : about
+                anchors.fill: parent
+                calm: window.calm
+                place: window.page
+                game: about
+                image: whose ? whose.hero || whose.wide || "" : ""
+            }
+            Home {
+                id: home
+                anchors.fill: parent
+                told: scene.shown
+                telling: scene.said
+                behind: scene.picture
+                calm: window.calm
+                clock: now.text
+                running: window.running?.id ?? ""
+                there: window.there
+                battery: pad.item?.charge >= 0 ? pad.item.charge + "%" : ""
+                apps: [{ name: qsTr("Library"), about: qsTr("Every game you’ve installed"), image: Qt.resolvedUrl("library.svg").toString(), page: "library" },
+                    { name: qsTr("Get games"), about: qsTr("Open a store"), image: Qt.resolvedUrl("store.svg").toString(), page: "store" },
+                    { name: qsTr("Settings"), about: qsTr("Wi-Fi, controllers, sound and your TV"), image: Qt.resolvedUrl("settings.svg").toString(), page: "settings" }]
+                onChosen: entry => { if (entry.page === "store") { window.shop() } else if (entry.page) { window.page = entry.page } else { window.play(entry) } }
+                visible: opacity > 0
+                opacity: 1 - gone_.value
+                away: gone_.value
+                Spring { id: gone_; target: window.page === "home" ? 0 : 1; calm: window.calm }
+            }
+            Library {
+                id: library
+                anchors.fill: parent
+                calm: window.calm
+                clock: now.text
+                games: home.games
+                ready: home.ready
+                onChosen: entry => { game.game = entry; window.from = "library"; window.page = "game" }
+                visible: opacity > 0
+                opacity: Math.max(open.value, warm.running ? 0.004 : 0)
+                scale: 0.97 + 0.03 * open.value
+                Timer { interval: 900; running: home.ready && home.games.length > 0; onTriggered: if (window.page === "home") { warm.start() } }
+                Timer { id: warm; interval: 250 }            // drawn once where nobody sees it, while nothing moves, so that opening it for the first time doesn't have to make forty covers at once
+                Spring { id: open; target: window.page === "library" ? 1 : 0; calm: window.calm }
+            }
+            GamePage {
+                id: game
+                anchors.fill: parent
+                calm: window.calm
+                clock: now.text
+                running: !!game.game && window.running?.id === game.game.id
+                there: window.there
+                onChosen: entry => window.play(entry)
+                visible: opacity > 0
+                opacity: shown
+                shown: seen.value
+                Spring { id: seen; target: window.page === "game" ? 1 : 0; calm: window.calm }
+            }
+            Starting {
+                id: starting
+                anchors.fill: parent
+                calm: window.calm
+                closing: windows.item?.closing ?? false
+                launcher: windows.item?.launcher ?? false
+                center: pad.item?.center ?? true
+                onAsked: windows.item.showLauncher()
+                onResumed: window.front()
+                onRetried: { const entry = starting.game; window.drop(); window.play(entry) }
+                visible: opacity > 0
+                opacity: shown
+                shown: begun.value
+                Spring { id: begun; target: window.page === "starting" ? 1 : 0; calm: window.calm }
+            }
         }
         Settings {
             id: settings
             anchors.fill: parent
-            calm: window.calm
+            calm: window.still
             clock: now.text
             host: host
             open: window.page === "settings"
             visible: opacity > 0
-            opacity: into.value
-            scale: 0.97 + 0.03 * into.value
-            Spring { id: into; target: settings.open ? 1 : 0; calm: window.calm }
+            opacity: into.value * (1 - switcher.shown)
+            scale: laid ? 1 : 0.97 + 0.03 * into.value
+            shown: into.value
+            onBeside: window.center()
+            Spring { id: into; target: settings.open && (!window.clear || window.laid) ? 1 : 0; response: settings.laid ? Look.slow : Look.quick; calm: window.still; Component.onCompleted: jump() }
         }
-        Starting {
-            id: starting
-            anchors.fill: parent
-            calm: window.calm
-            closing: windows.item?.closing ?? false
-            launcher: windows.item?.launcher ?? false
-            center: pad.item?.center ?? true
-            onAsked: windows.item.showLauncher()
-            visible: opacity > 0
-            opacity: begun.value
-            Spring { id: begun; target: window.page === "starting" ? 1 : 0; calm: window.calm }
+        Loader {
+            id: ring
+            anchors.centerIn: parent
+            width: window.width / sheet.scale; height: window.height / sheet.scale
+            active: window.stage < 3 || window.homeward
+            sourceComponent: Dial { back: window.homeward; began: back ? 0 : Look.began; word: back ? qsTr("Desktop") : qsTr("Console mode"); opens: window.stage === 2 }
         }
         Menu {
             id: menu
             anchors.fill: parent
-            calm: window.calm
-            open: window.over === "menu"
+            calm: window.still
+            open: window.face === "menu"
             clock: now.text
             battery: pad.item?.charge >= 0 ? pad.item.charge + "%" : ""
             game: window.running
+            icon: { const list = windows.item; return !window.running?.tool ? null : (list?.shown.length ? list.its()[0]?.model.decoration : null) ?? window.running.icon ?? null }
             there: window.there
             minutes: !window.since ? -1 : window.running ? (now.time - window.since) / 60000 : 0
             sound: sound.item
@@ -507,9 +646,10 @@ Window {
         Switcher {
             id: switcher
             anchors.fill: parent
-            calm: window.calm
-            open: window.over === "switch"
+            calm: window.still
+            open: window.face === "switch"
             clock: now.text
+            glass: window.glass
             came: window.visiting && cards[0]?.key === window.last
             cards: open ? (windows.item?.shown ?? []).map(w => window.card(w)).concat(window.tray) : []
             onChosen: key => window.goTo(key)
@@ -518,11 +658,13 @@ Window {
         Question {
             id: power
             anchors.fill: parent
-            calm: window.calm
-            open: window.over === "power"
+            calm: window.still
+            open: window.face === "power"
             title: window.running ? window.two ? qsTr("%1 and another game are still running").arg(window.running.name) : qsTr("%1 is still running").arg(window.running.name) : qsTr("Power")
-            text: (window.running ? (window.two ? qsTr("Turning off or restarting quits them. Save first.") : qsTr("Turning off or restarting quits it. Save first.")) + " " : "") + qsTr("After sleep, you’ll need a keyboard to unlock your PC.")
-            answers: [{ text: qsTr("Sleep"), icon: "moon", what: "sleep" }, { text: qsTr("Turn off"), icon: "power", what: "off" }, { text: qsTr("Restart"), icon: "rotate-ccw", what: "restart" }, { text: qsTr("Cancel"), icon: "x", what: "cancel" }]
+            text: (window.running ? (window.two ? qsTr("Turning off or restarting quits them. Save first.") : qsTr("Turning off or restarting quits it. Save first.")) + " " : "") + (locks ? qsTr("After sleep, you’ll need a keyboard to unlock your PC.") : "")
+            property bool locks: true
+            onOpenChanged: if (open) { host.ask("password", {}, answer => locks = answer.on ?? true) }
+            answers: [{ text: qsTr("Cancel"), icon: "x", what: "cancel" }, { text: qsTr("Sleep"), icon: "moon", what: "sleep" }, { text: qsTr("Restart"), icon: "rotate-ccw", what: "restart" }, { text: qsTr("Turn off"), icon: "power", what: "off" }]
             onChosen: what => window.choose(what)
         }
         Question {
@@ -534,8 +676,8 @@ Window {
             readonly property string name: window.running?.name ?? ""
             readonly property bool tool: window.running?.tool ?? false          // a store or another program, no game
             anchors.fill: parent
-            calm: window.calm
-            open: window.over === "change" || closing
+            calm: window.still
+            open: window.face === "change" || window.face === "quit"
             title: closing ? qsTr("Quitting %1…").arg(name) : early ? qsTr("%1 is still starting").arg(name) : window.wanted ? qsTr("%1 is still running").arg(name) : qsTr("Quit %1?").arg(name)
             text: hangs ? qsTr("It isn’t closing. Maybe it asks something. If you force it to quit, you lose what you didn’t save.") : closing ? qsTr("If it asks something, go back and answer.")
                 : early ? qsTr("Start %1 instead?").arg(window.wanted?.name ?? "") : window.wanted ? qsTr("Quit it to start %1? Save first.").arg(window.wanted.name) : qsTr("Save first.")
@@ -551,21 +693,21 @@ Window {
             property var done: null
             property var not: null
             anchors.fill: parent
-            calm: window.calm
-            open: window.over === "sure"
+            calm: window.still
+            open: window.face === "sure"
             title: request.title
             text: request.text
             answers: [{ text: request.stay, icon: "arrow-left", what: "stay" }, { text: request.go, icon: request.icon, what: "go" }]
             onChosen: what => { window.over = ""; if (what === "go") { done() } else if (not) { not() } }
         }
-        Choice { id: choice; anchors.fill: parent; calm: window.calm; open: window.over === "choice"; onChosen: what => { window.over = ""; what() } }
-        Typing { id: typing; property var done: null; anchors.fill: parent; calm: window.calm; open: window.over === "typing"; onChosen: text => { window.over = ""; done(text) } }
+        Choice { id: choice; anchors.fill: parent; calm: window.still; open: window.face === "choice"; onChosen: what => { window.over = ""; what() } }
+        Typing { id: typing; property var done: null; anchors.fill: parent; calm: window.still; open: window.face === "typing"; onChosen: text => { window.over = ""; done(text) } }
         Question {                       // nobody has to answer: the old picture comes back by itself
             id: keep
             property int seconds: 0
             anchors.fill: parent
-            calm: window.calm
-            open: window.over === "keep"
+            calm: window.still
+            open: window.face === "keep"
             title: qsTr("Can you see this?")
             text: qsTr("If not, wait. The old picture comes back in %1.").arg(seconds)
             answers: [{ text: qsTr("Go back"), icon: "rotate-ccw", what: "back" }, { text: qsTr("Keep it"), icon: "check", what: "keep" }]
@@ -576,12 +718,18 @@ Window {
             id: notice
             property real since: 0
             anchors.fill: parent
-            calm: window.calm
-            open: window.over === "notice"
+            calm: window.still
+            open: window.face === "notice"
+            alone: true
             answers: [{ text: qsTr("OK"), icon: "check", what: "ok" }]
             onChosen: window.told()
         }
-        Leaving { id: leaving; anchors.fill: parent; calm: window.calm; open: window.over === "leaving"; hides: window.going !== "desktop" }
+        Leaving { id: leaving; anchors.fill: parent; calm: window.still; open: window.face === "leaving"; hides: window.going !== "desktop"; ring: window.homeward }
+        Hints {                          // of the page or of what lies over it. None while the ring is there, and none when another program has the screen
+            anchors { left: parent.left; right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 }
+            calm: window.still
+            list: window.stage < 3 || window.behind || window.clear && !window.over && !window.laid ? [] : window.top.hints
+        }
         Toast { id: toast; calm: window.calm }
 
         Keys.onPressed: event => event.accepted = typed(event.key, event.text, event.isAutoRepeat)
@@ -594,13 +742,28 @@ Window {
             const way = { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1] }[key];
             const act = { [Qt.Key_Escape]: window.back, [Qt.Key_Backspace]: window.back, [Qt.Key_Y]: window.more, [Qt.Key_X]: window.cross, [Qt.Key_Home]: window.center, [Qt.Key_M]: window.center, [Qt.Key_Tab]: window.tasks }[key];
             if (way) { window.go(...way) }
-            else if (again) { }
+            else if (again || window.early() && ![Qt.Key_Home, Qt.Key_M, Qt.Key_Tab].includes(key)) { }
             else if (key === Qt.Key_Return || key === Qt.Key_Enter || key === Qt.Key_Space) { window.press(true) }
             else if (act) { act() }
             else { return false }
             return true;
         }
         Keys.onReleased: event => { if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key) && !event.isAutoRepeat) { window.press(false) } }
+    }
+    Rectangle {                          // somebody else's question is in front: what lies behind it can't be pressed, and looks like it
+        id: dim
+        anchors.fill: parent
+        color: "#b804060a"
+        opacity: dims.value
+        visible: opacity > 0
+        Spring { id: dims; target: window.asking && !window.glass ? 1 : 0; calm: window.calm }
+        Rectangle {
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 64 * sheet.scale }
+            width: needs.width + 88 * sheet.scale; height: 92 * sheet.scale; radius: height / 2
+            color: Look.panel
+            border { width: 2 * sheet.scale; color: Look.edge }
+            Text { id: needs; anchors.centerIn: parent; text: qsTr("This window needs a mouse or keyboard."); color: Look.text; font.pixelSize: Look.plain * sheet.scale }
+        }
     }
     Pointer { id: pointer; anchors.fill: parent }
     Timer { id: now; property real time: Date.now(); readonly property string text: new Date(time).toLocaleTimeString(Qt.locale("en_US"), "h:mm AP"); interval: 1000; repeat: true; running: window.active; triggeredOnStart: true; onTriggered: time = Date.now() }

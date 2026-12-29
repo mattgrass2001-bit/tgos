@@ -1,0 +1,42 @@
+# the-center-button-opens-the-console-mode, 2026-12-29, console mode's files of commit 1804faf9 on the developer build before it, run 52564056895 (E-1163)
+
++++ ok: the version under test runs: no service is started again and again
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1 tgos_start_measured=c8d69f5fb3b7d52262e114a314d61cde4120d62983aaaf7ad06a74c0b01e9450)
++++ ok: tgos status: exit 3
++++ ok: the desktop is open
++++ ok: on the desktop it has the controller open: 1
++++ ok: on the desktop: held for 3 seconds, nothing opens
++++ ok: on the desktop: held for 12 seconds, console mode opens, once
++++ ok: letting it go does nothing in console mode: 'Hades'
++++ ok: console mode belongs to the person's own systemd: tgos-console-mode.service
++++ ok: the desktop is there again: 0 s after the first 8
++++ ok: a game is in front, over the whole screen
++++ ok: in a game: held for 3 seconds, nothing opens
++++ ok: and the game is still in front
++++ ok: in a game: held for 6 seconds, console mode opens, once
++++ ok: the game goes on behind it
++++ ok: the PC is locked (the page stands), and no controller is open: 0
++++ ok: on a locked PC: held for 6 seconds, nothing opens
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: it is unlocked, the controller is open again, and what was held before opens nothing: 1
++++ ok: the controller is unplugged, and nothing stays open: 0
++++ ok: one that is plugged in later is open by itself: 1
++++ ok: with a controller that came later: held for 6 seconds, console mode opens, once
++++ ok: the page Console Mode opens in Settings, with its button and its two switches
++++ ok: nobody has changed anything: signing in leads to the desktop, and the controller opens console mode
++++ ok: the switch for the controller goes off, and with it the program: masked
++++ ok: then no controller is open: 0
++++ ok: switched off: held for 6 seconds, nothing opens
++++ ok: it goes on again, and the controller is open at once: 1
++++ ok: the switch for signing in goes on, and console mode is to open then
++++ ok: the button opens console mode, which is no child of Settings: tgos-console-mode.service
++++ ok: Settings stays open behind it
++++ ok: console mode's own settings show the same
++++ ok: what is switched off there is off in Settings too
++++ ok: switched off in console mode: held for 6 seconds, nothing opens
++++ ok: another program switches it on, and the open page shows it
++++ ok: switched on again: held for 6 seconds, console mode opens, once
++++ ok: the console mode's log has no error:
++++ ok: nothing has crashed
+RESULT: PASS (36 checks passed, 0 failed)
+1 of 1 cases passed

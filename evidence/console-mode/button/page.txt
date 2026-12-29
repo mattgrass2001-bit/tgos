@@ -1,0 +1,244 @@
+# The page "Console Mode" in Settings, in a whole session of the base in a container with KDE's own look, 2026-12-29 (E-1164). fake.py presses the mouse (X Y) and keys (15: Tab, 57: Space),
+# reader.py says what a screen reader finds (role, name, here: it has the keys, on), b presses the controller. ~ stands for the home folder of the made-up person.
+
+=== how it opens: the steps
+unset QT_QPA_PLATFORM; ls -la /usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_tgos_console.so /usr/share/applications/kcm_tgos_console.desktop
+systemctl --user set-environment QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
+for i in 1 2 3; do python3 - <<'X'
+import subprocess, time
+a=time.monotonic(); print(subprocess.run(["/usr/libexec/tgos/tgos-console-settings"],capture_output=True,text=True), round(time.monotonic()-a,3),"s")
+X
+done
+systemd-run --user -q --unit=set systemsettings; sleep 6; picture /run/out/1; windows
+systemd-run --user -q --unit=set2 systemsettings kcm_tgos_console; sleep 3; picture /run/out/2; windows
+journalctl --user -u set -u set2 --no-pager | tail -20
+python3 /run/kit/reader.py ettings | head -80
+
+=== how it opens: what they said
+-rwxr-xr-x 1 root root 39784 Dec 29 15:18 /usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_tgos_console.so
+-rw-r--r-- 1 root root   191 Dec 29 15:18 /usr/share/applications/kcm_tgos_console.desktop
+CompletedProcess(args=['/usr/libexec/tgos/tgos-console-settings'], returncode=0, stdout='{"start": false, "button": true}\n', stderr='') 0.178 s
+CompletedProcess(args=['/usr/libexec/tgos/tgos-console-settings'], returncode=0, stdout='{"start": false, "button": true}\n', stderr='') 0.172 s
+CompletedProcess(args=['/usr/libexec/tgos/tgos-console-settings'], returncode=0, stdout='{"start": false, "button": true}\n', stderr='') 0.173 s
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+systemsettings|Quick Settings — System Settings|layer=2|geo=495,178,930,678|window|full=false|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.kde.plasmashell|plasmashell|layer=4|geo=1552,817,332,165|NOTICE|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+systemsettings|Console Mode — System Settings|layer=2|geo=495,178,930,678|window|full=false|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.kde.plasmashell|plasmashell|layer=4|geo=1552,817,332,165|NOTICE|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+No journal files were found.
+-- No entries --
+application|systemsettings||
+list item|Quick Settings||
+list item|Console Mode||
+heading|Input Output||
+list item|Keyboard||
+list item|Touchscreen||
+list item|Sound||
+list item|Display & Monitor||
+list item|Accessibility||
+heading|Connected Devices||
+list item|Bluetooth||
+list item|Disks & Cameras||
+list item|Printers||
+heading|Networking||
+list item|Wi-Fi & Internet||
+list item|Online Accounts||
+list item|Push Services||
+heading|Appearance Style||
+text|Search|here|
+push button menu|Show menu||
+button|Back||
+label|Back||
+push button menu|Show menu||
+frame|Console Mode — System Settings||
+filler|Scrollable area||
+heading|Console Mode||
+panel|Console Mode|here|
+label|Console mode:||
+button|Open Console Mode||
+label|Fills the screen with your games, made for a TV and a controller. What’s open stays open.||
+label|Signing in:||
+check box|Start in console mode after signing in||
+label|Controller:||
+check box|Open it with the controller||on
+label|Hold the center (home) button for 5 seconds, on the desktop or in a game.||
+list item|Quick Settings||
+list item|Console Mode||
+heading|Input Output||
+list item|Keyboard||
+list item|Touchscreen||
+list item|Sound||
+list item|Display & Monitor||
+list item|Accessibility||
+heading|Connected Devices||
+list item|Bluetooth||
+list item|Disks & Cameras||
+list item|Printers||
+heading|Networking||
+list item|Wi-Fi & Internet||
+list item|Online Accounts||
+list item|Push Services||
+heading|Appearance Style||
+text|Search|here|
+push button menu|Show menu||
+button|Back||
+label|Back||
+push button menu|Show menu||
+heading|Console Mode||
+panel|Console Mode|here|
+label|Console mode:||
+button|Open Console Mode||
+label|Fills the screen with your games, made for a TV and a controller. What’s open stays open.||
+label|Signing in:||
+check box|Start in console mode after signing in||
+label|Controller:||
+check box|Open it with the controller||on
+label|Hold the center (home) button for 5 seconds, on the desktop or in a game.||
+
+=== the mouse, changes from elsewhere, a change that fails: the steps
+unset QT_QPA_PLATFORM; K=/run/kit/fake.py; T=/usr/libexec/tgos/tgos-console-settings
+systemctl --user set-environment QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
+here() { python3 /run/kit/reader.py ettings | grep "box.*|on$\|Try again\|right now" | sort -u; echo "."; }
+now() { echo "-- $1: $($T) button=$(systemctl --user is-active tgos-console-button) $(ls ~/.config/autostart 2>/dev/null | tr '\n' ' ')"; }
+rm -rf ~/.config/autostart
+systemd-run --user -q --unit=set systemsettings kcm_tgos_console; sleep 5; now start; here
+O=$(windows | grep "^systemsettings" | head -1 | sed 's/.*geo=\([0-9]*\),\([0-9]*\),.*/\1 \2/'); at() { python3 $K $(( ${O% *} + $1 )) $(( ${O#* } + $2 )); }
+echo "=== pressed with the mouse"; at 490 196; sleep 1; now "start on"; at 490 220; sleep 1.5; now "button off"; here
+echo "=== changed elsewhere"; rm ~/.config/autostart/org.tgos.Console.desktop; sleep 1; here; systemctl --user unmask tgos-console-button; systemctl --user start tgos-console-button; sleep 1; here; now "both back"
+rm -rf ~/.config/autostart; sleep .5; $T start on; sleep 1; echo "the list of what starts by itself was not there before:"; here
+echo "=== a change that fails: a file is in the place of the folder"; mv ~/.config/systemd/user ~/.config/systemd/user2; touch ~/.config/systemd/user; $T button off; echo "code $?"; at 490 220; sleep 1.5; here; picture /run/out/3; rm ~/.config/systemd/user; mv ~/.config/systemd/user2 ~/.config/systemd/user; sleep 1
+at 490 264; sleep 1.5; echo "once it works again, and the switch is pressed once more:"; here; now "button off"
+
+=== the mouse, changes from elsewhere, a change that fails: what they said
+-- start: {"start": false, "button": true} button=active
+check box|Open it with the controller||on
+.
+=== pressed with the mouse
+-- start on: {"start": true, "button": true} button=active org.tgos.Console.desktop
+-- button off: {"start": true, "button": false} button=inactive org.tgos.Console.desktop
+check box|Start in console mode after signing in||on
+.
+=== changed elsewhere
+.
+Removed '~/.config/systemd/user/tgos-console-button.service'.
+check box|Open it with the controller|here|on
+.
+-- both back: {"start": false, "button": true} button=active
+{"start": true, "button": true}
+the list of what starts by itself was not there before:
+check box|Open it with the controller|here|on
+check box|Start in console mode after signing in||on
+.
+=== a change that fails: a file is in the place of the folder
+Failed: systemctl mask --now tgos-console-button.service: Failed to mask unit: File ~/.config/systemd/user/tgos-console-button.service: Not a directory
+{"start": true, "button": true}
+code 1
+check box|Open it with the controller|here|on
+check box|Start in console mode after signing in||on
+label|That didn’t work. Try again.||
+.
+once it works again, and the switch is pressed once more:
+check box|Start in console mode after signing in||on
+.
+-- button off: {"start": true, "button": false} button=inactive org.tgos.Console.desktop
+
+=== the button, the search: the steps
+unset QT_QPA_PLATFORM; K=/run/kit/fake.py; T=/usr/libexec/tgos/tgos-console-settings
+systemctl --user set-environment QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
+here() { python3 /run/kit/reader.py ettings | grep "|here\||on$\|Try again\|right now" | sort -u; }
+systemd-run --user -q --unit=set systemsettings kcm_tgos_console; sleep 5
+O=$(windows | grep "^systemsettings" | head -1 | sed 's/.*geo=\([0-9]*\),\([0-9]*\),.*/\1 \2/'); at() { python3 $K $(( ${O% *} + $1 )) $(( ${O#* } + $2 )); }; echo "window at $O"
+echo "=== with the keys"; at 550 550; for i in 1 2 3 4; do python3 $K key 15; sleep .3; done; here; python3 $K key 57; sleep 1; echo "space:"; here; $T;  python3 $K key 57; sleep 1; $T
+echo "=== opens"; systemctl --user start tgos-console-button; at 550 97; picture /run/out/4; for i in $(seq 6); do units; echo "      $(python3 /run/kit/reader.py ettings | grep -c 'button|Open Console Mode') answers"; done; sleep 2; picture /run/out/5; windows; M=$(systemctl --user show -P MainPID tgos-console-mode); echo "parent of console mode: $(ps -o ppid= -p $M) $(ps -o args= -p $(ps -o ppid= -p $M))"; systemctl --user status set --no-pager | tail -4; ps -o pid,ppid,stat,args --ppid $(systemctl --user show -P MainPID set)
+echo "=== the other page"; b home 1; b back 1; python3 /run/kit/reader.py | head -5; desk; sleep 5; units; picture /run/out/6; windows
+echo "=== search"; for w in console couch "big picture" tv controller start; do systemctl --user stop set 2>/dev/null; systemctl --user stop set2 2>/dev/null; sleep .5; systemd-run --user -q --unit=set2 systemsettings; sleep 3.5; python3 - "$w" <<'X'
+import sys, time; sys.path.insert(0, "/run/kit"); import fake
+f = fake.Fake(); keys = dict(zip("qwertyuiop", range(16, 26))) | dict(zip("asdfghjkl", range(30, 39))) | dict(zip("zxcvbnm", range(44, 51))) | {" ": 57}
+for c in sys.argv[1]: f.key(keys[c], 1); time.sleep(.02); f.key(keys[c], 0); time.sleep(.05)
+time.sleep(1.2)
+X
+echo "$w: $(python3 /run/kit/reader.py ettings | grep "^list item" | sort -u | cut -d'|' -f2 | tr '\n' ',')"; [ "$w" = couch ] && picture /run/out/7; done
+
+=== the button, the search: what they said
+window at 495 178
+=== with the keys
+check box|Open it with the controller||on
+space:
+check box|Open it with the controller||on
+{"start": false, "button": true}
+{"start": false, "button": true}
+=== opens
+   units: plasma-plasmashell=active tgos-console-mode=active tgos-console=activating
+      2 answers
+   units: plasma-plasmashell=active tgos-console-mode=active tgos-console=active
+      2 answers
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active
+      2 answers
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active
+      2 answers
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active
+      2 answers
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active
+      2 answers
+systemsettings|Console Mode — System Settings|layer=2|geo=495,178,930,678|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+parent of console mode:     280 /usr/lib/systemd/systemd --user --log-target=console
+   Main PID: 729 (systemsettings)
+        CPU: 3.534s
+     CGroup: /app.slice/set.service
+             └─729 /usr/bin/systemsettings kcm_tgos_console
+    PID    PPID STAT COMMAND
+=== the other page
+application|org.tgos.Console||
+frame|TGOS||
+heading|Hades||
+button|Hades|here|
+button|Portal||
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+systemsettings|Console Mode — System Settings|layer=2|geo=495,178,930,678|window|full=false|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+=== search
+console: Console Mode,
+couch: Console Mode,
+big picture: Console Mode,
+tv: Console Mode,
+controller: Console Mode,
+start: Autostart,Colors & Themes,Console Mode,Desktop Effects,Desktop Session,Pointers,Region & Language,Session,Splash Screen,Window Management,
+
+=== the keys, and console mode's own page: the steps
+unset QT_QPA_PLATFORM; K=/run/kit/fake.py; T=/usr/libexec/tgos/tgos-console-settings
+systemctl --user set-environment QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
+here() { python3 /run/kit/reader.py ettings | grep "|here\|box.*|on$\|Try again\|right now" | grep -v "^panel" | sort -u | tr '\n' ' '; }
+systemd-run --user -q --unit=set systemsettings kcm_tgos_console; sleep 5
+echo "=== with the keys"; for i in $(seq 9); do python3 $K key 15; sleep .3; h=$(here); echo "tab: $h"; case $h in *"box|Open it with the controller|here"*) break;; esac; done
+python3 $K key 57; sleep 1; echo "space: $(here) $($T)"; systemctl --user is-active tgos-console-button; picture /run/out/1; python3 $K key 57; sleep 1; echo "space: $(here) $($T)"; systemctl --user is-active tgos-console-button
+echo "=== console mode's own page"; tgos-console; sleep 4; for k in r r r r r; do b $k .15; done; b A 1; for k in d d d d d d; do b $k .15; done; sleep 1; b r .5; picture /run/out/2; python3 /run/kit/reader.py | grep -i "console\|center"; b d .3; b A 1.5; picture /run/out/3; echo "after A: $($T) $(systemctl --user is-active tgos-console-button)"; python3 /run/kit/reader.py | grep -i "center"; echo "Settings behind it: $(here)"
+b A 1.5; echo "again: $($T) $(systemctl --user is-active tgos-console-button)"
+$T start on; b u .3; b A 1.5;  echo "changed in Settings to on, then A here: $($T)"
+
+=== the keys, and console mode's own page: what they said
+=== with the keys
+tab: check box|Open it with the controller||on push button menu|Show menu|here|
+tab: check box|Open it with the controller||on list item|Console Mode|here|
+tab: button|Open Console Mode|here| check box|Open it with the controller||on
+tab: check box|Open it with the controller||on check box|Start in console mode after signing in|here|
+tab: check box|Open it with the controller|here|on
+space: check box|Open it with the controller|here|  {"start": false, "button": false}
+inactive
+space: check box|Open it with the controller|here|on  {"start": false, "button": true}
+active
+=== console mode's own page
+application|org.tgos.Console||
+button|Console mode||
+switch|Start in console mode after signing in|here|
+switch|Hold the center button to open it||on
+after A: {"start": false, "button": false} inactive
+switch|Hold the center button to open it|here|
+Settings behind it:
+again: {"start": false, "button": true} active
+{"start": true, "button": true}
+changed in Settings to on, then A here: {"start": true, "button": true}

@@ -1,8 +1,8 @@
-# Console mode: what was seen where (E-890 to E-899, E-1138 and E-1140, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1167, from 2026-12-24 on)
 
 What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-459](../../docs/decisions.md#d-450). For version 0.9.
 
-**Almost nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** The one exception is [the first use on a real PC](#the-first-use-on-a-real-pc-e-899), and [the seventeen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for the rest.
+**Almost nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** The one exception is [the first use on a real PC](#the-first-use-on-a-real-pc-e-899), and [the eighteen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for the rest.
 
 ## How it was tried
 
@@ -12,7 +12,7 @@ What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [pack
 | A container with the pinned base (45.20261221) | The base's real KWin 6.8.4 and Plasma on a virtual screen, console mode installed as the image build does it, a stand-in for Steam ([`lab/console/launcher.sh`](../../lab/console/launcher.sh)) and one for its games. Another one with the base's Qt 6.12.1 and made-up networks, sound outputs and a TV, for every settings page | UNIT: nothing started |
 | A container with a whole session of that base | `systemd --user`, `startplasma-wayland`, KWin on a virtual screen, kded, the notices' and the sign-out parts of Plasma, and `plasmashell`, with the units of the image; keys stand for the controller | UNIT: nothing started, no sign-in screen, no graphics card |
 | `tests/test_console_screens.py` ([`lab/console/screens.py`](../../lab/console/screens.py)), in every run of the unit tests, and with the image's own Qt in the image checks of a pull request | The screens themselves in Qt without a screen, on a PC that is made up: somebody presses buttons, windows, networks and devices come and go, and each case says what has to come of it | UNIT |
-| The lab cases `the-console-mode-in-the-desktops-place`, `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode`, `the-console-mode-answers-at-once` (`lab/edge-cases.py`) | An installed TGOS in a VM on one of GitHub's machines, with a controller that the kernel makes up, the system's own services, a made-up Wi-Fi router, sound card and TV | VIRTUAL |
+| The lab cases `the-console-mode-in-the-desktops-place`, `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode`, `the-console-mode-answers-at-once` (`lab/edge-cases.py`) | An installed TGOS in a VM on one of GitHub's machines, with a controller that the kernel makes up, the system's own services, a made-up Wi-Fi router, sound card and TV | VIRTUAL. A fifth one, `the-center-button-opens-the-console-mode`, was not run yet |
 
 ## What it looks like
 
@@ -189,7 +189,7 @@ no television has seen it yet (UNIT).
 |---|---|
 | Kate is open, `tgos-console`, then Desktop (`into`) | the unit of the desktop is off while console mode is there, Kate stays open, and console mode takes the notices. On the way back the desktop's bar is there first, behind the words "Opening your desktop…", and console mode closes after about 2 seconds |
 | The same six times in a row (`back`) | each time one of the two, and nothing left over. systemd counts the starts of the desktop and would refuse the fourth in a minute, so the count is reset |
-| `kill -9` (`crash`) | the desktop is back 0.4 seconds later, Kate is still open, a notice says it, and `tgos-console` opens it again |
+| `kill -9` (`crash`; since [E-1166](#open-again-after-a-crash-and-the-switch-for-the-password-e-1166) this is what happens the second time) | the desktop is back 0.4 seconds later, Kate is still open, a notice says it, and `tgos-console` opens it again |
 | `kill -9` at eight moments of its start, from 0 to 1.2 seconds (`race`) | the desktop is there each time |
 | `kill -STOP`: it hangs (`crash`) | systemd ends it after 17 seconds, and the desktop comes back |
 | 28 seconds behind a game that fills the screen (`long`) | the watchdog leaves it alone |
@@ -208,6 +208,153 @@ Meanwhile the lock, passwords and the network belong to parts of the session tha
 Tried with a session slowed down by hand ([`shell/early.txt`](shell/early.txt)): before the repair no desktop came, with it the desktop is there at once. While that was checked, one more was closed: KDE's picture for the sign-in, when it comes later than console mode, would have lain over it for half a minute. What else was found is rare and is [KI-534](../../docs/known-issues.md).
 
 Tests: 42 in `tests/test_console_shell.py`, and ten more cases with the screens in a real Qt. Three planted faults in the new screens were all noticed.
+
+## Sharp pictures, no page behind a program, and the ring (E-1141)
+
+Reported from the development PC on `dev-g9a53e15`, not recorded (3840 by 2160 at 175 %): text looked enlarged; a program that had been open on the desktop left the home screen in sight where the bar had been; and the switcher came up over the home screen instead of the program. The causes, found in the files and seen in a container:
+
+- Everything with round corners or a shade was drawn at 1920 by 1080 and enlarged, and so were the letters. They have every dot of the screen now.
+- KWin had given the window its place beside a bar that had gone. Such a program has the whole screen now.
+- Our window came to the front with a page in it before the switcher was drawn. It is empty first now, and the program stays in sight.
+
+On an installed system in a VM (VIRTUAL), with the repairs of commit f2795af5:
+
+| Case | Result |
+|---|---|
+| `the-console-mode-over-other-programs`, new: on a screen of 3840 by 2160 at 175 % two programs from the desktop and a game, with the switcher and the menu over each. Pictures one after another, from the press on | [all 15 checks passed](vm/over-1.txt). In each of 1,463 pictures the program could be seen, and no page of ours |
+| `the-console-mode-in-the-desktops-place` | [all 24 checks passed](vm/place-3.txt) |
+| `the-console-mode-with-a-controller` | [76 checks passed, 2 failed](vm/controller-4.txt). After signing in at 3840 by 2160 the games weren't there after 25 seconds, without a graphics card; the case waits longer now and prints how long. And the menu had no name of the game for a screen reader, because the page behind it, which had said it, isn't there anymore; the menu says it now. Neither was run again yet |
+
+The ring on the way in and out was seen in the container only (UNIT), at 100 % and at 175 %. It goes on while the screens are being made, for which the program needs about a second there. Pressed at eight moments of the way out, killed and hung on the way in: the desktop was there each time. With animations turned off there is no ring.
+
+## Panels, full screen, and a walk with the controller (E-1142)
+
+In a container with a whole session of the base (UNIT, no graphics card), with [KWin's list of windows](shell/over.txt) after each step ([D-607](../../docs/decisions.md#d-607)):
+
+- Settings, opened from the menu over Kate and over a made-up game, lie over it as a panel, on every page. The center button leads straight back, B by way of the menu.
+- Kate, which had a window of 640 by 508 on the desktop, has KWin's full screen in console mode, and its size again on the desktop.
+- A password window over a game and over the home screen: the center button puts the menu over it, and B leads back to it.
+
+A walk through every screen with the controller alone found twenty things, of which these are repaired: from the third game on the home screen showed a blurred picture in place of the sharp one; a password window could get lost behind the home screen; the page of a running game had no way into it; after "Quit game" the screen was black until the question had gone, and then two titles faded through each other;
+"Power" began on "Sleep"; the words of a chosen line moved; two lists stood on different lines; dates read like a table's; a password that is too short didn't say so; a game that didn't start couldn't be started again from there. The rest is [KI-760](../../docs/known-issues.md).
+
+On the installed system in a VM, `the-console-mode-over-other-programs` passed with 18 of 18 checks (VIRTUAL, [`vm/over-2.txt`](vm/over-2.txt)): the settings lie over a program and the center button leads back into it, and a program has KWin's full screen. `the-console-mode-with-a-controller` passed 77 of 78 ([`vm/controller-5.txt`](vm/controller-5.txt)): after signing in straight into console mode,
+the Welcome window of a new account opened over it, and now with the whole screen. It needs a mouse. It waits for a sign-in that leads to the desktop now (E-1167, a unit test).
+`the-console-mode-in-the-desktops-place` passed 27 of 27 ([`vm/place-4.txt`](vm/place-4.txt)), with one more question: each time the desktop is back, it takes the notices of Flatpaks again. Before that they reached nobody after the first console mode.
+
+## One picture, and one place for the buttons (E-1167)
+
+On 2026-12-29, in the same container (UNIT, no graphics card): every screen was looked at again, side by side, at 1920 by 1080.
+
+- The home screen, the page of a game and the page while it starts had a picture and a title each, which faded into each other. Now there is one of each, and it doesn't move. A case of the unit tests looks at every picture on the way through the three pages.
+- After a game with a picture, one without a picture showed a black screen, or the picture of the game before. It has the ground of the home screen now.
+- What the buttons do stood at the bottom right on four pages, below the title on the home screen, and nowhere on the others. Now it is one line at one place, and every page ends above it. A case goes through all pages, lists and questions and looks for anything below it.
+- In the library the name of a chosen game with a long name lay over the cover below it. A bar at the right shows how much more there is.
+- Letters had twelve sizes and movements ten times. There are four and three.
+- A weak Wi-Fi shows the whole sign, faint, with its lower part lit. The stores in "Get games" have their icons, and so has a program at the top of the menu.
+- Four texts that sent somebody to the desktop have a button that leads there.
+- With a busy processor the desktop's shell took 40 seconds to end, four times on one day. A program that was opened meanwhile kept a small window, and at the end console mode went to the front, over it. The same happened every five seconds while the desktop was copying files.
+  Now the program has the whole screen after three seconds and stays in front (tried again in the same session, with a shell that hung again).
+- A second review of everything from E-1141 to E-1167 together found two more, both repaired. Somebody who chose the desktop while the old one was still ending was told that it didn't open: console mode had asked for its end once more, and that ended the new one (tried with a real systemd and a
+  unit that takes eight seconds to end). And after "Desktop" out of a game, a crash in the last seconds would have opened console mode again. With the repair, and a shell that takes 14 seconds to end, "Desktop" led to the desktop in the same session.
+
+## The center button on the desktop (E-1163)
+
+[D-605](../../docs/decisions.md#d-605), on 2026-12-29: `tgos-console-button.service` opens console mode when the center button of a controller is held for five seconds on the desktop. It was tried in two halves, because neither place has everything (UNIT): the kernel of the base in a small virtual PC, with controllers that the kernel makes up and
+stand-ins for the lock, for systemd and for its list of sessions ([`button/kernel.txt`](button/kernel.txt)), and a whole session of the base in a container, with everything real but the controller ([`button/session.txt`](button/session.txt), with the steps).
+
+| Case | Where | What happens |
+|---|---|---|
+| Nobody touches anything for 20 seconds; a stick moves 5,794 times in 20 seconds; other buttons | kernel | the program doesn't wake up once and takes no processor time |
+| Memory | both | 18.6 MB, 9.8 MB of it its own; 19.0 MB in the session, with the made-up controllers in it |
+| Held for 3 seconds; for 4.5 seconds, let go, and 1 second more | kernel | nothing |
+| Held for 12 seconds | kernel | one start, after five seconds |
+| A second controller says the same press, as Steam's does | kernel | one start |
+| The controller goes away while the button is held | kernel | nothing |
+| The PC is locked while the button is held | both | the controller is closed at once and nothing opens. After unlocking it is open again (kernel, with the stand-in for the lock) |
+| The lock's service goes away, and comes back | kernel | no controller is open meanwhile |
+| Another person's desktop is on the screen | kernel | nothing, and the journal says why |
+| A game that fills the screen is in front | session | systemd starts console mode within half a second after the five, and a second later it lies over the game. The game stays open. Console mode is a child of `systemd --user` |
+| Held for 6 seconds while console mode is open | session | nothing |
+| Back to the desktop, and once more | session | it opens again |
+| `kill -9` | session | systemd starts it again after ten seconds |
+| Switched off (`systemctl --user mask --now`) | session | the program is gone, and holding the button does nothing. Switched on, it runs at once |
+
+Not shown: a real controller, Steam beside it, unlocking with KWin's own lock, and a PC that sleeps while the button is held. For the last one the program uses a clock of the kernel that stands still during sleep (read, and with a made-up clock in the tests).
+
+## The page in Settings (E-1164)
+
+[D-606](../../docs/decisions.md#d-606), on 2026-12-29: the page "Console Mode" in the desktop's Settings, compiled as the image build does it, in a whole session of the base in a container (UNIT). [In the dark](pictures/the-page-in-settings.webp), at 175 percent, and [in the light](pictures/the-page-in-settings-light.webp), both with the look of TGOS;
+[the same two switches in console mode](pictures/settings-console-mode.webp). [`button/page.txt`](button/page.txt) has the steps and what they said.
+
+| Case | What happens |
+|---|---|
+| Settings opens, on its first page or on this one | "Console Mode" stands below "Quick Settings", at the top of the list |
+| Searching for console, couch, big picture, tv or controller | only this page is left. "start" finds it among ten |
+| Each switch pressed with the mouse, and with the keys (Tab, Space) | it counts at once: the entry in the list of what starts by itself comes and goes, and `tgos-console-button.service` ends, or runs again |
+| Somebody changes one of them elsewhere, also when the folder for it was not there before | the page shows it within a second |
+| A change that fails | "That didn't work. Try again.", and the switch goes back to what is true. The next press works |
+| "Open Console Mode" | console mode comes as from the start menu, as a child of `systemd --user`. Settings stays open behind it and answers meanwhile. After Desktop it is there again |
+| Console mode's own page | shows both switches as they are, and what is changed there is changed for Settings too |
+| A screen reader | finds the button, both switches with their state, and the words that explain them |
+
+A page for Settings that is not compiled was not found: KDE Frameworks 6 loads a program part for each page (read). Reading or changing a switch takes 0.17 seconds on this machine, beside the window.
+
+Not shown: the page with a real screen reader.
+
+**The lab case for both**, `the-center-button-opens-the-console-mode` in [`lab/edge-cases.py`](../../lab/edge-cases.py), passed with 36 of 36 checks on an installed system in a VM (VIRTUAL, [`vm/button-1.txt`](vm/button-1.txt), 2026-12-29). What it presses and asks had been tried in the same container (UNIT), with stand-ins for the VM, for the controller and for the lock:
+[33 checks passed](button/case.txt). The controller that it makes up was tried with the base's kernel: held for 3 seconds nothing opens, held for 6 and for 12 seconds the program opens console mode once each.
+
+## Messages over a running game (E-1165)
+
+[D-608](../../docs/decisions.md#d-608), on 2026-12-29, in a container with a whole session of the base 45.20261221 (UNIT): its real KWin on a virtual screen, its own sound server with a made-up output, a made-up game that fills the screen, and a made-up controller. [The raw output](shell/above.txt) has KWin's windows after each step, and [a picture](pictures/a-message-over-a-game.webp) shows one message.
+
+| Step | What happens |
+|---|---|
+| Another program sets the volume to 45 % during the game; the desktop's key for louder | "45%", then "50%" at the top right. Plasma's own sign for the volume isn't there, because the desktop isn't running |
+| The controller goes away during the game | nothing after 1.5 seconds; after two "Your controller is disconnected." |
+| It comes back; its battery falls to 12 % | "Your controller is connected."; "Your controller's battery is low." |
+| While a message shows | the game is KWin's active window and has its full screen. The message lies in a small window of its own on a layer above it, which is not active |
+| A click on the message, one beside it, and a key | the game gets all three, and says itself that it is still the window in use |
+| Asked every three quarters of a second, four messages | the small window is there for about five seconds. 5.9 seconds after each message it is gone, and KWin has the two windows from before |
+| KDE's list of windows, which the switcher and our own rules read | the message never comes up in it |
+| The center button while a message shows | the menu comes, the message goes, and B leads back into the game |
+| The volume while the menu is open | only the line in the menu moves |
+| The same on our own screens, without a game | the message stands on the home screen, as before, and no small window comes |
+| 3840 by 2160 at 175 % | the letters are sharp in the picture that KWin takes in the screen's own dots |
+
+One fault was found on the way and repaired: the file with the small window was loaded in the background, and on the slow 4K screen of the container two changes of the volume, eight seconds apart, were not told, because it was not there yet. It is loaded in one go now, as soon as the ring on the way in is gone, which took 17 and 24 ms, and the first change is told.
+
+Not shown: a graphics card, and so neither whether a game stutters when a message comes or goes nor what it does to a game that is passed on to the screen directly, to tearing or to the variable refresh rate; a real controller, over Bluetooth or with Xbox's wireless adapter; a volume that a television's remote or a headset has turned; a real game, also one in an X11 window; two screens. The lab case `the-console-mode-over-other-programs` has a check for the volume over the game, which was not run yet.
+
+## Open again after a crash, and the switch for the password (E-1166)
+
+On 2026-12-29, in a whole session of the base 45.20261221 in a container, with real units and the base's KWin 6.8.4 (UNIT). [`shell/again.txt`](shell/again.txt) has the steps and what each one said.
+
+**After a crash** ([D-459](../../docs/decisions.md#d-459), changed). "The desktop" means that Plasma's shell runs.
+
+| Case | What happens |
+|---|---|
+| `kill -9` at home, with Kate open (`r-crash`) | console mode runs again after about two seconds, on a machine that was busy with other things. The desktop never starts, Kate stays open, and home says "Console mode closed by itself and is back." |
+| `kill -9` behind a game (`r-game`) | the game stays in front the whole time and keeps the buttons. The center button opens the menu over it, the menu knows the game, B leads back into it, and Quit leads home |
+| A second one, with the menu over a game (`r-game`) | the desktop comes, with the game in front of it |
+| `kill -STOP`: it hangs, twice (`r-hang`) | systemd ends it after about 15 seconds. The first time console mode is there again 1.6 seconds later, the second time the desktop |
+| `kill -9` while the desktop is still ending (`r-x-crash`) | the same as at home: it doesn't wait for the desktop |
+| `kill -9` at eight moments of its start, from 0 to 1.2 seconds, within half a minute (`r-x-race`) | after the first one console mode opens again, after the other seven the desktop is there |
+| It crashes right after signing in, before its first picture (`r-sign`) | it starts once more and is there. No desktop has started. With the code before, the desktop came at once (`r-old-sign`) |
+| It does so twice (`r-sign2`) | the desktop is there, and the next sign-in leads to the desktop |
+| The desktop can't start, and console mode crashes (`r-nodesk2`), twice (`r-nodesk3`) | the first time console mode opens again, the second time KDE's own screen for signing out and turning off comes |
+| Signing out with a program that doesn't close (`r-end2`), and another program over the question (`r-x-leave`) | as in E-1140, and nothing opens again while the session ends |
+| Signing out while the desktop is still ending (`r-x-end2`), called off | neither of the two for about 40 seconds, then the desktop. The code before does the same (`r-old-end2`). It is KI-765 |
+
+The first attempt put console mode's new window over the game: KWin brings every new window to the front. The window opens minimized now when a game was in front, gets its size from KWin and comes up behind the game.
+
+**The switch for the password** ([D-609](../../docs/decisions.md#d-609)), with KWin's own lock and a limit of 12 seconds in place of five minutes (`r-lock`): switched off, the session was still open after 20 seconds without a press. Switched on again with the controller's buttons on the page, it was locked after 20 seconds, without a new sign-in in between.
+`kwriteconfig6` refuses to change a setting, a group or a file that is locked with `[$i]` (`r-conf`); the switch isn't there then.
+
+Tests: `tests/test_console_shell.py` and `tests/test_console_service.py`, and four more cases with the screens in a real Qt. Five planted faults in the screens were all noticed. The lab case `the-console-mode-in-the-desktops-place` asks for the new behavior; it ran only against its stand-in, not in a VM.
+
+Not shown: an installed system, a graphics card, a real game (a full-screen one that gives up when another window appears, for example), a controller, and a wake-up from sleep with the switch off. What is left is [KI-764 and KI-765](../../docs/known-issues.md).
 
 ## The first use on a real PC (E-899)
 
@@ -266,3 +413,4 @@ All 52 are repaired. On the code from before, 48 of the new tests fail and 7 can
 - HDR and variable refresh rate: the switches were tried with a made-up TV.
 - Heroic, Lutris and Epic's launcher with a real game.
 - Bluetooth pairing with a real controller, and waking from sleep.
+- Opening console mode with the center button of a real controller, and whether that controller stays on.

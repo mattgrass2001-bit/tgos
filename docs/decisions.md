@@ -336,6 +336,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-457](#d-457) | Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does | accepted, with [D-450](#d-450); UNIT | 2026-12-29 |
 | [D-459](#d-459) | Console mode takes the place of Plasma's shell, in the same session, and one of the two is always there | accepted, for version 0.9, changes [D-450](#d-450); UNIT | 2026-12-29 |
+| [D-605](#d-605) | Holding the center button for five seconds on the desktop opens console mode, on by default, and what listens for it hears nothing else | accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459); UNIT | 2026-12-29 |
+| [D-606](#d-606) | Console mode has a compiled page in Settings, which asks console mode's own program for its two switches | accepted, for version 0.9, adds to [D-459](#d-459) and [D-501](#d-501); UNIT | 2026-12-29 |
+| [D-607](#d-607) | Whatever console mode opens over a program lies over it, and programs get KWin's own full screen | accepted, for version 0.9, adds to [D-458](#d-458) and [D-459](#d-459); UNIT | 2026-12-29 |
+| [D-608](#d-608) | Console mode's small messages lie over a running game in a window of their own, which is there only as long as the message | accepted, for version 0.9, adds to [D-607](#d-607); UNIT | 2026-12-29 |
+| [D-609](#d-609) | Console mode has a switch for KDE's own question for the password after sleep and breaks, on by default, and turning it off asks first | accepted, for version 0.9, adds to [D-450](#d-450) and [D-273](#d-273); UNIT | 2026-12-29 |
 | [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
@@ -10045,7 +10050,7 @@ does (2026-12-22)**
 
 **The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** in Protected Gaming Mode a program may open the memory of what it started ([INV-22](security-invariants.md#inv-22)), so a console that starts games could read all of them. And a console that takes every new window for the game closes a browser with it: the first version did.
 - **Decision:**
   1. The person's systemd opens the launcher's entry of the start menu with the address of the game. Console mode is no parent of a game or a launcher, and nothing of it goes into a game: no library, no Vulkan layer, no made-up device.
@@ -10060,7 +10065,7 @@ does (2026-12-22)**
 
 **A service of the person reads the controllers, and hears only the center button while a game is in front (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC, with a made-up controller.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL, with a made-up controller.
 - **Context:** Qt Quick has no way to read a controller in the base. KWin's own controller plugin makes keys and a pointer out of it, also for games, and stays off ([D-057](#d-057)).
 - **Decision:** `tgos-console-service` reads the controllers through the devices that the person may read anyway. It has no right of its own and makes no key, pointer or controller. While the console's window is in front it tells the buttons on the session bus. While something else is in front it has the kernel leave out everything but
   the center button (`EVIOCSMASK`), so nothing else reaches it. While the PC is locked it tells nothing.
@@ -10072,7 +10077,7 @@ does (2026-12-22)**
 
 **What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it (2026-12-28)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** somebody on the couch has no mouse and no keyboard. A black picture after a new resolution, Bluetooth that goes off with the only controller, or a question of KDE's behind the console leave them with nothing that answers.
 - **Decision:**
   1. A new resolution, refresh rate, HDR or variable refresh rate goes back after 15 seconds unless somebody says that it can be seen. The service does it, not the screens, and it tries again when the first try fails. While a picture is on trial there is a note of the old one, and an entry in the person's autostart list. So when the
@@ -10087,7 +10092,7 @@ does (2026-12-22)**
 
 **Console mode has limits for speed that fail, measured in two ways (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC. No graphics card has drawn it yet.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL. No graphics card has drawn it yet.
 - **Context:** the first concept hitched when somebody changed the tabs of the library, and a hitch on a television is seen by a whole room.
 - **Decision:** `bench/consoleperf.py` goes through every screen with a library of 300 games and reads from Qt when each picture was done: 50 ms to the first one and no stop longer than two refreshes on a graphics card, 100 ms each without one, and nothing may be drawn while nobody presses anything. `bench/uiperf.py` measures a shorter way
   through the installed system as it does for the desktop ([how](interface-performance.md)). Movements are springs that can turn around at any moment. The library is drawn once, unseen, before it is opened for the first time.
@@ -10099,7 +10104,7 @@ does (2026-12-22)**
 
 **The buttons of a controller are where the base's own SDL has them, and a stick is told from a pedal by where it rests (2026-12-29)**
 
-- **Status:** accepted, with [D-452](#d-452); UNIT, not yet on a whole virtual PC, with made-up controllers.
+- **Status:** accepted, with [D-452](#d-452); VIRTUAL, with made-up controllers.
 - **Context:** the meaning of a button came from its code and the driver's name. On controllers without a driver of their own the bottom button went back instead of opening, some did nothing at all, and the center button of an Xbox One S over Bluetooth was not heard, because it comes as a key. A pedal at rest counted as a stick that
   is held, and moved the choice without end.
 - **Decision:**
@@ -10115,7 +10120,7 @@ does (2026-12-22)**
 
 **The games are read in a process of their own, with four seconds for all launchers (2026-12-29)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** a drive that doesn't answer, for example a network share that is gone, held the reading in the kernel. The library stayed empty for good, and so did every other answer of the service: the TV's picture, updates and the security checks.
 - **Decision:** the service starts a second process for each reading. Each launcher has its own thread there, and after four seconds what has been found counts and the rest is named as left out. Every question of the screens is answered on its own, so a slow one holds up no other.
 - **Rejected:** threads alone: one that hangs in the kernel can't be ended, and then the service could not end either.
@@ -10126,7 +10131,7 @@ does (2026-12-22)**
 
 **Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does (2026-12-29)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** console mode kept its own window open as long as any other window was there ([D-453](#d-453)). KWin 6.8.4 asks only Wayland windows to close when the PC goes off. Steam and most games are X11 windows: nobody asked them, so they never closed, and each restart with one of them open took two minutes and a
   question that made no sense. And a window that closes said "the game has ended", which is wrong for a game whose own launcher closes long before the game opens.
 - **Decision:**
@@ -10145,7 +10150,7 @@ does (2026-12-22)**
 
 **A switcher by holding the center button, made from KDE's list of windows and without pictures of what is in them (2026-12-29)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** between a game, a chat and a browser the only way led over the desktop, with a mouse. Windows 11 has [Task View for this in its Xbox mode](https://support.microsoft.com/help/5070297), by holding the Xbox button.
 - **Decision:**
   1. The center button counts when it comes up, and after half a second as held. Held, it shows everything that is open side by side, anywhere: over a game, over a program and on our own screens. The menu has a line for it too, for a controller that sends no hold.
@@ -10162,7 +10167,7 @@ does (2026-12-22)**
 
 **Console mode takes the place of Plasma's shell, in the same session, and one of the two is always there (2026-12-29)**
 
-- **Status:** accepted, for version 0.9, changes [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, for version 0.9, changes [D-450](#d-450); VIRTUAL.
 - **Context:** in its first version console mode was a full-screen program over the desktop. The desktop, its bar, the start menu and its notices ran on behind it: they took memory, could come to the front, and asked things that need a mouse. Somebody at a television wants an interface of its own and not a window.
 - **Decision:**
   1. The session stays the one of the desktop, with KWin as its compositor. Only Plasma's shell (`plasma-plasmashell.service`: the desktop, bar, start menu, tray and notices) ends when console mode opens, and starts again when it closes. No window notices the exchange, and nothing that runs has to close.
@@ -10171,10 +10176,97 @@ does (2026-12-22)**
   4. Meanwhile console mode does what the shell did and a couch needs: it takes the notices, through the same part of KDE as the shell, tells the volume, and lists the programs that sit in the tray.
   5. To start in console mode after signing in stays an entry in the person's own autostart list. It is read before the desktop starts, which then doesn't start at all. After a crash the next sign-in leads to the desktop, once.
   6. The desktop isn't ended while it has a file of the person open for writing, because things that are copied on the desktop itself are copied by it.
+- **Changed on 2026-12-29** (E-1166): the first crash or hang in ten minutes opens console mode again, and no desktop starts in between. What `ExecStopPost` runs decides it. It leaves a file in the runtime folder, which keeps the desktop from starting as the one of the sign-in does, and has `tgos-console-again.service` start console mode. That unit's own `OnFailure=` is the desktop too.
+  A second crash within ten minutes leads to the desktop with the notice, and so does everything that goes wrong on this way. Not after somebody has chosen the desktop, not while the session ends, and not when somebody stops the unit. The file `console-failed` is still written at each crash and goes as soon as console mode has its picture again: if somebody turns the PC off in front of a black screen in between, the next sign-in leads to the desktop.
+  Rejected: (1) systemd's `Restart=on-failure`: it starts again unless something of ours keeps it from that, so a fault in our part would mean a loop in place of the desktop, and `StartLimitBurst=` also counts the times somebody opens it by hand. (2) To start the unit from its own last step: after a crash at the start systemd takes that for the start that has just failed.
 - **Rejected:** (1) A session of its own on the sign-in screen: every way between the two would sign out and close all programs. (2) To lay console mode over everything as part of the shell (layer shell): new windows, such as one that asks for a password, would open underneath it. It stays an ordinary window for KWin. (3) To let systemd exchange the two (`Conflicts=`):
   the desktop would end before console mode has drawn anything, and nobody could say that it doesn't come back. (4) Plasma Bigscreen and gamescope: for the reasons in [D-450](#d-450).
 - **Consequences:** what lives in the shell is missing meanwhile: the clipboard's history, things on the desktop, the start menu, the menus of tray programs, the buttons of a notice ([KI-533](known-issues.md)). For every account a drop-in lies on Plasma's unit: it keeps the desktop from starting while a file in the runtime folder says that console mode comes first, and lets the programs that were started from the desktop go on when only the desktop ends. The build stops when Plasma's units have other names.
 - **Evidence:** E-1140, [record](../evidence/console-mode/README.md#console-mode-in-the-desktops-place-e-1140), `tests/test_console_shell.py`, `lab/console/screens.qml`.
+
+### D-605
+
+**Holding the center button for five seconds on the desktop opens console mode, on by default, and what listens for it hears nothing else (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459); VIRTUAL, with a made-up controller and no real one.
+- **Context:** somebody on the couch has the controller in the hand, and the start menu wants a mouse. Steam already uses a short press of the center button, also on the desktop and in games.
+- **Decision:**
+  1. `tgos-console-button.service`, a unit of the person's systemd, runs with the desktop session, and not on the sign-in page. It opens the controllers read-only, by the same tests as D-452, and the kernel leaves out everything but the center button (`EVIOCSMASK`): in a game nothing wakes it up. While the PC is locked, or nobody can say whether it is, no controller is open.
+  2. After five seconds without letting go it has systemd start `tgos-console-mode.service`, and nothing in between shows that it counts. The clock stands still while the PC sleeps, and the kernel is asked once more whether the button is down. A shorter press does nothing here. All controllers that are held at that moment count as one press, because Steam shows each controller a second time.
+  3. Nothing opens while the PC is locked, another person's desktop is on the screen, the session ends, or console mode is open already.
+  4. It is on by default. The switch for it masks the unit (`systemctl --user mask`), so while it is off nothing of it runs and no controller is open. systemd's own file for that is the only place where it is written down.
+- **Rejected:** (1) Let `tgos-console-service` do it: it would run in every session, with GLib and all of console mode's questions, and its modules alone take 38 MB. (2) A shortcut in Steam's own layouts: it works only while Steam runs, and we would write into Steam's files. (3) A shorter time: it would get in the way of Steam's menu.
+  (4) A setting in a file of ours that the program reads: the program would have to run to find out that it isn't wanted.
+- **Consequences:** a small program runs in every session (19 MB). Some controllers turn themselves off when the center button is held for longer, an Xbox controller after about six seconds as reports on the web say. Whether five are enough before that is [step 18](console-mode.md#what-only-a-real-pc-can-answer) for a real PC.
+- **Evidence:** E-1163, [record](../evidence/console-mode/README.md#the-center-button-on-the-desktop-e-1163), `tests/test_console_button.py`.
+
+### D-606
+
+**Console mode has a compiled page in Settings, which asks console mode's own program for its two switches (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-459](#d-459) and [D-501](#d-501); VIRTUAL.
+- **Context:** the switches for console mode were in its own settings only, so somebody had to be in console mode to find them.
+- **Decision:**
+  1. The page is a plugin for KDE's System Settings with KDE's own forms. It follows light and dark, the size of the screen and the keys by itself. It stands at the top of the list, below "Quick Settings".
+  2. It is compiled in the first stage of the image build, with the parts of the look (D-501). Its folder is `packaging/console/settings`, so a version without console mode has no page. `qmllint` reads the page there against the base's own forms: a new base that no longer knows a word of it stops the build.
+  3. It holds no setting. `tgos-console-settings` reads and changes them with the same lines of Python as console mode's own page. Everything the page starts runs beside it, and console mode is started by the person's systemd.
+- **Rejected:** (1) A page without a compiler: KDE Frameworks 6 has no pages that are QML alone (read), and an entry in `plasma/systemsettings/externalmodules` opens a window of its own instead of a page. (2) A page in the dashboard: console mode is no question of security, and somebody who looks for a setting opens Settings.
+  (3) To place it below "Game Controller": that page is in the list only while a controller is connected.
+- **Consequences:** one more package for the compile step, `kf6-kcmutils-devel`, whose version has to follow the base ([how](../packaging/look/README.md#the-compiled-parts)).
+- **Evidence:** E-1164, [record](../evidence/console-mode/README.md#the-page-in-settings-e-1164), `tests/test_console_settings.py`.
+
+### D-607
+
+**Whatever console mode opens over a program lies over it, and programs get KWin's own full screen (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-458](#d-458) and [D-459](#d-459); VIRTUAL.
+- **Context:** the menu lay over the game, and the settings from the menu took its place. A program from the desktop kept the size of its window, so the home screen could be seen around it. A window that asked for a password could end up behind our screens, where nothing led back to it.
+- **Decision:**
+  1. One order: our page, the program, a question of somebody else's, our menu and everything it leads to. As long as somebody has come from a program, no page of ours is drawn, and when nothing lies over that program anymore, it is in front again.
+  2. B goes one step back. The center button closes everything that lies over the program and leads into it.
+  3. The settings are the same page twice: a page from the home screen, a panel at the right edge from the menu over a program.
+  4. A program that comes to the front, and a game that has been there in a window for 2.5 seconds, is asked into KWin's own full screen, once each, over the list of windows that KDE's task bars use. On the way to the desktop it is asked back. Not asked: a window that can't be maximized, the questions of launchers and of KDE, and Steam, which would go on drawing behind a game.
+  5. The windows that ask for passwords and files are in the switcher, and the menu leads back to them. Our screens never answer them.
+- **Rejected:** (1) To make windows as large as the screen without KWin's full screen: KWin then keeps them in the layer of ordinary windows, and a program doesn't know that it fills the screen. (2) To change the size of every window, also of questions: they are made for one size. (3) To type into a password window with the controller: that needs a made-up keyboard, which console mode doesn't have ([D-452](#d-452)).
+- **Consequences:** a browser hides its tabs and its address, as with F11, until the desktop is back or somebody presses that key. A game that is asked into full screen may show the change of size for a moment.
+- **Evidence:** E-1142, [record](../evidence/console-mode/README.md#panels-full-screen-and-a-walk-with-the-controller-e-1142), `tests/test_console_screens.py`, and the lab case `the-console-mode-over-other-programs`.
+
+### D-608
+
+**Console mode's small messages lie over a running game in a window of their own, which is there only as long as the message (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-607](#d-607); UNIT, not on an installed system yet, and without a graphics card.
+- **Context:** during a game nothing said that the controller's battery was low or that the controller was gone, and somebody who turned the volume with a key, a remote or a headset saw nothing. On the desktop Plasma shows the volume. In console mode Plasma's desktop isn't running, and our own messages were drawn behind the game.
+- **Decision:**
+  1. A second window of console mode (`Above.qml`) lies on the compositor's layer over all others, through KDE's own QML module `org.kde.layershell`, which the base has. It holds the same message that our own screens show, at the top right and in the same size.
+  2. It takes no key, no pointer and no touch. The game stays the window in use and keeps its full screen.
+  3. It is on the screen for as long as a message shows, about five seconds, and is taken away as soon as the message has faded. There is no window in between.
+  4. Four things are told there: the controller's battery is low, the last controller is gone, one is back, and the volume when something else than console mode turned it. Notices of other programs still wait in the menu.
+  5. The last controller counts as gone when its device has been away for two seconds. A cable that is put into a wireless controller makes it go and come back, and that is told to nobody. Controllers that a program has made don't count.
+  6. With the desktop there it isn't loaded, and Plasma shows the volume. When it can't be loaded, everything else goes on without it.
+- **Rejected:** (1) Plasma's own sign for the volume: it belongs to `plasmashell`, which is the desktop that console mode has taken the place of. (2) A layer inside the game, as MangoHud and Steam's overlay have it: it would be loaded into every game, and console mode puts nothing into a game ([what always holds](console-mode.md#what-always-holds)). (3) An ordinary window: KWin
+  gives it the focus or puts it behind a game that fills the screen. (4) A window that stays there and is transparent between the messages: KWin would have to put two pictures together during the whole game. (5) An effect inside KWin: a fault in it would take the whole session along.
+- **Consequences:** as long as a message shows, KWin puts the game's picture and the message together and can't pass the game's picture on to the screen as it is. What that costs, and whether it can be seen when it begins and ends, was measured with no graphics card ([KI-762](known-issues.md)). A program that records or streams the whole screen has the message in its picture.
+- **Evidence:** E-1165, [record](../evidence/console-mode/README.md#messages-over-a-running-game-e-1165), `tests/test_console_screens.py`, `tests/test_pad.py`, and the lab case `the-console-mode-over-other-programs`, which was not run with it yet.
+
+### D-609
+
+**Console mode has a switch for KDE's own question for the password after sleep and breaks, on by default, and turning it off asks first (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-450](#d-450) and [D-273](#d-273); UNIT, not on an installed system yet.
+- **Context:** the PC locks after five minutes and after sleep, and only a keyboard opens it ([KI-761](known-issues.md)). For a PC at a television in one's own home that is the thing that sends people off the couch most often. KDE has a setting for it, on a page that is made for a mouse.
+- **Decision:**
+  1. The switch is "Ask for your password after sleep and breaks" on the page "Console mode" of console mode's settings. It is on, as before.
+  2. It is KDE's own setting and no other: `Autolock` and `LockOnResume` in `kscreenlockerrc`, written with `kwriteconfig6`, and KWin is told as KDE's page "Screen Locking" does it (`configure` on the session bus). On sets both, off clears both, and it shows on when either is on. When KWin doesn't hear it, the change is taken back.
+  3. Turning it off asks first, in plain words, and the answer that changes nothing comes first. Turning it on doesn't ask.
+  4. When whoever looks after the PC has locked one of the two (`[$i]`), the switch isn't there.
+  5. No code of ours comes into the lock, its page or the check of the password.
+- **What it changes:** with the switch off, the account is open to whoever wakes the PC, on the desktop too. The PC is then never locked by itself, so what waits for the unlocking no longer waits: new USB devices ([D-273](#d-273)), PCI and Thunderbolt devices ([D-274](#d-274)) and SD cards ([D-271](#d-271)) work at once.
+- **What stays:** locking by hand, signing in after a start, the passphrase of an encrypted disk, and the password of an administrator. It has nothing to do with attestation: no check reads it and no verdict changes.
+- **Rejected:** (1) A PIN with the controller's buttons on the lock page: that is new code in the lock, which nobody outside the project has reviewed, and a mistake there opens the PC or shuts it for good. It needs that review first. (2) The same for an administrator's password: every program of the account can read a controller's buttons, so it would hear the password. That stays with a real keyboard.
+  (3) To turn it off by itself while console mode is open: nobody would know that the PC is open. (4) Two switches, one for each of KDE's two: on a couch it is one question.
+- **Consequences:** the question before sleep no longer says that a keyboard is needed when the switch is off.
+- **Evidence:** E-1166, [record](../evidence/console-mode/README.md#open-again-after-a-crash-and-the-switch-for-the-password-e-1166), `tests/test_console_service.py`, `lab/console/screens.qml`.
 
 ### D-510
 
