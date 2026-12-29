@@ -4087,7 +4087,7 @@ class Dragged:
     """Three windows of one color each, and the red one is dragged over the others. LACKS: what of the picture is not as it should be."""
 
     def __init__(self, v, monkeypatch, *lacks):
-        self.lacks, self.at, self.red, self.held, self.left = lacks, (0, 0), [1097, 0, 1097, 1130], None, []
+        self.lacks, self.at, self.red, self.held, self.left, self.welcomed = lacks, (0, 0), [1097, 0, 1097, 1130], None, [], False
         monkeypatch.setattr(ec, "BIG", (384, 216))                            # a tenth of the real one each way, or the test takes minutes
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         monkeypatch.setattr(v, "screen", self.screen)
@@ -4115,10 +4115,11 @@ class Dragged:
             if "a clean way" in self.lacks:
                 self.left.append([*self.red[:2], 720, 430])                   # every place where it was stays red
             self.red = [self.at[0] - self.held[0], self.at[1] - self.held[1], 720, 430]
-            if "a clean rest" in self.lacks:
+            if "a clean rest" in self.lacks or not self.welcomed:              # behind the three windows the welcome keeps a line of what lay over it (KI-622)
                 self.left = [[self.red[0] - 12, self.red[1], 12, 430]]        # a strip beside it, too narrow to be seen as more than an edge
 
     def ssh(self, command):
+        self.welcomed |= "echo done > ~/.local/state/tgos/welcome" in command
         if script := re.match(r"echo (\S+) \| base64 -d > ~/lab-\d+\.js", command):
             code = base64.b64decode(script[1]).decode()
             if "say(JSON.stringify" in code:
