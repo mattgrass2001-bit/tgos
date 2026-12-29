@@ -41,6 +41,10 @@ Item {
     function small_(w: var): bool { return shows(w) && w.unit !== null && !houses.steam.names.includes(w.name) && !w.full && !grown.includes(w.win) && !!w.model.IsFullScreenable && (w.once || !!w.model.IsMaximizable) }
     function fit(w: var): void { if (!small_(w)) { return } if (game(w)) { if (settles.of !== w.win) { settles.of = w.win; settles.interval = w.once ? 1000 : 2500; settles.restart() } } else { grow(w) } }
     function grow(w: var): void { grown.push(w.win); all.requestToggleFullScreen(all.makeModelIndex(w.index)) }
+    // It may leave it at once again, each time. After five times in a row it stays as it wants to be
+    property var returns: ({})
+    function again(win: string): void { returns[win] = (returns[win] ?? 0) + 1; if (returns[win] <= 5) { grown = grown.filter(w => w !== win); quiet.restart() } }
+    Timer { id: quiet; interval: 10000; onTriggered: windows.returns = {} }
     Timer { id: settles; property string of; interval: 2500; onTriggered: { const w = windows.active(); if (windows.fills && w?.win === of && windows.small_(w)) { windows.grow(w) } of = "" } }        // many a game opens in a window and fills the screen by itself a moment later
     // Whether another program shows behind a game, because the game has left the full screen. There plain ground belongs, and that is our own window right behind it
     function bare(w: var): bool {
@@ -212,7 +216,7 @@ Item {
             property bool x11: false
             property int used: 0         // `turn`, when it was in front last
             readonly property bool active: !!model.IsActive
-            onActiveChanged: { if (active) { used = ++windows.turn; if (once && !whole && windows.game(one)) { windows.grown = windows.grown.filter(win => win !== one.win) } } Qt.callLater(windows.look) }
+            onActiveChanged: { if (active) { used = ++windows.turn; if (once && !whole && windows.game(one)) { windows.again(win) } } Qt.callLater(windows.look) }
             onX11Changed: windows.look()
             function which(): void {     // KWin knows the machine of an X11 window, and of no other. The text comes in an object, which is never "false"
                 const reply = DBus.SessionBus.asyncCall({ service: "org.kde.KWin", path: "/KWin", iface: "org.kde.KWin", member: "getWindowInfo", arguments: [new DBus.string(win)], signature: "(s)" });

@@ -50,7 +50,8 @@ Window {
     }
     readonly property bool strange: active || (windows.item?.foremost?.win ?? "") !== last         // something else is in front meanwhile: another window has opened, or the game has closed
     onStrangeChanged: if (strange && (floats || fades)) { floats = fades = false }
-    readonly property bool grounds: floats && (!visiting || over === "leaving")
+    // Something that needs this window in front after all: a page of ours, the question before the PC turns off, a text that somebody may type on a real keyboard, and the end of the last controller, because only the keyboard is left then
+    readonly property bool grounds: floats && (!visiting || over === "leaving" || over === "typing" || !pad.item?.here)
     onGroundsChanged: if (grounds) { Qt.callLater(() => { if (grounds) { land() } }) }
     onFloatsChanged: { settle(); if (!floats) { lands.stop() } }
     Timer { id: sinks; interval: Look.quick * 1000 + 200; onTriggered: window.fades = false }
@@ -656,6 +657,7 @@ Window {
         }
     }
     Loader { id: lid; source: "Over.qml"; onLoaded: item.open = Qt.binding(() => window.floats || window.fades) }
+    Connections { target: lid.item; function onTaken(): void { window.floats = window.fades = false } }         // the controller is the game's again, and the center button opens the menu anew
     Item {
         id: cover                        // what may lie over a game. It is in this window, on top of the pages, or in the one of Over.qml
         parent: lid.item?.open ? lid.item.place : window.contentItem

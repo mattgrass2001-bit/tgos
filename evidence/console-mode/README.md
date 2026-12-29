@@ -452,9 +452,14 @@ UNIT: the base's real KWin 6.8.4 and Plasma in a container without a graphics ca
 | To the desktop | the ring runs, the desktop is there, and the game is a window on it |
 | An X11 game, and a click with the mouse in the menu | the same. The click opened what it was meant for, and the game stayed in use |
 
+A second review tried the screens in a real Qt on a made-up PC and found four faults, all repaired with a test (UNIT). When the TV went away, KWin took the menu's window along, and the controller stayed held for a menu that nobody saw. What somebody typed on a real keyboard into our field for a password went into the game. With the last controller
+gone, nothing on a keyboard closed the menu. And a game that leaves the full screen each time it gets it was asked without end; now it is five times.
+
+With KWin's lock on, nothing of the menu can be seen over it.
+
 The menu's first picture came 40 to 144 ms after the press this way, and 49 to 76 ms the way of before, drawn by the processor.
 
-Not shown: a real game, a graphics card, and whether a game notices a window over it in another way.
+Not shown: a real game, a graphics card, a real screen that goes, and whether a game notices a window over it in another way.
 
 ## The controller is held while the menu lies over a game (E-1174)
 

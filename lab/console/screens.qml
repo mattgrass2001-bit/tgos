@@ -21,6 +21,7 @@ QtObject {
     readonly property var games: [["steam:400", "Portal", "Steam"], ["steam:620", "Portal 2", "Steam"], ["heroic:gog:7", "Clay Street", "GOG"]].map(g => ({ id: g[0], name: g[1], store: g[2], last: 0, minutes: 0, size: 0, tall: "", wide: "", hero: "", logo: "" }))
 
     // --- what a person does, and what happens on the PC
+    function held(): void { Pc.tell("org.tgos.Pad1", "Here", true); Pc.tell("org.tgos.Pad1", "Alone", true) }          // a controller that the service can have for itself
     function press(keys: string): void {
         for (const k of keys) {
             const way = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] }[k];
@@ -818,7 +819,7 @@ QtObject {
         },
         "over a game the menu and all that comes from it take nothing away from it, neither the screen nor the keys": function* () {
             yield* portal();
-            Pc.tell("org.tgos.Pad1", "Alone", true);
+            held();
             yield* moments();
             Pc.did = [];
             const still = what => is(what, [m.active, Pc.of("front"), Pc.windows.get(Pc.windows.at("steam_app_400")).IsActive], [false, [], true]);
@@ -855,9 +856,85 @@ QtObject {
             yield ["keep playing", () => !m.floats];
             still("nor of that");
         },
+        "a TV that is turned off while the menu lies over a game takes the menu along, and nobody else's buttons": function* () {
+            yield* portal();
+            held();
+            yield* moments();
+            press("C");
+            yield ["over the game", () => m.floats && m.over === "menu"];
+            const lid = within(m, w => w.place !== undefined && w.open !== undefined && w.there !== undefined, [])[0];
+            within(lid, w => w !== lid && typeof w.close === "function" && w.flags !== undefined, [])[0].close();       // as KWin does it with every window of a screen that goes
+            yield ["the controller is the game's", () => !m.floats && Pc.listening === "center" && !m.active];
+            press("X");
+            yield* moments();
+            is("nobody quits it", m.over === "change", false);
+            press("C");
+            yield ["the menu again", () => m.floats && m.over === "menu" && lid.place.Window.window.visible];
+        },
+        "somebody types on a real keyboard into a text field of ours over a game": function* () {
+            yield* portal();
+            held();
+            yield* moments();
+            press("C");
+            yield ["over the game", () => m.floats && m.over === "menu"];
+            m.choose("settings");
+            yield ["the settings over it", () => m.laid && m.floats];
+            m.asks.type({ title: "Password", secret: true, least: 8, most: 63 }, () => { });
+            yield ["our window has the keys, and not the game", () => m.active && !m.floats && m.over === "typing"];
+            press("B");
+            yield* moments();
+            press("BB");
+            yield ["the game has them again", () => !m.active && m.covered && !m.over];
+        },
+        "the last controller goes while the menu lies over a game, and a keyboard can close it": function* () {
+            yield* portal();
+            held();
+            yield* moments();
+            press("C");
+            yield ["over the game", () => m.floats && m.over === "menu"];
+            Pc.tell("org.tgos.Pad1", "Alone", false);
+            yield* moments();
+            is("it may come back at once", [m.floats, m.active], [true, false]);
+            Pc.tell("org.tgos.Pad1", "Here", false);
+            yield ["our window has the keys", () => m.active && !m.floats && m.over === "menu"];
+        },
+        "a game that leaves the full screen each time it gets it is left alone in the end": function* () {
+            m.windowsItem.fills = true;
+            open("steam_app_400", 44, "app-steam-app400-7.scope", true);
+            const row = () => Pc.windows.at("steam_app_400"), asked = () => Pc.of("full").length;
+            Pc.windows.setProperty(row(), "IsFullScreen", true);
+            inFront("steam_app_400");
+            yield* moments();
+            Pc.windows.setProperty(row(), "IsFullScreen", false);
+            const leaves = function* () {
+                for (let i = 0; i < 12; i++) {
+                    pass(3);
+                    yield* moments();
+                    if (!Pc.windows.get(row()).IsFullScreen) { continue }
+                    Pc.windows.setProperty(row(), "IsActive", false);
+                    Pc.windows.setProperty(row(), "IsFullScreen", false);
+                    yield* moments();
+                    Pc.windows.setProperty(row(), "IsActive", true);
+                    yield* moments();
+                }
+            };
+            Pc.did = [];
+            yield* leaves();
+            is("asked a few times", [asked() > 3, asked() < 8], [true, true]);
+            pass(11);
+            yield* moments();
+            Pc.did = [];
+            Pc.windows.setProperty(row(), "IsActive", false);
+            yield* moments();
+            Pc.windows.setProperty(row(), "IsActive", true);
+            yield* moments();
+            pass(3);
+            yield* moments();
+            is("and later, when somebody comes back to it, again", asked(), 1);
+        },
         "from the menu over a game it goes home, to another program and to the end of the game, each with our window in its place": function* () {
             yield* portal();
-            Pc.tell("org.tgos.Pad1", "Alone", true);
+            held();
             yield* moments();
             const floats = function* (key) { press(key); yield ["over the game", () => m.floats && m.over !== ""] };
             yield* floats("C");
@@ -887,7 +964,7 @@ QtObject {
             yield ["with a controller that can't be held our window is in front, as over any other program", () => m.active && !m.floats && m.over === "menu"];
             press("B");
             yield ["and back", () => !m.active && m.covered];
-            Pc.tell("org.tgos.Pad1", "Alone", true);
+            held();
             yield* floats("C");
             close("steam_app_400");
             inFront(mine);
@@ -984,8 +1061,7 @@ QtObject {
         "anything at all, while windows come and go (1)": () => anything(seed),
         "anything at all, while windows come and go (2)": () => anything(seed + 1),
         "anything at all, while windows come and go (3)": () => anything(seed + 2),
-        "anything at all, with a controller that is ours alone (1)": () => { Pc.tell("org.tgos.Pad1", "Alone", true); fills = true; return anything(seed + 3) },
-        "anything at all, with a controller that is ours alone (2)": () => { Pc.tell("org.tgos.Pad1", "Alone", true); fills = true; return anything(seed + 4) },
+        "anything at all, with a controller that is ours alone": () => { held(); fills = true; return anything(seed + 3) },
         // --- in the place of the desktop
         "the desktop is back before console mode closes": function* () {
             is("ended once ours was there", [asked("alone").length, Pc.plasma], [1, false]);
