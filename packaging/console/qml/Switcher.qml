@@ -8,6 +8,8 @@ Item {
     property bool held: false
     property string clock
     property var cards: []               // what is open now: [{key, name, below, image, icon, game}], the last used one first
+    property bool glass: false           // another program shows behind it
+    readonly property real shown: show.value
     property bool came: false            // from the first of them. Then the controller stands on the second: that is where most want to go
     property var known: ({})             // key → card, also of one that has just closed
     property var closing: ({})           // key → it was asked to close
@@ -38,8 +40,9 @@ Item {
     function fill(): void {
         const was = key, all = cards.concat(fixed);
         keys.clear();
-        for (const c of all) { keys.append({ key: c.key, gone: false }) }
         known = all.reduce((to, c) => { to[c.key] = c; return to }, {});
+        places = all.reduce((to, c, i) => { to[c.key] = i ? to[all[i - 1].key] + size(all[i - 1].key) + 44 : 0; return to }, {});       // each stands there from its first picture on
+        for (const c of all) { keys.append({ key: c.key, gone: false }) }
         const back_ = resume, at = back_ ? all.findIndex(c => c.key === was) : -1;
         index = at >= 0 ? at : came && cards.length ? 1 : 0;
         resume = false;
@@ -85,7 +88,7 @@ Item {
     enabled: open
     Spring { id: show; target: switcher.open ? 1 : 0; response: 0.3; calm: switcher.calm }
 
-    Rectangle { anchors.fill: parent; opacity: show.value; color: "#f507090d"; MouseArea { anchors.fill: parent } }
+    Rectangle { anchors.fill: parent; opacity: show.value; color: switcher.glass ? "#cc060810" : "#07090d"; MouseArea { anchors.fill: parent } }
     Item {
         anchors.fill: parent
         opacity: show.value

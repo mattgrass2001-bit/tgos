@@ -77,11 +77,11 @@ Item {
 
         Rectangle { anchors { fill: parent; topMargin: 26 } radius: Look.big; color: "black"; opacity: 0.5; layer.enabled: true; layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 64; autoPaddingEnabled: true } }
         ShaderEffectSource { id: under; sourceItem: back; sourceRect: Qt.rect(bar.x, bar.y, bar.width, bar.height); anchors.fill: parent; visible: false; textureSize: Qt.size(bar.width / 4, bar.height / 4) }
-        Rectangle { id: shape; anchors.fill: parent; radius: Look.big; visible: false; layer.enabled: true }
+        Rectangle { id: shape; anchors.fill: parent; radius: Look.big; visible: false; layer { enabled: true; smooth: true; textureSize: Look.dots(shape.width, shape.height) } }
         MultiEffect { anchors.fill: parent; source: under; autoPaddingEnabled: false; blurEnabled: true; blur: 1; blurMax: 48; saturation: 0.35; maskEnabled: true; maskSource: shape; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
         Rectangle { anchors.fill: parent; radius: Look.big; color: "#9e14181f"; border { width: 2; color: Look.edge } }
 
-        Image { x: 48; anchors.verticalCenter: parent.verticalCenter; width: 56; height: 56; sourceSize: Qt.size(112, 112); source: "shield.svg" }
+        Image { x: 48; anchors.verticalCenter: parent.verticalCenter; width: 56; height: 56; sourceSize: Look.dots(56, 56); source: "shield.svg" }
         Row {
             id: tiles
             anchors.centerIn: parent

@@ -12,6 +12,7 @@ FrameAnimation {
 
     function jump(): void { value = target; speed = 0; running = false }
 
+    onCalmChanged: if (calm && running) { jump() }
     onTargetChanged: calm ? jump() : running = true
     onTriggered: {
         const t = Math.min(frameTime, 0.05), w = 2 * Math.PI / response, d = value - target, c = speed + w * d, e = Math.exp(-w * t);

@@ -33,11 +33,11 @@ Item {
         radius: Look.big
         grown: card.grown
         image: card.image
-        sharp: Qt.size(1037, 584)
+        most: 1.08
         word: card.drawing || own.visible || own.status === Loader.Loading ? "" : card.name
         wordSize: 40
         Line { visible: card.drawing !== ""; anchors.centerIn: parent; name: card.drawing; size: 76 }
-        Loader { id: own; visible: !!item?.valid && !card.image && !card.drawing; anchors.centerIn: parent; width: 120; height: 120; active: !!card.icon; source: "Icon.qml"; onLoaded: item.source = Qt.binding(() => card.icon) }
+        Loader { id: own; visible: !!item?.valid && !card.image && !card.drawing; anchors.centerIn: parent; width: 120 * Look.scale; height: width; scale: 1 / Look.scale; active: !!card.icon; source: "Icon.qml"; onLoaded: item.source = Qt.binding(() => card.icon) }
         Rectangle { anchors.fill: parent; radius: plate.radius; color: "#b80a0c10"; visible: card.closing; Ring { anchors.centerIn: parent; calm: card.calm; visible: card.closing } }
         MouseArea { anchors.fill: parent; onClicked: card.clicked() }
     }

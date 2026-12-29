@@ -28,7 +28,7 @@ Item {
         radius: Look.tile
         grown: cover.grown
         image: cover.image
-        sharp: Qt.size(520, 694)
+        most: 1.08
         word: cover.name
         wordSize: 32
     }

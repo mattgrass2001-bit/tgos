@@ -19,6 +19,7 @@ APP = "org.tgos.Console"
 SCREENS = Path("/usr/share/tgos/console/Main.qml")
 SHOW_NOTICE = "/usr/libexec/tgos/tgos-show-notice"
 BEATS = 5000            # milliseconds between two signs of life for systemd (WatchdogSec in tgos-console-mode.service)
+CURVES = 2              # QQuickWindow::CurveTextRendering: each letter is drawn from its outline, sharp at any size and while it grows. Qt's usual way enlarges a stored picture of it
 ROOM = 512              # bytes for one object of Qt: each holds two pointers, and what else it needs lies elsewhere
 
 
@@ -35,11 +36,12 @@ def string(text: str) -> tuple[QString, ctypes.Array]:
 
 def functions() -> dict:
     """What a program that shows QML consists of. AttributeError or OSError: this Qt has it no more (packaging/console/check.py asks at every build)."""
-    gui, qml = ctypes.CDLL("libQt6Gui.so.6", mode=ctypes.RTLD_GLOBAL), ctypes.CDLL("libQt6Qml.so.6", mode=ctypes.RTLD_GLOBAL)
+    gui, qml, quick = (ctypes.CDLL(f"libQt6{part}.so.6", mode=ctypes.RTLD_GLOBAL) for part in ("Gui", "Qml", "Quick"))
     a_string, anything = ctypes.POINTER(QString), ctypes.c_void_p
     out = {
         "desktop file": (gui._ZN15QGuiApplication18setDesktopFileNameERK7QString, None, [a_string]),
         "application": (gui._ZN15QGuiApplicationC1ERiPPci, None, [anything, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_char_p), ctypes.c_int]),
+        "letters": (quick._ZN12QQuickWindow17setTextRenderTypeENS_14TextRenderTypeE, None, [ctypes.c_int]),
         "engine": (qml._ZN21QQmlApplicationEngineC1ERK7QStringP7QObject, None, [anything, a_string, anything]),
         "shown": (qml._ZNK21QQmlApplicationEngine11rootObjectsEv, None, [ctypes.POINTER(QString), anything]),       # a list comes back like a string: pointer, pointer, length
         "exec": (gui._ZN15QGuiApplication4execEv, ctypes.c_int, []),
@@ -87,6 +89,7 @@ def show(file: Path, arguments: list[str]) -> int:
     path, _kept_too = string(str(file))
     call["desktop file"](ctypes.byref(name))
     call["application"](app, ctypes.byref(argc), argv, 0x060000)
+    call["letters"](CURVES)
     call["engine"](engine, ctypes.byref(path), None)
     call["shown"](ctypes.byref(windows), engine)
     threading.Thread(target=beware, daemon=True).start()    # Qt's part runs outside of Python's lock, so this holds no frame up

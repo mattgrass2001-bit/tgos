@@ -10,10 +10,10 @@ Item {
     Accessible.name: game ? game.name : ""
     Image {
         id: logo
-        visible: status === Image.Ready
+        visible: status === Image.Ready && (width >= 340 || height >= 110)              // a tiny one would have to be blown up, so our own letters stand there
         anchors.horizontalCenter: name.centered ? parent.horizontalCenter : undefined
         source: name.game?.logo ?? ""
-        readonly property real fit: Math.min(760 / Math.max(1, implicitWidth), 260 / Math.max(1, implicitHeight), 2)
+        readonly property real fit: Math.min(760 / Math.max(1, implicitWidth), 260 / Math.max(1, implicitHeight), 1.6 / Look.dense)       // most launchers save it 640 wide: larger than this it's a blur on a 4K screen
         width: implicitWidth * fit; height: implicitHeight * fit
         asynchronous: true
     }

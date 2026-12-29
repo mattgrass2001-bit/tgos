@@ -264,7 +264,7 @@ def by_windows(open_, code):
     file = (CONSOLE / "qml/Windows.qml").read_text()
     lists = {name: re.sub(r"\s+// .*", "", re.search(rf"^    readonly property var {name}: (.*?)\n(?=    \S)", file, re.M | re.S)[1]) for name in ("small", "houses", "launchers", "system")}
     names = re.findall(r"^    function (\w+)\(", file, re.M)
-    given = "open: [], start: null, before: [], late: false, playing: false, closing: false, ending: false, counted: 0, others: [], asked: null, awaited: null, lives: false, shown: [], unseen: '', unit: '', first: 0, since: 0, me: '', mine: 'org.tgos.console', asks: [], heard: []"
+    given = "open: [], foremost: null, fills: false, grown: [], looked: [], start: null, before: [], late: false, playing: false, closing: false, ending: false, counted: 0, others: [], asked: null, awaited: null, lives: false, shown: [], unseen: '', unit: '', first: 0, since: 0, me: '', mine: 'org.tgos.console', asks: [], heard: []"
     code = f"""{" ".join(f"{name} = {js};" for name, js in lists.items())} {functions("Windows.qml", *names)}
         const w = (name, pid, unit, x11) => ({{ name, pid, unit, x11: !!x11, win: name + pid, full: false, index: 0, model: {{ display: name, IsActive: false }} }});
         const timer = {{ interval: 6000, runs: false, start() {{ this.runs = true }}, stop() {{ this.runs = false }}, restart() {{ this.runs = true }} }};
@@ -399,8 +399,8 @@ def test_what_of_a_game_still_runs(tmp_path, monkeypatch):
     ("sure", False, True, ["menu", ""]), ("", False, True, ["menu", ""])])
 def test_the_center_button_hides_no_question_that_holds_up_a_restart(over, held, active, then):
     """The PC restarts after two minutes, whatever is on the screen. Half a password isn't thrown away either."""
-    world = f"""over: {json.dumps(over)}, active: {json.dumps(active)}, did: "", visiting: false, center: 0, stays: 0, switcher: {{ }}, release() {{ }}, back() {{ }}, sure: {{ request: {{ held: {json.dumps(held)} }} }}, requestActivate() {{ }},
-        top: {{ refuse() {{ world.did = "refused" }} }}, windows: {{ item: {{ front() {{ world.did = "in front" }} }} }}"""
+    world = f"""over: {json.dumps(over)}, active: {json.dumps(active)}, did: "", visiting: false, center: 0, stays: 0, switcher: {{ }}, release() {{ }}, back() {{ }}, sure: {{ request: {{ held: {json.dumps(held)} }} }}, rise() {{ world.did = "in front" }}, lifts: false,
+        top: {{ refuse() {{ world.did = "refused" }} }}, windows: {{ item: {{ }} }}"""
     assert by_node(world, functions("Main.qml", "stays", "center") + "center(); return [over, did]") == then
 
 
@@ -409,8 +409,8 @@ def test_the_question_that_holds_up_a_restart_stays_until_it_is_answered(change,
     """HOLD runs when KWin asks, and after everything else that comes over the screens. It asks once, and in front: the program's own window may lie over it."""
     main = (CONSOLE / "qml/Main.qml").read_text()
     assert re.search(r"onHeldChanged: if \(held\) \{ hold\(\) \}", main) and "if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) }" in main
-    world = """over: "leaving", held: { id: 7 }, answered: -1, going: "restart", shell: false, asked: true, others: ["Kate"], hold: 0, fronts: 0, asks: 0, answers: [], sure: { request: {} }, qsTr: text => text, requestActivate() { },
-        windows: { item: { front() { world.fronts++ }, show() { } } }, notices: { item: { go(on) { world.answers.push(on) } } },
+    world = """over: "leaving", held: { id: 7 }, answered: -1, going: "restart", shell: false, asked: true, others: ["Kate"], hold: 0, fronts: 0, asks: 0, answers: [], sure: { request: {} }, qsTr: text => text, rise() { world.fronts++ },
+        windows: { item: { show() { } } }, notices: { item: { go(on) { world.answers.push(on) } } },
         host: { question(request, yes, no) { world.asks++; world.sure.request = request; world.over = "sure"; world.yes = yes; world.no = no } }, yes: 0, no: 0"""
     code = "String.prototype.arg = function(x) { return this.replace(/%\\d/, x) };" + functions("Main.qml", "hold")
     assert by_node(world, f"{code} {change}; hold(); hold(); return [asks, fronts]") == [asks, asks]
@@ -423,7 +423,7 @@ def test_the_question_that_holds_up_a_restart_stays_until_it_is_answered(change,
         assert by_node(world, f"{code} hold(); over = ''; no(); hold(); return [asks, answers, over, asked]") == [1, [False], "", False]
 
 
-PLAYING = """over: "", page: "home", running: null, store: null, wanted: null, visiting: false, since: 0, dropped: null, there: false, asks: [], follows: [], open: [], pressed: null, closed: 0, unseen: "", adopts: [], did: [], home: { ready: true, games: [], row: [], index: 0 }, claim: 0, drop: 0, ended: 0, shop: 0,
+PLAYING = """over: "", page: "home", yields: false, running: null, store: null, wanted: null, visiting: false, since: 0, dropped: null, there: false, asks: [], follows: [], open: [], pressed: null, closed: 0, unseen: "", adopts: [], did: [], home: { ready: true, games: [], row: [], index: 0 }, claim: 0, drop: 0, ended: 0, shop: 0,
         starting: { begin(g) { this.game = g; this.opened = false }, opened: false }, ahead: { restart() { } }, front() { world.did.push("front") }, top: { refuse() { world.did.push("refused") }, act() { world.did.push("act") } }, adopt(w) { world.adopts.push(w.win) },
         host: { ask(what, value) { world.asks.push([what, value.id]) } }, release(counts) { const was = world.pressed; world.pressed = null; if (was && counts) { was.act() } },
         windows: { item: { there: true, closing: false, lives: false, quit() { }, giveUp() { world.did.push("no longer waits") }, follow(entry, doubt) { world.follows.push([entry.id, doubt]); return world.open.includes(entry.id) }, of(test) { return [{ win: "a" }, { win: "b" }].filter(test) } } }, play: 0, quit: 0, press: 0"""

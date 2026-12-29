@@ -19,15 +19,36 @@ Item {
     readonly property bool there: { all.count; return of(w => w.name === mine).length > 0 }
     property var others: []              // what else KWin asks to close before the PC goes off, by the names that a person knows. It doesn't ask X11 windows, and they hold nothing up
     property var shown: []               // the windows that somebody can go to, the one that was used last first
+    property var foremost: null          // the window in front, when it isn't ours
     property int turn: 0                 // counts up each time another window comes to the front
     property string unseen: ""           // the window of a game that is open and that nobody follows
     function look(): void {
         const names = of(w => holds(w) && (!asked || asked.includes(w.win))).map(called), now = names.filter((n, i) => names.indexOf(n) === i);
         if (now.join("\n") !== others.join("\n")) { others = now }
+        const first = active();
+        foremost = first && first.name !== mine ? first : null;
+        if (fills && foremost) { fit(foremost) }
         shown = of(shows).sort((a, b) => b.used - a.used || b.index - a.index);
         if (awaited) { const w = shown.find(w => !awaited.old.includes(w.win)); if (w) { awaited = null; Qt.callLater(back, w.win) } }
         unseen = of(w => !nobodys(w) && game(w) && !belongs(w)).slice(-1)[0]?.win ?? "";
     }
+    // Without the desktop a program has the whole screen, also one whose window was smaller there, or made room for the bar. It gets its size back on the way to the desktop.
+    property bool fills: false
+    property var grown: []               // the windows that were made as large as the screen
+    property var looked: []              // and those that were that large already: KWin should have given them the bar's place, and it is looked after once
+    function fit(w: var): void {
+        if (!shows(w) || w.unit === null || launchers.includes(w.name) || game(w) || w.full || !w.model.IsMaximizable) { return }
+        if (!w.model.IsMaximized) { if (!grown.includes(w.win) && !looked.includes(w.win)) { grown.push(w.win); grow(w) } }
+        else if (!looked.includes(w.win) && !grown.includes(w.win)) { looked.push(w.win); short_.of = w; short_.restart() }
+    }
+    function grow(w: var): void { all.requestToggleMaximized(all.makeModelIndex(w.index)) }
+    Timer {
+        id: short_
+        property var of: null
+        interval: 1000
+        onTriggered: { const w = of, has = w?.model.Geometry, room = w?.model.ScreenGeometry; if (has && room && w.model.IsMaximized && !w.full && (has.height < room.height - 4 || has.width < room.width - 4)) { windows.grow(w); again.restart() } }
+    }
+    Timer { id: again; interval: 300; onTriggered: { const w = short_.of; if (w && !w.model.IsMaximized) { windows.grow(w) } } }
     // Somebody has asked a program without a window to show one: the next that opens comes to the front
     property var awaited: null
     function wait(over: var): void { awaited = { old: of(shows).map(w => w.win), over: over }; patient.restart() }
@@ -133,7 +154,14 @@ Item {
     function back(win: string): bool { return raise(of(w => w.win === win)) }
     property bool ending: false          // somebody has asked it to quit
     function quit(): void { ending = true; for (const w of its()) { all.requestClose(all.makeModelIndex(w.index)) } }
-    function aside(): bool { const found = of(w => w.full && w.name !== mine && !w.model.IsMinimized); for (const w of found) { all.requestToggleMinimized(all.makeModelIndex(w.index)) } return found.length > 0 }      // what fills the screen, so that the desktop can be seen
+    function aside(): bool {             // what fills the screen, so that the desktop can be seen
+        const found = of(w => w.full && w.name !== mine && !w.model.IsMinimized), large = of(w => grown.includes(w.win) && w.model.IsMaximized);
+        for (const w of found) { all.requestToggleMinimized(all.makeModelIndex(w.index)) }
+        fills = false;
+        grown = [];
+        for (const w of large) { grow(w) }
+        return found.length + large.length > 0;
+    }
     function pids(): var { return its().map(w => w.pid).filter(p => p > 1) }
 
     onPlayingChanged: if (playing) { first = Date.now() }
@@ -160,11 +188,13 @@ Item {
             readonly property string name: (model.AppId ?? "").toLowerCase()
             readonly property int pid: model.AppPid ?? 0
             readonly property bool full: !!model.IsFullScreen
+            readonly property bool whole: full || !!model.IsMaximized
+            readonly property bool low: !!model.IsMinimized
             property var unit: null      // null: not known yet, "": nobody can say
             property bool x11: false
             property int used: 0         // `turn`, when it was in front last
             readonly property bool active: !!model.IsActive
-            onActiveChanged: if (active) { used = ++windows.turn; Qt.callLater(windows.look) }
+            onActiveChanged: { if (active) { used = ++windows.turn } Qt.callLater(windows.look) }
             onX11Changed: windows.look()
             function which(): void {     // KWin knows the machine of an X11 window, and of no other. The text comes in an object, which is never "false"
                 const reply = DBus.SessionBus.asyncCall({ service: "org.kde.KWin", path: "/KWin", iface: "org.kde.KWin", member: "getWindowInfo", arguments: [new DBus.string(win)], signature: "(s)" });

@@ -30,6 +30,7 @@ Item {
         radius: Look.key + (Look.tile - Look.key) * tile.grown
         grown: tile.grown
         image: tile.image
+        largest: Qt.size(tile.side * 1.46, tile.side * 1.46)
         word: tile.name.charAt(0)
         wordSize: height * 0.42
     }

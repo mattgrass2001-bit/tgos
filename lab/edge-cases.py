@@ -13436,6 +13436,83 @@ def the_console_mode_in_the_desktops_place(v: Edge):
     v.verdict()
 
 
+def shares_of_color(shot: tuple[int, int, bytes], top: float = 0, bottom: float = 1) -> tuple[int, int, int]:
+    """How much red, green and blue there is on average between two heights of the screen."""
+    wide, high, data = shot
+    part = data[3 * wide * int(high * top):3 * wide * int(high * bottom)]
+    return tuple(round(sum(plane) / len(plane)) for plane in (part[c::3 * 7] for c in range(3)))
+
+
+@case("12.10 KI-534", 30)
+def the_console_mode_over_other_programs(v: Edge):
+    """What a program looks like in the console mode that was open on the desktop before, on a screen of 3840x2160 at 175 %: one that filled the desktop beside the bar, one that had a smaller window, and a game. Each has the
+    whole screen, also where the bar was. Holding the center button, and the menu, lie over it: in no picture on the way there or back is there a page of the console mode. On the desktop both have the size they had."""
+    couch, _ = signed_in_with_games(v, "KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1")
+    v.monitor.size(*BIG)
+    wait(10)
+    v.out(f"{THE_SCREEN} output.1.scale.1.75; echo {base64.b64encode(THE_COLORS.encode()).decode()} | base64 -d > ~/lab-colors.py")
+    wait(8)
+    green, blue, game = lambda c: min(c[1] - c[0], c[1] - c[2]) > 8, lambda c: min(c[2] - c[0], c[2] - c[1]) > 8, lambda c: min(c[0] - c[1], c[0] - c[2]) > 8
+    for title in ("Green", "Blue"):
+        v.out(f"systemd-run --user -q --collect --unit=app-lab-{title.lower()} --setenv=GDK_BACKEND=wayland python3 ~/lab-colors.py {title} {COLORS[title]} system")
+        wait(4)
+    in_kwin(v, "for (const w of workspace.stackingOrder) if (w.caption === 'Green') w.setMaximize(true, true);")
+    wait(3)
+    sizes = {name: windows_of(v)[name]["frame"] for name in ("Green", "Blue")}
+    v.r.check(sizes["Green"][2] > 2000 and sizes["Green"][3] < 1230 and sizes["Blue"][2] < 1000, f"on the desktop one fills the place above the bar, and one is small: {sizes}")
+    v.picture("over-01-desktop")
+    v.answer("systemd-run --user -q --wait --collect tgos-console")
+    wait(15)
+    v.picture("over-02-home")
+
+    def goes_to(name: str) -> None:
+        couch.press("hold", 4)
+        couch.choose(name, "r", 4)
+
+    def over(name: str, is_there, press: str) -> None:
+        """Pictures one after another, from the press on."""
+        seen = []
+        for way in (press, "B"):
+            v.answer(f"echo '{way}' | sudo tee -a /run/lab-controller >/dev/null")
+            until = time.time() + 5 * SLOWER
+            while time.time() < until:
+                seen.append(shares_of_color(shot := v.screen(), 0, 0.3))
+                if not is_there(seen[-1]):
+                    keep(v, f"over-{name.lower()}-{press}-not-over-it", shot)
+                    break
+            if way == press:
+                v.picture(f"over-{name.lower()}-{press}")
+        v.r.check(len(seen) > 6 and all(map(is_there, seen)), f"{press} over {name}, and back: it can be seen in each of {len(seen)} pictures, and no page of ours: {sorted(set(seen))[:12]}")
+
+    for name, is_there in (("Green", green), ("Blue", blue)):
+        goes_to(name)
+        shot = v.screen()
+        v.picture(f"over-{name.lower()}")
+        parts = shares_of_color(shot, 0, 0.3), shares_of_color(shot, 0.95, 1)
+        v.r.check(all(is_there(c) and max(c) > 130 for c in parts), f"{name} has the whole screen, down to where the bar was: {parts}, {windows_of(v).get(name)}")
+        over(name, is_there, "hold")
+        over(name, is_there, "center")
+    couch.press("hold", 3)
+    couch.choose("Home", "r", 3)
+    couch.to("Hades", "l")
+    couch.press("A", 14)
+    v.r.check(the_games_life(v)[1], "the game is in front")
+    over("Hades", game, "hold")
+    over("Hades", game, "center")
+    v.r.check(the_games_life(v)[1], "and it is in front again")
+    couch.press("center", 3)
+    couch.press("X", 3)
+    couch.choose("Quit game", "r", 6)
+    to_the_desktop(v, couch)
+    came = the_desktop_comes(v)
+    wait(5)
+    v.picture("over-09-desktop-again")
+    after = {name: windows_of(v)[name]["frame"] for name in ("Green", "Blue")}
+    v.r.check(all(abs(a - b) < 3 for name in sizes for a, b in zip(sizes[name][2:], after[name][2:])), f"the desktop is there, and both have the size from before: {after}, {came}")
+    nothing_is_said(v)
+    v.verdict()
+
+
 def to_the_desktop(v: Edge, couch: Couch) -> None:
     couch.press("center", 2)
     if couch.choose("Desktop", "r", 2):

@@ -9,7 +9,9 @@ Item {
     property real wordSize: 40
     property real grown: 0
     property real radius: Look.key
-    property size sharp: Qt.size(320, 320)
+    property real most: 1                // how much larger it gets when the controller is on it
+    property size largest: Qt.size(width, height)          // the picture is loaded for that size, once
+    readonly property size full: { const k = plate.grown > 0 ? plate.most : 1; return Look.dots(plate.width * k, plate.height * k) }
     readonly property bool there: picture.status === Image.Ready
 
     Rectangle {                      // the shadow it throws when it stands above the others
@@ -44,12 +46,13 @@ Item {
             id: picture
             anchors.fill: parent
             source: plate.image
-            sourceSize: plate.sharp
+            sourceSize: Look.dots(plate.largest.width * plate.most, plate.largest.height * plate.most)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             visible: false
+            layer { enabled: true; smooth: true; textureSize: plate.full }
         }
-        Rectangle { id: shape; anchors.fill: parent; radius: art.radius; visible: false; layer.enabled: true }
+        Rectangle { id: shape; anchors.fill: parent; radius: art.radius; visible: false; layer { enabled: true; smooth: true; textureSize: plate.full } }
         MultiEffect {
             anchors.fill: parent
             source: picture

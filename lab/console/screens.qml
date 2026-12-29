@@ -32,7 +32,7 @@ QtObject {
     function open(name: string, pid: int, unit: string, behind: bool, title: var): void {        // a window opens, in front of everything unless it is BEHIND
         const answers = Pc.answers, known = answers.unit;
         Pc.answers = Object.assign({}, answers, { unit: v => v.pid === pid ? { unit: unit } : known ? known(v) : { unit: "" } });
-        Pc.windows.append({ IsWindow: true, AppId: name, AppName: name, AppPid: pid, WinIdList: "win" + pid + "-" + Pc.windows.count, IsActive: false, IsFullScreen: fills, IsMinimized: false, display: title ?? name, LauncherUrlWithoutIcon: "" });
+        Pc.windows.append({ IsWindow: true, AppId: name, AppName: name, AppPid: pid, WinIdList: "win" + pid + "-" + Pc.windows.count, IsActive: false, IsFullScreen: fills, IsMaximized: false, IsMaximizable: false, IsMinimized: false, display: title ?? name, LauncherUrlWithoutIcon: "" });
         if (!behind) { inFront(name) }
     }
     function close(name: string): void { const at = Pc.windows.at(name); if (at >= 0) { Pc.windows.remove(at) } }
@@ -563,7 +563,7 @@ QtObject {
         },
         "a real keyboard writes and deletes": function* () {
             let got = "";
-            const sheet = m.top.parent;
+            const sheet = within(m, t => typeof t.typed === "function", [])[0];
             m.asks.type({ title: "Name", secret: false }, text => got = text);
             for (const [key, text] of [[Qt.Key_A, "a"], [Qt.Key_C, "c"], [Qt.Key_Delete, "\x7f"], [Qt.Key_B, "b"], [Qt.Key_C, "c"], [Qt.Key_Backspace, "\b"], [Qt.Key_Shift, ""]]) { sheet.typed(key, text, false) }
             sheet.typed(Qt.Key_Return, "\r", false);
@@ -1128,6 +1128,64 @@ QtObject {
                 yield* moments();
             }
         },
+        "letters and pictures have every dot of a 4K screen": function* () {
+            const cover = m.top.apps[0].image;
+            m.visibility = Window.Windowed; m.width = 3840; m.height = 2160;
+            m.take({ games: [{ id: "steam:400", name: "Portal", store: "Steam", last: 9, minutes: 0, size: 0, tall: cover, wide: "", hero: cover, logo: "" }], left_out: [] });
+            yield ["a screen with twice the dots", () => within(m, i => i.scale === 2, []).length > 0];
+            const words = within(m, i => typeof i.renderType === "number" && typeof i.lineHeight === "number", []), stored = within(m, i => i.layer?.enabled && !i.layer.effect, []);
+            is("letters that are an enlarged picture", words.filter(w => w.renderType !== Text.CurveRendering).map(w => w.text), []);
+            is("something to look at", [words.length > 20, stored.length > 2], [true, true]);
+            is("pictures drawn smaller than they are shown", stored.filter(i => i.gradient === undefined && !/^BlurItem/.test(i.toString()) && i.layer.textureSize.width < i.width * 2 - 1).map(i => [i.toString().split("(")[0], i.width, i.layer.textureSize.width]), []);
+        },
+        "the menu and the list of what is open lie over a program, not over a page of ours": function* () {
+            const pages = m.sheets, ground = m.floors, seen = [], note = () => seen.push(pages.visible || ground.visible);
+            for (const [name, unit, key, over] of [["kate", "app-org.kde.kate@1.service", "H", "switch"], ["steam_app_400", "app-steam-app400-7.scope", "H", "switch"], ["steam_app_400", "app-steam-app400-7.scope", "C", "menu"]]) {
+                fills = name !== "kate";
+                if (Pc.windows.at(name) < 0) { open(name, 40 + name.length, unit) } else { inFront(name) }
+                if (!fills) { Pc.windows.setProperty(Pc.windows.at(name), "IsMaximized", true) }
+                yield ["nothing of ours behind " + name, () => !m.active && m.empty && !pages.visible && !ground.visible];
+                pages.visibleChanged.connect(note); ground.visibleChanged.connect(note);
+                press(key);
+                yield [over + " over " + name, () => m.active && m.over === over && m.top.open];
+                pass(1);
+                yield* moments();
+                is("a page of ours came between", [seen, pages.visible, ground.visible], [[], false, false]);
+                press("B");
+                yield [name + " again", () => !m.active];
+                yield* moments();
+                is("on the way back", [seen, pages.visible, ground.visible], [[], false, false]);
+                pages.visibleChanged.disconnect(note); ground.visibleChanged.disconnect(note);
+            }
+            press("H");
+            yield ["what is open", () => m.active && m.top.open];
+            Pc.windows.setProperty(Pc.windows.at("steam_app_400"), "IsMinimized", true);
+            yield ["the ground, once the game has put itself away", () => ground.visible];
+            press("rrrrA");
+            const to = m.over;
+            if (to === "sure") { press("BlA") }
+            yield ["the home screen", () => at === "home/-" && pages.opacity === 1 && ground.opacity === 1];
+        },
+        "without the desktop a program gets the whole screen, and its own size back on the way there": function* () {
+            const large = (name, pid, unit, now, can) => { open(name, pid, unit, true); const i = Pc.windows.at(name); Pc.windows.setProperty(i, "IsMaximizable", can); Pc.windows.setProperty(i, "IsMaximized", now); inFront(name) };
+            for (const one of [["kate", 41, "app-org.kde.kate@1.service", false, true], ["org.kde.kcalc", 42, "app-org.kde.kcalc@1.service", false, false], ["org.kde.dolphin", 43, "app-org.kde.dolphin@1.service", true, true], ["steam_app_400", 44, "app-steam-app400-7.scope", false, true]]) {
+                large(...one);
+                yield [one[0], () => !m.active && m.windowsItem.foremost?.name === one[0]];
+                yield* moments();
+                pass(3);
+            }
+            is("made as large as the screen", Pc.of("maximize"), [["kate"]]);
+            inFront("kate");
+            yield* moments();
+            is("once", Pc.of("maximize").length, 1);
+            press("C");
+            yield ["the menu", () => m.active && m.over === "menu"];
+            m.asks.desktop();
+            yield* answer("go");
+            ends = 1;
+            yield ["the end of console mode", () => { pass(1); return quits === 1 }];
+            is("and back", Pc.of("maximize"), [["kate"], ["kate"]]);
+        },
         "the arrow of the mouse goes as soon as a controller or a key is used": function* () {
             const arrow = parts(m.contentItem, p => typeof p.hide === "function" && p.rest !== undefined)[0], shape = () => parts(arrow, p => p.cursorShape !== undefined && p.acceptedButtons !== undefined)[0].cursorShape;
             is("when it opens", [arrow.shown, shape()], [false, Qt.BlankCursor]);
@@ -1188,7 +1246,7 @@ QtObject {
             if (now.length && !["change", "sure"].includes(over) && broken("a game was closed without a question: " + now)) { return }
             if (typeof m.top?.move !== "function" || typeof m.top?.act !== "function" || typeof m.top?.refuse !== "function") { broken("nothing answers the controller"); return }
             if (["change", "quit"].includes(m.over) && !m.running && broken("a question without a game")) { return }
-            if (m.over === "switch") {
+            if (m.face === "switch") {
                 const names = m.top.cards.map(c => c.key);
                 if (!["home", "desktop", ...names].includes(m.top.key) && broken("the controller is on nothing: " + m.top.key)) { return }
                 if (m.top.cards.some(c => ["ksshaskpass", "zenity", mine].includes(c.name)) && broken("a card of a window that nobody goes to")) { return }
@@ -1206,7 +1264,7 @@ QtObject {
         const row = m.top.row, to = row.findIndex(e => e.id === what || e.page === what);
         for (let i = 0; i < row.length && m.top.index !== to; i++) { press(m.top.index < to ? "r" : "l") }
         press(key || "A");
-        yield;
+        yield* moments();                // the answer of the service takes its way
     }
     function* answer(what: string) {
         yield ["the answer " + what, () => m.top.answers?.some(a => a.what === what)];
@@ -1280,7 +1338,7 @@ QtObject {
     }
     function opens(): void {
         m = main.createObject(null, { bye: code => { quits++; Pc.note("ends", code) } });
-        Pc.windows.append({ IsWindow: true, AppId: mine, AppName: "Console mode", AppPid: 5, WinIdList: "win5", IsActive: true, IsFullScreen: true, IsMinimized: false, display: "TGOS", LauncherUrlWithoutIcon: "" });
+        Pc.windows.append({ IsWindow: true, AppId: mine, AppName: "Console mode", AppPid: 5, WinIdList: "win5", IsActive: true, IsFullScreen: true, IsMaximized: false, IsMaximizable: true, IsMinimized: false, display: "TGOS", LauncherUrlWithoutIcon: "" });
         m.requestActivate();
     }
     function* whole(name: string) { yield* cases[name](); yield* moments() }         // it ends a moment after it has decided to
