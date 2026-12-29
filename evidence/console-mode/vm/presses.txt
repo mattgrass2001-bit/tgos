@@ -1,0 +1,15 @@
+# random-presses-in-the-console-mode, 2026-12-29, the published developer build dev-g9a53e15, run 52478882906 (E-1139)
+
++++ ok: the desktop is open
++++ ok: presses in the order 1: 4000, and then B 1 times leads home
++++ ok: no state that nobody should get into, and no error
++++ ok: its other half has said no error
++++ ok: presses in the order 2: 4000, and then B 2 times leads home
++++ FAILED: no state that nobody should get into, and no error
+    1 file:///usr/share/tgos/console/Wifi.qml:20: TypeError: Property 'look' of object Joining_QMLTYPE_137(0x796b6ef57320) is not a function (exception occurred during delayed function evaluation)
++++ ok: its other half has said no error
++++ ok: presses in the order 3: 4000, and then B 1 times leads home
++++ ok: no state that nobody should get into, and no error
++++ ok: its other half has said no error
++++ ok: nothing has crashed
+RESULT: FAIL (11 checks passed, 1 failed)

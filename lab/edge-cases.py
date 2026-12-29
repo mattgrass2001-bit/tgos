@@ -12832,6 +12832,7 @@ sleep 3
 iw dev; tail -n 8 /run/router.log
 for x in router router-addresses; do kill -0 "$(cat /run/$x.pid)" && echo active; done
 """
+THE_SCREEN = "systemd-run --user -q --wait --collect --pipe kscreen-doctor"          # it needs the session's own surroundings, or it finds no screen
 THE_CONSOLE = "pgrep -f '[/]tgos-console --in-its-place$' | head -1"
 ITS_UNIT = "systemctl --user is-active tgos-console-mode || true"
 THE_DESKTOP = "pgrep -u $USER -x plasmashell || true"
@@ -13142,7 +13143,7 @@ def random_presses_in_the_console_mode(v: Edge):
         said = v.answer("journalctl --user -b --no-pager -o cat -u tgos-console.service | grep -E -A8 'Traceback|Error' | head -20 || true")
         v.r.check(not said, "its other half has said no error" + (f":\n{said}" if said else ""))
         v.picture(f"console-30-after-the-presses-{seed}")
-        v.out("pkill -f '[g]ame.py steam_app_'; pkill -f '[/]usr/bin/lutris'; kscreen-doctor output.1.mode.1920x1080@60 >/dev/null 2>&1")
+        v.out(f"pkill -f '[g]ame.py steam_app_'; pkill -f '[/]usr/bin/lutris'; {THE_SCREEN} output.1.mode.1920x1080@60 >/dev/null 2>&1")
         wait(3)
     fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
     v.r.check(not fell, "nothing has crashed" + (f":\n{fell}" if fell else ""))
@@ -13339,11 +13340,11 @@ def the_settings_of_the_console_mode(v: Edge, couch: Couch, has_wifi: bool) -> N
             v.r.check(state == ("Lab Wi-Fi:wlan0" if good else ""), f"the {'right' if good else 'wrong'} password: {state or 'no such network is kept'}")
             v.r.check(v.answer(THE_CONSOLE) != "" and couch.at().startswith("Lab Wi-Fi"), f"the console mode is in front, and no window of the desktop asks for anything: {couch.at()!r}")
             couch.press("B", 1)
-    now = "kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -oE '[0-9]+x[0-9]+@[0-9.]+\\*' | head -1"
+    now = THE_SCREEN + " -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -oE '[0-9]+x[0-9]+@[0-9.]+\\*' | head -1"
     couch.to("TV and picture", "d")
     wait(2)
     size = v.answer(now)
-    has = v.answer("kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -oE '[0-9]+x[0-9]+@' | sort -u").split()
+    has = v.answer(THE_SCREEN + " -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -oE '[0-9]+x[0-9]+@' | sort -u").split()
     small_one = min((x[:-1] for x in has if int(x[:-1].split("x")[1]) >= 720), key=lambda x: [int(n) for n in x.split("x")], default="none")         # the last one that the page offers. The made-up screen of a VM does not have every size
     for kept in (False, True):
         couch.press("r", 1.5)
@@ -13359,7 +13360,7 @@ def the_settings_of_the_console_mode(v: Edge, couch: Couch, has_wifi: bool) -> N
         after = v.answer(now)
         v.r.check(after.startswith(small_one) if kept else after == size, f"{'it was confirmed and stays' if kept else 'nobody answered, and the old one is back'}: {after}")
         couch.press("B", 1)
-    v.answer(f"kscreen-doctor output.1.mode.{size.rstrip('*').split('@')[0]}@60 >/dev/null 2>&1 || true")
+    v.answer(f"{THE_SCREEN} output.1.mode.{size.rstrip('*').split('@')[0]}@60 >/dev/null 2>&1 || true")
     wait(4)
     couch.to("Console mode", "d")
     couch.press("r", 2)
