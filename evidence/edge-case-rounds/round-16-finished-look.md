@@ -84,6 +84,7 @@ medium, now and then, shown by a run, new since 0.1.10
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired for 0.9 (E-1018), not merged yet
 - **When:** Two windows side by side with the right one used last; or a maximized window on the left screen and a window tiled left on the right screen, used last. Press within the last 8 points of the left window's right edge.
 - **What happens:** The invisible edge for resizing reaches 8 points over the neighbor when that one was used last. A press there does nothing to the left window (also on its close button in the corner of the screen, when the window on the next screen touches that edge and is not maximized), and a drag moves the dividing line.
 - **Smallest repair:** In Frame::recalculate(), use no outside reach on sides named in adjacentScreenEdges(), and about 3 points between two tiled windows; the dividing line can still be taken from inside.
