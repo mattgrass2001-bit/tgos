@@ -170,25 +170,31 @@ def test_a_stick_that_is_pushed_when_our_screens_come_to_the_front_does_not_move
 # --- the program --------------------------------------------------------------------------------------------------------------------------------------------------------
 
 @pytest.fixture
-def qt(monkeypatch):
-    """app.show() with a Qt that is made up. Call it with how many windows came up: it gives the code that the program ended with, and what was called."""
+def qt(monkeypatch, tmp_path):
+    """app.show() with a Qt that is made up. Call it with how many windows came up, and with what the ring said if there is one: it gives the code that the program ended with, and what was called."""
     def end(code):
         raise Ended(code)
     called, before = [], signal.getsignal(signal.SIGINT)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("XDG_CONFIG_DIRS", str(tmp_path / "none"))
     monkeypatch.setattr(app.os, "_exit", end)
     monkeypatch.setattr(app, "beware", lambda: None)
 
-    def show(windows):
+    def show(windows, ring=None):
+        if ring is not None:
+            (tmp_path / "dial.frag.qsb").write_text("")          # the image has it; a checkout that is tried as it is doesn't, and does without the ring
+            said = [ring]
+
         def function(name):
             def call(*given):
                 called.append(name)
                 if name == "shown":
-                    given[0]._obj.length = windows
-                return 7
+                    given[0]._obj.length = windows if ring is None else 1 if "load" not in called else 1 + windows
+                return said.pop() if name == "exec" and ring is not None and said else 7
             return call
-        monkeypatch.setattr(app, "functions", lambda: {name: function(name) for name in ("desktop file", "application", "letters", "engine", "shown", "exec")})
+        monkeypatch.setattr(app, "functions", lambda: {name: function(name) for name in ("desktop file", "application", "letters", "engine", "load", "shown", "exec")})
         with pytest.raises(Ended) as ended:
-            app.show("Main.qml", [])
+            app.show(tmp_path / "Main.qml", [])
         return ended.value.args[0], called
     yield show
     signal.signal(signal.SIGINT, before)
@@ -203,6 +209,22 @@ def test_screens_that_do_not_open_end_the_program(qt, capsys):
 def test_the_program_ends_with_qts_answer_and_at_ctrl_c(qt):
     code, called = qt(1)
     assert code == 7 and called[-1] == "exec" and signal.getsignal(signal.SIGINT) is signal.SIG_DFL       # Python's own answer to Ctrl+C would wait until Qt is done
+
+
+def test_the_ring_is_there_before_the_screens_and_not_without_animations(qt, tmp_path):
+    code, called = qt(1, app.MOVES)
+    assert code == 7 and called[3:] == ["engine", "shown", "exec", "load", "shown", "exec"]
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/kdeglobals").write_text("[KDE]\nAnimationDurationFactor=0\n")
+    called.clear()
+    code, called = qt(1)
+    assert code == 7 and called[3:] == ["engine", "shown", "exec"]
+
+
+@pytest.mark.parametrize("windows, ring, ends, says", [(0, app.MOVES, 1, "can't be shown"), (1, 0, 0, ""), (1, 15, 15, "")], ids=["the screens don't open", "it is closed at once", "somebody ends it"])
+def test_a_ring_with_nothing_behind_it_ends_the_program(qt, capsys, windows, ring, ends, says):
+    code, called = qt(windows, ring)
+    assert code == ends and called.count("exec") == 1 and says in capsys.readouterr().err
 
 
 def test_no_program_that_console_mode_starts_keeps_its_lock(tmp_path):

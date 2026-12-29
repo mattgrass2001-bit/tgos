@@ -22,5 +22,7 @@ QtObject {
     property real scale: 1                           // the sheet of 1920 by 1080 points on this screen, in the screen's own points (Main.qml)
     property real dense: 1                           // how many real dots of the screen one point of the sheet has
     function dots(width: real, height: real): size { return Qt.size(Math.max(1, Math.round(width * dense)), Math.max(1, Math.round(height * dense))) }        // the size of a picture that is sharp there. Qt's own answer knows nothing of the sheet
+    property var intro: null                         // the window with the ring, while the way from the desktop is shown (Intro.qml)
+    property real began: 0                           // when the ring began to move
     property string pad: "xbox"                      // whose signs are on the buttons of the controller: xbox, playstation, nintendo (Sign.qml)
 }

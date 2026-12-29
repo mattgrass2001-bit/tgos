@@ -8,6 +8,7 @@ from __future__ import annotations
 import ctypes
 import fcntl
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -20,6 +21,7 @@ SCREENS = Path("/usr/share/tgos/console/Main.qml")
 SHOW_NOTICE = "/usr/libexec/tgos/tgos-show-notice"
 BEATS = 5000            # milliseconds between two signs of life for systemd (WatchdogSec in tgos-console-mode.service)
 CURVES = 2              # QQuickWindow::CurveTextRendering: each letter is drawn from its outline, sharp at any size and while it grows. Qt's usual way enlarges a stored picture of it
+MOVES = 100             # what Intro.qml ends Qt's loop with: its ring is there and moves by itself, so the program may be busy with the screens
 ROOM = 512              # bytes for one object of Qt: each holds two pointers, and what else it needs lies elsewhere
 
 
@@ -43,6 +45,7 @@ def functions() -> dict:
         "application": (gui._ZN15QGuiApplicationC1ERiPPci, None, [anything, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_char_p), ctypes.c_int]),
         "letters": (quick._ZN12QQuickWindow17setTextRenderTypeENS_14TextRenderTypeE, None, [ctypes.c_int]),
         "engine": (qml._ZN21QQmlApplicationEngineC1ERK7QStringP7QObject, None, [anything, a_string, anything]),
+        "load": (qml._ZN21QQmlApplicationEngine4loadERK7QString, None, [anything, a_string]),
         "shown": (qml._ZNK21QQmlApplicationEngine11rootObjectsEv, None, [ctypes.POINTER(QString), anything]),       # a list comes back like a string: pointer, pointer, length
         "exec": (gui._ZN15QGuiApplication4execEv, ctypes.c_int, []),
     }
@@ -78,6 +81,18 @@ def beat(tell, loop=None) -> tuple:
     return kept
 
 
+def moving(home: Path, etc: str | None) -> bool:
+    """False: the person has turned animations off in KDE's settings."""
+    for folder in [home, *(Path(p) for p in (etc or "/etc/xdg").split(":") if p)]:
+        try:
+            text = (folder / "kdeglobals").read_text(errors="replace")
+        except OSError:
+            continue
+        if found := re.search(r"^\[KDE\]\n(?:(?!\[).*\n)*?AnimationDurationFactor=([\d.]+)", text, re.M):
+            return float(found[1] or 1) > 0
+    return True
+
+
 def show(file: Path, arguments: list[str]) -> int:
     address = os.environ.pop("NOTIFY_SOCKET", "")           # for this process alone, and not for the programs it asks
     os.environ.pop("QT_NO_GLIB", None)
@@ -90,12 +105,23 @@ def show(file: Path, arguments: list[str]) -> int:
     call["desktop file"](ctypes.byref(name))
     call["application"](app, ctypes.byref(argc), argv, 0x060000)
     call["letters"](CURVES)
-    call["engine"](engine, ctypes.byref(path), None)
+    first, _kept_first = string(str(file.with_name("Intro.qml")))
+    before = 0
+    if file.with_name("dial.frag.qsb").is_file() and moving(Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"), os.environ.get("XDG_CONFIG_DIRS")):
+        call["engine"](engine, ctypes.byref(first), None)
+        call["shown"](ctypes.byref(windows), engine)
+        before = windows.length
+        if before and (code := call["exec"]()) != MOVES:
+            os._exit(code & 0xFF)                           # somebody has ended it before it began
+        call["load"](engine, ctypes.byref(path))
+    else:
+        call["engine"](engine, ctypes.byref(path), None)
+    windows = QString()
     call["shown"](ctypes.byref(windows), engine)
     threading.Thread(target=beware, daemon=True).start()    # Qt's part runs outside of Python's lock, so this holds no frame up
     signal.signal(signal.SIGINT, signal.SIG_DFL)            # Python's own answer to it would wait until Qt is done
     sys.stderr.flush()
-    if not windows.length:
+    if windows.length <= before:
         print(f"tgos-console: {file} can't be shown", file=sys.stderr, flush=True)
         os._exit(1)
     _beats = beat(lambda text: tell_systemd(text, address)) if address else None

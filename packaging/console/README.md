@@ -5,6 +5,7 @@ What [console mode](../../docs/console-mode.md) is made of. The image build runs
 | File | What it is |
 |---|---|
 | `qml/Main.qml` | The window: a sheet of 1920 by 1080 points, scaled to the screen. Every press comes in here, whether from a controller or a keyboard, and goes to what is on top |
+| `qml/Intro.qml`, `Dial.qml`, `dial.frag` | The ring on the way in and out: the first window, which is there while `Main.qml` is being made, the ring, and how it is drawn. `install.sh` translates the drawing for the graphics card with the base's `qsb-qt6` |
 | `qml/Home.qml`, `Library.qml`, `GamePage.qml`, `Starting.qml` | The home screen, every installed game, the page of one game, and what stands there between Play and the game |
 | `qml/Menu.qml`, `Question.qml`, `Choice.qml`, `Typing.qml`, `Toast.qml`, `Leaving.qml` | What lies over them: the menu, a question, a list to choose from, the keyboard, a short notice, the PC on its way to off |
 | `qml/Switcher.qml`, `Card.qml`, `Icon.qml` | What is open, side by side: holding the center button brings it |

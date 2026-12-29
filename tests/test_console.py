@@ -423,7 +423,7 @@ def test_the_question_that_holds_up_a_restart_stays_until_it_is_answered(change,
         assert by_node(world, f"{code} hold(); over = ''; no(); hold(); return [asks, answers, over, asked]") == [1, [False], "", False]
 
 
-PLAYING = """over: "", page: "home", yields: false, running: null, store: null, wanted: null, visiting: false, since: 0, dropped: null, there: false, asks: [], follows: [], open: [], pressed: null, closed: 0, unseen: "", adopts: [], did: [], home: { ready: true, games: [], row: [], index: 0 }, claim: 0, drop: 0, ended: 0, shop: 0,
+PLAYING = """over: "", page: "home", yields: false, early: () => false, running: null, store: null, wanted: null, visiting: false, since: 0, dropped: null, there: false, asks: [], follows: [], open: [], pressed: null, closed: 0, unseen: "", adopts: [], did: [], home: { ready: true, games: [], row: [], index: 0 }, claim: 0, drop: 0, ended: 0, shop: 0,
         starting: { begin(g) { this.game = g; this.opened = false }, opened: false }, ahead: { restart() { } }, front() { world.did.push("front") }, top: { refuse() { world.did.push("refused") }, act() { world.did.push("act") } }, adopt(w) { world.adopts.push(w.win) },
         host: { ask(what, value) { world.asks.push([what, value.id]) } }, release(counts) { const was = world.pressed; world.pressed = null; if (was && counts) { was.act() } },
         windows: { item: { there: true, closing: false, lives: false, quit() { }, giveUp() { world.did.push("no longer waits") }, follow(entry, doubt) { world.follows.push([entry.id, doubt]); return world.open.includes(entry.id) }, of(test) { return [{ win: "a" }, { win: "b" }].filter(test) } } }, play: 0, quit: 0, press: 0"""
@@ -760,6 +760,28 @@ def test_text_is_big_enough_for_a_couch_and_has_two_weights():
         assert set(re.findall(r"weight: Font\.(\w+)", text)) <= {"DemiBold", "Bold"} and ("Font.Bold" not in text or f.name == "Name.qml"), f.name
 
 
+# --- the ring on the way in and out ----------------------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("own, systems, moves", [
+    ("", "", True), ("[KDE]\nAnimationDurationFactor=0\n", "", False), ("[KDE]\nLookAndFeelPackage=x\nAnimationDurationFactor=0.0\n", "", False), ("[KDE]\nAnimationDurationFactor=0.25\n", "", True),
+    ("[Other]\nAnimationDurationFactor=0\n", "", True), ("[KDE]\nx=1\n\n[Other]\nAnimationDurationFactor=0\n", "", True), ("[KDE]\nAnimationDurationFactor=\n", "", True),
+    ("", "[KDE]\nAnimationDurationFactor=0\n", False), ("[KDE]\nAnimationDurationFactor=1\n", "[KDE]\nAnimationDurationFactor=0\n", True), (None, "[KDE]\nAnimationDurationFactor=0\n", False), (None, None, True)])
+def test_whether_animations_are_turned_off_is_known_before_the_first_picture(tmp_path, own, systems, moves):
+    for folder, text in (("home", own), ("etc", systems)):
+        (tmp_path / folder).mkdir()
+        if text is not None:
+            (tmp_path / folder / "kdeglobals").write_text(text)
+    assert app.moving(tmp_path / "home", f"{tmp_path}/nowhere:{tmp_path}/etc") is moves
+
+
+def test_the_ring_gets_what_it_draws_with():
+    """A name in Dial.qml that the drawing doesn't know, or the other way around, shows nothing at all, and Qt says so only where there is a graphics card."""
+    drawing, item = (CONSOLE / "qml/dial.frag").read_text(), (CONSOLE / "qml/Dial.qml").read_text()
+    needs = set(re.findall(r"^    float (\w+);", drawing, re.M)) - {"qt_Opacity"} | set(re.findall(r"uniform sampler2D (\w+);", drawing))
+    given = set(re.findall(r"^        (?:readonly )?property (?:real|var) (\w+):", item.split("ShaderEffect {")[1].split("\n    }")[0], re.M))
+    assert needs == given == {"t", "away", "back", "wide", "grain", "span", "emblem"} and set(re.findall(r'uniform: "(\w+)"', item)) == {"t", "away"}
+
+
 # --- the installation -----------------------------------------------------------------------------------------------------------------------------------------------------
 
 @pytest.fixture
@@ -779,8 +801,10 @@ def base(tmp_path):
     (tmp_path / "usr/share/dbus-1/services/org.kde.LogoutPrompt.service").write_text("")
     (tmp_path / "usr/lib64/libQt6Core.so.6.12.1").write_text("libglib-2.0.so.0")
     (tmp_path / "usr/bin").mkdir(parents=True)
-    for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec"):
+    for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec", "qsb-qt6"):
         (tmp_path / "usr/bin" / program).write_text("")
+    (tmp_path / "usr/bin/qsb-qt6").write_text('#!/bin/sh\ncp "$5" "$4"\n')           # qsb-qt6 --glsl VERSIONS -o INTO FROM
+    (tmp_path / "usr/bin/qsb-qt6").chmod(0o755)
     (tmp_path / "usr/lib64/libkwin.so.6").write_text("closeWaylandWindows cancellogout getWindowInfo clientMachine")
     lines, numbers = [f"{n:024x}00000000,Pad,a:b1,b:b2," for n in range(100)], [struct.pack("<HHI8x", n, 0x054c, 34) for n in range(0x05c4, 0x05c4 + 50)]
     (tmp_path / "usr/lib64/libSDL3.so.0").write_bytes("\0".join(["", *lines, ""]).encode() + b"".join(numbers) + bytes(16))
@@ -788,14 +812,14 @@ def base(tmp_path):
 
 
 def install(root):
-    return subprocess.run(["bash", str(CONSOLE / "install.sh"), str(root)], capture_output=True, text=True, env=os.environ | {"PYTHON": sys.executable})
+    return subprocess.run(["bash", str(CONSOLE / "install.sh"), str(root)], capture_output=True, text=True, env=os.environ | {"PYTHON": sys.executable, "QSB": str(root / "usr/bin/qsb-qt6")})
 
 
 def test_the_installation(base):
     p = install(base)
     assert p.returncode == 0, p.stderr
     shown = {f.name for f in (base / "usr/share/tgos/console").iterdir()}
-    assert shown == {f.name for f in (CONSOLE / "qml").iterdir()} | {buttons.TABLE.name} and buttons.TABLE.parent == app.SCREENS.parent
+    assert shown == {f.name for f in (CONSOLE / "qml").iterdir()} | {buttons.TABLE.name, "dial.frag.qsb"} and buttons.TABLE.parent == app.SCREENS.parent
     for file, module in (("usr/bin/tgos-console", "tgos.console.app"), ("usr/libexec/tgos/tgos-console-service", "tgos.console.service"), ("usr/libexec/tgos/tgos-console-shell", "tgos.console.shell")):
         text = (base / file).read_text()
         assert module in text and "@" not in text and os.access(base / file, os.X_OK)
@@ -805,7 +829,7 @@ def test_the_installation(base):
     assert (base / f"usr/share/applications/{app.APP}.desktop").is_file() and app.SCREENS == Path("/usr/share/tgos/console/Main.qml")
 
 
-@pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0", "usr/lib/systemd/user/plasma-plasmashell.service"])
+@pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/qsb-qt6", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0", "usr/lib/systemd/user/plasma-plasmashell.service"])
 def test_a_base_that_lacks_a_part_stops_the_build(base, gone):
     shutil.rmtree(base / gone) if (base / gone).is_dir() else (base / gone).unlink()
     p = install(base)

@@ -29,8 +29,10 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
 
 - **In:** the start menu, "Console Mode". What is open stays open. When its own picture is on the screen, the desktop behind it ends; while the desktop still copies files, it stays until they are done, and console mode says so.
 - **After signing in:** Settings, Console mode, "Start in console mode after signing in", which is off. The PC then starts in console mode, and no desktop starts before it. KDE's settings show the switch too, in their list of what starts by itself.
-- **Out with the controller:** the center button, then Desktop. The desktop starts behind the words "Opening your desktop…", and console mode closes once its bar is there. A game that is open stays open, minimized in the taskbar.
+- **On the way in** a ring lights up from blue to red, with TGOS's shield in it, and opens onto the home screen. It is there after about a third of a second and covers the time that the screens need. A press of any button opens it at once.
+- **Out with the controller:** the center button, then Desktop. The ring closes and cools down while the desktop starts behind it, and console mode closes once the bar is there, wherever the ring is by then. Words come only when that takes longer than three seconds. A game that is open stays open, minimized in the taskbar.
 - **Out with a keyboard:** Alt+F4 asks the same question.
+- **With animations turned off** in KDE's settings there is no ring: the home screen is there as soon as it is ready, and on the way back stand the words "Opening your desktop…". After a crash there is none either.
 - **When the desktop doesn't start,** console mode stays and says so: "Stay here" or "Try again". The PC can be restarted from the menu.
 - **When console mode crashes or hangs,** systemd ends it, a hang after 20 seconds at most, and the desktop comes back by itself with everything that was open. The next sign-in leads to the desktop then, once, also with the switch above.
 - **When neither of the two starts,** KDE's own screen for signing out, restarting and turning off comes.
@@ -49,7 +51,7 @@ This way what TGOS hangs on the desktop session goes on working: the lock screen
 | Part | What it is |
 |---|---|
 | The screens, [`packaging/console/qml`](../packaging/console/README.md) | Qt Quick. Networks, Bluetooth, sound outputs, windows and power come from the parts of KDE that the desktop uses, so passwords and pairings are the same ones |
-| The program, [`src/tgos/console/app.py`](../src/tgos/console/app.py) | The base has no program that shows a file of ours, and the image is built without a compiler. So this calls five public functions of Qt. The build stops when Qt lacks one of them |
+| The program, [`src/tgos/console/app.py`](../src/tgos/console/app.py) | The base has no program that shows a file of ours, and the image is built without a compiler. So this calls seven public functions of Qt. The build stops when Qt lacks one of them |
 | The exchange, [`src/tgos/console/shell.py`](../src/tgos/console/shell.py) | Ends the desktop once console mode is on the screen, starts it before console mode closes, and brings it back after a crash. One of the two is always there |
 | The other half, [`src/tgos/console/service.py`](../src/tgos/console/service.py) | A process of its own on the session bus, started by the first question and gone with the screens. It reads the controllers ([`pad.py`](../src/tgos/console/pad.py); where their buttons are: [`buttons.py`](../src/tgos/console/buttons.py)) and answers what KDE has no part for ([`facts.py`](../src/tgos/console/facts.py)): the picture on the TV, updates, the security checks, the launchers |
 | The games, [`src/tgos/console/library.py`](../src/tgos/console/library.py) | The launchers' own files, read only. Offline, with the pictures that the launchers already saved. A process of its own reads them, and has 4 seconds: a drive that doesn't answer costs its own games and not the others |
@@ -102,11 +104,12 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | Quitting and turning off with the base's real KWin and Plasma, other programs open | UNIT, in a container, E-891 | as described here |
 | Thousands of presses at random, in every screen | UNIT in a container, E-892; VIRTUAL on the installed system, E-1139 | six runs of 3,500 presses found one fault, which is repaired; three more with the repair found nothing. On the installed system three runs of 4,000 presses: nothing crashed or got stuck, and one error in the log, which is repaired ([E-1139](../evidence/console-mode/README.md#the-installed-system-e-890-e-1139)) |
 | Speed: the answer to each press and the longest stop in a movement | UNIT in a container, E-893; VIRTUAL on the installed system, E-1139 | without a graphics card a press shows after 60 ms or less, and the longest stop in a movement is 58 ms (medians of five starts, the limit is 100 ms for both). On the installed system, without a graphics card too: 67 ms and 67 ms or less (medians of fifteen times). One of the nine steps was over the limit once: closing the menu, with 100.3 ms (E-1139) |
+| The ring on the way in and out, with the base's real KWin and desktop, on a screen at 175 % | UNIT, in a container without a graphics card, E-1141 | it goes on while the screens are being made, the bar of the desktop never lies over it, and with animations turned off it isn't there. How smooth it is with a graphics card was not measured |
 | The first use on a real PC, with an Xbox Wireless Controller over Bluetooth | reported from the development PC, not recorded; the repairs UNIT, E-899 | three faults in what the screens look like: the arrow of the mouse, the place of the answers, long lists. Repaired |
 | The switcher with the base's real KWin | UNIT, in a container, E-1138 | as described here |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 83 cases, three of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 87 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer

@@ -6,6 +6,8 @@ Rectangle {
     property bool open: false
     property bool calm: false
     property bool held: false
+    property bool ring: false            // the way to the desktop has its own picture, and words only when it takes long
+    readonly property bool slow: waited >= 3
     property string text
     property string about                // what holds it up. KDE has asked a program and waits, and nothing here can call that off
     property bool hides: true            // it can be put aside when it takes long
@@ -17,7 +19,7 @@ Rectangle {
     onOpenChanged: if (open) { waited = 0 }
     Timer { interval: 1000; repeat: true; running: leaving.open && !leaving.long; onTriggered: leaving.waited++ }
 
-    color: "#07090d"
+    color: ring ? "transparent" : "#07090d"
     visible: opacity > 0
     opacity: show.value
     Spring { id: show; target: leaving.open ? 1 : 0; response: 0.4; calm: leaving.calm }
@@ -25,7 +27,9 @@ Rectangle {
     Accessible.name: leaving.text
     MouseArea { anchors.fill: parent }
     Column {
-        anchors.centerIn: parent
+        anchors { centerIn: parent; verticalCenterOffset: leaving.ring ? 400 : 0 }
+        opacity: leaving.ring && !leaving.slow ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 200 } }
         spacing: 30
         transform: Translate { x: nudge.x; y: nudge.y }
         Row {

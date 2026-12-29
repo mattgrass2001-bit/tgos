@@ -52,11 +52,23 @@ Window {
     Timer { id: soon; interval: 80; onTriggered: window.up() }
     Timer { id: given; interval: 700; onTriggered: { window.yields = false; window.settle() } }          // it didn't come
 
+    // From the desktop: the ring of the first window (Intro.qml) goes on in ours, on top of the home screen, and opens. Ours can't be seen until KWin has let it in and everything in it was drawn once.
+    property int stage: Look.intro ? 0 : 3               // 0: not to be seen, 1: the ring lies over the home screen, 2: it opens, 3: it is gone
+    property real settles: stage === 3 ? 1 : 0
+    transientParent: stage < 2 ? Look.intro : null       // so KWin keeps the bar of the desktop below both of them
+    Timer { interval: 200; running: window.stage === 0 && window.drawn && !window.calm; onTriggered: { ring.item?.go(); window.stage = 1; opens.interval = Math.max(100, 1050 + Look.began - Date.now()); opens.start() } }
+    Timer { id: opens; onTriggered: window.unveil() }
+    function unveil(): void { opens.stop(); stage = 2; Look.intro?.close(); Look.intro = null; settling.start() }
+    function early(): bool { const is = stage < 2; if (is && drawn) { unveil() } return is }                 // a press while there is nothing to press yet: the ring opens at once
+    Timer { interval: 1; running: window.stage < 3 && window.calm; onTriggered: { opens.stop(); window.stage = 3; Look.intro?.close(); Look.intro = null } }
+    NumberAnimation { id: settling; target: window; property: "settles"; from: 0; to: 1; duration: 850; easing.type: Easing.OutCubic; onFinished: window.stage = 3 }
+    readonly property bool homeward: going === "desktop" && !calm            // the ring on the way back
+
     // One press of a direction or of a button, wherever it comes from: a key, a controller. A button counts when it is let go where it was pressed.
     property var pressed: null
-    function go(x: int, y: int): void { release(false); if (!yields) { top.move(x, y) } }
+    function go(x: int, y: int): void { release(false); if (!yields && !early()) { top.move(x, y) } }
     function press(down: bool): void {
-        if (yields) { return }
+        if (yields || early()) { return }
         if (down && Date.now() - closed < 1000) { closed = Date.now(); top.refuse(); return }       // it was meant for the game that has just closed, and so is the next one right after it
         if (down) { release(false); pressed = top; pressed.held = true } else { release(true) }
     }
@@ -279,7 +291,7 @@ Window {
     Timer { id: later; interval: 5000; onTriggered: window.replace() }
     function desk(): void {
         if (going === "desktop") { return }
-        const done = () => { if (windows.item?.aside()) { aside.start() } else { bye(0) } };
+        const done = () => { aside.interval = Math.max(windows.item?.aside() ? 400 : 1, calm || !shell ? 1 : 300); goes.start(); aside.start() };
         later.stop();
         if (!shell) { done(); return }
         going = "desktop";
@@ -349,7 +361,8 @@ Window {
                 () => { window.over = ""; window.visiting = false; window.page = "home"; if (!window.trial) { window.desk() } }, not);
         }
     }
-    Timer { id: aside; interval: 400; onTriggered: window.bye(0) }          // KWin has put the game out of the way by then
+    Timer { id: aside; onTriggered: window.bye(0) }                        // KWin has put the game out of the way by then
+    NumberAnimation { id: goes; property real value: 1; target: goes; property: "value"; to: 0; duration: window.calm || !window.shell ? 1 : 260; easing.type: Easing.OutCubic }        // the desktop is there, and shows through at once
     function kept(is: bool): void { const done = host.kept; host.kept = null; over = ""; if (done) { done(is) } }
     function shop(): void {
         host.ask("launchers", {}, answer => {
@@ -424,8 +437,10 @@ Window {
         function onPress(down: bool): void { if (window.active) { pointer.hide(); window.press(down) } }
         function onKey(what: string): void {
             pointer.hide();
+            const early = window.early();
             if (what === "center") { window.center() }
             else if (what === "switch") { window.tasks() }
+            else if (early) { return }
             else if (window.active) {
                 const act = { back: window.back, more: window.more, start: window.begin, drop: () => window.release(false), x: window.cross }[what];       // "{...}[what]?.()" crashes Qt 6.12.1's compiler
                 if (act) { act() }
@@ -445,7 +460,7 @@ Window {
         id: ground
         anchors.fill: parent
         color: "#07090d"
-        opacity: floor.value
+        opacity: window.stage ? floor.value * goes.value : 0
         visible: opacity > 0
         Spring { id: floor; target: window.glass ? 0 : 1; calm: window.still; Component.onCompleted: jump() }
     }
@@ -455,6 +470,7 @@ Window {
         height: 1080
         anchors.centerIn: parent
         scale: Math.min(window.width / 1920, window.height / 1080)
+        opacity: window.stage ? goes.value : 0.004
         focus: true
 
         Item {
@@ -462,6 +478,8 @@ Window {
             anchors.fill: parent
             opacity: veil.value * (1 - switcher.shown)
             visible: opacity > 0
+            scale: homeward_.value * 0.08 + (window.stage < 3 ? 1.12 - 0.12 * window.settles : 1)
+            Spring { id: homeward_; target: window.homeward ? 1 : 0; response: 0.6; calm: window.still }
             Spring { id: veil; target: window.clear ? 0 : 1; calm: window.still; Component.onCompleted: jump() }
             Home {
                 id: home
@@ -531,6 +549,13 @@ Window {
                 opacity: begun.value
                 Spring { id: begun; target: window.page === "starting" ? 1 : 0; calm: window.calm }
             }
+        }
+        Loader {
+            id: ring
+            anchors.centerIn: parent
+            width: window.width / sheet.scale; height: window.height / sheet.scale
+            active: window.stage < 3 || window.homeward
+            sourceComponent: Dial { back: window.homeward; began: back ? 0 : Look.began; word: back ? qsTr("Desktop") : qsTr("Console mode"); opens: window.stage === 2 }
         }
         Menu {
             id: menu
@@ -625,7 +650,7 @@ Window {
             answers: [{ text: qsTr("OK"), icon: "check", what: "ok" }]
             onChosen: window.told()
         }
-        Leaving { id: leaving; anchors.fill: parent; calm: window.still; open: window.face === "leaving"; hides: window.going !== "desktop" }
+        Leaving { id: leaving; anchors.fill: parent; calm: window.still; open: window.face === "leaving"; hides: window.going !== "desktop"; ring: window.homeward }
         Toast { id: toast; calm: window.calm }
 
         Keys.onPressed: event => event.accepted = typed(event.key, event.text, event.isAutoRepeat)
@@ -638,7 +663,7 @@ Window {
             const way = { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1] }[key];
             const act = { [Qt.Key_Escape]: window.back, [Qt.Key_Backspace]: window.back, [Qt.Key_Y]: window.more, [Qt.Key_X]: window.cross, [Qt.Key_Home]: window.center, [Qt.Key_M]: window.center, [Qt.Key_Tab]: window.tasks }[key];
             if (way) { window.go(...way) }
-            else if (again) { }
+            else if (again || window.early() && ![Qt.Key_Home, Qt.Key_M, Qt.Key_Tab].includes(key)) { }
             else if (key === Qt.Key_Return || key === Qt.Key_Enter || key === Qt.Key_Space) { window.press(true) }
             else if (act) { act() }
             else { return false }

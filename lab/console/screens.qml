@@ -1186,6 +1186,46 @@ QtObject {
             yield ["the end of console mode", () => { pass(1); return quits === 1 }];
             is("and back", Pc.of("maximize"), [["kate"], ["kate"]]);
         },
+        "the ring on the way in gives way to the home screen, and on the way back it is there again": function* () {
+            const rings = () => within(m, p => p.opens !== undefined && p.high !== undefined, []), pages = m.sheets.parent;
+            is("at first nothing of ours can be seen", [m.stage, m.floors.visible, pages.opacity < 0.01, rings().length], [0, false, true, 1]);
+            yield ["the ring over the home screen", () => m.stage === 1];
+            is("the ring lies over it", [m.floors.visible, pages.opacity, rings()[0].back, Pc.of("intro")], [true, 1, false, []]);
+            yield ["it opens", () => m.stage === 2];
+            is("not before it was seen", Date.now() - Look.began >= 1040, true);
+            is("the first window is gone", [Look.intro, Pc.of("intro")], [null, [["closed"]]]);
+            press("r");
+            is("from now on a press counts", m.top.index, 1);
+            yield ["the end of the ring", () => m.stage === 3];
+            yield* moments();
+            is("nothing is left of it", [rings().length, m.sheets.scale, pages.opacity], [0, 1, 1]);
+            m.asks.desktop();
+            yield* answer("go");
+            ends = 1;
+            is("the ring on the way back", [rings().length, rings()[0]?.back, rings()[0]?.word], [1, true, "Desktop"]);
+            yield ["the end of console mode", () => { pass(1); return quits === 1 }];
+        },
+        "the ring on the way in opens at once when somebody presses something, and that press starts nothing": function* () {
+            for (const k of "ArYXBS") { is("before " + k, [m.stage, Pc.of("intro").length], [0, 0]); press(k); is("after " + k, [m.stage, m.top.index, at, asked("play"), Pc.of("intro").length], [2, 0, "home/-", [], 1]); if (k !== "S") { m.destroy(); Pc.did = []; Pc.windows.clear(); opens(); yield ["the home screen", () => m.active && m.top.ready && m.shell] } }
+            press("r");
+            is("the next one counts", m.top.index, 1);
+            yield ["the end of the ring", () => m.stage === 3];
+        },
+        "the ring on the way in is no reason to wait for the menu": function* () {
+            press("C");
+            is("the menu", [at, m.stage], ["home/menu", 2]);
+            press("B");
+            is("and back", at, "home/-");
+        },
+        "the ring isn't there without animations": function* () {
+            yield ["the home screen", () => m.stage === 3];
+            is("at once", [Date.now() - Look.began < 1000, Look.intro, Pc.of("intro"), m.sheets.scale], [true, null, [["closed"]], 1]);
+            m.asks.desktop();
+            yield* answer("go");
+            ends = 1;
+            is("and not on the way back", [m.homeward, within(m, p => p.opens !== undefined && p.high !== undefined, []).length], [false, 0]);
+            yield ["the end of console mode", () => { pass(1); return quits === 1 }];
+        },
         "the arrow of the mouse goes as soon as a controller or a key is used": function* () {
             const arrow = parts(m.contentItem, p => typeof p.hide === "function" && p.rest !== undefined)[0], shape = () => parts(arrow, p => p.cursorShape !== undefined && p.acceptedButtons !== undefined)[0].cursorShape;
             is("when it opens", [arrow.shown, shape()], [false, Qt.BlankCursor]);
@@ -1323,6 +1363,7 @@ QtObject {
     property int ends: 0                 // how often this case wants it to
     property Window elsewhere: Window { width: 40; height: 40; visible: true; onClosing: close => { close.accepted = false; all.quits++ } }
     property Component main: Main { }
+    property Component intro: Window { width: 40; height: 40; visible: true; onVisibleChanged: if (!visible) { Pc.note("intro", "closed") } }        // for Intro.qml, which app.py shows first
     function begin(): void {
         if (++n >= names.length) { console.warn("END", names.length, "cases,", bad, "bad"); Qt.exit(bad || !n ? 1 : 0); return }
         Pc.reset();
@@ -1337,6 +1378,9 @@ QtObject {
         step.start();
     }
     function opens(): void {
+        Look.began = Date.now();
+        Look.intro = names[n].startsWith("the ring") ? intro.createObject(all) : null;
+        if (names[n].startsWith("the ring on")) { Pc.longest = 200 }
         m = main.createObject(null, { bye: code => { quits++; Pc.note("ends", code) } });
         Pc.windows.append({ IsWindow: true, AppId: mine, AppName: "Console mode", AppPid: 5, WinIdList: "win5", IsActive: true, IsFullScreen: true, IsMaximized: false, IsMaximizable: true, IsMinimized: false, display: "TGOS", LauncherUrlWithoutIcon: "" });
         m.requestActivate();
