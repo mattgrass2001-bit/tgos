@@ -4,21 +4,23 @@
 
 medium, common, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** A PC without a battery of its own, with a wireless mouse, headset, keyboard or controller that reports its charge to UPower. Log in and look at the bar, then open the status panel.
 - **What happens:** The PC has no battery of its own, but a wireless mouse, headset or controller reports its charge. The bar shows a charging battery, the tooltip says "Battery: 0%", and the panel has a line "Battery 0%" in the place of Power Mode; by the code the power modes stay reachable behind that line, and nothing is lost.
 - **Smallest repair:** Replace hasBatteries by hasInternalBatteries in main.qml, Panel.qml and PowerPage.qml. This was tried with both kinds of PC and works.
 - **Test:** UNIT: a check in tests/test_look.py that refuses the word hasBatteries in the plasmoid. In the container: dbusmock's UPower with one mouse gives no battery sign, with BAT0 it gives "Battery: 63%". Real hardware: one wireless mouse on a desktop PC.
-- **Seen in:** Ran the base's plasmashell 6.8.4 in a throwaway overlay (/tmp/ec/smjudge.ZMIQ, case j01) at 1572832c and at faeeecdc, with dbusmock's UPower holding only a mouse (37 %) and a controller (62 %), both PowerSupply=false. The screen reader's view, the same at both commits: "button 'Status' desc='Wi-Fi: Not connected. Battery: 0%'", "button 'Battery' desc='0%'", and on the page "button '0%' desc='Plugged in'". The pictures show a charging battery in the bar. Cause: org.kde.plasma.volume/contents/ui/main.qml:33 and 219, Panel.qml:166-169, PowerPage.qml:15, 27, 35 ask hasBatteries. The base's module also offers hasInternalBatteries. With that name put in at all these places, the same mouse and controller gave no battery sign and no battery line, and a mock laptop battery still gave "Battery: 63%". No record of the project names it.
+- **Seen in:** Ran the base's plasmashell 6.8.4 in a throwaway overlay (a scratch folder, case j01) at 1572832c and at faeeecdc, with dbusmock's UPower holding only a mouse (37 %) and a controller (62 %), both PowerSupply=false. The screen reader's view, the same at both commits: "button 'Status' desc='Wi-Fi: Not connected. Battery: 0%'", "button 'Battery' desc='0%'", and on the page "button '0%' desc='Plugged in'". The pictures show a charging battery in the bar. Cause: org.kde.plasma.volume/contents/ui/main.qml:33 and 219, Panel.qml:166-169, PowerPage.qml:15, 27, 35 ask hasBatteries. The base's module also offers hasInternalBatteries. With that name put in at all these places, the same mouse and controller gave no battery sign and no battery line, and a mock laptop battery still gave "Battery: 63%". No record of the project names it.
 
 ### SM-02 Turning the wheel to scroll the Sound page changes the microphone's or a program's volume as soon as a slider lies under the pointer
 
 medium, common, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Several programs play sound, so that the Sound page is longer than the panel. Rest the pointer over the page and turn the wheel down.
 - **What happens:** With two outputs, a microphone and two programs the Sound page is already longer than the panel; after about two notches a slider lies under the pointer, the page stands still, and every further notch takes 5 points from that microphone or program. An ordinary turn costs 15 to 30 points; about 19 notches on one slider bring it to 0, and it is then muted.
 - **Smallest repair:** Give Slide.qml a property for the wheel that is off in SoundPage.qml, so that the page takes the wheel there. The main sliders on the first page, which does not scroll, keep it.
 - **Test:** UNIT: plasmashell in a virtual KWin with PipeWire, two outputs, a microphone and two silent streams; 15 notches of the wheel over one spot of the Sound page, at three heights. The volumes of all streams and of the microphone are the same before and after, and the page has scrolled.
-- **Seen in:** Ran the base's plasmashell and KWin with PipeWire, two null outputs and a null microphone (/tmp/ec/sm.Tetg/share/w02.sh, w50.sh). 1572832c, six silent streams, pointer still: the page scrolled for two turns, then 'notch 3 Discord 90%' ... 'notch 15 Discord 0% muted' (each turn sent was 1.5 real notches, so about 19 real notches from 95 % to 0). With real notches (120 units), pointer at 1650,800, one every 0.4 s, on faeeecdc with two programs and on 1572832c with six: 'notch 2 mic Volume: 0.90', 'notch 3 mic 0.85' ... 'notch 8 mic 0.60'; the programs stayed at 95 %. Code: org/tgos/look/Slide.qml:63-72 (WheelHandler on every slider, unchanged in faeeecdc) inside the Flickable of SoundPage.qml:45-113; plasmoids/org.kde.plasma.volume/contents/ui/main.qml set() mutes below 1 %. No record in docs or in the look's branch names it.
+- **Seen in:** Ran the base's plasmashell and KWin with PipeWire, two null outputs and a null microphone (a scratch folder, w50.sh). 1572832c, six silent streams, pointer still: the page scrolled for two turns, then 'notch 3 Discord 90%' ... 'notch 15 Discord 0% muted' (each turn sent was 1.5 real notches, so about 19 real notches from 95 % to 0). With real notches (120 units), pointer at 1650,800, one every 0.4 s, on faeeecdc with two programs and on 1572832c with six: 'notch 2 mic Volume: 0.90', 'notch 3 mic 0.85' ... 'notch 8 mic 0.60'; the programs stayed at 95 %. Code: org/tgos/look/Slide.qml:63-72 (WheelHandler on every slider, unchanged in faeeecdc) inside the Flickable of SoundPage.qml:45-113; plasmoids/org.kde.plasma.volume/contents/ui/main.qml set() mutes below 1 %. No record in docs or in the look's branch names it.
 
 ### SM-04 Fortnite and all games of Epic's own launcher never appear under "Keep playing"
 
@@ -34,6 +36,7 @@ medium, common, shown by a run, about a part that is being built
 
 medium, common, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Close the menu, play a game that is not the first in the row (or the first game ever on this PC), end it, press the Meta key.
 - **What happens:** A game is played and ended while the menu is closed, then the Meta key is pressed: the row shows the three games from before, and on a new PC no row at all. The next opening is right, and with the mouse the list is usually right because a look starts when the pointer reaches the button.
 - **Smallest repair:** Also call lookForGames() when the menu opens and take that result while nothing has been pressed, pointed at or typed yet. Or look again when a full-screen window closes, which leaves the open menu untouched.
@@ -44,6 +47,7 @@ medium, common, shown by a run, about a part that is being built
 
 medium, common, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Install and play a GOG game in Heroic, then open the start menu.
 - **What happens:** Heroic's stored list of GOG games always says is_installed false; which games are installed stands only in gog_store/installed.json. recent-games believes the list and leaves out every GOG game, while `tgos games` shows it as installed.
 - **Smallest repair:** For GOG, take the installed ids from gog_store/installed.json (appName, not is_dlc), as launchers.read_heroic does, and ignore is_installed there. Write the test's file in the form that Heroic writes.
@@ -54,6 +58,7 @@ medium, common, shown by a run, about a part that is being built
 
 medium, common, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** A wireless device with a USB receiver. Open the status panel to see how full its battery is.
 - **What happens:** A PC with a wireless device on a USB receiver shows neither its name nor its charge in the panel; on a desktop PC the page says "0%, Plugged in" instead. KDE's notice at a low charge still comes, and the Energy page of "About This PC" still lists the devices.
 - **Smallest repair:** On the power page repeat over BatteryControlModel and show PrettyName and Percent for every entry that is not a power supply. Show the PC's own line and the sign in the bar only when hasInternalBatteries (or hasCumulative) is true.
@@ -64,11 +69,12 @@ medium, common, shown by a run, about a part that is being built
 
 medium, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Open the Bluetooth page and press the line of a connected mouse, keyboard, controller or headset, for example to see its charge. Or turn the page's Bluetooth switch off while mouse and keyboard are connected by Bluetooth.
 - **What happens:** A press on the line of a connected mouse, keyboard, controller or headset sends Disconnect at once; a second press connects it again. The page's switch turns the adapter off at once, and on a PC with only Bluetooth input nothing is then left to turn it on again, by reading also not after a restart.
 - **Smallest repair:** Let a press on a connected line open it with a button Disconnect, as NetworkPage.qml does. Ask before the switch turns Bluetooth off while a connected device has the icon input-mouse or input-keyboard.
 - **Test:** UNIT: plasmashell without a screen and dbusmock bluez5 (its /org/bluez must list org.bluez.ProfileManager1, and Connected must be set as a property) with a connected mouse: one press must not write Disconnect to the log. Then a real Bluetooth mouse and keyboard: press the line, press the switch, restart.
-- **Seen in:** Run at 1572832c in the base's plasmashell with dbusmock bluez5 (/tmp/ec/smv.o1Ow/share/v03.sh). One press on the connected line gave in bt.log `1798145520.266 Disconnect`, the second press `1798145523.909 Connect`. One press on the switch gave `Set /org/bluez/hci0 org.bluez.Adapter1.Powered False`. Code: BluetoothPage.qml:16-19 and 41-51. KDE's own bluetooth plasmoid (read from the base's .so) opens the line on a press and has Disconnect as a separate button on it. Its switch sends the same two settings at once, without asking.
+- **Seen in:** Run at 1572832c in the base's plasmashell with dbusmock bluez5. One press on the connected line gave in bt.log `1798145520.266 Disconnect`, the second press `1798145523.909 Connect`. One press on the switch gave `Set /org/bluez/hci0 org.bluez.Adapter1.Powered False`. Code: BluetoothPage.qml:16-19 and 41-51. KDE's own bluetooth plasmoid (read from the base's .so) opens the line on a press and has Disconnect as a separate button on it. Its switch sends the same two settings at once, without asking.
 
 Corrected: the base has BlueZ 5.87, and src/device.c:2315-2322 stops automatic reconnection only for a device that is not trusted. KDE's bluedevil-wizard calls Device::setTrusted (symbol seen; when it does so was not checked). So a mouse paired there should come back when it is moved. Read only: the switch also sets the rfkill block, which systemd-rfkill saves and restores after a restart (99-systemd.rules:77-79).
 
@@ -76,16 +82,18 @@ Corrected: the base has BlueZ 5.87, and src/device.c:2315-2322 stops automatic r
 
 medium, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Two monitors whose brightness the desktop can change (DDC/CI or HDR), set to different levels, for example 80 % and 30 %. Move the panel's brightness slider by one notch.
 - **What happens:** Two monitors whose brightness the desktop can change stand at different levels, for example 80 % and 30 %. The panel shows only the first one's level, and every move of the slider writes one percentage to both; the panel cannot set them apart again, only System Settings, Display can, or the monitors' own buttons.
 - **Smallest repair:** Show one slider for each screen, with the screen's name when there is more than one, as KDE's widget did. If one slider is to stay, move all screens by the same step with the module's adjustBrightnessRatio instead of writing one value.
 - **Test:** UNIT: the base's plasmashell headless with a stand-in for org.kde.ScreenBrightness, two screens at 8000 and 3000 of 10000, one step on the slider: the two values must still differ. Real hardware: two monitors with DDC/CI.
-- **Seen in:** Ran the base's plasmashell and kwin 6.8.4 headless with the look installed, and a stand-in for org.kde.ScreenBrightness with two screens at 8000 and 3000 of 10000 (/tmp/ec/refSMx.x0xF, runs b06 at 1572832c and b06t at faeeecdc). The panel had one slider, 'Brightness', at 80. One press of the Right key gave 'SET AOC 24G2 (144 Hz) 8000 -> 7500' and 'SET Dell U2720Q 3000 -> 7500' in both runs. A press to the right made both screens 75, because Slide.by() starts from the shown value and moves 5 points; the direction was odd here, the leveling was not. Code: org.kde.plasma.volume/contents/ui/main.qml:116-117 (only index 0 is shown) and :121-127 (the same percentage goes to all); Panel.qml:116. KDE's own widget, unpacked from org.kde.plasma.brightness.so, has a Repeater over screenBrightnessControl.displays with setBrightness(displayName, value) for each, and its wheel uses adjustBrightnessRatio. install.sh removes that .so. Not named in the known records or in D-418.
+- **Seen in:** Ran the base's plasmashell and kwin 6.8.4 headless with the look installed, and a stand-in for org.kde.ScreenBrightness with two screens at 8000 and 3000 of 10000 (a scratch folder, runs b06 at 1572832c and b06t at faeeecdc). The panel had one slider, 'Brightness', at 80. One press of the Right key gave 'SET AOC 24G2 (144 Hz) 8000 -> 7500' and 'SET Dell U2720Q 3000 -> 7500' in both runs. A press to the right made both screens 75, because Slide.by() starts from the shown value and moves 5 points; the direction was odd here, the leveling was not. Code: org.kde.plasma.volume/contents/ui/main.qml:116-117 (only index 0 is shown) and :121-127 (the same percentage goes to all); Panel.qml:116. KDE's own widget, unpacked from org.kde.plasma.brightness.so, has a Repeater over screenBrightnessControl.displays with setBrightness(displayName, value) for each, and its wheel uses adjustBrightnessRatio. install.sh removes that .so. Not named in the known records or in D-418.
 
 ### SM-08 With games shown, the thirteenth and later pinned programs are hidden without a hint
 
 medium, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** At least one recently played game and more than 12 pinned programs. The system pins 10 to 11 itself, and old accounts bring their favorites. For example pin three more programs.
 - **What happens:** With at least one game shown, the pinned area is exactly two rows of six high and has no scroll bar, so pin 13 and later are seen only after the wheel or the arrow keys. A new pin goes to the end, so "Pin to start" seems to do nothing; the program is still in All apps and in the search.
 - **Smallest repair:** Add `Bar { view: pins }` and use 2.4 rows instead of 2 when there are more than 12 pins, so that a part of row three shows. After a pin, scroll to the last one the next time the first page is shown.
@@ -96,6 +104,7 @@ medium, now and then, shown by a run, about a part that is being built
 
 medium, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Drag a pinned tile to another place, look for "move" in its right-click menu, or drag a file or program onto the start button.
 - **What happens:** Dragging a pinned tile does nothing, and its right-click menu has no way to move it. The order changes only by unpinning the programs that should stand later and pinning them again; a file held over the start button opens the menu, but nothing there takes it.
 - **Smallest repair:** Add "Move to front", or "Move left" and "Move right", to Actions.qml with the favorites model's moveRow, and dragging inside the grid later. Take out the DropArea on the start button until the menu can accept something.
@@ -106,16 +115,18 @@ medium, now and then, shown by a run, about a part that is being built
 
 medium, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Press a game while Steam is closed or slow, so that no window comes for 10 to 60 s. Open the menu again and press the same game.
 - **What happens:** The message stands for under 2 seconds, and neither the bar nor the card shows afterward that a game is starting. Whoever opens the menu again before the launcher shows a window and presses the same game sends the same address a second time; whether Steam then starts it twice, ignores it or shows an error was not tried.
 - **Smallest repair:** In main.qml remember the address and the time of the last start. For about 20 s (as in klaunchrc) let the card say "Starting ..." when the menu is opened again, and send no second address for the same game.
 - **Test:** UNIT: plasmashell with a stand-in for the steam address that logs and sleeps 20 s; press, reopen after 3 s, press: one line in the log, and the card says "Starting". Real PC once: press a game twice with Steam closed, 5 s apart, and note what Steam does.
-- **Seen in:** Ran 1572832c and faeeecdc with a stand-in for /usr/bin/bazzite-steam that logs and sleeps 25 s (/tmp/ec/sm.Tetg/share/k10.sh). Both logs hold two calls for one game: '20:55:16.315 steam called: steam://rungameid/400', '20:55:28.332 steam called: steam://rungameid/400'. Pictures: 'Starting Portal' stands in the first one after the press and is gone in the next, about 2 s later; the bar shows no starting sign at Steam's icon in any picture, also with faeeecdc's /etc/xdg/klaunchrc (Timeout=20). Code: kickoff main.qml:48-55 (showText, then Qt.openUrlExternally); Menu.qml:86-93 refuses a second press only until the menu closes (games.starting is reset in Menu.qml:54-64). UI-32 is about programs in the bar and does not cover this way. Not shown: what the real Steam does with two addresses, and how soon its own window comes.
+- **Seen in:** Ran 1572832c and faeeecdc with a stand-in for /usr/bin/bazzite-steam that logs and sleeps 25 s. Both logs hold two calls for one game: '20:55:16.315 steam called: steam://rungameid/400', '20:55:28.332 steam called: steam://rungameid/400'. Pictures: 'Starting Portal' stands in the first one after the press and is gone in the next, about 2 s later; the bar shows no starting sign at Steam's icon in any picture, also with faeeecdc's /etc/xdg/klaunchrc (Timeout=20). Code: kickoff main.qml:48-55 (showText, then Qt.openUrlExternally); Menu.qml:86-93 refuses a second press only until the menu closes (games.starting is reset in Menu.qml:54-64). UI-32 is about programs in the bar and does not cover this way. Not shown: what the real Steam does with two addresses, and how soon its own window comes.
 
 ### SM-14 The status panel says "Connected" when the PC has no internet
 
 medium, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** A cable is plugged in and the PC has an address, but NetworkManager reports no way to the internet (connectivity none, limited or portal).
 - **What happens:** The PC has an address, but NetworkManager reports limited, portal or no connectivity. The panel, its tooltip and the screen reader's text say only "Connected", or the Wi-Fi's name; the only hint is a tiny exclamation mark on the sign for limited and portal, and for portal also a line that opens the login page.
 - **Smallest repair:** In net.value, add KDE's own words when status.connectivity is 1, 2 or 3, for the cable and for Wi-Fi, or use net.status.activeConnections, which already holds the finished sentence. Use the marked sign for "none" too.
@@ -126,6 +137,7 @@ medium, now and then, shown by a run, about a part that is being built
 
 medium, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** An account with Breeze Dark or Vapor chosen by hand. Open the status panel and press Dark Mode.
 - **What happens:** In an account with Breeze Dark or Vapor chosen by hand the switch stands on off although the desktop is dark. The first press changes the account to TGOS dark and the second to TGOS light; the chosen theme comes back only through System Settings, Global Theme.
 - **Smallest repair:** When the current look is not one of the two default looks, show the switch by whether the colors are dark. Before the first change, store that look as the default for its side (DefaultDarkLookAndFeel or DefaultLightLookAndFeel in the account's kdeglobals), so that the switch leads back to it.
@@ -136,6 +148,7 @@ medium, now and then, shown by a run, about a part that is being built
 
 medium, now and then, read in the code, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Headphones in the front socket and speakers at the back of the same mainboard, or two screens on one graphics card's sound device. Open the Sound page and try to change over.
 - **What happens:** With headphones and speakers both plugged into one sound chip, the Sound page shows one line that is already chosen and does not say which socket is in use. The change needs the line "Settings" at the foot of the page and there the box "Port" or "Profile"; KDE's own widget had it in the device's menu.
 - **Smallest repair:** When a sink has more than one available port, show one line for each port with the port's description, and set ActivePortIndex and default together. Leave profiles to the Settings line.
@@ -146,6 +159,7 @@ medium, now and then, read in the code, about a part that is being built
 
 medium, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Start a long download, then look for a way to keep the PC awake overnight.
 - **What happens:** Somebody wants the PC to stay awake for a long download. The status panel has no switch for it and does not say what blocks sleep; what is left is to change the times for good in the power settings, which the page's line 'Settings' opens.
 - **Smallest repair:** Add one line 'Stay awake' with a switch to the panel on InhibitionControl of org.kde.plasma.private.batterymonitor (inhibit, uninhibit, isManuallyInhibited, requestedInhibitions), and show a sign in the bar while it is on.
@@ -156,6 +170,7 @@ medium, now and then, shown by a run, about a part that is being built
 
 medium, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Type a few letters in the start menu, press the Down key at once and then Enter.
 - **What happens:** Somebody types, presses Down at once and marks a program; when the list changes a moment later, the mark jumps to the first result (1572832c) or stays on the row number while another program moves into it (faeeecdc), and Enter opens that one. On the newest commit, Down pressed before any result came leaves no row marked at all.
 - **Smallest repair:** Remember which result was chosen (its name and address), look its row up again after each change of the list, and fall back to the first row when it is gone. Set `moved` only when the list has rows.
@@ -166,6 +181,7 @@ medium, now and then, shown by a run, about a part that is being built
 
 medium, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** A house with many networks. Open the Wi-Fi page and go down with the arrow keys or Tab.
 - **What happens:** With two or more networks the second Down in the list puts the keyboard on an unmarked frame, and Enter does nothing. Tab reaches the first 14 networks but does not scroll, so from the sixth on the marked line is out of sight, and the 15th and later are never reached; System Settings is the way around it.
 - **Smallest repair:** Set `keyNavigationEnabled: false` on the lists of the Wi-Fi and Bluetooth pages, so that Panel.step() moves from line to line with a mark. Scroll the focused line into view with positionViewAtIndex(index, ListView.Contain) when it gets the keyboard.
@@ -176,6 +192,7 @@ medium, rare, shown by a run, about a part that is being built
 
 medium, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Open a network's password line, scroll it far out of sight, press another network, close that one.
 - **What happens:** With many networks in reach, a person opens a password line, scrolls it far out of sight and closes the panel or opens another line. From then on no new network appears; it lasts until the first network's line is opened and closed again, or until the next login.
 - **Smallest repair:** Add Component.onDestruction to the delegate that sets DelayModelUpdatesRole to false when the line was open. That covers the scrolled-away line; page.close() then needs no change.
@@ -186,11 +203,12 @@ medium, rare, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Press a network, type the password, and the connection is refused or fails.
 - **What happens:** When a connection is refused, KDE's own notice says so, but the busy sign in the panel turns on until 10 s have passed and the line then looks untouched. With a wrong password KDE's separate password window opens; the panel's own text for a failure can never appear.
 - **Smallest repair:** Keep the key of the pressed network. When its state goes from connecting back to deactivated, or a refusal is reported, clear `asked` and set `failed`. Match by name as well, because the key changes from SpecificPath to Uuid once the connection is saved.
 - **Test:** UNIT: plasmashell without a screen and dbusmock for NetworkManager whose AddAndActivateConnection raises an error: the text stands on the line within 1 s. Real hardware: a wrong password on real Wi-Fi.
-- **Seen in:** Run at 1572832c with dbusmock NetworkManager whose AddAndActivateConnection raises an error (/tmp/ec/smv.o1Ow/share/v11.sh). KDE's notice `Failed to add Cafe Free` was there at 1.2 s. The busy sign still turned in the picture at 8.8 s and was gone at 11.3 s. The line's description stayed empty up to 23 s, so "Couldn't connect" never appeared.
+- **Seen in:** Run at 1572832c with dbusmock NetworkManager whose AddAndActivateConnection raises an error. KDE's notice `Failed to add Cafe Free` was there at 1.2 s. The busy sign still turned in the picture at 8.8 s and was gone at 11.3 s. The line's description stayed empty up to 23 s, so "Couldn't connect" never appeared.
 
 Code: NetworkPage.qml:29-33 waits for connectionActivationFailed. plasma-nm 6.8.4 emits it only in Handler::secretAgentError (handler.cpp:1002-1007), which is called only when showPasswordDialog is off (kded/secretagent.cpp:423-427).
 
@@ -200,6 +218,7 @@ Overdrawn: the player does see something. A refused request gives KDE's notice, 
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Open a network's line, type part of the password, then switch to another window to look it up, or any window opens and takes the keyboard.
 - **What happens:** Any window that takes the keyboard closes the panel; 0.25 s later it is back on its first page, the network's line is closed and the typed text is deleted. KDE's pop-up also lost the text when it closed, but it could be pinned open. Copying the password first and pasting it avoids the problem.
 - **Smallest repair:** While a password field holds text, set hideOnWindowDeactivate to false; Escape and a press on the button still close the panel. Or keep the page, the opened line and its text for about a minute after such a closing.
@@ -210,6 +229,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Play a game in Heroic, uninstall Heroic but keep its data, press the game in the start menu.
 - **What happens:** Heroic was uninstalled and its data stayed, so its last game is still among the three games. The press says that the game starts, and then KDE's window "Choose Application" shows the address heroic://launch?... and a list of all programs; nothing says that the launcher is gone.
 - **Smallest repair:** In recent-games, leave out Heroic's games when no .desktop file in XDG_DATA_DIRS names x-scheme-handler/heroic, and the same for lutris and steam.
@@ -220,21 +240,23 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** EasyEffects, a mixer or a loopback device is the default output, or KDE's option "Show virtual devices" was on before the update.
-- **What happens:** The default output is a virtual device: a mixer, a loopback, or the surround output that the Bazzite Portal sets up. The Sound page leaves it out and shows the real outputs without a check mark, as KDE's widget does by default; KDE's option to show such devices is gone, so after a press on a real output the way back is only in System Settings, Sound.
+- **What happens:** The default output is a virtual device: a mixer, a loopback, or the surround output that the Bazzite Portal sets up. The Sound page leaves it out and shows the real outputs without a tick, as KDE's widget does by default; KDE's option to show such devices is gone, so after a press on a real output the way back is only in System Settings, Sound.
 - **Smallest repair:** Let the two filters keep a virtual device while it is the default one, and respect KDE's old setting showVirtualDevices for the others. Name the output in the tooltip.
-- **Test:** UNIT: PipeWire null output with node.virtual=true as the default in the headless desktop: exactly one output line has a check mark, and it has that device's name.
+- **Test:** UNIT: PipeWire null output with node.virtual=true as the default in the headless desktop: exactly one output line has a tick, and it has that device's name.
 - **Seen in:** Run c22: PipeWire null output 'Voice Mixer' with node.virtual=true as the default. The Sound page lists 'HDMI TV' and 'Built-in Speakers' without CHECKED, and the wheel on the first page's slider changed voice_mixer from 100% to 85%. Run c22c: the same with a filter chain named as in Bazzite's own 'Virtual Headphone Surround' (83-bazzite-audio.just and yafti.yml, whose text says to select it as the default device); PipeWire marks it node.virtual = "true" by itself. Code: SoundPage.qml:17-18 and :41, unchanged at faeeecdc. Overdrawn: KDE's own widget with its default settings does the same. Run c22b on the plain base: both outputs listed, none CHECKED (showVirtualDevices is false by default, filterVirtualDevices: !main.showVirtualDevices). What is really lost is KDE's option 'Show virtual devices', and the device's name in the tooltip ('Voice Mixer' in KDE's). System Settings, Sound does not filter virtual devices (read in kcm_pulseaudio.so) and is one press away on the same page. That EasyEffects makes itself the default output was not seen.
 
 ### SM-27 Pressing the result of a calculation in the search does nothing
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Type 2+2 (or 6/2=) into the start menu and press Enter or click the result. Or type "spell" and a word.
 - **What happens:** After typing 2+2 the menu shows 4, but Enter or a click on it changes nothing and copies nothing. The answer can be read, and a right-click offers to copy it; unit conversions and spelling lines copy their value on a press.
 - **Smallest repair:** Connect requestUpdateQueryString of the result model in Menu.qml and put the text into the search field, as KRunner does. Or run the result's own copy action on a press.
 - **Test:** UNIT: plasmashell without a screen: type 2+2, press Enter, then the search field says 4 or wl-paste gives 4.
-- **Seen in:** Run at 1572832c (/tmp/ec/smv.o1Ow/share/v27.sh, v27b.sh). `2+2` and `6/2=` with Enter: the menu stays, the field still says 2+2, `clipboard: [before]`. A press on the result 4 did the same. Cause: calculatorrunner.cpp:167-174 asks for a new text (requestQueryStringUpdate), and neither Menu.qml nor KDE's own menu listens.
+- **Seen in:** Run at 1572832c (a scratch folder, v27b.sh). `2+2` and `6/2=` with Enter: the menu stays, the field still says 2+2, `clipboard: [before]`. A press on the result 4 did the same. Cause: calculatorrunner.cpp:167-174 asks for a new text (requestQueryStringUpdate), and neither Menu.qml nor KDE's own menu listens.
 
 Two parts of the claim are wrong or missing. The spelling line does work: `spell hous` and Enter closed the menu and gave `clipboard: [sous]`, `spell house` gave `[house]`. And a right-click on the result offers "Copy to Clipboard" (picture rc.png).
 
@@ -252,6 +274,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Play a game of Amazon Games in Heroic, open the start menu.
 - **What happens:** Heroic's settings library splits an Amazon id such as amzn1.adg.product.<uuid> at its dots and stores the time of playing in nested entries. recent-games looks for the whole id as one key, finds nothing and leaves every Amazon game out of the start menu's row; games of the other stores are shown.
 - **Smallest repair:** When times.get(app) is no dictionary, follow app.split(".") through the nested dictionaries, and use the entry only if the end is a dictionary with lastPlayed.
@@ -262,6 +285,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Add a program to Steam with "Add a Non-Steam Game", play it, open the start menu.
 - **What happens:** recent-games reads only Steam's appmanifest files, so an entry made with 'Add a Non-Steam Game' is missing from the row, although `tgos games` names it. Nothing breaks: the row shows other games, or is not there.
 - **Smallest repair:** Read userdata/*/config/shortcuts.vdf with launchers.parse_binary_vdf, use LastPlayTime, leave out hidden entries and launchers, and open steam://rungameid/ with (appid << 32) | 0x02000000.
@@ -272,16 +296,18 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Play two tabs with sound in Firefox, open the Sound page.
 - **What happens:** When one program plays two sounds, for example two tabs of a browser, the page shows its name twice with a slider each. Nothing says which slider belongs to which sound, while KDE's widget added the sound's title.
 - **Smallest repair:** Build the name as KDE does: the program, then " · " and Properties["media.name"], with the same filter for meaningless names.
 - **Test:** UNIT: two pacat streams with the same client name and different media.name: two different texts on the page.
-- **Seen in:** Run at 1572832c with PipeWire and two pacat streams, application.name Firefox, media.name `Rick Astley - YouTube` and `Twitch stream` (/tmp/ec/smv.o1Ow/share/v35.sh). The Sound page has two lines `slider 'Firefox'`, and the picture shows "Firefox" twice with nothing else. Code: SoundPage.qml:83 takes only Client.name. KDE's StreamListItem.qml (plasma-pa 6.8.4) adds media.name behind " · ", except for names like playback, audio or stream.
+- **Seen in:** Run at 1572832c with PipeWire and two pacat streams, application.name Firefox, media.name `Rick Astley - YouTube` and `Twitch stream`. The Sound page has two lines `slider 'Firefox'`, and the picture shows "Firefox" twice with nothing else. Code: SoundPage.qml:83 takes only Client.name. KDE's StreamListItem.qml (plasma-pa 6.8.4) adds media.name behind " · ", except for names like playback, audio or stream.
 
 ### SM-36 With Do Not Disturb on, the bar shows the same crossed-out bell twice
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Switch on Do Not Disturb and look at the bar.
 - **What happens:** While Do Not Disturb is on, KDE's notification item appears in the tray with a crossed-out bell, and the status button shows the same sign a few points beside it. Both are true; it only looks odd and takes some room.
 - **Smallest repair:** Remove the bell from the status button and leave it to KDE's notification item, which also opens the list of missed notices.
@@ -292,6 +318,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Right-click the status panel's button and choose "Configure Status…".
 - **What happens:** A right click on the status button and 'Configure Status…' opens a window with a keyboard shortcut and 'About' only. The real settings are in the panel itself, behind the line 'Settings' at the foot of each page.
 - **Smallest repair:** Give the widget contextualActions for the settings of sound, network, Bluetooth and power with KCMLauncher.openSystemSettings, and take the empty entry out with Plasmoid.removeInternalAction("configure"), as KDE's brightness widget does.
@@ -302,6 +329,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Scroll the Wi-Fi list down, close the panel, open the Wi-Fi page again.
 - **What happens:** A person scrolls down a long list of networks, closes the panel and opens the Wi-Fi page again. The list still stands at the old place without a scroll bar, so the connected network on top is not seen; the first page of the panel does name it.
 - **Smallest repair:** In NetworkPage's onHereChanged, call list.positionViewAtBeginning() when the page is opened; on the Sound and Bluetooth pages set the view back in the same way.
@@ -312,6 +340,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Open a network's line, wait until the strength of some networks has changed, close the line.
 - **What happens:** Networks that appeared or vanished while a line stood open are put into the list while that line is still getting smaller. In about one closing in eight of that kind, lines stay 44 points too low: an empty place, and sometimes two names almost on the same spot, until the list is laid out again. Changes of strength alone did not do it.
 - **Smallest repair:** Release the held changes only when the height has reached its end (when the animation of `height` stops), or call list.forceLayout() about 300 ms after a line was closed.
@@ -322,6 +351,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Choose one of these languages and look at the pinned programs and the list of all programs.
 - **What happens:** names.py takes the words of GenericName for the other languages; where the base has none, the new English name stands there. Store is English in Danish, Spanish, Italian, Korean, Norwegian, Dutch, Portuguese and Russian, and Passwords, Find Files, Desktop Sharing and Help in one to three languages each.
 - **Smallest repair:** Extend the table SHORT in names.py (it is there since bc2fe305) by Store, Passwords, Find Files, Desktop Sharing and Help. Give Security names only if the dashboard itself gets other languages.
@@ -332,6 +362,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Play a game of Lutris or Heroic that lies on a USB drive, unplug the drive (or delete the folder), press the game in the menu.
 - **What happens:** The launcher's own list still calls the game installed, so the card stays while the game's folder is missing. A press opens the launcher, which cannot start the game; Steam's games are not affected.
 - **Smallest repair:** Read directory in the Lutris query and install.install_path in Heroic's entry, and leave the game out when L.there() says no. there() already answers yes when no absolute path is known.
@@ -342,6 +373,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Two people use the same Linux account with two Steam users. One plays, the other opens the menu.
 - **What happens:** Two people share one Linux account and change the user inside Steam. The start menu shows the last games of both, whoever is logged in to Steam, and a press can lead to a game that this user does not own.
 - **Smallest repair:** Find the user with MostRecent 1 in config/loginusers.vdf and use the LastPlayed times and hidden games of that user's localconfig.vdf; use the manifest's time only when that file cannot be read or has no entry.
@@ -352,6 +384,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** A PC with two accounts, or one on which hibernation is set up. Open the start menu's power button.
 - **What happens:** On a PC with two accounts, or one on which hibernation was set up, the power button does not offer these two. Typing 'switch user' or 'hibernate' in the same menu shows them.
 - **Smallest repair:** Add two entries to the menu 'choices': 'Switch User' with visible: session.canSwitchUser (best only with more than one account) and 'Hibernate' with visible: session.canHibernate.
@@ -372,6 +405,7 @@ low, now and then, shown by a run, about a part that is being built
 
 low, now and then, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Choose a language that KDE knows and TGOS's own list of words does not, for example Romanian, and open the menu.
 - **What happens:** For a language without a row in words.js, all of TGOS's own words fall back to English, also those that KDE has translated (Search, Power, Off, Connecting). In about 25 of these languages everything around them is translated.
 - **Smallest repair:** Keep the 21 rows, and for every other language ask KDE's catalogs (i18nd/i18ndc) for the words that exist there before using English. Correct the sentence in the README and in words.js.
@@ -392,16 +426,18 @@ low, rare, shown by a run, about a part that is being built
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Hide a game in Lutris or Heroic, play it, then open the start menu in front of others or in a stream.
 - **What happens:** A game that somebody hid in Lutris or Heroic and played as one of the last three is shown in the start menu like any other. The newest commit reads only Steam's hidden list, but lets the person take a single game out with a right-click.
 - **Smallest repair:** In recent-games leave out Lutris's games that are in the category '.hidden' (join games_categories and categories, only when the tables exist) and Heroic's ids in games.hidden of store/config.json.
 - **Test:** UNIT: made-up homes of Lutris and Heroic with one hidden and one normal game each, also with an older pga.db without the category tables: only the normal games appear.
-- **Seen in:** Ran recent-games of both commits on made-up homes (/tmp/ec/sm.Tetg/rg/run.py; the pga.db has the tables of the base's lutris/database/schema.py:57-64, with the hidden game in the category '.hidden'; Heroic's hidden list as games.hidden in store/config.json). Output on 1572832c and faeeecdc: "SM-18 lutris ['Hidden Lutris Game', 'Open Lutris Game']", "SM-18 heroic ['Hidden Epic Game', 'Open Epic Game']". Heroic's type for it: src/common/types/electron_store.ts:41, read from its repository. Lutris itself leaves .hidden out (lutriswindow.py:638-639). Eased in faeeecdc: a right-click on a game takes it out of the menu for good (Menu.qml 'aside', main.qml hideGame). UI-05 names only Steam, GL-52 only the page Games.
+- **Seen in:** Ran recent-games of both commits on made-up homes (a scratch folder; the pga.db has the tables of the base's lutris/database/schema.py:57-64, with the hidden game in the category '.hidden'; Heroic's hidden list as games.hidden in store/config.json). Output on 1572832c and faeeecdc: "SM-18 lutris ['Hidden Lutris Game', 'Open Lutris Game']", "SM-18 heroic ['Hidden Epic Game', 'Open Epic Game']". Heroic's type for it: src/common/types/electron_store.ts:41, read from its repository. Lutris itself leaves .hidden out (lutriswindow.py:638-639). Eased in faeeecdc: a right-click on a game takes it out of the menu for good (Menu.qml 'aside', main.qml hideGame). UI-05 names only Steam, GL-52 only the page Games.
 
 ### SM-19 When the first look for games after the login takes longer than 5 s, the start menu has no row of games until the next look
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** A Steam library on a hard disk or USB drive that needs more than about 5 s for its first answer. Log in, or bring the pointer to the start button.
 - **What happens:** If a drive with a Steam library needs more than 5 s for its first answer right after the login, the reader is ended without output and the menu opens without the games. The next look, when the pointer comes to the button or the menu closes, brings them; once a list was there, a slow drive no longer takes it away.
 - **Smallest repair:** Print what was found so far when the time is up (a handler for SIGTERM or SIGALRM in recent-games), and read the main library first. A stored last list would also cover the login.
@@ -414,26 +450,29 @@ The menu's part is overdrawn. main.qml:57-70 keeps the old list when the answer 
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** A sound card with several outputs whose names differ only at the end, for example two screens on one AMD card or a mainboard with professional outputs.
 - **What happens:** A name longer than about 35 letters loses its end, and there is no tooltip. When one card offers several outputs at once (profile 'Pro Audio', some laptops), their lines are identical; with a card's normal profile there is only one line per card.
 - **Smallest repair:** Cut in the middle instead of at the end for these lines (Text.ElideMiddle), or put the port's description into the second line that Line.qml already has (`about`).
 - **Test:** UNIT: three null outputs whose names differ in the last word; a picture must show three different texts. Real hardware: a card set to 'Pro Audio'.
-- **Seen in:** Ran the Sound page on 1572832c with null outputs. The picture shows 'Starship/Matisse HD Audio Controll…' for '... Pro 3', '... Pro 7' and '... Analog Stereo' alike; only the text for screen readers is whole. SoundPage.qml gives Line only `text: model.Description` (elided at the right, Line.qml), no `about` and no tooltip. Correction of the trigger: /srv/base/root/usr/share/alsa-card-profile/mixer/profile-sets/default.conf has no [Profile] with several outputs, so a normal card offers one output at a time. Two screens on one AMD card therefore give one line, not two (read, not run on a card). Several long names of one card need the profile 'Pro Audio', chosen by hand, or a laptop whose sound chip lists HDMI 1, 2 and 3 separately. The usual pair, 'Navi 31 HDMI/DP Audio …' and 'Starship/Matisse HD Audio …', is cut but can be told apart. KDE's widget also cuts names at the end (ListItemBase.qml:163), but it is wider.
+- **Seen in:** Ran the Sound page on 1572832c with null outputs. The picture shows 'Starship/Matisse HD Audio Controll…' for '... Pro 3', '... Pro 7' and '... Analog Stereo' alike; only the text for screen readers is whole. SoundPage.qml gives Line only `text: model.Description` (elided at the right, Line.qml), no `about` and no tooltip. Correction of the trigger: base usr/share/alsa-card-profile/mixer/profile-sets/default.conf has no [Profile] with several outputs, so a normal card offers one output at a time. Two screens on one AMD card therefore give one line, not two (read, not run on a card). Several long names of one card need the profile 'Pro Audio', chosen by hand, or a laptop whose sound chip lists HDMI 1, 2 and 3 separately. The usual pair, 'Navi 31 HDMI/DP Audio …' and 'Starship/Matisse HD Audio …', is cut but can be told apart. KDE's widget also cuts names at the end (ListItemBase.qml:163), but it is wider.
 
 ### SM-26 "Keep playing" stands over an empty strip when the menu is opened in the first seconds after login and the first look finds no game or fails
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** The last session had games. Log in, open the menu in the first seconds, and the reader then finds nothing or fails (for example the drive with the games is not there).
 - **What happens:** Only before the first look of a session has ended (it starts 4 s after login or when the pointer comes to the button), and only when the last session had games and this look finds none or fails: the heading stays over an empty strip until the menu is closed. The next opening is right; after a failed look the row is missing until a look succeeds.
 - **Smallest repair:** In the catch branch do not set games to be known, and start one more look. When the first answer comes while the menu is open and holds no game, show one quiet line in the strip in place of nothing.
 - **Test:** UNIT: games=true and a reader that fails, or prints [], after 3 s; the menu is opened before the answer. The picture has no heading over an empty strip, and a good reader afterward brings the games back at the next opening.
-- **Seen in:** Ran faeeecdc with games=true in the menu's settings and a stand-in reader that ends after 3 s, once with an error and once with '[]' (/tmp/ec/sm.Tetg/share/k26.sh). Pictures share/o/k26/fail3-b.png and empty3-b.png: the heading 'Keep playing' with nothing below it, then 'Pinned'. fail3-c.png and empty3-c.png: closed and opened once more, the heading and the strip are gone. Code (same in 1572832c): kickoff main.qml:65-68 sets gamesKnown also after an error; Menu.qml:148 decides withGames only when the menu opens, and Menu.qml:264-296 shows heading and height by withGames alone.
+- **Seen in:** Ran faeeecdc with games=true in the menu's settings and a stand-in reader that ends after 3 s, once with an error and once with '[]'. Pictures share/o/k26/fail3-b.png and empty3-b.png: the heading 'Keep playing' with nothing below it, then 'Pinned'. fail3-c.png and empty3-c.png: closed and opened once more, the heading and the strip are gone. Code (same in 1572832c): kickoff main.qml:65-68 sets gamesKnown also after an error; Menu.qml:148 decides withGames only when the menu opens, and Menu.qml:264-296 shows heading and height by withGames alone.
 
 ### SM-29 On a screen lower than about 475 points the start menu shows games but no pinned programs
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** A screen of 1920x1080 at 200 % (960x540 points), or smaller, with at least one recently played game. Open the start menu.
 - **What happens:** With recently played games and a very low screen (for example 1280x800 at 200 %), the heading 'Pinned' stands with nothing below it. At 1920x1080 and 200 % one full row is there and the second is cut in half; the list can be scrolled, but no bar shows it.
 - **Smallest repair:** Leave the row of games out (withGames false) when less than one cellHeight would be left for the pinned programs, and add the look's Bar to the GridView as the other lists have it.
@@ -444,6 +483,7 @@ low, rare, shown by a run, about a part that is being built
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Choose a power mode that the system refuses, or open the page while a program (for example a game helper) holds a mode or the PC is limited by heat.
 - **What happens:** A refused choice ends the busy sign and the mark stays where it was; a mode that a program holds moves the mark, and a limit by heat changes nothing on the page. The reason, which PowerDevil knows and KDE's widget named, is shown nowhere.
 - **Smallest repair:** Add one text line below the modes in PowerPage.qml from profileError, inhibitionReason, degradationReason and profileHolds, with KDE's own translated sentences.
@@ -454,26 +494,29 @@ low, rare, shown by a run, about a part that is being built
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Connect the PC to the internet through a phone by Bluetooth, or through a mobile modem, without cable and Wi-Fi.
 - **What happens:** The PC is online over Bluetooth or a modem, without cable and Wi-Fi. The button's text and the panel's line say "Network: Not connected", while the page behind that line shows the active connection.
 - **Smallest repair:** In main.qml let `value` fall back to the name of NetworkManager's active main connection, or at least to "Connected" when the sign begins with network-mobile- (but not network-mobile-available) or network-wireless-bluetooth. Say "Not connected" only when there is none.
 - **Test:** UNIT: python-dbusmock for NetworkManager with a Bluetooth device, a modem and, as the control, a cable as PrimaryConnection; read the text of the button Status.
-- **Seen in:** Ran faeeecdc with a python-dbusmock NetworkManager (/tmp/ec/sm.Tetg/share/n34.sh, nmteth.py). Cable: "button 'Status' desc='Network: Connected. '". Phone by Bluetooth: "desc='Network: Not connected. '" while nmcli says 'connected:full' and 'Pixel 9 Network:bluetooth:activated', and the page lists 'Pixel 9 Network'. Modem, now run too: 'Network: Not connected' with 'Mobile internet:gsm:activated'. Code: plasmoids/org.kde.plasma.volume/contents/ui/main.qml, `wired` needs a sign that begins with network-wired, and `value` else knows only the Wi-Fi name; plasma-nm 6.8.4 libs/connectionicon.cpp:379-390 and 454-481 give network-wireless-bluetooth and network-mobile-*. By reading, a phone tethered by USB is an Ethernet device and is not affected.
+- **Seen in:** Ran faeeecdc with a python-dbusmock NetworkManager (a scratch folder, nmteth.py). Cable: "button 'Status' desc='Network: Connected. '". Phone by Bluetooth: "desc='Network: Not connected. '" while nmcli says 'connected:full' and 'Pixel 9 Network:bluetooth:activated', and the page lists 'Pixel 9 Network'. Modem, now run too: 'Network: Not connected' with 'Mobile internet:gsm:activated'. Code: plasmoids/org.kde.plasma.volume/contents/ui/main.qml, `wired` needs a sign that begins with network-wired, and `value` else knows only the Wi-Fi name; plasma-nm 6.8.4 libs/connectionicon.cpp:379-390 and 454-481 give network-wireless-bluetooth and network-mobile-*. By reading, a phone tethered by USB is an Ethernet device and is not affected.
 
 ### SM-42 When Heroic's list of an Epic library is larger than 4 MiB, none of its Epic games appears in the start menu
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** An Epic account with about 1,500 or more titles in Heroic. Play one, open the menu.
 - **What happens:** Heroic keeps the whole Epic library in one file, with every add-on's record; made-up lists passed 4 MiB between 600 and 2,700 titles, depending on the add-ons. The reader then refuses the file and leaves out all Epic games without a word; games of the other stores and launchers still appear.
 - **Smallest repair:** Let read_json take a limit and use 32 MiB for Heroic's lists in recent-games. In the made-up lists a 3.6 MiB file was read and searched in 0.14 s.
 - **Test:** UNIT: a legendary_library.json of 6 MiB with one played game: it appears, and the reader stays below its two seconds.
-- **Seen in:** Ran recent-games of both commits with made-up lists in Heroic's form (/tmp/ec/sm.Tetg/rg/run.py): '2000 titles, 0 DLC each file 3.03 MiB' shows the games, '2700 titles, 0 DLC each file 4.08 MiB []'; '600 titles, 2 DLC each 3.63 MiB' shows them, '900 titles, 2 DLC each 5.44 MiB []'. Code: src/tgos/games.py:66 (4 MiB), read_small raises 'too large', recent-games:129-133 turns that into None. The number of titles depends on the add-ons: Heroic writes the store's whole record of every add-on into the file (dlcList: dlcItemList in src/backend/storeManagers/legendary/library.ts), so a library with many of them reaches the limit with fewer titles. No real file of this size was seen.
+- **Seen in:** Ran recent-games of both commits with made-up lists in Heroic's form: '2000 titles, 0 DLC each file 3.03 MiB' shows the games, '2700 titles, 0 DLC each file 4.08 MiB []'; '600 titles, 2 DLC each 3.63 MiB' shows them, '900 titles, 2 DLC each 5.44 MiB []'. Code: src/tgos/games.py:66 (4 MiB), read_small raises 'too large', recent-games:129-133 turns that into None. The number of titles depends on the add-ons: Heroic writes the store's whole record of every add-on into the file (dlcList: dlcItemList in src/backend/storeManagers/legendary/library.ts), so a library with many of them reaches the limit with fewer titles. No real file of this size was seen.
 
 ### SM-43 Programs from Steam that are not games take places in "Keep playing", and a game whose name begins with "Proton" is hidden
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Use Wallpaper Engine, Lossless Scaling or OBS from Steam every day, open the menu.
 - **What happens:** Every installed Steam program with a last time of playing counts as a game, so three often used programs fill the row. A game such as Proton Pulse is taken for Steam's own tool and never appears.
 - **Smallest repair:** Leave out a short list of known program ids, or read the type from Steam's appinfo. Narrow the name rule to Proton followed by a version, Experimental, Hotfix or an anti-cheat runtime.
@@ -486,6 +529,7 @@ Less likely than claimed: from general knowledge, not checked here, these progra
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Choose one of these languages and open the status panel and its pages.
 - **What happens:** 39 texts are borrowed from 13 catalogs of KDE, and KDE itself has no translation for a few of them in these three languages. If a later KDE changes one of these texts, it is English in every language, and neither a test nor the build says so.
 - **Smallest repair:** Let check.py look up every borrowed text in the base's catalogs and stop when one is missing in a language that is not on a short list of known gaps. Give own words in words.js for Back, Dark Mode and Pair Device….
@@ -496,6 +540,7 @@ low, rare, shown by a run, about a part that is being built
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Large letters (14 points) in German, and pinned programs whose first word is long.
 - **What happens:** A name such as "EmulationStation Desktop Edition" or "AppImageLauncher Settings" has a first word wider than its tile, and that word is painted over the names beside it. It happens with the usual letter size and in English too; larger letters make it reach shorter words, and a name of one long word is cut with dots as intended.
 - **Smallest repair:** Use Text.Wrap for the tile (it breaks at words and inside a word only when the word does not fit), or allow only one line with dots when the first word is wider than the tile.
@@ -506,21 +551,23 @@ low, rare, shown by a run, about a part that is being built
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Move the keyboard to the volume slider and press the right arrow key several times quickly, or hold it.
 - **What happens:** Each step counts from the last volume that the sound system has confirmed. Presses 50 ms or more apart, faster than a person usually types, all count; only a held key loses steps, so it moves the slider about 40 to 50 points a second in place of 125.
 - **Smallest repair:** Keep the value that was asked for last in Slide.qml and count from it until the source has reached it or half a second has passed.
 - **Test:** UNIT: a QML test with a source that answers after 100 ms: four presses 30 ms apart give four steps, and a value that the system changes later still wins.
-- **Seen in:** Ran faeeecdc on the main volume slider with a real PipeWire (/tmp/ec/sm.Tetg/share/w50.sh), on a machine under heavy load. Four presses from 40 %: '11 ms apart 0.45', '30 ms apart 0.50', '50 ms apart 0.60', '110 ms 0.60', '310 ms 0.60'. Right arrow held from 10 %: 1 s gave 0.35, 1.4 s gave 0.50 (about 5 and 8 steps, where KDE's default repeat of 25 a second would give about 11 and 21). Six notches of the wheel 12 ms apart: 5 of 6 counted. 1572832c gave the same. Code: org/tgos/look/Slide.qml:51 and 57-62.
+- **Seen in:** Ran faeeecdc on the main volume slider with a real PipeWire, on a machine under heavy load. Four presses from 40 %: '11 ms apart 0.45', '30 ms apart 0.50', '50 ms apart 0.60', '110 ms 0.60', '310 ms 0.60'. Right arrow held from 10 %: 1 s gave 0.35, 1.4 s gave 0.50 (about 5 and 8 steps, where KDE's default repeat of 25 a second would give about 11 and 21). Six notches of the wheel 12 ms apart: 5 of 6 counted. 1572832c gave the same. Code: org/tgos/look/Slide.qml:51 and 57-62.
 
 ### SM-51 Reopening the start menu within about 0.3 s after a game was pressed leaves all games dead until the menu is closed again
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Press a game, and open the menu again within about 0.3 s after it has closed.
 - **What happens:** The mark that a game is starting stays when the menu is opened again before its closing timer has run. Every game then ignores presses until the menu is closed and opened once more.
 - **Smallest repair:** Set games.starting = -1 in the branch of onExpandedChanged for opening as well, or call reset() there when the timer `afterwards` is still running.
 - **Test:** UNIT: plasmashell without a screen: press a game, open the menu again 0.2 s after it closed, press another game: a second address must be in the log.
-- **Seen in:** Run at 1572832c with three made-up Steam games (/tmp/ec/smv.o1Ow/share/v51.sh). Portal 2 pressed, menu gone at 0.39 s, opened again at 0.71 s. The next press on Hades and two later presses on Hades and Celeste gave no new entry in the log of started addresses. The picture still says "Starting Portal 2" on its card. After closing and opening again, Hades started. With the reopening 0.57 s after the closing, the second game started at once.
+- **Seen in:** Run at 1572832c with three made-up Steam games. Portal 2 pressed, menu gone at 0.39 s, opened again at 0.71 s. The next press on Hades and two later presses on Hades and Celeste gave no new entry in the log of started addresses. The picture still says "Starting Portal 2" on its card. After closing and opening again, Hades started. With the reopening 0.57 s after the closing, the second game started at once.
 
 Code: Menu.qml:86-93 and 144-159, the mark is taken back only by a timer of longDuration + 50 ms while the menu is closed. At faeeecdc that code is unchanged; the two runs there reopened after 0.32 s and 0.39 s and the second game started.
 
@@ -528,6 +575,7 @@ Code: Menu.qml:86-93 and 144-159, the mark is taken back only by a timer of long
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** NetworkManager stops or crashes while the session runs.
 - **What happens:** NetworkManager was stopped, or fails again and again until systemd gives up. The panel keeps the last state, 'Network: Connected' with the cable's sign, while KDE's widget says that the service is not running.
 - **Smallest repair:** Watch the name org.freedesktop.NetworkManager on the system bus with DBusServiceWatcher (org.kde.plasma.workspace.dbus, in the base) and show KDE's text 'NetworkManager service is not running' while it is not registered.
@@ -538,6 +586,7 @@ low, rare, shown by a run, about a part that is being built
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** PipeWire's PulseAudio service stops or crashes while the session runs. Open the Sound page.
 - **What happens:** PipeWire's PulseAudio service has stopped or crashed. Until it is back, the Sound page says "No output or input devices found" instead of naming the lost connection; systemd normally starts the service again at once, and the page then fills by itself.
 - **Smallest repair:** When the module's Context.state is not Context.State.Ready, show KDE's own two texts, "Connection to the Sound Service Lost" and "Trying to reconnect…". A button to start the service is not needed, because systemd does that.
@@ -548,6 +597,7 @@ low, rare, shown by a run, about a part that is being built
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** In a hotel or café, connect to the Wi-Fi with the panel open. NetworkManager finds the login page some seconds later.
 - **What happens:** When NetworkManager finds a login page while the panel stands on its first page, a new line is put between network and Bluetooth, and a press at that moment can hit the wrong line. Somebody who has just connected is usually on the Wi-Fi page and does not see it.
 - **Smallest repair:** Take over the state for this line only when the panel opens or another page is shown, or show it in the network line itself instead of adding a line.
@@ -558,6 +608,7 @@ low, rare, shown by a run, about a part that is being built
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Search in the start menu, right-click a result at once, and choose an action after more results have come in.
 - **What happens:** The right-click menu remembers the row, so when the results change behind it, Pin to Task Manager, Add to Desktop, Edit Application or the page for uninstalling belong to the program that is in this row now. Late results come below the programs, so it needs a right click in the moment after the last letter; pinning to start is not affected.
 - **Smallest repair:** Keep the favoriteId from the right click, and in run() close without doing anything when the model's row no longer has this id. Or close the right-click menu when the model's rows change.
@@ -568,6 +619,7 @@ low, rare, shown by a run, about a part that is being built
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Lutris from the system and from Flathub, both with games. Press a game that only the second one has.
 - **What happens:** Lutris was used from the system and from Flathub, or one of them was removed and its data stayed. Both copies count their games themselves, so two cards can have the same address, and the press starts the game with that number in the copy that is registered. Steam is not affected.
 - **Smallest repair:** Take Lutris games only from the data folder of the copy whose .desktop file comes first in XDG_DATA_DIRS: the Flatpak's folder when it is found below flatpak/exports, otherwise ~/.local/share/lutris.
@@ -578,26 +630,29 @@ low, rare, shown by a run, about a part that is being built
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** A drive or network folder with a Steam library hangs for good (for example a network drive whose server is gone). Bring the pointer to the start button.
 - **What happens:** A Steam library lies on a file system that has stopped answering (shown with one that runs as a program, as sshfs does) and the reader cannot be ended, not even by force. The menu never starts a second look while the first one runs, so the row keeps the old games, or gray fields when no look had ended before.
 - **Smallest repair:** A timer in main.qml that calls disconnectSource after 6 s and counts the look as failed, so that the next visit starts a new one, at most one a minute while it keeps failing. `timeout -k 1` may be added, but does not settle this case.
 - **Test:** UNIT: a stand-in for the reader that ignores the signal and sleeps; put the good one in place, wait 7 s, bring the pointer to the button: the new list appears.
-- **Seen in:** Ran faeeecdc with a reader that ignores the polite signal (/tmp/ec/sm.Tetg/share/k58.sh): 'deaf' started at 20:59:14; after three more visits of the pointer and one opening, with the good reader back in place, the log at 20:59:36 still held only that start; after the hanging process was ended by hand the next visit ran the reader at once. Then the real reader with a Steam library on a file system that never answers (fuse.py, fuserun.sh): after `timeout 5` 'python D request_wait_answer', '3 s after SIGKILL: python D request_wait_answer'; it ended only with the file system. So `timeout -k` does not help there. An ordinary program without a handler for the signal dies from the polite one already. Code: kickoff main.qml:36-38 and 57-70. UI-66 covers only a reader that the signal can end.
+- **Seen in:** Ran faeeecdc with a reader that ignores the polite signal: 'deaf' started at 20:59:14; after three more visits of the pointer and one opening, with the good reader back in place, the log at 20:59:36 still held only that start; after the hanging process was ended by hand the next visit ran the reader at once. Then the real reader with a Steam library on a file system that never answers (fuse.py, fuserun.sh): after `timeout 5` 'python D request_wait_answer', '3 s after SIGKILL: python D request_wait_answer'; it ended only with the file system. So `timeout -k` does not help there. An ordinary program without a handler for the signal dies from the polite one already. Code: kickoff main.qml:36-38 and 57-70. UI-66 covers only a reader that the signal can end.
 
 ### SM-59 On a desktop of 640x360 points the last line of the status panel is cut off
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** A laptop with 1280x720 at 200 % (640x360 points) that has screen brightness, Wi-Fi, Bluetooth and a battery. Open the status panel.
 - **What happens:** With screen brightness, Wi-Fi, Bluetooth and a battery the first page needs about 320 points, but only 270 are free, so the line Dark Mode lies outside and cannot be scrolled to. Such a size needs for example 1280x720 at 200 %; the setting is still in System Settings.
 - **Smallest repair:** Put the first page into a Flickable with the Bar that the other pages use, active only when the content is higher than the room.
 - **Test:** UNIT: plasmashell without a screen at 640x360 with the stand-ins, and with keyboard light at 640x400: every line lies inside the window or can be scrolled to.
-- **Seen in:** Run at 1572832c on a virtual screen of 640x360 points with stand-ins for brightness, Wi-Fi, Bluetooth and battery (/tmp/ec/smv.o1Ow/share/v59.sh). The panel is `geo=241,8,356,287`, so it ends at 295, and `Dark Mode` is at 283 with a height of 40. The picture shows no Dark Mode at all, and the page is a plain ColumnLayout without a Flickable (Panel.qml:69-194). At 640x400 the line lies at the same place and fits. Screen brightness, keyboard light and a login page together were not run.
+- **Seen in:** Run at 1572832c on a virtual screen of 640x360 points with stand-ins for brightness, Wi-Fi, Bluetooth and battery. The panel is `geo=241,8,356,287`, so it ends at 295, and `Dark Mode` is at 283 with a height of 40. The picture shows no Dark Mode at all, and the page is a plain ColumnLayout without a Flickable (Panel.qml:69-194). At 640x400 the line lies at the same place and fits. Screen brightness, keyboard light and a login page together were not run.
 
 ### SM-60 With a thick bar on a very small screen, the start menu covers the top edge of the bar
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Set the bar to a height of 90 on a screen of 540 points and open the start menu.
 - **What happens:** On a screen of 540 points with the bar set to 90, the open start menu lies over the upper 16 points of the bar. The start button and the icons can still be seen and pressed below it, and the status panel did not overlap in this run.
 - **Smallest repair:** Replace the fixed 90 by the bar's real thickness plus its margins, for example from the containment's available screen rectangle, in both files.
@@ -608,6 +663,7 @@ low, rare, shown by a run, about a part that is being built
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Press the start button with a screen reader's command while the menu was last closed by a click on the button.
 - **What happens:** The menu was last closed by a click on the button, and then a screen reader presses it: nothing opens, however often it is pressed, until the mouse is used again. Without a click before, the press opens the menu but a second press does not close it.
 - **Smallest repair:** Accessible.onPressAction: root.expanded = !root.expanded, as the status panel has it.
@@ -618,6 +674,7 @@ low, rare, shown by a run, about a part that is being built
 
 low, rare, shown by a run, about a part that is being built
 
+- **State:** repaired in pull request 387 (E-832)
 - **When:** Choose the language zh_HK or zh_MO and open the menu.
 - **What happens:** The system's language is zh_HK or zh_MO itself, without zh_TW in KDE's list of languages. The start menu and the status panel then show TGOS's own words in mainland China's writing, beside KDE's words, which are English for this language; with KDE's traditional Chinese and the region Hong Kong everything is right.
 - **Smallest repair:** In line 29 of both words.js files, use WORDS.zh_TW when the locale matches /^zh_(HK|MO|Hant)/, before the fallback to zh_CN.
@@ -630,7 +687,7 @@ low, rare, shown by a run, about a part that is being built
 - SM-63 Settings of KDE's start menu (label, sorting, names, small lines, keep open) have no effect in the new menu (covered): D-416 in docs/decisions.md at faeeecdc (line 9125, the newest commit of the same branch) says it as an accepted consequence: 'KDE's own settings for that menu are gone.' The facts are right (read): KDE's kickoff main.xml v6.8.4 has menuLabel, appNameFormat, alphaSort, compactMode, pin, favoritesDisplay, applicationsDisplay, primaryActions, systemFavorites and others; TGOS's config/main.xml has onl
 - SM-32 The Sound page has no choice of output for one program; its Settings line leads to the page that has it, and the tray names who listens to the microphone (handled): Own run with two outputs, a playing program 'Game' and a recording program 'Discord'. The bar's tray showed `button 'Microphone' desc='Discord is using the microphone'` (main.qml starts KDE's MicrophoneIndicator on purpose). The Sound page listed only the slider for Game, as claimed. Its line Settings (SoundPage.qml module kcm_pulseaudio, Subpage.qml foot) opened KDE's Sound page, where the screen
 - SM-64 Accounts with a moved or second bar had no network, sound or Bluetooth after the update; repaired on the branch in 95fdad7c (handled): The looked-at commit 1572832c has the fault: with a bar at the top the session showed `2 top kickoff pager icontasks marginsseparator systemtray digitalclock showdesktop`, and the screen reader found no Status button. The branch repaired it in 95fdad7c. At faeeecdc look-for-this-account gave the status panel to every tray in all cases we tried: top, left, right, two bars (`bar 40: kickoff systemtra
-- SM-66 A new bar from "Add Panel" or another theme's layout has network and sound again: the status panel stands in its tray (repaired in faeeecdc) (handled): Repaired on the branch in faeeecdc and run there (/tmp/ec/sm.Tetg/share/k58.sh, second part): all bars removed, loadTemplate("org.kde.plasma.desktop.defaultPanel") gave 'kickoff pager icontasks marginsseparator systemtray digitalclock showdesktop'; the picture shows one status sign in the tray, and a press on 'Status' opened the panel with sound, Wi-Fi, Do Not Disturb and Dark Mode (share/o/k58/dp
-- SM-67 With another icon theme the start button was a blank sheet; repaired on the branch (handled): Run on both states with `plasma-changeicons breeze` and a new start of plasmashell (/tmp/ec/smv.o1Ow/share/v67.sh). At 1572832c the bar shows a blank sheet in place of the shield. At faeeecdc, the present head of the branch, the shield stays. The repair is icons.py:261-262 there, which writes hicolor/scalable/places/tgos-start.svg, with tests/test_look.py:347 test_whoever_chooses_other_icons_keeps
+- SM-66 A new bar from "Add Panel" or another theme's layout has network and sound again: the status panel stands in its tray (repaired in faeeecdc) (handled): Repaired on the branch in faeeecdc and run there (a scratch folder, second part): all bars removed, loadTemplate("org.kde.plasma.desktop.defaultPanel") gave 'kickoff pager icontasks marginsseparator systemtray digitalclock showdesktop'; the picture shows one status sign in the tray, and a press on 'Status' opened the panel with sound, Wi-Fi, Do Not Disturb and Dark Mode (share/o/k58/dp
+- SM-67 With another icon theme the start button was a blank sheet; repaired on the branch (handled): Run on both states with `plasma-changeicons breeze` and a new start of plasmashell. At 1572832c the bar shows a blank sheet in place of the shield. At faeeecdc, the present head of the branch, the shield stays. The repair is icons.py:261-262 there, which writes hicolor/scalable/places/tgos-start.svg, with tests/test_look.py:347 test_whoever_chooses_other_icons_keeps
 - SM-52 After the first monitor goes away, the brightness slider takes the value of the remaining one (handled): we ran it with the base's plasmashell and a stand-in for org.kde.ScreenBrightness with two screens (80 % and 30 %), then took the first away through the PropertiesChanged signal that KDE's module listens to. faeeecdc, panel closed: slider 80.0 before, 30.0 after. 1572832c, panel open during the change: 80.0, then 30.0. Log lines added to main.qml:109-118 show why: "DBG made 0 display1 30", then "DB
 - SM-65 Going back, removing one of two volume signs and updating again: the tray now shows the status panel (handled): Ran the whole order with the base's plasmashell (cases c1, c2, c3): an account of the base, look-for-this-account of 1572832c, a session with the look, a session without it in which the bar's volume part was removed, then the look again. At 1572832c the bar then has only "Show hidden icons" and "Digital Clock", so the claim was true there. With the same account at faeeecdc the tray adds org.kde.pl
