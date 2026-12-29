@@ -15,8 +15,8 @@ the newest Bazzite says 24.1.15, 26.1.0 or later.
 - The branch `f45` of terrapkg/packages held 26.0.99.903 for three hours on 2026-10-08 (commit 6e7900181f, 10:55 UTC) and then went back to 24.1.13 (72e3a039b8, 13:50 UTC); since 2026-11-23 it is at 24.1.15 (4b5e900a0b). The package of those three hours stayed in the repository.
 - Its number is higher, so `dnf` takes it whenever no version is named. Bazzite's `build_files/bazzite/05-valve-patches.sh` does so (`dnf5 -y swap ... terra-xorg-x11-server-Xwayland`) and then locks the package (`dnf5 versionlock add`).
   Bazzite 45.20261221 and 45.20261228 have 26.0.99.903.
-- 26.0.99.903 is a release candidate. X.Org's [advisory of 2026-11-10](https://www.openwall.com/lists/oss-security/2026/11/10/13) names 24.1.15 and 26.0.99.904 as the first versions with its repairs. For Xwayland these are CVE-2026-109092, -109093, -109095, -109096 and -109903, and on 32-bit
-  processors -109094 and -109904.
+- 26.0.99.903 is a release candidate. X.Org's [advisory of 2026-11-10](https://www.openwall.com/lists/oss-security/2026/11/10/13) names 24.1.15 and 26.0.99.904 as the first versions with its repairs. For Xwayland these are CVE-2026-109092, -109095, -109096 and -109903. The code of -109093 is there too, and by the source
+  Xwayland's devices do not reach it; -109094 and -109904 concern 32-bit processors.
 - The newest version is 26.1.0 of 2026-12-16. Terra's branch `frawhide` has it since 2026-12-17 (e8d4b62f55); its repositories did not on 2026-12-29.
 
 ## What would repair it

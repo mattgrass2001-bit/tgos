@@ -8,11 +8,12 @@ Fedora 45. Why this one, and what it costs: [D-585](../../docs/decisions.md#d-58
 |---|---|
 | `terra-xorg-x11-server-Xwayland-24.1.15-1.fc45.x86_64.rpm` | the package, unchanged, as Terra signed it (1.1 MB, MIT license) |
 | `RPM-GPG-KEY-terra45-extras` | Terra's public key for its `terra45-extras` packages, the same file as in the base (`/etc/pki/rpm-gpg/`). Fingerprint: `b63f296c2c82faa5fc5bd3533545c10583d149ee` |
-| `repaired.sh` | which versions have the repairs: 24.1.15 and later, and 26.0.99.904 and later |
+| `LICENSE.xwayland` | the license texts of Xwayland 24.1.15 (its file `COPYING`), which the package does not hold |
+| `repaired.sh` | which versions have the repairs of that advisory: 24.1.15 and later, and 26.0.99.904 and later. It says nothing of [later faults](../../evidence/fixes/xwayland/README.md#newer-repairs-that-neither-has) |
 | `packages.sh` | the exchange, in the image's layer of packages, before everything else of TGOS |
 | `install.sh` | the check of the finished image: the build stops when `/usr/bin/Xwayland` is not the whole file of a package with the repairs, or does not start |
 
-The package lies here, and is not fetched by the build, because Terra keeps only the newest version of a package: with 24.1.16 the file of 24.1.15 is gone, and a tagged version of TGOS could not be built again.
+The package lies here, and is not fetched by the build, because Terra's repository drops the older builds of a series: 24.1.13 and 24.1.14 are gone, and after 24.1.16 a tagged version of TGOS could not be built again.
 
 ## What the build does with the next Bazzite
 
@@ -20,7 +21,7 @@ The package lies here, and is not fetched by the build, because Terra keeps only
 |---|---|
 | a version with known flaws, from Terra | exchanges it for the one here |
 | a repaired version | leaves it alone and prints `packaging/xwayland: NOTE the base has a repaired Xwayland itself`. Then this folder can go, or stay with its check alone |
-| a version with known flaws from another package | stops, because an exchange would have to take that package out first: look at what the base does now |
+| a version with known flaws from another package, or from none | stops, because an exchange would have to take that package out first: look at what the base does now |
 
 ## When there is a newer one
 
@@ -30,7 +31,7 @@ The package lies here, and is not fetched by the build, because Terra keeps only
    $terra list --showduplicates terra-xorg-x11-server-Xwayland
    $terra download --arch x86_64 terra-xorg-x11-server-Xwayland-VERSION
    ```
-2. Put it here in the place of the old one, without the `0:` that `dnf` writes into the name. `packages.sh` takes only a file that is signed with the key above.
+2. Put it here in the place of the old one, without the `0:` that `dnf` writes into the name, and bring `LICENSE.xwayland` of that version (`COPYING` in X.Org's archive). `packages.sh` takes only a file that is signed with the key above.
 3. After a new advisory, raise the numbers in `repaired.sh` and in `tests/test_xwayland.py`. Then the build no longer takes an older one, neither from here nor from the base.
 4. Run `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_xwayland.py`, and the lab case `x11-programs-and-steam-on-the-desktop` (`lab/edge-cases.py`).
 

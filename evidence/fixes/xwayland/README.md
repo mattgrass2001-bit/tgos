@@ -22,7 +22,7 @@ crash of all X11 programs at once, or a program that breaks out of the limits of
 | CVE | Where | In 24.1.15 | In 26.0.99.903 |
 |---|---|---|---|
 | CVE-2026-109092 | XVideo, a picture in shared memory (`XvShmPutImage`) | repaired | open |
-| CVE-2026-109093 | XTEST, input by a program (`XTestFakeInput`) | repaired | open |
+| CVE-2026-109093 | XTEST, input by a program (`XTestFakeInput`) | repaired | open, but by the source out of reach: it needs a device with more axes than Xwayland's have |
 | CVE-2026-109095 | XVideo on the graphics card, the size of a picture | repaired | open |
 | CVE-2026-109096 | XVideo, a picture with a negative size (`XvPutImage`) | repaired | open |
 | CVE-2026-109903 | XVideo, the same in a question about a picture (`XvQueryImageAttributes`) | repaired | open |
@@ -64,11 +64,20 @@ Proton 9 to 11 make resolution changes themselves and do not ask Xwayland (read,
 **What is gained besides the repairs:** in gamescope, 26.0.99.903 loses Shift, Ctrl and Caps Lock when a program sends them through XTEST: Shift and "a" arrive as "a", Ctrl and "c" as "c". 24.1.15 applies them ([keys.txt](keys.txt)). Programs that
 type for the player in gamescope are concerned; Steam itself was not tried. On the desktop both versions are right, because KWin sends the state of these keys. By its source 26.1.0 is like 26.0.99.903 here.
 
-**Repairs without a CVE number that only 26 has:** a program that shortens its own shared memory can crash 24.1.15, and several extensions do not check the length of very large requests. A program on the desktop can close all X11 programs by other means too.
+**Repairs without a CVE number that only 26 has:** a program that shortens its own shared memory can crash 24.1.15, several extensions do not check the length of very large requests, and some answers can carry a few bytes of the server's memory that nobody has set. Read in the source, not tried. A program on the desktop can close all X11 programs by other means too.
 
-**Found on the way, the same in both:** the wrong refresh rate of [KI-221](../../../docs/known-issues.md) reaches ordinary screens beside one with a larger scale. 3440x1440 at 240 Hz and 100 % beside a screen at 150 % is told as 3.96 Hz, 3840x2160 at 120 Hz beside one at 200 % as 34.68 Hz.
+**Found on the way, the same in both:** the wrong refresh rate of [KI-221](../../../docs/known-issues.md) reaches ordinary screens beside one with a larger scale. 3440x1440 at 240 Hz and 100 % beside a screen at 150 % is told as 3.96 Hz, 3840x2160 at 120 Hz beside one at 200 % as 34.68 Hz. That KDE tells the larger sizes at all is [KI-736](../../../docs/known-issues.md).
 
-A flaw that both have: a program that shows a picture without a copy and then draws into the same window through RENDER can crash Xwayland. It is repaired in 26.1.0, and on the 24.1 branch after 24.1.15 (commits `95873a21b` and `a081af8dd`).
+### Newer repairs that neither has
+
+X.Org has repaired four more faults since 24.1.15 was made, without a CVE number or an advisory. Neither 24.1.15 nor 26.0.99.903 has them, and nobody signs a package for Fedora 45 that does (2026-12-29). Read in X.Org's repository, not tried:
+
+| Repair | What happens without it | Where it is |
+|---|---|---|
+| `95873a21b`, 2026-12-02 | a program that shows a picture without a copy and then fills rectangles in the same window through RENDER can crash Xwayland (a graphics card is needed) | 26.1.0; the 24.1 branch, so 24.1.16 when it comes |
+| `c108b128c`, 2026-12-04 | the same for two more ways to draw | 26.1.0 |
+| `839609d5b`, 2026-12-16 | the copy of a keyboard layout with fewer than 128 keys writes zeros behind the end of its memory | the 26.1 branch, after 26.1.0 |
+| `b84a3c4b3`, 2026-12-14 | old pictures of the wrong size after a window changes its size, as the shadows of Wine's menus do | X.Org's main branch only |
 
 LABSECTION
 
