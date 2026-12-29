@@ -814,7 +814,7 @@ def test_a_stop_of_the_graphics_card_before_the_last_restart_is_over(app, screen
         save(home, n, "It stopped", "Save what you can, and restart the PC.", kind, boot)
         text = problems_text(screen("--page", "problems")).partition("Earlier")[0]
         assert (over in text) is said, (kind, boot)
-        assert not said or text.index("2026-12-16") < text.index(over) < text.index("Save what you can")
+        assert not said or text.index("December 16, 2026") < text.index(over) < text.index("Save what you can")
 
 
 def test_what_the_first_report_asks_for_is_explained_below_it(app, screen, home):
@@ -1521,10 +1521,10 @@ def test_a_narrow_window_shows_the_pages_at_its_lower_edge(app, screen, measured
         assert [a for n, a in s.win.calls if n == "set_size_request"][-1] == (app.SMALLEST[advanced], 360)
         assert [a for n, a in s.win.narrow.calls if n == "set_condition"][-1] == (f"max-width: {1080 if advanced else 880}px",)
     # Large letters need more room, for the names and for the window: KDE's font size changes no `sp`.
-    for w, wide in ((s.win.switcher, 700), (s.win.view_box, 300)):
+    for w, wide in ((s.win.name_label, 120), (s.win.switcher, 700), (s.win.view_box, 300)):
         w.measure = lambda *_a, wide=wide: (wide, wide, -1, -1)
     s.win.fit()
-    assert [a for n, a in s.win.narrow.calls if n == "set_condition"][-1] == ("max-width: 1460px",) and [a for n, a in s.win.calls if n == "set_size_request"][-1] == (480, 360)
+    assert [a for n, a in s.win.narrow.calls if n == "set_condition"][-1] == ("max-width: 1300px",) and [a for n, a in s.win.calls if n == "set_size_request"][-1] == (480, 360)
 
 
 def test_a_saved_report_on_the_page_problems_is_in_plain_words_in_the_simple_view(screen, home):

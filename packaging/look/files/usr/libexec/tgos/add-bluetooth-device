@@ -378,7 +378,7 @@ def main() -> int:
             self.entry.grab_focus()
 
         def list_page(self):
-            top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_start=24, margin_end=24, margin_top=4, margin_bottom=24)
+            top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_start=24, margin_end=24, margin_top=16, margin_bottom=24)
             top.append(Gtk.Label(label="Put the device in pairing mode, then choose it here.", wrap=True, xalign=0))
             self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"], valign=Gtk.Align.START, visible=False)
             wait = Gtk.Box(spacing=10, halign=Gtk.Align.CENTER, margin_top=8)

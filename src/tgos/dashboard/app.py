@@ -135,6 +135,14 @@ def provenance_badge(prov: str) -> Gtk.Label:
     return flag_badge(short, "tgos-prov", f"{title}: {text}")
 
 
+def title_bar(title: str, middle: bool = False) -> tuple[Adw.HeaderBar, Gtk.Label]:
+    """The bar at the top as KDE's programs have it: the title at the left, and no picture beside it. libadwaita puts it into the middle, which is for the names of the pages (`middle`)."""
+    where = Gtk.Settings.get_default().get_property("gtk-decoration-layout") or ":minimize,maximize,close"
+    bar, words = Adw.HeaderBar(show_title=middle, decoration_layout=re.sub(r"\bicon\b,?", "", where)), Gtk.Label(label=title, css_classes=["title"], ellipsize=Pango.EllipsizeMode.END)
+    bar.pack_start(words)
+    return bar, words
+
+
 def hbox(spacing: int = 6, *children) -> Gtk.Box:
     b = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=spacing)
     for c in children:
@@ -372,7 +380,7 @@ def check_row(r: CheckRow, stale: bool = False) -> Adw.ActionRow | Adw.ExpanderR
 # ----------------------------------------------------------------------------------------------------------------
 class DashboardWindow(Adw.ApplicationWindow):
     def __init__(self, app: Adw.Application, args):
-        super().__init__(application=app, title="TGOS Security")
+        super().__init__(application=app, title="Security")
         self.args = args
         self.model: DashboardModel | None = None
         self.status_override: dict | None = None
@@ -418,7 +426,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.toasts.set_child(self.toolbar)
         self.set_content(self.toasts)
 
-        header = Adw.HeaderBar()
+        header, self.name_label = title_bar("Security", middle=True)
         self.header = header
         self.stack = Adw.ViewStack()
         # Lay out the page on the screen only. By default the stack takes every page's size, and the Games page, far longer than all
@@ -442,7 +450,6 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.refresh_btn.set_child(self.refresh_look)
         self.refresh_btn.add_css_class("image-button")
         self.refresh_btn.connect("clicked", lambda *_: self.on_refresh())
-        header.pack_start(self.refresh_btn)
         self.menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic")
         self.menu_btn.set_tooltip_text("Actions")
         header.pack_end(self.menu_btn)
@@ -454,6 +461,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         word.set_mnemonic_widget(self.view_switch)                   # its name for a screen reader, and Alt+A
         self.view_box = hbox(8, word, self.view_switch)
         header.pack_end(self.view_box)
+        header.pack_end(self.refresh_btn)
         self.view_switch.connect("notify::active", lambda *_: self.on_view(self.view_switch.get_active()))
         self.toolbar.add_top_bar(header)
 
@@ -533,8 +541,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         KDE's font size changes neither `px` nor `sp`."""
         def wide(w: Gtk.Widget) -> int:
             return w.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
-        beside = sum(wide(w) for w in (self.refresh_btn, self.view_box, self.menu_btn)) + 180                 # with the window's own buttons and icon
-        self.narrow.set_condition(Adw.BreakpointCondition.parse(f"max-width: {max(NARROW[self.advanced], wide(self.switcher) + 2 * beside - 200)}px"))
+        beside = sum(wide(w) for w in (self.refresh_btn, self.view_box, self.menu_btn)) + 180                 # with the window's own buttons
+        self.narrow.set_condition(Adw.BreakpointCondition.parse(f"max-width: {max(NARROW[self.advanced], wide(self.name_label) + wide(self.switcher) + beside)}px"))
         # With a breakpoint the window no longer asks its content for the smallest width.
         self.set_size_request(max(SMALLEST[self.advanced], beside), 360)
 
@@ -2071,9 +2079,9 @@ class DashboardApp(Adw.Application):
         words.set_child(with_margins(vbox(12, label("The dashboard couldn't open", "title-3"), label("Restart the PC. If this comes back, report it to TGOS."), how,
                                           label(f"In technical words: {_games.shown_path(f'{type(exc).__name__}: {exc}', Path.home())}", "dim-label", selectable=True)), 24))
         view = Adw.ToolbarView()
-        view.add_top_bar(Adw.HeaderBar())
+        view.add_top_bar(title_bar("Security")[0])
         view.set_content(words)
-        w = Adw.ApplicationWindow(application=self, title="TGOS Security")
+        w = Adw.ApplicationWindow(application=self, title="Security")
         w.set_default_size(620, 320)
         w.set_content(view)
         w.present()

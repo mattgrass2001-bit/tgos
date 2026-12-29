@@ -383,7 +383,7 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
             # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
             # shows buttons. The last number: 0 is no end. After its time, Plasma keeps the notice in its history.
             args = GLib.Variant("(susssasa{sv}i)", (APP, replaces, ICON, notice.title, GLib.markup_escape_text(body, -1) if "body-markup" in caps else body,
-                                                      ["default", "Open the dashboard", "open", "Open the dashboard"], hints, ms))
+                                                      ["default", "Open Security", "open", "Open Security"], hints, ms))
             return bus.call_sync(name, path, name, "Notify", args, GLib.VariantType("(u)"), Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]
 
         def send() -> None:
@@ -606,10 +606,10 @@ def on_the_clock(when: float, day_only: bool = False, now: float | None = None) 
     """`now`: with the year, if it is another one than today's. The PC can have been off for a year."""
     t = dt.datetime.fromtimestamp(when)
     year = "" if now is None or t.year == dt.datetime.fromtimestamp(now).year else f", {t.year}"
-    return f"{MONTHS[t.month - 1]} {t.day}{year}" + ("" if day_only else f"{',' if year else ''} at {t:%H:%M}")
+    return f"{MONTHS[t.month - 1]} {t.day}{year}" + ("" if day_only else f"{',' if year else ''} at {problems.clock(when)}")
 
 
-MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+MONTHS = problems.MONTHS
 
 
 def stays_stopped(answer: Path = CRASH_ANSWER, setting: Path = KERNEL_PANIC, early: Path = EARLY_PANIC, sleep=time.sleep) -> bool:

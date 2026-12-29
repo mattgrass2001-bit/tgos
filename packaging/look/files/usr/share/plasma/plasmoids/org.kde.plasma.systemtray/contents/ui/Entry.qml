@@ -213,6 +213,9 @@ PlasmaCore.ToolTipArea {
             height: seat.size
             visible: entry.applet === null
             animated: false
+            // IBus draws the letters of the language itself, in one color for a light and a dark bar
+            isMask: entry.key === "ibus-ui-gtk3" && !entry.model?.IconName
+            color: isMask ? Kirigami.Theme.textColor : "transparent"
             source: entry.program ? (entry.status === PlasmaCore.Types.NeedsAttentionStatus && (entry.model?.AttentionIcon || entry.model?.AttentionIconName)) || entry.model?.Icon || entry.model?.IconName || "" : entry.model?.icon ?? ""
         }
         Kirigami.Icon { anchors.centerIn: parent; width: seat.size; height: seat.size; visible: sign.visible && !sign.valid; source: "window-symbolic" }     // it has no sign, or one that nobody knows

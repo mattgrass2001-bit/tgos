@@ -14,18 +14,34 @@ window.csd.tiled, window.csd.tiled-top, window.csd.tiled-left, window.csd.tiled-
 window.csd.tiled:backdrop, window.csd.tiled-top:backdrop, window.csd.tiled-left:backdrop, window.csd.tiled-right:backdrop, window.csd.tiled-bottom:backdrop { border-radius: 0; box-shadow: 0 0 0 1px alpha(currentColor, 0.1); }
 window.csd.maximized, window.csd.fullscreen, window.csd.maximized:backdrop, window.csd.fullscreen:backdrop { border-radius: 0; box-shadow: none; }
 
-/* The bar of a window is 40 high, its buttons 32 and 4 from the edge: plain signs until the pointer is on them. Without the keyboard signs and title are gray */
+/* The bar of a window is the one of KDE's programs (build/frame/frame.cpp): the ground of a page, 40 high, a line of 1 below it. Its buttons are 32, 34 from one to the next and 4 from the edge:
+   plain signs until the pointer is on them. Without the keyboard the bar has the window's ground, signs and title are gray. A sheet inside a window has no such bar */
+headerbar { margin-left: 0; margin-right: 0; box-shadow: inset 0 -1px alpha(currentColor, 0.1); }
+toolbarview > .top-bar { background-color: var(--headerbar-bg-color); color: var(--headerbar-fg-color); box-shadow: inset 0 -1px alpha(currentColor, 0.1); }
+toolbarview > .top-bar:backdrop { background-color: var(--headerbar-backdrop-color); }
+toolbarview > .top-bar headerbar, toolbarview > .bottom-bar headerbar, headerbar.flat { box-shadow: none; }
+/* below a bar that can get a second one (a search, a message) libadwaita leaves 3 above and 3 below, also while there is none */
+toolbarview > .top-bar .collapse-spacing { padding-top: 0; padding-bottom: 0; }
+toolbarview > .top-bar .collapse-spacing searchbar > revealer > box, toolbarview > .top-bar .collapse-spacing .toolbar, toolbarview > .top-bar .collapse-spacing actionbar > revealer > box { padding-bottom: 6px; }
+sheet toolbarview > .top-bar { background: none; color: inherit; box-shadow: none; }
+toolbarview.undershoot-top scrolledwindow > undershoot.top { background: none; box-shadow: none; }
+sheet toolbarview.undershoot-top scrolledwindow > undershoot.top { box-shadow: inset 0 1px alpha(currentColor, 0.1); }
+/* Setup Portal: the search and the name of the page stand in a second row that belongs to the bar, as in Settings. The line is below that one */
+toolbarview.two-rows > .top-bar { box-shadow: none; }
+/* Beside a list at the side stands a page */
+.content-pane { background-color: var(--view-bg-color); color: var(--view-fg-color); }
+.sidebar-pane .content-pane { background-color: var(--secondary-sidebar-bg-color); color: var(--secondary-sidebar-fg-color); }
 headerbar, window:not(.ssd-frame) > headerbar.titlebar, window:not(.ssd-frame) > .titlebar headerbar { min-height: 40px; }
 headerbar > windowhandle > box { padding: 4px; }
-headerbar:backdrop > windowhandle { filter: none; }
+headerbar:backdrop > windowhandle, toolbarview > .top-bar:backdrop > windowhandle { filter: none; }
 headerbar:backdrop .title, headerbar:backdrop windowcontrols { color: var(--tgos-muted); }
 windowcontrols { border-spacing: 2px; }
-windowcontrols > button { min-width: 32px; min-height: 32px; padding: 0; border-radius: 8px; }
+windowcontrols > button, windowcontrols > button.image-button { min-width: 32px; min-height: 32px; padding: 0; border-radius: 8px; }
 windowcontrols > button > image { min-width: 16px; min-height: 16px; padding: 8px; border-radius: 8px; background: none; box-shadow: none; transition: background 100ms cubic-bezier(0.33, 1, 0.68, 1); }
 windowcontrols > button:hover > image { background: alpha(currentColor, 0.075); }
 windowcontrols > button:active > image { background: alpha(currentColor, 0.17); transition: none; }
-windowcontrols > button.close:hover > image { background: var(--error-color); color: var(--window-bg-color); }
-windowcontrols > button.close:active > image { background: alpha(var(--error-color), 0.75); color: var(--window-bg-color); }
+windowcontrols > button.close:hover > image { background: var(--tgos-close); color: white; }
+windowcontrols > button.close:active > image { background: alpha(var(--tgos-close), 0.75); color: white; }
 
 floating-sheet > sheet, dialog-host > dialog.alert sheet, window.messagedialog.csd, window.dialog-window.alert.csd { border-radius: 12px; }
 floating-sheet > sheet { box-shadow: 0 8px 36px color-mix(in srgb, black var(--tgos-shadow), transparent), 0 0 0 1px alpha(currentColor, 0.1); }
@@ -57,6 +73,8 @@ splitbutton > button:dir(rtl), splitbutton > menubutton > button:dir(ltr) { bord
 /* libadwaita puts 12 between the buttons of a question itself; each one 3 wider at its sides makes 6 of them, and 16 around */
 window.messagedialog .response-area, dialog.alert .response-area { padding: 8px 19px 16px; }
 window.messagedialog .response-area > button, dialog.alert .response-area > button { min-height: 28px; margin: 0 -3px; padding: 4px 16px; border-radius: 8px; }
+/* A box that a script opens with zenity: the button that the Enter key presses is the blue one, as in the boxes of KDE's programs */
+window.messagedialog .response-area > button.default:not(.destructive-action) { background-color: @accent_bg_color; color: @accent_fg_color; font-weight: 600; }
 
 /* A choice of a few: one ground with 8, the chosen one 4 inside it */
 toggle-group, toggle-group.round { border-radius: 8px; padding: 4px; background: alpha(currentColor, 0.07); box-shadow: none; }
@@ -106,7 +124,10 @@ scrollbar.overlay-indicator.hovering > range > trough { background: none; }
 .caption, .caption-heading, columnview > header > button > box, treeview.view > header > button > box, row label.subtitle, headerbar .subtitle, windowtitle .subtitle { font-size: 90%; }
 .caption-heading, columnview > header > button > box, treeview.view > header > button > box { font-weight: 600; }
 dialog.alert .title-2, dialog.alert .title-4, window.messagedialog .title-2, window.messagedialog .title-4 { font-size: 100%; }
-.dimmed, .dim-label, row label.subtitle, scale > value, progressbar > text, entry > text > placeholder, .search-box > text placeholder { opacity: 1; color: var(--tgos-muted); }
+columnview > header > button > box, treeview.view > header > button > box, .dimmed, .dim-label, row label.subtitle, scale > value, progressbar > text, entry > text > placeholder, .search-box > text placeholder { opacity: 1; color: var(--tgos-muted); }
+/* GTK 4 has fixed numbers for the lines of a table of this older kind (zenity): 21 high, the words 2 from the edge. The names of its columns stand above them */
+treeview.view > header > button { padding-left: 2px; padding-right: 2px; }
+columnview > header > button:hover > box, treeview.view > header > button:hover > box { color: inherit; }
 .suggested-action .dimmed, .suggested-action .dim-label { color: inherit; }
 banner > revealer > widget { background-color: alpha(currentColor, 0.07); }
 banner > revealer > widget label { font-weight: 400; }

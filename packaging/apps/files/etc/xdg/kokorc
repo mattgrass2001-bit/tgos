@@ -1,0 +1,3 @@
+# Around a photo is the color of the window, light or dark, as in the other programs. In full screen it is black (packaging/look/build/style/qml/programs/koko.patch)
+[General]
+ImageViewBackgroundColor=Theme

@@ -23,8 +23,8 @@ Item {
     readonly property color ink: here ? Look.ink : Look.text
     signal clicked
 
-    implicitWidth: tall ? Math.max(214, block.width + 52) : Math.max(name.implicitWidth, second.visible ? second.implicitWidth : 0) + words.start + 48 + more.width
-    implicitHeight: tall ? 128 : head ? 64 : about ? 112 : 76
+    implicitWidth: tall ? 214 : Math.max(name.implicitWidth, second.visible ? second.implicitWidth : 0) + words.start + 48 + more.width
+    implicitHeight: tall ? 128 : about ? 112 : 76
     z: here ? 1 : 0
     Accessible.ignored: head !== ""
     Accessible.role: toggled >= 0 ? Accessible.Switch : level < 0 ? Accessible.Button : Accessible.Slider
@@ -55,7 +55,7 @@ Item {
             anchors.centerIn: parent
             spacing: 10
             Line { anchors.horizontalCenter: parent.horizontalCenter; name: key.tall ? key.icon : ""; size: 42; color: key.ink }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: key.text; textFormat: Text.PlainText; color: key.ink; font { pixelSize: 28; weight: Font.DemiBold } }
+            Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, key.width - 24); text: key.text; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.ink; font { pixelSize: 28; weight: Font.DemiBold } }
         }
         Row {
             id: words

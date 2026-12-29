@@ -186,6 +186,26 @@ def test_a_launcher_that_could_not_be_read_whole_is_told(tmp_path, trouble, left
     assert [g.name for g in Y.games(tmp_path, left_out=told)] == ["Fernwood", "Night Harbor"] and told == left
 
 
+@pytest.mark.parametrize("linked", [False, True])
+def test_a_steam_without_a_game_yet_is_not_one_with_missing_games(tmp_path, linked):
+    """A Steam that nobody has installed a game with can have the list of its libraries in config/ and no steamapps folder."""
+    root = tmp_path / (".local/share/Steam-on-a-disk" if linked else ROOT)
+    root.mkdir(parents=True)
+    if linked:
+        (tmp_path / ROOT).symlink_to(root)
+
+    def left_out(*libraries):
+        put(root / "config/libraryfolders.vdf", '"libraryfolders" {' + "".join(f' "{n}" {{ "path" "{p}" }}' for n, p in enumerate(libraries)) + " }")
+        told = []
+        assert Y.games(tmp_path, left_out=told) == []
+        return told
+
+    assert left_out(tmp_path / ROOT) == [] and left_out(root) == []
+    assert left_out(tmp_path / ROOT, tmp_path / "a-drive") == ["steam"]
+    (root / "steamapps").symlink_to(tmp_path / "a-drive")
+    assert left_out(root) == ["steam"]
+
+
 def test_which_of_two_launchers_a_game_belongs_to(tmp_path):
     """The one from Flathub is another program with games of its own: starting the wrong one says that the game isn't installed."""
     steam(tmp_path, (620, "Night Harbor", 4, 0))
