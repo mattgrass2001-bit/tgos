@@ -9,10 +9,12 @@ Item {
     property string word
     property real began: 0               // when it began to move, in another window (0: here and now)
     property bool opens: false           // it grows past the edges of the screen
+    readonly property bool moves: clock.running || closing.running || opening.running
     readonly property int high: Math.max(1, Math.round(Window.height * Screen.devicePixelRatio))         // of the screen, in its real dots
     function go(): void { clock.stop(); clock.from = began ? Math.max(0.001, (Date.now() - began) / 1000) : 0; clock.to = clock.from + 60; clock.start() }
     Component.onCompleted: { if (began) { go() } if (back) { go(); closing.start() } }
     onOpensChanged: if (opens) { opening.start() }
+    function end(): void { clock.stop(); closing.stop(); opening.stop() }          // in a window that is gone an Animator never ends, and as long as one runs, Qt draws the other window anew all the time
 
     ShaderEffect {
         id: light

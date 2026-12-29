@@ -48,6 +48,7 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("Windows.qml", "if (fills && foremost) { fit(foremost) }", "", "gets the whole screen"),
     ("Main.qml", "!over && !slow && !tried && ", "!over && ", "while the desktop is still ending"),
     ("Home.qml", "textureSize: Look.dots(shape.width, shape.height)", "", "4K screen"),
+    ("Intro.qml", "if (!visible) { dial.end() }", "{ }", "the first window's ring stands still"),
     ("Main.qml", "stage = 2; Look.intro?.close();", "stage = 2;", "the ring on the way in"),
     ("Main.qml", "; onFinished: window.stage = 3", "", "the ring on the way in"),
     ("Main.qml", "if (yields || early()) { return }", "if (yields) { return }", "the ring on the way in"),
@@ -73,7 +74,7 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ids=["quitting closes every program", "'Go back' turns the PC off", "an error in a function", "it ends by itself after a second", "it ends before the cases are over", "B at home ends it",
          "Steam's window counts as the game", "nothing leads from the menu back to the game", "Sleep turns the PC off", "Alt+F4 leaves nothing behind", "nobody waits for the desktop", "nobody takes the notices",
          "a page of ours stands behind the menu", "the program behind the menu can't be seen", "a window keeps the size it had on the desktop", "console mode covers what somebody opened", "a picture is drawn small and enlarged",
-         "the first window stays open", "the ring never ends", "a press counts before anything can be seen", "the ring moves although animations are off",
+         "the first window goes on drawing", "the first window stays open", "the ring never ends", "a press counts before anything can be seen", "the ring moves although animations are off",
          "the settings take the place of the game", "nothing leads back into the game", "Steam gets KWin's full screen", "a password window stays behind", "nothing is there while a game closes",
          "the name of a game jumps when its page opens", "the picture of another game stays", "what the buttons do lies over a game", "covers lie under what the buttons do",
          "console mode covers the game after a crash", "nobody hears of the crash", "the desktop is ended while it comes", "a crash on the way to the desktop leads back", "a crash forgets the game", "the password goes without a question", "a locked setting is offered",
@@ -111,6 +112,18 @@ Window {
 """ + then + "}\n")
     code, said = screens.run(qml=tmp_path, qt=qt, kde=True, seconds=20)
     assert (code == 0, "END TheOnlyPage" in said, "BAD" in said) == (good, good, not good), said
+
+
+@pytest.mark.parametrize("line, good", [
+    ("Backdrop.qml:40:9: QML Image: Cannot open: file:///nowhere.png", True),
+    ("Backdrop.qml:40:9: QML Image: Cannot open: file:///nowhere.png.svg", False),
+    ("Plate.qml:46:9: QML Image: Cannot open: file:///nowhere.png", False),
+    ("Dial.qml:50:9: QML Image: Cannot open: shield.svg", False),
+    ("Main.qml:7: TypeError: Cannot read property 'x' of null", False)])
+def test_only_the_picture_that_a_case_leaves_out_may_be_missing(monkeypatch, line, good):
+    monkeypatch.setattr(screens.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stderr=f"{line}\nqml: END 1 cases, 0 bad\n".encode()))
+    code, said = screens.run()
+    assert (code == 0) == good and line in said
 
 
 @pytest.mark.parametrize("kde", [False, True])

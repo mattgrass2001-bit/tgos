@@ -1599,6 +1599,14 @@ QtObject {
             is("the ring on the way back", [rings().length, rings()[0]?.back, rings()[0]?.word], [1, true, "Desktop"]);
             yield ["the end of console mode", () => { pass(1); return quits === 1 }];
         },
+        "the first window's ring stands still when that window is gone": function* () {
+            const part = Qt.createComponent("Intro.qml"), first = part.createObject(all, { pictures: 4 }), ring = first.contentItem.children[0];
+            ring.go();
+            is("it moves", [part.errorString(), first.visible, ring.moves], ["", true, true]);
+            first.close();
+            is("and then no longer", [first.visible, ring.moves], [false, false]);
+            first.destroy();
+        },
         "the ring on the way in opens at once when somebody presses something, and that press starts nothing": function* () {
             for (const k of "ArYXBS") { is("before " + k, [m.stage, Pc.of("intro").length], [0, 0]); press(k); is("after " + k, [m.stage, m.top.index, at, asked("play"), Pc.of("intro").length], [2, 0, "home/-", [], 1]); if (k !== "S") { m.destroy(); Pc.did = []; Pc.windows.clear(); opens(); yield ["the home screen", () => m.active && m.top.ready && m.shell] } }
             press("r");

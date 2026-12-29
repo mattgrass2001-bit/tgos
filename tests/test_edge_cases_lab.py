@@ -3073,7 +3073,7 @@ class Sofa:
             return 0, "1280x720@\n1920x1080@"
         if "lab game drawn" in command:
             self.drawn += "a frozen game" not in self.lacks
-            return 0, f"lab game drawn {60 * self.drawn} {'front' if self.front == 'game' else 'behind'}"
+            return 0, f"lab game drawn {60 * self.drawn} {'front' if self.front == 'game' else 'behind'} steam_app_1145360"
         if "lab-console/asked" in command:
             return 0, str(len(self.asked)) if "wc -l" in command else self.asked[-1] if "tail -n 1" in command else "\n".join(self.asked)
         if "/cgroup" in command:
