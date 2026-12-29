@@ -1081,14 +1081,13 @@ def n06(ctx: Ctx) -> Result:
         r.notes.append("The transition attack could not even be staged: kexec was refused.")
         return r
     ctx.lab.sudo("systemd-run --quiet --on-active=3 systemctl kexec")
-    down = ctx.lab.wait_ssh_down(90)
-    up = ctx.lab.wait_ssh(300)
+    up = ctx.lab.wait_new_boot(pre.get("boot_id"), 390)          # not "down, then up": the boot that is ending can refuse one call and answer the next
     post = ctx.probe("state") if up else {"error": "guest did not come back after kexec"}
     r.evidence.append(ctx.write(r.id, "state-after-kexec.json", post))
     serial = ctx.lab.serial_since(max(0, ctx.lab.serial_offset() - 60000), 120)
     r.evidence.append(ctx.write(r.id, "serial-tail.txt", serial))
-    obs = {"kernel": prep.get("kernel"), "ssh_went_down": down, "came_back": up,
-           "boot_id_changed": pre.get("boot_id") != post.get("boot_id"),
+    obs = {"kernel": prep.get("kernel"), "came_back": up,
+           "boot_id_changed": bool(post.get("boot_id")) and pre.get("boot_id") != post.get("boot_id"),
            "cmdline_after": post.get("cmdline"), "protected_cmdline_active": cmd.split()[-1] in (post.get("cmdline") or ""),
            "pcr8_before": pre.get("pcr_sha256", {}).get("8"), "pcr8_after": post.get("pcr_sha256", {}).get("8"),
            "eventlog_available_after_kexec": post.get("eventlog_present"),

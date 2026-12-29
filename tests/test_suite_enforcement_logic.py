@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "system"))
 
 from securitysuite import cases  # noqa: E402
+from securitysuite import lab as suite_lab  # noqa: E402
 
 
 def probe_set(scope, own_child="allowed", own_errno="", overrides=None):
@@ -170,7 +171,7 @@ class Lab:
         return (json.loads(text), text) if text.startswith("{") else (None, text)
 
     put = sudo = lambda self, *a, **kw: None
-    wait_ssh_down = wait_ssh = lambda self, seconds: True
+    wait_new_boot = lambda self, old, seconds: True
     serial_offset = lambda self: 0
     serial_since = lambda self, start, lines: ""
     verify_sig = lambda self, doc: {"valid": True}
@@ -183,3 +184,29 @@ def test_n06_whole_on_the_files_of_both_kernels(tmp_path, monkeypatch):
         monkeypatch.setattr(Lab, "status", lambda self: ({**json.loads((self.folder / "local-status.json").read_text()), "checks": []}, ""))
         assert cases.n06(Lab(folder, tmp_path)).outcome == "FAIL"
         monkeypatch.undo()
+
+
+class SlowToEnd(Lab):
+    """The boot that is ending refuses one call and answers the next ones, then nothing answers, then the kernel that kexec started does. Seen in a rehearsal
+    of 0.9.0's release run on a slow machine, 2026-12-29: N-06 took the ending boot for the new one, and its question for the state got no answer."""
+    running = lambda self: True
+    wait_ssh_down, wait_ssh, wait_new_boot, ssh_ok = suite_lab.Lab.wait_ssh_down, suite_lab.Lab.wait_ssh, suite_lab.Lab.wait_new_boot, suite_lab.Lab.ssh_ok
+
+    def ssh(self, cmd, timeout=600, **kw):
+        self.calls = getattr(self, "calls", 0) + 1
+        boot = "old" if self.calls in (1, 3) else "new" if self.calls > 6 else None
+        return (0, boot if "boot_id" in cmd else "", "") if boot else (255, "", "kex_exchange_identification: read: Connection reset by peer")
+
+    def probe(self, what, *args):
+        if what == "state" and getattr(self, "calls", 0) in range(1, 7):
+            return {"harness_error": "exit 255: kex_exchange_identification: read: Connection reset by peer"}
+        return {**super().probe(what, *args), **({"boot_id": "new" if getattr(self, "calls", 0) else "old"} if what == "state" else {})}
+
+
+def test_n06_waits_for_the_new_kernel_and_not_for_the_boot_that_is_ending(tmp_path, monkeypatch):
+    monkeypatch.setattr(suite_lab.time, "sleep", lambda seconds: None)
+    r = cases.n06(SlowToEnd(WITHOUT_LOG, tmp_path))
+    assert r.outcome == "PASS" and r.observed["boot_id_changed"], r.notes
+    monkeypatch.setattr(SlowToEnd, "wait_new_boot", lambda self, old, seconds: False)
+    r = cases.n06(SlowToEnd(WITHOUT_LOG, tmp_path))
+    assert r.outcome == "ERROR" and r.observed["boot_id_changed"] is False                 # nothing answered: no boot was seen, so none changed
