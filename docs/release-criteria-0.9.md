@@ -18,6 +18,7 @@ Every case that is not shown yet is in this table, and nothing else is.
 | Cases | What is missing | How it ends |
 |---|---|---|
 | 5.13 | Seven days without a restart | runs in a VM since 2026-12-22, until about 2026-12-30 |
+| 9.16 | The two ways across by hand when GitHub's first key is lost, on a whole PC | both cases of [lab/key-cases.py](../lab/key-cases.py) run in a VM; needed only for a version with the new keys |
 
 After that only the [last pass on the version itself](#when-testing-ends) is left. The look at a real chip that `stable` waits for, two attestations of 0.9 on the development PC (case 8.13), is done with a pre-release (E-848).
 

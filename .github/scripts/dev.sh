@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publish the build of the developer branch: both images, signed, as NAME-dev:latest and NAME-dev:gCOMMIT. No release test has run on them, and release/tested-images.json is
-# asked for the public keys of 0.1.10 only. Only PCs whose owners chose the developer builds follow these addresses. A signature names its repository, so no PC accepts such an image under tgos or
+# asked for public keys only. Only PCs whose owners chose the developer builds follow these addresses. A signature names its repository, so no PC accepts such an image under tgos or
 # tgos-nvidia, and this script writes to no name without "-dev".
 #
 # The developer builds have a key of their own, the secret TGOS_DEV_SIGNING_KEY, as soon as data/update-source.json names its public half: no PC accepts that key for a tested version
@@ -11,9 +11,19 @@ OWN=$(python3 -I -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["d
 [[ "$OWN" == 0 || -n "${DEV_SIGNING_KEY:-}" ]] || { echo "this source ships a key for the developer builds, and the secret TGOS_DEV_SIGNING_KEY is missing in the settings of this repository (docs/update-keys.md)" >&2; exit 1; }
 [[ "$OWN" != 0 || -n "${SIGNING_KEY:-}" ]] || { echo "the secret TGOS_SIGNING_KEY is missing in the settings of this repository" >&2; exit 1; }
 [[ "$OWN" != 0 ]] || unset DEV_SIGNING_KEY                  # no PC knows it yet
-[[ -n "${SIGNING_KEY:-}" ]] || echo "::warning::The secret TGOS_SIGNING_KEY is gone. PCs with 0.1.6 to 0.1.10 cannot take this build, and no later tested version either (docs/update-keys.md, \"When something goes wrong\")."
+# KEYS_FIRST: the keys of 0.1.10. ONLY_WAY is 1 until a tested version with other keys is out, whose number is lower than this source's: until then the newest developer build is the only way by which a PC with
+# 0.1.6 to 0.1.10 gets to the new keys if TGOS_SIGNING_KEY is lost, so "latest" must not move to a build that such a PC refuses (D-363).
+KEYS_FIRST=$(python3 -I -c 'import json, sys; print(json.dumps(json.load(open(sys.argv[1]))["0.1.10"]["keys"]))' "$REPO/release/tested-images.json")
+ONLY_WAY=$(python3 -I -c 'import json, sys
+n = lambda v: tuple(map(int, v.split(".")))
+print(int(not any(json.dumps(e["keys"]) != sys.argv[2] and n(v) < n(sys.argv[3]) for v, e in json.load(open(sys.argv[1])).items())))' "$REPO/release/tested-images.json" "$KEYS_FIRST" "$VER")
+if [[ -z "${SIGNING_KEY:-}" ]]; then
+  GONE='The secret TGOS_SIGNING_KEY is gone. PCs with 0.1.6 to 0.1.10 cannot take this build, and no later tested version either (docs/update-keys.md, "When something goes wrong").'
+  [[ "$ONLY_WAY" == 0 ]] || { echo "$GONE Nothing was published: the newest developer build stays the one that those PCs can take, until a tested version with other keys than 0.1.10 is out." >&2; exit 1; }
+  echo "::warning::$GONE"
+fi
 [[ "${SHA:-}" =~ ^[0-9a-f]{40}$ ]] || { echo "no commit: '${SHA:-}'" >&2; exit 1; }
-box -e TOKEN -e OWNER -e DEV_SIGNING_KEY -e SIGNING_KEY -e RUN -e COMMIT="g${SHA:0:7}" -e REGISTRY="$REGISTRY" -e KEYS_NOW="$(list shipped-dev)" -e KEYS_FIRST="$(list keys 0.1.10)" \
+box -e TOKEN -e OWNER -e DEV_SIGNING_KEY -e SIGNING_KEY -e RUN -e COMMIT="g${SHA:0:7}" -e REGISTRY="$REGISTRY" -e KEYS_NOW="$(list shipped-dev)" -e KEYS_FIRST="$KEYS_FIRST" -e ONLY_WAY="$ONLY_WAY" \
   -v "$REPO/.github/scripts/registry.sh:/registry.sh:ro" -v "$REPO/.github/scripts/dev-in-container.sh:/run.sh:ro" --tmpfs /keys:mode=0700 --entrypoint bash "$TOOLS" /run.sh
 { echo "### Developer build published: NO release test has run on it"; echo "- \`$REGISTRY/$OWNER/tgos-dev:latest\` (also \`:g${SHA:0:7}\`)"; echo "- \`$REGISTRY/$OWNER/tgos-nvidia-dev:latest\`"
   echo; echo "A PC follows it after \`ujust tgos-updates dev\`, and goes back to the tested versions with \`ujust tgos-updates\`."; } >>"$GITHUB_STEP_SUMMARY"

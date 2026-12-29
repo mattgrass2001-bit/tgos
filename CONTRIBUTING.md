@@ -49,7 +49,9 @@ unauthenticated result 5.
    copies or uses the update-signing keys, types a password, creates an account, buys anything, or files a report with another
    project or a vendor. Two exceptions: the publishing workflow on GitHub, which holds a signing key as a secret, and
    `tools/update-keys.py`, which only the maintainer starts, by hand at a terminal ([docs/update-keys.md](docs/update-keys.md)). Throwaway
-   keys, passwords and accounts inside the lab are not meant. What has to be done by hand is listed in
+   keys, passwords and accounts inside the lab are not meant. **Never delete, rename or replace the secret `TGOS_SIGNING_KEY`** on
+   GitHub, and never delete or rename the repository, the account or a published package: PCs with 0.1.6 to 0.1.10 get their updates
+   through that key's signature, and GitHub cannot give the key back ([D-363](docs/decisions.md#d-363)). What has to be done by hand is listed in
    [docs/roadmap.md](docs/roadmap.md#what-has-to-be-done-by-hand).
 
 ## Where things are

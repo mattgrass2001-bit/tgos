@@ -2,6 +2,7 @@
 passed the release test. Many tests come from the review of 0.1.6 (evidence/fixes/updates/review-0.1.6.md)."""
 from __future__ import annotations
 
+import base64
 import importlib.machinery
 import importlib.util
 import json
@@ -931,6 +932,7 @@ SKOPEO = r"""#!/usr/bin/env bash
 # stand-in: writes down what it was asked to do (with the keys of the rule in use), and answers like a registry that holds $UPLOADED
 policy=""; [[ "$1" == --policy ]] && policy=" [$(grep -o '"keyDatas":[^]]*' "$2")]"
 echo "$*$policy" >>"$LOG"
+[[ -z "${SIGNING_KEY:-}${DEV_SIGNING_KEY:-}" ]] || echo "A KEY IS IN THE ENVIRONMENT" >>"$LOG"
 case "$*$policy" in
   *inspect*Created*tgos-nvidia:stable) echo "${STABLE_DATE_NVIDIA:-$STABLE_DATE}" ;;
   *inspect*Created*:stable) echo "$STABLE_DATE" ;;
@@ -944,6 +946,7 @@ case "$*$policy" in
   *inspect*) echo "$UPLOADED" ;;
   generate-sigstore-key*) echo x >"$TMP_KEYS/other.pub" ;;
   login*) cat >/dev/null ;;
+  *"${NO_KEY:-nothing} "*) echo "not a key" >&2; exit 1 ;;
   *"[$REFUSED"*) exit 1 ;;
   *'"keyDatas":["eAo='*) exit "${WRONG_KEY_RC:-1}" ;;
 esac
@@ -969,7 +972,7 @@ def in_container(tmp_path: Path, script: str, signatures: dict | None = None, **
 
 
 def dev(tmp_path, **env):
-    return in_container(tmp_path, "dev-in-container.sh", **({"SIGNING_KEY": "the passphrase\nline 1 of the key\n", "RUN": "77", "COMMIT": "g0123abc", "KEYS_NOW": '["now"]', "KEYS_FIRST": '["now"]'} | env))
+    return in_container(tmp_path, "dev-in-container.sh", **({"SIGNING_KEY": "the passphrase\nline 1 of the key\n", "RUN": "77", "COMMIT": "g0123abc", "KEYS_NOW": '["now"]'} | env))
 
 
 def sign(tmp_path, **env):
@@ -1106,7 +1109,7 @@ def test_developer_builds_come_only_from_the_dev_branch_and_tested_versions_only
     script = (GITHUB / "scripts/dev-in-container.sh").read_text()
     assert 'local ref="$REGISTRY/$OWNER/$1-dev"' in script and set(re.findall(r'"docker://([^"]+)"', script)) == {"$ref:build-$RUN", "$ref@$digest", "$ref:$COMMIT", "$ref:latest"}
     host = (GITHUB / "scripts/dev.sh").read_text()
-    assert "stable" not in script and '-e KEYS_NOW="$(list shipped-dev)"' in host and not re.search(r"\$\((tested|list (show|keys|before)) ", host.replace("$(list keys 0.1.10)", ""))   # it asks no list of tested images, but for the public keys of 0.1.10 (D-363)
+    assert "stable" not in script and '-e KEYS_NOW="$(list shipped-dev)"' in host and not re.search(r"\$\((tested|list (show|keys|before)) ", host)   # it asks no list of tested images
     build = (GITHUB / "scripts/build.sh").read_text()
     assert 'BUILD_ID=release; [[ "${DEV:-0}" == 1 ]] && BUILD_ID="dev-g${SHA:0:7}"' in build and '--build-id "${BUILD_ID:?}"' in (GITHUB / "scripts/build-in-container.sh").read_text()
     upload = (GITHUB / "scripts/upload.sh").read_text()
@@ -1248,6 +1251,37 @@ def test_the_developer_step_signs_only_names_that_end_in_dev(tmp_path):
 def test_the_developer_step_fails_if_anything_is_wrong(tmp_path, env, signs):
     r, log = dev(tmp_path, **env)
     assert r.returncode != 0 and bool([c for c in log if "--sign-by-sigstore-private-key" in c]) is signs
+
+
+@linux
+@pytest.mark.parametrize("key, only_way, goes_on", [("SIGNING_KEY", "1", False), ("SIGNING_KEY", "0", True), ("DEV_SIGNING_KEY", "0", False)])
+def test_the_developer_step_names_a_secret_that_is_no_key(tmp_path, key, only_way, goes_on):
+    """Once a tested version has the new keys, a first key that somebody has overwritten must not stop the builds for everybody else: nobody may remove what is there (D-363)."""
+    r, log = dev(tmp_path, DEV_SIGNING_KEY="one\nkey\n", KEYS_FIRST='["first"]', ONLY_WAY=only_way, NO_KEY=f"/{key}.private", REFUSED='"keyDatas":["first')
+    assert (r.returncode == 0) is goes_on and f"nothing was signed with the secret TGOS_{key} (the reason is above)" in r.stderr
+    assert len([c for c in log if c.startswith("copy") and c.endswith(":latest")]) == (2 if goes_on else 0) and r.stdout.count("::warning::The secret TGOS_SIGNING_KEY is not the key") == (2 if goes_on else 0)
+
+
+@linux
+@pytest.mark.parametrize("hand", [False, True])
+def test_a_signature_that_cannot_be_made_stops_the_signing_step(tmp_path, hand):
+    text = base64.b64encode(json.dumps({"critical": {"identity": {"docker-reference": "ghcr.io/x/tgos:0.1.7"}, "image": {"docker-manifest-digest": A}, "type": "cosign container image signature"}, "optional": {}}).encode())
+    doc = {"version": "0.1.7", "github_signs_for": ["0.1.6"], "images": {n: {"digest": A, "signatures": [{"key": "main", "payload": text.decode(), "signature": "eA=="}]} for n in ("tgos", "tgos-nvidia")}} if hand else None
+    r, log = in_container(tmp_path, "sign-in-container.sh", doc, SIGNING_KEY="p\nkey\n", RUN="77", VER="0.1.7", PCS='[[["0.1.7"], ["now"]]]', NO_KEY="/private")
+    assert r.returncode != 0 and [c for c in log if "--sign-by" in c] and not [c for c in log if c.startswith("copy") and "--sign-by" not in c and c.endswith(":0.1.7")]
+
+
+@linux
+def test_no_program_after_the_first_lines_has_a_signing_key_in_its_environment(tmp_path):
+    for n, run in enumerate((dev, sign)):
+        _, log = run(tmp_path / str(n), **({"DEV_SIGNING_KEY": "p\nkey\n"} if run is dev else {}))
+        assert len(log) > 5 and "A KEY IS IN THE ENVIRONMENT" not in log
+
+
+def test_the_rule_about_the_first_key_stands_where_everybody_reads_it():
+    """D-363: PCs with 0.1.6 to 0.1.10 get their updates through that key's signature, and GitHub cannot give it back."""
+    for f in ("CONTRIBUTING.md", "docs/update-keys.md"):
+        assert "Never delete, rename or replace the secret `TGOS_SIGNING_KEY`" in " ".join((REPO / f).read_text().split()), f
 
 
 @linux

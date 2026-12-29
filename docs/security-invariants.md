@@ -773,8 +773,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   moves only after each image was checked as a PC would check it. No private key is in the repository. From the version after
   0.1.10, once it ships new keys ([D-360](decisions.md#d-360)): the developer builds have a third key, which the rule names for `tgos-dev` and
   `tgos-nvidia-dev` only; **no key that a PC with that version accepts for a tested version is on GitHub**, and the job `sign` publishes the signatures
-  that the maintainer made ([guide](update-keys.md)). The first main key stays on GitHub and signs along for PCs with 0.1.6 to 0.1.10, which know no other; **no program and no workflow of the project deletes or replaces
-  that secret** ([D-363](decisions.md#d-363)); a new public key enters the source only with a proof by its private half.
+  that the maintainer made ([guide](update-keys.md)). The first main key stays on GitHub and signs along for PCs with 0.1.6 to 0.1.10, which accept only the first two; **no program and no workflow of the project deletes or replaces
+  that secret** ([D-363](decisions.md#d-363)); until a tested version with new keys is out, `latest` of the developer builds moves only to a build that a PC with 0.1.10 accepts; `stable` moves past the PCs of an earlier version only when the file with the signatures names them, or on the way back from a bad version; a new public key enters the source only with a proof by its private half.
 - **Why:** [D-012](decisions.md#d-012), [D-360](decisions.md#d-360), [D-363](decisions.md#d-363); [threat model §4.6](threat-model.md#46-signing-anchors--supply-chain-a5),
   [R8](threat-model.md#r8--compromised-signing-key--open-by-nature); requirements TGOS-UPD-1, TGOS-KEY-1; the signing keys
   are the maintainer's ([CONTRIBUTING.md](../CONTRIBUTING.md)).

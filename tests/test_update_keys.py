@@ -14,6 +14,7 @@ import os
 import pty
 import re
 import select
+import shlex
 import shutil
 import signal
 import struct
@@ -21,11 +22,13 @@ import subprocess
 import sys
 import tarfile
 import termios
+import textwrap
 import threading
 import time
 import urllib.error
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from cryptography.hazmat.primitives import poly1305, serialization
@@ -110,7 +113,8 @@ def test_signatures_made_by_hand_are_published_without_any_key(tmp_path):
     assert not [c for c in log if "--sign-by" in c] and not (tmp_path / "keys/private").exists() and "the secret" not in r.stdout
     copies = [re.sub(r"dir:\S+", "dir", c.split("--quiet ", 1)[1]) for c in log if c.startswith("copy")]
     lists = f"sha256-{'a' * 64}.sig"
-    assert copies == [c for n in ti.NAMES for c in (f"dir docker://ghcr.io/somebody/{n}:{lists}", f"docker://ghcr.io/somebody/{n}@{A} docker://ghcr.io/somebody/{n}:0.9.0")]    # signatures first
+    assert copies == [f"dir docker://ghcr.io/somebody/{n}:{lists}" for n in ti.NAMES] + [f"docker://ghcr.io/somebody/{n}@{A} docker://ghcr.io/somebody/{n}:0.9.0" for n in ti.NAMES]    # signatures first
+    assert [c for c in log if "--policy" in c or c.startswith("copy")][-2:] == [c for c in log if c.endswith(":0.9.0")]                                         # judged before the number is public
     assert [re.search(r'"keyDatas":\["(\w+)', c)[1] for c in log if "--policy" in c] == ["now", "before", "eAo"] * 2                  # judged as every PC judges it
     for n in ti.NAMES:
         manifest = json.loads((tmp_path / f"pushed-{n}/manifest.json").read_text())
@@ -124,9 +128,10 @@ def test_github_signs_along_for_the_pcs_that_know_no_other_key(tmp_path):
     assert r.returncode == 0 and r.stdout.count("signed by hand and with the key in the secret") == 2, r.stderr
     copies = [re.sub(r"dir:\S+", "dir", c.split("--quiet ", 1)[1]) for c in log if c.startswith("copy")]
     key = lambda c: re.sub(r"\S*/keys/", "/keys/", c)
-    assert list(map(key, copies)) == [c for n in ti.NAMES for ref in [f"docker://ghcr.io/somebody/{n}"] for c in (
-        f"dir {ref}:sha256-{'a' * 64}.sig",
-        f"--sign-by-sigstore-private-key /keys/private --sign-passphrase-file /keys/pass --sign-identity ghcr.io/somebody/{n}:0.9.0 {ref}@{A} {ref}:build-77", f"{ref}@{A} {ref}:0.9.0")]
+    ref = "docker://ghcr.io/somebody/"
+    assert list(map(key, copies)) == [c for n in ti.NAMES for c in (
+        f"dir {ref}{n}:sha256-{'a' * 64}.sig",
+        f"--sign-by-sigstore-private-key /keys/private --sign-passphrase-file /keys/pass --sign-identity ghcr.io/somebody/{n}:0.9.0 {ref}{n}@{A} {ref}{n}:build-77")] + [f"{ref}{n}@{A} {ref}{n}:0.9.0" for n in ti.NAMES]
     assert (tmp_path / "keys/pass").read_text() == "a passphrase"
 
 
@@ -143,7 +148,7 @@ def test_a_version_without_any_signature_is_never_published(tmp_path):
                                             (signed_by_hand(leaves_behind=["0.9.0", "0.1.10", "0.1.9"]), {"WRONG_KEY_RC": "0"}, "the check does not work")])
 def test_signatures_by_hand_that_do_not_fit_stop_the_step(tmp_path, doc, env, says):
     r, log = by_hand(tmp_path, doc, **env)
-    assert r.returncode != 0 and says in r.stdout + r.stderr
+    assert r.returncode != 0 and says in r.stdout + r.stderr and not [c for c in log if c.endswith(":0.9.0")]          # nothing has the version's number
 
 
 @linux
@@ -155,11 +160,27 @@ def test_versions_that_are_left_behind_on_purpose_are_a_warning(tmp_path):
 
 
 @linux
-def test_stable_names_every_pc_that_it_cuts_off(tmp_path):
+@pytest.mark.parametrize("now, version, left, rc, warnings, says", [
+    ("0.9.0", "0.9.1", ["0.1.9", "0.1.10"], 0, ["PCs with 0.1.10 refuse tgos:0.9.1: as long as it is stable, they get no update"], None),
+    ("0.9.0", "0.9.1", [], 1, [], "PCs with 0.1.10 would refuse ghcr.io/somebody/tgos:0.9.1, and its signatures file does not say that this is on purpose"), ("0.9.0", "0.9.1", ["0.1.10"], 1, [], "does not say that this is on purpose"),
+    ("0.1.10", "0.9.0", ["0.1.9", "0.1.10"], 0, ["PCs with 0.1.10 refuse tgos:0.9.0, as its signatures file says on purpose", "PCs with 0.1.10 refuse tgos:0.9.0: as long"], None),
+    ("0.1.10", "0.9.0", [], 1, [], "PCs with 0.1.10 would refuse"), ("0.1.10", "0.9.0", ["0.1.10"], 1, ["as its signatures file says on purpose"], "does not say that this is on purpose"),
+    ("0.9.1", "0.9.0", [], 0, ["has a lower number than 0.9.1", "PCs with 0.1.10 refuse tgos:0.9.0: as long"], None), ("", "0.9.0", [], 1, [], "does not say that this is on purpose")])
+def test_stable_cuts_nobody_off_that_the_signatures_do_not_name(tmp_path, now, version, left, rc, warnings, says):
+    """D-363: when the first key is lost for good, a version that leaves 0.1.6 to 0.1.10 behind has to reach everybody else, so `stable` moves. Without those words in its file it stays, except on the way back from a
+    bad version, which nothing may stop."""
     keys = json.dumps({"0.1.9": ["before"], "0.1.10": ["before"], "0.9.0": ["now"], "0.9.1": ["now"]})
-    r, log = stable(tmp_path, NOW_STABLE="0.9.0", VERSION="0.9.1", KEYS=keys, REFUSED='"keyDatas":["before')
-    assert r.returncode == 0 and r.stdout.count("::warning::PCs with 0.1.10 refuse tgos") == 2 and r.stdout.count("::warning::") == 2
-    r, log = stable(tmp_path / "again", NOW_STABLE="0.9.0", VERSION="0.9.1", KEYS=keys)
+    r, log = stable(tmp_path, NOW_STABLE=now, VERSION=version, KEYS=keys, LEFT=json.dumps(left), REFUSED='"keyDatas":["before')
+    found = [w for w in r.stdout.splitlines() if w.startswith("::warning::") and "tgos:" in w]
+    assert r.returncode == rc and len(found) == len(warnings) and all(w in f for w, f in zip(warnings, found)), r.stdout + r.stderr
+    assert says is None or says in r.stderr
+    assert len([c for c in log if c.startswith("copy") and c.endswith(":stable")]) == (0 if rc else 2)
+
+
+@linux
+def test_stable_says_nothing_when_every_pc_takes_the_version(tmp_path):
+    keys = json.dumps({"0.1.9": ["before"], "0.1.10": ["before"], "0.9.0": ["now"], "0.9.1": ["now"]})
+    r, log = stable(tmp_path, NOW_STABLE="0.9.0", VERSION="0.9.1", KEYS=keys)
     assert r.returncode == 0 and "::warning::" not in r.stdout
 
 
@@ -205,24 +226,32 @@ def test_stable_can_go_back_past_a_change_of_keys(tmp_path, now, version, rc, wa
     assert len([c for c in log if c.startswith("copy") and c.endswith(":stable")]) == (0 if rc else 2)
 
 
+DEV_STEP = {"DEV_SIGNING_KEY": "one\ndeveloper key\n", "SIGNING_KEY": "two\nold key\n", "RUN": "77", "COMMIT": "g0123abc", "KEYS_NOW": '["now"]', "KEYS_FIRST": '["first"]', "ONLY_WAY": "1"}
+
+
 @linux
 def test_a_developer_build_is_signed_with_both_keys_before_latest_moves(tmp_path):
-    r, log = in_container(tmp_path, "dev-in-container.sh", DEV_SIGNING_KEY="one\ndeveloper key\n", SIGNING_KEY="two\nold key\n", RUN="77", COMMIT="g0123abc", KEYS_NOW='["now"]', KEYS_FIRST='["first"]')
+    r, log = in_container(tmp_path, "dev-in-container.sh", **DEV_STEP)
     assert r.returncode == 0, r.stderr
     assert "::warning::" not in r.stdout
-    copies = [(m[1] if (m := re.search(r"key \S*/(\w+)\.private", c)) else "", c.rsplit(":", 1)[1]) for c in log if c.startswith("copy")]
-    assert copies == [("DEV_SIGNING_KEY", "g0123abc"), ("SIGNING_KEY", "g0123abc"), ("", "latest")] * 2
+    steps = [(m[1] if (m := re.search(r"key \S*/(\w+)\.private", c)) else m[1] if (m := re.search(r'"keyDatas":\["(\w+)', c)) else "moves", re.search(r"-dev:([\w]+)( |$)", c)[1])
+             for c in log if c.startswith("copy") or "--policy" in c]
+    build = "g0123abc"
+    assert steps == [("DEV_SIGNING_KEY", build), ("SIGNING_KEY", build), ("now", build), ("eAo", build), ("first", build), ("moves", "latest")] * 2       # every PC's view comes before "latest" moves
     assert (tmp_path / "keys/DEV_SIGNING_KEY.pass").read_text() == "one" and (tmp_path / "keys/SIGNING_KEY.private").read_text() == "old key\n\n"
 
 
 @linux
-def test_a_secret_that_somebody_has_replaced_is_a_warning_at_the_next_developer_build(tmp_path):
-    """Nothing else would show it before the next version is signed (D-363)."""
-    env = {"RUN": "77", "COMMIT": "g0123abc", "KEYS_NOW": '["now"]', "KEYS_FIRST": '["first"]', "REFUSED": '"keyDatas":["first'}
-    r, log = in_container(tmp_path, "dev-in-container.sh", DEV_SIGNING_KEY="one\ndeveloper key\n", SIGNING_KEY="two\nanother key\n", **env)
-    assert r.returncode == 0 and r.stdout.count("::warning::The secret TGOS_SIGNING_KEY is not the key that PCs with 0.1.6 to 0.1.10 know") == 2, r.stderr
-    r, log = in_container(tmp_path / "gone", "dev-in-container.sh", DEV_SIGNING_KEY="one\ndeveloper key\n", SIGNING_KEY="", **env)
-    assert r.returncode == 0 and "::warning::" not in r.stdout                                                         # dev.sh has said that it is gone
+@pytest.mark.parametrize("env, only_way, moves, says", [
+    ({"REFUSED": '"keyDatas":["first'}, "1", False, "The secret TGOS_SIGNING_KEY is not the key that PCs with 0.1.6 to 0.1.10 know, so they refuse tgos-dev:g0123abc."),
+    ({"REFUSED": '"keyDatas":["first'}, "0", True, "::warning::The secret TGOS_SIGNING_KEY is not the key that PCs with 0.1.6 to 0.1.10 know"), ({"SIGNING_KEY": ""}, "0", True, None),
+    ({"REFUSED": '"keyDatas":["now'}, "0", False, "is refused by the keys that this source ships"), ({"WRONG_KEY_RC": "0"}, "0", False, "the check does not work")])
+def test_the_newest_developer_build_stays_one_that_pcs_with_the_first_keys_take(tmp_path, env, only_way, moves, says):
+    """Without the first key the newest developer build is the only way from 0.1.10 to the new keys, until a tested version has them. So "latest" stays where it is when somebody has replaced that key.
+    Afterward it is a warning, because nothing else would show it before the next version is signed (D-363)."""
+    r, log = in_container(tmp_path, "dev-in-container.sh", **DEV_STEP | {"ONLY_WAY": only_way} | env)
+    assert (r.returncode == 0) is moves and len([c for c in log if c.startswith("copy") and c.endswith("-dev:latest")]) == (2 if moves else 0), r.stderr
+    assert (says in r.stdout if moves else says in r.stderr and ":latest has not moved" in r.stderr or "the check does not work" in r.stderr) if says else "::warning::" not in r.stdout       # dev.sh has said that it is gone
 
 
 def on_the_host(tmp_path, script, files, **env):
@@ -277,19 +306,37 @@ def test_where_the_signatures_of_a_version_come_from(tmp_path, files, branch, se
 
 
 @linux
+@pytest.mark.parametrize("in_the_commit, branch, left", [(None, None, "[]"), ('{"version": "0.9.0"}', "dev", "[]"), ('{"leaves_behind": ["0.1.10"]}', None, '["0.1.10"]'), (None, "dev", '["0.1.9"]'), (None, "main", '["0.1.9"]')])
+def test_whom_a_version_leaves_behind_comes_from_its_signatures(tmp_path, in_the_commit, branch, left):
+    """`stable` asks the same file as the step before it, in the same three places."""
+    (tmp_path / "branches").mkdir()
+    if branch:
+        (tmp_path / "branches" / branch).write_text('{"leaves_behind": ["0.1.9"]}')
+    r, seen = on_the_host(tmp_path, "stable.sh", OTHER | ({BY_HAND: in_the_commit} if in_the_commit else {}), VERSION="0.9.0")
+    assert r.returncode == 0 and "LEFT=" + left in seen, r.stderr
+
+
+@linux
 @pytest.mark.parametrize("own, dev, old, passed", [(False, "", "old", {"SIGNING_KEY=old"}), (False, "new", "old", {"SIGNING_KEY=old"}), (False, "new", "", None), (True, "", "old", None),
                                                    (True, "new", "old", {"DEV_SIGNING_KEY=new", "SIGNING_KEY=old"}), (True, "new", "", {"DEV_SIGNING_KEY=new"})])
-def test_which_key_signs_the_developer_builds(tmp_path, own, dev, old, passed):
+@pytest.mark.parametrize("version, newer, only_way", [("0.9.0", {}, "1"), ("0.9.1", {"0.9.0": ["new"]}, "0"), ("0.9.0", {"0.9.0": ["new"]}, "1"), ("0.10.0", {"0.9.0": ["old"]}, "1"),
+                                                      ("0.10.0", {"0.9.0": ["old"], "0.9.1": ["new"]}, "0")])
+def test_which_key_signs_the_developer_builds(tmp_path, own, dev, old, passed, version, newer, only_way):
+    """Without the first key nothing is published until a tested version has other keys and the source has gone on to the next number: recorded, but not published yet, it is no way for anybody."""
     source = json.loads(json.dumps(WITH_D))
     if not own:
         del source["dev"]["keys"]
-    tested = (REPO / "release/tested-images.json").read_text()
-    r, seen = on_the_host(tmp_path, "dev.sh", {"data/update-source.json": json.dumps(source), "image/files" + D_FILE: "D", "release/tested-images.json": tested}, SHA="a" * 40, DEV_SIGNING_KEY=dev, SIGNING_KEY=old)
+    files = {"data/update-source.json": json.dumps(source), "image/files" + D_FILE: "D", "src/tgos/__init__.py": f'__version__ = "{version}"\n',
+             "release/tested-images.json": json.dumps({"0.1.6": {"keys": ["old"]}, "0.1.10": {"keys": ["old"]}} | {v: {"keys": k} for v, k in newer.items()})}
+    r, seen = on_the_host(tmp_path, "dev.sh", files, SHA="a" * 40, DEV_SIGNING_KEY=dev, SIGNING_KEY=old)
+    if passed and not old and only_way == "1":
+        assert (r.returncode, seen) == (1, None) and "The secret TGOS_SIGNING_KEY is gone" in r.stderr and "Nothing was published" in r.stderr
+        return
     assert (r.returncode == 0) is (passed is not None), r.stderr
     assert (seen and {v for v in seen if "SIGNING_KEY=" in v and not v.startswith("--preserve") and not v.endswith("=")}) == passed
     assert ("::warning::The secret TGOS_SIGNING_KEY is gone" in r.stdout) is (passed is not None and not old)
     if seen:
-        assert [json.loads(v.partition("=")[2]) for v in seen if v.startswith("KEYS_FIRST=")] == [json.loads(tested)["0.1.10"]["keys"]]
+        assert {v for v in seen if v.startswith(("KEYS_FIRST=", "ONLY_WAY="))} == {'KEYS_FIRST=["old"]', "ONLY_WAY=" + only_way}
 
 
 # --- the tool: skopeo's key files ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -345,7 +392,7 @@ class World:
     """What `make`, `sign`, `check` and `copy` see. Sticks are folders; a stick that is taken out is renamed for a moment."""
     def __init__(self, tmp_path, monkeypatch):
         self.tmp, self.mp = tmp_path, monkeypatch
-        monkeypatch.setattr(uk, "FIRST", {n: uk.public_text(new_key()) for n in ("first-main", "first-spare")})        # their private halves are nowhere here, as in real life (D-363)
+        monkeypatch.setattr(uk, "FIRST", {n: uk.public_text(new_key()) for n in ("first-main", "first-spare")})        # nothing here needs their private halves (D-363)
         self.sticks = [tmp_path / "safe", tmp_path / "work"]
         for s in self.sticks:
             s.mkdir()
@@ -390,7 +437,7 @@ class World:
             self.download(self.cloud)
         if "Type working or safe" in question:
             return self.new_stick
-        if "Look at the page" in question:
+        if "Look at the page" in question or "Do you see the name TGOS_SIGNING_KEY in the list?" in question:
             return "yes"
         if "Its number" in question:
             offered = [t for t in self.said[max(n for n, t in enumerate(self.said) if t.startswith("  1  ")):] if t.startswith("  ")]
@@ -533,18 +580,41 @@ def test_make_says_when_the_first_key_on_github_changed_while_it_ran(world, now,
         return world.answer(question)
     world.mp.setattr(builtins, "input", answer)
     world.make()
-    assert f"TELL THE PROJECT AT ONCE: TGOS_SIGNING_KEY on GitHub is {says}" in world.said[-1] and "keep them" in world.said[-1]
-    page = next(t for t in world.said if "By hand: open" in t)
+    assert f"STOP HERE: TGOS_SIGNING_KEY on GitHub is {says} since this run began. Change nothing on GitHub" in world.said[-1] and "keep every copy and every paper" in world.said[-1] and uk.GUIDE in world.said[-1]
+    page = next(t for t in world.said if "By hand:" in t)
     assert "Leave TGOS_SIGNING_KEY there exactly as it is: do not open, update or delete it." in page and "empty box" in page and "/settings/secrets/actions/new , name it TGOS_DEV_SIGNING_KEY" in page
 
 
+def test_make_asks_for_a_look_when_github_gives_no_last_answer(world):
+    real = world.program
+
+    def program(args, **kw):
+        if args[:3] == ["gh", "secret", "list"] and world.github:
+            return subprocess.CompletedProcess(args, 1, "", "no network")
+        return real(args, **kw)
+    world.mp.setattr(uk.subprocess, "run", program)
+    world.make()
+    assert "TGOS_SIGNING_KEY must be in it" in world.said[-1] and uk.SECRETS in world.said[-1] and "do not try to put it back" in world.said[-1] and "Keep every copy and every paper" in world.said[-1]
+
+
+# a command that asks GitHub about secrets, or that deletes or renames a repository, as a shell line or as a list of words, also with other words in between ("gh --repo X secret delete"), and the addresses that do the same
+ABOUT_SECRETS = re.compile(rb"""\bgh\b[^\n`]{0,120}?\bsecrets?\b[^\n`]{0,60}?\b(set|delete|remove|list)\b|(actions/secrets|/secrets/public-key|\bgh\b[^\n`]{0,60}?\brepo["', ]+(?:delete|rename|archive)\b)""")
+
+
+@pytest.mark.parametrize("line", ["gh secret delete TGOS_SIGNING_KEY", "gh --repo a/b secret remove X", "gh secret --repo a/b set X", '["gh", "secret", "delete", NAME]',
+                                  "gh api -X DELETE repos/a/b/actions/secrets/TGOS_SIGNING_KEY", "curl -X PUT https://api.github.com/repos/a/b/actions/secrets/X", "gh repo delete a/b --yes", "gh -R a/b repo rename c"])
+def test_what_asks_github_about_secrets_is_found(line):
+    assert ABOUT_SECRETS.search(b"# before\n  " + line.encode() + b"\n")
+
+
 def test_nothing_in_the_project_can_delete_or_replace_the_first_key_on_github():
-    """D-363: GitHub cannot give it back. Only tools/update-keys.py talks to GitHub about secrets: it reads their names, and sets the one for the developer builds."""
-    files = [f for f in subprocess.run(["git", "-C", str(REPO), "ls-files", "-z"], capture_output=True, text=True).stdout.split("\0") if f and not f.startswith(("evidence/", "docs/", "tests/"))]
+    """D-363: GitHub cannot give it back. Only tools/update-keys.py talks to GitHub about secrets: it reads their names, and sets the one for the developer builds. No document has a command
+    that does more. Not looked through: tests/, whose stand-ins name such commands, and evidence/, which holds records."""
+    files = [f for f in subprocess.run(["git", "-C", str(REPO), "ls-files", "-z"], capture_output=True, text=True).stdout.split("\0") if f and not f.startswith(("evidence/", "tests/"))]
     if not files:
         pytest.skip("needs the project's git repository")
-    touch = {f: found for f in files if (REPO / f).is_file() and (found := re.findall(rb"""gh["', ]+secret["', ]+\w+|actions/secrets|/secrets/public-key""", (REPO / f).read_bytes()))}
-    assert touch == {"tools/update-keys.py": [b'"gh", "secret", "list'.removeprefix(b'"'), b'"gh", "secret", "set'.removeprefix(b'"')]}
+    touch = {f: found for f in files if (REPO / f).is_file() and (found := [(m[1] or m[2]).decode() for m in ABOUT_SECRETS.finditer((REPO / f).read_bytes())])}
+    assert touch == {"tools/update-keys.py": ["list", "set"]}
     source = (REPO / "tools/update-keys.py").read_text()
     assert '["gh", "secret", "set", DEV_SECRET, "--repo", GITHUB]' in source and uk.DEV_SECRET == "TGOS_DEV_SIGNING_KEY"
 
@@ -615,6 +685,42 @@ def test_a_stick_that_cannot_be_written_is_left_empty(world):
     real = uk.write
     world.mp.setattr(uk, "write", lambda f, d: (_ for _ in ()).throw(OSError(28, "No space left on device")) if f.name == "keys.json" else real(f, d))
     assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "No space left on device" in world.said[-1] and not list(world.sticks[0].iterdir())
+
+
+def test_a_stick_that_can_only_be_read_is_not_taken(world):
+    """Before anything is written: the lock on its side, or a stick that is at its end."""
+    real = uk.os.statvfs
+
+    def statvfs(path):
+        there = real(path)
+        locked = path == world.sticks[0] and not any("can only be read" in t for t in world.said)
+        return SimpleNamespace(f_flag=there.f_flag | os.ST_RDONLY * locked, f_bavail=there.f_bavail, f_blocks=there.f_blocks, f_bfree=there.f_bfree, f_frsize=there.f_frsize)
+    world.mp.setattr(uk.os, "statvfs", statvfs)
+    world.choices = [world.sticks[0], *world.sticks]
+    world.make()
+    told = next(t for t in world.said if "can only be read" in t)
+    assert told.startswith("  safe can only be read.") and "a small lock on its side" in told
+
+
+def test_a_stick_that_takes_no_folder_is_left_as_it_was(world):
+    real = Path.mkdir
+    world.mp.setattr(Path, "mkdir", lambda self, *a, **kw: real(self, *a, **kw) if self.name != uk.FOLDER else (_ for _ in ()).throw(OSError(28, "No space left on device")))
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "the stick safe takes nothing (No space left on device). Nothing was written on it. Take another one" in world.said[-1] and not list(world.sticks[0].iterdir())
+
+
+def test_a_stick_with_keys_on_it_says_from_which_run_they_are(world):
+    """Only the day and the file's name tell the person whether those keys are the good ones."""
+    folder = one_stick(world)
+    world.make("--one-stick")
+    (world.tmp / "update-keys.json").unlink()
+    name = uk.file_name(uk.Stick(folder).about["safe_file"])
+    world.said.clear()
+    world.choices = list(world.sticks)
+    assert uk.main(["make", "--one-stick", "--out", str(world.tmp)]) == 1
+    told = next(t for t in world.said if "is there already" in t)
+    assert f"{folder} is there already, made on {time.strftime('%Y-%m-%d')} with the file {name}. This program never writes over keys." in told and world.on_the_pc.name.startswith(uk.SAFE_FILE)
+    (folder / "keys.json").write_text("")
+    assert uk.made_on(folder) == ""
 
 
 def one_stick(world):
@@ -701,8 +807,8 @@ def test_a_stop_names_everything_that_does_not_count(world, where, made):
     stick, real = one_stick(world), world.answer
     world.mp.setattr(builtins, "input", lambda q: (_ for _ in ()).throw(EOFError) if where in q else real(q))
     assert uk.main(["make", "--one-stick", "--out", str(world.tmp)]) == 1 and "stopped by you" in world.said[-1]
-    assert any(re.search(rf"Delete the folder {uk.FOLDER} on the working stick and the file TGOS-safe-copy-[0-9a-f]{{6}}.zip, if it is in your cloud drive already. Delete it with Shift and Delete", t) for t in world.said) == made
-    assert any("its new keys are worth nothing" in t and "Tear up every paper that you wrote in this run, only those, and start again" in t for t in world.said)
+    assert any(re.search(rf"Delete the folder {uk.FOLDER} on the working stick and the file TGOS-safe-copy-[0-9a-f]{{6}}.zip, if it is in your cloud drive or in {world.downloads} already. Delete it with Shift and Delete", t) for t in world.said) == made
+    assert any("its new keys are worth nothing" in t and f"Tear up every paper with {uk.STARTED} on it, only those, and start again" in t for t in world.said)
     assert not (world.tmp / "update-keys.json").exists() and not world.github and ("upload" not in where or not world.on_the_pc.exists())
 
 
@@ -780,6 +886,52 @@ def test_every_signature_asks_for_the_safe_copy(world):
     assert sign(world, stick=0) == 0 and "has not seen the safe copy" in world.said[-1]
 
 
+def test_the_commands_that_it_shows_work_for_a_stick_whose_name_has_a_space(world):
+    """The usual name of a stick is USB DRIVE."""
+    one_stick(world)
+    world.publish("0.9.0", world.make("--one-stick")["public"])
+    there = world.tmp / "USB DRIVE's"
+    world.sticks[0].rename(there)
+    world.sticks[0], world.disks[there] = there, "9"
+    (there / uk.FOLDER / uk.SEEN).write_text("2025-01-01\n")
+    assert sign(world, stick=0) == 0 and "PLEASE LOOK NOW" in world.said[-1]
+    assert world.said[-1].index("Leave the stick in for it") < world.said[-1].index("Then take the stick out") and uk.TAKE_OUT not in world.said[-1]     # the check needs the stick
+    lines = [x.strip() for x in world.said[-1].splitlines() if x.startswith("  python3")]
+    world.mp.setattr(builtins, "input", lambda q: "skip" if "downloaded" in q else world.answer(q))
+    assert world.tool(0, "check") == 0
+    lines += [x.strip() for x in world.said[-1].splitlines() if x.startswith("  python3")]
+    program = str(there / uk.FOLDER / "update-keys.py")
+    assert [subprocess.list2cmdline(shlex.split(x)) and shlex.split(x) for x in lines] == [["python3", "-I", program, "check"], ["python3", "-I", program, "copy", "--keys", str(there / uk.FOLDER)]]
+    (there / uk.FOLDER / uk.SEEN).write_text(time.strftime("%Y-%m-%d"))
+    world.mp.setattr(builtins, "input", world.answer)
+    assert sign(world, stick=0) == 0 and world.said[-1].endswith(uk.TAKE_OUT)
+
+
+@pytest.mark.parametrize("args", [["check"], ["sign", "0.9.0", A, B]])
+def test_a_program_without_keys_next_to_it_says_so(world, args):
+    """The program in the project, or in Downloads, is not the one on the stick. That must not sound like broken keys."""
+    assert uk.main(args) == 1 and "there are no keys next to this program" in world.said[-1] and "That says nothing about your keys" in world.said[-1] and uk.FOLDER in world.said[-1]
+
+
+def test_the_file_of_another_run_does_not_count_as_checked(world):
+    """A stick that `copy` has made from the file does not know it byte for byte, but it knows its keys."""
+    one_stick(world)
+    world.make("--one-stick")
+    other = world.cloud
+    (world.tmp / "update-keys.json").unlink()
+    shutil.rmtree(world.sticks[0] / uk.FOLDER)
+    del world.secrets["TGOS_DEV_SIGNING_KEY"]
+    world.choices = list(world.sticks)
+    world.make("--one-stick")
+    world.sticks.clear()
+    new = new_stick(world, "safe", "5")
+    assert uk.main(["copy", "--keys", str(world.on_the_pc)]) == 0 and uk.Stick(new).about["safe_file"] == "", world.said[-1]
+    good, world.cloud = world.cloud, other
+    assert world.tool(0, "check") == 1 and "this file has other keys than this stick" in world.said[-1] and "Delete nothing" in world.said[-1] and not (new / uk.SEEN).exists()
+    world.cloud = good
+    assert world.tool(0, "check") == 0 and (new / uk.SEEN).exists(), world.said[-1]
+
+
 def new_stick(world, name, disk):
     world.sticks.append(world.tmp / name)
     world.sticks[-1].mkdir(exist_ok=True)
@@ -794,9 +946,9 @@ def test_a_new_working_stick_comes_from_the_file(world):
     world.sticks.clear()
     new, digest = new_stick(world, "safe", "5"), hashlib.sha256(world.cloud).hexdigest()
     world.wrong = 3
-    assert uk.main(["copy", "--keys", str(world.on_the_pc)]) == 1 and "three wrong tries" in world.said[-1] and not new.exists()
+    assert uk.main(["copy", "--keys", str(world.on_the_pc)]) == 1 and world.said[-1] == "\nSTOP: three wrong tries." and not new.exists()     # `make` says what of its run counts, so nothing more here
     world.wrong = 0
-    assert uk.main(["copy", "--keys", str(world.on_the_pc)]) == 0 and "The new working stick is good" in world.said[-1] and 'Tear up the paper "working" with the earlier day' in world.said[-1], world.said[-1]
+    assert uk.main(["copy", "--keys", str(world.on_the_pc)]) == 0 and "The new working stick is good" in world.said[-1] and 'Tear up the paper "working" with the earlier day and time' in world.said[-1], world.said[-1]
     assert "never write an installer onto it" in world.said[-1] and world.disks[world.sticks[0]].endswith("+")         # and it was read again, after it was out
     stick = uk.Stick(new)
     assert stick.kind == "working" and stick.public == public and {f.stem for f in new.glob("*.key")} == set(uk.WORK)  # no spare goes to every release
@@ -872,9 +1024,9 @@ def test_a_stick_that_keeps_what_was_written_is_never_called_empty(world, comman
     assert ("So destroy the NEW stick (third)" in world.said[-1]) is (command == "copy") and ("What is in it is worth nothing, but take another stick" in world.said[-1]) is (command == "make")
     told = world.said[-2]                                                                                             # before the line with STOP
     if command == "make":
-        assert "Tear up every paper that you wrote in this run" in told and "keep both" not in told
+        assert f"Tear up every paper with {uk.STARTED}" in told and "keep both" not in told
     else:                                                                                                             # never the paper of the copy that is left
-        assert f'is good, and so is its paper "{["safe", "working"][from_]}": keep both.' in told and ('Tear up only the NEW paper "working" of today.' in told) is (from_ == 0 and kind == "working") and "every paper" not in told
+        assert f'is good, and so is its paper "{["safe", "working"][from_]}": keep both.' in told and (f'Tear up only the NEW paper "working", with {uk.STARTED}.' in told) is (from_ == 0 and kind == "working") and "every paper" not in told
         assert "delete nothing yet" in told and f'"The {["safe", "working"][from_]} stick can be read.' in told
 
 
@@ -1279,27 +1431,21 @@ def on_the_screen(sent: str, width: int) -> list[str]:
     return rows
 
 
-@pytest.mark.parametrize("width, end", [(w, b"\n") for w in (200, 80, 40, 28, 27, 20)] + [(80, b"\x04" * 3), (40, b"\x04" * 3), (80, b"\x03"), (40, b"\x03")])
-def test_a_passphrase_does_not_stay_on_the_screen(width, end):
-    """On a real terminal, whatever its width is. END: Enter, Ctrl and D, Ctrl and C."""
-    question = "Passphrase of the NEW working stick (KINGSTON), from the paper: "
+def at_a_terminal(code: str, width: int, typing: list[tuple[str, bytes]]) -> tuple[int, str]:
+    """Run CODE, which has the program as `uk`, on a real terminal. TYPING: what the person types, and what has to be on the screen before. Returns the result and everything that the terminal got."""
     code = f"""if True:
-        import fcntl, importlib.util, sys, termios
+        import fcntl, importlib.util, sys, termios, time
         fcntl.ioctl(0, termios.TIOCSCTTY, 0)
         spec = importlib.util.spec_from_file_location("uk", {str(REPO / 'tools/update-keys.py')!r})
         uk = importlib.util.module_from_spec(spec); spec.loader.exec_module(uk)
         print("before")
-        try:
-            print("got", len(uk.typed({question!r})))
-        except KeyboardInterrupt:
-            print("stopped")
-        """
+        """ + textwrap.indent(textwrap.dedent(code), " " * 8)
     ours, its = pty.openpty()
     fcntl.ioctl(its, termios.TIOCSWINSZ, struct.pack("4H", 24, width, 0, 0))
     p = subprocess.Popen([sys.executable, "-I", "-c", code], stdin=its, stdout=its, stderr=its, start_new_session=True, env={k: v for k, v in os.environ.items() if k not in ("COLUMNS", "LINES")})
     os.close(its)
-    sent, typing = "", [b"7733-8844-9955-6622-5511", end]
-    while True:
+    sent, typing, end = "", list(typing), time.monotonic() + 60
+    while time.monotonic() < end:
         if select.select([ours], [], [], 0.3 if typing else 30)[0]:
             try:
                 sent += os.read(ours, 4096).decode()
@@ -1307,13 +1453,42 @@ def test_a_passphrase_does_not_stay_on_the_screen(width, end):
                 break
         elif not typing:
             break
-        elif {2: "from the paper: ", 1: "5511"}[len(typing)] in sent:                                                # it has asked, or shown what was typed, and waits
-            os.write(ours, typing.pop(0))
+        elif typing[0][0] in sent:                                                                                   # it has asked, or shown what was typed, and waits
+            os.write(ours, typing.pop(0)[1])
     os.close(ours)
-    assert p.wait(30) == 0 and "7733-8844" in sent                                                                   # it was visible while it was typed
+    return p.wait(30), sent
+
+
+@pytest.mark.parametrize("width, end", [(w, b"\n") for w in (200, 80, 40, 28, 27, 20)] + [(80, b"\x04" * 3), (40, b"\x04" * 3), (80, b"\x03"), (40, b"\x03")])
+def test_a_passphrase_does_not_stay_on_the_screen(width, end):
+    """On a real terminal, whatever its width is. END: Enter, Ctrl and D, Ctrl and C."""
+    question = "Passphrase of the NEW working stick (KINGSTON), from the paper: "
+    ended, sent = at_a_terminal(f"""
+        try:
+            print("got", len(uk.typed({question!r})))
+        except KeyboardInterrupt:
+            print("stopped")
+        """, width, [("from the paper: ", b"7733-8844-9955-6622-5511"), ("5511", end)])
+    assert ended == 0 and "7733-8844" in sent                                                                   # it was visible while it was typed
     shown = on_the_screen(sent, width)
     assert not any(part in line for line in shown for part in ("77", "88", "99", "66", "55")), shown
     assert shown[0] == "before" and re.search("stopped$" if end == b"\x03" else "got 2[34]$", "".join(shown)), shown
+
+
+@pytest.mark.parametrize("width", [80, 40])
+def test_a_passphrase_that_is_typed_too_early_does_not_stay_on_the_screen(width):
+    """At a question that wants something else, and while the program only waits (for the stick, or for GitHub's image)."""
+    question = "Press Enter when it is plugged in and open: "
+    ended, sent = at_a_terminal(f"""
+        print("answered", repr(uk.answer({question!r})), repr(uk.answer("Its number: ")))
+        with uk.nothing_typed():
+            print("waiting")
+            time.sleep(1.5)
+        print("next", repr(uk.typed("Passphrase: ")))
+        """, width, [(question, b"7733-8844-9955-6622-5511"), ("5511", b"\n"), ("Its number: ", b" Yes \n"), ("waiting", b"AABB-CCDD\nEEFF"), ("  > ", b"right\n")])
+    shown = on_the_screen(sent, width)
+    assert ended == 0 and not re.search("77|88|99|66|55", "".join(shown)) and "That looked like a passphrase, so it is gone from the screen." in " ".join("".join(shown).split())
+    assert "answered '' 'yes'" in "".join(shown) and not re.search("AABB|EEFF", sent) and shown[-2:] == ["next 'right'", ""], shown      # not even in what the terminal got
 
 
 def test_without_gh_the_developer_key_is_shown_from_memory_and_then_forgotten(world):
@@ -1367,9 +1542,10 @@ def test_what_gh_says_is_read_with_care(world, text):
 
 def test_a_make_that_cannot_see_the_secrets_asks_first(world):
     world.mp.setattr(uk, "on_github", lambda: None)
-    world.mp.setattr(builtins, "input", lambda q: "no" if "Is TGOS_SIGNING_KEY in the list" in q else world.answer(q))
-    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "stopped, as asked" in world.said[-1] and not world.papers
-    assert any("TGOS_SIGNING_KEY has to be in it. Leave TGOS_SIGNING_KEY there exactly as it is" in t for t in world.said)
+    for question, says in (("Do you see the name TGOS_SIGNING_KEY", "do not add that secret yourself"), ("Is TGOS_DEV_SIGNING_KEY not in the list", "stopped, as asked")):
+        world.mp.setattr(builtins, "input", lambda q: "no" if question in q else world.answer(q))
+        assert uk.main(["make", "--out", str(world.tmp)]) == 1 and says in world.said[-1] and not world.papers
+    assert any("and only look. Leave TGOS_SIGNING_KEY there exactly as it is" in t for t in world.said)
 
 
 def test_by_hand_counts_only_when_github_has_a_new_secret(world):
@@ -1445,10 +1621,10 @@ def test_a_second_make_does_not_replace_the_key_of_the_first(world):
     world.papers.clear()
     assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "the project has the keys of an earlier `make` already" in world.said[-1] and "copy --keys" in world.said[-1] and "Only if no copy is left" in world.said[-1] and untouched()
     world.mp.setattr(uk.urllib.request, "urlopen", lambda u, timeout=None: (_ for _ in ()).throw(urllib.error.HTTPError(u, 503, "busy", {}, None)))
-    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "Try again later" in world.said[-1] and untouched()
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "try again later" in world.said[-1] and untouched()
     world.mp.setattr(uk.urllib.request, "urlopen", world.web)
     del world.pages[page]                                                                                             # the project does not have them yet
-    world.mp.setattr(builtins, "input", lambda q: "no" if "Replace it?" in q else world.answer(q))
+    world.mp.setattr(builtins, "input", lambda q: "no" if "Replace TGOS_DEV_SIGNING_KEY" in q else world.answer(q))
     assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "stopped, as asked" in world.said[-1] and any(world.secrets["TGOS_DEV_SIGNING_KEY"] in t for t in world.said) and untouched()
     world.mp.setattr(builtins, "input", world.answer)
     world.choices = list(world.sticks)

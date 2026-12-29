@@ -722,7 +722,7 @@ Runs for tags and runs by hand go one at a time. Pushes to `dev` have a group of
 the run of an older one. The image checks have a group for each pull request and each `release/...` branch, in which a newer
 push to the same one replaces its run. The only secret so far is `TGOS_SIGNING_KEY` (its first line the passphrase, then the private key), used
 by `sign and publish` and by `publish the developer build`. `TGOS_DEV_SIGNING_KEY`, for the developer builds only, comes beside it
-([D-360](decisions.md#d-360)). `TGOS_SIGNING_KEY` stays for good: PCs with 0.1.6 to 0.1.10 know no other key ([D-363](decisions.md#d-363)). Never delete, rename or replace it. Both are the maintainer's ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 6). Which key is where, and what to
+([D-360](decisions.md#d-360)). `TGOS_SIGNING_KEY` stays for good: it signs for PCs with 0.1.6 to 0.1.10, which accept the first two keys only ([D-363](decisions.md#d-363)). Never delete, rename or replace it. Both are the maintainer's ([CONTRIBUTING.md](../CONTRIBUTING.md), rule 6). Which key is where, and what to
 do if one is lost or stolen, is in [update-keys.md](update-keys.md). The settings of the repository since 2026-12-11: `main` cannot be
 deleted or rewritten, version tags can never be moved or deleted, workflows may use only GitHub's own actions, pinned by
 commit, and the default token reads only. No rule requires a pull request
@@ -1033,7 +1033,8 @@ Every push to `dev` builds both images and publishes them at once, signed and un
 first good run was 48484399802 for 6a2dccd). Only a PC whose owner chose them follows them (`ujust tgos-updates dev`). A
 signature names its repository, so no PC accepts a developer build under the names `tgos`
 or `tgos-nvidia` ([data/update-source.json](../data/update-source.json)). Up to 0.1.10 they are signed with the same key as the tested versions, later with one of their own ([D-360](decisions.md#d-360)). GitHub
-has both keys and signs each developer build with both, so that PCs with 0.1.6 to 0.1.10 can take it too ([D-363](decisions.md#d-363)).
+has both keys and signs each developer build with both, so that PCs with 0.1.6 to 0.1.10 can take it too ([D-363](decisions.md#d-363)). If the first key is missing or another one, the job stops before `latest` moves, until a tested version with the new keys is out;
+after that it only warns.
 
 ## Physical validation
 

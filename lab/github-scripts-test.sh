@@ -153,6 +153,7 @@ SIGNATURES="$T/signatures.json"
 by_hand 0.9.0 "$DE" "$DE" new
 tools sign-in-container.sh RUN=90 VER=0.9.0 "D_tgos=$DE" "D_nvidia=$DE" "PCS=$PCS"
 expect_rc fail "signed with the new key alone"; expect_out "refused by every PC that runs 0\.1\.7, 0\.1\.6" "and it says whom that would cut off"
+expect_eq "$(inspect tgos:0.9.0) $(inspect tgos-nvidia:0.9.0)" "none none" "nothing was published as 0.9.0"
 by_hand 0.9.0 "$DE" "$DE" new main
 tools sign-in-container.sh RUN=90 VER=0.9.0 "D_tgos=$DE" "D_nvidia=$DE" "PCS=$PCS"
 expect_rc 0 "signed with the new key and with the old one"; expect_out "tgos-nvidia:0\.9\.0 is accepted by a PC with 0\.1\.7, 0\.1\.6" "both images are accepted by every PC"
@@ -172,7 +173,7 @@ leaves() { python3 -I -c 'import json, sys; f, *v = sys.argv[1:]; d = json.load(
 image g 0.9.2; upload g tgos:build-92; upload g tgos-nvidia:build-92; DG=$(inspect tgos:build-92)
 by_hand 0.9.2 "$DG" "$DG" main; leaves 0.9.2 0.9.1 0.9.0
 tools sign-in-container.sh RUN=92 VER=0.9.2 "D_tgos=$DG" "D_nvidia=$DG" "PCS=[[[\"0.9.2\",\"0.9.1\",\"0.9.0\"],$NEW],[[\"0.1.7\"],$NOW]]"
-expect_rc fail "a version whose own PCs would refuse it, also when its file says that this is on purpose"
+expect_rc fail "a version whose own PCs would refuse it, also when its file says that this is on purpose"; expect_eq "$(inspect tgos:0.9.2)" none "nothing was published as 0.9.2"
 image h 0.9.3; upload h tgos:build-93; upload h tgos-nvidia:build-93; DH=$(inspect tgos:build-93)
 by_hand 0.9.3 "$DH" "$DH" new; leaves 0.1.7
 tools sign-in-container.sh RUN=93 VER=0.9.3 "D_tgos=$DH" "D_nvidia=$DH" "PCS=[[[\"0.9.3\",\"0.9.0\"],$NEW],[[\"0.1.7\"],$NOW]]"
@@ -183,6 +184,7 @@ image i 0.9.4; upload i tgos:build-94; upload i tgos-nvidia:build-94; DI=$(inspe
 by_hand 0.9.4 "$DI" "$DI" new
 SIGNING_KEY=$(cat "$T/other.secret") tools sign-in-container.sh RUN=94 VER=0.9.4 "D_tgos=$DI" "D_nvidia=$DI" "PCS=$PCS"
 expect_rc fail "with a secret that is not the first key"; expect_out "refused by every PC that runs 0\.1\.7, 0\.1\.6" "and it says whom that would cut off"
+expect_eq "$(inspect tgos:0.9.4) $(inspect tgos-nvidia:0.9.4)" "none none" "nothing was published as 0.9.4"
 SIGNING_KEY=$(cat "$T/main.secret") tools sign-in-container.sh RUN=94 VER=0.9.4 "D_tgos=$DI" "D_nvidia=$DI" "PCS=$PCS"
 expect_rc 0 "with the first key"; expect_out "tgos:0\.9\.4 is .*, signed by hand and with the key in the secret" "it says who signed"
 expect_out "tgos-nvidia:0\.9\.4 is accepted by a PC with 0\.1\.7, 0\.1\.6" "both images are accepted by every PC"
@@ -207,19 +209,28 @@ tools stable-in-container.sh VERSION=0.9.0 "D_tgos=$DE" "D_nvidia=$DE" "KEYS=$KE
 expect_rc 0 "from 0.1.7 to 0.9.0"; expect_eq "$(inspect tgos:stable)" "$DE" "tgos:stable is 0.9.0"
 if as_pc "$NOW" tgos:stable && as_pc "$NEW" tgos:stable; then ok "PCs with the old and with the new keys load tgos:stable"; else bad "a PC refuses tgos:stable: $(tail -1 "$T/pc.out")"; fi
 tools stable-in-container.sh VERSION=0.9.3 "D_tgos=$DH" "D_nvidia=$DH" "KEYS=$KEYS"
-expect_rc 0 "from 0.9.0 to the version that leaves PCs behind"; expect_out "::warning::PCs with 0\.1\.7 refuse tgos:0\.9\.3: as long as it is stable, they get no update" "and it names them once more"
+expect_rc fail "from 0.9.0 to a version that cuts PCs off, without a word about it in its signatures"; expect_out "PCs with 0\.1\.7 would refuse .*does not say that this is on purpose" "and it says whom"
+expect_eq "$(inspect tgos:stable)" "$DE" "tgos:stable is still 0.9.0"
+tools stable-in-container.sh VERSION=0.9.3 "D_tgos=$DH" "D_nvidia=$DH" "KEYS=$KEYS" 'LEFT=["0.1.7"]'
+expect_rc 0 "from 0.9.0 to the version that leaves PCs behind on purpose"; expect_out "::warning::PCs with 0\.1\.7 refuse tgos:0\.9\.3: as long as it is stable, they get no update" "and it names them once more"
 tools stable-in-container.sh VERSION=0.9.1 "D_tgos=$DF" "D_nvidia=$DF" "KEYS=$KEYS"
 if grep -q "they get no update" "$T/out"; then bad "a version that every PC takes is said to cut some off"; else ok "to 0.9.1, which every PC takes, without a warning of that kind"; fi
 tools stable-in-container.sh VERSION=0.1.7 "D_tgos=$DA" "D_nvidia=$DB" "KEYS=$KEYS"
 expect_rc 0 "back to 0.1.7, which stops a bad 0.9.0 from spreading"; expect_out "::warning::PCs with 0\.9\.1 trust other keys and refuse tgos:0\.1\.7" "and it says that PCs with 0.9.1 keep it"
 expect_eq "$(inspect tgos:stable)" "$DA" "tgos:stable is 0.1.7 again"
+echo; echo "=================== stable: the first key is lost for good before any version had new ones (D-363)"
+tools stable-in-container.sh VERSION=0.9.3 "D_tgos=$DH" "D_nvidia=$DH" "KEYS=$KEYS"
+expect_rc fail "from 0.1.7 to a version that only the new keys have signed"; expect_eq "$(inspect tgos:stable)" "$DA" "tgos:stable is still 0.1.7"
+tools stable-in-container.sh VERSION=0.9.3 "D_tgos=$DH" "D_nvidia=$DH" "KEYS=$KEYS" 'LEFT=["0.1.7"]'
+expect_rc 0 "the same when its signatures leave 0.1.7 behind on purpose"; expect_out "::warning::PCs with 0\.1\.7 refuse tgos:0\.9\.3, as its signatures file says on purpose" "and it warns"
+expect_eq "$(inspect tgos:stable) $(inspect tgos-nvidia:stable)" "$DH $DH" "both addresses of stable have the new version, so everybody else can go on"
 
 if [[ -f "$SCRIPTS/dev-in-container.sh" ]]; then
   echo; echo "=================== dev: the developer build"
   upload c tgos-dev:build-78; upload c tgos-nvidia-dev:build-78
   DC=$(inspect tgos-dev:build-78); before="$(tags tgos) / $(tags tgos-nvidia)"
   SIGNING_KEY=$(cat "$T/main.secret")
-  tools dev-in-container.sh RUN=78 COMMIT=g0123abc "KEYS_NOW=$NOW" "KEYS_FIRST=$NOW"
+  tools dev-in-container.sh RUN=78 COMMIT=g0123abc "KEYS_NOW=$NOW" "KEYS_FIRST=$NOW" ONLY_WAY=1
   expect_rc 0 "the developer step"
   expect_eq "$(inspect tgos-dev:latest)" "$DC" "tgos-dev:latest is the uploaded build"; expect_eq "$(inspect tgos-dev:g0123abc)" "$DC" "and so is tgos-dev:g0123abc"
   expect_eq "$(inspect tgos-nvidia-dev:latest)" "$DC" "tgos-nvidia-dev:latest too"
@@ -231,32 +242,42 @@ if [[ -f "$SCRIPTS/dev-in-container.sh" ]]; then
 ' | grep -c "^sha256-${DC#sha256:}\.sig$")" 1 "its signature was copied along"
   if as_pc "$NOW" tgos:fake; then bad "a developer build that is copied to the address of the tested versions is ACCEPTED there"
   else ok "a developer build copied to the address of the tested versions is refused there: $(tail -1 "$T/pc.out" | cut -c1-110)"; fi
-  tools dev-in-container.sh RUN=79 COMMIT=g0123abc "KEYS_NOW=$NOW" "KEYS_FIRST=$NOW"
+  tools dev-in-container.sh RUN=79 COMMIT=g0123abc "KEYS_NOW=$NOW" "KEYS_FIRST=$NOW" ONLY_WAY=1
   expect_rc fail "a run whose upload is missing"
 
   echo; echo "=================== dev: with a key of their own (D-360)"
   image d2 0.9.0; upload d2 tgos-dev:build-92; upload d2 tgos-nvidia-dev:build-92; D2=$(inspect tgos-dev:build-92); DEVS=$(pub dev new newspare)
   export DEV_SIGNING_KEY; DEV_SIGNING_KEY=$(cat "$T/dev.secret")
-  SIGNING_KEY="" tools dev-in-container.sh RUN=92 COMMIT=g0123abd "KEYS_NOW=$DEVS" "KEYS_FIRST=$NOW"
-  expect_rc 0 "the developer step with the developer key alone"; expect_eq "$(inspect tgos-dev:latest)" "$D2" "tgos-dev:latest is the uploaded build"
+  SIGNING_KEY="" tools dev-in-container.sh RUN=92 COMMIT=g0123abd "KEYS_NOW=$DEVS" "KEYS_FIRST=$NOW" ONLY_WAY=0
+  expect_rc 0 "the developer step with the developer key alone, when a tested version has the new keys (before that dev.sh stops)"; expect_eq "$(inspect tgos-dev:latest)" "$D2" "tgos-dev:latest is the uploaded build"
   if as_pc "$DEVS" tgos-dev:latest; then ok "a PC with the rule for developer builds loads it"; else bad "a PC with the rule for developer builds refuses it: $(tail -1 "$T/pc.out")"; fi
   if as_pc "$NEW" tgos-dev:latest; then bad "the keys of the tested versions accept it, although only the developer key has signed it"; else ok "the keys of the tested versions do not accept it: $(tail -1 "$T/pc.out" | cut -c1-110)"; fi
   if as_pc "$NOW" tgos-dev:latest; then bad "a PC with the old keys accepts it"; else ok "a PC with the old keys does not, and has to take the tested version first"; fi
   image d3 0.9.0; upload d3 tgos-dev:build-93; upload d3 tgos-nvidia-dev:build-93
-  tools dev-in-container.sh RUN=93 COMMIT=g0123abe "KEYS_NOW=$DEVS" "KEYS_FIRST=$NOW"
-  expect_rc 0 "with both keys, as long as GitHub has both"
+  tools dev-in-container.sh RUN=93 COMMIT=g0123abe "KEYS_NOW=$DEVS" "KEYS_FIRST=$NOW" ONLY_WAY=1
+  expect_rc 0 "with both keys, as long as GitHub has both"; D3=$(inspect tgos-dev:g0123abe)
   if as_pc "$NOW" tgos-dev:latest && as_pc "$DEVS" tgos-dev:latest; then ok "PCs with the old keys and with the developer key load it"; else bad "a PC refuses it: $(tail -1 "$T/pc.out")"; fi
   if grep -q "::warning::" "$T/out"; then bad "it warns, although both keys are the right ones"; else ok "without a warning"; fi
   image d4 0.9.0; upload d4 tgos-dev:build-96; upload d4 tgos-nvidia-dev:build-96
-  SIGNING_KEY=$(cat "$T/other.secret") tools dev-in-container.sh RUN=96 COMMIT=g0123abf "KEYS_NOW=$DEVS" "KEYS_FIRST=$NOW"
-  expect_rc 0 "with another key in the place of GitHub's first key (D-363)"; expect_out "::warning::The secret TGOS_SIGNING_KEY is not the key that PCs with 0\.1\.6 to 0\.1\.10 know" "and it warns that the PCs with the old keys are cut off"
+  SIGNING_KEY=$(cat "$T/other.secret") tools dev-in-container.sh RUN=96 COMMIT=g0123abf "KEYS_NOW=$DEVS" "KEYS_FIRST=$NOW" ONLY_WAY=1
+  expect_rc fail "with another key in the place of GitHub's first key, before a tested version has the new keys (D-363)"
+  expect_out "The secret TGOS_SIGNING_KEY is not the key that PCs with 0\.1\.6 to 0\.1\.10 know.*tgos-dev:latest has not moved" "and it says why"
+  expect_eq "$(inspect tgos-dev:latest) $(inspect tgos-nvidia-dev:latest)" "$D3 $D3" "both addresses stay with the build that both keys have signed"
+  if as_pc "$NOW" tgos-dev:latest; then ok "so a PC with the old keys still has its way to the new ones"; else bad "a PC with the old keys refuses it: $(tail -1 "$T/pc.out")"; fi
+  SIGNING_KEY="not a key" tools dev-in-container.sh RUN=96 COMMIT=g0123abf "KEYS_NOW=$DEVS" "KEYS_FIRST=$NOW" ONLY_WAY=1
+  expect_rc fail "with some other text in its place"; expect_out "nothing was signed with the secret TGOS_SIGNING_KEY" "and it names the secret"
+  SIGNING_KEY="not a key" tools dev-in-container.sh RUN=96 COMMIT=g0123abf "KEYS_NOW=$DEVS" "KEYS_FIRST=$NOW" ONLY_WAY=0
+  expect_rc 0 "the same when a tested version has the new keys: nobody can put that key back, and the others need their builds"; expect_out "::warning::The secret TGOS_SIGNING_KEY is not the key that PCs with" "and it warns"
+  SIGNING_KEY=$(cat "$T/other.secret") tools dev-in-container.sh RUN=96 COMMIT=g0123abf "KEYS_NOW=$DEVS" "KEYS_FIRST=$NOW" ONLY_WAY=0
+  expect_rc 0 "with another key, when a tested version has the new keys"; expect_out "::warning::The secret TGOS_SIGNING_KEY is not the key that PCs with 0\.1\.6 to 0\.1\.10 know" "and it warns that the PCs with the old keys are cut off"
   if as_pc "$NOW" tgos-dev:latest; then bad "a PC with the old keys loads it, so the warning is wrong"; else ok "a PC with the old keys refuses it, as the warning says: $(tail -1 "$T/pc.out" | cut -c1-90)"; fi
+  if as_pc "$NOW" tgos-dev:g0123abe; then ok "and loads the build that both keys have signed, by its own number"; else bad "a PC with the old keys refuses the build before: $(tail -1 "$T/pc.out")"; fi
   DEV_SIGNING_KEY=""
 fi
 } >"$OUT.new" 2>&1
 okn=$(grep -c '^+++ ok' "$OUT.new" || true); failed=$(grep -c '^+++ FAILED' "$OUT.new" || true)
 grep '^+++ FAILED' "$OUT.new" | cut -c1-300 || true
-min=89; [[ -f "$SCRIPTS/dev-in-container.sh" ]] || min=69
+min=109; [[ -f "$SCRIPTS/dev-in-container.sh" ]] || min=80
 if (( failed == 0 && okn >= min )); then echo "RESULT: PASS ($okn facts)" | tee -a "$OUT.new"; res=0; else echo "RESULT: FAIL ($failed facts failed, $okn passed, at least $min expected)" | tee -a "$OUT.new"; res=1; fi
 mv "$OUT.new" "$OUT"
 exit "$res"

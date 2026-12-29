@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Plant one fault at a time in a copy of tools/update-keys.py and see whether tests/test_update_keys.py notices it (E-700, E-703, E-705, E-706).
+"""Plant one fault at a time in a copy of tools/update-keys.py, or of GitHub's scripts for the signatures, and see whether the unit tests for the update keys notice it (E-700, E-703, E-705, E-706).
 
-  planted_faults.py SCRATCH-FOLDER          # a few minutes; needs pytest and cryptography
+  planted_faults.py SCRATCH-FOLDER [TEXT]   # about a quarter of an hour; needs pytest and cryptography. TEXT: only the faults whose name has it
 
 These faults are in the checks that came after the reviews, in the way with one stick, and in what became new when `make` stopped to need the first keys (D-363)."""
 import concurrent.futures, os, pathlib, shutil, subprocess, sys
-REPO, S = pathlib.Path(__file__).resolve().parents[3], pathlib.Path(sys.argv[1])
+REPO, S = pathlib.Path(__file__).resolve().parents[3], pathlib.Path(sys.argv[1]).resolve()
 FAULTS = [
     ('12 typed characters of a digest are enough to be taken', '{64}", told)', '{12,64}", told)'),
     ('only 12 characters of the typed digest are compared', 'digests[name] != "sha256:" + told.removeprefix("sha256:")', 'not digests[name].startswith("sha256:" + told.removeprefix("sha256:")[:12])'),
@@ -36,7 +36,7 @@ FAULTS = [
     ('a damaged part of the safe file is not seen before the passphrase', 'if z.testzip():', 'if False:'),
     ('a list of keys that this program does not write is taken', 'if self.kind not in ("safe", "working") or not isinstance(self.public, dict) or not set(SAFE) <= set(self.public):', 'if False:'),
     ('the safe file holds a program', '    return files\n\n\nORDER', '    return files | ({"update-keys.py": b"x"} if as_file else {})\n\n\nORDER'),
-    ('a stop does not name the uploaded file', 'if it is in your cloud drive already"] if a.one_stick and made else [])', 'if it is in your cloud drive already"] if False else [])'),
+    ('a stop does not name the uploaded file', 'already"] if a.one_stick and made else [])', 'already"] if False else [])'),
     ('a full disk leaves a part of the safe file', '    finally:\n        new.unlink(missing_ok=True)', '    finally:\n        pass'),
     ('copy does not read the new stick again', '        ask_passphrase(plugged_again(new, f"NEW {kind} stick ({top.name})"))\n', ''),
     ('copy forgets which file belongs to the keys', 'source.public, phrase, source.about.get("safe_file"), in_use', 'source.public, phrase, None, in_use'),
@@ -48,13 +48,13 @@ FAULTS = [
     ('a stick with keys is taken for a new one', '        elif (there := found[int(got) - 1] / FOLDER).exists():', '        elif (there := found[int(got) - 1] / FOLDER) and False:'),
     ('a changed file is noted as the right one', '    stick.name, stick.about["safe_file"] = "safe copy", digest or ""', '    stick.name, stick.about["safe_file"] = "safe copy", hashlib.sha256(data).hexdigest()'),
     ('check takes a file that was here before', '    since = file_time()\n    say(f"\\nNow the safe copy', '    since = 0\n    say(f"\\nNow the safe copy'),
-    ('check calls the file good that it did not see', '    while input("Press Enter when it is downloaded, or type skip: ").strip().lower() != "skip":', '    seen(stick)\n    while input("Press Enter when it is downloaded, or type skip: ").strip().lower() != "skip":'),
+    ('check calls the file good that it did not see', '    while answer("Press Enter when it is downloaded, or type skip: ") != "skip":', '    seen(stick)\n    while answer("Press Enter when it is downloaded, or type skip: ") != "skip":'),
     ('check of the file does not open it', '            tried(file)\n            return seen(stick)', '            return seen(stick)'),
     ('sign does not ask for a safe copy that nobody has seen', '        day, old = "", True', '        day, old = "", False'),
     ('sign does not ask for a safe copy after a long time', '< 60 * 86400', '< 60000 * 86400'),
     ('sign believes a day in the future', 'not -2 * 86400 <', 'not -10**12 <'),
     ('the question and the passphrase share a line', 'input(f"{question}\\n{mark}")', 'input(question)'),
-    ('in a narrow window only one line is taken away', 'lines = -(-len(mark + text) // (shutil.get_terminal_size().columns or 80))', 'lines = 1'),
+    ('in a narrow window only one line is taken away', '{-(-len(line) // (shutil.get_terminal_size().columns or 80))}', '{1}'),
     ('Ctrl and C leaves the passphrase on the screen', '        print("\\r\\033[J", end="", flush=True)\n        raise', '        raise'),
     ('Ctrl and C leaves half a folder on a stick', '    except BaseException as e:                                      # Ctrl and C too', '    except OSError as e:  # '),
     ('a changed project keeps the last copy from being doubled', '        ask("\\nA copy of these keys does no harm. Make it?", "yes")', '        raise'),
@@ -62,7 +62,7 @@ FAULTS = [
     ('two runs give the file one name', '{SAFE_FILE}-{digest[:6] or \'…\'}.zip', '{SAFE_FILE}.zip'),
     ('a stick that keeps the keys is called empty', '            shutil.rmtree(folder)\n', '            shutil.rmtree(folder, ignore_errors=True)\n'),
     ('nobody says which paper of a stopped copy is torn up', 'if kind != source.kind else "") +\n            f\'The copy', 'if False else "") +\n            f\'The copy'),
-    ('a stopped copy between two good ones has a paper torn up', 'of today. \' if kind != source.kind else "")', 'of today. \' if True else "")'),
+    ('a stopped copy between two good ones has a paper torn up', 'with {STARTED}. \' if kind != source.kind else "")', 'with {STARTED}. \' if True else "")'),
     ('nobody says that the paper of the copy that is left is needed', ' is good, and so is its paper "{source.kind}": keep both', ''),
     ('a healthy stick that was pulled out is destroyed', '    if gone:\n        return (', '    if gone and not keys:\n        return ('),
     ('an empty folder counts as one with keys', '    if keys:\n', '    if True:\n'),
@@ -82,29 +82,29 @@ FAULTS = [
     ('after half an hour a stick that is in is said to be out', ' did not come back with what was written on it within', ' did not come back within'),
     ('nobody says which of two sticks is the good one', ' if disk else ""))\n', ' if False else ""))\n'),
     ('an error of the disk after the last step throws a finished make away', '        with contextlib.suppress(OSError):                          # everything is done', '        if True:                          # everything is done'),
-    ('the papers of a make that stopped early are not named', '"Tear up every paper that you wrote in this run, only those, and start again.', '"'),
+    ('the papers of a make that stopped early are not named', 'f"Tear up every paper with {STARTED} on it, only those, and start again.', 'f"'),
     ('Ctrl and \\ ends it without tidying up', 'signal.SIGINT, signal.SIGQUIT, ', 'signal.SIGINT, '),
     ('a folder that cannot be written is found out too late', '    write(unready, b"")  ', '    0 and write(unready, b"")  '),
     ('a new stick signs other images under a signed version', '            if there != digests.get(name):', '            if False:'),
     ('only dev is asked for earlier signatures', 'for ref in (f"v{a.version}", "dev", "main"):', 'for ref in ("dev",):'),
     ('a broken answer counts as no signatures', '        if e.code == 404:\n            return {}\n', '        return {}\n'),
     ('a second make replaces the key that the project has', '    before = first_time()\n', '    before = on_github()\n'),
-    ('a second make goes on when GitHub gives no answer', '        if e.code != 404:', '        if False:'),
+    ('a second make goes on when GitHub gives no answer', '        if getattr(e, "code", None) != 404:', '        if False:'),
     ('a second make does not ask before it replaces the key on GitHub', '    elif DEV_SECRET in have:', '    elif False:'),
     ('the public halves are there before GitHub has the key', '        to_github(secret)\n        os.replace(unready, out) ', '        os.replace(unready, out)\n        to_github(secret) # '),
     ('Enter is enough for the way by hand', '            elif DEV_SECRET in now and now[DEV_SECRET] != (before or {}).get(DEV_SECRET):', '            elif True:'),
     ('an earlier key counts for the way by hand', ' and now[DEV_SECRET] != (before or {}).get(DEV_SECRET):', ':'),
     ('an earlier key counts when gh could not tell before', 'if now is None or before is None and DEV_SECRET in now:', 'if now is None:'),
-    ('Enter is enough when gh cannot tell', 'updated just now? Type yes if it does: ").strip().lower() == "yes":', 'updated just now? Type yes if it does: ").strip().lower() != "no":'),
+    ('Enter is enough when gh cannot tell', 'updated just now? Type yes if it does: ") == "yes":', 'updated just now? Type yes if it does: ") != "no":'),
     ('a second make does not ask when gh cannot tell', '    if (have := on_github()) is None:', '    if (have := on_github()) is None and False:'),
     ('a closed window ends it without tidying up', '    end_like_ctrl_c()\n', ''),
     ('a second signal ends the tidying up', '    for s in SIGNALS:\n        signal.signal(s, signal.SIG_IGN)', '    pass'),
     ('a window that is gone ends in a traceback', '    with contextlib.suppress(OSError):                              # the window may be gone', '    if True:'),
     ('a stick that is left out is not named', '            if usb_disk(d) is None:', '            if False:'),
     ('a changed key file may take all memory', '    resource.setrlimit(resource.RLIMIT_AS,', '    0 and resource.setrlimit(resource.RLIMIT_AS,'),
-    ('make goes on although GitHub has lost its first key', '    elif OLD_SECRET not in have:', '    elif False:'),
-    ('a second make does not say that the first key has to be in the list', '. {OLD_SECRET} has to be in it. {LEAVE_IT}', '. {LEAVE_IT}'),
-    ('nobody says that the page for secrets can delete the first key', '    if before and now is not None and now.get(OLD_SECRET) != before[OLD_SECRET]:', '    if False:'),
+    ('make goes on although GitHub has lost its first key', '        there = OLD_SECRET in have\n', '        there = True\n'),
+    ('make goes on although nobody sees the first key in the list', 'Type yes or no: ") == "yes"', 'Type yes or no: ") != ""'),
+    ('nobody says that the page for secrets can delete the first key', '    elif before and now.get(OLD_SECRET) != before[OLD_SECRET]:', '    elif False:'),
     ('a first key that was replaced during make is not noticed', 'now.get(OLD_SECRET) != before[OLD_SECRET]:', 'OLD_SECRET not in now:'),
     ('the developer key goes to GitHub in the place of the first key', 'OLD_SECRET, DEV_SECRET = "TGOS_SIGNING_KEY", "TGOS_DEV_SIGNING_KEY"', 'OLD_SECRET, DEV_SECRET = "TGOS_SIGNING_KEY", "TGOS_SIGNING_KEY"'),
     ('make does not say that the first key has to stay', '        f"The secret {OLD_SECRET} stays on GitHub. Never delete or replace it, and never delete the repository:', '        f"GitHub:'),
@@ -116,27 +116,70 @@ FAULTS = [
     ("GitHub's key is asked for PCs that are left behind", '[v for v in alone if v not in told]', 'alone'),
     ('make calls a stick with worthless keys one to destroy', 'in_use and any(', 'any('),
     ('copy calls a stick with keys that PCs trust worthless', 'source.about.get("safe_file"), in_use=True)', 'source.about.get("safe_file"))'),
+    ('a command that it shows breaks at a space in the name of the stick', "shlex.quote(str(stick.folder / 'update-keys.py'))", "str(stick.folder / 'update-keys.py')"),
+    ('the command for a second stick breaks at a space', "'copy --keys ' + shlex.quote(str(stick.folder))", "'copy --keys ' + str(stick.folder)"),
+    ('sign has the stick taken out before the check that needs it', ' if old else f"\\n{TAKE_OUT}")', ' if old else "") + f"\\n{TAKE_OUT}"'),
+    ('a program without keys next to it sounds like broken keys', '    if not given and not (here / "keys.json").exists():', '    if False:'),
+    ('a passphrase that is typed at another question stays on the screen', '    wipe(question.rsplit("\\n", 1)[-1] + text)\n', ''),
+    ('a passphrase is an answer to another question', 'if len(as_written(text)) < 16:', 'if True:'),
+    ('what is typed while it waits is shown', 'before[3] & ~termios.ECHO', 'before[3]'),
+    ('what is typed while it waits is the next answer', 'termios.TCSAFLUSH', 'termios.TCSANOW'),
+    ('a stick that can only be read is taken', '.f_flag & os.ST_RDONLY:', '.f_flag & 0:'),
+    ('a stick that takes no folder ends in an error without a word', '    except OSError as e:                                            # full', '    except ZeroDivisionError as e:                                  # full'),
+    ('the file of another run counts as checked', 'if file.public != stick.public:', 'if False:'),
+    ('it does not say from which run the keys on a stick are', 'is there already{made_on(there)}. This', 'is there already. This'),
+    ('nobody asks for a look when GitHub gives no last answer', '        say(f"\\nOne last look', '        0 and say(f"\\nOne last look'),
+    ('a stopped make does not say that the file can be in Downloads, too', 'if it is in your cloud drive or in {downloads()} already', 'if it is in your cloud drive already'),
+]
+SCRIPTS = [                                                       # the same for GitHub's scripts: (what, file, old, new)
+    ('a version gets its number before it was judged', 'sign-in-container.sh', '  judge "$1" "build-$RUN" ||', '  true ||'),
+    ('the first image is published before the second is judged', 'sign-in-container.sh', 'ready tgos "$D_tgos" && ready tgos-nvidia "$D_nvidia" && publish tgos "$D_tgos" && publish', 'ready tgos "$D_tgos" && publish tgos "$D_tgos" && ready tgos-nvidia "$D_nvidia" && publish'),
+    ("GitHub's signature is left out", 'sign-in-container.sh', '  if (( KEY )); then skopeo copy', '  if false; then skopeo copy'),
+    ("GitHub's signature is made for the name of the upload", 'sign-in-container.sh', '--sign-identity "$ref:$VER"', '--sign-identity "$ref:build-$RUN"'),
+    ('nobody looks whether the upload is the tested image', 'sign-in-container.sh', '"docker://$ref:build-$RUN")" == "$2" ]] ||', '"docker://$ref:build-$RUN")" ]] ||'),
+    ('a version that is signed by the secret alone is not judged', 'sign-in-container.sh', '  (( HAND )) || judge "$1" "$VER"', '  true'),
+    ('a key that did not sign is not tried', 'sign-in-container.sh', 'if accepts "$OTHER" "$1:$2" 2>/keys/err; then', 'if false; then'),
+    ('the first key stays in the environment of every program', 'sign-in-container.sh', 'unset SIGNING_KEY\n', ''),
+    ('the two keys stay in the environment of every program', 'dev-in-container.sh', 'unset DEV_SIGNING_KEY SIGNING_KEY\n', ''),
+    ('a version that was left behind on purpose keeps stable from moving', 'stable-in-container.sh', '      if left "$now"; then', '      if false; then'),
+    ('stable cuts PCs off that nobody has named', 'stable-in-container.sh', '(sign --leave-behind)" >&2; return 1; }', '(sign --leave-behind)" >&2; }'),
+    ('stable cannot go back past a change of keys', 'stable-in-container.sh', '{ [[ -n "$now" ]] && ! newest "$now" "$VERSION"; } ||', ''),
+    ('one named version stands for all with the same keys', 'stable-in-container.sh', '"left" if set(g) <= left', '"left" if set(g) & left'),
+    ('stable is not told whom a version leaves behind', 'stable.sh', '-e LEFT="$LEFT"', '-e LEFT="[]"'),
+    ('signatures on the branches are not found', 'common.sh', 'for branch in dev main; do', 'for branch in dev; do'),
+    ('GitHub signs along although nobody asked for it', 'sign.sh', '    unset SIGNING_KEY\n', '    :\n'),
+    ('a version that needs the first key goes on without it', 'sign.sh', '  elif [[ -z "${SIGNING_KEY:-}" ]]; then', '  elif false; then'),
+    ('the newest developer build cuts PCs off as long as it is their only way', 'dev-in-container.sh', '    [[ "$ONLY_WAY" == 0 ]] || { echo "$other', '    true || { echo "$other'),
+    ('a first key that somebody has replaced stops the developer builds for everybody', 'dev-in-container.sh', '    [[ "$ONLY_WAY" == 0 ]] || { echo "$other', '    false || { echo "$other'),
+    ('a first key that is no key stops the developer builds for everybody', 'dev-in-container.sh', '"${#WITH[@]}" == 2 && "$ONLY_WAY" == 0 ]]', '1 == 2 ]]'),
+    ('a developer key that is no key is only a warning', 'dev-in-container.sh', '[[ "$key" == SIGNING_KEY && ', '[[ '),
+    ('latest moves before the keys were tried', 'dev-in-container.sh', '"docker://$ref@$digest" "docker://$ref:$COMMIT" ||', '"docker://$ref@$digest" "docker://$ref:latest" ||'),
+    ('a missing first key does not stop the developer builds in time', 'dev.sh', '  [[ "$ONLY_WAY" == 0 ]] || { echo "$GONE', '  true || { echo "$GONE'),
+    ('a version that is not out yet counts as a way', 'dev.sh', ' and n(v) < n(sys.argv[3])', ''),
+    ('a version with the first keys counts as a way', 'dev.sh', 'json.dumps(e["keys"]) != sys.argv[2] and n(v)', 'v != "0.1.10" and n(v)'),
 ]
 
 
 def tried(number, fault):
-    what, old, new = fault
+    what, file, old, new = fault
     d = S / f"fault-{number}"
     shutil.copytree(REPO, d, ignore=shutil.ignore_patterns(".git", "evidence", "__pycache__"), symlinks=True)
-    text = (d / "tools/update-keys.py").read_text()
-    (d / "tools/update-keys.py").write_text(text.replace(old, new))
-    p = subprocess.run(["timeout", "150", sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", f"--basetemp={d}/tmp", "tests/test_update_keys.py"], cwd=d, env=os.environ | {"PYTHONPATH": "src"}, capture_output=True, text=True)
+    (d / file).write_text((d / file).read_text().replace(old, new))
+    tests = ["tests/test_update_keys.py"] if file == PROGRAM else ["tests/test_update_keys.py", "tests/test_update_source.py", "-k", "not the_rule_about_the_first_key"]
+    p = subprocess.run(["timeout", "150", sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", f"--basetemp={d}/tmp", *tests], cwd=d, env=os.environ | {"PYTHONPATH": "src"}, capture_output=True, text=True)
     shutil.rmtree(d)
     return p.returncode in (1, 124), "the tests do not end" if p.returncode == 124 else next((x.split(" ")[1].split("::")[1] for x in p.stdout.splitlines() if x.startswith("FAILED")), "")
 
 
-PROGRAM = (REPO / "tools/update-keys.py").read_text()
-if wrong := [(what, PROGRAM.count(old)) for what, old, _ in FAULTS if PROGRAM.count(old) != 1]:
+PROGRAM = "tools/update-keys.py"
+ALL = [(what, PROGRAM, old, new) for what, old, new in FAULTS] + [(what, ".github/scripts/" + file, old, new) for what, file, old, new in SCRIPTS]
+if wrong := [(what, n) for what, file, old, _ in ALL if (n := (REPO / file).read_text().count(old)) != 1]:
     sys.exit(f"these faults do not fit the program any more: {wrong}")
+ALL = [f for f in ALL if len(sys.argv) < 3 or sys.argv[2] in f[0]]
 with concurrent.futures.ThreadPoolExecutor(6) as pool:
-    if any(noticed for noticed, _ in pool.map(tried, range(6), [("nothing", "from __future__", "from __future__")] * 6)):
+    if any(noticed for noticed, _ in pool.map(tried, range(6), [("nothing", file, "from __future__", "from __future__") for file in (PROGRAM, ".github/scripts/attach.py")] * 3)):
         sys.exit("the tests fail on the program as it is, so this says nothing")
-    got = list(pool.map(tried, range(len(FAULTS)), FAULTS))
-for (what, *_), (noticed, test) in zip(FAULTS, got):
+    got = list(pool.map(tried, range(len(ALL)), ALL))
+for (what, *_), (noticed, test) in zip(ALL, got):
     print(f"{'noticed    ' if noticed else 'NOT NOTICED'}  {what}  ({test})")
-print(f"{sum(n for n, _ in got)} of {len(FAULTS)} faults were noticed")
+print(f"{sum(n for n, _ in got)} of {len(ALL)} faults were noticed")

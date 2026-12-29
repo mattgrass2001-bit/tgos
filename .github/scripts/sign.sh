@@ -11,15 +11,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 [[ "$TAG" == "v$VER" ]] || { echo "the tag $TAG does not fit the version $VER" >&2; exit 1; }
 for n in tgos tgos-nvidia; do [[ -n "$(tested "$n")" ]] || { echo "release/tested-images.json has no $n $VER" >&2; exit 1; }; done
 FILE="release/signatures/$VER.json"; SIGNATURES="$(mktemp -d)/signatures.json"
-if [[ -f "$REPO/$FILE" ]]; then
-  cp "$REPO/$FILE" "$SIGNATURES"; echo "the signatures come from this commit"
-else
-  for branch in dev main; do
-    git -C "$REPO" fetch --quiet --depth 1 "https://github.com/${GITHUB_REPOSITORY:-$OWNER/tgos}" "refs/heads/$branch" && git -C "$REPO" show "FETCH_HEAD:$FILE" >"$SIGNATURES" 2>/dev/null &&
-      { echo "the signatures come from the branch $branch"; break; }
-    : >"$SIGNATURES"
-  done
-fi
+signatures "$VER" "$SIGNATURES"
 if [[ -s "$SIGNATURES" ]]; then
   ALONG=$(python3 -I -c 'import json, sys; print(" ".join(json.load(open(sys.argv[1])).get("github_signs_for", [])))' "$SIGNATURES")
   if [[ -z "$ALONG" ]]; then

@@ -84,8 +84,8 @@ evidence format if Epic publishes one.
   KI-97 (medium) and KI-146 (low). Their fixes are in 0.1.9, released on 2026-12-22, at the level that
   each one's row gives ([known-issues.md](../known-issues.md)).
 - **Updates can drop parameters** on the `rpm-ostree` path, which the PC above uses (KI-08; a fix is in 0.1.8, UNIT).
-- **TGOS's update-signing keys** sign update images only, not the boot chain. Both are on the development PC, and the
-  main key is also a GitHub secret (KI-13, KI-14).
+- **TGOS's update-signing keys** sign update images only, not the boot chain. The first two count as possibly copied, and the
+  main one is a GitHub secret (KI-13, KI-14). New ones are prepared for the version after 0.1.10.
 - **Faults outside the checks** are in [known-issues.md](../known-issues.md), for example a desktop crash that ended one
   Fortnite session in the lobby (KI-82), not a fault of the anti-cheat.
 

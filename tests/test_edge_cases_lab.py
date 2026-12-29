@@ -4669,7 +4669,7 @@ def test_versions_with_other_keys(tmp_path):
     kc.make(shop, tmp_path / "root")
     all_tags, numbers = json.loads((tmp_path / "tags.json").read_text()), []
     tags = all_tags[kc.OURS]
-    assert all_tags[kc.DEV]["latest"] == shop.name("dev-build") and not {shop.name(n) for n in kc.DEV_BUILDS} & set(tags.values())
+    assert all_tags[kc.DEV]["latest"] == shop.name("dev-build") and {all_tags[kc.DEV][kc.own_tag(shop.name(n))] for n in kc.DEV_BUILDS} == {shop.name(n) for n in kc.DEV_BUILDS} and not {shop.name(n) for n in kc.DEV_BUILDS} & set(tags.values())
     assert tags["stable"] == shop.name("one")
     for name, (ships, signed) in kc.VERSIONS.items():
         digest = shop.name(name)
@@ -4767,8 +4767,9 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
                 self.load(self.stable)
             if m := re.search(r"ujust tgos-updates (dev)? ?2>&1", command):
                 self.load(self.latest if m[1] else self.stable)
+                return 0, "" if self.staged else f"error: Switching: {kc.OTHER_KEY} ASN.1 encoded signature"
             if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
-                self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1].split(".")[-1])])
+                self.load(self.stable if m[1] == "stable" else next((n for n in kc.DEV_BUILDS if kc.own_tag(self.images[n]) == m[1]), None) or list(kc.VERSIONS)[int(m[1].split(".")[-1])])
             if "bootc upgrade" in command:
                 self.load(self.stable)
                 return 0, "" if self.staged else f"error: Upgrading: {kc.OTHER_KEY} ASN.1 encoded signature"

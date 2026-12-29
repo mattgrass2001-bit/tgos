@@ -45,6 +45,7 @@ VERSIONS = {"one": ("AB", "A"), "one-more": ("AB", "A"), "two": ("BC", "B"), "th
             "seven": ("EFG", "EA"), "take-back": ("EFG", "EA"), "eight": ("EFG", "E"), "old-thief": ("AB", "A"), "dev-thief": ("EFG", "G"), "dev-build": ("EFG", "G"), "nine": ("EFG", "F"),
             "dev-both": ("EFG", "GA")}
 DEV, DEV_BUILDS = f"{OURS}-dev", ("dev-build", "dev-both")  # where these two are
+own_tag = lambda digest: "g" + digest[7:14]                # the name that a developer build keeps, like :gCOMMIT on GitHub
 DEV_KEY = "etc/pki/containers/tgos-dev.pub"
 RULE_FILES = ("etc/containers/policy.json", "usr/share/tgos/update-rules.json")
 # Why a version is refused, in bootc's words (evidence/edge-cases-1.0/vm/the-registry-answers-with-old-or-wrong-data.txt), and for OLDER in TGOS's (evidence/fixes/older-update/vm/this-build.txt)
@@ -95,7 +96,7 @@ def make(shop: Shop, root: Path) -> None:
         repo = DEV if name in DEV_BUILDS else OURS
         digest = shop.derive(name, "pc", {"usr/share/tgos-lab/name": name.encode(), "usr/share/tgos/image-info.json": json.dumps(about, indent=2).encode(), **files},
                              {"org.opencontainers.image.version": version, "version": version}, n)
-        shop.tag(repo, "latest" if repo == DEV else about["tgos_version"], digest)
+        shop.tag(repo, own_tag(digest) if repo == DEV else about["tgos_version"], digest)
         if signed:
             shop.sign_with(digest, signed, repo=repo)
         print(f"{name:9} {version} ships {ships}, signed with {signed or 'no key'}: {digest}")
@@ -129,8 +130,8 @@ class Pc(edge.Edge):
         number = self.shop.json(self.shop.json(self.images[name])["config"]["digest"])["config"]["Labels"]["version"].split("-tgos.")[1]
         self.goes_to(number, name)
 
-    def goes_to(self, tag: str, name: str) -> None:
-        self.r.say(self.out(f"sudo bootc switch --enforce-container-sigpolicy ghcr.io/{OURS}:{tag} 2>&1 | tail -n 2", 1800))
+    def goes_to(self, tag: str, name: str, repo: str = OURS) -> None:
+        self.r.say(self.out(f"sudo bootc switch --enforce-container-sigpolicy ghcr.io/{repo}:{tag} 2>&1 | tail -n 2", 1800))
         self.restart()
         self.runs(name, f"\"{name}\", from the address {tag}")
         self.keys(name)
@@ -234,10 +235,13 @@ def the_first_key_is_lost_after_the_change(v: Pc):
 
 @case("9.16")
 def the_first_key_is_lost_and_only_a_developer_build_has_both(v: Pc):
-    """D-363: the same before any tested version with the new keys was signed with A. A developer build signed with G and A is the way across."""
+    """D-363: the same before any tested version with the new keys was signed with A. A developer build signed with G and A is the way across, by its own number: the newest one has G alone."""
     v.refuses("eight", "this PC knows A and B only", OTHER_KEY)
-    v.r.say("--- the developer build, signed with G and A")
-    v.ujust("dev", "dev-both")
+    v.serve("dev-build")
+    said = v.out("yes | sudo ujust tgos-updates dev 2>&1", 2400)
+    v.r.check(re.search(OTHER_KEY, said) is not None and v.names() == "*one", f"the newest developer build, signed with G alone, is refused for its signature, and nothing changes ({v.names()}): {said[-700:]}")
+    v.r.say("--- the guide's way (docs/update-keys.md): the developer build that G and A have signed, by its number")
+    v.goes_to(own_tag(v.images["dev-both"]), "dev-both", DEV)
     v.r.say("--- and the tested version, signed with E alone")
     v.ujust("", "eight")
     v.verdict()

@@ -13,7 +13,7 @@ version with the first main key, which is a secret there ([KI-14](known-issues.m
 |---|---|---|---|
 | `main` | every tested version | PCs with the version after 0.1.10 and later | working stick, safe stick |
 | `spare` | nothing, until `main` is lost or stolen | the same PCs | safe stick only |
-| `first-main` | every tested version and developer build too, for the PCs that know no other key | PCs with 0.1.6 to 0.1.10 | GitHub (secret `TGOS_SIGNING_KEY`), [where it stays](#the-first-key-on-github-stays) |
+| `first-main` | every tested version and developer build too, for the PCs that do not know `main` | PCs with 0.1.6 to 0.1.10 | GitHub (secret `TGOS_SIGNING_KEY`), [where it stays](#the-first-key-on-github-stays) |
 | `first-spare` | nothing | PCs with 0.1.6 to 0.1.10 | no step of this page uses it |
 | `developer` | the developer builds | PCs with the version after 0.1.10 and later, and only for `tgos-dev` and `tgos-nvidia-dev` | GitHub (secret `TGOS_DEV_SIGNING_KEY`) |
 
@@ -44,15 +44,15 @@ python3 -I tools/update-keys.py make
 
 The desktop does not open a stick by itself: click it in the file manager, or "Mount and Open" in the message that appears. The program offers only USB sticks with an ordinary file system. It names a stick that it leaves out: one that is encrypted, or one with Btrfs.
 
-**GitHub's first key has to be there.** The program looks with `gh` whether GitHub has the secret `TGOS_SIGNING_KEY`, and makes nothing when it is missing: PCs with 0.1.6 to 0.1.10 would not take a version with new keys then. When `gh` cannot tell, it names the page where you can look. On that page, change and delete nothing.
+**GitHub's first key has to be there.** The program looks with `gh` whether GitHub has the secret `TGOS_SIGNING_KEY`, and makes nothing when it is missing: PCs with 0.1.6 to 0.1.10 would not take a version with new keys then. When `gh` cannot tell, it names the page where you can look. On that page, only read the names in the list: never click the pencil or the bin in the line of `TGOS_SIGNING_KEY`. The only thing that is ever added there is `TGOS_DEV_SIGNING_KEY`, and only when the program asks for it.
 GitHub never shows a value that it has: the box is empty when you open it, and that is normal. It only shows since when.
 
-The program makes `main`, `spare` and `developer`. It shows a passphrase for each stick, once, and asks for it again from the paper. Write the day next to it, so that a later paper is not taken for this one. **Do not copy a passphrase with the mouse:** the desktop remembers copied text, on the disk too. And never put the text of that window
+The program makes `main`, `spare` and `developer`. It shows a passphrase for each stick, once, and asks for it again from the paper. Write the word and the day and time that the program shows next to it, so that the paper of another run is not taken for this one. Type a passphrase only after a line that begins with "Passphrase" or "Type it": what is typed earlier does not count. **Do not copy a passphrase with the mouse:** the desktop remembers copied text, on the disk too. And never put the text of that window
 into a chat while a passphrase is on it. It writes each stick, waits until the stick was taken out
 and plugged in again, reads every key back, opens it with the typed passphrase, and lets it sign. Two partitions of one stick do not count as two sticks. Only when both sticks are good does it
 send the developer key to GitHub and write `update-keys.json`. That file has only public halves, and a proof for each: a text that the private half has signed.
 
-**When `make` stops half way,** nothing is lost: PCs with TGOS and GitHub's first key are as they were. The new keys are worth nothing. Delete the folder `TGOS-update-keys` on the stick that the program names, tear up the papers of this run, and start again. Closing the window counts as stopping it. Use Shift and Delete: Delete alone can leave the folder in the stick's trash.
+**When `make` stops half way,** nothing is lost: PCs with TGOS and GitHub's first key are as they were. The new keys are worth nothing. Delete the folder `TGOS-update-keys` on the stick that the program names, tear up the papers with the day and time of this run, and start again. Closing the window counts as stopping it. Use Shift and Delete: Delete alone can leave the folder in the stick's trash.
 The program says so when it could not delete what it had written. A stick that was pulled out is plugged in again, and the folder deleted. For a stick that has turned read-only take another one.
 When a stick comes back without what was written, the program says that, too. Then stop it with Ctrl and C, start again, and use Safely Remove. If it happens again, take another stick.
 
@@ -72,7 +72,7 @@ The six letters and digits in the name are different for every run, and the prog
 3. The program deletes the PC's own copy. Download the file again, in a private window of the browser, into the same folder. The private window shows that the file is really there and that the login works. The program takes it only when it came to this PC after that and is the same file, byte for byte. Then it opens it with the passphrase from the paper and lets every key sign.
    It cannot see where the file was in between. So do not lay a copy by before you upload it.
 
-When a `make --one-stick` stops half way, delete the file in the cloud drive too.
+When a `make --one-stick` stops half way, delete the file of that run too, in the cloud drive and in the folder for downloads. The program names it.
 
 From then on:
 
@@ -98,7 +98,8 @@ a copy that somebody took before stays good, with the same passphrase.
   for paper, in case the stick fails; it is worth nothing without the passphrase. A printed page is the last way out: it has to be typed into files again, `openssl` can open those, and `update-keys.py` cannot, because the page lacks `keys.json`.
 - The project puts `update-keys.json` into `release/` and runs `tools/new-update-keys.py` on a commit whose version is not published yet. It writes the
   public keys into the image, `data/update-source.json` and `tools/switch-from-bazzite.py`, and refuses a key without a good proof.
-- The program ends with a look at GitHub. If `TGOS_SIGNING_KEY` is gone or another one since `make` began, it says so: then change nothing more on GitHub and read [the table](#when-something-goes-wrong).
+- **When the first developer build with these keys is out,** the project checks that a PC with 0.1.10 accepts both editions, and notes its number [below](#the-developer-build-that-leads-across).
+- The program ends with a look at GitHub. If `TGOS_SIGNING_KEY` is gone or another one since `make` began, it says so: then change nothing more on GitHub and read [the table](#when-something-goes-wrong). When GitHub does not answer, it asks you to look at the page.
 - **From that commit until its version is published,** a PC on developer builds cannot go back to the tested versions with `ujust tgos-updates`: `stable` has no signature that it accepts.
   It can start the previous version from the boot menu. For the same time `tools/switch-from-bazzite.py` of that commit cannot load `stable`.
 
@@ -108,8 +109,10 @@ The order: the release test records both digests, the tag is pushed, GitHub buil
 `sign and publish` then stops and says that the version is not signed yet. Now plug in the working stick:
 
 ```
-python3 -I /run/media/$USER/STICK/TGOS-update-keys/update-keys.py sign VERSION DIGEST-OF-TGOS DIGEST-OF-TGOS-NVIDIA
+python3 -I "/run/media/$USER/STICK/TGOS-update-keys/update-keys.py" sign VERSION DIGEST-OF-TGOS DIGEST-OF-TGOS-NVIDIA
 ```
+
+STICK is the name of the stick. Keep the quotation marks, because the name can have a space. (Or open the folder `TGOS-update-keys` on the stick in the file manager, right-click in it, choose "Open Terminal Here", and run `python3 -I update-keys.py sign ...`.)
 
 Both digests are needed whole, all 64 characters. A part of one can be forged: another image with the same first 12 characters is found in hours. They stand at the end of the log of the release run, in the lines
 `tgos=sha256:...` and `tgos-nvidia=sha256:...` below "6. the digests for GitHub".
@@ -126,7 +129,7 @@ Before it asks for the passphrase, the program
 - stops when this stick has signed other images under that version before, or when the project has signatures for others.
 
 It writes `VERSION.json`. Take the stick out. The file goes into `release/signatures/` on `dev`, and the job is started again ("Re-run failed jobs", within 30 days). The job
-puts the signatures next to the images, signs along with `TGOS_SIGNING_KEY` when the file asks for it, and judges the result as a PC of every version would. When the file asks for that key and GitHub does not have it, nothing is published.
+puts the signatures next to the images, signs along with `TGOS_SIGNING_KEY` when the file asks for it, and judges the result as a PC of every version would. When the file asks for that key and GitHub does not have it, or has another one in its place, nothing gets the version's number.
 
 A repair of 0.1.10 that comes before the first version with the new keys still ships the first ones. GitHub's job signs it by itself, as before, and `sign` says that there is nothing to do.
 
@@ -173,31 +176,42 @@ Without the prepared branch the same steps begin with the commands above, and tw
 
 ## The first key on GitHub stays
 
-**Never delete, rename or replace the secret `TGOS_SIGNING_KEY`,** and treat it as if it were the only copy: GitHub cannot give it back. PCs with 0.1.6 to 0.1.10 take an update only with its signature. No program and no workflow of this project can write or delete it
+**Never delete, rename or replace the secret `TGOS_SIGNING_KEY`.** GitHub cannot give it back, and nobody can make it again. PCs with 0.1.6 to 0.1.10 accept the first two keys only, and this is the one that signs for them. No program and no workflow of this project can write or delete it
 (`tests/test_update_keys.py` looks for that): `make` writes `TGOS_DEV_SIGNING_KEY` and nothing else. For the same reason, never delete or rename the repository, the account or the two packages, and never delete a version tag with its signature.
 
 How much depends on that key gets less with each step:
 
 | When the key is lost | What a PC with 0.1.6 to 0.1.10 can still do |
 |---|---|
-| before a build with the new keys is out | nothing by itself, and no command for it exists. Its owner has to install TGOS anew |
-| after the first developer build with the new keys, which both keys sign | go there by hand and on to the tested versions: `ujust tgos-updates dev`, restart, and when a tested version with the new keys is out `ujust tgos-updates`, restart |
-| after the first tested version with the new keys, which both keys sign, too | go there by its number, and on ([the way](install-and-recovery.md#6-updates)): `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.9.0`, restart, then the same with `stable`. A signature that is there stays good |
+| before a build with the new keys is out | it gets no update anymore. Its owner goes [back to stock Bazzite](install-and-recovery.md#71-going-back-to-stock-bazzite), and from there [to TGOS again](install-and-recovery.md#21-from-an-installed-bazzite-instead-of-the-iso) with the `tools/switch-from-bazzite.py` of a version with the new keys, once that is `stable`. Files in the home folder stay. Each half was shown in a VM (E-509, E-147), the whole way was not **[UNTESTED]** |
+| after the first developer build with the new keys, which both keys sign | go there by hand and on to the tested versions: `ujust tgos-updates dev`, restart, and when a tested version with the new keys is out `ujust tgos-updates`, restart. Later developer builds can lack the first signature; then the same build by [its own number](#the-developer-build-that-leads-across) |
+| after the first tested version with the new keys, which both keys sign, too | go there by its number, and on ([the way](install-and-recovery.md#6-updates)): `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos:0.9.0` (NVIDIA: `tgos-nvidia:0.9.0`), restart, then the same with `stable`. A signature that is there stays good |
 | never | nothing by hand: the daily update brings every version |
 
-So the time in which a loss would cut PCs off ends with the first developer build that has the new keys, some hours after `make`. The second and third way have a test for a whole TGOS with test keys, which has not run yet **[UNTESTED]**.
+So the time in which a loss would leave those PCs only the long way ends with the first developer build that has the new keys, some hours after `make`. The second and third way have a test for a whole TGOS with test keys, which has not run yet **[UNTESTED]**.
 
 There is no date on which the key can go. Nobody can count the PCs that still run 0.1.10, because TGOS reports nothing. Whoever steals it can reach only those PCs, and the developer builds from before the change of keys.
 
-Two steps make the loss and the theft less likely:
+Two steps make the loss less likely. The second also helps against theft. (A token that can push still lets a workflow read the key, as the [table above](#the-keys) says.)
 
 - **A smaller token on the development PC, right after `make`.** `gh auth login` gives a token that can do everything the account can, also delete a secret. Take a fine-grained one for this repository instead, with *Contents*, *Workflows*,
   *Pull requests* and *Actions* to write, and nothing for *Secrets*, *Environments*, *Deployments* or *Administration*. (`make` needs the present one.) Then end the old one, because a copy of it stays good: <https://github.com/settings/applications>, "GitHub CLI", "Revoke". Not every version of `gh auth logout` does that.
 - **Two-step login for the GitHub account, and its recovery codes on paper.** Whoever has the account can publish and delete; whoever loses it cannot publish anymore.
 
+### The developer build that leads across
+
+The first developer build with the new keys has to stay reachable. Until a tested version with the new keys is out, GitHub's job stops when the first key is missing or another one, and `latest` stays with the newest build that both keys have signed. After that it only warns, and `latest` goes on.
+Every developer build also keeps the name `:gCOMMIT`, with the first seven characters of its commit. So the one that leads across is there for good:
+
+```
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:gCOMMIT
+```
+
+(NVIDIA: `tgos-nvidia-dev`.) The number of the first one is noted here as soon as it is out: **none yet**. Never delete that build or its signature.
+
 ## Once a year: check
 
-`python3 -I …/update-keys.py check` on each stick, with its paper. It also says whether these are the keys that the project has. **When it says that the project has other keys, throw nothing away.** The stick may come from a `make` that was stopped, or from before a change of keys. But whoever has the GitHub login can also change what the project has. Find out first which it is.
+`python3 -I "/run/media/$USER/STICK/TGOS-update-keys/update-keys.py" check` on each stick, with its paper. (The folder of the stick and "Open Terminal Here" do as well, as for [`sign`](#at-every-release-sign-it).) It also says whether these are the keys that the project has. **When it says that the project has other keys, throw nothing away.** The stick may come from a `make` that was stopped, or from before a change of keys. But whoever has the GitHub login can also change what the project has. Find out first which it is.
 
 On a stick that was made with `--one-stick`, or from such a file, `check` then asks for the file as well: download it from the cloud drive at that moment, in a private window of the browser and once without the phone, to see that the way in for an emergency works. A download from before does not
 count, because it says nothing about the cloud drive today. If you can, type the passphrase from the paper that lies in the other house. When the file is good, the stick notes the day.
@@ -218,7 +232,7 @@ Take the program from a commit that was reviewed, as for `make`, or from another
 
 | From | To | What the new stick has |
 |---|---|---|
-| the safe copy | `working` (the program asks) | `main` only, so the spare does not go to every release. It has a **new** passphrase: tear up the paper "working" with the earlier day |
+| the safe copy | `working` (the program asks) | `main` only, so the spare does not go to every release. It has a **new** passphrase: tear up the paper "working" with the earlier day and time |
 | the safe copy | `safe` | every key, with the passphrase of the safe copy. Only this one can sign with `spare` |
 | the working stick | a second working stick | the same key with the same passphrase. **No spare,** so it does not replace the safe copy |
 
@@ -226,7 +240,7 @@ The program has the new stick plugged in again and reads it back. The copy that 
 **If you are not sure which of two sticks is the new one, delete nothing yet:** take both out, plug one in, and run `check` from it. The good one says "The working stick can be read. Each of its keys opens and signs", or "The safe stick ..." when the copy was made from that one. When the project has other keys, it says so and asks before it goes on, because a copy does no harm. `sign` does not take the file itself.
 The list of what the lost stick has signed is not on the new one. So `sign` also looks at the signatures that the project has, and stops when they are for other images of the same version.
 
-A stick that was made from the file does not know the file byte for byte, unless the program ran from the stick that was made with it. `check` then compares the keys in the file with those on the stick instead.
+A stick that was made from the file does not know the file byte for byte, unless the program ran from the stick that was made with it. `check` then compares the keys in the file with those on the stick instead, and stops when they are others.
 
 ## When something goes wrong
 
@@ -238,7 +252,7 @@ A stick that was made from the file does not know the file byte for byte, unless
 | Somebody else was in the cloud drive's account, and the passphrase "safe" was never online | No PC is at risk now. Change the way into the account, and run `check` on the working stick, which compares the file. The thief may have a copy for good, so the next change of keys should not wait for years |
 | The safe copy **and** its passphrase may be in other hands | The gravest case: the thief has `main` and `spare`. Close the GitHub account first, because without it they can hand nothing out. Then ship new keys at once, in a version signed with `main` ([KI-400](known-issues.md)) |
 | Both copies are lost, and the printed page too | No PC with the new keys gets an update anymore. That is why there are two copies in two places, and papers in two places |
-| `TGOS_SIGNING_KEY` on GitHub is gone, or somebody has replaced it | Developer builds warn of it, and a version that needs it is not published. Change nothing more. When nobody can bring it back, sign the version again with `--leave-behind 0.1.6 0.1.7 0.1.8 0.1.9 0.1.10`: PCs with the new keys go on as before. The way by hand for the others ([above](#the-first-key-on-github-stays)) goes to the top of the release page and of the guide |
+| `TGOS_SIGNING_KEY` on GitHub is gone, or somebody has replaced it | The job for developer builds says so. Until a tested version with the new keys is out it stops, so that `latest` stays a build that every PC takes; later it only warns. A version that needs the key does not get its number. Change nothing more. When nobody can bring it back, sign the version again with `--leave-behind 0.1.6 0.1.7 0.1.8 0.1.9 0.1.10`: PCs with the new keys go on as before. The job that moves `stable` reads the same list. It goes past PCs that are named there, with a warning, and stops for all others. The way by hand for the others ([above](#the-first-key-on-github-stays)) goes to the top of the release page and of the guide |
 | The GitHub account is lost or closed | No PC gets an update, whatever key signs it: all of them ask `ghcr.io/mattgrass2001-bit`. They go on working, and can go back to Bazzite ([how](install-and-recovery.md#71-going-back-to-stock-bazzite)). GitHub's support and the recovery codes are the way back |
 | The developer key is stolen (a GitHub login or token) | First cut the thief off: revoke every token, session and key of the account, look at collaborators, branches, tags and workflow runs. Then a new developer key in the next version. Tested versions were never at risk |
 | A signature on a wrong image | It cannot be taken back. The image must not get the name `stable`: publish a higher version |
