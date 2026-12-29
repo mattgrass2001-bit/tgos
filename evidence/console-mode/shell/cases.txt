@@ -1,0 +1,134 @@
+# What was done, case by case (E-1140). The words are explained at the end. "home": what was written into the home folder before signing in.
+
+=== into
+who start; units
+prog Kate kate.service; sleep 2
+notify-send -a Kate "Before" "came before"
+tgos-console >/run/out/con.log 2>&1; echo "start said $?"
+sleep 5; units; who console; picture /run/out/1; windows
+busctl --user list | grep -a "Notifications\|plasmashell"
+notify-send -a Discord "Ana" "are you there?"; sleep 1.2; picture /run/out/2
+b home 1.5; picture /run/out/3
+b back 1; systemctl --user status tgos-console-mode -n 3 --no-pager | head -12
+# to the desktop
+b home 1.2; b r .3; b r .3; b A 1.2; picture /run/out/4; b r .3; b A .6; picture /run/out/5; sleep .8; picture /run/out/6; sleep 6
+who back; units; picture /run/out/7; windows
+
+
+=== back
+tgos-console; sleep 4; units
+desk; track 9 .4; who back; picture /run/out/1; units; own org.tgos.ConsoleService
+for i in 1 2 3 4 5; do tgos-console; echo "opened $?"; sleep 2.5; units; desk; for j in $(seq 40); do systemctl --user is-active -q tgos-console-mode || break; sleep .25; done; echo "  gone after $j quarters"; units; who "round $i"; done
+systemctl --user --failed --no-legend
+
+=== crash
+prog Kate kate.service; tgos-console; sleep 4; units; who before
+kill -9 $(systemctl --user show -P MainPID tgos-console-mode); echo "--- killed"; track 12 .4; sleep 1; who after; units; picture /run/out/1; ls ~/.local/state/tgos; systemctl --user is-active kate
+sleep 1; tgos-console; echo "again $?"; sleep 4; units; ls ~/.local/state/tgos
+P=$(systemctl --user show -P MainPID tgos-console-mode); kill -STOP $P; echo "--- hangs"; for i in $(seq 60); do kill -0 $P 2>/dev/null || break; sleep .5; done; echo "ended after $i halves"; track 9 .5; who after; units; picture /run/out/2; systemctl --user show -P Result tgos-console-mode
+systemctl --user is-active kate
+
+=== race
+for d in 0 .1 .25 .4 .55 .7 .9 1.2; do
+  systemctl --user start --no-block tgos-console-mode; for i in $(seq 200); do [ $(systemctl --user is-active tgos-console-mode) = active ] && break; sleep .02; done; sleep $d
+  kill -9 $(systemctl --user show -P MainPID tgos-console-mode); echo "killed $d s after its start: $(systemctl --user is-active plasma-plasmashell) at once"; sleep 3.5; units; who after
+done
+
+=== dies
+tgos-console; sleep 4; units
+mkdir -p ~/.config/systemd/user/plasma-plasmashell.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/timeout -s SEGV 1 /usr/bin/plasmashell --no-respawn\n' > ~/.config/systemd/user/plasma-plasmashell.service.d/broken.conf; systemctl --user daemon-reload
+desk; track 20 .5; who "no desktop"; picture /run/out/1; b A .3; units; sleep 1
+own org.freedesktop.Notifications; notify-send -a Discord "Ana" "still here?"; sleep 1; picture /run/out/2; b home 1.2; picture /run/out/3; b back 1
+rm -r ~/.config/systemd/user/plasma-plasmashell.service.d; systemctl --user daemon-reload; desk; sleep 5; units; who back
+
+=== nodesk
+prog Kate kate.service; tgos-console; sleep 4; units
+mkdir -p ~/.config/systemd/user/plasma-plasmashell.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/false\n' > ~/.config/systemd/user/plasma-plasmashell.service.d/broken.conf; systemctl --user daemon-reload
+desk; track 8 .5; who "no desktop"; picture /run/out/1; b A .3; sleep 1; picture /run/out/2; b l .3; units
+echo "--- and now console mode crashes too"
+kill -9 $(systemctl --user show -P MainPID tgos-console-mode); track 10 .6; who "neither"; units; picture /run/out/3
+rm -r ~/.config/systemd/user/plasma-plasmashell.service.d; systemctl --user daemon-reload; tgos-console; sleep 4; units; who "console again"; picture /run/out/4
+
+=== first
+--- home
+mkdir -p ~/.config/autostart; printf '[Desktop Entry]\nType=Application\nName=Console mode\nExec=tgos-console\nTryExec=tgos-console\nIcon=org.tgos.Console\nOnlyShowIn=KDE;\nX-systemd-skip=true\n' > ~/.config/autostart/org.tgos.Console.desktop
+--- case
+signin; S0=$(date +%s%N); for i in $(seq 30); do echo "   $(( ($(date +%s%N)-S0)/1000000 )) plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) first=$(systemctl --user is-active tgos-console-first) core=$(systemctl --user is-active plasma-core.target) $(ls /run/user/1000/tgos-console-first 2>/dev/null)"; [ $i = 8 ] && picture /run/out/early; sleep .5; done; getenv
+who first; units; picture /run/out/1; ps -eo args | grep -i "ksplash" | grep -v grep; systemctl --user list-units --all --no-legend "app-org.tgos*"
+desk; sleep 4; who desk; units; picture /run/out/2; cat ~/.config/autostart/*
+
+=== first2
+--- home
+mkdir -p ~/.config/autostart; printf '[Desktop Entry]\nType=Application\nName=Console mode\nExec=tgos-console\nTryExec=tgos-console\nIcon=org.tgos.Console\nOnlyShowIn=KDE;\nX-systemd-skip=true\n' > ~/.config/autostart/org.tgos.Console.desktop
+mkdir -p ~/.config/systemd/user/tgos-console-mode.service.d; printf "[Service]\nExecStart=\nExecStart=/usr/bin/false\n" > ~/.config/systemd/user/tgos-console-mode.service.d/x.conf
+--- case
+signin; for i in $(seq 14); do echo "   $i plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) first=$(systemctl --user is-active tgos-console-first) core=$(systemctl --user is-active plasma-core.target) $(ls /run/user/1000/tgos-console-first 2>/dev/null)"; sleep .5; done; getenv
+who first; units; picture /run/out/1; ls ~/.local/state/tgos; sleep 3; systemctl --user list-units --all --no-legend "run-*"
+
+=== first3
+--- home
+mkdir -p ~/.config/autostart; printf '[Desktop Entry]\nType=Application\nName=Console mode\nExec=tgos-console\nTryExec=tgos-console\nIcon=org.tgos.Console\nOnlyShowIn=KDE;\nX-systemd-skip=true\n' > ~/.config/autostart/org.tgos.Console.desktop
+mkdir -p ~/.config/systemd/user/tgos-console-mode.service.d; printf "[Service]\nExecStart=\nExecStart=/usr/bin/false\n" > ~/.config/systemd/user/tgos-console-mode.service.d/x.conf
+printf "ExecStopPost=\nExecStopPost=/usr/bin/false\n" >> ~/.config/systemd/user/tgos-console-mode.service.d/x.conf
+--- case
+signin; for i in $(seq 14); do echo "   $i plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) first=$(systemctl --user is-active tgos-console-first) core=$(systemctl --user is-active plasma-core.target) $(ls /run/user/1000/tgos-console-first 2>/dev/null)"; sleep .5; done; getenv
+who first; units; picture /run/out/1; ls ~/.local/state/tgos; sleep 3; systemctl --user list-units --all --no-legend "run-*"
+
+=== end1
+prog Kate kate.service; tgos-console; sleep 4; units; who before
+busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout
+for i in $(seq 24); do echo "   $i plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) session=$(systemctl --user is-active graphical-session.target) kwin=$(systemctl --user is-active plasma-kwin_wayland) kate=$(systemctl --user is-active kate) startplasma=$(kill -0 $PLASMA 2>/dev/null && echo there)"; sleep .5; done
+systemctl --user show -P Result -P ExecMainStatus tgos-console-mode
+
+=== end2
+prog Kate kate.service stubborn; tgos-console; sleep 4; units; who before
+out() { busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout; }
+out; sleep 3; picture /run/out/1; sleep 9; who "after 12 s"; picture /run/out/2; b A 1.5; picture /run/out/3; units; who "gone back"
+sleep 1; echo "--- again, closes anyway"; out; sleep 12.5; picture /run/out/4; b r .3; b A .5
+for i in $(seq 16); do echo "   $i plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) session=$(systemctl --user is-active graphical-session.target) kwin=$(systemctl --user is-active plasma-kwin_wayland) kate=$(systemctl --user is-active kate) startplasma=$(kill -0 $PLASMA 2>/dev/null && echo there)"; sleep .5; done
+
+=== leave
+off() { busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown $1; }
+prog org.kde.kate app-kate@1.service stubborn; tgos-console; sleep 4; units; who start
+b home 1 d d d d A 1; picture /run/out/1; b r r A .3; off logoutAndReboot; sleep 1; who "restart pressed"; sleep 12; who "KWin's notice is there"; picture /run/out/2
+prog org.kde.kate app-kate@2.service; sleep 3; who "another window covers the question"; b home 2; who center; picture /run/out/3
+b back 3; who "B: go back"; units; b home 2; who "center"; picture /run/out/4
+systemctl --user kill -s KILL app-kate@1 app-kate@2; sleep 2; who "Kate has closed"; units
+
+=== copy
+# the desktop copies: a stand-in in its unit has a file of the person open for writing
+mkdir -p ~/Videos; echo $$ > /tmp/none; G=/sys/fs/cgroup$(systemctl --user show -P ControlGroup plasma-plasmashell)
+( echo $BASHPID > $G/cgroup.procs; exec 7>~/Videos/film.mkv; sleep 14 ) &
+sleep 1; tgos-console; sleep 3; units; who "while it copies"; picture /run/out/1; sleep 3; units; sleep 12; units; who "after it"; ls -la ~/Videos
+
+=== long
+D=~/Desktop; mkdir -p $D
+tgos-console; sleep 4; units; busctl --user list | grep plasmanotify
+b A 6; who game; sleep 28; units; who "after 28 s behind the game"
+notify-send -a Discord Ana "while playing"; sleep 1; picture /run/out/1; b home 1.5; picture /run/out/2; b back 1; who "game again"
+systemctl --user show -P NRestarts -P Result tgos-console-mode
+
+=== tray
+systemd-run --user -q --collect --unit=app-voice@1.service -p StandardOutput=append:/run/out/voice.log python3 /run/kit/trayapp.py Voice; systemd-run --user -q --collect --unit=voice2 python3 /run/kit/trayapp.py Chat menu; prog Kate kate.service; sleep 1
+tgos-console; sleep 4; units; busctl --user get-property org.kde.StatusNotifierWatcher /StatusNotifierWatcher org.kde.StatusNotifierWatcher RegisteredStatusNotifierItems IsStatusNotifierHostRegistered
+b home 1.2; b d .2; b A 1.5; picture /run/out/1; b r .2; b r .3; picture /run/out/2; b A .7; picture /run/out/3; sleep 2; who voice; picture /run/out/4
+b home 1.2; picture /run/out/5; b back 1; systemctl --user stop app-voice@1.service; cat /run/out/voice.log
+busctl --user call org.tgos.ConsoleService /org/tgos/ConsoleService org.tgos.Console1 Ask ss tray "{}" 
+
+=== rests
+# the script of pull request 433 loaded: Steam's window rests behind whatever fills the screen
+cp /run/kit/steamrests.js /tmp/rests.js; script /tmp/rests.js
+mini() { cat > /tmp/dumpm.js <<'J'
+for (const w of workspace.windowList()) if (w.normalWindow) print("TGWIN|" + w.resourceClass + (w.minimized ? " (minimized)" : "") + (w === workspace.activeWindow ? " *" : "") + " stack " + w.stackingOrder);
+J
+local n=$(grep -ac TGWIN /run/out/kwin.log); script /tmp/dumpm.js; echo "$1"; grep -a TGWIN /run/out/kwin.log | tail -n +$((n + 1)) | sed 's/^.*TGWIN|/     /'; }
+prog steam app-steam@1.service; sleep 2; mini desktop
+tgos-console; sleep 4; mini "console mode over it"
+b A 6; mini "Hades runs"; b home 1.5; mini "menu over the game"; picture /run/out/1; b back 1.5; mini "back in the game"
+U=$(systemctl --user list-units --no-legend "app-steam-app*" | awk '{print $1}' | tail -1); echo "stopping $U"; systemctl --user stop $U; sleep .3; mini "0.3 s after the game ended"; sleep 2; mini "2 s later"; picture /run/out/2
+sleep 7; b home 1.2; b d .2; b A 1.2; picture /run/out/3; b A 1.5; mini "Steam from the switcher"; picture /run/out/4; b home 1.5; b back .5; sleep 1; mini "after menu and back"; b home 1.2; b r .3; b A 1; desk; sleep 5; units; mini "the desktop again"
+
+=== the words
+units: the state of three units | who: the windows from the lowest to the highest, a star at the one in front | track N S: N times, every S seconds: the units, and who has the desktop's name and takes the notices (process numbers)
+desk: the way to the desktop from the home screen with the controller's buttons, as keys | b: keys (home is the center button), with seconds to wait | prog NAME UNIT: a stand-in for a program; "stubborn" doesn't close when it is asked
+picture: a screenshot | own NAME: the process that has a name on the session bus | signin: signs in now | script: loads a script into KWin

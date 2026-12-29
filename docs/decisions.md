@@ -324,12 +324,13 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
 | [D-435](#d-435) | TGOS is written in American English, and a check in the unit tests keeps it so | accepted; UNIT | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
-| [D-450](#d-450) | Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-450](#d-450) | Console mode runs in the desktop's own session, and is a folder of the build that can be left out | accepted, for version 0.9, changed by [D-459](#d-459); UNIT | 2026-12-24 |
 | [D-451](#d-451) | The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-452](#d-452) | A service of the person reads the controllers, and hears only the center button while a game is in front | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-453](#d-453) | What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it | accepted, with [D-450](#d-450); UNIT | 2026-12-28 |
 | [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-457](#d-457) | Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does | accepted, with [D-450](#d-450); UNIT | 2026-12-29 |
+| [D-459](#d-459) | Console mode takes the place of Plasma's shell, in the same session, and one of the two is always there | accepted, for version 0.9, changes [D-450](#d-450); UNIT | 2026-12-29 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
 | [D-467](#d-467) | A file that a verifier's list does not name is not called exchanged; the result says how old the list is | accepted, for version 0.9; UNIT | 2026-12-24 |
@@ -9739,9 +9740,9 @@ does (2026-12-22)**
 
 ### D-450
 
-**Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out (2026-12-24)**
+**Console mode runs in the desktop's own session, and is a folder of the build that can be left out (2026-12-24)**
 
-- **Status:** accepted, for version 0.9; UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, for version 0.9; UNIT, not yet on a whole virtual PC. Changed by [D-459](#d-459) on 2026-12-29: Plasma's desktop no longer runs on behind it, and after signing in it starts in the desktop's place and not on top of it. The session, the compositor and the rest of this record stay.
 - **Context:** people who play at a television want an interface for a controller, with the look of the desktop. What TGOS protects hangs on the desktop's session: the lock, devices that wait while the PC is locked ([D-273](#d-273)), password windows, the memory limits ([D-280](#d-280)), and the only compositor in
   which matches with Easy Anti-Cheat for Linux v2 are on record.
 - **Decision:**
@@ -9869,6 +9870,24 @@ does (2026-12-22)**
   succession: every single press would have to wait for it.
 - **Consequences:** the menu comes when the button is let go, not when it goes down. Steam hears the button as well ([KI-526](known-issues.md)).
 - **Evidence:** E-1138, [record](../evidence/console-mode/README.md#the-switcher-e-1138), `tests/test_pad.py`, `lab/console/screens.qml`.
+
+### D-459
+
+**Console mode takes the place of Plasma's shell, in the same session, and one of the two is always there (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, changes [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Context:** in its first version console mode was a full-screen program over the desktop. The desktop, its bar, the start menu and its notices ran on behind it: they took memory, could come to the front, and asked things that need a mouse. Somebody at a television wants an interface of its own and not a window.
+- **Decision:**
+  1. The session stays the one of the desktop, with KWin as its compositor. Only Plasma's shell (`plasma-plasmashell.service`: the desktop, bar, start menu, tray and notices) ends when console mode opens, and starts again when it closes. No window notices the exchange, and nothing that runs has to close.
+  2. One of the two is always there. The desktop ends after console mode's first picture is on the screen, and console mode closes after the desktop's bar is there. When the desktop doesn't come within its time, console mode stays and asks.
+  3. `tgos-console-mode.service`, a unit of the person's systemd, runs console mode. Its last step (`ExecStopPost`) brings the desktop back however it ended, a watchdog ends one that hangs, and `OnFailure=` starts the desktop also when nothing of ours works anymore. When neither of the two starts, KDE's own screen for signing out comes.
+  4. Meanwhile console mode does what the shell did and a couch needs: it takes the notices, through the same part of KDE as the shell, tells the volume, and lists the programs that sit in the tray.
+  5. To start in console mode after signing in stays an entry in the person's own autostart list. It is read before the desktop starts, which then doesn't start at all. After a crash the next sign-in leads to the desktop, once.
+  6. The desktop isn't ended while it has a file of the person open for writing, because things that are copied on the desktop itself are copied by it.
+- **Rejected:** (1) A session of its own on the sign-in screen: every way between the two would sign out and close all programs. (2) To lay console mode over everything as part of the shell (layer shell): new windows, such as one that asks for a password, would open underneath it. It stays an ordinary window for KWin. (3) To let systemd exchange the two (`Conflicts=`):
+  the desktop would end before console mode has drawn anything, and nobody could say that it doesn't come back. (4) Plasma Bigscreen and gamescope: for the reasons in [D-450](#d-450).
+- **Consequences:** what lives in the shell is missing meanwhile: the clipboard's history, things on the desktop, the start menu, the menus of tray programs, the buttons of a notice ([KI-533](known-issues.md)). For every account a drop-in lies on Plasma's unit: it keeps the desktop from starting while a file in the runtime folder says that console mode comes first, and lets the programs that were started from the desktop go on when only the desktop ends. The build stops when Plasma's units have other names.
+- **Evidence:** E-1140, [record](../evidence/console-mode/README.md#console-mode-in-the-desktops-place-e-1140), `tests/test_console_shell.py`, `lab/console/screens.qml`.
 
 ### D-510
 

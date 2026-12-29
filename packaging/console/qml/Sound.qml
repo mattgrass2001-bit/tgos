@@ -11,9 +11,16 @@ Item {
     readonly property var all: { const found = []; for (let i = 0; i < list.count; i++) { const d = list.itemAt(i)?.device; if (d) { found.push(d) } } return found }
     readonly property string output: there ? OutputNames.of(sink, all, true) : ""
 
+    // Somebody turned it with the keyboard or on the TV's remote: Plasma's bar for it is not there
+    signal turned()
+    property bool ours: false
+    readonly property string now: there ? sink.name + (muted ? " off" : " " + Math.round(level * 100)) : ""
+    property string was: ""
+    onNowChanged: { if (!ours && was && now && now.split(" ")[0] === was.split(" ")[0]) { turned() } was = now; ours = false }
     function louder(by: real): bool {
         const next = Math.max(0, Math.min(Math.max(1, level), Math.round((level + by) * 20) / 20)), heard = muted && by > 0;       // KDE can go above 100, and nothing louder comes from here
         if (!there || !heard && Math.abs(next - level) < 0.001) { return false }
+        ours = true;
         sink.volume = Math.round(next * PulseAudio.NormalVolume);
         if (heard) { sink.muted = false }
         return true;

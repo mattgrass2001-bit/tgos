@@ -25,8 +25,13 @@ Item {
         const names = of(w => holds(w) && (!asked || asked.includes(w.win))).map(called), now = names.filter((n, i) => names.indexOf(n) === i);
         if (now.join("\n") !== others.join("\n")) { others = now }
         shown = of(shows).sort((a, b) => b.used - a.used || b.index - a.index);
+        if (awaited) { const w = shown.find(w => !awaited.old.includes(w.win)); if (w) { awaited = null; Qt.callLater(back, w.win) } }
         unseen = of(w => !nobodys(w) && game(w) && !belongs(w)).slice(-1)[0]?.win ?? "";
     }
+    // Somebody has asked a program without a window to show one: the next that opens comes to the front
+    property var awaited: null
+    function wait(over: var): void { awaited = { old: of(shows).map(w => w.win), over: over }; patient.restart() }
+    Timer { id: patient; interval: 10000; onTriggered: { const w = windows.awaited; windows.awaited = null; w?.over() } }
     property var asked: null             // the windows that KWin has asked to close. It asks nothing of one that opens after that, and doesn't wait for it
     function shows(w: var): bool { return w.name !== mine && !system.includes(w.name) && !small.includes(w.name) }         // never one that asks for a password
     function holds(w: var): bool { return w.name !== mine && !w.x11 }

@@ -8,7 +8,8 @@ Rectangle {
     property bool held: false
     property string text
     property string about                // what holds it up. KDE has asked a program and waits, and nothing here can call that off
-    readonly property bool long: waited >= 20
+    property bool hides: true            // it can be put aside when it takes long
+    readonly property bool long: hides && waited >= 20
     property int waited: 0
     function move(x: int, y: int): bool { return nudge.go(x, y) }
     function act(): void { nudge.go(0, 1) }

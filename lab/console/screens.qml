@@ -1,6 +1,7 @@
 // The screens of console mode on a PC that is made up (pc/): somebody presses buttons, windows open and close, and each case says what has to come of it. screens.py runs it.
 import QtQuick
 import tgos.pc
+import org.kde.plasma.private.volume as PulseAudio
 
 QtObject {
     id: all
@@ -442,6 +443,9 @@ QtObject {
             is("said to KWin", Pc.of("notice"), [[7, "stop"]]);
         },
         "the notices are asked for again when Plasma has ended and is back": function* () {
+            m.shell = false;             // the desktop is still copying something, so it stays
+            Pc.plasma = true;
+            yield* moments();
             const times = Pc.of("RegisterWatcher").length;
             Pc.plasma = false;
             yield* moments();
@@ -628,6 +632,7 @@ QtObject {
             is("and back", at, "starting/menu");
             m.choose("desktop");
             yield* answer("go");
+            yield ["the desktop", () => Pc.of("minimize").length > 0];
             is("out of the way", Pc.of("minimize").map(w => w[0]).sort(), ["discord", "heroic", "steam", "steam_app_400"]);
             is("closed", Pc.of("close"), []);
             pass(1);
@@ -818,6 +823,153 @@ QtObject {
         "anything at all, while windows come and go (1)": () => anything(seed),
         "anything at all, while windows come and go (2)": () => anything(seed + 1),
         "anything at all, while windows come and go (3)": () => anything(seed + 2),
+        // --- in the place of the desktop
+        "the desktop is back before console mode closes": function* () {
+            is("ended once ours was there", [asked("alone").length, Pc.plasma], [1, false]);
+            Pc.answers = Object.assign({}, Pc.answers, { desktop: () => null });              // it takes its time
+            m.asks.desktop();
+            yield* answer("go");
+            yield* moments();
+            is("meanwhile", [at, m.top.text, quits], ["home/leaving", "Opening your desktop…", 0]);
+            press("BCSXAH");
+            pass(60);
+            is("and nothing leads away from it", [at, asked("desktop").length, quits], ["home/leaving", 1, 0]);
+            m.desk();
+            is("asked once", asked("desktop").length, 1);
+            m.going = "";
+            Pc.answers = Object.assign({}, Pc.answers, { desktop: () => { Pc.plasma = true; return { desktop: true } } });
+            m.desk();
+            ends = 1;
+            yield ["the end of console mode", () => quits === 1];
+            is("as its own wish", Pc.of("ends"), [[0]]);
+        },
+        "when the desktop doesn't open, console mode stays and says so": function* () {
+            Pc.answers = Object.assign({}, Pc.answers, { desktop: { desktop: false } });
+            m.asks.desktop();
+            yield* answer("go");
+            yield ["what it says", () => at === "home/sure" && m.top.title === "The desktop didn’t open"];
+            is("on the answer that is safe", m.top.index, 0);
+            press("A");
+            is("then", [at, quits], ["home/-", 0]);
+            m.leave("off");
+            is("and the PC can be turned off", [at, Pc.of("off")], ["home/leaving", [["at once"]]]);
+            m.over = m.going = "";
+            m.asks.desktop();
+            yield* answer("go");
+            yield ["what it says", () => m.top.title === "The desktop didn’t open"];
+            Pc.answers = Object.assign({}, Pc.answers, { desktop: { desktop: true } });
+            yield* answer("go");
+            ends = 1;
+            yield ["the second try", () => quits === 1];
+        },
+        "Alt+F4 leads to the desktop, and never to nothing": function* () {
+            m.close();
+            yield ["the question", () => at === "home/sure"];
+            is("still there", [m.visible, m.top.title], [true, "Go to the desktop?"]);
+            m.close();
+            yield* moments();
+            press("A");
+            is("after a no", [at, m.visible, quits], ["home/-", true, 0]);
+        },
+        "somebody signs out elsewhere, and a program holds it up": function* () {
+            open("kate", 41, "app-org.kde.kate@1.service", true);
+            yield ["the other program", () => m.others.length === 1];
+            Pc.ending = true;
+            m.close();
+            yield* moments();
+            is("until it has closed", [m.visible, quits], [true, 0]);
+            Pc.notices.append({ notificationId: 7, urgency: 4, summary: "", body: "The following applications did not close:\nkate", desktopEntry: "", hints: { "x-kde-eventId": "cancellogout" }, actionNames: { 0: "stop", 1: "go on", length: 2 } });
+            yield ["KWin's question", () => !!m.top.request?.held];
+            is("the way on", m.top.answers.map(a => a.text), ["Go back", "Close anyway"]);
+            press("A");
+            Pc.notices.remove(0);
+            yield* moments();
+            is("called off", [Pc.of("notice"), quits], [[[7, "stop"]], 0]);
+            m.close();
+            yield* moments();
+            close("kate");
+            ends = 1;
+            yield ["the end of console mode", () => quits === 1];
+            is("and nobody needs a desktop then", [Pc.of("ends"), asked("desktop").length], [[[3]], 0]);
+        },
+        "a desktop that is still copying something stays, and is asked again": function* () {
+            m.shell = false;
+            Pc.plasma = true;
+            Pc.answers = Object.assign({}, Pc.answers, { alone: { alone: false, busy: true } });
+            m.replace();
+            yield ["what it says", () => toast() === "Your desktop is still copying files."];
+            pass(16);
+            yield* moments();
+            pass(6);
+            yield* moments();
+            is("asked again", asked("alone").length > 2 && !m.shell, true);
+            m.asks.desktop();
+            yield* answer("go");
+            ends = 1;
+            yield ["the way back needs nothing", () => quits === 1];
+            is("asked for", asked("desktop"), []);
+        },
+        "without the desktop, every program's notices come here": function* () {
+            is("taken", Pc.serves, true);
+            for (const [id, name, title] of [[21, "Discord", "Ana"], [22, "", "Backup is done"]]) { Pc.notices.append({ notificationId: id, urgency: 2, summary: title, body: "Are <b>you</b> there?", applicationName: name, desktopEntry: "", hints: {}, actionNames: { length: 0 } }) }
+            yield* moments();
+            is("in a line at the top", [toast(), at], ["Backup is done", "home/-"]);
+            press("C");
+            is("in the menu", [m.top.rows.includes("notes"), m.top.notes], [true, 2]);
+            for (let i = 0; i < 9 && m.top.row !== "notes"; i++) { press("d") }
+            press("A");
+            is("the list", m.top.shown?.options.map(e => e.text), ["Backup is done", "Ana"]);
+            press("dA");
+            pass(1);
+            yield ["the whole text", () => at === "home/notice"];
+            is("it", [m.top.title, m.top.text], ["Ana", "Are you there?"]);
+            yield ["a moment, so that no earlier press counts", () => Date.now() - m.top.since > 700];
+            press("A");
+            Pc.notices.remove(1);
+            yield* moments();
+            press("C");
+            is("nothing is left", m.top.rows.includes("notes"), false);
+        },
+        "the volume shows when somebody turns it elsewhere": function* () {
+            const s = PulseAudio.PreferredDevice.sink, was = s.volume;
+            s.volume = Math.round(65536 * 0.35);
+            is("told", toast(), "35%");
+            s.muted = true;
+            is("off", toast(), "Sound off");
+            s.muted = false;
+            press("C");
+            for (let i = 0; i < 9 && m.top.row !== "volume"; i++) { press("d") }
+            press("r");
+            press("B");
+            is("not what was turned here", toast(), "35%");
+            s.volume = was;
+        },
+        "a program without a window is among what is open": function* () {
+            const items = [{ id: ":1.5/Item", name: "Voice chat", icon: "", pid: 77, unit: "app-voice@1.service" }, { id: ":1.6/Item", name: "Kate", icon: "", pid: 41, unit: "" }];
+            Pc.answers = Object.assign({}, Pc.answers, { tray: { tray: items }, wake: {} });
+            open("kate", 41, "app-org.kde.kate@1.service", true);
+            yield* moments();
+            press("H");
+            yield ["its card", () => m.top.cards.length === 2];
+            is("what is open", m.top.cards.map(c => c.name), ["kate", "Voice chat"]);
+            for (let i = 0; i < 5 && !m.top.key.startsWith("tray:"); i++) { press("r") }
+            press("X");
+            is("it has no window to close", [at, m.top.window], ["home/switch", false]);
+            press("A");
+            is("asked for", [asked("wake"), at, toast()], [[{ id: ":1.5/Item" }], "home/-", "Opening Voice chat…"]);
+            open("voice", 77, "app-voice@1.service", true);
+            yield ["its window in front", () => Pc.windows.get(Pc.windows.at("voice")).IsActive];
+            close("voice");
+            yield* moments();
+            m.requestActivate();
+            yield ["back", () => m.active];
+            press("H");
+            yield ["its card", () => m.top.cards.length === 2];
+            for (let i = 0; i < 5 && !m.top.key.startsWith("tray:"); i++) { press("r") }
+            press("A");
+            pass(11);
+            is("nothing came", [at, toast()], ["home/-", "Voice chat didn’t open."]);
+        },
         "without KDE's list of windows holding the center button brings the menu": function* () {
             Pc.windows.remove(Pc.windows.at(mine));
             yield* moments();
@@ -1079,18 +1231,18 @@ QtObject {
     function begin(): void {
         if (++n >= names.length) { console.warn("END", names.length, "cases,", bad, "bad"); Qt.exit(bad || !n ? 1 : 0); return }
         Pc.reset();
-        Pc.answers = { games: { games: games, left_out: [] }, screen: { name: "TV", mode: "1", modes: [], hdr: null, vrr: null }, security: { look: "pass", title: "Everything is on", text: "", attention: [] } };
+        Pc.answers = { alone: () => { Pc.plasma = false; return { alone: true } }, desktop: () => { Pc.plasma = true; return { desktop: true } }, games: { games: games, left_out: [] }, screen: { name: "TV", mode: "1", modes: [], hdr: null, vrr: null }, security: { look: "pass", title: "Everything is on", text: "", attention: [] } };
         wrong = [];
         quits = ends = 0;
         fills = false;
         since = Date.now();
         opens();
         run = null;
-        until = ["the home screen", () => m.active && m.top.ready && Pc.listening === "all"];
+        until = ["the home screen", () => m.active && m.top.ready && Pc.listening === "all" && m.shell];
         step.start();
     }
     function opens(): void {
-        m = main.createObject(null);
+        m = main.createObject(null, { bye: code => { quits++; Pc.note("ends", code) } });
         Pc.windows.append({ IsWindow: true, AppId: mine, AppName: "Console mode", AppPid: 5, WinIdList: "win5", IsActive: true, IsFullScreen: true, IsMinimized: false, display: "TGOS", LauncherUrlWithoutIcon: "" });
         m.requestActivate();
     }

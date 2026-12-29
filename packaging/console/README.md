@@ -1,6 +1,6 @@
 # Console mode: its files
 
-What [console mode](../../docs/console-mode.md) is made of. The image build runs `install.sh`, as it does for every folder here. **A version without console mode is a build without this folder:** nothing else refers to it, and the code in `src/tgos/console` then lies there unused.
+What [console mode](../../docs/console-mode.md) is made of. The image build runs `install.sh`, as it does for every folder here. **A version without console mode is a build without this folder:** the desktop starts as Plasma's own units say, nothing else refers to it, and the code in `src/tgos/console` then lies there unused.
 
 | File | What it is |
 |---|---|
@@ -15,15 +15,17 @@ What [console mode](../../docs/console-mode.md) is made of. The image build runs
 | `qml/Look.qml`, `lines.js`, `Line.qml` | Colors and corners, and the line drawings ([Lucide](https://lucide.dev), `LICENSE.lucide`) |
 | `qml/Pointer.qml` | The arrow of the mouse: there only while the mouse is used |
 | `qml/Spring.qml`, `Nudge.qml` | The movements. A spring can turn around at any moment and keeps its speed at every refresh rate; a nudge answers a press that leads nowhere |
-| `launcher.py.in` | `/usr/bin/tgos-console` and the service's program |
+| `launcher.py.in` | `/usr/bin/tgos-console`, the service's program and `tgos-console-shell` |
+| `tgos-console-mode.service` | Runs console mode in the desktop's place and brings the desktop back however it ends ([D-459](../../docs/decisions.md#d-459), [`shell.py`](../../src/tgos/console/shell.py)) |
+| `sign-in.sh`, `tgos-console-first.service`, `first.conf` | Starting in console mode after signing in: a few lines before the session starts look for the switch, the unit opens console mode, and the drop-in on Plasma's unit keeps the desktop waiting |
 | `org.tgos.ConsoleService.service`, `tgos-console.service` | The session bus starts the service when the screens ask for it |
 | `controllers.py`, `LICENSE.sdl` | Takes SDL's list of controllers out of the base at the build, for [`buttons.py`](../../src/tgos/console/buttons.py), and stops the build when it isn't found |
 | `check.py` | Stops the build when the base lacks something that console mode needs |
 
-To look at it on an installed TGOS: `tgos-console`, or with the screens of a checkout, `TGOS_CONSOLE_SCREENS=$PWD/packaging/console/qml/Main.qml tgos-console`. With `list=file:///absolute/path/games.json` it shows that list instead of this PC's games
+To look at it on an installed TGOS: `tgos-console`, which takes the desktop's place, or with the screens of a checkout and in a window over the desktop, `TGOS_CONSOLE_SCREENS=$PWD/packaging/console/qml/Main.qml tgos-console`. With `list=file:///absolute/path/games.json` it shows that list instead of this PC's games
 (`PYTHONPATH=src python3 -m tgos.console.library > games.json` writes one, and `QML_XHR_ALLOW_FILE_READ=1` has to be set). The arrow keys, Enter, Escape, X, Y and M stand for the controller, and Tab for holding its center button.
 
 **Every change to a screen gets a case in [`lab/console/screens.qml`](../../lab/console/screens.qml):** which buttons somebody presses, what opens and closes meanwhile, and what has to come of it. `python3 lab/console/screens.py` runs them on a PC with Qt, without a screen and without touching anything of that PC. `lab/console/pc` has the
 stand-ins for KDE's parts; with `--kde` the pages open with the real ones. A case in which console mode is meant to end sets `ends = 1`.
 
-Its tests: `tests/test_console.py`, `tests/test_console_service.py`, `tests/test_console_screens.py`, `tests/test_pad.py`, `tests/test_library.py`; `bench/consoleperf.py` for speed, on the PC it runs on; and the lab cases `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode` and `the-console-mode-answers-at-once` ([`lab/edge-cases.py`](../../lab/edge-cases.py)) for the installed system.
+Its tests: `tests/test_console.py`, `tests/test_console_service.py`, `tests/test_console_shell.py`, `tests/test_console_screens.py`, `tests/test_pad.py`, `tests/test_library.py`; `bench/consoleperf.py` for speed, on the PC it runs on; and the lab cases `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode` and `the-console-mode-answers-at-once` ([`lab/edge-cases.py`](../../lab/edge-cases.py)) for the installed system.

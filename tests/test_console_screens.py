@@ -35,13 +35,16 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("Notices.qml", "held.ways[on ? 1 : 0]", "held.ways[on ? 0 : 1]", "turns off"),
     ("Main.qml", "function back(): void {", "function back(): void { nothing.like.that();", "leads home"),
     ("Main.qml", "    visible: true\n", "    visible: true\n    Timer { interval: 1000; running: true; onTriggered: Qt.quit() }\n", "nobody confirms"),
-    ("Main.qml", "if (alone) { Qt.quit() }", "if (alone) { Qt.exit(0) }", "lets the PC restart"),
+    ("Main.qml", "if (alone) { bye(shell ? 3 : 0) }", "if (alone) { Qt.exit(0) }", "lets the PC restart"),
     ("Main.qml", "else { home.refuse() }", "else { Qt.quit() }", "leads home"),
     ("Windows.qml", '["steam", "steamwebhelper"]', "[]", "Steam"),
-    ("Main.qml", "if (!windows.item.back(last)) { front() }", "", "what was in front"),
-    ("Main.qml", "session.item?.suspend()", "session.item?.requestShutdown(session.item.skip)", "sleeps")],
+    ("Main.qml", "if (!windows.item.back(last) && running) { front() }", "", "what was in front"),
+    ("Main.qml", "session.item?.suspend()", "session.item?.requestShutdown(session.item.skip)", "sleeps"),
+    ("Main.qml", "        close.accepted = false;\n        if (asked ||", "        if (asked ||", "Alt+F4"),
+    ("Main.qml", "if (!shell) { done(); return }", "done(); return;", "back before console mode closes"),
+    ("Notices.qml", "active: notices.alone && !desktop.registered", "active: false", "every program's notices")],
     ids=["quitting closes every program", "'Go back' turns the PC off", "an error in a function", "it ends by itself after a second", "it ends before the cases are over", "B at home ends it",
-         "Steam's window counts as the game", "nothing leads from the menu back to the game", "Sleep turns the PC off"])
+         "Steam's window counts as the game", "nothing leads from the menu back to the game", "Sleep turns the PC off", "Alt+F4 leaves nothing behind", "nobody waits for the desktop", "nobody takes the notices"])
 def test_a_screen_that_does_the_wrong_thing_is_noticed(qt, tmp_path, file, old, new, word):
     """Otherwise the test above could be green because it sees nothing."""
     shutil.copytree(QML, tmp_path / "qml")

@@ -1,4 +1,5 @@
-// What has to be told on the TV too: urgent notices, which Plasma shows in small over everything, and TGOS's own, such as why a game closed. Everything else waits in the desktop's list.
+// The notices. As long as the desktop is there, only what has to be told on the TV too: urgent ones, which Plasma shows in small over everything, and TGOS's own, such as why a game closed.
+// When console mode has the desktop's place, all programs send them here: an ordinary one is told in a line at the top when no game is in front, and waits in the menu.
 import QtQuick
 import org.kde.notificationmanager
 import org.kde.plasma.workspace.dbus as DBus
@@ -6,6 +7,10 @@ import org.kde.plasma.workspace.dbus as DBus
 Item {
     id: notices
     property bool front: false           // our screens are in front
+    property bool alone: false           // no desktop is there to take them
+    property var kept: []                // [{id, title, text, from}], the newest first
+    signal passing(string title)
+    function open(id: int): void { const it = kept.find(n => n.id === id); if (it) { kept = kept.filter(n => n.id !== id); waiting = waiting.concat({ id: id, urgent: true, title: it.title || it.from, text: it.text }) } }
     property var waiting: []             // [{id, urgent, title, text}], the oldest first
     property var held: null              // KWin's own question when programs did not close as the PC was to turn off, which needs a mouse on the desktop: {id, ways: what to answer it with, first the one that stops it}
     function go(on: bool): void { if (held) { all.invokeAction(held.id, held.ways[on ? 1 : 0]) } }
@@ -25,9 +30,14 @@ Item {
     // It signs up with Plasma once. When Plasma has ended and is back, nobody knows it there anymore. (A new one in its place would crash at the next notice)
     DBus.DBusServiceWatcher {
         busType: DBus.BusType.Session
+        id: hands
         watchedService: "org.freedesktop.Notifications"
         onRegisteredChanged: if (registered) { DBus.SessionBus.asyncCall({ service: watchedService, path: "/org/freedesktop/Notifications", iface: "org.kde.NotificationManager", member: "RegisterWatcher", arguments: [], signature: "" }) }
     }
+    // KDE's own part that takes them from the programs, the one that Plasma uses. When Plasma's comes back it takes the name from this one
+    DBus.DBusServiceWatcher { id: desktop; busType: DBus.BusType.Session; watchedService: "org.kde.plasmashell" }
+    Instantiator { active: notices.alone && !desktop.registered; delegate: Notifications { showNotifications: true; showJobs: false } }
+    onAloneChanged: if (!alone) { kept = [] }
     Repeater {
         model: all
         Item {
@@ -38,8 +48,13 @@ Item {
                 number = model.notificationId;
                 if (model.hints?.["x-kde-eventId"] === "cancellogout" && model.actionNames.length === 2) { notices.held = { id: number, ways: model.actionNames }; return }
                 if (urgent || notices.front && ["org.tgos.Dashboard", "org.tgos.Warnings"].includes(model.desktopEntry)) { notices.waiting = notices.waiting.concat({ id: number, urgent: urgent, title: model.summary.trim(), text: notices.plain(model.body) }) }
+                else if (notices.alone) {
+                    const title = notices.plain(model.summary ?? ""), text = notices.plain(model.body ?? ""), from = model.applicationName ?? "";
+                    notices.kept = [{ id: number, title: title, text: text, from: from }].concat(notices.kept).slice(0, 50);
+                    if (notices.front) { notices.passing(from && title ? from + ": " + title : title || from) }
+                }
             }
-            Component.onDestruction: if (notices?.held?.id === number) { notices.held = null } else if (notices?.waiting.some(it => it.id === number)) { notices.waiting = notices.waiting.filter(it => it.id !== number) }     // whoever sent it took it back
+            Component.onDestruction: if (notices?.held?.id === number) { notices.held = null } else if (notices?.waiting.some(it => it.id === number)) { notices.waiting = notices.waiting.filter(it => it.id !== number) } else if (notices?.kept.some(it => it.id === number)) { notices.kept = notices.kept.filter(it => it.id !== number) }     // whoever sent it took it back
         }
     }
 }

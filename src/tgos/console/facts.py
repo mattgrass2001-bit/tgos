@@ -17,7 +17,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from . import library
+from . import library, shell, tray
 
 AUTOSTART = "org.tgos.Console.desktop"
 DESKTOP_FILE = Path("/usr/share/applications") / AUTOSTART
@@ -402,6 +402,19 @@ def launch(value: dict) -> dict:
     return {}
 
 
+def wake(value: dict) -> dict:
+    """Shows the window of a program that sits in the tray. Whoever asks names it, and which program that is this service reads itself."""
+    here = next((i for i in tray.items(unit) if i["id"] == value.get("id")), None)
+    if not here:
+        raise Failed("no such program here")
+    address = next((address for _name, _picture, files, address, _about in LAUNCHERS if here["file"] and here["file"] in files), None)
+    if address is not None or not tray.wakes(here["id"]):       # a store's window for the couch, and a program whose icon only has a menu
+        if not here["file"]:
+            raise Failed("it has no entry in the start menu")
+        opens(here["file"], address or "")
+    return {}
+
+
 def handler(address: str) -> str:
     """The program that has registered this kind of address with the system, for a launcher that came as a single file."""
     from gi.repository import Gio
@@ -490,19 +503,26 @@ def kill(fd: int, how: signal.Signals) -> None:
 
 # --- opening after signing in ----------------------------------------------------------------------------------------------------------------------------------------
 
+ENTRY = "[Desktop Entry]\nType=Application\nName=Console mode\nExec=tgos-console\nTryExec=tgos-console\nIcon=org.tgos.Console\nOnlyShowIn=KDE;\nX-systemd-skip=true\n"
+
+
 def autostart(env=os.environ) -> Path:
     return Path(env.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "autostart" / AUTOSTART
 
 
 def start(value: dict, file: Path | None = None) -> dict:
-    """Whether console mode opens after signing in: a program in the person's own autostart list, where KDE's settings show it too."""
+    """Whether the PC starts in console mode after signing in: an entry in the person's own autostart list, where KDE's settings show it too. It is read before the desktop starts
+    (packaging/console/sign-in.sh), and systemd leaves it out when it starts the others of that list."""
     file = file or autostart()
     if value.get("on") is True:
-        write(file, "[Desktop Entry]\nType=Application\nName=Console mode\nExec=tgos-console\nTryExec=tgos-console\nIcon=org.tgos.Console\nOnlyShowIn=KDE;\n")
+        write(file, ENTRY)
     elif value.get("on") is False:
         file.unlink(missing_ok=True)
     try:                                                        # KDE's settings switch an entry off by marking it, and leave the file
-        return {"on": not re.search(r"^Hidden\s*=\s*true\s*$", file.read_text(errors="replace"), re.M | re.I)}
+        text = file.read_text(errors="replace")
+        if not (off := bool(re.search(r"^Hidden\s*=\s*true\s*$", text, re.M | re.I))) and "X-systemd-skip" not in text:
+            write(file, ENTRY)                                  # from a version whose console mode opened on top of the desktop
+        return {"on": not off}
     except FileNotFoundError:
         return {"on": False}
 
@@ -520,7 +540,7 @@ def games() -> dict:
 PICTURE = Picture(note=trial(), sign_in=autostart().with_name("org.tgos.Console.picture.desktop"))
 ANSWERS = {
     "games": lambda v: games(), "play": play, "launchers": lambda v: {"launchers": launchers()}, "launch": launch, "unit": lambda v: {"unit": unit(v.get("pid"))}, "stop": stop, "alive": alive,
-    "start": start, "updates": lambda v: updates(), "security": lambda v: security(),
+    "tray": lambda v: {"tray": tray.items(unit)}, "wake": wake, "alone": lambda v: shell.take(), "desktop": lambda v: shell.give(), "start": start, "updates": lambda v: updates(), "security": lambda v: security(),
     "screen": lambda v: PICTURE.change(v) if len(v) > 1 else PICTURE.screen(str(v.get("name", ""))), "keep": lambda v: PICTURE.keep(), "back": lambda v: PICTURE.restore() or {},
 }
 

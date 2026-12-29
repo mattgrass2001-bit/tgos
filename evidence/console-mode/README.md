@@ -1,6 +1,6 @@
-# Console mode: what was seen where (E-890 to E-899 and E-1138, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, E-1138 and E-1140, from 2026-12-24 on)
 
-What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-458](../../docs/decisions.md#d-450). For version 0.9.
+What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-459](../../docs/decisions.md#d-450). For version 0.9.
 
 **Almost nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** The one exception is [the first use on a real PC](#the-first-use-on-a-real-pc-e-899), and [the seventeen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for the rest.
 
@@ -10,12 +10,13 @@ What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [pack
 |---|---|---|
 | Unit tests: `tests/test_console.py`, `tests/test_pad.py`, `tests/test_library.py` | The console's other half with a stand-in for the session bus, the TV, systemd and `/dev/input`; the readers of the launchers' files on made-up ones; the installation; the build's own check | UNIT |
 | A container with the pinned base (45.20261221) | The base's real KWin 6.8.4 and Plasma on a virtual screen, console mode installed as the image build does it, a stand-in for Steam ([`lab/console/launcher.sh`](../../lab/console/launcher.sh)) and one for its games. Another one with the base's Qt 6.12.1 and made-up networks, sound outputs and a TV, for every settings page | UNIT: nothing started |
+| A container with a whole session of that base | `systemd --user`, `startplasma-wayland`, KWin on a virtual screen, kded, the notices' and the sign-out parts of Plasma, and `plasmashell`, with the units of the image; keys stand for the controller | UNIT: nothing started, no sign-in screen, no graphics card |
 | `tests/test_console_screens.py` ([`lab/console/screens.py`](../../lab/console/screens.py)), in every run of the unit tests, and with the image's own Qt in the image checks of a pull request | The screens themselves in Qt without a screen, on a PC that is made up: somebody presses buttons, windows, networks and devices come and go, and each case says what has to come of it | UNIT |
 | The lab cases `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode`, `the-console-mode-answers-at-once` (`lab/edge-cases.py`) | An installed TGOS in a VM on one of GitHub's machines, with a controller that the kernel makes up, the system's own services, a made-up Wi-Fi router, sound card and TV | VIRTUAL |
 
 ## What it looks like
 
-From the containers, at 1280 by 720, with made-up games that have no pictures of their own: [home](pictures/home.webp), [the menu over a game](pictures/menu-over-a-game.webp), [the switcher](pictures/the-switcher.webp), [a program that holds up a restart](pictures/a-program-does-not-close.webp), [Bluetooth](pictures/settings-bluetooth.webp), [a new picture that goes back by itself](pictures/a-picture-on-trial.webp), [the way to the desktop](pictures/the-way-to-the-desktop.webp), [a long list of networks](pictures/settings-wifi.webp), [typing with the controller](pictures/typing.webp).
+From the containers, at 1280 by 720, with made-up games that have no pictures of their own: [home](pictures/home.webp), [the menu over a game](pictures/menu-over-a-game.webp), [the switcher](pictures/the-switcher.webp), [a program that holds up a restart](pictures/a-program-does-not-close.webp), [Bluetooth](pictures/settings-bluetooth.webp), [a new picture that goes back by itself](pictures/a-picture-on-trial.webp), [the way to the desktop](pictures/the-way-to-the-desktop.webp), [a long list of networks](pictures/settings-wifi.webp), [typing with the controller](pictures/typing.webp), [the notices in the menu](pictures/notices-in-the-menu.webp), [programs in the background](pictures/programs-in-the-background.webp), [a desktop that doesn't start](pictures/the-desktop-did-not-open.webp).
 
 ## The installed system (E-890)
 
@@ -155,6 +156,32 @@ unit tests, and `lab/console/screens.py anything seed=N` gives other ones.
 
 A long list of Wi-Fi networks also went back to its top when a network came or went, while the controller stayed on a line that nobody saw. It stays there now. Each of the three has a case that fails on the code before. What else was found is rare, and is [KI-532](../../docs/known-issues.md).
 
+## Console mode in the desktop's place (E-1140)
+
+[D-459](../../docs/decisions.md#d-459), on 2026-12-29: console mode is no longer a program over the desktop. Plasma's shell ends when it opens, and starts again when it closes. A whole session of the base in a container, with real units ([`shell/cases.txt`](shell/cases.txt) has the steps, [`shell/said.txt`](shell/said.txt) what each one said). No installed system, no graphics card and
+no television has seen it yet (UNIT).
+
+| Case | What happens |
+|---|---|
+| Kate is open, `tgos-console`, then Desktop (`into`) | the unit of the desktop is off while console mode is there, Kate stays open, and console mode takes the notices. On the way back the desktop's bar is there first, behind the words "Opening your desktop…", and console mode closes after about 2 seconds |
+| The same six times in a row (`back`) | each time one of the two, and nothing left over. systemd counts the starts of the desktop and would refuse the fourth in a minute, so the count is reset |
+| `kill -9` (`crash`) | the desktop is back 0.4 seconds later, Kate is still open, a notice says it, and `tgos-console` opens it again |
+| `kill -9` at eight moments of its start, from 0 to 1.2 seconds (`race`) | the desktop is there each time |
+| `kill -STOP`: it hangs (`crash`) | systemd ends it after 17 seconds, and the desktop comes back |
+| 28 seconds behind a game that fills the screen (`long`) | the watchdog leaves it alone |
+| The desktop can't start, or crashes again and again (`nodesk`, `dies`) | console mode stays: "The desktop didn't open", with "Stay here" and "Try again". Notices still come. Once the desktop is well again, the same way leads there |
+| Then console mode crashes too (`nodesk`) | KDE's own screen for signing out and turning off comes, and `tgos-console` still opens |
+| Signing in with the switch on (`first`) | console mode is there 2.2 seconds after the start of the session, and no desktop has started. Desktop leads there |
+| The same with a console mode that can't start, and also with a broken Python part (`first2`, `first3`) | the desktop is there within 1.5 seconds |
+| Signing out from elsewhere (`end1`), and with a program that doesn't close (`end2`) | the session ends. "Kate isn't closing" is asked first; "Go back" keeps everything, "Close anyway" ends the session |
+| Restart with a program that doesn't close, and another window over the question (`leave`) | the center button brings the question back, and B keeps everything open |
+| The desktop has a file of the person open for writing (`copy`) | it stays until the file is closed, and ends then |
+| Two programs that are only in the tray (`tray`) | both have a card, "In the background". One shows its window. The other has only a menu and no entry in the start menu: "Chat didn't open." |
+
+Meanwhile the lock, passwords and the network belong to parts of the session that go on, which was read in the base's units and not tried on an installed system.
+
+Tests: 36 in `tests/test_console_shell.py`, and eight more cases with the screens in a real Qt. Three planted faults in the new screens were all noticed.
+
 ## The first use on a real PC (E-899)
 
 The development build of 598eb3a3 was opened on the development PC on 2026-12-29 and used with an Xbox Wireless Controller over Bluetooth (reported, not recorded). Three things were wrong on the screen. Each was then seen in a container with the same code, and is repaired (UNIT):
@@ -207,6 +234,7 @@ All 52 are repaired. On the code from before, 48 of the new tests fail and 7 can
 ## Not shown
 
 - Whether a game hears the buttons that are meant for our menu ([KI-525](../../docs/known-issues.md)), and whether Steam's own menu comes with ours ([KI-526](../../docs/known-issues.md)).
+- The exchange with the desktop on an installed system, with the real sign-in screen, the lock and a graphics card.
 - How smooth it is on a graphics card, at 120 Hz, and at 4K.
 - HDR and variable refresh rate: the switches were tried with a made-up TV.
 - Heroic, Lutris and Epic's launcher with a real game.

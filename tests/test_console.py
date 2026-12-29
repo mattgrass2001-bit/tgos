@@ -264,7 +264,7 @@ def by_windows(open_, code):
     file = (CONSOLE / "qml/Windows.qml").read_text()
     lists = {name: re.sub(r"\s+// .*", "", re.search(rf"^    readonly property var {name}: (.*?)\n(?=    \S)", file, re.M | re.S)[1]) for name in ("small", "houses", "launchers", "system")}
     names = re.findall(r"^    function (\w+)\(", file, re.M)
-    given = "open: [], start: null, before: [], late: false, playing: false, closing: false, ending: false, counted: 0, others: [], asked: null, lives: false, shown: [], unseen: '', unit: '', first: 0, since: 0, me: '', mine: 'org.tgos.console', asks: [], heard: []"
+    given = "open: [], start: null, before: [], late: false, playing: false, closing: false, ending: false, counted: 0, others: [], asked: null, awaited: null, lives: false, shown: [], unseen: '', unit: '', first: 0, since: 0, me: '', mine: 'org.tgos.console', asks: [], heard: []"
     code = f"""{" ".join(f"{name} = {js};" for name, js in lists.items())} {functions("Windows.qml", *names)}
         const w = (name, pid, unit, x11) => ({{ name, pid, unit, x11: !!x11, win: name + pid, full: false, index: 0, model: {{ display: name, IsActive: false }} }});
         const timer = {{ interval: 6000, runs: false, start() {{ this.runs = true }}, stop() {{ this.runs = false }}, restart() {{ this.runs = true }} }};
@@ -408,14 +408,16 @@ def test_the_center_button_hides_no_question_that_holds_up_a_restart(over, held,
 def test_the_question_that_holds_up_a_restart_stays_until_it_is_answered(change, asks):
     """HOLD runs when KWin asks, and after everything else that comes over the screens. It asks once, and in front: the program's own window may lie over it."""
     main = (CONSOLE / "qml/Main.qml").read_text()
-    assert re.search(r"onHeldChanged: if \(held\) \{ hold\(\) \}", main) and "onOverChanged: if (held) { Qt.callLater(hold) }" in main
-    world = """over: "leaving", held: { id: 7 }, answered: -1, going: "restart", asked: true, others: ["Kate"], hold: 0, fronts: 0, asks: 0, answers: [], sure: { request: {} }, qsTr: text => text, requestActivate() { },
+    assert re.search(r"onHeldChanged: if \(held\) \{ hold\(\) \}", main) and "if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) }" in main
+    world = """over: "leaving", held: { id: 7 }, answered: -1, going: "restart", shell: false, asked: true, others: ["Kate"], hold: 0, fronts: 0, asks: 0, answers: [], sure: { request: {} }, qsTr: text => text, requestActivate() { },
         windows: { item: { front() { world.fronts++ }, show() { } } }, notices: { item: { go(on) { world.answers.push(on) } } },
         host: { question(request, yes, no) { world.asks++; world.sure.request = request; world.over = "sure"; world.yes = yes; world.no = no } }, yes: 0, no: 0"""
     code = "String.prototype.arg = function(x) { return this.replace(/%\\d/, x) };" + functions("Main.qml", "hold")
     assert by_node(world, f"{code} {change}; hold(); hold(); return [asks, fronts]") == [asks, asks]
     assert by_node(world, f"{code} others = []; hold(); return sure.request.title").startswith("A program isn")        # whatever holds it up, the question has words
     if not change:
+        assert by_node(world, f"{code} going = ''; shell = true; hold(); return [asks, going]") == [1, "end"]             # without the desktop nobody else can answer it
+        assert by_node(world, f"{code} going = 'desktop'; shell = true; hold(); return asks") == 0
         assert by_node(world, f"{code} hold(); over = ''; no(); return going") == ""       # the next one that KWin asks is not ours
         assert by_node(world, f"{code} hold(); over = ''; yes(); hold(); return [asks, answers, over, asked]") == [1, [True], "leaving", True]
         assert by_node(world, f"{code} hold(); over = ''; no(); hold(); return [asks, answers, over, asked]") == [1, [False], "", False]
@@ -617,7 +619,7 @@ def test_the_service_answers_and_ends_when_the_screens_are_gone(serving, monkeyp
         bus.at(70, bus.leaves, ":1.7")
     monkeypatch.setitem(F.ANSWERS, "start", lambda v: {"on": False})
     bus = serving(plan)
-    assert got == [[('{"on": false}',)], [()], "still there"] and bus.names == {service.NAME} and bus.said == [("Wanted",)]
+    assert got == [[('{"on": false}',)], [()], "still there"] and bus.names == {service.NAME, f"org.kde.StatusNotifierHost-{os.getpid()}"} and bus.said == [("Wanted",)]
 
 
 def test_a_service_that_nobody_asks_ends(serving):
@@ -678,7 +680,7 @@ def test_one_console_mode_at_a_time(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
     monkeypatch.setattr(app, "bring_forward", lambda: came.append(1) or 0)
     monkeypatch.setattr(app, "show", lambda *a: pytest.fail("a second window"))
-    assert app.main([]) == 0 and came == [1]
+    assert app.main(["--in-its-place"]) == 0 and came == [1]
     os.close(first)
     monkeypatch.setenv("TGOS_CONSOLE_SCREENS", str(tmp_path / "nothing.qml"))
     assert app.main([]) == 1
@@ -767,6 +769,15 @@ def base(tmp_path):
         folder = tmp_path / "usr/lib64/qt6/qml" / module.replace(".", "/")
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "qmldir").write_text("")
+    units = tmp_path / "usr/lib/systemd/user"
+    units.mkdir(parents=True)
+    (units / "plasma-plasmashell.service").write_text("[Service]\nType=dbus\nBusName=org.kde.plasmashell\n")
+    (units / "plasma-core.target").write_text("[Unit]\nWants=plasma-plasmashell.service\n")
+    for unit in ("plasma-ksmserver.service", "plasma-kwin_wayland.service"):
+        (units / unit).write_text("")
+    (tmp_path / "usr/share/dbus-1/services").mkdir(parents=True)
+    (tmp_path / "usr/share/dbus-1/services/org.kde.LogoutPrompt.service").write_text("")
+    (tmp_path / "usr/lib64/libQt6Core.so.6.12.1").write_text("libglib-2.0.so.0")
     (tmp_path / "usr/bin").mkdir(parents=True)
     for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec"):
         (tmp_path / "usr/bin" / program).write_text("")
@@ -785,7 +796,7 @@ def test_the_installation(base):
     assert p.returncode == 0, p.stderr
     shown = {f.name for f in (base / "usr/share/tgos/console").iterdir()}
     assert shown == {f.name for f in (CONSOLE / "qml").iterdir()} | {buttons.TABLE.name} and buttons.TABLE.parent == app.SCREENS.parent
-    for file, module in (("usr/bin/tgos-console", "tgos.console.app"), ("usr/libexec/tgos/tgos-console-service", "tgos.console.service")):
+    for file, module in (("usr/bin/tgos-console", "tgos.console.app"), ("usr/libexec/tgos/tgos-console-service", "tgos.console.service"), ("usr/libexec/tgos/tgos-console-shell", "tgos.console.shell")):
         text = (base / file).read_text()
         assert module in text and "@" not in text and os.access(base / file, os.X_OK)
     unit = (base / "usr/lib/systemd/user/tgos-console.service").read_text()
@@ -794,7 +805,7 @@ def test_the_installation(base):
     assert (base / f"usr/share/applications/{app.APP}.desktop").is_file() and app.SCREENS == Path("/usr/share/tgos/console/Main.qml")
 
 
-@pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0"])
+@pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0", "usr/lib/systemd/user/plasma-plasmashell.service"])
 def test_a_base_that_lacks_a_part_stops_the_build(base, gone):
     shutil.rmtree(base / gone) if (base / gone).is_dir() else (base / gone).unlink()
     p = install(base)

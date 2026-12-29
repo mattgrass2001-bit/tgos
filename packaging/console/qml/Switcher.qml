@@ -17,7 +17,7 @@ Item {
     property real wide: 0
     readonly property string key: index >= 0 && index < keys.count ? keys.get(index).key : ""
     readonly property var card: known[key] ?? null
-    readonly property bool window: key !== "home" && key !== "desktop" && !!card
+    readonly property bool window: key !== "home" && key !== "desktop" && !!card && !card.tray
     readonly property var fixed: [{ key: "home", name: qsTr("Home"), drawing: "house" }, { key: "desktop", name: qsTr("Desktop"), drawing: "monitor" }]
     signal chosen(string key)
     signal shut(string key)

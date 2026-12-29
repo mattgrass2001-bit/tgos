@@ -9,6 +9,7 @@ Item {
     property bool held: false
     property string clock
     property string battery
+    property int notes: 0                // notices that wait
     property int others: -1              // how many windows are open; -1: nobody knows
     property var game: null              // the running game
     property bool there: true            // and it has a window by now
@@ -18,7 +19,7 @@ Item {
     property int column: 0
     readonly property var blocks: game ? [{ text: game.tool ? qsTr("Go back") : there ? qsTr("Keep playing") : qsTr("Keep waiting"), icon: "play", what: "close" }, { text: qsTr("Home"), icon: "house", what: "home" }, { text: !there ? qsTr("Stop") : game.tool ? qsTr("Quit") : qsTr("Quit game"), icon: "x", what: "quit", button: "cross" }]
         : [{ text: qsTr("Home"), icon: "house", what: "home" }, { text: qsTr("Library"), icon: "layout-grid", what: "library" }, { text: qsTr("Desktop"), icon: "monitor", what: "desktop" }]
-    readonly property var rows: ["top"].concat(sound?.there ? ["volume", "output"] : [], others < 0 ? [] : ["switch"], ["settings"], game ? ["desktop"] : [], ["power"])
+    readonly property var rows: ["top"].concat(sound?.there ? game && notes ? ["volume"] : ["volume", "output"] : [], notes ? ["notes"] : [], others < 0 ? [] : ["switch"], ["settings"], game ? ["desktop"] : [], ["power"])
     signal chosen(string what)
 
     function move(x: int, y: int): bool {
@@ -30,7 +31,7 @@ Item {
     }
     function act(): void {
         if (row === "top") { chosen(blocks[column].what) }
-        else if (["switch", "settings", "desktop", "power"].includes(row)) { chosen(row) }
+        else if (["notes", "switch", "settings", "desktop", "power"].includes(row)) { chosen(row) }
         else if (row === "output") { if (!sound.next()) { nudge.go(1, 0) } }
         else { nudge.go(1, 0) }
     }
@@ -105,7 +106,8 @@ Item {
                 }
             }
             Key { visible: !!menu.sound?.there; width: parent.width; icon: menu.sound?.muted ? "volume-x" : "volume-2"; text: qsTr("Volume"); level: menu.sound?.level ?? 0; here: menu.row === "volume"; pressed: here && menu.held; calm: menu.calm; onClicked: menu.row = "volume" }
-            Key { visible: !!menu.sound?.there; width: parent.width; icon: "headphones"; text: qsTr("Play sound on"); about: menu.sound?.output ?? ""; here: menu.row === "output"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "output"; menu.act() } }
+            Key { visible: menu.rows.includes("output"); width: parent.width; icon: "headphones"; text: qsTr("Play sound on"); about: menu.sound?.output ?? ""; here: menu.row === "output"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "output"; menu.act() } }
+            Key { visible: menu.notes > 0; width: parent.width; icon: "bell"; text: qsTr("Notices"); value: menu.notes; here: menu.row === "notes"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "notes"; menu.act() } }
             Key { visible: menu.others >= 0; width: parent.width; icon: "gallery-horizontal"; text: qsTr("What’s open"); value: menu.others || ""; here: menu.row === "switch"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "switch"; menu.act() } }
             Key { width: parent.width; icon: "sliders-horizontal"; text: qsTr("Settings"); here: menu.row === "settings"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "settings"; menu.act() } }
             Key { visible: !!menu.game; width: parent.width; icon: "monitor"; text: qsTr("Desktop"); here: menu.row === "desktop"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "desktop"; menu.act() } }

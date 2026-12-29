@@ -91,7 +91,7 @@ Window {
         if (!list?.there) { center(); return }                    // without KDE's list nobody knows what is open
         if (active && over === "switch") { switcher.fromMenu = false; back(); return }
         if (!active) { const seen = list.active(); visiting = !!seen && seen.name !== list.mine && !list.system.includes(seen.name); last = seen?.win ?? "" } else if (over !== "menu") { visiting = false }
-        list.look();
+        look();
         switcher.start(false);
         over = "switch";
         requestActivate();
@@ -102,7 +102,22 @@ Window {
         return { key: w.win, name: name, image: game ? game.wide || game.hero || game.tall || "" : "", icon: game ? null : w.model.decoration ?? null,
             below: its ? there && since ? When.playing((Date.now() - since) / 60000) : qsTr("Running") : game || list.game(w) || list.launchers.includes(w.name) ? title === name ? "" : title : qsTr("Needs a mouse") + (title && title !== name ? " · " + title : "") };
     }
+    // Programs without a window at the moment, which the desktop has in its tray
+    property var hidden: []
+    readonly property var tray: { const list = windows.item, open = list?.shown ?? []; return hidden.filter(t => !open.some(w => w.pid === t.pid || !!t.unit && w.unit === t.unit || list.called(w) === t.name)).map(t => ({ key: "tray:" + t.id, name: t.name, below: qsTr("In the background"), image: "", icon: t.icon, tray: true })) }
+    function look(): void { windows.item.look(); hidden = []; host.ask("tray", {}, answer => hidden = answer.tray ?? []) }
+    function wake(key: string): void {
+        const name = tray.find(t => t.key === key)?.name;
+        if (!name) { switcher.refuse(); return }
+        const failed = () => host.say(qsTr("%1 didn’t open.").arg(name), "circle-alert");
+        over = "";
+        visiting = switcher.fromMenu = false;
+        host.say(qsTr("Opening %1…").arg(name), "gallery-horizontal");
+        windows.item.wait(failed);
+        host.ask("wake", { id: key.slice(5) }, answer => { if (answer.error && windows.item.awaited) { windows.item.awaited = null; failed() } });
+    }
     function goTo(key: string): void {
+        if (key.startsWith("tray:")) { wake(key); return }
         const list = windows.item, w = list.of(w => w.win === key)[0], its = !!w && !!running && list.its().includes(w);
         if (key === "desktop") { switcher.resume = true; host.desktop(() => over = "switch"); return }
         if (key !== "home" && !w) { switcher.refuse(); return }
@@ -211,17 +226,54 @@ Window {
     property int answered: -1            // the question of KWin's that has its answer
     readonly property var others: windows.item?.others ?? []
     readonly property bool alone: asked && !others.length
-    onClosing: close => { if (over === "leaving" && others.length) { close.accepted = false; asked = true } }
-    onAloneChanged: if (alone) { Qt.quit() }
+    onClosing: close => {
+        if (gone) { return }
+        if (!shell) { if (over === "leaving" && others.length) { close.accepted = false; asked = true } return }
+        close.accepted = false;
+        if (asked || going === "desktop") { return }
+        if (going) { asked = true; return }
+        session.item?.ends(yes => { if (yes) { going = "end"; asked = true } else if (over !== "sure") { host.desktop(null) } });          // Alt+F4, or the end of the session that somebody asked for elsewhere
+    }
+    onAloneChanged: if (alone) { bye(shell ? 3 : 0) }              // 3: the session ends too, so nobody needs the desktop (tgos.console.shell)
+    property bool gone: false            // Qt asks its windows first, also when we end it ourselves
+    property var bye: code => { gone = true; if (code) { Qt.exit(code) } else { Qt.quit() } }
+
+    // Console mode takes the place of the desktop, once its own picture is there, and gives it back before it closes (tgos.console.shell)
+    property bool shell: false           // no desktop is behind it
+    property bool drawn: false
+    onFrameSwapped: if (!drawn) { drawn = true; Qt.callLater(replace) }
+    function replace(): void {
+        host.ask("alone", {}, answer => {
+            shell = !!answer.alone;
+            if (!active && !running && !over) { windows.item?.front() }          // KWin may leave a window that opens by itself behind the one in use
+            if (answer.busy) { if (!later.running) { toast.say(qsTr("Your desktop is still copying files."), "monitor") } later.restart() }
+        });
+    }
+    Timer { id: later; interval: 5000; onTriggered: window.replace() }
+    function desk(): void {
+        if (going === "desktop") { return }
+        const done = () => { if (windows.item?.aside()) { aside.start() } else { bye(0) } };
+        later.stop();
+        if (!shell) { done(); return }
+        going = "desktop";
+        leaving.text = qsTr("Opening your desktop…");
+        over = "leaving";
+        host.ask("desktop", {}, answer => {
+            if (answer.desktop) { done(); return }
+            going = "";
+            host.question({ title: qsTr("The desktop didn’t open"), text: qsTr("Try again, or stay here and restart your PC from the menu."), stay: qsTr("Stay here"), go: qsTr("Try again"), icon: "monitor" }, desk);
+        });
+    }
     readonly property var held: notices.item?.held ?? null
     onHeldChanged: if (held) { hold() } else if (over === "sure" && sure.request.held) { asked = false; over = going = "" }         // somebody has answered it on the desktop. If the PC goes off, it does so without us
     onAskedChanged: windows.item?.fix(asked)
-    onOverChanged: if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) }        // whatever took its place: as long as nobody has answered, the PC goes off all the same
+    onOverChanged: { if (over === "menu") { toast.leave() } if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) } }       // whatever took its place: as long as nobody has answered, the PC goes off all the same
     function hold(): void {
-        if (!held || held.id === answered || !going || over === "sure" && sure.request.held) { return }
-        const one = others.length < 2, off = going === "off", text = one ? qsTr("It may be asking you to save.") : qsTr("%1 and %2 may be asking you to save.").arg(others.slice(0, -1).join(", ")).arg(others.slice(-1)[0]);
-        host.question({ held: true, title: one ? qsTr("%1 isn’t closing").arg(others[0] ?? qsTr("A program")) : qsTr("Some programs aren’t closing"), text: text + " " + (off ? qsTr("In 2 minutes your PC turns off anyway.") : qsTr("In 2 minutes your PC restarts anyway.")),
-            stay: qsTr("Go back"), go: off ? qsTr("Turn off anyway") : qsTr("Restart anyway"), icon: off ? "power" : "rotate-ccw" }, () => { over = "leaving"; answered = held?.id ?? -1; notices.item.go(true) }, () => { asked = false; going = ""; answered = held?.id ?? -1; notices.item.go(false); windows.item.show() });
+        if (shell && held && !going) { going = "end" }                // somebody has asked for the end of the session elsewhere, and only here can it be answered
+        if (!held || held.id === answered || !going || going === "desktop" || over === "sure" && sure.request.held) { return }
+        const one = others.length < 2, off = going === "off", end = going === "end", text = one ? qsTr("It may be asking you to save.") : qsTr("%1 and %2 may be asking you to save.").arg(others.slice(0, -1).join(", ")).arg(others.slice(-1)[0]);
+        host.question({ held: true, title: one ? qsTr("%1 isn’t closing").arg(others[0] ?? qsTr("A program")) : qsTr("Some programs aren’t closing"), text: text + " " + (end ? qsTr("In 2 minutes it closes anyway.") : off ? qsTr("In 2 minutes your PC turns off anyway.") : qsTr("In 2 minutes your PC restarts anyway.")),
+            stay: qsTr("Go back"), go: end ? qsTr("Close anyway") : off ? qsTr("Turn off anyway") : qsTr("Restart anyway"), icon: end ? "x" : off ? "power" : "rotate-ccw" }, () => { over = "leaving"; answered = held?.id ?? -1; notices.item.go(true) }, () => { asked = false; going = ""; answered = held?.id ?? -1; notices.item.go(false); windows.item.show() });
         requestActivate();               // the program's own question may lie over ours, and it needs a mouse
         windows.item?.front();
     }
@@ -231,7 +283,8 @@ Window {
             home: () => { over = ""; visiting = false; page = "home" }, library: () => { over = ""; visiting = false; page = "library" }, settings: () => { over = ""; visiting = false; page = "settings" }, desktop: () => host.desktop(running ? () => over = "menu" : null),
             beside: () => { const next = wanted; running = wanted = null; over = ""; play(next) },
             quit: () => { wanted = null; switcher.resume = false; if (!running) { top.refuse() } else if (there) { over = "change" } else { quit() } }, end: quit, force: () => { change.forced = true; host.ask("stop", { pids: windows.item.pids() }, answer => { }) },
-            switch: () => { windows.item.look(); switcher.start(true); over = "switch" },
+            notes: () => host.choose(qsTr("Notices"), notices.item.kept.map(n => ({ text: n.title || n.from, about: n.title ? n.from : "", icon: "bell", what: () => { over = ""; notices.item.open(n.id) } }))),
+            switch: () => { look(); switcher.start(true); over = "switch" },
             power: () => over = "power", sleep: () => { over = ""; if (!trial) { session.item?.suspend() } }, restart: () => leave("restart"), off: () => leave("off") }[what];
         if (act) { act() } else { top.refuse() }
     }
@@ -266,10 +319,10 @@ Window {
         }
         function desktop(not: var): void {
             question({ title: qsTr("Go to the desktop?"), text: window.running ? qsTr("%1 stays open. You’ll need a mouse or keyboard.").arg(window.running.name) : qsTr("You’ll need a mouse or keyboard."), stay: qsTr("Stay"), go: qsTr("Desktop"), icon: "monitor" },
-                () => { window.over = ""; window.visiting = false; window.page = "home"; if (!window.trial) { if (windows.item?.aside()) { aside.start() } else { Qt.quit() } } }, not);
+                () => { window.over = ""; window.visiting = false; window.page = "home"; if (!window.trial) { window.desk() } }, not);
         }
     }
-    Timer { id: aside; interval: 400; onTriggered: Qt.quit() }          // KWin has put the game out of the way by then
+    Timer { id: aside; interval: 400; onTriggered: window.bye(0) }          // KWin has put the game out of the way by then
     function kept(is: bool): void { const done = host.kept; host.kept = null; over = ""; if (done) { done(is) } }
     function shop(): void {
         host.ask("launchers", {}, answer => {
@@ -333,6 +386,9 @@ Window {
     Loader { id: sound; source: "Sound.qml" }
     Loader { id: notices; source: "Notices.qml" }
     Binding { target: notices.item; property: "front"; value: window.active; when: !!notices.item }
+    Binding { target: notices.item; property: "alone"; value: window.shell; when: !!notices.item }
+    Connections { target: notices.item; function onPassing(title: string): void { toast.say(title, "bell") } }
+    Connections { target: sound.item; function onTurned(): void { if (window.active && window.over !== "menu" && window.page !== "settings") { toast.say(sound.item.muted ? qsTr("Sound off") : Math.round(sound.item.level * 100) + "%", sound.item.muted ? "volume-x" : "volume-2") } } }
     Loader { id: pad; source: "Pad.qml" }
     Binding { target: pad.item; property: "all"; value: window.active; when: !!pad.item }
     Connections {
@@ -443,6 +499,7 @@ Window {
             there: window.there
             minutes: !window.since ? -1 : window.running ? (now.time - window.since) / 60000 : 0
             sound: sound.item
+            notes: notices.item?.kept.length ?? 0
             others: windows.item?.there ? windows.item.shown.length : -1
             onChosen: what => window.choose(what)
         }
@@ -453,7 +510,7 @@ Window {
             open: window.over === "switch"
             clock: now.text
             came: window.visiting && cards[0]?.key === window.last
-            cards: open ? (windows.item?.shown ?? []).map(w => window.card(w)) : []
+            cards: open ? (windows.item?.shown ?? []).map(w => window.card(w)).concat(window.tray) : []
             onChosen: key => window.goTo(key)
             onShut: key => window.shut(key)
         }
@@ -523,7 +580,7 @@ Window {
             answers: [{ text: qsTr("OK"), icon: "check", what: "ok" }]
             onChosen: window.told()
         }
-        Leaving { id: leaving; anchors.fill: parent; calm: window.calm; open: window.over === "leaving" }
+        Leaving { id: leaving; anchors.fill: parent; calm: window.calm; open: window.over === "leaving"; hides: window.going !== "desktop" }
         Toast { id: toast; calm: window.calm }
 
         Keys.onPressed: event => event.accepted = typed(event.key, event.text, event.isAutoRepeat)

@@ -12,11 +12,11 @@ import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-from . import facts, pad
+from . import facts, pad, tray
 
 NAME, PATH, FACE = "org.tgos.ConsoleService", "/org/tgos/ConsoleService", "org.tgos.Console1"
 LONGEST = 4096
-READING = ("games", "updates", "security")      # what can take long, because a disk, a server or another program does. It keeps nothing else waiting, and there is one of each at a time
+READING = ("games", "updates", "security", "alone", "desktop")      # what can take long, because a disk, a server or another program does. It keeps nothing else waiting, and there is one of each at a time
 ABOUT = """<node><interface name="org.tgos.Console1">
 <method name="Ask"><arg name="what" type="s" direction="in"/><arg name="with" type="s" direction="in"/><arg name="answer" type="s" direction="out"/></method>
 <method name="Show"/>
@@ -78,6 +78,7 @@ def main() -> int:
         done.add_done_callback(lambda f: GLib.idle_add(lambda: answer.return_value(GLib.Variant("(s)", (f.result(),))) and False))
 
     bus.register_object_with_closures2(PATH, Gio.DBusNodeInfo.new_for_xml(ABOUT).interfaces[0], call, None, None)
+    tray.shows(bus, os.getpid())
     try:
         pad.serve(bus, known)
     except Exception as e:  # noqa: BLE001 - without the controllers there is still a keyboard, and the settings still answer
