@@ -43,6 +43,7 @@ The numbers count every case, also one that is left out of the files because [SE
 | [round-13-several-things-together.md](round-13-several-things-together.md) | Several parts at the same time: faults that meet, rescues that are needed twice, a PC over a year, changes made by others | `dev` at ae80e48f, `v0.1.10` | 52 | 48 | 46 (41 by a run) | 2 |
 | [round-14-public-reports.md](round-14-public-reports.md) | Problems that players and Linux users report in public, each one tried on TGOS | `dev` at ae80e48f, `v0.1.10` | 60 | 62 | 57 (35 by a run) | 5 |
 | [round-16-finished-look.md](round-16-finished-look.md) | The finished look of the desktop: bar, start menu, status panel, notices, clipboard, media, window frames and motion, Alt+Tab, the style inside programs, and what the look does to accounts over versions | 11779820 | 70 | 69 | 64 (64 by a run) | 2 handled, 3 not TGOS's |
+| [round-17-new-parts.md](round-17-new-parts.md) | The new parts of the developer build of 2026-12-29: menus of a right click and shortcuts, a press on a notice, names and lists of drives, settings that are on by default, the window for Bluetooth devices, and where they meet | 598eb3a37 | 74 | 74 | 73 (70 by a run) | 1 is right as it is |
 
 ## Repairs, attacked
 
