@@ -189,6 +189,15 @@ def test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails(tmp_path, wk_cop
     assert v["state"] == "not_met" and "K-10" in v["failing"]
 
 
+def test_an_unlisted_grub_has_the_advice_of_the_other_checks_in_k10_too(wk_copy):
+    """MX-04: K-10 named an initramfs of one's own as the cause, and steps that change nothing there."""
+    wk_copy.grubs = measured.GrubAllowlist([])
+    checks = local(raw(), wk=wk_copy)[0]
+    for i in ("MB-2", "K-1", "K-10"):
+        assert checks[i].status == FAIL and measured.OLD_MENU_COMMAND in checks[i].remediation, i
+    assert "initramfs" not in checks["K-10"].remediation
+
+
 # =========================================================================================================================
 # 2. Genuine boots pass
 # =========================================================================================================================

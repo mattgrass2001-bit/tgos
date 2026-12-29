@@ -683,9 +683,9 @@ def test_a_pc_that_restarts_without_an_answer_of_rpm_ostree_is_told(change, bad,
 
 
 class StuckMenu:
-    """MX-04: a PC whose old menu keeps its old GRUB until the command of the advice has run. ADVICE False: the texts of 0.1.10, which name no command. HELPS False: the command changes nothing."""
+    """MX-04: a PC whose old menu keeps its old GRUB until the command of the advice has run. ADVICE: the checks that name it, none of them in 0.1.10. HELPS False: the command changes nothing."""
 
-    def __init__(self, v, monkeypatch, advice=True, helps=True, there=True):
+    def __init__(self, v, monkeypatch, advice=("MB-2", "K-1", "K-10", "SB-5"), helps=True, there=True):
         self.v, self.advice, self.helps, self.there, v.updates_its_boot_loader = v, advice, helps, there, False
         monkeypatch.setattr(ec, "images_grub", lambda _v: not v.older_grub)
         monkeypatch.setattr(ec, "boot_loader", lambda _v, when: None)
@@ -695,8 +695,8 @@ class StuckMenu:
         if command.startswith("sudo sha256sum /boot/efi/"):
             return 0, ec.GRUB_OF_FEDORA_43[2] if self.there else "sha256sum: No such file or directory"
         if command == "sudo tgos status --json":
-            fix = measured._R_GRUB_UNLISTED if self.advice else "boot the newest deployment"
-            return 0, json.dumps({"checks": [{"id": i, "status": "fail" if bad else "pass", "detail": "x", "remediation": fix if bad else ""} for i in ("MB-2", "K-1", "K-10", "SB-5")]})
+            fix = {i: measured._R_GRUB_UNLISTED if i in self.advice else "boot the newest deployment" for i in ("MB-2", "K-1", "K-10", "SB-5")}
+            return 0, json.dumps({"checks": [{"id": i, "status": "fail" if bad else "pass", "detail": "x", "remediation": fix[i] if bad else ""} for i in fix]})
         if command == "sudo tgos status" and bad:
             return 1, "NOT MET"
         if command.startswith(measured.OLD_MENU_COMMAND + ";") and self.helps:
@@ -707,7 +707,7 @@ class StuckMenu:
         return None
 
 
-@pytest.mark.parametrize("change, bad", [({}, ()), ({"advice": False}, ("names one command",)), ({"helps": False}, ("the update service has not failed", "not failed")), ({"there": False}, ("it is Fedora 43's GRUB",))])
+@pytest.mark.parametrize("change, bad", [({}, ()), ({"advice": ()}, ("names one command",)), ({"advice": ("MB-2", "K-1")}, ("names one command",)), ({"helps": False}, ("the update service has not failed", "not failed")), ({"there": False}, ("it is Fedora 43's GRUB",))])
 def test_an_old_menu_that_keeps_an_old_grub_is_told(change, bad, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)

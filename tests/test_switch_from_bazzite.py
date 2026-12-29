@@ -374,6 +374,18 @@ def test_the_guide_has_the_command_of_the_checks_for_an_old_boot_menu():
                                                                              "sudo systemctl restart bootloader-update.service")
 
 
+@pytest.mark.parametrize("fits", [True, False])
+def test_the_menu_stays_when_the_new_grub_does_not_fit(fits, tmp_path):
+    """systemd takes the no of `ExecCondition=` for a skipped unit and not for an error: the menu was renewed, the old GRUB stayed with it, and the command ended well."""
+    from tgos.policy import measured
+    (tmp_path / "sudo").write_text(f'#!/bin/bash\ncase "$1" in */tgos-boot-loader-room) exit {int(not fits)} ;; esac\necho "$*" >>{tmp_path}/ran\n')
+    (tmp_path / "sudo").chmod(0o755)
+    (tmp_path / "ran").touch()
+    r = subprocess.run(["bash", "-c", measured.OLD_MENU_COMMAND], env={"PATH": f"{tmp_path}:/usr/bin:/bin"})
+    assert (r.returncode == 0) is fits
+    assert (tmp_path / "ran").read_text().splitlines() == (["bootupctl migrate-static-grub-config", "systemctl restart bootloader-update.service"] if fits else [])
+
+
 # --- a security chip that the firmware names and Linux cannot use (KI-535, D-460) --------------------------------------------------------
 @pytest.mark.parametrize("table, devices", [(True, None), (True, []), (True, ["tpmrm0"]), (False, None), (False, ["tpmrm0"])])
 def test_a_chip_that_gives_no_answer_stops_the_switch(tmp_path, root, capsys, table, devices):

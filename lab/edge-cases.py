@@ -6764,8 +6764,8 @@ def a_grub_that_the_list_does_not_know(v: Edge):
     v.r.say("\n".join(f"{i}: {rows[i]['status']}: {rows[i]['detail'][:300]}" for i in ("MB-2", "K-1", "K-10", "SB-5") if i in rows))
     v.r.check(all(rows.get(i, {}).get("status") == "fail" for i in ("MB-2", "K-1", "K-10")), "MB-2, K-1 and K-10 fail with this GRUB")
     v.verdict(1)
-    command = {m[1] for i in ("MB-2", "K-1", "K-10") for m in [re.search(r"`(sudo bootupctl migrate[^`]*)`", rows.get(i, {}).get("remediation", ""))] if m}
-    if not v.r.check(len(command) == 1, f"the advice of all three names one command: {command}"):
+    command = {m and m[1] for i in ("MB-2", "K-1", "K-10") for m in [re.search(r"`(sudo [^`]*bootupctl migrate[^`]*)`", rows.get(i, {}).get("remediation", ""))]}
+    if not v.r.check(len(command) == 1 and None not in command, f"the advice of all three names one command: {command}"):
         return
     v.r.say(v.out(f"{command.pop()}; echo exit $?", 300))
     updated_boot_loader(v, "right after the command")

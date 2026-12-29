@@ -648,6 +648,16 @@ def test_a_version_that_starts_only_in_general_mode_is_noticed(modes):
     assert modes("protected", 1) is False and modes("general", 0) is False              # it started after all
 
 
+def test_the_start_itself_notes_the_ones_that_ended(modes, desk, tmp_path, monkeypatch):
+    """By the unit that runs before greenboot: at the end of the start GRUB's count is gone."""
+    (tmp_path / "booted").touch()
+    for name, value in (("OSTREE_BOOTED", tmp_path / "booted"), ("make_env_usable", lambda: None), ("third_line", lambda: False), ("end_of_the_count", lambda *_a: 0),
+                        ("grub_vars", lambda: {"boot_counter": "1", "tgos_counted": "running:" + BAD, "tgos_left": GOOD})):
+        monkeypatch.setattr(desk, name, value)
+    assert modes("general", 0) is False
+    assert desk.main(["x", "unfinalized"]) == 0 and desk.main(["x", "record"]) == 0 and told(desk)["only_general"] is True
+
+
 @pytest.mark.parametrize("mode, ended, counted", [("general", 2, "running:" + NEXT), ("general", None, ""), ("general", 4, "running:" + BAD), ("", 2, "running:" + BAD)],
                          ids=["another version ended", "nothing was counted", "the count ended", "no word for the mode"])
 def test_what_does_not_say_so_is_not_taken_for_it(modes, mode, ended, counted):

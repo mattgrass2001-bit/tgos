@@ -1045,6 +1045,20 @@ def test_the_status_notice_and_the_update_notice_have_their_own_marks(monkeypatc
     assert shown == ["This PC doesn't meet the anti-cheat requirements", "TGOS started the previous version"]
 
 
+@pytest.mark.parametrize("kind", ["updated", "older_offered", "not_written", "went_back", "went_back_unlisted", "count_ended", "count_ended_unlisted", "start_count_ended", "older_did_not_start", "accounts"])
+def test_news_that_nobody_saw_comes_at_the_next_start(kind, monkeypatch, tmp_path):
+    """The login goes straight into a full-screen game, and the PC is switched off after it."""
+    news, shown = [note(kind, accounts="kid", weeks=3), note("none")], []
+    monkeypatch.setattr(notice, "wait_for_update_note", lambda: news[0])
+    monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)
+    monkeypatch.setattr(notice, "show", lambda n, on_sent, **_: False if len(news) > 1 else shown.append(n) or on_sent() or True)
+    for start in "12":
+        assert notice.update_main({"XDG_RUNTIME_DIR": str(tmp_path / start)}, lambda _s: None, tmp_path) == 0
+        news = news[-1:]
+    assert [n.title for n in shown] == [notice.update_notice_for(note(kind, accounts="kid", weeks=3)).title]
+    assert notice.update_main({"XDG_RUNTIME_DIR": str(tmp_path / "3")}, lambda _s: None, tmp_path) == 0 and len(shown) == 1
+
+
 def test_a_desktop_that_never_answers_gets_the_update_notice_at_the_next_login(monkeypatch, tmp_path):
     monkeypatch.setattr(notice, "wait_for_update_note", lambda: note("went_back"))
     monkeypatch.setattr(sources, "local_boot_id", lambda: BOOT)

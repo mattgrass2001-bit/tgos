@@ -112,6 +112,8 @@ def test_units_and_build():
     # Before everything that reads the accounts: those programs start after sysinit.target. systemd-tmpfiles-setup makes files that belong to people and services.
     assert re.search(r"^Before=sysinit\.target systemd-tmpfiles-setup\.service", start, re.M) and "DefaultDependencies=no" in start
     assert re.search(r"^TimeoutStartSec=15min$", start, re.M)
+    assert re.search(r"^Type=oneshot$", start, re.M) and re.search(r"^ExecStart=/usr/libexec/tgos/tgos-labels start$", start, re.M)                  # or the logins don't wait for it
+    assert re.search(r"^ExecStart=/usr/libexec/tgos/tgos-labels rest$", rest, re.M)
     assert re.search(r"^ConditionSecurity=selinux$", rest, re.M)
     program = PROGRAM.read_text()
     assert f"ConditionPathExists={re.search('^REST=(.*)$', program, re.M)[1]}\n" in rest

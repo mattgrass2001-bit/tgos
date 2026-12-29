@@ -5,8 +5,10 @@ not know of each other (GRUB's count, greenboot's check, `tgos-failed-updates`),
 go between any two of them. `walk` (tests/softboot.py) goes through every state that they can leave behind. UNIT: a simulation of GRUB
 and greenboot by their sources around the real `tgos-failed-updates`.
 """
+import os
 import re
 import shutil
+import stat
 import subprocess
 
 import pytest
@@ -1194,6 +1196,18 @@ def test_an_update_that_nobody_could_name_does_not_come_back_either():
         assert pc.booted == "A" and pc.env[COUNT] == "-1"
         pc.shut_down()
         assert pc.start() == "healthy"
+
+
+def test_the_copy_is_on_the_disk_before_grubs_file_is_written(tmp_path, monkeypatch):
+    """The power can go in that write and damage the file. Without fsync the copy can then be empty, or have no name yet."""
+    fu, order, real, replace = program(), [], os.fsync, os.replace
+    fu.STATE, fu.GRUBENV = tmp_path / "tgos/failed-updates.json", tmp_path / "grubenv"
+    fu.GRUBENV.write_text("# GRUB Environment Block\n")
+    monkeypatch.setattr(os, "fsync", lambda fd: order.append("the name" if stat.S_ISDIR(os.fstat(fd).st_mode) else "the copy") or real(fd))
+    monkeypatch.setattr(os, "replace", lambda a, b: order.append("in its place") or replace(a, b))
+    fu.boot_writable, fu.to_disk, fu.run = lambda: True, lambda _path: None, lambda cmd, *_a: order.append(cmd[0])
+    fu.edit_env("set", f"{fu.LEFT}={digest('N')}")
+    assert order == ["the copy", "in its place", "the name", "grub2-editenv"] and fu.kept_left() == digest("N")
 
 
 def test_the_copy_is_a_whole_file_or_none(tmp_path):

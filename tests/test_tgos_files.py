@@ -125,19 +125,21 @@ class Pc:
         uid = next((u for end, u in self.owners.items() if str(path).endswith(end)), 0 if os.path.basename(path) in ("home", "root", "var", "etc") else 1000)
         return types.SimpleNamespace(**{x: getattr(st, x) for x in dir(st) if x.startswith("st_")} | {"st_uid": uid})
 
-    def new(self, path):
+    def new(self, path, how=os.O_EXCL):
         if f"{self.program.AT}/copy" in str(path) and self.fat:
             if ":" in os.path.basename(path):
                 raise OSError(errno.EINVAL, "Invalid argument", path)
-            if os.path.basename(path).lower() in (x.lower() for x in os.listdir(os.path.dirname(path))):
+            if there := [x for x in os.listdir(os.path.dirname(path)) if x.lower() == os.path.basename(path).lower()]:
+                if not how & os.O_EXCL:                     # FAT opens the file that has the name already, and a program that asks for that empties it
+                    return os.path.join(os.path.dirname(path), there[0])
                 raise FileExistsError(errno.EEXIST, "File exists", path)
         for end, error in self.fails.items():
             if str(path).endswith(end) and "/copy/" in str(path):
                 raise KeyboardInterrupt if error is KeyboardInterrupt else OSError(error, os.strerror(error), path)
         return path
 
-    def create(self, path, *a):
-        return os.open(self.new(path), *a)
+    def create(self, path, how, *a):
+        return os.open(self.new(path, how), how, *a)
 
     def mkdir(self, path, *a):
         return os.mkdir(self.new(path), *a)
@@ -668,12 +670,12 @@ def test_names_that_windows_can_not_open_change_before_they_are_tried(pc, kind):
     usual(pc, "home/kid/Who?.mp3", "home/kid/What is this?/one", "home/kid/setup.exe", "home/kid/setup.exe:Zone.Identifier", "home/kid/dot.")
     pc.whole[1]["children"][0]["fstype"], tries, new = kind, [], pc.new
 
-    def ntfs(path):
+    def ntfs(path, *how):
         if ":" in os.path.basename(path) and "/copy/" in str(path) and kind == "ntfs":
             tries.append(path)
             assert len(tries) < 5000, "it goes on and on"
             raise FileExistsError(errno.EEXIST, "File exists", path)
-        return new(path)
+        return new(path, *how)
     pc.new = ntfs
     pc.typed()
     code, text = pc.typed("sdb1")
@@ -689,12 +691,12 @@ def test_a_drive_that_calls_every_name_taken_ends_the_search(pc):
     pc.typed()
     tries, new = [], pc.new
 
-    def taken(path):
+    def taken(path, *how):
         if "/one" in str(path) and "/copy/" in str(path):
             tries.append(path)
             assert len(tries) < 5000, "it goes on and on"
             raise FileExistsError(errno.EEXIST, "File exists", path)
-        return new(path)
+        return new(path, *how)
     pc.new = taken
     code, text = pc.typed("sdb1")
     assert code == 1 and "  kid/one: this drive has no free name for it\n" in text and pc.on("sdb1", "tgos-files-1/kid/two").exists()
@@ -820,11 +822,14 @@ def test_what_fat_can_not_keep(pc):
     """cp loses one of two names that differ in capitals only, without a word, and each name with a colon."""
     usual(pc, "home/kid/Save", "home/kid/save", "home/kid/Dir/a", "home/kid/dir/b", "home/kid/at 12:30.png", "home/kid/large.iso")
     (pc.there("/dev/nvme0n1p3") / "home/kid/link").symlink_to("save")
+    for name in ("Save", "save"):
+        (pc.there("/dev/nvme0n1p3") / "home/kid" / name).write_text(name)
     pc.fat, pc.fails = True, {"large.iso": errno.EFBIG}
     pc.typed()
     code, text = pc.typed("sdb1")
     kept = sorted(str(x.relative_to(pc.on("sdb1", "tgos-files-1/kid"))).lower() for x in pc.on("sdb1", "tgos-files-1/kid").rglob("*") if x.is_file())
     assert code == 1 and len(kept) == 5 and {"at 12_30.png", "save", "save-2"} < set(kept)
+    assert {x.read_text() for x in pc.on("sdb1", "tgos-files-1/kid").iterdir() if x.name.lower().startswith("save")} == {"Save", "save"}
     assert "Links left out, because this drive can't keep them: 1." in text and "Names changed a little, because this drive can't keep them or had them already: 3" in text
     assert "NOT in the copy, or not completely: 1\n  kid/large.iso: too large for this drive (FAT32 takes files up to 4 GB)\n" in text
     assert "at 12_30.png   (was: at 12:30.png)" in pc.on("sdb1", "tgos-files-1/tgos-files.txt").read_text()
