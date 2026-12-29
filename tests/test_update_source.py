@@ -953,8 +953,10 @@ def test_every_variable_reaches_the_container_and_no_secret_is_on_a_command_line
 
 
 KEYS = json.dumps(["a key"])
+REFUSAL = "Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature"      # skopeo 1.25.1 (evidence/update-keys/out/github-scripts.txt)
 SKOPEO = r"""#!/usr/bin/env bash
-# stand-in: writes down what it was asked to do (with the keys of the rule in use), and answers like a registry that holds $UPLOADED
+# stand-in: writes down what it was asked to do (with the keys of the rule in use), and answers like a registry that holds $UPLOADED. BROKEN: the keys at whose check the registry gives the error $SAYS
+says() { echo "Error: $1" >&2; exit "${2:-1}"; }
 policy=""; [[ "$1" == --policy ]] && policy=" [$(grep -o '"keyDatas":[^]]*' "$2")]"
 echo "$*$policy" >>"$LOG"
 [[ -z "${SIGNING_KEY:-}${DEV_SIGNING_KEY:-}" ]] || echo "A KEY IS IN THE ENVIRONMENT" >>"$LOG"
@@ -964,7 +966,7 @@ case "$*$policy" in
   *inspect*--no-creds*Created*tgos-nvidia:*) echo "${NEW_DATE_NVIDIA:-$NEW_DATE}" ;;
   *inspect*--no-creds*Created*) echo "$NEW_DATE" ;;
   *inspect*--no-creds*) [[ "$PRIVATE" != 1 ]] || { echo denied >&2; exit 1; }; echo "$UPLOADED" ;;
-  *inspect*--raw*) [[ -d "$HAS_LIST" ]] || exit 1 ;;
+  *inspect*--raw*) [[ -z "${BROKEN_LIST:-}" ]] || says "$BROKEN_LIST"; [[ -d "$HAS_LIST" ]] || says "parsing image name: reading manifest ${*##*:} in ghcr.io/somebody/tgos: manifest unknown" 2 ;;
   copy*"docker://"*".sig dir:"*) cp -r "$HAS_LIST" "$(sed 's/.* dir://' <<<"$*")" ;;
   copy*dir:*) cp -r "$(sed -E 's/.* dir:(\S+) .*/\1/' <<<"$*")" "$TMP_KEYS/../pushed-$(sed -E 's/.*\/(tgos[a-z-]*):.*/\1/' <<<"$*")" ;;
   *inspect*io.tgos.version*) [[ -n "$NOW_STABLE" ]] || exit 1; echo "$NOW_STABLE" ;;
@@ -972,10 +974,12 @@ case "$*$policy" in
   generate-sigstore-key*) echo x >"$TMP_KEYS/other.pub" ;;
   login*) cat >/dev/null ;;
   *"${NO_KEY:-nothing} "*) echo "not a key" >&2; exit 1 ;;
-  *"[$REFUSED"*) exit 1 ;;
-  *'"keyDatas":["eAo='*) exit "${WRONG_KEY_RC:-1}" ;;
+  *'"keyDatas":[]'*) says 'loading trust policy: invalid policy in "policy.json": "keyDatas" contains no entries' ;;
+  *"[${BROKEN:-nothing}"*) says "$SAYS" ;;
+  *"[$REFUSED"*) says "REFUSAL" ;;
+  *'"keyDatas":["eAo='*) [[ "${WRONG_KEY_RC:-1}" == 0 ]] || says "REFUSAL" ;;
 esac
-"""
+""".replace("REFUSAL", REFUSAL)
 
 
 def in_container(tmp_path: Path, script: str, signatures: dict | None = None, **env) -> tuple[subprocess.CompletedProcess, list[str]]:
@@ -1011,6 +1015,70 @@ DEC07, NOV25 = "1796618635 2026-12-07T04:43:55Z", "1795621235 2026-11-25T15:40:3
 def stable(tmp_path, **env):
     return in_container(tmp_path, "stable-in-container.sh", **({"VERSION": "0.1.7", "KEYS": json.dumps({"0.1.6": ["six"], "0.1.7": ["seven"], "0.1.8": ["eight"]}),
                                                                 "NEW_DATE": DEC07, "STABLE_DATE": DEC07} | env))
+
+
+def a_file_made_by_hand():
+    text = lambda n: json.dumps({"critical": {"identity": {"docker-reference": f"ghcr.io/x/{n}:0.1.7"}, "image": {"docker-manifest-digest": A}, "type": "cosign container image signature"}, "optional": {}})
+    return {"version": "0.1.7", "github_signs_for": ["0.1.6"], "images": {n: {"digest": A, "signatures": [{"key": "main", "payload": base64.b64encode(text(n).encode()).decode(), "signature": "eA=="}]}
+                                                                          for n in ("tgos", "tgos-nvidia")}}
+
+
+def sign_along(tmp_path, **env):
+    return in_container(tmp_path, "sign-in-container.sh", a_file_made_by_hand(), **({"SIGNING_KEY": "p\nkey\n", "RUN": "77", "VER": "0.1.7", "PCS": '[[["0.1.7"], ["now"]], [["0.1.6"], ["before"]]]'} | env))
+
+
+NO_ANSWER = ["initializing source docker://ghcr.io/somebody/x:y: reading manifest y in ghcr.io/somebody/x: received unexpected HTTP status: 503 Service Unavailable",
+             "Source image rejected: reading manifest sha256-0.sig in ghcr.io/somebody/x: received unexpected HTTP status: 503 Service Unavailable",      # skopeo's words when the list of signatures does not come
+             'Source image rejected: fetching blob: StatusCode: 403, "Signature not valid in the specified time frame"']                                  # made up: a signed address of the storage behind the registry has run out
+
+
+@linux
+@pytest.mark.parametrize("says", NO_ANSWER)
+@pytest.mark.parametrize("step, key, env", [
+    (dev, "now", {}), (dev, "eAo", {}), (dev, "first", {"ONLY_WAY": "1"}), (dev, "first", {"ONLY_WAY": "0"}), (sign, "now", {}), (sign, "before", {}), (sign, "eAo", {}), (sign_along, "before", {}),
+    (stable, "seven", {}), (stable, "six", {"NOW_STABLE": "0.1.6"}), (stable, "eight", {"NOW_STABLE": "0.1.8"}), (stable, "six", {}), (stable, "six", {"LEFT": '["0.1.6"]'})])
+def test_an_error_of_the_registry_ends_the_job_and_blames_no_key(tmp_path, step, key, env, says):
+    """One 503 at the check for the first keys was reported as "Did somebody replace it" or as PCs that nobody had named, without the 503. At the check with the key that did not sign it even counted as the
+    refusal that this check waits for. Whatever is not a refusal ends the whole job at that question, also inside a loop."""
+    r, log = step(tmp_path, KEYS_FIRST='["first"]', BROKEN=f'"keyDatas":["{key}', SAYS=says, **env)
+    assert r.returncode == 1 and says in r.stderr and r.stderr.count("Start this job again") == 1
+    assert "::warning::" not in r.stdout and not re.search("another key|somebody replace|leave-behind|refuse|no valid signature|does not work", r.stdout + r.stderr)
+    assert f'"keyDatas":["{key}' in log[-1]
+
+
+@linux
+def test_the_reason_of_a_refusal_is_shown_except_for_the_key_that_did_not_sign(tmp_path):
+    for n, step in enumerate((dev, sign, sign_along, stable)):
+        r, log = step(tmp_path / str(n))
+        assert (r.returncode, r.stderr) == (0, "") and all("--retry-times 3 " in c for c in log if "--policy" in c or "--raw" in c)
+    r, _ = dev(tmp_path / "dev", KEYS_FIRST='["first"]', ONLY_WAY="0", REFUSED='"keyDatas":["first')
+    assert r.returncode == 0 and r.stderr.count(REFUSAL) == 2 and r.stdout.count("::warning::The secret TGOS_SIGNING_KEY is not the key") == 2
+    r, _ = stable(tmp_path / "stable", REFUSED='"keyDatas":["six')
+    assert r.returncode == 1 and REFUSAL in r.stderr and "leave-behind" in r.stderr and "Start this job again" not in r.stderr
+
+
+@linux
+def test_a_version_on_stable_that_this_commit_does_not_know_is_no_error_of_the_registry(tmp_path):
+    """docs/update-keys.md: the entries of a take-back have to be on `dev` and `main` before the next version. Without them that job stops, and starting it again would not help."""
+    r, _ = stable(tmp_path, NOW_STABLE="0.1.9")
+    assert r.returncode == 1 and "PCs with 0.1.9 would refuse" in r.stderr and "does not have the keys of such a PC" in r.stderr and "Start this job again" not in r.stderr
+
+
+@linux
+def test_an_error_at_the_question_for_the_list_of_signatures_takes_none_away(tmp_path):
+    """Every error counted as "there is no list", and a new one was written over it. A signature of the first key that was in it is gone then, and nobody can make it again when that key is lost."""
+    r, log = sign_along(tmp_path, BROKEN_LIST="parsing image name: reading manifest sha256-0.sig in ghcr.io/somebody/tgos: received unexpected HTTP status: 503 Service Unavailable")
+    assert r.returncode == 1 and "503 Service Unavailable" in r.stderr and "Nothing was published under the number 0.1.7. Start this job again" in r.stderr
+    assert not [c for c in log if c.startswith("copy")]
+
+
+@linux
+def test_a_copy_that_only_gives_a_name_leaves_the_signatures_alone(tmp_path):
+    """They belong to the digest. Without --remove-signatures skopeo reads their list and writes it again, after the checks."""
+    for n, (step, names) in enumerate(((dev, "latest"), (sign, None), (sign_along, "0.1.7"), (stable, "stable"))):
+        copies = [c for c in step(tmp_path / str(n))[1] if c.startswith("copy") and ".sig" not in c]
+        assert copies and all(("--remove-signatures" in c) is not ("--sign-by" in c) for c in copies)
+        assert [c.rsplit(":", 1)[1] for c in copies if "--remove-signatures" in c] == ([names] * 2 if names else [])
 
 
 @linux
@@ -1283,17 +1351,34 @@ def test_the_developer_step_fails_if_anything_is_wrong(tmp_path, env, signs):
 def test_the_developer_step_names_a_secret_that_is_no_key(tmp_path, key, only_way, goes_on):
     """Once a tested version has the new keys, a first key that somebody has overwritten must not stop the builds for everybody else: nobody may remove what is there (D-363)."""
     r, log = dev(tmp_path, DEV_SIGNING_KEY="one\nkey\n", KEYS_FIRST='["first"]', ONLY_WAY=only_way, NO_KEY=f"/{key}.private", REFUSED='"keyDatas":["first')
-    assert (r.returncode == 0) is goes_on and f"nothing was signed with the secret TGOS_{key} (the reason is above)" in r.stderr
+    assert (r.returncode == 0) is goes_on and f'nothing was signed with the secret TGOS_{key} (the reason is above). What to do: docs/update-keys.md, "When something goes wrong"' in r.stderr
     assert len([c for c in log if c.startswith("copy") and c.endswith(":latest")]) == (2 if goes_on else 0) and r.stdout.count("::warning::The secret TGOS_SIGNING_KEY is not the key") == (2 if goes_on else 0)
+
+
+@linux
+def test_the_developer_step_names_the_guide_for_another_key(tmp_path):
+    r, _ = dev(tmp_path, REFUSED='"keyDatas":["now')
+    assert r.returncode == 1 and 'is the secret another key (docs/update-keys.md, "When something goes wrong")?' in r.stderr
+
+
+@linux
+@pytest.mark.parametrize("pasted, phrase, key", [("p\nkey\nend\n", "p", "key\nend"), ("\n p \nkey\nend\n", "p", "key\nend"), ("\r\n \r\n\tp\t \r\nkey\r\nend", "p", "key\nend"), (" \n", "", ""), (" p", "p", "")])
+def test_an_empty_line_or_a_space_in_a_pasted_developer_key_does_no_harm(tmp_path, pasted, phrase, key):
+    """Its passphrase has no spaces (tools/update-keys.py makes it). A space may belong to the passphrase of the first key, so that secret is taken as it is."""
+    dev(tmp_path, DEV_SIGNING_KEY=pasted, SIGNING_KEY="  p \nkey\n")
+    read = lambda name: (tmp_path / "keys" / name).read_text()
+    assert (read("DEV_SIGNING_KEY.pass"), read("DEV_SIGNING_KEY.private").rstrip("\n")) == (phrase, key) and (read("SIGNING_KEY.pass"), read("SIGNING_KEY.private")) == ("  p ", "key\n\n")
+    dev(tmp_path / "2", SIGNING_KEY="\n p \nkey\n")
+    assert ((tmp_path / "2/keys/SIGNING_KEY.pass").read_text(), (tmp_path / "2/keys/SIGNING_KEY.private").read_text()) == ("", " p \nkey\n\n")
 
 
 @linux
 @pytest.mark.parametrize("hand", [False, True])
 def test_a_signature_that_cannot_be_made_stops_the_signing_step(tmp_path, hand):
-    text = base64.b64encode(json.dumps({"critical": {"identity": {"docker-reference": "ghcr.io/x/tgos:0.1.7"}, "image": {"docker-manifest-digest": A}, "type": "cosign container image signature"}, "optional": {}}).encode())
-    doc = {"version": "0.1.7", "github_signs_for": ["0.1.6"], "images": {n: {"digest": A, "signatures": [{"key": "main", "payload": text.decode(), "signature": "eA=="}]} for n in ("tgos", "tgos-nvidia")}} if hand else None
-    r, log = in_container(tmp_path, "sign-in-container.sh", doc, SIGNING_KEY="p\nkey\n", RUN="77", VER="0.1.7", PCS='[[["0.1.7"], ["now"]]]', NO_KEY="/private")
+    r, log = (sign_along if hand else sign)(tmp_path, NO_KEY="/private")
     assert r.returncode != 0 and [c for c in log if "--sign-by" in c] and not [c for c in log if c.startswith("copy") and "--sign-by" not in c and c.endswith(":0.1.7")]
+    if hand:                                              # whoever has just typed the stick's passphrase has to read which key it is
+        assert "nothing was signed with the secret TGOS_SIGNING_KEY (the reason is above)" in r.stderr and "Nothing was published under the number 0.1.7. Do not replace that secret" in r.stderr
 
 
 @linux

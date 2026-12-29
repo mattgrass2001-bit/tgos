@@ -114,7 +114,7 @@ def test_signatures_made_by_hand_are_published_without_any_key(tmp_path):
     assert not [c for c in log if "--sign-by" in c] and not (tmp_path / "keys/private").exists() and "the secret" not in r.stdout
     copies = [re.sub(r"dir:\S+", "dir", c.split("--quiet ", 1)[1]) for c in log if c.startswith("copy")]
     lists = f"sha256-{'a' * 64}.sig"
-    assert copies == [f"dir docker://ghcr.io/somebody/{n}:{lists}" for n in ti.NAMES] + [f"docker://ghcr.io/somebody/{n}@{A} docker://ghcr.io/somebody/{n}:0.9.0" for n in ti.NAMES]    # signatures first
+    assert copies == [f"dir docker://ghcr.io/somebody/{n}:{lists}" for n in ti.NAMES] + [f"--remove-signatures docker://ghcr.io/somebody/{n}@{A} docker://ghcr.io/somebody/{n}:0.9.0" for n in ti.NAMES]    # signatures first
     assert [c for c in log if "--policy" in c or c.startswith("copy")][-2:] == [c for c in log if c.endswith(":0.9.0")]                                         # judged before the number is public
     assert [re.search(r'"keyDatas":\["(\w+)', c)[1] for c in log if "--policy" in c] == ["now", "before", "eAo"] * 2                  # judged as every PC judges it
     for n in ti.NAMES:
@@ -132,7 +132,7 @@ def test_github_signs_along_for_the_pcs_that_know_no_other_key(tmp_path):
     ref = "docker://ghcr.io/somebody/"
     assert list(map(key, copies)) == [c for n in ti.NAMES for c in (
         f"dir {ref}{n}:sha256-{'a' * 64}.sig",
-        f"--sign-by-sigstore-private-key /keys/private --sign-passphrase-file /keys/pass --sign-identity ghcr.io/somebody/{n}:0.9.0 {ref}{n}@{A} {ref}{n}:build-77")] + [f"{ref}{n}@{A} {ref}{n}:0.9.0" for n in ti.NAMES]
+        f"--sign-by-sigstore-private-key /keys/private --sign-passphrase-file /keys/pass --sign-identity ghcr.io/somebody/{n}:0.9.0 {ref}{n}@{A} {ref}{n}:build-77")] + [f"--remove-signatures {ref}{n}@{A} {ref}{n}:0.9.0" for n in ti.NAMES]
     assert (tmp_path / "keys/pass").read_text() == "a passphrase"
 
 
@@ -320,15 +320,16 @@ def test_whom_a_version_leaves_behind_comes_from_its_signatures(tmp_path, in_the
 @linux
 @pytest.mark.parametrize("own, dev, old, passed", [(False, "", "old", {"SIGNING_KEY=old"}), (False, "new", "old", {"SIGNING_KEY=old"}), (False, "new", "", None), (True, "", "old", None),
                                                    (True, "new", "old", {"DEV_SIGNING_KEY=new", "SIGNING_KEY=old"}), (True, "new", "", {"DEV_SIGNING_KEY=new"})])
-@pytest.mark.parametrize("version, newer, only_way", [("0.9.0", {}, "1"), ("0.9.1", {"0.9.0": ["new"]}, "0"), ("0.9.0", {"0.9.0": ["new"]}, "1"), ("0.10.0", {"0.9.0": ["old"]}, "1"),
-                                                      ("0.10.0", {"0.9.0": ["old"], "0.9.1": ["new"]}, "0")])
-def test_which_key_signs_the_developer_builds(tmp_path, own, dev, old, passed, version, newer, only_way):
-    """Without the first key nothing is published until a tested version has other keys and the source has gone on to the next number: recorded, but not published yet, it is no way for anybody."""
+@pytest.mark.parametrize("version, newer, signed, only_way", [("0.9.0", {}, None, "1"), ("0.9.1", {"0.9.0": ["new"]}, "0.9.0", "0"), ("0.9.1", {"0.9.0": ["new"]}, None, "1"), ("0.9.0", {"0.9.0": ["new"]}, "0.9.0", "1"),
+                                                              ("0.10.0", {"0.9.0": ["old"]}, "0.9.0", "1"), ("0.10.0", {"0.9.0": ["old"], "0.9.1": ["new"]}, "0.9.1", "0"), ("0.10.0", {"0.9.0": ["old"], "0.9.1": ["new"]}, "0.9.0", "1")])
+def test_which_key_signs_the_developer_builds(tmp_path, own, dev, old, passed, version, newer, signed, only_way):
+    """Without the first key nothing is published until a tested version has other keys and the source has gone on to the next number: recorded, but not published yet, it is no way for anybody. A version whose
+    signatures are not here has no number, and may never get one, for example because a fault was found before its tag."""
     source = json.loads(json.dumps(WITH_D))
     if not own:
         del source["dev"]["keys"]
     files = {"data/update-source.json": json.dumps(source), "image/files" + D_FILE: "D", "src/tgos/__init__.py": f'__version__ = "{version}"\n',
-             "release/tested-images.json": json.dumps({"0.1.6": {"keys": ["old"]}, "0.1.10": {"keys": ["old"]}} | {v: {"keys": k} for v, k in newer.items()})}
+             "release/tested-images.json": json.dumps({"0.1.6": {"keys": ["old"]}, "0.1.10": {"keys": ["old"]}} | {v: {"keys": k} for v, k in newer.items()})} | ({f"release/signatures/{signed}.json": "{}"} if signed else {})
     r, seen = on_the_host(tmp_path, "dev.sh", files, SHA="a" * 40, DEV_SIGNING_KEY=dev, SIGNING_KEY=old)
     if passed and not old and only_way == "1":
         assert (r.returncode, seen) == (1, None) and "The secret TGOS_SIGNING_KEY is gone" in r.stderr and "Nothing was published" in r.stderr

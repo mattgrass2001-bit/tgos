@@ -45,7 +45,7 @@ check() {  # check NAME DIGEST: can a PC load this version from the registry, wi
       echo "::warning::$1:$VERSION has a lower number than $now. It stops $now from spreading, but a PC that already runs $now keeps it: an older version does not come by itself (D-304). To take those PCs back, publish the older content as a new version with a higher number (D-088)."
   fi
   while IFS=$'\t' read -r v named; do                 # whoever is cut off from updates by this. On purpose, or on the way back from a bad version, it is a warning
-    [[ -n "$v" ]] && ! accepts "$(keys "$v")" "$1:$VERSION" 2>/dev/null || continue
+    [[ -n "$v" ]] && ! accepts "$(keys "$v")" "$1:$VERSION" || continue
     [[ -n "$named" ]] || { [[ -n "$now" ]] && ! newest "$now" "$VERSION"; } ||
       { echo "PCs with $v would refuse $ref:$VERSION, and its signatures file does not say that this is on purpose (sign --leave-behind)" >&2; return 1; }
     echo "::warning::PCs with $v refuse $1:$VERSION: as long as it is stable, they get no update."
@@ -54,7 +54,7 @@ check() {  # check NAME DIGEST: can a PC load this version from the registry, wi
 }
 check tgos "$D_tgos" || exit 1
 check tgos-nvidia "$D_nvidia" || exit 1
-for n in tgos tgos-nvidia; do                       # only now, when both are good
-  skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet "docker://$REGISTRY/$OWNER/$n:$VERSION" "docker://$REGISTRY/$OWNER/$n:stable"
+for n in tgos tgos-nvidia; do                       # only now, when both are good. --remove-signatures: this copy only gives the name (see dev-in-container.sh)
+  skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --remove-signatures --quiet "docker://$REGISTRY/$OWNER/$n:$VERSION" "docker://$REGISTRY/$OWNER/$n:stable"
   echo "$REGISTRY/$OWNER/$n:stable is now $VERSION"
 done

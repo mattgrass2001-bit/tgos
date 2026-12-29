@@ -19,11 +19,15 @@ signed = open("/signatures.json").read()
 left = set(json.loads(signed).get("leaves_behind", []) if signed else []) - {os.environ["VER"]}     # versions whose PCs get no update anymore, on purpose (docs/update-keys.md); never this one
 for versions, keys in json.loads(os.environ["PCS"]): print(" ".join(versions), json.dumps(keys), "left" if set(versions) <= left else "", sep="\t")'; }
 by_hand() {  # by_hand NAME DIGEST: the signatures of /signatures.json next to the image
-  local ref="$REGISTRY/$OWNER/$1" list="${2/:/-}.sig" dir="/keys/list-$1" new=""
-  if skopeo inspect --authfile "$AUTH" --raw "docker://$ref:$list" >/dev/null 2>&1; then
+  local ref="$REGISTRY/$OWNER/$1" list="${2/:/-}.sig" dir="/keys/list-$1" new="" said
+  if said=$(skopeo inspect --authfile "$AUTH" --retry-times 3 --raw "docker://$ref:$list" 2>&1 >/dev/null); then
     skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet "docker://$ref:$list" "dir:$dir" || return 1
-  else
+  elif [[ "$said" == *"manifest unknown"* || "${said:-status $?}" == "status 1" ]]; then     # there is no list yet (without a reason: only the stand-in of older tests, as in registry.sh)
     new=EMPTY
+  else
+    echo "$said" >&2
+    echo "$ref: the registry did not say whether $2 has signatures already (the reason is above), and a new list would take them away. Nothing was published under the number $VER. Start this job again (\"Re-run failed jobs\")." >&2
+    return 1
   fi
   python3 -I /attach.py /signatures.json "$1" "$2" "$dir" $new || return 1
   skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet "dir:$dir" "docker://$ref:$list" || return 1
@@ -35,7 +39,7 @@ judge() {  # judge NAME TAG: does a PC of every version take what is there, and 
        echo "$ref:$VER is refused by every PC that runs ${versions// /, }: none of the keys that such a PC trusts has signed it. Those PCs would never get an update again" >&2; return 1; }
     echo "$ref:$VER is accepted by a PC with ${versions// /, }"
   done < <(pcs)
-  if accepts "$OTHER" "$1:$2" 2>/keys/err; then echo "$ref:$VER is also accepted with a key that did not sign it: the check does not work" >&2; return 1; fi
+  if accepts "$OTHER" "$1:$2" quietly; then echo "$ref:$VER is also accepted with a key that did not sign it: the check does not work" >&2; return 1; fi
   echo "$ref:$VER is refused with another key"
 }
 WITH_KEY=(--sign-by-sigstore-private-key /keys/private --sign-passphrase-file /keys/pass)
@@ -45,12 +49,14 @@ ready() {  # ready NAME DIGEST: the upload is the tested image. What is signed b
   [[ "$(skopeo inspect --authfile "$AUTH" --no-tags --format '{{.Digest}}' "docker://$ref:build-$RUN")" == "$2" ]] || { echo "$ref: the uploaded image is not the tested one" >&2; return 1; }
   (( HAND )) || return 0
   by_hand "$1" "$2" || return 1
-  if (( KEY )); then skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet "${WITH_KEY[@]}" --sign-identity "$ref:$VER" "docker://$ref@$2" "docker://$ref:build-$RUN" || return 1; fi
+  if (( KEY )); then skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet "${WITH_KEY[@]}" --sign-identity "$ref:$VER" "docker://$ref@$2" "docker://$ref:build-$RUN" ||
+    { echo "$ref: nothing was signed with the secret TGOS_SIGNING_KEY (the reason is above). The stick and its signatures are not the reason. Nothing was published under the number $VER." \
+           "Do not replace that secret: docs/update-keys.md, \"When something goes wrong\"." >&2; return 1; }; fi
   judge "$1" "build-$RUN" || { echo "Nothing was published under the number $VER." >&2; return 1; }
 }
 publish() {  # publish NAME DIGEST
   local ref="$REGISTRY/$OWNER/$1" how=("${WITH_KEY[@]}") by="with the key in the secret"
-  if (( HAND )); then how=(); (( KEY )) && by="by hand and $by" || by="by hand"; fi
+  if (( HAND )); then how=(--remove-signatures); (( KEY )) && by="by hand and $by" || by="by hand"; fi     # all signatures are there already: this copy only gives the number (see dev-in-container.sh)
   skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet "${how[@]}" "docker://$ref@$2" "docker://$ref:$VER" || return 1
   echo "$ref:$VER is $2, signed $by"
   (( HAND )) || judge "$1" "$VER"

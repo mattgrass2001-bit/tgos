@@ -12,11 +12,13 @@ OWN=$(python3 -I -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["d
 [[ "$OWN" != 0 || -n "${SIGNING_KEY:-}" ]] || { echo "the secret TGOS_SIGNING_KEY is missing in the settings of this repository" >&2; exit 1; }
 [[ "$OWN" != 0 ]] || unset DEV_SIGNING_KEY                  # no PC knows it yet
 # KEYS_FIRST: the keys of 0.1.10. ONLY_WAY is 1 until a tested version with other keys is out, whose number is lower than this source's: until then the newest developer build is the only way by which a PC with
-# 0.1.6 to 0.1.10 gets to the new keys if TGOS_SIGNING_KEY is lost, so "latest" must not move to a build that such a PC refuses (D-363).
+# 0.1.6 to 0.1.10 gets to the new keys if TGOS_SIGNING_KEY is lost, so "latest" must not move to a build that such a PC refuses (D-363). That a version was tested is not enough, because it may never be
+# published: its signatures have to be here, too. sign.sh gives it no number without them.
 KEYS_FIRST=$(python3 -I -c 'import json, sys; print(json.dumps(json.load(open(sys.argv[1]))["0.1.10"]["keys"]))' "$REPO/release/tested-images.json")
-ONLY_WAY=$(python3 -I -c 'import json, sys
+ONLY_WAY=$(python3 -I -c 'import json, os, sys
 n = lambda v: tuple(map(int, v.split(".")))
-print(int(not any(json.dumps(e["keys"]) != sys.argv[2] and n(v) < n(sys.argv[3]) for v, e in json.load(open(sys.argv[1])).items())))' "$REPO/release/tested-images.json" "$KEYS_FIRST" "$VER")
+print(int(not any(json.dumps(e["keys"]) != sys.argv[2] and n(v) < n(sys.argv[3]) and os.path.isfile(f"{sys.argv[4]}/{v}.json") for v, e in json.load(open(sys.argv[1])).items())))' \
+  "$REPO/release/tested-images.json" "$KEYS_FIRST" "$VER" "$REPO/release/signatures")
 if [[ -z "${SIGNING_KEY:-}" ]]; then
   GONE='The secret TGOS_SIGNING_KEY is gone. PCs with 0.1.6 to 0.1.10 cannot take this build, and no later tested version either (docs/update-keys.md, "When something goes wrong").'
   [[ "$ONLY_WAY" == 0 ]] || { echo "$GONE Nothing was published: the newest developer build stays the one that those PCs can take, until a tested version with other keys than 0.1.10 is out." >&2; exit 1; }
