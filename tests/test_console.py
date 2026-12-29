@@ -262,7 +262,7 @@ def by_windows(open_, code):
     file = (CONSOLE / "qml/Windows.qml").read_text()
     lists = {name: re.sub(r"\s+// .*", "", re.search(rf"^    readonly property var {name}: (.*?)\n(?=    \S)", file, re.M | re.S)[1]) for name in ("small", "houses", "launchers", "system")}
     names = re.findall(r"^    function (\w+)\(", file, re.M)
-    given = "open: [], start: null, before: [], late: false, playing: false, closing: false, ending: false, counted: 0, others: [], unseen: '', unit: '', first: 0, since: 0, me: '', mine: 'org.tgos.console', asks: [], heard: []"
+    given = "open: [], start: null, before: [], late: false, playing: false, closing: false, ending: false, counted: 0, others: [], asked: null, lives: false, unseen: '', unit: '', first: 0, since: 0, me: '', mine: 'org.tgos.console', asks: [], heard: []"
     code = f"""{" ".join(f"{name} = {js};" for name, js in lists.items())} {functions("Windows.qml", *names)}
         const w = (name, pid, unit, x11) => ({{ name, pid, unit, x11: !!x11, win: name + pid, full: false, index: 0, model: {{ display: name, IsActive: false }} }});
         const timer = {{ interval: 6000, runs: false, start() {{ this.runs = true }}, stop() {{ this.runs = false }}, restart() {{ this.runs = true }} }};
@@ -316,6 +316,36 @@ def test_the_game_that_was_given_up_is_not_taken_for_the_next_one():
         return [heard[0], its().map(w => w.name), unseen]"""
     assert by_windows([], opens("true")) == [["either", "cyber.exe"], ["cyber.exe"], "witch.exe32"]
     assert by_windows([], opens("false"))[:2] == ["opened", ["cyber.exe", "witch.exe"]]
+    a, b = ("steam_app_default", 31, "app-heroic@1.service"), ("steam_app_default", 32, "app-heroic@1.service")         # what umu calls the window of a game that it doesn't know
+    assert by_windows([], opens("true")) == [["either", "steam_app_default"], ["steam_app_default"], "steam_app_default32"]
+
+
+@pytest.mark.parametrize("entry, first", [("steam:400", GAME), ("heroic:gog:1", None)])
+def test_a_program_that_fills_the_screen_is_not_the_game(entry, first):
+    """Firefox showed a video in full screen beside a game, and "Quit game" closed both."""
+    other = ("org.mozilla.firefox", 51, "app-flatpak-org.mozilla.firefox-7.scope")
+    assert by_windows([], f"""follow({{ id: "{entry}" }}); {f"open.push(w(...{json.dumps(first)}));" if first else ""} const film = w(...{json.dumps(other)}); film.full = true; open.push(film); count(); return its().map(w => w.name)""") == ([first[0]] if first else [])
+    assert by_windows([], f"""follow({{ id: "heroic:gog:1" }}); const it = w("a.exe", 52, null); it.full = true; open.push(it); count(); const early = playing; it.unit = "init.scope"; count(); return [early, playing]""") == [False, True]
+
+
+def test_a_game_that_was_open_before_can_be_shown_and_quit():
+    """Heroic starts no second copy of a game that is open. After 20 seconds the old window counted, and in the next moment nothing did: "Running", and no way to show or quit it."""
+    game = ("cyber.exe", 31, "app-heroic@1.service")
+    assert by_windows([game], 'follow({ id: "heroic:gog:1" }); count(); const soon = playing; late = true; count(); count(); return [soon, playing, its().map(w => w.name)]') == [False, True, ["cyber.exe"]]
+
+
+def test_a_small_question_can_be_quit_when_it_is_what_the_menu_is_for():
+    assert by_windows([("org.kde.kdialog", 41, "app-x@1.service")], "adopt(open[0]); return [playing, its().map(w => w.name)]") == [True, ["org.kde.kdialog"]]
+
+
+def test_the_way_back_leads_to_the_program_that_holds_up_the_restart():
+    assert by_windows([("org.kde.kate", 9, "app-kate@1.service"), (*GAME, True)], "let seen; raise = found => { seen = found.map(w => w.name); return true }; show(); return seen") == ["org.kde.kate"]
+
+
+def test_what_opens_after_kwin_has_asked_holds_nothing_up():
+    kate, late = ("org.kde.kate", 9, "app-kate@1.service"), ("witcher.exe", 10, "app-heroic@1.service")
+    assert by_windows([kate], f"""look(); const all = []; fix(true); all.push(others); open.push(w(...{json.dumps(late)})); look(); all.push(others); open.shift(); look(); all.push(others); fix(false); all.push(others); return all""") \
+        == [["org.kde.kate"], ["org.kde.kate"], [], ["witcher.exe"]]
 
 
 @pytest.mark.parametrize("entry, name", [('{ id: "steam", tool: true }', "org.kde.kdialog"), ('{ id: "steam:400" }', "org.gnome.zenity"), ('{ id: "heroic:gog:2" }', "zenity"), ('{ id: "lutris:7" }', "yad")])
@@ -326,12 +356,12 @@ def test_a_small_question_of_a_launchers_script_is_no_game(entry, name):
 
 @pytest.mark.parametrize("change, answer, then", [
     ("", {"alive": True}, [True, True, True]), ("", {"alive": False}, [False, False, False]), ("", {"error": "no service"}, [False, False, False]), ("quit();", None, [False, False, False]), ("first -= 400000;", None, [False, False, False]),
-    ("since -= 100000;", None, [False, False, False]), ("unit = '';", None, [False, False, False]), ("unseen = 'another game';", None, [False, False, False]), ("start.house = 'epic';", None, [False, False, False])])
+    ("since -= 100000;", None, [False, False, False]), ("unit = '';", None, [False, False, False]), ("unseen = 'another game';", None, [False, False, False]), ("start.house = 'epic';", None, [False, False, False])])          # Epic's launcher is a Windows program itself, so something of it always runs
 def test_a_game_whose_launcher_has_closed_is_still_starting(change, answer, then):
     """The game's own launcher was gone for more than 6 seconds before the game opened: the screens said that it had ended, and a second press of Play started it again."""
     found = by_windows([], f"""follow({{ id: "steam:400" }}); open.push(w(...{json.dumps(GAME)})); count(); first = Date.now(); open = []; count(); const waits = gone.runs && gone.interval === 6000; gone.runs = false; {change} check();
-        const [one] = asks; if (one) {{ one[2]({json.dumps(answer)}) }} const now = [playing, closing, gone.runs];
-        open = [w(...{json.dumps(GAME)})]; count(); open = []; count(); return [waits && gone.interval === (ending ? 1500 : 6000), one?.slice(0, 2), ...now]""")
+        const [one] = asks; if (one) {{ one[2]({json.dumps(answer)}) }} const now = [playing, closing, gone.runs], alive = lives;
+        open = [w(...{json.dumps(GAME)})]; count(); const after = lives; open = []; count(); return [alive === now[0] && !after && waits && gone.interval === (ending ? 1500 : start.house === "epic" ? 30000 : 6000), one?.slice(0, 2), ...now]""")
     assert found == [True, ["alive", {"unit": GAME[2]}] if answer else None, *then]
 
 
@@ -389,21 +419,22 @@ def test_the_question_that_holds_up_a_restart_stays_until_it_is_answered(change,
         assert by_node(world, f"{code} hold(); over = ''; no(); hold(); return [asks, answers, over, asked]") == [1, [False], "", False]
 
 
-PLAYING = """over: "", page: "home", running: null, store: null, wanted: null, visiting: false, since: 0, dropped: null, there: false, asks: [], follows: [], open: [], pressed: null, closed: 0, unseen: "", adopts: [], did: [],
+PLAYING = """over: "", page: "home", running: null, store: null, wanted: null, visiting: false, since: 0, dropped: null, there: false, asks: [], follows: [], open: [], pressed: null, closed: 0, unseen: "", adopts: [], did: [], home: { ready: true, games: [], row: [], index: 0 }, claim: 0, drop: 0, ended: 0, shop: 0,
         starting: { begin(g) { this.game = g; this.opened = false }, opened: false }, ahead: { restart() { } }, front() { world.did.push("front") }, top: { refuse() { world.did.push("refused") }, act() { world.did.push("act") } }, adopt(w) { world.adopts.push(w.win) },
         host: { ask(what, value) { world.asks.push([what, value.id]) } }, release(counts) { const was = world.pressed; world.pressed = null; if (was && counts) { was.act() } },
-        windows: { item: { there: true, closing: false, quit() { }, follow(entry, doubt) { world.follows.push([entry.id, doubt]); return world.open.includes(entry.id) }, of(test) { return [{ win: "a" }, { win: "b" }].filter(test) } } }, play: 0, quit: 0, press: 0, claim: 0"""
+        windows: { item: { there: true, closing: false, lives: false, quit() { }, giveUp() { world.did.push("no longer waits") }, follow(entry, doubt) { world.follows.push([entry.id, doubt]); return world.open.includes(entry.id) }, of(test) { return [{ win: "a" }, { win: "b" }].filter(test) } } }, play: 0, quit: 0, press: 0"""
 
 
 def by_main(code):
-    return by_node(PLAYING, functions("Main.qml", "play", "quit", "press", "claim") + code)
+    return by_node(PLAYING, functions("Main.qml", "play", "quit", "press", "claim", "drop") + code)
 
 
 def test_a_store_that_is_open_is_asked_for_its_big_screen_too():
     """With Steam's small window open on the desktop, "Get games" brought that one to the front, which is made for a mouse."""
     steam = "play({ id: 'steam', tool: true })"
     assert by_main(f"open = ['steam']; {steam}; return [asks, page, starting.opened]") == [[["launch", "steam"]], "starting", True]
-    assert by_main(f"running = {{ id: 'steam', tool: true }}; {steam}; return [asks, did]") == [[["launch", "steam"]], ["front"]]
+    assert by_main(f"running = {{ id: 'steam', tool: true }}; there = true; {steam}; return [asks, did]") == [[["launch", "steam"]], ["front"]]
+    assert by_main(f"running = {{ id: 'steam', tool: true }}; {steam}; return [asks, did]") == [[], ["front"]]         # it is still starting: asked again, it would start twice
     assert by_main("open = ['steam:400']; play({ id: 'steam:400' }); return asks") == []        # a game that is open is not started again
 
 
@@ -417,9 +448,28 @@ def test_the_next_game_of_a_launcher_knows_that_another_one_may_still_open():
     assert by_main(f"play({a}); quit(); dropped.at -= 200000; play({b}); return follows")[1] == ["heroic:gog:2", False]
 
 
+def test_a_game_that_nobody_waits_for_anymore_may_still_open():
+    """A slow first start: after 90 seconds B, and another game. The first one then opened under the name of the second, and "Quit" closed both."""
+    a, b = "{ id: 'heroic:gog:1' }", "{ id: 'heroic:gog:2' }"
+    assert by_main(f"play({a}); drop(); play({b}); return [follows[1], did]") == [["heroic:gog:2", True], ["no longer waits"]]
+    assert by_main(f"play({a}); drop(); play({{ id: 'epic:f' }}); return follows[1]") == ["epic:f", True]          # Lutris and Heroic start games of Epic's too
+    assert by_main(f"play({a}); drop(); play({{ id: 'steam:2' }}); return follows[1]") == ["steam:2", False]
+    main = (CONSOLE / "qml/Main.qml").read_text()
+    assert "if (starting.gaveUp) { drop() }" in main and "onTriggered: window.drop() }" in main and main.count("dropped = ") == 1
+
+
+def test_a_game_that_still_runs_without_a_window_is_not_started_again():
+    """Its own launcher had closed and the game was on its way. "Keep playing" started it a second time, and another game started without a question."""
+    a, b = "{ id: 'heroic:gog:1' }", "{ id: 'heroic:gog:2' }"
+    waits = f"play({a}); there = true; windows.item.closing = true; windows.item.lives = true;"
+    assert by_main(f"{waits} play({a}); return [asks.length, did]") == [1, ["front"]]
+    assert by_main(f"{waits} play({b}); const asked = over; quit(); return [asked, running.id, follows[1]]") == ["change", "heroic:gog:2", ["heroic:gog:2", True]]
+    assert by_main(f"{waits} windows.item.lives = false; play({b}); return [over, running.id]") == ["", "heroic:gog:2"]          # that one has ended
+
+
 def test_a_game_that_nobody_follows_is_the_running_one_when_nothing_else_is():
     assert by_main("unseen = 'b'; claim(); return adopts") == ["b"]
-    for busy in ("running = { id: 'steam:1' }", "over = 'menu'", "page = 'starting'", "unseen = ''"):
+    for busy in ("running = { id: 'steam:1' }", "home.ready = false", "over = 'menu'", "page = 'starting'", "unseen = ''"):
         assert by_main(f"unseen = 'b'; {busy}; claim(); return adopts") == [], busy
 
 
@@ -718,7 +768,7 @@ def base(tmp_path):
     (tmp_path / "usr/bin").mkdir(parents=True)
     for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec"):
         (tmp_path / "usr/bin" / program).write_text("")
-    (tmp_path / "usr/lib64/libkwin.so.6").write_text("closeWaylandWindows cancellogout")
+    (tmp_path / "usr/lib64/libkwin.so.6").write_text("closeWaylandWindows cancellogout getWindowInfo clientMachine")
     return tmp_path
 
 
@@ -747,8 +797,9 @@ def test_a_base_that_lacks_a_part_stops_the_build(base, gone):
     assert p.returncode != 0 and Path(gone).name in p.stderr and not (base / "usr/bin/tgos-console").exists()
 
 
-def test_a_kwin_that_asks_in_another_way_stops_the_build(base):
-    """KWin's question about programs that do not close is known by its name, and console mode puts it on the TV."""
-    (base / "usr/lib64/libkwin.so.6").write_text("closeWaylandWindows")
+@pytest.mark.parametrize("has, says", [("closeWaylandWindows getWindowInfo clientMachine", "KWin no longer asks"), ("closeWaylandWindows cancellogout getWindowInfo", "KWin no longer says")])
+def test_a_kwin_that_asks_in_another_way_stops_the_build(base, has, says):
+    """KWin's question about programs that do not close is known by its name, and console mode puts it on the TV. And KWin says which windows are X11 ones, which it doesn't ask."""
+    (base / "usr/lib64/libkwin.so.6").write_text(has)
     p = install(base)
-    assert p.returncode != 0 and "KWin no longer asks" in p.stderr
+    assert p.returncode != 0 and says in p.stderr

@@ -69,3 +69,21 @@ kdialog --msgbox "Steam is opening for the first time."; exec python3 "$here/gam
 X
 tgos-console >/run/out/con.log 2>&1 &
 sleep 7; b r r r r 1 A 1.5 A 6; who "question"; picture /run/out/1; b home 1.5; who "menu"; picture /run/out/2; b home 1.5; who "back"; picture /run/out/3; pkill kdialog; sleep 4; who "steam"; b home 1.5; picture /run/out/4
+
+== full
+. /run/kit/lib.sh; . /run/kit/lib2.sh
+tgos-console >/run/out/con.log 2>&1 &
+sleep 7; who start; b A 5; who "the game"
+LAB_UNIT=app-flatpak-org.mozilla.firefox-7.scope setsid python3 ~/lab-console/game.py org.mozilla.firefox >/dev/null 2>&1 &
+sleep 3; who "a film in Firefox"; b home 1.5; who "menu"; picture /run/out/1; b cross 1.5; picture /run/out/2; b r A 5; who "Quit game"; picture /run/out/3; pgrep -af "game.py" | sed 's/^[0-9]* //'
+
+== desk (also with every window in Xwayland)
+. /run/kit/lib.sh
+tgos-console >/run/out/con.log 2>&1 &
+sleep 7; who start; b home 1 d d d d d u 1; who "menu, nothing open"; b home 1
+b A 5; who "playing"; b home 1 d d d d d d u .5; who "menu over the game"; picture /run/out/1; b A 1; who "question"; picture /run/out/2
+b A 1; who "Stay: the menu again"; picture /run/out/3; b home 1.5; who "center: the game again"
+b home 1 d d d d d d u A 1 back 1; who "B in the question: the menu"; b home 1.5; who "the game"
+b home 1 d d d d d d u A 1 r A 3; who "Desktop: the game stays open"; picture /run/out/4; pgrep -fc "tgos.console" ; pgrep -af "game.py steam_app" | sed 's/^[0-9]* //'
+tgos-console >/run/out/con2.log 2>&1 &
+sleep 7; who "opened again"; b home 1; who "menu"; b back 1; who "back"

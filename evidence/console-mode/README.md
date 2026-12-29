@@ -36,7 +36,7 @@ The base's real KWin with other programs open. [`kwin/cases.txt`](kwin/cases.txt
 | A game hangs and does not close | After ten seconds there is "Force quit". Then the next game starts as usual |
 | Restart, while a program on the desktop does not close | "Kate isn't closing", with "Go back" and "Restart anyway". Going back stops the restart and shows that program |
 | Restart, and the program closes a little later by itself | The restart goes on |
-| "Desktop" in the menu over a game | It asks first. "Stay" and B lead back to the menu, and from there to the game. "Desktop" closes console mode, the game stays open and in front, and console mode opens again beside it |
+| "Desktop" in the menu over a game | It asks first. "Stay" and B lead back to the menu, and from there to the game. "Desktop" closes console mode, the game stays open, and console mode opens again beside it. Until 2026-12-29 the game filled the screen again; now it is minimized, and the desktop is there (`desk`) |
 | Keys of a keyboard, while console mode is well and while its program is stopped as if it hung | Alt+Tab goes to the other program and back, Meta opens the start menu above it, Alt+F4 closes it. When it hangs, KWin asks after a few seconds whether to end it |
 
 Before 2026-12-28 the two about a restart had a fault: KWin asks every window to close, console mode's too, so it was gone when KWin's notice came, and that notice needs a mouse ([D-453](../../docs/decisions.md#d-453)).
@@ -62,6 +62,23 @@ The base's real KWin and Plasma, this time also with its Xwayland, on 2026-12-29
 | Steam's first start shows a message in a small window (`kdia`) | a game called "KDialog" | Steam is starting, and the message is in front |
 
 Not tried here: the real Steam, Heroic and Lutris, and a real game with its own launcher.
+
+Two more readers then took these repairs apart, with the base's KWin and Plasma and about 1,000 made-up evenings of games that open late, never or twice. None of what they found loses unsaved work. 21 faults were left or new. All are repaired, or said on the screen where KDE offers no way. The common ones:
+
+| Case | Before | Now |
+|---|---|---|
+| "Desktop" in the menu, with a game that fills the screen (`desk`) | console mode closed and the game filled the screen | the game is minimized, and the desktop is there |
+| A film fills the screen in Firefox beside a game; center button, X, "Quit game" (`full`) | Firefox closed too | only the game closes |
+| A game of Heroic is open already and is chosen again; Heroic starts no second one | "Running", and no way to show or quit it | it comes to the front, and can be quit |
+| A game takes longer than 90 seconds; B, and another game of the same launcher | the first one opened under the second one's name, and "Quit" closed both | each has its own name |
+| A game's own launcher has closed and the game is on its way; B, and A on "Keep playing" | the launcher was asked to start it once more | the screen goes on waiting for it |
+| Restart, Kate asks whether to save, a game is open; "Go back" | the game came to the front | Kate does |
+| A game ends behind the settings while somebody presses A there | A did nothing for as long as somebody pressed it | it works |
+| Somebody calls the restart off with a mouse, in KWin's own notice | the television went on saying "Restarting…" | the screens are back |
+
+The first two were tried in KWin, the others with the screens in a real Qt or in Node (UNIT). For each repair a test fails when it is taken out: we took 29 out one after another. That was not so before: the repairs for the crash, for the Delete key and for "Get games" had none, although this page said that every repair has one.
+
+What stays: a window of which systemd can't say whose it is counts as the game's when it opens while the game starts. And when Steam's first message is open and somebody chooses "Stop", the message stays open behind the screens and needs a mouse.
 
 ## The first use on a real PC (E-899)
 

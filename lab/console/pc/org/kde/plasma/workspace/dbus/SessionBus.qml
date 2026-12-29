@@ -8,7 +8,8 @@ QtObject {
     function asyncCall(to: var): var {
         const reply = answer.createObject(bus), said = Pc.call(to);
         if (said) {                      // null: nobody answers
-            Qt.callLater(() => { reply.isError = !!said.fails; reply.error = { message: said.fails ?? "" }; reply.value = JSON.stringify(said); reply.isFinished = true; reply.finished() });
+            const later = to.member === "getWindowInfo" ? then => Qt.callLater(() => Qt.callLater(then)) : Qt.callLater;          // KWin answers after the window is in the list
+            later(() => { reply.isError = !!said.fails; reply.error = { message: said.fails ?? "" }; reply.value = to.member === "Ask" ? JSON.stringify(said) : said; reply.isFinished = true; reply.finished() });
         }
         return reply;
     }

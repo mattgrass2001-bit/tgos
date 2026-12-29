@@ -52,7 +52,7 @@ Window {
         else if (page === "game") { page = from }
         else if (page === "settings") { if (!settings.back()) { page = "home" } }
         else if (page === "library") { page = "home" }
-        else if (page === "starting") { if (starting.gaveUp) { running = null } page = "home" }
+        else if (page === "starting") { if (starting.gaveUp) { drop() } page = "home" }
         else { home.refuse() }
     }
     function more(): void {
@@ -71,7 +71,7 @@ Window {
         }
         if (active) { if (over === "menu") { back() } else { visiting = false; over = "menu" } return }
         const list = windows.item, seen = list?.active();
-        visiting = !!seen && !list.system.includes(seen.name);
+        visiting = !!seen && seen.name !== list.mine && !list.system.includes(seen.name);         // while ours opens, KDE says so before Qt does
         if (visiting) {
             last = seen.win;
             if (!list.its().includes(seen) && (!running || !list.launchers.includes(seen.name) && (!there || list.game(seen)))) { adopt(seen) }     // somebody opened it on the desktop, or in a store
@@ -81,9 +81,10 @@ Window {
         list?.front();
     }
     function adopt(seen: var): void {
-        const list = windows.item, number = list.number(seen), house = Object.keys(list.houses).find(h => list.houses[h].names.includes(seen.name));
+        const list = windows.item, number = list.number(seen), house = Object.keys(list.houses).find(h => list.houses[h].names.includes(seen.name)), title = plain(seen.model.display);
+        const its = house || number ? [] : home.games.filter(g => { const from = list.houses[g.id.split(":")[0]]; return from?.unit.test(seen.unit ?? "") && plain(g.name) && title.includes(plain(g.name)) }).sort((a, b) => b.name.length - a.name.length);
         store = running = null;
-        starting.begin(home.games.find(g => number && g.id === "steam:" + number) ?? { id: house ?? "window:" + seen.name, name: list.called(seen), store: "", tool: true });
+        starting.begin(home.games.find(g => number && g.id === "steam:" + number) ?? its[0] ?? { id: house ?? "window:" + seen.name, name: list.called(seen), store: "", tool: !!house || !list.game(seen) });
         list.adopt(seen);
         starting.opened = true;
         running = starting.game;
@@ -91,39 +92,46 @@ Window {
     }
 
     // A game that is open and that nobody follows, for example one that opened after another was chosen in its place: it is the running one as soon as nothing else is
+    function plain(title: string): string { return (title ?? "").toLowerCase().replace(/[\s™®©:;.,!?'’"“”()\[\]_–—-]/g, "") }         // a name, however it is written
     readonly property string unseen: windows.item?.unseen ?? ""
+    readonly property bool two: !!running && unseen !== ""
     onUnseenChanged: Qt.callLater(claim)
     onRunningChanged: Qt.callLater(claim)
-    function claim(): void { const w = running || over || page === "starting" ? null : windows.item?.of(w => w.win === unseen)[0]; if (w) { adopt(w) } }
+    function claim(): void { const w = running || over || page === "starting" || !home.ready ? null : windows.item?.of(w => w.win === unseen)[0]; if (w) { adopt(w) } }
     property var dropped: null           // the game that was given up before it had a window: {id, house, at}
+    function drop(): void {              // Steam's windows say which game they are, so there nothing can be mixed up
+        dropped = !running || running.tool || /^steam:/.test(running.id) ? null : { id: running.id, house: running.id.split(":")[0], at: Date.now() };
+        running = null;
+        windows.item?.giveUp();
+    }
 
     // The launcher starts the game, through the person's own systemd (tgos.console.facts), as in the start menu: the game is never our child (INV-22).
     function play(entry): void {
-        if (windows.item?.closing) { running = null }            // it has just closed
-        if (running?.id === entry.id) { front(); if (entry.tool) { host.ask("launch", { id: entry.id }, answer => { }) } return }        // a store shows the window that is made for a couch
+        if (windows.item?.closing && !windows.item.lives) { running = null }            // it has just closed
+        if (running?.id === entry.id) { front(); if (entry.tool && there) { host.ask("launch", { id: entry.id }, answer => { }) } return }        // a store shows the window that is made for a couch
         if (running && !running.tool) { wanted = entry; over = "change"; return }
         const list = windows.item;
         store = wanted = running = null;
         over = "";
         visiting = false;
         starting.begin(entry);
-        const house = entry.id.split(":")[0], there = !!list?.follow(entry, !!dropped && !entry.tool && dropped.house === house && dropped.id !== entry.id && Date.now() - dropped.at < 180000);
+        const house = entry.id.split(":")[0], kin = [house, dropped?.house], open = !!list?.follow(entry, !!dropped && !entry.tool && house !== "steam" && (kin[0] === kin[1] || kin.includes("epic")) && dropped.id !== entry.id && Date.now() - dropped.at < 180000);
         if (list?.there) { running = entry; since = 0 }
         page = "starting";
-        if (there) { starting.opened = true; ahead.restart(); if (!entry.tool) { return } }
+        if (open) { starting.opened = true; ahead.restart(); if (!entry.tool) { return } }
         host.ask(entry.tool ? "launch" : "play", { id: entry.id }, answer => { if (answer.error && starting.game === entry && !starting.opened) { starting.failed = true; running = null } });
     }
     function front(): void { over = ""; visiting = false; page = "starting"; windows.item?.forward() }
     function quit(): void {
         const next = wanted;
-        if (there) { over = "quit"; windows.item.quit(); return }
-        dropped = !running || running.tool || /^steam:/.test(running.id) ? null : { id: running.id, house: running.id.split(":")[0], at: Date.now() };       // Steam's windows say which game they are
-        running = wanted = null;                                  // nothing of it has opened
+        if (there && !windows.item.lives) { over = "quit"; windows.item.quit(); return }
+        drop();                          // nothing of it is open
+        wanted = null;
         over = "";
         if (next) { play(next) } else if (page === "starting") { page = "home" }
     }
     function ended(): void {             // the game has closed: the home screen is there, on the game
-        if (over !== "quit") { closed = Date.now() }
+        if (over !== "quit" && page === "starting") { closed = Date.now() }
         const was = running, next = over === "quit" ? wanted : null, at = home.row.findIndex(g => g.id === was.id), list = windows.item, seen = active ? null : list?.active();
         running = wanted = null;
         if (over === "change" || over === "quit") { over = "" }
@@ -148,6 +156,7 @@ Window {
         going = what;
         asked = false;
         leaving.text = what === "off" ? qsTr("Turning off…") : qsTr("Restarting…");
+        leaving.about = what === "off" ? qsTr("A program on the desktop is asking something. Your PC turns off once it has an answer.") : qsTr("A program on the desktop is asking something. Your PC restarts once it has an answer.");
         over = pc ? "leaving" : "";
         if (!pc && !trial) { host.say(qsTr("That didn’t work."), "circle-alert") }
         if (pc) { what === "off" ? pc.requestShutdown(pc.skip) : pc.requestReboot(pc.skip) }
@@ -161,7 +170,8 @@ Window {
     onClosing: close => { if (over === "leaving" && others.length) { close.accepted = false; asked = true } }
     onAloneChanged: if (alone) { Qt.quit() }
     readonly property var held: notices.item?.held ?? null
-    onHeldChanged: if (held) { hold() } else if (over === "sure" && sure.request.held) { over = "leaving" }
+    onHeldChanged: if (held) { hold() } else if (over === "sure" && sure.request.held) { asked = false; over = going = "" }         // somebody has answered it on the desktop. If the PC goes off, it does so without us
+    onAskedChanged: windows.item?.fix(asked)
     onOverChanged: if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) }        // whatever took its place: as long as nobody has answered, the PC goes off all the same
     function hold(): void {
         if (!held || held.id === answered || !going || over === "sure" && sure.request.held) { return }
@@ -175,6 +185,7 @@ Window {
         const act = {
             close: () => { if (running) { front() } else { over = "" } }, cancel: back,
             home: () => { over = ""; visiting = false; page = "home" }, library: () => { over = ""; visiting = false; page = "library" }, settings: () => { over = ""; visiting = false; page = "settings" }, desktop: () => host.desktop(running ? () => over = "menu" : null),
+            beside: () => { const next = wanted; running = wanted = null; over = ""; play(next) },
             quit: () => { wanted = null; if (!running) { top.refuse() } else if (there) { over = "change" } else { quit() } }, end: quit, force: () => { change.forced = true; host.ask("stop", { pids: windows.item.pids() }, answer => { }) },
             power: () => over = "power", sleep: () => { over = ""; if (!trial) { session.item?.suspend() } }, restart: () => leave("restart"), off: () => leave("off") }[what];
         if (act) { act() } else { top.refuse() }
@@ -206,13 +217,14 @@ Window {
         // One question before something that can't be taken back from the couch. {title, text, stay, go, icon}
         function question(request: var, done: var, not: var): void { sure.request = request; sure.done = done; sure.not = not ?? null; window.over = "sure" }
         function restart(): void {
-            question({ title: qsTr("Restart now?"), text: window.running ? qsTr("%1 is still running. Save first.").arg(window.running.name) : qsTr("It takes about a minute."), stay: qsTr("Not now"), go: qsTr("Restart"), icon: "rotate-ccw" }, () => window.leave("restart"));
+            question({ title: qsTr("Restart now?"), text: window.running ? window.two ? qsTr("%1 and another game are still running. Save first.").arg(window.running.name) : qsTr("%1 is still running. Save first.").arg(window.running.name) : qsTr("It takes about a minute."), stay: qsTr("Not now"), go: qsTr("Restart"), icon: "rotate-ccw" }, () => window.leave("restart"));
         }
         function desktop(not: var): void {
-            question({ title: qsTr("Go to the desktop?"), text: window.running ? qsTr("%1 stays open. You’ll need a mouse or keyboard there.").arg(window.running.name) : qsTr("You’ll need a mouse or keyboard there."), stay: qsTr("Stay"), go: qsTr("Desktop"), icon: "monitor" },
-                () => { window.over = ""; window.visiting = false; window.page = "home"; if (!window.trial) { Qt.quit() } }, not);
+            question({ title: qsTr("Go to the desktop?"), text: window.running ? qsTr("%1 stays open. You’ll need a mouse or keyboard.").arg(window.running.name) : qsTr("You’ll need a mouse or keyboard."), stay: qsTr("Stay"), go: qsTr("Desktop"), icon: "monitor" },
+                () => { window.over = ""; window.visiting = false; window.page = "home"; if (!window.trial) { if (windows.item?.aside()) { aside.start() } else { Qt.quit() } } }, not);
         }
     }
+    Timer { id: aside; interval: 400; onTriggered: Qt.quit() }          // KWin has put the game out of the way by then
     function kept(is: bool): void { const done = host.kept; host.kept = null; over = ""; if (done) { done(is) } }
     function shop(): void {
         host.ask("launchers", {}, answer => {
@@ -236,6 +248,7 @@ Window {
         list_ = text;
         library.unread = !list.games || list.left_out.length > 0;
         home.ready = true;
+        Qt.callLater(claim);
     }
     property int tries: 0                // a launcher that was busy, a drive that comes late: ask again, less and less often
     Timer { interval: 4000 * (1 + window.tries); repeat: true; running: library.unread && window.active && window.tries < 15; onTriggered: { window.tries++; window.read() } }
@@ -256,7 +269,7 @@ Window {
         }
         function onEither(w: var): void { window.adopt(w) }
     }
-    Timer { interval: 5000; running: !!window.running && starting.gaveUp && window.page !== "starting" && window.over !== "change"; onTriggered: window.running = null }       // it never opened, and nobody waits for it anymore
+    Timer { interval: 5000; running: !!window.running && starting.gaveUp && window.page !== "starting" && window.over !== "change"; onTriggered: window.drop() }       // it never opened, and nobody waits for it anymore
     Connections {                        // a new window of the game belongs in front. KWin does that itself when the start carried the press of the button along, and not every launcher hands it on
         target: windows.item
         function onOpened(): void { if (window.page === "starting" && !window.over) { ahead.restart() } }
@@ -390,8 +403,8 @@ Window {
             anchors.fill: parent
             calm: window.calm
             open: window.over === "power"
-            title: window.running ? qsTr("%1 is still running").arg(window.running.name) : qsTr("Power")
-            text: (window.running ? qsTr("Turning off or restarting quits it. Save first.") + " " : "") + qsTr("After sleep, you’ll need a keyboard to unlock your PC.")
+            title: window.running ? window.two ? qsTr("%1 and another game are still running").arg(window.running.name) : qsTr("%1 is still running").arg(window.running.name) : qsTr("Power")
+            text: (window.running ? (window.two ? qsTr("Turning off or restarting quits them. Save first.") : qsTr("Turning off or restarting quits it. Save first.")) + " " : "") + qsTr("After sleep, you’ll need a keyboard to unlock your PC.")
             answers: [{ text: qsTr("Sleep"), icon: "moon", what: "sleep" }, { text: qsTr("Turn off"), icon: "power", what: "off" }, { text: qsTr("Restart"), icon: "rotate-ccw", what: "restart" }, { text: qsTr("Cancel"), icon: "x", what: "cancel" }]
             onChosen: what => window.choose(what)
         }
@@ -410,7 +423,7 @@ Window {
             text: hangs ? qsTr("It isn’t closing. Maybe it asks something. If you force it to quit, you lose what you didn’t save.") : closing ? qsTr("If it asks something, go back and answer.")
                 : early ? qsTr("Start %1 instead?").arg(window.wanted?.name ?? "") : window.wanted ? qsTr("Quit it to start %1? Save first.").arg(window.wanted.name) : qsTr("Save first.")
             answers: [{ text: closing || tool ? qsTr("Go back") : early ? qsTr("Keep waiting") : qsTr("Keep playing"), icon: "play", what: "close" }].concat(hangs ? [{ text: qsTr("Force quit"), icon: "x", what: "force" }] : closing ? []
-                : [{ text: early ? qsTr("Start it") : tool ? qsTr("Quit") : qsTr("Quit game"), icon: early ? "arrow-right" : "x", what: "end" }])
+                : [{ text: early ? qsTr("Start it") : tool ? qsTr("Quit") : qsTr("Quit game"), icon: early ? "arrow-right" : "x", what: "end" }], window.wanted && !early && !closing && !window.since ? [{ text: qsTr("Start anyway"), icon: "arrow-right", what: "beside" }] : [])        // it was open before anybody pressed Play here: perhaps it's no game at all, but a recorder from Steam
             onChosen: what => window.choose(what)
             onClosingChanged: hangs = forced = false
             Timer { interval: 10000; running: change.closing && !change.hangs && !change.forced; onTriggered: change.hangs = true }
@@ -454,21 +467,21 @@ Window {
         Leaving { id: leaving; anchors.fill: parent; calm: window.calm; open: window.over === "leaving" }
         Toast { id: toast; calm: window.calm }
 
-        Keys.onPressed: event => {
+        Keys.onPressed: event => event.accepted = typed(event.key, event.text, event.isAutoRepeat)
+        function typed(key: int, text: string, again: bool): bool {
             pointer.hide();
-            if (window.over === "typing" && ![Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Escape, Qt.Key_Home].includes(event.key)) {      // a real keyboard
-                event.accepted = true;
-                if (event.key === Qt.Key_Backspace || event.key === Qt.Key_Delete) { typing.drop() } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { if (!event.isAutoRepeat) { typing.finish() } } else if (event.text >= " ") { typing.add(event.text) }
-                return;
+            if (window.over === "typing" && ![Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Escape, Qt.Key_Home].includes(key)) {      // a real keyboard
+                if (key === Qt.Key_Backspace || key === Qt.Key_Delete) { typing.drop() } else if (key === Qt.Key_Return || key === Qt.Key_Enter) { if (!again) { typing.finish() } } else if (text >= " ") { typing.add(text) }
+                return true;
             }
-            const way = { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1] }[event.key];
-            const act = { [Qt.Key_Escape]: window.back, [Qt.Key_Backspace]: window.back, [Qt.Key_Y]: window.more, [Qt.Key_X]: window.cross, [Qt.Key_Home]: window.center, [Qt.Key_M]: window.center }[event.key];
-            event.accepted = true;
+            const way = { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1] }[key];
+            const act = { [Qt.Key_Escape]: window.back, [Qt.Key_Backspace]: window.back, [Qt.Key_Y]: window.more, [Qt.Key_X]: window.cross, [Qt.Key_Home]: window.center, [Qt.Key_M]: window.center }[key];
             if (way) { window.go(...way) }
-            else if (event.isAutoRepeat) { }
-            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) { window.press(true) }
+            else if (again) { }
+            else if (key === Qt.Key_Return || key === Qt.Key_Enter || key === Qt.Key_Space) { window.press(true) }
             else if (act) { act() }
-            else { event.accepted = false }
+            else { return false }
+            return true;
         }
         Keys.onReleased: event => { if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key) && !event.isAutoRepeat) { window.press(false) } }
     }

@@ -8335,7 +8335,7 @@ does (2026-12-22)**
 
 **A disk that could not read, save or keep some data is told of, from the counts of the file system (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-790). UNIT, not yet on a whole virtual PC. It adds to [D-056](#d-056), the warning from a SATA disk's own health data, which stays.
+- **Status:** accepted, for version 0.9 (E-790). UNIT and VIRTUAL. It adds to [D-056](#d-056), the warning from a SATA disk's own health data, which stays.
 - **Context:** TGOS's disks have btrfs, which checks what it reads and counts, for each disk, what the disk could not read or save and what came back different. The counts are readable by everybody and stay over a restart. Nobody looked at them ([KI-425](known-issues.md)).
   One question was open: a fault of Linux 7.2 to 7.3.7 made fs-verity call good files corrupt now and then ([KI-279](known-issues.md#platform-limitations)). If that had raised the counts, which stay, the notice would come on PCs whose disk is fine.
 - **Decision:**
@@ -8397,7 +8397,7 @@ does (2026-12-22)**
 
 **Any program that a person started and that crashes gets one notice in plain words, with a cause only where there is evidence of one; what only looks like a crash gets none (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-810, E-812, E-816). UNIT, not yet on a whole virtual PC. It changes [D-257](#d-257) (only games of two launchers were explained) and the first rejected alternative of [D-385](#d-385).
+- **Status:** accepted, for version 0.9 (E-810, E-812, E-816). UNIT and VIRTUAL. It changes [D-257](#d-257) (only games of two launchers were explained) and the first rejected alternative of [D-385](#d-385).
 - **Context:** a program that crashes on Linux just disappears. KDE's own crash window (DrKonqi) is not in the image, and it speaks to developers. TGOS explained only games of Steam and of Epic's launcher, which it knows by their logs.
 - **Decision:**
   1. **systemd's list of crashes is the source,** not a list of programs. The watcher of [D-256](#d-256) listens to it, and nothing about a program has to be known beforehand. It asks for a fixed list of fields, and never for the command line, the environment or the open files, which the record has too.
@@ -8424,7 +8424,7 @@ does (2026-12-22)**
 
 **When a launcher changes its log, systemd's own records of the game's unit take its place, and what can't be read is said to be unknown (2026-12-24)**
 
-- **Status:** accepted, for version 0.9 (E-810, E-812, E-814, E-816). UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, for version 0.9 (E-810, E-812, E-814, E-816). UNIT and VIRTUAL.
 - **Context:** `tgos why` reads lines that Valve and Epic write for themselves. Neither promises to keep them, and both launchers update themselves. With other words in the log, a game that crashed would have closed without a word from TGOS, and nobody would have noticed.
 - **Decision:**
   1. **A second witness for Steam.** Steam puts each start of a game into a unit of systemd's, named after the game's number. The watcher listens to the end of these units. If Steam's log doesn't have that end 20 seconds later, the game is explained from systemd's records: its start, its end and its crash, without an exit code. The report says where the times are from. That holds too when only one of Steam's two lines is gone: a start and an end in the log count only together.
@@ -9769,7 +9769,7 @@ does (2026-12-22)**
 
 **A service of the person reads the controllers, and hears only the center button while a game is in front (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL, with a made-up controller.
+- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC, with a made-up controller.
 - **Context:** Qt Quick has no way to read a controller in the base. KWin's own controller plugin makes keys and a pointer out of it, also for games, and stays off ([D-057](#d-057)).
 - **Decision:** `tgos-console-service` reads the controllers through the devices that the person may read anyway. It has no right of its own and makes no key, pointer or controller. While the console's window is in front it tells the buttons on the session bus. While something else is in front it has the kernel leave out everything but
   the center button (`EVIOCSMASK`), so nothing else reaches it. While the PC is locked it tells nothing.
@@ -9781,7 +9781,7 @@ does (2026-12-22)**
 
 **What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it (2026-12-28)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL.
+- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
 - **Context:** somebody on the couch has no mouse and no keyboard. A black picture after a new resolution, Bluetooth that goes off with the only controller, or a question of KDE's behind the console leave them with nothing that answers.
 - **Decision:**
   1. A new resolution, refresh rate, HDR or variable refresh rate goes back after 15 seconds unless somebody says that it can be seen. The service does it, not the screens, and it tries again when the first try fails.
@@ -9795,7 +9795,7 @@ does (2026-12-22)**
 
 **Console mode has limits for speed that fail, measured in two ways (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL. No graphics card has drawn it yet.
+- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC. No graphics card has drawn it yet.
 - **Context:** the first concept hitched when somebody changed the tabs of the library, and a hitch on a television is seen by a whole room.
 - **Decision:** `bench/consoleperf.py` goes through every screen with a library of 300 games and reads from Qt when each picture was done: 50 ms to the first one and no stop longer than two refreshes on a graphics card, 100 ms each without one, and nothing may be drawn while nobody presses anything. `bench/uiperf.py` measures a shorter way
   through the installed system as it does for the desktop ([how](interface-performance.md)). Movements are springs that can turn around at any moment. The library is drawn once, unseen, before it is opened for the first time.
@@ -9813,11 +9813,14 @@ does (2026-12-22)**
 - **Decision:**
   1. KWin itself says which window is an X11 one: only those have a machine in `getWindowInfo`. Console mode doesn't wait for them, as KWin doesn't, and closes as the last one of the others.
   2. In the first five minutes of a game, and for at most a minute, a game without a window counts as starting while something of it runs. For a game of Steam that is its systemd unit. For another launcher it is Wine's server in the launcher's unit.
-  3. A game that was given up before it had a window may still open. Console mode takes it as the running one as soon as nothing else runs. When the next game is of the same launcher, and that isn't Steam, its first window gets its own name: nobody can say which of the two it is, and "Quit" must not close both.
-  4. For a second after a game closed by itself, and as long as somebody goes on pressing, A does nothing.
+  3. A game that was given up before it had a window may still open. Console mode takes it as the running one as soon as nothing else runs. When the next game is of the same launcher, and that isn't Steam, its first window gets its own name: the game's in the library when the title of the window says it, or else that title. "Quit" must not close both.
+  4. For a second after a game closed by itself in front of somebody, and as long as they go on pressing, A does nothing.
+  5. A game that was open before console mode counts as the running one, and starting another asks about it. Here the question has a third answer, "Start anyway": some programs from Steam are no games, and nobody has to end a recording to play.
+  6. A window that fills the screen is taken for the game only when systemd doesn't say that it is another program's.
+  7. "Desktop" first minimizes what fills the screen, as a click in the taskbar does. Otherwise KWin put the game back in front, and there was no desktop to see.
 - **Rejected:** (1) To ask X11 windows to close ourselves: KWin doesn't on the desktop either, and a game that then asks something would hold the PC up again. (2) To read the notice of KWin for the names of the programs: it comes after 10 seconds, and its text is translated.
-- **Consequences:** console mode shows no question for a program in an X11 window with unsaved work. Whether such a program is asked is up to KDE's session, as on the desktop; we have not tried it. The menu Power says that turning off quits a game that runs. A game without Wine from another launcher than Steam still counts as ended after 6 seconds without a window.
-- **Evidence:** E-898, [record](../evidence/console-mode/README.md#what-the-next-review-found), `tests/test_console.py`.
+- **Consequences:** console mode shows no question for a program in an X11 window with unsaved work. Whether such a program is asked is up to KDE's session, as on the desktop: one that takes part in the X11 session protocol is asked, and its question lies over console mode's "Restarting…"; one that doesn't ends without a question. For the first kind KDE offers no way to call the restart off, so the screen can only be hidden, and says so. The menu Power says that turning off quits the games that run. A game without Wine from another launcher than Steam still counts as ended after 6 seconds without a window. So does one of Epic's own launcher, or after 30 when it had been open for less than a minute: that launcher runs in Wine itself, so Wine's server says nothing about the game.
+- **Evidence:** E-898, [record](../evidence/console-mode/README.md#what-the-next-review-found), `tests/test_console.py`, `lab/console/screens.qml`.
 
 ### D-510
 

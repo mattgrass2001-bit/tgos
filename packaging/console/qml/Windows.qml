@@ -15,14 +15,18 @@ Item {
     property bool late: false            // nothing new has opened for a while: perhaps the game was open already
     property bool playing: false         // a window of what was started is open
     property bool closing: false         // its last window has closed. A game's first one often closes before its next one opens
+    property bool lives: false           // and the service says that it still runs
     readonly property bool there: { all.count; return of(w => w.name === mine).length > 0 }
     property var others: []              // what else KWin asks to close before the PC goes off, by the names that a person knows. It doesn't ask X11 windows, and they hold nothing up
     property string unseen: ""           // the window of a game that is open and that nobody follows
     function look(): void {
-        const names = of(w => w.name !== mine && !w.x11).map(called), now = names.filter((n, i) => names.indexOf(n) === i);
+        const names = of(w => holds(w) && (!asked || asked.includes(w.win))).map(called), now = names.filter((n, i) => names.indexOf(n) === i);
         if (now.join("\n") !== others.join("\n")) { others = now }
         unseen = of(w => !nobodys(w) && game(w) && !belongs(w)).slice(-1)[0]?.win ?? "";
     }
+    property var asked: null             // the windows that KWin has asked to close. It asks nothing of one that opens after that, and doesn't wait for it
+    function holds(w: var): bool { return w.name !== mine && !w.x11 }
+    function fix(on: bool): void { asked = on ? of(holds).map(w => w.win) : null; look() }
     readonly property string mine: me.toLowerCase()
     readonly property var houses: ({
         steam: { names: ["steam", "steamwebhelper"], unit: /steam/i }, heroic: { names: ["heroic", "com.heroicgameslauncher.hgl"], unit: /heroic/i },
@@ -45,13 +49,14 @@ Item {
         const s = start;
         if (!s) { return false }
         if (s.tool) { return s.names.includes(w.name) }
+        if (s.win && w.win === s.win) { return true }
         if (nobodys(w)) { return false }
         if (s.steam && number(w)) { return number(w) === s.steam }
-        if (s.win) { return w.win === s.win || s.names.includes(w.name) && (w.pid === s.pid || !!s.unit && w.unit === s.unit) }      // it was open already: nothing else is its own, least of all a game behind it
+        if (s.win) { return s.names.includes(w.name) && (w.pid === s.pid || !s.house && !!s.unit && w.unit === s.unit) }      // it was open already: nothing else is its own, least of all a game behind it. All games of a launcher share its unit, and some the name of their window too
         if (s.names.includes(w.name)) { return s.all || !old(w) }
         if (old(w)) { return late && !!w.unit && houses[s.house].unit.test(w.unit) }
         if (w.unit === null) { return false }                    // the answer is on its way
-        return houses[s.house].unit.test(w.unit) || !s.names.length && (w.unit === "" || w.full)      // nobody can say whose it is: the first one that opens, or that fills the screen
+        return houses[s.house].unit.test(w.unit) || !s.names.length && (w.unit === "" || w.full && !/^app-/.test(w.unit))      // nobody can say whose it is: the first one that opens, or that fills the screen
     }
     function its(): var { const found = of(belongs), fresh = found.filter(w => !old(w) || start.all || start.tool || number(w)); return fresh.length ? fresh : found }
 
@@ -68,7 +73,8 @@ Item {
         before = of(w => nobodys(w) || !number(w) && !(house && houses[house].unit.test(w.unit ?? ""))).map(w => w.win);        // from a store, the games that are open already count
         begin({ house: house ?? Object.keys(houses).find(h => houses[h].unit.test(w.unit ?? "")) ?? "", steam: number(w), names: house ? houses[house].names : number(w) ? [] : [w.name], tool: !!house, all: true, win: w.win, pid: w.pid, unit: w.unit });
     }
-    function begin(what: var): void { gone.stop(); start = what; playing = closing = late = ending = false; counted = 0; patience.restart(); count(); look() }
+    function begin(what: var): void { gone.stop(); start = what; playing = closing = late = ending = lives = false; counted = 0; patience.restart(); count(); look() }
+    function giveUp(): void { gone.stop(); playing = closing = lives = false; counted = 0 }         // nobody waits any longer for its next window
 
     property int counted: 0
     function count(): void {
@@ -77,7 +83,8 @@ Item {
         if (n && start.doubt) { const w = found[0]; start = null; either(w); return }
         if (n) {
             gone.stop();
-            closing = false;
+            closing = lives = false;
+            if (found.every(old)) { start.all = true }           // it was open already
             if (!start.tool && !start.steam) { for (const w of found) { if (!start.names.includes(w.name)) { start.names.push(w.name) } } }
             const more = n > counted;
             unit = found[n - 1].unit ?? "";
@@ -86,7 +93,7 @@ Item {
             if (more) { opened() }
         } else {
             counted = 0;
-            if (playing && !closing) { closing = true; since = Date.now(); gone.interval = ending ? 1500 : start.tool ? 4000 : 6000; gone.start() }
+            if (playing && !closing) { closing = true; since = Date.now(); gone.interval = ending ? 1500 : start.tool ? 4000 : start.house === "epic" && since - first < 60000 ? 30000 : 6000; gone.start() }
         }
         if (start.tool) {
             const game = of(w => !old(w) && w.unit !== null && !nobodys(w) && (number(w) !== "" || w.unit === "" || houses[start.house].unit.test(w.unit)))[0];
@@ -104,7 +111,7 @@ Item {
     function still(house: string): bool { return of(w => houses[house]?.names.includes(w.name)).length > 0 }      // this store's window is open
 
     function raise(found: var): bool { for (const w of found) { all.requestActivate(all.makeModelIndex(w.index)) } return found.length > 0 }
-    function show(): void { raise(of(w => w.name !== mine).slice(-1)) }           // what holds the PC up
+    function show(): void { raise(of(holds).slice(-1)) }           // what holds the PC up
     function front(): void { raise(of(w => w.name === mine)) }
     function forward(): bool { return raise(its()) || raise(asking()) }        // the game, or the launcher's question that holds it up
     function asking(): var { return !start ? [] : of(w => !old(w) && (small.includes(w.name) || !start.tool && houses[start.house]?.names.includes(w.name))).slice(-1) }
@@ -114,6 +121,7 @@ Item {
     function back(win: string): bool { return raise(of(w => w.win === win)) }
     property bool ending: false          // somebody has asked it to quit
     function quit(): void { ending = true; for (const w of its()) { all.requestClose(all.makeModelIndex(w.index)) } }
+    function aside(): bool { const found = of(w => w.full && w.name !== mine && !w.model.IsMinimized); for (const w of found) { all.requestToggleMinimized(all.makeModelIndex(w.index)) } return found.length > 0 }      // what fills the screen, so that the desktop can be seen
     function pids(): var { return its().map(w => w.pid).filter(p => p > 1) }
 
     onPlayingChanged: if (playing) { first = Date.now() }
@@ -122,9 +130,9 @@ Item {
     property string unit                 // and what that one belonged to
     // A game's own launcher may be gone long before the game opens. So in the first minutes the service looks whether anything of the game still runs
     function check(): void {
-        const it = start, over = () => { playing = closing = false };
+        const it = start, over = () => { playing = closing = lives = false };
         if (!it || it.tool || it.house === "epic" || !unit || unseen || ending || !ask || since - first > 300000 || Date.now() - since > 60000) { over(); return }       // Epic's own launcher is a Windows program
-        ask("alive", { unit: unit }, answer => { if (start !== it || !closing) { return } if (answer.alive && !ending) { gone.interval = 3000; gone.restart() } else { over() } });
+        ask("alive", { unit: unit }, answer => { if (start !== it || !closing) { return } if (answer.alive && !ending) { lives = true; gone.interval = 3000; gone.restart() } else { over() } });
     }
     Timer { id: gone; interval: 6000; onTriggered: windows.check() }
     Timer { id: patience; interval: 20000; onTriggered: { windows.late = true; windows.count() } }

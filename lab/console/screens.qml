@@ -26,10 +26,11 @@ QtObject {
             else { Pc.tell("org.tgos.Pad1", "Key", { B: "back", X: "x", Y: "more", S: "start", C: "center" }[k]) }
         }
     }
-    function open(name: string, pid: int, unit: string, behind: bool): void {        // a window opens, in front of everything unless it is BEHIND
+    property bool fills: false           // the next window that opens fills the screen
+    function open(name: string, pid: int, unit: string, behind: bool, title: var): void {        // a window opens, in front of everything unless it is BEHIND
         const answers = Pc.answers, known = answers.unit;
         Pc.answers = Object.assign({}, answers, { unit: v => v.pid === pid ? { unit: unit } : known ? known(v) : { unit: "" } });
-        Pc.windows.append({ IsWindow: true, AppId: name, AppName: name, AppPid: pid, WinIdList: "win" + pid + "-" + Pc.windows.count, IsActive: false, IsFullScreen: false, display: name, LauncherUrlWithoutIcon: "" });
+        Pc.windows.append({ IsWindow: true, AppId: name, AppName: name, AppPid: pid, WinIdList: "win" + pid + "-" + Pc.windows.count, IsActive: false, IsFullScreen: fills, IsMinimized: false, display: title ?? name, LauncherUrlWithoutIcon: "" });
         if (!behind) { inFront(name) }
     }
     function close(name: string): void { const at = Pc.windows.at(name); if (at >= 0) { Pc.windows.remove(at) } }
@@ -216,6 +217,17 @@ QtObject {
             yield* moments();
             is("where that leads", [m.over === "leaving", m.visible], [false, true]);
         },
+        "a program that opens after KWin has asked holds nothing up": function* () {
+            open("kate", 41, "app-org.kde.kate@1.service", true);
+            yield ["the other program", () => m.others.length === 1];
+            m.leave("off");
+            m.close();
+            open("witcher.exe", 42, "app-heroic@1.service", true);
+            yield* moments();
+            is("holds it up", [m.others, quits], [["kate"], 0]);
+            close("kate");
+            yield ["the end of console mode", () => quits === 1];
+        },
         "somebody lets the PC restart although a program doesn't close": function* () {
             open("kate", 41, "app-org.kde.kate@1.service", true);
             yield ["the other program", () => m.others.length === 1];
@@ -292,6 +304,149 @@ QtObject {
             yield ["the game", () => !m.active];
             pass(60);
             is("while the game is in front", Pc.of("scan").length, before);
+        },
+        "a press that was meant for a game that has just closed starts nothing": function* () {
+            yield* portal();
+            close("steam_app_400");
+            yield* over("home/-");
+            press("A");
+            is("started", asked("play").length, 1);
+            yield* pick("settings");         // its first press is refused, too
+            const since = Date.now();
+            yield ["a second", () => Date.now() - since > 1050];
+            press("A");
+            yield* moments();
+            is("a press after that", at === "starting/-" || at === "settings/-", true);
+        },
+        "a press counts at once where no game was in front": function* () {
+            yield* portal();
+            press("C");
+            yield ["the menu", () => at === "starting/menu" && m.active];
+            m.choose("library");
+            close("steam_app_400");
+            yield* over("library/-");
+            is("the game has ended", m.running, null);
+            press("A");
+            is("opens the page of a game", at, "game/-");
+        },
+        "a real keyboard writes and deletes": function* () {
+            let got = "";
+            const sheet = m.top.parent;
+            m.asks.type({ title: "Name", secret: false }, text => got = text);
+            for (const [key, text] of [[Qt.Key_A, "a"], [Qt.Key_C, "c"], [Qt.Key_Delete, "\x7f"], [Qt.Key_B, "b"], [Qt.Key_C, "c"], [Qt.Key_Backspace, "\b"], [Qt.Key_Shift, ""]]) { sheet.typed(key, text, false) }
+            sheet.typed(Qt.Key_Return, "\r", false);
+            is("written", got, "ab");
+        },
+        "a store that can't be asked for is not a store that is missing": function* () {
+            Pc.answers = Object.assign({}, Pc.answers, { launchers: { error: "no answer" } });
+            yield* pick("store");
+            yield* moments();
+            is("said", words(), "That didn’t work.");
+            Pc.answers = Object.assign({}, Pc.answers, { launchers: { launchers: [] } });
+            press("A");
+            yield* moments();
+            is("said without a store", words(), "Get Steam on the desktop first.");
+        },
+        "of two games of one launcher each keeps its name, and quitting one leaves the other": function* () {
+            m.take({ games: games.concat({ id: "heroic:gog:8", name: "Hill Street", store: "GOG", last: 0, minutes: 0, size: 0, tall: "", wide: "", hero: "", logo: "" }), left_out: [] });
+            yield* pick("heroic:gog:7");
+            press("B");
+            yield* pick("heroic:gog:8");
+            is("asks first", at, "home/change");
+            yield* answer("end");
+            open("a.exe", 31, "app-heroic@1.service", false, "Clay Street (64-bit)");
+            yield ["the first after all", () => m.running?.id === "heroic:gog:7"];
+            open("b.exe", 32, "app-heroic@1.service", false, "Hill Street");
+            yield* moments();
+            press("C");
+            yield ["the menu", () => m.over === "menu" && m.active];
+            is("the menu is for the one in front", [m.running.name, m.two], ["Hill Street", true]);
+            m.choose("power");
+            is("named", m.top.title, "Hill Street and another game are still running");
+            press("BX");
+            yield* answer("end");
+            yield ["the end of that one", () => Pc.windows.at("b.exe") < 0];
+            is("asked to close", Pc.of("close"), [["b.exe"]]);
+            yield* moments();
+            pass(10);
+            yield ["the other one", () => m.running?.id === "heroic:gog:7"];
+        },
+        "a game that is open already is the running one, and is not started again": function* () {
+            open("clay.exe", 31, "app-heroic@1.service", true, "Clay Street");
+            yield ["the game", () => m.running?.id === "heroic:gog:7"];
+            yield* pick("heroic:gog:7");
+            yield* moments();
+            is("started", asked("play"), []);
+            is("in front", Pc.of("front").pop(), ["clay.exe"]);
+        },
+        "a game that was open first gets its name when the list of games is read": function* () {
+            Pc.answers = Object.assign({}, Pc.answers, { games: () => null });
+            m.destroy();
+            opens();
+            open("clay.exe", 31, "app-heroic@1.service", true, "Clay Street");
+            yield* moments();
+            is("before that", [m.unseen !== "", m.running], [true, null]);
+            m.take({ games: games, left_out: [] });
+            yield ["the game", () => m.running?.id === "heroic:gog:7"];
+        },
+        "a program from Steam that is open keeps no game from starting": function* () {
+            open("com.obsproject.studio", 31, "app-steam-app1905180-77.scope", true, "OBS");
+            yield ["the program", () => !!m.running];
+            yield* pick("steam:400");
+            is("asks first", at, "home/change");
+            yield* answer("beside");
+            yield* moments();
+            is("started", asked("play"), [{ id: "steam:400" }]);
+            is("closed", Pc.of("close"), []);
+        },
+        "the desktop can be seen when a game fills the screen": function* () {
+            fills = true;
+            yield* portal();
+            fills = false;
+            press("C");
+            yield ["the menu", () => at === "starting/menu" && m.active];
+            is("in the menu", m.top.rows.includes("desktop"), true);
+            for (let i = 0; i < 9 && m.top.row !== "desktop"; i++) { press("d") }
+            press("A");
+            is("asks first", at, "starting/sure");
+            press("B");
+            is("and back", at, "starting/menu");
+            m.choose("desktop");
+            yield* answer("go");
+            is("out of the way", Pc.of("minimize").map(w => w[0]).sort(), ["discord", "heroic", "steam", "steam_app_400"]);
+            is("closed", Pc.of("close"), []);
+            pass(1);
+            yield ["the end of console mode", () => quits === 1];
+        },
+        "only programs that KWin asks to close hold up a restart": function* () {
+            Pc.x11 = ["win22-1"];
+            open("steam", 22, "app-steam@1.service", true);
+            yield* moments();
+            is("Steam in an X11 window", m.others, []);
+            open("kate", 41, "app-org.kde.kate@1.service", true);
+            yield ["the other program", () => m.others.length === 1];
+            is("holds it up", m.others, ["kate"]);
+        },
+        "a restart that somebody calls off on the desktop leaves the screens as they are": function* () {
+            open("kate", 41, "app-org.kde.kate@1.service", true);
+            yield ["the other program", () => m.others.length === 1];
+            m.leave("restart");
+            m.close();
+            yield* question();
+            Pc.notices.remove(0);
+            yield* moments();
+            is("where that leads", at, "home/-");
+            close("kate");
+            yield* moments();
+            is("ended", quits, 0);
+        },
+        "the center button while console mode opens is not for console mode itself": function* () {
+            elsewhere.requestActivate();
+            yield ["another window for Qt", () => !m.active];
+            Pc.windows.front(mine);          // KDE says it first
+            press("C");
+            is("what it is for", [m.over, m.running, m.visiting], ["menu", null, false]);
+            yield* moments();
         },
         "the answers of every question stand in the middle, all equally wide": function* () {
             const long = "The Extremely Long Name of a Game That Goes On and On and Never Ends", seen = [];
@@ -380,6 +535,7 @@ QtObject {
 
     // --- where things are, on the sheet of 1920 by 1080
     property Component sound: Component { QtObject { property string name; property string description; property int volume: 32768; property bool muted: false } }
+    function words(): string { return parts(m.contentItem, p => typeof p.say === "function")[0]?.text ?? "" }        // what the small message at the edge says
     function parts(from: var, test: var): var { return !from.visible || from.opacity < 0.01 ? [] : [].concat(test(from) ? [from] : [], ...Array.from(from.children, c => parts(c, test))) }
     function on(p: var): rect { return p.mapToItem(m.top.parent, 0, 0, p.width, p.height) }
     function key(p: var): var { while (p && p.tall === undefined) { p = p.parent } return p }
@@ -452,13 +608,17 @@ QtObject {
         Pc.answers = { games: { games: games, left_out: [] }, screen: { name: "TV", mode: "1", modes: [], hdr: null, vrr: null } };
         wrong = [];
         quits = 0;
+        fills = false;
         since = Date.now();
-        m = main.createObject(null);
-        Pc.windows.append({ IsWindow: true, AppId: mine, AppName: "Console mode", AppPid: 5, WinIdList: "win5", IsActive: true, IsFullScreen: true, display: "TGOS", LauncherUrlWithoutIcon: "" });
-        m.requestActivate();
+        opens();
         run = null;
         until = ["the home screen", () => m.active && m.top.ready && Pc.listening === "all"];
         step.start();
+    }
+    function opens(): void {
+        m = main.createObject(null);
+        Pc.windows.append({ IsWindow: true, AppId: mine, AppName: "Console mode", AppPid: 5, WinIdList: "win5", IsActive: true, IsFullScreen: true, IsMinimized: false, display: "TGOS", LauncherUrlWithoutIcon: "" });
+        m.requestActivate();
     }
     function finish(): void {
         if (wrong.length) { bad++ }
