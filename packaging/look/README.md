@@ -168,17 +168,20 @@ They have the entries of Windows 10, in its order, with the same word for the sa
 | Empty desktop | View with "Show Desktop Icons" (for each screen by itself), Sort By, Refresh, Paste Shortcut | `desktop.py`, which changes three files of KDE's by their exact text |
 | Start button | Store, Power Management, About This PC, Wi-Fi & Networking, Disks, Terminal, Settings, Files, Search, Run (KRunner), Shut Down or Log Out | `main.qml` of the start menu |
 | Bar | Show Desktop, System Monitor, Taskbar Settings | `main.qml` of the start menu |
+| A program on the bar | End Task, above Close | `taskbar.py`, `build/menus`, `files/usr/libexec/tgos/end-task` |
 | A program in the start menu | Pin to Start, Pin to Taskbar and back, Create Desktop Shortcut, Uninstall (what came from the Store) | `Actions.qml` |
 | A game in the start menu | Create Desktop Shortcut, Open File Location, Don't Show Here, Uninstall (Steam asks first) | `Menu.qml` |
 
 - **An entry that opens a program has the program's name**, in every language: it is read from the program's own entry and is in no list of words. System Monitor is also found as "task manager" and by
   the name that Windows has for that in each language. The search reads only the keywords of its own language, so `names.py` adds the words to each language's line (`SEARCHED`).
+- **"End Task" ends the program, and not only its window** ([D-583](../../docs/decisions.md#d-583)). `end-task` finds what belongs to it by the unit that systemd has for each program, and by the tree of its processes where two programs share a unit, as a launcher
+  and its game can. Programs that start others are in a list there (`STARTS`): a new launcher belongs into it. It is offered for what a person has started, and for no part of the desktop: `canEnd` in `menus.cpp` and `end-task` ask the same question, and a test compares the two.
 - **An entry that we do not know stays**, between Open and Send To: what a program or KDE Connect adds is not lost. A menu without the entries that every menu of Files and of the desktop has is left as it is.
 - **A shortcut is a link** for a folder or a document, and a starter (`.desktop`) for a program, for a file that needs the files beside it, and on a drive that cannot hold links. The starter opens the address as a double click would, and keeps it in `X-TGOS-Target`.
   The copy of a program's own entry has `DBusActivatable=false`, because KDE takes the file's name for the program's address on the bus. Ctrl+Z takes a shortcut back.
 - **A starter from outside stays one.** KDE asks before it starts a `.desktop` file that is not marked as a program, such as a downloaded one. A copy of it is asked about, too, also one that is made from the start menu, and it can be pinned
   only once somebody has said yes to that question. Only a program of the start menu's own list gets a copy that starts without it.
-- **A tile of the start menu opens its menu when the button is released.** A menu that opens during the press takes the release with it, and Qt then gives the tile no second press.
+- **A tile of the start menu and a button of the bar open their menu when the mouse button is released.** A menu that opens during the press takes the release with it, and Qt then gives the tile or the button no second press. The press itself shows on the picture.
   A finger opens the menu of a program or a game by a long press.
 - **What the start menu pins** is a program by the name of its entry (`applications:org.kde.kwrite.desktop`), a starter by its path with the same word before it, everything else as a file. KDE's list changes a bare path of a starter into that form, and nobody finds it again under the old one. `%` and `#` in the path are encoded, as in KDE's own names.
 - **What stands on the bar** only KDE's desktop knows: the menu asks it with a few lines of its scripting (`evaluateScript`), also from Files. One file has several names there: the start menu says `applications:/its/path`, a new pin has an address with `%20`, and the bar writes a blank instead after its next start. So `isLauncherOf` compares files and not texts.

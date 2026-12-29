@@ -1,6 +1,6 @@
 # The menus of a right click: what was seen where (E-1115, 2026-12-29)
 
-What it is and how it is built: [packaging/look](../../packaging/look/README.md#the-menus-of-a-right-click). Why: [D-580 to D-582](../../docs/decisions.md#d-580).
+What it is and how it is built: [packaging/look](../../packaging/look/README.md#the-menus-of-a-right-click). Why: [D-580 to D-583](../../docs/decisions.md#d-580).
 
 **In short:** a right click on files, folders, empty space, the desktop, the start button, the bar and the entries of the start menu shows the entries of Windows 10 in its order. "Create Shortcut" and "Create Desktop Shortcut" work for
 programs, files, folders and games.
@@ -65,9 +65,36 @@ The bar's menu said "Task Manager" and opened System Monitor. Now the entry has 
 The other entries of the start button's menu that open a program already read its name from the program. Two help texts of TGOS said "System Settings" for the program that the start menu calls "Settings"; they say "Settings" now. KDE's own texts call the
 buttons of the bar "Task Manager" in a few places of Settings; they stay ([KI-731](../../docs/known-issues.md)).
 
+## End Task (E-1118)
+
+A press on "End Task", above "Close" in the menu of a button on the bar, ends the program at once ([D-583](../../docs/decisions.md#d-583)). Which processes belong to it is tried on made-up lists of processes in `tests/test_end_task.py`: a browser with its helpers, a game of
+Steam's with Proton, Heroic, Lutris and Steam from Flathub with a game, two Windows programs of one Wine, programs from a terminal, terminals, a program of a container, and 16 parts of the desktop and of the system. The end itself is tried there with real processes, of which one stands
+still and others start new ones all the time.
+
+A second review tried to make it end too much, and five of its cases did: a launcher or KDE Connect without a window ended with the program that it had started; a text editor in a terminal ended with the picture viewer that it had opened; a `nohup` job ended with a program from the same
+terminal, once that was closed; a game that runs in its launcher's sandbox but in a unit of its own ended with the launcher; and the program could have stopped itself together with a bar that somebody had started by hand from a terminal. They are repaired, and each has a test that fails without
+the repair. The sandbox was tried with real processes too: with its first process ended the kernel ended the game, and now the game goes on until it is ended itself.
+A look at the repairs found that Steam itself went on, because its own window runs in Steam's runtime with other processes in between: now all of Steam ends, and its games go on. A live tree of Steam's processes has not been seen yet, the names come from published logs.
+
+In the container of E-1115 the press was made with automated input. systemd does not run there, so its control groups were made by hand, with the names that KDE gives them:
+
+| Tried | Seen |
+|---|---|
+| Two windows of the text editor, two processes in two units. One had two helpers, one of them detached, and the other one stood still (SIGSTOP) | the first look, 0.35 seconds after the press, found neither windows nor processes |
+| One of two such windows, from the menu of its small picture above the bar | that window went, and the other one stayed |
+| One process with two windows | both went |
+| A launcher, its game and a third program that the game had started, all in one unit, each with a window: the third one, then the launcher, then the game | each time only the one that was pressed on, with the shell that had started it |
+| A program that was started in Terminal, then Terminal itself | the program went, and Terminal with its shell stayed; then Terminal went |
+| A launcher without a window, and its game | the game went, and the launcher stayed |
+| A program and a `nohup` job from a terminal that was closed | the program went, and the job went on |
+| A window that belongs to the unit of the desktop | the menu has "Close" and no "End Task" |
+| A stand-in for `end-task` that says that something is left | the notice "Texteditor lässt sich noch nicht beenden" with the advice to restart the PC, in German |
+
+Not tried: a program from Flathub, Steam, a real game, a container of podman's, units that systemd made, and a whole PC.
+
 ## How fast they open (E-1116)
 
-`bench/uiperf.py` with the four right-click steps of `bench/ui/desktop.json`, eight times each, in the same container. It draws without a graphics card, so the numbers compare two builds and say nothing about a real PC.
+`bench/uiperf.py` with four right-click steps of `bench/ui/desktop.json`, eight times each, in the same container. It draws without a graphics card, so the numbers compare two builds and say nothing about a real PC.
 "Without" is the same look with both compiled parts taken away, that is with KDE's entries. The files are in [speed](speed).
 
 | Right click on | First new picture, median of each run in ms, with our entries (3 runs) | Without (2 runs) | Longest gap between two pictures |
@@ -78,6 +105,12 @@ buttons of the bar "Task Manager" in a few places of Settings; they stay ([KI-73
 | the desktop | 23.5, 24.1, 21.6 | 24.1, 25.3 | the same |
 
 The menu of a file opens 2 to 8 ms later than KDE's, less than half of one picture at 60 Hz. The others show no difference beyond what two runs of the same build differ by. The limit in the repository is 100 ms.
+
+A fifth step came with "End Task" (E-1118): **an open program on the bar**, here Files. The first new picture is the button's own answer to the press, 26.7, 29.2 and 23.7 ms after it, and 33.6 and 38.9 ms without the compiled parts and so without the entry. The longest gap between two pictures was
+50.0 ms in one run of each, else 33.3 ms, and the menu stood still after 339 to 358 ms (medians).
+
+That step also found a fault of KDE's bar: a second right click on the same button, after Escape, opened nothing in 7 of 13 tries with waits of 0 to 1.5 seconds between the two. The menu opened with the press, took the release with it, and for the bar the mouse button stayed pressed. Now the menu
+opens with the release, as on Windows, and did so in 13 of 13 tries. The button answers to the press, and no other menu shows while it is held.
 
 **Not shown:** a whole PC, virtual or real; Steam, Heroic and Lutris themselves behind a game's shortcut; "Uninstall" of a program from the Store; "Send To" with a Bluetooth device or a real plugged-in drive;
 "Restart" and "Shut Down" from the start button's menu, which the container does not offer.

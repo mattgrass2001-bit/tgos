@@ -22,14 +22,14 @@ def test_every_language_of_the_start_menu_has_every_word():
     keys = re.findall(r'"(\w+)"', kept.split("const KEYS")[1].split("]")[0])
     for language, words in LISTS.items():
         assert len(words) == len(NAMES) and all(words), language
-        assert {n for n, w in zip(NAMES, words) if "%1" in w} == {"ShortcutName", "CopiedTo"}, language
+        assert {n for n, w in zip(NAMES, words) if "%1" in w} == {"ShortcutName", "CopiedTo", "NotEnded"}, language
         assert "/" not in words[NAMES.index("ShortcutName")], "it is the name of a file"
         for ours, theirs in (("Pin", "pin"), ("Unpin", "unpin"), ("PinBar", "pinBar"), ("UnpinBar", "unpinBar"), ("Search", "search")):
             assert words[NAMES.index(ours)] == of_the_menu[language][keys.index(theirs)], f"{language}: the same thing has the same name in Files and in the start menu"
 
 
 def test_every_word_is_shown_somewhere():
-    asked = "".join(p.read_text() for p in [*MENU.glob("*.qml"), LOOK / "desktop.py"])
+    asked = "".join(p.read_text() for p in [*MENU.glob("*.qml"), LOOK / "desktop.py", LOOK / "taskbar.py"])
     named = set(re.findall(r'\bword\("(\w+)"\)', asked))
     assert named <= set(NAMES), "a word that is in no list shows as nothing"
     code = FILES + OTHER + (BUILD / "filemenu/shortcut.cpp").read_text()
@@ -93,7 +93,7 @@ def test_an_entry_that_opens_a_program_has_the_programs_name():
     for part in opening:
         program = re.search(r'more\.start\("([\w.-]+)"\)', part)[1]
         assert f'about: root.more?.program("{program}")' in part and 'text: (about.name ?? "").replace(/&/g, "&&")' in part and "word(" not in part, program
-    assert not any("Task" in words[0] and "Taskbar" not in words[0] for words in zip(LISTS["en"]))
+    assert not any("Task Man" in word for word in LISTS["en"])
 
 
 def test_the_menu_of_a_tile_comes_with_the_release_of_the_button():
