@@ -1,0 +1,45 @@
+built-in-drives-at-the-start: cases KI-506, KI-507. VIRTUAL. 2026-12-24 23:27:51Z, seed 1798154833, 3186a6389a6f79bf0d07609a3bf18f90198ab756, as installed
+the PC runs sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 release on Bazzite Stable (F45.20261221)
+Started ublue-os-media-automount.service - Mount partitons automaticaly.
+Started unit run-media-system-Games.mount for mount point: /run/media/system/Games
+Failed to start transient mount unit: Unit run-media-system-Games.mount was already loaded or has a fragment file.
+Skipping /dev/vda1: not an SSD or NVME device
+Skipping /dev/vda2: not an SSD or NVME device
+Skipping /dev/vda3: not an SSD or NVME device
+ublue-os-media-automount.service: Main process exited, code=exited, status=1/FAILURE
+ublue-os-media-automount.service: Failed with result 'exit-code'.
+exit-code
++++ FAILED: all three drives are mounted: {'one': '/run/media/system/Games'}
++++ FAILED: one of the two is where it always was, the other one has a folder of its own: ['/run/media/system/Games']
++++ FAILED: a library that was added when the file manager had mounted the drive is found, and none of the others that have its name: Steam's list: /tmp/lab.vdf: 1 library folder
+
+/run/media/tgos/Games1/SteamLibrary
+  Drive: no mount found for it
+  PROBLEM: The folder is not there. If it is on another drive, that drive is probably not mounted. Mount the drive (open it in the file manager, or give it a place in /etc/fstab with the option nofail so that it is mounted at every start) and run this again.
+
+1 problem in 1 library. Nothing was changed.
++++ FAILED: after the cables were changed each drive is where it was: {'two': '/run/media/system/Games', 'other': '/run/media/system/Other'}
++++ ok: the PC has a swap with the mark of a hibernated Linux: ['swsuspend']
+Started ublue-os-media-automount.service - Mount partitons automaticaly.
+Started unit run-media-system-Games.mount for mount point: /run/media/system/Games
+Failed to start transient mount unit: Unit run-media-system-Games.mount was already loaded or has a fragment file.
+Skipping /dev/sdd2: unsupported filesystem type 'swsuspend'
+Skipping /dev/vda1: not an SSD or NVME device
+Skipping /dev/vda2: not an SSD or NVME device
+Skipping /dev/vda3: not an SSD or NVME device
+ublue-os-media-automount.service: Main process exited, code=exited, status=1/FAILURE
+ublue-os-media-automount.service: Failed with result 'exit-code'.
+exit-code
++++ FAILED: nothing of the hibernated Linux is mounted, and the other drives are: {'two': '/run/media/system/Games', 'other': '/run/media/system/Other'}
++++ FAILED: the journal says why, of both
++++ FAILED: and so does the check of the games drives: Steam's list: /tmp/lab.vdf: 1 library folder
+
+/run/media/system/Asleep/SteamLibrary
+  Drive: no mount found for it
+  PROBLEM: The folder is not there. If it is on another drive, that drive is probably not mounted. Mount the drive (open it in the file manager, or give it a place in /etc/fstab with the option nofail so that it is mounted at every start) and run this again.
+
+1 problem in 1 library. Nothing was changed.
++++ ok: the other Linux was started and shut down: ['swap']
++++ FAILED: now its drives are mounted too: {'two': '/run/media/system/Games', 'other': '/run/media/system/Other'}
++++ ok: tgos status: exit 3
+RESULT: FAIL (3 checks passed, 8 failed)

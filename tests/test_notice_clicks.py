@@ -123,11 +123,11 @@ def test_an_urgent_notice_that_can_wait_steps_aside_for_a_game():
 def test_every_urgent_or_lasting_notice_of_tgos_says_where_a_press_leads():
     """The programs that send them have ended by then, and Plasma takes an action away with the program that offered it."""
     named = set(re.findall(r'"x-tgos-opens/(\w+)"', WAYS))
-    for file in ("image/files/usr/libexec/tgos/tgos-twin-disk", "image/files/usr/libexec/tgos/tgos-keyboard-notice", "image/files/usr/libexec/tgos/tgos-disk-health", "packaging/look/files/usr/libexec/tgos/welcome"):
+    for file in ("image/files/usr/libexec/tgos/tgos-twin-disk", "image/files/usr/libexec/tgos/tgos-keyboard-notice", "image/files/usr/libexec/tgos/tgos-disk-health", "image/files/usr/libexec/tgos/tgos-card-check", "packaging/look/files/usr/libexec/tgos/welcome"):
         text = (REPO / file).read_text()
         for call in re.findall(r"--urgency=(?:critical|normal|\{urgency\}).*", text):
             assert "x-tgos-opens:" in call or "{OPENS}" in call, (file, call[:90])
-        assert set(re.findall(r"x-tgos-opens:(\w+)", text)) | set(re.findall(r"\{OPENS\}(\w+)", text)) <= named
+        assert set(re.findall(r"x-tgos-opens:(\w+)", text)) | set(re.findall(r"(?:\{OPENS\}|\bopens=)(\w+)", text)) <= named
     assert '"x-tgos-opens": GLib.Variant("s", notice.page)' in (notices := (REPO / "src/tgos/dashboard/notice.py").read_text())
     assert set(re.findall(r'\bpage(?:: str)? ?= ?"(\w+)"', notices)) <= named
 

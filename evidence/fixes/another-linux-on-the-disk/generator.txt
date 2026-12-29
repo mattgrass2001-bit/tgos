@@ -1,0 +1,26 @@
+the disk: 1 EFI, 2 the root file system of TGOS, 3 swap (swsuspend), 4 Linux home, 5 Linux server data
+--- boot.automount
+Where=/boot
+--- boot.mount
+What=/dev/disk/by-diskseq/N-part1
+Where=/boot
+Options=fmask=0177,dmask=0077,rw,nodev,nosuid,noexec,nosymfollow
+--- dev-disk-by\x2ddiskseq-N\x2dpart3.swap
+What=/dev/disk/by-diskseq/N-part3
+--- home.mount
+What=/dev/disk/by-diskseq/N-part4
+Where=/home
+Options=discard,rw,nodev,suid,exec
+--- srv.mount
+What=/dev/disk/by-diskseq/N-part5
+Where=/srv
+Options=discard,rw,nodev,suid,exec
+--- wanted or needed by
+./home.mount.wants/systemd-validatefs@home.service
+./local-fs.target.requires/home.mount
+./local-fs.target.requires/srv.mount
+./local-fs.target.wants/boot.automount
+./srv.mount.wants/systemd-validatefs@srv.service
+./swap.target.wants/dev-disk-by\x2ddiskseq-N\x2dpart3.swap
+sh: 0: getcwd() failed: No such file or directory
+sh: 0: getcwd() failed: No such file or directory

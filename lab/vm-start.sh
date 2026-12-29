@@ -81,8 +81,11 @@ else
   args+=(-machine "$machine" -cpu "${LAB_CPU:-host}" -smp "$CPUS" -m "$MEM")
 fi
 args+=(-global driver=cfi.pflash01,property=secure,value=on -global ICH9-LPC.disable_s3=1)
-args+=(-drive "if=pflash,format=$OVMF_FMT,unit=0,file=$OVMF_CODE_SB,readonly=on")
-args+=(-drive "if=pflash,format=$OVMF_FMT,unit=1,file=$VARS")
+# LAB_FIRMWARE=bios: QEMU's own SeaBIOS in place of UEFI, for a PC that starts a stick the old way (CSM).
+if [[ "${LAB_FIRMWARE:-uefi}" != bios ]]; then
+  args+=(-drive "if=pflash,format=$OVMF_FMT,unit=0,file=$OVMF_CODE_SB,readonly=on")
+  args+=(-drive "if=pflash,format=$OVMF_FMT,unit=1,file=$VARS")
+fi
 iop=""
 if [[ "$IOMMU" == on ]]; then
   # The vIOMMU must be created before the devices it translates; virtio devices opt in via iommu_platform.

@@ -1,0 +1,27 @@
+cards-with-errors-and-cards-of-others: cases 12.4, KI-513, KI-514. VIRTUAL. 2026-12-24 22:14:02Z, seed 1798150392, b272df29ba301ad65316a5de51eb41a353d27acf, as installed
+the PC runs sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 release on Bazzite Stable (F45.20261221)
++++ ok: the login screen is open: Class=greeter LockedHint=no
++++ ok: the built-in disk with games is mounted before the login, where Steam's list has it: /run/media/tgos/steamgames ext4 rw,nosuid,nodev,noatime,lazytime,seclabel,errors=remount-ro
++++ FAILED: the cards wait for the login: /run/media/tgos/LABPHOTOS exfat rw,nosuid,nodev,noatime,lazytime,uid=1000,gid=1000,fmask=0022,dmask=0022,iocharset=utf8,errors=remount-ro,sys_tz
++++ ok: the desktop is open
++++ FAILED: the card with the damaged photo is mounted read-only: /run/media/tgos/LABPHOTOS exfat rw,nosuid,nodev,noatime,lazytime,uid=1000,gid=1000,fmask=0022,dmask=0022,iocharset=utf8,errors=remount-ro,sys_tz
+**** Mounted /dev/mmcblk2 at /run/media/tgos/labsystem ****
+**** Mounted /dev/sda1 at /run/media/tgos/steamgames ****
+**** Mounted /dev/mmcblk1 at /run/media/tgos/LABPHOTOS ****
+**** Mounted /dev/mmcblk0 at /run/media/tgos/labempty ****
+32768 /run/media/tgos/LABPHOTOS/1.JPG
+32768 /run/media/tgos/LABPHOTOS/2.JPG
+4096 /run/media/tgos/LABPHOTOS/3.JPG
++++ FAILED: the person is told of it once: []
+picture: a-card-with-errors.png
++++ FAILED: the card of another computer is mounted, and its top folder is as it was: /run/media/tgos/labsystem ext4 rw,nosuid,nodev,noatime,lazytime,seclabel,errors=remount-ro, 777 root
++++ ok: an empty card can be written to: /run/media/tgos/labempty ext4 rw,nosuid,nodev,noatime,lazytime,seclabel,errors=remount-ro, 777 root
++++ ok: a second person has logged in: Class=user LockedHint=no
++++ FAILED: no card is opened for the first one meanwhile: /run/media/tgos/labempty ext4 rw,nosuid,nodev,noatime,lazytime,seclabel,errors=remount-ro/run/media/tgos/labsystem ext4 rw,nosuid,nodev,noatime,lazytime,seclabel,errors=remount-ro/run/media/tgos/LABPHOTOS exfat rw,nosuid,nodev,noatime,lazytime,uid=1000,gid=1000,fmask=0022,dmask=0022,iocharset=utf8,errors=remount-ro,sys_tz
+
++++ FAILED: and they open a card without a password, and see what is on it: Error mounting /dev/mmcblk1: GDBus.Error:org.freedesktop.UDisks2.Error.AlreadyMounted: Device /dev/mmcblk1 is already mounted at `/run/media/tgos/labempty'.
+
+ls: cannot access '/run/media/lab-second/labempty': No such file or directory
++++ ok: tgos status: exit 3
++++ FAILED: after four starts, one of them with the first person's login, nothing on the damaged card has changed
+RESULT: FAIL (6 checks passed, 7 failed)

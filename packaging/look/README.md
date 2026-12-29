@@ -262,7 +262,7 @@ KDE's service receives and keeps the notices, and KDE's program decides when eac
 
 Both packages have KDE's names and stand before KDE's, and a second name for KDE's program (`X-Plasma-RootPath`) makes Plasma take our files and KDE's compiled types together. `bench/noticeperf.py` measures on a running desktop what a flood of notices costs, and fails above its limits.
 
-A program of TGOS that sends a notice and ends says in the hint `x-tgos-opens` what a press opens: `overview`, `games`, `updates`, `problems`, `disks`, `usb`, `store` or `heroic`. An urgent one that can wait for the end of a game says so with the hint `x-tgos-steps-aside` (D-596).
+A program of TGOS that sends a notice and ends says in the hint `x-tgos-opens` what a press opens: `overview`, `games`, `updates`, `problems`, `disks`, `files`, `usb`, `store` or `heroic`. An urgent one that can wait for the end of a game says so with the hint `x-tgos-steps-aside` (D-596).
 
 ## The other pop-ups
 
