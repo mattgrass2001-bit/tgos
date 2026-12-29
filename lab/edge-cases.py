@@ -210,22 +210,8 @@ class Vm:
             raise Failed("no picture of the screen")
         return int(head[1]), int(head[2]), data[head.end():]
 
-    def urgent_message(self) -> int:
-        """How many points high the orange edge of an urgent message is on the screen, 0 without one: Plasma draws it, four points wide, only there (240, 179, 92 in the look of TGOS). What a program says that it sent, nobody has seen yet."""
-        wide, high, data = self.screen()
-        best, runs = 0, {}
-        for y in range(high):
-            line, now = data[3 * wide * y:3 * wide * (y + 1)], {}
-            for x in range(wide // 2, wide - 4):
-                red, green, blue = line[3 * x:3 * x + 3]
-                if red > 170 and 100 < green < 190 and blue < 110 and line[3 * x:3 * x + 12] == line[3 * x:3 * x + 3] * 4:
-                    now[x] = runs.get(x, 0) + 1
-                    best = max(best, now[x])
-            runs = now
-        return best
-
     def message(self, before: tuple[int, int, bytes]) -> int:
-        """How many points high the ordinary messages are that came on the screen since the picture BEFORE. They have no edge as an urgent one has. So it counts the lines of the right half in which an eighth
+        """How many points high the ordinary messages are that came on the screen since the picture BEFORE. It counts the lines of the right half in which an eighth
         of the screen's width has changed; Plasma shows messages there, above its bar, which has a clock and doesn't count."""
         wide, high, data = self.screen()
         if (wide, high) != before[:2]:
@@ -6607,7 +6593,7 @@ STAYS_OFF, COUNTED = "If it crashes again, it won't restart by itself: hold the 
 CRASHED, HAD_TO_RESTART = "Kernel panic - not syncing: ", "This PC crashed and had to restart"
 NOT_SHUT_DOWN, WHILE_SHUTTING_DOWN = "This PC stopped without being shut down", "This PC crashed while it was shutting down"
 STOPPED_SAVING = "The disk stopped saving files"
-MOUSE, OPEN_THE_DASHBOARD = "-device qemu-xhci -device usb-tablet", (1170, 683)      # the notice's button in a picture of 1280x800 (seen on 2026-12-22)
+MOUSE, ON_THE_NOTICE = "-device qemu-xhci -device usb-tablet", (1060, 29)      # its title, in the picture of 1280x800, which has the messages at the upper right
 
 
 def crash_state(v: Edge, armed: bool, what: str) -> dict:
@@ -6694,8 +6680,8 @@ def words_of_the_notice(v: Edge, stays_off: bool) -> None:
 
 
 def click_on_the_notice(v: Edge, name: str) -> None:
-    """On its button. The notice's program ends then, and the dashboard that it started must stay."""
-    v.click(*OPEN_THE_DASHBOARD)
+    """On its words: "Click to see the report". The notice's program ends then, and the dashboard that it started must stay."""
+    v.click(*ON_THE_NOTICE)
     wait(30)
     v.picture(name)
     there = v.out("pgrep -u tgos -a -f '[t]gos-dashboard --page problems'")
@@ -6972,24 +6958,36 @@ def steams_game(v: Edge, app: int) -> str:
     return pid
 
 
-URGENT = 40               # points: an urgent message is higher than this, and no picture of the wallpaper or of the bar has anything orange that is
+def can_be_read(v: Edge) -> None:
+    """From the next login on a screen reader can read the desktop."""
+    v.out(f"mkdir -p ~/.config/environment.d; echo QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 >~/.config/environment.d/lab-reader.conf; echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d >~/lab-reader.py")
 
 
-def no_urgent_message(v: Edge, says: str) -> None:
-    high = v.urgent_message()
-    v.r.check(high < URGENT, f"{says}: {high} points")
+def messages(v: Edge) -> list[str]:
+    """The titles of the messages that are on the screen at this moment, as a screen reader finds them. What a program says that it sent, nobody has seen yet."""
+    return [x.split("|")[1] for x in v.answer("python3 -W ignore ~/lab-reader.py", 60).splitlines() if x.startswith("notification|")]
+
+
+def appears(v: Edge, title: str, seconds: int = 46) -> list[str]:
+    """The messages on the screen as soon as TITLE is one of them, or after SECONDS."""
+    for _ in range(seconds):
+        if title in (there := messages(v)):
+            break
+        wait(1)
+    return there
+
+
+def no_message(v: Edge, title: str, says: str) -> None:
+    v.r.check(title not in (there := messages(v)), f"{says}: {there or 'none'}")
 
 
 def notice_of_the_card(v: Edge, name: str, unit: str, title: str, told: int) -> None:
     """The desktop has taken this message, the TOLD-th one about the card: TGOS notes each when the desktop answers. It stays on the screen for a minute. The desktop draws it a moment later, and after a login
     only once its bar is there, so the picture is taken when the message is on it."""
     v.r.check(v.ssh(f"for i in $(seq 120); do [ \"$(cat ~/.local/state/tgos/graphics-told 2>/dev/null | wc -l)\" = {told} ] && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop has taken the message about the graphics card")
-    for looks in range(46):
-        if (high := v.urgent_message()) >= URGENT:
-            break
-        wait(1)
+    there = appears(v, title)
     v.picture(name)
-    v.r.check(high >= URGENT, f"it is on the screen too, at look {looks + 1}, one each second: {high} points")
+    v.r.check(title in there, f"it is on the screen too: {there or 'none'}")
     said = v.out(f"journalctl --user -b -o cat --no-pager -u 'tgos-game-check@graphics-{unit}-*' | tail -40")
     v.r.check(title in said, f"it says:\n{said}")
 
@@ -7005,6 +7003,7 @@ def a_dead_screen_and_three_keys(v: Edge):
     restart the PC in order, and the next login says why. Last, the keys while a program forbids a shutdown: they do nothing once, and then restart it at once."""
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; "
           f"mkdir -p ~/.local/share/Steam/logs ~/.local/share/Steam/steamapps; touch {STEAMS_LOG}")
+    can_be_read(v)
     v.restart()
     desktop_is_open(v)
     now = v.out(f"systemctl is-active tgos-restart-keys.service; cat {RESTART_KEYS}/reset_seq {RESTART_KEYS}/sysrq_downtime_ms /proc/sys/kernel/sysrq").split()
@@ -7027,12 +7026,12 @@ def a_dead_screen_and_three_keys(v: Edge):
     pid = steams_game(v, 289070)
     v.out(f"systemd-run --user --quiet --unit=lab-notices dbus-monitor --session \"{NOTICES}\"")
     wait(10)
-    no_urgent_message(v, "no urgent message is on the screen before")
+    no_message(v, "The graphics card stopped responding", "no such message is on the screen before")
     drivers_lines(v, CARD_BACK, pid)
     notice_of_the_card(v, "card-came-back", "now-*-steam-289070", "The graphics card stopped responding", 1)
     wait(75)
     v.picture("card-came-back-a-minute-later")
-    no_urgent_message(v, "after a minute it has left the screen")
+    no_message(v, "The graphics card stopped responding", "after a minute it has left the screen")
     said = v.out("journalctl --user -b -o cat --no-pager -u lab-notices | grep -oE 'member=(Notify|CloseNotification|NotificationClosed)$' | sort | uniq -c | xargs")
     v.r.check(said == "2 member=Notify", f"after a minute an ordinary message has taken its place and was not closed, so the desktop's list keeps it: {said}")
     v.out(f"systemctl --user stop lab-game-289070; d=$(date '+%F %T'); printf '%s\\n' \"[$d] AppID 289070 no longer tracking PID {pid}, exit code 1\" \"[$d] Remove 289070 from running list\" >>{STEAMS_LOG}")
@@ -7042,7 +7041,7 @@ def a_dead_screen_and_three_keys(v: Edge):
 
     pid = steams_game(v, 730)
     wait(10)
-    no_urgent_message(v, "nor before the second one")
+    no_message(v, "The graphics card stopped responding", "nor before the second one")
     drivers_lines(v, CARD_GONE, pid)
     notice_of_the_card(v, "card-is-gone", "now-*-steam-730", "The graphics card stopped responding", 2)
     stopped = v.out("sync; pkill -STOP -x kwin_wayland; sleep 1; ps -o stat= -C kwin_wayland")
@@ -7198,6 +7197,7 @@ def listen(v: Edge) -> None:
     unit = f"[Service]\nExecStart=/usr/bin/dbus-monitor --session \"{NOTICES}\"\n[Install]\nWantedBy=default.target\n"
     v.out(f"mkdir -p ~/.config/systemd/user; base64 -d <<<{base64.b64encode(unit.encode()).decode()} >~/.config/systemd/user/lab-notices.service; systemctl --user enable --quiet lab-notices.service; "
           "sudo rm -f /etc/xdg/autostart/bazzite-announcement.desktop; sync")
+    can_be_read(v)
 
 
 HEARD = "systemctl --user is-active lab-notices.service; journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -A3 '^ *string \"TGOS\"$'"
@@ -7286,7 +7286,8 @@ def a_disk_that_stopped_saving_is_told_after_the_restart(v: Edge):
     state = crash_state(v, True, "after the restart")
     v.r.check([r["title"] for r in state["reports"]] == [STOPPED_SAVING], f"one report: {[r['title'] for r in state['reports']]}")
     titles = told(v)
-    v.r.check(titles[:1] == [STOPPED_SAVING] and v.urgent_message() >= URGENT, f"the desktop has taken the urgent message, and it is on the screen: {titles}")
+    there = appears(v, STOPPED_SAVING)
+    v.r.check(titles[:1] == [STOPPED_SAVING] and STOPPED_SAVING in there, f"the desktop has taken the urgent message, and it is on the screen: {titles}, {there}")
     v.picture("the-disk-stopped-saving")
     page = page_problems(v, "the-disk-stopped-saving-the-page-problems")
     v.r.check([p["title"] for p in page] == [STOPPED_SAVING], f"the page Problems shows it: {[p['title'] for p in page]}")
@@ -7334,12 +7335,13 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
     v.out(f"echo \"0 $(sudo blockdev --getsz /dev/disk/by-id/virtio-labdies) linear /dev/disk/by-id/virtio-labdies 0\" | sudo dmsetup create lab-dies; sudo mkfs.btrfs -q {mapped}; sudo mkdir -p /var/mnt/dies; sudo mount {mapped} /var/mnt/dies; "
           "sudo cp -a ~/. /var/mnt/dies; sync; sudo mount --bind /var/mnt/dies ~")
     v.r.check((said := look()) == [] and (now := v.answer("findmnt -no SOURCE,OPTIONS --mountpoint ~")).startswith(f"{mapped} rw,"), f"the home folder lies on a third disk, and nothing is said: {now} {said}")
-    no_urgent_message(v, "no urgent message is on the screen before")
+    no_message(v, "TGOS can't save your files right now", "no such message is on the screen before")
     said = v.answer(DIES + "; " + HEARD)
     now, titles = "".join(re.findall("^now: .*$", said, re.M)) or said, titles_in(said, of_a_program=True)
     v.r.check(bool(re.match(r"now: ro write_errs [1-9]", now)), f"the third disk takes no more data, and btrfs makes the home folder read-only: {now}")
     name = now.rpartition(" ")[2]
-    v.r.check(titles[:1] == ["TGOS can't save your files right now"] and v.urgent_message() >= URGENT, f"the desktop has taken the urgent message, and it is on the screen: {titles}")
+    there = appears(v, "TGOS can't save your files right now")
+    v.r.check(titles[:1] == ["TGOS can't save your files right now"] and titles[0] in there, f"the desktop has taken the urgent message, and it is on the screen: {titles}, {there}")
     v.r.check(len(titles) == 2 and bool(re.fullmatch(f"The disk {name} couldn't (save some data|read some of its data)", titles[1])), f"and one about this disk, both once: {titles}")
     v.picture("a-disk-that-takes-no-more-data")
     v.cut()
@@ -7653,12 +7655,15 @@ def the_status_panel(v: Edge) -> None:
     v.r.check("Dark Mode" not in heard(v), "Escape closes the panel")
 
 
+WELCOMED = "mkdir -p ~/.local/state/tgos; echo done > ~/.local/state/tgos/welcome"      # the welcome of the first sign-in has been there, so its window doesn't cover what is to be seen
+
+
 def to_look_at(v: Edge, *more: str) -> tuple[str, Monitor]:
     """The PC starts again with a screen and sound. The account has two games, and KWin draws the glass and the movement of windows, which it leaves out without a graphics card. MORE goes into the
     surroundings of its session."""
     session = "\\n".join(("KWIN_COMPOSE=O2", "KWIN_EFFECTS_FORCE_ANIMATIONS=1", "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1", *more))
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
-          f"mkdir -p ~/.config/environment.d; printf '{session}\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"{WELCOMED}; mkdir -p ~/.config/environment.d; printf '{session}\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
           f"echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d > ~/lab-reader.py; mkdir -p ~/.local/share/Steam/steamapps/common/Portal ~/.local/share/Steam/steamapps/common/Hades; "
           + "".join(f"echo {A_GAME % (app, name, 1797000000 + app // 10, name)} > ~/.local/share/Steam/steamapps/appmanifest_{app}.acf; " for app, name in ((400, "Portal"), (1145360, "Hades"))))
     v.off()
@@ -7692,7 +7697,7 @@ def the_look_answers_at_once(v: Edge):
     found = json.loads(v.answer(f"cat {SHORT}/speed.json") or '{"steps": []}')
     v.r.check(len(found["steps"]) == len(json.loads((REPO / "bench/ui/desktop.json").read_text())["steps"]), "every step was measured")
     for step in found["steps"]:
-        v.r.check(step["ok"], f"{step['step']}: " + ", ".join(f"{k} {step[k]}" for k in ("first_ms", "gap_ms", "done_ms", "frames", "left_out", "unanswered", "over") if k in step))
+        v.r.check(step["ok"], f"{step['step']}: " + ", ".join(f"{k} {step[k]}" for k in ("first_ms", "gap_ms", "done_ms", "frames", "left_out", "unanswered", "over", "pictures_of_the_worst") if k in step))
     costs = json.loads(idle)["programs"]
     v.r.check(set(costs) == {"plasmashell", "kwin_wayland"} and all(x["work_percent"] < 5 for x in costs.values()), f"a desktop that nobody touches hardly works: {costs}")
     v.verdict()
@@ -8810,7 +8815,7 @@ def the_windows_of_the_look(v: Edge):
     """The frame of TGOS's windows and how they move, inside the KWin that a person uses: every kind of window, maximized, side by side, over the whole screen, at three sizes of everything, light and dark; Alt+Tab; a window
     dragged to an edge; the pointer on a button; the same things done far too fast; what the frame costs KWin beside KDE's own; and a login where the frame's file is missing, as after a way back to an older version."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
-          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"{WELCOMED}; mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
           f"echo {base64.b64encode(THE_WINDOWS.encode()).decode()} | base64 -d > ~/lab-windows.py")
     v.off()
     start = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}"
@@ -8982,7 +8987,8 @@ def the_windows_of_the_look(v: Edge):
         ours, kdes = (min(by[x]) for x in ("org.tgos.frame", "org.kde.breeze"))
         v.r.check(0 < ours <= 1.25 * kdes + 50, f"200 changes of {what} cost KWin no more than with KDE's own frame: {ours} ms, with KDE's {kdes} ms of {by}")
 
-    said = v.answer("journalctl --user -b --no-pager -o cat _COMM=kwin_wayland | grep -viE 'lab-[0-9]+' | grep -iE 'tgos|frame|decoration|tabbox|outline|effect|qml|script|TypeError|ReferenceError|Unknown File' | sort | uniq -c | sort -rn | head -40")
+    # "Watching absolute paths": KWin says it of every program that brings its own colors, KDE's too
+    said = v.answer("journalctl --user -b --no-pager -o cat _COMM=kwin_wayland | grep -viE 'lab-[0-9]+|Watching absolute paths is not supported' | grep -iE 'tgos|frame|decoration|tabbox|outline|effect|qml|script|TypeError|ReferenceError|Unknown File' | sort | uniq -c | sort -rn | head -40")
     v.r.check(not re.search(r"(?i)error|fail|invalid|cannot|could not|undefined|binding loop|unable|unavailable|is not|not initialized|required property|broken", said), "KWin has nothing to say against the look's files" + (f":\n{said}" if said else ""))
     ended = "coredumpctl -q --no-pager list 2>/dev/null; systemctl --user show -p NRestarts --value plasma-kwin_wayland.service | grep -vx 0"
     v.r.check(not (fell := v.answer(ended)), "KWin has run from the login to now" + (f":\n{fell}" if fell else ""))
@@ -9129,13 +9135,17 @@ def the_everyday_programs_of_a_new_pc(v: Edge):
     v.picture("apps-06-metered")
     said = small_window(v, STAND_IN)
     v.r.check("Download Firefox?" in said and v.answer("busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered") == "u 1", f"a metered connection is asked for first: {said}")
-    small_window(v, STAND_IN, "Not Now")
+    pressed = small_window(v, STAND_IN, "Not Now")
+    wait(3)
+    left = v.answer("pgrep -fa '[l]ibexec/tgos/web-browser'")
+    v.r.check(not left, "“Not Now” closes the window and ends the program" + (f": {left}; the press: {pressed}; {small_window(v, STAND_IN)}; " + v.answer("journalctl --user -b --no-pager -o cat -u lab-open | tail -5") if left else ""))
     v.out(f"sudo nmcli connection modify {shlex.quote(line)} connection.metered no; sudo nmcli device reapply \"$(nmcli -t -f DEVICE,TYPE device | grep ethernet | head -1 | cut -d: -f1)\"")
 
     with a_web_server(Hotel) as wifi:
         Hotel.agreed, Hotel.loaded, there = False, [], f"http://10.0.2.2:{wifi.server_port}"
         v.out(f"printf '[connectivity]\\nuri={there}/online\\nresponse=OK\\ninterval=300\\n' | sudo tee /etc/NetworkManager/conf.d/99-lab.conf >/dev/null; sudo systemctl reload NetworkManager; sleep 5")
         now = v.answer("sudo nmcli networking connectivity check")
+        v.r.check(not v.yes(FIREFOX), "and nothing was downloaded after “Not Now”")
         opens(v, there + "/")
         wait(5)
         small_window(v, STAND_IN, "Get Firefox")
@@ -9186,7 +9196,9 @@ def the_everyday_programs_of_a_new_pc(v: Edge):
     wait(4)
     press(v, "All apps")
     v.picture("apps-11-all-apps")                                     # the list holds only the rows in sight, so the names are asked for one by one
+    keys(v, 0.1, "esc")                                                # back to what is pinned
     keys(v, 0.1, "esc")
+    wait(1)
     for words, name, there in (("pdf", "PDF Viewer", True), ("text", "Text Editor", True), ("calc", "Calculator", True), ("code", "Code Editor", False), ("bold", "Bold Brew", False),
                                ("sms", "KDE Connect SMS", False), ("add", "Add an App", False)):
         keys(v, 0.1, "meta_l")
@@ -9223,7 +9235,7 @@ def packages_of_ones_own_beside_the_everyday_programs(v: Edge):
         return v.out(f"sudo rpm-ostree {words} 2>&1 | tail -8", 1800)
 
     v.r.check(there(*ours) == list(ours), "the five programs are packages of the running system")
-    changed = v.answer(f"rpm -V {' '.join(ours)}; echo end").split("\n")[:-1]
+    changed = v.answer(f"rpm -V --nomtime {' '.join(ours)}; echo end").split("\n")[:-1]      # an image has one time for all its files
     v.r.check(all(x.endswith((".desktop", ".metainfo.xml")) for x in changed), f"none of their files was changed but the names in the start menu: {changed}")
     commit = v.answer("sudo ostree admin status | sed -n 's/^\\* [^ ]* \\([0-9a-f]*\\)\\..*/\\1/p'")
     listed = v.answer(f"rpm-ostree db list {commit} | awk '{{print $1}}' | grep -cE '^({'|'.join(ours)})-[0-9]'")
@@ -9260,7 +9272,8 @@ def typing_japanese_korean_and_chinese(v: Edge):
           "printf '[Containments][1]\\nplugin=org.kde.plasma.folder\\n' > ~/.config/plasma-org.kde.plasma.desktop-appletsrc")
     v.r.say(v.out(SAMPLES))
     for number, (language, word, characters) in enumerate(TYPED):
-        v.out(f"sudo localectl set-locale LANG={language}; rm -f ~/typed.txt; : > ~/typed.txt" + ("; dconf reset -f /desktop/ibus/; rm -rf ~/.config/ibus ~/.cache/ibus" if language.startswith("zh") else ""))
+        # Plasma keeps the language of an account's first sign-in (KI-632), so the account gets another one as Settings gives it
+        v.out(f"sudo localectl set-locale LANG={language}; rm -f ~/typed.txt; : > ~/typed.txt; kwriteconfig6 --file plasma-localerc --group Formats --key LANG {language}" + ("; dconf reset -f /desktop/ibus/; rm -rf ~/.config/ibus ~/.cache/ibus ~/.config/tgos/typing-*" if language.startswith("zh") else ""))
         v.off()
         v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}")
         wait(20)
@@ -9770,7 +9783,9 @@ def the_apps_that_are_not_kdes(v: Edge):
         v.out(f"pkill -u tgos -f '{process}'")                                                          # by itself: in a longer line it can find its own shell and end that
 
     app, store = "org.gnome.Calculator", "[b]azaar"
-    v.out(f"{opened} --unit=lab-store gtk4-launch io.github.kolunmi.Bazaar appstream://{app}")
+    # as "Get the app" in our own windows does it. gtk4-launch makes "appstream://NAME/" of the address, and the store knows no program of that name (E-1100)
+    link = f"from gi.repository import Gio; Gio.DesktopAppInfo.new('io.github.kolunmi.Bazaar.desktop').launch_uris(['appstream://{app}'])"
+    v.out(f"{opened} --unit=lab-store python3 -W ignore -c {shlex.quote(link)}")
     for _ in range(40):
         if "Install" in (now := in_app(v, store)):
             break
@@ -9917,7 +9932,7 @@ UPDATE = [0.2, "TGOS", "org.tgos.Dashboard", "An update is ready", "It starts th
 def a_desktop_to_look_at(v: Edge, screens: int = 1, more: str = "", sound: str = "none") -> list[Monitor]:
     """A person logs in at a PC with SCREENS monitors, and with MORE devices. The glass and the movement are on, which KWin leaves out by itself in a PC without a graphics card, and the desktop tells a screen reader what it shows."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
-          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"{WELCOMED}; mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
           + "".join(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > ~/{name}; " for name, text in (
               ("lab-reader.py", SCREEN_READER), ("lab-sender.py", SENDER), ("lab-slow.py", SLOW_FILE), ("lab-window.py", A_WINDOW), ("lab-noticeperf.py", (REPO / "bench/noticeperf.py").read_text()))))
     v.off()
@@ -10227,7 +10242,7 @@ PASTED = "systemd-run --user -q --wait --collect --pipe timeout 5 wl-paste -n"
 PLAYING = "busctl --user get-property org.mpris.MediaPlayer2.elisa /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player PlaybackStatus"
 
 
-def put(v: Edge, **files: str) -> None:
+def programs(v: Edge, **files: str) -> None:
     """Programs of the lab, each as ~/lab-NAME.py."""
     v.out("; ".join(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > ~/lab-{name.replace('_', '-')}.py" for name, text in files.items()))
 
@@ -10263,7 +10278,7 @@ def the_small_windows_of_the_bar(v: Edge):
     emoji, and the player with a song that is heard. In dark and in light."""
     sound = v.dir / "run/heard.wav"
     a_desktop_to_look_at(v, sound=f"wav,path={sound}")
-    put(v, sign=A_SIGN, where=WHERE, app_reader=APP_READER)
+    programs(v, sign=A_SIGN, where=WHERE, app_reader=APP_READER)
     v.r.say(v.out(SAMPLES))
     home = v.answer("echo $HOME")
 
@@ -10396,7 +10411,7 @@ def a_stick_that_is_plugged_in(v: Edge):
     run("mkfs.vfat", "-F", "32", "-n", "HOLIDAY", stick, check=True)
     run("mcopy", "-i", stick, REPO / "LICENSE", "::LICENSE.txt", check=True)
     a_desktop_to_look_at(v, more=f"-blockdev driver=raw,node-name=stick,file.driver=file,file.filename={stick}")
-    put(v, where=WHERE)
+    programs(v, where=WHERE)
     mounted, sign = "findmnt -nro TARGET -S LABEL=HOLIDAY", "Disks & Devices"
 
     def plug() -> None:
@@ -10466,7 +10481,7 @@ def a_stick_that_is_plugged_in(v: Edge):
 def typing_with_a_finger(v: Edge):
     """A PC with a touch screen: a finger on a field brings the keys, and they write. A click with the mouse brings none. In dark and in light."""
     a_desktop_to_look_at(v, more="-device virtio-multitouch-pci")
-    put(v, form=A_FORM)
+    programs(v, form=A_FORM)
 
     def touch(x: int, y: int) -> None:
         finger = {"slot": 0, "tracking-id": 1}
@@ -10516,7 +10531,7 @@ def typing_with_a_finger(v: Edge):
 def one_picture_or_two(v: Edge):
     """Two monitors, and the choice after Meta+P: the same on both, one of them alone, and beside each other again. Escape and a key too many change nothing. In dark and in light."""
     a_desktop_to_look_at(v, screens=2)
-    put(v, app_reader=APP_READER)
+    programs(v, app_reader=APP_READER)
     program = "[k]screen_osd_service"
 
     def screens() -> list[str]:
@@ -10558,6 +10573,190 @@ def one_picture_or_two(v: Edge):
     choice("light")
     keys(v, 0.1, "esc")
     the_desktop_is_well(v, "tgos|kscreen")
+
+
+def in_the_window(v: Edge, title: str, name: str) -> None:
+    """A click on what is called NAME in a window that has this title: a line of a list, which a screen reader can't press."""
+    at, frame = v.answer(f"python3 -W ignore ~/lab-where.py {shlex.quote(name)}", 60).split(), windows_of(v).get(title, {}).get("frame")
+    if len(at) != 4 or not frame:
+        raise Failed(f"nothing in the window {title} is called {name}: {list(windows_of(v))}")
+    v.click(frame[0] + int(at[0]) + int(at[2]) // 2, frame[1] + int(at[1]) + int(at[3]) // 2)
+
+
+ADDING = "Add Bluetooth Device"
+
+
+@case("D-560", 20)
+def a_bluetooth_device_is_added(v: Edge):
+    """"Pair Device…" in the status panel, on a PC whose BlueZ is a stand-in (lab/bluetooth-stand-in.py): a VM has no Bluetooth. Headphones, a keyboard that wants a code typed, a phone whose code is compared, an old device that wants a
+    PIN, a controller that doesn't answer, the window closed in the middle of it, Bluetooth that is off, and none at all. The way from Settings, too. In dark and in light."""
+    a_desktop_to_look_at(v)
+    programs(v, where=WHERE, app_reader=APP_READER)
+    stand_in = base64.b64encode((REPO / "lab/bluetooth-stand-in.py").read_bytes()).decode()
+    v.out(f"sudo systemctl mask --now bluetooth.service 2>/dev/null; echo {stand_in} | base64 -d | sudo tee /var/tmp/lab-bluez.py >/dev/null; sudo systemd-run -q --collect -u lab-bluez python3 -I /var/tmp/lab-bluez.py")
+    wait(5)
+    window = "[a]dd-bluetooth-device|[b]luedevil-wizard"
+
+    def says(*what: str) -> bool:
+        now = in_app(v, window)
+        return all(any(x in k for k in now) for x in what)
+
+    def seen(what: str, picture: str, *words: str) -> None:
+        v.picture(f"bluetooth-{picture}")
+        now = in_app(v, window)
+        digits = "".join(k for k in now if re.fullmatch(r"\d", k))            # a code is six words of one digit each
+        v.r.check(all(any(x in k for k in (*now, digits)) for x in words), f"{what}: " + names(now, "label", "button", "push button")[:400])
+
+    def bluez(what: str) -> int:
+        """How often BlueZ was asked for this."""
+        return int(v.answer(f"sudo journalctl -b --no-pager -o cat -u lab-bluez | grep -c -- {shlex.quote(what)}") or 0)
+
+    v.click(1700, 1046)
+    wait(2)
+    v.r.check(press(v, "Bluetooth"), "the status panel has a line for Bluetooth: " + names(heard(v), "button", "push button"))
+    v.picture("bluetooth-01-panel-dark")
+    press(v, "Pair Device…")
+    wait(8)
+    seen("“Pair Device…” opens our window, which shows what is near", "02-near-dark", "Harbor Headphones", "Lab Keyboard", "Mara's Phone", "Old GPS")
+    v.r.check(list(windows_of(v)) == [ADDING], f"and nothing else: {list(windows_of(v))}")
+
+    in_the_window(v, ADDING, "Harbor Headphones")
+    wait(1)
+    seen("headphones", "03-pairing-dark", "Harbor Headphones")
+    wait(5)
+    seen("headphones are connected without a question", "04-connected-dark", "Harbor Headphones", "Add Another")
+    paired = "busctl get-property org.bluez /org/bluez/hci0/dev_02_00_00_00_00_{} org.bluez.Device1 Paired Connected Trusted 2>&1 | xargs"
+    v.r.check((said := v.answer(paired.format("00"))) == "b true b true b true", f"BlueZ keeps them: {said}")
+    in_app(v, window, "Add Another")
+    in_the_window(v, ADDING, "Lab Keyboard")
+    wait(3)
+    seen("a keyboard: the code to type on it is there", "05-code-to-type-dark", "Lab Keyboard", "482913")
+    wait(8)
+    v.r.check(says("Lab Keyboard", "Add Another"), "and once it was typed there, the keyboard is connected")
+    in_app(v, window, "Add Another")
+    in_the_window(v, ADDING, "Mara's Phone")
+    wait(2)
+    seen("a phone: the code to compare is there", "06-code-to-compare-dark", "731604", "Pair")
+    in_app(v, window, "Cancel")
+    wait(2)
+    v.r.check((said := v.answer(paired.format("02"))) == "b false b false b false" or "Unknown" in said, f"“Cancel” leaves nothing half done: {said}")
+    v.r.check(says("Old GPS", "pairing mode"), "and the list is there again")
+    v.out("pkill -f 'add-bluetooth-[d]evice|bluedevil-[w]izard'")
+    wait(2)
+    v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+    wait(4)
+
+    in_the_desktop(v, "lab-add", "bluedevil-wizard")                # the command of Settings
+    wait(8)
+    seen("the command that Settings uses opens the same window", "02-near-light", "Harbor Pad", "Old GPS")
+    in_the_window(v, ADDING, "Old GPS")
+    wait(2)
+    seen("an old device asks for its PIN", "07-pin-light", "Enter the PIN")
+    for key in ("2", "3", "4", "5"):
+        keys(v, 0.05, key)
+    keys(v, 0.1, "ret")
+    wait(4)
+    v.r.check(says("Old GPS", "Add Another"), "and takes it from the keyboard")
+    in_app(v, window, "Add Another")
+    in_the_window(v, ADDING, "Harbor Pad")
+    wait(5)
+    seen("a controller that doesn't answer: what to do is said, and it can be tried again", "08-no-answer-light", "pairing mode", "Try Again")
+    in_app(v, window, "Try Again")
+    keys(v, 0.1, "alt", "f4")
+    wait(3)
+    v.r.check(ADDING not in windows_of(v) and not v.answer("pgrep -u tgos -f 'add-bluetooth-[d]evice|bluedevil-[w]izard'"), "the window closes in the middle of it, and its program ends")
+    v.r.check(bluez("StartDiscovery") == bluez("StopDiscovery") and bluez("RegisterAgent ") >= 2, f"no search goes on without it: {bluez('StartDiscovery')} begun, {bluez('StopDiscovery')} ended")
+
+    v.out("busctl set-property org.bluez /org/bluez/hci0 org.bluez.Adapter1 Powered b false")
+    wait(1)
+    in_the_desktop(v, "lab-add", "gtk-launch", "org.kde.bluedevilwizard")
+    wait(4)
+    seen("Bluetooth is off: one button turns it on", "09-off-light", "Bluetooth is off", "Turn On")
+    in_app(v, window, "Turn On")
+    wait(6)
+    v.r.check(says("Harbor Pad"), "and the list is there")
+    v.out("sudo systemctl stop lab-bluez")
+    wait(3)
+    seen("a PC without Bluetooth says so", "10-none-light", "No Bluetooth on this PC", "Close")
+    in_app(v, window, "Close")
+    wait(1)
+    v.r.check(ADDING not in windows_of(v), "Close closes it")
+    said = v.answer("journalctl --user -b --no-pager -o cat | grep -A12 -E '^Traceback|add-bluetooth-device: .*Error' | head -30")
+    v.r.check(not said, "the window has nothing to complain about" + (f": {said}" if said else ""))
+    the_desktop_is_well(v, "tgos|bluetooth|bluedevil")
+
+
+@case("D-561", 20)
+def the_password_of_a_network(v: Edge):
+    """A Wi-Fi is joined from the status panel, with a wrong password first: the panel asks, then KDE's window in our words, and with the right one the PC is connected. A VPN asks in a window too, and "Cancel" is the end of it. The radios
+    are the kernel's simulated ones; the other computer is an access point with addresses to give. In dark and in light."""
+    a_desktop_to_look_at(v)
+    programs(v, app_reader=APP_READER)
+    encoded = lambda text: f"echo {base64.b64encode(text.encode()).decode()} | base64 -d"
+    code, said = v.ssh(f"{encoded(RADIOS)} | sudo bash 2>&1")
+    if not v.r.check(code == 0 and "radios: " in said, f"two simulated radios: {said[-600:]}"):
+        return
+    name, word, there = "Harbor Cafe", "oatmilkbread", "sudo ip netns exec lab"
+    other = said.split("radios: ")[1].split()[1]
+    about = ["network={", f'ssid="{name}"', "mode=2", "frequency=2412", f'key_mgmt=WPA-PSK proto=RSN pairwise=CCMP psk="{word}"'.replace(" ", "\n"), "}", ""]
+    v.r.say(v.out(f"{encoded(chr(10).join(about))} >/tmp/lab-ap.conf; {there} wpa_supplicant -B -D nl80211 -i {other} -c /tmp/lab-ap.conf -P /run/lab-ap.pid -f /run/lab-ap.log; sleep 3; "
+                  f"{there} dnsmasq --conf-file=/dev/null --port=0 --interface={other} --bind-interfaces --dhcp-range=10.88.0.50,10.88.0.90,1h --pid-file=/run/lab-dhcp.pid; {there} ip -br addr"))
+    v.out("sudo nmcli con add type vpn vpn-type openvpn con-name Work ifname '*' autoconnect no vpn.data 'connection-type=password, remote=10.88.0.2, username=mara, password-flags=2, ca=/etc/pki/tls/certs/ca-bundle.crt'")
+    asks = "[k]ded6"
+
+    def asked(what: str, picture: str, *words: str) -> dict:
+        for _ in range(20):                                          # the PC tries for a while before it says that a password was wrong
+            now = in_app(v, asks)
+            if any(words[0] in k for k in now):
+                break
+            wait(4)
+        wait(1)
+        v.picture(f"password-{picture}")
+        old = [k for k in now if re.search(r"(?i)secret|KDED|Authenticate|Incorrect", k)]
+        v.r.check(all(x in now for x in words) and not old, f"{what}: " + names(now, "frame", "dialog", "label", "password text", "button", "push button")[:400] + (f"; KDE's words: {old}" if old else ""))
+        return now
+
+    def joined() -> str:
+        return v.answer("nmcli -t -f NAME,TYPE,STATE con show --active | grep -E 'wireless|vpn'")
+
+    v.click(1700, 1046)
+    wait(2)
+    press(v, "Wi-Fi")
+    wait(6)
+    v.picture("password-01-list-dark")
+    v.r.check(name in heard(v), "the status panel lists the network: " + names(heard(v), "button", "push button"))
+    press(v, name)
+    v.picture("password-02-panel-dark")
+    v.r.check("Password" in heard(v), "a press on it asks for its password there")
+    for letter in "wrongpassword":
+        keys(v, 0.05, letter)
+    keys(v, 0.1, "ret")
+    asked("a wrong password brings a window that says so", "03-wrong-dark", "Wi-Fi Password", name, "That password didn't work. Try again.", "Cancel", "OK")
+    for letter in word:
+        keys(v, 0.05, letter)
+    keys(v, 0.1, "ret")
+    wait(12)
+    v.r.check(joined() == f"{name}:802-11-wireless:activated", f"with the right one the PC is connected: {joined() or 'to nothing'}")
+    v.r.check("Wi-Fi Password" not in windows_of(v), "and the window is gone")
+    v.picture("password-04-connected-dark")
+    keys(v, 0.1, "esc")
+
+    for color in ("dark", "light"):
+        v.click(1700, 1046)
+        wait(2)
+        press(v, "Wi-Fi")
+        wait(2)
+        press(v, "Work")
+        asked(f"a VPN asks in plain words ({color})", f"05-vpn-{color}", "VPN Sign-In", "Work", "Sign in to use this VPN.", "Cancel", "OK")
+        in_app(v, asks, "Cancel")
+        wait(4)
+        v.r.check("Work" not in joined() and "VPN Sign-In" not in windows_of(v), f"“Cancel” is the end of it: {joined()}")
+        keys(v, 0.1, "esc")
+        if color == "dark":
+            v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+            wait(4)
+    v.out("sudo nmcli con delete Work; sudo kill $(cat /run/lab-ap.pid /run/lab-dhcp.pid); sudo ip netns del lab")
+    the_desktop_is_well(v, "tgos|networkmanagement")
 
 
 THE_NAME = """. /usr/lib/os-release; case "$PRETTY_NAME" in *" pre-release "*) echo "TGOS $TGOS_VERSION pre-release";; *) echo "TGOS $TGOS_VERSION";; esac"""

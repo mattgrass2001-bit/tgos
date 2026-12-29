@@ -90,7 +90,7 @@ def judged(step: dict, runs: list[dict], frames: list[int], one: int, limits: di
     got = [a for a in all_ if a]
     unanswered = sum(a["first"] is None for a in got)
     got = [a for a in got if a["first"] is not None]
-    limit = limits | step.get("limit", {})
+    limit = limits | (step.get("limit", {}) if "gap_ms" in limits else {})       # a step's own limit is for a VM: on a graphics card every step has the same
     out["runs"] = len(got)
     for name, key in (("first_ms", "first"), ("gap_ms", "gap"), ("done_ms", "done")):
         if value := in_ms([a[key] for a in got]):
@@ -105,6 +105,9 @@ def judged(step: dict, runs: list[dict], frames: list[int], one: int, limits: di
         wrong.append("late")
     if unanswered or len(got) < max(1, len(all_) // 2):
         wrong.append("runs")
+    if wrong and got:                                        # the run with the most to explain: when each picture of it came, in ms after the press
+        worst = max((r for r, a in zip(runs, all_) if a and a["first"] is not None), key=lambda r: max(answer(frames, r["at"], step.get("moves", 0) * MS, r["until"], one)[k] or 0 for k in ("first", "gap")))
+        out["pictures_of_the_worst"] = [round((x - worst["at"]) / MS) for x in frames if worst["at"] < x < worst["until"]]
     return out | {"limit": limit, "ok": not wrong} | ({"over": wrong} if wrong else {})
 
 

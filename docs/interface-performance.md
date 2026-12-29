@@ -55,12 +55,16 @@ A file in `bench/ui/` holds the steps of one part. Each step has a name and `pre
 | `run COMMAND` | alone on its line: a command in the person's session |
 
 `moves` is how long the movement lasts in ms. `ready` comes before each press, `back` after it, `before` and `after` once for all of them. `quiet` is how long it waits before the press, `runs` replaces the 30,
-and `limit` replaces a limit for this step; the reason belongs into the file's record. A step with `rest` presses nothing: it counts pictures for so many seconds.
+and `limit` replaces a limit for this step where the processor draws; the reason belongs into the file's record. A step that is over a limit is printed with the moments of all pictures of its worst run. A step with `rest` presses nothing: it counts pictures for so many seconds.
 
 ## What has been measured
 
 The tool and its limits were tried on the desktop of the pinned base in a container (Plasma 6.8.4, no graphics card; UNIT). The lab case `the-look-answers-at-once` runs the same steps on the whole system in a VM
 and has not passed there yet ([KI-477](known-issues.md)).
+
+Two steps of the desktop have numbers of their own, both since E-1100. *Close* counts 150 ms as movement: the menu and the panel fade in that time. About 100 ms later KWin draws once more, and nothing on the
+screen changes with it (pictures from 200, 260 and 500 ms after the key are the same), so the pause before that is no hitch. *All windows* may take 250 ms where the processor draws: it is KWin's own screen, which
+makes a picture of every window when it opens, and TGOS doesn't change it. In the container it takes 142 ms, in a VM 109. On a graphics card it has the same limit as every other step.
 
 ## What only a real graphics card can show
 

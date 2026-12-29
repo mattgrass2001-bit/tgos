@@ -29,7 +29,13 @@ WORDS = {"startplasma-wayland": ("plasma-workspace/env", "/kdedefaults", "/packa
          # programs that look in their own folder, or on the disk, for the page that we put there: the emoji, the keys of the on-screen keyboard, the choice of screens
          "plasma-emojier": ("org.kde.plasma.emoji.app", "Emojier"),
          "plasma-keyboard": ("qml_org_kde_plasma_keyboard_main_qml", "panelFillScreenWidth", "soundEnabled", "vibrationEnabled", "vibrationMs"),
-         "../libexec/kscreen_osd_service": ("org.kde.kscreen.osd", "OsdSelector", "actions", "clicked", "moveRight")}
+         "../libexec/kscreen_osd_service": ("org.kde.kscreen.osd", "OsdSelector", "actions", "clicked", "moveRight"),
+         # the question for the password of a Wi-Fi or a VPN: the style puts plain words in the place of these (kstyle/tgosadapt.cpp)
+         "../lib64/qt6/plugins/kf6/kded/networkmanagement.so": ("14PasswordDialog", "Authenticate %1", "VPN secrets (%1) dialog", 'Provide the secrets for the VPN connection "%1":',
+                                                               'Incorrect password for the Wi-Fi network "%1". Please try again.', 'Incorrect password for the connection "%1". Please try again.'),
+         # and who opens our window for a new Bluetooth device
+         "../lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_bluetooth.so": ("bluedevil-wizard",),
+         "../lib64/qt6/qml/org/kde/plasma/private/bluetooth/libbluetoothplugin.so": ("org.kde.bluedevilwizard",)}
 INSIDE = "org.kde.plasma.keyboard", "org.kde.plasma.login"   # modules that are in the program that asks for our file, and nowhere on the disk
 LANGUAGES = "cs", "da", "de", "es", "fi", "fr", "it", "ja", "ko", "nb", "nl", "pl", "pt", "pt_BR", "ru", "sv", "tr", "uk", "zh_CN", "zh_TW"
 OSD, TIPS = f"{MODULES}/org/kde/plasma/workspace/osd", f"{MODULES}/org/kde/plasma/core"
@@ -270,7 +276,8 @@ def after(root: Path) -> list[str]:
             gone.append(what)
 
     for program, words in WORDS.items():
-        code = (root / "usr/bin" / program).read_bytes()
+        file = root / "usr/bin" / program
+        code = file.read_bytes() if file.is_file() else b""
         gone += [f'"{word}" in {program}' for word in words if word.encode() not in code and word.encode("utf-16le") not in code]
     for module, kind, what in (OSD, "OsdWindow", "the window for short messages"), (TIPS, "ToolTipArea", "the small window beside the pointer"):
         types, own = ("".join(f.read_text() for f in (root / module).glob(name)) for name in ("*.qmltypes", "qmldir"))

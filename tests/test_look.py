@@ -456,7 +456,9 @@ def base(installed, tmp_path):
         path.touch()
     (root / "usr/bin").mkdir(parents=True, exist_ok=True)
     for program, words in check.WORDS.items():
-        (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
+        file = Path(os.path.normpath(root / "usr/bin" / program))
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
     asked = r"required property \w+ (\w+)|\bauthenticator\.(\w+)"                  # what our pages take from KDE's programs by its name
     (root / check.GREETER).write_text(" ".join(map("".join, re.findall(asked, (root / check.SIGN_IN / "SignIn.qml").read_text()))))
     (root / "usr/libexec/kscreenlocker_greet").write_text(" ".join(map("".join, re.findall(asked, (root / check.MODULES / "org/tgos/signin/Lock.qml").read_text()))))

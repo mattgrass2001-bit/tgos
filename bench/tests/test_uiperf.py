@@ -71,6 +71,15 @@ def test_one_slow_run_is_enough_and_a_step_can_have_a_limit_of_its_own():
     late = [f + 90 * MS if runs[3]["at"] < f < runs[3]["until"] else f for f in frames]
     assert uiperf.judged({"step": "x", "moves": 200}, runs, late, ONE, uiperf.LIMITS["processor"])["over"] == ["first_ms"]
     assert uiperf.judged({"step": "x", "moves": 200, "limit": {"first_ms": 150}}, runs, late, ONE, uiperf.LIMITS["processor"])["ok"]
+    assert uiperf.judged({"step": "x", "moves": 200, "limit": {"first_ms": 150}}, runs, late, ONE, uiperf.LIMITS["card"])["over"] == ["first_ms"], "on a graphics card every step has the same limit"
+
+
+def test_a_step_over_a_limit_says_when_each_picture_of_its_worst_run_came():
+    runs, frames = runs_of(40)
+    late = [f + 90 * MS if runs[3]["at"] < f < runs[3]["until"] else f for f in frames]
+    got = uiperf.judged({"step": "x", "moves": 200}, runs, late, ONE, uiperf.LIMITS["processor"])
+    assert got["pictures_of_the_worst"][:3] == [130, 146, 162]
+    assert "pictures_of_the_worst" not in uiperf.judged({"step": "x", "moves": 200}, runs, frames, ONE, uiperf.LIMITS["processor"])
 
 
 def test_a_step_without_answers_or_with_too_few_quiet_runs_fails():

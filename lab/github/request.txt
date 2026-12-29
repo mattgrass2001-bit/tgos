@@ -9,11 +9,7 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-speed on-dev-g1177982 the-look-answers-at-once
-windows on-dev-g1177982 the-windows-of-the-look the-look-of-the-programs
-evening on-dev-g1177982 the-everyday-programs-of-a-new-pc
-words on-dev-g1177982 typing-japanese-korean-and-chinese a-program-that-crashes
-layers on-dev-g1177982 packages-of-ones-own-beside-the-everyday-programs
-desktop on-dev-g1177982 the-look-on-the-desktop the-notices-of-the-look
-notices on-dev-g1177982 a-crash-is-kept-and-told a-notice-waits-for-a-full-screen-program a-disk-that-had-errors-is-told-of
-apps on-dev-g1177982 the-apps-that-are-not-kdes
+bar on-this-checkout the-small-windows-of-the-bar a-stick-that-is-plugged-in
+finger on-this-checkout typing-with-a-finger one-picture-or-two
+radio on-this-checkout a-bluetooth-device-is-added the-password-of-a-network
+evening on-this-checkout the-everyday-programs-of-a-new-pc
