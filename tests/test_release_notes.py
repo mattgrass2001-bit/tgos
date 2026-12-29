@@ -3,6 +3,7 @@
 It holds for the versions after 0.1.10. The kinds of PC are the rows of the equipment matrix in docs/physical-validation.md."""
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -47,3 +48,18 @@ def test_the_notes_after_0_1_10_name_them():
     all_notes = sorted((REPO / "release").glob("notes-*.md"), key=version)
     assert version(all_notes[0]) == (0, 1, 8), all_notes          # the names are read
     assert {n.name: gap for n in all_notes if version(n) > (0, 1, 10) and (gap := not_named(n.read_text()))} == {}
+
+
+def left_blank(folder: Path) -> dict[str, list[str]]:
+    """The places "{{...}}" that the release run fills in and that the notes of a tested version still have. Notes that are written before the run may have them."""
+    tested = json.loads((folder / "tested-images.json").read_text())
+    return {n.name: gaps for v in tested if (n := folder / f"notes-{v}.md").is_file() and (gaps := re.findall(r"\{\{[^}]*\}\}", n.read_text()))}
+
+
+def test_the_notes_of_a_tested_version_have_no_blank_left(tmp_path):
+    assert left_blank(REPO / "release") == {}
+    (tmp_path / "notes-9.9.0.md").write_text("The ISO is {{ISO-GB}} GB.\n")
+    (tmp_path / "tested-images.json").write_text("{}")
+    assert left_blank(tmp_path) == {}
+    (tmp_path / "tested-images.json").write_text('{"9.9.0": {}}')
+    assert left_blank(tmp_path) == {"notes-9.9.0.md": ["{{ISO-GB}}"]}
