@@ -12,7 +12,7 @@
 | What a program sees of the screens with both versions, and which pictures are copied | both packages under the base's KWin 6.8.4 with made-up screens, drawn by the processor ([screens.txt](screens.txt), [flips.txt](flips.txt)) | UNIT |
 | Keys that a program sends | both packages under KWin and in the base's gamescope 3.17.2 ([keys.txt](keys.txt)) | UNIT |
 | How a game's picture gets to the screen on a graphics card | the source of both versions, of KWin 6.8.4, Mesa 26.3.2 and Proton 9 to 11, and the names and code in both programs | THEORETICAL |
-LABROW
+| The desktop, X11 programs, OpenGL, Vulkan and Steam on a whole virtual PC | the lab case is written, and tried against the base's KWin in a container; the run in a VM is still to come ([below](#on-a-whole-virtual-pc-e-1121)) | - |
 
 ## The flaws
 
@@ -79,7 +79,9 @@ X.Org has repaired four more faults since 24.1.15 was made, without a CVE number
 | `839609d5b`, 2026-12-16 | the copy of a keyboard layout with fewer than 128 keys writes zeros behind the end of its memory | the 26.1 branch, after 26.1.0 |
 | `b84a3c4b3`, 2026-12-14 | old pictures of the wrong size after a window changes its size, as the shadows of Wine's menus do | X.Org's main branch only |
 
-LABSECTION
+## On a whole virtual PC (E-1121)
+
+Not run yet. The case `x11-programs-and-steam-on-the-desktop` (`lab/edge-cases.py`) runs on one VM with this exchange and on one with the developer build of the same day, which has the base's version.
 
 ## What was not shown
 
