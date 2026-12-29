@@ -17,3 +17,4 @@ restarts-4 on-dev-g9a53e15 updates an-ordinary-restart-right-after-the-first-upd
 restarts-5 on-dev-g9a53e15 updates an-ordinary-restart-right-after-the-first-update --rounds 10
 verity-again on-dev-g9a53e15 updates an-update-while-the-files-get-fs-verity
 single on-dev-g9a53e15 a-single-version-that-fails-its-check
+trigger on-dev-g9a53e15 updates a-version-that-was-left-comes-again-at-the-shutdown --rounds 20
