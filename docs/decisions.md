@@ -10646,7 +10646,8 @@ does (2026-12-22)**
 - **Decision:** the item in the tray shows nothing by itself. It sends a notice with the name that Files has for the drive, in the place of the system's own, and remembers which drive each notice is about. A press on it opens that drive, on the
   screen and in the list. A press on "USB Device Detected" opens the drive as soon as it is there, and Files after five seconds when none comes. The notice goes when the drive is pulled out. The panel opens after a press when
   the drive needs a repair or can't be opened, because it says why. "Show popup when new device is plugged in" turns the notice off, as it did with the card.
+  The notice of the drive takes a press at once when "USB Device Detected" was at its place until a moment ago. Any other notice takes none in its first half second (UI-16).
 - **Rejected:** (1) To keep the system's notice and only make it open the drive: it doesn't say which drive it is, and an SD card or a disc has none. (2) An action of the notice, as programs offer one: Plasma takes it away when the notice
   leaves the screen, and in the list a press would do nothing. (3) To open the drive by itself: somebody who plays loses the game's window.
-- **Consequences:** a stick with two partitions has two notices, one for each. While notices are held back, by a game or by Do Not Disturb, the drive is in the list and its sign in the bar.
+- **Consequences:** a stick with two partitions has two notices, one for each, a second apart when both have the same name. While notices are held back, by a game or by Do Not Disturb, the drive is in the list and its sign in the bar.
 - **Evidence:** E-1135, [record](../evidence/notice-clicks/README.md#one-notice-for-a-drive-e-1135), `tests/test_look_devices.py`, `tests/test_notice_clicks.py`.

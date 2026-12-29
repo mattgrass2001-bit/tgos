@@ -1,0 +1,26 @@
+== two parts with the same name are plugged in
+6455.49 KDE's notice 1
+6456.87 dismissed
+== each is pressed
+== the one at the top
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|HOLIDAY — Dolphin|active=true|minimized=false|wants=false
+== the other one
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|HOLIDAY — Dolphin|active=true|minimized=false|wants=false
+   udisks: 6456.58 in
+   udisks: 6460.11 sdz1 Mount ({},)
+   udisks: 6461.11 mounted
+   udisks: 6463.20 sdz2 Mount ({},)
+   udisks: 6464.20 mounted
+   on the screen: 
+== another program makes it safe to unplug, slowly, and the notice is pressed meanwhile
+6471.04 KDE's notice 5
+6472.43 dismissed
+   on the screen: HOLIDAY|Open in File Manager from Disks & Devices|~HOLIDAY|Open in File Manager from Disks & Devices|
+   shell: plasmashell||layer=0|geo=0,0,1920,1080|window
+   shell: plasmashell||layer=3|geo=0,1012,1920,68|window
+== mounted again by another program; its unmounting fails, nobody pressed anything
+Error: The device is currently busy: Error unmounting /dev/sdz1: target is busy
+   shell: plasmashell||layer=0|geo=0,0,1920,1080|window
+   shell: plasmashell||layer=3|geo=0,1012,1920,68|window

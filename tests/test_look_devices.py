@@ -70,9 +70,22 @@ def test_a_stick_that_is_plugged_in_does_not_take_the_keyboard_from_a_game():
         opens = [line.strip() for line in without_words(file.read_text()).splitlines() if re.search(r"\bexpanded = (?!false)", line)]
         assert opens == (["came.owner.expanded = true;", "owner.expanded = true;"] if file.name == "Came.qml" else []), file.name
     assert re.search(r"if \(came\.pressed === udi && !well\) \{[^}]*came\.owner\.expanded = true;", came)
-    assert re.search(r"(?s)function open\(udi: string\): bool \{(?:(?!\n    \}).)*pressed = udi;\s*if \(one\.damaged \|\| one\.ejects && !one\.mounted\) \{\s*owner\.expanded = true;", came)
+    assert re.search(r"(?s)function open\(udi: string\): bool \{(?:(?!\n    \}).)*if \(one\.damaged \|\| one\.ejects && !one\.mounted\) \{\s*owner\.expanded = true;", came)
     comes = re.search(r"onLastUdiChanged: if \((.*?)\) \{ came\.add\(lastUdi\) \}", text(DEVICES, "main.qml"))[1]
     assert comes == "lastDeviceAdded && !starting.running"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+@pytest.mark.parametrize("line, left", [("{ opening: true, wished: false }", "a"), ("{ opening: false, wished: true }", "a"), ("{ opening: false, wished: false }", ""), ("undefined", "")])
+def test_a_press_that_opened_nothing_is_forgotten(line, left):
+    """A press while something else made the drive safe to unplug opened nothing and stayed in the memory: when unplugging failed a minute later, the panel opened by itself."""
+    came = text(DEVICES, "Came.qml")
+    settle = re.search(r"(?s)function settle\(\): void (\{.*?\n    \})", came)[1]
+    r = subprocess.run(["node", "-e", f"let pressed = 'a'; const line = () => ({line}); (() => {settle})(); console.log(pressed)"], check=True, capture_output=True, text=True)
+    assert r.stdout.strip() == left
+    assert re.search(r"pressed = udi;\s*one\.open\(\);\s*settle\(\);", came) and came.count("pressed = udi;") == 1
+    assert "Qt.callLater(came.settle);" in next(blocks(came, "onEnded: well =>"))
+    assert "onUdiChanged: opening = asked = wished = false" in came, "KDE sorts its list: the line is about another drive then"
 
 
 def test_a_drive_has_one_notice_where_all_notices_are():
@@ -80,11 +93,20 @@ def test_a_drive_has_one_notice_where_all_notices_are():
     came = text(DEVICES, "Came.qml")
     assert not re.search(r"Dialog|Window|PopupPlacement", without_words("".join(f.read_text() for f in DEVICES.rglob("*.qml") if f.name != "Drives.qml")).replace("Window.activeFocusItem", ""))
     assert came.count('member: "Notify"') == 1 and "owner.chosen.popupOnNewDevice && !owner.expanded" in came
-    # the old one goes before the new one comes: that takes its place in the corner
-    assert came.index("dismissUsbDeviceAddedNotification()") < came.index("Timer soon") < came.index('member: "Notify"')
+    # The old one goes right before the new one comes, which takes its place in the corner. It went a quarter of a second earlier, and a press in between went to the window behind it
+    assert came.count("dismissUsbDeviceAddedNotification()") == 1
+    assert re.search(r"if \(!came\.free && [^\n]*\{\s*came\.owner\.devices\.dismissUsbDeviceAddedNotification\(\);\s*came\.free = true;\s*interval = (\d\d);\s*restart\(\);\s*return;", next(blocks(came, "soon: Timer")))
+    # and it takes a press at once. Any other notice takes none in its first half second
+    popup = text(PACKAGES / "org.kde.plasma.notifications", "Popup.qml")
+    assert '"x-tgos-drive": true' in came and 'drive: model.hints?.["x-tgos-drive"] === true\n' in popup and 'system = !drive && card.way === "usb";' in popup
+    assert "Component.onDestruction: if (system) { Ways.detected = Date.now() }" in popup, "only when the old one was there until a moment ago: else the press was meant for a window (UI-16)"
     assert '"x-kde-appname": "plasma_workspace", "x-kde-eventId": "deviceAdded"' in came, "Plasma leaves a notice without a sender out of its list"
     assert "onHereChanged: Qt.callLater(came.tidy)" in came and "onObjectRemoved: Qt.callLater(came.tidy)" in came and 'member: "CloseNotification"' in came, "it goes when the drive is pulled out"
-    assert came.count("asyncCall(") == 2 and re.search(r"tidy\(\);\s*\}, \(\) => \{\}\);", came), "with one function instead of two, Plasma never says the number of the notice"
+    assert came.count("asyncCall(") == 2 and re.search(r"tidy\(\);\s*\}, \(\) => \{", came), "with one function instead of two, Plasma never says the number of the notice"
+    # Plasma refuses the same words twice within a second: of two parts with one name, the second had no notice
+    refused = came[came.index("tidy();\n            }, () => {"):came.index("function tidy()")]
+    assert "if (++refusals < 20) {" in refused and "fresh = [...fresh, udi];" in refused and int(re.search(r"soon\.interval = (\d+);", refused)[1]) > 1000
+    assert re.search(r"refusals = 0;\s*free = false;\s*soon\.interval = 250;\s*soon\.restart\(\);", came)
     assert "...numbers" not in came and "fromEntries" not in came, "Qt's JavaScript has neither: the whole part of the tray was missing"
 
 

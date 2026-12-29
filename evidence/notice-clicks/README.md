@@ -80,10 +80,23 @@ Now the notice in the corner is the only one ([D-597](../../docs/decisions.md#d-
 | Two quick presses; a press while something else mounts the drive | One window with the folder | `k5` |
 | The drive can't be mounted | The panel opens and says so | `k7` |
 | Two partitions | Two notices, and each opens its own | `k8` |
+| A copy is done while the notice of a drive is known | A press on the copy opens its folder, three times out of three | `k9` |
+| Two partitions with the same name | Two notices, the second a second later, and each opens its own | `k10` |
+| A press while another program makes the drive safe to unplug, and a failed unplugging later | Nothing opens, and the panel stays closed | `k10` |
+| A press at 18 moments, from 0.1 to 3 seconds after "USB Device Detected" came, with a drive that can be read after 1.1 seconds | 16 presses opened the drive. Two opened nothing: one in the first moment, when no notice takes a press, and one at 1.2 seconds, when the one notice made room for the other. The first version opened nothing from 1 to 1.6 seconds | `k12`, `k12-first-version` |
+| A drive without "USB Device Detected", such as an SD card, and a press in the first half second of its notice | Nothing opens: that press was meant for the window below. A press at 1.5 seconds opened the drive | `k14` |
 
-The drive was made up at the place of udisks, and `usbnote.py` stood in for the program that sends the system's notice, with the same words and hints. It closed the notice when it was asked to.
+The drive was made up at the place of udisks, and `usbnote.py` stood in for the program that sends the system's notice, with the same words and hints. It closed the notice when it was asked to. The logs leave out what the toolkit says about fonts and
+old functions.
 
-**Not shown:** a real drive, an SD card, a disc, an encrypted drive, and a whole PC, virtual or real ([KI-749](../../docs/known-issues.md#defects-in-tgos)).
+**An independent review** of the first version found the last three lines of the table, and each did the wrong thing: copies and notices are numbered separately, and a press on the second copy opened the flash drive, whose notice was the second notice;
+Plasma refuses the same words twice within a second, so the second partition had no notice; and a press that had opened nothing was kept in memory, so that the panel opened by itself when unplugging failed later. All were repaired, the tests
+hold them, and every case of the table ran again with the final version.
+
+**A click that was lost:** in one run of `k1` a press opened nothing. The card had the pointer and heard of no button: [fake.py](../edge-case-rounds/plasma-without-a-vm/fake.py), which moves the pointer and presses, creates the session's first pointer, and a press right after it reaches no window. With 1 ms between them
+three of four first presses were lost, and none of four when the pointer had been there for a second (`k13`, with a card that wrote each press into a log). The script waits 200 ms since.
+
+**Not shown:** two drives that change places in KDE's list between a press and the opening (the press is forgotten then, by reading only), a real drive, an SD card, a disc, an encrypted drive, and a whole PC, virtual or real ([KI-749](../../docs/known-issues.md#defects-in-tgos)).
 
 ## A search for faults (E-1136)
 

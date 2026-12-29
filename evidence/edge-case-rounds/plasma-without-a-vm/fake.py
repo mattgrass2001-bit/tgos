@@ -26,7 +26,7 @@ class Fake:
     def move(s, x, y): s.s.sendall(msg(4, 9, struct.pack("<ii", int(x * 256), int(y * 256))))   # pointer_motion_absolute
     def button(s, down): s.s.sendall(msg(4, 2, struct.pack("<II", 0x110, down)))
     def key(s, k, down): s.s.sendall(msg(4, 10, struct.pack("<II", k, down)))
-    def click(s, x, y): s.move(x, y); time.sleep(.02); s.button(1); time.sleep(.03); s.button(0)
+    def click(s, x, y): s.move(x, y); time.sleep(.2); s.button(1); time.sleep(.03); s.button(0)       # sooner, the first press of a session is lost: there was no pointer before
 if __name__ == "__main__":
     f = Fake(); a = sys.argv[1:]
     while a:

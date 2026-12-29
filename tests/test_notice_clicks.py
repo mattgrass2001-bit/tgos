@@ -84,6 +84,8 @@ def test_a_press_on_the_notice_about_a_drive_opens_that_drive():
     sender = f"{{ about: number => {{ const numbers = {{ '/a/sdb1': 7, '/a/sdc1': 9 }}; {about[1:-1]} }} }}"
     came = kde("plasma_workspace", "deviceAdded", "drive-removable-media-usb")
     assert ways([{**came, "notificationId": n} for n in (7, 8, 9)], sender) == ["drive /a/sdb1", "usb", "drive /a/sdc1"]
+    # copy jobs are numbered separately, and both begin with 1: a press on "Copying finished" opened the stick
+    assert ways([{**job(), "notificationId": 7}], sender) == ["item file:///a/b.zip"]
     assert 'case "drive": return drives?.open(what) === true;' in WAYS
 
 

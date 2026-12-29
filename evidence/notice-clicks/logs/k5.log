@@ -1,35 +1,35 @@
 == the system's own notice about a disk that never comes
-1891.69 KDE's notice 1
+6564.70 KDE's notice 1
 == 3 s later
    framecase|Seed|active=true|minimized=false|wants=false
 == 7 s later
    framecase|Seed|active=false|minimized=false|wants=false
    org.kde.dolphin|Home — Dolphin|active=true|minimized=false|wants=false
 == two quick presses
-1902.18 KDE's notice 2
-1903.27 dismissed
-1903.27 dismissed
+6575.44 KDE's notice 2
+6576.76 dismissed
+6576.76 dismissed
 == after two presses
    framecase|Seed|active=false|minimized=false|wants=false
    org.kde.dolphin|HOLIDAY — Dolphin|active=true|minimized=false|wants=false
    on the screen: 
-   udisks: 1903.26 in
-   udisks: 1905.34 sdz1 Mount ({},)
-   udisks: 1906.34 mounted
+   udisks: 6576.48 in
+   udisks: 6578.75 sdz1 Mount ({},)
+   udisks: 6579.75 mounted
 == a press while something else mounts it
-1914.67 KDE's notice 4
-1915.77 dismissed
+6588.27 KDE's notice 4
+6589.61 dismissed
 s "/run/media/player/HOLIDAY"
 == after it
    framecase|Seed|active=false|minimized=false|wants=false
    org.kde.dolphin|HOLIDAY — Dolphin|active=true|minimized=false|wants=false
    on the screen: 
-   udisks: 1903.26 in
-   udisks: 1905.34 sdz1 Mount ({},)
-   udisks: 1906.34 mounted
-   udisks: 1912.55 out
-   udisks: 1915.76 in
-   udisks: 1917.26 sdz1 Mount ({},)
-   udisks: 1917.74 sdz1 Mount ({},)
-   udisks: 1918.26 mounted
-   udisks: 1918.75 mounted
+   udisks: 6576.48 in
+   udisks: 6578.75 sdz1 Mount ({},)
+   udisks: 6579.75 mounted
+   udisks: 6586.13 out
+   udisks: 6589.34 in
+   udisks: 6590.84 sdz1 Mount ({},)
+   udisks: 6591.50 sdz1 Mount ({},)
+   udisks: 6591.84 mounted
+   udisks: 6592.50 mounted

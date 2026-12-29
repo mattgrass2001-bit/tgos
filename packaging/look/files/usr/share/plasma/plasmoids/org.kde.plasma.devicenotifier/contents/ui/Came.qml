@@ -24,6 +24,7 @@ QtObject {
             readonly property string udi: model.deviceUdi ?? ""
             device: model
             onHereChanged: Qt.callLater(came.tidy)
+            onUdiChanged: opening = asked = wished = false              // a press on the other one doesn't open this one
             onOpened: if (came.pressed === udi) {
                 came.pressed = "";
                 Ways.bring("org.kde.dolphin");
@@ -34,6 +35,7 @@ QtObject {
                     came.owner.tell(false);
                     came.owner.expanded = true;                      // it says why
                 }
+                Qt.callLater(came.settle);
             }
         }
         onObjectRemoved: Qt.callLater(came.tidy)
@@ -43,17 +45,29 @@ QtObject {
 
     // its name comes a moment after it, and a stick with several parts reports one after the other
     property var fresh: []
+    property int refusals: 0
+    property bool free: false            // the place in the corner: "USB Device Detected" went
     function add(udi: string): void {
         if (!Ways.drives) { Ways.drives = came }
         if (mine) {
             fresh = [...fresh, udi];
+            refusals = 0;
+            free = false;
+            soon.interval = 250;
             soon.restart();
-            if (owner.chosen.popupOnNewDevice) { owner.devices.dismissUsbDeviceAddedNotification() }
         }
     }
     readonly property Timer soon: Timer {
         interval: 250
         onTriggered: {
+            // until now that one took a press. The new one comes a moment later: with both there it would come below it, and move up under the pointer
+            if (!came.free && came.owner.chosen.popupOnNewDevice) {
+                came.owner.devices.dismissUsbDeviceAddedNotification();
+                came.free = true;
+                interval = 60;
+                restart();
+                return;
+            }
             const all = came.fresh;
             came.fresh = [];
             all.forEach(udi => came.tell(udi));
@@ -69,19 +83,27 @@ QtObject {
             open(udi);
         } else if (owner.chosen.popupOnNewDevice && !owner.expanded) {
             // as the notice that it replaces: Plasma keeps one from a sender that it doesn't know in no list
-            const from = { "x-kde-appname": "plasma_workspace", "x-kde-eventId": "deviceAdded", "x-kde-display-appname": Plasmoid.title };
+            const from = { "x-kde-appname": "plasma_workspace", "x-kde-eventId": "deviceAdded", "x-kde-display-appname": Plasmoid.title, "x-tgos-drive": true };
             DBus.SessionBus.asyncCall({ service: "org.freedesktop.Notifications", path: "/org/freedesktop/Notifications", iface: "org.freedesktop.Notifications", member: "Notify", signature: "(susssasa{sv}i)",
                                         arguments: [Plasmoid.title, 0, one.device.deviceIcon, one.called, i18nd("plasma_applet_org.kde.plasma.devicenotifier", "Open in File Manager"), [], from, 8000] },
                                       reply => {
                 numbers = Object.assign({}, numbers, { [udi]: Number(reply.value) });
                 tidy();
-            }, () => {});
+            }, () => {
+                // Plasma refuses a second notice with the same words within a second: two parts of a stick can have the same name
+                if (++refusals < 20) {
+                    fresh = [...fresh, udi];
+                    soon.interval = 1100;
+                    soon.restart();
+                }
+            });
         }
     }
     // pulled out: its notice goes, from the list too
-    function tidy(): void {
-        const gone = Object.keys(numbers).filter(udi => !line(udi)), left = Object.assign({}, numbers);
-        for (const udi of gone) {
+    function tidy(): void { drop(Object.keys(numbers).filter(udi => !line(udi))) }
+    function drop(gone: var): void {
+        const left = Object.assign({}, numbers);
+        for (const udi of gone.filter(udi => numbers[udi])) {
             DBus.SessionBus.asyncCall({ service: "org.freedesktop.Notifications", path: "/org/freedesktop/Notifications", iface: "org.freedesktop.Notifications", member: "CloseNotification", signature: "(u)", arguments: [left[udi]] });
             delete left[udi];
         }
@@ -96,13 +118,19 @@ QtObject {
         if (!one) {
             return false;
         }
-        pressed = udi;
         if (one.damaged || one.ejects && !one.mounted) {
             owner.expanded = true;       // a repair writes on the disk: the panel offers it
         } else {
+            pressed = udi;
             one.open();
+            settle();
         }
         return true;
+    }
+    // Nothing waits for that press anymore, for example because something else was just making the drive safe to unplug: what fails later has nothing to do with it
+    function settle(): void {
+        const one = line(pressed);
+        if (!one?.opening && !one?.wished) { pressed = "" }
     }
 
     // Or on the system's own notice, which comes earlier: what is on that disk ("sdb") opens as soon as it is there. Without a name it is the next one that comes
@@ -110,6 +138,8 @@ QtObject {
     function want(disk: string): void {
         const there = disk ? here().find(l => on(disk, l.udi)) : null;
         if (there) {
+            fresh = fresh.filter(udi => udi !== there.udi);
+            drop([there.udi]);           // it opens: its own notice has nothing more to say
             open(there.udi);
         } else {
             wish.disk = disk;

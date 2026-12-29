@@ -41,10 +41,12 @@ QtObject {
 
     // The part of the tray for drives, while there is one. It sends the notice about a drive, and opens it
     property var drives: null
+    property double detected: 0          // when "USB Device Detected" left the screen the last time
 
     // where a press leads, as "KIND WHAT", or "" for nowhere
     function to(note: var): string {
-        const drive = drives?.about(note.notificationId);
+        // a copy job has a number of its own kind, which can be the same
+        const drive = note.type === Notices.Notifications.JobType ? "" : drives?.about(note.notificationId);
         if (drive) {
             return "drive " + drive;
         }

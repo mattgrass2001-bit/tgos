@@ -1,6 +1,6 @@
 == plugged in
-2284.06 KDE's notice 1
-2285.09 dismissed
+6346.05 KDE's notice 1
+6347.41 dismissed
    on the screen: HOLIDAY|Open in File Manager from Disks & Devices|
    shell: plasmashell||layer=0|geo=0,0,1920,1080|window
    shell: plasmashell||layer=3|geo=0,1012,1920,68|window
@@ -10,9 +10,9 @@
    framecase|Seed|active=false|minimized=false|wants=false
    org.kde.dolphin|HOLIDAY — Dolphin|active=true|minimized=false|wants=false
    on the screen: 
-   udisks: 2285.08 in
-   udisks: 2292.29 sdz1 Mount ({},)
-   udisks: 2293.30 mounted
+   udisks: 6347.14 in
+   udisks: 6354.25 sdz1 Mount ({},)
+   udisks: 6355.25 mounted
 == pulled out
    on the screen: 
    shell: plasmashell||layer=0|geo=0,0,1920,1080|window

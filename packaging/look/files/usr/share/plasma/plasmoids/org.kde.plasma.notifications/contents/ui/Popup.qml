@@ -82,10 +82,16 @@ QtObject {
     readonly property Timer settled: Timer { interval: 1; onTriggered: place.still = true }
     readonly property Timer awake: Timer { interval: 500; onTriggered: card.ready = true }
     onYChanged: if (still && there) { card.ready = false; awake.restart() }        // it moves to where another one was pressed: the second press of a slow double click isn't meant for it
+    readonly property bool drive: model.hints?.["x-tgos-drive"] === true
+    property bool system: false
+    Component.onDestruction: if (system) { Ways.detected = Date.now() }
     onThereChanged: {
         still = false;
         card.ready = false;
         if (there) {
+            // "USB Device Detected" was at this place until a moment ago, and the notice of the drive follows it: a press was meant for a notice, not for a window below it
+            card.ready = drive && Date.now() - Ways.detected < 500;
+            system = !drive && card.way === "usb";
             shown = 0;
             coming.restart();
             settled.restart();

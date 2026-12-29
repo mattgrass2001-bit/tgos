@@ -28,7 +28,7 @@ WORLD = {
 }
 if os.environ.get("TWO"):
     second = {k: dict(v) for k, v in WORLD[f"{P}/block_devices/sdz1"].items()}
-    second[BLOCK] = block("sdz2", IdUsage=V("s", "filesystem"), IdType=V("s", "exfat"), IdLabel=V("s", "WORK"), IdUUID=V("s", "1234-ABCE"), DeviceNumber=V("t", 65002))
+    second[BLOCK] = block("sdz2", IdUsage=V("s", "filesystem"), IdType=V("s", "exfat"), IdLabel=V("s", "HOLIDAY" if os.environ.get("SAME") else "WORK"), IdUUID=V("s", "1234-ABCE"), DeviceNumber=V("t", 65002))
     second[PART]["Number"] = V("u", 2); WORLD[f"{P}/block_devices/sdz2"] = second
     WORLD[f"{P}/block_devices/sdz"][TABLE]["Partitions"] = V("ao", [f"{P}/block_devices/sdz1", f"{P}/block_devices/sdz2"])
 METHODS = {DRIVE: '<method name="Eject"><arg type="a{sv}" direction="in"/></method><method name="PowerOff"><arg type="a{sv}" direction="in"/></method>', FS: '<method name="Mount"><arg type="a{sv}" direction="in"/><arg type="s" direction="out"/></method><method name="Unmount"><arg type="a{sv}" direction="in"/></method><method name="Check"><arg type="a{sv}" direction="in"/><arg type="b" direction="out"/></method><method name="Repair"><arg type="a{sv}" direction="in"/><arg type="b" direction="out"/></method>'}
@@ -44,6 +44,12 @@ def called(_b, _s, path, face, name, args, inv):
             bus.emit_signal(None, path, "org.freedesktop.DBus.Properties", "PropertiesChanged", V("(sa{sv}as)", (FS, {"MountPoints": WORLD[path][FS]["MountPoints"]}, [])))
             print(f"{time.monotonic():.2f} mounted", flush=True); inv.return_value(V("(s)", (at,))); return False
         GLib.timeout_add(int(SLOW * 1000), done)
+    elif name == "Unmount" and os.path.exists("/tmp/busy"):
+        inv.return_dbus_error("org.freedesktop.UDisks2.Error.DeviceBusy", "Error unmounting /dev/sdz1: target is busy")
+    elif name == "Unmount" and os.path.exists("/tmp/slow"):
+        def left():
+            WORLD[path][FS]["MountPoints"] = V("aay", []); bus.emit_signal(None, path, "org.freedesktop.DBus.Properties", "PropertiesChanged", V("(sa{sv}as)", (FS, {"MountPoints": V("aay", [])}, []))); inv.return_value(None); print("unmounted", flush=True); return False
+        GLib.timeout_add(5000, left)
     elif name == "Unmount":
         WORLD[path][FS]["MountPoints"] = V("aay", []); bus.emit_signal(None, path, "org.freedesktop.DBus.Properties", "PropertiesChanged", V("(sa{sv}as)", (FS, {"MountPoints": V("aay", [])}, []))); inv.return_value(None)
     elif name in ("Check", "Repair"): GLib.timeout_add(int(SLOW * 1000), lambda: inv.return_value(V("(b)", (True,))) or False)
