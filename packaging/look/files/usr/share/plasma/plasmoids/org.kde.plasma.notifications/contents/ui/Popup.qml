@@ -66,6 +66,15 @@ QtObject {
             stepping.start();
         }
     }
+    // The dial of a controller's center button (Holding.qml) leaves when console mode has a window, whose own ring goes on from there. It would lie over it, as every urgent notice does
+    readonly property Connections opening: Connections {
+        target: Kde.Globals.tasksModel
+        enabled: place.model.hints?.["x-tgos-hold"] !== undefined
+        function onRowsInserted(parent, first, last) {
+            const tasks = Kde.Globals.tasksModel, ours = [...Array(last - first + 1).keys()].map(i => tasks.index(first + i, 0, parent));
+            if (ours.some(at => tasks.data(at, Tasks.AbstractTasksModel.IsWindow) === true && tasks.data(at, Tasks.AbstractTasksModel.AppId) === "org.tgos.Console")) { place.leave() }
+        }
+    }
     // a program fills the screen that the notices are on
     function covered(): bool {
         const tasks = Kde.Globals.tasksModel, area = Kde.Globals.screenRect, middle = Qt.point(area.x + area.width / 2, area.y + area.height / 2);

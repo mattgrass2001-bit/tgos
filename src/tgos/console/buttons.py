@@ -25,7 +25,8 @@ STICK = {0x00, 0x01}                                                # ABS_X and 
 HOME = 0xac                                                         # KEY_HOMEPAGE: the center button of an Xbox One S controller over Bluetooth, and of many made for Android
 NAMED = frozenset({SOUTH, EAST, NORTH, WEST, *range(0x136, 0x13f), HOME})
 DPAD = {0x220: (0, -1), 0x221: (0, 1), 0x222: (-1, 0), 0x223: (1, 0)}
-DRIVERS = {"playstation": "playstation", "sony": "playstation", "nintendo": "nintendo", "xpad": "xbox"}      # whose codes are known here, and what is printed on the buttons
+DRIVERS = {"playstation": "playstation", "sony": "playstation", "nintendo": "nintendo", "xpad": "xbox", "hid-steam": "steam"}      # whose codes are known here, and what is printed on the buttons
+ARROWS = {0x1102, 0x1142}                                           # Valve's controller of 2015, by cable and by its receiver: Start is an arrow there. The later ones and the Steam Deck have three lines
 MOST = {"a": "b1", "b": "b2", "x": "b0", "y": "b3", "start": "b9", "guide": "b12"}      # left, bottom, right, top: 86 of SDL's 243 lines for controllers without a driver
 AIMS = ("leftx", "lefty", "dpup", "dpdown", "dpleft", "dpright")         # what SDL's lines call the stick and the d-pad
 EVIOCGID, EVIOCGNAME = 0x80084502, 0x80804506                       # _IOR('E', 0x02, struct input_id), _IOC(_IOC_READ, 'E', 0x06, 128)
@@ -43,9 +44,10 @@ class Number(NamedTuple):
 class Layout(NamedTuple):
     does: dict[int, str]                # code -> yes, back, more (the top one), x (the left one), start, center
     dpad: dict[int, tuple[int, int]]    # a d-pad that is made of four buttons
-    kind: str                           # whose signs the buttons carry: xbox, playstation, nintendo
+    kind: str                           # whose signs the buttons carry: xbox, playstation, nintendo, steam, steam-2015
     stick: frozenset[int]               # which of its axes X and Y may be a stick or a d-pad
     sure: bool                          # and are one. False: it may be a pedal, and where it rests has to say
+    hat: bool = True                    # the axes called hat are a d-pad. On Valve's controllers they say where a finger lies on the left pad, and the d-pad is four buttons
 
 
 def number(fd: int, ioctl) -> Number:
@@ -126,7 +128,7 @@ def layout(driver: str = "", keys=NAMED, axes=(), its: Number = Number(), known:
         center = center or {CENTER} - set().union(*(at(name) for name in line))
     else:
         bottom, right, left, top, start, center = {SOUTH}, {EAST}, {WEST}, {NORTH}, {START}, {CENTER}
-        if kind == "xbox":
+        if kind in ("xbox", "steam"):
             left, top = top, left       # BTN_X, the left one there, is the same code as BTN_NORTH
     yes, no = (right, bottom) if kind == "nintendo" else (bottom, right)       # its A is on the right, and that is what its players press for yes
     no = no or at("back") or left                                              # Atari's has no second one, but a button that is called back
@@ -144,4 +146,6 @@ def layout(driver: str = "", keys=NAMED, axes=(), its: Number = Number(), known:
     def uses(names) -> set[int]:
         return {int(n) for name in names for n in re.findall(r"\ba([01])\b", line.get(name, ""))}       # SDL numbers the axes in the order of their codes, so X and Y are the first two
     pedals = uses(line.keys() - {*AIMS}) - uses(AIMS) if STICK <= set(axes) else set()
-    return Layout(does, {code: way for code, way in DPAD.items() if code in keys} | dpad, kind, frozenset(STICK - pedals if codes or sure else ()), sure)
+    if kind == "steam" and its.product in ARROWS:
+        kind = "steam-2015"
+    return Layout(does, {code: way for code, way in DPAD.items() if code in keys} | dpad, kind, frozenset(STICK - pedals if codes or sure else ()), sure, driver != "hid-steam")

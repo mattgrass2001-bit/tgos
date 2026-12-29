@@ -5,7 +5,7 @@ layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
-    float t;                // seconds since it began to move
+    float t;                // beats since it began to move. Look.qml says how long one is
     float away;             // 0: it is there, 1: it has grown past the edges of the screen
     float back;             // 1: to the desktop. It is lit at first, and goes out
     float wide;             // the width of the screen in heights
@@ -65,7 +65,7 @@ void main() {
     vec3 light = c / (1.0 + 0.35 * max(c.r, max(c.g, c.b)));
     vec4 all = vec4(GROUND * a + light + noise * a, a);
 
-    // the shield and the word. They are gone before the ring has grown: `gone` is how long it has been growing, in seconds
+    // the shield and the word. They are gone before the ring has grown: `gone` is how long it has been growing, in beats
     vec2 q = (qt_TexCoord0 - 0.5) * vec2(wide, 1.0);
     float gone = back > 0.5 ? 0.0 : 0.75 * pow(max(away, 0.0) * 0.25, 1.0 / 3.0), word = step(0.13, q.y);
     float grow = back > 0.5 ? 1.15 - 0.15 * ease((t - 0.30) / 0.35) : (0.86 + 0.14 * ease((t - 0.22) / 0.40)) * (1.0 + 0.5 * clamp(gone / 0.3, 0.0, 1.0) * clamp(gone / 0.3, 0.0, 1.0));

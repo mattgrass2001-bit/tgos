@@ -116,7 +116,7 @@ Item {
             visible: library.ready && library.games.length === 0
             spacing: 14
             Words { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Your games couldn’t be read") : qsTr("No games yet"); color: "white"; size: Look.large; weight: Font.DemiBold }
-            Words { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Trying again…") : qsTr("Games you install show up here."); color: Look.text; size: Look.plain }
+            Words { anchors.horizontalCenter: parent.horizontalCenter; visible: library.unread; text: qsTr("Trying again…"); color: Look.text; size: Look.plain }
         }
     }
 

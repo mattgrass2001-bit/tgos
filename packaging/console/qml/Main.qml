@@ -68,12 +68,12 @@ Window {
     property int stage: Look.intro ? 0 : 3               // 0: not to be seen, 1: the ring lies over the home screen, 2: it opens, 3: it is gone
     property real settles: stage === 3 ? 1 : 0
     transientParent: stage < 2 ? Look.intro : null       // so KWin keeps the bar of the desktop below both of them
-    Timer { interval: 200; running: window.stage === 0 && window.drawn && !window.calm; onTriggered: { ring.item?.go(); window.stage = 1; opens.interval = Math.max(100, 1050 + Look.began - Date.now()); opens.start() } }
+    Timer { interval: 200; running: window.stage === 0 && window.drawn && !window.calm; onTriggered: { ring.item?.go(); window.stage = 1; opens.interval = Math.max(500, Look.lit + Look.began - Date.now()); opens.start() } }
     Timer { id: opens; onTriggered: window.unveil() }
     function unveil(): void { opens.stop(); stage = 2; Look.intro?.close(); Look.intro = null; settling.start() }
     function early(): bool { const is = stage < 2; if (is && drawn) { unveil() } return is }                 // a press while there is nothing to press yet: the ring opens at once
     Timer { interval: 1; running: window.stage < 3 && window.calm; onTriggered: { opens.stop(); window.stage = 3; Look.intro?.close(); Look.intro = null } }
-    NumberAnimation { id: settling; target: window; property: "settles"; from: 0; to: 1; duration: 850; easing.type: Easing.OutCubic; onFinished: window.stage = 3 }
+    NumberAnimation { id: settling; target: window; property: "settles"; from: 0; to: 1; duration: Look.settled; easing.type: Easing.OutCubic; onFinished: window.stage = 3 }
     readonly property bool homeward: going === "desktop" && !calm            // the ring on the way back
 
     // One press of a direction or of a button, wherever it comes from: a key, a controller. A button counts when it is let go where it was pressed.
@@ -332,7 +332,7 @@ Window {
     Timer { interval: 400; running: window.again !== "" && window.active && window.stage === 3 && home.ready && window.page === "home" && !window.clear && !window.over; onTriggered: { window.again = ""; toast.say(qsTr("Console mode closed by itself and is back."), "rotate-ccw") } }
     function desk(): void {
         if (going === "desktop") { return }
-        const done = () => { aside.interval = Math.max(windows.item?.aside() ? 400 : 1, calm || !shell ? 1 : 300); goes.start(); aside.start() };
+        const since = Date.now(), done = () => { cools.interval = homeward ? Math.max(1, since + Look.cooled - Date.now()) : 1; cools.start() };       // the ring isn't cut off by a desktop that comes at once
         later.stop();
         lasts.stop();
         if (!shell && !slow) { done(); return }
@@ -406,6 +406,7 @@ Window {
                 () => { window.over = ""; window.visiting = false; window.page = "home"; if (!window.trial) { window.desk() } }, not);
         }
     }
+    Timer { id: cools; onTriggered: { aside.interval = Math.max(windows.item?.aside() ? 400 : 1, window.calm || !window.shell ? 1 : 300); goes.start(); aside.start() } }
     Timer { id: aside; onTriggered: window.bye(0) }                        // KWin has put the game out of the way by then
     NumberAnimation { id: goes; property real value: 1; target: goes; property: "value"; to: 0; duration: window.calm || !window.shell ? 1 : 260; easing.type: Easing.OutCubic }        // the desktop is there, and shows through at once
     function kept(is: bool): void { const done = host.kept; host.kept = null; over = ""; if (done) { done(is) } }
@@ -413,7 +414,7 @@ Window {
         host.ask("launchers", {}, answer => {
             const all = (answer.launchers ?? []).map(l => Object.assign({ tool: true, store: "" }, l));
             if (answer.error) { host.say(qsTr("That didn’t work."), "circle-alert"); return }
-            if (!all.length) { host.desktop(null, { title: qsTr("Get Steam first"), text: qsTr("Install it on the desktop, with a mouse or keyboard. After that it opens from here.") }) }
+            if (!all.length) { host.desktop(null, { title: qsTr("Get Steam first"), text: qsTr("Install it on the desktop, with a mouse or keyboard.") }) }
             else if (all.length === 1) { play(all[0]) }
             else { host.choose(qsTr("Get games"), all.map(l => ({ text: l.name, about: l.about, own: l.icon, what: () => play(l) }))) }
         });
@@ -532,7 +533,7 @@ Window {
             // only the picture comes nearer. Words that are stretched look ragged as long as it lasts, so what has any moves without changing its size
             readonly property real near: homeward_.value + (window.stage < 3 ? 1 - window.settles : 0)
             transform: Translate { y: 40 * pages.near }
-            Spring { id: homeward_; target: window.homeward ? 1 : 0; response: 0.6; calm: window.still }
+            Spring { id: homeward_; target: window.homeward ? 1 : 0; response: 0.0012 * Look.closed; calm: window.still }
             Spring { id: veil; target: window.clear ? 0 : 1; calm: window.still; Component.onCompleted: jump() }
             Scene {                      // the picture and the name of a game, for the three pages that are about one
                 id: scene
@@ -599,7 +600,6 @@ Window {
                 calm: window.calm
                 closing: windows.item?.closing ?? false
                 launcher: windows.item?.launcher ?? false
-                center: pad.item?.center ?? true
                 onAsked: windows.item.showLauncher()
                 onResumed: window.front()
                 onRetried: { const entry = starting.game; window.drop(); window.play(entry) }
@@ -731,6 +731,7 @@ Window {
         Hints {                          // of the page or of what lies over it. None while the ring is there, and none when another program has the screen
             anchors { left: parent.left; right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 }
             calm: window.still
+            grounded: window.glass && window.over !== "switch"
             list: window.stage < 3 || window.behind || window.clear && !window.over && !window.laid ? [] : window.top.hints
         }
         Toast { id: toast; calm: window.calm }
