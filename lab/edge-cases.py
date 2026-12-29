@@ -12347,6 +12347,8 @@ def a_pc_at_work_stays_awake(v: Edge):
     awake, and when the game has ended it goes to sleep. The ten minutes that the program looks back belong to that end, with what the start of the PC had to do."""
     v.out("mkdir -p ~/.config; printf '[AC][SuspendAndShutdown]\nAutoSuspendAction=1\nAutoSuspendIdleTimeoutSec=180\n' >~/.config/powerdevilrc")
     the_desktop_stays_open(v)
+    runs = v.out("for i in $(seq 60); do systemctl --user is-active -q tgos-stay-awake.service && break; sleep 1; done; systemctl --user is-active tgos-stay-awake.service")
+    v.r.check(runs == "active", f"the image starts the program by itself ({runs})")
     v.out(f"mkdir -p {SHORT}; systemctl --user stop tgos-stay-awake.service; " + IN_A_SCOPE.format(GAME_UNIT, "sleep 7200", "awake"))
     slept = v.falls_asleep(8)
     v.r.check(slept is not None, f"without the program the PC goes to sleep with a game open ({slept} minutes)")
@@ -12359,7 +12361,7 @@ def a_pc_at_work_stays_awake(v: Edge):
     slept = v.falls_asleep(25)
     v.r.check(slept is not None, f"when the game has ended the PC goes to sleep ({slept} minutes)")
     said = v.out("journalctl --user -b -o cat --no-pager -u tgos-stay-awake.service")
-    v.r.check("doesn't go to sleep by itself for now: a game is open" in said and "may go to sleep by itself" in said and "Traceback" not in said, f"and the journal says so:\n{said}")
+    v.r.check("TGOS asks Plasma to keep this PC awake: a game is open" in said and "may go to sleep by itself" in said and "Traceback" not in said, f"and the journal says so:\n{said}")
     v.out("rm ~/.config/powerdevilrc")
 
 

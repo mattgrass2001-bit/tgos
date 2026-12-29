@@ -10,6 +10,7 @@ import importlib.machinery
 import importlib.util
 import random
 import re
+import signal
 import sys
 import types
 from pathlib import Path
@@ -21,7 +22,7 @@ PROGRAM = REPO / "image/files/usr/libexec/tgos/tgos-stay-awake"
 UNIT = REPO / "image/files/usr/lib/systemd/user/tgos-stay-awake.service"
 SLICE = "user.slice/user-1000.slice/user@1000.service/app.slice"
 GAME = "app-steam-app236390-4711.scope"
-HELD, FREE = "This PC doesn't go to sleep by itself for now", "This PC may go to sleep by itself"
+HELD, FREE = "TGOS asks Plasma to keep this PC awake", "This PC may go to sleep by itself"
 MB = 1_000_000
 
 
@@ -39,7 +40,7 @@ class Plasma:
             self.held = self.owner; self.entries += 1; self.changes += 1
         return bool(self.owner)
 
-    def release(self):
+    def release(self, limit=None):
         if self.held and self.held == self.owner:
             self.entries -= 1; self.changes += 1
         self.held = None
@@ -311,6 +312,13 @@ class Broken(Exception):
     pass
 
 
+@pytest.fixture(autouse=True)
+def sigterm():
+    """main() sets what happens at SIGTERM."""
+    yield
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+
+
 @pytest.fixture
 def plasma(pc, monkeypatch):
     bus = Bus()
@@ -374,11 +382,53 @@ def test_a_restart_of_plasmas_program_takes_nothing_from_the_new_one(plasma, own
 def test_plasma_and_upower_that_are_not_there(plasma, capsys):
     p, bus = plasma
     bus.owner, bus.battery = "", None
-    assert not p.hold() and not p.on_battery() and capsys.readouterr() == ("", "")
+    assert not p.hold() and p.on_battery() and capsys.readouterr() == ("", "")                                      # nobody knows: then a laptop saves its battery
     bus.battery = True
     assert p.on_battery()
     bus.battery = False
     assert not p.on_battery()
+
+
+def test_upower_is_asked_on_the_systems_bus_and_plasma_on_the_persons(pc, monkeypatch):
+    """On the wrong one each laptop would count as one on AC power."""
+    session, system = Bus(), Bus(); session.battery, system.owner, system.battery = None, "", True
+    gio = types.SimpleNamespace(BusType=types.SimpleNamespace(SESSION=1, SYSTEM=2), bus_get_sync={1: session, 2: system}.get, DBusCallFlags=types.SimpleNamespace(NO_AUTO_START=1))
+    monkeypatch.setitem(sys.modules, "gi", types.ModuleType("gi"))
+    monkeypatch.setitem(sys.modules, "gi.repository", types.SimpleNamespace(Gio=gio, GLib=types.SimpleNamespace(Error=Broken, Variant=lambda kind, args: (kind, args))))
+    p = pc.m.Plasma()
+    assert p.on_battery() and p.hold() and len(session.entries) == 1 and not system.entries
+    system.battery = False
+    assert not p.on_battery()
+
+
+def test_plasmas_program_starts_anew_while_the_entry_is_held(plasma):
+    p, bus = plasma
+    p.hold(); bus.owner, bus.entries = ":1.9", {}
+    assert p.hold() and list(bus.entries.values()) == [":1.9"]
+
+
+@pytest.mark.parametrize("at", (1, 3))
+def test_it_takes_its_entry_back_when_it_is_asked_to_end(pc, plasma, monkeypatch, at):
+    """Plasma drops the entry of a program that has gone, but not when the person has refused it and allowed it again. And while it waits for an answer of Plasma's it ends at once, as any program does."""
+    p, bus = plasma; bus.battery = False; pc.game(); waits, while_it_asks, ask = [], [], bus.call_sync
+
+    def asks(*call):
+        while_it_asks.append(signal.getsignal(signal.SIGTERM)); return ask(*call)
+
+    def wait(seconds):
+        waits.append(seconds); assert len(bus.entries) == 1
+        if len(waits) == at:
+            signal.raise_signal(signal.SIGTERM)
+    bus.call_sync = asks; monkeypatch.setattr(pc.m, "Plasma", lambda: p); monkeypatch.setattr(pc.m.time, "sleep", wait)
+    with pytest.raises(SystemExit) as end:
+        pc.m.main()
+    assert end.value.code == 0 and waits == [60] * at and not bus.entries and [c[1] for c in bus.calls].count("Inhibit") == 1
+    assert set(while_it_asks[:-1]) == {signal.SIG_DFL}
+
+
+def test_what_is_less_than_three_quarters_does_not_keep_it_awake(pc):
+    pc.passes(30, net=5 * MB)
+    assert pc.passes(20, net=5_000, cpu=0.33)[-1] is False
 
 
 def test_what_a_vpn_or_a_container_moves_counts_once(pc):
@@ -424,7 +474,10 @@ def test_the_unit_and_the_build():
     assert u["Service"]["ExecStart"] == "/usr/libexec/tgos/tgos-stay-awake" and u["Unit"]["PartOf"] == u["Unit"]["After"] == "graphical-session.target" and "Install" not in u
     assert {k: u["Service"][k] for k in ("Restart", "RestartSec", "RestrictAddressFamilies", "MemoryMax")} == {"Restart": "on-failure", "RestartSec": "60", "RestrictAddressFamilies": "AF_UNIX", "MemoryMax": "128M"}          # it needs the bus, and about 20 MB
     text = (REPO / "image/build/build.sh").read_text()
-    assert "ln -sfn ../tgos-stay-awake.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-stay-awake.service" in text
+    assert u["Service"]["Type"] == "simple" and "Slice" not in u["Service"] and not [k for k in u["Unit"] if k.startswith(("Condition", "Assert"))]          # it finds the games beside itself, in app.slice
+    assert u["Unit"]["StartLimitIntervalSec"] == "15min" and int(u["Unit"]["StartLimitBurst"]) * int(u["Service"]["RestartSec"]) < 15 * 60          # else it never becomes "failed"
+    assert "\nln -sfn ../tgos-stay-awake.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-stay-awake.service\n" in text
+    assert "\npython3 -I -c 'from gi.repository import Gio, GLib'\n" in text and re.search(r"^grep -q org\.freedesktop\.PowerManagement\.Inhibit /usr/libexec/org_kde_powerdevil \|\| \{.*exit 1; \}$", text, re.M)          # what the program needs of the base
     assert re.search(r"for f in ([^;]*tgos-stay-awake[^;]*); do\n\s+python3 -I -c 'import ast", text)
 
 

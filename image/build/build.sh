@@ -148,7 +148,7 @@ XDG_RUNTIME_DIR=$(mktemp -d) systemd-analyze verify --user --man=no /usr/lib/sys
 if grep -E 'Failed to initialize manager' "$REPORT_DIR/systemd-analyze-verify.txt"; then
   echo "systemd-analyze could not check the TGOS units" >&2; exit 1
 fi
-if grep -E '^/usr/lib/systemd/(system|user)/tgos-[^:]+:[0-9]+:' "$REPORT_DIR/systemd-analyze-verify.txt"; then
+if grep -E '^/usr/lib/systemd/(system|user)/([^:/]+\.d/[0-9]+-)?tgos-[^:]+:[0-9]+:' "$REPORT_DIR/systemd-analyze-verify.txt"; then
   echo "systemd-analyze reported problems in TGOS units" >&2; exit 1
 fi
 for u in /usr/lib/systemd/system/tgos-*.service; do
@@ -439,6 +439,9 @@ for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libex
 # The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity, stay-awake and desktop-vram)
 for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-stay-awake /usr/libexec/tgos/tgos-desktop-vram /usr/libexec/tgos/tgos-game-memory; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
+# tgos-stay-awake asks Plasma over D-Bus (D-475). Without one of the two it would hold nothing, in silence.
+python3 -I -c 'from gi.repository import Gio, GLib'
+grep -q org.freedesktop.PowerManagement.Inhibit /usr/libexec/org_kde_powerdevil || { echo "Plasma's power program has no org.freedesktop.PowerManagement.Inhibit anymore: tgos-stay-awake cannot work (D-475)" >&2; exit 1; }
 # The settings for Steam's own unit (KI-327) go by the names that KDE makes from its desktop files. Under another name they would do nothing, in silence.
 [[ -f /usr/share/applications/steam.desktop ]] || { echo "steam.desktop is gone: Steam's unit has another name now, adapt app-steam@.service.d (KI-327)" >&2; exit 1; }
 [[ -f /usr/share/applications/bazzite-steam-bpm.desktop ]] || echo "note: bazzite-steam-bpm.desktop is gone, its copy of app-steam@.service.d has no use anymore (KI-327)"

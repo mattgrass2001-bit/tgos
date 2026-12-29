@@ -40,7 +40,7 @@ that lay still counts, and only a flick shorter than a quarter of a second of a 
 they are. Buttons and the d-pad still wake it at once, and the kernel keeps those pressed during the 5 s, unless its memory runs full (after
 some twenty presses, or when the controller leaves): then the next press counts.
 
-To switch it off for one user: `systemctl --user mask --now tgos-controller-activity.service` (undo with `unmask`).
+To switch it off for one user: `systemctl --user mask --now tgos-controller-activity.service` (to switch it on again: `unmask`, then `start`).
 """
 import array
 import errno

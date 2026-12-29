@@ -2904,7 +2904,7 @@ class Untouched:
 
     def __init__(self, v, monkeypatch, **change):
         self.v, self.t, self.input, self.count, self.asleep, self.program, self.game, self.log = v, 1000.0, 1000.0, 0, False, True, False, []
-        self.idle_program = self.holds_forever = self.asks_and_sleeps = self.never = self.crash = False
+        self.idle_program = self.holds_forever = self.asks_and_sleeps = self.never = self.crash = self.naps = False
         self.gap = None                                                           # the connection is lost once, at this time, and the PC does not sleep
         self.__dict__.update(change)
         monkeypatch.setattr(ec, "time", types.SimpleNamespace(**{**vars(ec.time), "sleep": self.passes, "time": lambda: self.t}))
@@ -2917,10 +2917,12 @@ class Untouched:
         for _ in range(int(seconds)):
             self.t += 1
             if self.held():
-                self.log.append("This PC doesn't go to sleep by itself for now: a game is open")
+                self.log.append("TGOS asks Plasma to keep this PC awake: a game is open")
                 self.input = self.t if not self.asks_and_sleeps else self.input
             if self.t - self.input >= 180 and not self.asleep and not self.never:
                 self.asleep = True
+        if self.asleep and self.naps:                                             # something wakes it between two looks
+            self.key("")
 
     def key(self, command, **arguments):
         self.count, self.asleep, self.input = self.count + self.asleep, False, self.t
@@ -2932,6 +2934,8 @@ class Untouched:
             return (255 if self.asleep or lost else 0), ""
         if command.startswith("cat /sys/power/suspend_stats/success"):
             return 0, str(self.count)
+        if command.startswith("for i in $(seq 60); do systemctl --user is-active -q tgos-stay-awake.service"):
+            return 0, "active" if self.program else "inactive"
         if "tgos-stay-awake.service" in command and " stop " in command:
             self.program = False
         if "sleep 7200" in command:
@@ -2949,7 +2953,8 @@ class Untouched:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"gap": 1500}, None), ({"idle_program": True}, "with it the PC stays awake"), ({"asks_and_sleeps": True}, "with it the PC stays awake"), ({"holds_forever": True}, "when the game has ended"),
-    ({"never": True}, "without the program the PC goes to sleep"), ({"crash": True}, "and the journal says so")])
+    ({"never": True}, "without the program the PC goes to sleep"), ({"crash": True}, "and the journal says so"), ({"program": False}, "the image starts the program by itself"),
+    ({"naps": True, "asks_and_sleeps": True}, "with it the PC stays awake")])
 def test_the_case_of_a_pc_at_work_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
@@ -2989,7 +2994,7 @@ class Oomd:
         if "echo max | sudo tee $s/memory.high" in command:
             self.high = "max"
         if "for h in 1200 1000 800 600" in command:
-            assert "s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service;" in command and self.high == "max"
+            assert "s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service;" in command and "echo ${h}M >$s/memory.high" in command and self.high == "max"
             self.high, large = "600M", max(self.sizes, key=self.sizes.get)
             assert self.level == "debug" and f"[ -d $s/app.slice/{large} ]" in command                                      # it waits for the end of the one that fills the memory
             self.rounds.append((self.selinux, dict(self.sizes), self.steams))
@@ -3002,7 +3007,7 @@ class Oomd:
         if "-u systemd-oomd | grep '^Marked '" in command:
             return 0, "\n".join(self.said)
         if "for u in plasma-kwin_wayland plasma-plasmashell" in command:
-            return 0, "plasma-kwin_wayland 0 0" if self.missing else "\n".join(f"{u} {self.pid} 0" for u in ("plasma-kwin_wayland", "plasma-plasmashell", "plasma-kded6", "plasma-powerdevil", "plasma-polkit-agent", "pipewire", "wireplumber", "dbus-broker"))
+            return 0, "plasma-kwin_wayland 0 0" if self.missing is True else "\n".join(f"{u} {0 if u == self.missing else self.pid} 0" for u in ("plasma-kwin_wayland", "plasma-plasmashell", "plasma-kded6", "plasma-powerdevil", "plasma-polkit-agent", "pipewire", "wireplumber", "dbus-broker"))
         return None
 
 
@@ -3017,7 +3022,7 @@ SESSION, AS_IT_IS, REPAIRED = Oomd.USER, "SELinux as the image has it", "SELinux
     ({"on_record": False}, f"{AS_IT_IS} (Enforcing): systemd-oomd chooses an app"), ({"of": "dconf.service"}, f"{AS_IT_IS} (Enforcing): systemd-oomd chooses an app"), ({"refuses": False, "ends": False}, f"{AS_IT_IS} (Enforcing): systemd-oomd chooses an app"),
     ({"chooses": False}, f"{AS_IT_IS} (Enforcing): systemd-oomd chooses an app"), ({"marks": "dconf.service"}, f"{AS_IT_IS} (Enforcing)"), ({"marks": "dconf.service"}, f"{REPAIRED} (Permissive): an app"),
     ({"more": [Oomd.GAME]}, f"{AS_IT_IS} (Enforcing)"), ({"more": [Oomd.GAME]}, f"{REPAIRED} (Permissive): an app"),
-    ({"desktop_goes": True}, "each part of the desktop is the same"), ({"missing": True}, "each part of the desktop is the same")])
+    ({"desktop_goes": True}, "each part of the desktop is the same"), ({"missing": True}, "each part of the desktop is the same"), ({"missing": "pipewire"}, "each part of the desktop is the same")])
 def test_the_case_of_systemd_oomd_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)

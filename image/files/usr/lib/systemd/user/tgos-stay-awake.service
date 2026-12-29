@@ -5,10 +5,14 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # have been at work over the last ten minutes, the program asks Plasma to hold that off (org.freedesktop.PowerManagement.Inhibit), as a video player does. Nothing else of Plasma's changes.
 # Static user unit: pulled in by /usr/lib/systemd/user/graphical-session.target.wants/ (part of the immutable image).
 # To switch it off for one user: systemctl --user mask --now tgos-stay-awake.service
+# A program that breaks at each start is "failed" after five of them, or nobody would see it.
+StartLimitIntervalSec=15min
+StartLimitBurst=5
 PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
+# It has to stay in app.slice: it finds the games beside itself there.
 Type=simple
 ExecStart=/usr/libexec/tgos/tgos-stay-awake
 Restart=on-failure

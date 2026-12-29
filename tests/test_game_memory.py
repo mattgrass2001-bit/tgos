@@ -733,7 +733,7 @@ def test_only_what_an_ended_app_has_left_in_the_memory_is_said(pc, capsys, had, 
     last.capped = {pc.apps / HOG: (0, 0, []), pc.apps / NEW: (0, 0, [])}; last.left_behind(1 * GIB + had * MIB); pc.gone(BROWSER); pc.gone(NEW)
     if ends: pc.gone(HOG)
     last.capped = {}; last.left_behind(1 * GIB + left * MIB); last.left_behind(1 * GIB + left * MIB)
-    assert capsys.readouterr().out.count(f"{HOG} has ended at its limit, and 0.5 GiB of shared memory that it had are still in use") == said
+    out = capsys.readouterr().out; assert out.count("ended") == out.count(f"{HOG} has ended at its limit, and 0.5 GiB of shared memory that it had are still in use") == said
 
 
 @pytest.mark.parametrize("rate, room", [(0, False), (0, True), (1000, False), (4000, False)], ids=["slowly", "and the swap has room again", "in a second", "before the next look"])
@@ -1310,13 +1310,23 @@ def test_the_desktop_is_never_the_kernels_choice_before_a_game_or_steam():
     assert ours == {UNITS / f"plasma-{x}.service.d/30-tgos-memory.conf" for x in ("kwin_wayland", "plasmashell")}
 
 
+def test_the_build_stops_when_systemd_does_not_know_a_key_of_these_files():
+    """systemd passes over such a line. What it says of the files of the base stops nothing."""
+    pattern = re.search(r"^if grep -E '(\^/usr/lib/systemd/[^']+)' \"\$REPORT_DIR/systemd-analyze-verify.txt\"; then$", (ROOT / "image/build/build.sh").read_text(), re.M)[1]
+    says = "/usr/lib/systemd/{}:5: Unknown key 'NoSuchKey' in section [Slice], ignoring."
+    for file in ("user/-.slice.d/20-tgos-memory.conf", "user/session.slice.d/20-tgos-memory.conf", "user/app-steam@.service.d/50-tgos-memory.conf", "system/tgos-game-memory.service"):
+        assert re.search(pattern, says.format(file))
+    for file in ("user/slice.d/10-oomd-per-slice-defaults.conf", "system/sddm.service", "user/dconf.service.d/50-other.conf"):
+        assert not re.search(pattern, says.format(file))
+
+
 def test_systemd_oomd_may_end_apps_and_no_part_of_the_desktop():
     """The base's file for every slice has it watch the session's, the background's and the one that holds them all too. In a VM it ended the window manager there while an app filled the memory (KI-561)."""
-    ours = {f.parent.name: read(f) for f in UNITS.rglob("*") if f.is_file() and "ManagedOOM" in f.read_text()}
+    files = [f for f in UNITS.rglob("*") if f.is_file() and "ManagedOOM" in f.read_text()]; ours = {f.parent.name: read(f) for f in files}
+    assert all("10-oomd-per-slice-defaults.conf" < f.name < "50-ManagedOOMMemoryPressure.conf" for f in files)                              # systemd sorts them by name, whichever folder they are in: after the base's, and before what `systemctl --user set-property` writes
     assert ours == {f"{s}.slice.d": {"Slice": {"ManagedOOMMemoryPressure": "auto"}} for s in ("-", "session", "background")}                  # not app.slice: there it is the last help
     assert {f.parent.parent for f in (ROOT / "image").rglob("*") if f.is_file() and re.search(r"^\s*ManagedOOM(Memory|Swap)", f.read_text(errors="replace"), re.M)} == {UNITS}          # nor does the PC's systemd say anything else of a session
     assert not re.search(r"(mask|disable)[^\n;&]*systemd-oomd", (ROOT / "image/build/build.sh").read_text())                                  # and it is not switched off
-    assert all(f.name > "10-oomd-per-slice-defaults.conf" for s in ours for f in (UNITS / s).iterdir())                                       # the later name counts
 
 
 def test_no_other_file_of_the_image_changes_these_units():
