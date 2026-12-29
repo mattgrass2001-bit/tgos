@@ -103,9 +103,10 @@ def test_the_workflow_reads_only_and_takes_a_version_and_nothing_else():
 
 @needs_tools
 @pytest.mark.parametrize("broken, says", [("", ""), ("mark", "NOT READY: the files have no fs-verity"), ("greenboot", "NOT READY: the first start did not pass its check"),
-                                          ("status", "NOT READY: not met_on_virtual_tpm")])
-def test_the_pc_before_the_run_is_ready_or_the_job_fails(copy, broken, says):
-    """The first version of the script took the snapshot in any state."""
+                                          ("status", "NOT READY: not met_on_virtual_tpm"), ("no image", "no image of 9.8.6: neither in")])
+@pytest.mark.parametrize("published", [True, False])
+def test_the_pc_before_the_run_is_ready_or_the_job_fails(copy, broken, says, published):
+    """The first version of the script took the snapshot in any state. And a version that is not published yet is taken from lab/github/release.txt; the run's record says so (D-362)."""
     lab = copy / "lab"
     (lab / "host-container.sh").write_text('#!/bin/bash\ncd "${0%/lab/*}"; shift; export PATH="$PWD/lab/bin:$PATH"; exec "$@"\n')
     (lab / "bin").mkdir()
@@ -126,10 +127,17 @@ esac
     for f in (*lab.glob("*.sh"), *(lab / "bin").iterdir()):
         f.chmod(0o755)
     (copy / "release").mkdir()
-    (copy / "release/tested-images.json").write_text(json.dumps({"9.8.6": {"tgos": "sha256:" + "a" * 64}}))
+    (copy / "release/tested-images.json").write_text(json.dumps({"9.8.6": {"tgos": "sha256:" + "a" * 64}} if published and broken != "no image" else {}))
+    named = "9.8.60" if broken == "no image" else "9.8.6"
+    (copy / "lab/github/release.txt").write_text(f"# a comment\n# {named} is tgos-dev@sha256:{'b' * 64}\n9.8.6\n")
     r = script(copy, "previous", "9.8.6")
-    did = (copy / "did").read_text()
     assert says in r.stdout and (r.returncode == 0) == (not broken), r.stdout + r.stderr
+    if broken == "no image":
+        return
+    did = (copy / "did").read_text()
     assert ("snapshot tgos-dev create m6-protected-9.8.6\n" in did) == (not broken)
     assert did.index("image-validate.sh create") < did.index("verifier-start.sh 8080")                 # the verifier trusts certificates that come with the first VM's TPM
-    assert "the published 9.8.6 (sha256:aaaa" in (copy.parent / "lab/installed.log").read_text()
+    which = f"the published 9.8.6 (sha256:{'a' * 64})" if published else f"the developer build of 9.8.6, which is not published yet (tgos-dev@sha256:{'b' * 64})"
+    assert f"{which}, installed on tgos-dev\n" in (copy.parent / "lab/installed.log").read_text()
+    script(copy, "run", "9.8.6")
+    assert f"##### m6-protected-9.8.6 was installed anew on this machine for the run: {which}, installed\n" in (copy / "evidence/M5/9.8.7/release-run.log").read_text()

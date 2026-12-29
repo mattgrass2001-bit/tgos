@@ -76,12 +76,15 @@ install() {
 
 previous() { prepare "$1" 2>&1 | tee "$DIR/installed.log"; }
 prepare() {
-  local old=$1 digest
-  digest=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["tgos"])' "$REPO/release/tested-images.json" "$old")
-  step "the published $old ($digest), installed on tgos-dev"
-  lab bash -euc 'for try in 1 2 3; do podman pull -q "$1" && break; sleep $((try * 20)); done; podman tag "$1" localhost/tgos:dev' x "ghcr.io/mattgrass2001-bit/tgos@$digest"
+  local old=$1 digest name=tgos
+  # The version before is not published yet: then lab/github/release.txt names its developer build, "# VERSION is tgos-dev@sha256:..." (only on this branch, D-362)
+  digest=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], {}).get("tgos", ""))' "$REPO/release/tested-images.json" "$old")
+  [[ -n $digest ]] || { name=tgos-dev; digest=$(sed -n "s/^# ${old//./\\.} is tgos-dev@\(sha256:[0-9a-f]\{64\}\)\$/\1/p" "$REPO/lab/github/release.txt"); }
+  [[ -n $digest ]] || { echo "no image of $old: neither in release/tested-images.json nor in lab/github/release.txt"; exit 1; }
+  [[ $name == tgos ]] && step "the published $old ($digest), installed on tgos-dev" || step "the developer build of $old, which is not published yet ($name@$digest), installed on tgos-dev"
+  lab bash -euc 'for try in 1 2 3; do podman pull -q "$1" && break; sleep $((try * 20)); done; podman tag "$1" localhost/tgos:dev' x "ghcr.io/mattgrass2001-bit/$name@$digest"
   install "$old"
-  lab podman rmi -f localhost/tgos:dev "ghcr.io/mattgrass2001-bit/tgos@$digest" >/dev/null      # both of its names, or its 11 GB stay
+  lab podman rmi -f localhost/tgos:dev "ghcr.io/mattgrass2001-bit/$name@$digest" >/dev/null      # both of its names, or its 11 GB stay
   # what these scripts wrote into the checkout is about the old version
   git -C "$REPO" -c safe.directory="$REPO" checkout -q -- evidence; git -C "$REPO" -c safe.directory="$REPO" clean -fdq evidence
 }
@@ -113,7 +116,7 @@ run() {
   ( while sleep 300; do echo "[$(date -u +%T)] disk $(df --output=used,avail -BG / | tail -1 | xargs), memory $(free -m | sed -n 2p | awk '{print $3 " of " $2 " MB"}')"; done ) >"$DIR/room.log" 2>&1 & watch=$!
   {
     echo "##### TIME start: release-all.sh --from m6-protected-$old, $(date -Is), on GitHub's machine (commit $(git -C "$REPO" -c safe.directory="$REPO" rev-parse HEAD))"
-    echo "##### m6-protected-$old is the published image, installed anew on this machine for the run: $(grep -o 'the published .*), installed' "$DIR/installed.log" 2>/dev/null || echo "see installed.log")"
+    echo "##### m6-protected-$old was installed anew on this machine for the run: $(grep -oE 'the (published|developer build of) .*\), installed' "$DIR/installed.log" 2>/dev/null || echo "see installed.log")"
     lab BIB_CPUS="0-$(($(nproc) - 1))" lab/release-all.sh --from "m6-protected-$old" 2>&1 || rc=$?
     echo "##### $(date -u +%T) chain exit $rc"
   } | tee "$log"
