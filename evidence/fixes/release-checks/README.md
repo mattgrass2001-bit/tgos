@@ -47,6 +47,9 @@
   The [third run](rehearsal/step-1-third.txt) of step 1 on one of GitHub's machines (commit `2526f037`, before the disk check and pull request 391 were in it): 25,038 tests passed and 2 failed, and the publishing scripts passed all 88 checks. One of the two was the controller's test. The other
   looked for open files with numbers up to 199, and late in the run the number that it waited for was higher. It now looks at all of them. With 260 more files open, the old test fails and the new one passes. The tests took 45 minutes there, one after the other.
 
+  With these repairs and the newest developer version (commit `700285ab`), all 25,190 tests passed in a new copy of the container, and the 13 that were left out have a reason on the list (UNIT, [the ends of the logs](rehearsal/step-1-copy-2.txt)).
+  The tests of console mode's screens had come in with that version. They need Qt, which the container has now. Without it they would have been left out for a reason that is not on the list, and step 1 would have stopped.
+
 ## What this does not show
 
 - The stages ran on commit `5c4f080c`. TGOS's own look and the new sign-in came into the branch after that, so no stage of the release run has seen them yet.
