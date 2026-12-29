@@ -1,6 +1,6 @@
 # Starting, recovery and going back: the cases of round 13
 
-2026-12-24 to 2026-12-29, E-990 to E-996. Issues [KI-600 to KI-609](../../docs/known-issues.md), decisions [D-495](../../docs/decisions.md#d-495) to [D-499](../../docs/decisions.md#d-499).
+2026-12-24 to 2026-12-29, E-990 to E-997. Issues [KI-600 to KI-609](../../docs/known-issues.md), decisions [D-495](../../docs/decisions.md#d-495) to [D-499](../../docs/decisions.md#d-499).
 
 **The question.** Round 13 of the edge-case search combined things that go wrong together, and round 14 read public reports of other systems. Nine of the cases found are about a start, the way back or the
 rescue stick (MX-02, 04, 06, 07, 18, 23, 26, 27, 30) and one is about the update system's store (RR-09). Is each cause what the code says, and does each repair do what it should, without costing anybody a file or an account?
