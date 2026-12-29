@@ -72,7 +72,7 @@ esac
 RPMKEYS = r"""#!/bin/bash
 echo "rpmkeys $*" >>"$STATE.asked"
 case "$*" in
-  "--dbpath "*" --import "*/RPM-GPG-KEY-terra45-extras) ;;
+  "--dbpath "*" --import "*/xwayland/RPM-GPG-KEY-terra45-extras) ;;
   "--dbpath "*" --checksig "*.rpm) echo "${*: -1}: ${SIGNATURE:-digests signatures OK}"; [[ -z ${SIGNATURE:-} ]] ;;
   *) exit 99 ;;
 esac
