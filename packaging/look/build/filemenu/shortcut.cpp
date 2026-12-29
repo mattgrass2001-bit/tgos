@@ -169,7 +169,7 @@ static bool looksBesideItself(const KFileItem &item)
 static bool hasLinks(const QString &folder)
 {
     const QByteArray type = QStorageInfo(folder).fileSystemType();
-    for (const char *without : {"vfat", "msdos", "exfat", "ntfs", "ntfs3", "fuseblk"}) {
+    for (const char *without : {"vfat", "msdos", "exfat", "ntfs", "ntfs3", "fuseblk", "cifs", "smb3"}) {
         if (type == without) {
             return false;
         }
