@@ -1,14 +1,12 @@
-cards-with-errors-and-cards-of-others: cases 12.4, KI-513, KI-514. VIRTUAL. 2026-12-29 03:13:03Z, seed 1798513237, 895f6843be338afb75d692f62e66dba4021d0aea, as installed
-the PC runs sha256:d61619e72aee4417f8ac97e212e3bda1350402326505fabf9dc162bd9c276944: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
+cards-with-errors-and-cards-of-others: cases 12.4, KI-513, KI-514. VIRTUAL. 2026-12-29 04:09:59Z, seed 1798517346, 61ef43c77265017b711aff612a9c27a9f5348e4c, as installed
+the PC runs sha256:b21b4a8fa41102fa69b3e277770601e108809b3165fcf37b56443d534c263636: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
 +++ ok: the login screen is open: Class=greeter LockedHint=no
 +++ ok: the built-in disk with games is mounted before the login, where Steam's list has it: /run/media/tgos/steamgames ext4 rw,nosuid,nodev,noatime,lazytime,seclabel,errors=remount-ro
 +++ ok: the cards wait for the login
 +++ ok: the desktop is open
 +++ ok: the card with the damaged photo is mounted read-only: /run/media/tgos/LABPHOTOS exfat ro,nosuid,nodev,noatime,lazytime,uid=1000,gid=1000,fmask=0022,dmask=0022,iocharset=utf8,errors=remount-ro,sys_tz
-+++ ok: and so is the one with ext4 on which photos have lost their entries: /run/media/tgos/lablost ext4 ro,nosuid,nodev,noatime,lazytime,seclabel,errors=remount-ro
++++ ok: and so is the one with ext4 on which photos have lost their entries: /run/media/tgos/lablost ext4 ro,nosuid,nodev,noatime,lazytime,seclabel,norecovery,errors=remount-ro
 +++ ok: and the one with a damaged journal, with its 20 photos: /run/media/tgos/labjournal ext4 ro,nosuid,nodev,noatime,lazytime,seclabel,norecovery,errors=remount-ro
-Entry 'P2.JPG' in / (2) has deleted/unused inode 23.  Clear? no
-Entry 'P2.JPG' in / (2) has an incorrect filetype (was 1, should be 0).
 Entry 'P20.JPG' in / (2) has deleted/unused inode 24.  Clear? no
 Entry 'P20.JPG' in / (2) has an incorrect filetype (was 1, should be 0).
 Entry 'P3.JPG' in / (2) has deleted/unused inode 25.  Clear? no
@@ -25,24 +23,27 @@ Entry 'P8.JPG' in / (2) has deleted/unused inode 30.  Clear? no
 Entry 'P8.JPG' in / (2) has an incorrect filetype (was 1, should be 0).
 Entry 'P9.JPG' in / (2) has deleted/unused inode 31.  Clear? no
 Entry 'P9.JPG' in / (2) has an incorrect filetype (was 1, should be 0).
-Error running fsck on /dev/mmcblk2 (status = 4)
-**** Mounted /dev/mmcblk2 at /run/media/tgos/lablost ****
+Error running fsck on /dev/mmcblk4 (status = 4)
+**** Mounted /dev/mmcblk4 at /run/media/tgos/lablost ****
+**** Mounted /dev/mmcblk0 at /run/media/tgos/labsystem ****
+**** Mounted /dev/mmcblk1 at /run/media/tgos/labempty ****
 32768 /run/media/tgos/LABPHOTOS/1.JPG
 32768 /run/media/tgos/LABPHOTOS/2.JPG
 32768 /run/media/tgos/LABPHOTOS/3.JPG
-+++ ok: the person is told of each of the three once: ['The card LABPHOTOS has errors', 'The card labjournal has errors', 'The card lablost has errors']
++++ ok: the person is told of each of the three once: ['The card labjournal has errors', 'The card LABPHOTOS has errors', 'The card lablost has errors']
 picture: a-card-with-errors.png
 +++ ok: the card of another computer is mounted, and its top folder is as it was: /run/media/tgos/labsystem ext4 rw,nosuid,nodev,noatime,lazytime,seclabel,errors=remount-ro, 755 root
++++ ok: what was in its journal when it was pulled out is there: etc home lost+found usr
 +++ ok: an empty card can be written to: /run/media/tgos/labempty ext4 rw,nosuid,nodev,noatime,lazytime,seclabel,errors=remount-ro, 777 root
 +++ ok: a second person has logged in: Class=user LockedHint=no
 +++ ok: no card is opened for the first one meanwhile
-/dev/mmcblk4 opens by itself only for the first account of this PC, and another person is at the screen. They can open it in the file manager.
+/dev/mmcblk1 opens by itself only for the first account of this PC, and another person is at the screen. They can open it in the file manager.
 /dev/mmcblk0 opens by itself only for the first account of this PC, and another person is at the screen. They can open it in the file manager.
 /dev/mmcblk2 opens by itself only for the first account of this PC, and another person is at the screen. They can open it in the file manager.
-+++ ok: and they open a card without a password, and see what is on it: Mounted /dev/mmcblk0 at /run/media/lab-second/labempty
++++ ok: and they open a card without a password, and see what is on it: Mounted /dev/mmcblk2 at /run/media/lab-second/labempty
 lost+found
 new
 +++ ok: tgos status: exit 3
 +++ ok: after four starts, one of them with the first person's login, nothing on the damaged card has changed
 +++ ok: and on the two with ext4 each of the 20 photos still has its name: [20, 20]
-RESULT: PASS (16 checks passed, 0 failed)
+RESULT: PASS (17 checks passed, 0 failed)
