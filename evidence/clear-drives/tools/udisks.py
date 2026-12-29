@@ -1,11 +1,14 @@
 #!/usr/bin/python3 -I
 """Made-up drives for a desktop session without a VM: org.freedesktop.UDisks2 on the bus $DBUS_SYSTEM_BUS_ADDRESS, as the real one shows it, with the drives of a PC as people have it.
 It answers what KDE and tgos-drives ask. Mounting only notes it down: the folders are there before the session starts (drives.pre). Every call that would change a drive is printed.
+As the real one (2.12) it erases nothing that is mounted, wants an administrator for "tear-down", and takes a drive out of the list of mounted ones before everything is written.
 
 usage: udisks.py [NAME...]      the drives that are there from the start, of DRIVES below (default: those that are built in)
-What only a test calls: org.tgos.Lab.Do WORD NAME at /lab: plug NAME, pull NAME, or fail METHOD:TEXT (the next call of it ends with that error)."""
+What only a test calls: org.tgos.Lab.Do WORD NAME at /lab: plug NAME, pull NAME, fail METHOD:TEXT (the next call of it ends with that error), or slow METHOD:SECONDS (the next one takes that long)."""
+import contextlib
 import subprocess
 import sys
+from pathlib import Path
 
 import gi
 
@@ -35,7 +38,7 @@ FIELDS = {
     "Partition": "Number:u Type:s Flags:t Offset:t Size:t Name:s UUID:s Table:o IsContainer:b IsContained:b", "PartitionTable": "Type:s Partitions:ao", "Filesystem": "MountPoints:aay Size:t",
     "Drive": "Vendor:s Model:s Revision:s Serial:s WWN:s Id:s Media:s MediaCompatibility:as MediaRemovable:b MediaAvailable:b MediaChangeDetected:b Size:t TimeDetected:t TimeMediaDetected:t Optical:b "
              "OpticalBlank:b RotationRate:i ConnectionBus:s Seat:s Removable:b Ejectable:b SortKey:s CanPowerOff:b SiblingId:s",
-    "Manager": "Version:s SupportedFilesystems:as",
+    "Manager": "Version:s SupportedFilesystems:as", "Job": "Operation:s Objects:ao Progress:d ProgressValid:b Cancelable:b",
 }
 METHODS = {"Block": {"Format": ("sa{sv}", ""), "Rescan": ("a{sv}", "")}, "Filesystem": {"Mount": ("a{sv}", "s"), "Unmount": ("a{sv}", "")}, "Drive": {"Eject": ("a{sv}", ""), "PowerOff": ("a{sv}", "")},
            "PartitionTable": {"CreatePartitionAndFormat": ("ttssa{sv}sa{sv}", "o")}, "Manager": {"CanCheck": ("s", "(bs)"), "CanFormat": ("s", "(bs)"), "CanRepair": ("s", "(bs)")}}
@@ -59,6 +62,8 @@ bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
 things: dict[str, dict[str, dict]] = {}
 numbers: dict[str, list[int]] = {}
 fails: dict[str, str] = {}
+slow: dict[str, str] = {}
+turns = [100]
 
 
 def raw(text: str) -> bytes:
@@ -117,12 +122,15 @@ def block(name: str, drive: str, size: int, fs: str = "", label: str = "", uuid:
 
 
 def plug(name: str) -> None:
-    how, size, turns, parts = DRIVES[name]
+    how, size, spins, parts = DRIVES[name]
+    turns[0] += 1                                                    # the kernel's count of what was plugged in
+    with contextlib.suppress(OSError):
+        Path(f"/tmp/fakesys/class/block/{name}/diskseq").write_text(f"{turns[0]}\n")
     out = bool(how)
     add(f"{TOP}/drives/{name}", Drive={
-        "Vendor": "Lab", "Model": f"Drive {name}", "Revision": "1", "Serial": "", "WWN": "", "Id": f"Lab-{name}", "Media": "flash_sd" if how == "sdio" else "", "MediaCompatibility": [], "MediaRemovable": out and not turns,
-        "MediaAvailable": True, "MediaChangeDetected": True, "Size": size, "TimeDetected": 0, "TimeMediaDetected": 0, "Optical": False, "OpticalBlank": False, "RotationRate": turns, "ConnectionBus": how,
-        "Seat": "seat0", "Removable": out, "Ejectable": out and not turns, "SortKey": name, "CanPowerOff": how == "usb", "SiblingId": ""})
+        "Vendor": "Lab", "Model": f"Drive {name}", "Revision": "1", "Serial": "", "WWN": "", "Id": f"Lab-{name}", "Media": "flash_sd" if how == "sdio" else "", "MediaCompatibility": [], "MediaRemovable": out and not spins,
+        "MediaAvailable": True, "MediaChangeDetected": True, "Size": size, "TimeDetected": 0, "TimeMediaDetected": 0, "Optical": False, "OpticalBlank": False, "RotationRate": spins, "ConnectionBus": how,
+        "Seat": "seat0", "Removable": out, "Ejectable": out and not spins, "SortKey": name, "CanPowerOff": how == "usb", "SiblingId": ""})
     names = [(name + ("p" if name[-1].isdigit() else "") + str(p[0]), p) for p in parts]
     table = {"PartitionTable": {"Type": "gpt", "Partitions": [f"{TOP}/block_devices/{n}" for n, _ in names]}} if parts else {}
     add(f"{TOP}/block_devices/{name}", Block=block(name, name, size, internal=not out), **table)
@@ -145,9 +153,22 @@ def pull(name: str) -> None:
 
 
 def called(_bus, _sender, path, face, method, args, call) -> None:
-    face, given, name = face.rsplit(".", 1)[1], args.unpack(), path.rsplit("/", 1)[1]
+    given, name = args.unpack(), path.rsplit("/", 1)[1]
     if method not in ("GetManagedObjects", "CanCheck", "CanRepair", "CanFormat"):
         print(method, name, *given, flush=True)
+    if method not in slow:
+        answered(path, face, method, given, call)
+        return
+    job = f"{TOP}/jobs/{method}{name}"
+    add(job, Job={"Operation": {"Unmount": "filesystem-unmount", "Mount": "filesystem-mount", "Format": "format-erase"}.get(method, method.lower()), "Objects": [path], "Progress": 0.0, "ProgressValid": False,
+                  "Cancelable": True})
+    if method == "Unmount":                                          # the kernel's list has it no more, and it still writes
+        tell(path, "Filesystem", MountPoints=[])
+    GLib.timeout_add(int(float(slow.pop(method)) * 1000), lambda: (remove(job), answered(path, face, method, given, call)) and False)
+
+
+def answered(path, face, method, given, call) -> None:
+    face, name, block_ = face.rsplit(".", 1)[1], path.rsplit("/", 1)[1], things.get(path, {}).get("Block", {})
     if method in fails:
         text = fails.pop(method)
         call.return_dbus_error(f"{NAME}.Error." + ("DeviceBusy" if "busy" in text else "Failed"), text)
@@ -158,15 +179,21 @@ def called(_bus, _sender, path, face, method, args, call) -> None:
     elif method.startswith("Can"):
         answer = V("((bs))", ((True, ""),))
     elif method == "Do":
-        {"plug": plug, "pull": pull, "fail": lambda x: fails.update([x.split(":", 1)])}[given[0]](given[1])
+        {"plug": plug, "pull": pull, "fail": lambda x: fails.update([x.split(":", 1)]), "slow": lambda x: slow.update([x.split(":", 1)])}[given[0]](given[1])
     elif method == "Mount":
-        at = AT[things[path]["Block"]["IdUUID"]]
+        at = AT[block_["IdUUID"].rstrip("0123456789")]
         tell(path, face, MountPoints=[raw(at)])
         answer = V("(s)", (at,))
     elif method == "Unmount":
         tell(path, face, MountPoints=[])
     elif method in ("Eject", "PowerOff"):
         GLib.idle_add(lambda: pull(name) and False)
+    elif method == "Format" and given[1].get("tear-down"):
+        call.return_dbus_error(f"{NAME}.Error.NotAuthorizedCanObtain", "Not authorized to perform operation")
+        return
+    elif method == "Format" and any(things[p].get("Filesystem", {}).get("MountPoints") for p in things if p.startswith(path)):
+        call.return_dbus_error(f"{NAME}.Error.Failed", f"Error wiping device: Failed to open the device '/dev/{name}': Device or resource busy")
+        return
     elif method == "Format":
         for part in [p for p in things if p.startswith(path) and p != path]:
             remove(part)
@@ -174,17 +201,19 @@ def called(_bus, _sender, path, face, method, args, call) -> None:
         remove(path)
         add(path, **old, PartitionTable={"Type": given[0], "Partitions": []})
     elif method == "CreatePartitionAndFormat":
-        n = name + ("p1" if name[-1].isdigit() else "1")
+        n, uuid = name + ("p1" if name[-1].isdigit() else "1"), f"X{len(done)}"
+        done.append(n)
         said = subprocess.run(["bash", "/usr/libexec/tgos/tgos-drive-names", n], capture_output=True, text=True, check=True, env={
-            "PATH": "/usr/bin", "SYS": "/tmp/fakesys", "ETC": "/tmp/fakeetc", "ID_FS_USAGE": "filesystem", "ID_FS_TYPE": given[5], "ID_FS_UUID": "X", "ID_PART_ENTRY_TYPE": "0x7"}).stdout
+            "PATH": "/usr/bin", "SYS": "/tmp/fakesys", "ETC": "/tmp/fakeetc", "ID_FS_USAGE": "filesystem", "ID_FS_TYPE": given[5], "ID_FS_UUID": uuid, "ID_PART_ENTRY_TYPE": "0x7"}).stdout
         with open(f"/run/udev/data/b{number_of(n) >> 8}:{number_of(n) & 255}", "w") as f:
             f.write("".join(f"E:{line}\n" for line in said.splitlines()))
-        DRIVES[name][3][:] = [(1, things[path]["Block"]["Size"] - MB, given[5], given[6].get("label", ""), "X", "0x07", "", None)]
+        DRIVES[name][3][:] = [(1, block_["Size"] - MB, given[5], given[6].get("label", ""), uuid, "0x07", "", None)]
         partition(n, name, DRIVES[name][3][0], False)
         answer = V("(o)", (f"{TOP}/block_devices/{n}",))
     call.return_value(answer)
 
 
+done: list[str] = []
 add(f"{TOP}/Manager", Manager={"Version": "2.11.0", "SupportedFilesystems": ["exfat", "vfat", "ext4", "ntfs"]})
 for drive_name in sys.argv[1:] or [n for n, d in DRIVES.items() if not d[0]]:
     plug(drive_name)
