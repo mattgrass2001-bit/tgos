@@ -71,7 +71,7 @@ def test_the_pages_about_the_system_say_its_number_and_a_developer_build_that_it
     (base(tmp_path) / "usr/lib/os-release").write_text(release.read_text())
     _made, gone = own.edit(tmp_path)
     assert not gone
-    assert f"Variant=Version {number}, built on Bazzite 45 " in (tmp_path / "etc/xdg/kcm-about-distrorc").read_text()
+    assert f"\nVersion={number}\nVariant=Built on Bazzite 45 " in (tmp_path / "etc/xdg/kcm-about-distrorc").read_text()
     assert f'"version": "{number}"' in (tmp_path / own.UPDATER / "KAboutData_OS.json").read_text()
     assert f'"TGOS {number}"' in (tmp_path / "usr/libexec/bazzite-fetch-image").read_text()
 
@@ -227,7 +227,7 @@ def test_the_credit_stays(tmp_path):
     """What must never go: that TGOS is built on Bazzite, on the pages about the system and where a newcomer looks first, and who made it."""
     own.edit(base(tmp_path))
     for name in ("etc/xdg/kcm-about-distrorc", "usr/share/bazzite-updater/KAboutData_OS.json", own.PORTAL, f"{own.MOTD}/template.md"):
-        assert re.search("built on Bazzite|Bazzite, which TGOS is built on", (tmp_path / name).read_text()), name
+        assert re.search("[Bb]uilt on Bazzite|Bazzite, which TGOS is built on", (tmp_path / name).read_text()), name
     makers = (tmp_path / "usr/share/bazzite-updater/KAboutData_OS.json").read_text()
     assert makers.count('"task": "Maintainer of Bazzite"') == 23 and "Bazzite: © 2023-%CurrentYear" in makers
 

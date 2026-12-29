@@ -178,7 +178,7 @@ def test_a_program_that_reads_the_json_gets_the_bare_name(pc, monkeypatch, capsy
     assert why(monkeypatch, capsys, "--home", str(pc.home), "update")[1].out.startswith(f'"{WARNINGS[0]}" closed')          # and it is found by a word of it
     pc.log.write_text("\n".join(steam_lines("5", T0, 14)[:2]) + "\n")                       # it still runs
     doc = json.loads(why(monkeypatch, capsys, "--home", str(pc.home), "--json")[1].out)
-    assert (doc["name"], doc["cause"]) == (WARNINGS[0], "open") and f'"{WARNINGS[0]}" started at' in why(monkeypatch, capsys, "--home", str(pc.home))[1].out
+    assert (doc["name"], doc["cause"]) == (WARNINGS[0], "open") and f'"{WARNINGS[0]}" started on' in why(monkeypatch, capsys, "--home", str(pc.home))[1].out
 
 
 @pytest.mark.parametrize("lasted", [14, 900], ids=["with a report", "with nothing to explain"])
