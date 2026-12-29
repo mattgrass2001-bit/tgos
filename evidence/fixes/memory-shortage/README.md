@@ -3,6 +3,7 @@
 **The fault:** when any program takes all the memory, the running game goes into the swap and the picture stands still for seconds, until the kernel ends that program ([E-560](../../physical/memory-shortage-2026-12-22.md), PHYSICAL).
 **The fix** ([D-280](../../../docs/decisions.md#d-280), for the version after 0.1.10), while Steam runs a game: nothing of the game's memory may go into the swap, and a program that would take the last of the memory gets a limit and is ended there, before nothing is left.
 **Level:** VIRTUAL. Stand-ins for the game, the desktop and the other programs, not real ones. Nobody has played a real game through a memory shortage with it yet.
+**Later** ([E-955](../../../DEVELOPMENT.md), [KI-566](../../../docs/known-issues.md), [D-479](../../../docs/decisions.md#d-479)): the program was changed for a game that does not fit, for two accounts, and for two rarer cases ([step 14](#the-way-there)). These changes were run with made-up numbers only (UNIT). All VMs on this page ran the version before them.
 
 ## What it changes
 
@@ -67,7 +68,9 @@ The situations of the small VM:
 
 Each cell of the tables: least / median / most of the rounds. Each table is one run on one machine. Numbers of different tables do not compare well, because GitHub's machines differ.
 
-## The version that is in the image
+## The version that ran in the VMs
+
+It is the one before step 14 ([tried/before-e955.py](tried/before-e955.py)). For a game that fits, played alone and by one account, the version in the image does the same, and only its journal can say more: in each of 1,000 made-up shortages, and in every other simulation of [simulation/run.txt](simulation/run.txt) ([run-e955.txt](simulation/run-e955.txt)).
 
 On a whole TGOS that is the table above. The last run in the small VM ([bench-8/last-6.jsonl](bench-8/last-6.jsonl)) had a program that differs from it only for games with several processes (step 13, below), and the game's stand-in has one:
 
@@ -351,7 +354,49 @@ On a whole TGOS the game lost 0.05, 0.1, 0.2, 0.08, 0.2 and 0.0 s, against 8.8, 
 A last check of the program against made-up numbers ([simulation/](simulation/)) then found three rare cases: a third app got its limit without the half second; an app that had been ended still counted as the first one, so the limit for the next one came late and the game could lose up to 700 MiB of its files;
 and what the kernel had taken from a process that has ended was still counted. Two reviews of the repairs found faults in the first two forms of the last one, both only for games with several processes. In the first ([tried/repairs-of-the-last-check.py](tried/repairs-of-the-last-check.py)) what a launcher had lost was still missed when the game itself had the most files: in 15 of 300 made-up cases a browser that fitted was ended.
 In the second ([tried/as-measured-last.py](tried/as-measured-last.py)) a helper that maps the files of the game, and does not read them again, went on missing them: 18 of 300. In the version in the image it is none of 300 for both ([simulation/run.txt](simulation/run.txt)).
-(The run with the first form was stopped when the fault was known; what it had measured by then is in [bench-8/repairs-of-the-last-check.jsonl](bench-8/repairs-of-the-last-check.jsonl). The last run in the small VM and [whole-pc-13.txt](whole-pc-13.txt) were made with the second. For a game with one process, as the stand-in is, the second and the one in the image are the same calculation: they did the same in each of 1,000 made-up shortages ([simulation/run.txt](simulation/run.txt)). [whole-pc-14.txt](whole-pc-14.txt) was made with the one in the image.)
+(The run with the first form was stopped when the fault was known; what it had measured by then is in [bench-8/repairs-of-the-last-check.jsonl](bench-8/repairs-of-the-last-check.jsonl). The last run in the small VM and [whole-pc-13.txt](whole-pc-13.txt) were made with the second. For a game with one process, as the stand-in is, the second and the one in the image are the same calculation: they did the same in each of 1,000 made-up shortages ([simulation/run.txt](simulation/run.txt)). [whole-pc-14.txt](whole-pc-14.txt) was made with the one that was in the image until step 14.)
+
+**14. A game that does not fit, two accounts, and what no app has taken** (E-955, KI-566; [tried/before-e955.py](tried/before-e955.py) is the version before it). A later review found six cases. Two are repaired, in two more the journal now names the cause, and two are left out. Two more reviews then tried to break the repairs ([tried/no-limit-for-steam-e955.py](tried/no-limit-for-steam-e955.py) is the first form,
+[tried/room-beside-files-e955.py](tried/room-beside-files-e955.py) the second): each found one that did harm, which is left out now, and the faults that they found in the others are repaired.
+All numbers here are made-up ones ([simulation/run-e955.txt](simulation/run-e955.txt), which begins with the checksums of the programs):
+
+- *The game stops fitting in the middle of a shortage.* It loads a level, or the graphics driver takes more. The program then called it not played, took the limit off the program that was filling the memory, and wrote "no game is played". Now the played games are known apart from the ones that are kept out of the swap, and limits are for the played ones.
+  This also gives limits beside a game that was above the bound from the beginning, which had none before.
+
+  | 100 made-up PCs each ([bound.py](simulation/bound.py)) | The game was ended, before / now | The program that ran away was ended, before / now | The game had less than half of its files, before / now |
+  |---|---|---|---|
+  | `crossing`: the game needs 100 to 500 MiB more in the middle of the shortage | 32 / 0 | 68 / 100 | 195.3 / 6.5 s |
+  | `swinging`: the driver takes 60 to 300 MiB and gives them back, every four seconds | 3 / 0 | 97 / 100 | 30.6 / 6.0 s |
+  | `large`: the game is above the bound all the time | 99 / 0 | 0 / 100 | 455.9 / 0.9 s |
+
+  In `fits`, where a browser beside such a large game needs 0.4 to 0.95 of what is left, nobody was ended in 100, before and now. In 308 mixed shortages with a large game (`search.py … large`) the game was ended in 174 before and in 12 now, those 12 within a second of the moment without limits. No app was ended that fitted.
+  There is a price: in 8 of the 308 an app was ended that lived without a limit, in two of them although nothing ran away. In three of the 8 nobody at all had been ended before.
+  In the other review's own set ([review.py](simulation/review.py), 100 PCs of each kind), with a game that needs 1.0 to 1.8 times the bound and nothing that runs away, 16 apps were ended in 14 PCs and none before; the game was ended in 1 instead of 3, and it had less than half of its files for 0.9 s instead of 442.
+  With a program that runs away as well the game was ended in 17 instead of 87, and 22 other apps instead of 2. When the game itself takes more and more, the change does little for it: it was ended in 75 instead of 79, and 51 other apps instead of 35. By the model's sum one of all these apps would have fitted, before and now.
+  The model ends the game so often because a game above the bound is by far the largest program in it. In the small VM the program that ran away was larger, and the kernel ended that one (`shared`, step 11).
+- *A need that swings around the bound.* Games that were let go come back when they need a 64th of the PC's memory less than the bound. In `swinging` the setting changed up to 22 times before and once now. A larger swing is followed as before, because the game does fit in turns.
+  The price: a game just below the bound goes on using the swap after it was once above it, also when it was a second game that made the sum too large and has ended. In `near` of `review.py` up to 365 MiB of it lay there (the mean) instead of 93; the setting changed once instead of up to 22 times, and the game was ended in 17 instead of 18, other apps in 19 PCs instead of 15.
+  The first form also let a game go that had only been paused for five minutes, and it said that "the games need 0 MiB" when no game was there. Both are repaired.
+- *Two accounts that are logged in at once.* Each kept its own game out of the swap, 28 GiB together with a bound of 23.6. Now each takes off what the other one holds. Of two that both hold games the one whose folder sorts later gives way, so they do not take turns.
+  That can be the game that was started first: a new one is small, is kept out of the swap at once, and does not count the other one from then on.
+- *Memory that no app gives back or has.* When an app with a limit has ended and its shared memory is still in use, most likely files in `/tmp` or `/dev/shm`, the journal says which app it was and how much that is at least (what the kernel has moved into the swap by then is not counted, and with most of the files there nothing is said), also when a quick program was ended before the next look, a quarter of a second later.
+  When the graphics driver has taken most of what went away, the journal says that once. Neither changes who gets a limit. An app that needs a little beside such files is still ended.
+
+*Tried and left out:* room for the next app beside files that stay ([tried/room-beside-files-e955.py](tried/room-beside-files-e955.py)). An app got a limit only when it had taken 256 MiB since the files were left. In made-up shortages a browser that needed 120 to 240 MiB then lived, where it was ended in 4 of 90 to 35 of 98 without that rule, depending on how readily the kernel swaps such files. But the memory for it is not there: it is the game's files.
+The next try of a program that writes to `/tmp` is the likely one, and each took 400 MiB of the game's files for good instead of 150. With 8 GB the game had none left after the second one, and in 40 made-up PCs in which the program was started again it had less than half of its files for 3,338 s instead of 755. In 7 of 1,257 made-up evenings the kernel ended a game that lived without the rule.
+The unit test `test_a_program_that_writes_files_and_is_started_again_costs_the_game_little_each_time` holds this. A review found it; the numbers for the 40 PCs and the evenings are from its own model, which is not kept here.
+
+*Tried and left out:* two of Steam's apps at once, of which one is a tool that takes memory without end ([tried/left-out-e955.py](tried/left-out-e955.py), [second.py](simulation/second.py)). When both do not fit together, both may go into the swap, and neither gets a limit. The version that was tried leaves out the one that has grown most, holds the other, and can limit the first.
+It is good for that case: the tool got its limit in 92 of 100, and the game had less than half of its files for 80 s instead of 587. But a game that is started beside one that was left open in its menu grows most as well. The played game got the limit in 40 of 100 starts, and in 15 of 100 when it loaded a level, and about 1.6 times as much of it lay in the swap.
+In the model it was ended there in 2 of 100 starts instead of 1. A limit on the game that is played is worse than the case, and nothing that the program reads tells the two apart. KDE gives the window in front a larger share of the processor, which could tell it; whether that reaches the group of a real game was not looked at.
+
+*Also left out:* Steam's own group. At its limit the kernel ends the process with the most memory and score there, and that can be Steam's client, which a game can need. The first form gave such a group no limit. Then the shortage goes on, and the kernel chooses among all programs.
+A game has 100 points less than the client there, a tenth of the memory and the swap together, so a game of more than about 3 GiB comes before a client of 0.85 GiB on a PC with 16 GB, and one of more than about 6 GiB with 32. In [steam.py](simulation/steam.py) the game was ended in 51 of 60 with that form and in none with the limit,
+and it had less than half of its files for 552 s instead of 11. Another program that ran away got no limit either as long as Steam's group grew more. So the group gets its limit like any other app. (The model ends the whole group at its limit; the kernel ends one process.)
+A better score for the client was not taken either: the processes that it starts inherit it, and at a limit it counts for a tenth of that limit only.
+
+*And left out:* a rule against the price above, that other apps are ended when it is the game itself that takes more and more. An app got no limit while a game that does not fit grew by more than it ([tried/while-the-game-grows-e955.txt](tried/while-the-game-grows-e955.txt)).
+In `leak` of `review.py` 43 other apps were ended instead of 51, but in `near` the game had less than half of its files for 19.7 s instead of 9.3. The gain is small, and the game pays for it.
 
 ## What the reviews changed
 
@@ -387,6 +432,8 @@ Eight reviews of the versions 5 to 12, a last check of the version 13 and two re
 
 ## What was not shown
 
+- The changes of step 14 on a kernel. No VM and no PC has run them: limits beside a game that is above the bound (`too-large`, `shared`), two accounts with Switch user, the real Steam client in a group with a limit, a program that fills `/tmp`, and a graphics driver that takes memory.
+  For the first one, and for whom the kernel ends in a group like Steam's, the case `a-shortage-beside-a-game-that-is-too-large` of [lab/edge-cases.py](../../../lab/edge-cases.py) is written **[UNTESTED]**. `a-program-takes-all-the-memory` has to run again as well, because the program is another one now. How the kernel chooses in a group was read in its source (`oom_badness`, `mem_cgroup_get_max`).
 - No real game, no real PC, no real graphics driver. The stand-ins touch memory as a game does; they draw nothing.
 - The driver's part in a sleep was read in the kernel's source, not seen: the VM has no such card. The VM shows that the hook runs, that the game is let go and that it is held again afterward.
 - With a swap on a disk instead of zram nothing was measured.
@@ -412,8 +459,8 @@ Eight reviews of the versions 5 to 12, a last check of the version 13 and two re
 | [whole-pc-6.txt](whole-pc-6.txt) | with the limit that came too late |
 | [whole-pc-7.txt](whole-pc-7.txt), [whole-pc-8.txt](whole-pc-8.txt), [whole-pc-9.txt](whole-pc-9.txt), [whole-pc-10.txt](whole-pc-10.txt), [whole-pc-11.txt](whole-pc-11.txt), [whole-pc-12.txt](whole-pc-12.txt) | with the versions of the steps 8 to 13 |
 | [whole-pc-13.txt](whole-pc-13.txt) | with the second form of the last repair (step 13). One check failed (above) |
-| [whole-pc-14.txt](whole-pc-14.txt) | the last run, with the version that is in the image. One check failed (above) |
+| [whole-pc-14.txt](whole-pc-14.txt) | the last run, with the version before step 14. One check failed (above) |
 | [vm-texts.txt](vm-texts.txt) | what the small VMs wrote themselves in the rounds that are named here: the memory of each part, second by second, and the kernel's lines. It is an excerpt of the jobs' logs |
-| [simulation/](simulation/) | the program against made-up numbers of the kernel, without a VM: `run.sh`, and its last output, `run.txt` |
-| [tried/](tried/) | the versions that were left out, as they ran |
+| [simulation/](simulation/) | the program against made-up numbers of the kernel, without a VM: `run.sh`, its output with the version that ran in the VMs, `run.txt`, and with the one in the image, `run-e955.txt` |
+| [tried/](tried/) | the versions that were left out, as they ran, one of them as its difference to the program in the image, and `before-e955.py`, the one that ran in the VMs last. Two of step 14 are named there |
 | [service/](service/) | the unit's cases on the image's own systemd: `run.sh ROOT`, and the last output, `run.txt` |

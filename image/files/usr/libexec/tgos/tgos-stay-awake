@@ -6,16 +6,17 @@ player waits (a login queue, a long cutscene, an autopilot) loses its connection
 
 How. Once a minute this program looks whether the PC is at work: a game that Steam started is open, or in the last ten minutes the network, the disks or the processors had more to do than on a PC that
 is only switched on. While that is so, it asks Plasma not to go to sleep by itself, as a video player does. The status panel shows that on its page Power Mode (Battery on a laptop), under the
-name TGOS, and one click there turns it off for good. The screen still locks and goes dark as set. "Sleep" in the menu, the power button and the lid of a laptop work as always. When a game has ended Plasma counts its 15 minutes anew; after
-other work it takes up to 25, because the last ten minutes still count, and up to an hour if a little work goes on.
+name TGOS, and one click there turns it off for good. The screen still locks and goes dark as set. "Sleep" in the menu, the power button and the lid of a laptop work as always. When a game has ended
+Plasma counts its 15 minutes anew; after other work it takes up to 25, because the last ten minutes still count, and up to an hour if a little work goes on.
 
-On battery it holds nothing: a laptop that is left alone has to save its battery.
+On battery it holds nothing: a laptop that is left alone has to save its battery. No answer about that counts as battery.
 
-It reads some numbers of the kernel and the names of the person's own running games, and stores and sends nothing.
+It reads some numbers of the kernel and the names of the running games of everybody who is logged in, and stores and sends nothing.
 
-To switch it off for one user: `systemctl --user mask --now tgos-stay-awake.service` (undo with `unmask`).
+To switch it off for one user: `systemctl --user mask --now tgos-stay-awake.service` (to switch it on again: `unmask`, then `start`).
 """
 import re
+import signal
 import sys
 import time
 from itertools import pairwise
@@ -70,9 +71,8 @@ def processors() -> dict[str, float]:
 
 
 def a_game_is_open() -> bool:
-    """A game that Steam started has a process. The groups are those of this user's systemd, in which this unit's own group lies too."""
-    own = re.search(r"^0::(/.*/app\.slice)/", read(PROC / "self/cgroup"), re.M)
-    return own is not None and any(GAME.fullmatch(d.name) and re.search(r"^populated 1$", read(d / "cgroup.events"), re.M) for d in (SYS / f"fs/cgroup{own[1]}").glob("app-steam-app*"))
+    """A game that Steam started has a process, for whoever is logged in: the PC goes to sleep for all of them. The groups are those of each person's systemd, and every account can read them."""
+    return any(GAME.fullmatch(d.name) and re.search(r"^populated 1$", read(d / "cgroup.events"), re.M) for d in (SYS / "fs/cgroup/user.slice").glob("user-*.slice/user@*.service/app.slice/app-steam-app*"))
 
 
 class Work:
@@ -104,8 +104,8 @@ class Work:
 
 
 class Plasma:
-    """Plasma's list of the programs that hold off the sleep. It drops an entry when the program that made it leaves the bus, so nothing is left behind if this one ends. (Only an entry that Plasma has not read yet at
-    that moment stays, until Plasma's program starts anew.) An entry is made and taken back without a limit of time: Plasma works through a call also when nobody waits for it anymore, and then nobody knows the number to take it back."""
+    """Plasma's list of the programs that hold off the sleep. It drops an entry when the program that made it leaves the bus. (Two stay until Plasma's program starts anew: one that Plasma has not read yet at that moment,
+    and one that the person has refused and allowed again. So this program takes its entry back when it is asked to end.) An entry is made and taken back without a limit of time: Plasma works through a call also when nobody waits for it anymore, and then nobody knows the number to take it back."""
 
     def __init__(self) -> None:
         from gi.repository import Gio, GLib                                                    # only here: most tests do without them
@@ -126,8 +126,8 @@ class Plasma:
         return answer[0] if answer else True
 
     def on_battery(self) -> bool:
-        """Whether the PC runs on its battery: the same question to the same service as Plasma's own, which chooses its times by the answer."""
-        return self.call(self.system, "org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.DBus.Properties.Get", "org.freedesktop.UPower", "OnBattery") is True
+        """Whether the PC may run on its battery: the same question to the same service as Plasma's own, which chooses its times by the answer."""
+        return self.call(self.system, "org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.DBus.Properties.Get", "org.freedesktop.UPower", "OnBattery") is not False
 
     def hold(self) -> bool:
         """Whether Plasma holds off the sleep. An entry that is there already stays: each change makes Plasma count its times for the screen anew. After a restart of Plasma's program the list is empty."""
@@ -137,17 +137,17 @@ class Plasma:
             self.held = None if number is None else (owner, number)
         return bool(owner) and self.held is not None
 
-    def release(self) -> None:
+    def release(self, limit: int | None = None) -> None:
         if self.held is not None:
-            self.call(self.bus, self.held[0], PATH, f"{NAME}.UnInhibit", self.held[1], limit=NO_LIMIT)
+            self.call(self.bus, self.held[0], PATH, f"{NAME}.UnInhibit", self.held[1], limit=limit or NO_LIMIT)
         self.held = None
 
 
 def one_look(work: Work, plasma: Plasma, said: str) -> str:
-    """Hold the sleep off or not, and say so when that or its reason changes. The answer is what was said last."""
+    """Hold the sleep off or not, and say so when that or its reason changes. The answer is what was said last. Plasma takes an entry also when the person has refused it for good, so only the asking is said."""
     why = work.look()
     if why and not plasma.on_battery():
-        now = f"This PC doesn't go to sleep by itself for now: {why}" if plasma.hold() else said
+        now = f"TGOS asks Plasma to keep this PC awake: {why}" if plasma.hold() else said
     else:
         plasma.release()
         now = "This PC may go to sleep by itself"
@@ -158,9 +158,14 @@ def one_look(work: Work, plasma: Plasma, said: str) -> str:
 
 def main() -> int:
     work, plasma, said = Work(), Plasma(), "This PC may go to sleep by itself"
-    while True:
-        said = one_look(work, plasma, said)
-        time.sleep(EVERY)
+    try:
+        while True:
+            said = one_look(work, plasma, said)
+            signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))                              # only while it waits: Python would wait for an answer of Plasma's before it ends, and a logout with it
+            time.sleep(EVERY)
+            signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    finally:
+        plasma.release(3000)
 
 
 if __name__ == "__main__":

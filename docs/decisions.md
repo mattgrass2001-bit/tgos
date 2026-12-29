@@ -348,6 +348,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
 | [D-475](#d-475) | A PC at work doesn't go to sleep by itself: a small program looks what the PC does and asks Plasma to wait. The setting for the sleep stays | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
 | [D-476](#d-476) | systemd-oomd may end a person's apps, and no part of the desktop | accepted, for version 0.9, adds to [D-280](#d-280); VIRTUAL | 2026-12-24 |
+| [D-479](#d-479) | In a shortage the limits hold for every game that is played, also for one that does not fit, and the bound is that of the whole PC with all its accounts; Steam's own group keeps its limit | accepted, for version 0.9, adds to [D-280](#d-280); UNIT | 2026-12-24 |
 | [D-472](#d-472) | PM-1 warns when a protected start lacks a kernel parameter of its own version, or has it with a value that the kernel ignores; the drivers of an earlier `module_blacklist=` are refused by `modprobe` | accepted, for version 0.9, adds to [D-060](#d-060) and [D-243](#d-243); UNIT, the drivers and the values VIRTUAL | 2026-12-24 |
 | [D-473](#d-473) | `tgos status` and the dashboard say when one of TGOS's two guards without a check may be off (`tgos-kernel-guards`, `tgos-devices-while-locked`); not counted, never while one is only late, and never as a proof that one is on | accepted, for version 0.9, adds to [D-264](#d-264) and [D-371](#d-371); UNIT, a masked guard VIRTUAL | 2026-12-24 |
 | [D-474](#d-474) | A YubiKey keeps the USB node and the hidraw nodes that the base gives, by Yubico's vendor number; its event node stays closed, and its nodes go to the account at the screen | accepted, for version 0.9, a further exception to [D-075](#d-075), beside [D-077](#d-077) and [D-480](#d-480); VIRTUAL with made-up keys | 2026-12-24 |
@@ -8988,7 +8989,8 @@ does (2026-12-22)**
 
 **While a game runs, its memory stays out of the swap, and no program takes the last of it (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10. VIRTUAL, with stand-ins for the game and the other programs. Nobody has played a real game through a memory shortage with it yet.
+- **Status:** accepted, for the version after 0.1.10. VIRTUAL, with stand-ins for the game and the other programs. Nobody has played a real game through a memory shortage with it yet. *Added to on 2026-12-24 by [D-479](#d-479):* limits also beside a
+  played game that does not fit, a margin at the bound, and one bound for all accounts.
 - **Context:** when one program takes more and more memory, the kernel takes it back from all programs in turn. On 2026-12-22 seven eighths of a running game ended up in the swap; the game and the desktop stood still for about half a minute, until the
   kernel ended the program that was the cause (E-560, KI-325). We repeated it in a small VM and in a whole TGOS: with a program that takes 250 MiB each second the game's stand-in lost up to 22 s in the first, and with a script like that one up to 29 s in the second, in single stops of up to 2.0 and 2.2 s. With a slow leak at the end of a full swap it lost 109 s (E-561, E-562).
 - **Decision:** while Steam runs a game, [`tgos-game-memory`](../image/files/usr/libexec/tgos/tgos-game-memory) looks after its memory. It is a program in the person's own session and has no extra rights. It does two things.
@@ -9921,7 +9923,7 @@ does (2026-12-22)**
 - **Context:** Plasma puts a PC on AC power to sleep after 15 minutes without a key, a mouse or a controller ([KI-560](known-issues.md)). It doesn't look at what the PC does, only at a list of programs that ask it to wait. Browsers, video players, Heroic, Lutris and many games ask.
   Steam's downloads and other games don't. So a download of an hour stops after a quarter of it, and a player who waits in a login queue comes back to a PC that sleeps and a place in the queue that is lost.
 - **Decision:** the user unit `tgos-stay-awake.service` runs [`tgos-stay-awake`](../image/files/usr/libexec/tgos/tgos-stay-awake) in the desktop session.
-  1. *What counts as work.* A game that Steam started is open, or in the last ten minutes the PC moved 30 MB in the network, read and wrote 600 MB on its disks (without the swap, which lies in the memory), or used 300 seconds of a processor core. A PC that is only switched on, with a
+  1. *What counts as work.* A game that Steam started is open, also one of somebody else who is logged in, or in the last ten minutes the PC moved 30 MB in the network, read and wrote 600 MB on its disks (without the swap, which lies in the memory), or used 300 seconds of a processor core. A PC that is only switched on, with a
      chat and some pages open, stays below that. The ten minutes are there for a download that pauses. At least five of them must have a part of the work, or a large mail or a short job every quarter of an hour would keep the PC awake for good. To stay awake, three quarters of each bound in two of the
      minutes are enough, so that work near a bound doesn't change Plasma's list again and again. That holds for half an hour after the whole bound was reached last: before, a steady load of 0.4 of a core in the background
      kept a PC awake for good once somebody had used it (a third review). What a game did in its last minute is no work either.
@@ -9937,7 +9939,7 @@ does (2026-12-22)**
   4. *Plasma's own command* (`kde-inhibit --power`). It shows "Running Script" as the reason, runs a second program for as long as it holds, and doesn't notice a restart of Plasma's program.
   5. *Only Steam's games and downloads, from Steam's logs.* It would leave out every other launcher, a browser's download, a copy between two disks and a video that is being encoded.
   6. *To press a key for the person* (`SimulateUserActivity`, as for controllers, [D-057](#d-057)). The screen would never lock while a download runs.
-- **Consequences:** a game that is left open keeps the PC awake for good, and so does a program that keeps half of a processor core busy in the background day and night, or for five minutes and more out of every 20. A copy slower than about 1 MB/s doesn't count as work, nor do music from a player that doesn't ask Plasma by itself and a long job of the graphics card alone. The bounds are reasoned and not measured on PCs. To switch it off for one person: `systemctl --user mask --now tgos-stay-awake.service`.
+- **Consequences:** a game that is left open keeps the PC awake for good, and so does a program that keeps half of a processor core busy in the background day and night, or for five minutes and more out of every 20. A copy slower than about 1 MB/s doesn't count as work, nor do music from a player that doesn't ask Plasma by itself and a long job of the graphics card alone. Work counts after about five minutes, near a bound after up to ten, so with a sleep time of five minutes or less in Settings a PC can sleep before that. A game that was left open keeps the PC awake also when somebody put it to sleep and something woke it. The bounds are reasoned and not measured on PCs. To switch it off for one person: `systemctl --user mask --now tgos-stay-awake.service`.
 - **Evidence:** E-950, [record](../evidence/fixes/stay-awake/README.md), `tests/test_stay_awake.py`, the VM case `a-pc-at-work-stays-awake`.
 
 ### D-476
@@ -9948,7 +9950,7 @@ does (2026-12-22)**
 - **Context:** `systemd-oomd` ends one program when all of a slice stood still for more than 80 % of 20 seconds for lack of memory. Fedora's default lets it do that in every slice of a person's session. It chooses the control group whose memory the kernel scans most, and never looks at the
   scores of [D-280](#d-280) ([KI-561](known-issues.md)). In a virtual PC with the base's kernel and systemd, another app filled the memory beside a game: KDE's window manager ended first in three of three rounds, and with it the whole session would end. SELinux was off in that virtual PC. Where it is on, as on every PC, the base's policy refuses `systemd-oomd` the end of anybody:
   it chose an app again and again, and nothing ended. A repair of that policy can come with any new base, and nobody would notice it before the first session that is lost.
-- **Decision:** `systemd-oomd` watches a person's apps (`app.slice`), and nothing else of the session: `ManagedOOMMemoryPressure=auto` for `-.slice`, `session.slice` and `background.slice` of a person's systemd (`50-tgos-memory.conf` in their drop-in folders). In the same shortage the app that fills
+- **Decision:** `systemd-oomd` watches a person's apps (`app.slice`), and nothing else of the session: `ManagedOOMMemoryPressure=auto` for `-.slice`, `session.slice` and `background.slice` of a person's systemd (`20-tgos-memory.conf` in their drop-in folders). In the same shortage the app that fills
   the memory ended after 45 to 49 seconds, and the desktop and the game went on.
 - **Rejected alternatives and why:**
   1. *The game, Steam and the window manager last, TGOS's own programs never* (`ManagedOOMPreference=avoid` and `omit`). That was the first version of this decision. A second review ran it: when the game itself fills the memory, everything else of the person ends before it, again and again, because the
@@ -9956,8 +9958,40 @@ does (2026-12-22)**
   2. *`omit` for the desktop's programs.* It does the same as the decision with one mark for each of some twenty programs, and a new one in the next Plasma would have none.
   3. *To switch `systemd-oomd` off for the session.* It is the last help against a standstill that the kernel doesn't end, and [D-280](#d-280)'s limit works only while a Steam game runs.
   4. *An SELinux module with the two rules that are missing* (`write` on the control groups' files and `dac_override`). It would make the last help work today. But it is a change of the base's policy for every PC, which [D-090](#d-090) and [D-015](#d-015) refuse; it belongs into Fedora's policy, where it is reported.
-- **Consequences:** until that policy is repaired nothing changes on a PC. Then a program of the desktop that fills the memory by itself is left to the kernel, which ends the largest one when nothing is left. A game that fills the memory by itself ends, as before. KDE shows its notice for apps that it started, not for Steam and its games (`OOMPolicy=continue`).
+- **Consequences:** until that policy is repaired nothing changes on a PC. Then some small helpers of the desktop that systemd puts into `app.slice` can still be chosen, as in the base: the password store, `ssh-agent`, KDE's service for network drives and Bazzite's boost for the graphics card's memory, which stays away until the next login. KDE's file indexer, which has a limit of its own, is no longer ended when it stands still there. A program of the desktop that fills the memory by itself is left to the kernel, which ends the largest one when nothing is left. A game that fills the memory by itself ends, as before. KDE shows its notice for apps that it started, not for Steam and its games (`OOMPolicy=continue`).
 - **Evidence:** E-951, E-952, [record](../evidence/fixes/oomd-only-apps/README.md), `tests/test_game_memory.py`, the VM case `a-long-shortage-ends-an-app-and-not-the-desktop`.
+
+### D-479
+
+**In a shortage the limits hold for every game that is played, and the bound is that of the whole PC (2026-12-24)**
+
+- **Status:** accepted, for version 0.9, adds to [D-280](#d-280). UNIT: unit tests and made-up numbers. No VM and no PC has run it.
+- **Context:** the search for edge cases found six in `tgos-game-memory` (E-827; GM-03, GM-04, GM-07, GM-08, GM-11 and GM-31 in [edge-cases.md](edge-cases.md)). The worst: when the game's need crossed the bound in the middle of a shortage, the
+  program took the game for one that nobody plays and lifted the limit of the program that was filling the memory.
+- **Decision:**
+  1. *Limits are for the game that is played, not only for one that is kept out of the swap.* A game that needs more than the bound may go into the swap as before, but an app that would take the last of the memory gets its limit beside it too.
+  2. *A margin at the bound.* Games that were let go because they were too large come back when they need a 64th of the memory less than the bound. A need that swings around it changed the setting up to 22 times in a made-up shortage, and once now.
+  3. *One bound for all accounts.* What the games of other accounts need that are kept out of the swap is taken off the bound. Of two accounts that both hold games the one whose folder sorts later (`user-1001` after `user-1000`) gives way, so they do
+     not take turns.
+  4. *What no limit can hold is said in the journal.* When an app with a limit has ended and more than 256 MiB of its shared memory is still in use (most likely files in `/tmp`), the journal names the app and says how much at least: what lies in the swap by then is not counted, so with most of it there nothing is said. What the graphics driver takes belongs to no app's group;
+     the journal says it once when that is most of what went away. Who gets a limit does not change.
+- **Rejected alternatives and why:** (the numbers are in [step 14](../evidence/fixes/memory-shortage/README.md#the-way-there))
+  1. *No limit for a group in which the kernel would end Steam's client* (GM-11). It was built and taken out again. Without the limit the kernel chooses among all programs, and a game of more than about 6 GiB on a PC with 32 GB (3 with 16) comes before the
+     client: the game was ended in 51 of 60 made-up shortages, and in none with the limit. A game that may lose Steam is better off than one that is ended.
+  2. *A better score for Steam's client.* The programs that it starts inherit it, and at a group's limit it counts for a tenth of that limit only.
+  3. *Leaving out one of two Steam apps that do not fit together* (GM-07), the one that has grown most, so that it can get a limit. It stops a tool that takes memory without end, but a game that is started beside one that was left open grows most as well:
+     the game that is played got the limit in 40 of 100 starts. Nothing that the program reads tells the two apart.
+  4. *No limit while a game that does not fit grows by more than the app.* It saved 8 of 51 other apps when the game itself takes the memory, and in another set the game had less than half of its files twice as long.
+  5. *A waiting time instead of the margin.* It leaves the game without protection after a single short peak.
+  6. *Room for the next app beside files that stay* (GM-03): a limit only when it has taken 256 MiB since then. It saved a browser that needed a little. But only the game's files could make that room, and a program that writes to `/tmp` is likely to be started again: each time cost the game 400 MiB of its files instead of 150.
+     With 8 GB it had none left after the second, and in rare cases the kernel ended the game. The app gives way, not the game.
+- **Consequences:**
+  - Beside a game that does not fit, apps are ended that lived before: 8 in 308 made-up shortages, in two of them although nothing ran away. In another set, with games of up to 1.8 times the bound, it was 16 apps in 14 of 100 PCs although nothing ran away, and none before. When the game itself takes more and more, 51 other apps were ended instead of 35, and it helped the game little.
+  - A game just below the bound stays in the swap after a second game or a tool has made the sum too large, also when that one has ended.
+  - The account whose folder sorts first can take the place of a game that was started before in another one.
+  - An app that needs a little beside files in `/tmp` that fill the memory is ended, as before.
+  - For a game that fits, played alone and by one account, only the journal can say more: both versions did the same in each of 1,000 made-up shortages.
+- **Evidence:** E-955, [record](../evidence/fixes/memory-shortage/README.md#the-way-there), `tests/test_game_memory.py`. What stays open is in [KI-566](known-issues.md).
 
 ### D-472
 

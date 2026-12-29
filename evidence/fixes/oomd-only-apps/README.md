@@ -7,7 +7,7 @@ So the drop-ins count from the day on which Fedora repairs that policy.
 80 % of 20 seconds (`/usr/lib/systemd/user/slice.d/10-oomd-per-slice-defaults.conf`). It chooses the control group whose memory the kernel scans most, and doesn't look at the score that TGOS gives a game and the desktop ([D-280](../../../docs/decisions.md#d-280)). `session.slice`
 holds KDE's window manager, the panel and the sound. When one of these is chosen, whoever took the memory still has it, and with the window manager the whole session ends.
 
-**The change.** Three small drop-ins, `50-tgos-memory.conf` for `-.slice`, `session.slice` and `background.slice` of a person's session, with `ManagedOOMMemoryPressure=auto`. `systemd-oomd` then watches a person's apps (`app.slice`) and nothing else of the session. What takes the memory is there:
+**The change.** Three small drop-ins, `20-tgos-memory.conf` for `-.slice`, `session.slice` and `background.slice` of a person's session, with `ManagedOOMMemoryPressure=auto`. `systemd-oomd` then watches a person's apps (`app.slice`) and nothing else of the session. What takes the memory is there:
 the browser, the launcher, the game itself.
 
 ## In a virtual PC (VIRTUAL, E-951)
@@ -30,13 +30,13 @@ in 425 seconds the panel three times, KDE's session program, the program that as
 
 ## What was read (THEORETICAL), systemd 262
 
-- A drop-in for one slice (`session.slice.d`) counts after the one for all slices (`slice.d`), whatever their names are. `-.slice` in a person's systemd is the whole session, `user@1000.service` for the PC's systemd.
+- systemd sorts the drop-ins of a slice by file name, whichever folder they are in. So `20-tgos-memory.conf` in `session.slice.d` counts after the base's `10-oomd-per-slice-defaults.conf` in `slice.d`, and before what a person sets with `systemctl --user set-property` (`50-ManagedOOMMemoryPressure.conf`). Until 2026-12-29 its name was `50-tgos-memory.conf`, as in the runs on this page, and it overruled such a setting. `-.slice` in a person's systemd is the whole session, `user@1000.service` for the PC's systemd.
 - After a `daemon-reload`, which Plasma's start does, `systemd-oomd` watches the session as a whole too. The same is in a [reading on the development PC](../../physical/ki77-2026-12-16/README.md) (`memory/settings.txt`).
 - `systemd-oomd` ends one control group and then waits 15 seconds or more. Its line in the journal begins with `Marked`.
 
 ## Why it ends nobody on a PC (KI-567, E-952)
 
-**A whole TGOS (VIRTUAL).** The lab's case `a-long-shortage-ends-an-app-and-not-the-desktop` made the same two rounds with KDE's own desktop (GitHub's run 51686455803, [`selinux/lab-run-51686455803.txt`](selinux/lab-run-51686455803.txt)). `systemd-oomd` chose the app that filled the memory 9 times, beside some small
+**A whole TGOS (VIRTUAL).** The lab's case `a-long-shortage-ends-an-app-and-not-the-desktop` made the same two rounds with KDE's own desktop (GitHub's run 51686455803, [`selinux/lab-run-51686455803.txt`](selinux/lab-run-51686455803.txt)). `systemd-oomd` chose the app that filled the memory 8 times, beside some small
 ones, and the game 20 times. Neither was ended. Each part of the desktop was as before in both rounds.
 
 **Read in systemd 262 (THEORETICAL).** To end a control group it writes to the group's file `cgroup.kill`. When that is refused it doesn't try another way, and says so only at the log level `debug`. The file belongs to the person, and `systemd-oomd` runs under an account of its own. So it needs the capability
@@ -73,6 +73,7 @@ KWin, the panel, the sound and five more parts of KDE's own desktop had the same
 - A game that fills the memory by itself would end, as without the drop-ins. Nothing else can help there.
 - When several apps are open, `systemd-oomd` chooses the one that the kernel scans most, which is not always the one that grows. A game that leaves room is out of the swap and has little to scan; in the rounds here it was never chosen.
 - A small app in `app.slice` can be chosen before the one that fills the memory: in a [trial of the lab's case in the small VM](vm/lab-case-trial.txt) a calendar helper and `tgos-stay-awake` were, and then the game. TGOS's own programs start again by themselves.
+- Some small helpers of the desktop are in `app.slice` too and can be chosen, as in the base: the password store, `ssh-agent`, KDE's service for network drives, and Bazzite's boost for the graphics card's memory, which stays away until the next login. KDE's file indexer is in `background.slice`: when it stands still at its own limit nobody ends it anymore.
 - The picture still stands still for 20 seconds and more before `systemd-oomd` acts.
 - It acts only when all apps together stand still for 80 % of the time. Beside a game that is out of the swap and keeps a processor busy, that may not be reached: in one try in the small VM `app.slice` stood still for 56 to 62 %, and nobody was chosen.
 - KDE's notice about an app that was ended for lack of memory doesn't come for Steam and its games, whose units go on (`OOMPolicy=continue`).

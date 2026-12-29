@@ -37,7 +37,7 @@ class Group:
         s.debt = 0.0                      # wanted and not yet given
         s.writes = 0; s.stalled = 0.0; s.reads = 0.0; s.stolen = 0.0
         s.of_game = False; s.vm = 0                  # vm: the memory that it has reserved before, in MiB; 0: it maps what it fills at once
-        s.score = 100 if "steam-app" in name else 200
+        s.largest = 0; s.score = 100 if "steam-app" in name else 200                   # largest: the size of its largest process when it has several, 0: it is one process
     def current(s): return s.anon + s.shm + s.hot + s.cold
     def size(s): return s.anon + s.shm + s.swapped
 
@@ -76,6 +76,7 @@ class Pc:
                  f"AnonPages: {k(an)} kB\nSReclaimable: 0 kB\nSwapTotal: {k(s.swap)} kB\nSwapFree: {k(s.swap_free())} kB\n")
             return t + (f"GPUReclaim: {k(s.gpu_reclaim)} kB\n" if s.gpu_reclaim is not None else "")
         if path.startswith("/proc/") and path.endswith("/status"): g = s.groups[path.split("/")[2]]; m = g.shm if g.shm_mapped else 0; more = [x for x in s.groups.values() if x.of_game] if "steam-app" in g.name else []; hot = g.hot + sum(x.hot for x in more); want = max(g.want_hot, g.hot) + sum(max(x.want_hot, x.hot) for x in more); return f"Name:\tx\nVmSize:\t {int(((g.vm if g.vm else g.anon + g.swapped) + m + want + 500) * 1024)} kB\nRssAnon:\t {int(g.anon * 1024)} kB\nRssFile:\t {int(hot * 1024)} kB\nRssShmem:\t {int(m * 1024)} kB\n"
+        if path.endswith("/comm"): return "steam\n" if "app-steam@" in path else "x\n"
         if path == "/proc/vmstat": return f"nr_zspages {int(s.zs()*256)}\npgsteal_file {int(s.fstolen*256)}\n"
         if path == APPS + "/memory.stat":
             gs = [g for g in s.groups.values() if g.where == APPS]
@@ -150,7 +151,7 @@ class Pc:
         lack = x + s.low - s.free()
         if lack > 0 and not s.reclaim(lack) and s.free() < x:
             if kind != "anon": return True
-            big = max(s.groups.values(), key=lambda q: q.anon + q.swapped + q.score / 1000 * (s.T + s.swap) if q.where == APPS else 0)
+            big = max(s.groups.values(), key=lambda q: (q.largest or q.anon + q.swapped) + q.score / 1000 * (s.T + s.swap) if q.where == APPS else 0)
             s.kill(big, "global")
             if big is g: return False
         setattr(g, kind, getattr(g, kind) + x); return True
@@ -213,7 +214,7 @@ class Pc:
             def __exit__(f, *a): return False
             def write(f, text): f.path.write_text(text)
         m.open = F
-        m.PROC = P("/proc"); m.apps_slice = lambda: P(APPS); s.m = m
+        m.PROC = P("/proc"); m.CGROUP = P("/sys/fs/cgroup"); m.apps_slice = lambda: P(APPS); s.m = m
         real_last = m.Last
         def last(): s.last = real_last(); return s.last
         m.Last = last

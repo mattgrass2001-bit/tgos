@@ -39,7 +39,7 @@ over, or for a moment when nothing counted. That moment doubles from 16 ms to a 
 that lay still counts, and only a flick shorter than a quarter of a second of a stick that trembles can be missed. After that it asks once where
 they are. Buttons and the d-pad still wake it at once.
 
-To switch it off for one user: `systemctl --user mask --now tgos-controller-activity.service` (undo with `unmask`).
+To switch it off for one user: `systemctl --user mask --now tgos-controller-activity.service` (to switch it on again: `unmask`, then `start`).
 """
 import array
 import errno
