@@ -1,5 +1,7 @@
 #include "words.h"
 
+#include <KLocalizedString>
+
 #include <QLocale>
 
 #include <array>
@@ -35,7 +37,8 @@ static constexpr Language languages[] = {
     {"zh_TW", {u"開啟", u"開啟檔案位置", u"傳送到", u"桌面 (建立捷徑)", u"壓縮的資料夾 (zip)", u"藍牙裝置", u"複製為路徑", u"建立捷徑", u"貼上捷徑", u"釘選到開始功能表", u"從開始功能表取消釘選", u"重新整理", u"檢視", u"%1 - 捷徑", u"已在桌面建立捷徑", u"已複製到 %1", u"建立桌面捷徑", u"解除安裝", u"顯示桌面圖示", u"工作管理員", u"顯示桌面", u"工作列設定", u"關機或登出"}},
 };
 
-static const Language &mine()
+//! nullptr for a language that is not in the list
+static const Language *mine()
 {
     const QString locale = QLocale().name(), language = locale.section(QLatin1Char('_'), 0, 0);
     const auto has = [](const QString &name) -> const Language * {
@@ -48,19 +51,44 @@ static const Language &mine()
     };
     if (language == QLatin1String("zh")) {
         const bool old = locale.endsWith(QLatin1String("_TW")) || locale.endsWith(QLatin1String("_HK")) || locale.endsWith(QLatin1String("_MO"));
-        return *has(old ? QStringLiteral("zh_TW") : QStringLiteral("zh_CN"));
+        return has(old ? QStringLiteral("zh_TW") : QStringLiteral("zh_CN"));
     }
     if (language == QLatin1String("nn") || language == QLatin1String("no")) {
-        return *has(QStringLiteral("nb"));
+        return has(QStringLiteral("nb"));
     }
     const Language *found = has(locale);
-    found = found ? found : has(language);
-    return found ? *found : languages[0];
+    return found ? found : has(language);
+}
+
+//! the few of them that KDE has, for every other language that it speaks
+static QString kdes(Word which)
+{
+    switch (which) {
+    case Word::Open:
+        return i18nd("kio6", "Open");
+    case Word::OpenLocation:
+        return i18nd("kio6", "Show target");
+    case Word::CopyPath:
+        return i18nd("kio6", "Copy Location");
+    case Word::Refresh:
+        return i18nd("kio6", "Refresh");
+    case Word::View:
+        return i18nd("kxmlgui6", "&View").remove(QLatin1Char('&'));
+    case Word::ShowDesktop:
+        return i18nd("plasmashell", "Show Desktop");
+    default:
+        return QString();
+    }
 }
 
 QString word(Word which)
 {
-    static const Language &language = mine();
-    return QString::fromUtf16(language.words[size_t(which)]);
+    static const Language *const own = mine();
+    const QString english = QString::fromUtf16(languages[0].words[size_t(which)]);
+    if (own) {
+        return QString::fromUtf16(own->words[size_t(which)]);
+    }
+    const QString theirs = kdes(which);
+    return theirs.isEmpty() || theirs == QLatin1String("Show target") || theirs == QLatin1String("Copy Location") ? english : theirs;
 }
 }

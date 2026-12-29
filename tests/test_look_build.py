@@ -41,7 +41,7 @@ def test_every_line_of_the_lists_is_a_checksum_and_addresses_of_one_file():
 def test_every_part_says_what_it_makes_and_no_two_make_the_same():
     assert PARTS and PARTS == sorted(p.parent.name for p in BUILD.glob("*/makes.txt"))
     makes = [x for part in PARTS for x in (BUILD / part / "makes.txt").read_text().splitlines()]
-    assert len(set(makes)) == len(makes) and all(re.fullmatch(r"usr/lib64/qt6/plugins/[\w./]+\.so", x) for x in makes)
+    assert len(set(makes)) == len(makes) and all(re.fullmatch(r"usr/lib64/qt6/(plugins|qml/org/tgos)/[\w./]+\.so", x) for x in makes)
 
 
 # --- fetch.sh ------------------------------------------------------------------------------------------------------------------------------

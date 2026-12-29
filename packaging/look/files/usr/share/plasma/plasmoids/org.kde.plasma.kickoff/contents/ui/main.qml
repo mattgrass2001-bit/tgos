@@ -282,6 +282,17 @@ PlasmoidItem {
         visible: Boolean(root.more?.program("org.kde.plasma-systemmonitor").name)
         onTriggered: root.more.start("org.kde.plasma-systemmonitor")
     }
+    // the places on this bar where a program is pinned
+    function buttons(id: string): var {
+        const found = [];
+        for (const applet of Array.from(Plasmoid.containment.applets ?? [])) {
+            const all = Array.from(applet.configuration?.launchers ?? []);
+            if (all.some(x => more.isLauncherOf(x, id))) {
+                found.push({ remove: () => applet.configuration.launchers = all.filter(x => !more.isLauncherOf(x, id)) });
+            }
+        }
+        return found;
+    }
     function fillBar(): void {
         const bar = Plasmoid.containment;
         if (Plasmoid.formFactor !== PlasmaCore.Types.Horizontal && Plasmoid.formFactor !== PlasmaCore.Types.Vertical || Array.from(bar.contextualActions).some(x => x?.objectName === showDesktop.objectName)) {

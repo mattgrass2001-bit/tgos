@@ -392,10 +392,10 @@ private:
     }
 
     //! an action of Files that it leaves out of this menu. All of them belong to one collection, and Properties is one of them
-    static QAction *besides(const QAction *known, const char *name)
+    static QAction *besides(const QAction *known, const char *name, bool usable = true)
     {
         const auto action = known->parent() ? known->parent()->findChild<QAction *>(QLatin1String(name)) : nullptr;
-        return action && action->isEnabled() ? action : nullptr;
+        return action && (action->isEnabled() || !usable) ? action : nullptr;
     }
 
     // ---- the order ----
@@ -430,12 +430,24 @@ private:
         }
 
         QList<QAction *> front, others;
-        for (QAction *action : std::as_const(known[Kind::Other])) {
+        const QList<QAction *> unknown = known.value(Kind::Other);
+        for (QAction *action : unknown) {
             if (action == m_marker || action == m_sendTo || action == m_shortcut || action == before) {
                 continue;
             }
             if (action->isVisible() && (space ? isAboutTheFolderItself(action) : m_items.size() == 1 && isWindowsProgram(m_items.first()) && action->icon().name() == QLatin1String("utilities-terminal"))) {
                 continue;
+            }
+            // a file that was searched for: "Open Path", and the same in a new tab and a new window
+            if (items && m_files && action->objectName().isEmpty() && !action->menu()) {
+                const QString icon = action->icon().name();
+                if (icon == QLatin1String("document-open-folder")) {
+                    known[Kind::Target] = {action};
+                    continue;
+                }
+                if (icon == QLatin1String("tab-new") || icon == QLatin1String("window-new")) {
+                    continue;
+                }
             }
             (action == actions.first() ? front : others).append(action); // Files' own menu, when neither its bar nor its button is there
         }
@@ -489,9 +501,8 @@ private:
             if (QAction *again = besides(properties, "view_redisplay")) {
                 views.append(again);
             }
-            if (pastes.isEmpty()) {
-                pastes.append(entry("edit-paste", i18nd("kio6", "&Paste"), [] {}));
-                pastes.last()->setEnabled(false);
+            if (QAction *paste = pastes.isEmpty() ? besides(properties, "edit_paste", false) : nullptr) {
+                pastes.append(paste); // Files leaves it out when nothing was copied
             }
             pastes.append(pasteShortcut(m_path));
             if (QAction *undo = besides(properties, "edit_undo")) {

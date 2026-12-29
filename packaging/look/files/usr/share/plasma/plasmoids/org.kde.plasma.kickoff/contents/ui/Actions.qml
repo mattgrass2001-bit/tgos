@@ -17,7 +17,7 @@ Item {
         const more = menu.start.more, own = [], places = [];
         for (const x of Array.from(entry.model.actionList ?? [])) {
             if (x.actionId === "addToTaskManager") {
-                places.push(Object.assign({}, x, { text: menu.words.pinBar }));
+                places.unshift(Object.assign({}, x, { text: menu.words.pinBar }));
             } else if (x.actionId === "addToDesktop") {
                 places.push(Object.assign({}, x, { text: more?.word("DesktopShortcut") ?? x.text, icon: "user-desktop" }));
             } else if (x.actionId !== "manageApplication" || !more) {
@@ -25,6 +25,9 @@ Item {
             } else if (more.removable(id)) {
                 own.push(Object.assign({}, x, { text: more.word("Uninstall"), icon: "edit-delete" }));
             }
+        }
+        if (more && !places.some(x => x.actionId === "addToTaskManager") && menu.start.buttons(id).length) {
+            places.unshift({ text: menu.words.unpinBar, icon: "window-unpin", unpinBar: true });
         }
         const pin = [];
         if (id && favorites.enabled) {
@@ -56,6 +59,8 @@ Item {
             pinned();
         } else if (action.pin === false) {
             menu.pinned.removeFavorite(id);
+        } else if (action.unpinBar) {
+            menu.start.buttons(id).forEach(x => x.remove());
         } else if (!entry || (entry.model.favoriteId ?? "") !== id) {
             return;                      // the search went on behind this menu, and another program stands in that row now
         } else if (action.actionId === "addToDesktop" && menu.start.more?.programShortcut(id)) {

@@ -1711,7 +1711,7 @@ def test_fortnite_from_epics_own_launcher_is_in_the_row(entry, recent, tmp_path)
     if entry:
         desktop_file(tmp_path / ".local/share", entry)
     found = recent.recent(tmp_path)
-    assert found[:-1] == ([{"name": "Fortnite", "open": f"app:{entry}", "picture": "", "through": "Epic Games Launcher"}] if entry else []) and found[-1]["name"] == "Older"
+    assert found[:-1] == ([{"name": "Fortnite", "open": f"app:{entry}", "picture": "", "folder": "", "through": "Epic Games Launcher"}] if entry else []) and found[-1]["name"] == "Older"
 
 
 def test_what_heroic_says_about_each_store(recent, tmp_path):

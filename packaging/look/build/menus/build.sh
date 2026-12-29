@@ -7,5 +7,5 @@ INCLUDES+=(-I"$FILES" -isystem/usr/lib64/qt6/mkspecs/linux-g++)
 DEFINES+=(-DQT_NO_KEYWORDS)
 CXXFLAGS+=" -Wextra -Werror"
 moc_all "$FILES/words.h" "$HERE/menus.cpp"
-LIBS=(KF6KIOCore KF6KIOGui KF6KIOWidgets KF6CoreAddons KF6ConfigCore KF6GuiAddons KF6Service KF6WidgetsAddons Qt6Qml Qt6Widgets Qt6Gui Qt6DBus Qt6Core)
+LIBS=(KF6KIOCore KF6KIOGui KF6KIOWidgets KF6CoreAddons KF6ConfigCore KF6GuiAddons KF6I18n KF6Service KF6WidgetsAddons Qt6Qml Qt6Widgets Qt6Gui Qt6DBus Qt6Core)
 compile_plugin usr/lib64/qt6/qml/org/tgos/menus/libtgosmenus.so "$HERE/menus.cpp" "$FILES/shortcut.cpp" "$FILES/words.cpp"
