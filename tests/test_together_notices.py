@@ -174,7 +174,7 @@ def every_notice(tmp_path, monkeypatch, shown) -> dict[str, tuple[str, str, int]
     console.beware(lambda argv, **k: calls.append(argv), calls.append)
     argv, ended = calls
     out["console mode, and another program has its place"] = (*argv[-2:], URGENT if "--urgency=critical" in argv else ORDINARY)
-    assert ended == 1
+    assert ended == console.REFUSES
     damaged = {"systemd-run": 'while [[ $1 != */tgos-show-notice ]]; do shift; done; exec bash "$@"'}
     out["a card with errors"] = by_notify_send(tmp_path, CARD, damaged, "open", "4", "REFERENCE")
     return out
