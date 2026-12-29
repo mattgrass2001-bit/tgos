@@ -335,8 +335,8 @@ def test_notes_come_after_the_certificate_notes():
     assert ids(i) == ["UEFI-CA-2023", "WINDOWS-CA-2023", "OPTION-ROM-CA-2023", "KEK-2023", "DBX-OLD"]
 
 
-def test_every_note_fits_the_dashboards_800_characters():
-    """The dashboard cuts a note at 800 characters: the longest wordings must keep their last sentence (the BitLocker advice)."""
+def test_the_dbx_notes_stay_well_inside_the_dashboards_limit():
+    """The dashboard cuts a note at 1000 characters: the longest wordings must keep their last sentence (the BitLocker advice)."""
     cases = [pc(None), pc(hashes(*OPTIONAL)), pc(hashes(*ALL[:10])), pc(hashes(*ALL[:-1])), pc(hashes(*without("2018-04-01", "2026-07-07"))),
              pc(certs("uefi-2011", "uefi-2023", "windows-2011", "kek-2011", "kek-2023", "option-rom-2023", "windows-2023"), sb="off"),
              pc(certs("windows-2011"), db=("uefi-2011",))]

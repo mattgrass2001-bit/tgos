@@ -1,0 +1,50 @@
+=== the key is put where shim leaves it
+[    1.359985] integrity: Platform Keyring initialized
+[    1.360282] integrity: Machine keyring initialized
+the key is stored: 1510 bytes
+THE END
+
+=== Protected Gaming Mode
+[    1.249564] integrity: Platform Keyring initialized
+[    1.249886] integrity: Machine keyring initialized
+[    2.165272] Lockdown: swapper/0: hibernation is restricted; see man kernel_lockdown.7
+kernel 7.3.9-ogc1.1.fc45.x86_64 | SecureBoot = 0 | MokListRT: 1510 bytes | lockdown none [integrity] confidentiality | sig_enforce Y
+command line: console=ttyS0 loglevel=6 panic=-1 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 proc_mem.force_override=ptrace systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected initrd=initrd
+   ff-memless: loaded
+   xone_gip: Key was rejected by service
+[    4.305911] Loading of module with unavailable key is rejected
+   rfkill: loaded
+   cfg80211: loaded
+[    4.938856] Loading of module with unavailable key is rejected
+   xone_dongle: Key was rejected by service
+[    5.032780] Loading of module with unavailable key is rejected
+   wl: Key was rejected by service
+   hid-tmff-new: Key was rejected by service
+   hid-logitech-new: Key was rejected by service
+   nct6687: Key was rejected by service
+THE END
+[    5.045181] Loading of module with unavailable key is rejected
+[    5.050037] Loading of module with unavailable key is rejected
+[    5.052851] Loading of module with unavailable key is rejected
+
+=== General mode, with the line that `tgos bootentries` makes of the protected one
+[    1.515113] integrity: Platform Keyring initialized
+[    1.515605] integrity: Machine keyring initialized
+kernel 7.3.9-ogc1.1.fc45.x86_64 | SecureBoot = 0 | MokListRT: 1510 bytes | lockdown [none] integrity confidentiality | sig_enforce N
+command line: console=ttyS0 loglevel=6 panic=-1 tgos.mode=general initrd=initrd
+   ff-memless: loaded
+[    6.207432] xone_gip: loading out-of-tree module taints kernel.
+[    6.207565] xone_gip: module verification failed: signature and/or required key missing - tainting kernel
+   xone_gip: loaded
+   rfkill: loaded
+   cfg80211: loaded
+   xone_dongle: loaded
+[    7.019486] wl: module license 'MIXED/Proprietary' taints kernel.
+[    7.019626] Disabling lock debugging due to kernel taint
+[    7.019663] wl: module license taints kernel.
+   wl: loaded
+   hid-tmff-new: loaded
+   hid-logitech-new: loaded
+   nct6687: No such device
+THE END
+

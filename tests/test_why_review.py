@@ -145,7 +145,7 @@ def test_a_card_that_stays_away_and_takes_the_desktop_and_the_game_with_it(pc, m
     rows = [dump(pid=9, unit=KWIN, comm="kwin_wayland", exe="/usr/bin/kwin_wayland"), *unit_ran(start, NOW + 1), *card(lines, NOW - 4), *([kernel(later[1], NOW - 4 + later[0])] if later else [])]
     by_the_clock(rows, (8, f"program-{int(NOW + 1)}-{int(NOW + 1)}"), (9, f"steam-5-{start}"), units=RUNS)
     p, = pc.saved()
-    end = f"The graphics card had stopped responding, and {says}. Restart the PC before you play again." if says else "so just start the game again. If it keeps happening, restart the PC."
+    end = f"The graphics card had stopped responding, and {says}. Restart the PC before you play again." if says else "so you can start the game again. If it keeps happening, restart the PC."
     assert p.title.endswith("the desktop crashed") and p.summary.endswith(end) and len(p.summary) + 20 <= W.LONGEST_BODY
     kept = []
     P.remove(P.user_dir(pc.home), lambda _p: True)

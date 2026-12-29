@@ -8,7 +8,7 @@ VM="${1:?usage: deploy-tgos.sh VM}"
 load_vm "$VM"
 vm_ssh() { "$REPO/lab/vm-ssh.sh" "$VM" "$@"; }
 vm_ssh "rpm -q python3-cryptography python3-pyyaml tpm2-tools >/dev/null 2>&1 || sudo dnf -y -q install python3-cryptography python3-pyyaml tpm2-tools >/dev/null"
-tar -C "$REPO" -cf - --exclude='__pycache__' src/tgos data/wellknown-keys data/reference | vm_ssh "sudo rm -rf /usr/local/lib/tgos && sudo mkdir -p /usr/local/lib/tgos && sudo tar -C /usr/local/lib/tgos -xf -"
+tar -C "$REPO" -cf - --exclude='__pycache__' src/tgos data/wellknown-keys data/reference data/protected-kargs.conf | vm_ssh "sudo rm -rf /usr/local/lib/tgos && sudo mkdir -p /usr/local/lib/tgos && sudo tar -C /usr/local/lib/tgos -xf -"
 vm_ssh "sudo tee /usr/local/bin/tgos >/dev/null <<'EOF'
 #!/bin/sh
 export PYTHONPATH=/usr/local/lib/tgos/src

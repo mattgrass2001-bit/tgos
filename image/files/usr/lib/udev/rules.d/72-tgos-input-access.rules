@@ -21,6 +21,12 @@
 #     HID device with the reports that Steam Input reads: the Steam Controller over Bluetooth, the 2026 controller's single interface. Those keys stay readable.
 #     A second exception (KI-570, D-480) is for single models that the helper lists by bus, vendor and product number and that declare a Game Pad besides the keyboard
 #     ("known-controller"): the Xbox Elite Series 2 over Bluetooth. Its event node counts as a controller's through 61-tgos-controllers.hwdb.
+# A YubiKey (Yubico's vendor number) keeps the USB node and the hidraw nodes that the base gives (D-474): challenge-response goes through its keyboard interface. The codes and
+# passwords that the key itself types are readable there. Its event node goes like every keyboard's. Another maker's keyboard gets nothing by calling itself a security key.
+# The kernel's last event for a new device is "bind". 69-yubikey.rules passes it over, so a key without a smart-card interface had the right after it, but no tag. logind asks for
+# the tag when another account comes to the screen, and left the USB node open to the account before. The line for "bind" puts the tag back where the key had it at the event before:
+# this file writes that down as TGOS_YUBIKEY in the device's own record. A device of Yubico's that the base does not know, or that a file of the administrator's has closed, stays closed. (Such a
+# file that is read after this one has to hold for "bind" too, so without a condition on ACTION.)
 # Other hidraw and hiddev nodes keep it: lighting and settings programs (OpenRGB, Solaar, Steam for its controllers) talk to interfaces of the maker's own kind. Where a mouse
 # takes its lighting or settings on an interface that also declares a keyboard (Logitech's G mice, wired and through a Lightspeed receiver), that interface goes too. What
 # this costs and how to get one device back: docs/linux-annoyances.md.
@@ -34,6 +40,7 @@
 # debug appliance (70-debug-appliance.hwdb: a few USB numbers of flashing and debug modes); that tag too would start the helper, so it goes wherever "uaccess" goes.
 
 ACTION=="remove", GOTO="tgos_input_access_end"
+ACTION=="bind", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1050", IMPORT{db}="TGOS_YUBIKEY", TAG+="uaccess"
 TAG!="uaccess|xaccess-debug-appliance", GOTO="tgos_input_access_end"
 
 SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID_INPUT_KEY}=="1", TAG-="uaccess", TAG-="xaccess-debug-appliance"
@@ -45,8 +52,10 @@ SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID
 SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID_INPUT_TABLET}=="1", TAG-="uaccess", TAG-="xaccess-debug-appliance"
 SUBSYSTEM=="input", KERNEL=="event*|mouse*", ENV{ID_INPUT_JOYSTICK}!="1", ENV{ID_INPUT_TABLET_PAD}=="1", TAG-="uaccess", TAG-="xaccess-debug-appliance"
 
-SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}=="*:030101:*|*:030102:*", ATTR{idVendor}!="28de", TAG-="uaccess", TAG-="xaccess-debug-appliance"
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}=="*:030101:*|*:030102:*", ATTR{idVendor}!="28de|1050", TAG-="uaccess", TAG-="xaccess-debug-appliance"
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1050", ENV{TGOS_YUBIKEY}="1"
 
+SUBSYSTEM=="hidraw", KERNELS=="0003:1050:*", GOTO="tgos_input_access_end"
 SUBSYSTEM=="hidraw", KERNEL=="hidraw*", PROGRAM=="/usr/libexec/tgos/tgos-hid-keyboard %S%p", RESULT=="none|valve-controller|known-controller", GOTO="tgos_input_access_end"
 SUBSYSTEM=="usbmisc", KERNEL=="hiddev*", PROGRAM=="/usr/libexec/tgos/tgos-hid-keyboard %S%p", RESULT=="none", GOTO="tgos_input_access_end"
 SUBSYSTEM=="hidraw|usbmisc", KERNEL=="hidraw*|hiddev*", TAG-="uaccess", TAG-="xaccess-debug-appliance"

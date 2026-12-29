@@ -675,7 +675,7 @@ def test_the_windows_precheck_names_the_board_and_keeps_its_exit_status(monkeypa
     assert [x for x in pc.assess(warn) if x[0] == pc.FIX] == [x for x in pc.assess(plain) if x[0] == pc.FIX]
     assert ("INFO", "Board", "not read: x") in pc.assess(facts(board_info=B.BoardInfo(error="x").to_dict()))
     no_tpm = pc.assess(facts(tpm_version=None, board_info=warn["board_info"]))
-    assert [w for _, w, _ in no_tpm][:3] == ["Firmware mode", "Board", "Kernel DMA Protection"]     # shown even without a TPM
+    assert [w for _, w, _ in no_tpm][:4] == ["Firmware mode", "Disks", "Board", "Kernel DMA Protection"]     # shown even without a TPM
     monkeypatch.setattr(pc.sys, "platform", "win32")
     for f in (plain, warn):
         monkeypatch.setattr(pc, "collect", lambda f=f: f)
