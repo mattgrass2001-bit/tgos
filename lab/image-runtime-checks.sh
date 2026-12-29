@@ -20,6 +20,7 @@
 #   d  `tgos bootentries status` after every reboot: exit 0 (the General entries match the deployments, and since 0.1.8 the key
 #      file is the image's certificate), and since 0.1.8 a line for the key entry `tgos-enroll-key` and the line
 #      `/boot/efi/TGOS-KERNEL-KEY.cer: up to date` [UNTESTED: no lab ran this yet]
+#   -  after every reboot no unit of the system has failed (lab/lib.sh, vm_up)
 #
 # The VM is restored after each step (unmask, karg deleted, reboot into a clean protected boot); an interrupted run
 # restores the persistent state from its EXIT trap. Nothing here can make the VM unbootable: a mask or a systemd.mask=
@@ -41,7 +42,7 @@ mkdir -p "$OUT"
 H=tgos-protected-hardening.service
 S=tgos-protected-sysctl.service
 KARG="systemd.mask=$H"
-FAILS=0; RESULTS=()
+FAILS=0; RESULTS=(); RESTARTS=0
 gssh() { "$REPO/lab/vm-ssh.sh" "$VM" "$@"; }
 step() { echo; echo "=================== [$(date -u +%H:%M:%SZ)] $*"; }
 verdict() {   # verdict LABEL PASS|FAIL TEXT
@@ -58,7 +59,9 @@ reboot_wait() {   # reboot, wait for ssh and for the end of the boot (plymouthd,
   sleep 10; wait_ssh 900 || return 1
   local t0=$SECONDS
   while [[ "$(gssh cat /proc/sys/kernel/random/boot_id 2>/dev/null)" == "$bid0" ]] && (( SECONDS - t0 < 120 )); do sleep 3; done
-  echo "boot finished: $(gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1) (boot_id $(gssh cat /proc/sys/kernel/random/boot_id))"
+  # Judged, too: a masked unit is no failed one, and all four restarts of 0.1.2 to 0.1.10 ended with "running" (D-485)
+  if vm_up "$VM"; then verdict "restart $((++RESTARTS))" PASS "no service failed"; else verdict "restart $((++RESTARTS))" FAIL "a service failed, or the system did not say"; fi
+  echo "boot finished (boot_id $(gssh cat /proc/sys/kernel/random/boot_id))"
 }
 status_json() {   # status_json LABEL -> $OUT/status-LABEL.json (exit 1/3 = not met / met on a virtual TPM: no error)
   local rc=0

@@ -490,7 +490,7 @@ def as_daemon(library, home, drives=(), mounts=(), locked=()) -> str:
     me = pwd.getpwnam("daemon")
     script = (f"{AS_M}; import os; os.setgroups([]); os.setgid({me.pw_gid}); os.setuid({me.pw_uid}); real = m.locked; m.locked = lambda p: p in {tuple(locked)!r} or real(p); "
               f"m.DRIVE_FOLDERS += {tuple(drives)!r}; print('\\n'.join(m.show(f.text) for f in m.check({str(library)!r}, {str(home)!r}, m.read_mounts({chr(10).join([ROOT_LINE, *mounts])!r}))[1]))")
-    said = subprocess.run([sys.executable, "-B", "-W", "ignore", "-c", script], capture_output=True, text=True, check=True).stdout
+    said = subprocess.run([sys.executable, "-B", "-c", script], capture_output=True, text=True, check=True).stdout
     for command in re.findall(r"`(sudo chown [^`]+)`", said):
         subprocess.run(["bash", "-c", 'sudo() { "$@"; }; ' + command], env={"PATH": "/usr/bin:/bin", "USER": "daemon"}, check=True)
     return said
@@ -1188,7 +1188,7 @@ def test_what_a_silent_drive_holds_keeps_nothing_of_the_program(box):
             "ends = lambda: signal.signal(signal.SIGTERM, signal.SIG_IGN) and 0 or time.sleep(20)\n"
             "print(m.in_time(ends, 0.3), flush=True); time.sleep(0.2); print(m.os.waitpid(pids[0], m.os.WNOHANG)[1], flush=True)\n"
             "print(m.in_time(lambda: print('not seen') or 5), flush=True)\n")
-    done = subprocess.run([sys.executable, "-W", "ignore", "-c", code], capture_output=True, text=True, timeout=15)
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15)
     assert done.stdout == "None\n9\n5\n" and not done.stderr
 
 

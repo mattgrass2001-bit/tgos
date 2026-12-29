@@ -175,7 +175,7 @@ def test_the_reading_process_keeps_nothing_open_and_its_end_is_an_error(tmp_path
     r, w = os.pipe()
 
     def reads(home, **_kw):
-        kept = [fd for fd in range(3, 200) if os.path.exists(f"/proc/self/fd/{fd}")]
+        kept = [fd for fd in os.listdir("/proc/self/fd") if int(fd) > 2 and os.path.exists(f"/proc/self/fd/{fd}")]     # any number: late in a long run the pipe's is above 200
         return G.Library(folders=[f"{len(kept)} {os.readlink('/proc/self/fd/0')} {os.readlink('/proc/self/fd/1')} {os.readlink('/proc/self/fd/2')}"])
     monkeypatch.setattr(G, "read_library", reads)
     lib, late, err = G.read_in_time(tmp_path, 10, 5)

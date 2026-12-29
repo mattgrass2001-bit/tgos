@@ -8,6 +8,10 @@
 #   lab/github/release-run.sh fresh              the checkout's own version, built as the release run builds it, on tgos-dev, installed anew, and its snapshot m6-protected-NEW
 #   lab/github/release-run.sh after [TEST...]    the three tests that follow a release run and revert the same VM (greenboot's count, the way back, rpm-ostree at a shutdown), or
 #                                                only those that are named; "security-suite" is the whole security suite on that VM (lab/release-test.sh, stage suite), only when it is named
+#   lab/github/release-run.sh tests              what step 1 checks before it builds: the unit tests with the rule for skipped ones, and the publishing scripts with the real skopeo
+#   lab/github/release-run.sh rehearse OLD STAGE...   for a change to the release run itself, after `previous OLD` (the word release-stages of lab/github/run.sh): both images of this checkout
+#                                                and these stages of lab/release-test.sh. Last of them "broken-service", which is no stage of its own: the updated PC gets a service that
+#                                                fails at each start, and the stage runtime must refuse it. It is no release run: no second build is compared, and nothing is recorded
 #   lab/github/release-run.sh keep DIR           what the run made, for the workflow to keep: lab-logs.tar.zst, evidence.tar.zst (every file of the repository that is new or
 #                                                changed), deleted.txt (those that are gone), and the installer for users in parts of less than 2 GiB with its SHA-256
 #
@@ -115,6 +119,66 @@ after() {
     lab bash "lab/$t.sh" --from "m6-protected-$VER" "localhost/tgos:$VER" || bad+=" $t"
   done
   [[ -z $bad ]] || { echo "FAILED:$bad"; return 1; }
+}
+
+tests() {
+  local rc=0
+  step "the unit tests of step 1"
+  lab bash -euo pipefail -c 'lab/image-update-test.sh registry; lab/release-build.sh --tests-only' || rc=1
+  # the reasons of failures too: this log is all that is left of the machine
+  { grep -aE "^E  |cannot find" "$REPO/evidence/M4/$VER/unit-tests.txt" | cut -c1-400 | sort | uniq -c | sort -rn | head -60; grep -aE "^SKIPPED|passed" "$REPO/evidence/M4/$VER/unit-tests.txt" | tail -40; } || true
+  step "the publishing scripts with the real skopeo"
+  # in a release run lab/image-build.sh has loaded the tools image before
+  lab bash -euo pipefail -c 'source lab/bases.sh; for try in 1 2 3; do podman pull -q "$DESKTOP_BASE" && break; sleep $((try * 20)); done
+    lab/github-scripts-test.sh --out /srv/tgos-lab/github-scripts.txt' || rc=1
+  return $rc
+}
+
+rehearse() {
+  local old=$1 stages rc=0 editions=(tgos) broken="" m5="evidence/M5/$VER"; shift
+  [[ " $* " != *" nvidia"* ]] || editions+=(tgos-nvidia)
+  [[ " $* " != *" broken-service "* ]] || broken=yes
+  stages=$(printf '%s\n' "$@" | grep -vx broken-service | paste -sd, -)
+  step "$VER from this checkout, with the options of lab/release-build.sh: ${editions[*]}"
+  lab bash -euo pipefail -c '
+    source lab/bases.sh; VER=$1; shift; REG=registry.tgos.lab:5000; KEYS=/srv/tgos-lab/keys/image-signing; DATA=/srv/tgos-lab/rehearsal-data; RECORD=evidence/M4/$VER/release.txt
+    mkdir -p "$DATA" "${RECORD%/*}"; lab/image-update-test.sh registry
+    lab/image-build.sh --tag "localhost/tgos:$VER" --build-id release --no-cache --evidence /srv/tgos-lab/build/evidence 2>&1 | tail -5
+    lab/image-update-test.sh publish "localhost/tgos:$VER" 2>&1 | tail -12
+    if [[ " $* " == *" tgos-nvidia "* ]]; then
+      lab/image-build.sh --tag "localhost/tgos-nvidia:$VER" --build-id release --no-cache --base "$NVIDIA_BASE" --variant nvidia-open --evidence /srv/tgos-lab/build/evidence-nvidia 2>&1 | tail -5
+      skopeo copy --quiet --dest-tls-verify=false --dest-compress-format zstd --dest-compress-level 3 --sign-by-sigstore-private-key "$KEYS/tgos-lab-updates.private" \
+        --sign-passphrase-file "$KEYS/tgos-lab-updates.pass" "containers-storage:localhost/tgos-nvidia:$VER" "docker://$REG/tgos-nvidia:$VER"
+    fi
+    # Between two releases only the own list of each build names its initrd (K-10), so the verifier gets the lists of both images. In a release run the checkout has them already.
+    podman run --rm "localhost/tgos:$VER" tar -C /usr/lib/tgos/data -c . | tar -x -C "$DATA"
+    echo "# TGOS $VER release build, $(date -Is) (a REHEARSAL of lab/release-test.sh, no release build; LAB registry and LAB signing key)" >"$RECORD"
+    for n; do
+      podman run --rm "localhost/$n:$VER" cat /usr/lib/tgos/data/reference/boot-files.json | python3 -I -c "import json, sys
+p = sys.argv[1]; have, more = json.load(open(p)), json.load(sys.stdin)[\"entries\"]
+have[\"entries\"] += [e for e in more if e not in have[\"entries\"]]; json.dump(have, open(p, \"w\"))" "$DATA/reference/boot-files.json"
+      echo "$n: localhost/$n:$VER id $(podman image inspect "localhost/$n:$VER" --format "{{.Id}}") registry $(skopeo inspect --tls-verify=false "docker://$REG/$n:$VER" | jq -r .Digest)" >>"$RECORD"
+    done
+    cat "$RECORD"; VERIFIER_DATA="$DATA" lab/verifier-start.sh 8080 >/dev/null; df -h /srv/tgos-lab | tail -1' x "$VER" "${editions[@]}"
+  step "the stages $stages"
+  lab lab/release-test.sh "$VER" --from "m6-protected-$old" --stages "$stages" || rc=1
+  if [[ -n $broken ]]; then
+    step "a PC with a service that fails at each start: the stage runtime must refuse it"
+    cp -a "$REPO/$m5" "$REPO/$m5-stages"
+    lab bash -euo pipefail -c '
+      lab/vm-snapshot.sh tgos-dev revert "$1"; lab/vm-start.sh tgos-dev --sb on --tpm on --iommu on --wait-ssh 600 | tail -1
+      lab/vm-ssh.sh tgos-dev "printf \"[Unit]\nDescription=A service that fails\n[Service]\nType=oneshot\nExecStart=/usr/bin/false\n[Install]\nWantedBy=multi-user.target\n\" | sudo tee /etc/systemd/system/lab-fails.service >/dev/null
+        sudo restorecon /etc/systemd/system/lab-fails.service; sudo systemctl enable lab-fails.service 2>&1"
+      lab/vm-stop.sh tgos-dev | tail -1; lab/vm-snapshot.sh tgos-dev delete "$1"; lab/vm-snapshot.sh tgos-dev create "$1"' x "m6-protected-$VER"
+    if lab lab/release-test.sh "$VER" --stages runtime; then echo "FAILED: the stage passed with a service that fails"; rc=1
+    elif grep -q "^FAIL  after five minutes: no service failed: degraded, failed: lab-fails.service$" "$REPO/$m5/judged-restarts.txt"; then echo "refused, as it must be"
+    else echo "FAILED: refused for another reason"; rc=1; fi
+  fi
+  step "the records"
+  tail -v -n +1 "$REPO/$m5"*/summary.txt "$REPO/$m5"*/judged-*.txt || true
+  # only this machine has them, and the run's log is all that stays of it
+  echo "==> rehearsal.tar.xz, base64 <=="; (cd "$REPO/evidence" && tar -cJf - "M4/$VER/release.txt" "M5/$VER"*) | base64 -w0; echo; echo "==> end of rehearsal.tar.xz <=="
+  return $rc
 }
 
 run() {
