@@ -1226,7 +1226,7 @@ def test_the_page_gets_what_status_says_and_what_back_would_do(fu, capsys, monke
         "format": "tgos-updates-status/1", "source_error": "", "error": "", "running": "TGOS 0.1.9",
         "follows": "the tested versions of the desktop image", "loaded": None, "next": None, "updating": False, "not_written": "", "check": "", "lost": "",
         "skipped_list": "read", "skipped": [], "take": "", "daily": "Daily update: on, next run Wed 2026-12-16 04:00:00 CST; last run ended Tue 2026-12-15 04:03:12 CST, without an error.",
-        "trouble": "", "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "accounts": "", "again": "", "instead": "", "done": False, "failed": False,
+        "trouble": "", "back": {"possible": True, "leave": "0.1.9", "keep": "0.1.8", "restart": True, "drop": False, "missing": "", "accounts": "", "again": "", "held": "", "instead": "", "done": False, "failed": False,
                  "digest": BAD, "checksum": "e" * 64 + ".0", "drop_checksum": ""}}
     assert not fu.STATE.exists() and fu.logged == []
 
@@ -1544,6 +1544,8 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
     (gave_up("error: Reading deployment 0: No such metadata object 3f0a.commit"), "exit-code", "update system is damaged", "ujust tgos-updates repair"),
     (gave_up("error: Upgrading: Missing base image ref ostree/container/blob/sha256_3A_1f"), "exit-code", "update system is damaged", "ujust tgos-updates repair"),
     (gave_up("error: Switching: Switching (ostree): Staging: Pruning images: Input/output error"), "exit-code", "update system is damaged", "ujust tgos-updates repair"),
+    (gave_up("error: Switching: Switching (ostree): Importing: Checking out layer 5b12: Opening content object 4316: Couldn't find file object '4316'"), "exit-code", "update system is damaged", "ujust tgos-updates repair"),
+    (gave_up("error: Upgrading: Listing refs: Invalid rev "), "exit-code", "update system is damaged", "ujust tgos-updates repair"),
     ("", "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),                                        # uupd did not even begin
 ])
 def test_the_notice_and_the_page_say_the_same_reason_and_step(desk, days, capsys, said, result, why, step):
@@ -1810,9 +1812,12 @@ def no_rpm_ostree(desk, days, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("said, trouble", [(gave_up(STORE), DAMAGED), (gave_up("error: something that nobody has seen yet"), DAMAGED),
                                            (OFFLINE, "The last update didn't run, because this PC wasn't fully online. To try now, run `ujust update` in Terminal.")])
-def test_weeks_without_an_update_are_told_when_rpm_ostree_gives_no_answer(desk, days, no_rpm_ostree, said, trouble):
+def test_weeks_without_an_update_are_told_when_rpm_ostree_gives_no_answer(desk, days, no_rpm_ostree, monkeypatch, said, trouble):
     note = no_rpm_ostree(ref("tgos:stable"), said)
-    assert note == {"format": "tgos-update-notice/1", "boot_id": DESK_BOOT, "kind": "no_updates", "left": "", "now": "0.1.9", "weeks": 2, "trouble": trouble}
+    assert note == {"format": "tgos-update-notice/1", "boot_id": DESK_BOOT, "kind": "no_updates", "left": "", "now": "0.1.9", "weeks": 2, "trouble": trouble, "blind": True}
+    monkeypatch.setattr(desk, "BOOT_ID", desk.note_file().with_name("boot-id"))
+    desk.BOOT_ID.write_text(DESK_BOOT)
+    assert not desk.checked_now()                                                               # it isn't the note that greenboot's check passed: with it the count of a version that never starts wasn't kept
     desk.note_file().unlink()
     assert desk.main(["x", "record"]) == 1 and not desk.note_file().exists()                    # once a week, as ever
     days.service = True

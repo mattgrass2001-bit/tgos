@@ -23,8 +23,9 @@ def pc(tmp_path):
     tools.mkdir()
     text = PROGRAM.read_text()
     text, n = re.subn(r"/var/lib/tgos/", f"{note.parent}/", text)
+    text, k = re.subn(r"/etc/tgos/", f"{tmp_path}/etc/", text)
     text, m = re.subn(r"^HOMES=.*$", f"HOMES=({home} {tmp_path}/roothome)", text, flags=re.M)
-    assert (n, m) == (2, 1)
+    assert (n, m, k) == (2, 1, 1)
     (program := tmp_path / "program").write_text(text)
 
     def run(half, on=True, label=GOOD, restorecon="exit 0", find=""):
@@ -37,6 +38,7 @@ def pc(tmp_path):
         assert not r.stderr or "Terminated" in r.stderr or "/nowhere" in str(note.with_name("home-without-labels").readlink()), r.stderr
         return [c for c in calls.read_text().splitlines() if not c.startswith("plymouth")], r
 
+    run.here = tmp_path / "etc/selinux-was-off"
     run.note, run.rest, run.home, run.calls = note, note.with_name("home-without-labels"), home, calls
     run.halves = [["/etc -xdev", f"{home} {tmp_path}/roothome -xdev -maxdepth 2", f"{home}/kid/.ssh {tmp_path}/roothome/.ssh -xdev -maxdepth 1",
                    f"/var -xdev -path {home} -prune -o -path {tmp_path}/roothome -prune -o -path /var/lib/flatpak -prune -o"], [f"{home} {tmp_path}/roothome /var/lib/flatpak -xdev"]]
@@ -64,6 +66,19 @@ def test_the_first_start_with_selinux_sets_the_labels_accounts_first(pc):
     assert not pc.note.exists() and pc.rest.exists()                                              # people's files are left
     assert pc("start")[0] == [] and pc.rest.exists()
     assert pc("rest")[0] == pc.halves[1] and not pc.rest.exists()
+
+
+def test_each_version_gives_its_own_etc_the_labels(pc):
+    """SELinux was off in the newer version, and on again when the older one started first. That start took the note away, and a Wi-Fi network that was saved in the newer one had no label for good."""
+    pc("start", on=False)
+    mine = pc.here.read_bytes()
+    pc.here.unlink()                                        # the older version has another /etc
+    assert pc("start")[0] == pc.halves[0] and pc("rest")[0] == pc.halves[1] and not pc.here.exists() and pc("start")[0] == []
+    pc.here.write_bytes(mine)
+    _, r = pc("start", restorecon="kill -15 $$")
+    assert r.returncode == 1 and pc.here.exists()
+    done, r = pc("start")
+    assert done == pc.halves[0][:1] and r.returncode == 0 and not pc.here.exists() and not pc.note.exists() and not pc.rest.exists()
 
 
 def test_it_was_off_in_a_version_that_did_not_note_it(pc):

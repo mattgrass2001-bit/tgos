@@ -78,6 +78,9 @@ class Mark:
     def exists(self):
         return self.there
 
+    def touch(self):
+        self.there = True
+
 
 def program():
     sys.dont_write_bytecode, old = True, sys.dont_write_bytecode
@@ -117,6 +120,8 @@ class Note:
         return self.text is not None
 
     def read_text(self):
+        if self.text is None:
+            raise FileNotFoundError(2, "No such file or directory")
         return self.text
 
     def write_text(self, text):
@@ -144,11 +149,10 @@ class PC:
         self.listed, self.rolled_back = [dict(e) for e in listed], rolled_back
         self.names_updates = True                           # greenboot can ask rpm-ostree at a shutdown (not with layered packages: KI-186)
         self.bootc_silent = False                           # bootc does not answer while the PC shuts down
-        self.store_silent = False                           # the store is damaged: neither bootc nor rpm-ostree gives an answer or changes anything (KI-609)
+        self.no_answer = set()                              # which of the two gives no answer and changes nothing, in every start (KI-609). `store_silent`: both, the store is damaged
         self.held = Note()                                  # `held_count`, in /run
         self.bootc_misses = 0                               # nor on this many questions of the next start
         self.record_silent = False                          # `record` gets no answer from rpm-ostree, so this start has no note that its check passed
-        self.overdue = False                                # ... but one that no update has come for two weeks (`no_answer`)
         self.entries_misses = False                         # ostree's files in the boot menu cannot be read
         self.elsewhere = ()                                 # versions that belong to another system on this PC (another stateroot)
         self.began = []                                     # units that were started
@@ -165,14 +169,14 @@ class PC:
         fu.CMDLINE = Text(lambda: f"BOOT_IMAGE=(hd0,gpt2)/ostree/x/vmlinuz rw {self.kernel(self.booted)} quiet\n")
         fu.MENU = types.SimpleNamespace(glob=lambda which: [Text(lambda v=v: None if self.entries_misses else self.entry(v)) for v in reversed(self.menu)])
         fu.time = types.SimpleNamespace(**vars(fu.time) | {"sleep": lambda s: None})          # nothing here answers later
-        fu.checked_now = lambda: self.checked or self.overdue
+        fu.checked_now = lambda: self.checked
         fu.load = lambda quiet=False: [dict(e) for e in self.listed]
         fu.save = self.save_list
         fu.tell = lambda kind, left, now, why="", lost="", late=None: self.told.append(kind)
         fu.unchecked_file = lambda: Mark()
         fu.GRUBENV, fu.kept_left, fu.keep_left = Environment(self), lambda: self.kept, self.keep_copy
         fu.take_along, fu.note_ends, fu.only_general = lambda *a: None, lambda env: None, lambda now: False      # tests/test_after_going_back.py
-        fu.held_count, fu.BEFORE = lambda: self.held, types.SimpleNamespace(mkdir=lambda *a, **kw: None)
+        fu.held_count, fu.passed_file, fu.BEFORE = lambda: self.held, lambda: self.passed, types.SimpleNamespace(mkdir=lambda *a, **kw: None)
         if notes is None:                                       # this machine's own /var/lib/tgos is not read
             fu.ran_before, fu.tries = lambda: "", lambda: {}
             fu.updated_from = lambda deps, now: None            # the notice after an update (E-311) writes nothing that a start reads
@@ -180,10 +184,18 @@ class PC:
             fu.STATE = notes / "failed-updates.json"
         self.logged, self.told = [], []
 
+    @property
+    def store_silent(self):
+        return len(self.no_answer) == 2
+
+    @store_silent.setter
+    def store_silent(self, both):
+        self.no_answer = {"bootc", "rpm-ostree"} if both else set()
+
     def off(self):
         self.booted = self.staged = None
         self.stops = False                                  # a shutdown is under way
-        self.held = Note()
+        self.held, self.passed, self.target = Note(), Mark(), False
         self.last_said = "", ""                             # the journals of the start before and of those before it, as far as greenboot writes them
         self.checked, self.journal, self.logged, self.told = False, [], [], []
 
@@ -196,7 +208,7 @@ class PC:
 
     def kernel(self, v):
         """By this the kernel finds its deployment (`ostree=`)."""
-        return f"ostree=/ostree/boot.1/{'another' if v in self.elsewhere else 'default'}/{'c' * 64}/{sorted(set(self.menu)).index(v)}"
+        return f"ostree=/ostree/boot.1/{'another' if v in self.elsewhere else 'default'}/{'c' * 64}/{sum(v.encode())}"
 
     def entry(self, v):
         """ostree's file for V in the boot menu, in the form that a lab PC has (evidence/update-recovery-edges/out/bios-reset-the-start.txt)."""
@@ -251,7 +263,7 @@ class PC:
                 self.set(**dict(kv.split("=", 1) for kv in cmd[3:]))
             return ""
         if cmd[:2] == ["bootc", "status"]:
-            if self.store_silent:
+            if "bootc" in self.no_answer:
                 raise subprocess.CalledProcessError(1, cmd, stderr="error: Listing deployment manifests: No such metadata object")
             if self.bootc_silent and self.stops or self.bootc_misses:
                 self.bootc_misses = max(0, self.bootc_misses - 1)
@@ -267,7 +279,7 @@ class PC:
             self.rollback()
             return ""
         if cmd[:2] == ["rpm-ostree", "status"]:
-            if self.store_silent:
+            if "rpm-ostree" in self.no_answer:
                 raise subprocess.CalledProcessError(1, cmd, stderr="error: Loading sysroot: exit status: 1")
             row = lambda v, staged: {"booted": v == self.booted and not staged, "staged": staged, "checksum": checksum(v),
                                      "container-image-reference": "ostree-image-signed:docker://registry/tgos:stable",
@@ -285,6 +297,8 @@ class PC:
             return "\n".join(self.journal) if cmd[3] == "0" else self.last_said[cmd[3] != "-1"]
         if cmd[0] == "sync" or cmd[:3] == ["/usr/bin/tgos", "bootentries", "regenerate"]:
             return ""
+        if cmd == ["systemctl", "show", "-P", "ActiveState", "greenboot-success.target"]:
+            return "active\n" if self.target and not self.stops else "inactive\n"
         if cmd[:3] == ["systemctl", "--no-block", "start"]:
             self.began.append(cmd[3])
             return ""
@@ -306,7 +320,7 @@ class PC:
 
     # --- a start --------------------------------------------------------------------------------------------------------------------
     def rollback(self):
-        if len(self.menu) < 2 or self.rollback_fails or self.store_silent:
+        if len(self.menu) < 2 or self.rollback_fails or "bootc" in self.no_answer:
             raise subprocess.CalledProcessError(1, ["bootc", "rollback"])
         self.write()
         self.menu.insert(0, self.menu.pop(self.menu.index(self.booted) or 1))
@@ -370,13 +384,14 @@ class PC:
             self.tgos_if_there("rest")
             return "unchecked"
         if self.kinds[self.booted] == "ok":
-            self.checked = not (self.record_silent or self.store_silent)
+            self.checked = not (self.record_silent or "rpm-ostree" in self.no_answer)
             if self.checked:
                 self.tgos("record")                                                       # green.d
             self.set(**{SUCCESS: "1"})
             self.unset(COUNT)
             if ID in env:
                 self.unset(ID)
+            self.target = True
             if AFTER_CHECK.exists():
                 self.tgos("arm-next")                                                     # greenboot-success.target reached
             return "healthy"

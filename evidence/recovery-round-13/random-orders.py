@@ -1,7 +1,7 @@
-"""Random orders of updates, power losses, an update store that gives no answer, its repair and choices of a person, in the model of tests/softboot.py (UNIT: no GRUB, greenboot or ostree runs).
-After each order nobody does anything more: does the PC come to a version that works, by itself, and stay there? From the repository's root, for 1800 orders:
+"""Random orders of updates, power losses, an update store that gives bootc or rpm-ostree or both no answer, its repair and choices of a person, in the model of tests/softboot.py (UNIT: no GRUB, greenboot or ostree runs).
+After each order nobody does anything more: does the PC come to a version that works, by itself, and stay there? From the repository's root, for 10,000 orders:
 
-  PYTHONPATH=tests python3 evidence/recovery-round-13/random-orders.py 0 1800 [--no-power-loss]
+  PYTHONPATH=tests python3 evidence/recovery-round-13/random-orders.py 0 10000 [--no-power-loss]
 
 TGOS_TEST_IMAGE_FILES names the image/files of another version of the code. The numbers are the seeds, so the same ones give the same orders."""
 import collections
@@ -11,10 +11,11 @@ import sys
 from softboot import PC, PowerLoss
 
 KINDS = ("dies", "dies", "fails", "noload", "ok")
+SILENT = ({"bootc", "rpm-ostree"}, {"bootc", "rpm-ostree"}, {"bootc"}, {"rpm-ostree"})          # which of the two gives no answer: most damage stops both
 
 
 def repair(pc, goes):
-    pc.store_silent = False
+    pc.no_answer = set()
     if goes and len(pc.menu) > 1:
         if hasattr(pc.fu, "before_the_menu_turns"):
             pc.tgos("menu-turns")
@@ -57,20 +58,18 @@ def order(seed, power=True):
             continue
         what = r.random()
         if what < .22 and left:
-            do("restart", pc.shut_down) if pc.store_silent else do("update", pc.shut_down, left.pop(0))
+            do("restart", pc.shut_down) if len(pc.no_answer) == 2 else do("update", pc.shut_down, left.pop(0))
             pc.booted = None
             if r.random() < .6:
-                pc.store_silent = True
-                said.append("store silent")
+                pc.no_answer = r.choice(SILENT)
+                said.append(f"silent: {sorted(pc.no_answer)}")
         elif what < .34:
-            pc.store_silent = True
-            said.append("store silent")
-        elif what < .5 and pc.store_silent:
+            pc.no_answer = r.choice(SILENT)
+            said.append(f"silent: {sorted(pc.no_answer)}")
+        elif what < .5 and pc.no_answer:
             do("repair", repair, pc, r.random() < .5)
-        elif what < .56 and not pc.store_silent:
+        elif what < .56 and "rpm-ostree" not in pc.no_answer:
             do("Keep", pc.keep)
-        elif what < .62:
-            pc.overdue = not pc.overdue
         elif what < .85:
             do("restart", pc.shut_down)
             pc.booted = None
@@ -94,7 +93,7 @@ def main(first, last, power=True):
         ok, said, pc = order(seed, power)
         works = any(pc.kinds[v] == "ok" for v in pc.menu)
         if not ok:
-            bad[(said[-1], "store silent" if pc.store_silent else "store answers", "works" if works else "nothing in the menu works")] += 1
+            bad[(said[-1], "silent: " + " and ".join(sorted(pc.no_answer)) if pc.no_answer else "both answer", "works" if works else "nothing in the menu works")] += 1
             if works and shown < 2:
                 shown += 1
                 print(f"  {seed}: {pc.kinds}, menu {pc.menu}:", "; ".join(x for x in said[:said.index('| then') + 4]))

@@ -1,0 +1,9 @@
+$ PYTHONPATH=tests python3 evidence/recovery-round-13/random-orders.py 0 10000        (Python 3.13.18, 2026-12-29)
+  154: {'A': 'ok', 'O': 'ok', 'N': 'dies', 'M': 'noload'}, menu ['N', 'A']: start:healthy; silent: ['rpm-ostree']; repair:None; update:None; silent: ['bootc', 'rpm-ostree']; start:dies; start:dies; start:dies(cut late); start:dies(cut late); start:power lost; start:dies; start:dies; | then; dies; dies; dies
+  530: {'A': 'ok', 'O': 'ok', 'N': 'fails', 'M': 'dies'}, menu ['M', 'O']: choose O:healthy; update:None; start:again; start:again; start:again; start:power lost; start:back; start:healthy; update:None; silent: ['bootc', 'rpm-ostree']; start:dies; choose O:power lost; | then; dies; dies; dies
+10000 orders, 36 do not end in a version that works: 
+  30 x dies, silent: bootc and rpm-ostree, works 
+  6 x menu, silent: bootc and rpm-ostree, works
+
+$ PYTHONPATH=tests python3 evidence/recovery-round-13/random-orders.py 0 10000 --no-power-loss
+10000 orders without a power loss, 0 do not end in a version that works:

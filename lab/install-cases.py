@@ -515,7 +515,7 @@ def a_damaged_disk_and_the_stick(v: Pc):
     time.sleep(8)
     typed("lsblk --version; lsblk -po NAME,TYPE,SIZE,FSTYPE,HOTPLUG,SUBSYSTEMS")
     said = typed("tgos-files", 120, password)
-    line = re.search(r"^  (tgos-files \S+)  ", said, re.M)
+    line = re.search(r"^  (tgos-files \S+)\r?$", said, re.M)
     v.picture("rescue-1-8-with-a-drive")
     for own in ("vda3", "vdb"):
         v.r.check(bool(re.search("is on a disk that holds your files|is encrypted", no := typed(f"tgos-files {own}"))) and "lab-end 1" in no, f"it copies nothing to the PC's own disk {own}")

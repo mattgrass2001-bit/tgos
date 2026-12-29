@@ -225,9 +225,11 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         who = _few(_version(note.get("accounts"), 200))
         many = ", " in who or " and more" in who
         it, its = ("them", "their") if many else ("it", "its")
+        held = _few(_version(note.get("held")))
         return LoginNotice(f"{'Accounts are' if many else 'An account is'} missing in this TGOS version",
                            _fit(f"{who or 'It'} {'were' if many else 'was'} made in {_version(note.get('since')) or 'the newer version'}, and {now or 'this version'} doesn't have {it}. The files are still "
-                                f"there. Make {it} again before anybody makes another account: a new one could open {its} files.", f"The help page on {page} says how."), page="updates")
+                                f"there. " + (f"Until you make {it} again, {held} can open {'some of them' if many else 'them'}, because both have the same number." if held else
+                                             f"Make {it} again before anybody makes another account: a new one could open {its} files."), f"The help page on {page} says how."), page="updates")
     if kind == "not_started":
         return LoginNotice("TGOS started the previous version",
                            _fit(f"This start runs {now or 'the previous version'} instead of the update {left or 'that was loaded'}.", missing,

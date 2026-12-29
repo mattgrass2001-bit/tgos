@@ -44,6 +44,8 @@ def home(desk, tmp_path, monkeypatch):
                     f.write(f"{cmd[-1]}:x:{cmd[3]}:{cmd[3]}::/var/home/{cmd[-1]}:/bin/bash\n")
                 with open(desk.ETC / "shadow", "a") as f:
                     f.write(f"{cmd[-1]}:!:20811::::::\n")
+            if cmd[:2] == ["usermod", "-d"]:
+                (desk.ETC / "passwd").write_text(re.sub(rf"(?m)^({cmd[-1]}:.*):[^:]*:", lambda m: f"{m[1]}:{cmd[2]}:", (desk.ETC / "passwd").read_text()))
             if cmd[0] == "chage" and cmd[-1] not in desk.by_name(desk.ETC / "shadow"):
                 raise subprocess.CalledProcessError(1, cmd, "", "chage: the shadow password file has no such user")
             return ""
@@ -596,9 +598,108 @@ def test_a_number_that_somebody_else_has_already_is_told_and_left(home):
     assert any(p == 3 and "account kid" in m and "guest has its number here, 1001" in m for p, m in home.logged)
     say = notice.update_notice_for(told(home))
     assert say.title == "An account is missing in this TGOS version" and say.page == "updates" and len(say.body) <= notice.BODY
-    assert say.body.startswith("kid was made in 0.1.10, and 0.1.9 doesn't have it. The files are still there. Make it again before anybody makes another account")
+    assert say.body.startswith("kid was made in 0.1.10, and 0.1.9 doesn't have it. The files are still there. Until you make it again, guest can open them, because both have the same number. The help page on")
     etc(home.ETC, OWNER)                                    # the other one is deleted
     assert home.main(["x", "record"]) == 0 and home.ran == MADE
+
+
+@pytest.fixture
+def renamed(home, tmp_path):
+    """`usermod -l player -d .../player -m owner` in the newer version: the same number, and the folder has another name too. The line of either name, with its folder."""
+    (new := tmp_path / "homes/player").mkdir(parents=True)
+    number = str(new.stat().st_uid if os.geteuid() else 1000)
+    if os.geteuid() == 0:
+        os.chown(new, 1000, 1000)
+    return lambda who, folder, full="The Owner": f"{who}:x:{number}:{number}:{full}:{tmp_path}/homes/{folder}:/bin/bash"
+
+
+@pytest.mark.parametrize("name, full, group", [("player", "The Owner", "player"), ("player", "", "owner"), ("owner", "", "users")], ids=["a new name", "a new name without a full one", "the folder alone"])
+def test_a_home_folder_that_was_moved_is_found_after_going_back(home, renamed, name, full, group):
+    """The folder of the only account was gone in the older version, and the desktop's login ends without one."""
+    number = renamed("", "").split(":")[2]
+    for folder, *who in ((home.there, name, "player"), (home.ETC, "owner", "owner")):
+        etc(folder, renamed(*who, full))
+        (folder / "group").write_text(f"wheel:x:10:{who[0]}\n{group if folder == home.there else 'owner'}:x:{number}:\n")
+    ran_before(home)
+    went_back(home)
+    folder = renamed("", "player").split(":")[5]
+    assert home.main(["x", "record"]) == 0 and home.ran == [["usermod", "-d", folder, "owner"]] and told(home)["kind"] == "none"
+    home.ran.clear()
+    home.refuses.add("usermod")
+    etc(home.ETC, renamed("owner", "owner", full))
+    (home.ETC / "group").write_text(f"owner:x:{number}:\n")
+    ran_before(home)
+    assert home.main(["x", "record"]) == 0 and any(p == 3 and "home folder of the account owner could not be set" in m for p, m in home.logged)
+
+
+def test_the_folder_of_somebody_else_with_the_same_number_is_not_given_away(home, renamed):
+    """`useradd -M` made an account without a folder here, and it got the number that another account had gotten in the newer version."""
+    etc(home.there, renamed("player", "player", "Player"))
+    (home.there / "group").write_text((home.there / "group").read_text().replace("owner:x:1000", "player:x:1000"))
+    etc(home.ETC, renamed("owner", "owner", "Owner"))
+    ran_before(home)
+    went_back(home)
+    assert home.main(["x", "record"]) == 0 and home.ran == [] and told(home)["kind"] == "accounts"
+    assert any(p == 3 and "owner has its number here" in m for p, m in home.logged)
+
+
+@pytest.mark.parametrize("there", ["its old folder is still there", "the new one is somebody else's"])
+def test_a_folder_of_ones_own_stays_the_home_folder(home, renamed, there):
+    etc(home.there, renamed("player", "player"))
+    etc(home.ETC, renamed("owner", "owner"))
+    new = os.path.join(renamed("", "player").split(":")[5])
+    if there == "its old folder is still there":
+        os.mkdir(os.path.join(os.path.dirname(new), "owner"))
+    elif os.geteuid():
+        pytest.skip("only root can give a folder away")
+    else:
+        os.chown(new, 1009, 1009)
+    ran_before(home)
+    went_back(home)
+    assert home.main(["x", "record"]) == 0 and home.ran == []
+
+
+@pytest.mark.parametrize("along", [True, False], ids=["to a version that looks after it", "to an old one"])
+def test_the_question_does_not_call_a_moved_account_deleted(home, renamed, capsys, along):
+    """It said that `player` was made since, and that `owner` works again."""
+    etc(home.ETC, renamed("player", "player"))
+    old = home.DEPLOY / f"default/deploy/{'a' * 64}.0"
+    etc(old / "etc", renamed("owner", "owner"))
+    (old / home.SELF[1:]).parent.mkdir(parents=True)
+    (old / home.SELF[1:]).write_text(open(home.__spec__.loader.path).read() if along else "")
+    home.on_pc([dep(NEW, BAD, booted=True), dep(OLD, GOOD)])
+    view, _text = question(home, capsys)
+    assert (view.back_accounts, view.back_again) == ("" if along else "player", "")
+
+
+def test_who_can_open_the_files_of_a_missing_account_is_named(home, capsys):
+    """An account was deleted in the newer version, and the next one that was made there got its number. In the older version both statements were wrong: a new account can't open the files, and the old one can."""
+    anna = "anna:x:1001:1001::/var/home/anna:/bin/bash"
+    etc(home.ETC, OWNER, anna)
+    old = etc(home.DEPLOY / f"default/deploy/{'a' * 64}.0/etc", OWNER, KID)
+    home.on_pc([dep(NEW, BAD, booted=True), dep(OLD, GOOD)])
+    view, text = question(home, capsys)
+    assert (view.back_accounts, view.back_held) == ("anna", "kid") and "In TGOS 0.1.9, kid can open some of them until then, because the numbers are the same. The help page says how." in text
+    assert home.main(["x", "back"]) == 1 and "In 0.1.9, kid can open some of them until then" in capsys.readouterr().out
+    assert old.exists()
+
+
+@pytest.mark.parametrize("line", ["kid:!:20811::::::", None], ids=["the password is missing", "the whole line is missing"])
+def test_a_half_made_account_whose_note_is_gone_is_finished(home, line):
+    """The power went inside `hold`. The PC then started the newer version by itself, which takes the note away, and the older one was kept later: that account stayed locked, and nobody was told."""
+    etc(home.ETC, OWNER, KID)
+    (home.ETC / "shadow").write_text("owner:$y$old:20000:0:99999:7:::\n" + (f"{line}\n" if line else ""))
+    ran_before(home)
+    went_back(home)
+    assert home.main(["x", "record"]) == 0 and ["chpasswd", "-e", "kid:$y$secret\n"] in home.ran and not [c for c in home.ran if c[0] == "useradd"]
+
+
+def test_a_locked_account_stays_locked_when_it_is_whole(home):
+    """`passwd -l` leaves the password behind the "!"."""
+    etc(home.ETC, OWNER, KID, shadow=["kid:!$y$old:20000:0:99999:7:::"])
+    ran_before(home)
+    went_back(home)
+    assert home.main(["x", "record"]) == 0 and home.ran == []
 
 
 def test_an_account_without_a_password_stays_one_and_a_locked_one_stays_locked(home):
@@ -661,7 +762,7 @@ def test_the_question_names_the_accounts_that_were_deleted_since(home, capsys, r
     etc(home.ETC, OWNER)
     etc(home.DEPLOY / f"default/deploy/{'a' * 64}.0/etc", OWNER, KID)
     home.on_pc([dep(NEW, BAD, booted=runs == NEW), dep(OLD, GOOD, booted=runs == OLD)])
-    says = "These accounts aren't in {}0.1.10 anymore, but 0.1.9 still has them: kid. After the restart they work again, with their old passwords. If you don't want one, delete it there too."
+    says = "These accounts aren't in {}0.1.10 anymore, but 0.1.9 still has them, with their old passwords: kid. If you don't want one, delete it there too."
     _view, text = question(home, capsys)
     assert (says.format("TGOS ") in text) is (runs == NEW)
     assert home.main(["x", "back"]) == 1 and (says.format("") in capsys.readouterr().out) is (runs == NEW)

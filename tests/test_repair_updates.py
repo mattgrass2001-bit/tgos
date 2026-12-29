@@ -1,6 +1,7 @@
 """KI-609: `ujust tgos-updates repair`, for an update system that stops at a version's record that is gone or damaged. The program runs here as it is in the image. A small folder stands for ostree's
 store, and stand-ins for the commands that need a real one; that ostree and bootc work again after these steps is in evidence/recovery-round-13/ and a case of the lab (lab/edge-cases.py)."""
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -18,7 +19,8 @@ DIGEST = {"runs": "sha256:" + "1" * 64, "noted": "sha256:" + "2" * 64}
 class Store:
     """A PC with the versions RUNS (it runs), OLD and PINNED. `pulls`: whether the image comes ("late": it comes, and ostree stops after it, at another version's missing record); `answers`: whether it
     helps; `broken`: versions, layers and packages of which a list of a folder is gone; ostree stops at them until the last one has left. A piece of this image comes back with the load. `other_build`: the
-    server has another build under this version's number, so the record does not come. The version OLD has this program too, unless `old_is`."""
+    server has another build under this version's number, so the record does not come. `layers`: those of each version's image; bootc stops ("Missing base image ref") while one of a version in the menu has
+    no note. `staged`: the version OLD is an update that is loaded for the next start."""
 
     def __init__(self, at):
         self.at, self.calls = at, at / "calls"
@@ -30,11 +32,16 @@ class Store:
             (at / f"ostree/deploy/default/deploy/{name}.0/usr/libexec/tgos").mkdir(parents=True)
             (at / f"ostree/deploy/default/deploy/{name}.0/usr/libexec/tgos/tgos-repair-updates").touch()
         self.origin = at / f"ostree/deploy/default/deploy/{self.names['runs']}.0.origin"
-        self.origin.write_text(f"[origin]\ncontainer-image-reference={ADDRESS}:stable\n")
+        for who in self.names:
+            self.origin_of(who).write_text(f"[origin]\ncontainer-image-reference={ADDRESS}:stable\n")
         (at / "os-release").write_text('NAME="TGOS"\nOSTREE_VERSION="45.20261221-tgos.0.9.0"\n')
-        (at / "image-info.json").write_text('{"tgos_version": "0.9.0"}')
+        (at / "image-info.json").write_text(f'{{"tgos_version": "0.9.0", "update_source": "{ADDRESS}:stable"}}')
+        (at / "boot_id").write_text("this-start\n")
         (at / "last-start.json").write_text(f'{{"digest": "{DIGEST["noted"]}", "version": "45.20261221-tgos.0.9.0"}}')
         (at / "tools").mkdir()
+
+    def origin_of(self, who):
+        return self.at / f"ostree/deploy/default/deploy/{self.names[who]}.0.origin"
 
     def record(self, who):
         name = self.names[who]
@@ -48,24 +55,32 @@ class Store:
         path.write_text(says if content is None else content)
         return path
 
-    def run(self, answer="y\n", pulls=True, answers: bool | str = True, prune="", updating="inactive", server=True, broken=(), rpm_ostree="exit 0", packages=(), checked=False, no_image_below=(), bases=(), other_build=False, status=":", tools=()):
+    def run(self, answer="y\n", pulls=True, answers: bool | str = True, prune="", updating="inactive", server=True, broken=(), rpm_ostree="exit 0", packages=(), checked=False, no_image_below=(), with_packages=(), bases=(), other_build=False, status=":", layers=(), staged=False, tools=()):
         repo, runs, old, pinned = self.at / "repo", self.names["runs"], self.names["old"], self.names["pinned"]
         ref = lambda x: self.names[x.rstrip("^")] + x[len(x.rstrip("^")):] if x.rstrip("^") in self.names else (x if "/" in x else f"ostree/container/blob/sha256_3A_{x}")
-        own = pulls and "=" not in self.origin.read_text().partition("stable")[2]            # a piece of the running version, which the load brings unless it was changed here
+        own = pulls and "=" not in (self.origin.read_text() if self.origin.exists() else "").partition("stable")[2]            # a piece of the running version, which the load brings unless it was changed here
         leaves = {"old": "admin undeploy 1", "pinned": "admin undeploy 2"}
         lost = {ref(x): leaves.get(x.rstrip("^")) or ("container image pull" if x in ("aa", "bb") or x == "runs" and own else f"--delete.* {ref(x)}$") for x in broken}
         below = {self.names[x] + "^": leaves[x] for x in no_image_below}                     # nobody but rpm-ostree says it
         gone = "\n".join(f'case "${{@: -1}}" in "{name}") grep -qE -- "{by}" {self.calls} || exit 1 ;; esac' for name, by in (lost | below).items())
+        manifests, note = dict(layers), lambda x: f"ostree refs --repo={repo} --delete ostree/container/blob/sha256_3A_{x}"
+        has_note = lambda x: f"! tac {self.calls} | grep -m1 -E 'image pull|sha256_3A_{x}$' | grep -q delete" if x in ("aa", "bb") else f"! grep -qxF '{note(x)}' {self.calls}"
+        for who in ("old", "pinned"):
+            (self.at / f"manifest-{who}").write_text("'" + json.dumps({"layers": [{"digest": f"sha256:{x}"} for x in manifests.get(who, ())]}) + "'\n")
+        missing = " ".join(f"grep -q '{leaves[who]}' {self.calls} || {{ {has_note(x)}; }} || {{ echo 'error: Status: Missing base image ref ostree/container/blob/x' >&2; exit 1; }};" for who, of in manifests.items() for x in of)
         stand_ins = {
             "ostree": f'''echo "ostree $*" >>{self.calls}
 case "$*" in
-"admin status") {status}; printf '* default {runs}.0\\n    origin: x\\n  default {old}.0 (rollback)\\n    origin: x\\n  default {pinned}.0\\n    origin: x\\n    Pinned: yes\\n' ;;
+"admin status") {status}; {f"grep -q 'undeploy 0' {self.calls} || echo '  default {old}.0 (staged)'; echo '* default {runs}.0'" if staged else f"printf '* default {runs}.0{chr(92)}n    origin: x{chr(92)}n  default {old}.0 (rollback){chr(92)}n    origin: x{chr(92)}n  default {pinned}.0{chr(92)}n    origin: x{chr(92)}n    Pinned: yes{chr(92)}n'"} ;;
+"checksum "*) sha256sum "$2" | sed 's/ .*//' ;;
+"show --repo={repo} --print-metadata-key=ostree.manifest {old}") cat {self.at}/manifest-old ;;
+"show --repo={repo} --print-metadata-key=ostree.manifest {pinned}") cat {self.at}/manifest-pinned ;;
 "show --repo={repo} --print-metadata-key=ostree.manifest-digest {runs}") echo "'{DIGEST["runs"]}'" ;;
-"show --repo={repo} --print-metadata-key=rpmostree.clientlayer "*) case "$4" in {"|".join(self.names[x] for x in no_image_below) or "none"}) echo true ;; *) exit 1 ;; esac ;;
-"rev-parse "*) exit 1 ;;
+"show --repo={repo} --print-metadata-key=rpmostree.clientlayer "*) case "$4" in {"|".join(self.names[x] for x in (*no_image_below, *with_packages)) or "none"}) echo true ;; *) exit 1 ;; esac ;;
+"rev-parse "*) echo "${{@: -1}}" ;;
 "refs --repo={repo} --list ostree/container/image") {"echo ostree/container/image/x" if pulls else ":"} ;;
 "refs --repo={repo} --list rpmostree/base") {f"printf '%s{chr(92)}n' {' '.join(bases)}" if bases else ":"} ;;
-"refs --repo={repo} --list ostree/container/blob") printf 'ostree/container/blob/sha256_3A_%s\n' aa bb cc ;;
+"refs --repo={repo} --list ostree/container/blob") {" ".join(f"if {has_note(x)}; then echo ostree/container/blob/sha256_3A_{x}; fi;" for x in ("aa", "bb", "cc", "dd"[:2 * bool(manifests)]) if x)} : ;;
 "refs --repo={repo} --list rpmostree/pkg") echo "{chr(10).join(packages)}" ;;
 "prune "*) {f"echo {prune!r} >&2; exit 1" if prune else ""}
 {" && ".join(f"grep -qE -- '{by}' {self.calls}" for by in lost.values()) or ":"} || {{ echo "error: No such metadata object ab.dirtree" >&2; exit 1; }} ;;
@@ -73,7 +88,7 @@ case "$*" in
 : ;;
 "container image pull "*) {f"printf 'record of runs' >{self.record('runs')}" if pulls and not other_build else ":"}; exit {0 if pulls is True else 1} ;;
 esac''',
-            "skopeo": f'echo "skopeo $*" >>{self.calls}; echo \'{{"layers": [{{"digest": "sha256:aa"}}, {{"digest": "sha256:bb"}}]}}\'; exit {0 if server else 1}', "bootc": f"{':' if answers is True else f'echo {answers!r} >&2; false'}", "rpm-ostree": rpm_ostree,
+            "skopeo": f'echo "skopeo $*" >>{self.calls}; echo \'{{"layers": [{{"digest": "sha256:aa"}}, {{"digest": "sha256:bb"}}]}}\'; exit {0 if server else 1}', "bootc": f"{missing}{':' if answers is True else f'echo {answers!r} >&2; false'}", "rpm-ostree": rpm_ostree,
             "systemctl": f'''case "$*" in
 "is-active -q greenboot-success.target") exit {0 if checked else 3} ;;
 is-active*) printf '{updating}\\ninactive\\n' ;;
@@ -83,15 +98,15 @@ esac''', "systemd-cat": 'shift 2; exec "$@"', "updates": f'echo "updates $*" >>{
             (self.at / "tools" / name).write_text(f"#!/bin/bash\n{body}\n")
             (self.at / "tools" / name).chmod(0o755)
         text = PROGRAM.read_text()
-        for a, b in (("REPO=/ostree/repo", f"REPO={repo}"), ("DEPLOY=/ostree/deploy CMDLINE=/proc/cmdline", f"DEPLOY={self.at}/ostree/deploy CMDLINE={self.at}/cmdline"), ('"/sysroot$(', f'"{self.at}/sysroot$('), ("UPDATES=/usr/libexec/tgos/tgos-failed-updates", f"UPDATES={self.at}/tools/updates"), ("/usr/lib/os-release", f"{self.at}/os-release"), ("/usr/share/tgos/", f"{self.at}/"), ("/var/lib/tgos/", f"{self.at}/"),
+        for a, b in (("REPO=/ostree/repo", f"REPO={repo}"), ("DEPLOY=/ostree/deploy CMDLINE=/proc/cmdline BOOT_ID=/proc/sys/kernel/random/boot_id NOTE=/run/tgos/update-notice.json", f"DEPLOY={self.at}/ostree/deploy CMDLINE={self.at}/cmdline BOOT_ID={self.at}/boot_id NOTE={self.at}/update-notice.json"), ('"/sysroot$(', f'"{self.at}/sysroot$('), ("UPDATES=/usr/libexec/tgos/tgos-failed-updates", f"UPDATES={self.at}/tools/updates"), ("/usr/lib/os-release", f"{self.at}/os-release"), ("/usr/share/tgos/", f"{self.at}/"), ("/var/lib/tgos/", f"{self.at}/"),
                      ("[[ $EUID == 0 ]] ||", "[[ 0 == 0 ]] ||"), ('[[ $EUID != 0 ]] || exec "$0" now', 'exec bash "$0" now')):
-            assert text.count(a) == 1, a
+            assert text.count(a) == (2 if a == "/usr/share/tgos/" else 1), a
             text = text.replace(a, b)
         (self.at / "program").write_text(text)
         self.calls.write_text("")
         r = subprocess.run(["bash", self.at / "program"], input=answer, capture_output=True, text=True, env={**os.environ, "PATH": f"{self.at / 'tools'}:{os.environ['PATH']}"})
         assert not r.stderr, r.stderr
-        return r, [c for c in self.calls.read_text().splitlines() if not re.match("ostree (admin status|show|rev-parse|prune|ls|refs .*--list)", c)]
+        return r, [c for c in self.calls.read_text().splitlines() if not re.match("ostree (admin status|show|rev-parse|prune|ls|checksum|refs .*--list)", c)]
 
 
 @pytest.fixture
@@ -159,6 +174,43 @@ def test_a_version_whose_lists_are_not_all_there_goes_last_and_a_whole_one_stays
     assert r.stdout.count(GOES) == len(goes) and r.stdout.endswith("run: ujust update\n")
 
 
+def test_only_the_version_whose_first_layer_is_lost_goes(pc):
+    """bootc stops at the missing note and doesn't say whose layer it is. Every other version went, the whole one before this one too."""
+    r, calls = pc.run(broken=("dd",), layers={"old": ("aa", "cc"), "pinned": ("dd", "bb")}.items())
+    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) + [NOTE.format(pc.at, "dd"), *leaves(pc, "pinned")]
+
+
+def test_a_layer_of_the_other_version_is_looked_at_also_when_nothing_stops_at_it(pc):
+    """`ostree prune` and bootc pass over a lost file. The next update takes that layer as present, and stopped there after each "Done"."""
+    r, calls = pc.run(broken=("cc",))
+    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) + [NOTE.format(pc.at, "cc")] and GOES not in r.stdout
+
+
+@pytest.mark.parametrize("damaged", [True, False])
+def test_a_loaded_update_with_a_missing_file_does_not_come_into_the_boot_menu(pc, damaged):
+    r, calls = pc.run(broken=("old",) if damaged else (), staged=True, prune="")
+    gone = [c.replace("undeploy 1", "undeploy 0") for c in leaves(pc, "old")]
+    assert calls[:len(steps(pc, DIGEST["runs"])) + 3] == steps(pc, DIGEST["runs"]) + (gone if damaged else [])
+    assert ("The update that was loaded for the next start is damaged too, and goes." in r.stdout) == damaged
+
+
+@pytest.mark.parametrize("holds", ["", None])
+def test_another_version_that_does_not_say_where_it_came_from_goes(pc, holds):
+    """rpm-ostree stops at such a file, and `ujust tgos-updates back`, which the repair advised, asks rpm-ostree."""
+    pc.origin_of("old").write_text("") if holds is not None else pc.origin_of("old").unlink()
+    r, calls = pc.run(rpm_ostree=f"grep -q 'undeploy 1' {pc.calls} || {{ echo 'error: Parsing origin' >&2; exit 1; }}")
+    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) + leaves(pc, "old")
+
+
+@pytest.mark.parametrize("packages", [False, True])
+@pytest.mark.parametrize("holds", ["", None])
+def test_this_version_knows_its_own_address(pc, holds, packages):
+    pc.origin.write_text("") if holds is not None else pc.origin.unlink()
+    r, calls = pc.run(with_packages=("runs",) if packages else (), rpm_ostree=f"grep -qxF 'container-image-reference={ADDRESS}:stable' {pc.origin}")
+    assert r.returncode == 0 and calls[1:] == steps(pc, DIGEST["runs"])[1:] and pc.origin.read_text() == f"[origin]\ncontainer-image-reference={ADDRESS}:stable\n"
+    assert ("They go with the next update. Add them again after it." in r.stdout) == packages
+
+
 def test_every_other_version_goes_only_when_nothing_less_helps(pc):
     r, calls = pc.run(answers="error: Status: Missing base image ref ostree/container/blob/x")
     assert r.returncode == 1 and calls == steps(pc, DIGEST["runs"]) + [NOTE.format(pc.at, "cc"), *leaves(pc, "pinned", "old")]
@@ -193,9 +245,22 @@ def test_a_damaged_list_goes_before_the_image_is_loaded(pc):
     while this program had said "Done" (second review of KI-609). Files stay, whatever is in them."""
     good = [pc.object(kind, f"a good {kind}") for kind in ("dirtree", "dirmeta", "file")] + [pc.record("old")]
     bad = [pc.object("dirtree", "a", ""), pc.object("dirtree", "b", "junk"), pc.object("dirmeta", "c", ""), pc.object("commit", "a layer's record", "")]
-    file = pc.object("file", "damaged", "junk")
     r, calls = pc.run()
-    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) and not [b for b in bad if b.exists()] and all(g.exists() for g in good + [file])
+    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) and not [b for b in bad if b.exists()] and all(g.exists() for g in good)
+
+
+def test_a_file_that_the_disk_cannot_read_goes_so_that_its_layer_is_loaded_again(pc):
+    """`ostree ls` finds only what is missing. The repair said "Done", and each next version took the damaged file along. An empty file is one that a power loss left, unless its name says that it is empty."""
+    good, bad, left_empty, empty = pc.object("file", "good"), pc.object("file", "in a bad place"), pc.object("file", "was full", ""), pc.object("file", "", "")
+    reads = f'for f; do [[ $f != {bad} ]] || {{ echo "cat: $f: Input/output error" >&2; bad=1; }}; done; [[ ! ${{bad-}} ]]'
+    r, calls = pc.run(tools={"cat": reads}.items())
+    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) and [f.exists() for f in (good, bad, left_empty, empty)] == [True, False, False, True]
+
+
+def test_when_the_disk_cannot_be_read_in_many_places_nothing_goes(pc):
+    file = pc.object("file", "x")
+    r, calls = pc.run(tools={"cat": f'for n in {{1..1001}}; do echo "cat: {file}: Input/output error" >&2; done'}.items())
+    assert r.returncode == 1 and file.exists() and len(calls) == 1 and "The disk can't be read in 1001 places, so nothing was changed. Copy your own files to another drive first." in r.stdout
 
 
 def test_when_the_reading_is_cut_short_no_good_list_goes(pc):
@@ -244,6 +309,14 @@ def test_the_starts_of_the_next_update_are_counted_again(pc):
     r, calls = pc.run(checked=True)
     assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) + ["updates record", "systemctl start tgos-count-after-check.service"]
     assert (ROOT / "image/files/usr/lib/systemd/system/tgos-count-after-check.service").exists()
+
+
+@pytest.mark.parametrize("note, again", [('"boot_id": "this-start", "kind": "went_back"', False), ('"boot_id": "this-start", "kind": "no_updates", "blind": true', True), ('"boot_id": "earlier", "kind": "none"', True)])
+def test_a_start_is_noted_once(pc, note, again):
+    """greenboot's words about its way back are still in the journal of this start, but the menu's second line is another version once the failed one has gone: the good older one was put on the list."""
+    (pc.at / "update-notice.json").write_text(f"{{{note}}}")
+    r, calls = pc.run(checked=True)
+    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) + ["updates record"] * again + ["systemctl start tgos-count-after-check.service"]
 
 
 def test_in_an_older_version_the_note_of_the_newer_one_is_not_taken(pc):
@@ -324,7 +397,7 @@ def test_the_note_on_an_image_below_a_version_with_packages_goes(pc):
     """rpm-ostree keeps it after the version has gone, and `ostree prune` stopped at the missing list for good."""
     base = "rpmostree/base/1"
     r, calls = pc.run(broken=("old", base), bases=("rpmostree/base/0", base))
-    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) + leaves(pc, "old") + [f"ostree refs --repo={pc.at}/repo --delete {base}"]
+    assert r.returncode == 0 and calls == steps(pc, DIGEST["runs"]) + [f"ostree refs --repo={pc.at}/repo --delete {base}"] + leaves(pc, "old")
 
 
 def test_a_whole_pinned_version_stays_when_the_image_below_another_ones_package_is_damaged(pc):
@@ -392,4 +465,4 @@ def test_the_words_around_it():
     assert helper.index("exec /usr/libexec/tgos/tgos-repair-updates") < helper.index("$(rpm-ostree status")                # it is for a PC on which that gives no answer
     assert "`ujust tgos-updates repair`" in page and os.access(PROGRAM, os.X_OK)
     code = "\n".join(line for line in PROGRAM.read_text().splitlines() if not line.startswith("#"))
-    assert "fsck" not in code and "'*.file'" not in code       # with composefs the running system reads its files from the store: none may go
+    assert "fsck" not in code and code.count("'*.file'") == 2 and "rm" not in code.split("unreadable() {")[1].split("\nrefs() {")[0]      # with composefs the running system reads its files from the store: only what nobody can read goes

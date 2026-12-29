@@ -58,7 +58,7 @@ $ tgos-labels start
 <5>labels for people's folders are set, after 0 s
 <5>labels for the login's files in them are set, after 0 s
 <5>labels for /var are set, after 0 s
-/usr/libexec/tgos-labels: line 22: /var/lib/tgos/home-without-labels: No space left on device
+/usr/libexec/tgos-labels: line 24: /var/lib/tgos/home-without-labels: No space left on device
 <3>/var/lib/tgos/home-without-labels could not be written: if SELinux was off, files stay without labels
   /etc/passwd                          passwd_file_t
   /etc/shadow                          shadow_t
@@ -114,3 +114,11 @@ $ tgos-labels rest
   /var/srv/shared                      public_content_rw_t
   /var/lib/flatpak/app                 var_lib_t
   notes: 
+the first start of the version in which it was off, after another version's
+  Home.nmconnection                    unlabeled_t
+$ tgos-labels start
+<5>SELinux was off, and files saved meanwhile have no label. This start gives them one
+<5>labels for /etc are set, after 0 s
+  notes: 
+  Home.nmconnection                    NetworkManager_etc_rw_t
+  notes in /etc/tgos: 

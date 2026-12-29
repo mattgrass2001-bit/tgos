@@ -20,13 +20,13 @@ $ for u in kid anna locked guest must pad mum; do id $u; done; grep -vE '^(owner
   must:851968:65536
   pad:917504:65536
   mum:983040:65536
-  kid:$y$j9T$62...:20816::99999:7:::
-  anna:$y$j9T$IX...:20816::99999:7:::
+  kid:$y$j9T$ny...:20816::99999:7:::
+  anna:$y$j9T$3/...:20816::99999:7:::
   locked:!:20816::99999:7:::
-  guest:$y$j9T$a2...:20816::99999:7::18262:
-  must:$y$j9T$yq...:0::99999:7:::
-  pad:$y$j9T$Es...:20816::99999:7:::
-  mum:$y$j9T$ue...:20816::99999:7:::
+  guest:$y$j9T$Av...:20816::99999:7::18262:
+  must:$y$j9T$PF...:0::99999:7:::
+  pad:$y$j9T$C....:20816::99999:7:::
+  mum:$y$j9T$DQ...:20816::99999:7:::
 
 == back in 0.9.0 as up to now: one of the next new accounts gets kid's number, and kid's private files ==
 $ id kid; useradd -M first; useradd -M somebody; id somebody; /read somebody
@@ -60,18 +60,18 @@ $ for u in kid anna locked guest must pad mum; do id $u; done; grep -vE '^(owner
   must:851968:65536
   pad:917504:65536
   mum:983040:65536
-  kid:$y$j9T$62...:20816::99999:7:::
-  anna:$y$j9T$IX...:20816::99999:7:::
+  kid:$y$j9T$ny...:20816::99999:7:::
+  anna:$y$j9T$3/...:20816::99999:7:::
   locked:!:20816::99999:7:::
-  guest:$y$j9T$a2...:20816::99999:7::18262:
-  must:$y$j9T$yq...:0::99999:7:::
-  pad:$y$j9T$Es...:20816::99999:7:::
-  mum:$y$j9T$ue...:20816::99999:7:::
+  guest:$y$j9T$Av...:20816::99999:7::18262:
+  must:$y$j9T$PF...:0::99999:7:::
+  pad:$y$j9T$C....:20816::99999:7:::
+  mum:$y$j9T$DQ...:20816::99999:7:::
 $ python3 -I /same.py; ls -l /etc/passwd /etc/shadow /etc/group /etc/gshadow | cut -d' ' -f1,3,4,9-; useradd -M somebody; id somebody; /read somebody
   the lines in /etc/shadow are the same as there: True
-  -rw-r--r-- root root 01:42 /etc/group
+  -rw-r--r-- root root 02:48 /etc/group
   ---------- root root /etc/gshadow
-  -rw-r--r-- root root 01:42 /etc/passwd
+  -rw-r--r-- root root 02:48 /etc/passwd
   ---------- root root /etc/shadow
   uid=1009(somebody) gid=1009(somebody) groups=1009(somebody)
   as somebody: cat: /var/home/kid/diary: Permission denied
@@ -163,6 +163,23 @@ $ python3 -I /run.py | grep -v ' was made in version'; id owner; id player
   uid=1000(owner) gid=1000(owner) groups=1000(owner),10(wheel)
   id: 'player': no such user
 
+== the only account was renamed in 0.9.1 together with its folder (usermod -l player -d /var/home/player -m owner) ==
+$ python3 -I /run.py | grep -v ' was made in version'; getent passwd owner; ls -ld $(getent passwd owner | cut -d: -f6) | cut -d' ' -f1,3,4,9-
+  the home folder of the account owner is /var/home/player now, as in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left
+  the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
+  not here: ()
+  owner:x:1000:1000::/var/home/player:/bin/bash
+  drwx------ owner owner /var/home/player
+
+== the power goes in the middle of kid's useradd, 0.9.1 starts once and takes the note away, and then 0.9.0 is kept ==
+$ python3 -I /run.py inside kid | grep -v ' was made in version'; python3 -I /run.py newer; ls /var/lib/tgos; python3 -I /run.py | grep -v ' was made in version'; python3 -I /same.py; id kid
+  (the power goes)
+  last-start.json
+  the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
+  not here: ()
+  the lines in /etc/shadow are the same as there: True
+  uid=1002(kid) gid=1002(kid) groups=1002(kid),10(wheel)
+
 == another account has the number here, and one of the groups ==
 $ python3 -I /run.py; id somebody; id anna
   the account kid of version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb) could not be made here yet (LookupError('somebody has its number here, 1002')): its files are still there, and they belong to its number
@@ -175,7 +192,7 @@ $ python3 -I /run.py; id somebody; id anna
   the account pad was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
   the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
   the account mum was made in version 45.20261221-tgos.0.9.1 (an unknown image, sha256:bbbbbbbbbbbb), which this PC left: it is here now too
-  not here: ('0.9.1', 'kid')
+  not here: ('0.9.1', 'kid', 'somebody')
   uid=1002(somebody) gid=1002(somebody) groups=1002(somebody)
   uid=1003(anna) gid=1004(anna) groups=1004(anna)
 
@@ -185,7 +202,7 @@ $ python3 -I /run.py | grep -v ' was made in version'; id kid; /read kid; chown 
   the numbers for the containers of the account anna (/etc/subuid) belong to somebody else here: its containers have to be made again
   the numbers for the containers of the account anna (/etc/subgid) belong to somebody else here: its containers have to be made again
   the login shell of the account mum, /usr/bin/zsh, is not in this version: it gets /bin/bash
-  not here: ('0.9.1', 'kid')
+  not here: ('0.9.1', 'kid', '')
   uid=1040(kid) gid=1040(kid) groups=1040(kid)
   as kid: cat: /var/home/kid/diary: Permission denied
   as kid: dear diary

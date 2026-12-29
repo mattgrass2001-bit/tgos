@@ -97,6 +97,8 @@ class PC:
         if cmd == ["mount", "-o", "remount,bind,ro", "/boot"]:
             self.boot = "ro"
             return ""
+        if cmd == ["systemctl", "show", "-P", "ActiveState", "greenboot-success.target"]:
+            return "active\n"
         raise AssertionError(f"unexpected command {cmd}")
 
     def greenboot(self):
@@ -233,7 +235,7 @@ def test_while_greenboot_counts_failed_starts_the_trigger_is_left_to_it(fu, coun
     env = trigger(LISTED) | {"boot_counter": counter, "boot_success": "0"}
     pc = on(fu, PC([d(RUNNING, booted=True), d(OLDER)], env))
     assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
-    assert pc.env == env and pc.calls == [["grub2-editenv", "/boot/grub2/grubenv", "list"]]
+    assert pc.env == env and pc.calls == [["grub2-editenv", "/boot/grub2/grubenv", "list"]] * 2
     assert fu.logged and "left to greenboot" in fu.logged[-1][1]
 
 

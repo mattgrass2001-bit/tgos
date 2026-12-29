@@ -78,7 +78,7 @@ say "the list of the checksums is damaged too, so nothing tells a damaged file f
 cp sound.img worse.img; sums=$(btrfs inspect-internal dump-tree -r worse.img 2>/dev/null | grep "checksum tree" | grep -oE "[0-9]+ level" | cut -d" " -f1); zero "$sums" worse.img 16384
 pc=$(loop worse.img); truncate -s 300M stick2.img; mkfs.exfat -q stick2.img >/dev/null; usb=$(loop stick2.img); DISKS="$pc=Lab_Disk +$usb=Lab_Stick"; typed tgos-files; typed tgos-files "$usb"
 say "stopped with Ctrl+C in the middle"
-printf '$ tgos-files %s all\n' "$usb"; (for ((i = 0; i < 1000; i++)); do [[ -e /run/tgos-files/copy/tgos-files-2/player ]] && break; sleep 0.01; done; printf '\003'; sleep 3) | script -qec "$program $usb all; echo exit \$?" /dev/null | tr -d '\r'; grep "$usb" /proc/mounts; leave "$pc" "$usb"
+printf '$ tgos-files %s all\n' "$usb"; (for ((i = 0; i < 1000; i++)); do [[ -e /run/tgos-files/copy/tgos-files-2-not-complete/player ]] && break; sleep 0.01; done; printf '\003'; sleep 3) | script -qec "$program $usb all; echo exit \$?" /dev/null | tr -d '\r'; grep "$usb" /proc/mounts; leave "$pc" "$usb"
 
 say "one disk of two is gone (btrfs, files once, lists on both)"
 truncate -s 300M one.img two.img; a=$(loop one.img); b=$(loop two.img); mkfs.btrfs -q -d single -m raid1 "$a" "$b"; mount "$a" m; mkdir -p m/home/player; for i in 1 2 3 4 5 6; do head -c 30000000 /dev/urandom >m/home/player/$i; done; umount m; sha256sum one.img two.img >before
@@ -123,6 +123,25 @@ truncate -s 500M list.img; mkfs.btrfs -q -m dup -d single list.img; mount -o loo
 leaves=($(btrfs inspect-internal dump-tree list.img 2>/dev/null | awk '/^leaf /{leaf=$2} /item .* key /{if ($5 == "DIR_INDEX") names[leaf]++; else other[leaf]=1} END {for (x in names) if (!other[x]) print x}' | sort -n)); echo "${#leaves[@]} blocks hold nothing but the names"; zero "${leaves[${#leaves[@]} / 2]}" list.img 16384
 sha256sum list.img >before; pc=$(loop list.img); mkfs.ext4 -q -F linux.img; usb=$(loop linux.img); DISKS="$pc=Lab_Disk +$usb=Linux_Disk"; typed tgos-files; typed tgos-files "$usb"; mount "$usb" m; echo "photos in the copy: $(ls m/tgos-files-1/kid/Pictures | wc -l), and with cp -a: $(mkdir m/cp; cp -a /run/tgos-files/*/home/kid/Pictures m/cp 2>/dev/null; ls m/cp/Pictures | wc -l)"; umount m
 leave "$pc" "$usb"; sha256sum -c before
+
+say "the same with xfs, and with ext4, whose names have no order that goes on behind a damaged block"
+for fs in xfs ext4; do
+  rm -f list.img; truncate -s 500M list.img; "mkfs.$fs" -q list.img; mount -o loop list.img m; mkdir -p m/home/kid/Pictures; for i in {1..4000}; do echo $i >m/home/kid/Pictures/holiday-in-the-mountains-$i.jpg; done; sync
+  read -r first many < <(filefrag -b4096 -v m/home/kid/Pictures 2>/dev/null | awk '$1 ~ /^[0-9]+:$/ && $6 + 0 >= n + 0 {n = $6 + 0; at = $4 + 0} END {print at, n}'); [[ ${first:-0} != 0 ]] || read -r first many < <(xfs_bmap -v m/home/kid/Pictures | awk '$6 + 0 >= n + 0 {split($3, x, "[.]"); n = $6 + 0; at = x[1] / 8} END {print at, n / 8}')
+  umount m; dd if=/dev/zero of=list.img bs=4096 count=1 seek=$((first + many / 2)) conv=notrunc status=none
+  pc=$(loop list.img); mkfs.ext4 -q -F linux.img; usb=$(loop linux.img); DISKS="$pc=Lab_Disk +$usb=Linux_Disk"; typed tgos-files >/dev/null; typed tgos-files "$usb" | tail -8; mount "$usb" m; echo "$fs: photos in the copy: $(ls m/tgos-files-1/kid/Pictures | wc -l)"; umount m; leave "$pc" "$usb"
+done
+
+say "the first copy of a disk's partition table is gone, and beside the system lies an ISO, which once stood for the stick"
+truncate -s 600M table.img; printf 'label: gpt\n,100M\n,\n' | sfdisk -q table.img; pc=$(loop table.img); partx -a "$pc"; mkdir -p iso; echo x >iso/x; xorriso -as mkisofs -quiet -o small.iso iso 2>/dev/null; dd if=small.iso of="${pc}p1" status=none; mkfs.btrfs -q "${pc}p2"; mount "${pc}p2" m
+mkdir -p m/home/kid m/root/ostree/deploy/default/var/{lib/libvirt/images,data}; echo "a thesis" >m/home/kid/thesis.txt; echo windows >m/root/ostree/deploy/default/var/lib/libvirt/images/windows11.qcow2; echo photo >m/root/ostree/deploy/default/var/data/photo.jpg; chown 1000 m/root/ostree/deploy/default/var/data; umount m
+partx -d "$pc"; unloop "$pc"; dd if=/dev/zero of=table.img bs=512 count=1 seek=1 conv=notrunc status=none; sha256sum table.img >before; pc=$(loop table.img); mkfs.ext4 -q -F linux.img; usb=$(loop linux.img); mount "$usb" m; mkdir m/kid; echo old >m/kid/.bashrc; umount m
+DISKS="$pc=Lab_Disk +$usb=My_Backup_Disk"; ls /sys/class/block | grep "${pc##*/}"; typed tgos-files; typed tgos-files "$usb"; typed tgos-files "$usb" all; mount "$usb" m; (cd m && find . -type f | sort); umount m; umount /run/tgos-files/* 2>/dev/null; partx -d "$pc"; leave "$pc" "$usb"; sha256sum -c before
+
+say "a copy that was stopped takes the room that the next one needs"
+truncate -s 400M twice.img; mkfs.btrfs -q twice.img; mount -o loop twice.img m; mkdir -p m/home/kid; for i in {1..6}; do head -c 30000000 /dev/urandom >m/home/kid/$i.mkv; done; umount m; pc=$(loop twice.img); truncate -s 260M small-drive.img; mkfs.ext4 -q -F small-drive.img; usb=$(loop small-drive.img)
+DISKS="$pc=Lab_Disk +$usb=Stick"; typed tgos-files >/dev/null; printf '$ tgos-files %s\n' "$usb"; (for ((i = 0; i < 2000; i++)); do [[ $(ls /run/tgos-files/copy/tgos-files-1-not-complete/kid 2>/dev/null | wc -l) -gt 3 ]] && break; sleep 0.005; done; printf '\003'; sleep 3) | script -qec "$program $usb; echo exit \$?" /dev/null | tr -d '\r' | tail -4
+mount "$usb" m; (cd m && find . -type f -printf '%8s  %P\n' | sort -k2); umount m; typed tgos-files "$usb" | tee answer; line=$(grep '^  tgos-files' answer | tail -1); echo "--- typed:$line"; eval "typed $line"; mount "$usb" m; ls m m/tgos-files-*; umount m; leave "$pc" "$usb"
 
 say "a home folder that is larger than the drive; the last line that is shown is typed word for word"
 truncate -s 1200M large.img; mkfs.btrfs -q large.img; mount -o loop large.img m; at=m/home/kid; mkdir -p $at/{Pictures,Documents,"My Music",Vidéos,.cache,Games/Heroic}; ln -s /var/mnt/data/Films $at/Films

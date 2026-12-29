@@ -46,7 +46,7 @@ busy() { systemctl is-active uupd.service uupd-manual.service bootc-fetch-apply-
 mount -o remount,rw /sysroot || stop "The disk can't be written to, so nothing was changed. $HELP says what else you can do."
 
 # From ostree itself: the path in the start options (ostree=) is no longer there once a version was removed in this session. But ostree crashes at some damaged records, which go only below.
-DEPLOY=/ostree/deploy CMDLINE=/proc/cmdline
+DEPLOY=/ostree/deploy CMDLINE=/proc/cmdline BOOT_ID=/proc/sys/kernel/random/boot_id NOTE=/run/tgos/update-notice.json
 read -r system entry <<<"$(ostree admin status 2>/dev/null | awk '$1 == "*" {print $2, $3}')"
 if [[ -z $entry ]]; then
   here=$(realpath -e "/sysroot$(sed -nE 's|^(.* )?ostree=(/[^ ]+).*|\2|p' $CMDLINE)" 2>/dev/null)
@@ -54,6 +54,9 @@ if [[ -z $entry ]]; then
 fi
 versions=$DEPLOY/$system/deploy; origin=$versions/$entry.origin; runs=${entry%.*}
 address=$(sed -n 's/^container-image-reference=//p' "$origin" 2>/dev/null)
+if [[ -z $address ]]; then          # that small file is empty or gone, and rpm-ostree stops there. This image knows its own address
+  lost_address=$(jq -r '.update_source // ""' /usr/share/tgos/image-info.json); address=$lost_address
+fi
 [[ $runs =~ ^[0-9a-f]{64}$ && -n $address ]] || stop "This PC doesn't say which version of TGOS runs, so nothing was changed. $HELP says what else you can do."
 changed() { grep -qE '^((requested|remove|replace)[a-z-]*=.|regenerate-initramfs=true|initramfs-(args|etc)=.)' "$origin"; }          # with rpm-ostree, so its lists are on no server
 elsewhere() {                                               # the way out for a version that no server has: another one on this PC, where this one is only the damaged other one
@@ -83,20 +86,37 @@ name=${address##*/}; name=${name%%[:@]*}
 address="${address%/*}/$name@$digest"
 echo "Asking the update server for $version..."
 image=$(sed -E 's,^ostree-(image-signed|unverified-image|unverified-registry|remote-image:[^:]+|remote-registry:[^:]+):(docker://|registry:)?,,' <<<"$address")
-layers=$(set -o pipefail; skopeo inspect --no-tags --raw "docker://$image" | jq -r '.layers[].digest | "ostree/container/blob/" + sub(":"; "_3A_")') && [[ -n $layers ]] ||
+layers_of() { jq -r '.layers[].digest | "ostree/container/blob/" + sub(":"; "_3A_")'; }
+layers=$(set -o pipefail; skopeo inspect --no-tags --raw "docker://$image" | layers_of) && [[ -n $layers ]] ||
   stop "The update server didn't answer, or doesn't have this version anymore. Nothing changed. Check the internet connection, then try again."
 
 damaged() {                                                 # each list and record whose content doesn't seem to fit its name
   local all=(find "$REPO/objects" -type f \( -name '*.dirtree' -o -name '*.dirmeta' -o -name '*.commit' \))
   comm -23 <("${all[@]}" | sort) <("${all[@]}" -print0 | xargs -0r sha256sum 2>/dev/null | awk '{n = split($2, part, "/")} index(part[n - 1] part[n], $1 ".") == 1 {print $2}' | sort)
 }
+unreadable() {                                              # each file of the system that the disk gives no contents of: a damaged place, or a file that a power loss left empty
+  find "$REPO/objects" -type f -name '*.file' -size +0 -print0 | xargs -0r cat 2>&1 >/dev/null | sed -n 's/^cat: \(.*\): Input\/output error$/\1/p'
+  local file sum
+  while read -r file; do
+    sum=${file#"$REPO/objects/"} sum=${sum/\//}
+    [[ $(ostree checksum "$file" 2>/dev/null) == "${sum%.file}" ]] || echo "$file"
+  done < <(find "$REPO/objects" -type f -name '*.file' -size 0)
+}
 refs() { ostree refs --repo=$REPO --list "$1" 2>/dev/null; }
 forget() { ostree refs --repo=$REPO --delete "$@"; }
-sound() { whole "$1" && { ! ostree show --repo=$REPO --print-metadata-key=rpmostree.clientlayer "$1" &>/dev/null || whole "$1^"; }; }      # with packages: also the image below it
+with_packages() { ostree show --repo=$REPO --print-metadata-key=rpmostree.clientlayer "$1" &>/dev/null; }
+sound() {                                                   # NAME of a version: all of it is there, with packages also of the image below it, and rpm-ostree can read where it came from
+  whole "${1%.*}" && { ! with_packages "${1%.*}" || whole "${1%.*}^"; } && grep -qE '^(container-image-reference|refspec|baserefspec)=.' "$versions/$1.origin" 2>/dev/null
+}
+noted() {                                                   # NAME of a version: ostree's notes on all layers of its image are there. bootc gives no answer when the first one is not
+  local id=${1%.*} known layer; ! with_packages "$id" || id=$(ostree rev-parse --repo=$REPO "$id^")
+  known=$(refs ostree/container/blob)
+  while read -r layer; do grep -qxF "$layer" <<<"$known" || return 1; done < <(ostree show --repo=$REPO --print-metadata-key=ostree.manifest "$id" 2>/dev/null | sed "s/^'//; s/'$//" | layers_of 2>/dev/null)
+}
 others_layers() { refs ostree/container/blob | grep -vxF "$layers"; }
 others() { ostree admin status 2>/dev/null | grep -E '^[* ] \S+ [0-9a-f]{64}\.[0-9]+' | awk '{print NR - 1, ($1 == "*" ? "*" : $2)}' | grep -v '\*$' | sort -rn; }      # "INDEX NAME" of each version that does not run, the last one first
 remove() {                                                  # INDEX NAME
-  echo "The other version on this PC is damaged too, and goes."
+  if [[ $2 == "${staged-}" ]]; then echo "The update that was loaded for the next start is damaged too, and goes."; else echo "The other version on this PC is damaged too, and goes."; fi
   $UPDATES menu-turns                                       # GRUB's count was about this one, and the power can go at any moment
   $UPDATES bring-from "$2" "$entry" "$digest"
   ostree admin undeploy "$1" &>/dev/null                    # it ends with an error when a list is missing; `in_order` has the last word
@@ -122,6 +142,10 @@ while read -r file; do                                      # one by one: when t
   id=${file#"$REPO/objects/"}; id=${id/\//}
   [[ $sum == "${id%.*} "* ]] || rm -f "$file"
 done < <(damaged)
+echo "Reading all files of the system once. That can take a few minutes..."
+mapfile -t files < <(unreadable)
+(( ${#files[@]} <= 1000 )) || stop "The disk can't be read in ${#files[@]} places, so nothing was changed. Copy your own files to another drive first. $HELP says what else you can do."
+(( ${#files[@]} == 0 )) || rm -f "${files[@]}"               # nothing is lost with them, and `ostree ls` finds only what is missing
 forget ostree/container/image
 for layer in $layers; do whole "$layer" || forget "$layer"; done
 echo "Loading $version once more. That can take a while..."
@@ -136,16 +160,26 @@ if ! whole "$runs"; then
 fi
 [[ -z ${late-} ]] || echo "All of $version is there now, so this goes on."
 ! busy || stop "An update has started meanwhile. Run the same command again when it has finished."
+if [[ ${lost_address-} ]]; then
+  printf '[origin]\ncontainer-image-reference=%s\n' "$lost_address" >"$origin.new" && mv "$origin.new" "$origin"
+  ! with_packages "$runs" || echo "This PC's note of the packages that were added with rpm-ostree was damaged too. They go with the next update. Add them again after it."
+fi
 while read -r at name; do good "${name%.*}" || remove "$at" "$name"; done < <(others)
-if ! in_order; then                                         # a piece that only another version or a package has
-  for layer in $(others_layers); do whole "$layer" || forget "$layer"; done
-  for package in $(refs rpmostree/pkg); do
-    whole "$package" || { forget "$package"; package=${package#rpmostree/pkg/}; echo "The stored copy of the package ${package%%/*} is damaged too, and goes. The next update loads it again. If you installed it from a file, install it again."; }
-  done
-  while read -r at name; do sound "${name%.*}" || remove "$at" "$name"; done < <(others)
+for layer in $(others_layers); do whole "$layer" || forget "$layer"; done                   # always: the next update shares most layers with the other version, takes what is there, and stops at a file that is not
+for package in $(refs rpmostree/pkg); do
+  whole "$package" || { forget "$package"; package=${package#rpmostree/pkg/}; echo "The stored copy of the package ${package%%/*} is damaged too, and goes. The next update loads it again. If you installed it from a file, install it again."; }
+done
+forget_bases
+staged=$(ostree admin status 2>/dev/null | sed -nE 's/^ *\S+ ([0-9a-f]{64}\.[0-9]+) \(staged\)$/\1/p')
+[[ -z $staged ]] || sound "$staged" || remove 0 "$staged"    # or the PC would start it without the missing file
+if ! in_order; then                                         # a piece that only another version has
+  while read -r at name; do sound "$name" || remove "$at" "$name"; done < <(others)
   forget_bases
 fi
-if ! in_order && lacks; then                                # or a piece that only their layers have
+if ! in_order && lacks; then                                # or a layer of one of them
+  while read -r at name; do noted "$name" || remove "$at" "$name"; done < <(others)
+fi
+if ! in_order && lacks; then                                # or it can't be told of which one
   others_layers | xargs -r ostree refs --repo=$REPO --delete
   while read -r at name; do remove "$at" "$name"; done < <(others)
   forget_bases
@@ -153,12 +187,14 @@ fi
 in_order || stop "The update system still stops with this error: ${error##*$'\n'}
 Restart the PC, then run the same command again. If it doesn't help, $HELP says what else you can do."
 if ! answers; then
-  while read -r at name; do sound "${name%.*}" || remove "$at" "$name"; done < <(others)
+  while read -r at name; do sound "$name" || remove "$at" "$name"; done < <(others)
   answers || stop "The update system's lists are in order, but rpm-ostree still stops with this error: ${error##*$'\n'}
 If this began with an update, restart the PC, choose the version before it in the boot menu, and run there: ujust tgos-updates back. $HELP says what else you can do."
 fi
 # This start's check passed without an answer (D-565), so nothing was noted, and the starts of an update that is loaded now would not be counted: one that never starts would stay for good.
 if systemctl is-active -q greenboot-success.target; then
-  systemd-cat -t tgos-failed-updates $UPDATES record; systemctl start tgos-count-after-check.service
+  # Only once in a start: greenboot's words about a way back are still in its journal, and the menu's second line may be another version by now, which would be taken for the one that failed.
+  jq -e --arg start "$(<"$BOOT_ID")" '.boot_id == $start and (.blind | not)' "$NOTE" &>/dev/null || systemd-cat -t tgos-failed-updates $UPDATES record
+  systemctl start tgos-count-after-check.service
 fi
 echo "Done: the update system answers again. To get the newest version, run: ujust update"

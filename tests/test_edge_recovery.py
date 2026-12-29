@@ -1155,10 +1155,94 @@ def test_without_an_answer_a_choice_in_the_boot_menu_leaves_the_first_line_its_c
     assert pc.start() == "dies" and pc.start(choice=1) == "healthy" and pc.booted == "A"
     assert int(pc.env[COUNT]) > 0
     pc.shut_down()
-    for _ in range(4):
+    assert [pc.start() for _ in range(5)] == ["dies"] * 4 + ["healthy"] and pc.booted == "A"
+
+
+def test_without_an_answer_the_older_version_can_be_picked_again_and_again():
+    """GRUB takes one off the count at each start, also for the line that was picked. Three such starts and one that was cut short, and the good first line was left, or listed as failed."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    pc.store_silent = True
+    for _ in range(6):
+        assert pc.start(choice=1) == "healthy" and pc.booted == "A"
+        pc.shut_down()
+        pc.start()                                          # cut short
+        pc.env |= {COUNT: "3", SUCCESS: "0"}
+    assert pc.start() == "healthy" and pc.booted == "N"
+    pc.store_silent = False
+    pc.shut_down()
+    assert pc.start() == "healthy" and pc.booted == "N" and not pc.listed
+
+
+@pytest.mark.parametrize("silent", [{"bootc"}, {"rpm-ostree"}, {"bootc", "rpm-ostree"}], ids=lambda names: " and ".join(sorted(names)))
+@pytest.mark.parametrize("kind", ("dies", "fails", "noload"))
+@pytest.mark.parametrize("greenboots", [False, True], ids=["counted by TGOS", "counted by greenboot"])
+def test_whichever_of_the_two_programs_gives_no_answer_the_update_does_not_come_back(silent, kind, greenboots):
+    """What each step asks is another program: `settle` and greenboot's way back ask bootc, `record` asks rpm-ostree. The count was written back after some of their failures and not after others."""
+    pc = PC({"A": "ok", "O": "ok", "N": kind}, ["A", "O"])
+    pc.rollback_fails = "rpm-ostree" in silent              # that version's address can't be read: greenboot has the wrong program do it
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    if greenboots:
+        del pc.env[COUNT], pc.env["tgos_counted"]
+    pc.no_answer = silent
+    if kind == "dies" and greenboots:                       # nothing counts there, and it never comes to greenboot: somebody chooses the other version, once
+        assert pc.start() == "dies" and pc.start(choice=1) == "healthy" and pc.booted == "A"
+        pc.shut_down()
+    for _ in range(12):
         if pc.start() == "healthy":
-            break
-    assert pc.booted == "A"
+            pc.shut_down()
+    assert pc.booted is None or pc.booted == "A"
+    for _ in range(6):
+        pc.shut_down()
+        assert pc.start() == "healthy" and pc.booted == "A", (pc.menu, pc.env)
+
+
+def test_an_update_that_never_starts_is_listed_at_once_when_the_store_was_silent_only_for_a_moment():
+    """The first line got a new count otherwise, four more dead starts, and nobody was told before their end."""
+    pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    assert [pc.start() for _ in range(4)] == ["dies"] * 4
+    pc.bootc_misses = 3
+    assert pc.start() == "healthy" and pc.booted == "A" and not pc.bootc_misses
+    assert pc.menu[0] == "A" and [e["digest"] for e in pc.listed] == [digest("N")] and "count_ended" in pc.told
+    pc.shut_down()
+    assert pc.start() == "healthy" and pc.booted == "A" and "count_ended" not in pc.told
+
+
+@pytest.mark.parametrize("silent", [{"rpm-ostree"}, {"bootc", "rpm-ostree"}], ids=lambda names: " and ".join(sorted(names)))
+def test_an_update_that_is_loaded_after_a_check_that_nobody_noted_is_counted(silent):
+    """`record` needs rpm-ostree for its note. greenboot's check passes without it (D-565), and the starts of the next update were not counted then: one that never starts came up at every restart."""
+    pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"])
+    pc.no_answer = silent
+    assert pc.start() == "healthy"
+    pc.no_answer = {"rpm-ostree"}
+    pc.shut_down("N")
+    assert pc.env[COUNT] == "4" and pc.env["tgos_counted"] == digest("N")
+    assert [pc.start() for _ in range(4)] == ["dies"] * 4
+    for _ in range(3):
+        assert pc.start() == "healthy" and pc.booted == "A"
+        pc.shut_down()
+
+
+@pytest.mark.parametrize("later", ["never", "at the fourth start"])
+def test_the_next_update_does_not_get_the_rest_of_the_count_of_one_whose_check_did_not_run(later):
+    """R392-11: N works, but greenboot's check does not run in it. M, loaded there, got what was left of N's own count, and at its end GRUB started M at every start: the second line by then."""
+    pc = PC({"A": "ok", "N": "unchecked", "M": "dies"}, ["A"])
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    assert pc.start() == "unchecked"
+    pc.shut_down("M")
+    assert pc.env[COUNT] == "4" and pc.env["tgos_counted"] == digest("M")
+    assert [pc.start() for _ in range(4)] == ["dies"] * 4
+    for n in range(10):
+        if later != "never" and n == 3:
+            pc.kinds["N"] = "ok"
+        assert pc.start() in ("healthy", "unchecked") and pc.booted == "N", (n, pc.menu, pc.env)
+        pc.shut_down()
+    assert (digest("M") in [e["digest"] for e in pc.listed]) == (later != "never")
 
 
 @pytest.mark.parametrize("counting", ["after an update", "an ordinary start"])
@@ -1198,16 +1282,47 @@ def test_an_update_that_nobody_could_name_does_not_come_back_either():
         assert pc.start() == "healthy"
 
 
+@pytest.mark.parametrize("which", ["0", "1"])
+def test_the_lines_of_the_menu_by_ostrees_own_files(tmp_path, which):
+    """ostree writes the folder of links anew with every change of the menu, and calls it boot.0 and boot.1 in turn. So a version's place there is another one after a change, and only the folder that the link leads to stays the same."""
+    fu = program()
+    ostree, menu = tmp_path / "ostree", tmp_path / "entries"
+    menu.mkdir()
+
+    def write(which, *versions):
+        for old in menu.iterdir():
+            old.unlink()
+        for n, name in enumerate(versions):
+            (ostree / "deploy/default/deploy" / name).mkdir(parents=True, exist_ok=True)
+            links = ostree / f"boot.{which}.1/default/{name[:3]}"                                    # by the kernel: two versions with one kernel are 0 and 1 there
+            links.mkdir(parents=True, exist_ok=True)
+            link = links / str(len(list(links.iterdir())))
+            link.symlink_to(f"../../../../deploy/default/deploy/{name}")
+            (menu / f"ostree-{len(versions) - n}.conf").write_text(f"title TGOS 0.9 (ostree:{n})\nversion {len(versions) - n}\noptions rw root=UUID=x ostree=/ostree/boot.{which}/default/{name[:3]}/{link.name} quiet\nlinux /x\n")
+        (ostree / f"boot.{which}").symlink_to(f"boot.{which}.1")
+
+    fu.MENU, fu.SYSROOT = menu, str(tmp_path)
+    write(which, "aaa1.0", "aaa2.0", "bbb1.0")
+    before = fu.lines()
+    assert {os.path.basename(k): v for k, v in before.items()} == {"aaa1.0": 0, "aaa2.0": 1, "bbb1.0": 2}
+    write("1" if which == "0" else "0", "aaa2.0", "bbb1.0", "aaa1.0")
+    after = fu.lines()
+    assert set(after) == set(before) and {os.path.basename(k): v for k, v in after.items()} == {"aaa2.0": 0, "bbb1.0": 1, "aaa1.0": 2}
+    (menu / "ostree-1.conf").write_text("title Windows\nefi /x\n")
+    assert fu.lines() == {}                                 # not understood: bootc is asked
+
+
 def with_a_held_count(kind="dies", menu=("A", "O"), **how):
     """The update N doesn't start, the store gives no answer, and A runs as the second line with its count at the end."""
     pc = PC({"A": "ok", "O": "ok", "N": kind}, list(menu), **how)
     assert pc.start() == "healthy"
     pc.shut_down("N")
     pc.store_silent = True
+    held = "4" if kind == "noload" else "-1"                # GRUB itself passes over a kernel that it can't load, so that count never ends
     for _ in range(9):
-        if pc.start(choice=1 if kind == "noload" else None) == "healthy" and pc.env[COUNT] == "-1":      # GRUB stops in its menu, and somebody chooses there
+        if pc.start() == "healthy" and pc.env[COUNT] == held:
             break
-    assert pc.booted == "A" and pc.menu[0] == "N" and pc.env[COUNT] == "-1"
+    assert pc.booted == "A" and pc.menu[0] == "N" and pc.env[COUNT] == held
     return pc
 
 
@@ -1251,7 +1366,8 @@ def test_after_a_repair_of_the_store_the_working_version_starts_by_itself(kind, 
     for _ in range(6):
         assert pc.start() == "healthy" and pc.booted == "A", (pc.menu, pc.env)
         pc.shut_down()
-    assert pc.menu[0] == "A" and (after not in REPAIRS[1:3] or [e["digest"] for e in pc.listed] == [digest("N")])
+    listed = [] if kind == "noload" else [digest("N")]                        # GRUB passes over it, which may have been a person in the boot menu too: so it is with an answer
+    assert pc.menu[0] == "A" and (after not in REPAIRS[1:3] or [e["digest"] for e in pc.listed] == listed)
 
 
 @pytest.mark.parametrize("after", REPAIRS[:3], ids=["the update goes", "both stay", "Keep"])
@@ -1272,20 +1388,10 @@ def test_a_power_loss_in_that_repair_leaves_no_pc_that_starts_nothing(after):
     raise AssertionError("never done")
 
 
-@pytest.mark.parametrize("menu", [("A", "O"), ("A",)])
-def test_the_notice_of_two_weeks_without_an_update_does_not_end_the_held_count(menu):
-    """`no_answer` leaves a note of this start, which reads as if greenboot's check had been noted: the count was not written back, and the update that never starts got every start from then on."""
-    pc = with_a_held_count(menu=menu)
-    for overdue in (False, True, True, False, True):
-        pc.overdue = overdue
-        pc.shut_down()
-        assert pc.start() == "healthy" and pc.booted == "A" and pc.env[COUNT] == "-1", overdue
-
-
 def test_a_version_that_grub_cannot_load_does_not_stop_in_the_menu_for_good():
-    """Its last start brings the count to 0. With one more each time, the person had to choose the working version at every start."""
+    """GRUB goes to the second line by itself only while greenboot's `fallback` is set, and greenboot removes that. The person had to choose the working version at every start."""
     pc = with_a_held_count("noload")
-    for _ in range(5):
+    for _ in range(9):
         pc.shut_down()
         assert pc.start() == "healthy" and pc.booted == "A"
 
@@ -1293,14 +1399,13 @@ def test_a_version_that_grub_cannot_load_does_not_stop_in_the_menu_for_good():
 def test_no_empty_count_is_written():
     """greenboot reports an invalid value then, and neither counts nor restarts after a failed check."""
     pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"])
-    pc.record_silent = True                                 # so `arm` counts nothing
     assert pc.start() == "healthy"
     pc.shut_down("N")
-    assert ID in pc.env and COUNT not in pc.env
+    del pc.env[COUNT], pc.env["tgos_counted"]               # as TGOS up to 0.1.4 left it
     pc.store_silent = True
     assert pc.start(choice=1) == "healthy" and pc.booted == "A"
     pc.shut_down()
-    assert pc.env.get(COUNT, "none") != ""
+    assert pc.env.get(COUNT, "none") not in ("", "none")
 
 
 def test_the_copy_is_on_the_disk_before_grubs_file_is_written(tmp_path, monkeypatch):

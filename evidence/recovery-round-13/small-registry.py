@@ -1,9 +1,14 @@
 """A registry for update-store.sh, for reading only: the folder of its first argument holds one OCI folder for each version, and `tgos:VERSION` or `tgos@DIGEST` is served from it.
-Without the layers that the file `missing` in that folder names: a load that breaks off."""
+Without the layers that the file `missing` in that folder names: a load that breaks off.
+`small-registry.py add IMAGE NAME CONTENT` puts a layer with that one file on top of the version in the OCI folder IMAGE, as a build does."""
+import gzip
+import hashlib
 import http.server
+import io
 import json
 import re
 import sys
+import tarfile
 from pathlib import Path
 
 IMAGES = Path(sys.argv[1])
@@ -37,4 +42,30 @@ class Registry(http.server.BaseHTTPRequestHandler):
         pass
 
 
+def add(image, name, content):
+    def blob(data):
+        (image / "blobs/sha256" / (sha := hashlib.sha256(data).hexdigest())).write_bytes(data)
+        return {"digest": f"sha256:{sha}", "size": len(data)}
+
+    def read(what):
+        return json.loads((image / "blobs/sha256" / what["digest"][7:]).read_bytes())
+    tar = io.BytesIO()
+    with tarfile.open(fileobj=tar, mode="w") as t:
+        for part in [str(x) for x in reversed(Path(name).parents)][1:]:
+            (folder := tarfile.TarInfo(part)).type, folder.mode = tarfile.DIRTYPE, 0o755
+            t.addfile(folder)
+        (file := tarfile.TarInfo(name)).size = len(content)
+        t.addfile(file, io.BytesIO(content.encode()))
+    index = json.loads((image / "index.json").read_text())
+    config = read((manifest := read(index["manifests"][0]))["config"])
+    config["rootfs"]["diff_ids"].append(f"sha256:{hashlib.sha256(tar.getvalue()).hexdigest()}")
+    config.get("history", []).append({"created_by": "add"})
+    manifest["layers"].append(blob(gzip.compress(tar.getvalue(), mtime=0)) | {"mediaType": "application/vnd.oci.image.layer.v1.tar+gzip"})
+    manifest["config"] |= blob(json.dumps(config).encode())
+    index["manifests"][0] |= blob(json.dumps(manifest).encode())
+    (image / "index.json").write_text(json.dumps(index))
+
+
+if sys.argv[1] == "add":
+    sys.exit(add(Path(sys.argv[2]), *sys.argv[3:]))
 http.server.ThreadingHTTPServer(("127.0.0.1", 5055), Registry).serve_forever()

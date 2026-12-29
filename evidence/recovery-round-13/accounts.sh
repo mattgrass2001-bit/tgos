@@ -108,6 +108,14 @@ version "somebody was renamed in 0.9.1"
 old; sed -i 's/^owner:/player:/' "$new"/{passwd,shadow}
 as "python3 -I /run.py | grep -v ' was made in version'; id owner; id player"; sed -i 's/^player:/owner:/' "$new"/{passwd,shadow}
 
+version "the only account was renamed in 0.9.1 together with its folder (usermod -l player -d /var/home/player -m owner)"
+old; sed -i 's|^owner:\(.*\)/var/home/owner|player:\1/var/home/player|' "$new/passwd"; sed -i 's/^owner:/player:/' "$new/shadow"; quiet "mv /var/home/owner /var/home/player"
+as "python3 -I /run.py | grep -v ' was made in version'; getent passwd owner; ls -ld \$(getent passwd owner | cut -d: -f6) | cut -d' ' -f1,3,4,9-"
+quiet "mv /var/home/player /var/home/owner"; sed -i 's|^player:\(.*\)/var/home/player|owner:\1/var/home/owner|' "$new/passwd"; sed -i 's/^player:/owner:/' "$new/shadow"
+
+version "the power goes in the middle of kid's useradd, 0.9.1 starts once and takes the note away, and then 0.9.0 is kept"
+old; as "python3 -I /run.py inside kid | grep -v ' was made in version'; python3 -I /run.py newer; ls /var/lib/tgos; python3 -I /run.py | grep -v ' was made in version'; python3 -I /same.py; id kid"
+
 version "another account has the number here, and one of the groups"
 old; quiet "groupadd -g 1003 media; useradd -u 1002 -M somebody"
 as "python3 -I /run.py; id somebody; id anna"

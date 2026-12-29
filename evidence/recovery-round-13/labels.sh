@@ -29,3 +29,7 @@ echo "before"; show; labels start; labels rest
 # The second note can't be written (a full disk): the first one stays, and the next start does both halves
 file unlabeled_t $two/game/save; touch "$at/pc/var/lib/tgos/selinux-was-off"; mount -t tmpfs -o size=4k,nr_inodes=2 none "$at/pc/var/lib/tgos"; touch "$at/pc/var/lib/tgos/selinux-was-off"
 echo "without room for the second note"; labels start; umount "$at/pc/var/lib/tgos"; echo "with room again"; labels start; labels rest
+# Another version, with an /etc of its own, had SELinux off, and the start above was the first one with it. A Wi-Fi network was saved there
+wifi=/etc/NetworkManager/system-connections/Home.nmconnection; file unlabeled_t $wifi; mkdir -p "$at/pc/etc/tgos"; touch "$at/pc/etc/tgos/selinux-was-off"
+wifi() { printf '  %-36s %s\n' "${wifi##*/}" "$(getfattr --only-values -n security.selinux "$at/pc$wifi" 2>/dev/null | cut -d: -f3)"; }
+echo "the first start of the version in which it was off, after another version's"; wifi; labels start | grep '^\$\|<\|notes'; wifi; echo "  notes in /etc/tgos: $(ls "$at/pc/etc/tgos")"

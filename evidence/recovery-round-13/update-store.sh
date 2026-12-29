@@ -19,9 +19,10 @@ small() {
   echo kernel >"$r/usr/lib/modules/6.0.0/vmlinuz"; echo initrd >"$r/usr/lib/modules/6.0.0/initramfs.img"; printf 'NAME=TGOS\nID=fedora\nVERSION_ID=45\nOSTREE_VERSION=45.1-tgos.%s\n' $1 >"$r/usr/lib/os-release"
   printf '[composefs]\nenabled = no\n' >"$r/usr/lib/ostree/prepare-root.conf"; echo 'root:x:0:0::/root:/bin/bash' >"$r/usr/etc/passwd"
   echo 'root:!:20000::::::' >"$r/usr/etc/shadow"; echo 'root:x:0:' >"$r/usr/etc/group"; mkdir "$r/usr/etc/pam.d"; cp "$base/etc/login.defs" "$r/usr/etc/"; cp "$base/usr/lib/group" "$r/usr/lib/"; echo 'password sufficient pam_unix.so yescrypt' >"$r/usr/etc/pam.d/chpasswd"; cp "$pc"/etc/containers/* "$r/usr/etc/containers/"
-  echo "{\"tgos_version\": \"$1\"}" >"$r/usr/share/tgos/image-info.json"; head -c 20000 /dev/urandom >"$r/usr/share/tgos/a-file"; echo a >"$r/usr/share/all/a"; echo b >"$r/usr/share/all/b"
+  echo "{\"tgos_version\": \"$1\", \"update_source\": \"ostree-unverified-image:docker://127.0.0.1:5055/tgos:stable\"}" >"$r/usr/share/tgos/image-info.json"; head -c 20000 /dev/urandom >"$r/usr/share/tgos/a-file"; echo a >"$r/usr/share/all/a"; echo b >"$r/usr/share/all/b"
   chroot "$pc" bash -c "cd /tmp; [[ -d repo ]] || ostree init --mode=bare-user --repo=repo; ostree commit --repo=repo -b v$1 --owner-uid=0 --owner-gid=0 --add-metadata-string=version=$1 --bootable root-$1
     ostree container encapsulate --repo=repo --label ostree.bootable=true --label containers.bootc=1 --label org.opencontainers.image.version=$1 v$1 oci:/images/$1" >/dev/null 2>&1
+  [[ $1 != 0.8.0 && $1 != 0.9.1 ]] || python3 -I evidence/recovery-round-13/small-registry.py add "$pc/images/$1" usr/share/more/of-both "a file of 0.8.0 and 0.9.1"
 }
 for v in 0.7.0 0.8.0 0.9.0 0.9.1; do small $v; done
 address=127.0.0.1:5055/tgos
@@ -57,7 +58,9 @@ for damage in "the other version's record is gone" "the running version's record
     "a list of a folder of the other version is gone, and rpm-ostree has a note on it" "the running version's record is gone, and the note about it names a second build with its number" \
     "in the older version: the other version's record is gone, and kid was made there" "in the older version: the other version never starts, GRUB's count of its starts has ended, and its record is gone" \
     "in the older version, which is 0.1.10 and has no repair: the other version's record is gone" \
-    "the records of both versions and of a layer are gone, and the load breaks off" "nothing is damaged, but rpm-ostree stops"; do
+    "the records of both versions and of a layer are gone, and the load breaks off" "nothing is damaged, but rpm-ostree stops" \
+    "a file of the running version is empty" "a file that the next update shares with the other version is gone" "the origin file of the running version is empty" "the update that was loaded lost a file"; do
+  [[ -z ${ONLY-} || $damage == *$ONLY* ]] || continue
   case $damage in *kept) disk 0.7.0 ;; "in the older"*) disk older ;; *) disk ;; esac; echo; echo "== $damage =="
   of=$runs; [[ $damage != *other* ]] || of=$other
   at_() { record "$(chroot "$pc" ostree --repo=/sys2/ostree/repo ls "$@" | awk '{print $5}')"; }
@@ -67,6 +70,12 @@ for damage in "the other version's record is gone" "the running version's record
     layer=$(jq -r '.layers | max_by(.size).digest' "$pc/images/0.9.0/blobs/sha256/${digest#*:}"); echo "$layer" >"$pc/images/missing"
     rm "$(record "$(chroot "$pc" ostree --repo=/sys2/ostree/repo rev-parse "ostree/container/blob/${layer/:/_3A_}")").commit" "$(record "$runs").commit" "$(record "$other").commit" ;;
   "the first half"*) f=$(record "$of").commit; n=$(($(stat -c %s "$f") / 2)); cp "$f" "$at/half"; rm "$f"; { head -c $n /dev/zero; tail -c +$((n + 1)) "$at/half"; } >"$f" ;;
+  "a file of the running version is empty") : >"$(at_ -C "$of" /usr/share/tgos/a-file).file" ;;
+  "a file that the next"*) rm "$(at_ -C "$other" /usr/share/more/of-both).file" ;;
+  "the origin file of the running"*) : >"$(echo "$pc/sys2/ostree/deploy/default/deploy/$runs".*.origin)" ;;
+  "the update that was loaded"*)
+    as "bootc switch --transport registry $address:0.9.1" >/dev/null; staged=$(as "ostree admin status" | grep -oE '[0-9a-f]{64}\.[0-9]+ \(staged\)'); staged=${staged%%.*}
+    rm "$(at_ -C "$staged" /usr/share/tgos/a-file).file" ;;
   "the origin"*) head -c 80 /dev/zero >"$(echo "$pc/sys2/ostree/deploy/default/deploy/$other".*.origin)" ;;
   *"second build with its number") sed -i "s/sha256:[0-9a-f]*/$(chroot "$pc" skopeo inspect --no-tags --format '{{.Digest}}' docker://$address:0.9.1)/" "$at/runs/var/lib/tgos/last-start.json"; rm "$(record "$of").commit" ;;
   *"kid was made there")
@@ -86,8 +95,11 @@ for damage in "the other version's record is gone" "the running version's record
     rm "$(at_ -d -C "$of" /usr/share/tgos).dirtree" ;;
   "a file"*) rm "$(at_ -C "$of" /usr/share/tgos/a-file).file" ;;
   esac
-  asks
-  as "[[ \$(ostree admin status | head -n 1) != *staged* ]] || ostree admin undeploy 0" >/dev/null       # what the switch loaded, where it worked
+  if [[ $damage == *"was loaded"* ]]; then as "ostree admin status | grep staged; ostree fsck --quiet 2>&1 | tail -n 1"
+  else
+    asks
+    as "[[ \$(ostree admin status | head -n 1) != *staged* ]] || ostree admin undeploy 0" >/dev/null     # what the switch loaded, where it worked
+  fi
   count() { local f n=0; for f in $files; do [[ ! -e $(record "$f").file ]] || n=$((n + 1)); done; echo "  files of the running version in the store: $n of $(wc -w <<<"$files")"; }
   if [[ $damage == *"has no repair"* ]]; then
     count; echo '$ sudo ostree admin undeploy 0'; as "ostree admin undeploy 0"; echo '$ sudo ostree refs --delete ostree/container/image'; as "ostree refs --delete ostree/container/image"; count

@@ -6393,6 +6393,8 @@ names it (2026-12-22).**
   1. Giving the ended count to the update afterward, in `settle`. It cannot tell how many starts the update had: with one left, it had a single one.
   2. Counting always. D-112's reason stands where no start of the running version ever passed.
 - **Consequences:** a locked update (D-086) in such a start changes nothing: the running version's count goes on.
+- **Widened (2026-12-29, for version 0.9):** the same holds when the running version is a new one whose own first starts are still counted (`tgos_counted` is its own digest) and its check didn't run. An update that was loaded in it and never starts used up the rest of that
+  count, and the ended count then stayed: GRUB tried that update at every start, without end. It gets a count of its own now (E-998, UNIT).
 - **Evidence:** E-454, `tests/test_edge_recovery.py` (every number of starts without a check, four kinds of updates, power losses at each write of the restart), and the
   image's real programs ([record](../evidence/update-recovery-edges/README.md)).
 
@@ -9907,12 +9909,16 @@ does (2026-12-22)**
   - **A main group that the image has** isn't made: `groupadd` knows the image's groups too, and refuses.
   - **An account that was deleted in the newer version and made again under its old name** has another number there, and the home folder belongs to that one. In the older version the person couldn't open it. TGOS names such an account like one that
     can't come along, and the help page gives the command that hands the folder over. It doesn't change the number of the older account: nobody knows what else belongs to it.
-  - **An account with the same number and the same home folder under another name** is the same person, who was renamed. It is neither missing nor made again. When the home folder was renamed too, TGOS can't tell, and says that the account is missing.
+  - **An account with the same number and the same home folder under another name** is the same person, who was renamed. It is neither missing nor made again. When the home folder was moved too (`usermod -d ... -m`), the older version looks for a folder that isn't there, and the desktop's login ends. TGOS then
+    gives the older version's account the folder's new name. The number alone doesn't show that it is the same person: the full name does, or the main group, which keeps the old name. Without either TGOS says that the account is missing.
+  - **Who can open the files of a missing account** is named with it: an account of the older version can have the same number.
+  - **A half-made account whose note is gone** is finished too: the power goes inside `hold`, and the newer version starts once in between. A `!` alone in `/etc/shadow` is what `useradd` writes; locking an account leaves its password behind the `!`.
   - **The question before going back** also names the accounts that were deleted since the update, because the older version still has them, with their old passwords.
 - **Rejected:** (1) To copy `/etc/passwd` and `/etc/shadow` as files: the older version's own system accounts would go. (2) To give the folder to root: the person's files are then out of reach for everybody, and the account is still gone. (3) To reserve the number alone: it closes the gap, but the person can't log in.
   (4) Other directions: a missing account in a newer version is one that somebody deleted. (5) The images' own dates, to tell which of two versions with one number is newer: they are the date of the Bazzite base, so two builds on one base have the same.
 - **Consequences:** `ujust tgos-updates hold` in a version that was picked in the boot menu asks for the password twice. An account that is deleted in the picked version, and is still there when the newer one runs once more, comes along when the older one is picked again and kept.
   An image that a person loads there with `bootc` or `rpm-ostree` by hand still costs the accounts of the newer version. The accounts are there some seconds after the login screen of the first start, which can show the older list until the next restart. A changed password of an account that both versions have still goes back with the version, as before. An account that was made in the older version does not come along when the PC goes back up to the newer one; `ujust tgos-updates hold` there names it first.
+  With three versions on the PC, only the one that ran last is looked at: from the oldest one, which was kept, to the middle one, an account that was made in the newest doesn't come along, and nothing says so.
   `ujust tgos-updates repair` can remove a newer version whose record is damaged. rpm-ostree gives no answer then, so the versions are told by their folders, and the accounts of the last version that the PC used come along right before it goes.
 - **Evidence:** E-990, [the base's own programs](../evidence/recovery-round-13/accounts-with-the-bases-programs.txt), `tests/test_after_going_back.py`, the VM case `an-account-made-after-the-update-comes-along`.
 
@@ -9925,6 +9931,7 @@ does (2026-12-22)**
   Fedora's repair, `/.autorelabel`, needs a root folder that can be written.
 - **Decision:** `tgos-labels.service` runs before any program that knows accounts. With SELinux off it leaves a note. With SELinux on, a note or an account file without a label makes it give a label to each file that has none (`find -context`, then `restorecon`): in `/etc` first, then the outer folders of people, which the login looks into, then the rest of `/var`. `tgos-labels-home.service` does what is in people's folders and
   Flatpak's in the background. Each half has its own note, which goes when that half is through, so one that is cut off goes on at the next start. The first note goes only when the second one is on the disk: with a full disk the next start does both halves.
+  All versions share `/var`, but each has its own `/etc`. So a third note lies in `/etc/tgos`: when another version is the first one to start with SELinux, this one's `/etc` gets its labels at its own next start.
 - **Rejected:** (1) Other words in the advice alone: whoever follows a guide from the internet never reads them. (2) `restorecon -R` over everything: it also undoes labels that a person set on purpose, such as `samba_share_t` for a shared folder. (3) Everything before the login: a home folder with games has up to millions of files, and people's own programs may read files without a label.
 - **Consequences:** one start is some seconds longer, and only after SELinux was off. A PC with 0.1.10 or older needs a step by hand, which the guide names (`enforcing=0` once).
 - **Evidence:** E-991, [the labels with the base's programs](../evidence/recovery-round-13/labels-with-the-bases-programs.txt), `tests/test_labels_after_selinux_off.py`, the VM case `selinux-off-a-new-password-and-on-again`, which shows the lockout without the program first.
@@ -9943,7 +9950,9 @@ does (2026-12-22)**
     ext4 disk stays closed, and the program says so. Only the drive that takes the copy is set back (`--setrw`), right before it is opened for writing.
   - For btrfs it takes the gentlest way that works. `rescue=all` comes last, because it gives up the checksums, and the program says so then. The kernel's word counts, not the option:
     with a damaged list of the checksums it gives them up by itself.
-  - It writes to the other drive only after it has seen it open there, into a folder that is new for each copy. It refuses a disk that holds home folders, also below encryption or as the second disk of a btrfs, one that it couldn't look into, and the stick itself. Every other disk inside the PC is
+  - It writes to the other drive only after it has seen it open there, into a folder that is new for each copy and ends in `-not-complete` until the copy is done. When such a folder of a stopped copy takes the room that the next one needs, the program names it, and
+    `--start-over` deletes it first. It never does that by itself: a disk that fails may not give those files a second time. It refuses a disk that holds home folders, also below encryption or as the second disk of a btrfs, one that it couldn't look into, and the stick itself.
+    A drive from outside that holds home folders and no system can take the copy: that is somebody's own backup disk, and a reinstallation doesn't erase it. It is offered last. Every other disk inside the PC is
     refused too, because a slip such as `sda3` for `sdb1` would write into Windows' partition. Not every drive from outside is recognized as one, so `tgos-files sda3 --inside` copies there anyway, and the refusal shows that line.
   - It never writes to an encrypted drive or a volume group, because it opens those for reading only. Each plugged-in drive that can't take the copy is named with the reason.
   - It compares the space first. When the folders don't fit, it lists the largest parts of them, and `tgos-files sdb1 1/Pictures` copies one part. A `?` stands for a letter that a US keyboard doesn't have. A file with holes counts with its
@@ -9951,9 +9960,15 @@ does (2026-12-22)**
   - On FAT, exFAT and NTFS a name that Windows can't open is changed before the first try, not after an error: Linux's NTFS driver takes such a name without a word, and makes a hidden part of another file of one with a colon.
   - Behind a spot in a file that can't be read it goes on 4096 bytes further, and the copy has a gap there. A film with one bad spot is whole but for that moment. Each spot right behind another one doubles the step, up to 1 MB, and after 100 spots the copy of that
     file ends, because a dying disk can take half a minute for each. The program says how much of the file is missing.
-  - It names each file that could not be read, each folder whose list is damaged (what stands before the damaged spot is copied), each partition that it could not look into, encrypted home folders, and links that lead out of the copy.
+  - The list of a folder is read around a damaged spot too. A place in the list is a number, so behind the spot it goes on at one of the next numbers, up to 5,000 of them and 20 seconds. ext4 orders the names by a 64-bit checksum, so there the steps are large and double each time, and some more names
+    are lost than the spot holds. With one damaged block in a list of 4,000 photos the copy got 3,750 and 3,792 of them on btrfs (two runs), 3,916 on XFS and 3,878 to 3,941 on ext4 (four places).
+  - It names each file that could not be read, each folder whose list is damaged, each home folder that can't be opened, each partition that it could not look into, encrypted home folders, and links that lead out of the copy. At the end it also names what is on the list and
+    was not chosen, and says when Steam's games were left out, each with the line to type.
     One folder with more files than FAT can keep costs only the rest of that folder.
   - Files and folders at the top of a disk that are no system's, for example films, get one number together, also beside a home folder. `media`, `opt` and the like count as a system's only where a system is.
+    In a system's `/var` it lists the disks of virtual PCs (`lib/libvirt/images`) and the folders that belong to a person. What root keeps there, for example `/var/roothome`, is not listed.
+  - Only the disk that the installer runs from is passed over. An ISO on a partition beside a system once hid the whole disk.
+  - When a disk's partition table is damaged, `partx -a` tells the kernel the partitions from the second copy at the end of the disk. It writes nothing to the disk.
   - An encrypted home folder of Ubuntu's or Mint's is known by its links, and by having nothing else in it: files that were copied out of one have the links beside them, and are copied.
   - The text screen has 25 lines and can't go back, so the list ends with the home folders, the warnings and the line to type.
   - Steam's installed games are left out, unless asked for. `steamapps/compatdata` is copied: it holds what Windows games have saved.
@@ -10758,10 +10773,16 @@ does (2026-12-22)**
 - **Rejected:** (1) To switch the check off in `/etc/greenboot/greenboot.conf`: a PC on which somebody changed that file would keep its own copy, and the check has its use in the first hour of a version. (2) To let the PC go back: every version on it
   reads the same store, so no other one is better, and the person loses the version that works. (3) To repair the store at the start: it takes up to 10 GB from the network, and a person has to choose it (`ujust tgos-updates repair`).
 - **Also decided (2026-12-29):** the count of starts left stays when rpm-ostree gives no answer. A new version that never starts stood first in the boot menu, the person picked the good one, and its store was damaged: greenboot had already ended the count in
-  that start, and TGOS, which couldn't ask which version was which, left it so. The new version was then tried at every restart without a count, and the PC never left it. TGOS now reads from ostree's own files which line of the boot menu runs, keeps the count
-  that it found, and writes it back when no answer comes. `ujust tgos-updates repair` notes the start as a good one, so the next update is counted too.
-  That count is about the first line of the boot menu, and it ends when another version is the first line or only one is left: after a repair, or when the person keeps this version. GRUB starts the second line at the end of a count, which would then be the version
-  that never starts, or the firmware's settings, for good. A count whose last start is used up counts as ended, so that a version that GRUB can't load doesn't stop the PC in GRUB's menu every time. Right before the repair removes a version, the count begins
-  anew, so no power loss in between leaves a PC that starts nothing.
+  that start, and TGOS, which couldn't ask which version was which, left it so. The new version was then tried at every restart without a count, and the PC never left it. TGOS now has one rule for this, whichever of `bootc` and `rpm-ostree` gives no answer, and whoever started the count. In each start of a line other than the first it
+  notes in `/run` GRUB's count, whose starts were counted, and the folders of the running version and of the menu's first line, by ostree's own files. Once greenboot has passed:
+  - While the same version is the first line, the count goes back into GRUB's environment, unless something else counts already. An ended one (`-1`) goes back as it was: GRUB goes on starting the second line. Any other one begins anew, because the start that GRUB
+    took off it was not the first line's, and with greenboot's `fallback`, so that GRUB passes over a kernel that it can't load and doesn't stop in its menu.
+  - Once another version is the first line, or only one is left (after a repair, or when the person keeps this version), the count goes. GRUB starts the second line at the end of a count, which would then be the version that never starts, or the firmware's settings, for good. The
+    version that was given up is noted as left, as it is with an answer.
+  - Right before the repair or a person's choice turns the menu around, the count begins anew, so no power loss in between leaves a PC that starts nothing.
+  - `ujust tgos-updates repair` notes the start as a good one, so the next update is counted too, and the update that never started goes onto the list of failed ones in that same start.
+  Whether greenboot's check passed is asked of systemd, too (`greenboot-success.target`), because the note of it comes from `record`, which needs an answer.
 - **Consequences:** a version in which rpm-ostree itself is broken passes this check too. It did not before on a PC with a watchdog, and passed on one without. TGOS tells of it at the login after two weeks without an update.
+  One gap is left, for as long as the store is damaged: when the power goes in the second or so between greenboot's passing check, which clears an ended count, and TGOS's writing it back, the first line starts again, each time up to four times.
+  One choice in the boot menu ends that. Of 10,000 random orders of updates, damage, power losses and choices 36 ended there, and of 10,000 without a power loss none did ([record](../evidence/recovery-round-13/README.md)).
 - **Evidence:** E-996, `tests/test_watchdog_check.py`, `tests/test_edge_recovery.py`, the VM case `a-damaged-update-store-and-a-watchdog`.
