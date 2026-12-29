@@ -13,7 +13,7 @@ index 937dd56..9cf75bf 100644
      if (!qobject_cast<const QTableView *>(widget)) {
          const QMargins margins = _helper->itemViewItemMargins(qstyleoption_cast<const QStyleOptionViewItem *>(option));
 diff --git a/kstyle/tgosplaces.cpp b/kstyle/tgosplaces.cpp
-index 3a2049c..4110128 100644
+index 3a2049c..47075e3 100644
 --- a/kstyle/tgosplaces.cpp
 +++ b/kstyle/tgosplaces.cpp
 @@ -10,6 +10,8 @@
@@ -84,7 +84,18 @@ index 3a2049c..4110128 100644
  }
  
  //_____________________________________________________
-@@ -176,15 +187,49 @@ bool Places::draw(const QStyleOptionViewItem *option, QPainter *painter, bool ke
+@@ -112,6 +123,10 @@ bool Places::draw(const QStyleOptionViewItem *option, QPainter *painter, bool ke
+     const QColor text = palette.color(enabled ? QPalette::Active : QPalette::Disabled, QPalette::WindowText);
+     const QRect line = option->rect;
+     const QRect whole = view->visualRect(index);
++    // a digit takes the side of what stands around it, so a list from right to left would have "TB SSD 2"
++    const auto inOrder = [](const QString &words) {
++        return words.isRightToLeft() ? words : QChar(0x200e) + words;
++    };
+     const auto mirrored = [&](const QRect &rect) {
+         return QStyle::visualRect(option->direction, line, rect);
+     };
+@@ -176,15 +191,49 @@ bool Places::draw(const QStyleOptionViewItem *option, QPainter *painter, bool ke
      }
  
      // how full it is
@@ -129,7 +140,7 @@ index 3a2049c..4110128 100644
 +            painter->setPen(KColorScheme(QPalette::Active, KColorScheme::Window).foreground(KColorScheme::InactiveText).color());
 +            painter->drawText(mirrored(line),
 +                              int(QStyle::visualAlignment(option->direction, Qt::AlignLeft)) | Qt::AlignVCenter | Qt::TextSingleLine,
-+                              QFontMetrics(small).elidedText(below, Qt::ElideRight, line.width()));
++                              inOrder(QFontMetrics(small).elidedText(below, Qt::ElideRight, line.width())));
 +        }
 +        words.setTop(top);
 +        words.setHeight(height);
@@ -139,7 +150,7 @@ index 3a2049c..4110128 100644
          QRectF fill = groove;
          fill.setWidth(qMax(3.0, groove.width() * qMin(1.0, used)));
          if (option->direction == Qt::RightToLeft) {
-@@ -198,15 +243,8 @@ bool Places::draw(const QStyleOptionViewItem *option, QPainter *painter, bool ke
+@@ -198,20 +247,13 @@ bool Places::draw(const QStyleOptionViewItem *option, QPainter *painter, bool ke
          painter->setBrush(used > 0.95 ? KColorScheme(QPalette::Active, KColorScheme::View).foreground(KColorScheme::NegativeText).color()
                                        : palette.color(QPalette::Active, QPalette::Highlight));
          painter->drawRoundedRect(fill, 1.5, 1.5);
@@ -155,6 +166,12 @@ index 3a2049c..4110128 100644
      painter->setPen(text);
      painter->setFont(option->font);
      painter->drawText(mirrored(words),
+                       int(QStyle::visualAlignment(option->direction, Qt::AlignLeft)) | Qt::AlignVCenter | Qt::TextSingleLine,
+-                      option->fontMetrics.elidedText(name, Qt::ElideRight, words.width()));
++                      inOrder(option->fontMetrics.elidedText(name, Qt::ElideRight, words.width())));
+ 
+     // the rest is KIO's drawing of the same line. Nobody sees it
+     painter->setClipRect(QRect(0, 0, 0, 0));
 diff --git a/kstyle/tgosplaces.h b/kstyle/tgosplaces.h
 index 94f8296..57b615e 100644
 --- a/kstyle/tgosplaces.h

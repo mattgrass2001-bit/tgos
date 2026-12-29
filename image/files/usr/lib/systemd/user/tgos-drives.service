@@ -8,6 +8,8 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 PartOf=graphical-session.target
 After=graphical-session.target
 ConditionEnvironment=XDG_CURRENT_DESKTOP=KDE
+# Not on the sign-in screen, which is a session of its own
+ConditionUser=!@system
 
 [Service]
 Type=simple

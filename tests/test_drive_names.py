@@ -138,7 +138,9 @@ def test_the_rule(pc):
     assert lines[0] == 'ACTION=="remove", GOTO="tgos_drives_end"'
     asked = [line for line in lines if "tgos-drive-names" in line]
     assert asked == ['IMPORT{program}="/usr/libexec/tgos/tgos-drive-names %k"'] and os.access(HELPER, os.X_OK)
-    assert not re.search(r"\b(RUN|MODE|OWNER|GROUP|TAG|PROGRAM|SYSTEMD_WANTS)\b", "\n".join(lines))         # words for lists, and nothing that acts
+    starts = [line for line in lines if "SYSTEMD" in line]           # the icons, by the service of the person who is signed in
+    assert starts == ['ENV{TGOS_DRIVE_EXTERNAL}=="1", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="tgos-drives.service"'] and lines.index(starts[0]) > lines.index(asked[0])
+    assert not re.search(r"\b(RUN|MODE|OWNER|GROUP|TAG|PROGRAM|SYSTEMD_WANTS)\b", "\n".join(x for x in lines if x not in starts))         # words for lists, and nothing else that acts
     assert int(RULES.name.split("-")[0]) > 80
 
 

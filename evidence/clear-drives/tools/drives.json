@@ -1,0 +1,5 @@
+{"what": "The list of drives in Files", "steps": [
+ {"step": "Files: under the pointer", "ready": "move 960 500", "press": "! move 280 482", "moves": 0},
+ {"step": "Files: a press on the SSD", "ready": "move 280 260 click sleep .8 move 280 482 sleep .3", "press": "click", "moves": 0},
+ {"step": "Files: a press on the HDD", "ready": "move 280 260 click sleep .8 move 280 533 sleep .3", "press": "click", "moves": 0}
+]}

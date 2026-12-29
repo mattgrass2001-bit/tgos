@@ -121,7 +121,7 @@ def find(all_: dict[str, Drive], word: str) -> tuple[Drive | None, Volume | None
         if name == drive.device:
             return drive, next(iter(drive.volumes), None)
         for volume in drive.volumes:
-            if name == volume.device or word == volume.path:
+            if name == volume.device:
                 return drive, volume
         if re.fullmatch(re.escape(drive.device) + r"p?\d+", name):   # a partition with nothing to open
             return drive, None
@@ -144,9 +144,9 @@ def wanted(all_: dict[str, Drive], template: str) -> dict[str, str]:
             if mark in out:                                          # two copies of one stick
                 mark = hashlib.sha256((volume or drive).device.encode()).hexdigest()[:12]
             name = (volume.name if volume else drive.words).replace("\\", "\\\\")
-            main, rest = template.split("\n[", 1)
+            main, rest = template.replace("DRIVE", f"/dev/{(volume or drive).device}").split("\n[", 1)
             main = "\n".join(x for x in main.splitlines() if not re.match(r"(Name|GenericName|Comment|Icon|NoDisplay)\b|#", x))
-            out[mark] = f"{main}\nName={name}\nComment={drive.kind()}\nIcon={icon(drive)}\n{KEY}={mark}\n\n[{rest}".replace("DRIVE", f"/dev/{(volume or drive).device}")
+            out[mark] = f"{main}\nName={name}\nComment={drive.kind()}\nIcon={icon(drive)}\n{KEY}={mark}\n\n[{rest}"
     return out
 
 
