@@ -47,6 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VEC = ROOT / "tests" / "vectors"
 LIST = ROOT / "data" / "reference" / "boot-files.json"
 ENTRIES = len(json.loads(LIST.read_text())["entries"])                 # a new base adds two and changes nothing here (tools/new-base.py)
+NEWEST = max((release for entry in json.loads((ROOT / "data/reference/boot-files.json").read_text())["entries"] for release in entry["releases"]), key=lambda r: [int(n) for n in r.split(".")])
 PROT = "tgos-dev-protected"
 V018 = VEC / "tgos-0.1.8-protected"
 WK = WellKnownKeys.load()
@@ -852,7 +853,7 @@ def test_the_verifier_says_at_its_start_what_it_cannot_read(tmp_path, monkeypatc
         return capsys.readouterr().out
 
     whole = start()
-    assert f"list of published start files boot-files.json ({ENTRIES} entries" in whole and "newest release 0.1.10" in whole and "cannot be read" not in whole
+    assert f"list of published start files boot-files.json ({ENTRIES} entries" in whole and f"newest release {NEWEST}" in whole and "cannot be read" not in whole
     assert f"read from {copy}/boot-files.json" in whole and "NO PC passes" not in whole
     assert [ln for ln in whole.splitlines() if "read once" in ln] == [ln for ln in whole.splitlines() if "list of first boot loaders (shim)" in ln] != []
     list_with(copy, withdrawn_beside({"withdrawn": 7}))
