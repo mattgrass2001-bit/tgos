@@ -22,7 +22,6 @@ APP = "org.tgos.Console"
 SCREENS = Path("/usr/share/tgos/console/Main.qml")
 SHOW_NOTICE = "/usr/libexec/tgos/tgos-show-notice"
 BEATS = 5000            # milliseconds between two signs of life for systemd (WatchdogSec in tgos-console-mode.service)
-CURVES = 2              # QQuickWindow::CurveTextRendering: each letter is drawn from its outline, sharp at any size and while it grows. Qt's usual way enlarges a stored picture of it
 MOVES = 100             # what Intro.qml ends Qt's loop with: its ring is there and moves by itself, so the program may be busy with the screens
 ROOM = 512              # bytes for one object of Qt: each holds two pointers, and what else it needs lies elsewhere
 
@@ -45,7 +44,6 @@ def functions() -> dict:
     out = {
         "desktop file": (gui._ZN15QGuiApplication18setDesktopFileNameERK7QString, None, [a_string]),
         "application": (gui._ZN15QGuiApplicationC1ERiPPci, None, [anything, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_char_p), ctypes.c_int]),
-        "letters": (quick._ZN12QQuickWindow17setTextRenderTypeENS_14TextRenderTypeE, None, [ctypes.c_int]),
         "engine": (qml._ZN21QQmlApplicationEngineC1ERK7QStringP7QObject, None, [anything, a_string, anything]),
         "load": (qml._ZN21QQmlApplicationEngine4loadERK7QString, None, [anything, a_string]),
         "shown": (qml._ZNK21QQmlApplicationEngine11rootObjectsEv, None, [ctypes.POINTER(QString), anything]),       # a list comes back like a string: pointer, pointer, length
@@ -106,7 +104,6 @@ def show(file: Path, arguments: list[str]) -> int:
     path, _kept_too = string(str(file))
     call["desktop file"](ctypes.byref(name))
     call["application"](app, ctypes.byref(argc), argv, 0x060000)
-    call["letters"](CURVES)
     first, _kept_first = string(str(file.with_name("Intro.qml")))
     before = 0
     if not any(a.startswith("again=") for a in arguments) and file.with_name("dial.frag.qsb").is_file() and moving(Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"), os.environ.get("XDG_CONFIG_DIRS")):

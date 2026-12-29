@@ -34,7 +34,7 @@ Item {
     Accessible.focusable: true
     Accessible.focused: here
 
-    Text { visible: key.head !== ""; anchors { left: parent.left; leftMargin: 24; bottom: parent.bottom; bottomMargin: 10 } text: key.head; color: Look.mute; font { pixelSize: Look.small; weight: Font.DemiBold } }
+    Words { visible: key.head !== ""; anchors { left: parent.left; leftMargin: 24; bottom: parent.bottom; bottomMargin: 10 } text: key.head; color: Look.mute; size: Look.small; weight: Font.DemiBold }
     Spring { id: focus_; target: key.here ? 1 : 0; calm: key.calm }
     Spring { id: push; target: key.pressed ? 1 : 0; response: key.pressed ? Look.press : Look.quick; calm: key.calm }
 
@@ -57,7 +57,7 @@ Item {
             anchors.centerIn: parent
             spacing: 10
             Line { anchors.horizontalCenter: parent.horizontalCenter; name: key.tall ? key.icon : ""; size: 42; color: key.ink }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, key.width - 24); text: key.text; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.ink; font { pixelSize: Look.small; weight: Font.DemiBold } }
+            Words { inside: body.scale; anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, key.width - 24); text: key.text; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.ink; size: Look.small; weight: Font.DemiBold }
         }
         Row {
             id: words
@@ -72,8 +72,8 @@ Item {
                 visible: key.level < 0
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
-                Text { id: name; width: Math.min(implicitWidth, key.width - 48 - words.start - more.width); text: key.text; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.ink; font { pixelSize: Look.plain } }
-                Text { id: second; visible: key.about !== ""; width: Math.min(implicitWidth, key.width - 48 - words.start - more.width); text: key.about; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.here ? Look.inkMute : Look.mute; font.pixelSize: Look.small }
+                Words { inside: body.scale; id: name; width: Math.min(implicitWidth, key.width - 48 - words.start - more.width); text: key.text; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.ink; size: Look.plain }
+                Words { inside: body.scale; id: second; visible: key.about !== ""; width: Math.min(implicitWidth, key.width - 48 - words.start - more.width); text: key.about; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.here ? Look.inkMute : Look.mute; size: Look.small }
             }
         }
         Row {
@@ -81,7 +81,8 @@ Item {
             visible: !key.tall
             anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
             spacing: 16
-            Text {
+            Words {
+                inside: body.scale
                 visible: text !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, key.level < 0 ? key.width * 0.5 : 120)
@@ -90,7 +91,7 @@ Item {
                 elide: Text.ElideRight
                 maximumLineCount: 1
                 color: key.here ? Look.inkMute : Look.mute
-                font { pixelSize: Look.plain; features: { "tnum": 1 } }
+                size: Look.plain; even: true
             }
             Ring { visible: key.busy; anchors.verticalCenter: parent.verticalCenter; calm: key.calm; color: key.here ? Look.inkMute : Look.text }
             Line { visible: key.marked && !key.busy; anchors.verticalCenter: parent.verticalCenter; name: key.marked ? "check" : ""; color: key.here ? Look.ink : Look.active }
@@ -126,7 +127,7 @@ Item {
             width: 34; height: 34; radius: 17
             color: key.here ? "#1a15181d" : "#2effffff"
             border { width: 2; color: key.here ? Look.inkMute : "#73ffffff" }
-            Sign { anchors.centerIn: parent; button: key.button; color: key.ink }
+            Sign { anchors.centerIn: parent; inside: body.scale; button: key.button; color: key.ink }
         }
     }
     MouseArea { anchors.fill: parent; onClicked: key.clicked() }

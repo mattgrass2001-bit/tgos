@@ -1367,9 +1367,28 @@ QtObject {
             m.take({ games: [{ id: "steam:400", name: "Portal", store: "Steam", last: 9, minutes: 0, size: 0, tall: cover, wide: "", hero: cover, logo: "" }], left_out: [] });
             yield ["a screen with twice the dots", () => within(m, i => i.scale === 2, []).length > 0];
             const words = within(m, i => typeof i.renderType === "number" && typeof i.lineHeight === "number", []), stored = within(m, i => i.layer?.enabled && !i.layer.effect, []);
-            is("letters that are an enlarged picture", words.filter(w => w.renderType !== Text.CurveRendering).map(w => w.text), []);
+            is("letters that are an enlarged picture", words.filter(w => w.renderType !== Text.NativeRendering).map(w => w.text), []);
+            const long = words.find(w => w.text === "No games yet");
+            is("how large letters are drawn, and shown", [long.font.pixelSize, Math.round(on(long).height / long.height * 1000)], [88, 500]);
             is("something to look at", [words.length > 20, stored.length > 2], [true, true]);
             is("pictures drawn smaller than they are shown", stored.filter(i => i.gradient === undefined && !/^BlurItem/.test(i.toString()) && i.layer.textureSize.width < i.width * 2 - 1).map(i => [i.toString().split("(")[0], i.width, i.layer.textureSize.width]), []);
+        },
+        "a word is never stretched on a button that grows and gives way": function* () {
+            const down = on => Pc.tell("org.tgos.Pad1", "Press", on), seen = [];
+            for (const [name, there] of [["a game", () => press("H")], ["the menu", () => { m.over = ""; press("C") }], ["a line of the settings", () => { m.over = ""; m.page = "settings"; press("d") }],
+                    ["the keyboard", () => { m.page = "home"; m.asks.type({ title: "Name", secret: false, least: 0, most: 9 }, () => { }) }]]) {
+                there();
+                yield* moments();
+                if (name === "the menu") { press("r") }
+                yield* moments();
+                const grown = within(m.contentItem, p => p.sheet !== undefined && p.inside !== undefined && p.even !== undefined && p.text && p.visible, []);
+                down(true);
+                for (let i = 0; i < 20; i++) { stretched(); seen.push(...grown.filter(w => Math.abs(w.inside - 1) > 0.005).map(() => name)); yield }
+                m.pressed = null;                 // let go of it without doing it
+                if (m.top.held) { m.top.held = false }
+                stretched();
+            }
+            is("what grew or gave way", [...new Set(seen)], ["the menu", "a line of the settings", "the keyboard"]);
         },
         "the menu and the list of what is open lie over a program, not over a page of ours": function* () {
             const pages = m.sheets, ground = m.floors, seen = [], note = () => seen.push(pages.visible || ground.visible);
@@ -1646,6 +1665,15 @@ QtObject {
     property Component sound: Component { QtObject { property string name; property string description; property int volume: 32768; property bool muted: false } }
     function words(): string { return parts(m.contentItem, p => typeof p.say === "function" && typeof p.icon === "string")[0]?.text ?? "" }        // what the small message at the edge says
     function parts(from: var, test: var): var { return !from.visible || from.opacity < 0.01 ? [] : [].concat(test(from) ? [from] : [], ...Array.from(from.children, c => parts(c, test))) }
+    // Letters are drawn for the dots of the screen, so nothing may stretch them, not even for the moment in which a page comes or a button grows. This looks all the time, in every case
+    function stretched(): void {
+        for (const t of parts(m.contentItem, p => p.renderType !== undefined && p.lineHeight !== undefined && p.text)) {
+            const shown = t.mapToItem(null, 0, 0, 1000, 1000).width / 1000;
+            if (Math.abs(shown - 1) > 0.001 && !torn) { torn = true; say("“" + t.text.slice(0, 40) + "” is stretched by " + shown.toFixed(3)) }
+        }
+    }
+    property bool torn: false
+    property int looks: 0
     function on(p: var): rect { return p.mapToItem(m.top.parent, 0, 0, p.width, p.height) }
     function key(p: var): var { while (p && p.tall === undefined) { p = p.parent } return p }
     function middle(t: var): real { return t.mapToItem(m.top.parent, t.horizontalAlignment === Text.AlignHCenter ? t.width / 2 : t.contentWidth / 2, 0).x }
@@ -1774,6 +1802,7 @@ QtObject {
         quits = ends = 0;
         fills = false;
         since = Date.now();
+        torn = false;
         opens();
         run = null;
         until = ["the home screen", () => m.active && m.top.ready && Pc.listening === "all" && m.shell];
@@ -1799,6 +1828,7 @@ QtObject {
     property Timer step: Timer {
         interval: 1; repeat: true
         onTriggered: {
+            if (all.m && ++all.looks % 5 === 0) { all.stretched() }
             if (all.until && !all.until[1]()) {
                 if (Date.now() - all.since < 8000) { return }
                 all.say("waited in vain for " + all.until[0]);

@@ -501,7 +501,7 @@ Window {
     onActiveChanged: { settle(); if (!active) { release(false); if (over === "quit") { stuck.restart() } } else if (home.ready) { read() } }
     Timer { id: stuck; interval: 300; onTriggered: if (window.over === "quit" && windows.item?.active()?.name === "org.kde.kwin.killer") { windows.item.front() } }       // KWin's own question about a program that hangs needs a mouse, and ours is here
     Binding { target: Look; property: "scale"; value: sheet.scale }
-    Binding { target: Look; property: "dense"; value: sheet.scale * Screen.devicePixelRatio }
+    Binding { target: Look; property: "dense"; value: sheet.scale * (window.devicePixelRatio || Screen.devicePixelRatio) }           // the screen itself only knows the next whole number: 2 for 175 %
     Binding { target: Look; property: "pad"; value: pad.item?.kind || "xbox" }
     readonly property bool weak: (pad.item?.charge ?? -1) >= 0 && pad.item.charge <= 15
     onWeakChanged: if (weak) { tell(qsTr("Your controller’s battery is low."), "battery-low") }
@@ -529,7 +529,9 @@ Window {
             anchors.fill: parent
             opacity: veil.value * (1 - switcher.shown)
             visible: opacity > 0
-            scale: homeward_.value * 0.08 + (window.stage < 3 ? 1.12 - 0.12 * window.settles : 1)
+            // only the picture comes nearer. Words that are stretched look ragged as long as it lasts, so what has any moves without changing its size
+            readonly property real near: homeward_.value + (window.stage < 3 ? 1 - window.settles : 0)
+            transform: Translate { y: 40 * pages.near }
             Spring { id: homeward_; target: window.homeward ? 1 : 0; response: 0.6; calm: window.still }
             Spring { id: veil; target: window.clear ? 0 : 1; calm: window.still; Component.onCompleted: jump() }
             Scene {                      // the picture and the name of a game, for the three pages that are about one
@@ -539,6 +541,7 @@ Window {
                 anchors.fill: parent
                 calm: window.calm
                 place: window.page
+                zoom: 1 + 0.12 * pages.near
                 game: about
                 image: whose ? whose.hero || whose.wide || "" : ""
             }
@@ -572,7 +575,7 @@ Window {
                 onChosen: entry => { game.game = entry; window.from = "library"; window.page = "game" }
                 visible: opacity > 0
                 opacity: Math.max(open.value, warm.running ? 0.004 : 0)
-                scale: 0.97 + 0.03 * open.value
+                transform: Translate { y: 30 * (1 - open.value) }
                 Timer { interval: 900; running: home.ready && home.games.length > 0; onTriggered: if (window.page === "home") { warm.start() } }
                 Timer { id: warm; interval: 250 }            // drawn once where nobody sees it, while nothing moves, so that opening it for the first time doesn't have to make forty covers at once
                 Spring { id: open; target: window.page === "library" ? 1 : 0; calm: window.calm }
@@ -615,7 +618,7 @@ Window {
             open: window.page === "settings"
             visible: opacity > 0
             opacity: into.value * (1 - switcher.shown)
-            scale: laid ? 1 : 0.97 + 0.03 * into.value
+            transform: Translate { y: settings.laid ? 0 : 30 * (1 - into.value) }
             shown: into.value
             onBeside: window.center()
             Spring { id: into; target: settings.open && (!window.clear || window.laid) ? 1 : 0; response: settings.laid ? Look.slow : Look.quick; calm: window.still; Component.onCompleted: jump() }
@@ -625,7 +628,7 @@ Window {
             anchors.centerIn: parent
             width: window.width / sheet.scale; height: window.height / sheet.scale
             active: window.stage < 3 || window.homeward
-            sourceComponent: Dial { back: window.homeward; began: back ? 0 : Look.began; word: back ? qsTr("Desktop") : qsTr("Console mode"); opens: window.stage === 2 }
+            sourceComponent: Dial { sheet: Look.scale; back: window.homeward; began: back ? 0 : Look.began; word: back ? qsTr("Desktop") : qsTr("Console mode"); opens: window.stage === 2 }
         }
         Menu {
             id: menu
@@ -762,7 +765,7 @@ Window {
             width: needs.width + 88 * sheet.scale; height: 92 * sheet.scale; radius: height / 2
             color: Look.panel
             border { width: 2 * sheet.scale; color: Look.edge }
-            Text { id: needs; anchors.centerIn: parent; text: qsTr("This window needs a mouse or keyboard."); color: Look.text; font.pixelSize: Look.plain * sheet.scale }
+            Words { id: needs; anchors.centerIn: parent; text: qsTr("This window needs a mouse or keyboard."); color: Look.text; sheet: 1; size: Look.plain * Look.scale }
         }
     }
     Pointer { id: pointer; anchors.fill: parent }

@@ -65,21 +65,21 @@ Item {
                 Column {
                     anchors { left: menu.game ? art.right : parent.left; leftMargin: 24; right: time.left; rightMargin: 20; verticalCenter: art.verticalCenter }
                     spacing: 2
-                    Text { Accessible.role: Accessible.Heading; Accessible.name: text; width: parent.width; text: menu.game ? menu.game.name : qsTr("Menu"); textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95; color: "white"; font { pixelSize: menu.game ? Look.plain : Look.large; weight: Font.DemiBold } }
-                    Text { visible: !!menu.game; text: !menu.there ? qsTr("Starting…") : menu.game?.tool || menu.minutes < 0 ? qsTr("Running") : When.playing(menu.minutes); color: Look.mute; font.pixelSize: Look.small }
+                    Words { Accessible.role: Accessible.Heading; Accessible.name: text; width: parent.width; text: menu.game ? menu.game.name : qsTr("Menu"); textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95; color: "white"; size: menu.game ? Look.plain : Look.large; weight: Font.DemiBold }
+                    Words { visible: !!menu.game; text: !menu.there ? qsTr("Starting…") : menu.game?.tool || menu.minutes < 0 ? qsTr("Running") : When.playing(menu.minutes); color: Look.mute; size: Look.small }
                 }
                 Column {
                     id: time
                     anchors { right: parent.right; rightMargin: 14; verticalCenter: art.verticalCenter }
                     spacing: 2
-                    Text { anchors.right: parent.right; text: menu.clock; color: Look.text; font { pixelSize: Look.plain; features: { "tnum": 1 } } }
+                    Words { anchors.right: parent.right; text: menu.clock; color: Look.text; size: Look.plain; even: true }
                     Row {                // the controller's battery
                         visible: menu.battery !== ""
                         anchors.right: parent.right
                         spacing: 10
                         Accessible.name: qsTr("Controller") + " " + menu.battery
                         Line { anchors.verticalCenter: parent.verticalCenter; name: "gamepad-2"; size: 30; color: Look.mute }
-                        Text { text: menu.battery; color: Look.mute; font { pixelSize: Look.small; features: { "tnum": 1 } } }
+                        Words { text: menu.battery; color: Look.mute; size: Look.small; even: true }
                     }
                 }
             }

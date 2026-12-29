@@ -35,14 +35,14 @@ Item {
     readonly property var pictured: game ?? games[Math.min(7, games.length) - 1] ?? null
     readonly property var hints: (here ? [{ button: "yes", text: here.page ? qsTr("Open") : here.id === running ? there ? qsTr("Keep playing") : qsTr("Keep waiting") : qsTr("Play") }] : []).concat(game ? [{ button: "more", text: qsTr("More") }] : [], [{ button: "start", text: qsTr("Menu") }])
 
-    Text {                               // what there is to know about it, below its name
+    Words {                               // what there is to know about it, below its name
         x: 96
         anchors { bottom: parent.bottom; bottomMargin: 318 }
         opacity: home.telling
         text: !home.told ? "" : home.told.page ? home.told.about : home.facts(home.told)
         textFormat: Text.PlainText
         color: Look.text
-        font.pixelSize: Look.plain
+        size: Look.plain
     }
     function facts(game): string { return [game.store, When.played(game.last), When.long(game.minutes)].filter(f => f).join(" · ") }
 
@@ -94,8 +94,8 @@ Item {
         Row {
             anchors { right: parent.right; rightMargin: 34; verticalCenter: parent.verticalCenter }
             spacing: 24
-            Text { visible: text !== ""; text: home.battery; color: Look.text; font { pixelSize: Look.plain; features: { "tnum": 1 } } }
-            Text { text: home.clock; color: Look.text; font { pixelSize: Look.plain; features: { "tnum": 1 } } }
+            Words { visible: text !== ""; text: home.battery; color: Look.text; size: Look.plain; even: true }
+            Words { text: home.clock; color: Look.text; size: Look.plain; even: true }
         }
     }
     function refuse(): void { nudge.go(1, 0) }

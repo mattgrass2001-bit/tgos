@@ -37,7 +37,7 @@ Item {
         x: 4 - 0.04 * plate.width * cover.grown           // at the left edge of the picture, also when that has grown
         width: cover.width - 8
         spacing: 2
-        Text { id: called; width: parent.width; text: cover.name; textFormat: Text.PlainText; wrapMode: cover.here ? Text.Wrap : Text.NoWrap; maximumLineCount: cover.here ? 2 : 1; lineHeight: 0.9; elide: Text.ElideRight; color: Qt.rgba(1, 1, 1, 0.86 + 0.14 * cover.grown); font { pixelSize: Look.small; weight: Font.DemiBold } }
-        Text { visible: called.lineCount < 2; width: parent.width; text: cover.below; textFormat: Text.PlainText; elide: Text.ElideRight; color: Look.mute; font.pixelSize: Look.small }
+        Words { id: called; width: parent.width; text: cover.name; textFormat: Text.PlainText; wrapMode: cover.here ? Text.Wrap : Text.NoWrap; maximumLineCount: cover.here ? 2 : 1; lineHeight: 0.9; elide: Text.ElideRight; color: Qt.rgba(1, 1, 1, 0.86 + 0.14 * cover.grown); size: Look.small; weight: Font.DemiBold }
+        Words { visible: called.lineCount < 2; width: parent.width; text: cover.below; textFormat: Text.PlainText; elide: Text.ElideRight; color: Look.mute; size: Look.small }
     }
 }

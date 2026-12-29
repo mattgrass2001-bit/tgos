@@ -8,9 +8,10 @@ Item {
     property bool back: false            // on the way to the desktop
     property string word
     property real began: 0               // when it began to move, in another window (0: here and now)
+    property real sheet: 1               // how much the sheet that it's on is enlarged (Main.qml)
     property bool opens: false           // it grows past the edges of the screen
     readonly property bool moves: clock.running || closing.running || opening.running
-    readonly property int high: Math.max(1, Math.round(Window.height * Screen.devicePixelRatio))         // of the screen, in its real dots
+    readonly property int high: Math.max(1, Math.round(Window.height * (Window.window?.devicePixelRatio || Screen.devicePixelRatio)))         // of the screen, in its real dots
     function go(): void { clock.stop(); clock.from = began ? Math.max(0.001, (Date.now() - began) / 1000) : 0; clock.to = clock.from + 60; clock.start() }
     Component.onCompleted: { if (began) { go() } if (back) { go(); closing.start() } }
     onOpensChanged: if (opens) { opening.start() }
@@ -47,11 +48,12 @@ Item {
             sourceSize: Qt.size(Math.round(dial.high * 0.13 * 1.5), 0)
             source: "shield.svg"
         }
-        Text {
+        Words {
+            sheet: dial.sheet
             anchors { horizontalCenter: parent.horizontalCenter; top: parent.verticalCenter; topMargin: dial.height * 0.18 }
             text: dial.word
             color: Look.text
-            font { pixelSize: Math.round(dial.height * 0.0315); weight: Font.DemiBold }
+            size: Math.round(dial.height * 0.0315); weight: Font.DemiBold
         }
     }
 }

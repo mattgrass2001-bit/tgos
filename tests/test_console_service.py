@@ -250,7 +250,7 @@ def qt(monkeypatch, tmp_path):
                     given[0]._obj.length = windows if ring is None else 1 if "load" not in called else 1 + windows
                 return said.pop() if name == "exec" and ring is not None and said else 7
             return call
-        monkeypatch.setattr(app, "functions", lambda: {name: function(name) for name in ("desktop file", "application", "letters", "engine", "load", "shown", "exec")})
+        monkeypatch.setattr(app, "functions", lambda: {name: function(name) for name in ("desktop file", "application", "engine", "load", "shown", "exec")})
         with pytest.raises(Ended) as ended:
             app.show(tmp_path / "Main.qml", [])
         return ended.value.args[0], called
