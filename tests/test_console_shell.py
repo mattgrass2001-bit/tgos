@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from tgos.console import app, shell, tray
+from tgos.console import app, own, shell, tray
 
 ENDS = {"SERVICE_RESULT": "success", "EXIT_STATUS": "0"}
 CRASH, HANGS = {"SERVICE_RESULT": "signal", "EXIT_STATUS": "SEGV"}, {"SERVICE_RESULT": "watchdog", "EXIT_STATUS": "KILL"}
@@ -24,6 +24,7 @@ class Pc:
         self.jobs, self.starts = {}, True               # what systemd has still to do, and whether it takes a start
         monkeypatch.setattr(shell, "run", self.run)
         monkeypatch.setattr(shell, "busy", lambda: False)
+        monkeypatch.setattr(own, "back", lambda: 0)     # not the controllers of the PC that runs the tests
         monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
         monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
 
@@ -132,6 +133,21 @@ def test_a_helper_of_the_shell_copies_too(monkeypatch, tmp_path):
     assert shell.busy(wait=lambda s: None, groups=tmp_path) is True
     monkeypatch.setattr(shell, "run", lambda argv, seconds=10, keeps=(): (0, ""))
     assert shell.busy(wait=lambda s: None, groups=tmp_path) is False
+
+
+def test_the_center_button_is_everybody_s_again_whatever_ended_console_mode(pc, monkeypatch, capsys):
+    """Its own program gives it back, unless it was killed. That runs before anything else, and whatever goes wrong with it, the desktop comes."""
+    done = []
+    monkeypatch.setattr(own, "back", lambda: done.append(dict(pc.units)) or 2)
+    pc.units[shell.DESKTOP] = "inactive"
+    assert shell.after(ENDS | dict(os.environ), lambda: pc.time, pc.wait) == 0 and len(done) == 1 and done[0][shell.DESKTOP] == "inactive" and pc.units[shell.DESKTOP] == "active"
+    assert "2 controllers" in capsys.readouterr().err
+
+    def broken():
+        raise OSError("no such device")
+    monkeypatch.setattr(own, "back", broken)
+    pc.units[shell.DESKTOP] = "inactive"
+    assert shell.after(CRASH | dict(os.environ), lambda: pc.time, pc.wait) == 0 and "no such device" in capsys.readouterr().err
 
 
 def test_the_desktop_comes_back_however_often(pc):

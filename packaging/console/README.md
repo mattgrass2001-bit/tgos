@@ -11,6 +11,7 @@ What [console mode](../../docs/console-mode.md) is made of. The image build runs
 | `qml/Hints.qml`, `Hint.qml`, `Sign.qml` | What the buttons do now, at one place for all pages, lists and questions. Each says its own in `hints` |
 | `qml/Menu.qml`, `Question.qml`, `Choice.qml`, `Typing.qml`, `Toast.qml`, `Leaving.qml` | What lies over them: the menu, a question, a list to choose from, the keyboard, a short notice, the PC on its way to off |
 | `qml/Scrim.qml`, `Panel.qml` | What the menu and the settings have in common over a program: the shade toward the panel, and its ground |
+| `qml/Over.qml` | The menu over a running game, and all that opens from it, in a window of its own that takes no keys, so the game stays the window in use ([D-616](../../docs/decisions.md#d-616)). `Main.qml` moves its contents there and back |
 | `qml/Above.qml` | The short notice once more, in a window of its own that lies over a running game for as long as the notice shows ([D-608](../../docs/decisions.md#d-608)). Loaded only while no desktop is there |
 | `qml/Switcher.qml`, `Card.qml`, `Own.qml`, `Icon.qml` | What is open, side by side: holding the center button brings it. `Own.qml` is the icon of a program, sharp at every size |
 | `qml/Notices.qml` | The notices that have to be told on the television, and KWin's question about programs that do not close |
@@ -25,7 +26,7 @@ What [console mode](../../docs/console-mode.md) is made of. The image build runs
 | `tgos-console-mode.service` | Runs console mode in the desktop's place and brings the desktop back however it ends, except after the first crash in ten minutes ([D-459](../../docs/decisions.md#d-459), [`shell.py`](../../src/tgos/console/shell.py)) |
 | `tgos-console-again.service` | Opens it again then. The desktop waits meanwhile, by the same drop-in as after signing in |
 | `sign-in.sh`, `tgos-console-first.service`, `first.conf` | Starting in console mode after signing in: a few lines before the session starts look for the switch, the unit opens console mode, and the drop-in on Plasma's unit keeps the desktop waiting |
-| `tgos-console-button.service` | Waits for the center button of a controller on the desktop, and opens console mode when it is held for three seconds ([`button.py`](../../src/tgos/console/button.py)). What it shares with the program that reads the controllers while console mode is open is in [`devices.py`](../../src/tgos/console/devices.py) |
+| `tgos-console-button.service` | Waits for the center button of a controller on the desktop, and opens console mode when it is held for three seconds ([`button.py`](../../src/tgos/console/button.py)). What it shares with the program that reads the controllers while console mode is open is in [`devices.py`](../../src/tgos/console/devices.py), and what of a controller is console mode's alone in [`own.py`](../../src/tgos/console/own.py) |
 | `org.tgos.ConsoleService.service`, `tgos-console.service` | The session bus starts the service when the screens ask for it |
 | `controllers.py`, `LICENSE.sdl` | Takes SDL's list of controllers out of the base at the build, for [`buttons.py`](../../src/tgos/console/buttons.py), and stops the build when it isn't found |
 | `check.py` | Stops the build when the base lacks something that console mode needs |

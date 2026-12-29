@@ -20,6 +20,7 @@ import sys
 import time
 from pathlib import Path
 
+from . import own
 from .buttons import Known
 from .devices import EV_KEY, EV_SYN, GONE, HELPER, LOCK, READ, SYN_DROPPED, are_down, centers, helper, its_layout, mask, waiting
 from .shell import SESSION, UNIT, first, state, systemctl
@@ -38,8 +39,9 @@ NEVER = math.inf
 class Buttons:
     """The center button of every controller, and since when it is down."""
 
-    def __init__(self, devices, about, opens, clock=time.monotonic, masks=mask, known: Known | None = None, shows=lambda rest: None, hides=lambda seconds: None):
+    def __init__(self, devices, about, opens, clock=time.monotonic, masks=mask, known: Known | None = None, shows=lambda rest: None, hides=lambda seconds: None, comes=lambda fd: None):
         self.devices, self.about, self.opens, self.clock, self.masks, self.known = devices, about, opens, clock, masks, known        # devices: a Watcher of the helper, about: the helper
+        self.comes = comes                                      # a controller is open from now on
         self.shows, self.hides = shows, hides                   # the notice, with the seconds that are left, and that the button was let go, after how many seconds
         self.told = False                                       # the notice was asked for
         self.codes: dict[str, tuple[int, set[int]]] = {}        # controller -> its file, and which codes its center button has
@@ -66,6 +68,7 @@ class Buttons:
             self.gone(node)
         for node, fd in now.items():
             if node not in self.codes:
+                self.comes(fd)
                 codes = centers(its_layout(self.devices, node, self.about, self.known).does)
                 if self.masks(fd, codes, set()):
                     self.codes[node] = fd, codes
@@ -268,6 +271,12 @@ def opens(bus) -> None:
     print(f"the center button was held for {HOLD:g} seconds: " + (f"nothing opens, {why}" if why else f"systemctl: {said}" if code else "console mode opens"), file=sys.stderr, flush=True)
 
 
+def comes(fd: int) -> None:
+    """Console mode may have been killed together with everything that gives the center button back (own.py), for example with the whole session."""
+    if own.taken(fd) and state(UNIT) in ("inactive", "failed"):
+        own.give(fd)
+
+
 def eye(folder: Path = INPUT) -> int | None:
     """A file that has something to say when a device comes or goes there, or somebody gets the right to read it. None: the folder can't be watched."""
     libc = ctypes.CDLL(None)
@@ -310,7 +319,7 @@ def serve(bus, buttons: Buttons, sees: int | None, clock=time.monotonic, going=l
 def main() -> int:
     about = helper(Path(os.environ.get("TGOS_PAD_HELPER") or HELPER))
     bus = Bus()
-    serve(bus, Buttons(about.Watcher(poke=lambda: (True, "")), about, lambda: opens(bus), known=Known(), shows=lambda rest: shows(bus, rest), hides=lambda seconds: hides(bus, seconds)), eye())
+    serve(bus, Buttons(about.Watcher(poke=lambda: (True, "")), about, lambda: opens(bus), known=Known(), shows=lambda rest: shows(bus, rest), hides=lambda seconds: hides(bus, seconds), comes=comes), eye())
     return 0
 
 

@@ -211,8 +211,19 @@ def returns(env, now: float) -> bool:
     return not code
 
 
+def give_back() -> None:
+    """The center button of every controller is everybody's again (own.py). The program that has taken it does that too, unless it has crashed."""
+    try:
+        from .own import back
+        if done := back():
+            print(f"the center button of {done} controllers was given back", file=sys.stderr, flush=True)
+    except Exception as e:  # noqa: BLE001 - whatever is wrong with a controller, the desktop comes
+        print(f"the controllers: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+
+
 def after(env=os.environ, clock=time.monotonic, wait=time.sleep) -> int:
     """tgos-console-mode.service has ended, in whatever way (ExecStopPost). $SERVICE_RESULT and $EXIT_STATUS say how."""
+    give_back()
     own = env.get("SERVICE_RESULT", "success") != "success"
     if own:
         failed(env).parent.mkdir(parents=True, exist_ok=True)

@@ -27,20 +27,30 @@ Item {
         if (now.join("\n") !== others.join("\n")) { others = now }
         const first = active();
         foremost = first && first.name !== mine ? first : null;
-        if (fills && foremost) { fit(foremost) }
+        if (fills && foremost) { fit(foremost); if (bare(foremost)) { soon.start() } }
         shown = of(w => shows(w) || wants(w)).sort((a, b) => b.used - a.used || b.index - a.index);
         if (awaited) { const w = shown.find(w => !awaited.old.includes(w.win)); if (w) { awaited = null; Qt.callLater(back, w.win) } }
         unseen = of(w => !nobodys(w) && game(w) && !belongs(w)).slice(-1)[0]?.win ?? "";
     }
     // Without the desktop everything that is open has the whole screen: KWin's own full screen, as if somebody had chosen it in the menu of the window. It gets its size back on the way to the desktop.
     // Not a window that has one size only, such as a question or the picture while a launcher starts, and not Steam, whose own interface for the couch fills the screen by itself: a Steam that KWin
-    // has made full would go on drawing behind a game (org.tgos.steamrests). Each window is asked once, so somebody can still make it smaller.
+    // has made full would go on drawing behind a game (org.tgos.steamrests). Each window is asked once, so somebody can still make it smaller. One that had the whole screen, and left it while something else was in front, as many a game does, is asked
+    // again each time it is back.
     property bool fills: false
     property var grown: []               // the windows that were made full
-    function small_(w: var): bool { return shows(w) && w.unit !== null && !houses.steam.names.includes(w.name) && !w.full && !grown.includes(w.win) && !!w.model.IsFullScreenable && !!w.model.IsMaximizable }
-    function fit(w: var): void { if (!small_(w)) { return } if (game(w)) { if (settles.of !== w.win) { settles.of = w.win; settles.restart() } } else { grow(w) } }
+    function small_(w: var): bool { return shows(w) && w.unit !== null && !houses.steam.names.includes(w.name) && !w.full && !grown.includes(w.win) && !!w.model.IsFullScreenable && (w.once || !!w.model.IsMaximizable) }
+    function fit(w: var): void { if (!small_(w)) { return } if (game(w)) { if (settles.of !== w.win) { settles.of = w.win; settles.interval = w.once ? 1000 : 2500; settles.restart() } } else { grow(w) } }
     function grow(w: var): void { grown.push(w.win); all.requestToggleFullScreen(all.makeModelIndex(w.index)) }
     Timer { id: settles; property string of; interval: 2500; onTriggered: { const w = windows.active(); if (windows.fills && w?.win === of && windows.small_(w)) { windows.grow(w) } of = "" } }        // many a game opens in a window and fills the screen by itself a moment later
+    // Whether another program shows behind a game, because the game has left the full screen. There plain ground belongs, and that is our own window right behind it
+    function bare(w: var): bool {
+        if (w.whole || !w.once && !game(w) || !shows(w)) { return false }
+        const from = Math.max(-1, ...of(o => !o.low && o.at < w.at && (o.name === mine || o.whole && o.pid === w.pid)).map(o => o.at));
+        return of(o => o.at > from && o.at < w.at && o.pid !== w.pid && !o.low && shows(o)).length > 0;
+    }
+    signal bared(var w)
+    property var tries: ({})             // how often that was asked for, by window: KWin may not do it
+    Timer { id: soon; interval: 300; onTriggered: { const w = windows.active(); if (windows.fills && w && windows.bare(w) && (windows.tries[w.win] ?? 0) < 5) { windows.tries[w.win] = (windows.tries[w.win] ?? 0) + 1; windows.bared(w) } } }
     // Somebody has asked a program without a window to show one: the next that opens comes to the front
     property var awaited: null
     function wait(over: var): void { awaited = { old: of(shows).map(w => w.win), over: over }; patient.restart() }
@@ -195,11 +205,14 @@ Item {
             readonly property bool fills: full && !windows.grown.includes(win)          // by its own will
             readonly property bool whole: full || !!model.IsMaximized
             readonly property bool low: !!model.IsMinimized
+            readonly property int at: model.StackingOrder ?? 0       // how far in front it lies
+            property bool once: whole    // it had the whole screen before
+            onWholeChanged: { if (whole) { once = true } Qt.callLater(windows.look) }
             property var unit: null      // null: not known yet, "": nobody can say
             property bool x11: false
             property int used: 0         // `turn`, when it was in front last
             readonly property bool active: !!model.IsActive
-            onActiveChanged: { if (active) { used = ++windows.turn } Qt.callLater(windows.look) }
+            onActiveChanged: { if (active) { used = ++windows.turn; if (once && !whole && windows.game(one)) { windows.grown = windows.grown.filter(win => win !== one.win) } } Qt.callLater(windows.look) }
             onX11Changed: windows.look()
             function which(): void {     // KWin knows the machine of an X11 window, and of no other. The text comes in an object, which is never "false"
                 const reply = DBus.SessionBus.asyncCall({ service: "org.kde.KWin", path: "/KWin", iface: "org.kde.KWin", member: "getWindowInfo", arguments: [new DBus.string(win)], signature: "(s)" });

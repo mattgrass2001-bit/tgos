@@ -462,6 +462,20 @@ def test_the_folder_of_the_devices_is_watched(tmp_path):
     assert B.eye(tmp_path / "gone") is None
 
 
+@pytest.mark.parametrize("taken, state, given", [(True, "failed", True), (True, "inactive", True), (True, "active", False), (True, "activating", False), (True, "deactivating", False), (False, "inactive", False)])
+def test_a_center_button_that_console_mode_left_with_another_code_gets_its_own_back(monkeypatch, taken, state, given):
+    """Everything that gives it back may have been killed together with console mode, for example with the whole session. While console mode is open it is left alone."""
+    done = []
+    monkeypatch.setattr(B.own, "taken", lambda fd: taken)
+    monkeypatch.setattr(B.own, "give", done.append)
+    monkeypatch.setattr(B, "state", lambda unit: state)
+    desk = Desk(0)
+    desk.buttons.comes = B.comes
+    desk.plug(0)
+    desk.buttons.scan()
+    assert done == [desk.devices["/dev/input/event0"][0]] * given and len(desk.asked) == 1
+
+
 # --- its unit ------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 def test_its_unit():

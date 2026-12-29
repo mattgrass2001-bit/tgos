@@ -79,8 +79,9 @@ def main() -> int:
 
     bus.register_object_with_closures2(PATH, Gio.DBusNodeInfo.new_for_xml(ABOUT).interfaces[0], call, None, None)
     tray.shows(bus, os.getpid())
+    let_go = None
     try:
-        pad.serve(bus, known)
+        let_go = pad.serve(bus, known)
     except Exception as e:  # noqa: BLE001 - without the controllers there is still a keyboard, and the settings still answer
         print(f"no controllers: {type(e).__name__}: {e}", file=sys.stderr)
     GLib.timeout_add_seconds(30, over)          # started by something that is not our screens
@@ -88,6 +89,8 @@ def main() -> int:
     Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, lambda *_: facts.PICTURE.recover(), lambda *_: (print(f"another program has the name {NAME}", file=sys.stderr, flush=True), loop.quit()))
     loop.run()
     signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    if let_go:
+        let_go()
     sys.stdout.flush()
     os._exit(0)                                 # now, and the name with it: a question that is still being answered would keep both, and the next console mode would ask in vain
 

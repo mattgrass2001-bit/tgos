@@ -4,7 +4,7 @@ Console mode is a second interface for the whole PC, made for a television and a
 them back. It is optional: it opens from the start menu, with the controller, or in place of the desktop after signing in when somebody switches that on, and one folder leaves it out of a version.
 
 **State on 2026-12-29: complete as a first version, for version 0.9 ([D-450](decisions.md#d-450) to [D-459](decisions.md#d-459)).** It has run in containers with the real base (UNIT), and on 2026-12-29 on an installed system in a virtual PC (VIRTUAL, [E-890](../evidence/console-mode/README.md#the-installed-system-e-890-e-1139)). On a real PC it was
-[opened once](../evidence/console-mode/README.md#the-first-use-on-a-real-pc-e-899), with a controller, before the switcher was there and when the desktop still ran on behind it. Nothing here was seen with a television or a real launcher. [What only a real PC can answer](#what-only-a-real-pc-can-answer) is a list of short steps for that.
+[opened once](../evidence/console-mode/README.md#the-first-use-on-a-real-pc-e-899), with a controller, before the switcher was there and when the desktop still ran on behind it, and used for an evening with the next build (reported, not recorded). What was wrong then is repaired and hasn't been back on a PC yet. Nothing here was seen with a television or a real launcher. [What only a real PC can answer](#what-only-a-real-pc-can-answer) is a list of short steps for that.
 
 How we know what is written here: **read** means read in the base 45.20261221 (Plasma and KWin 6.8.4, Qt 6.12.1, SDL 3.4.22), in the sources of these versions or on a page that is linked. **Tried** means run, with the level in
 [what was tried](#what-was-tried).
@@ -62,7 +62,7 @@ This way what TGOS hangs on the desktop session goes on working: the lock screen
 | The screens, [`packaging/console/qml`](../packaging/console/README.md) | Qt Quick. Networks, Bluetooth, sound outputs, windows and power come from the parts of KDE that the desktop uses, so passwords and pairings are the same ones |
 | The program, [`src/tgos/console/app.py`](../src/tgos/console/app.py) | The base has no program that shows a file of ours, and the image is built without a compiler. So this calls seven public functions of Qt. The build stops when Qt lacks one of them |
 | The exchange, [`src/tgos/console/shell.py`](../src/tgos/console/shell.py) | Ends the desktop once console mode is on the screen, starts it before console mode closes, and after a crash opens console mode again or brings the desktop back. One of the two is always there |
-| The other half, [`src/tgos/console/service.py`](../src/tgos/console/service.py) | A process of its own on the session bus, started by the first question and gone with the screens. It reads the controllers ([`pad.py`](../src/tgos/console/pad.py); where their buttons are: [`buttons.py`](../src/tgos/console/buttons.py)) and answers what KDE has no part for ([`facts.py`](../src/tgos/console/facts.py)): the picture on the TV, updates, the security checks, the launchers |
+| The other half, [`src/tgos/console/service.py`](../src/tgos/console/service.py) | A process of its own on the session bus, started by the first question and gone with the screens. It reads the controllers ([`pad.py`](../src/tgos/console/pad.py); where their buttons are: [`buttons.py`](../src/tgos/console/buttons.py); what is console mode's alone: [`own.py`](../src/tgos/console/own.py)) and answers what KDE has no part for ([`facts.py`](../src/tgos/console/facts.py)): the picture on the TV, updates, the security checks, the launchers |
 | The way in with a controller, [`src/tgos/console/button.py`](../src/tgos/console/button.py) | `tgos-console-button.service` runs with the desktop session. It opens the controllers read-only and has the kernel hand over the center button alone, so a stick that moves doesn't wake it up. While the PC is locked, or nobody can say whether it is, no controller is open. After half a second it shows a notice, whose dial is the look's ([`Holding.qml`](../packaging/look/README.md#the-notices-and-the-calendar)). After three seconds it asks the kernel whether the button is still down, looks whether the PC is locked, the session is the one on the screen and doesn't end, and console mode isn't open already, and has the person's systemd start `tgos-console-mode.service` |
 | The page in Settings, [`packaging/console/settings`](../packaging/console/settings) | A plugin for KDE's System Settings, made of KDE's own forms and compiled with the parts of the look, because Settings takes a page in no other way ([D-606](decisions.md#d-606)). It holds no setting: `tgos-console-settings` reads and changes both switches with the lines of `facts.py` that console mode uses, in a process of its own, and the page asks again when somebody changes one elsewhere |
 | The games, [`src/tgos/console/library.py`](../src/tgos/console/library.py) | The launchers' own files, read only. Offline, with the pictures that the launchers already saved. A process of its own reads them, and has 4 seconds: a drive that doesn't answer costs its own games and not the others |
@@ -79,7 +79,8 @@ This way what TGOS hangs on the desktop session goes on working: the lock screen
 
 1. **It never starts a game or a launcher as its own child.** The person's own systemd opens the launcher's entry of the start menu with the address of the game (`steam://`, `heroic://`, `lutris:`, `com.epicgames.launcher://`), as the start menu does. In Protected Gaming Mode a
    program may open the memory of what it started ([INV-22](security-invariants.md#inv-22)), so a console that started games could read all of them. The lab case walks from a started game up to the first process and fails when the console is on the way.
-2. **Nothing goes into a game:** no library, no Vulkan layer, no made-up controller, key or pointer. The small messages over a game are a window beside it, on KWin's layer over all others. While a game is in front the console listens for the center button only, and so does the program that waits for it on the desktop. Neither writes anything to a controller.
+2. **Nothing goes into a game:** no library, no Vulkan layer, no made-up controller, key or pointer. The small messages over a game are a window beside it, on KWin's layer over all others. While a game is in front the console listens for the center button only, and so does the program that waits for it on the desktop. Neither sends anything to a controller.
+   While console mode is open, the kernel's own table gives the center button of an Xbox controller over Bluetooth another code, so Steam doesn't hear it ([D-614](decisions.md#d-614)). While our menu lies over a game, the controller's buttons are the menu's alone ([D-615](decisions.md#d-615)).
 3. **It never freezes a game**, never claims to be a Steam Deck, and records nothing by itself.
 4. **The lock is KWin's.** The console draws no lock of its own. While the PC is locked it does not listen to the controller at all.
 5. **Starting in console mode and signing in without a password are two switches.** The first is an entry in the person's own autostart list. The second is KDE's own setting, asks for the administrator's password, and is off.
@@ -103,7 +104,9 @@ can be seen on any picture. Contrast is at least 4.5 to 1. Over a running game a
 | Y / Triangle | more about the chosen game; while typing: space | the game's |
 | Center button, held for half a second | everything that is open | the same |
 | Center button, held for three seconds on the desktop | opens console mode | the same, with a game of the desktop in front |
-| Center button | our menu; not while something is typed or a question holds up a restart | our menu. Steam uses this button too: [step 4](#what-only-a-real-pc-can-answer) |
+| Center button | our menu; not while something is typed or a question holds up a restart | our menu. Steam hears the button too with every controller but Xbox ones over Bluetooth: [step 4](#what-only-a-real-pc-can-answer) |
+
+**The game stays as it is** while something of ours lies over it: in use, in its full screen, and without hearing the controller. That is so with every controller that Steam and Proton can't read in a second way. With PlayStation's the game may leave the full screen; behind it is plain ground, and it gets the full screen back with the end of the menu.
 
 **A mouse works too.** Its arrow is on the screen only while the mouse moves and for three seconds after that, and goes with the next press of the controller or of a key.
 
@@ -133,9 +136,11 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | Every letter of console mode at 3840 by 2160 and 175 %, before and after | UNIT, in a container with the base's real KWin and Qt, E-1168 | before, letters that were made after the first program icon were drawn too small and enlarged by a seventh. Now none is. On the development PC the three ways to draw letters were compared on its own screen, and this one was chosen (reported, not recorded) |
 | The notice with the dial: held for two and for three seconds, let go early, other notices beside it, at 1920 by 1080 and 3840 by 2160; the slower ring; there and back three times | UNIT, in a container with a whole session of the base, E-1169 and E-1170 | as described here. The desktop was there again each time |
 | Valve's own controllers, by their numbers and codes | UNIT, made up, and read in the kernel's source, E-1171 | they have their own signs. Whether console mode hears one is open ([KI-768](known-issues.md)) |
+| The center button and the whole controller as console mode's own, with the base's kernel and its driver | UNIT, in a small virtual PC with a made-up Xbox controller over Bluetooth, E-1172 and E-1174 | as described here, 23 of 23 checks passed. No real Steam and no real game |
+| A game that leaves the full screen when it isn't the window in use, below everything that console mode can put over it | UNIT, in a container with the base's real KWin, E-1173 | it stays full and in use. Before, it became a small window with another program behind it |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 105 cases, three of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 111 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer
@@ -150,8 +155,8 @@ Short steps, in the order of an evening on the couch. Each is a yes or a no, and
 **Playing**
 
 3. Start a Steam game. Does it come to the front by itself?
-4. Press the center button in the game. Does our menu come? Does Steam's come too, or instead? Then hold it for a second: does the switcher come, and does Steam do something at the same time?
-5. With our menu open, press down a few times and A on Volume. Did the game react to any of it? Look at the character or the game's own menu.
+4. Press the center button in the game. Does our menu come, and does the game keep its full screen? Does Steam do anything: its overlay, or Big Picture? With an Xbox controller over Bluetooth it shouldn't ([D-614](decisions.md#d-614)). Then hold the button for a second: does the switcher come? Once with another controller, if there is one.
+5. With our menu open, press down a few times and A on Volume. Did the game react to any of it? Look at the character or the game's own menu. Close the menu: does the game hear the controller at once?
 6. Press B. Are you back in the game, and does the controller work at once?
 7. Center button, X, Quit game. Does the game close, and is the home screen back on that game?
 8. The same with one game each from Heroic, Lutris and Epic's launcher. Does a start ever wait for a question that you can't see?
