@@ -177,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     last, note = last_published(tested)
     print("\n".join([*(f"   {line}" for line in requests(last, today)[:1 if swept else None]), *[note] * bool(note)]))
     left = ["Read what the comparison names, and the kernel's change log.", *["tools/kernel-fixes.py, with a clone of the CVE records."] * (not a.records), "As root, with podman: the packages of the everyday programs, written anew for this base (packaging/apps/README.md). The build stops until they fit.",
-            "The unit tests, then a pull request into dev.", "In the lines of the build: each `own-name: NOTE`, `quiet-start: NOTE` and `tidy.py: NOTE`."]
+            "The unit tests, then a pull request into dev.", "In the lines of the build: each `own-name: NOTE`, `quiet-start: NOTE`, `tidy.py: NOTE` and `packaging/xwayland: NOTE`."]
     print("\n" + "\n".join(f"{n}. {what}" for n, what in enumerate(left, 2)))
     return 0
 

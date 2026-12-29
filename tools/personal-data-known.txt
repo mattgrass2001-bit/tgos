@@ -191,3 +191,32 @@ public IP address: 7.2.4.1
 public IP address: 7.2.5.1
 e-mail address: sshd-keygen@ed25519.servi
 e-mail address: systemd-zram-setup@zram0.vice
+e-mail address: aritger@nvidia.com	packaging/xwayland/
+e-mail address: dwex@goblin.org	packaging/xwayland/
+e-mail address: jkj@sco.com	packaging/xwayland/
+e-mail address: davidm@stallion.oz.au	packaging/xwayland/
+e-mail address: obz@Kodak.com	packaging/xwayland/
+e-mail address: dawes@xfree86.org	packaging/xwayland/
+e-mail address: fred@sugix.frmug.fr.net	packaging/xwayland/
+e-mail address: Rich@Rice.edu	packaging/xwayland/
+e-mail address: Todd.Miller@courtesan.com	packaging/xwayland/
+e-mail address: davidh@iquest.net	packaging/xwayland/
+e-mail address: gsap7@yahoo.gr	packaging/xwayland/
+e-mail address: dickey@clark.net	packaging/xwayland/
+e-mail address: sunshine@sunshineco.com	packaging/xwayland/
+e-mail address: bogdand@users.sourceforge.net	packaging/xwayland/
+e-mail address: robin@XFree86.Org	packaging/xwayland/
+e-mail address: tsi@xfree86.org	packaging/xwayland/
+e-mail address: dawes@XFree86.org	packaging/xwayland/
+e-mail address: jtsilla@damon.ccs.northeastern.edu	packaging/xwayland/
+e-mail address: Robert.Baron@ernst.mach.cs.cmu.edu	packaging/xwayland/
+e-mail address: obz@eskimo.com	packaging/xwayland/
+e-mail address: dwex@XFree86.org	packaging/xwayland/
+e-mail address: Holger.Veit@gmd.de	packaging/xwayland/
+e-mail address: takis@dpmms.cam.ac.uk	packaging/xwayland/
+e-mail address: jakub@redhat.com	packaging/xwayland/
+e-mail address: ewalsh@tycho.nsa.gov	packaging/xwayland/
+e-mail address: salt@notations.openpgpjs.orgcq	packaging/xwayland/
+e-mail address: salt@notations.openpgpjs.org	packaging/xwayland/
+e-mail address: me@kylegospodneti.ch	packaging/xwayland/
+private key or PGP block: PGP PUBLIC KEY BLOCK	packaging/xwayland/

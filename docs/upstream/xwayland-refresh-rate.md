@@ -30,9 +30,12 @@ and Chrome become sluggish at 5120x2160 and 240 Hz. No merge request for it was 
 ([MR 950](https://gitlab.freedesktop.org/xorg/xserver/-/merge_requests/950), reduced blanking, version 2) would help some of
 these monitors.
 
-**Who is affected:** every desktop with Xwayland, whatever the graphics card. TGOS's base has Xwayland 26.0.99.903, whose code
-for this is the same as in the version that was tested (source read, KI-221). The way out until it is fixed is a lower refresh
+**Who is affected:** every desktop with Xwayland, whatever the graphics card. TGOS's base has Xwayland 26.0.99.903 and
+TGOS from version 0.9 on 24.1.15 ([D-585](../decisions.md#d-585)); the code for this is the same as in the version that was tested (KI-221). The way out until it is fixed is a lower refresh
 rate, for example 200 Hz at 5120x2160 or 280 Hz at 3840x2160 (calculated, **[UNTESTED]**).
+
+**A second way to it, with ordinary monitors** (E-1120, 2026-12-29, made-up screens): when screens have different scales, KWin multiplies the size of each one by the largest scale before it tells Xwayland. A 3440x1440 monitor at
+240 Hz and 100 % beside one at 150 % becomes 5160x2160, and its refresh rate 3.96 Hz; a 3840x2160 monitor at 120 Hz beside one at 200 % becomes 7680x4320 with 34.68 Hz, with 24.1.15 and with 26.0.99.903 ([the lists](../../evidence/fixes/xwayland/screens.txt)). The same scale for both monitors avoids it.
 
 ## The patch
 
