@@ -4418,19 +4418,22 @@ class TwoPictures(AtTheBar):
 class Adding(AtTheBar):
     """The window "Add Bluetooth Device" and what the stand-in for BlueZ writes down."""
     NEAR = {"Harbor Headphones": "00", "Lab Keyboard": "01", "Mara's Phone": "02", "Old GPS": "03", "Harbor Pad": "04"}
+    MORE = {"Far Pad": "00", "Pad from before": "01", "Busy Headphones": "02"}
 
     def __init__(self, v, monkeypatch, *lacks):
         super().__init__(v, monkeypatch, *lacks)
         self.panel, self.page, self.about, self.paired, self.log, self.power, self.bluez, self.pointed = False, "", "", set(), [], True, True, ""
+        self.known, self.busy, self.more = {"Pad from before"}, {"Busy Headphones"}, False
         monkeypatch.setattr(ec, "wait", self.passes)
 
     def passes(self, seconds):
-        if self.page == "pairing" and seconds >= (4 if self.about != "Lab Keyboard" else 8):
-            self.page = "failed" if self.about == "Harbor Pad" else "code" if self.about in ("Mara's Phone", "Old GPS") else self.done()
+        if self.page == "pairing" and seconds >= (8 if self.about == "Lab Keyboard" else 2 if self.about in self.known else 4):
+            self.page = ("failed" if self.about == "Harbor Pad" else "code" if self.about in ("Mara's Phone", "Old GPS") else "refused" if self.about in self.known and self.has("a question before it forgets") else
+                         "busy" if self.about in self.busy and self.has("a word about busy headphones") else self.done())
 
     def done(self):
         if self.has("a connection"):
-            self.paired.add(self.NEAR[self.about])
+            self.paired.add((self.NEAR | self.MORE)[self.about])
         return "done"
 
     def opens(self):
@@ -4446,7 +4449,10 @@ class Adding(AtTheBar):
         return buttons(*["Bluetooth"] * self.has("a line in the panel"), "Pair Device…") if self.panel else {}
 
     def inside(self, which):
-        words = {"list": ["Put the device in pairing mode, then choose it here.", *self.NEAR] if self.has("devices") else [], "pairing": [f"Pairing with {self.about}", *list("482913") * (self.about == "Lab Keyboard" and self.has("a code to type"))], "done": [f"{self.about} is connected", "Add Another", "Done"],
+        more = [name for name in self.MORE if name != "Far Pad" or self.has("a second adapter")] + ["Connected"] * self.has("a line for what is connected")
+        words = {"list": ["Put the device in pairing mode, then choose it here.", *(more if self.more else self.NEAR), "Looking for devices…"] if self.has("devices") else [],
+                 "refused": [f"{self.about} didn't connect", "Pair Again", "Try Again"], "busy": [f"{self.about} is paired, but not connected", "Connect", "Done"],
+                 "pairing": [f"Pairing with {self.about}", *["Cancel"] * self.has("a way to cancel"), *list("482913") * (self.about == "Lab Keyboard" and self.has("a code to type"))], "done": [f"{self.about} is connected", "Add Another", "Done"],
                  "code": [*("731604" if self.has("a code to compare") else "?"), "Cancel", "Pair"] if self.about == "Mara's Phone" else ["Enter the PIN" if self.has("a PIN") else "?", "Pair", "Cancel"],
                  "failed": ["Put it in pairing mode again" if self.has("a word about it") else "Failed", "Try Again", "Cancel"], "off": ["Bluetooth is off", *["Turn On"] * self.has("a way to turn it on"), "Cancel"],
                  "none": ["No Bluetooth on this PC" if self.has("a word about no Bluetooth") else "", "Close"], "": []}[self.page]
@@ -4468,6 +4474,15 @@ class Adding(AtTheBar):
                 self.paired.add(self.NEAR[self.about])
             self.page = "list"
             self.log.append("StartDiscovery")
+        elif name == "Pair Again" and self.has("a second pairing"):
+            self.known.clear()
+            self.page = "pairing"
+        elif name == "Connect":
+            self.busy.clear()
+            self.page = "pairing" if self.has("a second try") else "busy"
+        elif name == "Cancel" and self.page == "pairing" and self.has("a way to cancel"):
+            self.page = "list"
+            self.log += ["CancelPairing", "StartDiscovery"]
         elif name == "Try Again":
             self.page = "pairing"
         elif name == "Turn On":
@@ -4485,6 +4500,7 @@ class Adding(AtTheBar):
     def ssh(self, command):
         if "pkill -f 'add-bluetooth-" in command:
             self.ends()
+            self.more = "lab-bluez.py more" in command
         elif "--unit=lab-add" in command:
             self.opens() if self.has("the way from Settings") or "gtk-launch" in command else None
         elif "Powered b false" in command:
@@ -4577,7 +4593,9 @@ PARTS_OF_THE_DESK = {
         ("a line in the panel", "the status panel has a line for Bluetooth"), ("devices", "opens our window, which shows what is near"), ("our window", "and nothing else"), ("a connection", "BlueZ keeps them: b false"), ("a code to type", "the code to type on it is there"),
         ("a code to compare", "the code to compare is there"), ("a clean end", "leaves nothing half done"), ("the way from Settings", "the command that Settings uses opens the same window"), ("a PIN", "an old device asks for its PIN"), ("a PIN that arrives", "and takes it from the keyboard"),
         ("a word about it", "a controller that doesn't answer"), ("a way out in the middle", "the window closes in the middle of it"), ("an end of the search", "no search goes on without it"), ("a way to turn it on", "Bluetooth is off: one button turns it on"),
-        ("a word about no Bluetooth", "a PC without Bluetooth says so"), ("a window that closes", "Close closes it"), ("a program without errors", "the window has nothing to complain about: Traceback")]),
+        ("a second adapter", "two adapters: a controller that only the second one hears"), ("a question before it forgets", "nothing is forgotten without a question"), ("a second pairing", "and it can be paired anew here"),
+        ("a line for what is connected", "a connected one keeps its line"), ("a word about busy headphones", "headphones that are paired and busy with a phone"), ("a second try", "Connect connects them"),
+        ("a way to cancel", "can be canceled in the list"), ("a word about no Bluetooth", "a PC without Bluetooth says so"), ("a window that closes", "Close closes it"), ("a program without errors", "the window has nothing to complain about: Traceback")]),
     "the-password-of-a-network": (Joins, [
         ("radios", "two simulated radios: modprobe"), ("the network", "the status panel lists the network"), ("a field", "a press on it asks for its password there"), ("a window that asks", "a wrong password brings a window that says so"), ("plain words", "KDE's words: ['Incorrect password"),
         ("a connection", "with the right one the PC is connected: to nothing"), ("a VPN that asks", "a VPN asks in plain words (dark)"), ("plain words for a VPN", "KDE's words: ['Provide the secrets"), ("an end", "“Cancel” is the end of it: ")]),

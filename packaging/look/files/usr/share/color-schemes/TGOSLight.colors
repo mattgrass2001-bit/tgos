@@ -138,6 +138,7 @@ shadeSortColumn=true
 
 [KDE]
 contrast=3
+frameContrast=0.1
 
 [WM]
 activeBackground=255,255,255

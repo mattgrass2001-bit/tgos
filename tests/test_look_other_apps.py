@@ -222,6 +222,20 @@ def test_the_main_button_of_a_box_of_zenity_is_blue():
     assert said["background-color"] == "@accent_bg_color" and said["color"] == "@accent_fg_color"
 
 
+def test_the_main_button_of_a_gtk_3_program_can_be_read_with_every_accent(theme):
+    """KDE hands over black words for a yellow accent, and the theme wrote white ones: 1.5 to 1."""
+    found = [(which, body["color"]) for which, body in rules((theme / "gtk.css").read_text())
+             if "color" in body and re.search(r"(^|, )(button\.suggested-action(?!\.flat)|messagedialog\.csd \.dialog-action-area button\.default|window#yad-dialog-window > box > buttonbox > button:last-child)", which)]
+    assert len(found) >= 3 and all("white" not in color for _, color in found), found
+    assert "white" not in "".join(value for which, body in rules((theme / "gtk.css").read_text()) if which.startswith("button.suggested-action") for value in body.values())
+
+
+def test_a_long_word_on_a_button_of_a_small_window_goes_on_in_a_second_line():
+    """With letters of 16 points "Search the Store for “Acme”" ended before the name."""
+    text = (LOOK.parents[1] / "packaging/apps/files/usr/libexec/tgos/small-window").read_text()
+    assert "can_shrink" not in text and re.search(r"Gtk\.Button\(child=Gtk\.Label\(label=button\[0\], wrap=True", text) and "Adw.WrapBox(" in text and "Adw.WrapPolicy.NATURAL" in text
+
+
 def test_our_own_windows_have_their_title_at_the_left():
     """As KDE's programs have it (build/frame/frame.cpp). libadwaita puts it into the middle, and a style sheet can't move it."""
     repo = LOOK.parents[1]

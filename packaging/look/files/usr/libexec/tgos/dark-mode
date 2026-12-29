@@ -10,4 +10,5 @@ if [ "$now" != "$Light" ] && [ "$now" != "$Dark" ] && { [ "$2" = Light ] || [ "$
     kwriteconfig6 --file kdeglobals --group KDE --key "Default${2}LookAndFeel" "$now" && declare "$2=$now"
 fi
 if [ "$1" = on ]; then next=$Dark; else next=$Light; fi
-exec plasma-apply-lookandfeel --apply "$next"
+# the switch waits for this program: one that hangs would leave it without effect until the next sign-in
+exec timeout -k 5 20 plasma-apply-lookandfeel --apply "$next"

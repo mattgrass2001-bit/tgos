@@ -86,6 +86,7 @@ Subpage {
             onActiveChanged: page.heard(name, active, idle)
             onIdleChanged: page.heard(name, active, idle)
             onTypedChanged: page.panel.status.typing = typed
+            Component.onDestruction: if (typed) { page.panel.status.typing = false }          // the network service went away, and the list with it
 
             function connect(password: string): void {
                 page.ask(name, false);

@@ -8,9 +8,9 @@ Page {
     id: page
     property real room: 600
     property bool titled: true
-    property var entry: null
+    property string old: ""              // the name of the entry. Not the entry itself: KDE keeps twenty, and what somebody writes here is still there when that one is gone
     property string before: ""
-    readonly property bool unsaved: entry !== null && field.text !== before
+    readonly property bool unsaved: old !== "" && field.text !== before
     signal back
     signal saved(string old, string text)
 
@@ -18,19 +18,19 @@ Page {
     implicitHeight: Math.min(room, ground.y + Math.max(100, field.implicitHeight + 4) + 8 + 36)
 
     function begin(model: var): void {
-        entry = model;
+        old = model.uuid;
         before = model.display;
         field.text = before;
         field.cursorPosition = field.length;
     }
     function take(): void { field.forceActiveFocus() }
-    function leave(): void { entry = null; back() }
+    function leave(): void { old = ""; back() }
     function save(): void {
         if (!unsaved) { leave(); return }
         if (field.text === "") { return }
-        const old = entry.uuid, text = field.text;
-        entry = null;
-        saved(old, text);
+        const name = old, text = field.text;
+        old = "";
+        saved(name, text);
     }
     Keys.onEscapePressed: leave()
     Shortcut { sequences: [StandardKey.Save]; enabled: page.here; onActivated: page.save() }

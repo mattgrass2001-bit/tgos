@@ -13,6 +13,7 @@ ColumnLayout {
     property Item marked                 // the line that Enter presses, where the window keeps the place itself
     readonly property var choices: Array.from(actions ?? []).filter(one => one.action !== 0)        // 0 changes nothing
     readonly property var every: [...Array(list.count).keys()].map(i => list.itemAt(i)).filter(line => line !== null)
+    property bool still: false           // the space bar presses nothing
     signal chosen(int action)
     signal reached(Item line)
 
@@ -30,6 +31,7 @@ ColumnLayout {
             hoverEnabled: enabled
             open: layouts.marked === this
             onActiveFocusChanged: if (activeFocus) { layouts.reached(this) }
+            Keys.onSpacePressed: event => event.accepted = layouts.still
             onClicked: layouts.chosen(modelData.action)
             // some languages need more letters than the tray's sheet is wide
             PlasmaComponents.ToolTip.text: text

@@ -17,8 +17,25 @@ QtObject {
     property real x: 0
     property real y: 0
     property bool visible: false
+    // KDE's `Globals` puts a new one on the screen wherever there is a place, also over the bar, and asks whether there's room only when another one changes: so it's asked once more
+    onVisibleChanged: if (visible) { count(false); Qt.callLater(() => Kde.Globals.positionPopups()) }
+    // one that waits until there is room has no card, and the clock's bell says that there is more
+    property bool waits: false
+    function count(it: bool): void {
+        if (it !== waits) {
+            waits = it;
+            Store.waiting += it ? 1 : -1;
+        }
+    }
+    readonly property Timer waiting: Timer { interval: 500; running: !place.visible && !place.job; onTriggered: place.count(true) }
+    Component.onDestruction: count(false)
+    // a card that slides away from under a pointer that rests isn't told so
+    property real before: 0
+    onYChanged: { if (card.touched) { card.slid += before - y } before = y }
+
     readonly property real width: window.width
     readonly property real height: window.height
+    onHeightChanged: Kde.Globals.positionPopups()       // here and not at the window: `Globals` reads this one, and it still has the old height while the window tells of the new one
 
     readonly property var settings: Kde.Globals.notificationSettings
     readonly property bool job: model.type === Notices.Notifications.JobType
@@ -143,7 +160,6 @@ QtObject {
         height: Math.ceil(card.implicitHeight + 32)
         isCritical: !place.aside && (place.critical || place.lifted || (place.model.urgency === Notices.Notifications.NormalUrgency && !place.settings.inhibitNotificationsWhenFullscreen))
         takeFocus: card.answering
-        onHeightChanged: Kde.Globals.positionPopups()
 
         mainItem: Item {
             // how long it stays, for somebody who has that switched on in KDE's settings

@@ -22,6 +22,12 @@ done
 without=
 [ -e "$DESTDIR/usr/libexec/tgos/small-window" ] || without='*bluedevil*wizard*'
 
+# Bazzite's shape of the windows of programs made with GTK 4, whose place our colors take: tgos-look.sh gives it to accounts with another look
+shape="$DESTDIR/etc/skel/.config/gtk-4.0/kde_window_geometry.css"
+if [ -f "$shape" ] && ! head -n 1 "$shape" | grep -q "^/\* TGOS's look"; then
+  install -D -m 0644 "$shape" "$DESTDIR/usr/share/tgos/bazzite-gtk-4.0.css"
+fi
+
 cd "$HERE/files"
 while IFS= read -r -d '' file; do
   mode=0644
@@ -217,6 +223,8 @@ put("etc/xdg/kscreenlockerrc", "Greeter][Wallpaper][org.kde.image][General", {"I
 put("etc/xdg/kcm-about-distrorc", "General", {"LogoPath": "/usr/share/icons/hicolor/scalable/apps/org.tgos.Dashboard.svg"})
 # where notices come, and without a line that runs out below them. Here and not in the looks' defaults, for the same reason
 put("etc/xdg/plasmanotifyrc", "Notifications", {"PopupPosition": "TopRight", "ShowPopupTimeout": "false"})
+# KDE keeps no notice of a script or a program that doesn't say which one it is: gone from the screen, nothing told that it had come. The settings page still turns it off
+put("etc/xdg/plasmanotifyrc", "Applications][@other", {"ShowInHistory": "true"})
 put("etc/xdg/kdeglobals", "Sounds", {"Theme": "tgos"})
 put("etc/xdg/gtk-3.0/settings.ini", "Settings", {"gtk-theme-name": "Breeze"})
 # what is pinned in the start menu of a new account: two rows of six. What is not in the system leaves no gap, and the browser's place shows the one that is there
@@ -259,3 +267,5 @@ fi
 python3 -I -B "$HERE/check.py" after "${DESTDIR:-/}" $with
 # in the image itself the pages for signing in, for the lock and for restarting are started once, by KDE's programs
 [ -n "$DESTDIR" ] || python3 -I -B "$HERE/check.py" pages /
+# and the bar's buttons, the start menu and the panels are loaded once: a name that a new KDE no longer has would leave the bar without its programs
+[ -n "$DESTDIR" ] || python3 -I -B "$HERE/check.py" desktop /

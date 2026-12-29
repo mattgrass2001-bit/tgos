@@ -1529,6 +1529,168 @@ index b51734b..7d74737 100644
              top: parent.top
              bottom: parent.bottom
              right: parent.right
+diff --git a/org/kde/kirigami/dialogs/Dialog.qml b/org/kde/kirigami/dialogs/Dialog.qml
+index 3473226..895b5ae 100644
+--- a/org/kde/kirigami/dialogs/Dialog.qml
++++ b/org/kde/kirigami/dialogs/Dialog.qml
+@@ -252,8 +252,20 @@ T.Dialog {
+ 
+     // DialogButtonBox should NOT contain invisible buttons, because in Qt 6
+     // ListView preserves space even for invisible items.
+-    readonly property list<T.Action> __visibleCustomFooterActions: customFooterActions
+-        .filter(action => !(action instanceof KirigamiControls.Action) || action?.visible)
++    readonly property list<T.Action> __visibleCustomFooterActions: {
++        const actions = [...customFooterActions].filter(action => !(action instanceof KirigamiControls.Action) || action?.visible);
++        // the one that matters at the far right, as in every other question
++        return actions.includes(__mainAction) ? [...actions.filter(action => action !== __mainAction), __mainAction] : actions;
++    }
++
++    // The one that matters: where no usual button says yes, the only action beside Cancel, which KDE's programs give its sign. A program with more of them names it with a property "matters"
++    readonly property T.Action __mainAction: {
++        if (standardButtons & (T.Dialog.Ok | T.Dialog.Open | T.Dialog.Save | T.Dialog.SaveAll | T.Dialog.Yes | T.Dialog.YesToAll | T.Dialog.Apply | T.Dialog.Retry)) {
++            return null;
++        }
++        const actions = [...customFooterActions].filter(action => action && (!(action instanceof KirigamiControls.Action) || action?.visible) && !action.icon.name.startsWith("dialog-cancel"));
++        return actions.length === 1 ? actions[0] : actions.find(action => action.matters) ?? null;
++    }
+ 
+     function standardButton(button): T.AbstractButton {
+         // in case a footer is redefined
+@@ -304,10 +316,10 @@ T.Dialog {
+ 
+     // dialog enter and exit transitions
+     enter: Transition {
+-        NumberAnimation { property: "opacity"; from: 0; to: 1; easing.type: Easing.InOutQuad; duration: Platform.Units.longDuration }
++        NumberAnimation { property: "opacity"; from: 0; to: 1; easing.type: Easing.OutCubic; duration: Platform.Units.longDuration }
+     }
+     exit: Transition {
+-        NumberAnimation { property: "opacity"; from: 1; to: 0; easing.type: Easing.InOutQuad; duration: Platform.Units.longDuration }
++        NumberAnimation { property: "opacity"; from: 1; to: 0; easing.type: Easing.OutCubic; duration: Platform.Units.shortDuration }
+     }
+ 
+     // black background, fades in and out
+@@ -318,7 +330,7 @@ T.Dialog {
+         Behavior on opacity {
+             OpacityAnimator {
+                 duration: Platform.Units.longDuration
+-                easing.type: Easing.InOutQuad
++                easing.type: Easing.OutCubic
+             }
+         }
+     }
+@@ -329,16 +341,16 @@ T.Dialog {
+         Platform.Theme.colorSet: Platform.Theme.View
+         Platform.Theme.inherit: false
+         color: Platform.Theme.backgroundColor
+-        radius: !root.hasOwnProperty("popupType") || root.popupType === T.Popup.Item ? Platform.Units.cornerRadius : 0
++        radius: !root.hasOwnProperty("popupType") || root.popupType === T.Popup.Item ? 12 : 0
+         shadow {
+-            size: radius * 2
+-            color: Qt.rgba(0, 0, 0, 0.3)
+-            yOffset: 1
++            size: 48
++            color: Qt.rgba(0, 0, 0, 0.26)
++            yOffset: 8
+         }
+ 
+         border {
+             width: root.__borderWidth
+-            color: Platform.ColorUtils.linearInterpolation(Platform.Theme.backgroundColor, Platform.Theme.textColor, Platform.Theme.frameContrast);
++            color: Platform.ColorUtils.linearInterpolation(Platform.Theme.backgroundColor, Platform.Theme.textColor, 0.1);
+         }
+     }
+ 
+@@ -421,7 +433,7 @@ T.Dialog {
+         implicitHeight: bufferMode ? Math.round(Platform.Units.smallSpacing / 2) : implicitContentHeight + topPadding + bottomPadding
+         implicitWidth: footerLayout.implicitWidth + leftPadding + rightPadding
+ 
+-        padding: !bufferMode ? Platform.Units.largeSpacing : 0
++        padding: !bufferMode ? 16 : 0
+ 
+         contentItem: RowLayout {
+             id: footerLayout
+@@ -468,6 +480,9 @@ T.Dialog {
+                         required property T.Action modelData
+ 
+                         flat: root.flatFooterButtons
++                        highlighted: modelData === root.__mainAction
++                        // Qt's button box takes it away again from all but its own default button, and that one would answer Enter too
++                        onHighlightedChanged: highlighted = modelData === root.__mainAction
+                         action: modelData
+                     }
+                 }
+diff --git a/org/kde/kirigami/dialogs/DialogHeader.qml b/org/kde/kirigami/dialogs/DialogHeader.qml
+index f673d1a..e9ab0b5 100644
+--- a/org/kde/kirigami/dialogs/DialogHeader.qml
++++ b/org/kde/kirigami/dialogs/DialogHeader.qml
+@@ -61,6 +61,7 @@ T.Control {
+                              implicitContentHeight + topPadding + bottomPadding)
+ 
+     padding: Platform.Units.largeSpacing
++    horizontalPadding: 16
+     bottomPadding: verticalPadding + headerSeparator.implicitHeight // add space for bottom separator
+ 
+     // Bottom separator shown when content is scrollable
+diff --git a/org/kde/kirigami/dialogs/DialogHeaderTopContent.qml b/org/kde/kirigami/dialogs/DialogHeaderTopContent.qml
+index 4e0e1b7..4350573 100644
+--- a/org/kde/kirigami/dialogs/DialogHeaderTopContent.qml
++++ b/org/kde/kirigami/dialogs/DialogHeaderTopContent.qml
+@@ -99,6 +99,7 @@ RowLayout {
+     QQC2.ToolButton {
+         id: closeButton
+         Layout.alignment: Qt.AlignRight | Qt.AlignTop
++        Layout.rightMargin: -8 // its sign, not its ground, ends where the buttons below end
+ 
+         icon.name: hovered ? "window-close" : "window-close-symbolic"
+         text: qsTr("Close", "@action:button close dialog")
+diff --git a/org/kde/kirigami/dialogs/PromptDialog.qml b/org/kde/kirigami/dialogs/PromptDialog.qml
+index c9125f3..a34bf6a 100644
+--- a/org/kde/kirigami/dialogs/PromptDialog.qml
++++ b/org/kde/kirigami/dialogs/PromptDialog.qml
+@@ -110,9 +110,9 @@ KirigamiDialogs.Dialog {
+     /*!
+       The padding around the content, within the scroll area.
+ 
+-      Default is Kirigami.Units.largeSpacing.
++      Default is 16.
+      */
+-    property real contentPadding: Platform.Units.largeSpacing
++    property real contentPadding: 16
+ 
+     /*!
+       The top padding of the content, within the scroll area.
+@@ -163,26 +163,26 @@ KirigamiDialogs.Dialog {
+         bottomPadding: root.contentBottomPadding
+ 
+         contentItem: RowLayout {
+-            spacing: Platform.Units.largeSpacing
++            spacing: 16
+ 
+             Primitives.Icon {
+                 source: root.iconName
+                 visible: root.iconName.length > 0
+ 
+-                Layout.preferredWidth: Platform.Units.iconSizes.huge
+-                Layout.preferredHeight: Platform.Units.iconSizes.huge
++                Layout.preferredWidth: Platform.Units.iconSizes.large
++                Layout.preferredHeight: Platform.Units.iconSizes.large
+                 Layout.alignment: Qt.AlignTop
+             }
+ 
+             ColumnLayout {
+                 id: mainLayout
+ 
+-                spacing: Platform.Units.smallSpacing
++                spacing: Platform.Units.largeSpacing
+ 
+                 Layout.fillWidth: true
+ 
+                 ColumnLayout {
+-                    spacing: 0
++                    spacing: Platform.Units.smallSpacing
+ 
+                     KirigamiControls.Heading {
+                         text: root.title
 diff --git a/org/kde/kirigami/forms/private/flat/FormGroup.qml b/org/kde/kirigami/forms/private/flat/FormGroup.qml
 index 6d5dbf6..08f871c 100644
 --- a/org/kde/kirigami/forms/private/flat/FormGroup.qml

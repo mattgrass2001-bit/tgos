@@ -28,17 +28,25 @@ Item {
     property int orientation: ListView.Vertical
 
     readonly property bool pictured: toolTipDelegate.isWin && Plasmoid.configuration.showToolTips
-    readonly property var winId: toolTipDelegate.isWin ? toolTipDelegate.windows[index] : undefined
+    // from the entry itself: by its place in the list, each window behind one that was closed got a new picture and was gray until then
+    readonly property var winId: toolTipDelegate.isWin ? model?.WinIdList?.[0] ?? toolTipDelegate.windows[index] : undefined
     readonly property bool active: toolTipDelegate.isGroup && (toolTipDelegate.parentTask?.model.IsActive ?? false) && index === tasksModel.activeTask.row
     readonly property bool withPlayer: toolTipDelegate.playerData !== null && index !== -1 && (hasTrackInATitle ? display.includes(toolTipDelegate.playerData.track) : index === 0)
     readonly property int gap: toolTipDelegate.isWin ? 8 : 6             // the name alone is as small as every other tooltip
 
-    // "usr — Dolphin" is "usr" here: the button already says which program it is. KWin numbers windows with the same name, and that number stays
+    // "usr — Dolphin" is "usr" here: the button already says which program it is. KWin numbers windows with the same name, and that number stays.
+    // Only the name of the program goes, by one of its names or that of its file: "Daft Punk - One More Time" is a song
+    readonly property var names: [toolTipDelegate.appName, toolTipDelegate.genericName, String(toolTipDelegate.launcherUrl).replace(/^.*[/:]|\.desktop$/g, "").split(".").pop()]
+    function same(one: string, other: string): bool {
+        const [a, b] = [one, other].map(x => ` ${x.toLowerCase().replace(/[\s\-–—_.:()"']+/g, " ").trim()} `);
+        return a.length > 2 && b.length > 2 && (a.includes(b) || b.includes(a));
+    }
     readonly property string title: {
         if (!toolTipDelegate.isWin) {
             return toolTipDelegate.appName || toolTipDelegate.genericName;
         }
-        const name = display.match(/^(.*\S)\s+[—–-]\s/)?.[1] ?? (/^[—–-]\s/.test(display) ? "" : display);
+        const parts = display.match(/^(?:(.*\S)\s+)?[—–-]\s+(.*?)(?:\s*<\d+>)*$/);
+        const name = parts && names.some(one => same(one, parts[2])) ? parts[1] ?? "" : display;
         const number = name === display ? "" : display.match(/<\d+>/g)?.pop() ?? "";
         return `${name} ${number}`.trim() || toolTipDelegate.appName;
     }
