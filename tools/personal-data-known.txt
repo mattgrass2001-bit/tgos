@@ -60,7 +60,8 @@ name of a PC: nothing	evidence/fixes/hands-on/honest-machines.md
 name of a PC: m4-capbset	evidence/M4/iommu-lock-experiment-fc45.txt
 name of a PC: annas-pc	tests/ evidence/fixes/graphics-hangs/
 Wi-Fi network: {name}
-Wi-Fi network: Home	tests/
+Wi-Fi network: Home	tests/ lab/console/
+Wi-Fi network: names[i	lab/console/
 Wi-Fi network: labN	evidence/
 Wi-Fi network: Lab Wi-Fi	lab/
 Wi-Fi network: model.Uuid	packaging/console/

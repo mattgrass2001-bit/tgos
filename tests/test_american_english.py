@@ -35,6 +35,7 @@ def test_the_repository_is_in_american_english():
     ("a.md", "It turns the menu round, and turned the boot menu round again.", "It turns the menu around, and turned the boot menu around again."),
     ("a.md", "On 10 December 2026 and on 8 May, one per cent. (dated 20 Dec)", "On December 10, 2026, and on May 8, one percent. (dated Dec 20)"),
     ("a.md", "On December 10, 2026 the build ran; on December 10, 2026 08:00 UTC.", "On December 10, 2026, the build ran; on December 10, 2026 08:00 UTC."),
+    ("a.md", "On December 10, 2026 at 8:00 AM it ran, and on December 10, 2026 at home.", "On December 10, 2026 at 8:00 AM it ran, and on December 10, 2026, at home."),
     ("a.md", "# The licence\nSee [the licence](#the-licence).", "# The license\nSee [the license](#the-license)."),
     ("a.md", "```\ntext\n```python\ncolour\n```\nThe colour after it.", "```\ntext\n```python\ncolour\n```\nThe color after it."),
     ("a.py", "x = 1  # the colour\nsay('It was cancelled.')\n", "x = 1  # the color\nsay('It was canceled.')\n"),
