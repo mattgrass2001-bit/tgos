@@ -1,0 +1,64 @@
+tgos-dev:g9a53e15
+  sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1, 45.20261221-tgos.0.9.0, dev-g9a53e15
+  signatures: 2
+    first main (0.1.6 to 0.1.10)   accepted
+    first spare (0.1.6 to 0.1.10)  refused (None of the signatures were accepted)
+    new developer key              accepted
+    new main                       refused (None of the signatures were accepted)
+    new spare                      refused (None of the signatures were accepted)
+    a key made just now            refused (None of the signatures were accepted)
+  ships tgos-updates.pub: the new key
+  ships tgos-updates-backup.pub: the new key
+  ships tgos-dev.pub: the new key
+  its rule for ghcr.io/mattgrass2001-bit: tgos-updates.pub, tgos-updates-backup.pub
+  its rule for ghcr.io/mattgrass2001-bit/tgos-dev: tgos-dev.pub, tgos-updates.pub, tgos-updates-backup.pub
+  its rule for ghcr.io/mattgrass2001-bit/tgos-nvidia-dev: tgos-dev.pub, tgos-updates.pub, tgos-updates-backup.pub
+
+tgos-nvidia-dev:g9a53e15
+  sha256:a98e1e3ab4942d68ea58c9c764a3d57052573db5c31af058db8e1bf5860f7f2f, 45.20261221-tgos.0.9.0, dev-g9a53e15
+  signatures: 2
+    first main (0.1.6 to 0.1.10)   accepted
+    first spare (0.1.6 to 0.1.10)  refused (None of the signatures were accepted)
+    new developer key              accepted
+    new main                       refused (None of the signatures were accepted)
+    new spare                      refused (None of the signatures were accepted)
+    a key made just now            refused (None of the signatures were accepted)
+  ships tgos-updates.pub: the new key
+  ships tgos-updates-backup.pub: the new key
+  ships tgos-dev.pub: the new key
+  its rule for ghcr.io/mattgrass2001-bit: tgos-updates.pub, tgos-updates-backup.pub
+  its rule for ghcr.io/mattgrass2001-bit/tgos-dev: tgos-dev.pub, tgos-updates.pub, tgos-updates-backup.pub
+  its rule for ghcr.io/mattgrass2001-bit/tgos-nvidia-dev: tgos-dev.pub, tgos-updates.pub, tgos-updates-backup.pub
+
+tgos-dev:latest
+  sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1, 45.20261221-tgos.0.9.0, dev-g9a53e15
+  signatures: 2
+    first main (0.1.6 to 0.1.10)   accepted
+    first spare (0.1.6 to 0.1.10)  refused (None of the signatures were accepted)
+    new developer key              accepted
+    new main                       refused (None of the signatures were accepted)
+    new spare                      refused (None of the signatures were accepted)
+    a key made just now            refused (None of the signatures were accepted)
+  ships tgos-updates.pub: the new key
+  ships tgos-updates-backup.pub: the new key
+  ships tgos-dev.pub: the new key
+  its rule for ghcr.io/mattgrass2001-bit: tgos-updates.pub, tgos-updates-backup.pub
+  its rule for ghcr.io/mattgrass2001-bit/tgos-dev: tgos-dev.pub, tgos-updates.pub, tgos-updates-backup.pub
+  its rule for ghcr.io/mattgrass2001-bit/tgos-nvidia-dev: tgos-dev.pub, tgos-updates.pub, tgos-updates-backup.pub
+
+tgos-nvidia-dev:latest
+  sha256:a98e1e3ab4942d68ea58c9c764a3d57052573db5c31af058db8e1bf5860f7f2f, 45.20261221-tgos.0.9.0, dev-g9a53e15
+  signatures: 2
+    first main (0.1.6 to 0.1.10)   accepted
+    first spare (0.1.6 to 0.1.10)  refused (None of the signatures were accepted)
+    new developer key              accepted
+    new main                       refused (None of the signatures were accepted)
+    new spare                      refused (None of the signatures were accepted)
+    a key made just now            refused (None of the signatures were accepted)
+  ships tgos-updates.pub: the new key
+  ships tgos-updates-backup.pub: the new key
+  ships tgos-dev.pub: the new key
+  its rule for ghcr.io/mattgrass2001-bit: tgos-updates.pub, tgos-updates-backup.pub
+  its rule for ghcr.io/mattgrass2001-bit/tgos-dev: tgos-dev.pub, tgos-updates.pub, tgos-updates-backup.pub
+  its rule for ghcr.io/mattgrass2001-bit/tgos-nvidia-dev: tgos-dev.pub, tgos-updates.pub, tgos-updates-backup.pub
+

@@ -81,7 +81,9 @@ want = {"data/update-source.json", "image/Containerfile", "image/build/update-so
 check({line[3:] for line in changed} <= want and len(changed) >= 10, "only the number, the keys, D-360's part and BAD's lists are new")
 check(not re.search(r"0\.1\.10", (new / "src/tgos/__init__.py").read_text()) and f"ARG TGOS_VERSION={NEW}" in (new / "image/Containerfile").read_text(), f"the number is {NEW}")
 
-named = {f for s in [new / ".github/workflows/image.yml", *(new / ".github/scripts").glob("*.sh")] for f in re.findall(r"\b(?:lab|tools|image|release)/[\w./-]+\.(?:sh|py|json)\b", s.read_text())}
+started = " ".join(f.read_text() for f in [*(new / ".github/workflows").glob("*.yml"), *(f for f in (new / ".github/scripts").glob("*.sh") if f.name not in ("window.sh", "console.sh"))])
+check("window.sh" not in started and "console.sh" not in started, "nothing in it starts the two scripts for windows that 0.1.10 does not have")
+named = {f for s in [new / ".github/workflows/image.yml", *(f for f in (new / ".github/scripts").glob("*.sh") if f.name not in ("window.sh", "console.sh"))] for f in re.findall(r"\b(?:lab|tools|image|release)/[\w./-]+\.(?:sh|py|json)\b", s.read_text())}
 check(len(named) > 5 and all((new / f).is_file() for f in named - {"release/signatures/VERSION.json"}), "GitHub's scripts, which come from BAD, find every file of the project that they name: " + ", ".join(sorted(named)))
 
 for edition in ("desktop", "nvidia-open"):

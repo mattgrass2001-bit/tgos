@@ -5,7 +5,7 @@ they are, how a version is signed, and what to do when a key is lost or stolen. 
 the [threat model, R8](threat-model.md#r8--compromised-signing-key--open-by-nature).
 
 **State on 2026-12-29:** the new keys exist. `make` ran once on the development PC (E-707, PHYSICAL), and their public halves, each with a good proof, are in [release/update-keys.json](../release/update-keys.json) and in the source of the version after 0.1.10.
-Up to 0.1.10, PCs know the first two keys only, and GitHub's job has signed every version so far with the first main key, which is a secret there ([KI-14](known-issues.md#security-residual-risks)). The other steps below were tried with test keys (UNIT, VIRTUAL). With the real ones they are **[UNTESTED]**.
+Up to 0.1.10, PCs know the first two keys only, and GitHub's job has signed every version so far with the first main key, which is a secret there ([KI-14](known-issues.md#security-residual-risks)). The first developer build with the new keys is out, signed with that key and with the new developer key (E-709). The other steps below were tried with test keys (UNIT, VIRTUAL). With the real ones they are **[UNTESTED]**.
 
 ## The keys
 
@@ -151,10 +151,11 @@ A PC that was installed with that version has no older one on its disk either. S
 ```
 git worktree add -b release/NEW ../take-back v0.1.10
 cd ../take-back
-git diff 9a60eceb^ 9a60eceb -- image tools tests lab/bazzite-switch-test.sh lab/github-scripts-test.sh lab/helper-harness.sh \
+git diff 9a60eceb^ 9a60eceb -- image tools tests lab/bazzite-switch-test.sh lab/helper-harness.sh \
   ':!image/README.md' ':!tests/test_update_source.py' ':!tests/test_edge_cases_lab.py' | git apply --3way --index
-git checkout 9a60eceb -- data/update-source.json tests/test_update_source.py
-git checkout BAD -- .github/scripts .github/workflows/image.yml tools/update-keys.py tests/test_update_keys.py release/update-keys.json release/tested-images.json \
+git checkout 9a60eceb -- data/update-source.json
+git checkout 31a44ad1 -- tests/test_update_source.py
+git checkout BAD -- .github/scripts .github/workflows/image.yml lab/github-scripts-test.sh tools/update-keys.py tests/test_update_keys.py release/update-keys.json release/tested-images.json \
   data/reference/{boot-files,deployments,kernel-modules,grub-allowlist,shim-allowlist}.json tests/fixtures/kernel
 sed -i 's/^__version__ = .*/__version__ = "NEW"/' src/tgos/__init__.py
 sed -i 's/^ARG TGOS_VERSION=.*/ARG TGOS_VERSION=NEW/' image/Containerfile
@@ -162,7 +163,8 @@ python3 -I tools/new-update-keys.py
 ```
 
 This is 0.1.10 with a new number, the new public keys, and the part of [D-360](decisions.md#d-360) that knows a key for developer builds (`9a60eceb`). It **must** ship the new keys. With the first ones a PC would trust those again, which count as possibly copied, and `sign` refuses such a version.
-The commands were tried with keys made for the test ([record](../evidence/update-keys/README.md#a-way-back-from-the-version-with-the-new-keys-e-704)); no version was made this way yet **[UNTESTED]**.
+The scripts that publish come from BAD, and so do their tests. `31a44ad1` on the branch `release/0.9.1` has the matching test file: that of D-360 with the later changes about these scripts, and without three tests that read what 0.1.10 does not have.
+The commands were tried with keys made for the test ([record](../evidence/update-keys/README.md#a-way-back-from-the-version-with-the-new-keys-e-704)). With the real public keys they gave the source of 0.9.1, on the branch `release/0.9.1`; its images and its release run are still to come ([E-708](../evidence/update-keys/README.md#the-source-of-091-e-708)) **[UNTESTED]**.
 
 Then, as for every version ([publishing](build-and-test.md#publishing-a-version)): the date floor when BAD has a newer base ([KI-09](known-issues.md), D-088), the boot files of NEW (with the versions and counts in `tests/test_boot_files.py`, as
 `11b29435` did it for 0.1.10), a release run and its records. The version before it is BAD (one line in `lab/github/release.txt`), so the run also shows the way from BAD's system to that of NEW. Both images of NEW must not be dated before those of BAD: compare them now (`skopeo inspect --format '{{.Created}}'`), because on the day itself the job compares NEW with 0.1.10 only. Commit it all on the branch `release/NEW` and stop there: **no tag, no signature.** A signature is good forever.
@@ -215,7 +217,7 @@ Every developer build also keeps the name `:gCOMMIT`, with the first seven chara
 sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:gCOMMIT
 ```
 
-(NVIDIA: `tgos-nvidia-dev`.) The number of the first one is noted here as soon as it is out: **none yet**. Never delete that build or its signature.
+(NVIDIA: `tgos-nvidia-dev`.) The first one is **`g9a53e15`** of 2026-12-29. Both keys have signed it, in both editions ([E-709](../evidence/update-keys/README.md#the-first-developer-build-with-the-new-keys-e-709)). Never delete that build or its signatures.
 
 ## Once a year: check
 
