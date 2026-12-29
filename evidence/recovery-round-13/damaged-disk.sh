@@ -34,7 +34,7 @@ truncate -s 400M disk.img; mkfs.btrfs -q -m dup -d single -L fedora_lab disk.img
 at=m/home/player; mkdir -p $at/Pictures $at/Saves $at/saves $at/.local/share/Steam/steamapps/{common/Game,compatdata/1}; ln -s Pictures $at/photos
 head -c 3000000 /dev/urandom >$at/Pictures/holiday.jpg; head -c 3000000 /dev/urandom >$at/Pictures/broken.jpg; echo "dear diary" >$at/diary.txt; echo 1 >$at/Saves/one; echo 2 >$at/saves/two; echo "exercise" >"$at/Übung: 1.txt"
 head -c 50000000 /dev/urandom >$at/.local/share/Steam/steamapps/common/Game/data; echo "level 7" >$at/.local/share/Steam/steamapps/compatdata/1/save; chmod 700 $at; chown -R 1000:1000 $at; touch -d "2019-07-01 12:00" $at/diary.txt $at/Pictures
-(cd $at && sha256sum Pictures/* diary.txt) >as-saved; umount m; cp disk.img sound.img
+(cd $at && sha256sum Pictures/* diary.txt) >as-saved; cp $at/Pictures/broken.jpg was.jpg; umount m; cp disk.img sound.img
 mount -o loop,ro sound.img m; photo=$(($(filefrag -b4096 -v $at/Pictures/broken.jpg | awk '$1 == "0:" {print $4}' | tr -d .) * 4096)); umount m; zero $((photo + 1048576)) disk.img 4096
 root=$(btrfs inspect-internal dump-tree -r disk.img 2>/dev/null | grep "extent tree" | grep -oE "[0-9]+ level" | cut -d" " -f1); zero "$root" disk.img 16384
 echo "Both copies of the list of what is in use (the extent tree) are zeroed, and 4 kB in the middle of broken.jpg"
@@ -50,7 +50,13 @@ say "the copy"
 typed tgos-files "$usb"
 say "what is on the stick then"
 mount.exfat "$usb" m; (cd m && find . -type f -printf '%TY-%Tm-%Td  %8s  %P\n' | sort -k3); cat m/tgos-files-1/player/diary.txt; echo "--- tgos-files.txt:"; cat m/tgos-files-2/tgos-files.txt
-echo "--- as they were saved:"; cat as-saved; echo "--- in the copy:"; (cd m/tgos-files-2/player && sha256sum Pictures/* diary.txt); umount m
+echo "--- as they were saved:"; cat as-saved; echo "--- in the copy:"; (cd m/tgos-files-2/player && sha256sum Pictures/* diary.txt)
+python3 - was.jpg m/tgos-files-2/player/Pictures/broken.jpg <<'END'
+import sys
+was, now = (open(x, "rb").read() for x in sys.argv[1:])
+print(f"broken.jpg: {len(was)} bytes, its copy {len(now)}. Other pieces of 4096 bytes, by number:", [n for n in range(len(was) // 4096 + 1) if was[n * 4096:][:4096] != now[n * 4096:][:4096]])
+END
+umount m
 say "what is refused, before anything is written"
 sha256sum stick.img >stick-before
 truncate -s 300M whole.img; printf 'label: gpt\n,,\n' | sfdisk -q whole.img; whole=$(loop whole.img); partx -a "$whole"; truncate -s 300M raw.img; raw=$(loop raw.img)
@@ -125,7 +131,8 @@ pc=$(loop large.img); mkfs.ext4 -q -F linux.img; usb=$(loop linux.img); DISKS="$
 
 say "a disk with films and no home folder, one with an encrypted home folder as Mint makes it, a stick with a folder of its own, and a disk inside the PC that could take the copy"
 truncate -s 400M films.img mint.img; mkfs.ext4 -q films.img; mount -o loop films.img m; mkdir m/Photos; echo film >m/wedding.mkv; echo photo >m/Photos/1.jpg; umount m
-mkfs.ext4 -q mint.img; mount -o loop mint.img m; mkdir -p m/home/.ecryptfs/kid/.Private m/home/kid m/home/mum; echo secret >m/home/.ecryptfs/kid/.Private/ECRYPTFS_FNEK_ENCRYPTED.FW; ln -s /home/.ecryptfs/kid/.Private m/home/kid/.Private; echo "a thesis" >m/home/mum/thesis.txt; umount m
+mkfs.ext4 -q mint.img; mount -o loop mint.img m; mkdir -p m/home/.ecryptfs/kid/.Private m/home/kid m/home/mum; echo secret >m/home/.ecryptfs/kid/.Private/ECRYPTFS_FNEK_ENCRYPTED.FW; ln -s /home/.ecryptfs/kid/.Private m/home/kid/.Private; echo "a thesis" >m/home/mum/thesis.txt
+mkdir m/home/dad; echo "a letter" >m/home/dad/letter.txt; ln -s /home/.ecryptfs/dad/.Private m/home/dad/.Private; ln -s /home/.ecryptfs/dad/.ecryptfs m/home/dad/.ecryptfs; umount m      # copied back from such a folder while it was open
 mkfs.ext4 -q -F linux.img; mount -o loop linux.img m; mkdir m/Backup; chown 1000 m/Backup; umount m; truncate -s 300M inside.img; mkfs.xfs -q -f inside.img; sha256sum films.img mint.img >before
 a=$(loop films.img); b=$(loop mint.img); usb=$(loop linux.img); c=$(loop inside.img); DISKS="$a=Films_Disk $b=Mint_Disk $c=Empty_Disk +$usb=Stick"; typed tgos-files; typed tgos-files "$usb" all; typed tgos-files "$c"; typed tgos-files "$c" --inside; mount "$usb" m; (cd m && find tgos-files-1 -type f | sort); umount m; leave "$a" "$b" "$c" "$usb"; sha256sum -c before
 

@@ -27,13 +27,18 @@ import time
 AT = "/run/tgos-files"                                      # one folder for each open disk, `list` for the numbers, and `copy`, where the other drive is open
 TTY, SYS = "/dev/tty", "/sys"
 TINY = 256 << 20                                            # smaller partitions are the firmware's or a boot loader's
+BLOCK, SPOT = 1 << 20, 4096                                 # a read, and the piece of a file that a bad spot on the disk costs
+SPOTS = 100                                                 # bad spots in one file. A dying disk can take half a minute for each
 HOMES = ["home/*", "home[0-9][0-9]/*", "@home/*"] + [       # TGOS's installer gives home a part of its own, and home00 to a second system; else it is in the system's folder
     f"{system}{home}" for system in ("", "@/", "@rootfs/", "root/", "root[0-9][0-9]/") for home in ("home/*", "var/home/*", "ostree/deploy/*/var/home/*")]
 A_HOME_HAS = (".bashrc", ".profile", ".config", ".local")   # tells a home folder at the top of a disk, which can be a home partition
 NOBODYS = ("lost+found", "linuxbrew")
+CLOSED_HAS = {".Private", ".ecryptfs", ".cache", "README.txt", "Access-Your-Private-Data.desktop"}              # an encrypted home folder of Ubuntu's or Mint's
 # At the top of a disk: a system's own folders and subvolumes, what is in /boot, and copies that this program made. Everything else there is somebody's
-A_SYSTEMS = re.compile(r"[.@]|vmlinu|initrd|initramfs|config-\d|System\.map|symvers|(elf-)?memtest|bootupd-state|tgos-files-\d|((root|home|var)(\d\d)?|lib(32|64|x32)?|loader(\.\d)?|grub2?|swap(file|\.img)?|timeshift(-btrfs)?"
-                       r"|afs|bin|boot|cdrom|dev|efi|EFI|etc|lost\+found|media|mnt|opt|ostree|proc|run|sbin|snap|snapshots|srv|sys|sysroot|tgos|tmp|usr)$")
+A_SYSTEMS = re.compile(r"\.|vmlinu|initrd|initramfs|config-\d|System\.map|symvers|(elf-)?memtest|bootupd-state|tgos-files-\d|((root|home|var)(\d\d)?|lib(32|64|x32)?|loader(\.\d)?|grub2?|swap(file|\.img)?|timeshift(-btrfs)?"
+                       r"|\w+\.usr-is-merged|(amd|intel)-ucode(\.img)?|(desktop|root)fs-pkgs(\.txt)?|@(\.?snapshots|\w*(root|rootfs|home|var|log|cache|pkg|tmp|swap|srv|opt))?"
+                       r"|afs|bin|boot|cdrom|dev|efi|EFI|etc|lost\+found|nix|ostree|proc|run|sbin|snap|sys|sysroot|tgos|tmp|usr)$")
+ALSO_A_SYSTEMS = ("media", "mnt", "opt", "srv", "snapshots")                    # where a system is beside them. On a disk for films they are somebody's
 NO_PERSONS = re.compile(r"/($|(usr|etc|dev|proc|sys|bin|sbin|lib\w*|tmp|app|(var/)?run(?!/media)|var/(lib|tmp|cache|log))(/|$))")          # where a link leads: each Windows game has some of these
 GAMES = ("common", "shadercache", "downloading")            # in a folder `steamapps`. Not compatdata: it holds what Windows games have saved
 QUIET = ("BitLocker", "ntfs", "vfat", "exfat", "swap", "iso9660", "squashfs", "erofs", "udf")          # not Linux's, or without a person's files
@@ -49,6 +54,7 @@ FOR_THE_COPY = {"vfat": ("vfat", "rw,utf8"), "exfat": ("exfat", "rw"), "ntfs": (
 THE_DRIVE_IS_GONE = (errno.EIO, errno.ENOSPC, errno.EDQUOT, errno.EROFS, errno.ENODEV, errno.ENXIO)
 WINDOWS = ("vfat", "exfat", "ntfs")
 NOT_ON_FAT = re.compile(r'[\x00-\x1f"*:<>?\\|\udc80-\udcff]|[. ]+$')
+WINDOWS_OWN = re.compile(r"^(?=(con|prn|aux|nul|com\d|lpt\d)(\.|$))", re.I)                                    # con.txt becomes _con.txt
 WHY = {errno.EIO: "can't be read, or not to its end", errno.EUCLEAN: "damaged", errno.EFBIG: "too large for this drive (FAT32 takes files up to 4 GB)",
        errno.ENOSPC: "too many files in one folder for this drive", errno.EEXIST: "this drive has no free name for it"}
 
@@ -61,7 +67,7 @@ def run(*command):
 
 
 def size(n):
-    return f"{n / 1e9:.0f} GB" if n >= 1e10 else f"{n / 1e9:.1f} GB" if n >= 1e9 else f"{n / 1e6:.0f} MB"
+    return f"{n / 1e9:.0f} GB" if n >= 1e10 else f"{n / 1e9:.1f} GB" if n >= 1e9 else f"{n / 1e6:.0f} MB" if n >= 1e6 or not n else f"{max(n / 1e3, 1):.0f} KB"
 
 
 def shown(name):
@@ -187,7 +193,10 @@ def encrypted(path, st):
     at, name = os.path.split(path)
     if not stat.S_ISDIR(st.st_mode):
         return stat.S_ISREG(st.st_mode) and name.endswith(".home")
-    return os.path.islink(f"{path}/.Private") or os.path.lexists(f"{at}/.ecryptfs/{name}") or name.endswith(".homedir") and not os.path.lexists(f"{path}/.identity")
+    if name.endswith(".homedir"):
+        return not os.path.lexists(f"{path}/.identity")
+    # Somebody's files that were copied out of such a folder have its links beside them. Closed, it holds the links and the note about them only
+    return (os.path.islink(f"{path}/.Private") or os.path.lexists(f"{at}/.ecryptfs/{name}")) and {x.name for x in listed(path)[0]} <= CLOSED_HAS
 
 
 def people(folder, unread, locked):
@@ -253,9 +262,10 @@ def look():
                 seen.add((st.st_dev, st.st_ino))
                 place = os.path.relpath(os.path.dirname(path), AT).split("/")
                 new.append({"path": path, "home": home, "only": None, "name": shown(os.path.basename(path)), "place": shown("/".join(place if len(place) < 5 else [*place[:2], "...", place[-1]]))})
-        # Without a home folder it can be a disk for films or a backup. Its loose files and the folders that belong to root get one number together
+        # It can be a disk for films or a backup too. Its loose files and the folders that belong to root get one number together
         taken = [path for path, _ in found] + locked
-        if rest := [x.name for x in listed(folder)[0] if x.path not in taken and not A_SYSTEMS.match(x.name)] if not any(home for _, home in found) else []:
+        a_system = any(os.path.lexists(os.path.join(folder, x, "usr")) for x in ("", "@", "@rootfs", "root"))
+        if rest := [x.name for x in listed(folder)[0] if x.path not in taken and not A_SYSTEMS.match(x.name) and not (x.name in ALSO_A_SYSTEMS and (a_system or not listed(x.path)[0]))]:
             more = f" and {len(rest) - 3} more" if len(rest) > 3 else ""
             new.append({"path": folder, "home": False, "only": [plain(x) for x in rest], "name": shown(", ".join(sorted(rest)[:3]))[:50] + more, "place": d["short"]})
         folders += [{**f, "parts": [], "on": sorted(d["on"]), "where": where(d), "said": said} for f in new]
@@ -310,6 +320,8 @@ def refused(d, pc, never, folders):
 def offer(pc, never, folders):
     """What to type next: first each drive from outside that can't take the copy, with the reason, and last a line for each one that can."""
     drives = {d["name"]: (d, refused(d, pc, never, folders)) for d in pc.values() if d["outside"] and not d["parts"] and not d.get("children") and d["size"] > TINY}
+    seen = {on for d, _ in drives.values() for on in d["on"]}
+    drives |= {d["name"]: (d, "has no partition that is large enough, and this program never formats a drive") for d in pc.values() if d["outside"] and d["type"] == "disk" and d["size"] and d["name"] not in seen}
     there = [d for d, why in drives.values() if not why]
     lines = [f"  {d['short']} ({where(d)}) {why}." for d, why in drives.values() if why and not any(d["on"].keys() & x["on"].keys() for x in there)]
     if lines:
@@ -396,17 +408,16 @@ class Copy:
     def note_a_link(self, link, to):
         """Whether LINK leads out of the folder that is copied, for example to pictures on a second disk. An absolute one is as the system on that disk sees it."""
         top = self.now["path"]
-        if to[0] == "/":
-            inside = f"/{'home/' * self.now['home']}{os.path.basename(top)}/" in f"{to}/"
-        else:
-            inside = f"{os.path.normpath(os.path.join(os.path.dirname(link), to))}/".startswith(f"{top}/")
+        below = f"/{'home/' * self.now['home']}{os.path.basename(top)}/" if to[0] == "/" else f"{top}/"
+        _, inside, path = f"{to if to[0] == '/' else os.path.normpath(os.path.join(os.path.dirname(link), to))}/".partition(below)
+        inside = inside and (self.now["only"] is None or any(plain(path).startswith(f"{x}/") for x in self.now["only"]))
         if not inside and not NO_PERSONS.match(to):
             self.away.append(f"{shown(link.removeprefix(self.above))} leads to {shown(to)}")
 
     def place(self, folder, name, make):
         """MAKE(path) for NAME in FOLDER. The name changes a little when the drive has it already (for FAT, Save and save are one name), and first of all when Windows can't open it: NTFS takes
         such a name without a word, and for one with a colon it makes a hidden part of another file."""
-        new = NOT_ON_FAT.sub("_", name) if self.windows else name
+        new = WINDOWS_OWN.sub("_", NOT_ON_FAT.sub("_", name)) if self.windows else name
         for n in itertools.count(1):
             path = os.path.join(folder, new if n == 1 else f"-{n}".join(os.path.splitext(new)))
             try:
@@ -431,22 +442,48 @@ class Copy:
         path, out = self.place(into, name, lambda p: open(p, "xb", opener=lambda p, how: os.open(p, how, st.st_mode & 0o777)))
         try:
             with out:
-                while True:
-                    try:
-                        block = data.read(1 << 20)
-                    except OSError as e:
-                        self.lose(e, source)
-                        break
-                    if not block:
-                        self.files += 1
-                        break
-                    out.write(block)
-                    self.done += len(block)
-                    self.show(name)
+                good, end, error = self.read(data, out, name)
+                if error:                                   # a gap at the end counts too
+                    out.truncate(end)
         except OSError:                                     # half a file that the drive didn't take
             os.unlink(path)
             raise
+        if error and not good:
+            os.unlink(path)
+            return self.lose(error, source)
+        if error:
+            self.lost.append(f"{shown(source.removeprefix(self.above))}: {size(max(st.st_size - good, 0))} of {size(st.st_size)} can't be read. "
+                             + ("That part is empty in the copy" if end >= st.st_size else "The copy ends early"))
+        self.files += 1
         self.like(path, st)
+
+    def read(self, data, out, name):
+        """Copies DATA to OUT, around the spots that can't be read: they become gaps. (the bytes that were read, where the copy ends, an error or None)"""
+        at = good = last = spots = skip = near = 0          # LAST: where the last good piece ends. Up to NEAR it reads small pieces
+        end, error = data.seek(0, os.SEEK_END), None
+        data.seek(0)
+        while at < end and spots < SPOTS:
+            try:
+                block = data.read(SPOT if at < near else BLOCK)
+            except OSError as e:
+                data.seek(at)
+                if at >= near:                              # a large read can fail although it begins with something good
+                    near = at + BLOCK
+                    continue
+                # Each spot right behind another one doubles the step, so that a large damaged part doesn't take hours
+                error, spots, skip = e, spots + 1, min(skip * 2 or SPOT, BLOCK)
+                at = min(at + skip, end)
+                data.seek(at)
+                out.seek(at)
+                continue
+            if not block:
+                break
+            out.write(block)
+            at = last = at + len(block)
+            good, skip = good + len(block), 0
+            self.done += len(block)
+            self.show(name)
+        return good, end if at >= end else last, error
 
     def one(self, source, folder, into):
         """Copies SOURCE, a file, a link or a folder without what is in it, into FOLDER on the drive. INTO notes where the folder went."""
@@ -506,7 +543,8 @@ def copy(name, words):
     if d["parts"]:
         sys.exit(f"{name} is a whole drive. Type the name of a part of it: {', '.join(d['parts'])}")
     if not d["outside"] and "--inside" not in words:
-        sys.exit(f"{name} is a disk inside this PC. To copy to it anyway, type:\n  {shlex.join(['tgos-files', d['short'], *words, '--inside'])}")
+        may = " It can be Windows' own. If Windows only sleeps, start it and shut it down with the Shift key held down first." if d["fstype"] == "ntfs" else ""
+        sys.exit(f"{name} is a disk inside this PC.{may} To copy to it anyway, type:\n  {shlex.join(['tgos-files', d['short'], *words, '--inside'])}")
 
     games, typed, chosen = "all" in words, [w for w in words if w not in ("all", "--inside")], {}
     for w in typed:
@@ -538,7 +576,7 @@ def copy(name, words):
     run("blockdev", "--setrw", d["name"])                   # the only disk that is written to, and it can have been looked into before
     tried = run("mount", "-t", kind, "-o", f"{how},nosuid,nodev", d["name"], to)
     if tried.returncode or not os.path.ismount(to):         # and nothing is written below: without the drive it would go into the installer's memory
-        sys.exit(f"{name} can't be opened for writing. Nothing was copied. If it was last used with Windows, eject it there first, or use another drive.\n({shown(tried.stderr.partition(chr(10))[0])})")
+        sys.exit(f"{name} can't be opened for writing. Nothing was copied. If it was last used with Windows, {'eject it there first' if d['outside'] else 'start Windows and shut it down with the Shift key held down'}, or use another drive.\n({shown(tried.stderr.partition(chr(10))[0])})")
     for s in signal.SIGTERM, signal.SIGHUP:
         signal.signal(s, signal.default_int_handler)
     os.umask(0)

@@ -641,7 +641,7 @@ ASKED = "Without hold, the next start would run "
     ("hold", "desktop", QUEUED, "", 1, None, [f"You run version {named(V6, 'tgos:stable')}. {ASKED}version {named(V7, 'tgos:stable')}.",
                                              f"The next restart removes: {named(V7, 'tgos:stable')}.", "Nothing changed."], []),
     ("hold", "desktop", QUEUED, "n\n", 1, None, ["Nothing changed."], []),
-    ("hold", "desktop", QUEUED, "y\n", 0, SWITCH + "tgos:0.1.6", [ASKED, "stays on version 0.1.6", "come along first, so this asks for the password twice.\n" + ACCOUNTS], ["Nothing changed", FIRST]),
+    ("hold", "desktop", QUEUED, "y\n", 0, SWITCH + "tgos:0.1.6", [ASKED, "stays on version 0.1.6", "come first, so this asks for the password twice.\n" + ACCOUNTS], ["Nothing changed", FIRST]),
     # what a person loaded by hand comes before the other two
     ("hold", "desktop", [dep(V7, "tgos:stable", staged=True), *QUEUED], "y\n", 0, SWITCH + "tgos:0.1.6", [ACCOUNTS], [FIRST]),
     ("nvidia", "desktop", QUEUED, "", 0, SWITCH + "tgos-nvidia:stable", [ACCOUNTS], []),
@@ -812,6 +812,14 @@ def test_a_switch_that_fails_is_not_called_done(tmp_path, tool, rc, word):
     if tool == "refuses":
         says, never = never, says
     test_the_helper_for_updates(tmp_path, word, "desktop", NORMAL if word != "hold" else [dep(V6, "tgos:stable", booted=True)], "y\n", rc, None, [says], [*done, never], tool=tool)
+
+
+@linux
+@pytest.mark.parametrize("answers, goes_on", [("y\ny\n", True), ("y\nn\n", False), ("y\n", False)])
+def test_it_asks_when_some_accounts_do_not_come_along(tmp_path, answers, goes_on):
+    asked = "Continue without them? [y/N]"
+    test_the_helper_for_updates(tmp_path, "hold", "desktop", QUEUED, answers, 0, SWITCH + "tgos:0.1.6" if goes_on else None,
+                                [ACCOUNTS, asked, *([] if goes_on else ["Nothing was loaded."])], [] if goes_on else [SWITCH, "stays on version", "Restart the computer now."], accounts=3)
 
 
 @linux

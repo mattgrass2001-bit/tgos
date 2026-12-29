@@ -520,7 +520,7 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 You went back to an older version, and an account that was made since then isn't there. Its files are still in `/var/home`. Make the account again **before anybody makes another one**: a new account could open these
 files. In a terminal, as an administrator, with the account's name in place of `kid`:
 
-1. `sudo useradd -M -d /var/home/kid kid`
+1. `sudo useradd -M -d /var/home/kid kid`. If it says that the account exists already, somebody deleted it and made it again after the update: go on with step 2, and leave out step 3.
 2. `sudo chown -R kid: /var/home/kid`
 3. `sudo passwd kid` asks for a new password.
 
@@ -532,7 +532,7 @@ show another person's name: look at each folder whose own name and owner don't m
 The page Updates or `ujust tgos-updates` says that the state of updates can't be read, or a notice says that this PC's update system is damaged (from version 0.9 on). The PC works, but it gets no updates.
 
 1. Restart the PC and run `ujust update`. If it ends without an error, all is well.
-2. If not, run `ujust tgos-updates repair` (up to 0.1.10, go on with step 5). It loads the version that runs once more (up to 10 GB) and writes the update system's lists anew. Your files, programs and settings stay. If the other version on this PC is damaged too, it goes, and until the next update there is none to go back to.
+2. If not, run `ujust tgos-updates repair` (up to 0.1.10, go on with step 5). It loads the version that runs once more (up to 10 GB) and writes the update system's lists anew. Your files, programs and settings stay. If the other version on this PC is damaged too, it goes, with the accounts and settings that were made in it. Until the next update there is none to go back to then.
 3. Run `ujust update` again.
 4. If the command says that `rpm-ostree` still stops, and this began with an update: restart the PC, choose the version before it in [the boot menu](#four-things-to-know-first), and run `ujust tgos-updates back` there.
 5. If that doesn't help either, copy your files to another disk and [install TGOS again](install-and-recovery.md#2-install-from-the-iso).

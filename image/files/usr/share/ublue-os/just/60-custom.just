@@ -294,8 +294,15 @@ tgos-updates WHAT="":
         # In a version that somebody picked in the boot menu, the restart gives the new image this version's settings and removes the version that would have started. The accounts that were
         # made there come along first (D-496). Not by `put-first`: that would turn the boot menu around before anybody knows whether the image can be loaded.
         if [[ $(q 'first(.deployments[] | select(.staged != true)) | if (.booted | not) and ($b | ref) != $o then "picked" else "" end') == picked ]]; then
-            echo "Accounts that were made in the other version come along first, so this asks for the password twice."
-            SHELL=/usr/bin/bash pkexec /usr/libexec/tgos/tgos-failed-updates bring-accounts || { rc=$?; allowed $rc; exit "$rc"; }
+            echo "Accounts that were made in the other version come first, so this asks for the password twice."
+            rc=0
+            SHELL=/usr/bin/bash pkexec /usr/libexec/tgos/tgos-failed-updates bring-accounts || rc=$?
+            if [[ $rc == 3 ]]; then
+                reply "Continue without them?" || { echo "Nothing was loaded."; exit 0; }
+            elif [[ $rc != 0 ]]; then
+                allowed $rc
+                exit "$rc"
+            fi
         fi
         echo "Updates come from $src and must be signed with TGOS's key."
         # The rule is the one in /etc, which tgos-update-rule.service keeps right, also if root has a policy.json of its own in its home.

@@ -22,7 +22,7 @@ version=$(jq -r '"TGOS " + .tgos_version' /usr/share/tgos/image-info.json)
 
 if [[ ${1-} != now ]]; then
   echo "This repairs the update system of this PC: it loads the version that runs, $version, once more (up to 10 GB) and writes its lists anew. Your files, programs and settings stay."
-  echo "If the other version on this PC is damaged too, it goes, and until the next update there is none to go back to."
+  echo "If the other version on this PC is damaged too, it goes, with the accounts and settings that were made in it. Until the next update there is none to go back to then."
   printf 'Repair it? [y/N] '
   read -r answer || answer=""
   [[ -t 0 ]] || echo "$answer"

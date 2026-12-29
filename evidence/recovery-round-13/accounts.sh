@@ -112,6 +112,10 @@ version "another account has the number here, and one of the groups"
 old; quiet "groupadd -g 1003 media; useradd -u 1002 -M somebody"
 as "python3 -I /run.py; id somebody; id anna"
 
+version "kid was deleted in 0.9.1 and made again, with another number: the older account of that name can't open the folder, and that is told. Then the help page's second step"
+old; quiet "useradd -M -u 1040 -d /var/home/kid kid"
+as "python3 -I /run.py | grep -v ' was made in version'; id kid; $read kid; chown -R kid: /var/home/kid; $read kid; chown -R 1002:1002 /var/home/kid"
+
 version "by hand, as the help page says, for a version that does not take accounts along: also when somebody else has the number by now"
 old; quiet "useradd -M somebody"
 as "useradd -M -d /var/home/kid kid && chown -R kid: /var/home/kid; echo kid:new | chpasswd; id kid; $read kid; $read somebody"

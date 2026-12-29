@@ -5,6 +5,7 @@ Round 13 of the edge cases (evidence/edge-case-rounds/round-13-several-things-to
 UNIT: the stand-in for rpm-ostree and GRUB's environment is test_failed_updates.py's. `useradd` and the others are written down here and not run; their run with the base's own programs is in
 evidence/recovery-round-13/.
 """
+import os
 import re
 import subprocess
 import time
@@ -203,13 +204,13 @@ def test_an_account_that_was_made_in_the_newer_version_after_a_look_at_the_older
 
 
 def test_the_note_of_who_was_there_is_for_two_versions_only(home):
-    """Another entry of the boot menu has settings of its own, and is looked at anew. Without the note, everybody who is missing comes along, as before."""
+    """Another version has settings of its own, and is looked at anew. Without the note, everybody who is missing comes along, as before."""
     ran_before(home)
     etc(home.ETC, OWNER, KID)
     picked(home)
     ran_before(home, entry="b" * 64 + ".0")
     note = home.here_file().read_text()
-    home.on_pc([dep(NEW, BAD), dep(OLD, GOOD, booted=True, checksum="d" * 64)])        # the older one, with a package more
+    home.on_pc([dep(NEW, BAD), dep(OLD, "sha256:" + "d" * 64, booted=True)])
     etc(home.ETC, OWNER)
     assert home.main(["x", "record"]) == 0 and home.here_file().read_text() != note
     assert home.main(["x", "back-now", BAD, "d" * 64 + ".0"]) == 0 and home.ran == MADE
@@ -240,17 +241,98 @@ def test_hold_says_who_cannot_come_along_and_stops_when_nobody_can_tell(home, ca
     ran_before(home)
     etc(home.ETC, OWNER, "guest:x:1001:1001::/var/home/guest:/bin/bash")
     picked(home)
-    assert home.main(["x", "bring-accounts"]) == 0
+    assert home.main(["x", "bring-accounts"]) == 3          # `ujust tgos-updates` asks then
     said = capsys.readouterr().out
-    assert said.startswith("These accounts were made in TGOS 0.1.10 and can't come along: kid. Their files stay in /home.") and '"An account is missing" on https://' in said
+    assert said.startswith("These accounts are in TGOS 0.1.10 and don't come along: kid. Their files stay in /home.") and '"An account is missing" on https://' in said
     held = dep(OLD, GOOD, booted=True, checksum="d" * 64)
     home.on_pc([held, dep(OLD, GOOD)])                      # after the restart the newer version is gone, and the notice says it once more
     assert home.main(["x", "record"]) == 0 and (told(home)["kind"], told(home)["since"], told(home)["accounts"]) == ("accounts", "0.1.10", "kid")
+    ran_before(home)
     picked(home)
     (home.there / "passwd").unlink()
     assert home.main(["x", "bring-accounts"]) == 1 and "didn't work" in capsys.readouterr().out
     home.pc.service = False
     assert home.main(["x", "bring-accounts"]) == 1 and "Nothing changed" in capsys.readouterr().out
+
+
+def test_hold_beside_an_update_that_never_ran_brings_nobody(home, capsys):
+    """The update has a black screen, so the person picks the version before again and deletes `kid` there. Nobody can have made an account in the update: `kid` came back with the old password."""
+    etc(home.ETC, OWNER, KID)
+    ran_before(home, GOOD, OLD)
+    picked(home)
+    etc(home.ETC, OWNER)
+    assert home.main(["x", "bring-accounts"]) == 0 and home.ran == [] and capsys.readouterr().out == ""
+
+
+def test_hold_in_the_newer_version_names_who_was_made_in_the_older_one(home, capsys):
+    """After going back somebody made `kid` in the older version, which is the one in use, and then picked the newer one to stay on it. The command said that accounts come along, and `kid` was gone."""
+    etc(home.ETC, OWNER)
+    etc(home.DEPLOY / f"default/deploy/{'a' * 64}.0/etc", OWNER, KID)
+    ran_before(home, GOOD, OLD)
+    home.on_pc([dep(OLD, GOOD), dep(NEW, BAD, booted=True)])
+    assert home.main(["x", "bring-accounts"]) == 3 and home.ran == [] and not home.accounts_file().exists() and not home.here_file().exists()
+    assert capsys.readouterr().out.startswith("These accounts are in TGOS 0.1.9 and don't come along: kid. Their files stay in /home. If you need one of them, make it again before")
+    etc(home.ETC, OWNER, KID)
+    assert home.main(["x", "bring-accounts"]) == 0 and capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("loads", [True, False], ids=["the newer one is pinned", "the image could not be loaded"])
+def test_who_is_deleted_after_hold_stays_deleted(home, loads):
+    """`hold` loads the version that runs once more, as a new entry of the boot menu. A newer one that is pinned stays, and the next start took the deleted account from there again."""
+    ran_before(home)
+    if loads:
+        etc(home.ETC, OWNER, KID)
+    picked(home)
+    if loads:
+        etc(home.ETC, OWNER)
+    assert home.main(["x", "bring-accounts"]) == 0 and home.ran == ([] if loads else MADE)
+    home.ran.clear()
+    etc(home.ETC, OWNER)
+    if loads:
+        home.on_pc([dep(OLD, GOOD, booted=True, checksum="d" * 64), dep(OLD, GOOD), dep(NEW, BAD) | {"pinned": True}])
+        assert home.main(["x", "record"]) == 0
+    else:
+        assert keep(home) == 0
+    assert home.ran == [] and not home.accounts_file().exists()
+
+
+@pytest.fixture
+def homes(home, tmp_path):
+    """`kid` was deleted in the newer version and made again: another number, and the folder belongs to it. The folder is the one of whoever runs the tests."""
+    (folder := tmp_path / "kid").mkdir()
+    if os.geteuid() == 0:
+        os.chown(folder, 1003, 1003)
+    home.mine = folder.stat().st_uid
+    return "kid:x:{}:" + f"1003::{folder}:/bin/bash"
+
+
+def test_an_account_that_was_made_again_under_its_old_name_is_told(home, homes, capsys):
+    """The older version has `kid` with the old number, who can't open the folder there. Nothing said a word, and the next new account could get the number that the folder belongs to."""
+    new, old = homes.format(home.mine), homes.format(home.mine + 1)
+    etc(home.there, OWNER, new, groups=["kid:x:1003:"])
+    etc(home.ETC, OWNER, old)
+    ran_before(home)
+    went_back(home)
+    assert home.main(["x", "record"]) == 0 and home.ran == [] and (told(home)["kind"], told(home)["accounts"]) == ("accounts", "kid")
+    assert any(p == 3 and "account kid" in m and "an older account of this name is here" in m for p, m in home.logged)
+    etc(home.ETC, OWNER, new)                               # going back is still ahead
+    (older := home.DEPLOY / f"default/deploy/{'a' * 64}.0/usr/libexec/tgos").mkdir(parents=True)
+    (older / "tgos-failed-updates").write_text(home.ALONG)
+    etc(older.parents[2] / "etc", OWNER, old)
+    home.on_pc([dep(NEW, BAD, booted=True), dep(OLD, GOOD)])
+    view, _text = question(home, capsys)
+    assert (view.back_accounts, view.back_again) == ("kid", "")
+    ran_before(home, GOOD, OLD)                             # and the other way: the older version is in use, and `hold` is typed in the newer one
+    etc(home.ETC, OWNER, old)
+    etc(older.parents[2] / "etc", OWNER, new)
+    home.on_pc([dep(OLD, GOOD), dep(NEW, BAD, booted=True)])
+    assert home.main(["x", "bring-accounts"]) == 3 and "don't come along: kid. " in capsys.readouterr().out
+    etc(home.there, OWNER, homes.format(home.mine + 1))     # made again by hand in the older one, and the folder given to it: all is well
+    etc(home.ETC, OWNER, homes.format(home.mine))
+    home.accounts_file().unlink()
+    ran_before(home)
+    went_back(home)
+    assert home.main(["x", "record"]) == 0 and told(home)["kind"] == "none" and not home.accounts_file().exists()
 
 
 @pytest.mark.parametrize("breaks", ["useradd", "usermod", "chpasswd", "chage"])
@@ -533,7 +615,8 @@ def test_the_help_page_knows_who_comes_back_and_whose_folders_to_look_at():
     page = " ".join((REPO / "docs/when-something-goes-wrong.md").read_text().split())
     top, missing = page.split("**Going back a version keeps your home folder:**")[1].split("**An older version for one start:**")[0], page.split('## "An account is missing"')[1].split(" ## ")[0]
     assert "An account that you deleted since then is back, with its old password" in top
-    assert "a number instead of a name" in missing and "another person's name" in missing
+    assert "a number instead of a name" in missing and "another person's name: look at each folder whose own name and owner don't match" in missing
+    assert "says that the account exists already" in missing and "go on with step 2" in missing
 
 
 # --- a version that did not start is no way back (MX-30) ----------------------------------------------------------------------------------------------------------------------

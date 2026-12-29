@@ -131,7 +131,8 @@ usual. This program never stops a start or an update: whatever goes wrong in it 
                 are counted at once, as for `back`.
 
   bring-accounts  as root, for `ujust tgos-updates` right before it loads an image (`hold`, for example) in a version that was picked in the boot menu: the restart gives that image this version's
-                settings and removes the version that would have started, so the accounts that were made there come along first (D-496). Nothing else changes.
+                settings and removes the version that would have started, so the accounts that were made there come along first (D-496). Nothing else changes. It ends with 3 when it named accounts
+                that don't come along.
 
   status        `ujust tgos-updates status` (E-223, D-111): what updates do on this PC, in words, and nothing is changed. The running
                 version and the address it follows (the tested versions, the developer builds, or held on one version or build), a
@@ -702,6 +703,16 @@ def without(one: dict[str, list[str]], two: dict[str, list[str]]) -> list[str]:
     return [n for n, f in one.items() if n not in two and (f[2], f[5]) not in same]
 
 
+def shut_out(one: dict[str, list[str]], two: dict[str, list[str]]) -> list[str]:
+    """The people of ONE who have another number in TWO, and could not open their own files there: somebody deleted the account in the version of ONE, and made it again under the old name."""
+    def owns(f: list[str]) -> bool:
+        try:
+            return str(Path(f[5]).stat().st_uid) == f[2]
+        except OSError:
+            return False
+    return [n for n, f in one.items() if n in two and two[n][2] != f[2] and owns(f)]
+
+
 def accounts_file() -> Path:
     return STATE.with_name("accounts-to-bring.json")
 
@@ -739,7 +750,7 @@ def take_along(deps: list[dict], now: dict | None, left: dict | None = None) -> 
     if now is None:
         return ()
     used = last_version(deps)
-    had, pair = names_in(here_file()), [entry_of(now), entry_of(used or {})]
+    had, pair = names_in(here_file()), [digest(now) or entry_of(now), entry_of(used or {})]                             # by its image: `hold` loads the same one, as a new entry of the boot menu
     if left is None and now is not next_start(deps):
         if newer(used, now) and had.get("of") != pair:
             write_json(here_file(), {"of": pair, "who": list(people(ETC))})
@@ -748,7 +759,8 @@ def take_along(deps: list[dict], now: dict | None, left: dict | None = None) -> 
     if newer(left, now):
         there, here = people(etc_of(left)), people(ETC)
         begun, deleted = note["who"] if note.get("from") == entry_of(left) else [], had["who"] if had.get("of") == pair else []
-        note = {"from": entry_of(left), "since": label(left, now), "who": [w for w in there if w in begun or w not in here and w not in deleted]}
+        again = shut_out(there, here)
+        note = {"from": entry_of(left), "since": label(left, now), "who": [w for w in there if w in begun or w in again or w not in here and w not in deleted]}
     else:
         here_file().unlink(missing_ok=True)
         left = next((d for d in deps if entry_of(d) == note.get("from") and newer(d, now)), None)
@@ -801,6 +813,8 @@ def bring(who: str, there: Path) -> bool:
             run(["groupadd", *(["-g", gid] if free else []), own])
         run(["useradd", "-M", "-u", uid, "-g", own or gid, "-c", about, "-d", home, "-s", shell_here(who, shell, there), who])
     elif here[who][2] != uid:
+        if who in shut_out(people(there), here):
+            raise LookupError(f"an older account of this name is here, with the number {here[who][2]}")
         return False
     elif who not in (shadow := by_name(ETC / "shadow")):    # the power went inside useradd. chage needs the line, and until the end date is in it the account stays locked, as useradd makes it
         password_is(who, "!")
@@ -1641,18 +1655,30 @@ def stays(deps: list[dict]) -> None:
 
 def bring_accounts() -> int:
     """As root, for `ujust tgos-updates`, right before it loads an image. Where somebody picked the running version in the boot menu, the restart gives that image this version's settings, and the version that
-    would have started goes. `put-first` would do more than that: it turns the boot menu around, also when the image can't be loaded afterward. An error stops `ujust tgos-updates` before it loads anything."""
+    would have started goes. `put-first` would do more than that: it turns the boot menu around, also when the image can't be loaded afterward. An error stops `ujust tgos-updates` before it loads anything.
+    3: some accounts don't come along, and the person decides."""
     try:
         deps = patiently(2)
     except UNREAD:
         print(NO_ANSWER)
         return 1
     now = next((d for d in deps if d.get("booted") is True), None)
-    first = starts_instead(deps, now)
-    if first is not None and (lost := take_along(deps, now, first)):
-        print(f"These accounts were made in TGOS {lost[0]} and can't come along: {lost[1]}. Their files stay in /home. Make them again before anybody makes another account: a new one could open their files. "
-              f"\"An account is missing\" on {HELP_PAGE} says how.")
-    return 0
+    first = in_use(deps, now)                               # not an update that never ran: whoever is only in there was deleted here
+    if first is None:
+        return 0
+    if newer(first, now):
+        lost = take_along(deps, now, first)
+        # Whoever is deleted here from now on stays so: in the image that is loaded now, and also when it can't be loaded and this version is kept later
+        pair, had = [digest(now) or entry_of(now), entry_of(last_version(deps) or {})], names_in(here_file())
+        write_json(here_file(), {"of": pair, "who": sorted({*people(ETC), *(had["who"] if had.get("of") == pair else [])})})
+    else:                                                   # up again, nobody comes along (D-496)
+        there, here = people(etc_of(first)), people(ETC)
+        lost = label(first, now), ", ".join(filter(str.isprintable, without(there, here) + shut_out(there, here)))
+    if not lost or not lost[1]:
+        return 0
+    print(f"These accounts are in TGOS {lost[0]} and don't come along: {lost[1]}. Their files stay in /home. If you need one of them, make it again before anybody makes another account: a new one could open "
+          f"its files. \"An account is missing\" on {HELP_PAGE} says how.")
+    return 3
 
 
 def named_by(source: dict) -> dict:
@@ -2786,7 +2812,7 @@ def lost_accounts(p: dict) -> tuple[str, str]:
     except OSError:
         along = False
     numbers = {f[2] for f in there.values()}
-    lost, again = [n for n in without(here, there) if not along or here[n][2] in numbers], without(there, here)
+    lost, again = [n for n in without(here, there) if not along or here[n][2] in numbers] + shut_out(here, there), without(there, here)
     return tuple(", ".join(filter(str.isprintable, who)) if p["restart"] else "" for who in (lost, again))
 
 
