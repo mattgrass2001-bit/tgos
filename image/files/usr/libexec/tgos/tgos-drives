@@ -281,7 +281,7 @@ def open_(bus, drive: Drive, volume: Volume | None, files: list[str]) -> int:
         return window(bus, drive, "failed", volume.name, str(e), volume.path)
     if not folder:
         return 1
-    subprocess.Popen(["kioclient", "copy", *(Path(f).absolute().as_uri() for f in files), Path(folder).as_uri()] if files else ["kde-open", folder])
+    subprocess.run(["kioclient", "copy", *(Path(f).absolute().as_uri() for f in files), Path(folder).as_uri()] if files else ["kde-open", folder], check=False)     # systemd may end what is left behind
     if drive.outside and volume.start and volume.size * 2 < drive.size and not files and offered(
             drive, f"“{volume.name}” is a boot drive", f"Files fit on {GLib.format_size(volume.size)} of this {drive.kind()}. Erase it to use all of it.", "Erase and Set Up…"):
         return window(bus, drive, "ask")
@@ -486,6 +486,7 @@ def window(bus, drive: Drive | None, page: str, name: str = "", reason: str = ""
             folder, next_, problem = "", "not done", ""
             try:
                 folder = set_up(bus, drive, person)
+                subprocess.run(["kde-open", folder] if folder else ["true"], check=False)
             except Kept as e:
                 next_, problem = "kept", str(e)
             except GLib.Error as e:
@@ -496,7 +497,6 @@ def window(bus, drive: Drive | None, page: str, name: str = "", reason: str = ""
 
         def worked(self, folder, next_, problem):
             if folder:
-                subprocess.Popen(["kde-open", folder])
                 self.window.close()
             else:
                 self.show(next_, "", problem)

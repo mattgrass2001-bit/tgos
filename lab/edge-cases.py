@@ -10664,6 +10664,186 @@ def a_stick_that_is_plugged_in(v: Edge):
     the_desktop_is_well(v, "tgos|devicenotifier|systemtray")
 
 
+# the windows of a drive, and the first name in each icon's file: the others are those of its menu
+DRIVE_WINDOW, DRIVES = "[t]gos-drives (open|erase|eject)", "/usr/libexec/tgos/tgos-drives"
+ICONS = "grep -h -m1 ^Name= ~/Desktop/tgos-drive-*.desktop 2>/dev/null | cut -d= -f2- | LC_ALL=C sort"
+WATCHES = "pgrep -fc '[t]gos-drives watch'"
+
+
+@case("D-590 D-591 D-592", 30)
+def drives_that_come_and_go(v: Edge):
+    """An icon on the desktop for each drive that can be taken out, and gone with it. A boot stick is opened, erased after a question and used, while a stick beside it stays as it is to the last byte. A program that still reads from
+    a stick keeps it from being erased, and the system's own disk is never offered. A blank stick, an encrypted one, a card in a built-in reader. One is pulled out without a word, and the PC is cut off with one in it."""
+    sizes = {"boot": 4 << 30, "plain": 2 << 30, "blank": 1 << 30, "card": 2 << 30}
+    files = {name: v.dir / f"run/{name}.raw" for name in sizes}
+    for name, file in files.items():
+        with file.open("wb") as f:
+            f.truncate(sizes[name])
+    for name, parts, fat, big in (("boot", "label: gpt\n2048,1048576,U\n", ["-n", "GPARTED"], 512 << 10), ("plain", "label: dos\n2048,,c\n", [], 2046 << 10), ("card", "label: dos\n2048,,c\n", ["-n", "PHOTOS"], 2046 << 10)):
+        run("sfdisk", "-q", files[name], input=parts, check=True)
+        run("mkfs.vfat", "-F", "32", *fat, "--offset=2048", files[name], big, check=True)
+        run("mcopy", "-i", f"{files[name]}@@1M", REPO / "LICENSE", "::LICENSE.txt", check=True)
+    more = "-device sdhci-pci -drive if=none,id=slot -device sd-card,id=card,drive=slot " + " ".join(f"-blockdev driver=raw,node-name={name},file.driver=file,file.filename={file}" for name, file in files.items())
+    a_desktop_to_look_at(v, more=more)
+    programs(v, where=WHERE, app_reader=APP_READER)
+    v.out("gsettings set org.gnome.desktop.interface toolkit-accessibility true")
+    mounted = lambda: v.answer("findmnt -nro TARGET,FSTYPE | grep ^/run/media/ | LC_ALL=C sort").splitlines()
+    device = lambda name: v.answer(f"lsblk -dnrbo NAME,SIZE,RM,TYPE | awk '$2 == {sizes[name]} && $1 !~ /^vd/ {{ print \"/dev/\" $1 }}' | {'grep' if name == 'card' else 'grep -v'} mmcblk")
+    sha = lambda name: run("sha256sum", files[name], check=True).stdout.split()[0]
+
+    def plug(name: str) -> None:
+        v.qmp("device_add", driver="usb-storage", id=name, drive=name, removable=True)
+
+    def pull(name: str) -> None:
+        v.qmp("device_del", id=name)
+        wait(2)
+
+    def icons(*want: str) -> str:
+        """The names of the icons as soon as they are these, or after 20 s."""
+        for _ in range(20):
+            if (now := v.answer(ICONS).splitlines()) == sorted(want):
+                return ""
+            wait(1)
+        return f"the icons are {now}"
+
+    def starts(what: str, *more: str) -> dict:
+        """The program that an icon starts, and what stands in its window."""
+        in_the_desktop(v, f"lab-{what}", DRIVES, what, *more)
+        wait(6)
+        return in_app(v, DRIVE_WINDOW)
+
+    def words(now: dict) -> str:
+        return " / ".join(name for name, x in now.items() if x[0] in ("label", "heading", "button", "push button"))
+
+    v.r.check(v.answer(WATCHES) == "0" and not (said := icons()), "without such a drive there is no icon, and no process that waits for one")
+    plug("plain")
+    plug("boot")
+    said = icons("GPARTED", "2 GB USB")
+    v.r.check(not said, "two sticks are plugged in, and each has an icon with a plain name, also the one that only has a start partition" + f": {said}" * bool(said))
+    v.picture("drives-01-two-sticks")
+    v.r.check(not mounted(), f"nothing on them was opened by itself: {mounted()}")
+    before = sha("plain")
+    wait(12)                                                         # the message at the bar has the same name
+    at = v.answer("python3 -W ignore ~/lab-where.py GPARTED", 60).split()
+    if len(at) != 4:
+        raise Failed(f"no icon on the desktop is called GPARTED: {sorted(heard(v))}")
+    v.click(int(at[0]) + int(at[2]) // 2, int(at[1]) + int(at[3]) // 3)
+    keys(v, 0.1, "ret")
+    wait(8)
+    v.picture("drives-02-opened")
+    v.r.check(mounted() == ["/run/media/tgos/GPARTED vfat"] and any("GPARTED" in x for x in windows_of(v)), f"its icon opens it in Files: {mounted()}; {list(windows_of(v))}")
+    offer = "Erase and Set Up…"
+    v.r.check(offer in heard(v), "a notice says that it is a boot drive, and offers to set it up for files")
+    press(v, offer)
+    wait(4)
+    now = in_app(v, DRIVE_WINDOW)
+    v.picture("drives-03-question")
+    v.r.check("Erase “GPARTED”?" in now and any("Everything on this 4 GB USB drive is deleted" in x for x in now), f"the question names the drive and says that everything on it goes: {words(now)}")
+    keys(v, 0.1, "ret")
+    wait(2)
+    v.r.check(not in_app(v, DRIVE_WINDOW) and mounted() == ["/run/media/tgos/GPARTED vfat"], "Enter is “Cancel”: nothing is erased")
+
+    boot = device("boot")
+    v.out("pkill -x dolphin; true")
+    in_the_desktop(v, "lab-reads", "sh", "-c", "exec 3< /run/media/tgos/GPARTED/LICENSE.txt; exec sleep 900")
+    starts("erase", boot)
+    in_app(v, DRIVE_WINDOW, "Erase")
+    wait(5)
+    now = in_app(v, DRIVE_WINDOW)
+    v.picture("drives-04-in-use")
+    v.r.check("“GPARTED” wasn't erased" in now and "sleep has files on it open" in words(now) and mounted() == ["/run/media/tgos/GPARTED vfat"], f"while a program reads from it nothing is erased, and the window names the program: {words(now)}")
+    v.out("systemctl --user stop lab-reads")
+    in_app(v, DRIVE_WINDOW, "Try Again")
+    in_app(v, DRIVE_WINDOW, "Erase")
+    wait(15)
+    v.picture("drives-05-erased")
+    there = mounted()
+    room = v.answer(f"findmnt -nrbo SIZE {there[0].split()[0]}") if len(there) == 1 else ""
+    v.r.check(len(there) == 1 and there[0].endswith(" exfat") and room.isdigit() and int(room) > sizes["boot"] * 0.98, f"then it is erased, and all of it is one empty place for files, open in Files: {there}, {room or 'no'} bytes of {sizes['boot']}")
+    said = icons("2 GB USB", "4 GB USB")
+    v.r.check(not said, "and its icon has the new name" + f": {said}" * bool(said))
+    v.r.check(before == sha("plain"), "the stick beside it is the same to the last byte")
+    v.out("echo hello > ~/lab-letter.txt")
+    in_the_desktop(v, "lab-open", DRIVES, "open", boot, v.answer("echo ~/lab-letter.txt"))
+    wait(5)
+    v.r.check(v.answer("cat /run/media/tgos/*/lab-letter.txt 2>/dev/null") == "hello", "a file that is dropped on the icon is copied onto the stick")
+    now = starts("eject", boot)
+    said = icons("2 GB USB")
+    v.r.check(not now and not mounted() and not said, f"“Eject” closes it, and its icon goes: {words(now)} {mounted()} {said}")
+    pull("boot")
+    v.r.check("hello" in run("strings", "-n", "5", files["boot"]).stdout.split("\n"), "what was copied is on the stick that was taken out")
+
+    disk = "/dev/" + v.answer("lsblk -nrso NAME,TYPE $(findmnt -nro SOURCE /sysroot | sed 's/\\[.*//') | awk '$2 == \"disk\" { print $1 }' | head -1")
+    now = starts("erase", disk)
+    v.picture("drives-06-the-systems-own")
+    v.r.check(now and "Erase" not in now and offer not in now, f"the disk with the system ({disk}) is not offered for erasing: {words(now)}")
+    in_app(v, DRIVE_WINDOW, "Close")
+
+    pull("plain")
+    said = icons()
+    v.r.check(not said and before == sha("plain"), "a stick that nobody opened is pulled out, and its icon goes" + f": {said}" * bool(said))
+    plug("blank")
+    said = icons("1 GB USB")
+    now = starts("open", device("blank"))
+    v.picture("drives-07-blank")
+    v.r.check(not said and "No files on this 1 GB USB drive" in now and offer in now, f"a blank stick has an icon too, and its window says why nothing opens: {said} {words(now)}")
+    in_app(v, DRIVE_WINDOW, "Close")
+    v.out(f"d={device('blank')}; printf holiday | sudo cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 $d - && printf holiday | sudo cryptsetup open $d lab-private - && "
+          "sudo mkfs.ext4 -q -L PRIVATE -E root_owner=$(id -u):$(id -g) /dev/mapper/lab-private && sudo cryptsetup close lab-private")
+    pull("blank")
+    plug("blank")
+    said = icons("1 GB USB")
+    in_the_desktop(v, "lab-open", DRIVES, "open", device("blank"))
+    wait(6)
+    v.picture("drives-08-password")
+    keys(v, 0.1, *"wrong", "ret")
+    wait(6)
+    now = in_app(v, DRIVE_WINDOW)
+    v.r.check(not said and "That isn't its password." in now, f"an encrypted stick asks for its password, and a wrong one is told: {said} {words(now)}")
+    in_app(v, DRIVE_WINDOW, "Try Again")
+    wait(5)
+    keys(v, 0.1, *"holiday", "ret")
+    wait(8)
+    v.picture("drives-09-unlocked")
+    v.r.check(mounted() == ["/run/media/tgos/PRIVATE ext4"] and any("PRIVATE" in x for x in windows_of(v)), f"the right one opens it: {mounted()}; {list(windows_of(v))}")
+    said = icons("1 GB USB")
+    v.r.check(not said, "and it is one drive with one icon" + f": {said}" * bool(said))
+    pull("blank")
+    said = icons()
+    v.r.check(not said, "it is pulled out without a word, and its icon goes" + f": {said}" * bool(said))
+    v.r.check(v.answer("lsblk -nro TYPE | grep -c crypt") == "0" and not mounted(), f"nothing of it is left open: {mounted()}")
+
+    v.qmp("blockdev-insert-medium", id="card", **{"node-name": "card"})
+    said = icons("PHOTOS")
+    v.r.check(not said, "a card in a built-in reader has an icon" + f": {said}" * bool(said))
+    starts("erase", device("card"))
+    in_app(v, DRIVE_WINDOW, "Erase")
+    wait(12)
+    now, there = in_app(v, DRIVE_WINDOW), mounted()
+    v.picture("drives-10-card")
+    v.r.check(not now and len(there) == 1 and there[0].endswith(" exfat"), f"it is erased without the password of an administrator: {there} {words(now)}")
+    v.out("pkill -x dolphin; true")
+    now = starts("eject", device("card"))
+    v.qmp("blockdev-remove-medium", id="card")
+    said = icons()
+    v.r.check(not now and not said, "and taken out" + f": {said} {words(now)}" * bool(said or now))
+    wait(5)
+    v.r.check(v.answer(WATCHES) == "0", "with the last one the process ends")
+    the_desktop_is_well(v, "devicenotifier|desktopcontainment|tgos")
+    bad = v.answer("sudo journalctl -b --no-pager -o short | grep -E 'tgos-drive|small-window' | grep -E 'avc: |Traceback|SIGSYS|signal=SYS|status=[1-9]|Failed with' | head -20")
+    v.r.check(not bad, "no protection of the system stopped these programs, and none of them failed" + f":\n{bad}" * bool(bad))
+
+    plug("plain")
+    said = icons("2 GB USB")
+    v.out("sync")
+    v.cut()
+    v.start()
+    v.r.check(not said and v.answer(ICONS) == "2 GB USB", f"the PC is cut off with a stick in it, and the icon's file is left: {said}")
+    a_desktop_to_look_at(v, more=more)
+    said = icons()
+    v.r.check(not said, "the next time somebody signs in it is gone" + f": {said}" * bool(said))
+
+
 @case("D-516", 15)
 def typing_with_a_finger(v: Edge):
     """A PC with a touch screen: a finger on a field brings the keys, and they write. A click with the mouse brings none. In dark and in light."""
