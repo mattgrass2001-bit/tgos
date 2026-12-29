@@ -98,7 +98,7 @@ accepted or refused rightly before still is. With the change all pass.
 ## Planted faults
 
 [The program](planted-faults.py) plants 342 faults, one at a time, and runs the tests of the file. All are caught. That was seen in parts, because the last ones came with the last repairs: of the first 261, 251 were caught at once. One changed nothing and was taken out, and better tests catch the other nine. Of 107 new or changed ones 104 were caught at once,
-and better tests catch the other three. The last 28, new or changed with the last repairs, were all caught. The whole program was not run again on the last state.
+and better tests catch the other three. Of the last 28, new or changed with the last repairs, 27 were caught at once, and a new test catches the other one. The whole program was not run again on the last state.
 
 ## The review
 
