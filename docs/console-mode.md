@@ -132,7 +132,7 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | Console mode crashes at home, under a game, at eight moments of its start and right after signing in, or hangs: once, and a second time. The switch for the password with KWin's lock | UNIT, in a container with a whole session of the base, E-1166 | as described here. [Not shown](../evidence/console-mode/README.md#open-again-after-a-crash-and-the-switch-for-the-password-e-1166): an installed system, a real game, a graphics card |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 102 cases, three of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 104 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer

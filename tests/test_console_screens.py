@@ -63,6 +63,8 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("Library.qml", "topMargin: 152; bottomMargin: 128 }", "topMargin: 152 }", "stands at one place"),
     ("Windows.qml", "raise([seen]);", "front();", "after a crash the game stays in front"),
     ("Main.qml", 'window.again = ""; toast.say(', 'window.again = ""; (() => { })(', "at home it says so once"),
+    ("Main.qml", '(answer.busy || answer.error) && going !== "desktop"', "answer.busy || answer.error", "on the way to a desktop that is still ending"),
+    ("Main.qml", 'window.theirs && window.going !== "desktop"', "window.theirs", "on the way from a game to the desktop"),
     ("Main.qml", '{ in: window.theirs ? "game" : "home" }', '{ in: "home" }', "whether a program is in front, for a crash"),
     ("ConsolePage.qml", 'password.on ? sure() : turn("password")', 'turn("password")', "the PC asks for the password"),
     ("ConsolePage.qml", "...password.fixed ? [] :", "...", "the PC asks for the password"),
@@ -74,7 +76,7 @@ def test_what_the_buttons_do_on_every_screen(qt):
          "the first window stays open", "the ring never ends", "a press counts before anything can be seen", "the ring moves although animations are off",
          "the settings take the place of the game", "nothing leads back into the game", "Steam gets KWin's full screen", "a password window stays behind", "nothing is there while a game closes",
          "the name of a game jumps when its page opens", "the picture of another game stays", "what the buttons do lies over a game", "covers lie under what the buttons do",
-         "console mode covers the game after a crash", "nobody hears of the crash", "a crash forgets the game", "the password goes without a question", "a locked setting is offered",
+         "console mode covers the game after a crash", "nobody hears of the crash", "the desktop is ended while it comes", "a crash on the way to the desktop leads back", "a crash forgets the game", "the password goes without a question", "a locked setting is offered",
          "the small window stays over the game", "a message is told behind the game"])
 def test_a_screen_that_does_the_wrong_thing_is_noticed(qt, tmp_path, file, old, new, word):
     """Otherwise the test above could be green because it sees nothing."""

@@ -315,7 +315,7 @@ Window {
         copies = !!answer.busy;
         slow = slow && !!answer.error;
         if (answer.busy && !later.running) { toast.say(qsTr("Your desktop is still copying files."), "monitor") }
-        if (answer.busy || answer.error) { later.restart() }
+        if ((answer.busy || answer.error) && going !== "desktop") { later.restart() }        // on the way to the desktop the next question would end the one that is just coming
     }
     function fill(): void { if (windows.item) { windows.item.fills = shell || slow || copies; windows.item.look() } }
     onSlowChanged: fill()
@@ -328,7 +328,7 @@ Window {
     Timer { property int times: 0; interval: 100; repeat: true; running: window.hides; onTriggered: { const is = windows.item?.behind() ?? false; if (is || ++times > 30) { window.hides = false; if (!is) { window.hide(); window.showFullScreen() } } } }
     readonly property bool theirs: clear || visiting || !active && !!foremost && windows.item.shows(foremost)
     property bool stood: false
-    Timer { interval: 300; running: window.stood !== window.theirs; onTriggered: { window.stood = window.theirs; host.ask("stands", { in: window.theirs ? "game" : "home" }, () => { }) } }
+    Timer { interval: 300; running: window.stood !== window.theirs && window.going !== "desktop"; onTriggered: { window.stood = window.theirs; host.ask("stands", { in: window.theirs ? "game" : "home" }, () => { }) } }
     Timer { interval: 400; running: window.again !== "" && window.active && window.stage === 3 && home.ready && window.page === "home" && !window.clear && !window.over; onTriggered: { window.again = ""; toast.say(qsTr("Console mode closed by itself and is back."), "rotate-ccw") } }
     function desk(): void {
         if (going === "desktop") { return }
@@ -344,6 +344,7 @@ Window {
             if (answer.desktop) { done(); return }
             going = "";
             notices.item?.portal(true);
+            if (!shell) { tried = true; replace() }
             host.question({ title: qsTr("The desktop didn’t open"), text: qsTr("Try again, or stay here and restart your PC from the menu."), stay: qsTr("Stay here"), go: qsTr("Try again"), icon: "monitor" }, desk);
         });
     }

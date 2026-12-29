@@ -981,6 +981,28 @@ QtObject {
             yield ["asked again, because it still copies something", () => asked("alone").length > n + 2];
             is("and nothing is taken from the front", m.active, false);
         },
+        "on the way to a desktop that is still ending, nobody asks for its end again": function* () {
+            m.shell = false;
+            Pc.plasma = true;
+            Pc.answers = Object.assign({}, Pc.answers, { alone: () => null, desktop: () => null });
+            m.replace();
+            pass(4);
+            yield* moments();
+            m.asks.desktop();
+            yield* answer("go");
+            yield ["on the way", () => at === "home/leaving" && asked("desktop").length === 1];
+            const n = asked("alone").length;
+            m.replaced({ error: "Job for plasma-plasmashell.service canceled." });
+            pass(6);
+            yield* moments();
+            is("not asked again", asked("alone").length, n);
+            m.going = m.over = "";
+            Pc.answers = Object.assign({}, Pc.answers, { alone: { alone: true }, desktop: { desktop: false } });
+            m.slow = true;
+            m.desk();
+            yield ["the desktop didn't come", () => m.top.title === "The desktop didn’t open"];
+            yield ["and then console mode is alone", () => m.shell];
+        },
         "no answer about the desktop's end is asked for again": function* () {
             m.shell = false;
             Pc.answers = Object.assign({}, Pc.answers, { alone: { error: "no reply" } });
@@ -1286,6 +1308,19 @@ QtObject {
             yield ["home", () => at === "home/-" && !m.clear];
             pass(1);
             is("then home is", asked("stands").pop(), { in: "home" });
+        },
+        "on the way from a game to the desktop the service isn't told that console mode is in front": function* () {
+            yield* portal();
+            pass(1);
+            Pc.answers = Object.assign({}, Pc.answers, { desktop: () => null });
+            press("C");
+            yield ["the menu", () => m.over === "menu" && m.active];
+            m.choose("desktop");
+            yield* answer("go");
+            yield* moments();
+            pass(2);
+            yield* moments();
+            is("only the game", [at, ...asked("stands").map(a => a.in)], ["home/leaving", "game"]);
         },
         "both ways into console mode have their switch, and show what Settings on the desktop has made of them": function* () {
             const pc = { start: false, button: true }, ways = what => v => { if (v.on !== undefined) { pc[what] = v.on } return { on: pc[what] } };

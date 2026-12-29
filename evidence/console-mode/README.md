@@ -240,6 +240,7 @@ A walk through every screen with the controller alone found twenty things, of wh
 
 On the installed system in a VM, `the-console-mode-over-other-programs` passed with 18 of 18 checks (VIRTUAL, [`vm/over-2.txt`](vm/over-2.txt)): the settings lie over a program and the center button leads back into it, and a program has KWin's full screen. `the-console-mode-with-a-controller` passed 77 of 78 ([`vm/controller-5.txt`](vm/controller-5.txt)): after signing in straight into console mode,
 the Welcome window of a new account opened over it, and now with the whole screen. It needs a mouse. It waits for a sign-in that leads to the desktop now (E-1167, a unit test).
+`the-console-mode-in-the-desktops-place` passed 27 of 27 ([`vm/place-4.txt`](vm/place-4.txt)), with one more question: each time the desktop is back, it takes the notices of Flatpaks again. Before that they reached nobody after the first console mode.
 
 ## One picture, and one place for the buttons (E-1167)
 
@@ -254,6 +255,8 @@ On 2026-12-29, in the same container (UNIT, no graphics card): every screen was 
 - Four texts that sent somebody to the desktop have a button that leads there.
 - With a busy processor the desktop's shell took 40 seconds to end, four times on one day. A program that was opened meanwhile kept a small window, and at the end console mode went to the front, over it. The same happened every five seconds while the desktop was copying files.
   Now the program has the whole screen after three seconds and stays in front (tried again in the same session, with a shell that hung again).
+- A second review of everything from E-1141 to E-1167 together found two more, both repaired. Somebody who chose the desktop while the old one was still ending was told that it didn't open: console mode had asked for its end once more, and that ended the new one (tried with a real systemd and a
+  unit that takes eight seconds to end). And after "Desktop" out of a game, a crash in the last seconds would have opened console mode again. With the repair, and a shell that takes 14 seconds to end, "Desktop" led to the desktop in the same session.
 
 ## The center button on the desktop (E-1163)
 
