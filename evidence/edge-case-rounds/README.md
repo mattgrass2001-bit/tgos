@@ -58,6 +58,8 @@ follow it through the other parts and older versions, and plant faults in its li
 | [attack-6-cards-drives-installer.md](attack-6-cards-drives-installer.md) | Memory cards that have errors, extra drives, a second person, a Linux that sleeps on the disk, and an installation that cannot work | pull request 374 at 89f9b2d9 | 28 | 25 (24 by a run) |
 | [attack-7-awake-and-memory.md](attack-7-awake-and-memory.md) | A PC stays awake while a game or a download runs, and only apps may be ended when the memory is full | pull request 372 at 4b4bb767 | 28 | 27 (25 by a run) |
 | [attack-8-chip-that-does-not-answer.md](attack-8-chip-that-does-not-answer.md) | A PC whose security chip Linux cannot use says why and starts General mode, and no longer restarts without end | pull request 392 at 67d47172 | 26 | 26 (26 by a run) |
+| [attack-9-reasons-and-refused-sleep.md](attack-9-reasons-and-refused-sleep.md) | Why a game was closed with a full memory, a graphics card that did not come back, a sleep that was refused, and a PC that keeps stopping | 6f053824, after pull request 372 | 22 | 21 (21 by a run) |
+| [attack-10-games-controllers-drives.md](attack-10-games-controllers-drives.md) | Games and their folders, a drive that does not answer, the check of a game drive with the commands it prints, and controllers that keep the screen on | cc068db7 and 08384076 | 21 | 21 (21 by a run) |
 
 On 2026-12-24 seven attacks and a fifteenth round were stopped before their second look. Their finds are in
 [stopped-attacks-2026-12-24.md](stopped-attacks-2026-12-24.md), as leads for later: they count for nothing until somebody has checked them.
