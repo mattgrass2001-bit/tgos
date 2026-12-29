@@ -61,3 +61,8 @@ x11 without a frame over gtk4: 11 of 12 pictures in motion have old copies, 9 of
 x11 without a frame over wayland: 12 of 12 pictures in motion have old copies, 11 of 12 at rest
 all together: 31 of 32 in motion, 27 of 36 at rest
 exit 0
+
+== With buffers in the layout and at the rate of the real monitor, 2026-12-29, one round each, more pictures of each drag. Numbers as reported from the runs; nothing else ran on the card
+As it is:                                          0 of 108 pictures in motion have old copies, 0 of 36 at rest; 4556 pictures drawn, half in less than 0.33 ms, 95 of 100 in less than 4.89 ms, longest 33.95 ms
+Every picture drawn whole while a window moves:    0 of 108 pictures in motion have old copies, 0 of 36 at rest; 4900 pictures drawn, half in less than 0.35 ms, 95 of 100 in less than 3.40 ms, longest 22.18 ms
+No picture came too late and the red window was in each.

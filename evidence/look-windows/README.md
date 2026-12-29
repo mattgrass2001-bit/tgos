@@ -98,8 +98,13 @@ On the development PC (developer builds since 2026-12-25) a window that is dragg
 - **The lab case** `a-dragged-window-leaves-no-trail` was written for it: three windows of one color each fill a screen of 3840 by 2160 at 175 %, as halves, as quarters and in KDE's three columns, and the red one is dragged over the others, with the system's frame and as a program without
   one has it. Red that is not the window is a trail. At rest the screen is compared with a picture drawn anew. It has not run in a VM yet. The unit tests plant a trail in motion, a strip that stays, a window that never moves, a screen of the wrong size and one without the color profile, and it finds each.
 - **On the development PC's graphics card (PHYSICAL)** the base's KWin drew the same drags into a screen without a monitor, 60 pictures a second, and its buffers were read: no trail in 62 pictures in motion and in 72 at rest. When KWin was told a wrong age of its buffers on purpose, 31 of 32 and
-  27 of 36 had one, so the test sees it ([the output](on-the-graphics-card.txt)). The real screen gets its pictures in another layout, with more colors and more often. That way is not in this record.
+  27 of 36 had one, so the test sees it ([the output](on-the-graphics-card.txt)). Later the same buffers were made as the real screen's are: with more colors, compressed,
+  and as many pictures a second as the monitor shows. No trail in 108 pictures in motion and in 36 at rest, and none either in as many with every picture drawn whole while a window moves ([the numbers](on-the-graphics-card.txt)). So the layout of the buffers and the use of older pictures do not cause it alone.
+  What a screen without a monitor does not have, and what this record does not cover: HDR and wide color with the card's own color table, the change of pictures on a real monitor, and the pointer's own layer.
 - **In the container (UNIT)** there was none either: with the frame, the motions and the blur of the look, with programs that answer late, and with a browser's own title bar.
+- **Read for a cause:** KWin 6.8.4, Mesa 26.3.2 and Linux 7.3.9, from the window's move to the buffer on the monitor. No fault was found that fits. Two faults of KWin do leave old copies in a container ([the numbers](old-pictures-in-kwin.txt)), but not such a trail. A window that says it is solid and is not
+  lets old pictures through, never stronger than it is transparent; beside Konsole, Dolphin, KWrite, System Settings, windows of GTK 3 and GTK 4 and Chromium there were none. The blur behind a glass part takes them in as soft smears, which KDE has repaired in its newest source and not in 6.8.
+  [KDE's bug 530192](https://bugs.kde.org/show_bug.cgi?id=530192) reports leftovers on the panel of another Radeon with KWin 6.8.4, gone when KWin doesn't build on older pictures; it names no cause.
 
 ## Odd situations (E-1017, E-1018)
 
@@ -122,7 +127,7 @@ Left as KDE has them: two quick presses on the cross close two maximized windows
 ## Runs that are still to be made
 
 1. `the-windows-of-the-look` and `the-look-on-the-desktop` on a build in which the floating bar, the notices and the frame are together, with the repaired step for the left edge and the new one for two windows side by side.
-2. `a-dragged-window-leaves-no-trail` in a VM, and the same drags on the development PC in the layout of its real screen.
+2. `a-dragged-window-leaves-no-trail` in a VM, and the drags by hand on the development PC's real screen: as it is, with every picture drawn whole while a window moves, and with HDR and wide color off.
 3. On a PC with a graphics card: how even the motion is, and two screens.
 
 ## The pointer (E-1012)
