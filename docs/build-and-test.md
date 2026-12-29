@@ -93,7 +93,8 @@ sudo tools/capped.sh COMMAND...                 # for a command that needs root
 All of the project's work on the development PC together stays within 8 GB: the limits of these commands and the lab's never add up to
 more than 8,192 MiB, and those of the commands to 1,024 MiB while a game runs; one that does not fit any more is refused. A command that runs
 already when a game starts keeps its limit, so stop it. `sudo`, `podman` and `flatpak` start their program outside of the limit: `capped.sh`
-refuses them as its first word, but cannot see them inside a script. The journal is never read whole into a program: a week of it was over two million entries and took 27 GB as Python objects
+refuses them as its first word, but cannot see them inside a script. A command that crashes there leaves no crash record, because TGOS tells the person at the PC about each one, and some tests
+crash a program on purpose. The journal is never read whole into a program: a week of it was over two million entries and took 27 GB as Python objects
 (E-560). Give `journalctl` the filter (`-u`, `-t`, `--since`, `-n`) and read its output line by line.
 
 ### Start and stop
