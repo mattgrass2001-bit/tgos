@@ -793,11 +793,12 @@ _KNOWN = re.compile("|".join([*(re.escape(x.strip()) for x in _BY_LENGTH), *(rx.
 HERE = tuple((re.compile(p.replace("NAME", "TGOS Security(?: Dashboard)?")), to) for p, to in (                       # its name up to version 0.1.10 stands in older reports
     (r"Open (?:the )?NAME(?:, or run: ujust tgos-status)?[.:] [Ii]t says", "The Overview page says"), (r" page of (?:the )?NAME", " page"),
     (r"(?<![a-z,] )(?:The )?NAME(?:, or run: ujust tgos-status)?", "The Overview page"), (r"(?:the )?NAME(?:, or run: ujust tgos-status)?", "the Overview page")))
+ITSELF = re.compile(r"TGOS Security\b[^.]* (?:crashed|went with it)\b|the crash of TGOS Security\b")          # there it's the name of the program that crashed
 
 
 def report_line(line: str) -> tuple[str, str]:
     """One line of a saved report (tgos.problems), which quotes the policy engine: (what stays as it is, its advice in this view's words)."""
-    for rx, to in HERE:
+    for rx, to in HERE if not ITSELF.search(line) else ():
         line = rx.sub(to, line)
     for good, bad in whygame.PLAIN.values():
         for name in (good, bad):
