@@ -328,6 +328,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
 | [D-482](#d-482) | Sober, the unofficial way to play Roblox on Linux, stands in the list's record with its makers' and Roblox's words, and is not named to players | accepted | 2026-12-24 |
 | [D-483](#d-483) | What a player has to know about one game besides its status stands in dated fields of the list; an open part of a closed game makes a group of its own; only Valve's own choice of a Proton version is passed on | accepted; UNIT | 2026-12-24 |
+| [D-484](#d-484) | The service that counts controller input sleeps between its calls, and the kernel keeps the sticks' reports from it | accepted; UNIT | 2026-12-24 |
 | [D-510](#d-510) | Our pages for signing in, for the lock and for restarting lie over KDE's own, which come when ours can't | accepted, with [D-415](#d-415) | 2026-12-24 |
 | [D-511](#d-511) | What these pages do, and what they leave out | accepted, with [D-510](#d-510) | 2026-12-24 |
 | [D-512](#d-512) | The sign-in screen has each person's keyboard layout, from the accounts service | accepted, with [D-510](#d-510) | 2026-12-24 |
@@ -1952,6 +1953,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   `MemoryMax=96M` (all in effect in a systemd 262 user manager on the development PC: seccomp mode 2, no new privileges).
 - **Since 0.9 (E-960):** it also reads a controller with letter keys that has a gamepad's buttons and stick, without getting its keys ([D-480](#d-480)), and leaves the devices of three more drivers closed: `tmff2`, `hid-t150` (Thrustmaster's
   wheels) and `hid-hori-control-systems` (HORI's truck wheel), which act on the wheel when it is opened ([KI-572](known-issues.md)). With these wheels only Steam, the launcher or the game keeps the screen on.
+- **Since 0.9 (E-966):** it no longer reads every report of a controller. After a call it sleeps for the 5 s, and in between the kernel sends it nothing of the sticks ([D-484](#d-484)).
 - **Rejected alternatives and why:**
   1. Turning KWin's plugin on in `/etc/xdg/kwinrc` (`[Plugins] gamecontrollerEnabled=true`): it brings back the 6.7.0
      complaint (sticks move the pointer, Start opens the menu when no game holds the controller), the hotplug race KWin named,
@@ -9530,6 +9532,24 @@ does (2026-12-22)**
   looked at were out of date ([record](../evidence/games-refresh-2026-12-24/README.md#4-proton-versions)). Builds by others than Valve stay out ([D-150](#d-150)). (3) A status of its own for "partly open": the status is about the anti-cheat's Linux path, and that is closed.
 - **Consequences:** each field ages and is looked at in the next refresh of the list.
 - **Evidence:** E-963, `tests/test_games_library.py` (`test_what_is_known_about_single_games_is_said`), `bench/tests/test_bench.py` (`test_what_a_player_is_told_besides_the_status_names_its_source`).
+
+### D-484
+
+**The service that counts controller input sleeps between its calls, and the kernel keeps the sticks' reports from it (2026-12-29).**
+
+- **Status:** accepted. UNIT; the kernel's part was read in Linux's `drivers/input/evdev.c`.
+- **Context:** some controllers send a report every millisecond while a stick moves, or while it only trembles. The service of [D-057](#d-057) waited for the next one of each controller, so it woke up to 1000 times a second beside every game played with a
+  controller, and beside a controller that lies there: 1 to 4 % of a processor core ([KI-579](known-issues.md)). It needs to know one thing every 5 s.
+- **Decision:**
+  1. After it has told the desktop that somebody is there, it waits for the end of the 5 s and for no controller.
+  2. After each look at a controller it asks the kernel to send nothing of that one's sticks, triggers and pedals to its own open file (`EVIOCSMASK`; the game gets everything as before): until the end of the 5 s, or for a quarter of a second when nothing
+     counted. Then it asks once where they are (`EVIOCGABS`) and listens again. The kernel wakes nobody for a report in which nothing is left.
+  3. Buttons and the d-pad are never left out. A press at any other time still counts at once, and the kernel keeps the last 64 events or more, so a press during the 5 s is told at their end, as before.
+- **Rejected:** (1) To look at every controller once in 5 s and at nothing in between: the kernel's memory for one file holds a tenth of a second of such a stick, so a short press would be lost. (2) To leave the sticks out for good and ask where they are now
+  and then: a controller that lies still would wake the PC for nothing, where it now wakes nobody. (3) Longer than 5 s between two calls: the screen could go dark sooner after the last press. (4) A program in C: the cost was the number of times it
+  woke, not the language.
+- **Consequences:** a stick that is pushed and let go within a quarter of a second, by a controller whose sticks tremble, may not count. A stick that is pushed and let go during the 5 s does not count again at their end. The first press after that does.
+- **Evidence:** E-966, `tests/test_controller_activity.py`, [record](../evidence/fixes/controller-activity/README.md#how-often-it-wakes-2026-12-29).
 
 ### D-445
 

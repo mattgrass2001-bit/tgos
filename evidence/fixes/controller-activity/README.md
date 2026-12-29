@@ -10,7 +10,7 @@ The change: `image/files/usr/libexec/tgos/tgos-controller-activity` and the user
 | [on-the-pc.txt](on-the-pc.txt) | The run on the development PC with a made-up controller, the D-Bus calls, KWin's idle notifications (PHYSICAL) |
 | [virtual-pad.py](virtual-pad.py) | The made-up controller (`/dev/uinput`) and its script of presses and movements |
 | [idle-watch.py](idle-watch.py) | A passive Wayland client that prints KWin's idle notifications (`ext_idle_notifier_v1`) |
-| [planted-faults.py](planted-faults.py) | 62 faults planted one at a time in the helper (50 until E-960); `tests/test_controller_activity.py` catches all |
+| [planted-faults.py](planted-faults.py) | 74 faults planted one at a time in the helper (50 until E-960, 62 until E-966); `tests/test_controller_activity.py` catches all |
 
 ## The independent review (2026-12-15)
 
@@ -51,3 +51,24 @@ Not shown: a lock or sleep timeout that did not fire, a real controller, Bluetoo
 
 Later (E-725, 2026-12-23, UNIT with a stand-in for the controller): Linux says 0 for an axis until the controller's first report. A stick that rests at 128 of 0 to 255 so looked moved each time a controller was plugged in or came back, and one that came
 back every four minutes kept the screen unlocked for the two made-up hours of the trial. The first report of such an axis now only says where it rests ([KI-413](../../../docs/known-issues.md), `tests/test_controller_activity.py`).
+
+## How often it wakes (2026-12-29)
+
+E-966, [KI-579](../../../docs/known-issues.md), [D-484](../../../docs/decisions.md#d-484). UNIT.
+
+The program waited for the next report of each controller. Some controllers send one every millisecond while a stick moves, and some while it only trembles.
+
+| A minute with 1000 reports a second | Waits before | Reads before | Waits now | Reads now | Calls to the desktop |
+|---|---|---|---|---|---|
+| a stick goes in circles | 60,000 | 60,000 | 38 | 13 | 12, before and now |
+| the sticks tremble by less than counts | 60,000 | 60,000 | 480 | 479 | none, before and now |
+| the controller says nothing | 20 | 0 | 20 | 0 | none, before and now |
+
+The numbers come from the class `Kernel` in `tests/test_controller_activity.py`, a stand-in for `drivers/input/evdev.c` as read in Linux's source: what a file has refused is left out, a report with nothing left in it wakes nobody, and
+of events that are not fetched in time only the newest stay. The clock is made up too. With real time, a pipe in place of the kernel and a report every millisecond, the version before used 3.0 % (moving) and 3.1 % (trembling) of one processor core of a container.
+
+Six evenings with random presses, pushes and pauses are in the tests, and 200 more ran once: every press was told within 5 s, and nothing without a reason.
+
+What is given up: a stick that is pushed and let go within a quarter of a second may not count if the controller's sticks tremble.
+
+Not shown: the real kernel's part and the cost on a PC. The lab's case `a-controller-with-a-thousand-reports-a-second` (`lab/edge-cases.py`) measures both with a controller made by `uinput`, and fails above 1 % of a core or 20 wakes a second. It has not run yet.

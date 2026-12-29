@@ -13,6 +13,7 @@ import json
 import os
 import random
 import re
+import select
 import shlex
 import socket
 import struct
@@ -2190,11 +2191,7 @@ def test_the_made_up_controller_plays_with_tgoss_own_program(without, first_repo
         if clock[0] >= scans[0]:
             scans[0] += 3
             program.scan()
-        for n in list(program.devices):
-            if program.read(n):
-                program.activity()
-        if program.due() == 0:
-            program.call()
+        program.step(0, lambda files, _w, _x, _timeout: (select.select(files, [], [], 0)[0], [], []))
         while plan and plan[0][0] <= clock[0]:
             if (word := plan.pop(0)[1]) is None:
                 raise Over
@@ -2248,6 +2245,63 @@ def test_a_shell_reads_the_questions_about_the_lock_as_they_are_meant(tmp_path, 
     assert says(until_locked) == "100.50 no b false\n103.50 yes b false\n104.50 yes b true\nuntil 104.50, 5 looks\n"
     assert says(for_a_while) == "100.50 no b false\n103.50 yes b false\n104.50 yes b true\nuntil 130.50, 31 looks\n"
     assert says(next(c for c in asked if c.startswith("p=$("))) == "active 700, 2 of its 5 files, 1 of 3 devices\n"
+
+
+class FastPad:
+    """A PC with a controller that reports every millisecond, and what TGOS's program makes of it. `loud` tells the desktop of a controller that lies there, `mute` of none."""
+
+    def __init__(self, v, **change):
+        self.calls, self.cost, self.wakes, self.reports, self.loud, self.mute, self.counts = 0, 0.31, 8.4, 994, False, False, True
+        self.__dict__.update(change)
+
+    def ssh(self, command):
+        if found := re.match(r"sudo python3 -I /var/lab-fast-pad.py '([^']+)' 30 2>&1", command):
+            self.calls += 6 * (not self.mute and (self.loud or found[1] == "is played"))
+            return 0, f"it {found[1]}: {self.reports} reports a second, {self.cost:.2f} % of a processor core, {self.wakes:.1f} wakes a second" if self.reports else "the program has not opened it"
+        if command.startswith("systemctl --user is-active lab-calls.service"):
+            return 0, f"{'active' if self.counts else 'failed'}\n{self.calls}"
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"cost": 3.2}, "3.20 % of a processor core"), ({"cost": 3.2, "slower": 10.0}, None), ({"wakes": 996.0}, "996.0 wakes a second"), ({"reports": 40}, "40 reports a second"), ({"reports": 0}, "the program has not opened it"),
+    ({"loud": True}, "the desktop was told 6 times"), ({"mute": True}, "the desktop was told 0 times"), ({"counts": False}, "the desktop was told")])
+def test_the_lab_sees_a_program_that_wakes_for_every_report(change, says, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = FastPad(v, **change)
+    monkeypatch.setattr(ec, "SLOWER", change.get("slower", 1.0))
+    bad = failures(v, "a-controller-with-a-thousand-reports-a-second")
+    assert not bad if says is None else bad and says in bad[0], bad
+
+
+@pytest.mark.parametrize("what", ["lies there", "is played"])
+def test_the_fast_controller_measures_what_a_real_program_uses(what, tmp_path):
+    """The lab's own program with a stand-in for the kernel's devices, and two programs that have the controller open: one wakes about a thousand times a second, the other does not."""
+    (tmp_path / "class/input/event7/device").mkdir(parents=True)
+    (tmp_path / "class/input/event7/device/name").write_text("Lab fast pad\n")
+    (tmp_path / "dev/input").mkdir(parents=True)
+    (tmp_path / "dev/input/event7").write_text("")
+    pad = "import fcntl\nfcntl.ioctl = lambda *a: 0\n" + ec.FAST_PAD.replace("/dev/uinput", f"{tmp_path}/uinput").replace('"/dev/")', f'"{tmp_path}/dev/")').replace("/sys/class/", f"{tmp_path}/class/")
+    (tmp_path / "uinput").write_text("")
+    (tmp_path / "tgos-controller-activity").write_text("import sys, time\nf = open(sys.argv[1])\nwhile True: time.sleep(float(sys.argv[2]))\n")
+    woke = []
+    for pause in ("0.001", "0.2"):
+        other = subprocess.Popen([sys.executable, str(tmp_path / "tgos-controller-activity"), str(tmp_path / "dev/input/event7"), pause])
+        try:
+            done = subprocess.run([sys.executable, "-I", "-c", pad, what, "1.5"], capture_output=True, text=True, timeout=60)
+        finally:
+            other.kill()
+            other.wait()
+        found = re.fullmatch(rf"it {what}: (\d+) reports a second, ([\d.]+) % of a processor core, ([\d.]+) wakes a second\n", done.stdout)
+        assert found, done.stdout + done.stderr
+        woke.append(float(found[3]))
+    assert woke[0] > 100 and 3 <= woke[1] <= 20, woke
+    data = (tmp_path / "uinput").read_bytes()
+    at = [struct.unpack_from("<qqHHi", data, n)[2:] for n in range(0, len(data), 24)]
+    assert at[2::3] == [(0, 0, 0)] * (len(at) // 3) and {e[:2] for e in at[::3]} == {(3, 0)}
+    way = [e[2] for e in at[::3]]
+    assert max(way) - min(way) == 40 * 1599 if what == "is played" and len(way) > 1600 else max(way) - min(way) < 65535 * 0.05 or what == "is played"
 
 
 class TwoPlayers:
@@ -3822,7 +3876,7 @@ def healthy(name, tmp_path, monkeypatch):
                **dict.fromkeys(("a-program-that-crashes", "logged-out-and-in-again", "a-part-of-the-desktop-crashes", "a-launcher-that-writes-its-log-in-another-way"), lambda: Crashing(v, monkeypatch)), "a-notice-that-nobody-saw": lambda: Unseen(v, monkeypatch), "a-disk-that-had-errors-is-told-of": lambda: SickDisk(v, monkeypatch), "weeks-without-an-update": lambda: Weeks(v, monkeypatch), "a-damaged-signature-rule": lambda: SignatureRule(v),
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
-               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
+               "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "a-controller-with-a-thousand-reports-a-second": lambda: FastPad(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
                "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), "media-players-that-come-and-go": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS, SHUT, WALLET), lambda: WaysIn(v, monkeypatch)),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
@@ -3888,6 +3942,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("the-way-back-and-a-game-that-asks-for-more", "/usr/lib/os-release"), ("the-way-back-and-a-game-that-asks-for-more", "tgos attest"), ("the-way-back-and-a-game-that-asks-for-more", "cat /tmp/lab-game.json"), ("the-way-back-and-a-game-that-asks-for-more", "def prove_key"),
     ("the-way-back-and-a-game-that-asks-for-more", "tgos-updates back"), ("the-way-back-and-a-game-that-asks-for-more", "failed-updates.json"), ("the-way-back-and-a-game-that-asks-for-more", "bootc upgrade"),
     *(("a-controller-holds-the-lock-off-and-leaves", part) for part in ("GetActive", "unlock-session", "loginctl lock-session", "cut -d' ' -f1 /proc/uptime", "/run/lab-pad.do", "cat /run/lab-pad.txt", "SimulateUserActivity", "MainPID", "head -c 24")),
+    ("a-controller-with-a-thousand-reports-a-second", "/var/lab-fast-pad.py '"), ("a-controller-with-a-thousand-reports-a-second", "SimulateUserActivity; true"),
     ("a-pc-that-goes-off-without-a-word", "lab-notices.service; journalctl"), ("a-pc-that-goes-off-without-a-word", "-u tgos-crash-report.service"), ("a-pc-that-goes-off-without-a-word", "avc: +denied"),
     ("a-pc-that-goes-off-without-a-word", "[t]gos-dashboard --page problems"), ("a-notice-waits-for-a-full-screen-program", "lab-notices.service; journalctl"), ("a-notice-waits-for-a-full-screen-program", "local/state/tgos/crash-told"),
     *(("the-older-version-once-and-the-daily-update", part) for part in ("id -u lab-anna", "chpasswd", "status --json")), *(("the-older-version-once-with-an-added-package", part) for part in ("rpm-ostree install cowsay", "chpasswd", "rpm -q --qf")), *(("the-older-version-once-after-the-days-update", part) for part in ("id -u lab-anna", "Finished uupd.service", "tomorrow 04:00")),

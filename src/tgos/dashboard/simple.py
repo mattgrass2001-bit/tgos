@@ -768,6 +768,11 @@ def game_headline(gm) -> str:
     return HEADLINES[gm.advice_kind] if gm.advice_headline == _games.HEADLINE[gm.advice_kind] else gm.advice_headline
 
 
+def game_look(gm) -> str:
+    """The sign of a game: that of the group it is shown in."""
+    return KIND_LOOK.get(_games.group_of(gm.advice_kind, gm.advice_headline), "unknown")
+
+
 def all_games(items, v: SimpleView) -> list[tuple[Item, list[Item]]]:
     """Every game of TGOS's list, by what is known about it."""
     out = []

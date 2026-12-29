@@ -485,7 +485,8 @@ each program does was read in its sources, not run. [UNTESTED]
   Thrustmaster wheel draws more power and can run its fan, and HORI's sets the order of its axes by the program that opens it (KI-572). While one of these is in use, only
   Steam, the launcher or the game keeps the screen on. A button or d-pad press, or a stick, trigger or pedal moved by a twentieth of
   its range (a tenth of a centered stick's way to one side), counts; the jitter of an axis that rests off center does not, which KWin's plugin counts, nor does
-  the first report of a stick after the controller came ([KI-413](known-issues.md), for the version after 0.1.10). At
+  the first report of a stick after the controller came ([KI-413](known-issues.md), for the version after 0.1.10). From 0.9 on it sleeps between those
+  calls and doesn't wake for each of a controller's up to 1000 reports a second ([KI-579](known-issues.md)). At
   most every 5 seconds, and once more at the end of those 5 seconds if there was more activity, it calls
   `org.freedesktop.ScreenSaver.SimulateUserActivity`; in Plasma that is KWin, which restarts every idle timer of the session, as its own plugin does for
   a controller event. It needs no new rights: the person at the screen may already read their controllers (systemd's `uaccess`). Nothing of the input
@@ -502,7 +503,7 @@ each program does was read in its sources, not run. [UNTESTED]
 - **Check on a running TGOS.** `systemctl --user status tgos-controller-activity`; with a controller connected, `journalctl --user -u
   tgos-controller-activity` names it ("watching game controller ..."). Set the screen lock to one minute, play with the controller only for two minutes,
   with Steam closed: the screen stays unlocked. [UNTESTED]
-- **Test.** `tests/test_controller_activity.py`; 62 of 62 planted faults caught
+- **Test.** `tests/test_controller_activity.py`; 74 of 74 planted faults caught
   ([planted-faults.py](../evidence/fixes/controller-activity/planted-faults.py)).
 
 ## Sound

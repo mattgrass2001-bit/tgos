@@ -1159,7 +1159,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             yours = group("Your games on this PC", lib.message)
             for gm in (x for x in gv.items if x.on_this_pc):
                 how = "".join(f" ({x})" for x in (f"played through {gm.played_through}" if gm.played_through else "", gm.installed_as, "" if gm.whole else _games.NOT_WHOLE) if x)
-                yours.add(action_row(f"{gm.title}{how}: {simple.game_headline(gm)}", simple.game_text(gm, self.simple), simple.KIND_LOOK.get(gm.advice_kind, "unknown")))
+                yours.add(action_row(f"{gm.title}{how}: {simple.game_headline(gm)}", simple.game_text(gm, self.simple), simple.game_look(gm)))
             if lib.unsure:
                 yours.add(action_row(_games.UNSURE, _games.in_quotes(lib.unsure), "unknown"))
             if lib.not_listed:

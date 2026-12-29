@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import copy
 import datetime as dt
+import itertools
 import json
 import os
 import subprocess
@@ -671,8 +672,8 @@ def test_what_a_player_is_told_besides_the_status_names_its_source():
                         "Proton GE", "GE Proton", "ProtonGE", "Proton-GE", "Proton EM", "Proton-Sarek", "Glorious Eggroll's version", "CachyOS's Proton", "Steam's SteamOS mode",
                         "proton-ge-custom", "proton-cachyos", "umu-proton", "dwproton", "Proton 9 GE", "Proton 9.0-GE", "Proton-tkg", "or set SteamDeck to 1"))))):
         assert ggm.validate_notes({**good, **bad}, "x"), bad
-    for say in (note["say"], "Pick Proton Experimental for this game.", "Install Proton EasyAntiCheat Runtime first.", "Pick Proton 11.0-3 or Proton Hotfix.", "With Proton, the anti-cheat may ban you.", "It runs through Proton."):
-        assert ggm.validate_notes({**good, "notes": [{**note, **by, "say": say, "on_crash": True}]}, "x") == [], say
+    for when, say in itertools.product((True, "at-start"), (note["say"], "Pick Proton Experimental for this game.", "Install Proton EasyAntiCheat Runtime first.", "Pick Proton 11.0-3 or Proton Hotfix.", "With Proton, the anti-cheat may ban you.", "It runs through Proton.")):
+        assert ggm.validate_notes({**good, "notes": [{**note, **by, "say": say, "on_crash": when}]}, "x") == [], say
 
 
 def test_the_list_cites_only_announcements_whose_words_are_on_record():

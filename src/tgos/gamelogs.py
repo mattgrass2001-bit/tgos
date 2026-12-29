@@ -110,6 +110,7 @@ class Session:
     ran_proton: str = ""             # the folder of the Proton version that ran it, as Steam wrote it: "Proton - Experimental"
     use_proton: str = ""             # the Proton version that Valve chose for the game, by the game list (tgos.whygame.gather fills it in)
     native: bool = False             # the game has a Linux version, and that is the one to play, by the game list (the same)
+    own_folder: bool = False         # its command names another place for the Windows folder (STEAM_COMPAT_DATA_PATH), so whose the one in the library is says nothing
     guessed: bool = False            # nothing says whether this start went through Proton: only a Windows folder is there, which can be of an earlier try (the same)
     wrapped: bool = False            # a player's launch options put another program around it
     by_steam: bool = False           # its command runs Steam's own program, which makes the unit. Not where launch options leave only a remark of it, as in "/home/a/zed.sh # %command%"
@@ -159,7 +160,7 @@ def utc_seconds(text: str) -> float | None:
 
 
 LEFT_OVER = 60                      # seconds after a game's end in which a process of it that Steam did not launch is a rest of that start, not a new one
-PROTON_FOLDER = re.compile(r"/([^/\"']{1,80})[\"']?/proton[\"']? ")
+PROTON_RUNS = re.compile(r"(?:/([^/\"']{1,80})[\"']?)?/proton[\"']? +(?:waitforexitandrun|run)\b")        # its folder, its program and what that is told to do. A drive or a folder can be called "proton-games"
 ONE_LAUNCH = 5                      # seconds within which a second command belongs to the same start
 SETUP = "iscriptevaluator.exe"      # Steam's install step, started as a Proton program under the game's app (reports of others, not seen here)
 
@@ -212,10 +213,12 @@ class SteamLog:
                 self.outside.discard(app)
                 s = self.running[app] = Session("steam", app, at, setup=SETUP in command.lower() if command else False, nth=self.count, launched=bool(command), guest=guest, root=pid if command else 0)
             if command:
-                s.proton, s.wrapped, s.opens = s.proton or "/proton" in command, s.wrapped or wrapped(command), s.opens or OPENS.search(command) is not None
+                through = PROTON_RUNS.search(command)
+                s.proton, s.wrapped, s.opens = s.proton or through is not None, s.wrapped or wrapped(command), s.opens or OPENS.search(command) is not None
+                s.own_folder = s.own_folder or "STEAM_COMPAT_DATA_PATH=" in command
                 s.by_steam = s.by_steam or bool(m := STEAMS_OWN.search(command)) and "#" not in command[:m.start()].split()
-                if "/proton" in command and (v := PROTON_FOLDER.search(command)):
-                    s.ran_proton = v[1]
+                if through and through[1]:
+                    s.ran_proton = through[1]
             if len(s.pids) < MAX_PIDS:
                 s.pids.add(pid)
             return None

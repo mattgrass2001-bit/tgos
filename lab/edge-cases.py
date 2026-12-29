@@ -2304,6 +2304,61 @@ def a_controller_holds_the_lock_off_and_leaves(v: Edge):
     v.verdict()
 
 
+# A made-up controller with a report every millisecond, as the fast ones send them, for argv[2] seconds: "lies there" with trembling sticks, or "is played" with a stick that goes in circles. It says what TGOS's program and the
+# programs that it starts have used of a processor core in that time, and how often it woke.
+FAST_PAD = """import fcntl, glob, os, struct, sys, time
+what, seconds = sys.argv[1], float(sys.argv[2])
+fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+for bit, codes in ((0x40045564, (1, 3)), (0x40045565, (304, 305)), (0x40045567, (0, 1))):
+    for c in codes: fcntl.ioctl(fd, bit, c)
+for axis in (0, 1): fcntl.ioctl(fd, 0x401c5504, struct.pack("<Hxx6i", axis, 0, -32768, 32767, 0, 0, 0))
+fcntl.ioctl(fd, 0x405c5503, struct.pack("<4H80sI", 3, 0x45e, 0x28e, 0x114, b"Lab fast pad", 0))
+fcntl.ioctl(fd, 0x5501)
+def watcher():
+    nodes = [n.replace("/sys/class/", "/dev/")[:-12] for n in glob.glob("/sys/class/input/event*/device/name") if open(n).read() == "Lab fast pad\\n"]
+    for p in glob.glob("/proc/[0-9]*"):
+        try:
+            if b"/tgos-controller-activity" in open(p + "/cmdline", "rb").read() and any(os.readlink(f) in nodes for f in glob.glob(p + "/fd/*")): return p
+        except OSError: pass
+def used(p):
+    ticks = sum(map(int, open(p + "/stat").read().rpartition(")")[2].split()[11:15]))
+    return ticks / os.sysconf("SC_CLK_TCK"), int(open(p + "/status").read().partition("\\nvoluntary_ctxt_switches:")[2].split()[0])
+def report(n):
+    at = (40 * (n % 1600) - 32000, 32000 - 40 * (n % 1600)) if what == "is played" else (700 + 90 * (n % 7), 80 * (n % 5) - 300)
+    os.write(fd, b"".join(struct.pack("<qqHHi", 0, 0, *e) for e in ((3, 0, at[0]), (3, 1, at[1]), (0, 0, 0))))
+until = time.monotonic() + 30
+while not (p := watcher()):
+    if time.monotonic() > until: sys.exit("the program has not opened it")
+    time.sleep(0.5)
+n, start, (cpu, wakes) = 0, time.monotonic(), used(p)
+while (now := time.monotonic()) < start + seconds:
+    report(n := n + 1)
+    time.sleep(max(0, start + n / 1000 - time.monotonic()))
+took, (cpu_now, wakes_now) = now - start, used(p)
+print(f"it {what}: {n / took:.0f} reports a second, {100 * (cpu_now - cpu) / took:.2f} % of a processor core, {(wakes_now - wakes) / took:.1f} wakes a second")
+"""
+
+
+@case("KI-579", 8)
+def a_controller_with_a_thousand_reports_a_second(v: Edge):
+    """A stick that moves, or only trembles, makes some controllers send a report every millisecond. TGOS's program that keeps the screen on (D-057) must not wake for each of them: it runs beside every game that is played with
+    a controller. It still tells the desktop of the play, and says nothing while the controller lies there."""
+    opens_by_itself(v, "tgos")
+    v.restart()
+    desktop_is_open(v)
+    v.answer(f"sudo modprobe uinput; echo {base64.b64encode(FAST_PAD.encode()).decode()} | base64 -d | sudo tee /var/lab-fast-pad.py >/dev/null; "
+             "systemd-run --user --quiet --unit=lab-calls dbus-monitor --session \"type='method_call',interface='org.freedesktop.ScreenSaver',member='SimulateUserActivity'\"")
+    told = 0
+    for what, calls in (("lies there", range(1)), ("is played", range(4, 9))):
+        said = v.answer(f"sudo python3 -I /var/lab-fast-pad.py '{what}' 30 2>&1 | tail -1")
+        found = re.fullmatch(rf"it {what}: (\d+) reports a second, ([\d.]+) % of a processor core, ([\d.]+) wakes a second", said)
+        v.r.check(bool(found) and int(found[1]) >= 300 and float(found[2]) <= SLOWER and float(found[3]) <= 20, f"{said} (at least 300 reports, at most {SLOWER:g} % and 20 wakes)")
+        now = v.answer("systemctl --user is-active lab-calls.service; journalctl --user -b -u lab-calls.service -o cat --no-pager | grep -c member=SimulateUserActivity; true").split()
+        v.r.check(len(now) == 2 and now[0] == "active" and int(now[1]) - told in calls, f"in these 30 seconds the desktop was told {int(now[1]) - told if len(now) == 2 else now} times that somebody is there")
+        told = int(now[1]) if len(now) == 2 else 0
+    v.verdict()
+
+
 @case("5.15", 20)
 def a_network_folder_that_is_not_there(v: Edge):
     """As people write it into /etc/fstab, without `nofail`: an NFS and a Windows share on an address where nothing answers."""

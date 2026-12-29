@@ -644,7 +644,7 @@ def test_what_is_known_about_single_games_is_said():
         assert a.headline == G.OFFLINE_ONLY and G.group_of(a.kind, a.headline) == "offline"
         assert f"Its {x['offline_play']} doesn't need {G.anti_cheat_names(x)[0]} and runs through Proton." in a.text and not a.text.endswith("Play it on Windows.")
     epic, steam, both = (G.advice(e["dead-by-daylight"], None, store).text for store in ("epic", "steam", None))
-    assert "The copy from the Epic Games Store was last reported as broken on Linux: play the Steam copy." in epic and epic == both and "Epic" not in steam
+    assert "In September 2024, the copy from the Epic Games Store was reported as broken on Linux. Play the Steam copy." in epic and epic == both and "Epic" not in steam
     assert G.STEAM_VERSION in G.advice(e["the-crew-motorfest"], None, "ubisoft").text and G.STEAM_VERSION not in epic
     assert G.STEAM_VERSION not in G.advice(e["fortnite"], None, "epic").text                                                  # what is known about it is not from Steam
     for i in ("the-finals", "the-crew-motorfest"):
@@ -655,6 +655,9 @@ def test_what_is_known_about_single_games_is_said():
     crash = {i: G.when_it_closes(e[i], "steam") for i in e}
     assert {i for i, says in crash.items() if says} == {"fortnite", "counter-strike-2", "space-marine-2"} and "tournaments" not in crash["fortnite"][0]
     assert G.when_it_closes({"notes": [{"say": "Only Epic's.", "store": "epic", "on_crash": True}]}, "steam") == [] == G.when_it_closes({"notes": "x"}, "steam")
+    assert G.when_it_closes(e["dead-by-daylight"], "epic") == G.when_it_closes(e["dead-by-daylight"], "epic", True) != [] == G.when_it_closes(e["fortnite"], "epic", True)
+    for year in range(24, 28):                                                                                                  # the way players write it
+        assert [x["id"] for x in G.find_entries(list(e.values()), f"madden {year}")] == [f"madden-nfl-{year}"]
     javelin = [x for x in e.values() if "javelin" in x["anti_cheat"]]
     assert len(javelin) >= 23 and all(G.advice(x).headline == "Needs Windows" for x in javelin)
     assert {1238840, 1238810, 2195250, 2669320, 4407750, 2140330, 2582560, 3230400, 2488620, 1849250, 1922560, 1262240, 1811260} <= {x["steam_appid"] for x in javelin}

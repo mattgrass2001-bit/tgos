@@ -352,6 +352,8 @@ def checks_section(c: Checks, note: str = "", todo: dict[str, str] | None = None
 # --- the reason -------------------------------------------------------------------------------------------------------------------------------
 
 LIKELY = "That's most likely why the game closed."                         # the one place where a likely reason is called likely
+STEAM_TOO = "Then restart Steam."
+NOTHING_TO_DO = ", so there's nothing you need to do"
 IF_YOU = "If you closed it yourself, ignore this."
 CLOSING_IT = "If you were just closing it, nothing's wrong: some games crash on the way out."
 JUST_CLOSING = re.compile(r" If you were just closing it, nothing's wrong[^.]*\.(?: If not, (start))?")
@@ -462,15 +464,22 @@ MODS_TOO = "If you use mods, switch them off first: they're often the reason, an
 MODS = "If you use mods, switch them off first: they're often the reason, and this check can remove them."
 
 
-def again(s: Session, when: str = "") -> list[str]:
+def only_native(f: Facts) -> bool:
+    """A start through Proton of a game whose Linux version is the only one to play, by a note of the game list: Counter-Strike 2, because Valve's anti-cheat may ban an account for it."""
+    return f.session.native and f.session.proton and any("Linux version" in x for x in f.known)
+
+
+def again(f: Facts, when: str = "") -> list[str]:
     """How to do what a summary asks for after a crash or an end without a reason, and what to try after that. `when`: only then."""
+    s = f.session
     has_files = s.launcher == "steam" and not by_hand(s)
-    if s.native and s.proton:
+    if only_native(f):
         return [NATIVE]                                       # its files are those of the Windows version
     return [*([f"{when or 'How to '}check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. {MODS}"] if has_files else [f"{when}{files(s)}."] if when else []),
             *([MODS_TOO] if s.launcher != "steam" or by_hand(s) and s.proton else []),
             *([f"Still no luck? {f'Pick {s.use_proton}, the version that Valve chose for this game' if s.use_proton else 'Try another Proton version'}: {games.IN_STEAM}."]
-              if s.launcher == "steam" and s.proton else [])]
+              if s.launcher == "steam" and s.proton else [f"Still no luck? If it runs through Proton, try another version: {games.IN_STEAM}."] if s.guessed and not f.entries else []),
+            *([NATIVE] if s.native and s.proton else [])]
 
 
 def _list_says(f: Facts, kind: str, ac: str) -> str:
@@ -519,28 +528,29 @@ def switches(ids: list[str]) -> bool:
 def explain(f: Facts) -> Why:
     """The best explanation of one start, whether it is worth a saved report, and whether a notice (D-257, D-385)."""
     w = _explain(f)
-    if f.session.native and f.session.proton:
+    if only_native(f):
         if w.title:                                                                    # whatever ended it: to start it again the same way is what can cost the account (KI-578)
             blamed = "launch options" in w.summary and "Take them out" in w.summary          # they are the Linux version's too
             w.summary = its_linux_version(f, w.summary)
             w.todo = [*(x for x in f.known if x not in w.summary), NATIVE, *(x for x in w.todo if x != NATIVE), *([f"If its Linux version closes too, take out its launch options: {options(f.session)}."] if blamed else [])]
-    elif w.cause in ("graphics", "crash", "error", "unknown") and not w.summary.endswith((ONLY_WINDOWS, USE_WINDOWS)) and not f.shut and not (
-            w.cause != "graphics" and f.timed and f.lasted <= AT_START):               # what players report happens during play
-        w.todo = [*f.known, *w.todo]
+    elif w.cause in ("graphics", "crash", "error", "unknown") and not w.summary.endswith((ONLY_WINDOWS, USE_WINDOWS)) and not f.shut:
+        at_start = {x for e in f.entries for x in games.when_it_closes(e, f.session.launcher, True)}
+        w.todo = [*(x for x in f.known if x in at_start or w.cause == "graphics" or not f.timed or f.lasted > AT_START), *w.todo]          # what players report happens during play, as a rule
     return w
 
 
 def its_linux_version(f: Facts, text: str) -> str:
-    """TEXT about a start of a game's Windows version through Proton, although the game has a Linux version: with that in place of every sentence about starting it once more. Whether
+    """TEXT about a start through Proton of a game whose Linux version is the only one to play: with that in place of every sentence about starting it once more. Whether
     the player closed it does not matter either."""
-    before, after, instead = [], [], [x for x in f.known if "Linux version" in x] or ["Start its Linux version instead."]
+    before, after, instead = [], [], [x for x in f.known if "Linux version" in x]
+    text = text.replace(f"{STEAM_TOO[:-1]} and start the game.", STEAM_TOO).replace(NOTHING_TO_DO, "")
     for x in re.split(r"(?<=[.!?]) (?=[A-Z\"`])", text):
         if not ONCE_MORE.search(x):
             (after if after else before).append(x)
         elif not after:
             after += instead
     if not after:                                                  # right behind the reason: a notice cuts off the end of a long text
-        at = before.index(LIKELY) + 1 if LIKELY in before else len(before)
+        at = max([before.index(x) + 1 for x in (LIKELY, f"{graphics.RESTART.split('. ', 1)[0]}.", STEAM_TOO) if x in before] or [len(before)])          # no game starts before such a restart
         before, after = before[:at], [*instead, *before[at:]]
     return " ".join([*before, *after])
 
@@ -571,7 +581,7 @@ def _explain(f: Facts) -> Why:
     missing = [EPIC_NAMES.get(n, "") for n in f.ready.failing] if found else asked
     general = c.mode == "general" and not c.virtual and any(i in OF_THE_MODE for i in missing)
     lacks = are_not_on(found or short(asked), missing, "Epic's launcher" if found else "TGOS", general, bool(found) and all(i in c.passed for i in missing)) if found or asked else ""
-    no_record = ["Windows games can crash without leaving a record."] if s.proton and f.signal == 0 and not f.shut else []
+    no_record = ["Windows games can crash without leaving a record."] if (s.proton or s.guessed and not f.entries) and f.signal == 0 and not f.shut else []
     use = [USE_WINDOWS if is_steamos(f, kind) else ONLY_WINDOWS, *_windows_too(f)] if shut else []
 
     def apart() -> str:
@@ -591,16 +601,16 @@ def _explain(f: Facts) -> Why:
         return _desktop(f, apart() if shut else "", use)
     if f.drive_gone and (failed or f.signal):
         return Why("drive", "likely", closed(f, "its drive is gone"),
-                   f"The drive with this game isn't there anymore. {LIKELY} Plug it in again, or restart the PC if it's a built-in drive. " + (told(apart(), use[0]) if shut else "Then restart Steam and start the game."),
+                   f"The drive with this game isn't there anymore. {LIKELY} Plug it in again, or restart the PC if it's a built-in drive. " + (told(apart(), use[0]) if shut else f"{STEAM_TOO[:-1]} and start the game."),
                    ["Steam's list still has this game on a drive that isn't there."],
                    ["If the drive disappears again, try another cable or USB port. A built-in drive that disappears may be failing: copy your saved games and files to another one."], True, True)
     # Wine refuses such a folder at once. A game that ran for a while, ended without an error or never got as far as Wine did not end because of it. Its Linux version needs no such folder.
-    if f.folder_of and failed and f.timed and f.lasted <= AT_ONCE and not (f.said or f.eac_wrote or shut or no_start or s.native) and not crashed and not f.graphics and not stopped:
+    if f.folder_of and failed and f.timed and f.lasted <= AT_ONCE and not (f.said or f.eac_wrote or shut or no_start or only_native(f)) and not crashed and not f.graphics and not stopped:
         return Why("account", "known", closed(f, f"its folder belongs to {f.folder_of.removesuffix(' on this PC')}"),
                    f"Proton gives each game a Windows folder, and this game's belongs to {f.folder_of}. Windows games only start from a folder of your own. " +
                    ("`ujust check-game-drives` in a terminal says what to do." if f.folder_of != "another account on this PC" else
                     "Each account needs a Steam library of its own for this game."), [],
-                   [f"How two accounts can still share the game's files: {TWO_ACCOUNTS}"] if f.folder_of == "another account on this PC" else [], True, True)
+                   [*([f"How two accounts can still share the game's files: {TWO_ACCOUNTS}"] if f.folder_of == "another account on this PC" else []), *([NATIVE] if s.native else [])], True, True)
     if (f.missing_runtime or f.no_helper and not (found or asked)) and early and not let_in and not f.eac_unclear and not crashed and not f.graphics and not stopped and not no_start and (
             not refused or refused.code in (204, 206)):
         return Why("runtime", "likely", closed(f, "a part of its anti-cheat is missing"),
@@ -613,7 +623,7 @@ def _explain(f: Facts) -> Why:
         return _graphics(f, told(else_, tool, *use[:1]), use or [*(_runtime(f) if tool else []), *(_fixes(f) if else_ else [])])
     if stopped and f.crashed_before and s.end - f.crashed_before <= LINGERS:             # what was still open of it, a window about the crash for example, was closed with the button
         return Why("unknown", "recorded", titled(f, f" closed{when}: a part of it had crashed"), f"What was left of it was closed after that. Start it again. If it keeps happening, {files(s)}.", [],
-                   [*_runtime(f), *again(s)], True, False)
+                   [*_runtime(f), *again(f)], True, False)
     if stopped:
         return Why("stopped", "recorded")
     if f.woke and (f.signal or failed) and not f.leaving and not no_start and not shut:                 # whoever has just woken the PC sits in front of it: a notice also after hours
@@ -633,8 +643,8 @@ def _explain(f: Facts) -> Why:
     if crashed:
         else_ = apart()
         if f.leaving and not shut:
-            return Why("crash", "recorded", titled(f, " crashed while it was closing"), f"The game had already finished when it hit an error, so there's nothing you need to do. If it closed while you were playing, start it again. "
-                       f"If it keeps happening, {files(s)}.", [*([f"The PC woke up at {clock(f.woke)}."] if f.woke else []), *_recorded(f)], [*_runtime(f), *again(s)], True, False)
+            return Why("crash", "recorded", titled(f, " crashed while it was closing"), f"The game had already finished when it hit an error{NOTHING_TO_DO}. If it closed while you were playing, start it again. "
+                       f"If it keeps happening, {files(s)}.", [*([f"The PC woke up at {clock(f.woke)}."] if f.woke else []), *_recorded(f)], [*_runtime(f), *again(f)], True, False)
         if f.around_it and not shut:
             other = by_hand(s) and s.launched and not s.proton    # Lutris or Heroic, added to Steam by hand, brings a Wine of its own
             part = "" if f.around_it != "wineserver" else "part of Wine" if other else "part of Proton"
@@ -642,21 +652,21 @@ def _explain(f: Facts) -> Why:
                    "try another Proton version: in Steam, open the game's Properties > Compatibility." if s.launcher == "steam" else "look for an update of Epic's launcher.")
             return Why("crash", "recorded", titled(f, f" closed{when}: \"{f.around_it}\" crashed", f" closed: a {part or 'program around it'} crashed"),
                        told(f"\"{f.around_it}\", {f'a {part}' if part else 'which runs around the game'}, crashed and took the game with it. {whyprogram.CLOSING} If not, start it again. If it keeps happening, {how}", else_),
-                       _recorded(f), [*([f"If it keeps happening, try it without \"{f.around_it}\": {options(s)} and look at its launch options."] if s.native and s.proton and not part else []), *_runtime(f), *(_fixes(f) if else_ else [])], True, True)
+                       _recorded(f), [*([f"If it keeps happening, try it without \"{f.around_it}\": {options(s)} and look at its launch options."] if only_native(f) and not part else []), *_runtime(f), *(_fixes(f) if else_ else [])], True, True)
         fine = "" if not acs or shut else "Easy Anti-Cheat had already let it start, so this looks like an ordinary crash." if loaded else (
             "This looks like an ordinary crash, not like a failed security check." if early and not else_ else "")
         do = (f"Start it again. If it keeps crashing, {files(s)}." if f.timed and f.lasted <= AT_START * 3 else f"Start it again. If it keeps crashing, {files(s)}. {CLOSING_IT}" if early else
               f"{CLOSING_IT} If not, start it again, and if it keeps crashing, {files(s)}.")
         return Why("crash", "recorded", titled(f, f" crashed{when}"), told(else_, use[0]) if shut else told(fine, do, else_), _recorded(f),
-                   use or [*_runtime(f), *again(s), *(_fixes(f) if else_ else [])], True, soon or bool(f.signal))
+                   use or [*_runtime(f), *again(f), *(_fixes(f) if else_ else [])], True, soon or bool(f.signal))
     if no_start:
         else_ = apart()
         if s.wrapped and not shut:
             return Why("error", "likely", titled(f, NOT_STARTED), told(f"A program in its launch options isn't there, or a file that the game needs is missing. Take them out and start it again: {options(s)}.", else_), [],
-                       [*_not_there(s, bool(acs)), *again(s, "If it still doesn't start, "), *(_fixes(f) if else_ else [])], True, True)
+                       [*_not_there(f, bool(acs)), *again(f, "If it still doesn't start, "), *(_fixes(f) if else_ else [])], True, True)
         why = "A file that it needs is most likely missing or damaged" + (", or Proton isn't installed." if s.proton and s.launcher == "steam" else ".")
         return Why("error", "recorded", titled(f, NOT_STARTED), told(why, else_, use[0]) if shut else told(why, f"Start it again. If that doesn't help, {files(s)}.", else_), [],
-                   use or [*_not_there(s, bool(acs)), *again(s), *(_fixes(f) if else_ else [])], True, True)
+                   use or [*_not_there(f, bool(acs)), *again(f), *(_fixes(f) if else_ else [])], True, True)
     if early and not let_in and not f.eac_unclear and (found or asked or (v2 and c.virtual)):
         return _not_ready(f, found, asked, missing, lacks, general, soon, ifyou)
     if shut:
@@ -668,20 +678,20 @@ def _explain(f: Facts) -> Why:
         usual = (s.exit_code or 0) - 128 in gamelogs.SIGNALS
         if s.wrapped and f.timed and f.lasted <= AT_START and not usual and not loaded:
             return Why("error", "likely", titled(f, f" closed{when} with an error ({f'code {s.exit_code}' if s.exit_code else f'signal {s.signal}'})"), told(f"Its launch options can be why. Take them out and start it again: {options(s)}.", only), no_record,
-                       [*_runtime(f), *again(s, "If it still closes, ")], True, True)
+                       [*_runtime(f), *again(f, "If it still closes, ")], True, True)
         return Why("error", "recorded", titled(f, f" closed{when} with an error ({f'code {s.exit_code}' if s.exit_code else f'signal {s.signal}'})"),
                    told("That code usually means a crash." if usual else "", "Easy Anti-Cheat had already let it start." if loaded else "", f"Start it again. If it keeps happening, {files(s)}.",
-                        "" if usual else "If you closed it yourself, nothing's wrong.", only), no_record, [*_runtime(f), *again(s)], True, at_once or (bool(acs) and soon))
+                        "" if usual else "If you closed it yourself, nothing's wrong.", only), no_record, [*_runtime(f), *again(f)], True, at_once or (bool(acs) and soon))
     if f.crashed_before and not f.shut and (early or f.timed and s.end - f.crashed_before <= LINGERS):
         return Why("unknown", "unknown", titled(f, f" closed{when}: a part of it had crashed"),
-                   told(f"That can be why the game closed. Start it again. If it keeps happening, {files(s)}.", "" if at_once else IF_YOU, only), [], [*_runtime(f), *again(s)], True, bool(acs) and soon)
+                   told(f"That can be why the game closed. Start it again. If it keeps happening, {files(s)}.", "" if at_once else IF_YOU, only), [], [*_runtime(f), *again(f)], True, bool(acs) and soon)
     if f.memory and not f.shut:
         return _memory(f, False, at_once, only)
     if at_once and by_hand(s) and s.opens and s.says_how and not f.crashed_before:
         return Why("normal", "unknown")                          # another launcher that was open already, and got the word
     if at_once:
         return Why("unknown", "unknown", titled(f, f" closed{when}" + ("" if f.shut else " without saying why")),
-                   told(f"That's {f.tries} times in a row." if f.tries >= TRIES else "", "It shut down normally, by its own log." if f.shut else nothing_left(f), LOOK, IF_YOU, only), no_record, [*_runtime(f), *again(s, "If there's no message, ")], True, bool(acs))
+                   told(f"That's {f.tries} times in a row." if f.tries >= TRIES else "", "It shut down normally, by its own log." if f.shut else nothing_left(f), LOOK, IF_YOU, only), no_record, [*_runtime(f), *again(f, "If there's no message, ")], True, bool(acs))
     return Why("normal", "unknown")
 
 
@@ -796,9 +806,10 @@ def _runtime(f: Facts) -> list[str]:
     return [f"In your Steam Library, search for \"{f.missing_runtime}\" and install it. Then start the game again."] if f.missing_runtime else []
 
 
-def _not_there(s: Session, anti_cheat: bool) -> list[str]:
+def _not_there(f: Facts, anti_cheat: bool) -> list[str]:
     """What to look at when a program could not be started at all."""
-    if s.launcher != "steam" or s.native or s.guessed:
+    s = f.session
+    if s.launcher != "steam" or s.guessed or s.native and (not s.proton or only_native(f)):
         return []
     return [*(["In Steam, open the game's Properties > Shortcut and check that its program is still in that place."] if by_hand(s) else []),
             *(["Check that Proton is there: search for \"Proton\" in your Steam Library. If no version is installed, install one."] if s.proton else
@@ -857,8 +868,8 @@ def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, then: 
                    [wrote, *([f"Epic's launcher had checked this PC before the start, and wrote: {', '.join(clean(n, 40) for n in had)}."] if had else [])],
                    _fixes(f) if lacks else ["When you ask Epic's support, send them the line that Fortnite wrote. It's under Details."], True, True)
     title, what, do, todo = EAC_MEANS.get(said.code, EAC_UNKNOWN)
-    if s.native and s.proton and said.code in (204, 206):         # nothing is wrong with Linux support: explain() names the Linux version
-        title, do, todo = EAC_MEANS[206][0], "", []
+    if s.native and s.proton and said.code in (204, 206):         # nothing is wrong with Linux support
+        title, do, todo = EAC_MEANS[206][0], "Start its Linux version instead.", [NATIVE]
         what = "Easy Anti-Cheat found nothing for Linux in the game's Windows version." if said.code == 204 else what
     if said.code == 204 and kind in ("open", "verified") and not s.native:
         what, todo = what.replace(NEVER_OR_AGAIN, "has turned Linux support off again"), ["Look at the game's news: Linux support may be off for now, or for good."]
@@ -870,8 +881,10 @@ def _refused(f: Facts, said: Said, kind: str, use: list[str], lacks: str, then: 
             title, why, do, todo = "its anti-cheat doesn't support virtual machines", f"It doesn't support virtual machines, and this {'looks like one' if c.by_signs else 'is one'}.", c.not_here, []
         elif lacks:
             why, do, todo = lacks, then, [*_fixes(f), *todo]
-        elif said.code in (206, 210):
-            todo = [*todo, *again(s)]
+        elif said.code == 210 or said.code == 206 and not s.native:
+            todo = [*todo, *again(f)]
+    if s.native and s.proton and said.code != 505 and NATIVE not in todo:
+        todo = [*todo, NATIVE]
     if "Easy Anti-Cheat" not in title:                            # then "it" would be the game
         what = what.replace("It wrote", "Easy Anti-Cheat wrote")
     quote = said.words.rstrip(".") if len(said.words) <= 100 else said.words[:97].rstrip() + "..."       # then Details has them whole
@@ -1096,21 +1109,19 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     f = Facts(s, name, own, shipped, ready=s.ready)
     f.known = list(dict.fromkeys(x for e in own for x in games.when_it_closes(e, s.launcher)))
     if s.launcher == "steam":
-        prefix = there.prefix
+        prefix, wrote = there.prefix, gamelogs.eac_wrote(there.prefix, s)
         s.native = bool(own) and all(e.get("profile") == "native-linux" for e in own)
         s.guessed = not s.proton and not s.root and prefix is not None                   # no line with a command. A game with a Linux version can have a folder of an earlier try
-        s.proton = s.proton or s.guessed and bool(own) and not s.native
+        s.proton = s.proton or s.guessed and (bool(own) and not s.native or wrote)           # Easy Anti-Cheat writes into that folder only when it runs there
         s.guessed = s.guessed and not s.proton
-        f.folder_of = whose(prefix) if s.proton and prefix and there.in_place else ""
-        if s.native and not s.proton and not s.guessed:
-            f.known = []                                      # they are about its Windows version
+        f.folder_of = whose(prefix) if s.proton and prefix and there.in_place and not s.own_folder else ""
         if s.proton:
             s.use_proton = games.proton_choice(own[0]) if len(own) == 1 else ""
             if games.same_proton(s.use_proton, s.ran_proton):
                 s.use_proton = ""
             # The list can be older than the game: only an anti-cheat whose files the game brings, or that wrote a log for this start, can miss its tool (KI-577). Where a game has
             # more files than are looked at, the list's word counts.
-            here = {*f.shipped, *(["easy-anti-cheat"] if gamelogs.eac_wrote(prefix, s) else [])}
+            here = {*f.shipped, *(["easy-anti-cheat"] if wrote else [])}
             opened = [e for e in own if e.get("profile") == "proton-runtime" and games.advice(e).kind in ("open", "verified")]
             for ac in set(RUNTIMES) & ((here if opened else set()) | (set() if whole else {str(a) for e in opened for a in (e.get("anti_cheat") or [])})):
                 app, tool = RUNTIMES[ac]
@@ -1145,6 +1156,8 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     f.graphics_before = max((at for at, _last, where in graphics.told(home) if where == "game" and s.start <= at <= (f.shut or s.end or 0.0) - GRAPHICS), default=0.0)
     if f.shut and crash.at > f.shut:                         # seen on a real PC: Fortnite had closed, and a process that was left over crashed 50 minutes later
         f.signal, f.crashed_after = 0, crash.at
+    if s.native and not s.proton:                            # its notes are about the Windows version
+        f.known = [f"If it ran through Proton, {x[:1].lower()}{x[1:]}" for x in f.known if s.guessed and "Linux version" in x]
     return f
 
 
@@ -1917,7 +1930,7 @@ def _program(found, as_json: bool) -> int:
 def in_a_line(f: Facts, w: Why) -> str:
     """What `tgos why` says about an end that explain() has no reason for."""
     line = _in_a_line(f, w)
-    return its_linux_version(f, line) if f.session.native and f.session.proton else line
+    return its_linux_version(f, line) if only_native(f) else line
 
 
 def _in_a_line(f: Facts, w: Why) -> str:
