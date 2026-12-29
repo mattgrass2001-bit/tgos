@@ -10052,5 +10052,5 @@ does (2026-12-22)**
   3. Nobody loses something they would miss, no way into the PC opens, and no program of another maker is loaded without a question.
   4. What a person chose stays, on or off, through every update. Where "off" left no trace, that is repaired first.
 - **Rejected:** (1) Everything on that helps most people: a flicker or a missing microphone on the other PCs looks like a fault of the system, and nobody would look for a switch. (2) A question at the first sign-in for each: a list of 190.
-- **Consequences:** Num Lock from the start failed the third point (some keyboards type digits with letter keys, and then no password can be typed at the sign-in), and `low_latency_layer` waits for a measurement. A new switch of the base is read against these four points when the base changes.
+- **Consequences:** Num Lock from the start failed the third point (some keyboards type digits with letter keys, and then no password can be typed at the sign-in), and `low_latency_layer` waits for a version that cannot hang a Radeon card, and then for a measurement. A new switch of the base is read against these four points when the base changes.
 - **Evidence:** E-1090, [every entry](../evidence/fixes/tweaks-on-by-default/settings.md).

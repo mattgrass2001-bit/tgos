@@ -45,20 +45,33 @@ sudo evidence/fixes/tweaks-on-by-default/on-the-base.sh /some/folder
 
 The case `the-settings-that-are-on-by-default` of `lab/edge-cases.py`: a PC with an older version, on which some things were chosen, takes this one, and then another. The PC's own udev and kernel meet hardware that is made up as far as a VM can have it.
 
+## What a review found
+
+A second review read the change, ran it, and tried to break it before it was merged. The findings that changed it:
+
+- **A repair of one's own was undone.** The unit in the Arch wiki against the wake turns the switch of `/proc/acpi/wakeup` around at each start. After TGOS's rule it would have let the port wake the PC again. The rule now leaves the port alone where a file of one's own names that switch.
+- **A line of one's own against a driver was ignored**, because `modprobe` loads a driver that is asked for by name. Each rule now looks for such a line.
+- **A change of the FSR 4 model turned FSR 4 on again** for somebody who had turned it off in another file. The default is now only in the answer of the switch, and not in what it writes.
+- **"Off" wrote a 0 on every card.** It does so now only where TGOS has turned FSR 4 on.
+- **The older Logitech devices had no driver at all**, not a simple mode: the kernel's general driver leaves them to their own (`hid_have_special_driver`).
+- **Ten changes that no test noticed**, among them numbers left out of a rule. The tests now have every number.
+
 ## The tests against the old files
 
-Each changed file was put back to its old state alone (or taken away, where it is new), and `tests/test_fsr4_default.py` and `tests/test_tweaks_on_by_default.py` ran again. Each time some of the 93 tests failed or did not start:
+Each changed file was put back to its old state alone (or taken away, where it is new), and `tests/test_fsr4_default.py` and `tests/test_tweaks_on_by_default.py` ran again. Each time some of the 101 tests failed or did not start:
 
 | File put back | Failed |
 |---|---|
 | `image/build/build.sh` | 1, and one file of tests does not start |
-| `image/build/fsr4-default.py` | 6, and 11 errors |
-| `20-tgos-upscaling` | 23, and 11 errors |
+| `image/build/fsr4-default.py` | 8, and 14 errors |
+| `20-tgos-upscaling` | 26, and 14 errors |
 | `enable-pwfeedback` | 2 |
-| `72-tgos-broadcom-wifi.rules` | 9 |
-| `72-tgos-mediatek-wifi.rules` | 8 |
-| `72-tgos-logitech-wheels.rules` | 15 |
-| `72-tgos-disk-wakes-nothing.rules` | 11 |
+| `72-tgos-broadcom-wifi.rules` | 14 |
+| `72-tgos-mediatek-wifi.rules` | 5 |
+| `72-tgos-logitech-wheels.rules` | 11 |
+| `72-tgos-disk-wakes-nothing.rules` | 20 |
+
+18 changes of single lines, the ones that the review had found among them, were tried the same way. 17 failed a test, and the last one got a test of its own (102 now).
 
 ## What was not shown
 

@@ -266,6 +266,12 @@ def test_off_on_a_card_without_the_default_leaves_nothing_behind_as_in_the_base(
     assert pc.choice() is None and pc.session() is None
 
 
+def test_the_older_setting_for_rdna_3_still_shows_as_on(pc):
+    devices(pc.devices, RX_7900_XTX)
+    pc.ujust("global-fsr4-rdna3", "enable")
+    assert "PROTON_FSR4_RDNA3_UPGRADE" in pc.choice() and pc.ujust("global-fsr4", "status", "portal") == "enable-manifest"
+
+
 def test_the_menu_turns_it_off(pc):
     """The menu without a word after the command, with the fifth line chosen by its number."""
     devices(pc.devices, RX_9070_XT)

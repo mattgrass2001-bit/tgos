@@ -54,7 +54,7 @@ What turns FSR 4 on depends on the version of Proton that a game uses (Steam: Pr
 | Variable refresh rate (FreeSync, G-Sync) on the desktop | KDE turned it off for everybody because the brightness of many VA and OLED screens flickers. Settings, Display, has it for each screen |
 | HDR | It is right only on good HDR screens, and a PC can't tell them from the others. Settings, Display, has it for each screen |
 | Proton's Wayland driver, HDR in Proton | Steam Input does not work with it, and there are open reports of lost focus and stuck keys |
-| Shorter delay with `low_latency_layer` (Anti-Lag 2, Reflex) | Measure first. It changes when each picture is sent, in every game. The best candidate for a measurement |
+| Shorter delay with `low_latency_layer` (Anti-Lag 2, Reflex) | Version 0.2.0, the one in the system, can hang the graphics card with the Radeon driver ([its issue 39](https://github.com/Korthos-Software/low_latency_layer/issues/39); GE-Proton carries a repair of its own). After a repaired version: measure first, because it changes when each picture is sent, in every game |
 | gamescope around every game, ScopeBuddy's automatic values | Measure first. The automatic size also overrides one that somebody has set |
 | MangoHud, vkBasalt, OBS's game capture in every game | They add code to every game, for something that a person asks for in one |
 | Frame generation (LSFG-VK), OptiScaler | Programs of other makers that add delay or exchange files in the game's folder |
