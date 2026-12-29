@@ -1,0 +1,263 @@
+# VIRTUAL. Text mode of Anaconda 45.30 with the files that this change puts into the installer, in one start with UEFI and eight disks, one disk after the other. Only the answers that are marked already ("c").
+# The disks, in GiB: 100 with Windows' four partitions and 5 free, the same with 20 free, 64 with Windows and nothing free, 64 with NTFS on the whole disk, 64 with chance bytes at its beginning, 29.1 and 58.2 empty
+# (a "32 GB" and a "64 GB" eMMC), 120 with Windows and 70 free. The password for root is ours: it lets a run without a user begin. "b" is "begin the installation". The lines are cut at 80 signs by Anaconda itself. Repeated pages are left out,
+# and so is a line that came after each first "c" on "Partitioning Options": "Reverting previous configuration. This may take a moment...".
+# This run was made before the review, when 40 GiB for "/" was the only number and an error. The run with the two numbers of now is too-little-free-space.txt.
+
+######## win100-5 (vda)
+#### page 1
+Installation Destination
+
+1) [x] DISK: 100 GiB (vda)
+2) [ ] DISK: 100 GiB (vdb)
+3) [ ] DISK: 64 GiB (vdc)
+4) [ ] DISK: 64 GiB (vdd)
+5) [ ] DISK: 64 GiB (vde)
+6) [ ] DISK: 29.1 GiB (vdf)
+7) [ ] DISK: 58.2 GiB (vdg)
+8) [ ] DISK: 120 GiB (vdh)
+9) [ ] Select all
+
+1 disk selected; 100 GiB capacity; 5 GiB free
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]:
+
+#### page 2
+Partitioning Options
+
+1) [ ] Replace Existing Linux system(s)
+2) [ ] Use All Space
+3) [x] Use Free Space
+4) [ ] Manually assign mount points
+
+Installation requires partitioning of your hard drive. Select what space to use
+for the install target or manually assign mount points.
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]:
+
+#### page 3
+Partition Scheme Options
+
+1) [ ] Standard Partition
+2) [x] Btrfs
+3) [ ] LVM
+4) [ ] LVM Thin Provisioning
+
+Select a partition scheme configuration.
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]:
+
+#### then
+Saving storage configuration...
+Checking storage configuration...
+Your / partition size is lower than required 40 GiB.
+Your /boot/efi partition is less than 500 MiB which is lower than recommended for a normal TGOS install.
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [!] Installation Destination          4) [ ] Network configuration
+       (Error checking storage                  (No network devices available)
+       configuration)
+5) [x] Root password                     6) [ ] User creation
+       (Root password is set)                   (No user will be created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]:
+
+#### after b (begin the installation)
+Saving storage configuration...
+Checking storage configuration...
+Your / partition size is lower than required 40 GiB.
+Your /boot/efi partition is less than 500 MiB which is lower than recommended for a normal TGOS install.
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [!] Installation Destination          4) [ ] Network configuration
+       (Error checking storage                  (No network devices available)
+       configuration)
+5) [x] Root password                     6) [ ] User creation
+       (Root password is set)                   (No user will be created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]: b
+Please complete all spokes before continuing
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]:
+
+
+
+######## win100-20 (vdb)
+#### page 1
+Installation Destination
+
+1) [ ] DISK: 100 GiB (vda)
+2) [x] DISK: 100 GiB (vdb)
+3) [ ] DISK: 64 GiB (vdc)
+4) [ ] DISK: 64 GiB (vdd)
+5) [ ] DISK: 64 GiB (vde)
+6) [ ] DISK: 29.1 GiB (vdf)
+7) [ ] DISK: 58.2 GiB (vdg)
+8) [ ] DISK: 120 GiB (vdh)
+9) [ ] Select all
+
+1 disk selected; 100 GiB capacity; 20 GiB free
+Your /boot/efi partition is less than 500 MiB which is lower than recommended
+for a normal TGOS install.
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]:
+
+#### then
+Saving storage configuration...
+Checking storage configuration...
+Your / partition size is lower than required 40 GiB.
+Your /boot/efi partition is less than 500 MiB which is lower than recommended for a normal TGOS install.
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [!] Installation Destination          4) [ ] Network configuration
+       (Error checking storage                  (No network devices available)
+       configuration)
+5) [x] Root password                     6) [ ] User creation
+       (Root password is set)                   (No user will be created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]:
+
+
+
+######## win64-0.01 (vdc)
+#### page 1
+Installation Destination
+
+1) [ ] DISK: 100 GiB (vda)
+2) [ ] DISK: 100 GiB (vdb)
+3) [x] DISK: 64 GiB (vdc)
+4) [ ] DISK: 64 GiB (vdd)
+5) [ ] DISK: 64 GiB (vde)
+6) [ ] DISK: 29.1 GiB (vdf)
+7) [ ] DISK: 58.2 GiB (vdg)
+8) [ ] DISK: 120 GiB (vdh)
+9) [ ] Select all
+
+1 disk selected; 64 GiB capacity; 14.97 MiB free
+Your /boot/efi partition is less than 500 MiB which is lower than recommended
+for a normal TGOS install.
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]:
+
+#### then
+Saving storage configuration...
+Failed to save storage configuration
+Not enough free space on selected disks.
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [!] Installation Destination          4) [ ] Network configuration
+       (Error checking storage                  (No network devices available)
+       configuration)
+5) [x] Root password                     6) [ ] User creation
+       (Root password is set)                   (No user will be created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]:
+
+
+
+######## ntfs64 (vdd)
+#### page 1
+Installation Destination
+
+1) [ ] DISK: 100 GiB (vda)
+2) [ ] DISK: 100 GiB (vdb)
+3) [ ] DISK: 64 GiB (vdc)
+4) [x] DISK: 64 GiB (vdd)
+5) [ ] DISK: 64 GiB (vde)
+6) [ ] DISK: 29.1 GiB (vdf)
+7) [ ] DISK: 58.2 GiB (vdg)
+8) [ ] DISK: 120 GiB (vdh)
+9) [ ] Select all
+
+1 disk selected; 64 GiB capacity; 0 B free
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]:
+
+#### then
+Saving storage configuration...
+Failed to save storage configuration
+No usable disks selected.
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [!] Installation Destination          4) [ ] Network configuration
+       (Error checking storage                  (No network devices available)
+       configuration)
+5) [x] Root password                     6) [ ] User creation
+       (Root password is set)                   (No user will be created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]: 
+
+
+######## junk64 (vde)
+#### page 1
+Installation Destination
+
+1) [ ] DISK: 100 GiB (vda)
+2) [ ] DISK: 100 GiB (vdb)
+3) [ ] DISK: 64 GiB (vdc)
+4) [ ] DISK: 64 GiB (vdd)
+5) [x] DISK: 64 GiB (vde)
+6) [ ] DISK: 29.1 GiB (vdf)
+7) [ ] DISK: 58.2 GiB (vdg)
+8) [ ] DISK: 120 GiB (vdh)
+9) [ ] Select all
+
+1 disk selected; 64 GiB capacity; 64 GiB free
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]:
+
+#### then
+Saving storage configuration...
+Checking storage configuration...
+
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [x] Installation Destination          4) [ ] Network configuration
+       (Automatic partitioning                  (No network devices available)
+       selected)
+5) [x] Root password                     6) [ ] User creation
+       (Root password is set)                   (No user will be created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]:
+
+
+
+#### after b on this disk: the installation begins and writes to it. Our small system has no container to copy, so the run was ended here.
+Setting up the installation environment
+.
+Configuring storage
+Creating disklabel on /dev/vde
+Creating ext4 on /dev/vde2
+Creating btrfs on /dev/vde3
+Creating btrfs on /dev/vde3
+Creating btrfs on /dev/vde3
+Creating btrfs on /dev/vde3
+Creating efi on /dev/vde1
+
+#### when each disk's file was written last. All eight were made at 19:17. The four whose plan was refused were not written since.
+vda 19:17:13  vdb 19:17:15  vdc 19:17:16  vdd 19:17:16  vde 20:05:43  vdf 19:17:16  vdg 19:17:16  vdh 19:17:18

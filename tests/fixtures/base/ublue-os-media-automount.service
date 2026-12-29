@@ -1,0 +1,13 @@
+[Unit]
+Description=Mount partitons automaticaly
+After=local-fs.target
+Requires=local-fs.target
+Wants=plymouth-quit-wait.service
+After=plymouth-quit-wait.service
+
+[Service]
+ExecStart=/usr/libexec/ublue-os-media-automount.py
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

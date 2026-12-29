@@ -28,7 +28,7 @@ QtObject {
         "uupd": "page updates", "Announcements": "press see_more", "TGOS": "press opt2",
         // the hint "x-tgos-opens" of TGOS's own notices, which come from programs that have ended by the time somebody presses
         "x-tgos-opens/overview": "page overview", "x-tgos-opens/games": "page games", "x-tgos-opens/updates": "page updates", "x-tgos-opens/problems": "page problems",
-        "x-tgos-opens/disks": "program org.gnome.DiskUtility", "x-tgos-opens/usb": "about kcm_usb", "x-tgos-opens/store": "program io.github.kolunmi.Bazaar", "x-tgos-opens/heroic": "program com.heroicgameslauncher.hgl"
+        "x-tgos-opens/disks": "program org.gnome.DiskUtility", "x-tgos-opens/files": "program org.kde.dolphin", "x-tgos-opens/usb": "about kcm_usb", "x-tgos-opens/store": "program io.github.kolunmi.Bazaar", "x-tgos-opens/heroic": "program com.heroicgameslauncher.hgl"
     })
     // what tgos-newest-usb answers
     readonly property var plugged: ({

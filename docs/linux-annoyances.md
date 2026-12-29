@@ -313,11 +313,11 @@ Three complaints have a fix that gives something up, so they are not defaults of
 `ujust check-game-drives` reads Steam's list of library folders (`libraryfolders.vdf`, in Steam's folder under `~/.local/share`, `~/.steam` or the Flatpak's) and the kernel's table of mounts (`/proc/self/mountinfo`), and says what is wrong with each
 folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-game-drives`.
 
-- It is read-only: it changes no file, starts no program, and asks for no password. It prints what is wrong and what to do, and does not do it. The last line says "Nothing was changed."
+- It is read-only: it changes no file, starts no program but `lsblk` (only for a folder that is not there), and asks for no password. It prints what is wrong and what to do, and does not do it. The last line says "Nothing was changed."
 - Exit status 0: nothing wrong found (a note is not a problem). 1: at least one problem. 2: the check could not be made (no list of libraries, a table of mounts that cannot be read, a list that is cut).
-- It does not judge a drive by its name or label, and it does not know what is on it: it reads only the folder, the mount that contains it (`findmnt -T FOLDER` shows the same) and the free space.
-- A drive that does not answer (a server that is off, a failing disk) is named after 10 seconds, and the other libraries are still checked (0.9, KI-576). Tried with a mount that never answers (UNIT, E-962).
-- Everything it says about real PCs is **[UNTESTED]**: the tests use made-up lists and tables (UNIT).
+- Of a folder that is there it reads only the folder, the mount that contains it (`findmnt -T FOLDER` shows the same) and the free space. For one that is not there it also looks for the library on the other mounted drives.
+- A drive that does not answer (a server that is off, a failing disk) is named after 15 seconds, and the other libraries are still checked (0.9, KI-576). Tried with a mount that never answers (UNIT, E-962).
+- Everything it says about real PCs is **[UNTESTED]**: the tests use made-up lists and tables (UNIT). What it says of a folder that is not there also ran in a small VM ([record](../evidence/fixes/built-in-drives/README.md), VIRTUAL).
 
 ### 7. Games on a Windows drive
 
@@ -346,6 +346,8 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
   is printed only for folders of root or of an account that this PC does not have, and only with `--from=OWNER`: then it changes nothing that belongs to somebody else, also where the check could not look. No `chown` at all is printed if
   another account owns any folder or link on the way to the place, if the place is on a read-only drive or locked with `chattr +i`, if a link that the person did not make leads to another drive, if the folder is the empty place of a drive that is not mounted, or if a link leads to something that is not about games: then the check says so in words and names Steam's own way to a new library. On a slow disk with
   hundreds of games it looks at the Windows folders for 5 seconds and says that it did not see them all. Tried with real files of four owners in 30 made-up libraries, running the check and its commands again and again until nothing was left to do (UNIT, as root).
+  For a folder that is not there it also looks for the cause ([record](../evidence/fixes/built-in-drives/README.md)). The library may be on a mounted drive that has another place now: when Steam's number of the library is the same there, it names the
+  new path, and without a number to compare it only says where to look. A second Linux may be hibernated and still use the drive. Or a built-in ext4 or btrfs drive has no name or no partition, so TGOS does not mount it at the start, and it says what helps.
 - **Not done.** Setting up the mount. That changes `/etc/fstab` or a unit for a drive that this check cannot identify, so it only says what to do ([D-051](decisions.md#d-051)).
 - **Not known.** That the empty-mount-point test fits how TGOS mounts drives (it was built from how the mount table looks on Fedora-family systems, where `/mnt` is a link to `/var/mnt`).
 - **Check on a running TGOS.** `ujust check-game-drives` with a library on an unmounted drive, a read-only drive, and a drive owned by root: one PROBLEM each. [UNTESTED]

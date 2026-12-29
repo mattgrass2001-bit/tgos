@@ -1,0 +1,227 @@
+another-linux-on-the-disk-of-tgos: cases KI-512. VIRTUAL. 2026-12-24 22:23:09Z, seed 1798150392, b272df29ba301ad65316a5de51eb41a353d27acf, as installed
+the PC runs sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 release on Bazzite Stable (F45.20261221)
++++ ok: another Linux is hibernated on the disk of TGOS: ['swsuspend']
+mark: swap
+swap: /dev/vda4 /dev/zram0
+mounted:
+by-itself: dev-disk-by\x2ddiskseq-1\x2dpart4.swap
++++ FAILED: after a start of TGOS its session is still there: ['swap']
++++ FAILED: TGOS uses the swap in its own memory and no other: ['/dev/vda4', '/dev/zram0']
++++ FAILED: systemd takes nothing by the types of the partitions: ['dev-disk-by\\x2ddiskseq-1\\x2dpart4.swap']
++++ FAILED: its home folders and its server data are there: ['Re-reading', 'the', 'partition', 'table', 'failed.:', 'Device', 'or', 'resource', 'busy', '933ac7e1-2eb4-4f13-b844-0e14e2aef915', 'ext4', '3b8f8425-20e0-4f3b-907f-1a25a76f98e8', 'ext4']
+--- the console, the end of start 1:
+* kernel parameters after sysctl.d.
+] Finished
+audit-rules.service
+- Load Audit Rules.
+Mounting
+var-lib-nfs-rpc_pipefs.mount
+- RPC Pipe File System...
+] Mounted
+var-lib-nfs-rpc_pipefs.mount
+- RPC Pipe File System.
+] Reached target
+rpc_pipefs.target
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+] Started
+systemd-nsresourced.service
+- Namespace Resource Manager.
+] Started
+systemd-oomd.service
+- Userspace Out-Of-Memory (OOM) Killer.
+] Started
+systemd-resolved.service
+- Network Name Resolution.
+] Reached target
+network.target
+- Network.
+] Reached target
+network-online.target
+- Network is Online.
+] Reached target
+nss-lookup.target
+- Host and Network Name Lookups.
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+You are in emergency mode. After logging in, type "journalctl -xb" to view
+system logs, "systemctl reboot" to reboot, or "exit"
+to continue bootup.
+Cannot open access to console, the root account is locked.
+See sulogin(8) man page for more details.
+Press Enter to continue.
++++ FAILED: TGOS starts beside them: You are in emergency mode after 26 s; waited for: no device
++++ FAILED: the case ended early: no ssh within 600 s, QEMU runs
+
+--- the console since the last restart:
+- Emergency Shell.
+] Reached target
+emergency.target
+- Emergency Mode.
+Starting
+plymouth-read-write.servi…
+ymouth To Write Out Runtime Data...
+Starting
+systemd-binfmt.service
+- Set Up Additional Binary Formats...
+Starting
+systemd-pcrphase-sysinit.…
+TPM PCR Barrier (Initialization)...
+Starting
+systemd-resolved.service
+- Network Name Resolution...
+] Finished
+systemd-journal-flush.ser…
+lush Journal to Persistent Storage.
+] Finished
+systemd-vconsole-setup.service
+- Virtual Console Setup.
+] Finished
+systemd-userdb-load-crede…
+ser/group Records from Credentials.
+] Mounted
+tmp.mount
+- Temporary Directory /tmp.
+] Finished
+plymouth-read-write.servi…
+Plymouth To Write Out Runtime Data.
+] Finished
+systemd-pcrphase-sysinit.…
+- TPM PCR Barrier (Initialization).
+] Reached target
+nss-user-lookup.target
+- User and Group Name Lookups.
+Mounting
+proc-sys-fs-binfmt_misc.m…
+cutable File Formats File System...
+Starting
+systemd-tmpfiles-setup.se…
+ate System Files and Directories...
+Starting
+tgos-bootentries-finalize…
+r staged-deployment finalization...
+Starting
+tgos-count-next-starts.se…
+vious one after starts that stop...
+Starting
+tgos-keep-version.service
+… running one is loaded once more...
+] Finished
+tgos-bootentries-finalize…
+ter staged-deployment finalization.
+] Finished
+tgos-keep-version.service
+…he running one is loaded once more.
+] Finished
+tgos-count-next-starts.se…
+revious one after starts that stop.
+] Mounted
+proc-sys-fs-binfmt_misc.mo…
+xecutable File Formats File System.
+] Finished
+systemd-binfmt.service
+- Set Up Additional Binary Formats.
+] Finished
+systemd-tmpfiles-setup.se…
+reate System Files and Directories.
+Starting
+auditd.service
+- Security Audit Logging Service...
+Starting
+tgos-protected-sysctl.ser…
+kernel parameters after sysctl.d...
+] Started
+auditd.service
+- Security Audit Logging Service.
+Starting
+audit-rules.service
+- Load Audit Rules...
+Starting
+systemd-update-utmp.servi…
+ord System Boot/Shutdown in UTMP...
+] Finished
+systemd-update-utmp.servi…
+ecord System Boot/Shutdown in UTMP.
+] Finished
+tgos-protected-sysctl.ser…
+* kernel parameters after sysctl.d.
+] Finished
+audit-rules.service
+- Load Audit Rules.
+Mounting
+var-lib-nfs-rpc_pipefs.mount
+- RPC Pipe File System...
+] Mounted
+var-lib-nfs-rpc_pipefs.mount
+- RPC Pipe File System.
+] Reached target
+rpc_pipefs.target
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+] Started
+systemd-nsresourced.service
+- Namespace Resource Manager.
+] Started
+systemd-oomd.service
+- Userspace Out-Of-Memory (OOM) Killer.
+] Started
+systemd-resolved.service
+- Network Name Resolution.
+] Reached target
+network.target
+- Network.
+] Reached target
+network-online.target
+- Network is Online.
+] Reached target
+nss-lookup.target
+- Host and Network Name Lookups.
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+You are in emergency mode. After logging in, type "journalctl -xb" to view
+system logs, "systemctl reboot" to reboot, or "exit"
+to continue bootup.
+Cannot open access to console, the root account is locked.
+See sulogin(8) man page for more details.
+Press Enter to continue.
+RESULT: FAIL (1 checks passed, 6 failed)
