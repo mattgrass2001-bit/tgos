@@ -1,0 +1,14 @@
+How long Vulkan's cube is on the screen when it draws 1200 frames, as in the first two runs of the case, 2026-12-29.
+The pinned base 45.20261221 in a container, KWin 6.8.4 with --virtual (1280x800, no graphics card), drawn by the processor. vkcube --wsi xcb --c 1200, three times with each version of Xwayland:
+
+26.0.99.903 (xdpyinfo: vendor release number 12600099)
+1200 frames: ended 0 after 2303 ms
+1200 frames: ended 0 after 956 ms
+1200 frames: ended 0 after 960 ms
+
+24.1.15 (xdpyinfo: vendor release number 12401015)
+1200 frames: ended 0 after 1032 ms
+1200 frames: ended 0 after 982 ms
+1200 frames: ended 0 after 985 ms
+
+timeout 6 vkcube --wsi xcb, and the same with --present_mode 0: after 3 s xwininfo names the window "Vkcube X11", 500x500, with both versions; both ended with 124, which is timeout's word that the time was up.

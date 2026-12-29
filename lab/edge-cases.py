@@ -2641,8 +2641,8 @@ def x11_programs_and_steam_on_the_desktop(v: Edge):
 
     whole = v.screen()
     for n, (what, command, good, size) in enumerate((("OpenGL in a window", "timeout 27 glxgears", r"[1-9]\d* frames in 5", 300 * 300), ("OpenGL over the whole screen", "timeout 27 glxgears -fullscreen", r"[1-9]\d* frames in 5", whole[0] * whole[1]),
-                                                     ("Vulkan in a window", "timeout 120 vkcube --wsi xcb --c 1200", r"^ended 0$", 500 * 500),
-                                                     ("Vulkan without waiting for the screen", "timeout 120 vkcube --wsi xcb --present_mode 0 --c 3000", r"^ended 0$", 500 * 500)), 2):
+                                                     ("Vulkan in a window", "timeout 27 vkcube --wsi xcb", r"^ended 124$", 500 * 500),
+                                                     ("Vulkan without waiting for the screen", "timeout 27 vkcube --wsi xcb --present_mode 0", r"^ended 124$", 500 * 500)), 2):
         wait(3)                                                 # the window before it is gone
         bare, seen = v.screen(), 0
         v.out(program_of("tgos", f"({command}; echo ended $?) >~/lab-draws 2>&1", "--collect --unit=lab-draws"))
