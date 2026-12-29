@@ -8,6 +8,7 @@ Item {
     property bool open: false
     readonly property alias place: sheet.contentItem
     readonly property bool there: sheet.drawn
+    signal taken()                       // KWin has closed it, which it does when the screen goes: a TV that is turned off or switched to something else
     function hide(): void { pointer.hide() }
 
     Window {
@@ -16,7 +17,7 @@ Item {
         transientParent: null
         screen: over.Window.window?.screen ?? null
         visible: over.open
-        onVisibleChanged: if (!visible) { drawn = false }
+        onVisibleChanged: if (!visible) { drawn = false; if (over.open) { over.taken() } }
         onFrameSwapped: drawn = visible
         color: "transparent"
         title: "TGOS"
