@@ -35,7 +35,7 @@
   | A `journalctl` that never answers, for `tgos why` | The test allowed 5 seconds. Where the account may read the system's journal, as in the container and on a PC, the program asks three times and waits 3 seconds each (20 on a PC). It never used more memory | The test has a readable journal everywhere, and allows three questions |
   | The lab's made-up controller | The test used 99 as the number of a file that does not exist. Late in a long run a real file gets that number | A number that no file gets |
 
-  After the newest developer version had been merged, a run in a copy of the container found 19 more. In 17 of them the reason was again `sh`; one test wrote into the real `/var/lib/tgos` of the machine, and one counted the reasons for a skipped test. They are repaired too. On December 29 all unit tests passed in such a copy (UNIT, commit `96d01a39`, [the ends of the logs](rehearsal/step-1-copy.txt)).
+  After the newest developer version had been merged, a run in a copy of the container found 19 more. In 17 of them the reason was again `sh`; one test wrote into the real `/var/lib/tgos` of the machine (two more did so without failing), and one counted the reasons for a skipped test. They are repaired too. On December 29 all unit tests passed in such a copy (UNIT, commit `96d01a39`, [the ends of the logs](rehearsal/step-1-copy.txt)).
 
 ## What this does not show
 
