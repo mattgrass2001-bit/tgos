@@ -30,10 +30,12 @@ kernel's own; it cannot remove one. K-12 is shown and not counted in the verdict
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from tgos.evidence import strict_json_loads
+from tgos.policy.bootfiles import first_only, is_there, pinned_or, withdrawal_keys
 
 FORMAT = "tgos-kernel-modules/1"
 DEFAULT_LIST = Path(__file__).resolve().parents[3] / "data" / "reference" / "kernel-modules.json"
@@ -163,8 +165,10 @@ class KernelModulesList:
         path = Path(path)
         try:
             blob = path.read_bytes()
-            data = json.loads(blob.decode("utf-8"))
+            data = strict_json_loads(blob.decode("utf-8"))
         except FileNotFoundError:
+            if is_there(path):
+                return cls([], f"{path} (unreadable)", [f"{path.name}: a link to nothing"], f"{path.name} (unreadable)")
             return cls([], f"{path} (missing)", [], f"{path.name} (missing)")
         except (OSError, ValueError, UnicodeDecodeError, RecursionError) as exc:
             return cls([], f"{path} (unreadable)", [f"{path.name}: {type(exc).__name__}"], f"{path.name} (unreadable)")
@@ -178,14 +182,15 @@ class KernelModulesList:
                 skipped.append(f"{path.name} kernel {i}: {exc}")
         if len(data["kernels"]) > MAX_KERNELS:
             skipped.append(f"{path.name}: kernels after the first {MAX_KERNELS} ignored")
+        if withdrawal_keys({k: v for k, v in data.items() if k != "kernels"}):
+            skipped.append(f"{path.name}: a withdrawal outside the kernels")
         label = f"{path.name} ({len(out)} kernels, SHA-256 {hashlib.sha256(blob).hexdigest()[:16]}...)"
         return cls(out, str(path), skipped, label)
 
     @classmethod
     def union(cls, lists: list["KernelModulesList"]) -> "KernelModulesList":
-        out, skipped = [], []
+        out, skipped = [], first_only(*(lst.skipped for lst in lists))
         for lst in lists:
-            skipped += lst.skipped
             out += lst.kernels
         label = lists[0].label if len(lists) == 1 else (
             f"{lists[0].label} + {len(lists) - 1} installed kernel-module list(s)")
@@ -219,12 +224,7 @@ def kernel_modules_for(wk) -> KernelModulesList:
     explicit = getattr(wk, "kernel_modules", None)
     if isinstance(explicit, KernelModulesList):
         return explicit
-    base = DEFAULT_LIST
-    src = str(getattr(getattr(wk, "shims", None), "source", "") or "")
-    if src and not src.endswith(("(missing)", "(unreadable)")):
-        sibling = Path(src).parent / "kernel-modules.json"
-        if sibling.exists():
-            base = sibling
+    base = pinned_or(wk, "kernel-modules.json", DEFAULT_LIST)
     primary = KernelModulesList.load(base)
     try:
         is_default = Path(base).resolve() == DEFAULT_LIST.resolve()
@@ -234,8 +234,10 @@ def kernel_modules_for(wk) -> KernelModulesList:
     if is_default:
         for p in local_boot_files_sources():             # .../usr/lib/tgos/data/reference/boot-files.json
             q = p.parent / "kernel-modules.json"
-            if q.is_file():
+            if is_there(q):
                 extras.append(q)
+    if extras and not is_there(base):                    # as boot_files_for()
+        primary.skipped.append(f"{base.name}: missing")
     return KernelModulesList.union([primary] + [KernelModulesList.load(p) for p in extras]) if extras else primary
 
 

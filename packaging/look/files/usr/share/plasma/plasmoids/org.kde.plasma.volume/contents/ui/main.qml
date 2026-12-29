@@ -69,6 +69,8 @@ PlasmoidItem {
     onOpenedChanged: show(opened)
     Component.onDestruction: { count(false); show(false) }
 
+    Games {}
+
     // ---- the network ----------------------------------------------------------------------------------------------------------------------------
 
     QtObject {

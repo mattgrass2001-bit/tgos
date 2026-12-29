@@ -214,7 +214,7 @@ TILES = (
       "unknown": "Could not be determined"}),
     ("boot_files", "Kernel and initrd (K-10)", ("K-10",),
      {"pass": "The kernel and initrd of a published TGOS release",
-      "fail": "A kernel or initrd that no TGOS release published (an initramfs built on this PC, for example)",
+      "fail": "Not shown to be the kernel and initrd of a TGOS release that is accepted; the details say why",
       "unknown": "Not compared: not a TGOS Protected Gaming Mode boot, or the lists could not be used"}),
 )
 HARDWARE_TILES = {"secure_boot", "tpm", "measured_boot", "iommu"}
@@ -1254,10 +1254,12 @@ def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryV
         return LibraryView(message="Your game libraries were not read.", note=_games.promise_note(entries)), {}
     rep = _games.match(lib, entries, mode if mode in ("protected", "general", "unmarked") else None)
     n, other = rep.games_listed, len(rep.not_listed) + len(rep.unsure)
-    if not rep.found:
+    if not rep.found and rep.unread:
+        msg = "None of your game libraries could be read."
+    elif not rep.found:
         msg = f"No game library was found for you. This page looks for: {_games.WHERE_IT_LOOKS}."
     elif not n + other:
-        msg = "No games are installed yet." if not rep.problems else "No games were found, but not everything could be read. A disk that isn't connected can be the reason."
+        msg = "No games are installed yet." if not (rep.unread or lib.others_late) else "No games were found, but not everything could be read. A disk that isn't connected can be the reason."
     elif n:
         msg = f"{n} of the {n + other} games found on this PC " + ("is" if n == 1 else "are") + " on TGOS's list of games with an anti-cheat."
     elif rep.listed:
@@ -1266,6 +1268,8 @@ def build_library(inp: Inputs, entries: list[dict], mode: str) -> tuple[LibraryV
         msg = f"None of the {other} games found on this PC is on TGOS's list for sure; {len(rep.unsure)} of them may be."
     else:
         msg = f"None of the {other} games found on this PC is on TGOS's list of games with an anti-cheat."
+    if n + other and rep.unread:
+        msg += " Something couldn't be read, so games may be missing here: see below."
     view = LibraryView(True, rep.steam_found, msg, [m.id for m in rep.listed], n, list(rep.not_listed), list(rep.unsure), list(rep.problems), rep.note)
     return view, {m.id: m for m in rep.listed}
 
@@ -1473,7 +1477,8 @@ def _notes(raw: dict) -> list[dict]:
         if isinstance(n, dict) and n.get("level") in ("warn", "info") and isinstance(n.get("text"), str):
             srcs = n.get("sources") if isinstance(n.get("sources"), list) else []
             srcs = [u for u in srcs if isinstance(u, str) and u.startswith("https://")][:4]
-            notes.append({"id": _short_text(str(n.get("id") or ""), 40), "level": n["level"], "text": _short_text(n["text"], 800),
+            # 1000: a note ends with "have the recovery key or passphrase ready first", which the longest must not lose (tests/test_passphrase_advice.py)
+            notes.append({"id": _short_text(str(n.get("id") or ""), 40), "level": n["level"], "text": _short_text(n["text"], 1000),
                           "sources": srcs})
     return notes
 

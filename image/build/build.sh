@@ -59,8 +59,9 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type d -print) | while read -r d; do
   [[ -d "/$d" ]] || install -d -m 0755 "/$d"; done
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type f ! -name '*.pyc' -print) | while read -r f; do
-  # A stand-in must never replace the real program: if a later base ships its own gamemoderun (GameMode back in Bazzite) or game-performance, ours is left out.
-  if [[ ( $f == ./usr/bin/gamemoderun || $f == ./usr/bin/game-performance ) && -e "/${f#./}" ]]; then
+  # A stand-in must never replace the real program: if a later base ships its own gamemoderun (GameMode back in Bazzite) or game-performance, ours is left out. An older one of
+  # TGOS's own is replaced: the lab builds on a finished TGOS image, and tested the old one there (E-965).
+  if [[ ( $f == ./usr/bin/gamemoderun || $f == ./usr/bin/game-performance ) && -e "/${f#./}" ]] && ! grep -q '^# TGOS: ' "/${f#./}"; then
     echo "NOTE: the base ships /${f#./}; TGOS's stand-in is not installed"; continue
   fi
   # greenboot (0.16.4 to 0.16.7) runs a green.d entry only if it is executable or ends in .sh: without 0755 the hook never ran
@@ -71,6 +72,7 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
     ./usr/lib/NetworkManager/dispatcher.d/*) mode=0755 ;;       # NetworkManager passes over a script that is not executable
     ./usr/lib/systemd/system-sleep/*) mode=0755 ;;              # systemd-sleep starts them as programs
     ./usr/lib/tuned/profiles/*/script.sh) mode=0755 ;;          # TuneD starts it as a program
+    ./usr/lib/systemd/user-environment-generators/*) mode=0755 ;; # systemd starts them as programs at a sign-in
     *) mode=0644 ;;
   esac
   install -m "$mode" "$CTX/image/files/$f" "/${f#./}"
@@ -127,6 +129,7 @@ ln -sfn ../tgos-disk-health-notify.service /usr/lib/systemd/user/graphical-sessi
 ln -sfn ../tgos-disk-errors.timer /usr/lib/systemd/user/graphical-session.target.wants/tgos-disk-errors.timer
 ln -sfn ../tgos-twin-disk.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-twin-disk.service
 ln -sfn ../tgos-controller-activity.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-controller-activity.service
+ln -sfn ../tgos-stay-awake.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-stay-awake.service
 ln -sfn ../tgos-desktop-vram.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-desktop-vram.service
 ln -sfn ../tgos-game-watch.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-game-watch.service
 ln -sfn ../tgos-crash-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-crash-notice.service
@@ -326,6 +329,23 @@ done
 python3 "$CTX/image/build/kernel-check.py"
 # Programs of the base that need no right of root here lose it (D-231, D-268), and the build stops at any other one that nobody has read.
 python3 "$CTX/image/build/root-programs.py"
+# FSR 4 is on by default for a Radeon RX 9000 card, and an "off" of Bazzite's switch stays off (D-550).
+for g in 20-tgos-upscaling 30-systemd-environment-d-generator; do [[ -x /usr/lib/systemd/user-environment-generators/$g ]]; done
+bash -n /usr/lib/systemd/user-environment-generators/20-tgos-upscaling
+python3 "$CTX/image/build/fsr4-default.py"
+just --justfile /usr/share/ublue-os/just/99-bazzite-fsr4.just --show global-fsr4 >/dev/null
+# Three rules of udev load a driver that the base keeps from loading: for Broadcom Wi-Fi, USB Wi-Fi by MediaTek and older Logitech wheels (D-552). They stand on these lines of the base. When one is gone, its rule is
+# superfluous or meets another driver: read it again. The recipe is the one with which somebody chooses Broadcom's own driver.
+while read -r list line; do
+  grep -qx "$line" "$list" || { echo "$list no longer has the line '$line': read the rules of D-552 again"; exit 1; }
+done <<'LINES'
+/usr/lib/modprobe.d/broadcom-wl-blacklist.conf blacklist brcmfmac
+/etc/modprobe.d/default-disable-broadcom-wl.conf blacklist wl
+/usr/lib/modprobe.d/xone.conf blacklist mt76x2u
+/usr/lib/modprobe.d/new-lg4ff.conf blacklist hid_logitech
+/etc/modprobe.d/hid-logitech-dd.conf blacklist hid-logitech-new
+/usr/share/ublue-os/just/50-akmods.just .*rm -f /etc/modprobe.d/default-disable-broadcom-wl.conf
+LINES
 # TGOS's own name in what people see, and Bazzite's where it is the credit (D-420). After every check above, because some of them compare a file with the one that was read.
 python3 "$CTX/image/build/own-name.py"
 
@@ -416,8 +436,8 @@ grep -rqsE '^d!?[[:space:]]+/run/motd\.d([[:space:]]|$)' /usr/lib/tmpfiles.d || 
 for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-verity-migrate /usr/libexec/tgos/tgos-kernel-guards \
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
-# The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity and desktop-vram)
-for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-desktop-vram /usr/libexec/tgos/tgos-game-memory; do
+# The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity, stay-awake and desktop-vram)
+for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-stay-awake /usr/libexec/tgos/tgos-desktop-vram /usr/libexec/tgos/tgos-game-memory; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # The settings for Steam's own unit (KI-327) go by the names that KDE makes from its desktop files. Under another name they would do nothing, in silence.
 [[ -f /usr/share/applications/steam.desktop ]] || { echo "steam.desktop is gone: Steam's unit has another name now, adapt app-steam@.service.d (KI-327)" >&2; exit 1; }
@@ -455,6 +475,11 @@ grep -qx 'PrivateMounts=yes' /usr/lib/systemd/system/greenboot-healthcheck.servi
 command -v grub2-editenv >/dev/null || { echo "grub2-editenv is missing: tgos-failed-updates unfinalized cannot clear greenboot's trigger" >&2; exit 1; }
 # greenboot's check starts after TuneD (D-234). systemd ignores an After= on a unit that is not there, so a base that names it otherwise has to be read again.
 [[ -f /usr/lib/systemd/system/tuned.service ]] || { echo "the base has no tuned.service: read 30-tgos-after-tuned.conf again (KI-281, D-234)" >&2; exit 1; }
+# The help page's steps for a forgotten login password add `rescue` at the boot menu (IN-32). Root is locked in the base, so the rescue shell opens only because this generator of the base
+# acts on that word and tells sulogin to go on without root's password.
+g=/usr/lib/systemd/system-generators/coreos-sulogin-force-generator
+[[ -x $g ]] && grep -qE '^[^#]*have_some_karg .*[[:space:]]rescue[[:space:];]' "$g" && grep -qx 'Environment=SYSTEMD_SULOGIN_FORCE=1' "$g" ||
+  { echo "the base no longer opens rescue mode while root is locked: the help page's steps for a forgotten login password would fail (IN-32)" >&2; exit 1; }
 # `tgos-failed-updates arm` (KI-10, D-112) runs as a second ExecStop= of greenboot's trigger unit, after greenboot's own one (which writes
 # the trigger that it reads), and writes GRUB's environment in that unit's mount namespace. It also relies on that unit stopping before
 # ostree-finalize-staged.service.

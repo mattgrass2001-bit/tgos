@@ -1,0 +1,14 @@
+== question
+Wait timeout expired
+framecase|Seed|geo=810,394,300,240|window|active=false
+org.kde.dolphin|Home — Dolphin|geo=850,415.4166666666667,760,590|window|active=true
+ended 0
+== own
+default
+ended 0
+== portal
+1
+ended 0
+== gone_sender
+framecase|Seed|geo=810,394,300,240|window|active=false
+org.kde.dolphin|Home — Dolphin|geo=850,415.4166666666667,760,590|window|active=true

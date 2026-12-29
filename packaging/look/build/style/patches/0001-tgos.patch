@@ -1863,7 +1863,7 @@ index f0d4dfe..937dd56 100644
      }
  
 +    if (widget->isWindow()) {
-+        Adapt::name();
++        Adapt::window(widget);
 +    }
 +
      // register widget to animations
@@ -4113,7 +4113,7 @@ new file mode 100644
 index 0000000..9ddb748
 --- /dev/null
 +++ b/kstyle/tgosadapt.cpp
-@@ -0,0 +1,492 @@
+@@ -0,0 +1,526 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 The TGOS project
 + *
@@ -4147,6 +4147,7 @@ index 0000000..9ddb748
 +#include <QPainter>
 +#include <QPalette>
 +#include <QPushButton>
++#include <QRegularExpression>
 +#include <QSplitter>
 +#include <QStackedWidget>
 +#include <QStandardPaths>
@@ -4272,8 +4273,9 @@ index 0000000..9ddb748
 +void name()
 +{
 +    static QString done;
-+    // the question of the window manager about a program that hangs has no name of its own to show
-+    if (QFileInfo(QCoreApplication::applicationFilePath()).fileName() == QLatin1String("kwin_killer_helper")) {
++    // the question of the window manager about a program that hangs, and the desktop's own service that asks for a network's password, have no name of their own to show
++    const QString program = QFileInfo(QCoreApplication::applicationFilePath()).fileName();
++    if (program == QLatin1String("kwin_killer_helper") || program == QLatin1String("kded6")) {
 +        QGuiApplication::setApplicationDisplayName(QString());
 +        return;
 +    }
@@ -4293,13 +4295,45 @@ index 0000000..9ddb748
 +}
 +
 +//_____________________________________________________
++void password(QWidget *window)
++{
++    if (!window->inherits("PasswordDialog")) {
++        return;
++    }
++    if (window->windowTitle().startsWith(QLatin1String("VPN secrets ("))) {
++        window->setWindowTitle(QStringLiteral("VPN Sign-In"));
++    }
++    static const QRegularExpression title(QStringLiteral("^Authenticate (.+)$"));
++    static const QRegularExpression wrong(QStringLiteral("^Incorrect password for the (?:Wi-Fi network|connection) \".+\"\\. Please try again\\.$"));
++    static const QRegularExpression ask(QStringLiteral("^Provide the secrets for the VPN connection \".+\":$"));
++    const auto labels = window->findChildren<QLabel *>();
++    for (QLabel *label : labels) {
++        const QString text = label->text();
++        if (const auto match = title.match(text); match.hasMatch()) {
++            label->setText(match.captured(1));
++        } else if (wrong.match(text).hasMatch()) {
++            label->setText(QStringLiteral("That password didn't work. Try again."));
++        } else if (ask.match(text).hasMatch()) {
++            label->setText(QStringLiteral("Sign in to use this VPN."));
++        }
++    }
++}
++
++//_____________________________________________________
++void window(QWidget *widget)
++{
++    name();
++    password(widget);
++}
++
++//_____________________________________________________
 +bool isQuestion(const QWidget *widget)
 +{
 +    const QWidget *window = widget ? widget->window() : nullptr;
 +    if (!window || !(window->windowFlags() & Qt::Dialog)) {
 +        return false;
 +    }
-+    for (const char *name : {"QMessageBox", "KMessageDialog", "KPasswordDialog", "KNewPasswordDialog", "QInputDialog"}) {
++    for (const char *name : {"QMessageBox", "KMessageDialog", "KPasswordDialog", "KNewPasswordDialog", "PasswordDialog", "QInputDialog"}) {
 +        if (window->inherits(name)) {
 +            return true;
 +        }
@@ -4611,7 +4645,7 @@ new file mode 100644
 index 0000000..ba037e7
 --- /dev/null
 +++ b/kstyle/tgosadapt.h
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,64 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 The TGOS project
 + *
@@ -4641,8 +4675,9 @@ index 0000000..ba037e7
 +//* takes that back
 +void plain();
 +
-+//* The name after the dash of a window's title is the one from the start menu: "Home — Files"
-+void name();
++//* What a window says. The name after the dash of its title is the one from the start menu: "Home — Files". And the question for the password of a Wi-Fi or a VPN
++//* is in plain words. Of that one only KDE's English is changed: every translation starts from it, so none can stand in its place
++void window(QWidget *widget);
 +
 +//* A window that asks something and wants an answer: its buttons and fields are a little higher
 +bool isQuestion(const QWidget *widget);

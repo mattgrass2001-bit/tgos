@@ -377,7 +377,7 @@ with the results shown.
 | Check | Command | Expected |
 |---|---|---|
 | Links and heading anchors in Markdown | `python3 -I tools/linkcheck.py . README.md CONTRIBUTING.md CLAUDE.md DEVELOPMENT.md docs/*.md evidence/README.md` | last line `0 broken links` and exit status 0; a broken link gives 1 (E-221). The unit tests check the main documents with it (`tests/test_linkcheck.py`) |
-| The game matrix is valid and up to date | `python3 -I bench/gen_game_matrix.py --check` | `OK: 124 games valid, docs/game-compatibility-matrix.md up to date`; exit code 1 if it is out of date |
+| The game matrix is valid and up to date | `python3 -I bench/gen_game_matrix.py --check` | `OK: 138 games valid, docs/game-compatibility-matrix.md up to date`; exit code 1 if it is out of date |
 | shim reference list | `python3 -I tools/refvalues.py verify` | `20 allowlisted shim builds`, `OK` |
 | GRUB reference list | `python3 -I tools/refvalues.py verify-grub` | `3 allowlisted GRUB builds`, `OK` |
 | Well-known keys | `python3 -I tools/wellknown_keys.py verify` | `13 keys, 9 Epic owners` and `OK: every SPKI and certificate pin matches; every Epic-listed owner is covered` |
@@ -1017,7 +1017,11 @@ When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two 
 does not pass anymore. The records must not be newer than kernel.org's pages; the program stops then.
 
 To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn` of its entries to the reason by hand,
-run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list.
+run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list. One entry with a reason refuses the kernel in every release
+that has it. Since version 0.9 a withdrawal that cannot be read refuses too ([D-466](decisions.md#d-466)): the kernel that the entry names, or every kernel when no name can be told.
+An older version reads this file too, when a PC goes back to it. So **never change the format's name in it, and never add a key with `withdr` or `refus` in its name**: the older version would refuse its own start. Another format needs another file name.
+In `grub-allowlist.json` only `refusal` may have `refus` in its name: a verifier does not start with a list that has another such key.
+`verify` and the image build stop on such a list.
 
 ### A version that only brings a newer kernel
 

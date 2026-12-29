@@ -83,7 +83,7 @@ def test_an_unverified_check_counts_and_a_long_list_is_cut():
     assert n.body.startswith("Not met: Secure Boot. ")
     many = status("not_met", ["SB-1", "IO-1", "K-3", "X-9", "K-5", "MB-2"])
     n = notice.notice_for(many)
-    assert n.body.startswith("Not met: Secure Boot, the memory protection (IOMMU), the system lock, X-9 and more. ")      # an id without words is named as it is
+    assert n.body.startswith("Not met: Secure Boot, the memory protection (IOMMU), the system lockdown, X-9 and more. ")      # an id without words is named as it is
     assert "more" not in notice.notice_for(status("not_met", ["SB-1", "IO-1", "K-3", "K-4"])).body
     assert notice.notice_for(status("not_met", ["MB-2", "K-6"])).body.startswith("Not met: a complete record of the start and the start options. ")      # what is missing, not what is there
     assert notice.notice_for({"verdict": {"state": "not_met"}, "checks": "garbage"}).body.startswith("Games with")
@@ -127,7 +127,7 @@ def test_general_mode_is_told_that_a_restart_brings_protected_gaming_mode_back()
     n = notice.notice_for(status("not_met", ["IO-1"], mode="general"))
     assert n.title == "This PC is in General (developer) mode" and "restart the PC" in n.body
     unmarked = json.loads((FIX / "status-fc45-generic-general.json").read_text())     # a Fedora without TGOS's marker
-    assert notice.notice_for(unmarked).body.startswith("Not met: the system lock, ")
+    assert notice.notice_for(unmarked).body.startswith("Not met: the system lockdown, ")
 
 
 # --- whose result, and when -------------------------------------------------------------------------------------------
@@ -228,6 +228,7 @@ class FakeBus:
     def __init__(self, nid=7, fail=None, caps=("actions", "body", "body-markup", "persistence")):
         self.nid, self.fail, self.caps, self.calls, self.subscribed = nid, fail, list(caps), [], {}
         self.full = []                                  # what the property Inhibited says at each look; then False
+        self.console = RuntimeError("not running")      # what console mode says when it is asked whether it is in front
         self.locked, self.away = [], []                 # is the screen locked, and is another person's session in front, at each look; then no
         self.desk = None                                # what KWin and Plasma say about the windows (tests/test_covered.py); None: neither is there
 
@@ -245,8 +246,9 @@ class FakeBus:
             assert path == f"/org/freedesktop/login1/user/_{os.getuid()}" and args[0].value == ("org.freedesktop.login1.User", "State")
             return FakeVariant("(v)", ("online" if self.away and self.away.pop(0) else "active",))
         if method == "Get":
-            assert iface == "org.freedesktop.DBus.Properties" and args[0].value == ("org.freedesktop.Notifications", "Inhibited")
-            now = self.full.pop(0) if self.full else False
+            assert iface == "org.freedesktop.DBus.Properties"         # console mode is not started by the question. Plasma's own name is: its helper waits until the desktop is there
+            assert (args[0].value, args[2]) == ((("org.tgos.Pad1", "Front"), "not started") if name == "org.tgos.ConsoleService" else (("org.freedesktop.Notifications", "Inhibited"), 0))
+            now = self.console if name == "org.tgos.ConsoleService" else self.full.pop(0) if self.full else False
             if isinstance(now, Exception):
                 raise now
             return FakeVariant("(v)", (now,))
@@ -270,6 +272,7 @@ def fakes(signals=(), nid=7, fail=None, caps=("actions", "body", "body-markup", 
 
         class DBusCallFlags:
             NONE = 0
+            NO_AUTO_START = "not started"
 
         class DBusSignalFlags:
             NONE = 0
@@ -384,6 +387,14 @@ def test_a_notice_waits_until_no_program_fills_the_screen_and_counts_as_told_onl
                          ids=["a free screen", "another desktop than Plasma", "the moment between a game and the launcher behind it", "the desktop crashed meanwhile"])
 def test_when_a_notice_waits(looks, waits):
     gi, slept = held(*looks)
+    assert notice.show(notice.LoginNotice("t", "b"), gi, sleep=slept.append) and len(slept) == waits and len(gi[1].bus.calls) == 1
+
+
+@pytest.mark.parametrize("console, waits", [(True, 0), (False, 4)], ids=["in front", "behind a game"])
+def test_the_screens_of_console_mode_show_a_notice_themselves(console, waits):
+    """They fill the screen, so the desktop hides an ordinary notice. A person on the couch may not see the desktop for weeks."""
+    gi, slept = held(True, True, True)
+    gi[1].bus.console = console
     assert notice.show(notice.LoginNotice("t", "b"), gi, sleep=slept.append) and len(slept) == waits and len(gi[1].bus.calls) == 1
 
 

@@ -1,0 +1,36 @@
+Linux 6.18.44, in a mount namespace of its own. The library /mnt/e/Games is on a loop image with ext4 and belongs to the player (UNIT: no real disk).
+
+$ ujust check-game-drives
+Steam's list: /mnt/l.vdf: 1 library folder
+
+/mnt/e/Games
+  Drive: /dev/loop0 mounted at /mnt/e, file system ext4, read-write; 28 GiB free of 29 GiB
+  Nothing wrong found.
+
+0 problems in 1 library. Nothing was changed.
+
+$ echo x > /sys/fs/ext4/loop0/trigger_fs_error
+
+$ grep /mnt/e /proc/self/mountinfo
+86 85 7:0 / /mnt/e rw,relatime - ext4 /dev/loop0 rw,errors=remount-ro,emergency_ro
+
+$ touch /mnt/e/Games/x
+touch: cannot touch '/mnt/e/Games/x': Read-only file system
+
+$ ujust check-game-drives   (the version before)
+Steam's list: /mnt/l.vdf: 1 library folder
+
+/mnt/e/Games
+  Drive: /dev/loop0 mounted at /mnt/e, file system ext4, read-write; 28 GiB free of 29 GiB
+  Nothing wrong found.
+
+0 problems in 1 library. Nothing was changed.
+
+$ ujust check-game-drives
+Steam's list: /mnt/l.vdf: 1 library folder
+
+/mnt/e/Games
+  Drive: /dev/loop0 mounted at /mnt/e, file system ext4, READ-ONLY; 28 GiB free of 29 GiB
+  PROBLEM: This drive has an error and takes no changes anymore: Steam cannot install or update games here. Copy what you need from it to another drive, then restart the PC. If this comes back, the drive may be failing.
+
+1 problem in 1 library. Nothing was changed.
