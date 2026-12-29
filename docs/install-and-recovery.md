@@ -426,8 +426,8 @@ type `terminal` and press Enter ([picture](../evidence/M5/0.1.4/by-hand/13-ujust
 
 - Type one command at a time and press Enter. What follows a `#` is only an explanation. To paste, use the button **Paste**
   of the window; Ctrl+V does not work there.
-- `sudo` runs a command with administrator rights. It asks for the password you log in with. **Nothing is shown while you
-  type it.**
+- `sudo` runs a command with administrator rights. It asks for the password you log in with. Each character shows as a star
+  (`ujust password-feedback off` hides them).
 - `ujust` runs a ready-made helper of Bazzite or TGOS. Some helpers ask for the same password in a window.
 
 ```sh

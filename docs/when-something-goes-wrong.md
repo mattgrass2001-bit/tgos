@@ -17,7 +17,7 @@ The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#st
 
 **A terminal** is a window where you type commands. TGOS's is called Terminal: open the start menu at the bottom left,
 type `terminal` and press Enter. Type a command and press Enter. To paste, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
-password, nothing shows while you type.
+password, each character shows as a star.
 
 **The BIOS settings** are the PC's own settings, also called firmware setup. **If Windows is on this PC, get its BitLocker recovery key first,** usually at
 <https://aka.ms/myrecoverykey> ([where else it can be](install-and-recovery.md#11-windows-recovery-key)): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use another key: look in the manual.

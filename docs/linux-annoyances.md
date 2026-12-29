@@ -76,7 +76,7 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   and a frozen desktop shell) have no known fix in the image.
 - **No network or a lost Windows clock next to Windows:** the installer of 0.1.8 sets the clock chip right (KI-03), and
   `tools/check-windows-pc.py` checks a Windows PC before the install. Windows' Fast Startup can only be turned off in Windows.
-- **NVIDIA runtime in Flatpak apps out of date after an update,** a Gigabyte board that does not wake, HDMI-CEC, a hybrid
+- **NVIDIA runtime in Flatpak apps out of date after an update,** HDMI-CEC, a hybrid
   laptop that runs games on the weak GPU, and the abandoned `iwd` back end: Bazzite has a service or a switch for each
   (its [issues page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
 - **`/dev/ntsync` for Proton:** Bazzite ships it (research note R7-11).
@@ -303,7 +303,7 @@ Three complaints have a fix that gives something up, so they are not defaults of
 - **What people see.** On some graphics cards the mouse cursor flickers or vanishes in Plasma. Bazzite's page of common issues gives the fix: a file `~/.config/environment.d/99-kwin-force-sw-cursor.conf` with `KWIN_FORCE_SW_CURSOR=1`, and says: "This fix may negatively affect the battery life of your laptop or handheld"
   ([page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
 - **The tweak `software-cursor`.** `~/.config/environment.d/99-tgos-software-cursor.conf` has the same line. KWin then draws the cursor itself.
-- **Cost.** It may use more power. It helps only the people whose cursor misbehaves, which is why it is not a default.
+- **Cost.** It may use more power. While the pointer shows, KWin puts every picture together itself, so a full-screen game no longer goes to the screen directly (read in KWin's `workspacescene.cpp`, not measured). It helps only the people whose cursor misbehaves, which is why it is not a default.
 - **Seen with the base's systemd (E-291).** Its generator for a person's session prints the variable while the tweak is on. KWin was not run.
 - **Check on a running TGOS.** After the next login, `systemctl --user show-environment | grep KWIN_FORCE_SW_CURSOR` prints `KWIN_FORCE_SW_CURSOR=1`. That the cursor stops flickering needs the affected card. [UNTESTED]
 - **Test.** `tests/test_everyday_tweaks.py`.

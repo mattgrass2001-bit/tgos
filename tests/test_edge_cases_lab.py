@@ -4206,6 +4206,57 @@ def test_a_shield_that_nobody_can_see_is_not_looked_for(tmp_path, monkeypatch):
         ec.Starting(v)
 
 
+DEFAULTS = "the-settings-that-are-on-by-default"
+
+
+class ByThemselves:
+    """The PC of D-550 to D-552, which has the made-up hardware: what is on by itself in a version that has it, and what the person chose. LACKS: what is wrong on it."""
+
+    def __init__(self, v, *lacks):
+        self.v, self.lacks, self.chosen, self.at_the_start = v, lacks, {}, {}
+
+    def restarted(self):
+        self.at_the_start = dict(self.chosen)
+
+    def ssh(self, command):
+        c = self.chosen
+        if "ujust configure-broadcom-wl enable" in command:
+            assert "/proc/acpi/wakeup" in command and "/^blacklist hid-logitech-new$/d" in command
+            c.update(card="4.0.0", wl=True, wheel=True, unit=True)
+        if "ujust configure-broadcom-wl disable" in command:
+            assert "sudo rm /etc/systemd/system/lab-no-wake.service" in command and "'blacklist mt76x2u' | sudo tee /etc/modprobe.d/" in command
+            c.clear()
+            c.update(adapter=True)
+        if "ujust password-feedback off" in command:
+            c.update(card="0", stars="off", masked=command.count("/dev/null"))
+        new, now = self.v.now != "before", self.at_the_start
+        if "PROTON_FSR4_UPGRADE=//p" in command:
+            card = now.get("card") if "card" in now else "1" if new else ""
+            return 0, "" if "the card" in self.lacks else "1" if card == "0" and "an off" in self.lacks or card == "4.0.0" and "a version of FSR 4" in self.lacks else card
+        if "/var/tmp/lab-stars.py" in command and "base64" not in command:
+            return 0, "****" if new and ("stars" not in c or "stars off" in self.lacks) and "the stars" not in self.lacks else "nothing"
+        masked = "masked" in now and "a masked rule" not in self.lacks
+        if command == "cat /run/lab-drivers":
+            loaded = [x for x, chose in (("brcmfmac", "wl"), ("hid_logitech", "wheel"), ("mt76x2u", "adapter")) if new and not masked and (chose not in now or f"a choice against {x}" in self.lacks)]
+            return 0, " ".join(x for x in loaded if x not in self.lacks)
+        if command == "cat /run/lab-port":
+            return 0, "enabled " + ("disabled" if new and not masked and ("unit" not in now or "a repair of one's own" in self.lacks) and "the port" not in self.lacks else "enabled")
+        if command == "ujust global-fsr4 status portal":
+            return 0, "disable" if now.get("card", "1") == "0" or "the switch" in self.lacks else "enable-manifest"
+        return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the card", "nothing is chosen"), ("a version of FSR 4", "after the update"), ("an off", "what was turned off stays off"), ("the stars", "nothing is chosen"), ("stars off", "what was turned off stays off"),
+    ("brcmfmac", "nothing is chosen"), ("hid_logitech", "nothing is chosen"), ("mt76x2u", "after the update"), ("a choice against brcmfmac", "after the update"), ("a choice against hid_logitech", "after the update"),
+    ("a choice against mt76x2u", "nothing is chosen"), ("a masked rule", "what was turned off stays off"), ("the port", "nothing is chosen"), ("a repair of one's own", "after the update"), ("the switch", "Setup Portal gets the answer that FSR 4 is on")])
+def test_a_setting_that_does_not_come_or_a_choice_that_does_not_stay_fails(lacks, said, tmp_path, monkeypatch):
+    v = healthy(DEFAULTS, tmp_path, monkeypatch)
+    v.disks = ByThemselves(v, lacks)
+    ec.CASES[DEFAULTS][0](v)
+    assert any(line.startswith("+++ FAILED") and said in line for line in (tmp_path / "case.txt").read_text().split("\n")), (tmp_path / "case.txt").read_text()
+
+
 def healthy(name, tmp_path, monkeypatch):
     """The PC of this case, on which nothing is wrong."""
     without_a_vm(tmp_path, monkeypatch)
@@ -4231,6 +4282,7 @@ def healthy(name, tmp_path, monkeypatch):
                "the-console-mode-with-a-controller": lambda: Sofa(v, monkeypatch), "random-presses-in-the-console-mode": lambda: Sofa(v, monkeypatch), "the-console-mode-answers-at-once": lambda: QuickSofa(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops, "a-pc-at-work-stays-awake": lambda: Untouched(v, monkeypatch), "a-long-shortage-ends-an-app-and-not-the-desktop": Oomd,
+               DEFAULTS: lambda: ByThemselves(v),
                "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
     return v
 
