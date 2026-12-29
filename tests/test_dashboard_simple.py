@@ -725,7 +725,7 @@ def test_the_messages_of_the_shell_scripts_are_in_everyday_language(name):
     folder = REPO / "image/files/usr/libexec/tgos"
     assert {p.name for p in folder.iterdir() if p.is_file() and re.search("notify-send|tgos-show-notice|kdialog", p.read_text("utf-8", "replace"))} == {
         "tgos-twin-disk", "tgos-keyboard-notice", "tgos-waydroid", "tgos-card-check", "tgos-disk-health", "tgos-show-notice"}                # the last one shows the words of the others
-    said = NOT_SHORTENED.sub("", "\n".join(x for x in (folder / name).read_text(encoding="utf-8").splitlines() if not x.lstrip().startswith("#")))
+    said = NOT_SHORTENED.sub("", "\n".join(x for x in (folder / name).read_text(encoding="utf-8").splitlines() if not re.match("\\s*#|[A-Z]+='", x)))                    # such a list has the words of another program
     assert not STIFF.search(said), STIFF.search(said)
 
 

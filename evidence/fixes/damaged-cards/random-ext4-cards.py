@@ -147,11 +147,11 @@ def new(name: str, kind: str, mib: int, mounted: str, torn: bool, seconds: float
 
 def places(card: Path) -> tuple[int, dict[str, list[int]]]:
     """The size of a block, and where the parts of the file system are."""
-    said = run("dumpe2fs", card)
+    said = run("dumpe2fs", card, check=False)                                           # of some torn cards it can read only the beginning
     of = lambda what: [n for a, b in re.findall(what + r" at ([0-9]+)(?:-([0-9]+))?", said) for n in range(int(a), int(b or a) + 1)]
     blocks = lambda what: [int(n) for n in run("debugfs", "-R", f"blocks {what}", card, check=False).split() if n.isdigit()]
     journal, start = blocks("<8>"), int((re.search(r"Journal start: +([0-9]+)", said) or [0, 0])[1])
-    size, table = int(re.search(r"Block size: +([0-9]+)", said)[1]), of("Inode table")
+    size, table = int((re.search(r"Block size: +([0-9]+)", said) or [0, 4096])[1]), of("Inode table")
     return size, {"groups": of("Group descriptors"), "entries": table[:32 * 4096 // size], "free room": of("Block bitmap"), "free entries": of("Inode bitmap"), "journal's head": journal[:1], "journal": journal[start:start + 80],
                   "folders": [n for path in ("/", "by0", "by1", *(f"by{k}/folder{m}" for k in (0, 1) for m in range(6))) for n in blocks(path)]}
 

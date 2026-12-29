@@ -95,7 +95,7 @@ tell() {
   [[ $how == open ]] || body="It can't be opened, and nothing on it was changed. The app Disks can repair it: choose the card there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files."
   [[ $how != theirs ]] || body='Nothing on it was changed. Save nothing new on it, and copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
   case $code in
-    5)                                                                               # nothing is known to be wrong with it, so there is nothing to do in Disks for a card that opens
+    5)                                                                               # nothing is known to be wrong with it, so Disks has nothing to do for a card that opens
       [[ $how == closed ]] || opens=files
       why="The check took longer than five minutes, so TGOS doesn't know if the card has errors."
       [[ $how != open ]] || body="You can read it, and nothing on it was changed. $why To save something on it, close it in the file manager and open it there again."
@@ -107,7 +107,7 @@ tell() {
       [[ $how != closed ]] || body="It can't be opened, and nothing on it was changed. Don't press \"Try to Fix\": ${why/the other files/its files}" ;;
     9)                                                                               # nothing is wrong with it either
       opens=files
-      body="You can read it, but what was saved on it last may be missing. Turn its lock switch off and put it in again, and it is there."
+      body="You can read it, but what was saved on it last may be missing. To get it back, turn its lock switch off and put the card in again."
       [[ $how != closed ]] || body="It can't be opened while its lock switch is on. Turn the switch off and put it in again." ;;
     ntfs)
       body='Nothing on it was changed. Windows can check the card for errors: right-click it there, "Properties", "Tools", "Check". Without Windows the app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition.' ;;

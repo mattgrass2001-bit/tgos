@@ -270,7 +270,7 @@ def test_a_card_with_its_lock_switch_on_is_not_called_damaged_for_what_is_in_its
     assert branch(tmp_path / "bin", pulled) == ("4", "9", "rw,noload") and not (tmp_path / "mounted").exists()
     dc.debugfs(pulled, "feature ^needs_recovery")
     assert branch(tmp_path / "bin", pulled) == ("8", "", "rw,noload") and not (tmp_path / "mounted").exists()
-    for how, says in (("open", "You can read it, but what was saved on it last may be missing. Turn its lock switch off"), ("closed", "It can't be opened while its lock switch is on. Turn the switch off")):
+    for how, says in (("open", "You can read it, but what was saved on it last may be missing. To get it back, turn its lock switch off"), ("closed", "It can't be opened while its lock switch is on. Turn the switch off")):
         *_, title, body = pc.tell(how, 9)
         assert title == "The card CARD is locked" and body.startswith(says) and "repair" not in body
 
