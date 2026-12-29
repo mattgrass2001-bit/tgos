@@ -13109,8 +13109,8 @@ class Couch:
 
 
 def the_games_life(v: Edge) -> tuple[int, bool]:
-    """How many pictures the made-up game has drawn, and whether it is in front."""
-    said = re.search(r"lab game drawn (\d+) (front|behind)", v.answer("journalctl --user -b -o cat --no-pager | grep 'lab game drawn' | tail -1"))
+    """How many pictures the made-up game has drawn, and whether it is in front. Another program of the lab may write such lines too, so only a game's count."""
+    said = re.search(r"lab game drawn (\d+) (front|behind)", v.answer("journalctl --user -b -o cat --no-pager | grep 'lab game drawn.* steam_app_' | tail -1"))
     return (int(said[1]), said[2] == "front") if said else (0, False)
 
 

@@ -10246,7 +10246,7 @@ does (2026-12-22)**
 - **Rejected:** (1) Plasma's own sign for the volume: it belongs to `plasmashell`, which is the desktop that console mode has taken the place of. (2) A layer inside the game, as MangoHud and Steam's overlay have it: it would be loaded into every game, and console mode puts nothing into a game ([what always holds](console-mode.md#what-always-holds)). (3) An ordinary window: KWin
   gives it the focus or puts it behind a game that fills the screen. (4) A window that stays there and is transparent between the messages: KWin would have to put two pictures together during the whole game. (5) An effect inside KWin: a fault in it would take the whole session along.
 - **Consequences:** as long as a message shows, KWin puts the game's picture and the message together and can't pass the game's picture on to the screen as it is. What that costs, and whether it can be seen when it begins and ends, was measured with no graphics card ([KI-762](known-issues.md)). A program that records or streams the whole screen has the message in its picture.
-- **Evidence:** E-1165, [record](../evidence/console-mode/README.md#messages-over-a-running-game-e-1165), `tests/test_console_screens.py`, `tests/test_pad.py`, and the lab case `the-console-mode-over-other-programs`, which was not run with it yet.
+- **Evidence:** E-1165, [record](../evidence/console-mode/README.md#messages-over-a-running-game-e-1165), `tests/test_console_screens.py`, `tests/test_pad.py`, and the lab case `the-console-mode-over-other-programs`, which passed with it on an installed system in a VM (VIRTUAL).
 
 ### D-609
 

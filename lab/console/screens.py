@@ -21,6 +21,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+ON_PURPOSE = re.compile(r"^Backdrop\.qml:\d+:\d+: QML Image: Cannot open: file:///nowhere\.png$\n?", re.M)       # one case gives a game a picture that isn't there. Qt says so, and that is right
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 
@@ -61,7 +62,7 @@ def run(words=(), qml: Path = REPO / "packaging/console/qml", qt: Path | None = 
     said = raw.decode(errors="replace").replace(f"file://{made}/qml/", "").replace(f"file://{made}/", "")
     if not code and not re.search(r"^(qml: )?END ", said, re.M):
         code, said = 1, said + "BAD: console mode ended before the last case was over\n"
-    return code or int(bool(re.search(r"^(?!file:)\S+\.(qml|js):\d+", said, re.M))), said
+    return code or int(bool(re.search(r"^(?!file:)\S+\.(qml|js):\d+", ON_PURPOSE.sub("", said), re.M))), said
 
 
 if __name__ == "__main__":
