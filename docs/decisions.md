@@ -353,6 +353,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-473](#d-473) | `tgos status` and the dashboard say when one of TGOS's two guards without a check may be off (`tgos-kernel-guards`, `tgos-devices-while-locked`); not counted, never while one is only late, and never as a proof that one is on | accepted, for version 0.9, adds to [D-264](#d-264) and [D-371](#d-371); UNIT, a masked guard VIRTUAL | 2026-12-24 |
 | [D-474](#d-474) | A YubiKey keeps the USB node and the hidraw nodes that the base gives, by Yubico's vendor number; its event node stays closed, and its nodes go to the account at the screen | accepted, for version 0.9, a further exception to [D-075](#d-075), beside [D-077](#d-077) and [D-480](#d-480); VIRTUAL with made-up keys | 2026-12-24 |
 | [D-525](#d-525) | The picture of the start and the question for a disk's password have TGOS's look already in 0.9, although both are in the measured start | accepted for the developer builds of 0.9; what [D-420](#d-420) leaves for later (the names in the start) stays as it is; VIRTUAL | 2026-12-24 |
+| [D-540](#d-540) | The installer stays Fedora's Anaconda, and a style sheet with a small add-on gives it TGOS's look; an error in the add-on, its style sheet or its pictures leaves Fedora's look | accepted, for the look ([D-415](#d-415)); UNIT | 2026-12-29 |
+| [D-541](#d-541) | The installer's English words are ours where Fedora's are long or in jargon, and no warning may be lost or shortened | accepted, with [D-540](#d-540); UNIT | 2026-12-29 |
 | [D-500](#d-500) | KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-501](#d-501) | What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-502](#d-502) | Changed copies of KDE's QML files are compiled into the style, which offers them to Qt first; no file of KDE's is replaced | accepted, with [D-500](#d-500); VIRTUAL | 2026-12-24 |
@@ -10090,6 +10092,39 @@ does (2026-12-22)**
   verifier refuses a start whose log names a graphical menu ([D-124](#d-124)), and Secure Boot's GRUB loads no font from the disk.
 - **Consequences:** a new Plymouth in the base can stop the build because of the look alone. A person who has chosen a picture of their own in `/etc/plymouth/plymouthd.conf` sees it when switching off only, as before: the initramfs of an image does not have it. The logo of the PC's maker no longer carries over from the firmware.
 - **Evidence:** E-1050 to E-1052, [record](../evidence/start-picture/README.md), `tests/test_look_boot.py`, the lab case `the-picture-of-the-start`.
+
+### D-540
+
+**The installer stays Fedora's Anaconda, and a style sheet with a small add-on gives it TGOS's look (2026-12-29)**
+
+- **Status:** accepted, for the look ([D-415](#d-415)); UNIT (E-1075).
+- **Context:** the installer was the last part before the desktop that looked like another system: Fedora's sidebar, gray boxes, headings in capitals, and "Done" at the top left while every window of the desktop has its main button at the bottom right. It is also the part of TGOS where a mistake costs the
+  most, because it erases disks.
+- **Decision:**
+  1. Every page and question stays Anaconda's own. `packaging/look/installer` has a style sheet and one add-on without a page of its own. The add-on moves and hides parts, and answers no question; a test holds that.
+  2. It reaches the installer as `images/product.img` on the medium, as TGOS's other files for it do. The installer system that bootc-image-builder wrote stays as it is.
+  3. Each part of the add-on is on its own. A fault goes into the installer's log, and that page keeps Fedora's look. A small loader catches what Anaconda would not: it lets only an `ImportError` of an add-on pass and ends at any other. A broken message file or a crash inside GTK would still end the installer; tests and a walk through all pages look for them.
+  4. `tgos.plain` among the kernel's start words leaves the look out; the English words of [D-541](#d-541) stay, because they are files that Anaconda reads by itself. A medium built without `packaging/look` has neither.
+  5. The installer is dark, as the desktop is until the first sign-in asks. The light version is drawn and tested, and nothing chooses it yet.
+- **Rejected:** (1) An installer of our own: disks, encryption, RAID and Windows beside it are what Anaconda has twenty years of cases for. (2) Anaconda's newer pages in a browser: the medium that bootc-image-builder makes does not have them, and they bring a browser and a web server into the installer.
+  (3) Changed copies of Anaconda's own files: every new version would need them again, and one that no longer fits ends the installer.
+- **Consequences:** a new Anaconda can leave a page half in Fedora's look. `lab/installer-pages` shows that in two minutes, and the lab case `installed-by-hand` installs with it.
+- **Evidence:** E-1075, [record](../evidence/installer-look/README.md), `tests/test_look_installer.py`.
+
+### D-541
+
+**The installer's English words are ours where Fedora's are long or in jargon, and no warning may be lost or shortened (2026-12-29)**
+
+- **Status:** accepted, with [D-540](#d-540); UNIT (E-1075).
+- **Context:** Fedora's words speak of "Installation Destination", a "wheel group membership" and "storage configuration", and tell the size of a disk that is too small in a sentence that names the partition twice.
+- **Decision:**
+  1. `packaging/look/installer/words.txt` has Fedora's text and ours side by side. A program makes the message files for English from it, the place where Anaconda looks for a translation. No file of Anaconda's is changed.
+  2. The same words hold in Anaconda's text mode, so each has to be right there too.
+  3. Every other language keeps Anaconda's words. A half translated page would be worse than a long sentence.
+  4. A text that warns of lost data keeps its warning, and what the installer puts into a text (a size, a name) stays in it. A test compares each pair, and `lab/installer-pages/same_words.py` compares all that can be read on 53 pages and questions, with the look and without it. What is left out on purpose is a list with the text that has to stand there instead.
+  5. The page about the root account is called "System account", says what root can do, and is still there: whoever wants it finds it.
+- **Consequences:** a picture or a guide made with an older installer names other buttons ([install-and-recovery.md](install-and-recovery.md)).
+- **Evidence:** E-1075, [record](../evidence/installer-look/README.md#the-words).
 
 ### D-500
 

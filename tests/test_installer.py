@@ -586,7 +586,7 @@ class Anaconda:
         outer = self
 
         class StandaloneSpoke:
-            window, builder, main_window = outer.window, outer.builder, mock.Mock(get_size=lambda: (1920, 1080))
+            window, builder, main_window = outer.window, outer.builder, mock.Mock(spec=["get_size"], get_size=lambda: (1920, 1080))
 
             def __init__(self, *args):
                 self.closed, self.drawn = False, 0
@@ -651,7 +651,7 @@ def test_the_page_never_holds_up_a_finished_installation(facts, monkeypatch, que
             assert all(f"{n}. {step}" in words for n, step in enumerate(facts.OFF_STEPS, 1))
             assert in_order(words)
         else:
-            assert title == ("window-name", "ONE QUESTION AFTER THE RESTART") and facts.OFF_INTRO not in words
+            assert title == ("window-name", "One question after the restart") and facts.OFF_INTRO not in words
         leave = a.timers[module.MINUTES * 60]
     else:
         assert a.timers == {} and len(a.idle) == 1
@@ -659,6 +659,20 @@ def test_the_page_never_holds_up_a_finished_installation(facts, monkeypatch, que
     a.window.reset_mock()
     assert leave() is False                                                                                              # once, not again and again
     assert a.window.mock_calls == [mock.call.set_may_continue(True), mock.call.emit("continue-clicked")]
+
+
+@pytest.mark.parametrize("look, px", [(None, 30), ("card", 23), ("no size", 30), ("old", 30)])
+def test_the_page_has_large_letters_and_does_not_need_the_look(facts, monkeypatch, look, px):
+    """On a screen of 1920x1080. With TGOS's look the page is a card that grows with the screen; with none, or with a fault in it, the whole window."""
+    monkeypatch.setattr(facts, "key_is_queued", lambda: True)
+    a = Anaconda(facts)
+    page = a.page("gui").KernelKeySpoke(None, None, None)
+    size = lambda: {"card": (1340, 962)}[look]                                                                       # noqa: E731
+    page.main_window = types.SimpleNamespace(get_size=lambda: (1920, 1080), **({"tgos_look": types.SimpleNamespace(**({} if look == "old" else {"across_the_room": size}))} if look else {}))
+    page.initialize()
+    page.refresh()
+    assert facts.PASSWORD in [c.kwargs["label"] for c in a.gtk.Label.call_args_list] and a.idle == []
+    assert f"label {{ font-size: {px}px" in a.gtk.CssProvider.return_value.load_from_data.call_args.args[0].decode()
 
 
 def test_the_page_comes_after_the_installation_and_its_layout_has_what_the_code_uses(facts):
@@ -708,7 +722,7 @@ def test_text_mode_says_it_before_the_installation_and_never_waits_without_a_per
     page.refresh()
     words = a.window.add.call_args.args[0]
     assert all(says in words and answer in words for says, answer in facts.STEPS) and facts.HOW in words
-    assert (facts.OFF_INTRO in words and facts.OFF_BITLOCKER in words and page.title == facts.OFF_TITLE.capitalize()) is off
+    assert (facts.OFF_INTRO in words and facts.OFF_BITLOCKER in words and page.title == facts.OFF_TITLE) is off
     assert all(f"{n}. {step}" in words for n, step in enumerate(facts.OFF_STEPS, 1)) is off and in_order(words) is off
     assert page.input(None, "") == "PROCESSED_AND_CLOSE" and page.input(None, "q") == "q"                                # "q" leaves the installer, as on Anaconda's pages
     assert page.input(None, "x") == "DISCARDED"                                                                          # no other word starts the installation

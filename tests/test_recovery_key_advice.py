@@ -189,7 +189,7 @@ def test_the_commands_of_the_guide_that_delete_or_write_start_files_stay_as_they
     for forbidden in ("**without a photo, or when a size does not match, delete nothing.**", "Never delete an EFI System Partition or a Recovery partition.",
                       "type neither of the next two lines, only `mountvol S: /D`", "delete nothing yet:", "Do not format, create or delete anything",
                       "**Delete nothing on another disk.**", "if TGOS's disk is not in the list, delete nothing.", "**Without a photo of TGOS's partitions, delete nothing.**",
-                      'press "Cancel & add more disks": "Delete all" would delete Windows', "and never Delete all: both delete Windows."):
+                      'press "Cancel & Add More Disks": "Delete All" would delete Windows', "and never Delete All: both delete Windows."):
         assert forbidden in said, forbidden
 
 

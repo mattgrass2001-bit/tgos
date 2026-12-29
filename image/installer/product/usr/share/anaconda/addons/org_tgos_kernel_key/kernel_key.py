@@ -53,7 +53,7 @@ def secure_boot_off(efivars=EFIVARS):
 
 # Secure Boot is off during the installation: no key is queued, so no blue screen comes, and TGOS starts with NOT_MET (SB-1). Turning
 # Secure Boot on before the key is trusted makes TGOS fail to start. The order of docs/install-and-recovery.md section 7.2, steps 2 to 5.
-OFF_TITLE = "SECURE BOOT IS OFF"
+OFF_TITLE = "Secure Boot is off"
 OFF_INTRO = ("Secure Boot is off on this PC. TGOS starts, but until Secure Boot is on, it does not meet the anti-cheat requirements of games such as Fortnite, "
              "and some drivers, such as NVIDIA's, load only in General mode (boot menu). Turn Secure Boot on in this order, or TGOS does not start:")
 OFF_STEPS = ("After the first start, open Terminal from the start menu and type: ujust enroll-secure-boot-key (it asks for your password).",

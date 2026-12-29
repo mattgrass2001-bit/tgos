@@ -1,0 +1,7 @@
+[Unit]
+Description=TGOS's wallpaper behind the installer (/etc/dconf/db/local.d/50-tgos-look)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/dconf update
+TimeoutStartSec=5

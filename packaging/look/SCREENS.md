@@ -97,7 +97,7 @@ One style draws all of these, so part 1 changes them together. Each one still ha
 | Boot picture, and shutting down | old | the shield in the place of Bazzite's name | 6 |
 | Disk password, PIN and recovery key | old | the same picture, a question in plain words | 6 |
 | "Preparing system", updates written while shutting down | old | the same picture | 6 |
-| Installer on the USB stick: menu, pages, the last page about the key | old | colors, letters, picture, frame | 6 |
+| Installer on the USB stick: pages, questions, the last page about the key; its menu is GRUB's text | fits | colors, letters, picture, frame | 6 |
 | The blue page for the key (MokManager) | stays | part of Secure Boot's loader and signed by its maker; the installer explains it | |
 | Text at the start when something is broken, the kernel's last page | stays | plain text on purpose: it has to work when nothing else does | |
 | The PC maker's logo and settings | stays | | |

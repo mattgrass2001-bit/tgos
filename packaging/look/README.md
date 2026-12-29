@@ -37,6 +37,7 @@ rejected: [D-415 to D-419](../../docs/decisions.md#d-415). What was seen where: 
 | Accounts from before the look | `files/usr/libexec/tgos/look-for-this-account`, `files/etc/xdg/plasma-workspace/env/tgos-look.sh` | by hand |
 | The picture of the start, the field for a disk's password, switching off | not kept here but for two pictures with letters: `install.sh` runs the program | `draw/boot.py`; the settings are in `files/usr/share/plymouth/themes/tgos/tgos.plymouth` |
 | The letters of that picture in the initramfs | `files/usr/lib/dracut/modules.d/46tgos-look` | by hand |
+| The installer on the USB stick ([below](#the-installer)) | `installer`: the style sheet, the code beside it, the English words; not part of the image | by hand; `draw/installer.py` puts it together with the colors and signs |
 | The style of KDE's programs: buttons, fields, lists, tabs, menus, questions | `build/style`, compiled ([below](#the-style-of-the-programs)) | by hand, from KDE's Breeze and KDE's QML files |
 | Colors of code and text in the editors | `files/usr/share/org.kde.syntax-highlighting/themes` | `draw/editor.py` |
 | The bar and the main menu of Files | `files/usr/share/kxmlgui5/dolphin/dolphinui.rc` | by hand, from KDE's |
@@ -302,6 +303,29 @@ are those of the loading picture (`Splash.qml`): change both together, the test 
 
 Two pictures have letters in them and are drawn by hand, because the build has no program for letters: the names of the keyboard's layouts and the sign for Caps Lock. When the build says that the names are no longer as they were, take `ply-keymap-metadata.h` from the
 new Plymouth's source, run `draw/boot.py --letters`, and put the new checksum into `check.py`.
+
+## The installer
+
+The installer is Fedora's (Anaconda, GTK 3) with all of its pages and questions. `installer` gives it the desktop's colors, letters, signs, corners and order of buttons, and shorter English words
+([D-540](../../docs/decisions.md#d-540)). It is not part of the image: `lab/iso-interactive-finish.sh` puts it on the installer's medium.
+
+| File | What it is |
+|---|---|
+| `installer/look.css` | the style sheet; `draw/installer.py` writes the names of the colors above it, dark (what the medium gets) or light |
+| `installer/product` | files that the running installer gets, each at its place. `org_tgos_look/look.py` does what a style sheet can't: the card in the middle, "Done" at the bottom right, a page's name in one line, round corners for a chosen row. `etc` has the wallpaper before the first page |
+| `installer/words.txt` | Anaconda's English words and ours, one line for each, and four of blivet-gui, the page for the advanced partitioning. The other languages keep the installer's words |
+| `installer/grounds` | the wallpaper, dark and light, as small as the installer needs it |
+
+- **An error in `look.py`, or a style sheet, picture or sign that is missing or broken, leaves Fedora's look** and doesn't end the installer ([twelve faults tried](../../evidence/installer-look/README.md#with-faults-in-it), UNIT). Each part of `look.py` is on its own: when one fails,
+  the fault goes into the installer's log and that page keeps Fedora's look. Anaconda lets only an `ImportError` of an add-on pass, so `gui/spokes/look.py` catches everything else. Two things still end the installer: a broken `anaconda.mo`, which `tests/test_look_installer.py` therefore reads as Anaconda
+  does, and a crash inside GTK, which no Python can catch. So walk through all pages after each change (`lab/installer-pages/tour.py`).
+- **`tgos.plain` among the kernel's start words** (press E in the stick's menu) starts the installer in Fedora's look, with our English words: those are files of their own. A medium that was built without `packaging/look` has neither.
+- **No warning may go or get shorter.** After every change: `lab/installer-pages/tour.py` with the look and without it (it ends with 1 when a page has a fault, a step did not come about or a part of the look failed), then `same_words.py`, which compares every text that could be read
+  ([how](../../lab/installer-pages/README.md)). What is left out on purpose is a list in that program, with the text that has to stand on the same page instead.
+- **`words.txt` also holds in text mode,** where a word can stand below another title ("Root password" instead of "System account"). A word has to be right in both, and without the look too.
+- The look has no page of its own, answers no question and runs no program. A test holds that.
+- Anaconda draws its own signs over an entry's picture and does so again at every change, so `look.py` looks before each picture. A style sheet that changes while GTK lays out a page ended Anaconda on a screen of 800x600: such changes wait for the next idle moment.
+- The installer has no letters for ten of the languages that it offers (Thai, Tamil, Bangla and others). `lab/image-iso.sh` takes those fonts, 1.3 MB, out of the image, as it does with Adwaita Sans.
 
 ## Programs made with GTK 3
 

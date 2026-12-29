@@ -24,7 +24,7 @@ class KernelKeySpoke(StandaloneTUISpoke):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.off = not facts.secure_boot() and facts.secure_boot_off()
-        self.title = facts.OFF_TITLE.capitalize() if self.off else "One question after the restart"
+        self.title = facts.OFF_TITLE if self.off else "One question after the restart"
 
     @property
     def completed(self):

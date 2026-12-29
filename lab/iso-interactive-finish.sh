@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Turn bootc-image-builder's installer ISO into a really interactive one (called by lab/image-iso.sh for the deliverable).
 #
-#   lab/iso-interactive-finish.sh IN.iso OUT.iso
+#   lab/iso-interactive-finish.sh IN.iso OUT.iso [FONT.ttf...]
 #
 # bootc-image-builder starts Anaconda with a kickstart file (inst.ks=). Anaconda takes that for an automatic installation, even if the file answers no question, and
 #   * PRESELECTS EVERY DISK of the PC (pyanaconda/modules/storage/disk_selection/selection.py: select_default_disks()). A person with a Windows disk and a spare disk gets both
@@ -11,11 +11,13 @@
 # images/product.img, which Anaconda's start program unpacks into the running installer. The files in image/installer/product go the same way, each to the place that it has there:
 #   * etc/anaconda/conf.d/90-tgos.conf: a user needs a password; usr/share/anaconda/addons/org_tgos_user_password: the same in text mode;
 #   * usr/share/anaconda/addons/org_tgos_kernel_key: says before the restart what the blue screen will ask, and the password for it.
+# TGOS's look for the installer (packaging/look/draw/installer.py; FONT: the letters of the desktop, and of languages that the installer has none for) goes the same way. Without the folder packaging/look the installer looks and speaks as Fedora made it.
+# With "tgos.plain" added to the start words in the boot menu it has Fedora's look and our English words.
 # Nothing else on the medium changes: the kernel, shim, GRUB, the installer system (install.img) and the container are the ones that bootc-image-builder wrote. OUT.iso appears only when
 # every check at the end has passed.
 set -euo pipefail
 umask 022
-IN="${1:?IN.iso}"; FINAL="${2:?OUT.iso}"; OUT="$FINAL.part"
+IN="${1:?IN.iso}"; FINAL="${2:?OUT.iso}"; FONTS=("${@:3}"); OUT="$FINAL.part"
 [[ -f "$IN" && ! -e "$FINAL" ]] || { echo "usage: iso-interactive-finish.sh IN.iso OUT.iso (OUT must not exist)" >&2; exit 2; }
 for t in xorriso cpio implantisomd5 checkisomd5 mcopy sfdisk sha256sum python3; do command -v "$t" >/dev/null || { echo "missing program: $t (packages xorriso, cpio, isomd5sum, mtools, util-linux)" >&2; exit 2; }; done
 W=$(mktemp -d "${TMPDIR:-/var/tmp}/tgos-iso.XXXXXX")
@@ -31,10 +33,19 @@ grep -q '^%include /run/install/repo/osbuild-base.ks$' "$W/osbuild.ks" || die "u
 if grep -qE '^ *(clearpart|autopart|ignoredisk|zerombr|reqpart|part|reboot|poweroff|text|cmdline|user|rootpw) ?' "$W/osbuild.ks" "$W/osbuild-base.ks"; then
   die "the kickstart answers a question that the person has to answer"
 fi
-PRODUCT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/image/installer/product"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PRODUCT="$REPO/image/installer/product"
 D="$W/product/usr/share/anaconda"; mkdir -p "$D" "$W/add/images"
 cp -r "$PRODUCT/." "$W/product/"
 find "$W/product" -name __pycache__ -prune -exec rm -rf {} +                                    # left there by whoever ran the add-on's tests
+LOOK="without a look of its own"
+if [[ -d "$REPO/packaging/look" ]]; then
+  python3 -I -B "$REPO/packaging/look/draw/installer.py" "$W/look" dark "${FONTS[@]}"
+  both=$(cd "$W/look"; find . -type f | while read -r f; do [[ ! -e "$W/product/$f" ]] || echo "$f"; done)
+  [[ -z "$both" ]] || die "the look has files that $PRODUCT has too: $both"
+  cp -r "$W/look/." "$W/product/"
+  LOOK="with TGOS's look in dark"; [[ ${#FONTS[@]} == 0 ]] || LOOK+=" and the letters of $(basename -a "${FONTS[@]}" | paste -sd " ")"
+fi
 [[ -z "$(find "$W/product" ! -type d ! -type f)" ]] || die "$PRODUCT has something else than files and folders"
 find "$W/product" -type d -exec chmod 0755 {} + ; find "$W/product" -type f -exec chmod 0644 {} +   # unpacking gives the installer's own folders these rights
 { cat <<'HEAD'
@@ -49,7 +60,7 @@ HEAD
 find "$W/product" -exec touch -d @0 {} +               # the same input gives the same file
 ( cd "$W/product" && find . -print0 | LC_ALL=C sort -z | cpio --null --quiet --reproducible -H newc -R 0:0 -o | gzip -n9 >"$W/add/images/product.img" )
 
-# The boot menu exists three times: two files, and the FAT image that the firmware starts from (partition 2 of a USB stick, also kept as a file). In each only the text ' inst.ks=...' goes.
+# The boot menu exists three times: two files, and the FAT image that the firmware starts from (partition 2 of a USB stick, also kept as a file). In each only the text ' inst.ks=...' goes, and the number behind TGOS.
 iso "$IN" -extract /EFI/BOOT/grub.cfg "$W/efi.cfg" -extract /boot/grub2/grub.cfg "$W/bios.cfg" -extract /images/efiboot.img "$W/efiboot.img"
 chmod u+w "$W"/*.cfg "$W/efiboot.img"
 mcopy -n -i "$W/efiboot.img" ::/EFI/BOOT/grub.cfg "$W/fat.cfg"
@@ -57,6 +68,7 @@ for g in efi bios fat; do
   n=$(grep -c ' inst\.ks=' "$W/$g.cfg") || true; sed -i -E 's/ inst\.ks=[^ ]+//' "$W/$g.cfg"
   (( n >= 4 )) && ! grep -q 'inst\.ks' "$W/$g.cfg" && [[ $(grep -c 'inst.stage2=hd:LABEL=' "$W/$g.cfg") == "$n" ]] || die "unexpected boot menu ($g)"
 done
+sed -i -E "s/^([[:space:]]*menuentry '.*TGOS) [0-9]+/\1/" "$W/efi.cfg" "$W/bios.cfg" "$W/fat.cfg"        # "Install TGOS": the number is the one of Fedora's version
 mcopy -o -n -i "$W/efiboot.img" "$W/fat.cfg" ::/EFI/BOOT/grub.cfg
 CHANGED=(/EFI/BOOT/grub.cfg /boot/grub2/grub.cfg /images/efiboot.img /images/product.img)
 xorriso -indev "$IN" -outdev "$OUT" -joliet on -boot_image any replay -append_partition 2 C12A7328-F81F-11D2-BA4B-00A0C93EC93B "$W/efiboot.img" \
@@ -102,5 +114,5 @@ iso "$OUT" -extract /container "$W/container"           # what gets installed: t
 checkisomd5 "$OUT" >/dev/null 2>&1 || die "the medium's own checksum is wrong"
 [[ ! -e "$FINAL" ]] || die "$FINAL appeared while this script was running"
 mv "$OUT" "$FINAL"
-echo "interactive ISO: defaults and $(( $(find "$W/product" -type f | grep -c .) - 1 )) more files in images/product.img ($(stat -c %s "$W/add/images/product.img") bytes)," \
+echo "interactive ISO: defaults and $(( $(find "$W/product" -type f | grep -c .) - 1 )) more files in images/product.img ($(stat -c %s "$W/add/images/product.img") bytes), $LOOK," \
   "no kickstart file in the boot menu; start records, EFI programs, installer system and $(grep -c . "$W/blobs.sha256") container parts unchanged"

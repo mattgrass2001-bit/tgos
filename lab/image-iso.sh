@@ -81,6 +81,14 @@ podman image exists "$IMAGE" || die "$IMAGE not in root container storage (run l
 IMAGE_ID=$(podman image inspect "$IMAGE" --format '{{.Id}}')
 VERSION=$(podman image inspect "$IMAGE" --format '{{ index .Labels "org.opencontainers.image.version" }}')
 [[ -n "$VERSION" ]] || die "$IMAGE has no org.opencontainers.image.version label"
+# The installer shows the desktop's letters, and those of ten languages that it offers as empty boxes without them. Here, because a font that a new base has moved would stop the build only after the ISO is made
+FONTS=()
+if (( DO_ISO )) && [[ -d "$REPO/packaging/look" ]]; then
+  rm -rf "$BUILD/installer-fonts"; mkdir -p "$BUILD/installer-fonts"
+  podman run --rm --pull=never --network=none "$IMAGE" bash -c 'cd /usr/share/fonts && tar -cf - adwaita-sans-fonts/AdwaitaSans-Regular.ttf \
+    google-noto-vf/NotoSans{Bengali,Gujarati,Gurmukhi,Kannada,Oriya,Sinhala,Tamil,Telugu,Thai}\[wght\].ttf' | tar -xf - -C "$BUILD/installer-fonts" --strip-components=1 || die "$IMAGE lacks a font for the installer's look (tar names it above)"
+  FONTS=("$BUILD"/installer-fonts/*.ttf)
+fi
 # The installer stops when the EFI partition has less room than NEEDS_MB of shared-efi.ks: this image's boot files have to fit into it twice (D-179).
 if (( ! STOCK && DO_ISO + DO_ISO_U )); then
   boot_mb=$(podman run --rm --pull=never --network=none "$IMAGE" du -sl --apparent-size -B1M /usr/lib/efi | cut -f1)   # FAT has no hard links
@@ -333,7 +341,7 @@ build_one() {  # build_one NAME TYPE CONFIG RESULT_RELPATH FINAL_NAME [extra bib
   mv -f "$dir/$rel" "$OUT/$final"
   if [[ "$name" == iso-interactive ]]; then        # without this Anaconda preselects every disk of the PC (see the script)
     rm -f "$OUT/$final.bib"; mv "$OUT/$final" "$OUT/$final.bib"
-    "$REPO/lab/iso-interactive-finish.sh" "$OUT/$final.bib" "$OUT/$final" 2>&1 | tee "$EVID/iso-interactive-finish.txt"
+    "$REPO/lab/iso-interactive-finish.sh" "$OUT/$final.bib" "$OUT/$final" "${FONTS[@]}" 2>&1 | tee "$EVID/iso-interactive-finish.txt"
     rm -f "$OUT/$final.bib"
   fi
   [[ "$type" != anaconda-iso ]] || check_installer_firmware "$name" "$OUT/$final" "$logf"

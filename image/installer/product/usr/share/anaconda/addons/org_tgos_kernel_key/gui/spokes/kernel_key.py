@@ -84,14 +84,22 @@ class KernelKeySpoke(StandaloneSpoke):
         self.window.emit("continue-clicked")
         return GLib.SOURCE_REMOVE
 
-    def _start(self, title):
-        """The page's frame: the one button, the title, and words large enough to read from a chair on every screen."""
+    def _size(self):
+        """How much of the screen the page has: with TGOS's look a card, else all of it. A fault in the look must not cost the page: without its password nobody gets past the blue screen."""
+        try:
+            return self.main_window.tgos_look.across_the_room()
+        except Exception:  # pylint: disable=broad-except
+            return self.main_window.get_size()
+
+    def _start(self, title, size):
+        """The page's frame: the one button, the title, and words large enough to read from a chair on every screen. SIZE: the letters' pixels on a screen of 1280x800. The page with more
+        words has smaller ones, so that all of it is on the screen at once (KI-690). On a small screen it scrolls."""
         really_hide(self.window.get_quit_button())
-        self.window.get_continue_button().set_label("_Restart now")
+        self.window.get_continue_button().set_label("_Restart Now")
         self.window.set_may_continue(False)
         self.window.set_property("window-name", title)
-        width, height = self.main_window.get_size()
-        px = max(13, round(22 * min(width / 1280, height / 800)))
+        width, height = self._size()
+        px = max(13, round(size * min(width / 1280, height / 800)))
         style = Gtk.CssProvider()
         style.load_from_data(CSS.format(px=px, big=round(px * 1.35), small=round(px * 0.8)).encode())
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), style, Gtk.STYLE_PROVIDER_PRIORITY_USER)
@@ -103,7 +111,7 @@ class KernelKeySpoke(StandaloneSpoke):
         return page, px
 
     def _fill(self):
-        page, px = self._start("ONE QUESTION AFTER THE RESTART")
+        page, px = self._start("One question after the restart", 22)
         page.pack_start(self._label("TGOS is installed. When the PC restarts, a blue screen asks whether it may trust the key that signs the TGOS kernel. "
                                     "TGOS starts only after these answers:"), False, False, 0)
         self._answers(page, px)
@@ -112,7 +120,7 @@ class KernelKeySpoke(StandaloneSpoke):
         page.show_all()
 
     def _fill_off(self):
-        page, px = self._start(facts.OFF_TITLE)
+        page, px = self._start(facts.OFF_TITLE, 16)
         page.pack_start(self._label("TGOS is installed. " + facts.OFF_INTRO), False, False, 0)
         for number, step in enumerate(facts.OFF_STEPS, 1):
             page.pack_start(self._label(f"{number}. {step}", "big" if number == 1 else ""), False, False, 0)

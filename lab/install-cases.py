@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.server
 import importlib.util
 import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import traceback
 from pathlib import Path
@@ -68,11 +70,11 @@ class Pc(edge.Vm):
         self.iso, self.work = iso, LAB / "build/install-cases"
 
     # --- before the installation
-    def new(self) -> None:
-        """A new PC with an empty disk."""
+    def new(self, *more) -> None:
+        """A new PC with an empty disk. MORE: words for lab/vm-create.sh."""
         self.gone()
         self.work.mkdir(parents=True)
-        self.lab("vm-create.sh", self.name, "--size", f"{SIZE}G", "--mem", 6144, "--cpus", os.cpu_count() or 4)
+        self.lab("vm-create.sh", self.name, "--size", f"{SIZE}G", "--mem", 6144, "--cpus", os.cpu_count() or 4, *more)
 
     def gone(self) -> None:
         if self.dir.exists():
@@ -224,23 +226,36 @@ def nvme(disk: Path | str, serial: str, name: str) -> str:
     return f"-drive file={disk},if=none,id={name},format=raw,cache=writeback -device nvme,drive={name},serial={serial}"
 
 
+# Where things are on the installer's pages with TGOS's look, on the VM's screen of 1280x800 points (lab/installer-pages draws the same pages without a VM).
+MAIN_BUTTON = "1085,728"                                   # Continue, Done, Install TGOS, Restart: the blue one is always in this place
+AWAY = "move", "300,620"                                   # a button is darker as long as the pointer is on it, and here is nothing on any page
+ON_THE_PAGES = {"Disk": "631,186", "Your account": "961,263", "Full name": "560,151", "User name": "560,196", "Password": "480,314", "Confirm password": "480,382"}
+
+
 # --- the cases ----------------------------------------------------------------------------------------------------------------------
 
 @case("3.1")
 def two_equal_disks(v: Pc):
-    """Two disks of one model and size. The installer's page shows them, and marks none by itself; an installation on the second leaves the first alone; then the two change places."""
+    """Two disks of one model and size. The installer's page shows them, and marks none by itself; an installation on the second leaves the first alone; then the two change places. For an installer with TGOS's look (0.9 on)."""
     other = other_disk(v, "other", SIZE)
     before = sha256(other)
     v.start(f"{v.stick()} -device usb-tablet,bus=usb.0 {nvme(other, 'TGOSLAB0001', 'other')}", wait=False, LAB_DISK_DEVICE="nvme,serial=TGOSLAB0002")
     time.sleep(240)                                        # the menu's 60 seconds, the stick's own check, and Anaconda
     v.picture("two-equal-disks-1-language")
-    v.hand("click", "1224,771", "wait", "8")
+    v.r.check(main_button_is_on(v), "the page for the language is there")
+    v.hand("click", MAIN_BUTTON, *AWAY, "wait", "8")
     v.picture("two-equal-disks-2-overview")
-    v.hand("click", "757,319", "wait", "8")
+    v.r.check(not main_button_is_on(v), "the main page: Install TGOS is off")
+    v.hand("click", ON_THE_PAGES["Disk"], *AWAY, "wait", "8")
     v.picture("two-equal-disks-3-destination")
-    for n, x in enumerate(("100,265", "289,265"), 4):
+    v.r.check(main_button_is_on(v), "the page for the disk is there")
+    v.r.check(chosen_disks(v) == [False, False], "it marks neither of the two by itself")
+    for n, x in enumerate(("252,267", "460,267"), 4):
         v.hand("move", x, "wait", "3")
         v.picture(f"two-equal-disks-{n}-pointer-on-disk-{n - 3}")
+    v.hand("click", "460,267", *AWAY, "wait", "3")
+    v.picture("two-equal-disks-6-second-one-chosen")
+    v.r.check(chosen_disks(v) == [False, True], "a click on the second marks that one alone")
     v.cut()
     v.r.check(sha256(other) == before, "the installer has written nothing to the other disk before it was told to")
     v.install("installation on the second disk", WHOLE_DISK.format("disk/by-id/nvme-QEMU_NVMe_Ctrl_TGOSLAB0002"), nvme(other, "TGOSLAB0001", "other"),
@@ -463,6 +478,194 @@ def an_older_installer(v: Pc):
     new = v.out(which)
     v.r.check(new != old and "dev-g" in new, "the PC runs the newer version: " + new.replace("\n", " "))
     v.healthy("the newer version, the next start")
+
+
+class Shelf(http.server.BaseHTTPRequestHandler):
+    """Two small scripts that the lab types the address of into the installer's own shell (Ctrl+Alt+F2)."""
+    scripts: dict[str, str] = {}
+
+    def do_GET(self):
+        text = self.scripts.get(self.path[1:], "").encode()
+        self.send_response(200 if text else 404)
+        self.send_header("Content-Length", str(len(text)))
+        self.end_headers()
+        self.wfile.write(text)
+
+    def log_message(self, *a):
+        pass
+
+
+# The installer's shell reads these from a pipe: a script of several lines must leave its input alone.
+WATCHES = "exec >/dev/ttyS0 2>&1 </dev/null; echo LAB-WATCHES; cat /proc/cmdline; tail -n +1 -F /tmp/anaconda.log /tmp/program.log &\n"
+# In the installed system, before its first start: the lab's login, as in an installation with the lab's answers, so that the PC can be asked how it is. The pages are done by then.
+LABELS = "chroot /mnt/sysroot setfiles -F /etc/selinux/targeted/contexts/files/file_contexts /etc/ssh /etc/sudoers.d /etc/systemd/system\necho LAB-LOGIN $?\n"
+
+
+def labs_login(key: str) -> str:
+    commands = re.search(r"^%post --erroronfail --log=/root/tgos-ks-post.log\n(.*?)^%end", (REPO / "image/installer/unattended-lab.ks.in").read_text(), re.S | re.M)[1]
+    return f"exec >/dev/ttyS0 2>&1\nchroot /mnt/sysroot bash -s <<'LAB'\n{commands.replace('@LAB_SSH_PUBKEY@', key)}LAB\necho LAB-SCRIPT $?\n{LABELS}"
+
+
+def points(v: Pc, *places: tuple[int, int]) -> list[tuple[int, int, int]]:
+    width, height, data = v.screen()
+    return [tuple(data[(y * width + x) * 3:][:3]) if x < width and y < height else (0, 0, 0) for x, y in places]
+
+
+def main_button_is_on(v: Pc) -> bool:
+    """The main button of the page is blue: neither gray-blue, as long as something is missing or under way, nor another page."""
+    return all(abs(a - b) < 9 for point in points(v, (1060, 717), (1120, 717)) for a, b in zip(point, (36, 104, 200)))
+
+
+def chosen_disks(v: Pc) -> list[bool]:
+    """Which of the first two disks on the page Disk are chosen: such a disk has a blue edge."""
+    return [all(abs(a - b) < 9 for a, b in zip(point, (74, 144, 232))) for point in points(v, (252, 191), (460, 191))]
+
+
+def until_the_button_is_on(v: Pc, what: str, seconds: float, every: float = 5) -> None:
+    end = time.time() + seconds * edge.SLOWER
+    while not main_button_is_on(v):
+        if time.time() > end or not v.running():
+            v.picture("installed-by-hand-stuck")
+            raise Failed(f"{what}: the main button of the page is not on after {seconds * edge.SLOWER:.0f} s, the PC is {'on' if v.running() else 'off'}")
+        edge.wait(every)
+
+
+def stick_menu(v: Pc, *keys: str) -> None:
+    """Waits for the stick's boot menu (GRUB's own text screen: white letters on black, a line that is marked), and presses KEYS there."""
+    v.hand("wait", "25", *keys)
+
+
+def in_the_installers_shell(v: Pc, script: str, port: int, says: str) -> None:
+    v.hand("key", "ctrl-alt-f2", "wait", "4", "type", f"curl -s 10.0.2.2:{port}/{script} | sh", "key", "ret", "wait", "4", "key", "ctrl-alt-f6", "wait", "4")
+    for _ in range(60):
+        if says in v.log():
+            return
+        edge.wait(2)
+    v.r.say(f"the installer's shell did not say {says}")
+
+
+@case("3.1")
+def installed_by_hand(v: Pc):
+    """The whole way of a new PC as a person goes it, with the mouse and the keyboard and no answers prepared: the stick's menu, the pages for the language, the disk and the account, the
+    installation, the question about the kernel's key, the blue screen, the first start, the sign-in and the welcome. Before that the same stick with "tgos.plain" in its start line:
+    the installer as Fedora made it. The firmware has only Microsoft's keys. The pictures are for eyes."""
+    Shelf.scripts = {"w": WATCHES, "l": labs_login((LAB / "keys/lab_ed25519.pub").read_text().strip())}
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Shelf)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port, usb = server.server_address[1], f"{v.stick()} -device usb-tablet,bus=usb.0 -no-reboot"
+    if (bare := Path("/usr/share/OVMF/OVMF_VARS_4M.ms.fd")).exists():
+        v.new("--vars", bare)
+
+    v.start(usb, wait=False)
+    stick_menu(v, "key", "e", "wait", "2", "key", "down", "key", "down", "key", "end",      # its title, the empty rest of the line with the brace, and then the kernel's line
+               "type", " tgos.plain", "wait", "1")
+    v.picture("installed-by-hand-00-plain-1-the-stick-s-menu")
+    v.hand("key", "ctrl-x", "wait", "150")
+    in_the_installers_shell(v, "w", port, "LAB-WATCHES")
+    v.picture("installed-by-hand-00-plain-2-the-first-page")
+    edge.wait(5)
+    log = v.log()
+    v.r.check(re.search(r"BOOT_IMAGE=.* tgos\.plain\b", log) is not None, "the word is in the kernel's start line")
+    v.r.check("tgos.plain" in log and "TGOS: the look is off" in log and "TGOS: the look is on" not in log and not main_button_is_on(v), "with tgos.plain in the start line the installer has no look")
+    v.cut()
+    (v.dir / "logs/serial.log").unlink(missing_ok=True)
+
+    disk = v.dir / "disk.qcow2"
+    before = disk.stat().st_blocks
+    v.start(usb, wait=False)
+    stick_menu(v)
+    v.picture("installed-by-hand-01-the-stick-s-menu")
+    v.hand("key", "ret")
+    began, last = time.time(), []
+    for n in range(400):                                   # what there is to see until the first page is there: a picture of each new look
+        look = points(v, *((x, y) for x in range(40, 1280, 80) for y in range(40, 800, 80)))
+        if sum(a != b for a, b in zip(look, last)) > 8 or not last:
+            v.picture(f"installed-by-hand-02-start-{time.time() - began:05.1f}-s")
+        last = look
+        if main_button_is_on(v) or time.time() - began > 400 * edge.SLOWER:
+            break
+        time.sleep(0.4)
+    until_the_button_is_on(v, "the page for the language", 60)
+    v.r.say(f"the first page is there {time.time() - began:.0f} s after Return in the stick's menu")
+    edge.wait(3)
+    in_the_installers_shell(v, "w", port, "LAB-WATCHES")
+    v.picture("installed-by-hand-03-language")
+    v.hand("click", MAIN_BUTTON, *AWAY, "wait", "12")
+    v.picture("installed-by-hand-04-main-page")
+    v.r.check(not main_button_is_on(v), "Install TGOS is off as long as something is missing")
+    v.hand("click", ON_THE_PAGES["Disk"], *AWAY, "wait", "8")
+    until_the_button_is_on(v, "the page for the disk", 60)
+    v.picture("installed-by-hand-05-disk")
+    v.hand("click", MAIN_BUTTON, *AWAY, "wait", "12")
+    v.picture("installed-by-hand-06-main-page-with-a-disk")
+    v.hand("click", ON_THE_PAGES["Your account"], "wait", "6")
+    v.picture("installed-by-hand-07-account")
+    secret = v.work / "typed"
+    secret.write_text(os.urandom(8).hex() + "\n")
+    v.hand("click", ON_THE_PAGES["Full name"], "type", "Lab Tester", "click", ON_THE_PAGES["User name"], "key", "ctrl-a", "type", "tgos",
+           "click", ON_THE_PAGES["Password"], "typefile", secret, "click", ON_THE_PAGES["Confirm password"], "typefile", secret, "wait", "2")
+    v.picture("installed-by-hand-08-account-filled-in")
+    v.hand("click", MAIN_BUTTON, *AWAY, "wait", "8")
+    until_the_button_is_on(v, "the main page with everything filled in", 60)
+    v.picture("installed-by-hand-09-main-page-ready")
+    v.r.check(disk.stat().st_blocks == before, "nothing has been written to the disk before Install TGOS")
+    v.hand("click", MAIN_BUTTON, *AWAY, "wait", "15")
+    v.picture("installed-by-hand-10-installing")
+    v.r.check(not main_button_is_on(v), "the page of the installation has come")
+    began, n = time.time(), 0
+    while not main_button_is_on(v):
+        if not v.running() or time.time() - began > 3000:
+            v.picture("installed-by-hand-stuck")
+            raise Failed(f"the installation has no end after {time.time() - began:.0f} s\n{v.log()[-3000:]}")
+        edge.wait(5)
+        if (time.time() - began) // 180 > n:
+            n += 1
+            v.picture(f"installed-by-hand-11-installing-{3 * n:02}-min")
+    v.r.say(f"installed {time.time() - began:.0f} s after Install TGOS")
+    v.picture("installed-by-hand-12-installed")
+    in_the_installers_shell(v, "l", port, "LAB-LOGIN")
+    log = v.log()
+    v.r.check("LAB-SCRIPT 0" in log, "the lab's login is in the installed system")
+    if "LAB-LOGIN 0" not in log:                           # the labels: setfiles checks every line of the installed system's list against the installer's own policy, which lacks some types
+        v.r.say("the labels of the lab's login, as the installer's shell told it:\n" + "\n".join(re.findall(r"^(?:.*(?:setfiles|LAB-LOGIN|file_contexts).*)$", log, re.M)[-12:]))
+    for line in dict.fromkeys(re.findall(r"TGOS: .*$", log, re.M)):
+        v.r.say("    " + line.strip()[:260])
+    v.r.check("TGOS: the look is on" in log and not re.search("a part of the look failed|goes on without the look", log), "the look was on, and no part of it failed")
+    v.hand("click", MAIN_BUTTON, *AWAY, "wait", "2")
+    v.picture("installed-by-hand-13-the-question-after-the-restart-1")
+    until_the_button_is_on(v, "the page about the question after the restart", 60, 1)
+    v.picture("installed-by-hand-13-the-question-after-the-restart-2")
+    v.hand("click", MAIN_BUTTON, *AWAY)
+    for _ in range(120):
+        if not v.running():
+            break
+        edge.wait(2)
+    v.r.check(not v.running(), "Restart now restarts the PC")
+    v.cut()                                                # what is left of it: the TPM's program
+
+    v.start("-device qemu-xhci,id=usb -device usb-tablet,bus=usb.0", wait=False)
+    said = run("python3", REPO / "lab/mokmanager-enroll.py", v.name, "--timeout", 300, env={**os.environ, "LAB_ROOT": str(LAB)})
+    v.r.say(said.stdout[-1500:])
+    v.r.check(said.returncode == 0, "the blue screen asks the questions of the installer's last page, and takes its answers")
+    time.sleep(60)
+    v.up()
+    for _ in range(60):
+        if v.ssh(edge.OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0:
+            break
+        edge.wait(3)
+    edge.wait(8)
+    v.picture("installed-by-hand-14-sign-in")
+    v.r.check(v.out("getent passwd tgos | cut -d: -f5") == "Lab Tester" and "wheel" in v.out("id -nG tgos").split(), "the account has the name from the installer's page and is an administrator")
+    v.hand("typefile", secret, "key", "ret")
+    v.r.check(edge.signed_in(v), "the password from the installer's page opens the desktop")
+    for n, seconds in enumerate((1, 8, 15), 1):
+        edge.wait(seconds)
+        v.picture(f"installed-by-hand-15-desktop-{n}")
+    v.r.check(v.ssh("pgrep -u tgos -f '[t]gos/welcome$' >/dev/null")[0] == 0, "the welcome is open")
+    v.healthy("the first start")
+    v.restart()
+    v.healthy("the next start")
+    server.shutdown()
 
 
 def main(argv: list[str]) -> int:

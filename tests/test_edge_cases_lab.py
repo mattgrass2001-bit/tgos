@@ -5726,6 +5726,22 @@ def test_where_a_start_ends(tmp_path, monkeypatch):
     assert ec.Vm.start_ends_in(v) == "nothing seen"
 
 
+def test_the_labs_login_reaches_an_installer_that_was_used_by_hand(tmp_path):
+    """The installer's shell reads the script from a pipe (curl | sh). With its input taken from elsewhere in the first line, the shell found nothing more to read and ended without a word."""
+    said, stand_in = tmp_path / "ttyS0", "chroot() { echo CHROOT \"${@:2}\"; [ \"$2\" != bash ] || cat >/dev/null; }\n"
+    r = subprocess.run(["bash"], input=stand_in + ic.labs_login("ssh-ed25519 KEY").replace("/dev/ttyS0", str(said)), capture_output=True, text=True, timeout=20)
+    text = said.read_text()
+    assert r.returncode == 0 and text.count("CHROOT") == 2 and "LAB-SCRIPT 0" in text and "LAB-LOGIN 0" in text and "ssh-ed25519 KEY" in ic.labs_login("ssh-ed25519 KEY")
+
+
+def test_the_machines_asked_for_get_cases_that_exist():
+    """lab/github/request.txt: the first word of a line is the machine's name, and is often forgotten. "installs CASE" then asked for a machine "installs" with a case that no program has."""
+    for name, first, *rest in (line.split() for line in (REPO / "lab/github/request.txt").read_text().splitlines() if line.strip() and not line.startswith("#")):
+        assert not re.match(r"(installs|updates|keys|on|from|to|compare|sweep|memory|kernel)\b", name), name
+        if first == "installs":
+            assert set(rest) <= {*ic.CASES, "all"}, rest
+
+
 @pytest.mark.parametrize("partitions", [ic.WHOLE_DISK.format("vda"), ic.FREE_SPACE])
 def test_the_answers_for_the_installer(partitions, tmp_path, monkeypatch):
     """lab/install-cases.py: the lab's login, the partitions of the case and the stick's own text, and nothing left to fill in. The stick itself is not changed."""
@@ -5749,6 +5765,27 @@ def test_the_answers_for_the_installer(partitions, tmp_path, monkeypatch):
     assert ks.count("ostreecontainer --url=/x") == 1 and "%include" not in ks and "ssh-ed25519 AAAA lab" in ks and "$6$hash" in ks
     assert not re.search(r"@[A-Z_]+@", ks) and "LAB-ONERROR" in ks
     assert not [c for c in asked if str(tmp_path / "x.iso") in map(str, c) and "-extract" not in c]
+
+
+def test_what_the_installer_cases_look_for_is_not_their_own_command():
+    """`pgrep -f` looks at whole command lines, and the shell that ssh starts for the check has the pattern in its own."""
+    looked = re.findall(r"""ssh\("(pgrep [^"]*-f '?([^'" ]+)[^"]*)"\)""", (REPO / "lab/install-cases.py").read_text())
+    assert looked and not [command for command, pattern in looked if re.search(pattern, command)]
+
+
+def test_the_disks_that_the_installer_marks_are_told_apart():
+    """A chosen disk has a blue edge, the others a gray one, and another page has none of the two."""
+    class Screen:
+        def __init__(self, *edges): self.edges = edges
+        def screen(self):
+            data = bytearray((33, 36, 43) * (1280 * 800))
+            for left, edge in zip((152, 360), self.edges):
+                for x in range(left, left + 200):
+                    for y in (190, 191):
+                        data[(y * 1280 + x) * 3:(y * 1280 + x) * 3 + 3] = bytes(edge)
+            return 1280, 800, bytes(data)
+    blue, gray = (74, 144, 232), (62, 65, 74)
+    assert [ic.chosen_disks(Screen(*edges)) for edges in ((gray, gray), (blue, gray), (gray, blue))] == [[False, False], [True, False], [False, True]]
 
 
 def test_the_typed_password_is_the_one_of_the_installation():
