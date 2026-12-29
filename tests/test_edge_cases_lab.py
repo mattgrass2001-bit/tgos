@@ -5665,6 +5665,27 @@ def test_the_answers_for_the_installer(partitions, tmp_path, monkeypatch):
     assert not [c for c in asked if str(tmp_path / "x.iso") in map(str, c) and "-extract" not in c]
 
 
+def test_what_the_installer_cases_look_for_is_not_their_own_command():
+    """`pgrep -f` looks at whole command lines, and the shell that ssh starts for the check has the pattern in its own."""
+    looked = re.findall(r"""ssh\("(pgrep [^"]*-f '?([^'" ]+)[^"]*)"\)""", (REPO / "lab/install-cases.py").read_text())
+    assert looked and not [command for command, pattern in looked if re.search(pattern, command)]
+
+
+def test_the_disks_that_the_installer_marks_are_told_apart():
+    """A chosen disk has a blue edge, the others a gray one, and another page has none of the two."""
+    class Screen:
+        def __init__(self, *edges): self.edges = edges
+        def screen(self):
+            data = bytearray((33, 36, 43) * (1280 * 800))
+            for left, edge in zip((152, 360), self.edges):
+                for x in range(left, left + 200):
+                    for y in (190, 191):
+                        data[(y * 1280 + x) * 3:(y * 1280 + x) * 3 + 3] = bytes(edge)
+            return 1280, 800, bytes(data)
+    blue, gray = (74, 144, 232), (62, 65, 74)
+    assert [ic.chosen_disks(Screen(*edges)) for edges in ((gray, gray), (blue, gray), (gray, blue))] == [[False, False], [True, False], [False, True]]
+
+
 def test_the_typed_password_is_the_one_of_the_installation():
     """The keys of the German keyboard, by the names of the same places on an American one, as lab/vm-display.py wants them."""
     places = {"bracket_left": "\u00fc", "minus": "\u00df", "slash": "-", "y": "z", "z": "y", "alt_r-q": "@", "alt_r-e": "\u20ac", "shift-g": "G"}

@@ -245,13 +245,17 @@ def two_equal_disks(v: Pc):
     v.r.check(main_button_is_on(v), "the page for the language is there")
     v.hand("click", MAIN_BUTTON, *AWAY, "wait", "8")
     v.picture("two-equal-disks-2-overview")
-    v.r.check(not main_button_is_on(v), "the main page: Install TGOS is off, so no disk is chosen yet")
+    v.r.check(not main_button_is_on(v), "the main page: Install TGOS is off")
     v.hand("click", ON_THE_PAGES["Disk"], *AWAY, "wait", "8")
     v.picture("two-equal-disks-3-destination")
     v.r.check(main_button_is_on(v), "the page for the disk is there")
-    for n, x in enumerate(("252,267", "459,267"), 4):
+    v.r.check(chosen_disks(v) == [False, False], "it marks neither of the two by itself")
+    for n, x in enumerate(("252,267", "460,267"), 4):
         v.hand("move", x, "wait", "3")
         v.picture(f"two-equal-disks-{n}-pointer-on-disk-{n - 3}")
+    v.hand("click", "460,267", *AWAY, "wait", "3")
+    v.picture("two-equal-disks-6-second-one-chosen")
+    v.r.check(chosen_disks(v) == [False, True], "a click on the second marks that one alone")
     v.cut()
     v.r.check(sha256(other) == before, "the installer has written nothing to the other disk before it was told to")
     v.install("installation on the second disk", WHOLE_DISK.format("disk/by-id/nvme-QEMU_NVMe_Ctrl_TGOSLAB0002"), nvme(other, "TGOSLAB0001", "other"),
@@ -512,6 +516,11 @@ def main_button_is_on(v: Pc) -> bool:
     return all(abs(a - b) < 9 for point in points(v, (1060, 717), (1120, 717)) for a, b in zip(point, (36, 104, 200)))
 
 
+def chosen_disks(v: Pc) -> list[bool]:
+    """Which of the first two disks on the page Disk are chosen: such a disk has a blue edge."""
+    return [all(abs(a - b) < 9 for a, b in zip(point, (74, 144, 232))) for point in points(v, (252, 191), (460, 191))]
+
+
 def until_the_button_is_on(v: Pc, what: str, seconds: float, every: float = 5) -> None:
     end = time.time() + seconds * edge.SLOWER
     while not main_button_is_on(v):
@@ -650,7 +659,7 @@ def installed_by_hand(v: Pc):
     for n, seconds in enumerate((1, 8, 15), 1):
         edge.wait(seconds)
         v.picture(f"installed-by-hand-15-desktop-{n}")
-    v.r.check(v.ssh("pgrep -u tgos -f /usr/libexec/tgos/welcome >/dev/null")[0] == 0, "the welcome is open")
+    v.r.check(v.ssh("pgrep -u tgos -f '[t]gos/welcome$' >/dev/null")[0] == 0, "the welcome is open")
     v.healthy("the first start")
     v.restart()
     v.healthy("the next start")
