@@ -909,6 +909,16 @@ QtObject {
             yield ["the way back needs nothing", () => quits === 1];
             is("asked for", asked("desktop"), []);
         },
+        "no answer about the desktop's end is asked for again": function* () {
+            m.shell = false;
+            Pc.answers = Object.assign({}, Pc.answers, { alone: { error: "no reply" } });
+            m.replace();
+            yield ["asked", () => asked("alone").length > 1];
+            Pc.answers = Object.assign({}, Pc.answers, { alone: { alone: true } });
+            pass(6);
+            yield* moments();
+            yield ["then it is", () => m.shell];
+        },
         "without the desktop, every program's notices come here": function* () {
             is("taken", Pc.serves, true);
             for (const [id, name, title] of [[21, "Discord", "Ana"], [22, "", "Backup is done"]]) { Pc.notices.append({ notificationId: id, urgency: 2, summary: title, body: "Are <b>you</b> there?", applicationName: name, desktopEntry: "", hints: {}, actionNames: { length: 0 } }) }

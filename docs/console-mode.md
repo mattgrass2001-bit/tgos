@@ -106,7 +106,7 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | The switcher with the base's real KWin | UNIT, in a container, E-1138 | as described here |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 77 cases, three of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 78 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer
@@ -147,8 +147,9 @@ Step 5 decides the most. Linux tells every program every button, and from Proton
 ## What to know about it
 
 - **The page Security is as trustworthy as the person's own session.** A program that already runs as the same person can take the place of the console's other half and answer for it ([KI-527](known-issues.md)). The check by a server is the one that counts, as everywhere in TGOS.
-- **What the desktop brings along is not there meanwhile:** the start menu and the Windows key, the clipboard's history, things on the desktop, and the menus of programs in the tray. Keys for the volume work, and the new volume stands at the top. Files goes on copying, as it is a program of its own (read).
+- **What the desktop brings along is not there meanwhile:** the wallpaper and the bar of a second screen, the start menu and the Windows key, the clipboard's history, things on the desktop, and the menus of programs in the tray. Keys for the volume work, and the new volume stands at the top. Files goes on copying, as it is a program of its own (read).
 - **Notices can be read, but their buttons can't be pressed,** and they are gone from the list when console mode closes ([KI-533](known-issues.md)).
+- **Copy large things in Files** and not on the desktop itself before opening it. The desktop waits for the copies that it notices, and it can miss one ([KI-534](known-issues.md)).
 - **It stays open behind the game** and holds about 250 MB of memory there, 160 MB of it its own (UNIT, drawn by the processor, which keeps the pictures in that memory too).
 - **Signing out from somewhere else** ends console mode too. When a program doesn't close, console mode asks: "Go back" keeps everything open, "Close anyway" goes on.
 

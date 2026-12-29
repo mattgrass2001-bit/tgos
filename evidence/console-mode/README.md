@@ -180,7 +180,10 @@ no television has seen it yet (UNIT).
 
 Meanwhile the lock, passwords and the network belong to parts of the session that go on, which was read in the base's units and not tried on an installed system.
 
-Tests: 36 in `tests/test_console_shell.py`, and eight more cases with the screens in a real Qt. Three planted faults in the new screens were all noticed.
+**A second reading** of the code, with cases of its own in the same container, found one way to end up with neither of the two: right after signing in with the switch on, when the rest of the session needs longer than usual and console mode is closed in the first seconds. Its last step took the unfinished session for one that ends.
+Tried with a session slowed down by hand ([`shell/early.txt`](shell/early.txt)): before the repair no desktop came, with it the desktop is there at once. While that was checked, one more was closed: KDE's picture for the sign-in, when it comes later than console mode, would have lain over it for half a minute. What else was found is rare and is [KI-534](../../docs/known-issues.md).
+
+Tests: 42 in `tests/test_console_shell.py`, and nine more cases with the screens in a real Qt. Three planted faults in the new screens were all noticed.
 
 ## The first use on a real PC (E-899)
 

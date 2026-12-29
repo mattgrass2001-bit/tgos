@@ -16,7 +16,7 @@ from . import facts, pad, tray
 
 NAME, PATH, FACE = "org.tgos.ConsoleService", "/org/tgos/ConsoleService", "org.tgos.Console1"
 LONGEST = 4096
-READING = ("games", "updates", "security", "alone", "desktop")      # what can take long, because a disk, a server or another program does. It keeps nothing else waiting, and there is one of each at a time
+READING = ("games", "updates", "security", "tray", "alone", "desktop")      # what can take long, because a disk, a server or another program does. It keeps nothing else waiting, and there is one of each at a time
 ABOUT = """<node><interface name="org.tgos.Console1">
 <method name="Ask"><arg name="what" type="s" direction="in"/><arg name="with" type="s" direction="in"/><arg name="answer" type="s" direction="out"/></method>
 <method name="Show"/>

@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 UNIT, DESKTOP, SESSION = "tgos-console-mode.service", "plasma-plasmashell.service", "graphical-session.target"
+SPLASH = "plasma-ksplash.service"
 NOTICES = "org.freedesktop.Notifications"
 SESSION_ENDS = 3            # how console mode ends when the PC turns off, restarts or somebody signs out (Main.qml)
 COMES = 30.0                # seconds for the desktop to come up
@@ -113,7 +114,8 @@ def take() -> dict:
         os.close(fd)
     first().unlink(missing_ok=True)
     failed().unlink(missing_ok=True)
-    run(["busctl", "--user", "--timeout=2", "call", "org.kde.KSplash", "/KSplash", "org.kde.KSplash", "setStage", "s", "desktop"])      # at the sign-in: the picture before it can go
+    if run(["busctl", "--user", "--auto-start=no", "--timeout=2", "call", "org.kde.KSplash", "/KSplash", "org.kde.KSplash", "setStage", "s", "desktop"])[0]:      # at the sign-in: the picture before it can go
+        systemctl("stop", SPLASH)               # it isn't there, or not yet: it would come later and lie over console mode for half a minute
     return {"alone": True}
 
 
@@ -157,7 +159,8 @@ def after(env=os.environ, clock=time.monotonic, wait=time.sleep) -> int:
     while state(SESSION) == "active" and clock() < until:       # KWin has closed all windows. The session itself ends a moment later, or somebody has called it off
         wait(0.5)
     if state(SESSION) != "active":
-        return 0
+        # it ends, or it isn't complete yet: right after signing in. Somebody who went to the desktop that early gets it from OnFailure= of the unit, which starts nothing while a session ends
+        return int(env.get("EXIT_STATUS") == "0")
     fd = turn(30, clock, wait, env)
     try:
         there = give()["desktop"]

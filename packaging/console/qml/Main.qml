@@ -246,7 +246,8 @@ Window {
         host.ask("alone", {}, answer => {
             shell = !!answer.alone;
             if (!active && !running && !over) { windows.item?.front() }          // KWin may leave a window that opens by itself behind the one in use
-            if (answer.busy) { if (!later.running) { toast.say(qsTr("Your desktop is still copying files."), "monitor") } later.restart() }
+            if (answer.busy && !later.running) { toast.say(qsTr("Your desktop is still copying files."), "monitor") }
+            if (answer.busy || answer.error) { later.restart() }
         });
     }
     Timer { id: later; interval: 5000; onTriggered: window.replace() }

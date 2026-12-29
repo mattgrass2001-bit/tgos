@@ -7,7 +7,7 @@ if [ -n "$XDG_RUNTIME_DIR" ]; then
     if [ -e "$tgos_failed" ]; then
         rm -f "$tgos_failed"
     elif [ -f "$tgos_entry" ] && ! grep -qi '^Hidden *= *true' "$tgos_entry"; then
-        : > "$XDG_RUNTIME_DIR/tgos-console-first"
+        true 2>/dev/null > "$XDG_RUNTIME_DIR/tgos-console-first" || true      # not ":", with which sh would end the whole script where it can't write
     fi
 fi
 unset tgos_entry tgos_failed

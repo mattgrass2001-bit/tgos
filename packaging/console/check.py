@@ -22,7 +22,7 @@ if not kwin.is_file() or not all(x in kwin.read_bytes() for x in (b"cancellogout
 if not kwin.is_file() or not all(x in kwin.read_bytes() for x in (b"getWindowInfo", b"clientMachine")):
     wrong.append("KWin no longer says which windows are X11 ones, or says it in another way (which() in Windows.qml)")
 units = root / "usr/lib/systemd/user"
-for unit, needed in {"plasma-plasmashell.service": ("Type=dbus", "BusName=org.kde.plasmashell"), "plasma-core.target": ("Wants=plasma-plasmashell.service",), "plasma-ksmserver.service": (), "plasma-kwin_wayland.service": ()}.items():
+for unit, needed in {"plasma-plasmashell.service": ("Type=dbus", "BusName=org.kde.plasmashell"), "plasma-core.target": ("Wants=plasma-plasmashell.service",), "plasma-ksmserver.service": (), "plasma-kwin_wayland.service": (), "plasma-ksplash.service": ()}.items():
     if not (units / unit).is_file() or not all(line in (units / unit).read_text().splitlines() for line in needed):
         wrong.append(f"Plasma starts its desktop in another way: {unit} (src/tgos/console/shell.py takes its place and brings it back)")
 if not (root / "usr/share/dbus-1/services/org.kde.LogoutPrompt.service").is_file():

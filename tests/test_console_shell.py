@@ -19,7 +19,7 @@ class Pc:
 
     def __init__(self, monkeypatch, tmp_path, **states):
         self.units = {shell.UNIT: "active", shell.DESKTOP: "active", shell.SESSION: "active"} | states
-        self.desktop, self.stops, self.ran, self.time, self.looks = "works", True, [], 0.0, 0
+        self.desktop, self.stops, self.ran, self.time, self.looks, self.splash = "works", True, [], 0.0, 0, True
         monkeypatch.setattr(shell, "run", self.run)
         monkeypatch.setattr(shell, "busy", lambda: False)
         monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
@@ -45,6 +45,8 @@ class Pc:
             if what == "start":
                 self.units[unit] = "failed" if self.desktop == "fails" else "active"
                 return (1, "Job failed") if self.desktop == "fails" else (0, "")
+        if "setStage" in argv:
+            return (0, "") if self.splash else (1, "nobody has this name")
         if "GetNameOwner" in argv:
             if self.units[shell.DESKTOP] != "active":
                 return 1, "no such name"
@@ -70,6 +72,13 @@ def test_the_desktop_ends_only_when_console_mode_runs_in_its_unit(pc):
     shell.failed().touch()
     assert shell.take() == {"alone": True} and pc.units[shell.DESKTOP] == "inactive"
     assert not shell.first().exists() and not shell.failed().exists()           # it has opened: a crash of long ago no longer counts
+
+
+@pytest.mark.parametrize("there", [True, False])
+def test_the_picture_of_the_sign_in_does_not_lie_over_console_mode(pc, there):
+    """It goes by itself when it is told. One that isn't there yet hears nothing and would come later, for half a minute."""
+    pc.splash, pc.units[shell.DESKTOP] = there, "inactive"
+    assert shell.take() == {"alone": True} and bool(pc.did("stop", shell.SPLASH)) is not there
 
 
 def test_a_crash_in_the_moment_in_which_the_desktop_ends(pc, tmp_path):
@@ -153,6 +162,13 @@ def test_no_desktop_when_the_session_ends(pc):
     assert shell.after(env, lambda: pc.time, pc.wait) == 0 and pc.units[shell.DESKTOP] == "active" and pc.time >= 20           # somebody has called it off
 
 
+@pytest.mark.parametrize("status, code", [("0", 1), (str(shell.SESSION_ENDS), 0), ("TERM", 0)])
+def test_somebody_who_goes_to_the_desktop_right_after_signing_in_gets_it(pc, status, code):
+    """The session isn't complete for a moment then, as when it ends. The unit fails, and its OnFailure= starts the desktop, unless the session does end."""
+    pc.units[shell.DESKTOP], pc.units[shell.SESSION] = "inactive", "inactive"
+    assert shell.after(dict(os.environ) | {"SERVICE_RESULT": "success", "EXIT_STATUS": status}, lambda: pc.time, pc.wait) == code and not pc.did("start")
+
+
 def test_with_neither_of_the_two_there_is_a_way_to_sign_out(pc):
     pc.units[shell.DESKTOP], pc.desktop = "inactive", "fails"
     assert shell.after({"SERVICE_RESULT": "signal"} | dict(os.environ), lambda: pc.time, pc.wait) == 1
@@ -198,6 +214,16 @@ def test_whether_a_sign_in_leads_to_console_mode(tmp_path, entry, crashed, start
         return shell.first(env).exists()
     assert sign_in() is starts
     assert sign_in() is (starts or crashed)
+
+
+def test_a_folder_that_cannot_be_written_does_not_end_the_sign_in(tmp_path):
+    """Plasma reads the file with the shell that also sets everything else for the session."""
+    entry = tmp_path / "config/autostart/org.tgos.Console.desktop"
+    entry.parent.mkdir(parents=True)
+    entry.write_text("[Desktop Entry]\n")
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "XDG_CONFIG_HOME": str(tmp_path / "config"), "XDG_STATE_HOME": str(tmp_path / "state"), "XDG_RUNTIME_DIR": str(tmp_path / "nowhere")}
+    p = subprocess.run(["sh", "-c", f". {CONSOLE}/sign-in.sh; echo goes on"], env=env, capture_output=True, text=True)
+    assert (p.returncode, p.stdout) == (0, "goes on\n")
 
 
 # --- the program ----------------------------------------------------------------------------------------------------------------------------------------------------------

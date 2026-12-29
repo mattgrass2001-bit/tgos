@@ -773,7 +773,7 @@ def base(tmp_path):
     units.mkdir(parents=True)
     (units / "plasma-plasmashell.service").write_text("[Service]\nType=dbus\nBusName=org.kde.plasmashell\n")
     (units / "plasma-core.target").write_text("[Unit]\nWants=plasma-plasmashell.service\n")
-    for unit in ("plasma-ksmserver.service", "plasma-kwin_wayland.service"):
+    for unit in ("plasma-ksmserver.service", "plasma-ksplash.service", "plasma-kwin_wayland.service"):
         (units / unit).write_text("")
     (tmp_path / "usr/share/dbus-1/services").mkdir(parents=True)
     (tmp_path / "usr/share/dbus-1/services/org.kde.LogoutPrompt.service").write_text("")
