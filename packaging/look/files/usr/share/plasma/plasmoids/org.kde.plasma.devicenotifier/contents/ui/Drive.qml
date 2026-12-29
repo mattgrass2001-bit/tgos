@@ -47,7 +47,9 @@ Item {
         if (finished) {
             ended(!failed);
             if (opening && !failed && mounted) { opened() }
-            opening = false;
+            const again = wished && !failed;
+            opening = asked = wished = false;
+            if (again) { open() }
         }
     }
 
@@ -65,9 +67,15 @@ Item {
     onStageChanged: if (stage === Kde.StateInfo.Unmounting) { patience.restart() }
 
     property bool opening: false
+    property bool asked: false                       // KDE's program opens it as soon as it can be read
+    property bool wished: false                      // pressed while something else, such as KDE's automatic opening, had it: it opens after that
     function act(name: string): void { more = false; actions.actionTriggered(name) }
     function open(): void {
-        if (busy || !here) {
+        if (!here) {
+            return;
+        }
+        if (busy) {
+            wished = !asked && [Kde.StateInfo.Mounting, Kde.StateInfo.Checking].includes(stage);
             return;
         }
         const names = [...Array(extras.count).keys()].map(i => extras.itemAt(i)?.act);
@@ -82,6 +90,7 @@ Item {
         } else if (!ejects) {
             const waits = names.includes("Mount") || names.includes("Check");
             opening = waits;
+            asked = true;
             act(actions.defaultActionName);
             if (!waits) { opened() }
         }

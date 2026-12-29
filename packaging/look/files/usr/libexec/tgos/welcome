@@ -438,7 +438,7 @@ class Welcome:
 
         def menu():
             ask("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "activateLauncherMenu", None)
-        return self.page("You're set", "Here's where to find the rest.", self.rows(
+        return self.page("Setup is done", "Here's where to find the rest.", self.rows(
             self.row("io.github.kolunmi.Bazaar", "Store", "Programs, from chat and music to game tools", button("the Store", program("io.github.kolunmi.Bazaar"))),
             self.row("io.github.ublue_os.yafti_gtk", "Setup Portal", "Mod tools, RGB, streaming, and system care", button("Setup Portal", program("io.github.ublue_os.yafti_gtk"))),
             self.row("tgos-start", "Start menu", "Press the Windows key", button("the start menu", menu))))
@@ -492,7 +492,7 @@ class Welcome:
     def tell_later(self):
         there = self.heroic.state == "there"
         said = ("Heroic is installed", "You'll find it in the start menu.") if there else ("Heroic isn't installed", "Check the network, then get it from the Store.")
-        subprocess.Popen(["/usr/libexec/tgos/tgos-show-notice", "--urgency=normal", f"--icon={'applications-games' if there else 'dialog-warning'}", *said], stdin=subprocess.DEVNULL, start_new_session=True)
+        subprocess.Popen(["/usr/libexec/tgos/tgos-show-notice", "--urgency=normal", f"--icon={'applications-games' if there else 'dialog-warning'}", f"--hint=string:x-tgos-opens:{'heroic' if there else 'store'}", *said], stdin=subprocess.DEVNULL, start_new_session=True)
         self.end()
 
 

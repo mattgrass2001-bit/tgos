@@ -219,8 +219,16 @@ def status(boot: Path = be.BOOT, sysroot: Path = be.SYSROOT, cmdline_path: Path 
         dmode = default.get("tgos_mode")
         next_boot = {"mode": dmode if dmode in ("protected", "general") else "unmarked", "entry": "default",
                      "note": not_protected(default) or (GONE if nxt else "")}         # a chosen entry that isn't there: GRUB takes the default one
+    from .policy.cmdline import missing_words, parse, removals, taken_back
+    current = mode_from_cmdline(cmdline)
+    words = [w for _, _, w in parse(cmdline, strip_image=False).tokens]
+    missing = missing_words(words, be.own_words(running_root) or []) if current == "protected" else []                      # KI-552, as PM-1 reads them
+    back = {w: later for w in missing if (later := taken_back(words, w))}
     return {
-        "current_mode": mode_from_cmdline(cmdline),
+        "current_mode": current,
+        "missing": missing,
+        "taken_back": back,                                                                                                  # {a missing one: the words that take it back}
+        "remove": removals(words, list(dict.fromkeys(t for later in back.values() for t in later))),
         "kernel_cmdline": cmdline,
         "next_boot": next_boot,
         "next_entry": nxt or None,
@@ -346,6 +354,11 @@ def cli_main(args) -> int:
                 nb = st["next_boot"]
                 unseen = nb["entry"] == "?"
                 print(f"Current boot: {st['current_mode']}")
+                if st["missing"]:
+                    from .dashboard.plain import settings
+                    todo = st["remove"] + (["ujust tgos-restore-parameters"] if len(st["taken_back"]) < len(st["missing"]) else [])
+                    print(f"              This start isn't fully protected. It lacks: {settings(st['missing'], st['taken_back'])}.\n"
+                          f"              Run: {'; '.join(todo)}, then restart.")
                 if st["current_mode"] == "unmarked" and (unseen or nb["mode"] == "protected"):       # else the line below says what to do
                     print("              This start is neither of TGOS's two modes. " + (
                         "Restart the PC. If it's the same after that, run: ujust tgos-restore-parameters" if unseen else

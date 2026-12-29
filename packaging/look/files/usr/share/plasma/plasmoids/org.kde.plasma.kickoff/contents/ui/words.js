@@ -1,7 +1,7 @@
 .pragma library
 // The words that KDE's own translations do not have. Every other text of the menu and of the bar's buttons comes from KDE's catalogs, in every language that KDE has.
 const WORDS = {
-    en: ["Keep playing", "Pinned", "All apps", "Starting %1", "Pin to start", "Unpin from start", "Search", "Power", "Account", "Don't show here", "Show hidden games", "Move to front", "Pin to taskbar", "Unpin from taskbar"],
+    en: ["Keep playing", "Pinned", "All apps", "Starting %1", "Pin to Start", "Unpin from Start", "Search", "Power", "Account", "Don't Show Here", "Show Hidden Games", "Move to Front", "Pin to Taskbar", "Unpin from Taskbar"],
     cs: ["Pokračovat ve hře", "Připnuté", "Všechny aplikace", "Spouští se %1", "Připnout na start", "Odepnout ze startu", "Hledat", "Napájení", "Účet", "Nezobrazovat zde", "Zobrazit skryté hry", "Přesunout na začátek", "Připnout na hlavní panel", "Odepnout z hlavního panelu"],
     da: ["Spil videre", "Fastgjort", "Alle apps", "Starter %1", "Fastgør til start", "Frigør fra start", "Søg", "Tænd/sluk", "Konto", "Vis ikke her", "Vis skjulte spil", "Flyt forrest", "Fastgør til proceslinjen", "Frigør fra proceslinjen"],
     de: ["Weiterspielen", "Angeheftet", "Alle Apps", "%1 wird gestartet", "An Start anheften", "Von Start lösen", "Suchen", "Ein/Aus", "Konto", "Hier nicht anzeigen", "Ausgeblendete Spiele anzeigen", "Nach vorn verschieben", "An Taskleiste anheften", "Von Taskleiste lösen"],

@@ -6,7 +6,7 @@ A TGOS image carries the parameters of Protected Gaming Mode in /usr/lib/bootc/k
 running version with the new one's and applies the difference to the new boot entry. A PC with local rpm-ostree changes (packages
 installed with `rpm-ostree install`, for example) cannot use bootc; its updates go through `rpm-ostree upgrade`, which copies the
 parameters of the next start as they are. A version that adds, changes or drops a parameter then starts without that change, and
-`tgos status` fails until the user puts it right and restarts.
+is not fully protected until the user puts it right and restarts.
 
   before UNIT  runs before the daily update (uupd) and an update started in Bazzite's updater app (uupd-manual). It notes, for that
                unit, which deployment starts next and which kargs.d its parameters follow: its own if it runs or if this program put
@@ -18,7 +18,8 @@ parameters of the next start as they are. A version that adds, changes or drops 
                removed, as with bootc, and a loaded update that this run did not load is never touched.
 
 Only the loaded update changes, never the running version. Nothing happens while the PC shuts down, and this program never stops an
-update: whatever goes wrong in it is only written to the journal, and `tgos status` still names a missing parameter after the restart.
+update: whatever goes wrong in it is only written to the journal, and check PM-1 of `tgos status` names a missing parameter after the
+restart (KI-552).
 Where it differs from bootc in small ways (whole words are compared, one copy of a doubled word goes), see D-060.
 """
 import fcntl

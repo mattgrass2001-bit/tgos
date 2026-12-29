@@ -80,7 +80,7 @@ def answer(name: str, games=lambda: []) -> dict:
 
     low = name.lower()
     if not name:
-        return says("Apps come from the Store", "Search there, press Install, and the app is in the start menu.", ("Open the Store", "app", STORE))
+        return says("Apps come from the Store", "They update by themselves.", ("Open the Store", "app", STORE))
     if low.endswith(PARTS):
         return says("This file belongs to a Windows app", "It works together with the game or app it came with. There's nothing to open here.")
     windows = low.endswith(WINDOWS)

@@ -1,0 +1,1 @@
+usr/lib64/qt6/plugins/kf6/kfileitemaction/org.tgos.filemenu.so

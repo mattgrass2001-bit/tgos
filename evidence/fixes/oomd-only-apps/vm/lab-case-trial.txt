@@ -1,0 +1,81 @@
+=== 49.63 7.3.9-ogc1.1.fc45.x86_64 systemd 262 (262.2-1.fc45)
+               total        used        free      shared  buff/cache   available
+=== 109.78 008: mkdir -p ~/.config/systemd/user/slice.d; printf '[Slice]\nManagedOOMMemoryPressureLimit=40
+=== 112.62 009: systemctl --user daemon-reload; sleep 3; oomctl --no-pager | grep -A60 'Pressure Monitored
+    system.slice
+    app.slice
+CHECK #systemd-oomd watches the system's services and a person's apps, and no other part of the session
+=== 124.97 011: rm -f ~/lab-short/*.txt; for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 plas
+    plasma-kwin_wayland 271 0
+    plasma-plasmashell 259 0
+    plasma-kded6 255 0
+    plasma-powerdevil 261 0
+    plasma-polkit-agent 260 0
+    pipewire 253 0
+    wireplumber 265 0
+    dbus-broker 247 0
+=== 139.93 012: sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*
+=== 142.76 013: (setsid systemd-run --user --quiet --scope --slice=app.slice --unit=app-steam-app236390-47
+=== 163.48 014: (setsid systemd-run --user --quiet --scope --slice=app.slice --unit=app-org.example.Other-
+=== 361.40 015: s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; for h in 1200 1000 
+    at 1200 MB
+=== 481.12 016: s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; grep -H full $s/mem
+    memory.pressure:full avg10=34.46 avg60=37.62 avg300=21.13 total=95450674
+    app.slice/memory.pressure:full avg10=38.97 avg60=41.29 avg300=23.34 total=105763801
+    background.slice/memory.pressure:full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+    session.slice/memory.pressure:full avg10=0.14 avg60=0.03 avg300=0.00 total=21383
+=== 484.48 017: sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 65.91% > 40.00% for > 20s with reclaim activity
+CHECK #an app that fills the memory is ended, and nobody else
+=== 487.83 019: for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 plasma-powerdevil plasma-polk
+    plasma-kwin_wayland 271 0
+    plasma-plasmashell 259 0
+    plasma-kded6 255 0
+    plasma-powerdevil 261 0
+    plasma-polkit-agent 260 0
+    pipewire 253 0
+    wireplumber 265 0
+    dbus-broker 247 0
+CHECK #an app fills the memory: each part of the desktop is the same as before
+=== 502.21 021: pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1
+=== 507.61 022: systemctl --user mask --now tgos-game-memory.service
+    Created symlink '/home/tgos/.config/systemd/user/tgos-game-memory.service' → '/dev/null'.
+=== 518.98 023: rm -f ~/lab-short/*.txt; for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 plas
+    plasma-kwin_wayland 271 0
+    plasma-plasmashell 259 0
+    plasma-kded6 255 0
+    plasma-powerdevil 261 0
+    plasma-polkit-agent 260 0
+    pipewire 253 0
+    wireplumber 265 0
+    dbus-broker 247 0
+=== 533.07 024: sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 65.91% > 40.00% for > 20s with reclaim activity
+=== 536.43 025: (setsid systemd-run --user --quiet --scope --slice=app.slice --unit=app-steam-app236390-47
+=== 556.24 026: s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; for h in 1200 1000 
+    at 1000 MB
+=== 705.94 027: s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; grep -H full $s/mem
+    memory.pressure:full avg10=35.97 avg60=57.47 avg300=34.63 total=188091174
+    app.slice/memory.pressure:full avg10=25.27 avg60=35.29 avg300=23.00 total=148140929
+    background.slice/memory.pressure:full avg10=28.86 avg60=39.48 avg300=14.17 total=48843870
+    session.slice/memory.pressure:full avg10=44.74 avg60=71.24 avg300=31.80 total=118809703
+=== 709.93 028: sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 65.91% > 40.00% for > 20s with reclaim activity
+    Marked app-org.kde.kalendarac@autostart.service for killing due to memory pressure for app.slice being 53.83% > 40.00% for > 20s with reclaim activity
+    Marked tgos-stay-awake.service for killing due to memory pressure for app.slice being 57.25% > 40.00% for > 20s with reclaim activity
+    Marked app-steam-app236390-4711.scope for killing due to memory pressure for app.slice being 54.10% > 40.00% for > 20s with reclaim activity
+CHECK #the game that fills the memory is ended, and nobody else
+=== 712.31 030: for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 plasma-powerdevil plasma-polk
+    plasma-kwin_wayland 271 0
+    plasma-plasmashell 259 0
+    plasma-kded6 255 0
+    plasma-powerdevil 261 0
+    plasma-polkit-agent 260 0
+    pipewire 253 0
+    wireplumber 265 0
+    dbus-broker 247 0
+CHECK #the game fills the memory: each part of the desktop is the same as before
+=== 737.13 032: pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1
+=== 741.72 033: rm -r ~/lab-short ~/.config/systemd/user/slice.d; systemctl --user unmask tgos-game-memory
+    Removed '/home/tgos/.config/systemd/user/tgos-game-memory.service'.
+=== 753.72 end

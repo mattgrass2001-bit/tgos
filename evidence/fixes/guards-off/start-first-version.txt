@@ -1,0 +1,68 @@
+== an honest PC; the login screen waits 0 s
+  the check at the start of the PC (tgos-status.service):
+    systemd: tgos-kernel-guards.service load_state=loaded active_state=active sub_state=exited unit_file_state=static result=success
+    systemd: tgos-devices-while-locked.service load_state=loaded active_state=active sub_state=running unit_file_state=static result=success
+    no note
+  8 s later: the system is running
+    tgos status: nothing
+== an honest PC; the login screen waits 0.5 s
+  the check at the start of the PC (tgos-status.service):
+    systemd: tgos-kernel-guards.service load_state=loaded active_state=active sub_state=exited unit_file_state=static result=success
+    systemd: tgos-devices-while-locked.service load_state=loaded active_state=inactive sub_state=dead unit_file_state=static result=success
+    [WARN] tgos-devices-while-locked.service is not running (systemd: inactive, dead, success), so new devices may not wait while the PC is locked. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-devices-while-locked.service
+  8 s later: the system is running
+    tgos status: nothing
+== an honest PC; the login screen waits 3 s
+  the check at the start of the PC (tgos-status.service):
+    systemd: tgos-kernel-guards.service load_state=loaded active_state=active sub_state=exited unit_file_state=static result=success
+    systemd: tgos-devices-while-locked.service load_state=loaded active_state=inactive sub_state=dead unit_file_state=static result=success
+    [WARN] tgos-devices-while-locked.service is not running (systemd: inactive, dead, success), so new devices may not wait while the PC is locked. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-devices-while-locked.service
+  8 s later: the system is running
+    tgos status: nothing
+== a PC that starts without the desktop
+  the check at the start of the PC (tgos-status.service):
+    systemd: tgos-kernel-guards.service load_state=loaded active_state=active sub_state=exited unit_file_state=static result=success
+    systemd: tgos-devices-while-locked.service load_state=loaded active_state=inactive sub_state=dead unit_file_state=static result=success
+    [WARN] tgos-devices-while-locked.service is not running (systemd: inactive, dead, success), so new devices may not wait while the PC is locked. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-devices-while-locked.service
+  3 s later: the system is running
+    TGOS's own guards:
+      [WARN] tgos-devices-while-locked.service is not running (systemd: inactive, dead, success), so new devices may not wait while the PC is locked. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-devices-while-locked.service
+== systemd.mask= on the kernel's command line
+  the check at the start of the PC (tgos-status.service):
+    systemd: tgos-kernel-guards.service load_state=masked active_state=inactive sub_state=dead unit_file_state=masked-runtime result=success
+    systemd: tgos-devices-while-locked.service load_state=loaded active_state=active sub_state=running unit_file_state=static result=success
+    [WARN] tgos-kernel-guards.service is masked, so programs without root may reach parts of the kernel that TGOS closes. If nobody did that on purpose: sudo systemctl unmask tgos-kernel-guards.service, then restart the PC.
+Unit tgos-kernel-guards.service is masked via a generator and cannot be unmasked, skipping.
+  after systemctl unmask: the system is running
+    TGOS's own guards:
+      [WARN] tgos-kernel-guards.service is masked, so programs without root may reach parts of the kernel that TGOS closes. If nobody did that on purpose: sudo systemctl unmask tgos-kernel-guards.service, then restart the PC.
+== both programs hang, and another service keeps the start from ending
+  the check at the start of the PC (tgos-status.service):
+    systemd: tgos-kernel-guards.service load_state=loaded active_state=activating sub_state=start unit_file_state=static result=success
+    systemd: tgos-devices-while-locked.service load_state=loaded active_state=activating sub_state=start unit_file_state=static result=success
+    [WARN] tgos-kernel-guards.service is not running (systemd: activating, start, success), so programs without root may reach parts of the kernel that TGOS closes. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-kernel-guards.service
+    [WARN] tgos-devices-while-locked.service is not running (systemd: activating, start, success), so new devices may not wait while the PC is locked. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-devices-while-locked.service
+  about 15 s after the start: the system is initializing
+    TGOS's own guards:
+      [WARN] tgos-kernel-guards.service is not running (systemd: activating, start, success), so programs without root may reach parts of the kernel that TGOS closes. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-kernel-guards.service
+      [WARN] tgos-devices-while-locked.service is not running (systemd: activating, start, success), so new devices may not wait while the PC is locked. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-devices-while-locked.service
+  about 30 s after the start: the system is initializing
+    TGOS's own guards:
+      [WARN] tgos-kernel-guards.service is not running (systemd: activating, start, success), so programs without root may reach parts of the kernel that TGOS closes. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-kernel-guards.service
+      [WARN] tgos-devices-while-locked.service is not running (systemd: activating, start, success), so new devices may not wait while the PC is locked. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-devices-while-locked.service
+  about 45 s after the start: the system is initializing
+    TGOS's own guards:
+      [WARN] tgos-kernel-guards.service is not running (systemd: failed, failed, timeout), so programs without root may reach parts of the kernel that TGOS closes. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-kernel-guards.service
+      [WARN] tgos-devices-while-locked.service is not running (systemd: activating, start, success), so new devices may not wait while the PC is locked. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-devices-while-locked.service
+  about 60 s after the start: the system is initializing
+    TGOS's own guards:
+      [WARN] tgos-kernel-guards.service is not running (systemd: failed, failed, timeout), so programs without root may reach parts of the kernel that TGOS closes. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-kernel-guards.service
+      [WARN] tgos-devices-while-locked.service is not running (systemd: activating, start, success), so new devices may not wait while the PC is locked. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-devices-while-locked.service
+  about 90 s after the start: the system is initializing
+    TGOS's own guards:
+      [WARN] tgos-kernel-guards.service is not running (systemd: failed, failed, timeout), so programs without root may reach parts of the kernel that TGOS closes. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-kernel-guards.service
+      [WARN] tgos-devices-while-locked.service is not running (systemd: activating, start, success), so new devices may not wait while the PC is locked. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-devices-while-locked.service
+  about 120 s after the start: the system is initializing
+    TGOS's own guards:
+      [WARN] tgos-kernel-guards.service is not running (systemd: failed, failed, timeout), so programs without root may reach parts of the kernel that TGOS closes. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-kernel-guards.service
+      [WARN] tgos-devices-while-locked.service is not running (systemd: activating, start, success), so new devices may not wait while the PC is locked. Restart the PC. If this comes back, report it to TGOS with the output of: journalctl -b -u tgos-devices-while-locked.service
