@@ -116,4 +116,4 @@ The changes of this build had no run on a whole image of their own before, so im
 
 What opened it is not known. It did not open in the other two, nor in the two runs on `dev-g07d02b7`. The case writes now when each step ended and which programs started.
 
-The same list showed a mistake of the steps: the bar has had Firefox in the first place since it has a browser at all, so "window: minimize" started Firefox and then measured its window, and "right click: an open program on the bar" was done on Firefox before it was open. Both use the window of Files now. The two outputs above are from before this repair.
+The same list showed a mistake of the steps: the bar has had Firefox in the first place since it has a browser at all, so "window: minimize" started Firefox and then measured its window, and "right click: an open program on the bar" was done on Firefox before it was open. Both use the window of Files now, and the build passed all 25 checks with these steps too ([run 52602424750](https://github.com/mattgrass2001-bit/tgos/actions/runs/52602424750), [output](dev-g07d02b7-speed-3.txt)). The two outputs above are from before this repair.
