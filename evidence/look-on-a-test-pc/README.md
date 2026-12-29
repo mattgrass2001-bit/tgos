@@ -32,7 +32,7 @@ What stood behind the 15 checks that did not pass:
 
 The repaired cases have to pass on a whole build before their parts leave KI-477.
 
-## The candidate of version 0.9.0 (E-458, VIRTUAL)
+## The first candidate of version 0.9.0 (E-458, VIRTUAL)
 
 2026-12-29, the whole image `dev-g9a53e15` on virtual PCs of GitHub's machines, in the pass on the version ([all results](../M4/0.9.0/cases/README.md)). No graphics card: the processor draws. The pictures of each were looked at, in dark and in light.
 

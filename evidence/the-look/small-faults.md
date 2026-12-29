@@ -3,7 +3,7 @@
 **In short:** a search for rare and odd situations found 69 places where the finished look does the wrong thing (LO-01 to LO-69, round 16 of the [edge cases](../../docs/edge-cases.md)). None of them stops a start or loses a file. The next search
 found eight in the window for a new Bluetooth device (NB, round 17). This record says what became of them. LO-01, 14, 15, 22, 41, 64 and 66 belong to the frames of the windows and to the graphics, and are not here. "Before" is the same kit with the parts from before the repair, unless the row says otherwise.
 
-Everything was seen in the real KWin and Plasma 6.8.4 of the pinned base in a container without a graphics card, with the parts compiled as the image build does it (UNIT). The look with these repairs passed its cases on whole virtual PCs on 2026-12-29 ([record](../look-on-a-test-pc/README.md#the-candidate-of-version-090-e-458-virtual)); the single rows were not repeated there, and nobody has recorded any of it on a real PC.
+Everything was seen in the real KWin and Plasma 6.8.4 of the pinned base in a container without a graphics card, with the parts compiled as the image build does it (UNIT). The look with these repairs passed its cases on whole virtual PCs on 2026-12-29 ([record](../look-on-a-test-pc/README.md#the-first-candidate-of-version-090-e-458-virtual)); the single rows were not repeated there, and nobody has recorded any of it on a real PC.
 A number such as 1.31 is the contrast between two colors: 1 is no difference, 21 is black on white.
 
 ## In programs

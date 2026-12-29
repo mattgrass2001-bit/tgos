@@ -175,4 +175,4 @@ Three virtual PCs with an image built from this work, SELinux on, and the lab's 
 
 All eight passed on 2026-12-25 with commit dab26b33, which has the dashboard's look and name and the last eight finds. The first seven had run once before, with commit 7c44007a. Then one check each of the first two was counted as failed, because the lab looked for the orange edge of an urgent message in KDE's color, and the new look has another one (240, 179, 92). The lab knows it now.
 
-The notices together with the parts of the look that came into `dev` after that commit (#380, #386, #393, #396, #398, #399) ran on 2026-12-29 with the candidate of version 0.9.0 and passed ([record](../look-on-a-test-pc/README.md#the-candidate-of-version-090-e-458-virtual), VIRTUAL).
+The notices together with the parts of the look that came into `dev` after that commit (#380, #386, #393, #396, #398, #399) ran on 2026-12-29 with the candidate of version 0.9.0 and passed ([record](../look-on-a-test-pc/README.md#the-first-candidate-of-version-090-e-458-virtual), VIRTUAL).

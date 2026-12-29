@@ -1,11 +1,11 @@
-# The pass on the candidate of version 0.9.0 (E-458, E-459)
+# The pass on the first candidate of version 0.9.0 (E-458, E-459)
 
 [Rule 2 of the list for 0.9](../../../../docs/release-criteria-0.9.md#when-testing-ends) asks for one pass of all lab cases on the version itself. It ran on 2026-12-29, on GitHub's machines with KVM and a virtual TPM (VIRTUAL).
 
 **The version:** the developer build `dev-g9a53e15`, built from commit `9a53e158`: `tgos-dev@sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1` and `tgos-nvidia-dev@sha256:a98e1e3ab4942d68ea58c9c764a3d57052573db5c31af058db8e1bf5860f7f2f`.
-Each output names the build that its PC ran.
+Each output names the build that its PC ran. 0.9.0 itself will be a later build: what changed after this one runs again on it, with the release run ([rule 3](../../../../docs/release-criteria-0.9.md#when-testing-ends)).
 
-**The result:** 229 results of cases, with 4,616 of 4,679 checks passed. In 197 every check passed, and 32 had a failed one. Each of those was read, with its log and its pictures, and the table says what it was. **None is a loss of data, a PC that
+**The result:** 240 results of cases, with 4,841 of 4,935 checks passed. In 205 every check passed, and 35 had a failed one. Each of those was read, with its log and its pictures, and the table says what it was. **None is a loss of data, a PC that
 does not start or a security check that passes wrongly**, so none holds the release ([rule 4](../../../../docs/release-criteria-0.9.md#when-testing-ends)). Faults of TGOS or of what it is built on stand in [known-issues.md](../../../../docs/known-issues.md); faults of a case were repaired in `lab/edge-cases.py`,
 and the case ran again.
 
@@ -43,31 +43,48 @@ again, at once and after two seconds, with ext4 and with btrfs, and looked for 2
 | the candidate, [second run](a-card-that-comes-back-at-once-cards-2.txt) | 51 of 60: the first 51, and none after that | not written down |
 | the candidate, [third run](a-card-that-comes-back-at-once-cards-3.txt) | 58 of 60: not the second and the third, both in the first minute after the sign-in | not written down |
 | the candidate, [fourth run](a-card-that-comes-back-at-once-cards-4.txt) | 60 of 60, and 5 of 5 right after a sign-in | 8, 18 and 16 for the third, fourth and seventh card, then 0 or 1 |
+| the candidate, [fifth run](a-card-that-comes-back-at-once-cards-5.txt) | 60 of 60, and 5 of 5 right after a sign-in | 19 for the second card, then 0 or 1 |
+| the candidate, [sixth](a-card-that-comes-back-at-once-cards-6.txt) and [seventh run](a-card-that-comes-back-at-once-cards-7.txt), with everything that udev writes | 120 of 120, and 50 of 50 right after ten sign-ins | 10, 18 and 17, and 7, 19 and 18, each time for the second, third and sixth card, then 0 or 1 |
+| the candidate, [eighth run](a-card-that-comes-back-at-once-cards-8.txt), with a list of the mounts | 35 of 36, and 15 of 15 right after three sign-ins | 9, 18 and 12 for the second, third and eighth card, and the sixth stayed closed |
 | 0.1.10, [first](a-card-that-comes-back-at-once-cards-old.txt) and [second run](a-card-that-comes-back-at-once-cards-old-2.txt) | 80 of 80 | not written down |
-| 0.1.10, [third](a-card-that-comes-back-at-once-cards-old-3.txt) and [fourth run](a-card-that-comes-back-at-once-cards-old-4.txt) | 100 of 100, and 8 of 8 right after a sign-in | 0 or 1 |
+| 0.1.10, [third](a-card-that-comes-back-at-once-cards-old-3.txt), [fourth](a-card-that-comes-back-at-once-cards-old-4.txt), [fifth](a-card-that-comes-back-at-once-cards-old-5.txt) and [sixth run](a-card-that-comes-back-at-once-cards-old-6.txt) | 172 of 172, and 38 of 38 right after sign-ins | 0 or 1 |
 
 The nine of the second run have a reason: five minutes after the sign-in the desktop had locked itself, because nobody touched it, and a locked PC opens no card that is put in ([D-271](../../../../docs/decisions.md#d-271)). The log says so for each of them. The case keeps the screen open since then. The others are
-[KI-255](../../../../docs/known-issues.md): in the first minute after a sign-in the base's own script for cards has to wait until udev has nothing left to do, and it leaves out a card that came more than 30 seconds before.
+[KI-255](../../../../docs/known-issues.md), and the runs from the sixth on say why. After the first sign-in this version brings Firefox from Flathub by itself ([how](../../../../packaging/apps/README.md)), which takes about two minutes in these VMs. Flatpak mounts a FUSE file system for each part of it and takes it away again. For each such mount udev starts
+`nfsrahead`, a program of the base that sets up network drives, and when the mount is gone before it looks, it waits ten seconds for it. The base's own script for cards waits until udev has nothing left to do, and it leaves out a card that came more than 30 seconds before.
+
+No rule or program of TGOS takes part in the wait, and 0.1.10 does the same: right after twenty FUSE mounts that were gone at once, a card took 10 seconds on 0.1.10 and 9 on the candidate (the last lines of the sixth and the eighth run). 0.1.10 doesn't bring Firefox this way, and none of its other cards was late.
 
 ### A shutdown that did not say what it left out
 
-The unit tests' neighbor in the release run, the case about the way back, asks the log of the shutdown why a version that was left does not come back into the boot menu. In one run (`52466888148`, "the tests after it") the line was not there. The version stayed out, as it should. In
+The release run's test of the way back asks the log of the shutdown why a version that was left does not come back into the boot menu. In one run (`52466888148`, "the tests after it") the line was not there. The version stayed out, as it should. In
 [20 more rounds](a-version-that-was-left-comes-again-at-the-shutdown.txt) of a case that was written for it, the version stayed out each time, and the line was there each time.
 
 ## A game while a program takes all the memory
 
-`a-program-takes-all-the-memory` plays a game's stand-in on a PC with 12 GB, while another program takes 220 MiB more each second until nothing is left, once with 0.1.10's settings and once with this version's, five times in turns. The limits of the case are 500 ms for the longest frame and 1.5 s for all that is lost:
+`a-program-takes-all-the-memory` plays a game's stand-in on a PC with 12 GB, while another program takes 220 MiB more each second until nothing is left, once with 0.1.10's settings and once with this version's, in turns. The limits of the case are 500 ms for the longest frame and 1.5 s for all that is lost:
 
 | Round | 0.1.10's settings: lost, longest frame | This version's: lost, longest frame |
 |---|---|---|
-| 1 | 9.6 s, 581 ms / 7.8 s, 363 ms | 0.3 s, 91 ms / 0.3 s, 61 ms |
-| 2 | 32.7 s, 7616 ms / 35.8 s, 6382 ms | 4.3 s, 726 ms / 6.1 s, 640 ms |
-| 3 | 30.5 s, 4387 ms / 20.5 s, 7379 ms | 4.2 s, 267 ms / 4.6 s, 481 ms |
+| 1 | 9.6 s, 581 ms / 7.8 s, 363 ms / 10.0 s, 503 ms | 0.3 s, 91 ms / 0.3 s, 61 ms / 2.2 s, 187 ms |
+| 2 | 32.7 s, 7616 ms / 35.8 s, 6382 ms / 3.6 s, 638 ms | 4.3 s, 726 ms / 6.1 s, 640 ms / **18.6 s**, 225 ms |
+| 3 | 30.5 s, 4387 ms / 20.5 s, 7379 ms / 48.4 s, 5240 ms | 4.2 s, 267 ms / 4.6 s, 481 ms / 4.6 s, 242 ms |
 | 4 | 30.9 s, 4043 ms / 16.1 s, 4809 ms | 7.4 s, 646 ms / 2.7 s, 210 ms |
 | 5 | 17.1 s, 6158 ms / 19.9 s, 4984 ms | 3.6 s, 220 ms / 5.6 s, 303 ms |
 
-([First run](a-program-takes-all-the-memory.txt) / [second run](a-program-takes-all-the-memory-memory-again.txt), VIRTUAL.) In each round this version loses a third to a thirtieth of what 0.1.10's settings lose. Nothing of the game went into the swap (2 MiB at most, 617 to 806 with 0.1.10's settings), the program that took the
-memory was ended and no other, and the desktop stayed. Four of the five rounds are over the limits all the same, and in [December's runs](../../../fixes/memory-shortage/README.md) none was (0 to 0.9 s). It is [KI-328](../../../../docs/known-issues.md) (a).
+([First run](a-program-takes-all-the-memory.txt) / [second](a-program-takes-all-the-memory-memory-again.txt) / [third](a-program-takes-all-the-memory-memory-why.txt), VIRTUAL.) Nothing of the game went into the swap (2 MiB at most, 611 to 813 with 0.1.10's settings), the program that took the
+memory was ended and no other, and the desktop stayed. The game lost more than in [the runs of 2026-12-23](../../../fixes/memory-shortage/README.md) (0 to 0.9 s), and the third run wrote down why: once the welcome window is done, the real Steam opens with the desktop. It read 1.5 to 1.9 GB beside the
+stand-ins, on four processor cores and without a graphics card. In the round with 18.6 s it was setting itself up for the first time, and pictures of the stand-ins came late already with 5 GB still free; its partner with 0.1.10's settings ran before Steam was there.
+
+So the case ran again with the real Steam kept closed ([fourth run](a-program-takes-all-the-memory-memory-alone.txt)), and every check passed:
+
+| Round | 0.1.10's settings: lost, longest frame | This version's: lost, longest frame |
+|---|---|---|
+| 1 | 12.3 s, 353 ms | 0.2 s, 106 ms |
+| 2 | 3.5 s, 228 ms | 0.1 s, 87 ms |
+| 3 | 2.9 s, 363 ms | 0.2 s, 130 ms |
+
+What stays: when a second large program starts beside a game while the memory runs out, the game can still lose some seconds ([KI-328](../../../../docs/known-issues.md) (a)). 0.1.10 itself lost 3.7, 5.8 and 5.3 s in [three rounds of the same case](a-program-takes-all-the-memory-memory-old.txt), without the real Steam, and up to 732 MiB of the game went into the swap.
 
 ## The results
 
@@ -76,16 +93,24 @@ memory was ended and no other, and the desktop stayed. Four of the five rounds a
 | Case | Row of the list | Checks passed | Run |
 |---|---|---|---|
 | [`a-bluetooth-device-is-added-bar-again`](a-bluetooth-device-is-added-bar-again.txt) | D-560 | 31 of 32. The case counted a line of the program's log about a connection that its own stand-in refuses. Repaired, [again](a-bluetooth-device-is-added-devices-again.txt) | …0457, `bar-again` |
+| [`a-bluetooth-device-is-added-devices-again`](a-bluetooth-device-is-added-devices-again.txt) | D-560 | 32 of 32 | …9874, `devices-again` |
 | [`a-bluetooth-device-is-added-look-again`](a-bluetooth-device-is-added-look-again.txt) | D-560 | 28 of 32. Three mistakes of the case: its stand-in for BlueZ did not end the search of a program that had gone, `gtk-launch` took the window with it when it ended, and pairings that the case itself refuses counted as complaints. Repaired, [again](a-bluetooth-device-is-added-bar-again.txt) | …1508, `look-again` |
 | [`a-bluetooth-device-is-added`](a-bluetooth-device-is-added.txt) | D-560 | 28 of 32. First run on a whole PC (KI-477). A stand-in plays the adapter. Headphones, a keyboard, a phone, an old device and a controller were added | …2906, `look-34` |
 | [`a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked`](a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked.txt) | 12.4, KI-323 | 25 of 25 | …3734, `locked-passwords` |
 | [`a-card-that-comes-back-at-once-cards-2`](a-card-that-comes-back-at-once-cards-2.txt) | KI-255 | 5 of 6. After 51 cards the desktop locked itself, and a locked PC opens none, see below | …2988, `cards-2` |
 | [`a-card-that-comes-back-at-once-cards-3`](a-card-that-comes-back-at-once-cards-3.txt) | KI-255 | 6 of 7. Two of 60 cards stayed closed for 20 s, both in the first minute after the sign-in, see below | …4848, `cards-3` |
 | [`a-card-that-comes-back-at-once-cards-4`](a-card-that-comes-back-at-once-cards-4.txt) | KI-255 | 8 of 8 | …0457, `cards-4` |
+| [`a-card-that-comes-back-at-once-cards-5`](a-card-that-comes-back-at-once-cards-5.txt) | KI-255 | 8 of 8 | …9874, `cards-5` |
+| [`a-card-that-comes-back-at-once-cards-6`](a-card-that-comes-back-at-once-cards-6.txt) | KI-255 | 8 of 8 | …9730, `cards-6` |
+| [`a-card-that-comes-back-at-once-cards-7`](a-card-that-comes-back-at-once-cards-7.txt) | KI-255 | 8 of 8 | …9730, `cards-7` |
+| [`a-card-that-comes-back-at-once-cards-8`](a-card-that-comes-back-at-once-cards-8.txt) | KI-255 | 7 of 8. KI-255: one card came while Firefox was being installed, and stayed closed | …6611, `cards-8` |
 | [`a-card-that-comes-back-at-once-cards-old-2`](a-card-that-comes-back-at-once-cards-old-2.txt) | KI-255 | 6 of 6 | …2988, `cards-old-2` |
 | [`a-card-that-comes-back-at-once-cards-old-3`](a-card-that-comes-back-at-once-cards-old-3.txt) | KI-255 | 8 of 8 | …0457, `cards-old-3` |
 | [`a-card-that-comes-back-at-once-cards-old-4`](a-card-that-comes-back-at-once-cards-old-4.txt) | KI-255 | 8 of 8 | …0457, `cards-old-4` |
+| [`a-card-that-comes-back-at-once-cards-old-5`](a-card-that-comes-back-at-once-cards-old-5.txt) | KI-255 | 8 of 8 | …9730, `cards-old-5` |
+| [`a-card-that-comes-back-at-once-cards-old-6`](a-card-that-comes-back-at-once-cards-old-6.txt) | KI-255 | 8 of 8 | …6611, `cards-old-6` |
 | [`a-card-that-comes-back-at-once-cards-old`](a-card-that-comes-back-at-once-cards-old.txt) | KI-255 | 4 of 4 | …6045, `cards-old` |
+| [`a-card-that-comes-back-at-once-cards-old`](a-card-that-comes-back-at-once-cards-old.txt) | KI-255 | 8 of 8 | …0457, `cards-old` |
 | [`a-card-that-comes-back-at-once`](a-card-that-comes-back-at-once.txt) | KI-255 | 4 of 4 | …6045, `cards-again` |
 | [`a-card-waits-until-the-pc-is-unlocked`](a-card-waits-until-the-pc-is-unlocked.txt) | 12.4, KI-318, KI-505 | 21 of 21 | …3734, `locked-passwords` |
 | [`a-check-beside-a-loaded-update-and-a-sleep`](a-check-beside-a-loaded-update-and-a-sleep.txt) | 13.2, KI-414, KI-415, D-373 | 14 of 14 | …2911, `chip-shutdown` |
@@ -141,6 +166,9 @@ memory was ended and no other, and the desktop stayed. Four of the five rounds a
 | [`a-pci-device-waits-until-the-pc-is-unlocked`](a-pci-device-waits-until-the-pc-is-unlocked.txt) | 13.6, 12.4, KI-321 | 18 of 18 | …3734, `locked-passwords` |
 | [`a-players-own-start-options`](a-players-own-start-options.txt) | KI-552 | 16 of 16 | …3734, `locked-passwords` |
 | [`a-program-takes-all-the-memory-memory-again`](a-program-takes-all-the-memory-memory-again.txt) | 12.3, KI-325 | 79 of 83. The same again, see below | …1508, `memory-again` |
+| [`a-program-takes-all-the-memory-memory-alone`](a-program-takes-all-the-memory-memory-alone.txt) | 12.3, KI-325 | 56 of 56 | …9730, `memory-alone` |
+| [`a-program-takes-all-the-memory-memory-old`](a-program-takes-all-the-memory-memory-old.txt) | 12.3, KI-325 | 29 of 56. 0.1.10 for a comparison: it doesn't have this protection, and the failed checks say so | …0457, `memory-old` |
+| [`a-program-takes-all-the-memory-memory-why`](a-program-takes-all-the-memory-memory-why.txt) | 12.3, KI-325 | 53 of 56. KI-328 (a), and the real Steam beside the stand-ins: [above](#a-game-while-a-program-takes-all-the-memory) | …0457, `memory-why` |
 | [`a-program-takes-all-the-memory`](a-program-takes-all-the-memory.txt) | 12.3, KI-325 | 79 of 83. In four of five rounds the game lost 3.6 to 7.4 s, and the limit is 1.5; with 0.1.10's settings it lost 17 to 33 s in the same rounds, see below | …2906, `sleeps-memory` |
 | [`a-program-that-crashes`](a-program-that-crashes.txt) | D-405 | 33 of 33 | …2906, `look-34` |
 | [`a-protected-start-judged-by-two-verifiers`](a-protected-start-judged-by-two-verifiers.txt) | KI-210 | 16 of 16 | …3734, `proof` |
@@ -244,7 +272,7 @@ memory was ended and no other, and the desktop stayed. Four of the five rounds a
 | [`the-everyday-programs-of-a-new-pc`](the-everyday-programs-of-a-new-pc.txt) | D-530 | 45 of 48. As on 2026-12-28 (KI-477): after somebody has agreed on a hotel's page the browser's download did not begin. The other two follow from Firefox being there | …2906, `look-12` |
 | [`the-first-key-is-lost-after-the-change`](the-first-key-is-lost-after-the-change.txt) | 9.16 | 13 of 13 | …3734, `keys` |
 | [`the-first-key-is-lost-and-only-a-developer-build-has-both`](the-first-key-is-lost-and-only-a-developer-build-has-both.txt) | 9.16 | 12 of 12 | …3734, `keys` |
-| [`the-first-week-without-the-internet`](the-first-week-without-the-internet.txt) | 5.12 | 54 of 55. The update server's version is 0.1.10, signed with the old keys, which 0.9 does not trust ([D-362](../../../../docs/decisions.md#d-362)). It is right once `stable` is 0.9.0 | …2906, `installs-2` |
+| [`the-first-week-without-the-internet`](the-first-week-without-the-internet.txt) | 5.12 | 54 of 55. The update server's version is 0.1.10, signed with the old keys, which 0.9 does not trust ([D-362](../../../../docs/decisions.md#d-362)). It is right once `stable` is 0.9.0, and the case takes this answer since then | …2906, `installs-2` |
 | [`the-game-drive-goes`](the-game-drive-goes.txt) | 3.4 | 5 of 5 | …2911, `up-packages` |
 | [`the-login-screen-on-a-full-disk-full-disk-login-1`](the-login-screen-on-a-full-disk-full-disk-login-1.txt) | 5.8, KI-229 | 181 of 181 | …9306, `full-disk-login-1` |
 | [`the-login-screen-on-a-full-disk-full-disk-login-2`](the-login-screen-on-a-full-disk-full-disk-login-2.txt) | 5.8, KI-229 | 181 of 181 | …9306, `full-disk-login-2` |
@@ -357,6 +385,9 @@ The seven days without a restart are not repeated on the version either ([rule 5
 | [52515013684](https://github.com/mattgrass2001-bit/tgos/actions/runs/52515013684) | four cases that came to `dev` after the list was made |
 | [52516174848](https://github.com/mattgrass2001-bit/tgos/actions/runs/52516174848) | the everyday programs, typing, packages and cards after repairs |
 | [52523300457](https://github.com/mattgrass2001-bit/tgos/actions/runs/52523300457) | the look's last cases; cards and the short memory on the candidate and on 0.1.10 |
+| [52533019874](https://github.com/mattgrass2001-bit/tgos/actions/runs/52533019874) | Bluetooth and cards again |
+| [52541329730](https://github.com/mattgrass2001-bit/tgos/actions/runs/52541329730) | cards with everything that udev writes, and the short memory without the real Steam |
+| [52548676611](https://github.com/mattgrass2001-bit/tgos/actions/runs/52548676611) | cards beside FUSE mounts, on the candidate and on 0.1.10 |
 
 ## What this does not show
 

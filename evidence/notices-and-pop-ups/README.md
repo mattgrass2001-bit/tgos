@@ -55,6 +55,6 @@ first was not marked; Delete that is held took out one entry after another; a st
 afterward, and the choice of screens starts without a marked line there. The stick was only read.
 
 **On whole virtual PCs** all of them ran on 2026-12-29 with the candidate of version 0.9.0: the menu of a program in the bar, a stick that is plugged in and taken out, a second screen, the clipboard with a password that a password manager has marked, and the on-screen keyboard with a touch device
-([record](../look-on-a-test-pc/README.md#the-candidate-of-version-090-e-458-virtual)). One small fault came of it ([KI-259](../../docs/known-issues.md)).
+([record](../look-on-a-test-pc/README.md#the-first-candidate-of-version-090-e-458-virtual)). One small fault came of it ([KI-259](../../docs/known-issues.md)).
 
 **Not shown:** real screens, sticks and touch screens, and what the sounds are like.
