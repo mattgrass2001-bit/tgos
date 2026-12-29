@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "TGOS" }],
+        "Category": "Windows",
+        "Description": "Minimizes Steam while a full-screen game covers it, and brings it back after the game. A covered Steam window keeps using the graphics card.",
+        "EnabledByDefault": true,
+        "Icon": "applications-games",
+        "Id": "org.tgos.steamrests",
+        "License": "Apache-2.0",
+        "Name": "Steam Rests Behind Games",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}
