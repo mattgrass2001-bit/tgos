@@ -199,7 +199,7 @@ class Bus:
             self.lib.sd_bus_message_unref(says)
 
     def show(self, rest: float) -> None:
-        """The notice that fills up while the button is held. It comes over a game and with "Do not disturb" on, because somebody asks for it right now, and it's in no list afterwards."""
+        """The notice that fills up while the button is held. It comes over a game and with "Do not disturb" on, because somebody asks for it right now, and it's in no list afterward."""
         hints = ("urgency", "y", 2, "transient", "b", 1, "desktop-entry", "s", "org.tgos.Console", "x-tgos-hold", "i", int(rest * 1000))
         self.number, self.wanted = 0, True
         self.asked = self.tell("Notify", "susssasa{sv}i", "Console mode", 0, "org.tgos.Console", "Console mode", "Keep holding to open", 0, len(hints) // 3, *hints, int((rest + STAYS) * 1000), answer=True)

@@ -3233,7 +3233,7 @@ class Holds(Sofa):
     def press(self, word):
         if not word.startswith("hold:"):
             return super().press(word)
-        if (float(word[5:]) >= 5 or "the five seconds" in self.lacks) and self.has_it_open() and not self.runs and "the button" not in self.lacks and not (self.front == "game" and "a game in front" in self.lacks):
+        if (float(word[5:]) >= 3 or "the three seconds" in self.lacks) and self.has_it_open() and not self.runs and "the button" not in self.lacks and not (self.front == "game" and "a game in front" in self.lacks):
             self.times += 2 if "once" in self.lacks else 1
             self.comes()
             if "a quiet release" in self.lacks:
@@ -3296,9 +3296,9 @@ class Holds(Sofa):
 
 
 @pytest.mark.parametrize("lacks, said", [
-    ("the five seconds", "on the desktop: held for 3 seconds, nothing opens"), ("the button", "on the desktop: held for 12 seconds, console mode opens, once"), ("once", "but it was asked for 2 times"), ("the desktop's end", "on the desktop: held for 12 seconds, console mode opens"),
+    ("the three seconds", "on the desktop: held for 2 seconds, nothing opens"), ("the button", "on the desktop: held for 12 seconds, console mode opens, once"), ("once", "but it was asked for 2 times"), ("the desktop's end", "on the desktop: held for 12 seconds, console mode opens"),
     ("a quiet release", "letting it go does nothing in console mode"), ("its own parent", "console mode belongs to the person's own systemd"), ("its own parent", "which is no child of Settings"), ("the desktop after it", "the desktop is there again"),
-    ("a game in front", "in a game: held for 6 seconds, console mode opens"), ("the five seconds", "in a game: held for 3 seconds, nothing opens"), ("a frozen game", "the game goes on behind it"),
+    ("a game in front", "in a game: held for 6 seconds, console mode opens"), ("the three seconds", "in a game: held for 2 seconds, nothing opens"), ("a frozen game", "the game goes on behind it"),
     ("a closed controller", "and no controller is open"), ("a closed controller", "on a locked PC: held for 6 seconds, nothing opens"), ("a controller after the lock", "the controller is open again"),
     ("a controller that leaves", "nothing stays open"), ("a controller that comes later", "one that is plugged in later is open by itself"), ("a controller that comes later", "with a controller that came later: held for 6 seconds, console mode opens"),
     ("the page", "opens in Settings, with its button and its two switches"), ("the keyboard", "the keyboard gets to 'Open it with the controller'"), ("a switch that stops it", "then no controller is open"), ("a switch that stops it", "switched off: held for 6 seconds, nothing opens"),
