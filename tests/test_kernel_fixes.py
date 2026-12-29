@@ -65,6 +65,8 @@ def test_every_kernel_that_a_release_starts_is_in_the_list():
     """A new base's kernel without its line gives "unknown". After a change of base: python3 -I tools/kernel-fixes.py --records RECORDS"""
     listed = kf.KernelFixes.load(kf.DEFAULT_LIST)
     assert not listed.problem and {e.kernel_version for e in bootfiles.BootFilesList.load(bootfiles.DEFAULT_BOOT_FILES).entries} <= set(listed.kernels)
+    bases, unread = bootfiles.load_base_kernels()             # D-572: the kernel of a pinned base that no version has had yet
+    assert not unread and {k.kernel_version for k in bases} <= set(listed.kernels)
 
 
 def test_the_list_says_what_the_records_of_its_day_said():
@@ -513,6 +515,25 @@ def test_the_tool_writes_a_list_that_k15_reads(tmp_path, monkeypatch, capsys, ne
     assert code == 0 and str(listed.read) == "2026-12-23"                                    # the records' day in UTC, not the day of the run
     assert listed.kernels == {"7.3.9-ogc1.1.fc45.x86_64": (kf.Fixes("7.3.10", datetime.date(2026, 12, 19), 1),)}
     assert "1 flaws repaired since, first in Linux 7.3.10 of 2026-12-19" in capsys.readouterr().err
+
+
+BASE_KERNEL = {"image": "tgos", "kernel_version": "7.3.10-ogc1.1.fc45.x86_64", "base": "ghcr.io/ublue-os/bazzite@sha256:" + "0" * 64,
+               "vmlinuz_sha256": "aa" * 32, "vmlinuz_authenticode_sha256": "bb" * 32, "vmlinuz_size": 1}
+
+
+def test_the_tool_counts_for_the_kernel_of_a_new_base_too(tmp_path, monkeypatch):
+    """D-572. The kernel of a pinned base stands in base-kernels.json until a version with it is published. A developer build starts it
+    before that, and its K-15 is to have an answer."""
+    (tmp_path / "base-kernels.json").write_text(json.dumps({"format": "tgos-base-kernels/1", "kernels": [BASE_KERNEL]}))
+    code, out = written(tmp_path, [record("7.1", "7.3.10", "7.4")], monkeypatch)
+    assert code == 0 and kf.KernelFixes.load(out).kernels == {"7.3.9-ogc1.1.fc45.x86_64": (kf.Fixes("7.3.10", datetime.date(2026, 12, 19), 1),),
+                                                              "7.3.10-ogc1.1.fc45.x86_64": ()}
+
+
+def test_the_tool_writes_nothing_when_the_kernels_of_the_bases_cannot_be_read(tmp_path, monkeypatch, capsys):
+    (tmp_path / "base-kernels.json").write_text(json.dumps({"format": "tgos-base-kernels/1", "kernels": [dict(BASE_KERNEL, initrd=[])]}))
+    code, out = written(tmp_path, [record("7.1", "7.3.10", "7.4")], monkeypatch)
+    assert code == 2 and not out.exists() and "kernel-fixes: base-kernels.json" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("records, page", [([], PAGE), ([record("7.1", "7.4")], "<html>moved</html>")])
