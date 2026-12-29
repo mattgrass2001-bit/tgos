@@ -9,9 +9,10 @@ import pytest
 HELPERS = Path(__file__).resolve().parents[1] / "image/files/usr/libexec/tgos"
 
 
-def ran(tmp_path, *argv, full=(), locked=(), refused=0, always=False, limits=False, covered=(), login=None, program=HELPERS / "tgos-show-notice") -> tuple[int, list[str]]:
+def ran(tmp_path, *argv, full=(), locked=(), refused=0, always=False, limits=False, covered=(), login=None, console=None, program=HELPERS / "tgos-show-notice") -> tuple[int, list[str]]:
     """The program's exit status and what it did, in order: "sleep N", "sent ..." and "refused". `full` holds the desktop's answers about a full-screen program, one for each look, and `covered` those of
-    tgos.dashboard.covered (0: one fills the screen with the notices, 1: none does); then it says 1. "asked" is noted for each of them."""
+    tgos.dashboard.covered (0: one fills the screen with the notices, 1: none does); then it says 1. "asked" is noted for each of them.
+    `console` is what the bus says when it is asked whether console mode is in front; None: it was never opened, and nobody asks."""
     (tmp_path / "bin").mkdir(parents=True, exist_ok=login is not None)                                              # `login`: the folder of a login that goes on
     (tmp_path / "did").unlink(missing_ok=True)
     (tmp_path / "covers").write_text("".join(f"{x}\n" for x in covered))
@@ -20,17 +21,21 @@ def ran(tmp_path, *argv, full=(), locked=(), refused=0, always=False, limits=Fal
     (tmp_path / "refused").write_text("x" * refused)
     for name, does in {
             **({"timeout": f'echo "limit $1" >>{tmp_path}/did; shift; exec "$@"'} if limits else {}),
-            "busctl": 'echo "b true"' if always else f"""[[ $* == *" GetActive" ]] && from=locks || from=looks
-read -r now <{tmp_path}/$from || exit 1; sed -i 1d {tmp_path}/$from; echo "$now\"""",
+            "busctl": f'[[ $* == *" org.tgos.Pad1 Front" ]] && {{ [[ $* == *"--auto-start=no call "* ]] || echo "started it" >>{tmp_path}/did; {console or f"echo asked for console mode >>{tmp_path}/did"}; exit; }}\n' + ('echo "b true"' if always else f"""[[ $* == *" GetActive" ]] && from=locks || from=looks
+read -r now <{tmp_path}/$from || exit 1; sed -i 1d {tmp_path}/$from; echo "$now\""""),
             "python3": f'[[ "$*" == "-I {COVERED}" ]] || exit 9; echo asked >>{tmp_path}/did; read -r now <{tmp_path}/covers || exit 1; sed -i 1d {tmp_path}/covers; exit "$now"',
             "sleep": f'echo "sleep $1" >>{tmp_path}/did',
             "notify-send": f'if [[ -s {tmp_path}/refused ]]; then truncate -s -1 {tmp_path}/refused; echo refused >>{tmp_path}/did; exit 1; fi; echo "sent $*" >>{tmp_path}/did'}.items():
         (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{does}\n")
         (tmp_path / "bin" / name).chmod(0o755)
+    runtime = Path(login or tmp_path / "run")
+    if console:
+        runtime.mkdir(parents=True, exist_ok=True)
+        (runtime / "tgos-console.lock").touch()
     text = Path(program).read_text()
     assert ("/usr/bin/python3 -I" in text) is (program == HELPERS / "tgos-show-notice")                              # another Python on the person's PATH has no gi
     (tmp_path / "program").write_text(text.replace("/usr/bin/python3", "python3"))
-    r = subprocess.run(["bash", tmp_path / "program", *argv], env={"PATH": f"{tmp_path}/bin:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(login or tmp_path / "run")}, capture_output=True, text=True, timeout=60)
+    r = subprocess.run(["bash", tmp_path / "program", *argv], env={"PATH": f"{tmp_path}/bin:/usr/bin:/bin", "XDG_RUNTIME_DIR": str(runtime)}, capture_output=True, text=True, timeout=60)
     assert r.stderr == ""
     did = (tmp_path / "did").read_text().splitlines() if (tmp_path / "did").exists() else []
     return r.returncode, did if covered else [x for x in did if x != "asked"]
@@ -74,6 +79,13 @@ def test_the_file_that_it_runs_is_in_the_image():
 
 def test_an_ordinary_notice_waits_until_no_program_fills_the_screen(tmp_path):
     assert ran(tmp_path, "--urgency=normal", "T", "B", full=["b true"] * 3 + ["b false"] * 2) == (0, ["sleep 5"] * 4 + [SENT + "--urgency=normal T B"])
+
+
+@pytest.mark.parametrize("console, waits", [('echo "v b true"', 0), ('echo "v b false"', 3), ("exit 1", 3)], ids=["in front", "behind a game", "not there"])
+def test_the_screens_of_console_mode_show_it_themselves(tmp_path, console, waits):
+    """They fill the screen, so the desktop hides an ordinary notice. A person on the couch may not see the desktop for weeks."""
+    code, did = ran(tmp_path, "--urgency=normal", "T", "B", full=["b true"] * 2 + ["b false"] * 2, console=console)
+    assert code == 0 and did == ["sleep 5"] * (waits or 1) + [SENT + "--urgency=normal T B"]
 
 
 def test_the_moment_between_a_game_and_its_launcher_is_not_enough(tmp_path):

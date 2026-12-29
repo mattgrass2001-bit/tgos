@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Add Bluetooth Device
+Exec=/usr/libexec/tgos/add-bluetooth-device
+Icon=tgos-bluetooth
+Terminal=false
+NoDisplay=true

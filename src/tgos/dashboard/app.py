@@ -31,9 +31,9 @@ from . import actions as act  # noqa: E402
 from . import notice, plain, simple  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .hands import Hands  # noqa: E402
-from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
+from .model import (BASIS, GATING_TEXT, GUARDS_NOTE, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
                     lifetime_now, look_again, not_green, outdated, source_text)
-from .sources import (ATTEST_RUN, LIBRARY_SECONDS, LibraryRead, gather, local_boot_id, measured_from_now, read_root_json, root_files,  # noqa: E402
+from .sources import (ATTEST_RUN, LIBRARY_SECONDS, LibraryRead, from_before, gather, local_boot_id, measured_from_now, read_root_json, root_files,  # noqa: E402
                       slept, tgos_command)
 
 APP_ID = "org.tgos.Dashboard"
@@ -61,7 +61,7 @@ NOT_YET = 800                    # milliseconds in which a question is on the sc
 BUTTONS = Gdk.ModifierType.BUTTON1_MASK | Gdk.ModifierType.BUTTON2_MASK | Gdk.ModifierType.BUTTON3_MASK
 CHECKING = "Checking this PC now. It takes a few seconds."
 READING = "Looking for your games. A disk that was asleep takes a few seconds."
-LIBRARY_NOTE = re.compile(r"Your game libraries |Only Steam's games are shown")           # how a note of sources.read_library_in_time begins
+LIBRARY_NOTE = re.compile(r"Your game libraries |Only Steam's games are shown|Some of your games aren't shown|The games from before are shown")           # how a note of sources.read_library_in_time begins
 
 # The measures of the look (packaging/look/README.md): corners of 4 for small things, two weights, three sizes. Colors by name only, so that light, dark and a chosen accent color come by themselves.
 CSS = """
@@ -132,6 +132,14 @@ def basis_badge(text: str, tooltip: str = "") -> Gtk.Label:
 def provenance_badge(prov: str) -> Gtk.Label:
     short, title, text = PROVENANCE.get(prov, (prov.upper(), prov, ""))
     return flag_badge(short, "tgos-prov", f"{title}: {text}")
+
+
+def title_bar(title: str, middle: bool = False) -> tuple[Adw.HeaderBar, Gtk.Label]:
+    """The bar at the top as KDE's programs have it: the title at the left, and no picture beside it. libadwaita puts it into the middle, which is for the names of the pages (`middle`)."""
+    where = Gtk.Settings.get_default().get_property("gtk-decoration-layout") or ":minimize,maximize,close"
+    bar, words = Adw.HeaderBar(show_title=middle, decoration_layout=re.sub(r"\bicon\b,?", "", where)), Gtk.Label(label=title, css_classes=["title"], ellipsize=Pango.EllipsizeMode.END)
+    bar.pack_start(words)
+    return bar, words
 
 
 def hbox(spacing: int = 6, *children) -> Gtk.Box:
@@ -371,7 +379,7 @@ def check_row(r: CheckRow, stale: bool = False) -> Adw.ActionRow | Adw.ExpanderR
 # ----------------------------------------------------------------------------------------------------------------
 class DashboardWindow(Adw.ApplicationWindow):
     def __init__(self, app: Adw.Application, args):
-        super().__init__(application=app, title="TGOS Security")
+        super().__init__(application=app, title="Security")
         self.args = args
         self.model: DashboardModel | None = None
         self.status_override: dict | None = None
@@ -417,7 +425,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.toasts.set_child(self.toolbar)
         self.set_content(self.toasts)
 
-        header = Adw.HeaderBar()
+        header, self.name_label = title_bar("Security", middle=True)
         self.header = header
         self.stack = Adw.ViewStack()
         # Lay out the page on the screen only. By default the stack takes every page's size, and the Games page, far longer than all
@@ -441,7 +449,6 @@ class DashboardWindow(Adw.ApplicationWindow):
         self.refresh_btn.set_child(self.refresh_look)
         self.refresh_btn.add_css_class("image-button")
         self.refresh_btn.connect("clicked", lambda *_: self.on_refresh())
-        header.pack_start(self.refresh_btn)
         self.menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic")
         self.menu_btn.set_tooltip_text("Actions")
         header.pack_end(self.menu_btn)
@@ -453,6 +460,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         word.set_mnemonic_widget(self.view_switch)                   # its name for a screen reader, and Alt+A
         self.view_box = hbox(8, word, self.view_switch)
         header.pack_end(self.view_box)
+        header.pack_end(self.refresh_btn)
         self.view_switch.connect("notify::active", lambda *_: self.on_view(self.view_switch.get_active()))
         self.toolbar.add_top_bar(header)
 
@@ -532,8 +540,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         KDE's font size changes neither `px` nor `sp`."""
         def wide(w: Gtk.Widget) -> int:
             return w.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
-        beside = sum(wide(w) for w in (self.refresh_btn, self.view_box, self.menu_btn)) + 180                 # with the window's own buttons and icon
-        self.narrow.set_condition(Adw.BreakpointCondition.parse(f"max-width: {max(NARROW[self.advanced], wide(self.switcher) + 2 * beside - 200)}px"))
+        beside = sum(wide(w) for w in (self.refresh_btn, self.view_box, self.menu_btn)) + 180                 # with the window's own buttons
+        self.narrow.set_condition(Adw.BreakpointCondition.parse(f"max-width: {max(NARROW[self.advanced], wide(self.name_label) + wide(self.switcher) + beside)}px"))
         # With a breakpoint the window no longer asks its content for the smallest width.
         self.set_size_request(max(SMALLEST[self.advanced], beside), 360)
 
@@ -574,7 +582,8 @@ class DashboardWindow(Adw.ApplicationWindow):
         return False
 
     def library_ended(self) -> bool:
-        if self.library_read is not None and not self.library_read.running():
+        """The reading is done, or it knows a part and goes on: before the timer, a part isn't shown."""
+        if self.library_read is not None and not (self.library_read.running() and self.library_timer):
             if self.library_timer:
                 GLib.source_remove(self.library_timer)
                 self.library_timer = 0
@@ -583,10 +592,10 @@ class DashboardWindow(Adw.ApplicationWindow):
 
     def library_known(self):
         before = (self.library, self.library_note)
-        lib, note = self.library_read.answer(LIBRARY_SECONDS)
-        if lib is not None or not self.library_read.running():       # while a slow disk is read again, the games it had stay on the page
-            self.library = lib
-        self.library_note, self.library_waits = note, False
+        (lib, note), self.library_waits = self.library_read.answer(LIBRARY_SECONDS), False
+        if self.library and not self.library_read.whole and (lib.games if lib else 0) < self.library.games:       # the games that a slow disk had stay on the page
+            lib, note = self.library, self.library_note if self.library_read.running() else from_before(note)
+        self.library, self.library_note = lib, note
         if self.library is None or before != (self.library, self.library_note):
             self.when_quiet("library", self.show_library)
 
@@ -1158,22 +1167,23 @@ class DashboardWindow(Adw.ApplicationWindow):
             yours = group("Your games on this PC", lib.message)
             for gm in (x for x in gv.items if x.on_this_pc):
                 how = "".join(f" ({x})" for x in (f"played through {gm.played_through}" if gm.played_through else "", gm.installed_as, "" if gm.whole else _games.NOT_WHOLE) if x)
-                yours.add(action_row(f"{gm.title}{how}: {simple.game_headline(gm)}", simple.game_text(gm, self.simple), simple.KIND_LOOK.get(gm.advice_kind, "unknown")))
+                yours.add(action_row(f"{gm.title}{how}: {simple.game_headline(gm)}", simple.game_text(gm, self.simple), simple.game_look(gm)))
             if lib.unsure:
                 yours.add(action_row(_games.UNSURE, _games.in_quotes(lib.unsure), "unknown"))
             if lib.not_listed:
-                yours.add(action_row("Not on TGOS's list", _games.in_quotes(lib.not_listed)))
+                yours.add(action_row("Not on TGOS's list", f"{_games.in_quotes(lib.not_listed)}\n{_games.NOT_LISTED_HELP}"))
             for p in lib.problems:
                 yours.add(action_row("Couldn't read", p, "unknown"))
             box.append(yours)
         for note in (n.text for n in self.model.notices if LIBRARY_NOTE.match(n.text)):
-            what = "Only Steam's games are shown. The games of the other launchers" if lib.read else "Your games"
+            before = note.startswith("The games from before")
+            what = "Some of your games" if note.startswith("Some") else "Your games" if before else "Only Steam's games are shown. The games of the other launchers" if lib.read else "Your games"
             why = " in time. Their disk was probably asleep, or it isn't connected." if "took longer" in note else f". In technical words: {note}"
             b = Gtk.Button(label="Try again")
             b.connect("clicked", lambda *_: self.on_library_again())
             b.set_halign(Gtk.Align.START)
-            box.append(note_card("unknown", f"{what} couldn't be read{why}", b))
-        g = group("All games on this list" if gv.untrusted else "All games on TGOS's list", "Click a line to see the games.")
+            box.append(note_card("unknown", f"{what} couldn't be read{' again' if before else ''}{why}{' These are the games from before.' if before and 'took longer' in note else ''}", b))
+        g = group("All games on this list" if gv.untrusted else "All games on TGOS's list")
         for head, games in simple.all_games(gv.items, self.simple):
             row = details_row(head.title, head.text, head.look)
             self.fill_when_opened(row, lambda row, games=games: [row.add_row(action_row(x.title, x.text)) for x in games])
@@ -1233,6 +1243,8 @@ class DashboardWindow(Adw.ApplicationWindow):
                              [f"Kernel DMA Protection: {bd.dma_protection}"] if bd.dma_protection else [], bd.notes, bd.note))
         sc = m.secure_boot_certs
         box.append(info_card("Secure Boot certificates", sc.status, sc.text, sc.lines, sc.notes, sc.note))
+        if m.guards:                                                        # only about what may be off (tgos.status.guards, D-473)
+            box.append(info_card("TGOS's own guards", "warn", "At least one of them may be off.", [], m.guards, GUARDS_NOTE))
 
         # tiles
         fb = Gtk.FlowBox()
@@ -1370,7 +1382,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             if lib.unsure:
                 yours.add(action_row(_games.UNSURE, _games.in_quotes(lib.unsure), "unknown"))
             if lib.not_listed:
-                yours.add(action_row("Not on TGOS's list", _games.in_quotes(lib.not_listed)))
+                yours.add(action_row("Not on TGOS's list", f"{_games.in_quotes(lib.not_listed)}\n{_games.NOT_LISTED_HELP}"))
             for p in lib.problems:
                 yours.add(action_row("Couldn't read", p, "unknown"))
             box.append(yours)
@@ -1527,7 +1539,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         closed, damaged = [x for x in bad if x.startswith(problems.CLOSED)], [x for x in bad if not x.startswith(problems.CLOSED)]
         todo = []                                  # what keeps new reports from being saved, or shown
         if full := shutil.disk_usage(home).free < FULL:
-            todo.append("The disk is full, so TGOS can't save new reports. Make some room, for example by uninstalling a game you don't play.")
+            todo.append("The disk is full, so TGOS can't save new reports. Free some space.")
         for x in closed:
             folder = _games.shown_path(str(problems.user_dir(home).parent), home)
             todo.append(f"TGOS can't open {x.partition(':')[0]}. " + (f"In Terminal, run `mv {folder} {folder}-old`. TGOS then starts a new folder." if "your" in x else "Report it to TGOS."))
@@ -1617,7 +1629,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         b.set_size_request(b.get_width(), -1)                       # it doesn't move under the pointer
         b.set_label("Copied")
         GLib.timeout_add(2000, lambda: b.set_label(words) and False)
-        self.toast("Copied. You can paste it into a message or a post now.")
+        self.toast("Copied.")
 
     def on_game_notices(self, on: bool):
         try:
@@ -2060,9 +2072,9 @@ class DashboardApp(Adw.Application):
         words.set_child(with_margins(vbox(12, label("The dashboard couldn't open", "title-3"), label("Restart the PC. If this comes back, report it to TGOS."), how,
                                           label(f"In technical words: {_games.shown_path(f'{type(exc).__name__}: {exc}', Path.home())}", "dim-label", selectable=True)), 24))
         view = Adw.ToolbarView()
-        view.add_top_bar(Adw.HeaderBar())
+        view.add_top_bar(title_bar("Security")[0])
         view.set_content(words)
-        w = Adw.ApplicationWindow(application=self, title="TGOS Security")
+        w = Adw.ApplicationWindow(application=self, title="Security")
         w.set_default_size(620, 320)
         w.set_content(view)
         w.present()

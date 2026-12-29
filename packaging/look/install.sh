@@ -18,16 +18,20 @@ for page in lockscreen/LockScreen logout/Logout; do
   [ ! -e "$kde/$page.qml" ] || grep -q 'tgos-' "$kde/$page.qml" || mv "$kde/$page.qml" "$kde/${page%/*}/KDE.qml"
 done
 
+# our window for a new Bluetooth device is made with the small window of packaging/apps, which comes first. In a build without that folder KDE's own stays
+without=
+[ -e "$DESTDIR/usr/libexec/tgos/small-window" ] || without='*bluedevil*wizard*'
+
 cd "$HERE/files"
 while IFS= read -r -d '' file; do
   mode=0644
   case $file in ./usr/libexec/org/*) ;; ./usr/libexec/*) mode=0755 ;; esac
   install -D -m "$mode" "$file" "$DESTDIR/$file"
-done < <(find . -name __pycache__ -prune -o -type f -print0)
+done < <(find . -name __pycache__ -prune -o -type f ! -name "$without" -print0)
 while IFS= read -r -d '' link; do
   mkdir -p "$DESTDIR/${link%/*}"
   cp -P --remove-destination "$link" "$DESTDIR/$link"
-done < <(find . -type l -print0)
+done < <(find . -type l ! -name "$without" -print0)
 
 # the compiled parts (build/, and the first stage of image/Containerfile). The image itself, which is "/", must have them. A folder may be without: the unit tests have no
 # compiler, and neither has somebody who only looks at the rest
@@ -87,6 +91,8 @@ done < <(find usr/lib64/qt6/qml/org/kde usr/lib64/qt6/qml/QtQuick -name '*.qml' 
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
 # the buttons of the bar, out of KDE's program. Not where only the files are installed, for a test without the base
 [ ! -e "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.taskmanager.so" ] || python3 -I -B "$HERE/taskbar.py" "${DESTDIR:-/}"
+# the menu of the desktop's empty space
+[ ! -e "$DESTDIR/usr/share/plasma/plasmoids/org.kde.desktopcontainment" ] || python3 -I -B "$HERE/desktop.py" "${DESTDIR:-/}"
 
 # the entry for choosing a graphics card is hidden now (names.py). The visible one, for a PC with more than one card (plasma-workspace/env/tgos-graphics-cards.sh)
 card=share/applications/cardwire-gui.desktop
@@ -193,13 +199,17 @@ put("etc/xdg/kdeglobals", "KFileDialog Settings", {"Places Icons Auto-resize": "
 put("etc/xdg/dolphinrc", "PlacesPanel", {"IconSize": "16"})
 # the menu of a right click in Files without what few need. All of it stays in Files' settings, "Context Menu"
 put("etc/xdg/dolphinrc", "ContextMenu", {"ShowOpenInSplitView": "false", "ShowCopyLocation": "false", "ShowDuplicateHere": "false"})
-put("etc/xdg/kservicemenurc", "Show", {"filelight": "false", "kactivitymanagerd_fileitem_linking_plugin": "false"})
+put("etc/xdg/kservicemenurc", "Show", {"filelight": "false", "kactivitymanagerd_fileitem_linking_plugin": "false", "tagsfileitemaction": "false", "movetonewfolderitemaction": "false"})
 # the menu behind one button at the right instead of a menu bar. Ctrl+M shows the bar
 for editor in ("katerc", "kwriterc"):
     put(f"etc/xdg/{editor}", "General", {"Show Menu Bar": "false"})
     put(f"etc/xdg/{editor}", "MainWindow", {"MenuBar": "Disabled"})
 put("etc/xdg/katerc", "General", {"Icon size for left and right sidebar buttons": "22"})
 put("etc/xdg/arkrc", "MainWindow", {"MenuBar": "Disabled"})
+# Text Editor is for letters and lists. Line numbers, the small picture of the text and the words of programmers in the strip below it are in Code Editor. View > Show brings them back
+put("etc/xdg/kwriterc", "KTextEditor View", {"Line Numbers": "false", "Scroll Bar MiniMap": "false", "Show Word Count": "true", **{f"Show {what}": "false" for what in (
+    "Statusbar Dictionary", "Statusbar Input Mode", "Statusbar Highlighting Mode", "Statusbar Tab Settings", "File Encoding")}})
+put("etc/xdg/katerc", "KTextEditor View", {"Show Statusbar Dictionary": "false", "Show Statusbar Input Mode": "false"})
 put("etc/xdg/kcminputrc", "Mouse", {"cursorTheme": "breeze_cursors"})
 put("etc/xdg/kdeglobals", "Desktop Entry", {"DefaultProfile": "TGOS.profile"})
 dark = "/usr/share/wallpapers/TGOS/contents/images_dark/3840x2160.jxl"
@@ -220,6 +230,10 @@ if updater.exists():
     if not count:
         sys.exit("usr/share/bazzite-updater/KAboutData_OS.json names its picture in another way than before: System Updater would show Bazzite's")
     updater.write_text(text)
+# the first page of System Monitor has room for three lines about a network, and KDE wants four: the last one, a long number, was cut through the middle
+overview = root / "usr/share/plasma-systemmonitor/overview.page"
+if overview.exists():
+    overview.write_text(re.sub(r',"network/[^"]*/ipv6address"', "", overview.read_text()))
 gtk2 = root / "etc/xdg/gtk-2.0/gtkrc"
 if gtk2.exists():
     text = re.sub(r'gtk-theme-name\s*=\s*"[^"]*"', 'gtk-theme-name="Breeze"', gtk2.read_text())

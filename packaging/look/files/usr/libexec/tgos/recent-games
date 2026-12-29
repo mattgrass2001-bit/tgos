@@ -1,11 +1,11 @@
 #!/usr/bin/python3 -I
-"""The games that were played last, for the start menu: one line of JSON, [{"name", "open", "picture"}], the newest first.
+"""The games that were played last, for the start menu: one line of JSON, [{"name", "open", "picture", "folder"}], the newest first.
 
 It reads what Steam, Heroic, Lutris and Epic's own launcher write down themselves, with the readers of `tgos games`, and nothing else: no launcher is asked, none
 of its files is changed, nothing is sent. (Lutris's list is a database, read from a copy in memory below /run/user.) "open" is an address that the launcher itself
 has registered with the system (steam://, heroic://, lutris:), made only from an id that has the form the launcher gives it. For Epic's launcher it is the
 launcher's own entry in the menu ("app:NAME", with "through" for its name): that an address starts a game there was seen nowhere yet. A picture is a file that the
-launcher has already fetched. Whatever cannot be read is left out: the menu then shows fewer games, never an error.
+launcher has already fetched, and "folder" is where the game is installed, when the launcher says so. Whatever cannot be read is left out: the menu then shows fewer games, never an error.
 """
 import json
 import os
@@ -91,6 +91,15 @@ def picture(path: Path) -> str:
         return ""
 
 
+def place(folder) -> str:
+    """A folder that is there, or nothing. Steam's list can name a game's folder with "../" or not at all, and the folder of all games is no game's."""
+    try:
+        path = os.path.realpath(folder) if isinstance(folder, (str, Path)) and os.path.isabs(folder) and ".." not in Path(folder).parts else ""
+        return path if path and Path(path).name not in ("", "common") and os.path.isdir(path) and path.encode() else ""
+    except (OSError, ValueError):
+        return ""
+
+
 def played(value) -> float:
     """Seconds since 1970, 0 for never. A time that is still to come is a wrong clock and counts as never."""
     try:
@@ -170,7 +179,7 @@ def steam(home: Path, late, programs):
                     when = own.get(appid, 0)
                 if not when or not appid or appid in unwanted or appid in NO_GAMES or not isinstance(name, str) or TOOLS.match(name) or not (flags or 0) & G.STATE_FULLY_INSTALLED:
                     continue
-                yield when, name, f"steam://rungameid/{appid}", lambda cache=cache, appid=appid: steams_picture(cache, appid)
+                yield when, name, f"steam://rungameid/{appid}", lambda cache=cache, appid=appid: steams_picture(cache, appid), apps / "common" / L.text(G.get_ci(state, "installdir"))
 
 
 def added_by_hand(root: Path, who: str):
@@ -184,7 +193,7 @@ def added_by_hand(root: Path, who: str):
             appid, name, when = G.get_ci(x, "appid"), L.text(G.get_ci(x, "AppName")), played(G.get_ci(x, "LastPlayTime"))
             if when and name and isinstance(appid, int) and 0 < appid < 2 ** 32 and not G.get_ci(x, "IsHidden") and not L.is_launcher(name):
                 files = [file.parent / "grid" / f"{appid}{kind}.{end}" for kind in ("", "_hero", "p") for end in ("png", "jpg")]
-                yield when, name, f"steam://rungameid/{appid << 32 | 0x02000000}", lambda files=files: next(filter(None, map(picture, files)), "")
+                yield when, name, f"steam://rungameid/{appid << 32 | 0x02000000}", lambda files=files: next(filter(None, map(picture, files)), ""), L.text(G.get_ci(x, "StartDir")).strip('"')
 
 
 def steams_picture(cache: Path, appid: int) -> str:
@@ -223,9 +232,10 @@ def heroic(home: Path, late, programs):
                 # GOG's list never says that a game is there, only the other file does; an Epic game that another program installs stands in the list alone
                 if app not in (there or {}) and (store == "gog" or game.get("is_installed") is False):
                     continue
-                if L.there((there or {}).get(app) or (install.get("install_path") if isinstance(install, dict) else None)):
+                folder = (there or {}).get(app) or (install.get("install_path") if isinstance(install, dict) else None)
+                if L.there(folder):
                     pictures = [game.get("art_cover"), game.get("art_background"), game.get("art_square")]
-                    yield when, name, f"heroic://launch?appName={quote(app)}&runner={store}", lambda base=base, pictures=pictures: heroics_picture(base, pictures)
+                    yield when, name, f"heroic://launch?appName={quote(app)}&runner={store}", lambda base=base, pictures=pictures: heroics_picture(base, pictures), folder
 
 
 def heroics_picture(base: Path, addresses: list) -> str:
@@ -258,7 +268,7 @@ def lutris(home: Path, late, programs):
             name, slug, when = L.text(row["name"]), L.text(row["slug"]), played(row["lastplayed"])
             if when and name and isinstance(row["id"], int) and row["runner"] != "steam" and not L.is_launcher(name) and L.there(row["directory"] or None):
                 files = [data / kind / f"{slug}.{end}" for kind in ("banners", "coverart") for end in ("jpg", "png")] if PLAIN.fullmatch(slug) else []
-                yield when, name, f"lutris:rungameid/{row['id']}", lambda files=files: next(filter(None, map(picture, files)), "")
+                yield when, name, f"lutris:rungameid/{row['id']}", lambda files=files: next(filter(None, map(picture, files)), ""), row["directory"]
 
 
 def epic(home: Path, late, programs):
@@ -277,7 +287,7 @@ def epic(home: Path, late, programs):
             started[s.app] = max(started.get(s.app, 0), played(max(s.start, s.end or 0)))
     for app in there.others:
         if app.fully_installed and (when := started.get(app.id)):
-            yield when, app.name, f"app:{entry.stem}", lambda: "", "Epic Games Launcher"
+            yield when, app.name, f"app:{entry.stem}", lambda: "", "", "Epic Games Launcher"
 
 
 def read(path: Path, limit: int = G.MAX_VDF_BYTES):
@@ -305,8 +315,8 @@ def recent(home: Path, seconds: float = 2.0) -> list[dict]:
         thread.start()
     for thread in looks:
         thread.join(max(0.0, end + 0.5 - monotonic()))
-    out, seen = [], set()
-    for _, name, address, find, *through in sorted(found, key=lambda g: -g[0]):
+    out, seen, places = [], set(), []
+    for _, name, address, find, folder, *through in sorted(found, key=lambda g: -g[0]):
         name = G.clean(name, 80)
         if name and name.casefold() not in seen and len(out) < MOST:
             seen.add(name.casefold())
@@ -314,8 +324,15 @@ def recent(home: Path, seconds: float = 2.0) -> list[dict]:
                 shown = find()
             except Exception:  # noqa: BLE001 - a game without its picture is still a game
                 shown = ""
-            out.append({"name": name, "open": address, "picture": shown} | ({"through": through[0]} if through else {}))
-    return out
+            out.append({"name": name, "open": address, "picture": shown, "folder": ""} | ({"through": through[0]} if through else {}))
+            places.append(Thread(target=lambda game=out[-1], folder=folder: game.update(folder=place(folder)), daemon=True))
+    # a folder on a drive that does not answer costs that game "Open File Location", and not the menu its games
+    for thread in places:
+        thread.start()
+    end = monotonic() + 0.5
+    for thread in places:
+        thread.join(max(0.0, end - monotonic()))
+    return [dict(game) for game in out]
 
 
 if __name__ == "__main__":

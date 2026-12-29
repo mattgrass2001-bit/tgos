@@ -10,12 +10,12 @@ from pathlib import Path
 LIGHT = {
     "name": "TGOS light", "text": "15181d", "mute": "59616d", "view": "ffffff", "view2": "f7f8fa", "window": "f3f5f8", "window2": "e9ecf1", "button": "ffffff", "button2": "e3edfa",
     "tooltip": "ffffff", "tooltip2": "f3f5f8", "select": "2468c8", "select2": "d6e5fa", "focus": "2468c8", "link": "1f5fba", "visited": "7447b0", "active": "1f5fba",
-    "good": "1b7440", "warn": "96560a", "bad": "c02a36", "good_sel": "d0f5dd", "warn_sel": "ffe8bf", "bad_sel": "ffe7e7", "link_sel": "ffffff",
+    "good": "1b7440", "warn": "96560a", "bad": "c02a36", "close": "c8323c", "good_sel": "d0f5dd", "warn_sel": "ffe8bf", "bad_sel": "ffe7e7", "link_sel": "ffffff",
 }
 DARK = {
     "name": "TGOS dark", "text": "f0f2f5", "mute": "a2a9b5", "view": "1a1c21", "view2": "1f2227", "window": "20232a", "window2": "2a2e37", "button": "2b2f38", "button2": "22395c",
     "tooltip": "262a32", "tooltip2": "20232a", "select": "2468c8", "select2": "22395c", "focus": "4a90e8", "link": "79b0f7", "visited": "c3a2f2", "active": "79b0f7",
-    "good": "5cc792", "warn": "f0b35c", "bad": "ff8a8a", "good_sel": "d0f5dd", "warn_sel": "ffe8bf", "bad_sel": "ffe7e7", "link_sel": "ffffff",
+    "good": "5cc792", "warn": "f0b35c", "bad": "ff8a8a", "close": "d53939", "good_sel": "d0f5dd", "warn_sel": "ffe8bf", "bad_sel": "ffe7e7", "link_sel": "ffffff",
 }
 
 
@@ -50,13 +50,13 @@ def scheme(id_, c):
             f"inactiveBackground={rgb(c['window'])}\ninactiveBlend={rgb(c['mute'])}\ninactiveForeground={rgb(c['mute'])}\n")
 
 
-def gtk(c, side, card, popup, shadow):
-    """libadwaita's names for the same grounds and texts."""
-    grounds = {"window": "window", "view": "view", "headerbar": "window", "sidebar": side, "secondary_sidebar": "window", "card": card, "dialog": popup, "popover": popup, "thumbnail": card}
+def gtk(c, card, popup, shadow):
+    """libadwaita's names for the same grounds and texts. As in Files and Settings, a list at the side has the ground of the window, and the page beside it (gtk4.css) and the bar at the top the one of a page."""
+    grounds = {"window": "window", "view": "view", "headerbar": "view", "sidebar": "window", "secondary_sidebar": "window", "card": card, "dialog": popup, "popover": popup, "thumbnail": card}
     colors = [f"@define-color {name}_{part}_color #{c[key]};" for name, ground in grounds.items() for part, key in (("bg", ground), ("fg", "text"))]
-    colors += [f"@define-color {name}_backdrop_color #{c[grounds[name]]};" for name in ("headerbar", "sidebar", "secondary_sidebar")]
+    colors += [f"@define-color {name}_backdrop_color #{c['window']};" for name in ("headerbar", "sidebar", "secondary_sidebar")]
     words = {"success": "good", "warning": "warn", "error": "bad", "destructive": "bad", "accent": "link"}
-    return "\n".join("  " + x for x in colors + [":root { " + " ".join(f"--{name}-color: #{c[key]};" for name, key in words.items()) + f" --tgos-muted: #{c['mute']}; --tgos-shadow: {shadow[0]}%; --tgos-shadow-behind: {shadow[1]}%;" + " }"])
+    return "\n".join("  " + x for x in colors + [":root { " + " ".join(f"--{name}-color: #{c[key]};" for name, key in words.items()) + f" --tgos-muted: #{c['mute']}; --tgos-close: #{c['close']}; --tgos-shadow: {shadow[0]}%; --tgos-shadow-behind: {shadow[1]}%;" + " }"])
 
 
 GTK = """/* TGOS's look for programs made with GTK 4 (the store, the security dashboard). TGOS writes this file again when its look changes: put rules of your own into gtk.css,
@@ -86,7 +86,7 @@ def main(root: Path):
     # the name is that of Bazzite's file, which the gtk.css of every account reads already
     css = root / "etc/skel/.config/gtk-4.0/kde_window_geometry.css"
     css.parent.mkdir(parents=True, exist_ok=True)
-    css.write_text(GTK % {"light": gtk(LIGHT, "window2", "view", "tooltip", (36, 20)), "dark": gtk(DARK, "view", "window2", "tooltip", (52, 28)), "select": LIGHT["select"]} + (Path(__file__).parent / "gtk4.css").read_text())
+    css.write_text(GTK % {"light": gtk(LIGHT, "view", "tooltip", (36, 20)), "dark": gtk(DARK, "window2", "tooltip", (52, 28)), "select": LIGHT["select"]} + (Path(__file__).parent / "gtk4.css").read_text())
 
 
 if __name__ == "__main__":

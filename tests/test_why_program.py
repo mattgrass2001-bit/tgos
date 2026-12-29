@@ -1008,7 +1008,7 @@ def test_while_a_game_runs_only_the_card_itself_is_told(firefox):
     ([kernel(FULL.format(uid=4242))], "Firefox crashed: the PC's memory was full", "the system had to close another program because"),
     ([kernel(FULL.format(uid=os.getuid()).replace("chrome", "GameThread"))], "Firefox crashed: the PC's memory was full", "the system had to close another program because"),
     ([kernel(FULL.format(uid=4242), NOW - 200)], "Firefox crashed", "It hit an error at"),
-    ([kernel("PM: suspend exit")], "Firefox crashed right after the PC woke up", "Some programs can't go on after the PC has slept. That's most likely why it crashed. Just start it again."),
+    ([kernel("PM: suspend exit")], "Firefox crashed right after the PC woke up", "Some programs can't go on after the PC has slept. That's most likely why it crashed. Start it again."),
     ([kernel("PM: suspend exit", NOW - 100)], "Firefox crashed", "It hit an error at"),
 ])
 def test_what_went_wrong_on_the_pc_just_before(firefox, rows, title, words):
@@ -1019,7 +1019,7 @@ def test_what_went_wrong_on_the_pc_just_before(firefox, rows, title, words):
 def test_a_full_disk(firefox, monkeypatch):
     monkeypatch.setattr(X.shutil, "disk_usage", lambda _p: types.SimpleNamespace(free=1000))
     p = firefox.check(dump(sig=7))[0]
-    assert p.title == "Firefox crashed: the disk is full" and "Make some room" in p.summary
+    assert p.title == "Firefox crashed: the disk is full" and "Free some space" in p.summary
 
 
 def test_where_the_crash_was_and_what_the_program_said(firefox):
@@ -1068,7 +1068,7 @@ def test_programs_that_crash_together_are_one_message(pc):
 @pytest.mark.parametrize("comm,state,title,words", [
     ("kwin_wayland", "active", "The desktop crashed and came back", "The program that draws all windows (KWin) crashed at {at}, and the system started it again. \"Alpha\", \"Beta\" and \"Gamma\" went with it. Start them again, and check that your last changes were saved."),
     ("kwin_wayland", "failed", "The desktop crashed", "The program that draws all windows (KWin) crashed at {at}. "),
-    ("Xwayland", "active", "A part of the desktop crashed: Steam and games may have closed", "The part that shows Steam, most games and some other programs (Xwayland) crashed at {at}. \"Alpha\", \"Beta\" and \"Gamma\" went with it. Just start them again."),
+    ("Xwayland", "active", "A part of the desktop crashed: Steam and games may have closed", "The part that shows Steam, most games and some other programs (Xwayland) crashed at {at}. \"Alpha\", \"Beta\" and \"Gamma\" went with it. Start them again."),
 ])
 def test_the_desktop_leads(pc, comm, state, title, words):
     unit = X.DESKTOP[comm]
@@ -1265,7 +1265,7 @@ def test_the_command_about_a_program_that_the_login_starts(pc, monkeypatch, caps
     for words in ([], ["steam"]):
         assert why(monkeypatch, capsys, pc, [dump(unit=unit, **crash)], *words, units={unit: ("active", 999, "", NOW - 1800)})[1].startswith("Steam crashed\n")
     rc, out = why(monkeypatch, capsys, pc, [dump(unit=unit, **crash)], "steam", units={unit: ("active", 999, "", NOW - 7200)})           # the same start still runs: a part of it crashed
-    assert rc == 0 and out.startswith('A part of Steam ("steam") crashed at ')
+    assert rc == 0 and out.startswith('A part of Steam ("steam") crashed on ')
 
 
 def test_that_the_pc_slept_since_a_crash_makes_no_new_start_of_a_program(monkeypatch):
@@ -1284,7 +1284,7 @@ def test_the_command_about_a_part_of_a_program_that_was_closed_later(pc, monkeyp
     row, used = dump(unit=unit, comm="chromium", exe="/usr/lib64/chromium/chromium", at=NOW - 7200), lambda after: unit_ran(0, NOW - 7200 + after, unit)[1]
     assert why(monkeypatch, capsys, pc, [row, used(3000)])[0] == 1
     rc, out = why(monkeypatch, capsys, pc, [row, used(3000)], "chrom")
-    assert rc == 0 and out.startswith('A part of Chromium ("chromium") crashed at ') and "The rest of the program went on." in out
+    assert rc == 0 and out.startswith('A part of Chromium ("chromium") crashed on ') and "The rest of the program went on." in out
     for rows in ([row, used(2)], [row], [row, *unit_ran(NOW - 3600, NOW - 600, unit)]):         # it ended with the crash, or nothing says when. Or the later end is that of another start
         assert why(monkeypatch, capsys, pc, rows, "chrom")[1].startswith("Chromium crashed\n")
     assert [p.title for p in pc.check(row, used(3000))] == ["Chromium crashed"]                # what it left behind kept its unit, and the watcher saw that
@@ -1307,7 +1307,7 @@ def test_the_command_tells_of_a_part_only_when_asked(firefox, monkeypatch, capsy
     rows, units = [dump(comm="RDD Process", sig=5)], {FIREFOX: ("active", 0, "")}
     assert why(monkeypatch, capsys, firefox, rows, units=units)[0] == 1
     rc, out = why(monkeypatch, capsys, firefox, rows, "firefox", units=units)
-    assert rc == 0 and out.startswith('A part of Firefox ("firefox") crashed at ') and "The rest of the program went on." in out
+    assert rc == 0 and out.startswith('A part of Firefox ("firefox") crashed on ') and "The rest of the program went on." in out
 
 
 def test_the_command_tells_of_a_program_whose_own_window_is_open(firefox, monkeypatch, capsys):
@@ -1563,7 +1563,7 @@ def test_the_command_finds_a_game_that_steams_log_does_not_have(pc, monkeypatch,
     rows = unit_ran(NOW - 1000, NOW)
     monkeypatch.setattr(L.unwritten, "__defaults__", (journalctl(*rows),))
     rc, out = why(monkeypatch, capsys, pc, [])
-    assert rc == 0 and out.startswith('"Zed" closed after 17 minutes, at ') and "It left no crash report, so it looks like a normal end." in out and W.BY_SYSTEM in out
+    assert rc == 0 and out.startswith('"Zed" closed after 17 minutes, on ') and "It left no crash report, so it looks like a normal end." in out and W.BY_SYSTEM in out
     pc.ran("5", start=int(NOW) - 30, lasted=60)                                      # a later one, in the log
     assert W.BY_SYSTEM not in why(monkeypatch, capsys, pc, [])[1]
 
@@ -2232,7 +2232,7 @@ def test_a_long_log_of_epics_launcher_hides_no_start(pc, monkeypatch, capsys, ki
     assert [p.title for p in pc.check(row, units=units)] == ([] if ended else ["Fortnite crashed"])               # else its own report tells it
     if ended:
         assert [p.title for p in look(pc, f"epic-Fortnite-{int(NOW) - 3000}", row)[1]] == ["Fortnite crashed after 50 minutes"]
-        assert why(monkeypatch, capsys, pc, [row], units=units)[1].startswith("Fortnite closed after 50 minutes, at ")      # its own journal is empty here
+        assert why(monkeypatch, capsys, pc, [row], units=units)[1].startswith("Fortnite closed after 50 minutes, on ")      # its own journal is empty here
         monkeypatch.undo()
 
 

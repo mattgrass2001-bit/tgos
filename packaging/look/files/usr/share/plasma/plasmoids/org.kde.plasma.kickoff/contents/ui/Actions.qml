@@ -14,7 +14,24 @@ Item {
 
     function show(model: var, entry: Item, x: real, y: real): void {
         const favorites = menu.pinned, id = entry.model.favoriteId ?? "";
-        const own = Array.from(entry.model.actionList ?? []).map(x => x.actionId === "addToTaskManager" ? Object.assign({}, x, { text: menu.words.pinBar }) : x);
+        const more = menu.start.more, own = [], places = [];
+        const onBar = Boolean(more) && menu.start.buttons(id).length > 0;     // KDE doesn't find a pinned file there, and would go on offering to pin it
+        for (const x of Array.from(entry.model.actionList ?? [])) {
+            if (x.actionId === "addToTaskManager") {
+                if (!onBar) {
+                    places.unshift(Object.assign({}, x, { text: menu.words.pinBar }));
+                }
+            } else if (x.actionId === "addToDesktop") {
+                places.push(Object.assign({}, x, { text: more?.word("DesktopShortcut") ?? x.text, icon: "user-desktop" }));
+            } else if (x.actionId !== "manageApplication" || !more) {
+                own.push(Object.assign({}, x, { text: x.text?.replace("Edit Application", "Edit App") }));
+            } else if (more.removable(id)) {
+                own.push(Object.assign({}, x, { text: more.word("Uninstall"), icon: "edit-delete" }));
+            }
+        }
+        if (onBar) {
+            places.unshift({ text: menu.words.unpinBar, icon: "window-unpin", unpinBar: true });
+        }
         const pin = [];
         if (id && favorites.enabled) {
             const there = favorites.isFavorite(id);
@@ -23,14 +40,19 @@ Item {
             }
             pin.push({ text: there ? menu.words.unpin : menu.words.pin, icon: there ? "window-unpin" : "window-pin", pin: !there });
         }
-        if (own.length + pin.length === 0) {
+        // no line at an end, and no two in a row
+        const all = [...pin, ...places, { type: "separator" }, ...own].filter((x, i, list) => x.type !== "separator" || (i > 0 && list[i - 1].type !== "separator"));
+        while (all.length && all[all.length - 1].type === "separator") {
+            all.pop();
+        }
+        if (all.length === 0) {
             return;
         }
         actions.model = model;
         actions.entry = entry;
         actions.id = id;
         popup.visualParent = entry;
-        entries = own.length && pin.length ? pin.concat([{ type: "separator" }], own) : pin.concat(own);
+        entries = all;
         popup.open(x, y);
     }
 
@@ -40,8 +62,12 @@ Item {
             pinned();
         } else if (action.pin === false) {
             menu.pinned.removeFavorite(id);
+        } else if (action.unpinBar) {
+            menu.start.buttons(id).forEach(x => x.remove());
         } else if (!entry || (entry.model.favoriteId ?? "") !== id) {
             return;                      // the search went on behind this menu, and another program stands in that row now
+        } else if (action.actionId === "addToDesktop" && menu.start.more?.programShortcut(id)) {
+            return;
         } else if (action.first) {
             actions.model.moveRow(entry.index, 0);
         } else if (actions.model.trigger(entry.index, action.actionId, action.actionArgument)) {

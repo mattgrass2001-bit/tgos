@@ -28,9 +28,16 @@ A button press, a d-pad press, or a stick, trigger or pedal moved by at least a 
 one side) from the last position that counted is activity; releases, autorepeat, the jitter of an axis that rests off center and its first report
 after the controller came are not. On activity it calls
 org.freedesktop.ScreenSaver.SimulateUserActivity on the session bus with /usr/bin/busctl, at most once every 5 s, and once more at the end
-of those 5 s if there was activity in between. In Plasma 6 that service is KWin, and the call resets the idle time of the whole session
+of those 5 s if a button or the d-pad was pressed in between, or if a stick, trigger or pedal is somewhere else by then. In Plasma 6 that service is KWin, and the call resets the idle time of the whole session
 (input()->simulateUserActivity(), what KWin's own plugin does for each controller event). Nothing else is done with the input: no event
 is stored, logged or sent anywhere.
+
+A controller sends up to 1000 reports a second while a stick moves, also one that only trembles, and this program must not wake for each
+(KI-579). So for the 5 s after a call it waits for the first press of a button only. And after every look at a controller it asks the kernel to send
+it nothing of that one's sticks, triggers and pedals for a while (EVIOCSMASK on its own open file; games get all of it): until the 5 s are
+over, or for a moment when nothing counted. That moment doubles from 16 ms to a quarter of a second while the reports go on, so a flick of a stick
+that lay still counts, and only a flick shorter than a quarter of a second of a stick that trembles can be missed. After that it asks once where
+they are. Buttons and the d-pad still wake it at once.
 
 To switch it off for one user: `systemctl --user mask --now tgos-controller-activity.service` (undo with `unmask`).
 """
@@ -52,6 +59,7 @@ UDEV_DATA = Path("/run/udev/data")
 EV_SYN, EV_KEY, EV_REL, EV_ABS = 0x00, 0x01, 0x02, 0x03
 REL_X, REL_Y = 0x00, 0x01
 ABS_HAT0X, ABS_HAT3Y = 0x10, 0x17
+ABS_MT = range(0x2F, 0x3E)                                       # ABS_MT_SLOT to ABS_MT_TOOL_Y
 KEY_CNT, REL_CNT, ABS_CNT = 0x300, 0x10, 0x40
 # struct input_event on 64-bit Linux: struct timeval (two longs), __u16 type, __u16 code, __s32 value = 24 bytes.
 EVENT = struct.Struct("@llHHi")
@@ -90,6 +98,7 @@ DRIVERS_NOT_OPENED = {"hid-steam", "wiimote", "tmff2", "hid-t150", "hid-hori-con
 
 AXIS_SHARE = 0.05      # a movement of at least this share of the axis' range counts (at least 2 x fuzz and the flat zone)
 POKE_SECONDS = 5.0     # at most one call per this many seconds; activity in between gives one more call at its end
+HUSH_SECONDS = 0.25    # the longest time for which the sticks of a controller are not listened to after a look at which nothing counted
 SCAN_SECONDS = 3.0     # how often to look for new controllers
 READ_EVENTS = 64       # events per read
 READS_PER_STEP = 16    # full reads of one device per step, so that a device that floods events cannot hold the loop
@@ -152,18 +161,22 @@ def has_controller_capabilities(keys: set[int], axes: set[int], rel: set[int], a
     return bool(keys & CONTROLLER_BUTTONS or axes & MAIN_AXES)
 
 
-def only_controller_buttons(fd: int, ioctl=fcntl.ioctl) -> bool:
-    """Ask the kernel to give this open file nothing but controller buttons and axes. False if it can't. Two masks, because the kernel also sends the scan code of
-    every key, as an event of another type (EV_MSC): the one for "type 0" says which types pass, and the end of a report (EV_SYN) always does."""
-    for event_type, size, codes in ((EV_SYN, 8, (EV_KEY, EV_ABS)), (EV_KEY, KEY_CNT // 8, CONTROLLER_BUTTONS)):
-        mask = array.array("B", bytes(size))
-        for code in codes:
-            mask[code // 8] |= 1 << (code % 8)
-        try:
-            ioctl(fd, EVIOCSMASK, INPUT_MASK.pack(event_type, len(mask), mask.buffer_info()[0]))
-        except OSError:
-            return False
+def only(fd: int, event_type: int, size: int, codes, ioctl=fcntl.ioctl) -> bool:
+    """Ask the kernel to give this open file only these codes of one type of event. False if it can't."""
+    mask = array.array("B", bytes(size))
+    for code in codes:
+        mask[code // 8] |= 1 << (code % 8)
+    try:
+        ioctl(fd, EVIOCSMASK, INPUT_MASK.pack(event_type, len(mask), mask.buffer_info()[0]))
+    except OSError:
+        return False
     return True
+
+
+def only_controller_buttons(fd: int, ioctl=fcntl.ioctl) -> bool:
+    """Nothing but controller buttons and axes for this open file. Two masks, because the kernel also sends the scan code of every key, as an event of another type
+    (EV_MSC): the one for "type 0" says which types pass, and the end of a report (EV_SYN) always does."""
+    return only(fd, EV_SYN, 8, (EV_KEY, EV_ABS), ioctl) and only(fd, EV_KEY, KEY_CNT // 8, CONTROLLER_BUTTONS, ioctl)
 
 
 def sysfs_capabilities(node: Path, sys_input: Path = SYS_INPUT) -> tuple[set[int], set[int], set[int]]:
@@ -216,6 +229,11 @@ def read_axes(fd: int, ioctl=fcntl.ioctl) -> dict[int, list[int]]:
     return axes
 
 
+def is_dpad(code: int, axis: list[int]) -> bool:
+    """Other drivers use the hat codes for trackpads, triggers or sensors: those are measured like any axis."""
+    return ABS_HAT0X <= code <= ABS_HAT3Y and axis[:2] == [-1, 1]
+
+
 def counts(event_type: int, code: int, value: int, axes: dict[int, list[int]], also_types: bool = False) -> bool:
     """Whether one event is activity of a person, not noise."""
     if event_type == EV_KEY:                    # a press; not a release, not autorepeat. (A key typed between the open and the kernel's mask is none of ours)
@@ -228,11 +246,11 @@ def counts(event_type: int, code: int, value: int, axes: dict[int, list[int]], a
     minimum, maximum, last, step = axis
     if maximum <= minimum:
         return False
-    if ABS_HAT0X <= code <= ABS_HAT3Y and minimum == -1 and maximum == 1:
+    if is_dpad(code, axis):
         return value != 0                       # a d-pad press; not its return to the middle
     if last is None:
         axis[2] = value
-    elif abs(value - last) >= step:             # other drivers use the hat codes for trackpads, triggers or sensors: measured
+    elif abs(value - last) >= step:
         axis[2] = value
         return True
     return False
@@ -259,8 +277,10 @@ class Watcher:
         self.name_of = name_of
         self.devices: dict[str, tuple[int, object, dict, bool]] = {}   # node -> (fd, identity at open, axes, whether it also types)
         self.noted: set[object] = set()                        # identities already named in the journal as not opened
+        self.hushed: dict[str, float] = {}                     # node -> until when the kernel sends nothing of its sticks
+        self.paused: dict[str, tuple[float, float]] = {}       # node -> (the end, the length) of its last pause()
         self.last_poke: float | None = None
-        self.pending = False
+        self.pressed = False                                   # a button since the last call
         self.poke_failed = False
 
     def scan(self) -> None:
@@ -322,6 +342,8 @@ class Watcher:
         for axis in axes.values():
             axis[2] = axis[2] or None                   # Linux says 0 for an axis until its first report, which then only says where it rests (128 of 0..255 for many sticks)
         self.devices[str(node)] = (fd, ident, axes, also_types)
+        if rest := self.rest():                         # back again within the seconds after a call: its sticks would push a press out too
+            self.hush(str(node), self.clock() + rest)
         log(6, f"watching game controller {node.name} ({self.name_of(node)})")
 
     def note(self, node: Path, ident, why: str) -> None:
@@ -331,6 +353,8 @@ class Watcher:
             log(6, f"not watching {node.name} ({self.name_of(node)}): {why}")
 
     def close(self, node: str) -> None:
+        self.hushed.pop(node, None)
+        self.paused.pop(node, None)
         fd = self.devices.pop(node)[0]
         try:
             self.closer(fd)
@@ -361,22 +385,48 @@ class Watcher:
                 break
         return active
 
-    def activity(self) -> None:
-        """A person used a controller: tell the desktop now, or at the end of the current 5 s."""
-        if self.last_poke is not None and self.clock() - self.last_poke < POKE_SECONDS:
-            self.pending = True
-            return
-        self.call()
+    def hush(self, node: str, until: float) -> None:
+        """No reports of this one's sticks, triggers and pedals until then. Where the kernel can't do that, they go on waking the program."""
+        fd, _ident, axes, _also_types = self.devices[node]
+        if only(fd, EV_ABS, ABS_CNT // 8, [code for code, axis in axes.items() if is_dpad(code, axis)], self.ioctl):
+            self.hushed[node] = until
 
-    def due(self) -> float | None:
-        """Seconds until the call that activity in the last 5 s still owes, or None."""
-        if not self.pending or self.last_poke is None:
-            return None
-        return max(0.0, self.last_poke + POKE_SECONDS - self.clock())
+    def pause(self, node: str) -> None:
+        """Nothing counted: its sticks are left out for a moment, and for longer each time while their reports go on. A stick that lay still is at the beginning of a movement, and a flick is over in 0.15 s."""
+        now = self.clock()
+        end, long = self.paused.get(node, (now, 0.0))
+        long = min(HUSH_SECONDS, 2 * long) if long and now - end < HUSH_SECONDS else HUSH_SECONDS / 16
+        self.paused[node] = (now + long, long)
+        self.hush(node, now + long)
+
+    def listen(self, node: str) -> bool:
+        """What waits is read, and its sticks are listened to again; True if there was activity, or if they are somewhere else than when they last counted."""
+        del self.hushed[node]
+        moved = self.read(node)                         # first, because it is older than what the kernel says next
+        if node not in self.devices:
+            return moved
+        fd, _ident, axes, _also_types = self.devices[node]
+        only(fd, EV_ABS, ABS_CNT // 8, range(ABS_CNT), self.ioctl)
+        for code, axis in axes.items():
+            if is_dpad(code, axis) or code in ABS_MT:
+                continue                                # its presses came through, and one that is held is no activity. Of a touchpad's axes the kernel doesn't know where they are
+            try:
+                value = ABSINFO.unpack(self.ioctl(fd, EVIOCGABS_BASE + code, bytes(ABSINFO.size)))[0]
+            except OSError:
+                break                                   # unplugged: the read says so
+            if value or axis[2] is not None:            # not 0 of an axis that has not reported yet (KI-413)
+                moved = counts(EV_ABS, code, value, axes) or moved
+        return moved
+
+    def rest(self) -> float:
+        """Seconds until the desktop may be told again."""
+        return 0.0 if self.last_poke is None else max(0.0, self.last_poke + POKE_SECONDS - self.clock())
 
     def call(self) -> None:
-        self.pending = False
+        """A person used a controller: tell the desktop."""
         self.last_poke = self.clock()
+        for node in list(self.devices):                 # the kernel keeps 64 events or more, and only the newest when they are full: the sticks would fill them in some hundredths of a second
+            self.hush(node, self.last_poke + POKE_SECONDS)
         ok, detail = self.poke()
         if ok and self.poke_failed:
             log(6, "SimulateUserActivity works again")
@@ -385,21 +435,40 @@ class Watcher:
         self.poke_failed = not ok
 
     def step(self, timeout: float, select_fn=select.select) -> None:
+        """Wait for at most TIMEOUT seconds, and look at the controllers that have something to say."""
+        if rest := self.rest():
+            self.sleep(min(timeout, rest), select_fn)
+            return
+        now, active, self.pressed = self.clock(), self.pressed, False
+        for node in [node for node, until in self.hushed.items() if until <= now]:
+            active = self.listen(node) or active
+        timeout = 0.0 if active else min([timeout, *(until - now for until in self.hushed.values())])
         by_fd = {known[0]: node for node, known in self.devices.items()}
         try:
             readable, _w, _x = select_fn(list(by_fd), [], [], timeout)
         except InterruptedError:
-            return
-        active = False
+            readable = []
         for fd in readable:
             node = by_fd.get(fd)
             if node in self.devices and self.read(node):
                 active = True
+            elif node in self.devices and node not in self.hushed:
+                self.pause(node)
         if active:
-            self.activity()
-        wait = self.due()
-        if wait is not None and wait <= 0:
             self.call()
+
+    def sleep(self, timeout: float, select_fn) -> None:
+        """Between two calls only buttons are waited for, and only for the first press: it is told at the end, also when its controller has gone by then."""
+        by_fd = {} if self.pressed else {known[0]: node for node, known in self.devices.items()}
+        end = self.clock() + timeout
+        try:
+            readable, _w, _x = select_fn(list(by_fd), [], [], timeout)
+        except InterruptedError:
+            return
+        for fd in readable:
+            self.pressed = self.read(by_fd[fd]) or self.pressed
+        if readable and not self.pressed:               # a button that was let go, or one that repeats
+            select_fn([], [], [], min(HUSH_SECONDS, max(0.0, end - self.clock())))
 
     def run(self, select_fn=select.select, steps: int | None = None) -> int:
         next_scan = self.clock()
@@ -410,11 +479,7 @@ class Watcher:
             if now >= next_scan:
                 self.scan()
                 next_scan = now + SCAN_SECONDS
-            timeout = max(0.0, next_scan - self.clock())
-            wait = self.due()
-            if wait is not None:
-                timeout = min(timeout, wait)
-            self.step(timeout, select_fn)
+            self.step(max(0.0, next_scan - self.clock()), select_fn)
         return 0
 
 

@@ -257,7 +257,7 @@ def test_missing_allowlist_fails_closed(tmp_path):
     ctx = EvalContext(mode="local", log_bound=True, mok_binding=measured.bind_mok_variables(mb, mv), mok_variables=mv)
     k1 = {c.id: c for c in evaluate(mb, protected_runtime(mb.kernel_cmdline.raw), wk, ctx)}["K-1"]
     assert k1.status == FAIL and "unknown first-stage boot application" in k1.detail
-    assert "allowlist unavailable" in k1.detail and "absent.json (missing)" in k1.detail
+    assert "allowlist unavailable: absent.json (missing)" in k1.detail, "its name, and no path (RB-6)"
 
 
 def test_genuine_and_protected_boots_still_pass():

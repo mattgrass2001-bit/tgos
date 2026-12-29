@@ -145,7 +145,7 @@ def test_a_card_that_stays_away_and_takes_the_desktop_and_the_game_with_it(pc, m
     rows = [dump(pid=9, unit=KWIN, comm="kwin_wayland", exe="/usr/bin/kwin_wayland"), *unit_ran(start, NOW + 1), *card(lines, NOW - 4), *([kernel(later[1], NOW - 4 + later[0])] if later else [])]
     by_the_clock(rows, (8, f"program-{int(NOW + 1)}-{int(NOW + 1)}"), (9, f"steam-5-{start}"), units=RUNS)
     p, = pc.saved()
-    end = f"The graphics card had stopped responding, and {says}. Restart the PC before you play again." if says else "so just start the game again. If it keeps happening, restart the PC."
+    end = f"The graphics card had stopped responding, and {says}. Restart the PC before you play again." if says else "so you can start the game again. If it keeps happening, restart the PC."
     assert p.title.endswith("the desktop crashed") and p.summary.endswith(end) and len(p.summary) + 20 <= W.LONGEST_BODY
     kept = []
     P.remove(P.user_dir(pc.home), lambda _p: True)
@@ -295,7 +295,7 @@ def test_firefoxs_own_window_about_its_crash_is_not_the_rest_of_firefox(firefox,
     assert games_unit.startswith("app-flatpak-org.mozilla.firefox") and why(monkeypatch, capsys, firefox, rows, *words)[1].startswith("Firefox crashed\n")
 
 
-@pytest.mark.parametrize("closed,says", [(3600, "A part of Google Chrome (\"chrome\") crashed at"), (0, "Google Chrome crashed\n")], ids=["it ran on for an hour", "it went with the page"])
+@pytest.mark.parametrize("closed,says", [(3600, "A part of Google Chrome (\"chrome\") crashed on"), (0, "Google Chrome crashed\n")], ids=["it ran on for an hour", "it went with the page"])
 def test_a_page_of_a_browser_from_flathub_that_was_closed_since(pc, monkeypatch, capsys, closed, says):  # noqa: F811
     as_installed(monkeypatch, pc)
     on_chromes_base(pc, monkeypatch, "com.google.Chrome")

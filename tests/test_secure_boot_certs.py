@@ -137,6 +137,12 @@ def test_setup_mode():
     assert S.text_lines(i)[1:3] == ["  KEK: empty", "  db: empty"]
 
 
+def test_the_advice_to_restore_the_factory_keys_says_what_that_can_do_to_windows():
+    for i in (pc(kek=(), db=(), pk=False, sb="off", kek_extra=()), pc(pk=False, sb="off")):                  # no keys at all, and no Platform Key only
+        said = next(n.text for n in i.notes if n.id == "NO-KEYS")
+        assert "Restore the factory keys" in said and "may lack Windows UEFI CA 2023" in said and "turn Secure Boot off to start it" in said, said
+
+
 def test_secure_boot_off_is_said_only_with_another_note():
     assert ids(pc(sb="off")) == [] and pc(sb="off").text.endswith("(Secure Boot is off)")
     assert ids(pc(db=OLD_DB, sb="off"))[-1] == "SECURE-BOOT-OFF"

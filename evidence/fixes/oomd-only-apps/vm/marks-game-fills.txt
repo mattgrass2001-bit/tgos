@@ -1,0 +1,69 @@
+71 free=1432M swapfree=1838M full: user@=46.80 app=49.22 session=42.76 mark=[] plasmashell=260 manager=238
+103 free=1653M swapfree=1531M full: user@=93.16 app=89.87 session=85.13 mark=[] plasmashell=260 manager=238
+116: the game has ended after 51 s
+=== 142.31 ROUND, the game's mark: avoid
+161 free=1718M swapfree=1461M full: user@=43.54 app=38.64 session=55.14 mark=[user.oomd_avoid="1"] plasmashell=260 manager=238
+192 free=1856M swapfree=1268M full: user@=94.93 app=90.83 session=92.88 mark=[user.oomd_avoid="1"] plasmashell=260 manager=238
+228 free=2137M swapfree=1301M full: user@=97.50 app=95.24 session=91.10 mark=[user.oomd_avoid="1"] plasmashell=260 manager=238
+266 free=2243M swapfree=1244M full: user@=97.69 app=96.35 session=91.54 mark=[user.oomd_avoid="1"] plasmashell=260 manager=238
+305 free=2376M swapfree=1243M full: user@=93.04 app=91.46 session=92.25 mark=[user.oomd_avoid="1"] plasmashell=260 manager=238
+346 free=2416M swapfree=1195M full: user@=80.81 app=72.11 session=81.56 mark=[user.oomd_avoid="1"] plasmashell=621 manager=238
+379 free=2397M swapfree=1153M full: user@=80.18 app=75.15 session=81.90 mark=[user.oomd_avoid="1"] plasmashell=675 manager=238
+413 free=2388M swapfree=1171M full: user@=80.90 app=71.51 session=74.75 mark=[user.oomd_avoid="1"] plasmashell=675 manager=238
+446 free=2469M swapfree=1139M full: user@=84.66 app=65.76 session=83.42 mark=[user.oomd_avoid="1"] plasmashell=771 manager=238
+475 free=2364M swapfree=1019M full: user@=77.97 app=63.33 session=71.95 mark=[user.oomd_avoid="1"] plasmashell=771 manager=238
+504 free=2341M swapfree=941M full: user@=64.69 app=58.96 session=30.33 mark=[user.oomd_avoid="1"] plasmashell=771 manager=238
+530 free=2339M swapfree=943M full: user@=64.54 app=66.18 session=3.63 mark=[user.oomd_avoid="1"] plasmashell=771 manager=238
+555 free=2334M swapfree=942M full: user@=65.18 app=68.55 session=2.97 mark=[user.oomd_avoid="1"] plasmashell=771 manager=238
+580 free=2333M swapfree=942M full: user@=64.24 app=70.39 session=1.77 mark=[user.oomd_avoid="1"] plasmashell=771 manager=238
+580: the game still runs after 425 s
+--- 582.41 oomd:
+[  106.696495] lab systemd-oomd[201]: Marked U/app.slice/app-steam-app236390-4711.scope for killing due to memory pressure for U being 93.20% > 80.00% for > 20s with reclaim activity
+[  198.172469] lab systemd-oomd[201]: Marked U/session.slice/plasma-plasmashell.service for killing due to memory pressure for U/session.slice being 93.07% > 80.00% for > 20s with reclaim activity
+[  212.984476] lab systemd-oomd[201]: Marked U/background.slice/plasma-polkit-agent.service for killing due to memory pressure for U/background.slice being 85.93% > 80.00% for > 20s with reclaim activity
+[  229.186019] lab systemd-oomd[201]: Marked U/background.slice/plasma-kactivitymanagerd.service for killing due to memory pressure for U being 96.77% > 80.00% for > 20s with reclaim activity
+[  244.421653] lab systemd-oomd[201]: Marked U/session.slice/wireplumber.service for killing due to memory pressure for U being 97.75% > 80.00% for > 20s with reclaim activity
+[  260.707686] lab systemd-oomd[201]: Marked U/app.slice/app-org.kde.kalendarac@autostart.service for killing due to memory pressure for U/app.slice being 93.48% > 80.00% for > 20s with reclaim activity
+[  276.511828] lab systemd-oomd[201]: Marked U/session.slice/plasma-ksmserver.service for killing due to memory pressure for U/session.slice being 89.35% > 80.00% for > 20s with reclaim activity
+[  291.621925] lab systemd-oomd[201]: Marked U/app.slice/app-org.kde.kdeconnect.daemon@autostart.service for killing due to memory pressure for U being 95.84% > 80.00% for > 20s with reclaim activity
+[  307.655662] lab systemd-oomd[201]: Marked U/session.slice/plasma-kded6.service for killing due to memory pressure for U/session.slice being 93.98% > 80.00% for > 20s with reclaim activity
+[  322.228439] lab systemd-oomd[201]: Marked U/app.slice/dconf.service for killing due to memory pressure for U being 94.51% > 80.00% for > 20s with reclaim activity
+[  369.466532] lab systemd-oomd[201]: Marked U/session.slice/plasma-plasmashell.service for killing due to memory pressure for U/session.slice being 87.76% > 80.00% for > 20s with reclaim activity
+[  400.528512] lab systemd-oomd[201]: Marked U/session.slice/plasma-xdg-desktop-portal-kde.service for killing due to memory pressure for U being 84.24% > 80.00% for > 20s with reclaim activity
+[  416.528245] lab systemd-oomd[201]: Marked U/session.slice/plasma-kded6.service for killing due to memory pressure for U being 80.90% > 80.00% for > 20s with reclaim activity
+[  447.696782] lab systemd-oomd[201]: Marked U/session.slice/plasma-plasmashell.service for killing due to memory pressure for U being 84.66% > 80.00% for > 20s with reclaim activity
+--- kernel:
+--- units:
+[  110.496509] lab systemd[238]: app-steam-app236390-4711.scope: systemd-oomd killed 1 process(es) in this unit.
+[  321.449415] lab systemd[238]: app-org.kde.kalendarac@autostart.service: systemd-oomd killed 1 process(es) in this unit.
+[  322.498525] lab systemd[238]: app-org.kde.kdeconnect.daemon@autostart.service: systemd-oomd killed 1 process(es) in this unit.
+[  322.810980] lab systemd[238]: dconf.service: systemd-oomd killed 1 process(es) in this unit.
+[  323.268662] lab systemd[238]: plasma-kactivitymanagerd.service: systemd-oomd killed 1 process(es) in this unit.
+[  323.484601] lab systemd[238]: plasma-kded6.service: systemd-oomd killed 1 process(es) in this unit.
+[  323.652981] lab systemd[238]: plasma-ksmserver.service: systemd-oomd killed 1 process(es) in this unit.
+[  323.868437] lab systemd[238]: plasma-plasmashell.service: systemd-oomd killed 1 process(es) in this unit.
+[  324.095187] lab systemd[238]: plasma-polkit-agent.service: systemd-oomd killed 1 process(es) in this unit.
+[  324.336726] lab systemd[238]: wireplumber.service: systemd-oomd killed 1 process(es) in this unit.
+[  324.610743] lab systemd[238]: plasma-kded6.service: Scheduled restart job, restart counter is at 1.
+[  324.642782] lab systemd[238]: plasma-plasmashell.service: Scheduled restart job, restart counter is at 1.
+[  324.674937] lab systemd[238]: plasma-polkit-agent.service: Scheduled restart job, restart counter is at 1.
+[  324.695107] lab systemd[238]: wireplumber.service: Scheduled restart job, restart counter is at 1.
+[  369.921488] lab systemd[238]: plasma-plasmashell.service: systemd-oomd killed 1 process(es) in this unit.
+[  370.325176] lab systemd[238]: plasma-plasmashell.service: Scheduled restart job, restart counter is at 2.
+[  371.442645] lab systemd[238]: plasma-polkit-agent.service: Scheduled restart job, restart counter is at 2.
+[  400.763521] lab systemd[238]: plasma-xdg-desktop-portal-kde.service: systemd-oomd killed 1 process(es) in this unit.
+[  416.850650] lab systemd[238]: plasma-kded6.service: systemd-oomd killed 1 process(es) in this unit.
+[  417.055977] lab systemd[238]: plasma-kded6.service: Scheduled restart job, restart counter is at 2.
+[  448.117556] lab systemd[238]: plasma-plasmashell.service: systemd-oomd killed 1 process(es) in this unit.
+[  448.255552] lab systemd[238]: plasma-plasmashell.service: Scheduled restart job, restart counter is at 3.
+plasma-plasmashell ActiveState=active NRestarts=3
+plasma-powerdevil ActiveState=active NRestarts=0
+plasma-kded6 ActiveState=active NRestarts=2
+pipewire ActiveState=active NRestarts=0
+wireplumber ActiveState=active NRestarts=1
+plasma-polkit-agent ActiveState=active NRestarts=2
+plasma-kwin_wayland ActiveState=active NRestarts=0
+dbus-broker ActiveState=active NRestarts=0
+plasma-ksmserver ActiveState=failed NRestarts=0
+user@1000: active
+=== 589.82 end

@@ -375,7 +375,7 @@ def effect(s: Stop) -> str:
 
 def seen(s: Stop, of_game: bool = False) -> list[str]:
     """The driver's own words, and whom it names."""
-    t = time.strftime("%H:%M:%S", time.localtime(s.at))
+    t = clock(s.at, True)
     out = [f"At {t} the graphics driver ({s.driver}) wrote: \"{s.words[0]}\"."]
     if len(s.words) > 1:
         out.append(f"Its last line about it: \"{s.words[1]}\".")
@@ -403,8 +403,7 @@ def advice(s: Stop) -> list[str]:
     return [*([] if s.fine else [RESTART]), AGAIN, AFTER_AN_UPDATE]
 
 
-def clock(at: float) -> str:
-    return time.strftime("%H:%M", time.localtime(at))
+clock = problems.clock
 
 
 def _report(s: Stop, title: str, summary: str, what: list[str], todo: list[str], boot: str = "", more: list[str] = ()) -> Problem:
@@ -420,10 +419,10 @@ def in_the_game(s: Stop, name: str) -> Problem:
     if not s.fine:
         say, todo = f"That was {when}, and {how(s)}. Save what you can, and restart the PC.", ["Save what you can in other programs."]
     elif s.all:                                              # what was in the card's memory is lost: Steam and the game have usually ended then (KI-335)
-        say, todo = (f"That was {when}. The driver restarted the card, but open programs lost their picture. If the game or Steam is gone, just start it again. If it's frozen, close it with Alt+F4 first.",
+        say, todo = (f"That was {when}. The driver restarted the card, but open programs lost their picture. If the game or Steam is gone, start it again. If it's frozen, close it with Alt+F4 first.",
                      [f"If {game} or Steam is gone, start it again. If it's frozen, close it with Alt+F4 first. {STUCK}", AFTER_THAT])
     else:
-        say, todo = (f"That was {when}, and {how(s)}. If the game is frozen, close it with Alt+F4 and start it again. Otherwise just keep playing.",
+        say, todo = (f"That was {when}, and {how(s)}. If the game is frozen, close it with Alt+F4 and start it again. Otherwise keep playing.",
                      [f"If {game} is frozen, close it with Alt+F4 and start it again. {STUCK}", AFTER_THAT])
     return _report(s, f"The graphics card {did(s)}", say, [f"The graphics card {did(s)} {when}, and {how(s)}. {effect(s)}"], [*todo, *advice(s)], s.boot)
 
@@ -435,11 +434,11 @@ def at_the_login(s: Stop, same_start: bool) -> Problem:
     s = replace(s, named=[])
     if same_start:
         return _report(s, "The graphics card stopped responding before this login", f"That was at {clock(s.at)}, and {how(s)}. " + (
-            "That can be why the desktop closed. It's working again, so just open your programs again." if s.fine else "Restart the PC before you play."),
+            "That can be why the desktop closed. The card is working again, so you can reopen your programs." if s.fine else "Restart the PC before you play."),
                        [f"At {clock(s.at)} the graphics card stopped responding, and {how(s)}. {effect(s)}",
                         "The desktop needs the card too. If it can't go on after that, it ends, and the login screen comes back."], [*([AFTER_THAT] if s.fine else []), *advice(s)], s.boot, more)
     return _report(s, "The graphics card stopped responding before the PC was restarted",
-                   f"That was on {on_the_clock(s.at)}. The restart gave the card a fresh start, so just play on. If the screen ever stays black, {KEYS}, once. The PC should restart within two minutes.",
+                   f"That was on {on_the_clock(s.at)}. The restart gave the card a fresh start, so keep playing. If the screen ever stays black, {KEYS}, once. The PC should restart within two minutes.",
                    [f"On {on_the_clock(s.at)} the graphics card stopped responding, and {how(s)}. Soon after that the PC was restarted or switched off.",
                     "After a stop like that, the screen can stay black even though the rest of the PC still works. The next start begins from scratch, for the card too."],
                    [f"If the screen ever stays black, {ONCE} {OR_ELSE}", AGAIN, AFTER_AN_UPDATE], more=more)
@@ -518,7 +517,7 @@ def after_a_login(home: Path, boot: str, tell, now: float | None = None, run=gam
         save(p, home)
         from .dashboard import notice
         if any(c["notice"] and (c["panic"] or c["reason"] in (*notice.FAULTS, *notice.RESTARTED)) and s.at - 1 <= c["when"] <= s.seen + SOON for c in notice.crashes()):
-            note(home, s, "login")                           # then the whole PC crashed, or its hardware gave up: that has its own notice, and "just play on" is wrong there
+            note(home, s, "login")                           # then the whole PC crashed, or its hardware gave up: that has its own notice, and "play on" is wrong there
         else:
             tell(p, lambda: note(home, s, "login"))
         return 0

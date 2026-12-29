@@ -1,0 +1,150 @@
+--- a/org/kde/koko/ActionCollection.qml
++++ b/org/kde/koko/ActionCollection.qml
+@@ -111,7 +111,7 @@
+ 
+         AC.ActionData {
+             name: "Favorite"
+-            icon.name: "non-starred-symbolic"
++            icon.name: "star-outline-rounded"
+             text: i18nc("@action:intoolbar Favorite an image/video", "Favorite")
+             checkable: true
+             defaultShortcut: "Shift+F"
+--- a/org/kde/koko/GalleryPage.qml
++++ b/org/kde/koko/GalleryPage.qml
+@@ -354,7 +354,7 @@
+             AC.ActionCollection.action: "Favorite"
+             AC.ActionCollection.collection: "org.kde.koko.file"
+ 
+-            icon.name: exiv2Extractor.favorite ? "starred-symbolic" : "non-starred-symbolic"
++            icon.name: exiv2Extractor.favorite ? "starred-symbolic" : "star-outline-rounded"
+             tooltip: exiv2Extractor.favorite ? i18nc("@info:tooltip", "Remove from favorites") : i18nc("@info:tooltip", "Add to favorites")
+             checkable: true
+             checked: exiv2Extractor.favorite
+--- a/org/kde/koko/InfoDrawerSidebarBase.qml
++++ b/org/kde/koko/InfoDrawerSidebarBase.qml
+@@ -42,11 +42,12 @@
+         text: i18n("Set rating to %1", ratingTo)
+ 
+         contentItem: Kirigami.Icon {
++            opacity: flickable.extractor.rating < startDelegate.midRating ? 0.3 : 1
+             source: {
+                 if (flickable.extractor.rating > startDelegate.midRating) {
+                     return "rating";
+                 } else if (flickable.extractor.rating < startDelegate.midRating) {
+-                    return "rating-unrated";
++                    return "rating"; // the same star, paler
+                 } else {
+                     return Application.layoutDirection === Qt.LeftToRight ? "rating-half" : "rating-half-rtl";
+                 }
+--- a/org/kde/koko/MediaViewPage.qml
++++ b/org/kde/koko/MediaViewPage.qml
+@@ -125,7 +125,7 @@
+             AC.ActionCollection.action: "Favorite"
+             AC.ActionCollection.collection: "org.kde.koko.file"
+ 
+-            icon.name: exiv2Extractor.favorite ? "starred-symbolic" : "non-starred-symbolic"
++            icon.name: exiv2Extractor.favorite ? "starred-symbolic" : "star-outline-rounded"
+             tooltip: exiv2Extractor.favorite ? i18nc("@info:tooltip", "Remove from favorites") : i18nc("@info:tooltip", "Add to favorites")
+ 
+             checked: exiv2Extractor.favorite
+@@ -490,7 +490,7 @@
+                 case Koko.Config.White:
+                     return "white";
+                 case Koko.Config.Theme:
+-                    return Kirigami.Theme.backgroundColor;
++                    return root.mainWindow.visibility === Window.FullScreen ? "black" : Kirigami.Theme.backgroundColor;
+                 case Koko.Config.Gray:
+                     return "gray";
+             }
+@@ -558,7 +558,7 @@
+                     case Koko.Config.White:
+                         return "white";
+                     case Koko.Config.Theme:
+-                        return Kirigami.Theme.backgroundColor;
++                        return root.mainWindow.visibility === Window.FullScreen ? "black" : Kirigami.Theme.backgroundColor;
+                     case Koko.Config.Gray:
+                         return "gray";
+                 }
+@@ -700,8 +700,10 @@
+                 }
+             }
+ 
+-            width: Kirigami.Units.gridUnit * 2
++            width: Kirigami.Units.iconSizes.medium
+             height: width
++            radius: Kirigami.Units.cornerRadius
++            focusPolicy: Qt.TabFocus // a press leaves it as it is
+ 
+             display: QQC2.AbstractButton.IconOnly
+             action: previousImageAction
+@@ -731,8 +733,10 @@
+                 }
+             }
+ 
+-            width: Kirigami.Units.gridUnit * 2
++            width: Kirigami.Units.iconSizes.medium
+             height: width
++            radius: Kirigami.Units.cornerRadius
++            focusPolicy: Qt.TabFocus // a press leaves it as it is
+ 
+             display: QQC2.AbstractButton.IconOnly
+             action: nextImageAction
+@@ -821,7 +825,6 @@
+         KAC.FloatingToolBar {
+             id: zoomBar
+             readonly property bool shouldShow: !Kirigami.Settings.isMobile && listView.currentItem !== null && root.mainWindow.controlsVisible && listView.currentItem.type != Koko.FileInfo.VideoType
+-            Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
+             parent: listView
+             anchors {
+                 horizontalCenter: parent.horizontalCenter
+@@ -1064,7 +1067,7 @@
+         visible: anchors.bottomMargin > -height
+         implicitHeight: thumbnailView.delegateSize + (padding * 2)
+ 
+-        Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
++        Kirigami.Theme.colorSet: Kirigami.Theme.Header
+         Kirigami.Theme.inherit: false
+ 
+         padding: Kirigami.Units.largeSpacing
+@@ -1255,7 +1258,7 @@
+             height: implicitHeight * 2
+             implicitWidth: row.implicitWidth + Kirigami.Units.smallSpacing * 2
+             implicitHeight: row.implicitHeight
+-            radius: 3
++            radius: Kirigami.Units.cornerRadius
+             color: Kirigami.Theme.backgroundColor
+             shadow.color: Qt.rgba(0,0,0,0.2)
+             shadow.size: 9
+--- a/org/kde/koko/NavigatorComponent.qml
++++ b/org/kde/koko/NavigatorComponent.qml
+@@ -234,8 +234,7 @@
+ 
+                 icon.name: rootLocations[rootLocation].icon
+                 text: root.galleryModel.titleForPath(rootLocations[rootLocation].path)
+-                font.bold: navigatorRoot.isUrlNavigator ? Koko.DirModelUtils.getUrlParts(root.path).length === 0
+-                                                        : root.path.length === 0
++                font.weight: (navigatorRoot.isUrlNavigator ? Koko.DirModelUtils.getUrlParts(root.path) : root.path).length === 0 ? Font.DemiBold : Font.Normal
+ 
+                 onClicked: root.navigate(rootLocations[rootLocation].path)
+ 
+@@ -287,7 +286,7 @@
+ 
+                         text: navigatorRoot.isUrlNavigator ? root.galleryModel.titleForPath(Koko.DirModelUtils.partialUrlForIndex(root.path, navigatorDelegate.index + 1))
+                                                            : root.galleryModel.titleForPath(root.path.slice(0, navigatorDelegate.index + 1))
+-                        font.bold: navigatorDelegate.index === navigatorRepeater.count - 1
++                        font.weight: navigatorDelegate.index === navigatorRepeater.count - 1 ? Font.DemiBold : Font.Normal
+ 
+                         onClicked: navigatorRoot.isUrlNavigator ? root.navigate(Koko.DirModelUtils.partialUrlForIndex(root.path, navigatorDelegate.index + 1))
+                                                                 : root.navigate(root.path.slice(0, navigatorDelegate.index + 1));
+--- a/org/kde/koko/ThumbnailStrip.qml
++++ b/org/kde/koko/ThumbnailStrip.qml
+@@ -172,8 +172,7 @@
+             anchors.centerIn: parent
+             width: Math.min(parent.width, parent.height)
+             height: width
+-            color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.3)
+-            border.color: Kirigami.Theme.highlightColor
++            color: Qt.alpha(Kirigami.Theme.highlightColor, 0.22) // like a chosen file in Files
+             radius: Kirigami.Units.cornerRadius
+             opacity: thumbnailView.currentIndex === delegate.index ? 1 : 0
+             visible: (opacity !== 0 || opacityAnimator.running) && !(dragHandler.active && !delegate.Drag.active)

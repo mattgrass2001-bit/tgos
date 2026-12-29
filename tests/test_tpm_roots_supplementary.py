@@ -141,12 +141,31 @@ def _amd_intermediates_reaching_an_anchor(root: Path) -> tuple[int, int]:
 
 def test_every_amd_intermediate_is_issued_by_a_valid_anchor():
     total, reached = _amd_intermediates_reaching_an_anchor(ROOTS)
-    assert total == 36 and reached == 36
+    assert total == 42 and reached == 42                       # the package's 36, and six from AMD's own address (E-915)
+
+
+@pytest.mark.parametrize("cn, serial", [
+    ("TPMINTRM", "83F3AC1A6FBB594759712561229ACFB6"), ("PRG-ZP", "2BDEA5B81C045B536EE60CA3653E4B1B"),
+    ("PRG-CZ", "1F7DE3D30F15BE252C0AFCC1A0A562C"), ("PRG-ST", "1EEA5C967B0557D56AC61D4EE4DB235C"),
+    ("PRG-RV", "7ABAE76EBBA151415337F49A77CB1C3E"), ("PRG-SSP", "F557BF02FBA534642DF289FF945CD40")])
+def test_an_issuer_that_the_package_lacks_is_stored_and_amds_root_signed_it(cn, serial):
+    """KI-548: as the verifier loads it, it is AMD's file, it may issue EK certificates, and the stored root's key signed it."""
+    store = ekcert.TrustStore()
+    store.add_dir(ROOTS / "physical", "physical")
+    store.add_dir(ROOTS / "intermediates", "physical", as_intermediate=True)
+    (ca,) = [i for i in store.intermediates if f"{i.serial_number:X}" == serial]
+    assert f"CN={cn}," in ca.subject.rfc4514_string() and ca.issuer.rfc4514_string() == AMD_ISSUER
+    # AMD's address ends in the serial number, for one of the six with the top bit set
+    (fetched,) = (REPO / "evidence" / "fetched" / "amd-ftpm-aia-2026-12-24").glob(f"*{serial[-31:]}.body")
+    assert ca.public_bytes(serialization.Encoding.DER) == fetched.read_bytes()
+    now = dt.datetime.now(dt.timezone.utc)
+    assert ekcert._strict_issuer_problems(ca, 0, now, child_not_before=dt.datetime(2017, 6, 1, tzinfo=dt.timezone.utc))[0] == []
+    assert [a.label for a in store.anchors if a.issues(ca)] == ["amd/" + RSA_FILE.rsplit("/", 1)[1]]
 
 
 def test_the_same_check_fails_without_the_two_roots(lacking):
-    """The old data (KI-68): no anchor issues any of the 36."""
-    assert _amd_intermediates_reaching_an_anchor(lacking) == (36, 0)
+    """The old data (KI-68): no anchor issues any of them."""
+    assert _amd_intermediates_reaching_an_anchor(lacking) == (42, 0)
 
 
 # --- c. add-anchor ------------------------------------------------------------------------------------------------------
@@ -157,7 +176,7 @@ def test_add_anchor_accepts_the_real_rsa_root(lacking):
     assert e["file"] == RSA_FILE and e["sha256"] == RSA_SHA and len(e["source"]["verifies"]) == 18
     assert (lacking / RSA_FILE).read_bytes() == raw
     assert _index(lacking)["files"][-1] == e
-    assert _amd_intermediates_reaching_an_anchor(lacking) == (36, 18)
+    assert _amd_intermediates_reaching_an_anchor(lacking) == (42, 24)
 
 
 def test_add_anchor_accepts_a_synthetic_root_that_verifies_a_package_intermediate(world):
