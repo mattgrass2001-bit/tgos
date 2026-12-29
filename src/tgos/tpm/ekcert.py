@@ -291,11 +291,11 @@ def _index_remarks(index: Path) -> list[str]:
     from ..policy.bootfiles import withdrawal_keys              # here, because the policy package imports this module
 
     if not load_pinned_index(index):
-        return [f"{index}: not a readable list of the trust set, so no certificate that is not strict DER is used"]
+        return [f"{index}: not a readable list of the trust set, so no intermediate CA that is not strict DER is used"]
     doc = json.loads(index.read_text(encoding="utf-8"))
     places = [(str(e.get("file")) if isinstance(e, dict) else "an entry", e) for e in doc.pop("files")] + [("the list itself", doc)]
-    return [f"{index}: nothing reads the key {odd[0]!r:.60} of {name:.120}, so it withdraws nothing. A root that signed itself is withdrawn by removing its "
-            f"file, any other CA only by {REVOCATIONS_NAME}, because a TPM can send its certificate" for name, held in places if (odd := withdrawal_keys(held))]
+    return [f"{index}: nothing reads the key {odd[0]!r:.60} of {name:.120}, so it withdraws nothing. A root that signed itself is withdrawn by removing every "
+            f"copy of its file, any other CA only by {REVOCATIONS_NAME}, because a TPM can send its certificate" for name, held in places if (odd := withdrawal_keys(held))]
 
 
 def find_pinned_index(path: Path, levels: int = 3) -> tuple[Path, dict[str, dict]] | None:

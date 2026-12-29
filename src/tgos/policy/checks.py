@@ -295,8 +295,10 @@ REMEDIATION = {
                         "If its list names the release that the PC runs, the PC's own files are the reason:",
     "grub_not_listed": "A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/grub-allowlist.json) first. "
                        "If its list names the GRUB of the release that the PC runs, the PC is the reason:",
-    "shim_not_listed": "A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) first. "
-                       "If its list names the shim of the release that the PC runs, the PC is the reason:",
+    "shim_not_listed": "A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) and start the "
+                       "verifier again first. If its list names the shim of the release that the PC runs, the PC is the reason:",
+    "shim_newer": "The EFI partition keeps a newer shim after a return to an older version, and the older version's list (data/reference/shim-allowlist.json) does not "
+                  "name it: boot the newest deployment, or update TGOS. If this stays after that:",
     # D-331: IO-1 and K-5 without a record of the start
     "no_record": "Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later "
                  "writes this state into the TPM's record. If this stays, report it to TGOS.",
@@ -1801,7 +1803,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   + f" No PCR 2 or PCR 4 measurement is on Microsoft's dbx list for 64-bit x86 PCs (as of "
                     f"{dbxlist.LIST_DATE})."
                   if ok else "; ".join(measured.named(reasons, "reasons")) + ".")
-        lead = REMEDIATION["shim_not_listed"] + " " if ctx.mode != "local" and len(reasons) == 1 and first_app is not None and first_shim is None else ""
+        lead = (REMEDIATION["shim_newer" if ctx.mode == "local" else "shim_not_listed"] + " "
+                if len(reasons) == 1 and first_app is not None and first_shim is None else "")
         # Review FF3-9/FF3-1: a boot-path problem measured.py can explain (an unlisted GRUB build after a rollback,
         # MokManager, firmware applications before shim) gets its own remediation; else the generic one.
         k1_remedy = "" if ok else measured._R_NO_LIST if not len(wk.shims) else grub_update_remedy(k1_path.grub, mb) if only_old_grub else next(

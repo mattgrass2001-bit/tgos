@@ -135,6 +135,7 @@ SENTENCES = {
                                      "later. If it does know your version:",
     REMEDIATION["grub_not_listed"]: BOOT_PROGRAM_NEWER,
     REMEDIATION["shim_not_listed"]: BOOT_PROGRAM_NEWER,
+    REMEDIATION["shim_newer"]: "This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates. If this comes back after that:",
     REMEDIATION["no_record"]: "Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.",
     REMEDIATION["no_import_word"]: RESTORE,
     REMEDIATION["old_grub"]: "In Terminal, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.",
@@ -461,6 +462,7 @@ BY_ADVICE = {
     REMEDIATION["files_not_reached"]: whygame.FILES_NOT_REACHED,
     REMEDIATION["grub_not_listed"]: whygame.LOADER_UNKNOWN,
     REMEDIATION["shim_not_listed"]: whygame.LOADER_UNKNOWN,
+    REMEDIATION["shim_newer"]: whygame.LOADER_UNKNOWN,
     measured._R_GRUB_UNLISTED: whygame.LOADER_UNKNOWN,
     measured._R_NO_LIST: whygame.NO_LIST,
 }

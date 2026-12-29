@@ -407,6 +407,11 @@ def test_the_tool_stops_on_a_refusals_fields_outside_a_refusal(tmp_path):
     d = doc()
     entry(GRUB_83, d)["lacks_fixes"] = 5
     assert any("lacks_fixes is not a list" in p for p in rv.verify_grub_allowlist(write_list(path, d))), "said, and no traceback"
+    d, deep = doc(), {"from": published["from"]}
+    for _ in range(3000):
+        deep = [deep]
+    d["seen_in"] = deep
+    assert any(p == "the list: the key 'from' belongs in 'refusal'" for p in rv.outside_a_refusal(d)), "read to the end, however deep"
 
 
 def test_no_key_of_the_well_known_keys_loses_a_withdrawal(tmp_path):
