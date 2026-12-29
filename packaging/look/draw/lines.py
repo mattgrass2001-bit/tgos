@@ -70,11 +70,11 @@ globe-lock: network-vpn
 plug-zap: network-connect
 network: preferences-system-network-remote connection structure preferences-system-network-sharing
 server: network-server server-database repository
-monitor: computer monitor video-display preferences-desktop-display preferences-desktop-display-randr preferences-desktop osd-shutd-laptop org.kde.plasma.icontasks
+monitor: computer monitor video-display preferences-desktop-display preferences-desktop-display-randr osd-shutd-laptop org.kde.plasma.icontasks
 laptop: computer-laptop osd-shutd-screen laptop
 monitor-x: computer-fail
 tv: video-television
-smartphone: phone smartphone kdeconnect kdeconnect-tray phone-apple-iphone smartphoneconnected
+smartphone: phone smartphone kdeconnect-tray phone-apple-iphone smartphoneconnected
 smartphone-charging: phone-battery
 tablet: tablet input-tablet
 pen-tool: tool_pen createpath draw-bezier-curves draw-path preferences-desktop-tablet
@@ -93,7 +93,9 @@ webcam: camera-web webcam
 camera: camera-photo camera-on camera-ready photo ksnapshot
 camera-off: camera-off
 video: camera-video media-record-video
-cpu: memory video-card-inactive cpu preferences-system-linux view-process-system video-card preferences-devices-cpu
+memory-stick: memory
+circuit-board: hwinfo
+cpu: video-card-inactive cpu preferences-system-linux view-process-system video-card preferences-devices-cpu
 hard-drive: drive drive-harddisk drive-harddisk-root drive-harddisk-system drive-multidisk preferences-system-disks disk-quota
 usb: drive-removable-media drive-removable-media-usb drive-removable-media-usb-pendrive device-notifier org.kde.plasma.devicenotifier preferences-desktop-peripherals media-mount
 memory-stick: media-flash media-flash-memory-stick media-flash-sd-mmc media-flash-smart-media
@@ -243,7 +245,7 @@ percent: percent format-number-percent
 # windows and views
 layout-grid: view-list-icons view-grid applications-all org.kde.plasma.kickerdash org.kde.plasma.kicker view-app-grid view-group
 grid-3x3: show-grid pixelate
-sliders-horizontal: configure settings-configure preferences-other gtk-preferences configure-toolbars preferences applications-system adjustlevels
+sliders-horizontal: configure settings-configure preferences-other gtk-preferences configure-toolbars preferences applications-system adjustlevels preferences-desktop
 settings: systemsettings-symbolic preferences-system-symbolic gtk-execute applications-utilities tools applications-accessories
 keyboard-music: configure-shortcuts preferences-desktop-keyboard-shortcut
 wand-sparkles: tools-wizard preferences-desktop-effects preferences-desktop-animations preferences-system-windows-effect-* kdenlive-custom-effect
@@ -509,7 +511,7 @@ globe #1f74c9 file-code: text-html application-xhtml+xml viewhtml *web-template 
 calendar #cf3f3f file-clock: text-calendar text-vcalendar x-office-calendar application-x-kplato
 contact #2a86a0 file-user: x-office-address-book x-office-contact text-x-vcard text-directory text-x-ldif
 mail #2f7ddb file-text: message* x-mail-distribution-list application-msoutlook application-vnd.stardivision.mail viewbib
-app-window #4a5568 file-cog: application-x-ms-dos-executable application-x-msdownload application-x-ms-shortcut application-x-desktop
+app-window #4a5568 file-cog: application-x-ms-dos-executable application-x-msdownload application-vnd.microsoft.portable-executable application-x-dosexec application-x-ms-shortcut application-x-desktop
 gamepad-2 #57637a file-play: application-x-*-rom application-vnd.nintendo* application-x-godot*
 square-terminal #333b47 file-terminal: application-x-shellscript text-x-shellscript text-x-script application-x-executable* application-x-awk text-x-generic.svapplication-x-awk application-x-perl application-x-m4
 cog #5d6a7e file-cog: application-x-sharedlib application-x-object application-x-core application-x-plasma application-x-theme application-octet-stream application-x-rdata x-kde-nsplugin-generated application-x-designer

@@ -41,17 +41,25 @@ Item {
     onAtChanged: missed = ""
     Timer { id: forget; interval: 15000; onTriggered: list.missed = "" }
 
-    Rectangle { visible: list.card && list.rows.length > 0; anchors { left: parent.left; right: parent.right } y: Math.min(0, slide.value); height: Math.min(lines.height, list.height); radius: Look.tile; color: "#12ffffff"; border { width: 2; color: "#1affffff" } transform: Translate { y: -Math.min(0, slide.value) } }
+    // When there are more lines than fit, it ends after a whole one, and so does what is shown: no name lies across the edge of the card. While it moves, a line that is only partly there is fainter
+    readonly property bool more: lines.height > height
+    readonly property int pad: card ? 10 : 0
+    readonly property real room: more ? Math.floor((height - 2 * pad + lines.spacing) / 80) * 80 - lines.spacing + 2 * pad : lines.height
+    Rectangle { visible: list.card && list.rows.length > 0; width: parent.width; height: list.room; radius: Look.tile; color: "#12ffffff"; border { width: 2; color: "#1affffff" } }
+    Rectangle { visible: list.more; x: parent.width - (list.card ? 7 : -7); y: 20 + (list.room - 40 - height) * Math.max(0, Math.min(1, slide.value / (lines.height - list.room))); width: 4; height: (list.room - 40) * list.room / lines.height; radius: 2; color: Look.mute; opacity: 0.5 }
     Item {
-        anchors { fill: parent; margins: -14 }
-        clip: lines.height > list.height
+        id: port
+        x: -14
+        width: parent.width + 28
+        height: list.room
+        clip: list.more
         Column {
             id: lines
             readonly property Item focused: list.index >= 0 ? each.itemAt(list.index) : null
-            x: 14; y: 14 - slide.value
+            x: 14; y: -slide.value
             width: list.width
-            topPadding: list.card ? 10 : 0
-            bottomPadding: list.card ? 10 : 0
+            topPadding: list.pad
+            bottomPadding: list.pad
             spacing: 4
             Repeater {
                 id: each
@@ -59,8 +67,9 @@ Item {
                 Key {
                     required property int index
                     readonly property var row: list.rows[index] ?? ({})
-                    x: list.card ? 10 : 0
+                    x: list.pad
                     width: lines.width - 2 * x
+                    opacity: list.more ? Math.pow(Math.max(0, Math.min(1, (y + height + lines.y) / height, (list.room - y - lines.y) / height)), 1.5) : 1
                     head: row.head ?? ""; text: row.text ?? ""; about: row.about ?? ""; value: row.value ?? ""; icon: row.icon ?? ""
                     level: row.level ?? -1; toggled: row.toggled ?? -1; marked: row.marked ?? false; opens: row.opens ?? false; busy: row.busy ?? false; current: row.current ?? false
                     here: list.here && list.index === index
@@ -71,6 +80,12 @@ Item {
             }
         }
     }
-    readonly property real wanted: !lines.focused || lines.height <= height ? 0 : Math.max(0, Math.min(lines.height - height, lines.focused.y + lines.focused.height / 2 - height / 2))
+    readonly property real wanted: {
+        if (!lines.focused || !more) { return 0 }
+        const most = lines.height - room, to = Math.max(0, Math.min(most, lines.focused.y + lines.focused.height / 2 - room / 2));
+        let best = Math.abs(most - to) < Math.abs(to) ? most : 0;
+        for (let i = 0; i < each.count; i++) { const y = (each.itemAt(i)?.y ?? 0) - pad; if (y <= most && Math.abs(y - to) < Math.abs(best - to)) { best = y } }
+        return best;
+    }
     Spring { id: slide; target: list.wanted; response: 0.34; calm: list.calm }
 }

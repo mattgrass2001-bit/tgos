@@ -9,6 +9,7 @@
 #include <KDecoration3/DecorationButton>
 #include <KDecoration3/DecorationSettings>
 #include <KDecoration3/DecorationShadow>
+#include <KDecoration3/DecorationThemeProvider>
 #include <KDecoration3/ScaleHelpers>
 #include <KPluginFactory>
 #include <KSharedConfig>
@@ -277,11 +278,9 @@ void Button::paint(QPainter *painter, const QRectF &repaintArea)
         if (closes) {
             color = frame->warning();
             strength *= m_push ? 0.75 : 1;
-            // the sign goes over to the color of the title bar together with the ground
+            // the sign turns white together with the ground
             const qreal t = m_strength;
-            const QColor to = frame->ground();
-            sign = QColor::fromRgbF(sign.redF() + (to.redF() - sign.redF()) * t, sign.greenF() + (to.greenF() - sign.greenF()) * t,
-                                    sign.blueF() + (to.blueF() - sign.blueF()) * t);
+            sign = QColor::fromRgbF(sign.redF() + (1 - sign.redF()) * t, sign.greenF() + (1 - sign.greenF()) * t, sign.blueF() + (1 - sign.blueF()) * t);
         }
         painter->setBrush(withAlpha(color, strength));
         const qreal corner = ButtonCorner * box.width() / ButtonSize;
@@ -475,9 +474,11 @@ QColor Frame::text() const
     return window()->isActive() ? window()->color(ColorGroup::Active, ColorRole::Foreground) : window()->palette().color(QPalette::PlaceholderText);
 }
 
+// The ground of the close button. A dark scheme's red is a light one, made for letters: under a white sign it has to be as deep as in the light scheme.
 QColor Frame::warning() const
 {
-    return window()->color(ColorGroup::Warning, ColorRole::Foreground);
+    const QColor red = window()->color(ColorGroup::Warning, ColorRole::Foreground);
+    return QColor::fromHslF(std::max(0.0f, red.hslHueF()), std::min(red.hslSaturationF(), 0.65f), std::min(red.lightnessF(), 0.53f));
 }
 
 qreal Frame::unit() const
@@ -704,8 +705,23 @@ void Frame::paint(QPainter *painter, const QRectF &repaintArea)
     }
 }
 
+// Settings asks every frame for its list of themes, and writes an error down when there is nobody to ask. There is one frame here
+class NoThemes : public KDecoration3::DecorationThemeProvider
+{
+    Q_OBJECT
+public:
+    explicit NoThemes(QObject *parent, const QVariantList & = {})
+        : DecorationThemeProvider(parent)
+    {
+    }
+    QList<KDecoration3::DecorationThemeMetaData> themes() const override
+    {
+        return {};
+    }
+};
+
 } // namespace Tgos
 
-K_PLUGIN_FACTORY_WITH_JSON(TgosFrameFactory, "frame.json", registerPlugin<Tgos::Frame>(); registerPlugin<Tgos::Button>();)
+K_PLUGIN_FACTORY_WITH_JSON(TgosFrameFactory, "frame.json", registerPlugin<Tgos::Frame>(); registerPlugin<Tgos::Button>(); registerPlugin<Tgos::NoThemes>();)
 
 #include "frame.moc"

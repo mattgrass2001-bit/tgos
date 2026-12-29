@@ -7071,7 +7071,7 @@ def a_pc_that_goes_off_without_a_word(v: Edge):
     report = report_of(v, crash_state(v, True, "after the reset"), 1, NOT_SHUT_DOWN, notice=False)
     said = calendar.timegm(time.strptime(report["time"], "%Y-%m-%dT%H:%M:%SZ"))
     v.r.check(-5 <= end - said <= 360, f"its time is that of the end: {end - said} s before the reset, which came {ran} s after the start")
-    words = v.answer(f"LC_ALL=C date -d @{said} '+It was running until %B %-d at about %H:%M,'")
+    words = tuple(f"It was running until {day}," for day in v.answer(f"LC_ALL=C date -d @{said} '+%B %-d at about %H:%M|%B %-d at about %-I:%M %p'").split("|"))       # as the region writes a time
     steps = [x for s in report["sections"] if s["heading"] == "What you can do" for x in s["lines"]]
     v.r.check(report["summary"].startswith(words) and bool(steps), f"it says so in words, and what to do in {len(steps)} steps: {report['summary']}")
     page = page_problems(v, "went-off-the-page-problems")
@@ -9880,7 +9880,8 @@ def the_look_of_the_programs(v: Edge):
     wide, words = window_of(v, "polkit")
     v.r.check(wide == OUR_WIDTH, f"the question for the password is the look's own window: {wide} points wide")
     v.r.check(any("(tgos)" in x or x.endswith(" tgos") for x in words) and not any(words.values()), f"it says whose password it wants, and no word is cut: {words}")
-    v.r.check(said == "asks" and any("try again" in x for x in words), f"after a wrong password the question stays and says so: {said}")
+    v.r.check(any(x.startswith("Enter your password to run ") for x in words), f"and what for, in everyday words: {words}")
+    v.r.check(said == "asks" and any("try again" in x.lower() for x in words), f"after a wrong password the question stays and says so: {said}")
     keys(v, 0.1, "esc")
     wait(3)
     said = v.answer("cat ~/lab-asked 2>/dev/null || echo asks")
@@ -11169,7 +11170,7 @@ def the_password_of_a_network(v: Edge):
 
 THE_NAME = """. /usr/lib/os-release; case "$PRETTY_NAME" in *" pre-release "*) echo "TGOS $TGOS_VERSION pre-release";; *) echo "TGOS $TGOS_VERSION";; esac"""
 THE_GREETING = r"/usr/libexec/ublue-motd 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tr -s ' \n' ' '"
-THE_ABOUT_PAGE = "grep -hE '^(Name|Variant)=' /etc/xdg/kcm-about-distrorc | paste -sd '|'"
+THE_ABOUT_PAGE = "grep -hE '^(Name|Version|Variant)=' /etc/xdg/kcm-about-distrorc | paste -sd '|'"
 THE_NEWS = """curl -sfL -m 60 "$(sed -n 's/^rssFeed=//p' /usr/share/bazzite-updater/config.ini)" | grep -o '<title>TGOS [0-9.]*</title>' | head -3 | paste -sd ' '"""
 ANNOUNCEMENTS_IN_THE_UPDATER = (90, 170)                                                        # in its list at the left, with the window over the whole screen
 
@@ -11196,7 +11197,7 @@ def the_system_says_its_own_name(v: Edge):
     shown = v.answer("/usr/libexec/bazzite-fetch-image")
     v.r.check(shown.startswith(f"{name} ") or shown == name, f"`fastfetch` calls the image {shown!r}, and it is {name}")
     about = v.answer(THE_ABOUT_PAGE)
-    v.r.check(about.startswith(f"Name=TGOS|Variant=Version {name.removeprefix('TGOS ')}, built on Bazzite "), f"the page About this System: {about}")
+    v.r.check(sorted(about.split("|"))[0] == "Name=TGOS" and f"Version={name.removeprefix('TGOS ')}" in about.split("|") and "|Variant=Built on Bazzite " in about, f"the page About this System: {about}")
     news = v.answer(THE_NEWS)
     v.r.check(re.fullmatch(r"(<title>TGOS \d+\.\d+\.\d+</title> ?)+", news) is not None, f"GitHub answers with the versions of TGOS at the address of the updater's news: {news or 'nothing'}")
     v.out("systemd-run --user --quiet --collect --unit=lab-about kcmshell6 kcm_about-distro")
@@ -11772,7 +11773,7 @@ def the_sound_devices_go(v: Edge):
 
 
 # --- the console mode ------------------------------------------------------------------------------------------------------------------------
-ITS_FILES = "reader.py", "controller.py", "game.py", "game.qml", "launcher.sh", "monkey.qml"          # lab/console/
+ITS_FILES = "reader.py", "arrow.py", "controller.py", "game.py", "game.qml", "launcher.sh", "monkey.qml"          # lab/console/
 A_STEAM_GAME = '"AppState"\n{\n "appid" "%d"\n "name" "%s"\n "StateFlags" "4"\n "LastPlayed" "%d"\n "SizeOnDisk" "5000000000"\n}\n'
 STEAMS_FOLDER = '"libraryfolders"\n{\n "0"\n {\n  "path" "~/.local/share/Steam"\n }\n}\n'
 THE_GAMES = (1145360, "Hades"), (400, "Portal"), (504230, "Celeste")                     # the last one played first
@@ -11896,12 +11897,24 @@ def at_the_tv(v: Edge, hardware: str, width: int, height: int) -> None:
     log_in(v)
 
 
+WHERE_THE_ARROW_IS = "timeout 90 python3 ~/lab-console/arrow.py"
+
+
+def the_mouse_moves(v: Edge) -> str:
+    """Where its arrow is then. It goes by itself after three seconds, and a slow PC may take longer for the pictures."""
+    for n in range(6):
+        pointer(v, 700 + 40 * n, 300)
+        if (said := v.answer(WHERE_THE_ARROW_IS)) != "none":
+            break
+    return said
+
+
 @case("12.10 D-450", 60)
 def the_console_mode_with_a_controller(v: Edge):
     """The console mode on the installed system, from the start menu to the way back to the desktop: a made-up controller, made-up Steam games that a stand-in for Steam opens, the menu over a running game, every page of the
     settings with the system's own services behind it, a Wi-Fi network with a wrong and a right password, a resolution that nobody confirms, the lock screen, and opening after signing in. KWin draws with the processor here,
     so this says nothing about speed. No real controller, TV, launcher or game takes part."""
-    couch, hardware = signed_in_with_games(v)
+    couch, hardware = signed_in_with_games(v, "KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1")
     router = v.answer(f"echo {base64.b64encode(A_ROUTER.encode()).decode()} | base64 -d | sudo bash -s {PASSWORD} 2>&1 | tail -30")
     has_wifi = router.endswith("active\nactive")
     v.r.check(has_wifi, "a made-up router is in the air" + ("" if has_wifi else f":\n{router}"))
@@ -11921,7 +11934,12 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(any([x[1] for x in seen if x[0] == kind and x[1] in wanted] == wanted for kind in {x[0] for x in seen}), f"the home screen has the games of this PC, the last one played first: {seen}")      # the name of the chosen one is there twice, also as the title
     v.r.check(couch.at() == "Hades", f"the controller is on the first game: {couch.at()!r}")
 
+    v.r.check((said := v.answer(WHERE_THE_ARROW_IS)) == "none", f"the mouse was not touched since it opened, and its arrow is not on the screen: {said}")
+    said = the_mouse_moves(v)
+    v.r.check(re.fullmatch(r"\d+ \d+", said) is not None, f"the mouse moves, and its arrow is there: {said}")
     couch.press("r r")
+    said = v.answer(WHERE_THE_ARROW_IS)
+    v.r.check(said == "none", f"the controller is used, and the arrow is gone: {said}")
     v.r.check(couch.at() == "Celeste", f"right, right: the controller of the PC moves it to the third: {couch.at()!r}")
     couch.press("Y", 2)
     v.picture("console-03-game-page")
@@ -11943,6 +11961,11 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check("Keep playing" in names, f"the center button brings the menu over the game: {names[-14:]}")
     wait(4)
     v.r.check(the_games_life(v)[0] > before, "the game goes on behind it")
+    couch.choose("Desktop", "d", 2)
+    v.picture("console-06-desktop-question-over-the-game")
+    v.r.check(couch.at() == "Stay", f"the way to the desktop is in this menu too, and it asks first: {couch.at()!r}")
+    couch.press("B", 2)
+    v.r.check(couch.at() == "Keep playing", f"B leads back to the menu: {couch.at()!r}")
     couch.press("B", 3)
     v.r.check(the_games_life(v)[1], "B leads back to the game")
     couch.press("l r A u d B", 3)
@@ -11990,6 +12013,16 @@ def the_console_mode_with_a_controller(v: Edge):
         v.picture(f"console-08-{title.split()[0].lower()}-read")
         v.r.check(title not in couch.names() and couch.at() == "Hades", f"A closes {what}, and starts nothing: {couch.at()!r}")
 
+    v.answer("systemd-run --user -q --collect --unit=app-steam@lab python3 $HOME/lab-console/game.py steam small")
+    wait(6)
+    v.answer("systemd-run --user -q --wait --collect tgos-console")                  # brings the console mode to the front, whichever of the two is there
+    wait(2)
+    if couch.choose("Get games", "r", 4) and couch.choose("Steam", "d", 6):
+        v.r.check((asked := v.answer("tail -n 1 ~/lab-console/asked")) == "steam://open/bigpicture", f"Steam is asked for its big screen, also with its small window open: {asked}")
+        couch.press("center", 3)
+        couch.press("X", 2)
+        couch.choose("Quit", "r", 8)
+        v.r.check(v.answer("systemctl --user is-active app-steam@lab || true") != "active", "and closes it")
     if couch.choose("Get games", "r", 4):
         v.picture("console-09-stores")
         if couch.choose("Lutris", "d", 25):
@@ -12080,8 +12113,22 @@ def nothing_is_said(v: Edge) -> None:
 
 
 def the_ways_to_turn_it_off(v: Edge, couch: Couch, hardware: str) -> None:
-    """Restart and Turn off with the controller alone, while a program on the desktop does not close: KWin asks about that in a notice for a mouse, and the console mode has to put the question on the TV."""
+    """Restart and Turn off with the controller alone, while a program on the desktop does not close: KWin asks about that in a notice for a mouse, and the console mode has to put the question on the TV.
+    Before that with an X11 window open, as Steam and most games have: KWin asks none of those to close, so nothing may hold the PC up."""
     couch.plug_in()
+    old = v.answer(BOOT_ID)
+    v.answer("systemd-run --user -q --collect --unit=app-steam-app400-9 -E QT_QPA_PLATFORM=xcb python3 $HOME/lab-console/game.py steam_app_400 small")
+    wait(8)
+    couch.press("center", 3)
+    v.picture("console-24-a-game-from-the-desktop")
+    v.r.check("Portal" in (seen := couch.names()) and "Keep playing" in seen, f"a game that was opened on the desktop is in the menu: {seen[-14:]}")
+    if couch.to("Power", "d") and couch.press("A", 2) is None and couch.choose("Restart", "r", 6):
+        v.r.check(v.ssh("pgrep -u $USER -x kwin_wayland", 20)[0] != 0, "Restart with a game in an X11 window: the session has ended at once")
+        v.another_start(old)
+        log_in(v)
+        desktops_of(v, "tgos")
+        wait(25)
+        couch.plug_in()
     old = v.answer(BOOT_ID)
     v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small stubborn")
     wait(8)
@@ -12730,6 +12777,144 @@ def hours_at_the_login_screen(v: Edge):
     type_the_password(v)
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the password is typed, and the desktop opens")
     v.runs("older", "after these hours")
+
+
+def right_click(v: Edge, x: int, y: int) -> None:
+    pointer(v, x, y)
+    for down in (True, False):
+        v.qmp("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "right"}}])
+        time.sleep(0.1)
+    wait(2)
+
+
+def on_the_keys(v: Edge, *words: str) -> None:
+    """One key after the other, as a person at a menu does it. "up*4" is four times the same."""
+    for word in words:
+        name, _, times = word.partition("*")
+        for _ in range(int(times or 1)):
+            v.qmp("send-key", keys=[{"type": "qcode", "data": k} for k in name.split("+")])
+            time.sleep(0.3)
+
+
+def menu_of(v: Edge, start_of_its_name: str) -> None:
+    """The menu of a file in the window of Files, by the keyboard alone: its name, then the menu key."""
+    wait(2)
+    on_the_keys(v, "esc", *start_of_its_name)
+    wait(1)
+    on_the_keys(v, "compose")
+    wait(2)
+
+
+@case("D-580", 25)
+def the_menus_of_a_right_click(v: Edge):
+    """The menus with Windows' entries, by the keyboard and by the right button: shortcuts to files, programs, games and on a drive that holds no links, their way back, a path as text, the desktop without its icons,
+    the start button's restart. What an entry does is read from the disk, not from the screen."""
+    monitor, = a_desktop_to_look_at(v)
+    stick = "/var/mnt/lab-stick"
+    script = "printf '#!/bin/sh\\ntouch ~/lab-ran\\n'"
+    v.out(f"mkdir -p ~/Desktop ~/Lab/Saves; echo hello > ~/Lab/notes.txt; {script} > ~/Lab/run.sh; chmod +x ~/Lab/run.sh; truncate -s 64M ~/lab-stick.img; mkfs.vfat ~/lab-stick.img; sudo mkdir -p {stick}; "
+          f"sudo mount -o loop,uid=$(id -u),gid=$(id -g) ~/lab-stick.img {stick}; echo hello > {stick}/letter.txt; mkdir -p ~/.local/share/Steam/steamapps/common/Portal; "
+          f"echo {A_GAME % (400, 'Portal', 1797000400, 'Portal')} > ~/.local/share/Steam/steamapps/appmanifest_400.acf")
+    home = v.answer("echo $HOME")
+    link = "readlink {}".format
+
+    in_the_desktop(v, "lab-files", "dolphin", "--new-window", f"{home}/Lab")
+    wait(10)
+    menu_of(v, "notes")
+    v.picture("menus-01-file")
+    on_the_keys(v, "up*4", "ret")
+    wait(2)
+    made = "~/Lab/'notes - Shortcut.txt'"
+    v.r.check(v.answer(link(made)) == f"{home}/Lab/notes.txt", "Create Shortcut makes a link beside a file")
+    on_the_keys(v, "ctrl+z")
+    wait(2)
+    v.r.check(v.answer(f"test -L {made} && echo there") == "", "Ctrl+Z takes the shortcut away")
+    menu_of(v, "notes")
+    on_the_keys(v, "up*5", "ret")
+    wait(2)
+    v.r.check((path := v.answer("WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/$(id -u) timeout 5 wl-paste -n")) == f"{home}/Lab/notes.txt", f"Copy as Path copies the path: {path}")
+    menu_of(v, "notes")
+    on_the_keys(v, "up*8", "right")
+    wait(1)
+    v.picture("menus-02-send-to")
+    on_the_keys(v, "ret")
+    wait(2)
+    v.r.check(v.answer(link("~/Desktop/'notes - Shortcut.txt'")) == f"{home}/Lab/notes.txt", "Send To, Desktop puts a shortcut on the desktop")
+    menu_of(v, "run")
+    on_the_keys(v, "up*4", "ret")
+    wait(2)
+    v.out("systemd-run --user -q --wait --collect kioclient exec ~/Lab/'run - Shortcut.desktop' || true")
+    wait(4)
+    v.r.check(v.answer("test -e ~/lab-ran && echo ran") == "ran", "a shortcut to a program starts it, without a question")
+    v.out("systemctl --user stop lab-files")
+
+    in_the_desktop(v, "lab-files", "dolphin", "--new-window", stick)
+    wait(8)
+    menu_of(v, "letter")
+    on_the_keys(v, "up*4", "ret")
+    wait(2)
+    v.r.check(v.answer(f"grep ^X-TGOS-Target= {stick}/*.desktop") == f"X-TGOS-Target=file://{stick}/letter.txt", "on a drive that holds no links the shortcut is a starter")
+    v.out("systemctl --user stop lab-files")
+
+    icons = "grep -c '^showIcons=false' ~/.config/plasma-org.kde.plasma.desktop-appletsrc || true"
+    said = []
+    for name in ("menus-03-desktop", "menus-04-desktop-without-icons"):
+        right_click(v, 1200, 400)
+        v.picture(name)
+        on_the_keys(v, "down", "right", "up", "ret")
+        wait(3)
+        said.append(v.answer(icons))
+    v.r.check(said == ["1", "0"], f"View, Show Desktop Icons hides the icons, and shows them again: {said}")
+
+    on_the_keys(v, "meta_l", "esc")                         # the games are read when the menu opens for the first time
+    wait(3)
+    keys(v, 0.1, "meta_l")
+    wait(2)
+    on_the_keys(v, *"konsole")
+    wait(3)
+    on_the_keys(v, "compose")
+    wait(2)
+    v.picture("menus-05-program")
+    on_the_keys(v, "down*3", "ret")
+    wait(2)
+    v.r.check(v.answer("test -x ~/Desktop/org.kde.konsole.desktop && echo there") == "there", "Create Desktop Shortcut puts a program of the start menu on the desktop")
+    keys(v, 0.1, "esc")
+    keys(v, 0.1, "esc")
+    keys(v, 0.1, "meta_l")
+    wait(3)
+    right_click(v, 100, 620)
+    v.picture("menus-06-game")
+    on_the_keys(v, "down", "ret")
+    wait(2)
+    v.r.check("steam://rungameid/400" in v.answer("cat ~/Desktop/Portal.desktop"), "and a game")
+    right_click(v, 100, 620)                                # the start menu is still open
+    on_the_keys(v, "down", "ret")
+    wait(2)
+    v.r.check(v.answer("test -e ~/Desktop/'Portal (2).desktop' && echo there") == "there", "a second right click on the same game opens the same menu")
+    keys(v, 0.1, "esc")
+
+    choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "
+    v.out(choose + LOOKS[1])
+    monitor.size(1280, 720)
+    wait(8)
+    right_click(v, 1200, 640)                               # in points of 1920 by 1080, so at the right edge of any screen
+    v.picture("menus-07-small-and-light")
+    on_the_keys(v, "esc")
+    monitor.size(1920, 1080)
+    v.out(choose + LOOKS[0])
+    wait(8)
+    the_desktop_is_well(v, "filemenu|org.tgos.menus|FolderViewLayer|plasma.kickoff")
+
+    old = v.out(BOOT_ID)
+    right_click(v, 38, 1046)
+    on_the_keys(v, "down*11", "right", "up*2")
+    v.picture("menus-08-start-button")
+    on_the_keys(v, "ret")
+    wait(4)
+    v.picture("menus-09-restart")
+    on_the_keys(v, "ret")
+    v.another_start(old)
+    v.r.check(True, "Restart in the start button's menu restarts the PC")
 
 
 # --- the run --------------------------------------------------------------------------------------------------------------------------

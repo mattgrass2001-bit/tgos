@@ -627,7 +627,7 @@ def details(all_: list[Crashed], a: Around, cause: str) -> list[str]:
         r = x.record
         said = gamelogs.SIGNALS.get(r.signal)
         whose = "its crash" if len(all_) == 1 else f"the crash of {x.desktop or inside(x.name)}"
-        out.append(f"{time.strftime('%H:%M:%S', time.localtime(r.at))}: the system recorded {whose} (signal {r.signal}{': ' + said if said else ''}).")
+        out.append(f"{problems.clock(r.at, True)}: the system recorded {whose} (signal {r.signal}{': ' + said if said else ''}).")
         if r.exe and n == 0:
             out.append(f"The file that crashed: \"{gamelogs.quoted(r.exe.removesuffix(' (deleted)'), 200)}\".")
     r = all_[0].record
@@ -1054,5 +1054,5 @@ def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounde
     if part:
         part, why = part
         app = app_of(part.unit, home)
-        return f"A part of {app.called} (\"{gamelogs.quoted(name_of(part) or part.comm, 60)}\") crashed at {problems.local_time(problems.utc(part.at))}.{' The rest of the program went on.' if why == GOES_ON else ''}"
+        return f"A part of {app.called} (\"{gamelogs.quoted(name_of(part) or part.comm, 60)}\") crashed on {problems.local_time(problems.utc(part.at))}.{' The rest of the program went on.' if why == GOES_ON else ''}"
     return None

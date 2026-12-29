@@ -138,7 +138,8 @@ def test_every_file_that_comes_from_kde_says_whose_it_is():
         head = path.read_text()[:900]
         assert re.search(r"SPDX-FileCopyrightText: \d{4}.*\w", head) and re.search(r"SPDX-License-Identifier: .*GPL", head), path
     notice = (LOOK.parent.parent / "NOTICE").read_text()
-    for name in ("Breeze", "Kirigami", "qqc2-desktop-style", "Plasma", "xdg-desktop-portal-kde", "polkit-kde-agent"):
+    for name in ("Breeze", "Kirigami", "qqc2-desktop-style", "Plasma", "xdg-desktop-portal-kde", "polkit-kde-agent", "kirigami-addons",
+                 "Elisa", "Koko", "Haruna", "Kalk", "bazzite-updater"):
         assert name in " ".join(notice[notice.index("packaging/look/build/style/"):].split("\n- ")[0].split()), name
 
 

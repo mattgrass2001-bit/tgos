@@ -28,6 +28,9 @@ QQC2.Button {
 
     readonly property PlasmaCore.Action kcmAction: kcm.kcmAction(kcmId)
 
+    // the list of the most used pages leaves out the two that have a button further up on this page
+    visible: kcmId !== "" || !["kcm_wallpaper", "kcm_lookandfeel"].some(id => kcm.kcmAction(id)?.text === kcmName)
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,

@@ -1,6 +1,7 @@
 #include "shortcut.h"
 #include "words.h"
 
+#include <KApplicationTrader>
 #include <KConfig>
 #include <KConfigGroup>
 #include <KDesktopFile>
@@ -12,6 +13,7 @@
 #include <KIO/StoredTransferJob>
 #include <KJobUiDelegate>
 #include <KJobWidgets>
+#include <KService>
 
 #include <QCryptographicHash>
 #include <QDBusConnection>
@@ -65,6 +67,25 @@ QString targetOf(const QString &path)
     return {};
 }
 
+//! the same file has several names: the start menu writes "applications:/its/path", and the bar an address in which blanks and accents stand as they are after a new start
+static QUrl addressOf(const QString &name)
+{
+    const QUrl url(name);
+    return url.scheme() == QLatin1String("applications") && url.path().startsWith(QLatin1Char('/')) ? QUrl::fromLocalFile(url.path()) : url;
+}
+
+bool isLauncherOf(const QString &launcher, const QString &id)
+{
+    const QString plain = launcher.section(QLatin1Char('\n'), -1); // the ids of the activities it is for stand in lines before it
+    const auto standard = [&id](const QString &type) {
+        const KService::Ptr service = KApplicationTrader::preferredService(type);
+        return service && id == QLatin1String("applications:") + service->storageId();
+    };
+    return !id.isEmpty()
+        && (plain == id || (addressOf(id).isValid() && addressOf(plain) == addressOf(id)) || (plain == QLatin1String("preferred://filemanager") && standard(QStringLiteral("inode/directory")))
+            || (plain == QLatin1String("preferred://browser") && standard(QStringLiteral("x-scheme-handler/https"))));
+}
+
 bool isDrive(const KFileItem &item)
 {
     const QString path = item.isDesktopFile() ? item.mostLocalUrl().toLocalFile() : QString();
@@ -79,8 +100,12 @@ static bool isThere(const QString &path)
 
 QString freeName(const QString &folder, QString name, const QString &ending, QSet<QString> *taken)
 {
-    constexpr int Longest = 255; // bytes, in every file system that we know
+    constexpr int Longest = 250; // bytes. File systems take 255, and KDE writes NAME.part first
     name.replace(QLatin1Char('/'), QLatin1Char('-'));
+    while (name.startsWith(QLatin1Char('.'))) { // nobody would see it: ".hack//G.U." is a game
+        name.remove(0, 1);
+    }
+    name = name.isEmpty() ? QStringLiteral("Shortcut") : name;
     for (int number = 1;; ++number) {
         const QString rest = (number > 1 ? QStringLiteral(" (%1)").arg(number) : QString()) + ending;
         while (QFile::encodeName(name + rest).size() > Longest && name.size() > 1) {
@@ -96,7 +121,7 @@ QString freeName(const QString &folder, QString name, const QString &ending, QSe
     }
 }
 
-QString quoted(const QString &word)
+static QString quoted(const QString &word)
 {
     QString out = QStringLiteral("\"");
     for (const QChar c : word) {
@@ -108,23 +133,26 @@ QString quoted(const QString &word)
     return out + QLatin1Char('"');
 }
 
-QByteArray starter(const QString &name, const QString &exec, const QString &icon, const QString &folder, const QUrl &target)
+static const char *const Runs = "kioclient exec "; // what a double click does, with the question that KDE has for it
+static const char *const Opens = "kde-open "; // refuses everything that can run, an .exe too
+
+//! the text of a starter. Not Exec=/the/program: KDE looks for it under its name with "%%" for a "%". Not Type=Link: Files takes its address for a folder
+static QByteArray starter(const QString &name, const QString &icon, const QUrl &target, const char *how, const QString &what = QString())
 {
     QTemporaryFile file;
     if (!file.open()) {
         return {};
     }
     {
+        const QString address = target.toString(QUrl::FullyEncoded);
         KConfig config(file.fileName(), KConfig::SimpleConfig);
         KConfigGroup group = config.group(QStringLiteral("Desktop Entry"));
         group.writeEntry("Type", "Application");
         group.writeEntry("Name", name);
-        group.writeEntry("Exec", exec);
         group.writeEntry("Icon", icon);
-        if (!folder.isEmpty()) {
-            group.writeEntry("Path", folder);
-        }
-        group.writeEntry(TargetKey, target.toString(QUrl::FullyEncoded));
+        group.writeEntry("Exec", QString(QLatin1String(how) + quoted(what.isEmpty() ? address : what)));
+        group.writeEntry("X-KDE-AliasFor", "org.tgos.shortcut"); // KDE names the systemd unit after it, else after the file, and 20 Japanese letters make that too long
+        group.writeEntry(TargetKey, address);
         if (!config.syncNow()) {
             return {};
         }
@@ -145,6 +173,15 @@ bool isWindowsProgram(const KFileItem &item)
     return !item.isDir()
         && (type.inherits(QStringLiteral("application/x-ms-dos-executable")) || type.inherits(QStringLiteral("application/x-msdownload"))
             || type.inherits(QStringLiteral("application/vnd.microsoft.portable-executable")));
+}
+
+//! a text that a drive has marked as a program, as NTFS and exFAT do with every file: without "#!" it cannot start
+static bool isOnlyText(const KFileItem &item)
+{
+    const QString type = item.mimetype();
+    QFile file(item.localPath());
+    return !item.isDir() && (type.startsWith(QLatin1String("text/")) || QMimeDatabase().mimeTypeForName(type).inherits(QStringLiteral("text/plain"))) && file.open(QIODevice::ReadOnly)
+        && file.read(2) != "#!";
 }
 
 static bool looksBesideItself(const KFileItem &item)
@@ -215,10 +252,27 @@ static void put(const QByteArray &text, const QString &path, bool trusted, QWidg
     watch(job, window, round);
 }
 
+//! an entry of the start menu under another name: KDE takes the file's name for the program's address on the bus, and "org.kde.kwrite (2)" is none
+static QByteArray copyOf(QFile &entry)
+{
+    QByteArrayList lines = entry.read(1024 * 1024).split('\n');
+    const bool hasCommand = std::any_of(lines.cbegin(), lines.cend(), [](const QByteArray &line) { return line.startsWith("Exec"); });
+    for (QByteArray &line : lines) {
+        if (hasCommand && line.startsWith("DBusActivatable")) {
+            line = "DBusActivatable=false";
+        }
+    }
+    return lines.join('\n');
+}
+
 //! the sign of its kind, by a name that the look has: KDE shows another file's sign for one that it does not find
 static QString signOf(const KFileItem &item)
 {
-    const QString generic = QMimeDatabase().mimeTypeForName(item.mimetype()).genericIconName();
+    const QMimeType type = QMimeDatabase().mimeTypeForName(item.mimetype());
+    if (!item.isLocalFile() && type.isDefault() && (item.isDir() || item.permissions() == KFileItem::Unknown)) {
+        return QStringLiteral("folder-remote"); // a name on a server that says nothing
+    }
+    const QString generic = type.genericIconName();
     for (const QString &name : {item.iconName(), generic}) {
         if (QIcon::hasThemeIcon(name)) {
             return name;
@@ -279,7 +333,7 @@ static void makeShortcut(const QUrl &target, const QString &folder, QWidget *win
         const QString to = freeName(folder, path.endsWith(ending) ? info.completeBaseName() : info.fileName(), ending, &round->taken);
         QFile file(path);
         if (file.open(QIODevice::ReadOnly)) {
-            put(file.read(1024 * 1024), to, KDesktopFile::isAuthorizedDesktopFile(path), window, round); // one that KDE asks about is asked about in the copy too
+            put(copyOf(file), to, KDesktopFile::isAuthorizedDesktopFile(path), window, round); // one that KDE asks about is asked about in the copy too
         } else {
             round->good = false;
         }
@@ -297,10 +351,9 @@ static void makeShortcut(const QUrl &target, const QString &folder, QWidget *win
         return;
     }
 
-    const bool program = !path.isEmpty() && runs(item);
-    const QString exec = program ? quoted(path) : QLatin1String("kde-open ") + quoted((path.isEmpty() ? target : real).toString(QUrl::FullyEncoded));
+    const char *how = isOnlyText(item) ? Opens : Runs;
     withIcon(item, [=, window = QPointer(window)](const QString &icon) {
-        const QByteArray text = starter(name, exec, icon, program ? info.absolutePath() : QString(), path.isEmpty() ? target : real);
+        const QByteArray text = starter(name, icon, path.isEmpty() ? target : real, how);
         if (text.isEmpty()) {
             round->good = false;
             return;
@@ -317,7 +370,7 @@ void makeShortcuts(const QList<QUrl> &targets, const QString &folder, QWidget *w
     }
 }
 
-void makeProgramShortcut(const QString &entry, const Done &done)
+void makeProgramShortcut(const QString &entry, bool trusted, const Done &done)
 {
     const auto round = std::make_shared<Round>(done);
     const QString desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
@@ -326,16 +379,11 @@ void makeProgramShortcut(const QString &entry, const Done &done)
         round->good = false;
         return;
     }
-    const QString to = freeName(desktop, QFileInfo(entry).completeBaseName(), QStringLiteral(".desktop"), &round->taken);
-    // a link follows the program's updates. KDE would ask before it starts one to a program that somebody has installed for this account alone: the start menu starts it without a question
-    if (hasLinks(desktop) && KDesktopFile::isAuthorizedDesktopFile(entry)) {
-        link(entry, to, nullptr, round);
-    } else {
-        put(file.read(1024 * 1024), to, true, nullptr, round);
-    }
+    // a copy, and not a link: KDE's desktop would give a link's new name to the program in the start menu, too
+    put(copyOf(file), freeName(desktop, QFileInfo(entry).completeBaseName(), QStringLiteral(".desktop"), &round->taken), trusted, nullptr, round);
 }
 
-void makeGameShortcut(const QString &name, const QString &exec, const QUrl &address, const QString &picture, const Done &done)
+void makeGameShortcut(const QString &name, const QString &open, const QString &picture, const Done &done)
 {
     const auto round = std::make_shared<Round>(done);
     const QString desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
@@ -358,10 +406,11 @@ void makeGameShortcut(const QString &name, const QString &exec, const QUrl &addr
             painter.setClipPath(shape);
             painter.drawImage(0, 0, cover.copy((cover.width() - side) / 2, (cover.height() - side) / 2, side, side).scaled(Side, Side, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
         }
-        const QString kept = keep(square, address.toString());
+        const QString kept = keep(square, open);
         icon = kept.isEmpty() ? icon : kept;
     }
-    const QByteArray text = starter(name, exec, icon, QString(), address);
+    const QString mark = QStringLiteral("app:"), program = open.startsWith(mark) ? open.mid(mark.size()) : QString();
+    const QByteArray text = starter(name, icon, QUrl(open), program.isEmpty() ? Runs : "kstart --application ", program);
     if (text.isEmpty() || !takesFiles(desktop)) {
         round->good = false;
         return;

@@ -375,7 +375,7 @@ def effect(s: Stop) -> str:
 
 def seen(s: Stop, of_game: bool = False) -> list[str]:
     """The driver's own words, and whom it names."""
-    t = time.strftime("%H:%M:%S", time.localtime(s.at))
+    t = clock(s.at, True)
     out = [f"At {t} the graphics driver ({s.driver}) wrote: \"{s.words[0]}\"."]
     if len(s.words) > 1:
         out.append(f"Its last line about it: \"{s.words[1]}\".")
@@ -403,8 +403,7 @@ def advice(s: Stop) -> list[str]:
     return [*([] if s.fine else [RESTART]), AGAIN, AFTER_AN_UPDATE]
 
 
-def clock(at: float) -> str:
-    return time.strftime("%H:%M", time.localtime(at))
+clock = problems.clock
 
 
 def _report(s: Stop, title: str, summary: str, what: list[str], todo: list[str], boot: str = "", more: list[str] = ()) -> Problem:

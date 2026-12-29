@@ -315,7 +315,7 @@ def recent(home: Path, seconds: float = 2.0) -> list[dict]:
         thread.start()
     for thread in looks:
         thread.join(max(0.0, end + 0.5 - monotonic()))
-    out, seen = [], set()
+    out, seen, places = [], set(), []
     for _, name, address, find, folder, *through in sorted(found, key=lambda g: -g[0]):
         name = G.clean(name, 80)
         if name and name.casefold() not in seen and len(out) < MOST:
@@ -324,8 +324,15 @@ def recent(home: Path, seconds: float = 2.0) -> list[dict]:
                 shown = find()
             except Exception:  # noqa: BLE001 - a game without its picture is still a game
                 shown = ""
-            out.append({"name": name, "open": address, "picture": shown, "folder": place(folder)} | ({"through": through[0]} if through else {}))
-    return out
+            out.append({"name": name, "open": address, "picture": shown, "folder": ""} | ({"through": through[0]} if through else {}))
+            places.append(Thread(target=lambda game=out[-1], folder=folder: game.update(folder=place(folder)), daemon=True))
+    # a folder on a drive that does not answer costs that game "Open File Location", and not the menu its games
+    for thread in places:
+        thread.start()
+    end = monotonic() + 0.5
+    for thread in places:
+        thread.join(max(0.0, end - monotonic()))
+    return [dict(game) for game in out]
 
 
 if __name__ == "__main__":

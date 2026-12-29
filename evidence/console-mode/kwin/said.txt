@@ -77,3 +77,18 @@ Alt+F4, 13 s later: plasmashell org.kde.dolphin plasmashell org.tgos.Console org
 goes on: plasmashell org.kde.dolphin* plasmashell
 opened again: plasmashell org.kde.dolphin plasmashell org.tgos.Console*
 Alt+F4 when well: plasmashell org.kde.dolphin* plasmashell
+== desk
+start: plasmashell plasmashell org.tgos.Console*
+menu, nothing open: plasmashell plasmashell org.tgos.Console*
+playing: plasmashell org.tgos.Console plasmashell steam_app_1145360*
+menu over the game: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+question: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+Stay: the menu again: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+center: the game again: plasmashell org.tgos.Console plasmashell steam_app_1145360*
+B in the question: the menu: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+the game: plasmashell org.tgos.Console plasmashell steam_app_1145360*
+Desktop: the game stays open: plasmashell plasmashell steam_app_1145360*
+python3 ~/lab-console/game.py steam_app_1145360
+opened again: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+menu: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
+back: plasmashell steam_app_1145360 plasmashell org.tgos.Console*
