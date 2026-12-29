@@ -50,6 +50,9 @@
   With these repairs and the newest developer version (commit `700285ab`), all 25,190 tests passed in a new copy of the container, and the 13 that were left out have a reason on the list (UNIT, [the ends of the logs](rehearsal/step-1-copy-2.txt)).
   The tests of console mode's screens had come in with that version. They need Qt, which the container has now. Without it they would have been left out for a reason that is not on the list, and step 1 would have stopped.
 
+  Then 19 more changes came onto the developer branch, most of them at once. No test failed in the copy (27,075 passed, commit `9a53e158`), but step 1 would have stopped all the same: 170 tests of damaged memory cards were left out, because `exfatprogs` was only in the workflow of the pull requests and not in
+  the lab's container. It is there now, and the 170 pass ([the ends of the logs](rehearsal/step-1-copy-3.txt)). A new test compares what the workflow installs with what the container has, so the next missing package fails in the pull request that brings it.
+
 ## What this does not show
 
 - The stages ran on commit `5c4f080c`. TGOS's own look and the new sign-in came into the branch after that, so no stage of the release run has seen them yet.
