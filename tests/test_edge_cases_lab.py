@@ -2708,7 +2708,7 @@ class Sofa:
         elif word == "X" and k == "menu" and self.game:
             self.over = ["change"]
             self.at["change"] = 0
-        elif word == "center":
+        elif word == "center" and (k != "held" or "a question that stays" in self.lacks):
             self.over = [] if self.over else ["menu"]
             self.at["menu"] = 0
         elif word == "B":
@@ -2849,7 +2849,7 @@ class Sofa:
     ("a wrong password", "the wrong password"), ("the old picture", "the old one is back"), ("what was kept", "it was confirmed and stays"), ("the lock", "a locked PC takes nothing from the controller"),
     ("a quiet log", "the console mode's log has no error"), ("the way out", "the way to the desktop ends the console mode"), ("after signing in", "after signing in the console mode is there"), ("a program that stays", "nothing has crashed"),
     ("the other program", "a program of the desktop that was opened meanwhile stays open"), ("a game that hangs", "a game that hangs is still there"), ("force", "then it is gone"), ("a controller that comes later", "plugged in while the console mode is open"),
-    ("a question first", "it asks before it goes to the desktop"), ("KWin's question", "a program does not close, and the console mode says so"), ("the way back from it", "the PC stays on, with the program"), ("off", "the PC is off"),
+    ("a question first", "it asks before it goes to the desktop"), ("KWin's question", "a program does not close, and the console mode says so"), ("the way back from it", "the PC stays on, with the program"), ("a question that stays", "the center button leaves the question there"), ("off", "the PC is off"),
 ])
 def test_a_console_mode_with_something_wrong_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
