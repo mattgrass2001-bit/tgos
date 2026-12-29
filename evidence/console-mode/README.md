@@ -242,6 +242,13 @@ On the installed system in a VM, `the-console-mode-over-other-programs` passed w
 the Welcome window of a new account opened over it, and now with the whole screen. It needs a mouse. It waits for a sign-in that leads to the desktop now (E-1167, a unit test).
 `the-console-mode-in-the-desktops-place` passed 27 of 27 ([`vm/place-4.txt`](vm/place-4.txt)), with one more question: each time the desktop is back, it takes the notices of Flatpaks again. Before that they reached nobody after the first console mode.
 
+With the small messages and the return after a crash in it, the same case ran once more, with eleven questions more, and 35 of 38 passed ([`vm/place-5.txt`](vm/place-5.txt)). Console mode crashed and hung, at home, under a game and after signing in, and each time came what should come.
+The three that failed all ask whether the made-up game is in front. That is the case's own mistake: the made-up program beside the game writes the same line into the log, so the last line could be the program's. The game's line carries its name now. `random-presses-in-the-console-mode` passed 12 of 12, with
+three orders of 4,000 presses ([`vm/presses-2.txt`](vm/presses-2.txt)).
+
+`the-console-mode-answers-at-once` found a real fault: with the ring on the way in (E-1141) console mode drew the home screen anew about 25 times a second for as long as it was open, while nothing moved. The ring in the first window went on after that window was gone, and as long as one such movement runs,
+Qt draws every window of the program. No picture showed it, and the case couldn't measure any step because something always moved. The ring ends with its window now. In a container (UNIT) the home screen, the menu, the switcher and the row at both ends draw nothing at rest, where it was 75 pictures in 3 seconds before.
+
 ## One picture, and one place for the buttons (E-1167)
 
 On 2026-12-29, in the same container (UNIT, no graphics card): every screen was looked at again, side by side, at 1920 by 1080.
@@ -324,6 +331,8 @@ Not shown: the page with a real screen reader.
 | 3840 by 2160 at 175 % | the letters are sharp in the picture that KWin takes in the screen's own dots |
 
 One fault was found on the way and repaired: the file with the small window was loaded in the background, and on the slow 4K screen of the container two changes of the volume, eight seconds apart, were not told, because it was not there yet. It is loaded in one go now, as soon as the ring on the way in is gone, which took 17 and 24 ms, and the first change is told.
+
+On an installed system in a VM, `the-console-mode-over-other-programs` passed with 19 of 19 checks (VIRTUAL, [`vm/over-3.txt`](vm/over-3.txt)): the volume shows over the made-up game, the game stays in front, and the message is gone after some seconds.
 
 Not shown: a graphics card, and so neither whether a game stutters when a message comes or goes nor what it does to a game that is passed on to the screen directly, to tearing or to the variable refresh rate; a real controller, over Bluetooth or with Xbox's wireless adapter; a volume that a television's remote or a headset has turned; a real game, also one in an X11 window; two screens. The lab case `the-console-mode-over-other-programs` has a check for the volume over the game, which was not run yet.
 
