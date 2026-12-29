@@ -12352,10 +12352,11 @@ def a_shortage_beside_a_game_that_is_too_large(v: Edge):
         steams_own_group_fills_the_memory(v)
 
 
-@case("KI-560", 45)
+@case("KI-560", 50)
 def a_pc_at_work_stays_awake(v: Edge):
     """Plasma's own sleep (D-475), after 3 minutes without input in place of 15, with a game's stand-in open that does nothing. Without TGOS's program the PC goes to sleep all the same, with it the PC stays
-    awake, and when the game has ended it goes to sleep. The ten minutes that the program looks back belong to that end, with what the start of the PC had to do."""
+    awake, and when the game has ended it goes to sleep. The ten minutes that the program looks back belong to that end, with what the start of the PC had to do. In between a game is open in another account, root's here,
+    for whose games the program looks too."""
     v.out("mkdir -p ~/.config; printf '[AC][SuspendAndShutdown]\nAutoSuspendAction=1\nAutoSuspendIdleTimeoutSec=180\n' >~/.config/powerdevilrc")
     the_desktop_stays_open(v)
     runs = v.out("for i in $(seq 60); do systemctl --user is-active -q tgos-stay-awake.service && break; sleep 1; done; systemctl --user is-active tgos-stay-awake.service")
@@ -12368,7 +12369,12 @@ def a_pc_at_work_stays_awake(v: Edge):
     now = v.out(f"systemctl --user is-active tgos-stay-awake.service {GAME_UNIT} | xargs; busctl --user get-property org.kde.Solid.PowerManagement.PolicyAgent /org/kde/Solid/PowerManagement/PolicyAgent "
                 "org.kde.Solid.PowerManagement.PolicyAgent ActiveInhibitions")
     v.r.check(slept is None and now.startswith("active active\n") and '"TGOS"' in now, f"with it the PC stays awake for 8 minutes ({slept}), and Plasma's list says who asked for that:\n{now}")
-    v.out(f"systemctl --user stop {GAME_UNIT}")
+    says = "for i in $(seq 100); do said=$(journalctl --user -b -o cat --no-pager -u tgos-stay-awake.service | tail -1); case $said in *'{}'*) break;; esac; sleep 1; done; echo $said"
+    free = v.out(f"systemctl --user stop {GAME_UNIT}; {says.format('may go to sleep')}")
+    held = v.out("sudo systemctl start user@0.service; sudo sh -c 'XDG_RUNTIME_DIR=/run/user/0 setsid systemd-run --user --quiet --scope --slice=app.slice --unit=app-steam-app2-2.scope sleep 7200 >/dev/null 2>&1 </dev/null &'; "
+                 + says.format("a game is open"))
+    v.r.check("may go to sleep" in free and "a game is open" in held, f"a game that is open in another account keeps the PC awake too ({free}; {held})")
+    v.out("sudo XDG_RUNTIME_DIR=/run/user/0 systemctl --user stop app-steam-app2-2.scope")
     slept = v.falls_asleep(25)
     v.r.check(slept is not None, f"when the game has ended the PC goes to sleep ({slept} minutes)")
     said = v.out("journalctl --user -b -o cat --no-pager -u tgos-stay-awake.service")

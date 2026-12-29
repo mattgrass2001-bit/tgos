@@ -50,7 +50,7 @@ the game open. With it the PC stayed awake for the 8 minutes that the case waits
 
 ## Tests
 
-`tests/test_stay_awake.py` (150): each kind of work alone and each just below its bound; a download that pauses; short jobs now and then, which are no work; numbers that go up and down around a bound; the swap; a device that comes in between; the battery; the restart of
+`tests/test_stay_awake.py` (151): each kind of work alone and each just below its bound; a download that pauses; short jobs now and then, which are no work; numbers that go up and down around a bound; the swap; a device that comes in between; the battery; the restart of
 Plasma's program at each moment; an answer that is late; no answer; the unit and its link. 70 of the first 127 fail with the first version. The lab's case `a-pc-at-work-stays-awake` does the same with a whole PC: without the program it sleeps with a game open, with it the PC stays awake, and after the game it
 sleeps.
 
@@ -70,6 +70,9 @@ A third review found two faults in the program, both repaired. A load of 0.4 of 
 That review also planted faults that no test noticed: the unit in another slice, the battery asked for on the wrong bus, a program that the image doesn't start. Tests hold them now. Three smaller changes came with them: no answer about the battery counts as battery, the program takes its entry back when it is asked to end, and its line in the journal says what it asks of Plasma,
 because Plasma takes an entry also when the person has refused TGOS for good. The build stops when the base's Plasma no longer has the interface that the program uses.
 
+The search for edge cases found one more on 2026-12-29 (NB-72): with two people logged in, a quiet game of the one didn't keep the PC awake while the other's desktop was on the screen, and the game lost its connection. The program now looks for the games of everybody who is logged in (UNIT, with made-up control groups). The lab's case
+has a game in a second account since then, which also shows whether one account may read the groups of the other. It has not run with that yet.
+
 ## Limits
 
 - On battery nothing is held: a laptop that is left alone saves its battery, and a download stops there after 10 minutes.
@@ -81,6 +84,6 @@ because Plasma takes an entry also when the person has refused TGOS for good. Th
 - The screen still locks and goes dark after its own times.
 - A job of five minutes and more out of every 20 keeps the PC awake for good.
 - A copy slower than about 1 MB/s doesn't count as work of the disks.
-- Music from a player that doesn't ask Plasma by itself, and a long job that only the graphics card does, don't count as work. Nor does a quiet game of another person who is logged in at the same time.
+- Music from a player that doesn't ask Plasma by itself, and a long job that only the graphics card does, don't count as work.
 - Work counts after about five minutes, near a bound after up to ten. With a sleep time of five minutes or less in Settings the PC can sleep before that.
 - No real PC has slept or stayed awake with it.

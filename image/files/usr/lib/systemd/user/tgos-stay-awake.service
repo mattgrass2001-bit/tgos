@@ -12,7 +12,6 @@ PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
-# It has to stay in app.slice: it finds the games beside itself there.
 Type=simple
 ExecStart=/usr/libexec/tgos/tgos-stay-awake
 Restart=on-failure

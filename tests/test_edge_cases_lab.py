@@ -2904,7 +2904,7 @@ class Untouched:
 
     def __init__(self, v, monkeypatch, **change):
         self.v, self.t, self.input, self.count, self.asleep, self.program, self.game, self.log = v, 1000.0, 1000.0, 0, False, True, False, []
-        self.idle_program = self.holds_forever = self.asks_and_sleeps = self.never = self.crash = self.naps = False
+        self.idle_program = self.holds_forever = self.asks_and_sleeps = self.never = self.crash = self.naps = self.own_only = False
         self.gap = None                                                           # the connection is lost once, at this time, and the PC does not sleep
         self.__dict__.update(change)
         monkeypatch.setattr(ec, "time", types.SimpleNamespace(**{**vars(ec.time), "sleep": self.passes, "time": lambda: self.t}))
@@ -2936,7 +2936,7 @@ class Untouched:
             return 0, str(self.count)
         if command.startswith("for i in $(seq 60); do systemctl --user is-active -q tgos-stay-awake.service"):
             return 0, "active" if self.program else "inactive"
-        if "tgos-stay-awake.service" in command and " stop " in command:
+        if " stop tgos-stay-awake.service" in command:
             self.program = False
         if "sleep 7200" in command:
             self.game = True
@@ -2946,6 +2946,13 @@ class Untouched:
             return 0, f"{'active' if self.program else 'inactive'} active\na(ssssu) " + ('1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3' if self.held() else "0")
         if command.startswith("systemctl --user stop app-steam-app"):
             self.game = False
+            return 0, "This PC may go to sleep by itself"
+        if command.startswith("sudo systemctl start user@0.service"):
+            assert "XDG_RUNTIME_DIR=/run/user/0" in command and "--slice=app.slice --unit=app-steam-app2-2.scope" in command
+            self.game = not self.own_only
+            return 0, "TGOS asks Plasma to keep this PC awake: a game is open" if self.held() else "This PC may go to sleep by itself"
+        if command == "sudo XDG_RUNTIME_DIR=/run/user/0 systemctl --user stop app-steam-app2-2.scope":
+            self.game = False
         if command.startswith("journalctl --user -b -o cat --no-pager -u tgos-stay-awake"):
             return 0, "\n".join([*dict.fromkeys(self.log), "This PC may go to sleep by itself", *(["Traceback (most recent call last):"] if self.crash else [])])
         return None
@@ -2953,7 +2960,7 @@ class Untouched:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"gap": 1500}, None), ({"idle_program": True}, "with it the PC stays awake"), ({"asks_and_sleeps": True}, "with it the PC stays awake"), ({"holds_forever": True}, "when the game has ended"),
-    ({"never": True}, "without the program the PC goes to sleep"), ({"crash": True}, "and the journal says so"), ({"program": False}, "the image starts the program by itself"),
+    ({"never": True}, "without the program the PC goes to sleep"), ({"crash": True}, "and the journal says so"), ({"own_only": True}, "in another account"), ({"program": False}, "the image starts the program by itself"),
     ({"naps": True, "asks_and_sleeps": True}, "with it the PC stays awake")])
 def test_the_case_of_a_pc_at_work_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)

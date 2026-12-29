@@ -54,8 +54,7 @@ class Pc:
         self.does = {"net": 5_000.0, "disk": 100_000.0, "cpu": 0.2}                                                 # each second
         self.has, self.swapped, self.back, self.waited = {"rx": 7e9, "disk": 5e9, "cpu": 900.0}, 0.0, 0.0, 44444     # swapped, back: pages that went into the swap and came back; waited: for a disk, which is no work of the processors
         self.kernels = 0.0                                                                                          # seconds of a processor in the kernel and its interrupts
-        (self.proc / "self").mkdir(parents=True); (self.sys / "class/net").mkdir(parents=True)
-        (self.proc / "self/cgroup").write_text(f"0::/{SLICE}/tgos-stay-awake.service\n")
+        self.proc.mkdir(parents=True); (self.sys / "class/net").mkdir(parents=True)
         self.apps = self.sys / "fs/cgroup" / SLICE; self.apps.mkdir(parents=True)
         self.device("eth0"); self.device("lo", real=False)
         monkeypatch.setattr(m, "PROC", self.proc); monkeypatch.setattr(m, "SYS", self.sys); monkeypatch.setattr(m.time, "monotonic", lambda: self.clock)
@@ -235,6 +234,15 @@ def test_a_game_that_is_open_keeps_it_awake_whatever_it_does(pc, capsys):
     """Behind the locked screen a game can do next to nothing, and its login queue goes on."""
     pc.game()
     assert pc.passes(200) == [True] * 200 and f"{HELD}: a game is open" in capsys.readouterr().out
+    pc.game(populated=0)
+    assert pc.passes(3) == [False] * 3 and pc.plasma.changes == 2
+
+
+def test_a_quiet_game_of_somebody_else_who_is_logged_in_keeps_it_awake(pc):
+    """The PC goes to sleep for both, and it is this person's Plasma that decides (NB-72)."""
+    pc.apps = pc.sys / "fs/cgroup/user.slice/user-1001.slice/user@1001.service/app.slice"; pc.apps.mkdir(parents=True)
+    pc.game()
+    assert pc.passes(200) == [True] * 200
     pc.game(populated=0)
     assert pc.passes(3) == [False] * 3 and pc.plasma.changes == 2
 
@@ -447,7 +455,7 @@ def test_a_device_that_comes_or_goes_is_no_work(pc):
 
 
 def test_a_kernel_that_says_nothing_is_no_error(pc):
-    for name in ("stat", "vmstat", "self/cgroup"):
+    for name in ("stat", "vmstat"):
         (pc.proc / name).unlink()
     pc.clock += 60; pc.look()
     assert pc.said == FREE
@@ -474,7 +482,7 @@ def test_the_unit_and_the_build():
     assert u["Service"]["ExecStart"] == "/usr/libexec/tgos/tgos-stay-awake" and u["Unit"]["PartOf"] == u["Unit"]["After"] == "graphical-session.target" and "Install" not in u
     assert {k: u["Service"][k] for k in ("Restart", "RestartSec", "RestrictAddressFamilies", "MemoryMax")} == {"Restart": "on-failure", "RestartSec": "60", "RestrictAddressFamilies": "AF_UNIX", "MemoryMax": "128M"}          # it needs the bus, and about 20 MB
     text = (REPO / "image/build/build.sh").read_text()
-    assert u["Service"]["Type"] == "simple" and "Slice" not in u["Service"] and not [k for k in u["Unit"] if k.startswith(("Condition", "Assert"))]          # it finds the games beside itself, in app.slice
+    assert u["Service"]["Type"] == "simple" and not [k for k in u["Unit"] if k.startswith(("Condition", "Assert"))]
     assert u["Unit"]["StartLimitIntervalSec"] == "15min" and int(u["Unit"]["StartLimitBurst"]) * int(u["Service"]["RestartSec"]) < 15 * 60          # else it never becomes "failed"
     assert "\nln -sfn ../tgos-stay-awake.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-stay-awake.service\n" in text
     assert "\npython3 -I -c 'from gi.repository import Gio, GLib'\n" in text and re.search(r"^grep -q org\.freedesktop\.PowerManagement\.Inhibit /usr/libexec/org_kde_powerdevil \|\| \{.*exit 1; \}$", text, re.M)          # what the program needs of the base

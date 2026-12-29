@@ -11,7 +11,7 @@ Plasma counts its 15 minutes anew; after other work it takes up to 25, because t
 
 On battery it holds nothing: a laptop that is left alone has to save its battery. No answer about that counts as battery.
 
-It reads some numbers of the kernel and the names of the person's own running games, and stores and sends nothing.
+It reads some numbers of the kernel and the names of the running games of everybody who is logged in, and stores and sends nothing.
 
 To switch it off for one user: `systemctl --user mask --now tgos-stay-awake.service` (to switch it on again: `unmask`, then `start`).
 """
@@ -71,9 +71,8 @@ def processors() -> dict[str, float]:
 
 
 def a_game_is_open() -> bool:
-    """A game that Steam started has a process. The groups are those of this user's systemd, in which this unit's own group lies too."""
-    own = re.search(r"^0::(/.*/app\.slice)/", read(PROC / "self/cgroup"), re.M)
-    return own is not None and any(GAME.fullmatch(d.name) and re.search(r"^populated 1$", read(d / "cgroup.events"), re.M) for d in (SYS / f"fs/cgroup{own[1]}").glob("app-steam-app*"))
+    """A game that Steam started has a process, for whoever is logged in: the PC goes to sleep for all of them. The groups are those of each person's systemd, and every account can read them."""
+    return any(GAME.fullmatch(d.name) and re.search(r"^populated 1$", read(d / "cgroup.events"), re.M) for d in (SYS / "fs/cgroup/user.slice").glob("user-*.slice/user@*.service/app.slice/app-steam-app*"))
 
 
 class Work:
