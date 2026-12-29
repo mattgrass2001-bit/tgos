@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from test_look import LOOK, SHARE, check, program
+from test_look import LOOK, SHARE, check, program, with_what_a_notice_opens
 
 REPO = LOOK.parents[1]
 FILES = LOOK / "files"
@@ -199,21 +199,13 @@ def test_the_build_stops_when_a_page_or_a_program_is_gone(tmp_path):
     told = check.nowhere(tmp_path)
     assert {"the page kcm_kscreen, which a press on a notice opens", "the page kcm_usb, which a press on a notice opens", "the program org.kde.filelight, which a press on a notice opens", "the notice plasma_workspace/deviceAdded", "the notice kwin"} <= set(told)
     assert not any("heroic" in line or "uupd" in line or "x-tgos" in line for line in told)
-    entries, parts = tmp_path / "usr/share/applications", tmp_path / "usr/share/knotifications6"
-    entries.mkdir(parents=True), parts.mkdir(parents=True)
-    for line in told:
-        name = line.split()[2].rstrip(",")
-        if line.startswith("the program"):
-            (entries / f"{name}.desktop").write_text("[Desktop Entry]\n")
-        elif line.startswith("the page"):
-            for kind in "kinfocenter", "systemsettings":
-                file = tmp_path / f"usr/lib64/qt6/plugins/plasma/kcms/{kind}/{name}.so"
-                file.parent.mkdir(parents=True, exist_ok=True)
-                file.write_text("")
-        else:
-            part, _, kind = name.partition("/")
-            with open(parts / f"{part}.notifyrc", "a") as f:
-                f.write(f"[Event/{kind}]\n")
+    with_what_a_notice_opens(tmp_path)
     assert check.nowhere(tmp_path) == []
+    for file, line in {"usr/share/applications/org.kde.filelight.desktop": "the program org.kde.filelight, which", "usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_bolt.so": "the page kcm_bolt, which",
+                       "usr/share/knotifications6/kaccess.notifyrc": "the notice kaccess"}.items():
+        (tmp_path / file).rename(tmp_path / "away")
+        assert len(said := check.nowhere(tmp_path)) == 1 and said[0].startswith(line), file
+        (tmp_path / "away").rename(tmp_path / file)
+    entries = tmp_path / "usr/share/applications"
     (entries / "org.kde.klipper.desktop").write_text("[Desktop Entry]\nExec=klipper\n")
     assert check.nowhere(tmp_path) == ["org.kde.klipper without a window of its own: a press on its notice could open it now"]

@@ -8071,6 +8071,59 @@ def to_look_at(v: Edge, *more: str) -> tuple[str, Monitor]:
     return screen_and_sound, monitor
 
 
+@case("D-415 D-510", 20)
+def a_first_look_at_a_build(v: Edge):
+    """The least that a new developer build shows before it goes on a PC that somebody uses: a sign-in with a password, the bar and the start menu, Files, the window for opening a file, the console mode and back, and
+    the desktop locked and opened three times. Nothing of it crashes. The pictures are for eyes."""
+    to_look_at(v)
+    wait(20)
+    v.picture("first-1-login")
+    log_in(v)
+    v.r.check(len(before := desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(25)
+    v.picture("first-2-desktop")
+    bar = v.answer(THE_BAR)
+    v.r.check(bar == BAR, f"the bar: {bar}")
+    keys(v, 0.1, "meta_l")
+    wait(5)
+    v.picture("first-3-start-menu")
+    now = heard(v)
+    v.r.check(all(x in now for x in ("Files", "Settings", "All apps", "Power")), "the start menu: " + ", ".join(k for k, x in now.items() if x[0] == "button")[:300])
+    keys(v, 0.1, "esc")
+    v.out("systemd-run --user -q --collect --unit=lab-files dolphin")
+    wait(12)
+    v.picture("first-4-files")
+    v.r.check(v.yes("pgrep -x dolphin"), "Files is open")
+    v.out("systemctl --user stop lab-files; systemd-run --user -q --collect --unit=lab-open kdialog --getopenfilename ~")
+    wait(8)
+    v.picture("first-5-open-a-file")
+    v.r.check(v.yes("pgrep -x kdialog"), "the window for opening a file is there")
+    v.out("systemctl --user stop lab-open; systemd-run --user -q --collect --unit=lab-console tgos-console")
+    wait(15)
+    v.picture("first-6-console-mode")
+    v.r.check(v.answer("systemctl --user is-active lab-console") == "active", "the console mode is open")
+    keys(v, 0.1, "alt", "f4")
+    wait(8)
+    v.picture("first-7-back")
+    v.r.check(v.answer("systemctl --user is-active lab-console") != "active", "and Alt+F4 leaves it")
+    v.out("systemctl --user stop lab-console")
+    opened = 0
+    for n in range(3):
+        page = locked(v)
+        wait(3)
+        v.picture(f"first-8-lock-{n}")
+        typed(v, PASSWORD)
+        opened += page == OURS and unlocks(v)
+    v.r.check(opened == 3, f"the desktop was locked and opened {opened} times of 3")
+    v.picture("first-9-after-the-lock")
+    v.r.check(desktops_of(v, "tgos") == before, "and it is the same desktop")
+    v.r.say(v.answer(WHAT_THE_DESKTOP_SAID))
+    v.r.say(v.answer("systemctl --user --failed --no-legend; journalctl --user -b --no-pager -o cat | grep -E 'qml|QML' | sort | uniq -c | sort -rn | head -40 | cut -c1-260"))
+    crashed = v.answer("sudo coredumpctl -q --no-pager list 2>/dev/null | wc -l")
+    v.r.check(crashed == "0", f"nothing has crashed: {crashed}")
+    v.verdict()
+
+
 @case("D-419", 35)
 def the_look_answers_at_once(v: Edge):
     """Every press on the desktop is answered at once and nothing hitches while it moves: bench/uiperf.py presses through a keyboard and a pointer of the kernel's, fifteen times each, and KWin's own log says when each
@@ -12090,6 +12143,14 @@ def the_ways_to_turn_it_off(v: Edge, couch: Couch, hardware: str) -> None:
         v.picture(f"console-{icon}-{way.split()[0].lower()}")
         v.r.check(name in couch.names() and v.answer(BOOT_ID) == old, f"{way}: a program does not close, and the console mode says so: {couch.names()[-4:]}")
         if way == "Restart":
+            couch.press("center", 2)
+            v.r.check(name in couch.names(), f"the center button leaves the question there: {couch.names()[-4:]}")
+            v.answer("systemd-run --user -q --collect --unit=app-lab-question python3 $HOME/lab-console/game.py lab-editor small")
+            wait(6)
+            couch.press("center", 3)
+            v.picture("console-25-restart-again")
+            v.r.check(couch.at() == "Go back", f"and brings it back when another window lies over it: {couch.at()!r}")
+            v.answer("systemctl --user stop app-lab-question")
             couch.choose("Go back", "l", 4)
             v.r.check(bool(v.answer(THE_CONSOLE)) and v.answer("systemctl --user is-active app-lab-editor || true") == "active", "Go back: the PC stays on, with the program")
             couch.press("center", 3)

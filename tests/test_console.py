@@ -238,6 +238,74 @@ def test_the_launchers_that_are_here(tmp_path):
     assert all(name == name.lower() for names in houses.values() for name in re.findall('"([^"]*)"', names))      # and compares in small letters
 
 
+def functions(file, *names):
+    """These functions of one of the screens as node reads them: without the types."""
+    text, out = (CONSOLE / "qml" / file).read_text(), []
+    for name in names:
+        head = re.search(rf"^    function {name}\((.*?)\)(?:: \w+)? \{{", text, re.M)
+        end = depth = head.end() - 1
+        while depth := {"{": 1, "}": -1}.get(text[end], 0) + (depth if end > head.end() - 1 else 0):
+            end += 1
+        out.append(f"{name} = function({re.sub(r': [a-z]+', '', head[1])}) {text[head.end() - 1:end + 1]};")
+    return "\n".join(out)
+
+
+def by_node(world, code):
+    """What CODE returns when the names it uses are WORLD's."""
+    p = subprocess.run([shutil.which("node") or pytest.skip("no node"), "-e", f"const world = {{{world}}}; console.log(JSON.stringify(new Function('world', 'with (world) {{' + {json.dumps(code)} + '}}')(world)))"], capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr
+    return json.loads(p.stdout)
+
+
+GAME, CHAT = ("steam_app_400", 11, "app-steam-app400-7.scope"), ("discord", 12, "app-discord@1.service")
+
+
+@pytest.mark.parametrize("adopted, open_, its", [
+    (CHAT, [GAME, CHAT], [CHAT]), (GAME, [GAME, CHAT], [GAME]),
+    (("editor", 13, "app-steam@1.service"), [GAME, ("editor", 13, "app-steam@1.service"), ("a tool of Steam's", 14, "app-steam@1.service")], [("editor", 13, "app-steam@1.service")]),
+    (("a.exe", 15, "app-heroic@1.service"), [("a.exe", 15, "app-heroic@1.service"), ("b.exe", 16, "app-heroic@1.service")], [("a.exe", 15, "app-heroic@1.service")]),
+    (("java", 17, "app-editor@1.service"), [("java", 18, "app-minecraft@1.service"), ("java", 17, "app-editor@1.service")], [("java", 17, "app-editor@1.service")]),
+    (CHAT, [GAME, CHAT, CHAT], [CHAT, CHAT]), (("chat", 12, None), [GAME, ("chat", 12, None)], [("chat", 12, None)])])
+def test_quitting_a_program_closes_nothing_but_that_program(adopted, open_, its):
+    """The center button over a program that was open already makes it the one that "Quit" and "Force quit" are for. A game behind it lost what was not saved."""
+    text = (CONSOLE / "qml/Windows.qml").read_text()
+    houses, launchers, system = (re.search(rf"^    readonly property var {name}: (.*?)\n(?=    \S)", text, re.M | re.S)[1] for name in ("houses", "launchers", "system"))
+    windows = [{"name": name, "pid": pid, "unit": unit, "win": str(n), "model": {"DisplayName": name}} for n, (name, pid, unit) in enumerate(open_)]
+    comment = lambda js: re.sub(r"\s+// .*", "", js)
+    code = f"""houses = {houses}; launchers = {comment(launchers)}; system = {comment(system)};
+        number = belongs = its = adopt = nobodys = old = null; {functions("Windows.qml", "number", "nobodys", "old", "belongs", "its", "adopt")}
+        adopt(open.find(w => w.name === {json.dumps(adopted[0])} && w.pid === {adopted[1]}));
+        return [false, true].map(later => {{ late = later; return its().map(w => [w.name, w.pid, w.unit]) }});"""
+    found = by_node(f"open: {json.dumps(windows)}, of(test) {{ return this.open.filter(test) }}, begin(what) {{ this.start = what }}, mine: 'org.tgos.console', start: null, before: [], late: false, "
+                    "houses: 0, launchers: 0, system: 0, number: 0, belongs: 0, its: 0, adopt: 0, nobodys: 0, old: 0", code)
+    assert found == [[list(w) for w in its]] * 2                            # also when nothing new has opened for a while
+
+
+@pytest.mark.parametrize("over, held, active, then", [
+    ("sure", True, True, ["sure", "refused"]), ("sure", True, False, ["sure", "in front"]), ("leaving", False, True, ["leaving", "refused"]), ("leaving", False, False, ["leaving", "in front"]),
+    ("sure", False, True, ["menu", ""]), ("", False, True, ["menu", ""])])
+def test_the_center_button_hides_no_question_that_holds_up_a_restart(over, held, active, then):
+    """The PC restarts after two minutes, whatever is on the screen."""
+    world = f"""over: {json.dumps(over)}, active: {json.dumps(active)}, did: "", visiting: false, center: 0, release() {{ }}, back() {{ }}, sure: {{ request: {{ held: {json.dumps(held)} }} }}, requestActivate() {{ }},
+        top: {{ refuse() {{ world.did = "refused" }} }}, windows: {{ item: {{ front() {{ world.did = "in front" }} }} }}"""
+    assert by_node(world, functions("Main.qml", "center") + "center(); return [over, did]") == then
+
+
+@pytest.mark.parametrize("change, asks", [("", 1), ("held = null", 0), ("answered = 7", 0), ("going = ''", 0), ("over = 'sure'; sure.request = { held: true }", 0), ("over = 'menu'", 1), ("over = 'sure'", 1)])
+def test_the_question_that_holds_up_a_restart_stays_until_it_is_answered(change, asks):
+    """HOLD runs when KWin asks, and after everything else that comes over the screens. It asks once, and in front: the program's own window may lie over it."""
+    main = (CONSOLE / "qml/Main.qml").read_text()
+    assert re.search(r"onHeldChanged: if \(held\) \{ hold\(\) \}", main) and "onOverChanged: if (held) { Qt.callLater(hold) }" in main
+    world = """over: "leaving", held: { id: 7 }, answered: -1, going: "restart", asked: true, others: ["Kate"], hold: 0, fronts: 0, asks: 0, answers: [], sure: { request: {} }, qsTr: text => text, requestActivate() { },
+        windows: { item: { front() { world.fronts++ }, show() { } } }, notices: { item: { go(on) { world.answers.push(on) } } },
+        host: { question(request, yes, no) { world.asks++; world.sure.request = request; world.over = "sure"; world.yes = yes; world.no = no } }, yes: 0, no: 0"""
+    code = "String.prototype.arg = function(x) { return this.replace(/%\\d/, x) };" + functions("Main.qml", "hold")
+    assert by_node(world, f"{code} {change}; hold(); hold(); return [asks, fronts]") == [asks, asks]
+    if not change:
+        assert by_node(world, f"{code} hold(); over = ''; yes(); hold(); return [asks, answers, over, asked]") == [1, [True], "leaving", True]
+        assert by_node(world, f"{code} hold(); over = ''; no(); hold(); return [asks, answers, over, asked]") == [1, [False], "", False]
+
+
 @pytest.fixture
 def started(tmp_path, monkeypatch):
     """What the person's systemd was asked to start, on a PC with Steam and Lutris."""
