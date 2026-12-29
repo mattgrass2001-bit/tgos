@@ -11,5 +11,7 @@
 # "release-stages 0.1.10 update fallback runtime leave nvidia nvidia-update broken-service" for those stages of the release test, from that published version to this branch's images, and
 # "release-tests" for the unit tests as step 1 runs them, with the publishing scripts: both for a change to the release run itself (lab/github/release-run.sh).
 # A push that changes this file starts them; an empty list starts nothing.
-chip-menus on-dev-g9a53e15 updates a-chip-that-stops-with-an-update-under-a-menu-of-grub2-mkconfig a-chip-that-stops-with-an-update-under-a-menu-that-does-not-count a-security-chip-that-stops-answering
-drag on-dev-g9a53e15 a-dragged-window-leaves-no-trail
+evening on-dev-g9a53e15 the-everyday-programs-of-a-new-pc a-disk-that-had-errors-is-told-of
+words on-dev-g9a53e15 typing-japanese-korean-and-chinese a-first-look-at-a-build
+layers on-dev-g9a53e15 packages-of-ones-own-beside-the-everyday-programs
+cards-3 on-dev-g9a53e15 a-card-that-comes-back-at-once --rounds 15
