@@ -6,12 +6,13 @@ Nothing in here may stop an installation or take a word of it away: whatever fai
 With tgos.plain among the kernel's start words there is no look at all.
 """
 import functools
+import math
 import os
 import re
 import weakref
 
 from pyanaconda.anaconda_loggers import get_module_logger
-from pyanaconda.core.i18n import _
+from pyanaconda.core.i18n import C_, _
 from pyanaconda.core.product import get_product_name, get_product_version
 
 __all__ = []
@@ -23,7 +24,6 @@ SMALL = 1000, 700                       # on a smaller screen than this the card
 FADE = 200                              # ms, from page to page
 DISK = 200                              # the width of a disk's card
 LONG = 80                               # letters: the longest line in a question
-SIGNS = {"anaconda-selected-icon": "tgos-chosen", "dialog-warning": "tgos-needed"}      # Anaconda's two little signs on an entry, and ours
 NO_NOUNS = "bei der einen erkennen erstellen festlegen für hinzufügen konfigurieren mit neuen und zum".split()
 SIDE = .15                              # of the window's width: Anaconda keeps it free for Fedora's sidebar
 FIXED = re.compile(r"""\s*(?:fgcolor|foreground|color|size)=(['"])(black|white|(?:dark )?gr[ae]y|red|green|blue|large)\1""")
@@ -86,17 +86,6 @@ def recolored(widget, markup):
     return FIXED.sub(ours, markup)
 
 
-def emblems(images):
-    """Anaconda draws its own little signs on an entry's picture (chosen, still needed) and sets them anew at every change."""
-    for image in images:
-        sign = image.get_property("gicon")
-        if not isinstance(sign, Gio.EmblemedIcon):
-            continue
-        for emblem in sign.get_emblems():
-            if ours := next((name for theirs, name in SIGNS.items() if theirs in (emblem.get_icon().to_string() or "")), None):
-                image.set_from_gicon(Gio.EmblemedIcon.new(sign.get_icon(), Gio.Emblem.new(Gio.ThemedIcon.new(ours))), image.get_property("icon-size"))
-
-
 def pictures(widget):
     return (w for w in walk(widget) if isinstance(w, Gtk.Image))
 
@@ -130,6 +119,13 @@ def unnumbered(text):
 
 def small(w, h):
     return w < SMALL[0] or h < SMALL[1]
+
+
+def rounded(cr, x, y, w, h, r):
+    cr.new_sub_path()
+    for cx, cy, quarter in (x + w - r, y + r, -1), (x + w - r, y + h - r, 0), (x + r, y + h - r, 1), (x + r, y + r, 2):
+        cr.arc(cx, cy, r, quarter * math.pi / 2, (quarter + 1) * math.pi / 2)
+    cr.close_path()
 
 
 class Ground:
@@ -292,12 +288,16 @@ class Look:
         self.letters(dialog)
         for widget in walk(dialog):
             if isinstance(widget, Gtk.Label):
+                if widget.get_name() == "anaconda-layout-label":
+                    self.layout(widget)
                 if widget.get_style_context().has_class("tgos-head"):
                     widget.set_text(sentence(widget.get_text()))
                 if len(widget.get_text()) > LONG and not 0 < widget.get_max_width_chars() <= LONG:      # one line of it would be wider than a small screen
                     widget.set_properties(wrap=True, max_width_chars=LONG, xalign=0)
             elif isinstance(widget, Gtk.LevelBar):
                 widget.set_valign(Gtk.Align.CENTER)
+            elif isinstance(widget, Gtk.Box) and widget.get_children() and all(isinstance(w, Gtk.Button) for w in widget.get_children()) and isinstance(widget.get_parent(), Gtk.Box):
+                widget.set_properties(spacing=8, margin_bottom=max(8, widget.get_margin_bottom()))      # a row of buttons below a table, and not one that belongs to a field
             elif isinstance(widget, Gtk.ScrolledWindow) and isinstance(widget.get_child(), Gtk.TextView) and isinstance(dialog, Gtk.Dialog):      # as high as its text
                 for box in (dialog, widget):
                     box.set_size_request(-1, -1)
@@ -341,9 +341,36 @@ class Look:
                         Look.cell(widget, column, cell)
                 first = next((c.get_cells()[0] for c in widget.get_columns() if c.get_visible() and c.get_cells()), None)
                 if first and not widget.get_headers_visible():
-                    first.set_property("xpad", 8)
+                    first.set_property("xpad", 12)
+                if not hasattr(widget, "tgos_rows"):
+                    widget.tgos_rows = widget.connect("draw", Look.rows)
             elif isinstance(widget, Gtk.Label):
                 Look.label(widget)
+
+    @staticmethod
+    def rows(table, cr):
+        """A chosen row, and the one under the pointer, is a field with round corners and a little air at its sides. GTK can only fill a row cell by cell, from edge to edge:
+        the style sheet switches that off in a table with the class tgos-rows, which a table has as long as this can draw its rows."""
+        looks(table, "tgos-rows", Look.chosen_rows(table, cr) or False)
+
+    @staticmethod
+    @guarded
+    def chosen_rows(table, cr):
+        window, wide = table.get_bin_window(), table.get_allocated_width()
+        if not window or not Gtk.cairo_should_draw_window(cr, window):
+            return True
+        Gdk.cairo_set_source_rgba(cr, color(table, "view"))
+        cr.paint()
+        _, x, y, _ = window.get_device_position(table.get_display().get_default_seat().get_pointer())
+        under = table.get_path_at_pos(x, y) if table.get_state_flags() & Gtk.StateFlags.PRELIGHT and 0 <= x < window.get_width() and y >= 0 else None
+        chosen = table.get_selection().get_selected_rows()[1]
+        for path, name, strength in [(p, "select2", 1) for p in chosen] + ([(under[0], "text", .05)] if under and under[0] not in chosen else []):
+            row = table.get_background_area(path, None)
+            c, top = color(table, name), table.convert_bin_window_to_widget_coords(0, row.y)[1]
+            rounded(cr, 4, top + 1, wide - 8, row.height - 2, 8)
+            cr.set_source_rgba(c.red, c.green, c.blue, c.alpha * strength)
+            cr.fill()
+        return True
 
     @staticmethod
     def cell(table, column, cell):
@@ -413,7 +440,8 @@ class Look:
                 box.child_set_property(part, "pack-type", Gtk.PackType.START)
                 box.reorder_child(part, 2)
         layout.set_properties(halign=Gtk.Align.END, valign=Gtk.Align.CENTER)
-        named(layout, "anaconda-layout-label").set_properties(width_chars=-1, max_width_chars=-1, ellipsize=Pango.EllipsizeMode.NONE)
+        if window not in self.seen:
+            self.layout(named(layout, "anaconda-layout-label"))
         grid.child_set(layout, top_attach=0, height=2)
         name = named(bar, "anaconda-name-label")
         name.set_vexpand(True)
@@ -433,6 +461,24 @@ class Look:
             looks(question, "tgos-head")
             for part in rest:
                 part.set_properties(margin_start=0, margin_end=0)
+
+    @staticmethod
+    def layout(label):
+        """The keyboard's layout has the name that the main page gives it: English (US), not us."""
+        label.set_properties(width_chars=-1, max_width_chars=-1, ellipsize=Pango.EllipsizeMode.NONE)
+        label.connect("notify::label", Look.layout_name)
+        Look.layout_name(label)
+
+    @staticmethod
+    @guarded
+    def layout_name(label, *_):
+        from pyanaconda.ui.gui.xkl_wrapper import XklWrapper
+        try:
+            name = XklWrapper.get_instance().get_layout_variant_description(label.get_text())
+        except KeyError:            # it has its name already
+            return
+        if name != label.get_text():
+            label.set_text(name)
 
     @staticmethod
     @guarded
@@ -499,6 +545,9 @@ class Look:
                 status = named(child, "anaconda-spoke-selector-status")
                 status.set_properties(max_width_chars=-1, hexpand=True, xalign=0, halign=Gtk.Align.FILL)
                 status.connect("size-allocate", self.two_lines, child)
+                child.tgos_needed = Gtk.Image(icon_name="dialog-warning-symbolic", pixel_size=16, valign=Gtk.Align.CENTER, visible=True, opacity=0)
+                looks(child.tgos_needed, "tgos-needed")
+                status.get_parent().attach(child.tgos_needed, 3, 0, 1, 2)
         if window not in self.seen:
             grid.connect("draw", self.needed)
         self.no_root(self.main.current_action)
@@ -533,7 +582,14 @@ class Look:
     @staticmethod
     @guarded
     def needed(grid, _):
-        emblems(pictures(grid))
+        """What the installer still waits for has the warning's sign at its end. Anaconda draws its own over the entry's picture and does so again at every change, so this looks before the page is drawn.
+        The room for the sign is always there: nothing moves when it comes or goes."""
+        for entry in grid.get_children():
+            if isinstance(entry, AnacondaWidgets.SpokeSelector) and hasattr(entry, "tgos_needed"):
+                for image in pictures(entry):
+                    if image.get_storage_type() != Gtk.ImageType.ICON_NAME:
+                        image.set_from_icon_name(entry.get_property("icon"), Gtk.IconSize.DND)
+                entry.tgos_needed.set_opacity(entry.get_incomplete())
 
     @staticmethod
     @guarded
@@ -619,7 +675,10 @@ class Look:
             if not isinstance(card, AnacondaWidgets.DiskOverview):
                 continue
             looks(card, "tgos-chosen", card.get_chosen())
-            emblems(pictures(card))
+            for image in pictures(card):                # Anaconda draws its own tick over the picture, and does so again at every change
+                sign = image.get_property("gicon")
+                if isinstance(sign, Gio.EmblemedIcon) and any("anaconda-selected-icon" in (e.get_icon().to_string() or "") for e in sign.get_emblems()):
+                    image.set_from_gicon(Gio.EmblemedIcon.new(sign.get_icon(), Gio.Emblem.new(Gio.ThemedIcon.new("tgos-chosen"))), image.get_property("icon-size"))
 
     def account(self, window):
         """How strong a password is, in the quiet gray. And a check box whose words have a second line: the first is what it is, the second, in the quiet gray, what it means."""
@@ -659,11 +718,12 @@ class Look:
 
     @staticmethod
     def search(window):
-        """The search for network disks: two fields that made the window wider than a screen of 800."""
+        """The search for network disks: two fields that made the window wider than a screen of 800. It has the name of the button that leads to it, not the one of the page about all disks."""
         parts = parts_of(window)
         for name in "searchTargetEntry", "searchLUNEntry":
             if name in parts:
                 parts[name].set_width_chars(14)
+                window.set_property("window-name", re.sub(r"\(_.\)|_|\.\.\.|…", "", C_("GUI|Storage", "_Add a disk...")).strip())
 
     @staticmethod
     def clock(window):

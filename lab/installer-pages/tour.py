@@ -34,7 +34,7 @@ STEPS = [
     ("disk-passphrase", "part('encryptionCheckbox').set_active(True); ask(lambda: press('Done'))", 1.2, CLOSE + "part('encryptionCheckbox').set_active(False)"),
     ("disk-too-full", "print(pick('sda')); ask(lambda: press('Done'))", 1.2, CLOSE),
     ("disk-reclaim", "part('reclaimCheckbox').set_active(True); ask(lambda: press('Done'))", 1.2, ""),
-    ("disk-reclaim-all", "print(press('Delete all'))", .5, CLOSE + "part('reclaimCheckbox').set_active(False); pick('nvme0n1'); " + HUB),
+    ("disk-reclaim-all", "print(press('Delete All', 'Delete all'))", .5, CLOSE + "part('reclaimCheckbox').set_active(False); pick('nvme0n1'); " + HUB),
     ("disk-add", "print(enter('StorageSpoke')); print(press('addSpecializedButton'))", 1.5, "press('Done'); settle(.6); " + HUB),
     ("custom", "print(enter('StorageSpoke'), pick('nvme0n1')); part('customRadioButton').set_active(True); print(press('Done'))", 2.5, ""),
     ("custom-made", "ask(lambda: press('Click here to create them automatically.'))", 2.5, ""),

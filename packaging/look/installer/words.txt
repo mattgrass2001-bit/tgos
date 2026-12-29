@@ -7,15 +7,19 @@ GUI|Spoke	_Language Support	_Languages
 GUI|Spoke	_Time & Date	_Time and date
 GUI|Spoke	Installation _Destination	_Disk
 GUI|Spoke	_Network & Host Name	_Network
-GUI|Spoke	_Root Account	_Root account
+GUI|Spoke	_Root Account	_System account
 GUI|Spoke	_User Creation	Your _account
 GUI|Summary	_Begin Installation	_Install TGOS
+GUI|Main	_Yes	_Quit
+GUI|Main	_No	_Cancel
 No disks selected	Choose a disk
 Root account is disabled	Off
+Root password is set	On
+Root password is not set	Needs a password
 No user will be created	Not set up yet
 CREATE USER	Your account
 We won't touch your disks until you click 'Begin Installation'.	Nothing is written to your disks until you press Install TGOS.
-Please complete items marked with this icon before continuing to the next step.	The entries with an orange sign still need you.
+Please complete items marked with this icon before continuing to the next step.	Finish the entries with this sign first.
 WELCOME TO %(name)s %(version)s.	Welcome to %(name)s
 What language would you like to use during the installation process?	Pick your language
 INSTALLATION PROGRESS	Installing TGOS
@@ -30,23 +34,16 @@ Storage Configuration	How the disk is divided
 GUI|Storage	Advanced Custom (_Blivet-GUI)	Ad_vanced
 %s timezone	%s
 GUI|User	Add ad_ministrative privileges to this user account (wheel group membership)	Ad_ministrator\nCan change settings for the whole PC
-GUI|Date and Time	Configure _NTP ...	Time _servers...
+GUI|Date and Time	Configure _NTP ...	Time _Servers...
 This feature requires connecting to an NTP (Network Time Protocol) server.	Sets the clock over the network.
 You need to set up networking first if you want to use NTP	Connect to a network first to set the clock over it.
 You have no working NTP server configured	None of the time servers answers.
 Configure Network Time Servers	Time servers
 GUI|Date and Time	_Automatic date & time	_Automatic date and time
 GUI|Date and Time	_Manual date & time	_Manual date and time
-# buttons, names of fields and headings begin with a capital letter and go on in small ones
-GUI|Passphrase Dialog	_Save Passphrase	_Save passphrase
-GUI|Refresh Dialog|Rescan	_Rescan Disks	_Rescan disks
-You can remove or insert additional disks at this time and press 'Rescan Disks' below for the changes to take effect.	You can remove or insert additional disks at this time and press 'Rescan disks' below for the changes to take effect.
-<b>Warning:</b> All storage changes made using the installer will be lost when you press 'Rescan Disks'.	<b>Warning:</b> All storage changes made using the installer will be lost when you press 'Rescan disks'.
-GUI|Error Dialog	_Exit Installer	_Exit the installer
-GUI|Advanced User	_Save Changes	_Save changes
+# names of fields and headings begin with a capital letter and go on in small ones; in a button every word of weight has one
 User and Group IDs	User and group IDs
 Group Membership	Group membership
-GUI|Selected Disks Dialog	_Set as Boot Device	_Set as boot device
 File System	File system
 Reclaimable Space	Reclaimable space
 GUI|Network	_Host Name:	_Host name:
@@ -68,22 +65,40 @@ GUI|Custom Partitioning|Configure|Devices	Desired _Capacity:	Desired _capacity:
 GUI|Custom Partitioning|Configure	Device _Type:	Device _type:
 GUI|Custom Partitioning|Configure	File S_ystem:	File s_ystem:
 GUI|Custom Partitioning|Configure	_Volume Group:	_Volume group:
-GUI|Custom Partitioning|Configure|Devices	_Update Settings	_Update settings
 GUI|Custom Partitioning|Add Dialog	Desired _Capacity:	Desired _capacity:
 GUI|Custom Partitioning|Add Dialog	Mount _Point:	Mount _point:
-GUI|Custom Partitioning	_Discard All Changes	_Discard all changes
-GUI|Custom Partitioning|Confirm Delete Dialog	_Delete It	_Delete it
 New {name} {version} Installation	New {name} installation
 You haven't created any mount points for your %(product)s %(version)s installation yet.  You can:	There are no mount points for %(product)s yet. You can:
 When you create mount points for your %(name)s %(version)s installation, you'll be able to view their details here.	Details of a mount point show here.
 Standard Partition	Standard partition
 MANUAL PARTITIONING	Custom partitioning
 BLIVET GUI PARTITIONING	Advanced partitioning
-GUI|Blivet Gui Partitioning	_Reset All	_Reset all
 AVAILABLE SPACE	Available space
 TOTAL SPACE	Total space
-GUI|Summary Dialog	_Cancel & Return to Custom Partitioning	_Go back to the partitions
-GUI|Summary Dialog	_Accept Changes	_Accept changes
+GUI|Summary Dialog	_Cancel & Return to Custom Partitioning	_Go Back to the Partitions
+GUI|Blivet Gui Partitioning	_Undo last action	_Undo Last Action
+GUI|Custom Partitioning|Add Dialog	_Add mount point	_Add Mount Point
+GUI|Reclaim Dialog	_Reclaim space	_Reclaim Space
+GUI|Reclaim Dialog	Delete _all	Delete _All
+GUI|Reclaim Dialog	Preserve _all	Preserve _All
+GUI|Custom Partitioning|Reset Dialog	_Reset selections	_Reset Selections
+GUI|Custom Partitioning|Reset Dialog	_Preserve current selections	_Preserve Current Selections
+GUI|Storage|Need Space Dialog	_Cancel & add more disks	_Cancel & Add More Disks
+GUI|Storage|Need Space Dialog	_Reclaim space	_Reclaim Space
+GUI|Storage|No Space Dialog	_Quit installer	_Quit Installer
+GUI|Network|Wireless	_Select network	_Select Network
+GUI|Storage	_Add a disk...	_Add a Disk...
+GUI|Storage	_Full disk summary and boot loader...	_Full Disk Summary and Boot Loader...
+# the system's own account
+The root account is used for administering the system.\n\nThe root user (also known as super user) has complete access to the entire system. For this reason, logging into this system as the root user is best done only to perform system maintenance or administration.	Root can change everything in the system. TGOS works without it: an administrator does the same with their own password.
+GUI|Password	D_isable root account	_Off
+Disabling the root account will lock the account and disable remote access with root account. This will prevent unintended administrative access to the system.	Nobody can sign in as root, at this PC or over the network.
+GUI|Password	_Enable root account	O_n
+GUI|Password	Enabling the root account will allow you to set a root password and optionally enable remote access to root account on this system.	Root gets a password of its own. Signing in over the network stays off unless you allow it here.
+GUI|Password	_Root Password:	_Password
+GUI|Password	_Confirm:	_Confirm password
+Allow root SSH login with password	Let root sign in over the network (SSH) with this password
+empty password	Empty
 # what it says about the plan for the disk
 Error checking storage configuration	Needs a change
 Warning checking storage configuration	Has a warning
@@ -96,8 +111,8 @@ Warning checking storage configuration. <a href="">Click for details</a> or pres
 The following errors were encountered when checking your disk selection. You can modify your selection or quit the installer.	TGOS can't be installed on the disks you picked:
 The following errors were encountered when checking your storage configuration.  You can modify your storage layout or quit the installer.	TGOS can't be installed this way:
 The following warnings were encountered when checking your storage configuration.  These are not fatal, but you may wish to make changes to your storage layout.	TGOS can be installed this way, but there's a warning:
-GUI|Storage|Error Dialog	_Modify Disk Selection	_Pick another disk
-GUI|Storage|Error Dialog	_Modify Storage Layout	_Change it
+GUI|Storage|Error Dialog	_Modify Disk Selection	_Pick Another Disk
+GUI|Storage|Error Dialog	_Modify Storage Layout	_Change It
 Your %(mount)s partition size is lower than required %(size)s.	The partition %(mount)s needs at least %(size)s.
 Your %(mount)s partition is less than %(size)s which is lower than recommended for a normal %(productName)s install.	The partition %(mount)s is smaller than %(size)s, the size recommended for %(productName)s.
 # what it does while it installs; what is not here keeps the installer's own words

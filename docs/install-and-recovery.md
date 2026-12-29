@@ -201,40 +201,39 @@ Set up the firmware (§1) first.
    choose the stick. If it is listed twice, take the entry with UEFI in its name.
    - **Do not turn Secure Boot off:** the installer then does not queue the key of step 5. If the firmware refuses the stick,
      allow the Microsoft 3rd-party UEFI CA (§1).
-   - In the menu of the stick ([picture](../evidence/M5/0.1.4/by-hand/01-iso-boot-menu.png)), "Install TGOS 45" is
-     preselected and starts by itself after a minute. Better press the down arrow and Enter: "Test this media & install TGOS
-     45" checks the stick first (about a minute, longer with a slow stick). "Supported ISO: no" on the screen
+   - In the menu of the stick ([picture](../evidence/M5/0.1.4/by-hand/01-iso-boot-menu.png)), "Install TGOS" is
+     preselected and starts by itself after a minute. Better press the down arrow and Enter: "Test this media & install TGOS"
+     checks the stick first (about a minute, longer with a slow stick). "Supported ISO: no" on the screen
      is normal.
-   - The installer is Fedora's own (Microsoft-signed shim, Fedora-signed GRUB and kernel) and shows Fedora's logo. TGOS
-     itself will show Bazzite's. That is normal.
-4. **Install.** The names below are the English ones. To leave without installing, press **Quit** on the overview page and
-   then **Yes**. The PC restarts, and nothing on its disks has been changed.
-   - **Language:** choose it and press **Continue** ([picture](../evidence/M5/0.1.5/by-hand/03-language.png)). The desktop uses the same language; TGOS's own windows and messages are in English. With a
+   - The installer is Fedora's own (Microsoft-signed shim, Fedora-signed GRUB and kernel) in TGOS's look.
+4. **Install.** The names below are the English ones. To leave without installing, press **Quit** on the page **Set up TGOS** and
+   then **Quit** again. The PC restarts, and nothing on its disks has been changed.
+   - **Language:** choose it and press **Continue**. The desktop uses the same language; TGOS's own windows and messages are in English. With a
      network cable the page may already be in the language of your country, because the installer asks a server of the Fedora
      project where the PC is.
-   - On the **overview page** ([picture](../evidence/M5/0.1.5/by-hand/07-overview-no-disks-selected.png)), open four items one after the other, also
-     those without an orange sign: **Keyboard**, **Time & Date**, **Installation Destination** and **User Creation**. Leave each
-     page with **Done** at the top left.
+   - On the page **Set up TGOS** ([picture](../evidence/installer-look/pictures/main-dark.jpg)), open four entries one after the other, also
+     those without a warning sign: **Keyboard**, **Time and date**, **Disk** and **Your account**. Leave each
+     page with **Done** at the bottom right.
    - **Keyboard:** first, because you type your passwords with this layout. The installer takes the usual layout of the
      language, which may not be the one of your keyboard. **+** adds a layout and **-** removes one. The right one must be the
-     first in the list. You can try it in the field on the right ([picture](../evidence/M5/0.1.5/by-hand/05-try-the-keyboard-layout.png)).
-   - **Time & Date:** check the region and the city ([picture](../evidence/M5/0.1.5/by-hand/06-time-zone.png)). Without a network the installer knows
+     first in the list. You can try it in the field on the right.
+   - **Time and date:** check the region and the city. Without a network the installer knows
      only your language: with English (United States) it takes New York.
-   - **Installation Destination** ([picture](../evidence/M5/0.1.5/by-hand/08-two-disks-none-marked.png)):
-     - **Only the disk for TGOS may have the black check mark** ([picture](../evidence/M5/0.1.5/by-hand/09-only-the-disk-for-tgos-marked.png)). If the
+   - **Disk** ([picture](../evidence/installer-look/pictures/disk-dark.jpg)):
+     - **Only the disk for TGOS may have the blue edge and the blue check mark.** If the
        PC has one disk, it is marked already. If it has several, none is marked at first: click the one for TGOS. A click on a
        marked disk takes the mark away again. Check the name and the size of the marked disk. Disks without a mark are not
        touched. Two disks of the same model and size can look the same here: "free" means space without any partition, not the free space
        that Windows shows. A disk's serial number shows when the pointer rests on it
        ([picture](../evidence/edge-cases-1.0/vm/pictures/two-equal-disks-4-pointer-on-disk-1.png)); compare it with the label on the
        disk. **If you are not sure which disk is which, switch the PC off, unplug the disks that Windows is on and starts from, and
-       start the installer again:** nothing is written before **Begin Installation**. The installer does not show Windows' disk
+       start the installer again:** nothing is written before **Install TGOS**. The installer does not show Windows' disk
        numbers. **A disk that Windows is on or starts from must not be erased** (§1, "If another system stays on the PC").
      - **Next to Windows on the same disk:** only if the disk has 64 GB or more of unallocated space (in Windows: Disk Management,
        "Shrink Volume"; back up first and have the [recovery key](#11-windows-recovery-key) ready). If Windows offers less than
        64 GB to shrink, files that it cannot move are in the way: take a second disk for TGOS, or see [Microsoft's page on
        shrinking](https://learn.microsoft.com/en-us/windows-server/storage/disk-management/shrink-a-basic-volume). Mark that disk, leave "Automatic" and press **Done**: TGOS takes the empty space. **No window about
-       missing space may come up. If one does, press "Cancel & add more disks": "Delete all" would delete Windows** (only when you
+       missing space may come up. If one does, press "Cancel & Add More Disks": "Delete All" would delete Windows** (only when you
        install again, below, is it expected). Done by hand on a real PC:
        the installer used only the empty space, and Windows still started afterward
        ([record](../evidence/physical/first-install-2026-12-10.md), E-062, E-063). Windows' partitions and its
@@ -253,45 +252,42 @@ Set up the firmware (§1) first.
        asking. So type `cat /mnt/sysroot/etc/os-release` too: **if it has no line `NAME="TGOS"`, these are not TGOS's partitions.**
        **Without a photo of TGOS's partitions, delete nothing.**
        In the installer, mark that disk, check **Free up space by removing or shrinking existing partitions** and press **Done**.
-       Press **Reclaim space** if a window "Installation Options" comes. In the window "Reclaim Disk Space", check first that the
+       Press **Reclaim Space** if a window "Installation options" comes. In the window "Reclaim disk space", check first that the
        top line is the disk of your photo, by its size and model. Then click the line of one of TGOS's two partitions and press
        **Delete** below the list, then the same for the other one. Before each **Delete**, compare with your photo the number at the
-       end of **Name**, the **File System** (an encrypted partition is `crypto_LUKS` in the photo and "Encrypted (LUKS)" here) and
-       the size. **Reclaimable Space** shows the size as its second number: "1.5 GiB of 2 GiB" means 2 GiB. Where it says "Not
+       end of **Name**, the **File system** (an encrypted partition is `crypto_LUKS` in the photo and "Encrypted (LUKS)" here) and
+       the size. **Reclaimable space** shows the size as its second number: "1.5 GiB of 2 GiB" means 2 GiB. Where it says "Not
        resizeable", compare the other two. If one does not match, press **Cancel**: nothing has been deleted. Two disks of the same
-       model look alike here, so mark the other one instead and compare again. If neither matches, switch the PC off. **Never press Delete on the top line, which is the whole disk, and never Delete all: both delete
-       Windows.** Only those two lines may say "Delete" under **Action**. Press **Reclaim space**. Nothing is deleted before
-       **Begin Installation**. **[UNTESTED]**
+       model look alike here, so mark the other one instead and compare again. If neither matches, switch the PC off. **Never press Delete on the top line, which is the whole disk, and never Delete All: both delete
+       Windows.** Only those two lines may say "Delete" under **Action**. Press **Reclaim Space**. Nothing is deleted before
+       **Install TGOS**. **[UNTESTED]**
      - Leave "Automatic" selected. "Custom" is for experts (end of this section).
-     - **"Encrypt my data"** is optional and works. After **Done** you choose a passphrase
-       ([picture](../evidence/M5/0.1.5/by-hand/10-passphrase.png)), and the PC asks for it at every start. The warning in that window means that only
+     - **"Encrypt my data"** is optional and works. After **Done** you choose a passphrase, and the PC asks for it at every start. The warning in that window means that only
        the first layout of the page **Keyboard** works there. Without the passphrase your files are lost. The verdict of §3 is
        the same (E-052). From version 0.9 on you can type a short PIN in place of the passphrase: once TGOS runs, open a terminal,
        run `ujust setup-luks-tpm-unlock` and follow it. The PC's security chip (TPM) then keeps a key for the disk and makes whoever guesses the PIN
        wait. Keep the passphrase: after a change of Secure Boot's keys or lists, which Windows updates bring too, the start asks for it again.
      - **If the disk is full and everything on it may be erased,** for example an old Windows with all its files,
        **Done** opens a window that says that there is not enough
-       space ([picture](../evidence/M5/0.1.5/by-hand/11-installation-options.png)). Press **Reclaim space**. The next window shows what is on this disk
-       ([picture](../evidence/M5/0.1.5/by-hand/12-delete-all-lists-only-this-disk.png)): press **Delete all**, then **Reclaim space**.
+       space. Press **Reclaim Space**. The next window shows what is on this disk
+       ([picture](../evidence/installer-look/pictures/disk-reclaim-dark.jpg)): press **Delete All**, then **Reclaim Space**.
      - These windows say that about 600 MiB are enough. That is wrong: TGOS needs a disk of 64 GB or more (§1). With too little
        free space the installer begins all the same and then stops with an error.
      - If you only wanted to look and the page does not let you go, click the marked disk, so that its mark disappears, and press
        **Done**.
-   - **User Creation:** enter your name and a password. Choose a long password, a few words in a row for example: it also opens
-     the way to change the whole system. Leave "Add administrative privileges" on, because every `sudo`
+   - **Your account:** enter your name and a password. Choose a long password, a few words in a row for example: it also opens
+     the way to change the whole system. Leave "Administrator" on, because every `sudo`
      command below needs it. Leave "Require a password to use this account" on as well: without a password everybody at the PC
-     could log in and change everything. Since 0.1.8 this switch cannot be turned off
-     ([picture](../evidence/fixes/real-pc/installer/02-password-required.png)).
-   - Leave **Root Account** and **Network & Host Name** alone. A root account is not needed, and its orange sign goes away
-     when you have created your user. The TGOS image is inside the ISO, so no network is needed.
-   - Press **Begin Installation**. **Nothing is written to a disk before that, and nothing is asked after it:** what you marked
-     with "Delete all" is then gone. Allow 15 minutes or more. **The progress bar stands still at
+     could log in and change everything. Since 0.1.8 this switch cannot be turned off.
+   - Leave **System account** and **Network** alone. The TGOS image is inside the ISO, so no network is needed.
+   - Press **Install TGOS**. **Nothing is written to a disk before that, and nothing is asked after it:** what you marked
+     with "Delete All" is then gone. Allow 15 minutes or more. **The progress bar stands still at
      about 10 % for nearly all of that time** ([picture](../evidence/M5/0.1.4/by-hand/05-installer-progress-stands-still.png)).
    - If the installer stops with an error, the disk has already been changed: note the message, look for it in
      [§7](#7-recovery), and install again.
-   - Wait for "Complete!" and press **Reboot System**. **Since 0.1.8 one more page comes: it shows the questions of step 5 and
-     the answers** ([picture](../evidence/fixes/real-pc/installer/04-page-before-the-restart.png)). Write them down or take a
-     photo, then press **Restart now**; the button works after five seconds. If nobody presses it, the PC restarts by itself
+   - Wait for "TGOS is installed" and press **Restart**. **Since 0.1.8 one more page comes: it shows the questions of step 5 and
+     the answers** ([picture](../evidence/installer-look/pictures/key-dark.jpg)). Write them down or take a
+     photo, then press **Restart Now**; the button works after five seconds. If nobody presses it, the PC restarts by itself
      after 30 minutes. The page does not come if step 5 will not come. Since 0.1.9 (E-137): if
      Secure Boot was off during the installation, step 5 does not come, and the page says instead how to turn Secure Boot on
      without locking TGOS out, in the order of [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing) steps 2 to 5
@@ -836,7 +832,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | An update broke something | **Run `ujust tgos-updates back` and restart**, or press "Go back to TGOS ..." on the dashboard's page Updates (both since 0.1.9): the previous version starts, and updates skip only the version you left (§6). If the new version does not start properly, **choose the previous version** (the previous deployment, `ostree:1`) in the boot menu first and run `ujust tgos-updates back` there. In 0.1.8 and older: choose the previous version in the boot menu, run `ujust tgos-updates hold`, and restart (E-203); run `ujust tgos-updates` to follow new versions again only once a version newer than the bad one is published: run earlier, it would load the bad one again (§6). |
 | The firmware's settings open at every start instead of TGOS, on a PC with a single version (0.1.8 and older) | **Choose `TGOS (Bazzite-based) (ostree:0)` in the boot menu** (§5), at every start until TGOS's start-up check passes again. greenboot's check failed four starts in a row and ended its count in the boot menu's second entry, which is "UEFI Firmware Settings" when there is no previous version ([KI-227](known-issues.md)). `journalctl -b -u greenboot-healthcheck.service` names the check that fails. `sudo mount -o remount,rw /boot` and then `sudo grub2-editenv - set boot_counter=-2` make TGOS start by itself again **[UNTESTED]**. |
 | A kernel parameter you added | **Choose the previous entry** (`ostree:1`) in the boot menu, then run `sudo bootc rollback` and restart. Here that lasts, because both entries are the same version; `hold` would also stop all updates. Or remove the parameter: `sudo rpm-ostree kargs --delete=NAME=VALUE`. If you do neither, every restart tries the new entry four times before the fifth start works ([KI-417](known-issues.md)). |
-| The installer's screen stays black | **In the menu of the stick, choose "Troubleshooting" and then "Install TGOS 45 in basic graphics mode"** **[UNTESTED]**. |
+| The installer's screen stays black | **In the menu of the stick, choose "Troubleshooting" and then "Install TGOS in basic graphics mode"** **[UNTESTED]**. |
 | Messages such as *GPU failed to initialize* while the stick starts | **Ignore them if the installer's pages appear.** The installer of 0.1.7 has no firmware for AMD and Intel graphics cards and uses a simple screen; the installed TGOS has the firmware (E-062). The ISO of 0.1.8 has no such firmware either ([E-229](../evidence/fixes/installer-gpu-firmware/README.md)). Since 0.1.9 the ISO has the firmware (KI-06, E-270). |
 | The stick was pulled out, or lost its contact, during the installation: a page full of error texts, *input/output error* | **Switch the PC off, plug the stick in again and start the installation from the beginning**, on the same disk. That the disk is half written does not matter, and the other disks were not touched (E-417) |
 | The installer of 0.1.7 stops with *Bootloader write config: grub2-mkconfig: Child process exited with code 1* | **Remove the boot files of an old Linux, then install again** (0.1.8 does not need this). The boot partition that TGOS shares with Windows still holds them ([what happened](../evidence/physical/first-install-2026-12-10.md)). Only if no other Linux on this PC is in use: in Windows, open a terminal as administrator and run `mountvol S: /S`, `dir S:\EFI`, then for a folder of the old Linux, for example `fedora`, `cmd /c rmdir /s S:\EFI\fedora` (answer `Y`), and `mountvol S: /D` **[UNTESTED]**. Leave `Microsoft` and `Boot` alone. Delete the two partitions of the failed installation in Disk Management (about 2 GB and the rest of the space, without a drive letter), so that the space is empty again. |

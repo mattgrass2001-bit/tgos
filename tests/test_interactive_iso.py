@@ -96,8 +96,10 @@ def nothing_left(out: Path) -> bool:
 
 def test_the_defaults_take_the_place_of_the_kickstart_file(tmp_path):
     iso = medium(tmp_path)
-    (tmp_path / "letters.ttf").write_bytes(b"letters")
-    r, out = finish(iso, None, SCRIPT, *([tmp_path / "letters.ttf"] if LOOK.exists() else []))
+    fonts = [tmp_path / "AdwaitaSans-Regular.ttf", tmp_path / "NotoSansThai[wght].ttf"] if LOOK.exists() else []
+    for font in fonts:
+        font.write_bytes(b"letters")
+    r, out = finish(iso, None, SCRIPT, *fonts)
     assert r.returncode == 0, r.stderr
     for name in ("/EFI/BOOT/grub.cfg", "/boot/grub2/grub.cfg"):
         text = extract(out, name).decode()
@@ -112,9 +114,9 @@ def test_the_defaults_take_the_place_of_the_kickstart_file(tmp_path):
     more = {str(p.relative_to(PRODUCT)): p.read_bytes() for p in PRODUCT.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
     assert {"etc/anaconda/conf.d/90-tgos.conf", "usr/share/anaconda/addons/org_tgos_kernel_key/kernel_key.py"} <= set(more)
     if LOOK.exists():
-        run(sys.executable, "-I", "-B", LOOK / "draw/installer.py", tmp_path / "look", "dark", tmp_path / "letters.ttf")
+        run(sys.executable, "-I", "-B", LOOK / "draw/installer.py", tmp_path / "look", "dark", *fonts)
         look = {str(p.relative_to(tmp_path / "look")): p.read_bytes() for p in (tmp_path / "look").rglob("*") if p.is_file()}
-        assert {"usr/share/anaconda/addons/org_tgos_look/look.py", "usr/share/fonts/tgos/AdwaitaSans-Regular.ttf"} <= set(look) and not set(look) & set(more)
+        assert {"usr/share/anaconda/addons/org_tgos_look/look.py", *(f"usr/share/fonts/tgos/{font.name}" for font in fonts)} <= set(look) and not set(look) & set(more)
         more |= look
     found = {str(p.relative_to(tree)): p.read_bytes() for p in tree.rglob("*") if p.is_file()}
     assert found == more | {DEFAULTS: found[DEFAULTS]}                                                               # every file at its place, and nothing else

@@ -117,6 +117,9 @@ treeview.view { border-left-color: @line; border-top-color: @line; }
 treeview.view:hover, list row:hover { background-color: mix(@view, @text, .05); }
 treeview.view:selected, treeview.view:selected:focus, list row:selected, iconview:selected { background-color: @select2; color: @text; }
 treeview.view:focus { outline: 1px solid @focus; outline-offset: -1px; -gtk-outline-radius: 0; }
+treeview.view.tgos-rows, treeview.view.tgos-rows:hover, treeview.view.tgos-rows:selected, treeview.view.tgos-rows:selected:focus { background: none; outline: none; }
+list row { border-radius: 8px; margin: 0 4px; }
+.tgos-needed { color: @warn; }
 treeview.view:disabled { color: alpha(@text, .45); }
 treeview.view header button { min-height: 32px; padding: 0 10px; border: none; border-radius: 0; background: @view; color: @mute; font-size: 9pt; font-weight: 400; box-shadow: inset 0 -1px @line; }
 treeview.view.separator, treeview.view.separator:hover { color: @line; background: none; min-height: 1px; }

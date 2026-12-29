@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Turn bootc-image-builder's installer ISO into a really interactive one (called by lab/image-iso.sh for the deliverable).
 #
-#   lab/iso-interactive-finish.sh IN.iso OUT.iso [FONT.ttf]
+#   lab/iso-interactive-finish.sh IN.iso OUT.iso [FONT.ttf...]
 #
 # bootc-image-builder starts Anaconda with a kickstart file (inst.ks=). Anaconda takes that for an automatic installation, even if the file answers no question, and
 #   * PRESELECTS EVERY DISK of the PC (pyanaconda/modules/storage/disk_selection/selection.py: select_default_disks()). A person with a Windows disk and a spare disk gets both
@@ -11,13 +11,13 @@
 # images/product.img, which Anaconda's start program unpacks into the running installer. The files in image/installer/product go the same way, each to the place that it has there:
 #   * etc/anaconda/conf.d/90-tgos.conf: a user needs a password; usr/share/anaconda/addons/org_tgos_user_password: the same in text mode;
 #   * usr/share/anaconda/addons/org_tgos_kernel_key: says before the restart what the blue screen will ask, and the password for it.
-# TGOS's look for the installer (packaging/look/draw/installer.py; FONT: the letters of the desktop) goes the same way. Without the folder packaging/look the installer looks as Fedora made it,
+# TGOS's look for the installer (packaging/look/draw/installer.py; FONT: the letters of the desktop, and of languages that the installer has none for) goes the same way. Without the folder packaging/look the installer looks as Fedora made it,
 # and so it does with "tgos.plain" added to the start words in the boot menu.
 # Nothing else on the medium changes: the kernel, shim, GRUB, the installer system (install.img) and the container are the ones that bootc-image-builder wrote. OUT.iso appears only when
 # every check at the end has passed.
 set -euo pipefail
 umask 022
-IN="${1:?IN.iso}"; FINAL="${2:?OUT.iso}"; FONT="${3:-}"; OUT="$FINAL.part"
+IN="${1:?IN.iso}"; FINAL="${2:?OUT.iso}"; FONTS=("${@:3}"); OUT="$FINAL.part"
 [[ -f "$IN" && ! -e "$FINAL" ]] || { echo "usage: iso-interactive-finish.sh IN.iso OUT.iso (OUT must not exist)" >&2; exit 2; }
 for t in xorriso cpio implantisomd5 checkisomd5 mcopy sfdisk sha256sum python3; do command -v "$t" >/dev/null || { echo "missing program: $t (packages xorriso, cpio, isomd5sum, mtools, util-linux)" >&2; exit 2; }; done
 W=$(mktemp -d "${TMPDIR:-/var/tmp}/tgos-iso.XXXXXX")
@@ -40,11 +40,11 @@ cp -r "$PRODUCT/." "$W/product/"
 find "$W/product" -name __pycache__ -prune -exec rm -rf {} +                                    # left there by whoever ran the add-on's tests
 LOOK="without a look of its own"
 if [[ -d "$REPO/packaging/look" ]]; then
-  python3 -I -B "$REPO/packaging/look/draw/installer.py" "$W/look" dark ${FONT:+"$FONT"}
+  python3 -I -B "$REPO/packaging/look/draw/installer.py" "$W/look" dark "${FONTS[@]}"
   both=$(cd "$W/look"; find . -type f | while read -r f; do [[ ! -e "$W/product/$f" ]] || echo "$f"; done)
   [[ -z "$both" ]] || die "the look has files that $PRODUCT has too: $both"
   cp -r "$W/look/." "$W/product/"
-  LOOK="with TGOS's look in dark"; [[ -z "$FONT" ]] || LOOK+=" and the letters of $(basename "$FONT")"
+  LOOK="with TGOS's look in dark"; [[ ${#FONTS[@]} == 0 ]] || LOOK+=" and the letters of $(basename -a "${FONTS[@]}" | paste -sd " ")"
 fi
 [[ -z "$(find "$W/product" ! -type d ! -type f)" ]] || die "$PRODUCT has something else than files and folders"
 find "$W/product" -type d -exec chmod 0755 {} + ; find "$W/product" -type f -exec chmod 0644 {} +   # unpacking gives the installer's own folders these rights

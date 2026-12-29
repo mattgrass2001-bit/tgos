@@ -1,0 +1,16 @@
+KeyboardSpoke      there  answer    24 ms (worst 32, first visit 63)   longest gap    21 ms (worst 23, first visit 46)
+KeyboardSpoke      back   answer    93 ms (worst 102, first visit 93)   longest gap    20 ms (worst 20, first visit 25)
+LangsupportSpoke   there  answer    46 ms (worst 56, first visit 139)   longest gap    22 ms (worst 28, first visit 42)
+LangsupportSpoke   back   answer   102 ms (worst 109, first visit 109)   longest gap    22 ms (worst 25, first visit 21)
+DatetimeSpoke      there  answer    73 ms (worst 74, first visit 152)   longest gap    23 ms (worst 34, first visit 23)
+DatetimeSpoke      back   answer   108 ms (worst 114, first visit 108)   longest gap    26 ms (worst 36, first visit 28)
+StorageSpoke       there  answer   114 ms (worst 124, first visit 138)   longest gap    23 ms (worst 26, first visit 18)
+StorageSpoke       back   answer   236 ms (worst 246, first visit 262)   longest gap    31 ms (worst 31, first visit 25)
+NetworkSpoke       there  answer    34 ms (worst 52, first visit 146)   longest gap    22 ms (worst 27, first visit 21)
+NetworkSpoke       back   answer    99 ms (worst 103, first visit 104)   longest gap    24 ms (worst 27, first visit 24)
+PasswordSpoke      there  answer    22 ms (worst 23, first visit 38)   longest gap    19 ms (worst 20, first visit 22)
+PasswordSpoke      back   answer    97 ms (worst 98, first visit 104)   longest gap    33 ms (worst 40, first visit 34)
+UserSpoke          there  answer    26 ms (worst 30, first visit 37)   longest gap    23 ms (worst 26, first visit 22)
+UserSpoke          back   answer    96 ms (worst 103, first visit 103)   longest gap    21 ms (worst 21, first visit 21)
+sp 1920x1080 dark: exit 0
+

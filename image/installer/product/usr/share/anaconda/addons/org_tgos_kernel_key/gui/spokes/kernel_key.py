@@ -87,7 +87,7 @@ class KernelKeySpoke(StandaloneSpoke):
         """The page's frame: the one button, the title, and words large enough to read from a chair on every screen. SIZE: the letters' pixels on a screen of 1280x800. The page with more
         words has smaller ones, or its button is below the edge of the screen (KI-690)."""
         really_hide(self.window.get_quit_button())
-        self.window.get_continue_button().set_label("_Restart now")
+        self.window.get_continue_button().set_label("_Restart Now")
         self.window.set_may_continue(False)
         self.window.set_property("window-name", title)
         width, height = getattr(self.main_window, "tgos_look", self.main_window).get_size()     # with TGOS's look the page is a card, not the whole screen

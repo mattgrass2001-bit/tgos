@@ -1,9 +1,10 @@
 #!/usr/bin/python3
-"""Writes what the installer's look needs into the folder of the installer's own files: python3 installer.py OUT_DIR [dark|light] [FONT.ttf]   (only Python's own library)
+"""Writes what the installer's look needs into the folder of the installer's own files: python3 installer.py OUT_DIR [dark|light] [FONT.ttf...]   (only Python's own library)
 
 lab/iso-interactive-finish.sh runs this. It copies ../installer/product, puts the names of the colors above ../installer/look.css, and turns ../installer/words.txt
 into the message file from which Anaconda takes its English words. The other languages keep Anaconda's own words. The desktop starts dark, so the installer is dark
-unless the second word says otherwise. FONT is the desktop's letters (Adwaita Sans); without it the installer keeps its own, Noto Sans.
+unless the second word says otherwise. FONT is the desktop's letters (Adwaita Sans) and those of languages that the installer offers without having a letter of them;
+without the first the installer keeps its own, Noto Sans.
 """
 import shutil
 import struct
@@ -56,8 +57,6 @@ def signs(out, c):
     (out / "small" / "process-working-symbolic.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path fill="#{c["text"]}" d="{BUSY}"/></svg>\n')
     (out / "entry" / "tgos-chosen.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#{c["select"]}"/>'
                                                    '<path d="M5 8.2 7.2 10.4 11.2 5.9" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>\n')
-    (out / "entry" / "tgos-needed.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M8 2.200 14.200 13H1.800Z" fill="#{c["warn"]}" stroke="#{c["warn"]}" '
-                                                   f'stroke-width="2" stroke-linejoin="round"/><path d="M8 6v3.200M8 11.400v.1" stroke="#{c["window"]}" stroke-width="1.600" stroke-linecap="round"/></svg>\n')
     (out / "index.theme").write_text(THEME)
 
 
@@ -86,7 +85,7 @@ def message_file(pairs):
     return struct.pack("<7I", 0x950412DE, 0, len(rows), first, first + 8 * len(rows), 0, at) + tables[0] + tables[1] + texts
 
 
-def main(out: Path, mode="dark", font=None):
+def main(out: Path, mode="dark", *fonts):
     c = {"dark": DARK, "light": LIGHT}[mode]
     shutil.copytree(HERE / "product", out, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     ours = out / "usr/share/anaconda/pixmaps/tgos"
@@ -99,9 +98,9 @@ def main(out: Path, mode="dark", font=None):
     (ours / "gtk-3.0").mkdir(exist_ok=True)
     (ours / "gtk-3.0/gtk.css").write_text('@import url("../look.css");\n')
     (ours / "gtk-3.0/settings.ini").write_text(f"[Settings]\ngtk-application-prefer-dark-theme={mode == 'dark':d}\ngtk-icon-theme-name=TGOS\n")
-    if font:
+    for font in fonts:
         (out / "usr/share/fonts/tgos").mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(font, out / "usr/share/fonts/tgos/AdwaitaSans-Regular.ttf")
+        shutil.copyfile(font, out / "usr/share/fonts/tgos" / Path(font).name)
     # British English has its own message file, which would win
     for language in "en", "en_GB":
         mo = out / "usr/share/locale" / language / "LC_MESSAGES/anaconda.mo"
@@ -110,4 +109,4 @@ def main(out: Path, mode="dark", font=None):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), *sys.argv[2:4])
+    main(Path(sys.argv[1]), *sys.argv[2:])

@@ -1,6 +1,7 @@
 # Sent once to every installer that run.py starts: what its other commands use.
 import json
 import os
+import re
 import time
 
 from gi.repository import AnacondaWidgets, Gdk, GLib, Gtk
@@ -237,9 +238,22 @@ def until(label, key="Tab", most=30):
     return "never", now
 
 
+SMALL_WORDS = set("a an and as at but by for from in into of on or the to with".split())
+
+
+def titled(words):
+    """Whether the words of a button begin with capital letters, as everywhere in TGOS."""
+    return all(w[0].isupper() or not w[0].isalpha() or i and w in SMALL_WORDS or w == "iSCSI" for i, w in enumerate(words.split()))
+
+
 def check():
-    """What is wrong on the page that can be seen without eyes: words that are cut or lie outside their window."""
+    """What is wrong on the page that can be seen without eyes: words that are cut or lie outside their window, letters that no font has, and with the look a button in small letters."""
     out = []
+    look = hasattr(main(), "tgos_look") and os.environ.get("LANG", "").startswith("en")
+    for table in (x for w in tops() for x in walk(w if w is not main() else page()) if isinstance(x, Gtk.TreeView) and x.get_mapped() and x.get_model()):
+        for text in {re.sub("<[^>]*>", "", v) for row in table.get_model() for v in row if isinstance(v, str)}:
+            if table.create_pango_layout(text).get_unknown_glyphs_count():
+                out.append(f"NO LETTERS for {text!r}")
     for w in tops():
         ow, oh = w.get_allocated_width(), w.get_allocated_height()
         screen = w.get_display().get_monitor(0).get_geometry()
@@ -257,7 +271,11 @@ def check():
             what = f"{type(x).__name__} {Gtk.Buildable.get_name(x) or x.get_name()} {(x.get_text() if not isinstance(x, Gtk.Button) else plain(x.get_label()) or '')[:50]!r}"
             if at and not x.get_ancestor(Gtk.ScrolledWindow) and (at[0] < 0 or at[1] < 0 or at[0] + a.width > ow or at[1] + a.height > oh):
                 out.append(f"OUTSIDE {what} {at} {a.width}x{a.height}")
+            if look and type(x) is Gtk.Button and x.get_label() and not x.get_use_stock() and not isinstance(x.get_parent(), Gtk.ComboBox) and not x.get_style_context().has_class("link") and not titled(plain(x.get_label())):
+                out.append(f"SMALL LETTERS {what}")
             if isinstance(x, Gtk.Label) and x.get_text().strip():
+                if x.get_layout().get_unknown_glyphs_count():
+                    out.append(f"NO LETTERS for {what}")
                 if x.get_layout().is_ellipsized():
                     out.append(f"CUT {what}")
                 need = x.get_layout().get_pixel_size()

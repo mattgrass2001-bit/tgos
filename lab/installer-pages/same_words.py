@@ -27,10 +27,10 @@ TWICE = {
         "every page says below its name that nothing is written until Install TGOS is pressed",
     "Copying TGOS to the disk": "the last step, which goes when the installation is done",
     "INSTALLATION PROGRESS": "at the end the page says TGOS is installed",
-    "us": "the keyboard's layout, which nobody needs while it installs",
+    "us": "the keyboard's layout, by its whole name: English (US); nobody needs it while it installs",
 }
 # A page has the name that it has on the main page
-NAMES = {"TIME & DATE": "Time and date", "INSTALLATION DESTINATION": "Disk", "NETWORK & HOST NAME": "Network"}
+NAMES = {"ROOT ACCOUNT": "System account", "TIME & DATE": "Time and date", "INSTALLATION DESTINATION": "Disk", "NETWORK & HOST NAME": "Network"}
 
 
 def same(text: str) -> str:
@@ -42,7 +42,7 @@ def main(argv: list[str]) -> int:
     plain, look = (json.loads((Path(d) / "texts.json").read_text()) for d in argv)
     ours = {}
     for old, new in words((LOOK / "installer/words.txt").read_text()).items():
-        for text in re.split(r"%\(?\w*\)?[sd]|\{\w*\}", new):         # with something put in, each part of it counts
+        for text in re.split(r"%\(?\w*\)?[sd]|\{\w*\}", re.sub("<[^>]*>", "", new)):         # with something put in, each part of it counts
             ours.setdefault(shape(old), []).append(same(text.replace("_", "")))
     lost = 0
     for step, texts in plain.items():

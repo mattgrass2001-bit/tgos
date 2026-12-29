@@ -19,21 +19,23 @@ INSTALLER = LOOK / "installer"
 ADDON = "usr/share/anaconda/addons/org_tgos_look"
 PIXMAPS = "usr/share/anaconda/pixmaps/tgos"
 draw, colors = program(LOOK / "draw/installer.py"), program(LOOK / "draw/colors.py")
+FONTS = ["AdwaitaSans-Regular.ttf", "NotoSansThai[wght].ttf"]
 WORDS = draw.words((INSTALLER / "words.txt").read_text())
 
 
 @pytest.fixture(scope="module", params=["dark", "light"])
 def product(request, tmp_path_factory):
     out = tmp_path_factory.mktemp(request.param)
-    (out / "letters.ttf").write_bytes(b"letters")
-    draw.main(out / "tree", request.param, out / "letters.ttf")
+    for font in FONTS:
+        (out / font).write_bytes(b"letters")
+    draw.main(out / "tree", request.param, *(out / font for font in FONTS))
     return out / "tree"
 
 
 def test_every_file_is_at_the_place_where_the_installer_looks(product):
     names = {str(p.relative_to(product)) for p in product.rglob("*") if p.is_file()}
     assert {f"{ADDON}/look.py", f"{ADDON}/gui/spokes/look.py", f"{PIXMAPS}/look.css", f"{PIXMAPS}/ground.jpg", f"{PIXMAPS}/sign.svg", f"{PIXMAPS}/gtk-3.0/gtk.css", f"{PIXMAPS}/gtk-3.0/settings.ini",
-            "usr/share/icons/TGOS/index.theme", "usr/share/fonts/tgos/AdwaitaSans-Regular.ttf", "usr/share/locale/en/LC_MESSAGES/anaconda.mo", "usr/share/locale/en_GB/LC_MESSAGES/anaconda.mo"} <= names
+            "usr/share/icons/TGOS/index.theme", *(f"usr/share/fonts/tgos/{font}" for font in FONTS), "usr/share/locale/en/LC_MESSAGES/anaconda.mo", "usr/share/locale/en_GB/LC_MESSAGES/anaconda.mo"} <= names
     assert not [n for n in names if "__pycache__" in n] and not [p for p in product.rglob("*") if p.is_symlink()]        # product.img may hold only files and folders
     code = (product / ADDON / "look.py").read_text()
     for asked in re.findall(r'OURS \+ "([^"]+)"', code):
@@ -81,7 +83,7 @@ def test_our_words_keep_what_the_installer_puts_in_and_what_it_warns_of(old):
     assert not re.search(r"[A-Z]{5,}", new.replace("iSCSI", "")), "in capitals only"
 
 
-ANACONDA = {"get_product_name": lambda: "TGOS", "get_product_version": lambda: "45", "_": lambda text: text}
+ANACONDA = {"get_product_name": lambda: "TGOS", "get_product_version": lambda: "45", "_": lambda text: text, "C_": lambda where, text: text}
 
 
 @pytest.fixture
