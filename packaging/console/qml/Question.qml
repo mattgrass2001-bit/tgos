@@ -28,7 +28,7 @@ Item {
     Rectangle { anchors.fill: parent; color: "#b804060a" }
     Rectangle {
         anchors.centerIn: parent
-        width: Math.max(880, keys.width + 100)
+        width: list.count < 3 ? 880 : list.count * 266 + 84
         height: words.height + 100
         radius: Look.big
         color: Look.panel
@@ -45,11 +45,12 @@ Item {
             Column {
                 width: parent.width
                 spacing: 12
-                Text { id: heading; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; color: "white"; font { pixelSize: 42; weight: Font.DemiBold } }
-                Text { id: detail; visible: text !== ""; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 11; elide: Text.ElideRight; color: Look.mute; font.pixelSize: 32 }
+                Text { id: heading; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; maximumLineCount: 3; elide: Text.ElideRight; color: "white"; font { pixelSize: 42; weight: Font.DemiBold } }
+                Text { id: detail; visible: text !== ""; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; maximumLineCount: 11; elide: Text.ElideRight; color: Look.mute; font.pixelSize: 32 }
             }
-            Row {
+            Row {                        // all equally wide, from one side of the text to the other; one alone stands in the middle
                 id: keys
+                anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 16
                 Repeater {
                     id: list
@@ -57,7 +58,7 @@ Item {
                         required property var modelData
                         required property int index
                         tall: true
-                        width: implicitWidth; height: 170
+                        width: list.count < 3 ? 382 : 250; height: 170
                         text: modelData.text
                         icon: modelData.icon
                         here: question.index === index

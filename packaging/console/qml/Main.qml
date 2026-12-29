@@ -279,11 +279,12 @@ Window {
     Binding { target: pad.item; property: "all"; value: window.active; when: !!pad.item }
     Connections {
         target: pad.item
-        function onGo(x: int, y: int): void { if (window.active) { window.go(x, y) } }
-        function onPress(down: bool): void { if (window.active) { window.press(down) } }
+        function onGo(x: int, y: int): void { if (window.active) { pointer.hide(); window.go(x, y) } }
+        function onPress(down: bool): void { if (window.active) { pointer.hide(); window.press(down) } }
         function onKey(what: string): void {
             if (what === "center") { window.center() }
             else if (window.active) {
+                pointer.hide();
                 const act = { back: window.back, more: window.more, start: window.begin, drop: () => window.release(false), x: window.cross }[what];       // "{...}[what]?.()" crashes Qt 6.12.1's compiler
                 if (act) { act() }
             }
@@ -454,6 +455,7 @@ Window {
         Toast { id: toast; calm: window.calm }
 
         Keys.onPressed: event => {
+            pointer.hide();
             if (window.over === "typing" && ![Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Escape, Qt.Key_Home].includes(event.key)) {      // a real keyboard
                 event.accepted = true;
                 if (event.key === Qt.Key_Backspace || event.key === Qt.Key_Delete) { typing.drop() } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { if (!event.isAutoRepeat) { typing.finish() } } else if (event.text >= " ") { typing.add(event.text) }
@@ -470,6 +472,7 @@ Window {
         }
         Keys.onReleased: event => { if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key) && !event.isAutoRepeat) { window.press(false) } }
     }
+    Pointer { id: pointer; anchors.fill: parent }
     Timer { id: now; property real time: Date.now(); readonly property string text: new Date(time).toLocaleTimeString(Qt.locale("en_US"), "h:mm AP"); interval: 1000; repeat: true; running: window.active; triggeredOnStart: true; onTriggered: time = Date.now() }
 
     Component.onCompleted: {             // "list=file:…" on the command line: a list for the tests instead of this PC's
