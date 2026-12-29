@@ -1,0 +1,13 @@
+== disks
+org.kde.plasmashell|plasmashell|geo=1556,8,356,99|NOTICE|active=false
+== program
+framecase|Seed|geo=810,394,300,240|window|active=false
+org.kde.dolphin|Home — Dolphin|geo=850,415.4166666666667,760,590|window|active=true
+== program2
+framecase|Seed|geo=810,394,300,240|window|active=false
+org.kde.dolphin|Home — Dolphin|geo=850,415.4166666666667,760,590|window|active=true
+== program3
+framecase|Other|geo=510,194,900,640|window|active=false
+org.kde.dolphin|Home — Dolphin|geo=850,415.4166666666667,760,590|window|active=true
+== hidden
+org.kde.plasmashell|plasmashell|geo=1556,8,356,66|NOTICE|active=false

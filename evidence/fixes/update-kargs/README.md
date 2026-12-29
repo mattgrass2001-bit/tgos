@@ -68,7 +68,8 @@ busy, the differences from bootc written down (D-060), and more upstream facts.
   `systemd.import_credentials=no`: the word reached the new protected entry and the next start, the program logged a false "went
   away" error (KI-165), and `tgos status` was not run after it.
 - `sudo rpm-ostree upgrade` typed by hand is not covered; there `tgos status` names a missing parameter after the restart, and
-  `ujust tgos-restore-parameters` puts it back, as before. A shutdown during the update leaves the loaded update as rpm-ostree
+  `ujust tgos-restore-parameters` puts it back, as before. *Later:* up to 0.1.10 this did not hold for every parameter; from 0.9 on PM-1 names each one that is missing
+  (KI-552, [D-472](../../../docs/decisions.md#d-472)). A shutdown during the update leaves the loaded update as rpm-ostree
   loaded it, the same way.
 - Where it differs from bootc in small ways (D-060): rpm-ostree compares whole words on the boot entry, so a parameter that the user
   wrote with `-` where the kargs.d has `_` is not taken for the same; a doubled word loses one copy, not all; an image without kargs.d
