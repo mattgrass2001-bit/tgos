@@ -38,15 +38,15 @@ Item {
         Row {
             spacing: 20
             Ring { visible: starting.busy; anchors.verticalCenter: parent.verticalCenter; calm: starting.calm }
-            Text {
+            Words {
                 text: starting.failed ? qsTr("It didn’t start.")
                     : starting.opened ? starting.closing ? qsTr("One moment…") : qsTr("Running")
                     : starting.gaveUp ? starting.launcher ? qsTr("It hasn’t opened. Maybe %1 is asking something.").arg(starting.from) : qsTr("It hasn’t opened.")
                     : starting.waited < 20 ? qsTr("Starting…") : qsTr("Still starting. The first time takes longer.")
-                textFormat: Text.PlainText; color: Look.text; font { pixelSize: Look.large; weight: Font.DemiBold }
+                textFormat: Text.PlainText; color: Look.text; size: Look.large; weight: Font.DemiBold
             }
         }
-        Text { opacity: starting.center && (starting.busy || starting.opened) ? 1 : 0; text: qsTr("The button in the middle of your controller always brings you back here. Hold it to see what’s open."); color: Look.mute; font.pixelSize: Look.plain }
+        Words { opacity: starting.center && (starting.busy || starting.opened) ? 1 : 0; text: qsTr("The button in the middle of your controller always brings you back here. Hold it to see what’s open."); color: Look.mute; size: Look.plain }
     }
     function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: starting.calm }

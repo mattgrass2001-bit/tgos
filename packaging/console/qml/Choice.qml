@@ -29,7 +29,7 @@ Item {
         transform: Translate { x: 90 * (1 - show.value) + nudge.x; y: nudge.y }
         Accessible.role: Accessible.Dialog
         Accessible.name: choice.shown.title
-        Text { id: title; x: 50; y: 46; width: parent.width - 100; text: choice.shown.title; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; color: "white"; font { pixelSize: Look.large; weight: Font.DemiBold } }
+        Words { id: title; x: 50; y: 46; width: parent.width - 100; text: choice.shown.title; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; color: "white"; size: Look.large; weight: Font.DemiBold }
         Rows {
             id: list
             anchors { left: parent.left; right: parent.right; top: title.bottom; bottom: parent.bottom; margins: 26; topMargin: 30 }

@@ -115,8 +115,8 @@ Item {
             anchors.centerIn: parent
             visible: library.ready && library.games.length === 0
             spacing: 14
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Your games couldn’t be read") : qsTr("No games yet"); color: "white"; font { pixelSize: Look.large; weight: Font.DemiBold } }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Trying again…") : qsTr("Games you install show up here."); color: Look.text; font.pixelSize: Look.plain }
+            Words { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Your games couldn’t be read") : qsTr("No games yet"); color: "white"; size: Look.large; weight: Font.DemiBold }
+            Words { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Trying again…") : qsTr("Games you install show up here."); color: Look.text; size: Look.plain }
         }
     }
 
@@ -124,7 +124,7 @@ Item {
         id: head
         x: 96; y: 60
         spacing: 12
-        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Library"); color: "white"; rightPadding: 28; font { pixelSize: Look.title; weight: Font.DemiBold } }
+        Words { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Library"); color: "white"; width: implicitWidth + 28; size: Look.title; weight: Font.DemiBold }
         Repeater {
             model: library.shops ? library.stores : []
             Rectangle {
@@ -140,12 +140,12 @@ Item {
                 Accessible.name: label.text
                 Accessible.focusable: true
                 Accessible.focused: tab.here
-                Text { id: label; anchors.centerIn: parent; text: tab.modelData || qsTr("All"); textFormat: Text.PlainText; color: tab.here ? Look.ink : Look.text; font { pixelSize: Look.plain } }
+                Words { id: label; anchors.centerIn: parent; text: tab.modelData || qsTr("All"); textFormat: Text.PlainText; color: tab.here ? Look.ink : Look.text; size: Look.plain }
                 MouseArea { anchors.fill: parent; onClicked: { library.store = tab.modelData; library.index = -1 } }
             }
         }
     }
-    Text { visible: head.x + head.width + 30 < x; anchors { right: parent.right; rightMargin: 96 } y: 76; text: library.clock; color: Look.text; font { pixelSize: Look.plain; features: { "tnum": 1 } } }
+    Words { visible: head.x + head.width + 30 < x; anchors { right: parent.right; rightMargin: 96 } y: 76; text: library.clock; color: Look.text; size: Look.plain; even: true }
 
     function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: library.calm }

@@ -28,10 +28,11 @@ Item {
         anchors.fill: parent
         radius: plate.radius
         gradient: Gradient { GradientStop { position: 0; color: "#343b48" } GradientStop { position: 1; color: "#1c2027" } }
-        Text {
+        Words {
             anchors.centerIn: parent
             visible: picture.status !== Image.Ready
             text: plate.word
+            inside: plate.scale
             color: Look.text
             width: parent.width - 32
             horizontalAlignment: Text.AlignHCenter
@@ -40,7 +41,7 @@ Item {
             maximumLineCount: 4
             elide: Text.ElideRight
             readonly property int longest: Math.max(1, ...plate.word.split(/\s/).map(w => w.length))
-            font { pixelSize: Math.min(plate.wordSize, Math.max(24, width / longest / 0.62)); weight: Font.DemiBold }          // no word is broken in two
+            size: Math.min(plate.wordSize, Math.max(24, width / longest / 0.62)); weight: Font.DemiBold          // no word is broken in two
         }
         Image {
             id: picture

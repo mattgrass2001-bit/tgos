@@ -6,11 +6,12 @@ Item {
     property string button               // yes, no, more, cross (the left one), start
     property color color: Look.text
     property real size: 22
+    property real inside: 1              // as in Words.qml
     readonly property var letters: ({ xbox: { yes: "A", no: "B", more: "Y", cross: "X" }, nintendo: { yes: "A", no: "B", more: "X", cross: "Y", start: "+" }, playstation: {} })
     readonly property var lines: ({ yes: "x", no: "circle", more: "triangle", cross: "square", start: "menu" })
     readonly property string letter: letters[Look.pad]?.[button] ?? ""
     implicitWidth: size * 1.2
     implicitHeight: size * 1.2
-    Text { visible: sign.letter !== ""; anchors.centerIn: parent; text: sign.letter; color: sign.color; font { pixelSize: sign.size; weight: Font.DemiBold } }
+    Words { visible: sign.letter !== ""; anchors.centerIn: parent; text: sign.letter; color: sign.color; inside: sign.inside; size: sign.size; weight: Font.DemiBold }
     Line { visible: sign.letter === ""; anchors.centerIn: parent; size: sign.size * 1.1; name: sign.letter === "" ? sign.lines[sign.button] ?? "" : ""; color: sign.color }
 }

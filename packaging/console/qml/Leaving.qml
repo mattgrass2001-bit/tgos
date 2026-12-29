@@ -37,9 +37,9 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 24
             Ring { anchors.verticalCenter: parent.verticalCenter; calm: leaving.calm }
-            Text { text: leaving.text; color: Look.text; font { pixelSize: Look.large; weight: Font.DemiBold } }
+            Words { text: leaving.text; color: Look.text; size: Look.large; weight: Font.DemiBold }
         }
-        Text { visible: leaving.long; anchors.horizontalCenter: parent.horizontalCenter; text: leaving.about; color: Look.mute; font.pixelSize: Look.plain }
+        Words { visible: leaving.long; anchors.horizontalCenter: parent.horizontalCenter; text: leaving.about; color: Look.mute; size: Look.plain }
     }
     Nudge { id: nudge; calm: leaving.calm }
 }

@@ -7,6 +7,7 @@ Item {
     property string place: "home"        // the page. Two of them have their own ground, through which no other name may show while they come
     property string image
     property bool calm: false
+    property real zoom: 1                // of the picture, on the way in and out of console mode
     property var shown: null             // what the name says now: it follows when the controller has rested for a moment, so nothing flickers while somebody runs along the row
     readonly property real said: words.opacity
     readonly property alias picture: back
@@ -17,7 +18,7 @@ Item {
     Component.onCompleted: shown = game
     Timer { id: swap; interval: 70; onTriggered: scene.shown = scene.game }
 
-    Backdrop { id: back; anchors.fill: parent; calm: scene.calm; now: scene.place !== "home" && scene.place !== "settings"; image: scene.image }
+    Backdrop { id: back; anchors.fill: parent; scale: scene.zoom; calm: scene.calm; now: scene.place !== "home" && scene.place !== "settings"; image: scene.image }
     Rectangle {
         anchors.fill: parent
         gradient: Gradient { GradientStop { position: 0.38; color: "#0004060a" } GradientStop { position: 0.7; color: "#7804060a" } GradientStop { position: 1; color: "#e004060a" } }
