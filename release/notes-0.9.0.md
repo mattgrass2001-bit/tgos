@@ -16,7 +16,7 @@ TGOS 0.9.0 is a gaming system built on Bazzite, made to meet the platform requir
 - Your files, programs, settings and pinned icons stay. A bar that you arranged yourself stays as you left it. KDE's plain desktop is [three clicks away](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/when-something-goes-wrong.md#the-desktop-looks-different-after-an-update).
 - System programs are named after what they do: Files, Terminal, Settings, Security. The old names still find them.
 - **Right-click menus have the entries you know from Windows 10,** in the same order: shortcuts on the desktop, for games too, "Pin to Start" and "Pin to Taskbar", "Open File Location" (D-581).
-- **"End Task" in the bar's menu** ends a program that no longer reacts.
+- **"End Task" in the bar's menu** ends a program that no longer reacts, at once and without a question. What isn't saved in it is lost (D-583).
 
 **Console mode**
 
