@@ -46,12 +46,12 @@ KCM.SimpleKCM {
             }
             Kirigami.FormEntry {
                 title: qsTr("Controller:")
-                subtitle: qsTr("Hold the center (home) button for 5 seconds, on the desktop or in a game.")
+                subtitle: qsTr("Hold the center (home) button for 3 seconds, on the desktop or in a game.")
                 contentItem: QQC2.Switch {
                     text: qsTr("Open it with the controller")
                     enabled: kcm.known
                     checked: kcm.button
-                    Accessible.description: qsTr("Hold the center (home) button for 5 seconds, on the desktop or in a game.")
+                    Accessible.description: qsTr("Hold the center (home) button for 3 seconds, on the desktop or in a game.")
                     onToggled: kcm.set("button", checked)
                 }
             }

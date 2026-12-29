@@ -202,10 +202,12 @@ FocusScope {
 
             Item {
                 Layout.alignment: Qt.AlignTop
-                implicitWidth: 32
-                implicitHeight: 32
+                implicitWidth: holding.active ? 44 : 32
+                implicitHeight: implicitWidth
+                Loader { id: holding; active: (card.note.hints?.["x-tgos-hold"] ?? 0) > 0; sourceComponent: Holding { time: card.note.hints["x-tgos-hold"] } }
                 Picture {
                     anchors.fill: parent
+                    visible: !holding.active
                     cut: card.hasPicture
                     source: card.hasPicture ? card.note.image : card.note.iconName || card.note.applicationIconName || "dialog-information"
                 }
@@ -220,7 +222,7 @@ FocusScope {
 
             Item {
                 Layout.fillWidth: true
-                implicitHeight: Math.max(32, Math.min(texts.implicitHeight, card.room))
+                implicitHeight: Math.max(holding.active ? 44 : 32, Math.min(texts.implicitHeight, card.room))
                 Flickable {
                     id: view
                     anchors.fill: parent

@@ -91,8 +91,8 @@ Item {
 
     Rectangle {                          // a program with a page of text must not run into the names, and it still shows that it's there
         id: dark
-        readonly property color ends: switcher.glass ? "#de060810" : "#07090d"
-        readonly property color middle: switcher.glass ? "#f5060810" : "#07090d"
+        readonly property color ends: switcher.glass ? "#ea060810" : "#07090d"
+        readonly property color middle: switcher.glass ? "#f6060810" : "#07090d"
         anchors.fill: parent
         opacity: show.value
         gradient: Gradient { GradientStop { position: 0; color: dark.ends } GradientStop { position: 0.32; color: dark.middle } GradientStop { position: 0.72; color: dark.middle } GradientStop { position: 1; color: dark.ends } }

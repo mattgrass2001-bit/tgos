@@ -8,7 +8,7 @@ Item {
     readonly property bool there: there_.registered
     property int charge: -1
     property bool center: true           // whether it has a center button that we know
-    property string kind                 // xbox, playstation or nintendo: whose signs the buttons have
+    property string kind                 // xbox, playstation, nintendo, steam or steam-2015: whose signs the buttons have
     property bool here: false            // a controller is there
     property bool lost: false            // the last one has gone, and none has come back
     signal came(bool is)                 // one is back, or the last one has gone

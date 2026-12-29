@@ -36,7 +36,8 @@ class Pad:
 
     def __init__(self, axes: dict[int, list], its: Layout | None = None):
         its = its or layout()
-        self.axes = {code: axis for code, axis in axes.items() if code in its.stick or code not in (STICK_X, STICK_Y)}
+        self.axes = {code: axis for code, axis in axes.items() if (code in its.stick or code not in (STICK_X, STICK_Y)) and (its.hat or code not in (HAT_X, HAT_Y))}
+        self.hats = its.hat
         self.does, self.dpad, self.kind, self.sure = its.does, its.dpad, its.kind, its.sure
         self.counts = its.sure                          # X and Y give directions
         self.told = False                               # the controller has said something, so what Linux says of its axes is true
@@ -69,6 +70,8 @@ class Pad:
     def place(self, code: int, value: int | None) -> bool:
         """Where one axis is now. False: it moves nothing here."""
         if code in (HAT_X, HAT_Y):
+            if not self.hats:
+                return False
             self.hat[code - HAT_X] = max(-1, min(1, value or 0))
         elif code in (STICK_X, STICK_Y) and code in self.axes and self.axes[code][1] > self.axes[code][0] and value is not None:
             low, high = self.axes[code][:2]

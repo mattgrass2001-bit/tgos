@@ -1,4 +1,4 @@
-# Holding the center button of a controller for five seconds opens console mode (tgos.console.button). It reads that button and nothing else, and nothing at all while the PC is locked.
+# Holding the center button of a controller for three seconds opens console mode (tgos.console.button). It reads that button and nothing else, and nothing at all while the PC is locked.
 # The switch for it is in Settings, Console Mode, and in console mode's own settings. Both mask this unit, as `systemctl --user mask --now tgos-console-button.service` does.
 [Unit]
 Description=TGOS console mode: open it with the controller

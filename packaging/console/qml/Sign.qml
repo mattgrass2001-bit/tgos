@@ -1,4 +1,4 @@
-// What is printed on a button of the controller in somebody's hands. Letters on Xbox and Nintendo controllers, on a PlayStation one the four shapes.
+// What is printed on a button of the controller in somebody's hands. Letters on Xbox, Nintendo and Steam controllers, on a PlayStation one the four shapes.
 import QtQuick
 
 Item {
@@ -7,8 +7,8 @@ Item {
     property color color: Look.text
     property real size: 22
     property real inside: 1              // as in Words.qml
-    readonly property var letters: ({ xbox: { yes: "A", no: "B", more: "Y", cross: "X" }, nintendo: { yes: "A", no: "B", more: "X", cross: "Y", start: "+" }, playstation: {} })
-    readonly property var lines: ({ yes: "x", no: "circle", more: "triangle", cross: "square", start: "menu" })
+    readonly property var letters: ({ xbox: { yes: "A", no: "B", more: "Y", cross: "X" }, nintendo: { yes: "A", no: "B", more: "X", cross: "Y", start: "+" }, playstation: {}, steam: { yes: "A", no: "B", more: "Y", cross: "X" }, "steam-2015": { yes: "A", no: "B", more: "Y", cross: "X" } })
+    readonly property var lines: ({ yes: "x", no: "circle", more: "triangle", cross: "square", start: Look.pad === "steam-2015" ? "play" : "menu" })
     readonly property string letter: letters[Look.pad]?.[button] ?? ""
     implicitWidth: size * 1.2
     implicitHeight: size * 1.2
