@@ -59,7 +59,7 @@ The window runs the trigger at `/usr/libexec/tgos/tgos-dashboard-trigger` and th
 for an administrator's password.
 
 The image build must also install the `tgos` package (including `tgos/dashboard/` with its `icons/` directory)
-and the data files `data/wellknown-keys/`, `data/reference/` and `data/games/games.yaml` next to it (`<root>/src/tgos` +
+and the data files `data/wellknown-keys/`, `data/reference/`, `data/protected-kargs.conf` and `data/games/games.yaml` next to it (`<root>/src/tgos` +
 `<root>/data`, the layout `tgos.policy.wellknown` already uses), or at `/usr/share/tgos/data/games/games.yaml`.
 
 ## Dependencies

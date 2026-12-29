@@ -50,7 +50,7 @@ Not shown: a Framework laptop, and a PC with an AMD processor. In the VM the dri
 
 ## What stays open
 
-- **No check of a verifier asks for the word yet.** K-12, which reads the list of loaded modules and is shown and not counted, still knows `ryzen_smu` as a module of the release. To withdraw it there ([D-134](../../../docs/decisions.md#d-134)) now would
+- **No check of a verifier asks for the word yet.** *Later:* from 0.9 on PM-1 warns when the word is missing, at a verifier too; the verdict does not count it (KI-552, [D-472](../../../docs/decisions.md#d-472)). K-12, which reads the list of loaded modules and is shown and not counted, still knows `ryzen_smu` as a module of the release. To withdraw it there ([D-134](../../../docs/decisions.md#d-134)) now would
   make K-12 fail on every PC with 0.1.8 to 0.1.10, which load it at each start. It is due 30 days after the version with this change is out ([roadmap](../../../docs/roadmap.md)).
 - The mainboard's service buses are another such way, for memory modules and fans. They belong to root since [D-237](../../../docs/decisions.md#d-237), and lockdown does not cover them either.
 - Another signed driver with such a gift may be among the kernel's own five thousand. They were not all read.

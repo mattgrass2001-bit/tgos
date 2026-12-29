@@ -16,6 +16,7 @@ from tgos.policy.checks import REMEDIATION
 
 from test_bootentries import regen, system  # noqa: F401
 from test_cmdline_semantics import PROTECTED, STOCK_ARGV, appraise
+from test_installer import facts  # noqa: F401
 
 REPO = Path(__file__).resolve().parents[1]
 FILES = Path(os.environ.get("TGOS_TEST_IMAGE_FILES") or REPO / "image" / "files")
@@ -61,6 +62,24 @@ def test_the_secure_boot_advice_does_not_lock_anybody_out():
     _, checks, _ = appraise(STOCK_ARGV + PROTECTED)
     assert checks["SB-1"].remediation == ""
     assert "ujust enroll-secure-boot-key first" in REMEDIATION["secureboot"]
+
+
+def test_every_text_about_secure_boot_being_off_names_the_drivers_that_do_not_load(facts):  # noqa: F811
+    """KI-554: without Secure Boot the kernel does not trust Universal Blue's key, and a protected start refuses every driver signed with it (E-923). General mode has no module.sig_enforce=1."""
+    from test_switch_from_bazzite import sw
+    from tgos.dashboard import simple
+    page = lambda name: " ".join((REPO / "docs" / name).read_text(encoding="utf-8").split())  # noqa: E731
+    for text, sentence in (
+            (REMEDIATION["secureboot"], "Until Secure Boot is on, Protected Gaming Mode does not load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does."),
+            (simple.SENTENCES[REMEDIATION["secureboot"]], "Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does."),
+            (facts.OFF_INTRO, "until Secure Boot is on, it does not meet the anti-cheat requirements of games such as Fortnite, and some drivers, such as NVIDIA's, load only in General mode "
+                              "(boot menu). Turn Secure Boot on in this order, or TGOS does not start:"),
+            (sw.secure_boot_notes("SecureBoot disabled\n", None)[0], "Until then it also does not load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does."),
+            (page("when-something-goes-wrong.md"), "Until Secure Boot is on, Protected Gaming Mode does not load some drivers, such as NVIDIA's and those of the Xbox wireless adapter "
+                                                   "and some steering wheels. General mode does."),
+            (page("install-and-recovery.md"), "Until Secure Boot is on, Protected Gaming Mode does not load the drivers that Universal Blue adds to the kernel, such as NVIDIA's, ")):
+        assert sentence in text, sentence
+    assert "module.sig_enforce=1" in PROTECTED and "module.sig_enforce=1" not in be.general_options(" ".join(PROTECTED), be.load_canonical())[0]
 
 
 # --- `ujust tgos-status` ended with "error: recipe `tgos-status` failed with exit code 1" ---------------------------------------------------

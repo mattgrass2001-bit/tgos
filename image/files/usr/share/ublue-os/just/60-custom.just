@@ -109,7 +109,10 @@ check-anticheat ACTION="":
     # Bazzite's recipe can also change the boot entry (--set-kargs, --unset-kargs). On TGOS these parameters belong to Protected Gaming Mode: without them
     # the next start is no longer that mode, and nothing would say so. So its check runs here, and the two options only explain TGOS's way.
     case "{{ ACTION }}" in
-        "") SHELL=/usr/bin/bash exec /usr/bin/just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just check-anticheat ;;
+        "")
+            echo "Before you change a BIOS setting or delete a key: have the passphrase of an encrypted disk ready, and the BitLocker recovery key if this PC has Windows. The next start may ask for them."
+            echo
+            SHELL=/usr/bin/bash exec /usr/bin/just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just check-anticheat ;;
         --unset-kargs)
             echo "Nothing changed. On TGOS these kernel parameters belong to Protected Gaming Mode. To run without them, change the mode; that takes one restart,"
             echo "and Protected Gaming Mode stays as it is for the next time:"
@@ -340,7 +343,7 @@ install-epic-games-launcher:
     curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$tmp" "$URL" || {
         case $? in
             22) echo "Epic's server didn't hand out the file, so nothing was installed. Try again later." ;;
-            23) echo "There wasn't enough room to save the file, so nothing was installed. Delete something big, a game for example, then run this again." ;;
+            23) echo "There wasn't enough room to save the file, so nothing was installed. Free some space, then run this again." ;;
             *) echo "The download didn't work, so nothing was installed. The message above says why. Most often it's the internet connection. Check it and run this again." ;;
         esac
         exit 1

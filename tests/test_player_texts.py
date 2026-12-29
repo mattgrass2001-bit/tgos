@@ -77,3 +77,33 @@ def test_what_must_be_known_is_still_said():
 ])
 def test_a_result_without_an_answer_is_no_empty_phrase(text, empty):
     assert bool(EMPTY.search(text)) is empty
+
+
+# D-555 (CONTRIBUTING.md "Writing style"): written for adults who use computers. Only the clearest phrases; the rest needs a reader.
+TALKS_DOWN = re.compile(r"an operating system is\b|is the program that runs your|is a window where you type|a guard that|don['’]t worry|do not worry|don['’]t panic|no worries"
+                        r"|\bsimply (?:press|click|type|restart|open|tap|choose|pick)\b|(?<!not )\bjust (?:press|click|tap|open|start|keep|restart|play|type|run)\b|you['’]re (?:all )?set\b"
+                        r"|\bcongratulations\b|happy gaming|\bhave fun\b|\bsit back\b|\bit(?: is|['’]s) easy\b", re.I)
+LOOK = sorted(p for d in ("packaging/look/files", "packaging/apps/files") for p in (REPO / d).rglob("*") if p.is_file() and (p.suffix == ".qml" or "libexec" in p.parts))
+EVERY_PAGE = PAGES + [REPO / "docs/protected-gaming-mode.md"] + sorted((REPO / "release").glob("notes-*.md"))
+
+
+@pytest.mark.parametrize("path", PROGRAMS + LOOK, ids=lambda p: str(p.relative_to(REPO)))
+def test_a_program_does_not_talk_down(path):
+    found = [f"line {n}: {m[0]!r} in {text[max(0, m.start() - 60):m.end() + 40]!r}" for n, text in said(path) for m in TALKS_DOWN.finditer(text)]
+    assert not found, "write for an adult who uses computers (D-555):\n" + "\n".join(found)
+
+
+@pytest.mark.parametrize("path", EVERY_PAGE, ids=lambda p: str(p.relative_to(REPO)))
+def test_a_page_does_not_talk_down(path):
+    text = " ".join(path.read_text(encoding="utf-8").replace("*", "").split())
+    found = [f"{m[0]!r} in {text[max(0, m.start() - 60):m.end() + 40]!r}" for m in TALKS_DOWN.finditer(text)]
+    assert not found, "write for an adult who uses computers (D-555):\n" + "\n".join(found)
+
+
+@pytest.mark.parametrize("text,down", [
+    ("An operating system is the program that runs your PC.", True), ("Many games come with a guard that checks.", True), ("Don't worry.", True),
+    ("Just start it again.", True), ("So just play on.", True), ("Simply click Next.", True), ("You're set", True), ("It's easy.", True),
+    ("Do not just press Enter here.", False), ("Start it again.", False), ("It just started.", False), ("The disk was set up.", False),
+])
+def test_what_counts_as_talking_down(text, down):
+    assert bool(TALKS_DOWN.search(text)) is down

@@ -1,0 +1,18 @@
+the parameter                               has its effect    PM-1      
+proc_mem.force_override=ptrace              yes               there     
+ima_policy=critical_data                    yes               there     
+module_blacklist=e1000e                     yes               there     
+lsm=yama,bpf                                yes               there     
+proc_mem.force_override=never               yes               there     
+ima_policy=tcb|critical_data                yes               there     
+module_blacklist=x,e1000e                   yes               there     
+lsm=yama,landlock,bpf                       yes               there     
+proc_mem.force_override=ptrace,x            no                missing   
+ima_policy=critical_data,x                  no                missing   
+module_blacklist=e1000e|x                   no                missing   
+lsm=yama|bpf                                no                missing   
+proc_mem.force_override=ptrace|x            no                missing   
+ima_policy=tcb                              no                missing   
+module_blacklist=e1000e,xxxxxx... (1025 long)no                missing   
+lsm=bpf                                     no                missing   
+The kernel and PM-1 agree.

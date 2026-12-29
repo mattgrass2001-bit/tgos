@@ -22,7 +22,7 @@ END
 chmod 755 tools/lsblk; [[ -e /usr/sbin/mount.exfat ]] || ln -s mount.exfat-fuse /usr/sbin/mount.exfat
 export PATH="$PWD/tools:$PATH" DISKS
 say() { printf '\n== %s ==\n' "$*"; }
-typed() { printf '$ %s\n' "$*"; if [[ $1 == tgos-files ]]; then "$program" "${@:2}" 2>&1 | tr '\r' '\n' | grep -v '^  .* of .* MB  '; else "$@" 2>&1; fi; echo "exit ${PIPESTATUS[0]}"; }
+typed() { printf '$ %s\n' "$*"; if [[ $1 == tgos-files ]]; then "$program" "${@:2}" 2>&1 | tr '\r' '\n' | grep -v '^  .* of .* [KMG]B  '; else "$@" 2>&1; fi; echo "exit ${PIPESTATUS[0]}"; }
 loop() { losetup --show -f "$1"; }
 unloop() { blockdev --setrw "$@"; losetup -d "$@"; }                    # a loop device that was set to read-only stays so for the next file
 zero() { local at; for at in $(btrfs-map-logical -l "$1" "$2" | awk '{for (i = 1; i <= NF; i++) if ($i == "physical") print $(i+1)}'); do dd if=/dev/zero of="$2" bs="$3" count=1 seek="$at" oflag=seek_bytes conv=notrunc status=none; done; }

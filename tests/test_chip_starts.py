@@ -74,3 +74,22 @@ def test_the_walk_sees_a_program_that_does_not_end_it(tmp_path, grub, line, inst
     (broken := tmp_path / "broken.sh").write_text(text.replace(line, instead))
     (tmp_path / "pc").mkdir()
     assert chipboot.walk(tmp_path / "pc", chip_changes=1, grub=grub, script=broken, until_endless=True)["endless"]
+
+
+@pytest.mark.parametrize("grub", ["static", "mkconfig"])
+def test_a_general_entry_counts_among_the_general_entries(tmp_path, grub):
+    """The simulation itself: a power loss between ostree's writing of the menu and TGOS's leaves more General entries than versions, and it took the last one for the firmware's settings."""
+    pc = chipboot.PC(["N", "A"], chipboot.Initramfs(tmp_path, grub))
+    pc.general, pc.env = [("M", 0), ("N", 0), ("A", 0)], {"next_entry": "tgos-general-2"}
+    assert pc.start() == "healthy" and (pc.booted, pc.mode) == ("A", "general")
+
+
+@pytest.mark.parametrize("grub", chipboot.KINDS)
+def test_a_version_without_a_general_entry_shows_the_menu_for_a_minute(tmp_path, grub):
+    """After `bootc rollback` from another system. The next menu stands that long, and so does the one after it."""
+    pc = chipboot.PC(["N"], chipboot.Initramfs(tmp_path, grub))
+    pc.chip, pc.general, shown = "refuses", [], []
+    for _ in range(3):
+        assert pc.start() == "restarts" and "another entry" in pc.said
+        shown.append(pc.shown)
+    assert shown == [None, "60", "60"]

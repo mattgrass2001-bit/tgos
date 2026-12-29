@@ -448,7 +448,7 @@ WRONG = "Error executing command as another user: Not authorized\n\nThis inciden
 
 @pytest.mark.parametrize("rc, out, err, heading, says, exactly", [
     (126, "", "", "Nothing was changed", "You closed the password prompt, so nothing was changed.", "Authorization was canceled."), (127, "", "", "Nothing was changed", "polkit", "polkit"),
-    (127, "", WRONG, "Nothing was changed", "It needs the password of an administrator on this PC. Try again, and type it carefully.", "Not authorized by polkit"),
+    (127, "", WRONG, "Nothing was changed", "It needs the password of an administrator on this PC. Try again.", "Not authorized by polkit"),
     (1, "0.1.8 starts next, but the list of skipped versions couldn't be written.", "", "Going back didn't finish", "0.1.8 starts next, but the list", "0.1.8 starts next, but the list")])
 def test_what_went_wrong_is_said_and_no_restart_offered(screen, rc, out, err, heading, says, exactly):
     """The simple view says it as on the page Overview, the Advanced view exactly."""
@@ -802,7 +802,7 @@ def test_a_folder_that_cannot_be_opened_and_a_full_disk_are_said_with_the_step(a
     (folder / next(p.name for p in folder.iterdir() if p.suffix == ".json")).unlink()
     monkeypatch.setattr(app.shutil, "disk_usage", lambda path: types.SimpleNamespace(free=4096 if path == home else 10**12))
     text = problems_text(screen("--page", "problems"))
-    assert text.startswith("The disk is full, so TGOS can't save new reports. Make some room") and "Nothing here" not in text
+    assert text.startswith("The disk is full, so TGOS can't save new reports. Free some space") and "Nothing here" not in text
 
 
 def test_a_stop_of_the_graphics_card_before_the_last_restart_is_over(app, screen, home, monkeypatch):
@@ -845,7 +845,7 @@ def test_a_report_is_copied_and_nothing_else_happens(screen, home):
         b.handlers["clicked"](b)
     found = problems.read_all(home)[0]
     assert got == [problems.as_text(p) for p in found] and "Why <this>." in got[0] and "12:00 a line" in got[0] and "Old closed" in got[1]
-    assert s.toasts == ["Copied. You can paste it into a message or a post now."] * 2 and s.ran == ran and s.dialog is None
+    assert s.toasts == ["Copied."] * 2 and s.ran == ran and s.dialog is None
     assert problems_text(s).count("Read it before you post it.") == 2
 
 
@@ -1280,7 +1280,7 @@ def test_the_simple_page_games_lists_every_game_once(app, screen, measured):
         for head, those in app.simple.all_games(s.win.model.games.items, app.simple.build(s.win.model)):
             assert sign(app, there[head.title]) == head.look and head.text in there[head.title].text()
             assert all(x.text in there[x.title].text() and there[x.title] in labels(there[head.title]) for x in those)
-        assert len(there) == len(s.win.model.games.items) + 5
+        assert len(there) == len(s.win.model.games.items) + 6
 
 
 def test_your_own_games_on_the_simple_page(app, screen, measured, monkeypatch):
@@ -1292,9 +1292,11 @@ def test_your_own_games_on_the_simple_page(app, screen, measured, monkeypatch):
         g = m.games
         g.library = type(g.library)(read=True, message="2 of your games are on the list.", not_listed=["My Game"], unsure=["Half Name"], problems=["the file x is broken"])
         g.untrusted = untrusted[0] if untrusted else ""
-        first, second = (next(x for x in g.items if x.advice_kind == k) for k in ("verified", "pending"))
+        first, second = (next(x for x in g.items if x.advice_headline == app._games.HEADLINE[k]) for k in ("verified", "pending"))
         first.on_this_pc, first.installed_as, first.whole = True, "Heroic", False
         second.on_this_pc, second.played_through = True, "Other Game"
+        third = next(x for x in g.items if x.advice_headline == app._games.OFFLINE_ONLY)
+        third.on_this_pc, third.installed_as = True, "Twice"
         return m
     monkeypatch.setattr(app, "build_model", with_a_library)
     s = screen("--page", "games")
@@ -1302,9 +1304,11 @@ def test_your_own_games_on_the_simple_page(app, screen, measured, monkeypatch):
     mine = {t: x for t, x in there.items() if "(" in t and ": " in t and any(h in t for h in app.simple.HEADLINES.values())}
     (a, first), (b, second) = [(t, x) for t, x in mine.items() if "Heroic" in t or "Other Game" in t]
     assert "Heroic" in a and app._games.NOT_WHOLE in a and a.endswith("Played on TGOS") and sign(app, first) == "pass" and "played through Other Game" in b and sign(app, second) == "fail"
-    assert '"Half Name"' in there[app._games.UNSURE].text() and '"My Game"' in there["Not on TGOS's list"].text() and "the file x is broken" in there["Couldn't read"].text()
+    part, = [x for t, x in mine.items() if "Twice" in t] or [x for t, x in there.items() if "Twice" in t]
+    assert sign(app, part) == "unknown"                                  # its story mode runs: the group with this name further down has no red cross either
+    assert '"Half Name"' in there[app._games.UNSURE].text() and app._games.NOT_LISTED_HELP in there["Not on TGOS's list"].text()[-1] and '"My Game"' in there["Not on TGOS's list"].text()[-1] and "the file x is broken" in there["Couldn't read"].text()
     whole = rows(screen("--view", "advanced", "--page", "games").win.page_content["games"])                    # the same lists in the Advanced view
-    assert '"Half Name"' in whole[app._games.UNSURE].text() and '"My Game"' in whole["Not on TGOS's list"].text()
+    assert '"Half Name"' in whole[app._games.UNSURE].text() and '"My Game"' in whole["Not on TGOS's list"].text()[-1]
     untrusted.append("--games")
     text = page(screen("--page", "games"), "games")
     assert "This isn't TGOS's own list of games: it was chosen with --games. Don't rely on this page." in text and "All games on this list" in text
@@ -1335,7 +1339,7 @@ def test_games_on_a_disk_that_sleeps_are_told_on_the_page_games(app, screen, mon
     from tgos.dashboard import sources
     games, wake, case = T.load_games(str(REPO / "data/games/games.yaml"))[0], threading.Event(), "late"
 
-    def slow(home, steam_read):
+    def slow(home, steam_read, **kw):
         if steam:
             steam_read(G.Library(folders=["~/.steam"]))
         if case == "broken":
@@ -1644,16 +1648,19 @@ def slow_disk(app, monkeypatch, tmp_path):
     import test_dashboard_simple as T
     from tgos import games as G
     from tgos.dashboard import sources
-    state = types.SimpleNamespace(wake=threading.Event(), later=[], after=[], reads=0, steam=False)
+    state = types.SimpleNamespace(wake=threading.Event(), asleep=threading.Event(), later=[], after=[], reads=0, steam=False)
     games = T.load_games(str(REPO / "data/games/games.yaml"))[0]
 
-    def read(home, steam_read):
+    def read_in_time(_home, *_seconds):
         state.reads += 1
-        if state.steam:
-            steam_read(G.Library(folders=["~/.steam"]))
-        state.wake.wait(20)
-        return G.Library(folders=["~/.steam"])
-    monkeypatch.setattr(sources._games, "read_library", read)
+        found = G.Library(folders=["~/.steam"])
+        return (found, False, "") if state.wake.is_set() else (found if state.steam else None, True, "")
+
+    def nothing_left(_seconds):                                      # the process that was left behind waits for the disk
+        state.asleep.set()
+        return state.wake.wait(20)
+    monkeypatch.setattr(sources._games, "read_in_time", read_in_time)
+    monkeypatch.setattr(sources._games, "nothing_left", nothing_left)
     monkeypatch.setattr(app.os, "geteuid", lambda: 1000)
     monkeypatch.setattr(app, "build_model", lambda inp: T.model(T.MADE["met"], games=games, games_path="games.yaml", library=inp.library, source_notes=list(inp.source_notes)))
     monkeypatch.setattr(app.GLib, "idle_add", lambda f, *a: state.later.append((f, a)), raising=False)
@@ -1676,6 +1683,7 @@ def test_the_window_does_not_wait_for_a_disk(app, screen, slow_disk):
     s.win.reload()
     assert time.monotonic() - t0 < 2.5 and slow_disk.reads == 1 and len(slow_disk.threads()) == 1
     assert "Your games on this PC | Looking for your games." in page(s, "games") and "couldn't be read" not in page(s, "games")
+    assert slow_disk.asleep.wait(5)
     late, = [f for ms, f in filter(None, slow_disk.after) if ms == 3000]
     assert late() is False
     assert "Your games couldn't be read in time." in page(s, "games") and "Looking for your games." not in page(s, "games")
@@ -1696,6 +1704,7 @@ def test_games_that_come_late_come_onto_the_page_by_themselves(screen, slow_disk
     s = screen("--page", "games")
     s.win.args.no_library = False
     s.win.reload()
+    assert slow_disk.asleep.wait(5)
     next(f for ms, f in filter(None, slow_disk.after) if ms == 3000)()
     assert "Only Steam's games are shown." in page(s, "games")
     slow_disk.wake.set()
@@ -1704,6 +1713,48 @@ def test_games_that_come_late_come_onto_the_page_by_themselves(screen, slow_disk
     for f, args in list(slow_disk.later):
         f(*args)
     assert "Only Steam's games" not in page(s, "games")
+
+
+def test_games_that_were_shown_stay_while_their_disk_is_read_again(app, screen, slow_disk, monkeypatch):
+    """They went away after three seconds, and came back when the disk was awake. If it doesn't answer at all, they stay, and the page says so: it blamed the lists of the other launchers."""
+    from tgos import games as G
+    from tgos.dashboard import sources
+    three = G.Library(folders=["~/.steam"], apps=[G.SteamApp(i, name, True, "~/disk") for i, name in ((730, "Counter-Strike 2"), (1172470, "Apex Legends"), (1245620, "ELDEN RING"))])
+    one = G.Library(folders=["~/.steam"], apps=three.apps[:1], slow=["~/disk"])
+    answers = [(three, False, ""), (one, False, ""), (None, True, "")]
+    monkeypatch.setattr(sources._games, "read_in_time", lambda _home, *_seconds: answers.pop(0))
+    s = screen("--page", "games")
+    s.win.args.no_library = False
+
+    def ended():
+        while slow_disk.later:
+            f, args = slow_disk.later.pop(0)
+            f(*args)
+    shown = lambda: [n for n in ("Counter-Strike 2 (Valve matchmaking): ", "Apex Legends: ", "ELDEN RING: ") if n in page(s, "games")]          # noqa: E731
+    s.win.reload()
+    s.win.library_read.thread.join(5)
+    ended()
+    assert len(shown()) == 3 and "couldn't be read" not in page(s, "games")
+    s.win.reload()
+    assert slow_disk.asleep.wait(5)
+    ended()
+    [f for ms, f in filter(None, slow_disk.after) if ms == 3000][-1]()
+    assert len(shown()) == 3 and "couldn't be read" not in page(s, "games") and not s.win.library_waits
+    slow_disk.wake.set()                                             # what was left behind has ended, and the second look finds nothing in time either
+    s.win.library_read.thread.join(5)
+    ended()
+    assert len(shown()) == 3 and "Your games couldn't be read again in time. Their disk was probably asleep, or it isn't connected. These are the games from before." in page(s, "games")
+    assert "other launchers" not in page(s, "games") and "Try again" in page(s, "games")
+    answers.append((None, False, "KeyError: 'x'"))
+    s.win.on_library_again()
+    s.win.library_read.thread.join(5)
+    ended()
+    assert len(shown()) == 3 and "Your games couldn't be read again. In technical words: The games from before are shown: reading them again failed. Your game libraries couldn't be read: KeyError: 'x'" in page(s, "games")
+    answers.append((G.Library(folders=["~/.steam"], apps=one.apps), False, ""))
+    s.win.on_library_again()
+    s.win.library_read.thread.join(5)
+    ended()
+    assert len(shown()) == 1 and "couldn't be read" not in page(s, "games")                             # two were removed
 
 
 def test_a_link_says_that_the_browser_opens_and_a_pc_without_one_gets_the_address(app, monkeypatch):

@@ -2,11 +2,11 @@
 
 == a disk like TGOS's: btrfs with the subvolumes root and home, files once, lists twice ==
 Both copies of the list of what is in use (the extent tree) are zeroed, and 4 kB in the middle of broken.jpg
-7064e5d8e69094fa89325e0b605ccc3fac6f64f6776c15e93683a608fdbbbd13  disk.img
+90f99bd1b5afd5dcbce58384c050b7295a5c852e6d057d56de122fc3901c51ef  disk.img
 
 == how the installer's rescue mode mounts it ==
 $ mount -t btrfs -o ro /dev/loop0 m
-mount: /tmp/fix-files/lab-disk/new/m: can't read superblock on /dev/loop0.
+mount: /tmp/rig/new/m: can't read superblock on /dev/loop0.
        dmesg(1) may have more information after failed mount system call.
 exit 32
 
@@ -44,11 +44,11 @@ Adding up the files ...
 Copying to loop1 (Lab Stick, 315 MB), into the new folder tgos-files-2. Ctrl+C stops it.
 player (Lab Disk, 419 MB):
 
-Files in the folder tgos-files-2 on the drive: 6 (4 MB)
+Files in the folder tgos-files-2 on the drive: 7 (6 MB)
 Links left out, because this drive can't keep them: 1. A link holds no file.
 Names changed a little, because this drive can't keep them or had them already: 2
 NOT in the copy, or not completely: 1
-  player/Pictures/broken.jpg: can't be read, or not to its end
+  player/Pictures/broken.jpg: 4 KB of 3 MB can't be read. That part is empty in the copy
 The file tgos-files.txt in that folder names all of them.
 Writing the rest to the drive. This can take some minutes. Don't unplug it yet.
 You can unplug loop1 now. `exit` restarts the PC.
@@ -57,30 +57,31 @@ exit 1
 == what is on the stick then ==
 2026-12-29        14  tgos-files-1/player/diary.txt
 2026-12-29         8  tgos-files-2/player/.local/share/Steam/steamapps/compatdata/1/save
-2026-12-29   1048576  tgos-files-2/player/Pictures/broken.jpg
+2026-12-29   3000000  tgos-files-2/player/Pictures/broken.jpg
 2026-12-29   3000000  tgos-files-2/player/Pictures/holiday.jpg
 2026-12-29         2  tgos-files-2/player/Saves/one
 2019-07-01        11  tgos-files-2/player/diary.txt
 2026-12-29         2  tgos-files-2/player/saves-2/two
 2026-12-29         9  tgos-files-2/player/Übung_ 1.txt
-2026-12-29       245  tgos-files-2/tgos-files.txt
+2026-12-29       271  tgos-files-2/tgos-files.txt
 an older copy
 --- tgos-files.txt:
 Not copied, or not completely:
-player/Pictures/broken.jpg: can't be read, or not to its end
+player/Pictures/broken.jpg: 4 KB of 3 MB can't be read. That part is empty in the copy
 
 Other names, because this drive can't keep the old ones or had them already:
 player/saves-2   (was: saves)
 player/Übung_ 1.txt   (was: Übung: 1.txt)
 
 --- as they were saved:
-b3fffdb0eba667eac6401313bf8877b63f27ec4661c1923909094c582e7a26a8  Pictures/broken.jpg
-d5da9caeacc8e8fd8f6954a589d173bed9ca03bc2222b19f18ea5da6d9f2042e  Pictures/holiday.jpg
+35aa91c59e2a2a95fc1fcdc74ef044a05e8c6eb8a6ab24ea902b138f9146a4a3  Pictures/broken.jpg
+ac32b9681336364e1f34db360154eb981c3b397d4e25d7282a668ec973d09b90  Pictures/holiday.jpg
 b8bce4c38dc604ef792cee268bdbc1d41338bc24bb91700dcc8d5e07c4a6b35f  diary.txt
 --- in the copy:
-b64764d941bf800921e833dcb0455a293ed0ab5ff5355b60dbf67a725822e53c  Pictures/broken.jpg
-d5da9caeacc8e8fd8f6954a589d173bed9ca03bc2222b19f18ea5da6d9f2042e  Pictures/holiday.jpg
+4ad620069819ad42df1b37aea2eed0cd3dc0368812f8f5d7fff4c978f0c8653c  Pictures/broken.jpg
+ac32b9681336364e1f34db360154eb981c3b397d4e25d7282a668ec973d09b90  Pictures/holiday.jpg
 b8bce4c38dc604ef792cee268bdbc1d41338bc24bb91700dcc8d5e07c4a6b35f  diary.txt
+broken.jpg: 3000000 bytes, its copy 3000000. Other pieces of 4096 bytes, by number: [256]
 
 == what is refused, before anything is written ==
 $ tgos-files /dev/loop0
@@ -91,6 +92,7 @@ There is no drive with the name sdx.
 These drives can't take the copy:
   loop2p1 (Lab USB Disk, 315 MB) has no file system that this program can write to, and it never formats a drive.
   loop3 (New Disk, 315 MB) has no file system that this program can write to, and it never formats a drive.
+  loop4 (Small Stick, 5 MB) has no partition that is large enough, and this program never formats a drive.
 Steam's games are left out, because Steam can load them again. A few games keep
 saves or mods in their own folder. To copy the whole list, with games:
   tgos-files loop1 all
@@ -109,11 +111,11 @@ loop4 (Small Stick, 5 MB) is too small. It has 5 MB free, and this needs 6 MB:
   1  player: 6 MB
 The largest parts:
      6 MB  1/Pictures
-     0 MB  1/.local
-     0 MB  1/Saves
-     0 MB  1/saves
-     0 MB  1/diary.txt
-     0 MB  '1/?bung: 1.txt'  (Übung: 1.txt)
+    29 KB  1/.local
+     8 KB  1/Saves
+     8 KB  1/saves
+     4 KB  1/diary.txt
+     4 KB  '1/?bung: 1.txt'  (Übung: 1.txt)
      0 MB  1/photos
 Nothing was copied. Use a larger drive, or copy what fits, for example:
   tgos-files loop4 1/Saves 1/saves 1/diary.txt
@@ -158,26 +160,26 @@ Adding up the files ...
 Copying to loop2 (Linux Disk, 315 MB), into the new folder tgos-files-1. Ctrl+C stops it.
 player (Lab Disk, 419 MB):
 
-Files in the folder tgos-files-1 on the drive: 7 (54 MB)
+Files in the folder tgos-files-1 on the drive: 8 (56 MB)
 NOT in the copy, or not completely: 1
-  player/Pictures/broken.jpg: can't be read, or not to its end
+  player/Pictures/broken.jpg: 4 KB of 3 MB can't be read. That part is empty in the copy
 The file tgos-files.txt in that folder names all of them.
 Writing the rest to the drive. This can take some minutes. Don't unplug it yet.
 You can unplug loop2 now. `exit` restarts the PC.
 exit 1
 m:
 total 20
-drwx------ 2 0 0 16384 Dec 29 01:02 lost+found
-drwxr-xr-x 3 0 0  4096 Dec 29 01:02 tgos-files-1
+drwx------ 2 0 0 16384 Dec 29 01:45 lost+found
+drwxr-xr-x 3 0 0  4096 Dec 29 01:45 tgos-files-1
 
 m/tgos-files-1/player:
 total 20
 drwxr-xr-x 2 1000 1000 4096 Jul  1  2019 Pictures
-drwxr-xr-x 2 1000 1000 4096 Dec 29 01:02 Saves
+drwxr-xr-x 2 1000 1000 4096 Dec 29 01:45 Saves
 -rw-r--r-- 1 1000 1000   11 Jul  1  2019 diary.txt
-lrwxrwxrwx 1    0    0    8 Dec 29 01:02 photos -> Pictures
-drwxr-xr-x 2 1000 1000 4096 Dec 29 01:02 saves
--rw-r--r-- 1 1000 1000    9 Dec 29 01:02 Übung: 1.txt
+lrwxrwxrwx 1    0    0    8 Dec 29 01:45 photos -> Pictures
+drwxr-xr-x 2 1000 1000 4096 Dec 29 01:45 saves
+-rw-r--r-- 1 1000 1000    9 Dec 29 01:45 Übung: 1.txt
 
 == not one byte of the PC's disk has changed ==
 disk.img: OK
@@ -379,18 +381,18 @@ went-off.img: OK
 --- the next start of the PC:
 $ e2fsck -p again.img
 again.img: recovering journal
-again.img: Clearing orphaned inode 1048590 (uid=0, gid=0, mode=0100644, size=3000000)
-again.img: Clearing orphaned inode 1048589 (uid=0, gid=0, mode=0100644, size=3000000)
-again.img: Clearing orphaned inode 1048588 (uid=0, gid=0, mode=0100644, size=3000000)
-again.img: Clearing orphaned inode 1048587 (uid=0, gid=0, mode=0100644, size=3000000)
-again.img: Clearing orphaned inode 1048586 (uid=0, gid=0, mode=0100644, size=3000000)
-again.img: Clearing orphaned inode 1048585 (uid=0, gid=0, mode=0100644, size=3000000)
-again.img: Clearing orphaned inode 1048584 (uid=0, gid=0, mode=0100644, size=3000000)
-again.img: Clearing orphaned inode 1048583 (uid=0, gid=0, mode=0100644, size=3000000)
-again.img: Clearing orphaned inode 1048582 (uid=0, gid=0, mode=0100644, size=3000000)
-again.img: Clearing orphaned inode 1048581 (uid=0, gid=0, mode=0100644, size=3000000)
-again.img: Clearing orphaned inode 1048580 (uid=0, gid=0, mode=0100644, size=3000000)
-again.img: Clearing orphaned inode 1048579 (uid=0, gid=0, mode=0100644, size=3000000)
+again.img: Clearing orphaned inode 131086 (uid=0, gid=0, mode=0100644, size=3000000)
+again.img: Clearing orphaned inode 131085 (uid=0, gid=0, mode=0100644, size=3000000)
+again.img: Clearing orphaned inode 131084 (uid=0, gid=0, mode=0100644, size=3000000)
+again.img: Clearing orphaned inode 131083 (uid=0, gid=0, mode=0100644, size=3000000)
+again.img: Clearing orphaned inode 131082 (uid=0, gid=0, mode=0100644, size=3000000)
+again.img: Clearing orphaned inode 131081 (uid=0, gid=0, mode=0100644, size=3000000)
+again.img: Clearing orphaned inode 131080 (uid=0, gid=0, mode=0100644, size=3000000)
+again.img: Clearing orphaned inode 131079 (uid=0, gid=0, mode=0100644, size=3000000)
+again.img: Clearing orphaned inode 131078 (uid=0, gid=0, mode=0100644, size=3000000)
+again.img: Clearing orphaned inode 131077 (uid=0, gid=0, mode=0100644, size=3000000)
+again.img: Clearing orphaned inode 131076 (uid=0, gid=0, mode=0100644, size=3000000)
+again.img: Clearing orphaned inode 131075 (uid=0, gid=0, mode=0100644, size=3000000)
 again.img: clean, 22/1310720 files, 126621/5242880 blocks
 exit 0
 $ mount -o loop,errors=remount-ro again.img m
@@ -400,15 +402,15 @@ EXT4-fs (loop0): orphan cleanup on readonly fs
 EXT4-fs (loop0): 12 orphan inodes deleted
 its bytes have changed
 $ mount -o loop,errors=remount-ro again.img m
-mount: /tmp/fix-files/lab-disk/new/m: can't read superblock on /dev/loop0.
+mount: /tmp/rig/new/m: can't read superblock on /dev/loop0.
        dmesg(1) may have more information after failed mount system call.
 exit 32
 $ e2fsck -p opened.img
 opened.img: recovering journal
-opened.img: Clearing orphaned inode 1048590 (uid=0, gid=0, mode=0100644, size=3000000)
-opened.img: Already cleared block #0 (4243456) found in orphaned inode 1048590.
+opened.img: Clearing orphaned inode 131086 (uid=0, gid=0, mode=0100644, size=3000000)
+opened.img: Already cleared block #0 (573440) found in orphaned inode 131086.
 opened.img was not cleanly unmounted, check forced.
-opened.img: Deleted inode 1048579 has zero dtime.  FIXED.
+opened.img: Deleted inode 131075 has zero dtime.  FIXED.
 opened.img: Inodes that were part of a corrupted orphan linked list found.  
 
 opened.img: UNEXPECTED INCONSISTENCY; RUN fsck MANUALLY.
@@ -454,7 +456,7 @@ again, and choose 1 instead of 3 before tgos-files.
 exit 1
 
 == one of the blocks with the names of 4000 photos is gone (btrfs, both copies) ==
-21 blocks hold nothing but the names
+25 blocks hold nothing but the names
 $ tgos-files
 Looking for your files. Nothing on the PC's disks gets changed.
 ----------------------------------------------------------------------
@@ -473,14 +475,14 @@ Adding up the files ...
 Copying to loop1 (Linux Disk, 315 MB), into the new folder tgos-files-1. Ctrl+C stops it.
 kid (Lab Disk, 524 MB):
 
-Files in the folder tgos-files-1 on the drive: 1826 (0 MB)
+Files in the folder tgos-files-1 on the drive: 2553 (12 KB)
 NOT in the copy, or not completely: 1
   kid/Pictures: the list of this folder is damaged, so files in it may be missing
 The file tgos-files.txt in that folder names all of them.
 Writing the rest to the drive. This can take some minutes. Don't unplug it yet.
 You can unplug loop1 now. `exit` restarts the PC.
 exit 1
-photos in the copy: 1825, and with cp -a: 0
+photos in the copy: 2552, and with cp -a: 0
 list.img: OK
 
 == a home folder that is larger than the drive; the last line that is shown is typed word for word ==
@@ -507,7 +509,7 @@ The largest parts:
     70 MB  1/.cache
     20 MB  1/Pictures
      5 MB  '1/My Music'
-     0 MB  1/Documents
+     8 KB  1/Documents
      0 MB  1/Films
 Nothing was copied. Use a larger drive, or copy what fits, for example:
   tgos-files loop1 '1/Vid?os' 1/Pictures '1/My Music'
@@ -528,13 +530,13 @@ Adding up the files ...
 Copying to loop1 (Small Stick, 315 MB), into the new folder tgos-files-2. Ctrl+C stops it.
 kid (Lab Disk, 1.3 GB):
 
-Files in the folder tgos-files-2 on the drive: 1 (0 MB)
+Files in the folder tgos-files-2 on the drive: 1 (1 KB)
 Writing the rest to the drive. This can take some minutes. Don't unplug it yet.
 You can unplug loop1 now. `exit` restarts the PC.
 exit 0
-tgos-files-1/kid/My Music/song.ogg
 tgos-files-1/kid/Vidéos/film.mkv
 tgos-files-1/kid/Pictures/1.jpg
+tgos-files-1/kid/My Music/song.ogg
 tgos-files-2/kid/Documents/thesis.txt
 
 == a disk with films and no home folder, one with an encrypted home folder as Mint makes it, a stick with a folder of its own, and a disk inside the PC that could take the copy ==
@@ -542,15 +544,16 @@ $ tgos-files
 Looking for your files. Nothing on the PC's disks gets changed.
 ----------------------------------------------------------------------
 Other folders and files, for example games:
-  2  Photos, wedding.mkv  (Films Disk, 419 MB: loop0)
-  3  Backup  (Stick, 315 MB: loop2)
+  3  Photos, wedding.mkv  (Films Disk, 419 MB: loop0)
+  4  Backup  (Stick, 315 MB: loop2)
 This program can't look into:
   loop1, 419 MB (Mint Disk, 419 MB): the home folder kid is encrypted, and this program can't open it
 Files may still be there. A data rescue service can help, but only before you
 install anything on that disk.
 
 Your files are here:
-  1  mum  (Mint Disk, 419 MB: loop1/home)
+  1  dad  (Mint Disk, 419 MB: loop1/home)
+  2  mum  (Mint Disk, 419 MB: loop1/home)
 Files from the last moments before the PC stopped can be missing.
 
 Steam's games are left out, because Steam can load them again. A few games keep
@@ -563,14 +566,20 @@ To copy the home folders to a drive, type its line and press Enter:
 exit 0
 $ tgos-files /dev/loop2 all
 Left out, because loop2 holds them itself:
-  3  Backup
+  4  Backup
 Adding up the files ...
 Copying to loop2 (Stick, 315 MB), into the new folder tgos-files-1. Ctrl+C stops it.
+dad (Mint Disk, 419 MB):
+
 mum (Mint Disk, 419 MB):
 
 Photos, wedding.mkv (Films Disk, 419 MB):
 
-Files in the folder tgos-files-1 on the drive: 3 (0 MB)
+Files in the folder tgos-files-1 on the drive: 4 (1 KB)
+Links to other places. What lies there isn't in this copy, unless you chose it too:
+  dad/.ecryptfs leads to /home/.ecryptfs/dad/.ecryptfs
+  dad/.Private leads to /home/.ecryptfs/dad/.Private
+The file tgos-files.txt in that folder names all of them.
 Writing the rest to the drive. This can take some minutes. Don't unplug it yet.
 You can unplug loop2 now. `exit` restarts the PC.
 exit 0
@@ -581,15 +590,23 @@ exit 1
 $ tgos-files /dev/loop3 --inside
 Adding up the files ...
 Copying to loop3 (Empty Disk, 315 MB), into the new folder tgos-files-1. Ctrl+C stops it.
+dad (Mint Disk, 419 MB):
+
 mum (Mint Disk, 419 MB):
 
-Files in the folder tgos-files-1 on the drive: 1 (0 MB)
+Files in the folder tgos-files-1 on the drive: 2 (1 KB)
+Links to other places. What lies there isn't in this copy, unless you chose it too:
+  dad/.ecryptfs leads to /home/.ecryptfs/dad/.ecryptfs
+  dad/.Private leads to /home/.ecryptfs/dad/.Private
+The file tgos-files.txt in that folder names all of them.
 Writing the rest to the drive. This can take some minutes. Don't unplug it yet.
 `exit` restarts the PC.
 exit 0
+tgos-files-1/dad/letter.txt
 tgos-files-1/loop0/Photos/1.jpg
 tgos-files-1/loop0/wedding.mkv
 tgos-files-1/mum/thesis.txt
+tgos-files-1/tgos-files.txt
 films.img: OK
 mint.img: OK
 
@@ -624,7 +641,7 @@ Nothing shows while you type, and the keyboard is a US one.
 If you don't know it, press Enter three times.
 Cannot initialize device-mapper. Is dm_mod kernel module loaded?
 Cannot use device tgos-files-loop3, name is invalid or still in use.
-Enter passphrase for /tmp/fix-files/lab-disk/new/locked.img: Error reading passphrase from terminal.
+Enter passphrase for /tmp/rig/new/locked.img: Error reading passphrase from terminal.
 ----------------------------------------------------------------------
 This program can't look into:
   loop0, 419 MB (Lab Disk A, 419 MB): damaged, and no way to open it worked

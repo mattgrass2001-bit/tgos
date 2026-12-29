@@ -7,6 +7,8 @@ leaves it next to Windows. Made on 2026-12-24 with the boot files of the pinned 
 
 `build.sh` makes the disks, `run-all.sh` runs every case, `drive.py` types on the serial console and records it (`logs/NAME.txt` and `.serial.raw`, pictures of the
 screen as `.png`). The list of the disks and the sums of the files that came from the base image: `disks.txt`. All runs passed (`run-all.out`).
+An `ok` is no proof for a case that only waits and takes a picture, and `run-more.sh` (below) says `ok` for any case, because `drive.py` ends with 0 even when an expected text
+did not come: what the tables say about those, and about `b2-exit-no-windows-entry`, which `run-all.out` does not list, was read from their logs (`logs/`).
 
 | Case | State of the disk, order of the firmware's entries | What happened |
 |---|---|---|
@@ -67,4 +69,7 @@ no disk of the machine was erased. The output of the steps: [run 1](windows/run-
 | `bcdboot C:\Windows /f UEFI` (no `/s`) | an error: `/f` needs `/s` |
 | `manage-bde -unlock -?` | `-RecoveryPassword`, short `-rp` |
 | `tools/check-windows-pc.py`, as administrator and as a standard user | names the disk that Windows is on and starts from, and the other disk of the same model and size |
+
+Not shown on Windows: a PC on which Windows starts from another disk than drive `C:`. In these runs both were on disk 0; the answer that names two disks was tested with a
+made-up `kernel32` only (UNIT, `tests/test_check_windows_pc.py`).
 

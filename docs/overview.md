@@ -45,7 +45,7 @@ THEORETICAL ([definitions](status.md#verification-levels)). Numbers such as E-06
   and the PC's changes to 0.1.8, 0.1.9 and 0.1.10 were started by hand (E-148, E-492, E-497).
 - **A vendor's own judgment.** Epic decides on its servers. The verifier here is a development verifier and is not fit for a
   public service ([threat model](threat-model.md)).
-- **Other games.** 71 of the 124 titles in the [game matrix](game-compatibility-matrix.md) have an open Linux path. No vendor
+- **Other games.** 71 of the 138 titles in the [game matrix](game-compatibility-matrix.md) have an open Linux path. No vendor
   publishes platform requirements for these paths, so TGOS checked only what Proton itself needs (VIRTUAL). Two of the 71 were
   started on TGOS, Goose Goose Duck and Unturned, and none was played to the end of a match.
 - **Protection of the update signing key.** A push to `dev` runs code from the pushed commit with the key, so whoever has push
@@ -73,6 +73,8 @@ Open faults and residual risks are in [known-issues.md](known-issues.md).
 - **Dashboard.** A GTK4 and libadwaita program shows the same checks, the games on the PC and the updates
   ([src/tgos/dashboard](../src/tgos/dashboard)). On `dev`, for the version after 0.1.10, it opens in a simple view in everyday words, and a
   switch shows every check with its proof ([D-325](decisions.md#d-325)).
+- **Console mode.** An optional full-screen interface for a television and a controller, an ordinary program in the desktop's session
+  ([console-mode.md](console-mode.md), [D-450](decisions.md#d-450)). On `dev`, for version 0.9.
 - **Updates.** An installed PC follows `ghcr.io/mattgrass2001-bit/tgos:stable` and accepts a new version only with the project's
   signature. The two public keys in the image are for updates only and are not part of the boot chain. There is no fixed
   schedule: a security fix of Bazzite arrives when TGOS publishes a version with it ([updates](install-and-recovery.md#6-updates)).

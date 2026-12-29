@@ -126,7 +126,7 @@ def notice_for(status: dict) -> LoginNotice | None:
     if REMEDIATION["tpm_silent"] in (by["TPM-1"].remediation if "TPM-1" in by else ""):     # why the PC restarted at its last start (KI-535); a restart would not end General mode
         return LoginNotice("No answer from the security chip (TPM)",
                            "The BIOS says this PC has one. Protected Gaming Mode can't start without it, so TGOS uses General mode until the chip answers. Games that check your PC's "
-                           "security may refuse to start. The TGOS Security Dashboard says what to do.")
+                           "security may refuse to start. TGOS Security says what to do.")
     if build_mode(by).current == "general" and isinstance(meta := status.get("meta"), dict) and meta.get("last_protected_start_not_recorded") is True:       # the chip is there and refused (D-460)
         return LoginNotice("The security chip (TPM) didn't record the last start",
                            "Protected Gaming Mode can't start without that, so this PC runs in General mode. Games that check your PC's security may refuse to start. To try again, shut the PC down "
@@ -203,7 +203,7 @@ def update_notice_for(note: dict) -> LoginNotice | None:
                                 "Either the start with it didn't work, or the other line was picked in the boot menu.", "If you still need the change, make it again."), page="updates")
     if kind == "not_written":                               # ostree could not write it at the shutdown, a full /boot for example (KI-250)
         why = _version(note.get("why"), 300)
-        do = "Delete a game that you don't play, or something else that's large." if why == "the disk was full" else f"The help page on {page} says what to do."
+        do = "Free some space." if why == "the disk was full" else f"The help page on {page} says what to do."
         return LoginNotice("TGOS couldn't install the last update",
                            _fit(f"This PC still runs {now or 'the version before'}. The update couldn't be saved at {'an earlier' if note.get('kept') else 'the last'} shutdown{f': {textwrap.shorten(why, 90, placeholder='...')}' if why else ''}.", do,
                                 "The daily update tries again, if it's on.", "A change that you made yourself has to be made again."), page="updates")
@@ -341,9 +341,9 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
             Gio, GLib = gi_modules
         bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
 
-        def ask(where, *what):
+        def ask(where, *what, start=True):
             with contextlib.suppress(Exception):            # no such property: another desktop than Plasma, or none yet
-                return where().call_sync(*what, Gio.DBusCallFlags.NONE, 10000, None).unpack()[0]
+                return where().call_sync(*what, Gio.DBusCallFlags.NONE if start else Gio.DBusCallFlags.NO_AUTO_START, 10000, None).unpack()[0]
 
         def held() -> bool | None:
             get = "org.freedesktop.DBus.Properties", "Get"
@@ -354,6 +354,8 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
                 return AWAY                                 # another person's session is in front
             if notice.urgent:
                 return False
+            if ask(lambda: bus, "org.tgos.ConsoleService", "/org/tgos/Pad", *get, GLib.Variant("(ss)", ("org.tgos.Pad1", "Front")), GLib.VariantType("(v)"), start=False) is True:
+                return False                                # the screens of console mode fill the screen too, but they show our notices themselves
             hides = ask(lambda: bus, name, path, *get, GLib.Variant("(ss)", (name, "Inhibited")), GLib.VariantType("(v)"))
             if hides is False:                              # that looks only at the window in front, on whichever screen it is
                 if clock() >= covered_until[0] and covered.covered(covered.asker(bus, Gio, GLib)):
@@ -394,7 +396,8 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
 
         def put(replaces: int, ms: int, urgent: bool) -> int:
             body = notice.late() if notice.late and clock() - began > (60 if turn else LATE) else notice.body          # what comes once more says earlier when it was
-            hints = {"desktop-entry": GLib.Variant("s", WARNINGS if notice.urgent or notice.warning else "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 2 if urgent else 1)}
+            hints = {"desktop-entry": GLib.Variant("s", WARNINGS if notice.urgent or notice.warning else "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 2 if urgent else 1),
+                     "x-tgos-opens": GLib.Variant("s", notice.page)}        # for a press after this program has ended: Plasma takes the actions away then (org/tgos/notices/Ways.qml)
             # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
             # shows buttons. The last number: 0 is no end. After its time, Plasma keeps the notice in its history.
             args = GLib.Variant("(susssasa{sv}i)", (APP, replaces, ICON, notice.title, GLib.markup_escape_text(body, -1) if "body-markup" in caps else body,

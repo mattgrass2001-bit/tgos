@@ -97,8 +97,8 @@ def instructions(g, btf, lines) -> bytes:
     return g.assemble(lines(g, btf) + ["yes", (g.SET, 0, 0, 0, 1), (g.GO, 0, 0, "end", 0), "no", (g.SET, 0, 0, 0, 0), "end", (g.EXIT, 0, 0, 0, 0)])
 
 
-def types_of(vmlinuz: bytes) -> bytes:
-    """The kernel's description of its types (section .BTF) out of the file that the PC starts (Documentation/arch/x86/boot.rst: setup_sects, payload_offset, payload_length)."""
+def unpacked(vmlinuz: bytes) -> bytes:
+    """The kernel out of the file that the PC starts (Documentation/arch/x86/boot.rst: setup_sects, payload_offset, payload_length)."""
     if vmlinuz[0x202:0x206] != b"HdrS":
         raise ValueError("this is not a kernel for x86")
     offset, length = struct.unpack_from("<II", vmlinuz, 0x248)
@@ -110,13 +110,22 @@ def types_of(vmlinuz: bytes) -> bytes:
         from compression.zstd import ZstdDecompressor
     except ImportError:                                                        # Python 3.13, outside of the image
         from backports.zstd import ZstdDecompressor
-    kernel = ZstdDecompressor().decompress(packed)
-    sections, entry, count, names = struct.unpack_from("<Q", kernel, 0x28)[0], *struct.unpack_from("<HHH", kernel, 0x3A)
-    table = [struct.unpack_from("<IIQQQQ", kernel, sections + i * entry) for i in range(count)]
-    for name, _, _, _, at, size in table:
-        if kernel[table[names][4] + name:][:5] == b".BTF\0":
-            return kernel[at:at + size]
-    raise ValueError("the kernel has no description of its types")
+    return ZstdDecompressor().decompress(packed)
+
+
+def sections(kernel: bytes) -> dict[str, tuple[int, int, int]]:
+    """The kernel's sections: at which address each one runs, where it stands in KERNEL, and its size."""
+    start, entry, count, names = struct.unpack_from("<Q", kernel, 0x28)[0], *struct.unpack_from("<HHH", kernel, 0x3A)
+    table = [struct.unpack_from("<IIQQQQ", kernel, start + i * entry) for i in range(count)]
+    return {kernel[(at := table[names][4] + name):kernel.index(b"\0", at)].decode(): (address, place, size) for name, _, _, address, place, size in table}
+
+
+def types_of(kernel: bytes) -> bytes:
+    """The kernel's description of its types (section .BTF)."""
+    if ".BTF" not in (found := sections(kernel)):
+        raise ValueError("the kernel has no description of its types")
+    _, place, size = found[".BTF"]
+    return kernel[place:place + size]
 
 
 def header(g, btf) -> str:
@@ -130,4 +139,4 @@ def header(g, btf) -> str:
 
 if __name__ == "__main__":
     program = guards_program(sys.argv[2])
-    print(header(program, program.Btf(types_of(Path(sys.argv[1]).read_bytes()))), end="")
+    print(header(program, program.Btf(types_of(unpacked(Path(sys.argv[1]).read_bytes())))), end="")

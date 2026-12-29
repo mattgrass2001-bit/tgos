@@ -43,5 +43,5 @@ CXXFLAGS+=" -fno-operator-names -fno-exceptions"
 kcfg kstyle/breezestyleconfigdata.kcfgc
 kcfg kdecoration/breezesettings.kcfgc
 moc_all {kstyle,kstyle/animations,kstyle/debug,libbreezecommon}/*.{h,cpp}
-LIBS=(Qt6Core Qt6Gui Qt6Widgets Qt6DBus Qt6Qml Qt6Quick KF6ColorScheme KF6ConfigCore KF6ConfigGui KF6GuiAddons KF6IconThemes KF6Style KF6WindowSystem)
+LIBS=(Qt6Core Qt6Gui Qt6Widgets Qt6DBus Qt6Qml Qt6Quick KF6ColorScheme KF6ConfigCore KF6ConfigGui KF6CoreAddons KF6GuiAddons KF6I18n KF6IconThemes KF6Style KF6WindowSystem)
 compile_plugin usr/lib64/qt6/plugins/styles/tgos6.so {kstyle,kstyle/animations,kstyle/debug,libbreezecommon}/*.cpp

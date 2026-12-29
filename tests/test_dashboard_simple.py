@@ -30,7 +30,8 @@ from tgos.dashboard.model import AttestationConfig, Inputs, build_model
 from tgos.dashboard.sources import load_games
 from tgos.eventlog import tcg, uefi
 from tgos.mode import COMES_BACK, NOT_RECORDED
-from tgos.policy import checks as C, measured
+from tgos.policy import checks as C, cmdline as kcmd, measured
+from tgos.status import guards
 
 REPO = Path(__file__).resolve().parents[1]
 FIX = Path(__file__).parent / "fixtures"
@@ -97,6 +98,10 @@ CASES = {
     "the security chip gives no answer": lambda: WG.status_by_tgos(tpm_present=False, tpm_version=None, tpm_silent=True, kexec_load_disabled=0),
     "one check gave no answer": lambda: changed(pc(), "K-5", status="unknown", remediation=""),
     "warnings about the hardware": lambda: pc() | HARDWARE,
+    "protection settings were lost": lambda: changed(pc(), "PM-1", status="warn", remediation=C._restore(kcmd.parse("tgos.mode=protected"), "no_mark", LOST), evidence={"mode": "protected", "missing": LOST}),
+    "a second list of blocked drivers": lambda: line(STOCK_ARGV + ["module_blacklist=nouveau"] + PROTECTED),
+    "a second list of blocked drivers, which TGOS keeps blocked": lambda: changed(line(STOCK_ARGV + ["module_blacklist=nouveau"] + PROTECTED), "K-6", remediation=C.KEPT_BLOCKED,
+                                                                                  evidence={"unread_blacklist": ["nouveau"], "kept_blocked": True}),
     "the record doesn't match the security chip": lambda: pc(context={"log_bound": False, "log_detail": "Event log replay mismatch in PCR [4]"}),
     "General mode, and the record does not match": lambda: pc("tgos-0.1.8-general", context={"log_bound": False}),
     "the record was changed after the start": lambda: pc(context={"boot_seal": "mismatch"}),
@@ -107,6 +112,7 @@ CASES = {
         "not_well_known": ["CN=My driver key", "CN=Another key"], "not_well_known_count": 2}),
     "more keys were added than TGOS reads": lambda: pc(context=WG.key_list(minimal_entries(uefi.MAX_SIGNATURE_ENTRIES + 1))),
 }
+LOST = ["proc_mem.force_override=ptrace", "module_blacklist=ryzen_smu"]                               # two that no check asks for (KI-552)
 IN_TECHNICAL_WORDS = ("one check gave no answer", "more keys were added than TGOS reads")          # there the page has no plain words for all of it, and says so
 
 
@@ -156,7 +162,7 @@ def everything(v: S.SimpleView) -> str:
     return "\n".join([v.title, v.text, v.virtual, v.old, *(f"{x.title}\n{x.said}" for x in v.attention + v.parts + v.notes), *(f"{a} {b}" for a, b in v.help)])
 
 
-PROGRAMS = re.compile(r"ujust [a-z-]+[a-z]|rpm-ostree kargs --delete=[^;,` <]+|rpm-ostree initramfs(?:-etc --untrack-all| --disable)|systemctl unmask [^;)`]+|mokutil --[a-z-]+[a-z]|bootupctl [a-z]+|"
+PROGRAMS = re.compile(r"ujust [a-z-]+[a-z]|rpm-ostree kargs --delete=[^;,` <]+|rpm-ostree kargs --append=[\w=,]*\w|rpm-ostree initramfs(?:-etc --untrack-all| --disable)|systemctl unmask [^;)`]+|mokutil --[a-z-]+[a-z]|bootupctl [a-z]+|"
                       r"fwupdmgr [a-z]+|--delete=|tgos status --json")
 
 
@@ -209,15 +215,15 @@ def hides_nothing(m) -> S.SimpleView:
     folded = [int(x.title.split()[0]) for x in v.notes if x.title.endswith(" more checks gave no answer")]
     assert folded == ([len(quiet)] if len(quiet) > 1 else []), (folded, quiet)
     for r in by.values():
-        if r.shown in ("fail", "warn", "unknown") and r.id not in {*wrong, *taken_back, *(quiet if folded else ()), "PM-1"} and not (r.id in ("VIRT-1", "TPM-1") and (m.platform.is_virtual or verdict.virtual or verdict.state == "met_on_virtual_tpm")):
+        if r.shown in ("fail", "warn", "unknown") and r.id not in {*wrong, *taken_back, *(quiet if folded else ()), *(() if r.evidence.get("missing") else ("PM-1",))} and not (r.id in ("VIRT-1", "TPM-1") and (m.platform.is_virtual or verdict.virtual or verdict.state == "met_on_virtual_tpm")):
             x = lines.get(r.id) or noted.get(r.id)
             assert x is not None and x.look == r.shown, (r.id, r.shown, x)
             assert x.said, r.id
             if (r.id, r.status) not in S.CHECKS and not r.plain and not r.remediation:
                 assert r.detail in x.said, r.id
     told = "\n".join(f"{x.title}\n{x.text}" for x in v.notes)
-    for view in (m.tpm, m.board, m.secure_boot_certs):
-        for n in view.notes:
+    for found in (m.guards, m.tpm.notes, m.board.notes, m.secure_boot_certs.notes):
+        for n in found:
             if n["level"] == "warn":
                 assert (S.NOTES[n["id"]][0] if n["id"] in S.NOTES else n["text"]) in told, n["id"]
     said = "\n".join(x.title + "\n" + x.said for x in v.attention)
@@ -534,7 +540,7 @@ def sentences() -> str:
     out += ["## Checks that do not change the result"] + [f"**{i}, {st}: {t[0]}** {t[1]} {t[2]}".rstrip() for (i, st), t in S.CHECKS.items()]
     out += ["## Warnings about the hardware"] + [f"**{i}: {t[0]}** {t[1]} {t[2]}".rstrip() for i, t in S.NOTES.items()]
     out += ["## Titles, modes and games"] + [f"- {k}: {v}" for table in (S.MODE_NAMES, S.MODE_WORDS, S.MODE_OFF, S.HEADLINES, S.KINDS, S.KIND_LOOK) for k, v in table.items()]
-    out += [f"- {t[0]}: {', '.join(t[1])}: {t[2]}" for t in S.PARTS] + [f"- {t}" for t in (*S.BY_ADVICE.values(), S.ABOUT, S.GAMES_INTRO, S.STRICT_IN_GENERAL, S.STRICT_LATER, S.RESTORE_IF, COMES_BACK, NOT_RECORDED, S.STAYS_GENERAL)]
+    out += [f"- {t[0]}: {', '.join(t[1])}: {t[2]}" for t in S.PARTS] + [f"- {t}" for t in (*dict.fromkeys(S.BY_ADVICE.values()), S.ABOUT, S.GAMES_INTRO, S.STRICT_IN_GENERAL, S.STRICT_LATER, S.RESTORE_IF, COMES_BACK, NOT_RECORDED, S.STAYS_GENERAL)]
     out += ["## How to do it, and when it did not work"] + [f"- {a}: {b}" for a, b in (S.TERMINAL_HELP, S.BLUE_HELP, S.BLUE_CHECKS, S.BIOS_HELP)]
     out += [f"- {t}" for t in (S.NOT_ENFORCED, S.KEYS[0], S.TOO_MANY_KEYS[0], *S.DID_NOT_WORK.values(), *S.WHY_NOT.values(), S.RESTARTS)]
     return "\n\n".join(out) + "\n"
@@ -579,6 +585,7 @@ def test_every_warning_about_the_hardware_has_plain_words():
     names = ("tpminfo", "tpmrefcode", "boardinfo", "sbcerts", "ekroca")
     source = "\n".join((REPO / f"src/tgos/status/{n}.py").read_text() for n in names)
     warned = set(re.findall(r"(?:Note|return )\(\s*\"([A-Z0-9-]+)\",\s*\"warn\"", source))
+    warned |= {i + masked for i, *_ in guards.GUARDS.values() for masked in ("", "-MASKED", "-MASKED-AT-START")}
     assert warned == set(S.NOTES) and {"TPM-REF-CODE", "TPM-REF-CODE-ME", "TPM-REF-CODE-CHIP"} < warned and len(warned) > 12
     for i, (title, text, do) in S.NOTES.items():
         x = S._known((title, text, do), "warn")
@@ -825,9 +832,12 @@ GAMES = REPO / "data/games/games.yaml"
 
 
 @pytest.mark.parametrize("name, age, sentence", [
-    ("met", 20, ""), ("General mode", 20, "Right now this PC doesn't meet it: see the Overview page."), ("Secure Boot is off", 4000, "At the last check, this PC didn't meet it: see the Overview page."),
-    ("no marker of TGOS", 20, "This PC isn't in Protected Gaming Mode"), ("the record doesn't match the security chip", 20, "Right now this PC doesn't meet it"),
-    ("one check gave no answer", 20, "Whether this PC meets it isn't known right now: see the Overview page."), ("a virtual machine", 20, "This is a virtual machine, which its anti-cheat may refuse.")])
+    ("met", 20, ""), ("General mode", 20, "Right now this PC doesn't meet what its anti-cheat asks for: see the Overview page."),
+    ("Secure Boot is off", 4000, "At the last check, this PC didn't meet what its anti-cheat asks for: see the Overview page."),
+    ("no marker of TGOS", 20, "This PC isn't in Protected Gaming Mode"),
+    ("the record doesn't match the security chip", 20, "Right now this PC doesn't meet what its anti-cheat asks for"),
+    ("one check gave no answer", 20, "Whether this PC meets what its anti-cheat asks for isn't known right now: see the Overview page."),
+    ("a virtual machine", 20, "This is a virtual machine, which its anti-cheat may refuse.")])
 def test_the_page_games(cases, name, age, sentence):
     m = model(cases[name], age=age, games=load_games(str(GAMES))[0], games_path="games.yaml")
     v = S.build(m)
@@ -838,13 +848,14 @@ def test_the_page_games(cases, name, age, sentence):
     for gm in m.games.items:
         head = next(h for h, those in found if any(x.title in (gm.title, f"{gm.title}: {gm.advice_headline}") for x in those))
         x = drawn.get(gm.title) or drawn[f"{gm.title}: {gm.advice_headline}"]
-        assert head.title.startswith(S.HEADLINES[gm.advice_kind]) and head.look == {"verified": "pass", "open": "unknown", "pending": "fail", "windows": "fail", "unknown": "unknown"}[gm.advice_kind]
+        group = G.group_of(gm.advice_kind, gm.advice_headline)
+        assert head.title.startswith(S.HEADLINES[group]) and head.look == {"verified": "pass", "open": "unknown", "offline": "unknown", "pending": "fail", "windows": "fail", "unknown": "unknown"}[group] == S.game_look(gm)
         needs = gm.advice_kind in ("verified", "open") and bool(gm.platform.required)
         asks += needs
         assert not sentence or (sentence in x.text) == needs, (gm.title, x.text)
         assert x.text.startswith(gm.advice.split(";")[0].split("opened")[0]), x.text                                 # the same words as in the other view
         assert (x.title == f"{gm.title}: {G.STEAMOS_ONLY}") == (gm.advice_headline == G.STEAMOS_ONLY), x.title
-        assert S.game_headline(gm) == (G.STEAMOS_ONLY if gm.advice_headline == G.STEAMOS_ONLY else S.HEADLINES[gm.advice_kind])
+        assert S.game_headline(gm) == (G.STEAMOS_ONLY if gm.advice_headline == G.STEAMOS_ONLY else S.HEADLINES[group])
         assert not re.search("ujust|`|tgos status|page Games|platform check", x.text), x.text
         assert name != "met" or "n't meet" not in x.text
     assert asks                                                                                                      # Fortnite, at the least

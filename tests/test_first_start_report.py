@@ -842,6 +842,23 @@ def test_laml_and_lasa_are_read_where_linux_reads_them():
     assert fsr.laml(None) is None and fsr.laml(b"") is None
 
 
+@pytest.mark.parametrize("form", ["strict", "with padding", "inside an OCTET STRING", "names out of order", "flags written out", "no seconds"])
+def test_an_ek_certificate_that_the_verifier_reads_is_read(pc, form):
+    """The report and the verifier read the same certificates (D-465, D-468)."""
+    import test_ek_not_strict_der as D
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    key, ek = D.A.ca_key(), rsa.generate_private_key(65537, 2048)
+    held, issuer, defect = {
+        "strict": (EK, "CN=Test PTT CA", ""), "with padding": (EK + b"\xff" * 400, "CN=Test PTT CA", ""),
+        "inside an OCTET STRING": (D.A._tlv(0x04, EK) + b"\xff" * 9, "CN=Test PTT CA", ""),
+        "names out of order": (D.leaf(ek, D.ROOT_NAME, key), "CN=Nuvoton TPM Root CA", "the parts of a name are not in DER's order"),
+        "flags written out": (D.intel(ek, key), "CN=Vendor Root", "critical flag FALSE is written out"),
+        "no seconds": (D.amd(ek, key), "CN=Vendor Root", "a time has no seconds")}[form]
+    pc.ek = lambda: held
+    seen = fsr.check_tpm(pc).seen
+    assert issuer in seen and "not read" not in seen and defect in seen and ("not strict DER" in seen) is bool(defect), seen
+
+
 def test_an_ek_certificate_that_cannot_be_read_is_named(pc, tmp_path):
     def no_ek():
         raise OSError("no index")
