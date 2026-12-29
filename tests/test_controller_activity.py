@@ -858,7 +858,7 @@ def test_a_game_with_a_thousand_reports_a_second_is_looked_at_once_in_five_secon
     """One select for each report was 1 to 4 % of a processor core for as long as somebody played."""
     pad = Kernel(m, tmp_path, monkeypatch, circles)
     pad.runs(60)
-    assert len(pad.looks) < 60 and pad.reads < 60 and 11 <= len(pad.pokes) <= 13, (len(pad.looks), pad.reads, pad.pokes)
+    assert len(pad.looks) < 50 and pad.reads < 30 and 11 <= len(pad.pokes) <= 13, (len(pad.looks), pad.reads, pad.pokes)
 
 
 def test_sticks_that_only_tremble_are_looked_at_a_few_times_a_second_and_never_count(m, tmp_path, monkeypatch):
@@ -994,6 +994,75 @@ def test_what_was_pressed_in_the_5_seconds_is_told_at_their_end(m, tmp_path):
     asked = []
     w.step(3, lambda _r, _w, _x, timeout: asked.append(timeout) or ([], [], []))    # not after the 3 s until the next search
     assert asked == [0] and rig.pokes == [1000.0, 1005.0]
+
+
+@pytest.mark.parametrize("pressed", [True, False])
+def test_a_press_in_the_5_seconds_counts_also_when_its_controller_has_gone_by_then(m, tmp_path, pressed):
+    """The kernel hands out nothing of a device that has left. And to leave is no activity: one with a loose cable would keep the screen from ever locking."""
+    rig = Rig(m, tmp_path, {"event1": CONTROLLER, "event2": CONTROLLER})
+    w = rig.watcher()
+    w.scan()
+    rig.send("event1", ev(EV_KEY, BTN_SOUTH, 1))
+    w.step(0, waits)
+    if pressed:
+        rig.now += 1
+        rig.send("event1", ev(EV_KEY, BTN_SOUTH, 1))
+        w.step(3, waits)
+    rig.now += 1
+    os.close(rig.pipes["event1"])
+    rig.remove("event1")
+    w.step(3, waits)
+    w.scan()
+    assert set(w.devices) == {str(rig.dir / "event2")} and rig.pokes == [1000.0]
+    for _ in range(4):
+        rig.now += 3
+        w.step(0, waits)
+    assert rig.pokes == [1000.0, 1005.0][:1 + pressed]
+
+
+@pytest.mark.parametrize("pressed, other", [("event1", "event2"), ("event2", "event1")])
+def test_a_press_in_the_5_seconds_counts_whatever_another_controller_says_at_the_same_time(m, tmp_path, pressed, other):
+    rig = Rig(m, tmp_path, {"event1": CONTROLLER, "event2": CONTROLLER})
+    w = rig.watcher()
+    w.scan()
+    rig.send("event1", ev(EV_KEY, BTN_SOUTH, 1))
+    w.step(0, waits)
+    rig.now += 1
+    rig.send(pressed, ev(EV_KEY, BTN_EAST, 1))
+    rig.send(other, ev(EV_KEY, BTN_SOUTH, 0))
+    w.step(3, waits)
+    rig.now += 4
+    w.step(0, waits)
+    assert rig.pokes == [1000.0, 1005.0]
+
+
+def test_a_controller_that_comes_back_in_the_5_seconds_is_heard_too(m, tmp_path, monkeypatch):
+    """One that had dropped out during play: its trembling sticks would fill the kernel's memory, and push out the only press before the end of the 5 s."""
+    pad = Kernel(m, tmp_path, monkeypatch, lambda t: trembles(t) + ([(EV_KEY, BTN_SOUTH, 1)] if t in (1.0, 5.1) else []))
+    w, back = pad.watcher(), False
+    while pad.now < 12:
+        if pad.now > 1.5 and not back:
+            back, pad.waiting = True, []
+            pad.remove("event1")
+            w.scan()
+            pad.add("event1", CONTROLLER, ident=(13 * 256 + 99, 1))
+        w.run(pad.select, steps=1)
+    assert back and pad.opened == ["event1"] * 2 and [round(p, 2) for p in pad.pokes] == [1.0, 6.0], (pad.opened, pad.pokes)
+
+
+def test_after_a_press_in_the_5_seconds_nothing_wakes_it_until_their_end(m, tmp_path, monkeypatch):
+    """A hundred presses, more than the kernel keeps for a program that doesn't fetch them: the first one is enough."""
+    pad = Kernel(m, tmp_path, monkeypatch, lambda t: [(EV_KEY, BTN_SOUTH, round(t * 1000) // 10 % 2)] if 1 <= t < 3 and round(t * 1000) % 10 == 0 else [])
+    pad.runs(8)
+    looks = [look for look in pad.looks if look >= 1]
+    assert [round(p, 2) for p in pad.pokes] == [1.01, 6.01] and len(looks) <= 10, (pad.pokes, looks)
+
+
+def test_a_button_that_repeats_wakes_it_four_times_a_second_at_most(m, tmp_path, monkeypatch):
+    pad = Kernel(m, tmp_path, monkeypatch, lambda t: [(EV_KEY, BTN_SOUTH, 1 if t == 1.0 else 2)] if t >= 1 and round(t * 1000) % 10 == 0 else [])
+    pad.runs(5.9)
+    looks = [look for look in pad.looks if look >= 1]
+    assert [round(p, 2) for p in pad.pokes] == [1.0] and 10 < len(looks) < 60 and pad.now < 6.001, (pad.pokes, len(looks), pad.now)
 
 
 @pytest.mark.parametrize("code, counted", [(0x15, 1), (0x30, 0)])
