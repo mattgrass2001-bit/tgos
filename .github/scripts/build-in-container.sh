@@ -7,10 +7,6 @@ export LAB_ROOT=/work
 source /repo/lab/bases.sh
 args=(); [[ "$VARIANT" == nvidia-open ]] && args=(--base "$NVIDIA_BASE" --variant nvidia-open)
 bash /repo/lab/image-build.sh --tag "localhost/$NAME:$VER" --build-id "${BUILD_ID:?}" --evidence /work/evidence "${args[@]}"
-python3 -I /repo/lab/release_judge.py build /work/evidence
-grep -hE '^(root-programs|bootupd-record|udev-check|modules-check|kernel-check|own-name|quiet-start|packaging/xwayland|xwayland-check|windows): ' /work/build/logs/image-build-*.log /work/evidence/windows.txt || true      # what the image's own checks counted
-echo "image id: $(podman image inspect "localhost/$NAME:$VER" --format '{{.Id}}')"
-podman image inspect "localhost/$NAME:$VER" --format '{{range .RootFS.Layers}}{{println .}}{{end}}' | tail -3
 # Only for the first build of 0.1.10's content with the new keys: its lines for data/reference/boot-files.json, which need the size of the initramfs, and whether the module files are the listed ones. The next commit takes this out again.
 root=$(podman image mount "localhost/$NAME:$VER"); base=$DESKTOP_BASE; [[ "$VARIANT" == nvidia-open ]] && base=$NVIDIA_BASE
 cp /repo/data/reference/{boot-files,kernel-modules}.json /tmp/
@@ -24,3 +20,7 @@ for f, k in (("boot-files", "entries"), ("kernel-modules", "kernels")):
     print("LINES", f, "the older ones are unchanged:", [{**e, "releases": 0} for e in old] == [{**e, "releases": 0} for e in new][:len(old)])
 EOF_LINES
 podman image unmount "localhost/$NAME:$VER" >/dev/null
+python3 -I /repo/lab/release_judge.py build /work/evidence
+grep -hE '^(root-programs|bootupd-record|udev-check|modules-check|kernel-check|own-name|quiet-start|packaging/xwayland|xwayland-check|windows): ' /work/build/logs/image-build-*.log /work/evidence/windows.txt || true      # what the image's own checks counted
+echo "image id: $(podman image inspect "localhost/$NAME:$VER" --format '{{.Id}}')"
+podman image inspect "localhost/$NAME:$VER" --format '{{range .RootFS.Layers}}{{println .}}{{end}}' | tail -3
