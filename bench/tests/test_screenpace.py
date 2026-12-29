@@ -622,6 +622,26 @@ def test_the_programs_behind_the_cards_clients_are_found(tmp_path):
     assert sp.clients(tmp_path)[80].startswith("NieR_\u30aa") and len(sp.clients(tmp_path)) == 2
 
 
+def test_what_kwin_keeps_while_somebody_is_signed_in(tmp_path):
+    proc, cards, tick = tmp_path / "proc", tmp_path / "drm", os.sysconf("SC_CLK_TCK")
+    for pid, name, hours, clients in (5, "kwin_wayland", 1, {70: 2048}), (6, "kwin_wayland", 3, {77: 800 * 1024, 78: 12}), (7, "game.exe", 9, {80: 9 << 20}):
+        (proc / f"{pid}/fdinfo").mkdir(parents=True)
+        (proc / f"{pid}/comm").write_text(name + "\n")
+        (proc / f"{pid}/stat").write_text(f"{pid} (a name) with) S {'1 ' * 18}{(10 - hours) * 3600 * tick} 5 5\n")
+        for n, (client, memory) in enumerate([*clients.items()] * 2):        # each client twice
+            (proc / f"{pid}/fdinfo/{n}").write_text(f"pos:\t0\ndrm-client-id:\t{client}\ndrm-memory-vram:\t{memory} KiB\n")
+        (proc / f"{pid}/fdinfo/9").write_text("pos:\t0\n")
+    (proc / "5/comm").write_text("kwin_wayland_wr\n")                       # it starts KWin, and holds nothing
+    (proc / "5/fdinfo/0").write_text("pos:\t0\n"), (proc / "5/fdinfo/1").write_text("pos:\t0\n")
+    (proc / "uptime").write_text("36000.00 1.00\n")
+    assert "kwin_open_files" in sp.kept_by_kwin(proc, tmp_path)
+    for n, used in (1, 5 << 20), (2, 9000 << 20):
+        (cards / f"card{n}/device").mkdir(parents=True)
+        (cards / f"card{n}/device/mem_info_vram_used").write_text(f"{used}\n")
+    assert sp.kept_by_kwin(proc, cards) == {"kwin_has_run_h": 3.0, "kwin_card_memory_mib": 800, "kwin_open_files": 5, "card_memory_in_use_mib": 9000}
+    assert sp.kept_by_kwin(tmp_path / "nothing", cards) == {}
+
+
 def test_what_the_programs_used_and_waited_for_is_counted(tmp_path):
     (tmp_path / "pressure").mkdir()
     (tmp_path / "stat").write_text("cpu 1 2\nctxt 5000\nprocesses 70\n")

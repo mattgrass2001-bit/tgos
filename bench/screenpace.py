@@ -254,6 +254,36 @@ def clients(proc: Path = Path("/proc")) -> dict[int, str]:
     return found
 
 
+def kept_by_kwin(proc: Path = Path("/proc"), cards: Path = Path("/sys/class/drm")) -> dict[str, float]:
+    """What can grow while somebody is signed in: how long KWin has run (as long as the person is signed in), the memory of the card that it holds, its open files, and the memory of the card that is in use."""
+    found = []
+    for folder in proc.glob("[0-9]*"):
+        try:
+            if not (folder / "comm").read_text(errors="replace").startswith("kwin_wayland"):
+                continue
+            began = int((folder / "stat").read_text(errors="replace").rpartition(")")[2].split()[19]) / os.sysconf("SC_CLK_TCK")
+            files = list((folder / "fdinfo").iterdir())
+        except OSError:
+            continue
+        holds = {}                                                           # a client has several files, and each says the same
+        for file in files:
+            try:
+                said = file.read_text(errors="replace")
+            except OSError:
+                continue
+            if (client := re.search(r"^drm-client-id:\s*(\d+)", said, re.M)) and (memory := re.search(r"^drm-memory-vram:\s*(\d+) KiB", said, re.M)):
+                holds[client[1]] = int(memory[1])
+        if holds:                                                            # not the small program that starts KWin
+            found.append((sum(holds.values()), began, len(files)))
+    if not found:
+        return {}
+    memory, began, files = max(found)
+    result = {"kwin_has_run_h": round((float((proc / "uptime").read_text().split()[0]) - began) / 3600, 1), "kwin_card_memory_mib": memory // 1024, "kwin_open_files": files}
+    if in_use := [int(x.read_text()) for x in cards.glob("card*/device/mem_info_vram_used")]:
+        result["card_memory_in_use_mib"] = max(in_use) >> 20
+    return result
+
+
 LINE = re.compile(r"^.*?\s\[\d+\]\s+(?:\S+\s+)?(\d+\.\d+): (\w+): (.*)$")
 FLIP, JOB, DONE = re.compile(r"file=(\S+), crtc=(\d+), seq=(\d+)"), re.compile(r"dev=(\S+), fence=(\d+:\d+), ring=(\S+),.*client_id:(\d+)"), re.compile(r"fence=(\d+:\d+)")
 ONE_DRAWING = 0.002            # KWin gives the card its work for a picture in pieces, one right after the other; the next picture comes 4.17 ms later at 240 Hz
@@ -453,8 +483,8 @@ def watch(a) -> dict:
                 signal.signal(signal.SIGINT, lambda *_: setattr(trace, "stopped", True))    # Ctrl+C: enough recorded. It stays so until the recording has its name
                 listened = trace.write_down(a.seconds, file)
             print("screenpace: the recording has ended\a", file=sys.stderr, flush=True)
-            later = counted()
-            told = {"listened_s": round(listened, 1), "names": names | clients(), "programs": busiest(programs, processor(), max(listened, 0.1))} | {k: later[k] - counts[k] for k in counts}
+            later, kept = counted(), kept_by_kwin()
+            told = {"listened_s": round(listened, 1), "names": names | clients(), "programs": busiest(programs, processor(), max(listened, 0.1))} | kept | {k: later[k] - counts[k] for k in counts}
             file.write(b"# " + json.dumps(told).encode() + b"\n")
         if recording:
             os.chmod(part, 0o644)

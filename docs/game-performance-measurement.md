@@ -349,6 +349,7 @@ A **flip** is a moment at which the screen took over what KWin gave it.
 | `work_for_the_card` | Which programs gave the card work, in pieces: is it the game alone? `the kernel` is its own work: changing which memory a program sees, moving and clearing memory |
 | `programs` | Which programs used the processors most meanwhile, in percent of one processor |
 | `programs_started`, `switches`, `memory_stalls`, `compactions`, `waited_for_..._ms` | How many programs started, how often the processors changed from one program to another, how often programs had to wait until the kernel found free memory or had put memory in order, and how long some program waited for a processor, for memory and for a disk |
+| `kwin_has_run_h`, `kwin_card_memory_mib`, `kwin_open_files`, `card_memory_in_use_mib` | At the end of the recording: how many hours KWin has run, which is the time since the sign-in, how much of the card's memory it holds, how many files it has open, and how much of the card's memory is in use by all programs. For stutter that grows with the hours since the sign-in |
 | `lost_events` | More than 0: the kernel had no room for all events. The run does not count, and the exit code is 1 |
 
 **A normal game is not at 0.** These are made-up games of three minutes at 240 Hz (UNIT, not measured on a game). In the normal ones each picture takes 5 to 15 percent longer or shorter by chance:
@@ -368,6 +369,9 @@ So only the difference between the two runs counts, and only when `per_second` a
 - HDR off must say `drawn_by_kwin: no`. Otherwise that run did not take KWin out, and says nothing about it.
 - Uneven with HDR on and even with HDR off: KWin's drawing is involved. Long `kwin_waited` times beside a few long pieces of the game's mean that it waits behind the game, long `kwin_drew` times that its own drawing is slow. When `drawn_but_not_shown_percent` is clearly above 0, KWin is late so often that pictures are lost.
 - Uneven in both: the cause is not KWin's drawing. The next question is whether the game itself is even, and MangoHud's log of the same minutes says that.
+
+**The next pairs, when HDR is not the answer**, each with everything else the same: soon after a sign-in and hours later (KDE's [bug 528903](https://bugs.kde.org/show_bug.cgi?id=528903), there with two screens), and the game alone against the game with
+a window of the file manager open behind it ([KI-695](known-issues.md)). Write into `--note` what was open.
 
 One run of each kind shows a large difference only. A change of a default needs what [section 1](#1-the-rule) asks for.
 
