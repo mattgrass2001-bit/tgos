@@ -3,6 +3,7 @@
 #include "words.h"
 
 #include <KApplicationTrader>
+#include <KDesktopFile>
 #include <KIO/ApplicationLauncherJob>
 #include <KIO/JobUiDelegateFactory>
 #include <KIO/OpenUrlJob>
@@ -73,7 +74,7 @@ public:
     Q_INVOKABLE void pasteShortcut(const QUrl &folder) const
     {
         if (canPaste(folder)) {
-            Tgos::makeShortcuts(KUrlMimeData::urlsFromMimeData(KSystemClipboard::instance()->mimeData(QClipboard::Clipboard)), pathOf(folder), nullptr);
+            Tgos::makeShortcuts(KUrlMimeData::urlsFromMimeData(KSystemClipboard::instance()->mimeData(QClipboard::Clipboard), KUrlMimeData::PreferLocalUrls), pathOf(folder), nullptr);
         }
     }
 
@@ -89,30 +90,21 @@ public:
     {
         const KService::Ptr service = entry(id);
         if (service) {
-            Tgos::makeProgramShortcut(service->entryPath(), made);
+            // a file that somebody pinned is in no menu of programs, and may come from anywhere
+            Tgos::makeProgramShortcut(service->entryPath(), !service->menuId().isEmpty() || KDesktopFile::isAuthorizedDesktopFile(service->entryPath()), made);
         }
         return service;
     }
 
-    //! whether LAUNCHER, a line in the settings of the bar's buttons, is the program that the start menu calls ID
     Q_INVOKABLE bool isLauncherOf(const QString &launcher, const QString &id) const
     {
-        const QString plain = launcher.section(QLatin1Char('\n'), -1);          // the ids of the activities it is for stand in lines before it
-        const auto standard = [&id](const QString &type) {
-            const KService::Ptr service = KApplicationTrader::preferredService(type);
-            return service && id == QLatin1String("applications:") + service->storageId();
-        };
-        return !id.isEmpty()
-            && (plain == id || (plain == QLatin1String("preferred://filemanager") && standard(QStringLiteral("inode/directory")))
-                || (plain == QLatin1String("preferred://browser") && standard(QStringLiteral("x-scheme-handler/https"))));
+        return Tgos::isLauncherOf(launcher, id);
     }
 
     //! a game of the start menu, as recent-games describes it: its name, what opens it, its picture
     Q_INVOKABLE void gameShortcut(const QVariantMap &game) const
     {
-        const QString open = game.value(QStringLiteral("open")).toString(), program = QStringLiteral("app:");
-        const QString exec = open.startsWith(program) ? QLatin1String("kstart --application ") + Tgos::quoted(open.mid(program.size())) : QLatin1String("kde-open ") + Tgos::quoted(open);
-        Tgos::makeGameShortcut(game.value(QStringLiteral("name")).toString(), exec, QUrl(open), QUrl(game.value(QStringLiteral("picture")).toString()).toLocalFile(), made);
+        Tgos::makeGameShortcut(game.value(QStringLiteral("name")).toString(), game.value(QStringLiteral("open")).toString(), QUrl(game.value(QStringLiteral("picture")).toString()).toLocalFile(), made);
     }
 
     //! an installed program by the name of its entry: what it is called in this language, and its sign. Nothing when it is not there
@@ -139,11 +131,14 @@ public:
     }
 
 private:
-    //! by the start menu's own name for it, "applications:org.kde.dolphin.desktop"
-    static KService::Ptr entry(QString id)
+    //! by the start menu's own name for it: "applications:org.kde.dolphin.desktop", "applications:/a/file.desktop", or the browser, whichever it is
+    static KService::Ptr entry(const QString &id)
     {
-        id.remove(QLatin1String("applications:"));
-        return id.endsWith(QLatin1String(".desktop")) ? KService::serviceByStorageId(id) : KService::Ptr();
+        if (id == QLatin1String("preferred://browser")) {
+            return KApplicationTrader::preferredService(QStringLiteral("x-scheme-handler/https"));
+        }
+        const QUrl url(id);
+        return url.path().endsWith(QLatin1String(".desktop")) && !url.hasQuery() ? KService::serviceByStorageId(url.path()) : KService::Ptr();
     }
 
     //! the answer to a press whose result may be behind a window

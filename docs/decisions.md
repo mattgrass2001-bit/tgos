@@ -384,7 +384,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-561](#d-561) | KDE's window for the password of a Wi-Fi or a VPN stays, and our style gives it plain words in English | accepted, with [D-415](#d-415); UNIT | 2026-12-28 |
 | [D-580](#d-580) | A shortcut is a link where a link does the job, and a starter where it does not | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
-| [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by two changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by a few changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
 
@@ -10532,11 +10532,12 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9; UNIT.
 - **Context:** Windows has one kind of shortcut, the `.lnk` file. Linux has links of the file system and `.desktop` files, and KDE's menus offer both under "Create New", as a form to fill in.
 - **Decision:** "Create Shortcut" makes a link for a folder and for a document: every program follows it, and its icon is the file's. It makes a starter (`.desktop`) for a program, for a file that looks for others beside itself, and on a drive
-  that cannot hold links (FAT, exFAT, NTFS, a network drive of Windows). A program of the start menu gets a link to its own entry, a game a starter with the address that its launcher has registered. The name is "NAME - Shortcut", as in Windows; on the
-  desktop, made from the start menu, it is the program's name.
+  that cannot hold links (FAT, exFAT, NTFS, a network drive of Windows). The starter runs `kioclient exec` with the address of the file, which does what a double click on the file does. A program of the start menu gets a copy of its own entry, a game a starter with
+  the address that its launcher has registered. The name is "NAME - Shortcut", as in Windows; on the desktop, made from the start menu, it is the program's name.
 - **What it does not weaken:** KDE asks before it runs a starter that nobody has allowed. A starter that TGOS makes is allowed because a press made it, and it starts only what was pressed on; a copy of somebody else's starter is asked about as before.
-- **Rejected:** (1) Links only: a program that looks for its files beside itself does not start through one, and FAT and exFAT have none. (2) Starters only: other programs open the starter's text in the place of the file. (3) KDE's form: it asks for a path that the press already named.
-- **Consequences:** a link opens nothing once its target is gone. A starter moved to another PC names a path that is not there.
+- **Rejected:** (1) Links only: a program that looks for its files beside itself does not start through one, and FAT and exFAT have none. (2) Starters only: other programs open the starter's text in the place of the file. `Type=Link`: on the desktop it is as good, but Files takes its address for a folder. `kde-open`: it refuses whatever can run, an `.exe` too. The program's own path in `Exec=`: KDE does not find it when it has a `%`.
+  A link to a program's entry: a new name for it on the desktop renamed the program in the start menu, too. (3) KDE's form: it asks for a path that the press already named.
+- **Consequences:** a link opens nothing once its target is gone. A starter moved to another PC names a path that is not there. In Files KDE asks before it runs a starter, as it does for the program itself; on the desktop it does not.
 - **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md), `tests/test_look_menus.py`.
 
 ### D-581
@@ -10547,18 +10548,22 @@ does (2026-12-22)**
 - **Context:** KDE's menus had other words for the same things in different places, and entries that people from Windows look for ("Send To", "Copy as Path", "Create Shortcut", "Pin to Start") were missing or two levels down.
 - **Decision:** the order and the words are those of Windows 10, in the look of TGOS. What other programs add keeps its place between "Open" and "Send To". KDE's "Assign Tags" and "Move to New Folder" are off at first and can be turned on in Files' settings.
 - **Left out, because it has no counterpart or would do nothing:** "Run as administrator" (a program of the system asks for the password by itself, and a downloaded one gets no such rights by a click), "Restore previous versions" (there is no history of files),
-  "Give access to" and "Include in library", "Scan with Defender", "Cast to Device", the sizes of tiles. "Print", "Edit" and "Rotate" are in the programs that "Open" starts.
+  "Give access to" and "Include in library", "Scan with Defender", "Cast to Device", the sizes of tiles. "Print", "Edit" and "Rotate" are in the programs that "Open" starts. "Open file location" of a program in the start menu would show its entry in
+  a folder of the system. At the start button: Event Viewer, Device Manager and Computer Management. At the bar: Toolbars, "Lock the taskbar", and the entries that put all windows side by side.
+- **Different from Windows:** "Search" at the start button opens the start menu, whose search it is. "Show Desktop Icons" is for the screen that was pressed on. A folder's menu keeps KDE's "Create New".
+  A starter that KDE would ask about before it runs has no entry for pinning. On a screen below about 700 points the start button's menu leaves out its first group, and the menu of a folder what it has no room for.
 - **Consequences:** the menus are longer than KDE's by two or three entries.
 - **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md).
 
 ### D-582
 
-**The menus are put in order by an add-on for KDE's menus and a small module, and by two changes of the desktop's own files (2026-12-29)**
+**The menus are put in order by an add-on for KDE's menus and a small module, and by a few changes of the desktop's own files (2026-12-29)**
 
 - **Status:** accepted, for version 0.9; UNIT.
 - **Context:** KDE builds these menus in compiled code. A program can add entries to a file's menu through `KFileItemAction`, but not say where they stand, and the empty desktop's menu takes none.
 - **Decision:** `build/filemenu` is such an add-on. It adds its entries and then puts the finished menu in order, just before it opens. It knows KDE's entries by their internal names, and leaves a menu alone that does not have the ones it expects. `build/menus` gives the
-  same to the QML of the desktop and the start menu. `desktop.py` changes two files of the desktop by their exact text.
+  same to the QML of the desktop and the start menu. `desktop.py` changes three files of the desktop by their exact text.
+  What is pinned on the bar the add-on reads and changes through the scripting of KDE's desktop, also from Files: only that program knows it.
 - **What happens with a new KDE:** `check.py` asks KDE's files for each name, and `desktop.py` for each text. The build stops when one is missing. When a compiled part does not load, KDE's own menus are there.
 - **Rejected:** (1) Files and the desktop as our own build of KDE's source: two large programs to rebuild with each repair of KDE's. (2) Entries added at the end only: "Create Shortcut" below "Properties", and KDE's order around it.
 - **Consequences:** two more compiled parts that follow the base ([D-501](#d-501)).
