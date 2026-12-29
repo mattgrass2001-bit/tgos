@@ -9,7 +9,7 @@ Kirigami.Icon {
     roundToIconSize: false
     source: "process-working-symbolic"
     NumberAnimation on rotation {            // not an Animator: those run too fast on a screen that is quicker than the first one
-        running: mark.visible && Kirigami.Units.longDuration > 1
+        running: mark.visible && mark.Window.visibility !== Window.Hidden && !Standing.covered(mark.Screen) && Kirigami.Units.longDuration > 1
         loops: Animation.Infinite
         from: 0; to: 360
         duration: 1000

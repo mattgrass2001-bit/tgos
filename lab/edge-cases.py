@@ -210,22 +210,8 @@ class Vm:
             raise Failed("no picture of the screen")
         return int(head[1]), int(head[2]), data[head.end():]
 
-    def urgent_message(self) -> int:
-        """How many points high the orange edge of an urgent message is on the screen, 0 without one: Plasma draws it, four points wide, only there (240, 179, 92 in the look of TGOS). What a program says that it sent, nobody has seen yet."""
-        wide, high, data = self.screen()
-        best, runs = 0, {}
-        for y in range(high):
-            line, now = data[3 * wide * y:3 * wide * (y + 1)], {}
-            for x in range(wide // 2, wide - 4):
-                red, green, blue = line[3 * x:3 * x + 3]
-                if red > 170 and 100 < green < 190 and blue < 110 and line[3 * x:3 * x + 12] == line[3 * x:3 * x + 3] * 4:
-                    now[x] = runs.get(x, 0) + 1
-                    best = max(best, now[x])
-            runs = now
-        return best
-
     def message(self, before: tuple[int, int, bytes]) -> int:
-        """How many points high the ordinary messages are that came on the screen since the picture BEFORE. They have no edge as an urgent one has. So it counts the lines of the right half in which an eighth
+        """How many points high the ordinary messages are that came on the screen since the picture BEFORE. It counts the lines of the right half in which an eighth
         of the screen's width has changed; Plasma shows messages there, above its bar, which has a clock and doesn't count."""
         wide, high, data = self.screen()
         if (wide, high) != before[:2]:
@@ -556,8 +542,7 @@ class Edge(Vm):
     def sleep(self, seconds: int, whatever_objects: bool = False, meanwhile=lambda: None) -> bool:
         """To sleep as the menu's "Sleep" does it (logind and systemd; suspend-to-idle, for the VM's firmware has no other), and back by a key. Whether the
         kernel says that it slept. WHATEVER_OBJECTS: also against a program's lock, as an administrator can. MEANWHILE is done while it sleeps. The clock chip does not wake this VM (seen once), so somebody has to press a key whatever happens."""
-        count = "cat /sys/power/suspend_stats/success"
-        before, after = self.out(count), ""
+        before = self.out("cat /sys/power/suspend_stats/success")
         # A unit of its own, and two seconds for the answer to get here: `systemctl suspend` may answer only after the sleep.
         self.out((ROOT_MAY if whatever_objects else "") + "sudo systemctl stop lab-sleep.service 2>/dev/null; sudo systemctl reset-failed lab-sleep.service 2>/dev/null; "
                  "sudo systemd-run --quiet --unit=lab-sleep --property=RemainAfterExit=yes bash -c 'sleep 2; exec systemctl suspend"
@@ -572,15 +557,32 @@ class Edge(Vm):
             time.sleep(1)
         time.sleep(seconds)
         meanwhile()
+        return self.wakes(before, end)
+
+    def wakes(self, before: str, end: float) -> bool:
+        """A key wakes the PC. Whether its kernel has slept once more than BEFORE."""
+        after = ""
         while time.time() < end:
             self.qmp("send-key", keys=[{"type": "qcode", "data": "shift"}])
-            after = self.ssh(count, 10)[1]
+            after = self.ssh("cat /sys/power/suspend_stats/success", 10)[1]
             if before.isdigit() and after.isdigit() and int(after) > int(before):
                 return True
             time.sleep(2)
         self.r.say(f"it did not sleep (successes before: {before}, after: {after}):\n" + self.out(
             "grep -H . /sys/power/suspend_stats/{success,fail,last_failed_*}; journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'PM: |suspend|freez|sleep' | tail -25"))
         return False
+
+    def falls_asleep(self, minutes: float) -> float | None:
+        """After how many minutes the PC goes to sleep by itself, within MINUTES; None: it stays awake. Nobody touches it until then, and a key wakes it."""
+        count = "cat /sys/power/suspend_stats/success"
+        before, start = self.answer(count), time.time()
+        while (now := time.time()) < start + minutes * 60 * SLOWER:
+            if self.ssh("true", 5)[0] != 0:
+                time.sleep(10)
+                if self.wakes(before, time.time() + 120 * SLOWER):
+                    return round((now - start) / 60, 1)
+            time.sleep(5)
+        return None if self.answer(count) == before else minutes
 
     def tuned_first(self, what: str) -> None:
         """TuneD was up before greenboot's check began: both need ostree's lock, and greenboot's way back holds it for long (KI-281, D-234)."""
@@ -2073,6 +2075,52 @@ def two_controllers_with_the_same_ids(v: Edge):
     v.verdict()
 
 
+# Made-up devices for KI-570 to KI-572: a name, the bus (3 is USB, 5 Bluetooth), the maker's and the model's number, the keys and buttons, and the sticks, wheels or pedals.
+KEYS = list(range(1, 84))
+TYPING = {"Lab Elite 2": (5, 0x45e, 0xb22, [*KEYS, 304, 305, 307, 308, 310, 311, 314, 315, 316, 317, 318], [0, 1, 2, 5, 9, 10, 16, 17], True),
+          "Lab pedals": (3, 0x1209, 0x7a57, [], [0, 1, 2], True), "Lab handbrake": (3, 0x1209, 0x7a58, [], [0], True),
+          "Lab Elite 2 without buttons": (5, 0x45e, 0xb22, KEYS, [], False), "Lab keyboard": (3, 0x1209, 0x7a59, KEYS, [], False),
+          "Lab keyboard with a knob": (3, 0x1209, 0x7a5a, KEYS, [32], False)}
+TYPING_DEVICES = """import fcntl, os, struct, time
+def comes(name, bus, maker, model, keys, axes):
+    fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+    for kind, codes, bit in ((1, keys, 0x40045565), (3, axes, 0x40045567)):
+        if codes: fcntl.ioctl(fd, 0x40045564, kind)
+        for c in codes: fcntl.ioctl(fd, bit, c)
+    for axis in axes: fcntl.ioctl(fd, 0x401c5504, struct.pack("<Hxx6i", axis, 0, 0, 1023, 0, 0, 0))
+    fcntl.ioctl(fd, 0x405c5503, struct.pack("<4H80sI", bus, maker, model, 0x522, name.encode(), 0))
+    fcntl.ioctl(fd, 0x5501)
+    return fd
+held = [comes(name, *what[:5]) for name, what in DEVICES.items()]
+time.sleep(100000)
+"""
+
+
+@case("KI-570", 8)
+def controllers_that_also_type(v: Edge):
+    """Made-up devices with the numbers and buttons of an Xbox Elite Series 2, of pedals and of a handbrake without a button: a program of the person at the screen may read them, as every game has to. It may read no
+    keyboard, also none that gives itself the controller's number. Then `gamemoderun` with a setting in front of the game, as Steam's launch options have it."""
+    made = base64.b64encode(f"DEVICES = {TYPING!r}\n{TYPING_DEVICES}".encode()).decode()
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
+    v.out(f"sudo modprobe uinput; echo {made} | base64 -d | sudo tee /var/lab-typing.py >/dev/null; sudo systemd-run --unit=lab-typing python3 /var/lab-typing.py; sleep 5; sudo udevadm settle")
+    asks = """import glob
+for path in glob.glob("/sys/class/input/event*/device/name"):
+    if (name := open(path).read().strip()).startswith("Lab "):
+        try: open("/dev/input/" + path.split("/")[4], "r+b", 0).close(); print(name + ": opened")
+        except PermissionError: print(name + ": refused")
+"""
+    said = v.out(f"echo {base64.b64encode(asks.encode()).decode()} | base64 -d >lab-reads.py; systemd-run --user --pipe --wait -q python3 -I $PWD/lab-reads.py 2>&1")
+    got = dict(line.split(": ", 1) for line in said.splitlines() if ": " in line)
+    for name, (*_what, may) in TYPING.items():
+        v.r.check(got.get(name) == ("opened" if may else "refused"), f"{name}: a program {'may read it' if may else 'may not read it'} ({got.get(name, said[-200:])})")
+    v.r.say(v.out("for n in $(grep -l '^Lab ' /sys/class/input/event*/device/name | cut -d/ -f5); do cat /sys/class/input/$n/device/name; udevadm info /dev/input/$n | grep -E 'ID_INPUT|CURRENT_TAGS'; done"))
+    said = v.out("systemd-run --user --pipe --wait -q --expand-environment=no gamemoderun LAB_SETTING='two words' sh -c 'echo \"$LAB_SETTING, $0\"' 'the game' 2>&1 | tail -1")
+    v.r.check(said == "two words, the game", f"a setting between gamemoderun and the game reaches the game: {said}")
+    v.verdict()
+
+
 # A made-up controller that does what /run/lab-pad.do says: "gone", "rest" or "play". Its sticks go from 0 to 255 and rest at 128, as those of many real ones, and Linux says 0 of them until the first report. It reports nothing
 # until TGOS's program has opened it, as a real one on a cable, and from then on its sticks tremble, by less than the program counts (D-057). When it goes in the middle of play, its button is held down.
 # /run/lab-pad.txt says what happened when, in seconds since the start of the PC, as /proc/uptime and the journal count them.
@@ -2255,6 +2303,61 @@ def a_controller_holds_the_lock_off_and_leaves(v: Edge):
         v.r.say("--- the settings of the lock, the controller, the program, who holds a lock against idling or sleep, and KWin's own plugin for controllers (off by default, D-057):\n" + v.out(
             f"cat ~/.config/kscreenlockerrc; grep -v 'a press' /run/lab-pad.txt; journalctl -b -u lab-pad.service -o cat --no-pager | tail -8; journalctl --user -b -u {unit} -o short-monotonic --no-hostname --no-pager | tail -20; systemd-inhibit --list --no-pager; "
             "busctl --user get-property org.kde.KWin /Plugins org.kde.KWin.Plugins LoadedPlugins 2>&1 | grep -oE '[a-z]*gamecontroller[a-z]*|Failed.*' || echo 'KWin has loaded no gamecontroller plugin'"))
+    v.verdict()
+
+
+# A made-up controller with a report every millisecond, as the fast ones send them, for argv[2] seconds: "lies there" with trembling sticks, or "is played" with a stick that goes in circles. It says what TGOS's program and the
+# programs that it starts have used of a processor core in that time, and how often it woke.
+FAST_PAD = """import fcntl, glob, os, struct, sys, time
+what, seconds = sys.argv[1], float(sys.argv[2])
+fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)
+for bit, codes in ((0x40045564, (1, 3)), (0x40045565, (304, 305)), (0x40045567, (0, 1))):
+    for c in codes: fcntl.ioctl(fd, bit, c)
+for axis in (0, 1): fcntl.ioctl(fd, 0x401c5504, struct.pack("<Hxx6i", axis, 0, -32768, 32767, 0, 0, 0))
+fcntl.ioctl(fd, 0x405c5503, struct.pack("<4H80sI", 3, 0x45e, 0x28e, 0x114, b"Lab fast pad", 0))
+fcntl.ioctl(fd, 0x5501)
+def watcher():
+    nodes = [n.replace("/sys/class/", "/dev/")[:-12] for n in glob.glob("/sys/class/input/event*/device/name") if open(n).read() == "Lab fast pad\\n"]
+    for p in glob.glob("/proc/[0-9]*"):
+        try:
+            if b"/tgos-controller-activity" in open(p + "/cmdline", "rb").read() and any(os.readlink(f) in nodes for f in glob.glob(p + "/fd/*")): return p
+        except OSError: pass
+def used(p):
+    ticks = sum(map(int, open(p + "/stat").read().rpartition(")")[2].split()[11:15]))
+    return ticks / os.sysconf("SC_CLK_TCK"), int(open(p + "/status").read().partition("\\nvoluntary_ctxt_switches:")[2].split()[0])
+def report(n):
+    at = (40 * (n % 1600) - 32000, 32000 - 40 * (n % 1600)) if what == "is played" else (700 + 90 * (n % 7), 80 * (n % 5) - 300)
+    os.write(fd, b"".join(struct.pack("<qqHHi", 0, 0, *e) for e in ((3, 0, at[0]), (3, 1, at[1]), (0, 0, 0))))
+until = time.monotonic() + 30
+while not (p := watcher()):
+    if time.monotonic() > until: sys.exit("the program has not opened it")
+    time.sleep(0.5)
+n, start, (cpu, wakes) = 0, time.monotonic(), used(p)
+while (now := time.monotonic()) < start + seconds:
+    report(n := n + 1)
+    time.sleep(max(0, start + n / 1000 - time.monotonic()))
+took, (cpu_now, wakes_now) = now - start, used(p)
+print(f"it {what}: {n / took:.0f} reports a second, {100 * (cpu_now - cpu) / took:.2f} % of a processor core, {(wakes_now - wakes) / took:.1f} wakes a second")
+"""
+
+
+@case("KI-579", 8)
+def a_controller_with_a_thousand_reports_a_second(v: Edge):
+    """A stick that moves, or only trembles, makes some controllers send a report every millisecond. TGOS's program that keeps the screen on (D-057) must not wake for each of them: it runs beside every game that is played with
+    a controller. It still tells the desktop of the play, and says nothing while the controller lies there."""
+    opens_by_itself(v, "tgos")
+    v.restart()
+    desktop_is_open(v)
+    v.answer(f"sudo modprobe uinput; echo {base64.b64encode(FAST_PAD.encode()).decode()} | base64 -d | sudo tee /var/lab-fast-pad.py >/dev/null; "
+             "systemd-run --user --quiet --unit=lab-calls dbus-monitor --session \"type='method_call',interface='org.freedesktop.ScreenSaver',member='SimulateUserActivity'\"")
+    told = 0
+    for what, calls in (("lies there", range(1)), ("is played", range(4, 9))):
+        said = v.answer(f"sudo python3 -I /var/lab-fast-pad.py '{what}' 30 2>&1 | tail -1")
+        found = re.fullmatch(rf"it {what}: (\d+) reports a second, ([\d.]+) % of a processor core, ([\d.]+) wakes a second", said)
+        v.r.check(bool(found) and int(found[1]) >= 300 and float(found[2]) <= SLOWER and float(found[3]) <= 20, f"{said} (at least 300 reports, at most {SLOWER:g} % and 20 wakes)")
+        now = v.answer("systemctl --user is-active lab-calls.service; journalctl --user -b -u lab-calls.service -o cat --no-pager | grep -c member=SimulateUserActivity; true").split()
+        v.r.check(len(now) == 2 and now[0] == "active" and int(now[1]) - told in calls, f"in these 30 seconds the desktop was told {int(now[1]) - told if len(now) == 2 else now} times that somebody is there")
+        told = int(now[1]) if len(now) == 2 else 0
     v.verdict()
 
 
@@ -4583,6 +4686,69 @@ def a_driver_that_hands_out_the_processor(v: Edge):
     v.verdict()
 
 
+def kernels_line(v: Edge, change: str) -> None:
+    """Another word on the kernel's line from the next start on. The day's own work of the PC may hold rpm-ostree for a while."""
+    said = v.out(f"for i in $(seq 60); do said=$(sudo rpm-ostree kargs {change} 2>&1); case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
+    v.r.say(f"kernel's line, {change}: {said}")
+
+
+# What `tgos status` says of the kernel's line (PM-1, K-6) and of TGOS's own guards.
+SAYS_OF_THE_LINE = ("sudo tgos status --json | python3 -c 'import json, sys; d = json.load(sys.stdin); print(json.dumps({c[\"id\"]: [c[\"status\"], c[\"evidence\"], c[\"remediation\"]] for c in d[\"checks\"] "
+                    "if c[\"id\"] in (\"PM-1\", \"K-6\")} | {\"guards\": [n[\"text\"] for n in d[\"guards\"][\"notes\"]]}))'")
+A_PARAMETER = "proc_mem.force_override=ptrace"
+
+
+@case("KI-552", 20)
+def a_players_own_start_options(v: Edge):
+    """A player blocked a driver with a start option of the kernel, and TGOS's own one stands behind it, so the kernel forgets the player's (KI-553). A parameter of Protected Gaming Mode went away (KI-552), and one of
+    TGOS's guards is switched off (KI-555). The driver stays out, `tgos status` names each of the three, and its own commands put all of it right."""
+    says = lambda: json.loads(v.answer(SAYS_OF_THE_LINE).strip().splitlines()[-1])
+    modules = lambda: v.answer("cut -d' ' -f1 /proc/modules").split()
+    kernels_list = lambda: v.out("sudo cat /sys/module/kernel/parameters/module_blacklist").strip()
+    in_line = lambda: [w for w in v.out("cat /proc/cmdline").split() if w.startswith("module_blacklist=")]
+    v.r.check("Current boot: protected" in v.out("tgos mode status"), "the PC runs in Protected Gaming Mode")
+    found = says()
+    v.r.check(found["PM-1"][0] == found["K-6"][0] == "pass" and not found["guards"], f"before: PM-1 and K-6 pass, and nothing is said of the guards: {found}")
+    name = next((n for n in ("i2c_i801", "lpc_ich", "iTCO_wdt") if n in modules()), None)
+    if name is None:
+        raise Failed("none of the three drivers is loaded, so there is nothing to block")
+    from_its_file = f"sudo modprobe -a $(modinfo -F depends {name} | tr , ' ') 2>/dev/null; sudo insmod $(modinfo -n {name}) 2>&1"
+
+    kernels_line(v, f"--delete=module_blacklist=ryzen_smu --delete={A_PARAMETER} --append=module_blacklist={name} --append=module_blacklist=ryzen_smu")
+    v.restart()
+    v.r.check(in_line() == [f"module_blacklist={name}", "module_blacklist=ryzen_smu"] and kernels_list() == "ryzen_smu", f"the player's word stands in front of TGOS's, and the kernel took the last one: {in_line()}, {kernels_list()}")
+    v.r.say(v.out("journalctl -b -o cat --no-pager -u tgos-keep-blacklist.service; cat /run/modprobe.d/00-tgos-module-blacklist.conf"))
+    v.r.check(name not in modules(), f"the start does not load {name}")
+    v.r.check(not v.yes(f"sudo modprobe {name} 2>&1") and name not in modules(), "nor does modprobe")
+    found = says()
+    v.r.check(found["K-6"][0] == "warn" and found["K-6"][1].get("kept_blocked") is True and found["K-6"][1].get("unread_blacklist") == [name], f"K-6 says that TGOS keeps the driver blocked: {found['K-6']}")
+    v.r.check(found["PM-1"][0] == "warn" and found["PM-1"][1].get("missing") == [A_PARAMETER] and "tgos-restore-parameters" in found["PM-1"][2], f"PM-1 names the parameter that is missing: {found['PM-1']}")
+
+    v.r.say(f"root loads it from its file: {v.out(from_its_file)}")
+    found = says()
+    command = re.search(r"sudo rpm-ostree kargs (--append=module_blacklist=\w+(?:,\w+)*)", found["K-6"][2])
+    v.r.check(name in modules() and found["K-6"][1].get("kept_blocked") is False and command is not None, f"then K-6 no longer says that it is blocked, and gives a command: {found['K-6'][2]}")
+    if command:
+        kernels_line(v, command[1])
+    v.r.say(v.out("sudo ujust tgos-restore-parameters 2>&1 | tail -2; sudo systemctl mask tgos-kernel-guards.service 2>&1"))
+    v.restart()
+    v.r.check(set(kernels_list().split(",")) == {"ryzen_smu", name}, f"after K-6's command the kernel's own list has both: {in_line()}")
+    said = v.out(from_its_file)
+    v.r.check(name not in modules() and "Operation not permitted" in said, f"so root does not load it from its file either: {said}")
+    found = says()
+    v.r.check(found["PM-1"][0] == "pass" and A_PARAMETER in v.out("cat /proc/cmdline").split(), f"ujust tgos-restore-parameters put the parameter back: {found['PM-1']}")
+    v.r.check(found["K-6"][0] == "pass", f"K-6 passes: {found['K-6']}")
+    v.r.check(len(found["guards"]) == 1 and "sudo systemctl unmask tgos-kernel-guards.service" in found["guards"][0], f"the guard that is switched off is named: {found['guards']}")
+
+    v.out("sudo systemctl unmask tgos-kernel-guards.service")
+    kernels_line(v, f"--delete=module_blacklist={name} --delete=module_blacklist=ryzen_smu,{name}")
+    v.restart()
+    found = says()
+    v.r.check(in_line() == ["module_blacklist=ryzen_smu"] and name in modules(), f"without the player's word the driver is back: {in_line()}")
+    v.r.check(found["PM-1"][0] == found["K-6"][0] == "pass" and not found["guards"], f"and nothing is said anymore: {found}")
+    v.verdict()
+
+
 @case("KI-213", 15)
 def programs_that_read_each_other(v: Edge):
     """A program without root opens the memory of another program of the same person, which it did not start (D-244): refused in both modes. Root and a debugger's own program go on, and the owner's
@@ -4848,9 +5014,7 @@ class SecondDisk:
         self.asked(old, *answers)
 
     def line(self, change: str) -> None:
-        """Another word on the kernel's line from the next start on. The day's own work of the PC may hold rpm-ostree for a while."""
-        said = self.v.out(f"for i in $(seq 60); do said=$(sudo rpm-ostree kargs {change} 2>&1); case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
-        self.v.r.say(f"kernel's line, {change}: {said}")
+        kernels_line(self.v, change)
 
     def make(self) -> None:
         """The disk is made, encrypted with the passphrase and named in the kernel's line, and the PC has started once with it."""
@@ -4904,14 +5068,14 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
     other_secure_boot("off", pin, passphrase)
     v.r.check(is_open() and "token PIN" in questions[-2] and "passphrase" in questions[-1] and "disabled" in v.out("mokutil --sb-state"), "with Secure Boot off the PIN is not enough: the start asks for the passphrase after it")
 
-    line(f"--append={WITHOUT_THE_CHIP}")
+    kernels_line(v, f"--append={WITHOUT_THE_CHIP}")
     other_secure_boot("on", passphrase)
     v.r.check(is_open() and "passphrase" in questions[-1], "whoever forgot the PIN adds the help page's words to the kernel's line, and the start asks for the passphrase")
-    line(f"--delete={WITHOUT_THE_CHIP}")
+    kernels_line(v, f"--delete={WITHOUT_THE_CHIP}")
 
     said = sets_up("\\nn\\nWITHOUT PIN\\n")
     v.r.check("ended 0" in said.splitlines(), f"a key that needs no PIN takes its place: {said[-300:]}")
-    line("--append=lab.changed=1")
+    kernels_line(v, "--append=lab.changed=1")
     v.restart()
     changed = "lab.changed=1" in v.out("cat /proc/cmdline").split()
     v.r.check(is_open() and changed, "then the disk opens by itself, although the line in the boot menu has changed (KI-316)" + ("" if changed else ": but the line has not changed"))
@@ -5974,7 +6138,7 @@ def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_ve
         path.write_text(json.dumps(listed))
     source = {}
     if of_the_version:
-        with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos --exclude=__pycache__ -c src | base64 -w0")))) as t:
+        with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos --exclude=__pycache__ -c src data/protected-kargs.conf | base64 -w0")))) as t:
             t.extractall(v.dir / "edge-verifier-src", filter="data")
         source = {"VERIFIER_SRC": str(v.dir / "edge-verifier-src/src")}
     elif older or not proves_its_key(v):
@@ -6889,7 +7053,7 @@ STAYS_OFF, COUNTED = "If it crashes again, it won't restart by itself: hold the 
 CRASHED, HAD_TO_RESTART = "Kernel panic - not syncing: ", "This PC crashed and had to restart"
 NOT_SHUT_DOWN, WHILE_SHUTTING_DOWN = "This PC stopped without being shut down", "This PC crashed while it was shutting down"
 STOPPED_SAVING = "The disk stopped saving files"
-MOUSE, OPEN_THE_DASHBOARD = "-device qemu-xhci -device usb-tablet", (1170, 683)      # the notice's button in a picture of 1280x800 (seen on 2026-12-22)
+MOUSE, ON_THE_NOTICE = "-device qemu-xhci -device usb-tablet", (1060, 29)      # its title, in the picture of 1280x800, which has the messages at the upper right
 
 
 def crash_state(v: Edge, armed: bool, what: str) -> dict:
@@ -6976,8 +7140,8 @@ def words_of_the_notice(v: Edge, stays_off: bool) -> None:
 
 
 def click_on_the_notice(v: Edge, name: str) -> None:
-    """On its button. The notice's program ends then, and the dashboard that it started must stay."""
-    v.click(*OPEN_THE_DASHBOARD)
+    """On its words: "Click to see the report". The notice's program ends then, and the dashboard that it started must stay."""
+    v.click(*ON_THE_NOTICE)
     wait(30)
     v.picture(name)
     there = v.out("pgrep -u tgos -a -f '[t]gos-dashboard --page problems'")
@@ -7254,24 +7418,36 @@ def steams_game(v: Edge, app: int) -> str:
     return pid
 
 
-URGENT = 40               # points: an urgent message is higher than this, and no picture of the wallpaper or of the bar has anything orange that is
+def can_be_read(v: Edge) -> None:
+    """From the next login on a screen reader can read the desktop."""
+    v.out(f"mkdir -p ~/.config/environment.d; echo QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 >~/.config/environment.d/lab-reader.conf; echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d >~/lab-reader.py")
 
 
-def no_urgent_message(v: Edge, says: str) -> None:
-    high = v.urgent_message()
-    v.r.check(high < URGENT, f"{says}: {high} points")
+def messages(v: Edge) -> list[str]:
+    """The titles of the messages that are on the screen at this moment, as a screen reader finds them. What a program says that it sent, nobody has seen yet."""
+    return [x.split("|")[1] for x in v.answer("python3 -W ignore ~/lab-reader.py", 60).splitlines() if x.startswith("notification|")]
+
+
+def appears(v: Edge, title: str, seconds: int = 46) -> list[str]:
+    """The messages on the screen as soon as TITLE is one of them, or after SECONDS."""
+    for _ in range(seconds):
+        if title in (there := messages(v)):
+            break
+        wait(1)
+    return there
+
+
+def no_message(v: Edge, title: str, says: str) -> None:
+    v.r.check(title not in (there := messages(v)), f"{says}: {there or 'none'}")
 
 
 def notice_of_the_card(v: Edge, name: str, unit: str, title: str, told: int) -> None:
     """The desktop has taken this message, the TOLD-th one about the card: TGOS notes each when the desktop answers. It stays on the screen for a minute. The desktop draws it a moment later, and after a login
     only once its bar is there, so the picture is taken when the message is on it."""
     v.r.check(v.ssh(f"for i in $(seq 120); do [ \"$(cat ~/.local/state/tgos/graphics-told 2>/dev/null | wc -l)\" = {told} ] && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop has taken the message about the graphics card")
-    for looks in range(46):
-        if (high := v.urgent_message()) >= URGENT:
-            break
-        wait(1)
+    there = appears(v, title)
     v.picture(name)
-    v.r.check(high >= URGENT, f"it is on the screen too, at look {looks + 1}, one each second: {high} points")
+    v.r.check(title in there, f"it is on the screen too: {there or 'none'}")
     said = v.out(f"journalctl --user -b -o cat --no-pager -u 'tgos-game-check@graphics-{unit}-*' | tail -40")
     v.r.check(title in said, f"it says:\n{said}")
 
@@ -7287,6 +7463,7 @@ def a_dead_screen_and_three_keys(v: Edge):
     restart the PC in order, and the next login says why. Last, the keys while a program forbids a shutdown: they do nothing once, and then restart it at once."""
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; "
           f"mkdir -p ~/.local/share/Steam/logs ~/.local/share/Steam/steamapps; touch {STEAMS_LOG}")
+    can_be_read(v)
     v.restart()
     desktop_is_open(v)
     now = v.out(f"systemctl is-active tgos-restart-keys.service; cat {RESTART_KEYS}/reset_seq {RESTART_KEYS}/sysrq_downtime_ms /proc/sys/kernel/sysrq").split()
@@ -7309,12 +7486,12 @@ def a_dead_screen_and_three_keys(v: Edge):
     pid = steams_game(v, 289070)
     v.out(f"systemd-run --user --quiet --unit=lab-notices dbus-monitor --session \"{NOTICES}\"")
     wait(10)
-    no_urgent_message(v, "no urgent message is on the screen before")
+    no_message(v, "The graphics card stopped responding", "no such message is on the screen before")
     drivers_lines(v, CARD_BACK, pid)
     notice_of_the_card(v, "card-came-back", "now-*-steam-289070", "The graphics card stopped responding", 1)
     wait(75)
     v.picture("card-came-back-a-minute-later")
-    no_urgent_message(v, "after a minute it has left the screen")
+    no_message(v, "The graphics card stopped responding", "after a minute it has left the screen")
     said = v.out("journalctl --user -b -o cat --no-pager -u lab-notices | grep -oE 'member=(Notify|CloseNotification|NotificationClosed)$' | sort | uniq -c | xargs")
     v.r.check(said == "2 member=Notify", f"after a minute an ordinary message has taken its place and was not closed, so the desktop's list keeps it: {said}")
     v.out(f"systemctl --user stop lab-game-289070; d=$(date '+%F %T'); printf '%s\\n' \"[$d] AppID 289070 no longer tracking PID {pid}, exit code 1\" \"[$d] Remove 289070 from running list\" >>{STEAMS_LOG}")
@@ -7324,7 +7501,7 @@ def a_dead_screen_and_three_keys(v: Edge):
 
     pid = steams_game(v, 730)
     wait(10)
-    no_urgent_message(v, "nor before the second one")
+    no_message(v, "The graphics card stopped responding", "nor before the second one")
     drivers_lines(v, CARD_GONE, pid)
     notice_of_the_card(v, "card-is-gone", "now-*-steam-730", "The graphics card stopped responding", 2)
     stopped = v.out("sync; pkill -STOP -x kwin_wayland; sleep 1; ps -o stat= -C kwin_wayland")
@@ -7480,6 +7657,7 @@ def listen(v: Edge) -> None:
     unit = f"[Service]\nExecStart=/usr/bin/dbus-monitor --session \"{NOTICES}\"\n[Install]\nWantedBy=default.target\n"
     v.out(f"mkdir -p ~/.config/systemd/user; base64 -d <<<{base64.b64encode(unit.encode()).decode()} >~/.config/systemd/user/lab-notices.service; systemctl --user enable --quiet lab-notices.service; "
           "sudo rm -f /etc/xdg/autostart/bazzite-announcement.desktop; sync")
+    can_be_read(v)
 
 
 HEARD = "systemctl --user is-active lab-notices.service; journalctl --user -b -o cat --no-pager -u lab-notices.service | grep -A3 '^ *string \"TGOS\"$'"
@@ -7568,7 +7746,8 @@ def a_disk_that_stopped_saving_is_told_after_the_restart(v: Edge):
     state = crash_state(v, True, "after the restart")
     v.r.check([r["title"] for r in state["reports"]] == [STOPPED_SAVING], f"one report: {[r['title'] for r in state['reports']]}")
     titles = told(v)
-    v.r.check(titles[:1] == [STOPPED_SAVING] and v.urgent_message() >= URGENT, f"the desktop has taken the urgent message, and it is on the screen: {titles}")
+    there = appears(v, STOPPED_SAVING)
+    v.r.check(titles[:1] == [STOPPED_SAVING] and STOPPED_SAVING in there, f"the desktop has taken the urgent message, and it is on the screen: {titles}, {there}")
     v.picture("the-disk-stopped-saving")
     page = page_problems(v, "the-disk-stopped-saving-the-page-problems")
     v.r.check([p["title"] for p in page] == [STOPPED_SAVING], f"the page Problems shows it: {[p['title'] for p in page]}")
@@ -7616,12 +7795,13 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
     v.out(f"echo \"0 $(sudo blockdev --getsz /dev/disk/by-id/virtio-labdies) linear /dev/disk/by-id/virtio-labdies 0\" | sudo dmsetup create lab-dies; sudo mkfs.btrfs -q {mapped}; sudo mkdir -p /var/mnt/dies; sudo mount {mapped} /var/mnt/dies; "
           "sudo cp -a ~/. /var/mnt/dies; sync; sudo mount --bind /var/mnt/dies ~")
     v.r.check((said := look()) == [] and (now := v.answer("findmnt -no SOURCE,OPTIONS --mountpoint ~")).startswith(f"{mapped} rw,"), f"the home folder lies on a third disk, and nothing is said: {now} {said}")
-    no_urgent_message(v, "no urgent message is on the screen before")
+    no_message(v, "TGOS can't save your files right now", "no such message is on the screen before")
     said = v.answer(DIES + "; " + HEARD)
     now, titles = "".join(re.findall("^now: .*$", said, re.M)) or said, titles_in(said, of_a_program=True)
     v.r.check(bool(re.match(r"now: ro write_errs [1-9]", now)), f"the third disk takes no more data, and btrfs makes the home folder read-only: {now}")
     name = now.rpartition(" ")[2]
-    v.r.check(titles[:1] == ["TGOS can't save your files right now"] and v.urgent_message() >= URGENT, f"the desktop has taken the urgent message, and it is on the screen: {titles}")
+    there = appears(v, "TGOS can't save your files right now")
+    v.r.check(titles[:1] == ["TGOS can't save your files right now"] and titles[0] in there, f"the desktop has taken the urgent message, and it is on the screen: {titles}, {there}")
     v.r.check(len(titles) == 2 and bool(re.fullmatch(f"The disk {name} couldn't (save some data|read some of its data)", titles[1])), f"and one about this disk, both once: {titles}")
     v.picture("a-disk-that-takes-no-more-data")
     v.cut()
@@ -7935,12 +8115,15 @@ def the_status_panel(v: Edge) -> None:
     v.r.check("Dark Mode" not in heard(v), "Escape closes the panel")
 
 
+WELCOMED = "mkdir -p ~/.local/state/tgos; echo done > ~/.local/state/tgos/welcome"      # the welcome of the first sign-in has been there, so its window doesn't cover what is to be seen
+
+
 def to_look_at(v: Edge, *more: str) -> tuple[str, Monitor]:
     """The PC starts again with a screen and sound. The account has two games, and KWin draws the glass and the movement of windows, which it leaves out without a graphics card. MORE goes into the
     surroundings of its session."""
     session = "\\n".join(("KWIN_COMPOSE=O2", "KWIN_EFFECTS_FORCE_ANIMATIONS=1", "QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1", *more))
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
-          f"mkdir -p ~/.config/environment.d; printf '{session}\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"{WELCOMED}; mkdir -p ~/.config/environment.d; printf '{session}\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
           f"echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d > ~/lab-reader.py; mkdir -p ~/.local/share/Steam/steamapps/common/Portal ~/.local/share/Steam/steamapps/common/Hades; "
           + "".join(f"echo {A_GAME % (app, name, 1797000000 + app // 10, name)} > ~/.local/share/Steam/steamapps/appmanifest_{app}.acf; " for app, name in ((400, "Portal"), (1145360, "Hades"))))
     v.off()
@@ -7961,23 +8144,32 @@ def the_look_answers_at_once(v: Edge):
     v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
     wait(60)
     v.out("kwriteconfig6 --notify --file kdeglobals --group KDE --key CursorBlinkRate 0; sudo modprobe uinput")
-    for file in "uiperf.py", "ui/desktop.json":
-        put(v, Path(file).name, (REPO / "bench" / file).read_bytes())
+    put(v, "uiperf.py", (REPO / "bench/uiperf.py").read_bytes())
     idle = v.answer(f"sudo python3 -I {SHORT}/uiperf.py cost")
     v.r.say(f"nobody touches it: {idle}")
     v.out("systemd-run --user -q --collect --unit=lab-files dolphin /usr")
     wait(15)
-    v.picture("speed-1-before")
-    said = v.answer(f"python3 -I {SHORT}/uiperf.py run {SHORT}/desktop.json --frames ~ --runs 15 --out {SHORT}/speed.json 2>&1", 1500)
-    v.picture("speed-2-after")
-    v.r.say(said)
-    found = json.loads(v.answer(f"cat {SHORT}/speed.json") or '{"steps": []}')
-    v.r.check(len(found["steps"]) == len(json.loads((REPO / "bench/ui/desktop.json").read_text())["steps"]), "every step was measured")
-    for step in found["steps"]:
-        v.r.check(step["ok"], f"{step['step']}: " + ", ".join(f"{k} {step[k]}" for k in ("first_ms", "gap_ms", "done_ms", "frames", "left_out", "unanswered", "over") if k in step))
+    answers_at_once(v, "desktop")
+    said = v.answer(f"systemd-run --user -q --collect --wait --pipe python3 -I {SHORT}/uiperf.py alone --frames ~ 2>&1; true", 180).splitlines()
+    left = json.loads(next((x for x in said if x.startswith("{")), "{}"))
+    v.r.check(left.get("ok") is True, f"a game over the whole screen is left alone (KI-724): {left or said}")
     costs = json.loads(idle)["programs"]
     v.r.check(set(costs) == {"plasmashell", "kwin_wayland"} and all(x["work_percent"] < 5 for x in costs.values()), f"a desktop that nobody touches hardly works: {costs}")
     v.verdict()
+
+
+def answers_at_once(v: Edge, part: str) -> None:
+    """The steps of bench/ui/PART.json, fifteen times each."""
+    for file in "uiperf.py", f"ui/{part}.json":
+        put(v, Path(file).name, (REPO / "bench" / file).read_bytes())
+    v.picture("speed-1-before")
+    said = v.answer(f"python3 -I {SHORT}/uiperf.py run {SHORT}/{part}.json --frames ~ --runs 15 --out {SHORT}/speed.json 2>&1", 1500)
+    v.picture("speed-2-after")
+    v.r.say(said)
+    found = json.loads(v.answer(f"cat {SHORT}/speed.json") or '{"steps": []}')
+    v.r.check(len(found["steps"]) == len(json.loads((REPO / f"bench/ui/{part}.json").read_text())["steps"]), "every step was measured")
+    for step in found["steps"]:
+        v.r.check(step["ok"], f"{step['step']}: " + ", ".join(f"{k} {step[k]}" for k in ("first_ms", "gap_ms", "done_ms", "frames", "left_out", "unanswered", "over", "pictures_of_the_worst") if k in step))
 
 
 WHAT_THE_DESKTOP_SAID = ("sudo coredumpctl -q --no-pager list 2>/dev/null; loginctl list-sessions --no-legend; sudo journalctl -b --no-pager -o short-precise --no-hostname | grep -vE 'audit|sshd|sudo|verity' | "
@@ -8027,7 +8219,7 @@ def signs_in_at_once(v: Edge, screens: int, starts: int, cards: int = 1) -> None
 def a_password_typed_at_once(v: Edge):
     """KI-611: a password that is typed as soon as the login screen is there can be lost. Four starts, and each time it is typed at once and then, while nobody is signed in, again, five times at most.
     How often it took is in the log; the case fails when a person who types it again doesn't get to the desktop, or when the desktop ends by itself."""
-    signs_in_at_once(v, 1, 4)
+    signs_in_at_once(v, 1, int(os.environ.get("LAB_STARTS", 4)))
 
 
 @case("KI-611", 30)
@@ -9092,7 +9284,7 @@ def the_windows_of_the_look(v: Edge):
     """The frame of TGOS's windows and how they move, inside the KWin that a person uses: every kind of window, maximized, side by side, over the whole screen, at three sizes of everything, light and dark; Alt+Tab; a window
     dragged to an edge; the pointer on a button; the same things done far too fast; what the frame costs KWin beside KDE's own; and a login where the frame's file is missing, as after a way back to an older version."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
-          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"{WELCOMED}; mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
           f"echo {base64.b64encode(THE_WINDOWS.encode()).decode()} | base64 -d > ~/lab-windows.py")
     v.off()
     start = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}"
@@ -9264,7 +9456,8 @@ def the_windows_of_the_look(v: Edge):
         ours, kdes = (min(by[x]) for x in ("org.tgos.frame", "org.kde.breeze"))
         v.r.check(0 < ours <= 1.25 * kdes + 50, f"200 changes of {what} cost KWin no more than with KDE's own frame: {ours} ms, with KDE's {kdes} ms of {by}")
 
-    said = v.answer("journalctl --user -b --no-pager -o cat _COMM=kwin_wayland | grep -viE 'lab-[0-9]+' | grep -iE 'tgos|frame|decoration|tabbox|outline|effect|qml|script|TypeError|ReferenceError|Unknown File' | sort | uniq -c | sort -rn | head -40")
+    # "Watching absolute paths": KWin says it of every program that brings its own colors, KDE's too
+    said = v.answer("journalctl --user -b --no-pager -o cat _COMM=kwin_wayland | grep -viE 'lab-[0-9]+|Watching absolute paths is not supported' | grep -iE 'tgos|frame|decoration|tabbox|outline|effect|qml|script|TypeError|ReferenceError|Unknown File' | sort | uniq -c | sort -rn | head -40")
     v.r.check(not re.search(r"(?i)error|fail|invalid|cannot|could not|undefined|binding loop|unable|unavailable|is not|not initialized|required property|broken", said), "KWin has nothing to say against the look's files" + (f":\n{said}" if said else ""))
     ended = "coredumpctl -q --no-pager list 2>/dev/null; systemctl --user show -p NRestarts --value plasma-kwin_wayland.service | grep -vx 0"
     v.r.check(not (fell := v.answer(ended)), "KWin has run from the login to now" + (f":\n{fell}" if fell else ""))
@@ -9411,13 +9604,17 @@ def the_everyday_programs_of_a_new_pc(v: Edge):
     v.picture("apps-06-metered")
     said = small_window(v, STAND_IN)
     v.r.check("Download Firefox?" in said and v.answer("busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered") == "u 1", f"a metered connection is asked for first: {said}")
-    small_window(v, STAND_IN, "Not Now")
+    pressed = small_window(v, STAND_IN, "Not Now")
+    wait(3)
+    left = v.answer("pgrep -fa '[l]ibexec/tgos/web-browser'")
+    v.r.check(not left, "“Not Now” closes the window and ends the program" + (f": {left}; the press: {pressed}; {small_window(v, STAND_IN)}; " + v.answer("journalctl --user -b --no-pager -o cat -u lab-open | tail -5") if left else ""))
     v.out(f"sudo nmcli connection modify {shlex.quote(line)} connection.metered no; sudo nmcli device reapply \"$(nmcli -t -f DEVICE,TYPE device | grep ethernet | head -1 | cut -d: -f1)\"")
 
     with a_web_server(Hotel) as wifi:
         Hotel.agreed, Hotel.loaded, there = False, [], f"http://10.0.2.2:{wifi.server_port}"
         v.out(f"printf '[connectivity]\\nuri={there}/online\\nresponse=OK\\ninterval=300\\n' | sudo tee /etc/NetworkManager/conf.d/99-lab.conf >/dev/null; sudo systemctl reload NetworkManager; sleep 5")
         now = v.answer("sudo nmcli networking connectivity check")
+        v.r.check(not v.yes(FIREFOX), "and nothing was downloaded after “Not Now”")
         opens(v, there + "/")
         wait(5)
         small_window(v, STAND_IN, "Get Firefox")
@@ -9468,7 +9665,9 @@ def the_everyday_programs_of_a_new_pc(v: Edge):
     wait(4)
     press(v, "All apps")
     v.picture("apps-11-all-apps")                                     # the list holds only the rows in sight, so the names are asked for one by one
+    keys(v, 0.1, "esc")                                                # back to what is pinned
     keys(v, 0.1, "esc")
+    wait(1)
     for words, name, there in (("pdf", "PDF Viewer", True), ("text", "Text Editor", True), ("calc", "Calculator", True), ("code", "Code Editor", False), ("bold", "Bold Brew", False),
                                ("sms", "KDE Connect SMS", False), ("add", "Add an App", False)):
         keys(v, 0.1, "meta_l")
@@ -9505,7 +9704,7 @@ def packages_of_ones_own_beside_the_everyday_programs(v: Edge):
         return v.out(f"sudo rpm-ostree {words} 2>&1 | tail -8", 1800)
 
     v.r.check(there(*ours) == list(ours), "the five programs are packages of the running system")
-    changed = v.answer(f"rpm -V {' '.join(ours)}; echo end").split("\n")[:-1]
+    changed = v.answer(f"rpm -V --nomtime {' '.join(ours)}; echo end").split("\n")[:-1]      # an image has one time for all its files
     v.r.check(all(x.endswith((".desktop", ".metainfo.xml")) for x in changed), f"none of their files was changed but the names in the start menu: {changed}")
     commit = v.answer("sudo ostree admin status | sed -n 's/^\\* [^ ]* \\([0-9a-f]*\\)\\..*/\\1/p'")
     listed = v.answer(f"rpm-ostree db list {commit} | awk '{{print $1}}' | grep -cE '^({'|'.join(ours)})-[0-9]'")
@@ -9542,7 +9741,8 @@ def typing_japanese_korean_and_chinese(v: Edge):
           "printf '[Containments][1]\\nplugin=org.kde.plasma.folder\\n' > ~/.config/plasma-org.kde.plasma.desktop-appletsrc")
     v.r.say(v.out(SAMPLES))
     for number, (language, word, characters) in enumerate(TYPED):
-        v.out(f"sudo localectl set-locale LANG={language}; rm -f ~/typed.txt; : > ~/typed.txt" + ("; dconf reset -f /desktop/ibus/; rm -rf ~/.config/ibus ~/.cache/ibus" if language.startswith("zh") else ""))
+        # Plasma keeps the language of an account's first sign-in (KI-632), so the account gets another one as Settings gives it
+        v.out(f"sudo localectl set-locale LANG={language}; rm -f ~/typed.txt; : > ~/typed.txt; kwriteconfig6 --file plasma-localerc --group Formats --key LANG {language}" + ("; dconf reset -f /desktop/ibus/; rm -rf ~/.config/ibus ~/.cache/ibus ~/.config/tgos/typing-*" if language.startswith("zh") else ""))
         v.off()
         v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}")
         wait(20)
@@ -10052,7 +10252,9 @@ def the_apps_that_are_not_kdes(v: Edge):
         v.out(f"pkill -u tgos -f '{process}'")                                                          # by itself: in a longer line it can find its own shell and end that
 
     app, store = "org.gnome.Calculator", "[b]azaar"
-    v.out(f"{opened} --unit=lab-store gtk4-launch io.github.kolunmi.Bazaar appstream://{app}")
+    # as "Get the app" in our own windows does it. gtk4-launch makes "appstream://NAME/" of the address, and the store knows no program of that name (E-1100)
+    link = f"from gi.repository import Gio; Gio.DesktopAppInfo.new('io.github.kolunmi.Bazaar.desktop').launch_uris(['appstream://{app}'])"
+    v.out(f"{opened} --unit=lab-store python3 -W ignore -c {shlex.quote(link)}")
     for _ in range(40):
         if "Install" in (now := in_app(v, store)):
             break
@@ -10196,15 +10398,15 @@ HARBOR = "Harbor Chat", "internet-chat"
 UPDATE = [0.2, "TGOS", "org.tgos.Dashboard", "An update is ready", "It starts the next time you restart. Your files and games stay as they are.", ["now", "Show the update", "later", "Later"], {"desktop-entry": "org.tgos.Dashboard"}, 0]
 
 
-def a_desktop_to_look_at(v: Edge, screens: int = 1) -> list[Monitor]:
-    """A person logs in at a PC with SCREENS monitors. The glass and the movement are on, which KWin leaves out by itself in a PC without a graphics card, and the desktop tells a screen reader what it shows."""
+def a_desktop_to_look_at(v: Edge, screens: int = 1, more: str = "", sound: str = "none") -> list[Monitor]:
+    """A person logs in at a PC with SCREENS monitors, and with MORE devices. The glass and the movement are on, which KWin leaves out by itself in a PC without a graphics card, and the desktop tells a screen reader what it shows."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
-          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"{WELCOMED}; mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
           + "".join(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > ~/{name}; " for name, text in (
               ("lab-reader.py", SCREEN_READER), ("lab-sender.py", SENDER), ("lab-slow.py", SLOW_FILE), ("lab-window.py", A_WINDOW), ("lab-noticeperf.py", (REPO / "bench/noticeperf.py").read_text()))))
     v.off()
     sockets = [v.dir / f"run/vnc{n or ''}.sock" for n in range(screens)]
-    v.start(f"-global virtio-vga.max_outputs={screens} " + " ".join(f"-vnc unix:{s},display=screen,head={n}" for n, s in enumerate(sockets)) + f" {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd")
+    v.start(f"-global virtio-vga.max_outputs={screens} " + " ".join(f"-vnc unix:{s},display=screen,head={n}" for n, s in enumerate(sockets)) + f" {MOUSE} -audiodev {sound},id=snd -device usb-audio,audiodev=snd {more}")
     monitors = [Monitor(s) for s in sockets]
     for m in monitors:
         m.size(1920, 1080)
@@ -10460,6 +10662,570 @@ def media_players_that_come_and_go(v: Edge):
     wait(15)
     v.r.check((said := v.answer("pgrep -u tgos -x plasmashell | xargs")) == desktop, f"the same bar is there after twenty more players: {desktop}, now {said or 'none'}")
     the_desktop_is_well(v, "systemtray|mediacontroller")
+
+
+# a program with a sign in the bar and a menu behind it, made as most of them are
+A_SIGN = r"""
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("AppIndicator3", "0.1")
+from gi.repository import AppIndicator3 as I, Gtk
+sign = I.Indicator.new("lab-sync", "folder-sync-symbolic", I.IndicatorCategory.APPLICATION_STATUS)
+sign.set_title("Harbor Sync")
+sign.set_status(I.IndicatorStatus.ACTIVE)
+menu = Gtk.Menu()
+for word in ("Sync now", "Pause for one hour", "Quit"):
+    item = Gtk.MenuItem(label=word)
+    item.connect("activate", lambda i: print("chosen:", i.get_label(), flush=True))
+    menu.append(item)
+menu.show_all()
+sign.set_menu(menu)
+Gtk.main()
+"""
+# two fields to write into. It says what stands in them
+A_FORM = r"""
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import GLib, Gtk
+Gtk.init()
+window = Gtk.Window(title="Lab form", default_width=900, default_height=600)
+box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, spacing=24, margin_start=40, margin_end=40)
+for name in ("name", "note"):
+    entry = Gtk.Entry(placeholder_text=name, height_request=60)
+    entry.connect("changed", lambda e, name: print("typed:", name, e.get_text(), flush=True), name)
+    box.append(entry)
+window.set_child(box)
+window.present()
+GLib.MainLoop().run()
+"""
+# where in its window something with this name is, the first one: from the left, from the top, how wide, how high
+WHERE = SCREEN_READER[:SCREEN_READER.index("desktop, seen")] + r"""
+for program in (A.get_desktop(0).get_child_at_index(i) for i in range(A.get_desktop(0).get_child_count())):
+    for x in below(program) if program else ():
+        if x.get_name() == sys.argv[1] and x.get_state_set().contains(A.StateType.SHOWING):
+            at = x.get_component_iface().get_extents(A.CoordType.WINDOW)
+            print(at.x, at.y, at.width, at.height)
+            sys.exit()
+"""
+PASTED = "systemd-run --user -q --wait --collect --pipe timeout 5 wl-paste -n"
+PLAYING = "busctl --user get-property org.mpris.MediaPlayer2.elisa /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player PlaybackStatus"
+
+
+def programs(v: Edge, **files: str) -> None:
+    """Programs of the lab, each as ~/lab-NAME.py."""
+    v.out("; ".join(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > ~/lab-{name.replace('_', '-')}.py" for name, text in files.items()))
+
+
+def click_in_the_bar(v: Edge, name: str) -> None:
+    """With the mouse, on a sign in the bar at the lower edge of a screen of 1920 by 1080: a menu of a program opens only where somebody has clicked."""
+    at = v.answer(f"python3 -W ignore ~/lab-where.py {shlex.quote(name)}", 60).split()
+    if len(at) != 4:
+        raise Failed(f"nothing in the bar is called {name}: {names(heard(v), 'button', 'push button')}")
+    v.click(int(at[0]) + int(at[2]) // 2, 1046)
+    wait(2)
+
+
+def copies(v: Edge, *what: str) -> None:
+    """A program of the person copies something: the words of wl-copy."""
+    in_the_desktop(v, "lab-copy", "wl-copy", "--foreground", *what)
+    wait(2)
+
+
+def lines_of(now: dict) -> list[str]:
+    return [k for k, x in now.items() if x[0] == "list item"]
+
+
+def loudest(sound: Path, since: int) -> int:
+    """The loudest point that the PC's loudspeakers got after the first SINCE bytes, 0 for silence."""
+    data = sound.read_bytes()[max(44, since):]
+    return max(map(abs, struct.unpack(f"<{len(data) // 2}h", data[:len(data) // 2 * 2])), default=0)
+
+
+@case("D-516", 25)
+def the_small_windows_of_the_bar(v: Edge):
+    """What opens at the bar and over the desktop, beside the notices and the status panel: the sign of a program with its menu, the list behind the arrow, the clipboard with a password that it must not keep, the choice of
+    emoji, and the player with a song that is heard. In dark and in light."""
+    sound = v.dir / "run/heard.wav"
+    a_desktop_to_look_at(v, sound=f"wav,path={sound}")
+    programs(v, sign=A_SIGN, where=WHERE, app_reader=APP_READER)
+    v.r.say(v.out(SAMPLES))
+    home = v.answer("echo $HOME")
+
+    in_the_desktop(v, "lab-sync", "python3", "-W", "ignore", f"{home}/lab-sign.py")
+    wait(5)
+    now = heard(v)
+    v.r.check("Harbor Sync" in now and "Show hidden icons" in now, "a program that starts has its sign in the bar: " + names(now, "button"))
+    click_in_the_bar(v, "Harbor Sync")
+    v.picture("bar-01-menu-dark")
+    keys(v, 0.1, "down")
+    keys(v, 0.1, "ret")
+    wait(2)
+    said = v.answer("journalctl --user -b --no-pager -o cat -u lab-sync | grep ^chosen")
+    v.r.check(said == "chosen: Sync now", f"its menu opens and does what was chosen: {said or 'nothing'}")
+    click_in_the_bar(v, "Show hidden icons")
+    v.picture("bar-02-hidden-dark")
+    now = heard(v)
+    v.r.check(all(x in now for x in ("Hidden Icons", "Clipboard", "Disks & Devices")), "the arrow shows the hidden ones: " + names(now, "button"))
+    keys(v, 0.1, "esc")
+    wait(1)
+    v.r.check("Hidden Icons" not in heard(v), "Escape closes the list")
+    v.out("systemctl --user stop lab-sync")
+    wait(3)
+    v.r.check("Harbor Sync" not in heard(v), "the sign goes with its program")
+
+    copies(v, "Oat milk and bread")
+    copies(v, "https://example.org/a-long-address/with/many/parts?and=a&few=words")
+    in_the_desktop(v, "lab-copy", "sh", "-c", "wl-copy --foreground --type image/jpeg < ~/lab/photo.jpg")
+    wait(3)
+    copies(v, "--sensitive", "hunter2-secret")
+    keys(v, 0.1, "meta_l", "v")
+    wait(3)
+    v.picture("bar-03-clipboard-dark")
+    now = heard(v)
+    v.r.check("Oat milk and bread" in now and "Clear Secret Data" in now and len(lines_of(now)) == 3, f"Meta+V shows what was copied: {lines_of(now)}")
+    v.r.check(not any("hunter2" in x for k, more in now.items() for x in (k, *more)) and not v.yes("grep -rqs hunter2-secret ~/.local/share/klipper"), "a password that a password manager has marked is not in the list, and not on the disk")
+    for letter in "oat":
+        keys(v, 0.05, letter)
+    wait(1)
+    v.picture("bar-04-clipboard-search-dark")
+    v.r.check(lines_of(heard(v)) == ["Oat milk and bread"], f"typing searches: {lines_of(heard(v))}")
+    keys(v, 0.1, "ret")
+    wait(2)
+    v.r.check((said := v.answer(PASTED)) == "Oat milk and bread" and "Clear History" not in heard(v), f"Enter takes it and closes the list; pasted: {said}")
+    keys(v, 0.1, "meta_l", "v")
+    wait(2)
+    keys(v, 0.1, "delete")
+    wait(1)
+    now = lines_of(heard(v))
+    v.r.check(len(now) == 2 and "Oat milk and bread" not in now, f"Delete takes a line out: {now}")
+    keys(v, 0.1, "esc")
+
+    emoji = "[p]lasma-emojier"
+    keys(v, 0.1, "meta_l", "dot")
+    wait(6)
+    v.picture("bar-05-emoji-dark")
+    now = in_app(v, emoji)
+    v.r.check("Smileys and Emotion" in now, "Meta+. shows the emoji: " + names(now, "button", "push button", "page tab")[:300])
+    for letter in "pizza":
+        keys(v, 0.05, letter)
+    wait(2)
+    v.picture("bar-06-emoji-search-dark")
+    keys(v, 0.1, "ret")
+    wait(2)
+    v.r.check((said := v.answer(PASTED)) == "\N{SLICE OF PIZZA}", f"a word and Enter copy one: {said}")
+    keys(v, 0.1, "esc")
+    wait(2)
+    v.r.check(not v.yes(f"pgrep -f '{emoji}'") or not in_app(v, emoji), "and Escape closes the window")
+
+    before = sound.stat().st_size
+    wait(5)
+    v.r.check(loudest(sound, before) == 0, f"the PC is silent: {loudest(sound, before)}")
+    keys(v, 0.1, "volumeup")
+    wait(3)
+    v.picture("bar-07-louder-dark")
+    v.r.check((loud := loudest(sound, before)) > 100, f"a key for the volume gives a sound: {loud}")
+    in_the_desktop(v, "lab-elisa", "elisa", f"{home}/lab/song.flac")
+    wait(15)
+    v.out("busctl --user call org.mpris.MediaPlayer2.elisa /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player Play")
+    before = sound.stat().st_size
+    wait(5)
+    now = heard(v)
+    v.r.check("Night Drive" in now and loudest(sound, before) > 500, f"a song that plays has its sign in the bar, and is heard ({loudest(sound, before)}): " + names(now, "button"))
+    click_in_the_bar(v, "Night Drive")
+    v.picture("bar-08-player-dark")
+    now = heard(v)
+    v.r.check(all(any(x in k for k in now) for x in ("The Lab", "Pause", "Next Track")), "a click shows who plays it, and the buttons: " + names(now, "button", "push button", "label", "slider"))
+    press(v, "Pause")
+    wait(2)
+    before = sound.stat().st_size
+    wait(4)
+    v.r.check(v.answer(PLAYING) == 's "Paused"' and loudest(sound, before) == 0 and "Play" in heard(v), f"Pause stops it: {v.answer(PLAYING)}, {loudest(sound, before)}")
+    press(v, "Play")
+    wait(2)
+    v.r.check(v.answer(PLAYING) == 's "Playing"', f"and Play goes on: {v.answer(PLAYING)}")
+
+    v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+    wait(4)
+    v.picture("bar-08-player-light")
+    keys(v, 0.1, "esc")
+    v.out("systemctl --user stop lab-elisa; pkill -x elisa")
+    wait(3)
+    v.r.check("Night Drive" not in heard(v), "the sign goes with the player")
+    in_the_desktop(v, "lab-sync", "python3", "-W", "ignore", f"{home}/lab-sign.py")
+    wait(4)
+    for name, picture in ("Harbor Sync", "01-menu"), ("Show hidden icons", "02-hidden"):
+        click_in_the_bar(v, name)
+        v.picture(f"bar-{picture}-light")
+        keys(v, 0.1, "esc")
+        wait(1)
+    copies(v, "--sensitive", "hunter2-secret")
+    keys(v, 0.1, "meta_l", "v")
+    wait(3)
+    v.picture("bar-03-clipboard-light")
+    keys(v, 0.1, "esc")
+    keys(v, 0.1, "meta_l", "dot")
+    wait(5)
+    v.picture("bar-05-emoji-light")
+    keys(v, 0.1, "esc")
+    the_desktop_is_well(v, "tgos|systemtray|clipboard|mediacontroller|emoji")
+
+
+@case("D-516", 20)
+def a_stick_that_is_plugged_in(v: Edge):
+    """A stick is plugged in while somebody works: a small message above the bar, which leaves the keyboard where it was. It is opened, made safe to pull out while a program still reads from it and after that, and pulled out. Then
+    it is pulled out without a word. In dark and in light."""
+    stick = v.dir / "run/stick.raw"
+    with stick.open("wb") as f:
+        f.truncate(256 << 20)
+    run("mkfs.vfat", "-F", "32", "-n", "HOLIDAY", stick, check=True)
+    run("mcopy", "-i", stick, REPO / "LICENSE", "::LICENSE.txt", check=True)
+    a_desktop_to_look_at(v, more=f"-blockdev driver=raw,node-name=stick,file.driver=file,file.filename={stick}")
+    programs(v, where=WHERE)
+    mounted, sign = "findmnt -nro TARGET -S LABEL=HOLIDAY", "Disks & Devices"
+
+    def plug() -> None:
+        v.qmp("device_add", driver="usb-storage", id="stick", drive="stick")
+        wait(6)
+
+    def pull() -> None:
+        v.qmp("device_del", id="stick")
+        wait(4)
+
+    def line() -> str:
+        return " ".join(heard(v).get("HOLIDAY", ("",) * 4)[1:2])
+
+    a_window(v, "lab-work")
+    plug()
+    v.picture("stick-01-came-dark")
+    now = heard(v)
+    v.r.check("HOLIDAY" in now, "a stick that is plugged in says so above the bar: " + "; ".join(f"{k} ({x[1]})" for k, x in now.items() if x[0] in ("button", "push button")))
+    v.r.check(windows_of(v)["lab-work"]["active"], "and the keyboard stays where somebody writes")
+    v.r.check(not v.answer(mounted), "nothing on it was opened by itself")
+    press(v, "HOLIDAY")
+    wait(8)
+    v.picture("stick-02-opened-dark")
+    there = v.answer(mounted)
+    v.r.check(there.endswith("/HOLIDAY") and any("HOLIDAY" in x for x in windows_of(v)), f"a press opens it in Files: {there or 'not mounted'}; {list(windows_of(v))}")
+    v.out("pkill -x dolphin")
+    click_in_the_bar(v, sign)
+    v.picture("stick-03-panel-dark")
+    now = heard(v)
+    v.r.check(" free of " in line(), f"its line says how much room it has: {line()}")
+    away = next((x for x in now if re.search(r"(?i)remove|eject", x) and x != "Remove All"), "")
+    in_the_desktop(v, "lab-reads", "sh", "-c", f"exec 3< {there}/LICENSE.txt; exec sleep 900")
+    wait(1)
+    press(v, away)
+    wait(8)
+    v.picture("stick-04-in-use-dark")
+    v.r.check(bool(v.answer(mounted)) and "sleep" in line(), f"while a program reads from it, it stays, and the line names the program: {line()}")
+    v.out("systemctl --user stop lab-reads")
+    press(v, away)
+    wait(5)
+    v.picture("stick-05-safe-dark")
+    v.r.check(not v.answer(mounted) and "safely" in line(), f"then it can go, and the line says so: {line()}")
+    pull()
+    wait(6)
+    v.r.check("HOLIDAY" not in heard(v), "it goes from the list when it is pulled out")
+    keys(v, 0.1, "esc")
+
+    v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+    wait(4)
+    plug()
+    v.picture("stick-01-came-light")
+    wait(10)
+    v.r.check("HOLIDAY" not in heard(v), "the message goes by itself")
+    click_in_the_bar(v, sign)
+    v.picture("stick-03-panel-light")
+    press(v, "HOLIDAY")
+    wait(6)
+    v.r.check(bool(v.answer(mounted)), "opened from the panel")
+    pull()
+    wait(6)
+    v.r.check(not v.answer(mounted) and "HOLIDAY" not in heard(v), f"pulled out without a word: nothing of it is left: {v.answer(mounted) or 'no folder'}")
+    v.picture("stick-06-pulled-out-light")
+    the_desktop_is_well(v, "tgos|devicenotifier|systemtray")
+
+
+@case("D-516", 15)
+def typing_with_a_finger(v: Edge):
+    """A PC with a touch screen: a finger on a field brings the keys, and they write. A click with the mouse brings none. In dark and in light."""
+    a_desktop_to_look_at(v, more="-device virtio-multitouch-pci")
+    programs(v, form=A_FORM)
+
+    def touch(x: int, y: int) -> None:
+        finger = {"slot": 0, "tracking-id": 1}
+        at = [{"type": "mtt", "data": {"type": "data", **finger, "axis": a, "value": n * 32767 // most}} for a, n, most in (("x", x, 1919), ("y", y, 1079))]
+        v.qmp("input-send-event", events=[{"type": "mtt", "data": {"type": "begin", **finger, "axis": "x", "value": 0}}, {"type": "btn", "data": {"down": True, "button": "touch"}}, *at])
+        time.sleep(0.1)
+        v.qmp("input-send-event", events=[{"type": "mtt", "data": {"type": "end", **finger | {"tracking-id": -1}, "axis": "x", "value": 0}}, {"type": "btn", "data": {"down": False, "button": "touch"}}])
+        time.sleep(0.5)
+
+    shown = "qdbus-qt6 org.kde.KWin /VirtualKeyboard org.kde.kwin.VirtualKeyboard.visible"
+    typed = "journalctl --user -b --no-pager -o cat -u lab-form | grep ^typed | tail -1"
+
+    def field(which: int) -> tuple[int, int]:
+        x, y, w, h = windows_of(v)["Lab form"]["frame"]
+        return x + w // 2, y + 40 + (h - 40) // 2 + (-42, 42)[which]
+
+    in_the_desktop(v, "lab-form", "python3", "-W", "ignore", v.answer("echo $HOME") + "/lab-form.py")
+    wait(6)
+    place(v, "Lab form", 0, False, True)
+    v.click(*field(0))
+    wait(4)
+    v.r.check(v.answer(shown) == "false", "a click with the mouse brings no keys on the screen")
+    for color, which, word in ("dark", 0, "tgos"), ("light", 1, "sea"):
+        touch(*field(which))
+        wait(4)
+        v.picture(f"finger-01-keys-{color}")
+        v.r.check(v.answer(shown) == "true", f"a finger on a field does ({color})")
+        top = min(windows_of(v)["Lab form"]["frame"][1] + 640, 1080)
+        v.r.check(top <= 720, f"and the window goes out of their way: its lower edge is at {top}")
+        for letter in word:                                                # where the letters are on a screen of 1920 by 1080
+            row, at = next((n, r.index(letter)) for n, r in enumerate(("qwertyuiop", "asdfghjkl", "zxcvbnm")) if letter in r)
+            touch(round((377, 442, 571)[row] + at * 129.6), 748 + 79 * row)
+        wait(2)
+        said = v.answer(typed)
+        v.picture(f"finger-02-typed-{color}")
+        v.r.check(said.lower() == f"typed: {('name', 'note')[which]} {word}", f"what the keys write is in the field: {said or 'nothing'}")
+        touch(1349, 984)
+        wait(2)
+        v.r.check(v.answer(shown) == "false", "the key at the end takes them away")
+        if color == "dark":
+            v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+            wait(4)
+    the_desktop_is_well(v, "tgos|plasma-keyboard|virtualkeyboard|input ?method")
+
+
+@case("D-516", 15)
+def one_picture_or_two(v: Edge):
+    """Two monitors, and the choice after Meta+P: the same on both, one of them alone, and beside each other again. Escape and a key too many change nothing. In dark and in light."""
+    a_desktop_to_look_at(v, screens=2)
+    programs(v, app_reader=APP_READER)
+    program = "[k]screen_osd_service"
+
+    def screens() -> list[str]:
+        """What is on, and where."""
+        said = v.answer("systemd-run --user -q --wait --collect --pipe kscreen-doctor -j")
+        return sorted(f"{x['pos']['x']},{x['pos']['y']}" for x in json.loads(said[said.index("{"):])["outputs"] if x["enabled"] and x["connected"])
+
+    def choice(color: str) -> dict:
+        keys(v, 0.1, "meta_l", "p")
+        wait(4)
+        v.picture(f"screens-01-choice-{color}")
+        return in_app(v, program)
+
+    beside = screens()
+    v.r.check(len(beside) == 2 and len(set(beside)) == 2, f"the two screens are beside each other: {beside}")
+    now = choice("dark")
+    v.r.check("Screen Layout" in now and len([x for x in now.values() if x[0] in ("button", "push button")]) >= 5, "Meta+P asks: " + names(now, "button", "push button"))
+    keys(v, 0.1, "ret")
+    keys(v, 0.1, "esc")
+    wait(2)
+    v.r.check(screens() == beside and not in_app(v, program), f"Enter without a line that was chosen, and Escape: nothing has changed: {screens()}")
+    ways = [k for k, x in now.items() if x[0] in ("button", "push button") and re.search(r"(?i)same|unify|mirror|only|switch|extend|beside|left|right", k)]
+    v.r.say(f"the ways: {ways}")
+    for way in ways:
+        choice("dark")
+        in_app(v, program, way)
+        wait(8)
+        said = screens()
+        v.r.say(f"{way}: {said}")
+        v.picture(f"screens-02-{ways.index(way)}")
+        v.r.check(bool(said) and len(desktops_of(v, "tgos")) == 1, f"{way}: at least one screen shows something: {said}")
+    both = next((x for x in ways if re.search(r"(?i)extend.*right|right", x)), "")
+    choice("dark")
+    in_app(v, program, both)
+    wait(6)
+    v.r.check(len(set(screens())) == 2, f"beside each other again: {screens()}")
+    v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+    wait(4)
+    choice("light")
+    keys(v, 0.1, "esc")
+    the_desktop_is_well(v, "tgos|kscreen")
+
+
+def in_the_window(v: Edge, title: str, name: str) -> None:
+    """A click on what is called NAME in a window that has this title: a line of a list, which a screen reader can't press."""
+    at, frame = v.answer(f"python3 -W ignore ~/lab-where.py {shlex.quote(name)}", 60).split(), windows_of(v).get(title, {}).get("frame")
+    if len(at) != 4 or not frame:
+        raise Failed(f"nothing in the window {title} is called {name}: {list(windows_of(v))}")
+    v.click(frame[0] + int(at[0]) + int(at[2]) // 2, frame[1] + int(at[1]) + int(at[3]) // 2)
+
+
+ADDING = "Add Bluetooth Device"
+
+
+@case("D-560", 20)
+def a_bluetooth_device_is_added(v: Edge):
+    """"Pair Device…" in the status panel, on a PC whose BlueZ is a stand-in (lab/bluetooth-stand-in.py): a VM has no Bluetooth. Headphones, a keyboard that wants a code typed, a phone whose code is compared, an old device that wants a
+    PIN, a controller that doesn't answer, the window closed in the middle of it, Bluetooth that is off, and none at all. The way from Settings, too. In dark and in light."""
+    a_desktop_to_look_at(v)
+    programs(v, where=WHERE, app_reader=APP_READER)
+    stand_in = base64.b64encode((REPO / "lab/bluetooth-stand-in.py").read_bytes()).decode()
+    v.out(f"sudo systemctl mask --now bluetooth.service 2>/dev/null; echo {stand_in} | base64 -d | sudo tee /var/tmp/lab-bluez.py >/dev/null; sudo systemd-run -q --collect -u lab-bluez python3 -I /var/tmp/lab-bluez.py")
+    wait(5)
+    window = "[a]dd-bluetooth-device|[b]luedevil-wizard"
+
+    def says(*what: str) -> bool:
+        now = in_app(v, window)
+        return all(any(x in k for k in now) for x in what)
+
+    def seen(what: str, picture: str, *words: str) -> None:
+        v.picture(f"bluetooth-{picture}")
+        now = in_app(v, window)
+        digits = "".join(k for k in now if re.fullmatch(r"\d", k))            # a code is six words of one digit each
+        v.r.check(all(any(x in k for k in (*now, digits)) for x in words), f"{what}: " + names(now, "label", "button", "push button")[:400])
+
+    def bluez(what: str) -> int:
+        """How often BlueZ was asked for this."""
+        return int(v.answer(f"sudo journalctl -b --no-pager -o cat -u lab-bluez | grep -c -- {shlex.quote(what)}") or 0)
+
+    v.click(1700, 1046)
+    wait(2)
+    v.r.check(press(v, "Bluetooth"), "the status panel has a line for Bluetooth: " + names(heard(v), "button", "push button"))
+    v.picture("bluetooth-01-panel-dark")
+    press(v, "Pair Device…")
+    wait(8)
+    seen("“Pair Device…” opens our window, which shows what is near", "02-near-dark", "Harbor Headphones", "Lab Keyboard", "Mara's Phone", "Old GPS")
+    v.r.check(list(windows_of(v)) == [ADDING], f"and nothing else: {list(windows_of(v))}")
+
+    in_the_window(v, ADDING, "Harbor Headphones")
+    wait(1)
+    seen("headphones", "03-pairing-dark", "Harbor Headphones")
+    wait(5)
+    seen("headphones are connected without a question", "04-connected-dark", "Harbor Headphones", "Add Another")
+    paired = "busctl get-property org.bluez /org/bluez/hci0/dev_02_00_00_00_00_{} org.bluez.Device1 Paired Connected Trusted 2>&1 | xargs"
+    v.r.check((said := v.answer(paired.format("00"))) == "b true b true b true", f"BlueZ keeps them: {said}")
+    in_app(v, window, "Add Another")
+    in_the_window(v, ADDING, "Lab Keyboard")
+    wait(3)
+    seen("a keyboard: the code to type on it is there", "05-code-to-type-dark", "Lab Keyboard", "482913")
+    wait(8)
+    v.r.check(says("Lab Keyboard", "Add Another"), "and once it was typed there, the keyboard is connected")
+    in_app(v, window, "Add Another")
+    in_the_window(v, ADDING, "Mara's Phone")
+    wait(2)
+    seen("a phone: the code to compare is there", "06-code-to-compare-dark", "731604", "Pair")
+    in_app(v, window, "Cancel")
+    wait(2)
+    v.r.check((said := v.answer(paired.format("02"))) == "b false b false b false" or "Unknown" in said, f"“Cancel” leaves nothing half done: {said}")
+    v.r.check(says("Old GPS", "pairing mode"), "and the list is there again")
+    v.out("pkill -f 'add-bluetooth-[d]evice|bluedevil-[w]izard'")
+    wait(2)
+    v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+    wait(4)
+
+    in_the_desktop(v, "lab-add", "bluedevil-wizard")                # the command of Settings
+    wait(8)
+    seen("the command that Settings uses opens the same window", "02-near-light", "Harbor Pad", "Old GPS")
+    in_the_window(v, ADDING, "Old GPS")
+    wait(2)
+    seen("an old device asks for its PIN", "07-pin-light", "Enter the PIN")
+    for key in ("2", "3", "4", "5"):
+        keys(v, 0.05, key)
+    keys(v, 0.1, "ret")
+    wait(4)
+    v.r.check(says("Old GPS", "Add Another"), "and takes it from the keyboard")
+    in_app(v, window, "Add Another")
+    in_the_window(v, ADDING, "Harbor Pad")
+    wait(5)
+    seen("a controller that doesn't answer: what to do is said, and it can be tried again", "08-no-answer-light", "pairing mode", "Try Again")
+    in_app(v, window, "Try Again")
+    keys(v, 0.1, "alt", "f4")
+    wait(3)
+    v.r.check(ADDING not in windows_of(v) and not v.answer("pgrep -u tgos -f 'add-bluetooth-[d]evice|bluedevil-[w]izard'"), "the window closes in the middle of it, and its program ends")
+    v.r.check(bluez("StartDiscovery") == bluez("StopDiscovery") and bluez("RegisterAgent ") >= 2, f"no search goes on without it: {bluez('StartDiscovery')} begun, {bluez('StopDiscovery')} ended")
+
+    v.out("busctl set-property org.bluez /org/bluez/hci0 org.bluez.Adapter1 Powered b false")
+    wait(1)
+    in_the_desktop(v, "lab-add", "gtk-launch", "org.kde.bluedevilwizard")
+    wait(4)
+    seen("Bluetooth is off: one button turns it on", "09-off-light", "Bluetooth is off", "Turn On")
+    in_app(v, window, "Turn On")
+    wait(6)
+    v.r.check(says("Harbor Pad"), "and the list is there")
+    v.out("sudo systemctl stop lab-bluez")
+    wait(3)
+    seen("a PC without Bluetooth says so", "10-none-light", "No Bluetooth on this PC", "Close")
+    in_app(v, window, "Close")
+    wait(1)
+    v.r.check(ADDING not in windows_of(v), "Close closes it")
+    said = v.answer("journalctl --user -b --no-pager -o cat | grep -A12 -E '^Traceback|add-bluetooth-device: .*Error' | head -30")
+    v.r.check(not said, "the window has nothing to complain about" + (f": {said}" if said else ""))
+    the_desktop_is_well(v, "tgos|bluetooth|bluedevil")
+
+
+@case("D-561", 20)
+def the_password_of_a_network(v: Edge):
+    """A Wi-Fi is joined from the status panel, with a wrong password first: the panel asks, then KDE's window in our words, and with the right one the PC is connected. A VPN asks in a window too, and "Cancel" is the end of it. The radios
+    are the kernel's simulated ones; the other computer is an access point with addresses to give. In dark and in light."""
+    a_desktop_to_look_at(v)
+    programs(v, app_reader=APP_READER)
+    encoded = lambda text: f"echo {base64.b64encode(text.encode()).decode()} | base64 -d"
+    code, said = v.ssh(f"{encoded(RADIOS)} | sudo bash 2>&1")
+    if not v.r.check(code == 0 and "radios: " in said, f"two simulated radios: {said[-600:]}"):
+        return
+    name, word, there = "Harbor Cafe", "oatmilkbread", "sudo ip netns exec lab"
+    other = said.split("radios: ")[1].split()[1]
+    about = ["network={", f'ssid="{name}"', "mode=2", "frequency=2412", f'key_mgmt=WPA-PSK proto=RSN pairwise=CCMP psk="{word}"'.replace(" ", "\n"), "}", ""]
+    v.r.say(v.out(f"{encoded(chr(10).join(about))} >/tmp/lab-ap.conf; {there} wpa_supplicant -B -D nl80211 -i {other} -c /tmp/lab-ap.conf -P /run/lab-ap.pid -f /run/lab-ap.log; sleep 3; "
+                  f"{there} dnsmasq --conf-file=/dev/null --port=0 --interface={other} --bind-interfaces --dhcp-range=10.88.0.50,10.88.0.90,1h --pid-file=/run/lab-dhcp.pid; {there} ip -br addr"))
+    v.out("sudo nmcli con add type vpn vpn-type openvpn con-name Work ifname '*' autoconnect no vpn.data 'connection-type=password, remote=10.88.0.2, username=mara, password-flags=2, ca=/etc/pki/tls/certs/ca-bundle.crt'")
+    asks = "[k]ded6"
+
+    def asked(what: str, picture: str, *words: str) -> dict:
+        for _ in range(20):                                          # the PC tries for a while before it says that a password was wrong
+            now = in_app(v, asks)
+            if any(words[0] in k for k in now):
+                break
+            wait(4)
+        wait(1)
+        v.picture(f"password-{picture}")
+        old = [k for k in now if re.search(r"(?i)secret|KDED|Authenticate|Incorrect", k)]
+        v.r.check(all(x in now for x in words) and not old, f"{what}: " + names(now, "frame", "dialog", "label", "password text", "button", "push button")[:400] + (f"; KDE's words: {old}" if old else ""))
+        return now
+
+    def joined() -> str:
+        return v.answer("nmcli -t -f NAME,TYPE,STATE con show --active | grep -E 'wireless|vpn'")
+
+    v.click(1700, 1046)
+    wait(2)
+    press(v, "Wi-Fi")
+    wait(6)
+    v.picture("password-01-list-dark")
+    v.r.check(name in heard(v), "the status panel lists the network: " + names(heard(v), "button", "push button"))
+    press(v, name)
+    v.picture("password-02-panel-dark")
+    v.r.check("Password" in heard(v), "a press on it asks for its password there")
+    for letter in "wrongpassword":
+        keys(v, 0.05, letter)
+    keys(v, 0.1, "ret")
+    asked("a wrong password brings a window that says so", "03-wrong-dark", "Wi-Fi Password", name, "That password didn't work. Try again.", "Cancel", "OK")
+    for letter in word:
+        keys(v, 0.05, letter)
+    keys(v, 0.1, "ret")
+    wait(12)
+    v.r.check(joined() == f"{name}:802-11-wireless:activated", f"with the right one the PC is connected: {joined() or 'to nothing'}")
+    v.r.check("Wi-Fi Password" not in windows_of(v), "and the window is gone")
+    v.picture("password-04-connected-dark")
+    keys(v, 0.1, "esc")
+
+    for color in ("dark", "light"):
+        v.click(1700, 1046)
+        wait(2)
+        press(v, "Wi-Fi")
+        wait(2)
+        press(v, "Work")
+        asked(f"a VPN asks in plain words ({color})", f"05-vpn-{color}", "VPN Sign-In", "Work", "Sign in to use this VPN.", "Cancel", "OK")
+        in_app(v, asks, "Cancel")
+        wait(4)
+        v.r.check("Work" not in joined() and "VPN Sign-In" not in windows_of(v), f"“Cancel” is the end of it: {joined()}")
+        keys(v, 0.1, "esc")
+        if color == "dark":
+            v.out(f"systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a {LOOKS[1]}")
+            wait(4)
+    v.out("sudo nmcli con delete Work; sudo kill $(cat /run/lab-ap.pid /run/lab-dhcp.pid); sudo ip netns del lab")
+    the_desktop_is_well(v, "tgos|networkmanagement")
 
 
 THE_NAME = """. /usr/lib/os-release; case "$PRETTY_NAME" in *" pre-release "*) echo "TGOS $TGOS_VERSION pre-release";; *) echo "TGOS $TGOS_VERSION";; esac"""
@@ -11066,6 +11832,396 @@ def the_sound_devices_go(v: Edge):
 
 
 
+# --- the console mode ------------------------------------------------------------------------------------------------------------------------
+ITS_FILES = "reader.py", "controller.py", "game.py", "game.qml", "launcher.sh", "monkey.qml"          # lab/console/
+A_STEAM_GAME = '"AppState"\n{\n "appid" "%d"\n "name" "%s"\n "StateFlags" "4"\n "LastPlayed" "%d"\n "SizeOnDisk" "5000000000"\n}\n'
+STEAMS_FOLDER = '"libraryfolders"\n{\n "0"\n {\n  "path" "~/.local/share/Steam"\n }\n}\n'
+THE_GAMES = (1145360, "Hades"), (400, "Portal"), (504230, "Celeste")                     # the last one played first
+# Not as a unit of systemd: started like that, wpa_supplicant ended at once (E-890).
+A_ROUTER = """
+modprobe mac80211_hwsim radios=2
+sleep 3
+phy=$(basename "$(readlink /sys/class/net/wlan1/phy80211)")
+nmcli device set wlan1 managed no
+ip netns add router
+iw phy "$phy" set netns name router
+printf 'network={\n ssid="Lab Wi-Fi"\n mode=2\n frequency=2412\n key_mgmt=WPA-PSK\n psk="%s"\n}\n' "$1" >/run/router.conf
+ip netns exec router ip addr add 10.77.0.1/24 dev wlan1
+ip netns exec router ip link set wlan1 up
+ip netns exec router wpa_supplicant -B -D nl80211 -i wlan1 -c /run/router.conf -P /run/router.pid -f /run/router.log
+ip netns exec router dnsmasq --interface=wlan1 --bind-interfaces --port=0 --dhcp-range=10.77.0.10,10.77.0.50,1h --dhcp-leasefile=/run/router.leases --conf-file=/dev/null --pid-file=/run/router-addresses.pid
+sleep 3
+iw dev; tail -n 8 /run/router.log
+for x in router router-addresses; do kill -0 "$(cat /run/$x.pid)" && echo active; done
+"""
+THE_CONSOLE = "pgrep -f '[/]tgos-console$' | head -1"
+THE_LAB_GAME = "pgrep -f '[g]ame.py steam_app_' || true"
+# What the screens say, and what the other half says, whatever its lines are like: it says nothing on a good day.
+WHAT_IT_SAYS = ("(journalctl --user -b --no-pager -o cat | grep -E 'tgos/console|tgos-console|org.tgos.Console'; journalctl --user -b --no-pager -o cat -u tgos-console.service)"
+                " | grep -vE 'Started|Stopped|Starting|Stopping|Consumed|Activating|Deactivated' | sort | uniq -c | sort -rn | head -30")
+
+
+class Couch:
+    """A person with a controller in front of the console mode. What is on the screen comes from the names that a screen reader gets."""
+
+    def __init__(self, v: Edge):
+        self.v = v
+        for name in ITS_FILES:
+            text = base64.b64encode((REPO / "lab/console" / name).read_bytes()).decode()
+            v.answer(f"mkdir -p ~/lab-console; echo {text} | base64 -d > ~/lab-console/{name}; chmod +x ~/lab-console/{name}")
+
+    def plug_in(self) -> None:
+        self.v.answer("sudo modprobe uinput; sudo rm -f /run/lab-controller; sudo touch /run/lab-controller; "
+                      f"echo {base64.b64encode((REPO / 'lab/console/controller.py').read_bytes()).decode()} | base64 -d | sudo tee /var/lab-controller.py >/dev/null; "
+                      "sudo systemd-run --quiet --collect --unit=lab-controller sh -c 'tail -n +1 -f /run/lab-controller | python3 -I /var/lab-controller.py'")
+        wait(6)
+
+    def unplug(self) -> None:
+        self.v.answer("sudo systemctl stop lab-controller")
+        wait(3)
+
+    def press(self, words: str, after: float = 1.5) -> None:
+        """A B X Y center, l r u d, or seconds to wait, one after the other."""
+        self.v.answer(f"echo '{words}' | sudo tee -a /run/lab-controller >/dev/null")
+        time.sleep(0.35 * len(words.split()))
+        wait(after)
+
+    def sees(self) -> list[list[str]]:
+        """What it says, one line for each thing: what it is, its name, whether the controller is on it, whether it is on."""
+        for _ in range(4):                                  # the first question only makes the program start to answer
+            if seen := [x.split("|") for x in self.v.answer("timeout 60 python3 ~/lab-console/reader.py").splitlines() if x.count("|") == 3]:
+                return seen
+            wait(1)
+        return []
+
+    def names(self) -> list[str]:
+        return [x[1] for x in self.sees()]
+
+    def at(self) -> str:
+        """What the controller is on. The lists lie over one another, and the last one is on top."""
+        return next((x[1] for x in reversed(self.sees()) if x[2]), "")
+
+    def to(self, name: str, way: str) -> bool:
+        for _ in range(16):
+            if self.at().startswith(name):
+                return True
+            self.press(way, 0.6)
+        self.v.r.check(False, f"the controller gets to {name!r}: it is on {self.at()!r}")
+        return False
+
+    def choose(self, name: str, way: str, after: float = 2) -> bool:
+        there = self.to(name, way)
+        if there:
+            self.press("A", after)
+        return there
+
+
+def the_games_life(v: Edge) -> tuple[int, bool]:
+    """How many pictures the made-up game has drawn, and whether it is in front."""
+    said = re.search(r"lab game drawn (\d+) (front|behind)", v.answer("journalctl --user -b -o cat --no-pager | grep 'lab game drawn' | tail -1"))
+    return (int(said[1]), said[2] == "front") if said else (0, False)
+
+
+def not_ours(v: Edge, pattern: str, what: str) -> None:
+    """INV-22: the console and its service are not among the parents of a game or a launcher, it runs in no unit of theirs, and they put nothing into it. The desktop portal is not among them either: it would mean that
+    the address was opened without the launcher's entry in the start menu, and then KDE asks with a window which program to take."""
+    chain = v.answer(f"p=$(pgrep -f '{pattern}' | head -1); echo \"unit $(cut -d: -f3 /proc/$p/cgroup | sed 's|.*/||')\"; tr '\\0' '\\n' </proc/$p/environ | grep -E '^(LD_PRELOAD|LD_AUDIT|VK_|SDL_GAMECONTROLLER|SteamDeck)'; "
+                     "while [ \"${p:-0}\" -gt 0 ]; do echo \"$p $(tr '\\0' ' ' </proc/$p/cmdline | cut -c1-100)\"; p=$(awk '/^PPid/{print $2}' /proc/$p/status); done")
+    v.r.say(chain)
+    v.r.check(len(chain.splitlines()) > 2 and not re.search(r"tgos-console|xdg-desktop-portal|LD_|VK_|SDL_|SteamDeck", chain), f"{what} belongs to the person's own systemd, and nothing of the console mode is in it")
+
+
+def signed_in_with_games(v: Edge, *more: str) -> tuple[Couch, str]:
+    """The desktop of a person with three made-up Steam games, whose Steam is lab/console/launcher.sh, and a TV of 1920x1080. Also what the PC was started with. MORE goes into the surroundings of its session."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
+          "mkdir -p ~/.config/environment.d ~/.local/share/applications; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n" + "".join(x + "\\n" for x in more) + "' > ~/.config/environment.d/lab.conf; "
+          "mkdir -p ~/.local/share/Steam/steamapps; "
+          + "".join(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > ~/.local/share/Steam/steamapps/{file}; " for file, text in
+                    [("libraryfolders.vdf", STEAMS_FOLDER)] + [(f"appmanifest_{app}.acf", A_STEAM_GAME % (app, name, 1797000000 - at * 86400)) for at, (app, name) in enumerate(THE_GAMES)])
+          + "sed -i \"s|~|$HOME|\" ~/.local/share/Steam/steamapps/libraryfolders.vdf; printf '[Desktop Entry]\\nType=Application\\nName=Steam\\nExec=%s/lab-console/launcher.sh %%u\\nMimeType=x-scheme-handler/steam;\\n' \"$HOME\" > ~/.local/share/applications/steam.desktop")
+    couch = Couch(v)
+    v.off()
+    hardware = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd"
+    at_the_tv(v, hardware, 1920, 1080)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(20)
+    couch.plug_in()
+    return couch, hardware
+
+
+def at_the_tv(v: Edge, hardware: str, width: int, height: int) -> None:
+    v.start(hardware)
+    v.monitor = Monitor(v.dir / "run/vnc.sock")
+    v.monitor.size(width, height)
+    wait(20)
+    log_in(v)
+
+
+@case("12.10 D-450", 60)
+def the_console_mode_with_a_controller(v: Edge):
+    """The console mode on the installed system, from the start menu to the way back to the desktop: a made-up controller, made-up Steam games that a stand-in for Steam opens, the menu over a running game, every page of the
+    settings with the system's own services behind it, a Wi-Fi network with a wrong and a right password, a resolution that nobody confirms, the lock screen, and opening after signing in. KWin draws with the processor here,
+    so this says nothing about speed. No real controller, TV, launcher or game takes part."""
+    couch, hardware = signed_in_with_games(v)
+    router = v.answer(f"echo {base64.b64encode(A_ROUTER.encode()).decode()} | base64 -d | sudo bash -s {PASSWORD} 2>&1 | tail -30")
+    has_wifi = router.endswith("active\nactive")
+    v.r.check(has_wifi, "a made-up router is in the air" + ("" if has_wifi else f":\n{router}"))
+
+    keys(v, 0.1, "meta_l")
+    wait(4)
+    for letter in "console mode":
+        keys(v, 0.05, letter.replace(" ", "spc"))
+    wait(4)
+    v.picture("console-01-start-menu")
+    keys(v, 0.1, "ret")
+    wait(12)
+    v.picture("console-02-home")
+    me = v.answer(THE_CONSOLE)
+    v.r.check(bool(me), "the start menu opens the console mode")
+    seen, wanted = couch.sees(), [name for _, name in THE_GAMES]
+    v.r.check(any([x[1] for x in seen if x[0] == kind and x[1] in wanted] == wanted for kind in {x[0] for x in seen}), f"the home screen has the games of this PC, the last one played first: {seen}")      # the name of the chosen one is there twice, also as the title
+    v.r.check(couch.at() == "Hades", f"the controller is on the first game: {couch.at()!r}")
+
+    couch.press("r r")
+    v.r.check(couch.at() == "Celeste", f"right, right: the controller of the PC moves it to the third: {couch.at()!r}")
+    couch.press("Y", 2)
+    v.picture("console-03-game-page")
+    couch.press("B")
+    couch.press("l l")
+    couch.press("A", 1)
+    v.picture("console-04-starting")
+    wait(12)
+    v.picture("console-05-game")
+    drawn, front = the_games_life(v)
+    v.r.check(front, f"the game has opened and is in front ({drawn} pictures)")
+    asked = v.answer("cat ~/lab-console/asked")
+    v.r.check(asked == "steam://rungameid/1145360", f"its launcher was asked by the address, once: {asked}")
+    not_ours(v, "[g]ame.py steam_app_", "the game")
+
+    couch.press("center", 3)
+    v.picture("console-06-menu-over-the-game")
+    names, before = couch.names(), the_games_life(v)[0]
+    v.r.check("Keep playing" in names, f"the center button brings the menu over the game: {names[-14:]}")
+    wait(4)
+    v.r.check(the_games_life(v)[0] > before, "the game goes on behind it")
+    couch.press("B", 3)
+    v.r.check(the_games_life(v)[1], "B leads back to the game")
+    couch.press("l r A u d B", 3)
+    v.r.check(the_games_life(v)[1] and v.answer("wc -l < ~/lab-console/asked") == "1", "while the game is in front, the console mode does nothing with the buttons")
+    v.answer("systemd-run --user -q --collect --unit=app-lab-files dolphin")
+    wait(10)
+    couch.press("center", 3)
+    v.picture("console-07-menu-over-another-program")
+    couch.press("X", 2)
+    v.picture("console-07-quit-question")
+    couch.choose("Quit game", "r", 5)
+    v.r.check(not v.answer(THE_LAB_GAME), "the game was asked to close, and it did")
+    v.r.check(v.answer("systemctl --user is-active app-lab-files || true") == "active", "a program of the desktop that was opened meanwhile stays open")
+    v.answer("systemctl --user stop app-lab-files")
+    wait(3)
+    couch.press("center", 2)
+    couch.press("center", 2)
+    v.r.check(couch.at() == "Hades", f"the home screen is back on the game: {couch.at()!r}")
+    v.picture("console-08-home-again")
+
+    v.answer("echo stubborn > ~/lab-console/how")
+    couch.press("A", 12)
+    couch.press("center", 3)
+    couch.press("X", 2)
+    couch.choose("Quit game", "r", 14)
+    v.picture("console-08-a-game-that-hangs")
+    v.r.check(bool(v.answer(THE_LAB_GAME)) and "Force quit" in couch.names(), f"a game that hangs is still there, and can be forced to quit: {couch.names()[-4:]}")
+    couch.choose("Force quit", "r", 10)
+    v.r.check(not v.answer(THE_LAB_GAME) and couch.at() == "Hades", f"then it is gone, and the home screen is back: {couch.at()!r}")
+    v.answer("rm ~/lab-console/how")
+
+    couch.unplug()
+    couch.plug_in()
+    couch.press("r")
+    v.r.check(couch.at() == "Portal", f"a controller that is plugged in while the console mode is open works: {couch.at()!r}")
+    couch.press("l")
+
+    for what, title, by in (("an urgent notice", "Save your files", "notify-send -u critical -a Lab 'Save your files' 'The disk is failing.'"),
+                            ("a notice of TGOS's own", "Hades closed by itself", "systemd-run --user -q --collect /usr/libexec/tgos/tgos-show-notice --urgency=normal 'Hades closed by itself' 'It ran out of memory.'")):
+        v.answer(by)
+        wait(16)                                            # tgos-show-notice looks twice, five seconds apart
+        v.picture(f"console-08-{title.split()[0].lower()}")
+        v.r.check(title in couch.names(), f"{what} is on the TV, in large")
+        couch.press("A", 2)
+        v.picture(f"console-08-{title.split()[0].lower()}-read")
+        v.r.check(title not in couch.names() and couch.at() == "Hades", f"A closes {what}, and starts nothing: {couch.at()!r}")
+
+    if couch.choose("Get games", "r", 4):
+        v.picture("console-09-stores")
+        if couch.choose("Lutris", "d", 25):
+            v.picture("console-10-lutris")
+            v.r.check(v.yes("pgrep -f '[/]usr/bin/lutris'"), "Get games opens Lutris")
+            not_ours(v, "[/]usr/bin/lutris", "Lutris")
+            couch.press("center", 3)
+            couch.press("X", 2)
+            couch.choose("Quit", "r", 10)
+            v.r.check(not v.answer("pgrep -f '[/]usr/bin/lutris' || true"), "and closes it")
+
+    the_settings_of_the_console_mode(v, couch, has_wifi)
+
+    before = couch.at()
+    screen(v, "lock-sessions", "Class=user LockedHint=yes")
+    wait(4)
+    v.picture("console-20-locked")
+    couch.press("r A center A", 2)
+    screen(v, "unlock-sessions", "Class=user LockedHint=no")
+    wait(4)
+    v.picture("console-21-unlocked")
+    v.r.check(couch.at() == before and v.answer(THE_CONSOLE) == me, f"a locked PC takes nothing from the controller: {before!r}, and {couch.at()!r} after it")
+    v.r.check(v.yes("systemd-run --user -q --wait --collect tgos-console") and v.answer(THE_CONSOLE) == me, "a second start brings the first one to the front, and there is still one")
+
+    v.r.say(v.answer(f"for p in {me} $(systemctl --user show -P MainPID tgos-console); do grep -hE '^(Name|VmRSS|Threads)' /proc/$p/status | xargs; done; systemctl --user status tgos-console --no-pager | head -12"))
+    nothing_is_said(v)
+    couch.press("center", 2)
+    couch.choose("Desktop", "r", 2)
+    v.picture("console-22-desktop-question")
+    v.r.check(couch.at() == "Stay" and bool(v.answer(THE_CONSOLE)), f"it asks before it goes to the desktop: {couch.at()!r}")
+    couch.choose("Desktop", "r", 5)
+    v.picture("console-22-desktop")
+    v.r.check(not v.answer(THE_CONSOLE) and v.answer("systemctl --user is-active tgos-console || true") == "inactive", "the way to the desktop ends the console mode and its other half")
+
+    v.r.check(v.answer("cat ~/.config/autostart/org.tgos.Console.desktop | grep -c ^Exec=tgos-console$") == "1", "it is to open after signing in")
+    v.off()
+    at_the_tv(v, hardware, 3840, 2160)
+    desktops_of(v, "tgos")
+    wait(25)
+    v.picture("console-23-after-signing-in")
+    v.r.check(bool(v.answer(THE_CONSOLE)) and couch.at() == "Hades", f"after signing in the console mode is there, on a screen of 3840x2160: {couch.at()!r}")
+    the_ways_to_turn_it_off(v, couch, hardware)
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
+    v.r.check(not fell, "nothing has crashed" + (f":\n{fell}" if fell else ""))
+    v.verdict()
+
+
+@case("12.10 D-453", 20)
+def random_presses_in_the_console_mode(v: Edge):
+    """Thousands of presses at random in the console mode of an installed PC, with the system's own services behind every page. It must never be in a state that nobody should get into, say an error, crash or get slower, and
+    B must lead home from wherever it ends. It changes the resolution, forgets networks and opens launchers as it goes; only the ways that switch the PC off are taken away."""
+    v.answer("kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false; for x in DimDisplayWhenIdle TurnOffDisplayWhenIdle; do kwriteconfig6 --file powerdevilrc --group AC --group Display --key $x false; done")      # nobody touches a device here, and behind the lock the console mode hears nothing
+    signed_in_with_games(v)
+    for seed in (1, 2, 3):
+        v.answer(f"systemd-run --user -q --wait --collect --unit=lab-monkey-{seed} -p RuntimeMaxSec={round(420 * SLOWER)} -E TGOS_CONSOLE_SCREENS=$HOME/lab-console/monkey.qml tgos-console seed={seed} steps=4000 || true", 600)
+        said = v.answer(f"journalctl --user -b -o cat --no-pager -u lab-monkey-{seed} | sort | uniq -c | sort -rn | head -40")
+        end = re.search(r"END (\d+) presses, B (\d+) times, (\S+) (\S+)", said)
+        v.r.check(bool(end) and end[3] + end[4] == "home-", f"presses in the order {seed}: " + (f"{end[1]}, and then B {end[2]} times leads home" if end else f"it did not get to the end:\n{said}"))
+        wrong = [x for x in said.splitlines() if re.search(r"BAD|TypeError|ReferenceError|undefined|binding loop|Unable to assign", x)]
+        v.r.check(not wrong, "no state that nobody should get into, and no error" + "".join("\n" + x for x in wrong[:10]))
+        said = v.answer("journalctl --user -b --no-pager -o cat -u tgos-console.service | grep -E -A8 'Traceback|Error' | head -20 || true")
+        v.r.check(not said, "its other half has said no error" + (f":\n{said}" if said else ""))
+        v.picture(f"console-30-after-the-presses-{seed}")
+        v.out("pkill -f '[g]ame.py steam_app_'; pkill -f '[/]usr/bin/lutris'; kscreen-doctor output.1.mode.1920x1080@60 >/dev/null 2>&1")
+        wait(3)
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
+    v.r.check(not fell, "nothing has crashed" + (f":\n{fell}" if fell else ""))
+    v.verdict()
+
+
+@case("12.10 D-454", 35)
+def the_console_mode_answers_at_once(v: Edge):
+    """What `the-look-answers-at-once` does for the desktop, for the console mode: every press is answered at once, nothing hitches while it moves, and nothing is drawn while nobody presses anything. The keys of a keyboard stand
+    for the controller. The processor draws here, so this finds what waits for something, not how smooth a real PC is."""
+    signed_in_with_games(v, "KWIN_LOG_PERFORMANCE_DATA=1")
+    v.answer("sudo systemctl stop lab-controller; systemd-run --user -q --collect --unit=lab-console-mode tgos-console")
+    wait(40)
+    v.r.check(bool(v.answer(THE_CONSOLE)), "the console mode is open")
+    answers_at_once(v, "console")
+    v.r.check(bool(v.answer(THE_CONSOLE)), "and it is still open")
+    nothing_is_said(v)
+    v.verdict()
+
+
+def nothing_is_said(v: Edge) -> None:
+    said = v.answer(WHAT_IT_SAYS)
+    v.r.check(not re.search(r"(?i)error|traceback|undefined|cannot|unable|invalid|binding loop|not a type", said), "the console mode's log has no error" + (f":\n{said}" if said else ""))
+
+
+def the_ways_to_turn_it_off(v: Edge, couch: Couch, hardware: str) -> None:
+    """Restart and Turn off with the controller alone, while a program on the desktop does not close: KWin asks about that in a notice for a mouse, and the console mode has to put the question on the TV."""
+    couch.plug_in()
+    old = v.answer(BOOT_ID)
+    v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small stubborn")
+    wait(8)
+    couch.press("center", 3)
+    for way, name, icon in (("Restart", "Restart anyway", "25"), ("Turn off", "Turn off anyway", "26")):
+        if not (couch.to("Power", "d") and couch.press("A", 2) is None and couch.choose(way, "r", 16)):
+            return
+        v.picture(f"console-{icon}-{way.split()[0].lower()}")
+        v.r.check(name in couch.names() and v.answer(BOOT_ID) == old, f"{way}: a program does not close, and the console mode says so: {couch.names()[-4:]}")
+        if way == "Restart":
+            couch.choose("Go back", "l", 4)
+            v.r.check(bool(v.answer(THE_CONSOLE)) and v.answer("systemctl --user is-active app-lab-editor || true") == "active", "Go back: the PC stays on, with the program")
+            couch.press("center", 3)
+    nothing_is_said(v)
+    couch.choose("Turn off anyway", "r", 5)
+    for _ in range(40):
+        if not v.running():
+            break
+        wait(3)
+    v.r.check(not v.running(), "Turn off anyway: the PC is off")
+    v.start(hardware)
+
+
+def the_settings_of_the_console_mode(v: Edge, couch: Couch, has_wifi: bool) -> None:
+    couch.choose("Settings", "r", 4)
+    pages = ("Wi-Fi", "Bluetooth", "Sound", "TV and picture", "Updates", "Security", "Console mode")
+    for i, name in enumerate(pages):
+        wait(6 if name in ("Updates", "Security") else 3)
+        v.picture(f"console-11-settings-{i + 1}")
+        v.r.check(couch.at() == name, f"the page {name}: " + ", ".join(couch.names()[-8:]))
+        couch.press("d", 1)
+    couch.press("u u u u u u u", 3)
+    if has_wifi:
+        for password, good in (("1234567890", False), (PASSWORD, True)):
+            couch.press("r", 2)
+            if not couch.choose("Lab Wi-Fi", "d", 2):
+                break
+            for letter in password:
+                keys(v, 0.05, letter)
+            v.picture(f"console-12-password-{'right' if good else 'wrong'}")
+            keys(v, 0.05, "ret")
+            wait(4)
+            v.picture(f"console-13-connecting-{'right' if good else 'wrong'}")
+            wait(30)
+            v.picture(f"console-14-after-the-{'right' if good else 'wrong'}-password")
+            state = v.answer("nmcli -t -f NAME,DEVICE connection show | grep 'Lab Wi-Fi' || true")
+            v.r.check(state == ("Lab Wi-Fi:wlan0" if good else ""), f"the {'right' if good else 'wrong'} password: {state or 'no such network is kept'}")
+            v.r.check(v.answer(THE_CONSOLE) != "" and couch.at().startswith("Lab Wi-Fi"), f"the console mode is in front, and no window of the desktop asks for anything: {couch.at()!r}")
+            couch.press("B", 1)
+    now = "kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -oE '[0-9]+x[0-9]+@[0-9.]+\\*' | head -1"
+    couch.to("TV and picture", "d")
+    wait(2)
+    size = v.answer(now)
+    has = v.answer("kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -oE '[0-9]+x[0-9]+@' | sort -u").split()
+    small_one = next((x for x in ("1280x720", "1600x900", "1440x900", "1680x1050", "1280x1024") if x + "@" in has), "none")          # the made-up screen of a VM does not have every size
+    for kept in (False, True):
+        couch.press("r", 1.5)
+        if not (couch.choose("Resolution", "u", 2) and couch.choose(small_one.replace("x", " × "), "d", 5)):
+            couch.press("B B", 2)
+            break
+        v.picture(f"console-15-can-you-see-this-{'kept' if kept else 'left alone'}".replace(" ", "-"))
+        small = v.answer(now)
+        v.r.check(small.startswith(small_one), f"the picture is {small_one}: {small}")
+        if kept:
+            couch.choose("Keep it", "r", 3)
+        wait(18)
+        after = v.answer(now)
+        v.r.check(after.startswith(small_one) if kept else after == size, f"{'it was confirmed and stays' if kept else 'nobody answered, and the old one is back'}: {after}")
+        couch.press("B", 1)
+    v.answer(f"kscreen-doctor output.1.mode.{size.rstrip('*').split('@')[0]}@60 >/dev/null 2>&1 || true")
+    wait(4)
+    couch.to("Console mode", "d")
+    couch.press("r", 2)
+    couch.choose("Open console mode after signing in", "u", 3)
+    v.picture("console-16-after-signing-in")
+    v.r.check(any(x[1].startswith("Open console mode") and x[3] for x in couch.sees()), "the switch is on")
+    couch.press("B B", 2)
+
+
 # --- the release criteria --------------------------------------------------------------------------------------------------------------
 
 @case("", 60)
@@ -11129,7 +12285,7 @@ SCORE = "choom -n 200 -- "                      # what every program of a person
 
 
 DESKTOP = "pgrep -u tgos -x plasmashell; pgrep -u tgos -x kwin_wayland; systemctl show -P NRestarts plasmalogin"
-ENDED_BY = ("sudo journalctl -b -k --no-pager -o cat | grep -oE '[A-Za-z ]+: Killed process [0-9]+ \\([^)]*\\)'; sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep -i killed | cut -c1-300")
+ENDED_BY = ("sudo journalctl -b -k --no-pager -o cat | grep -oE '[A-Za-z ]+: Killed process [0-9]+ \\([^)]*\\)'; sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | cut -c1-300")
 
 
 UNTIL_THE_DESKTOP = "for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1"
@@ -11316,6 +12472,81 @@ def a_program_takes_all_the_memory(v: Edge):
     v.start()
 
 
+@case("KI-560", 45)
+def a_pc_at_work_stays_awake(v: Edge):
+    """Plasma's own sleep (D-475), after 3 minutes without input in place of 15, with a game's stand-in open that does nothing. Without TGOS's program the PC goes to sleep all the same, with it the PC stays
+    awake, and when the game has ended it goes to sleep. The ten minutes that the program looks back belong to that end, with what the start of the PC had to do."""
+    v.out("mkdir -p ~/.config; printf '[AC][SuspendAndShutdown]\nAutoSuspendAction=1\nAutoSuspendIdleTimeoutSec=180\n' >~/.config/powerdevilrc")
+    the_desktop_stays_open(v)
+    v.out(f"mkdir -p {SHORT}; systemctl --user stop tgos-stay-awake.service; " + IN_A_SCOPE.format(GAME_UNIT, "sleep 7200", "awake"))
+    slept = v.falls_asleep(8)
+    v.r.check(slept is not None, f"without the program the PC goes to sleep with a game open ({slept} minutes)")
+    v.out("systemctl --user start tgos-stay-awake.service")
+    slept = v.falls_asleep(8)
+    now = v.out(f"systemctl --user is-active tgos-stay-awake.service {GAME_UNIT} | xargs; busctl --user get-property org.kde.Solid.PowerManagement.PolicyAgent /org/kde/Solid/PowerManagement/PolicyAgent "
+                "org.kde.Solid.PowerManagement.PolicyAgent ActiveInhibitions")
+    v.r.check(slept is None and now.startswith("active active\n") and '"TGOS"' in now, f"with it the PC stays awake for 8 minutes ({slept}), and Plasma's list says who asked for that:\n{now}")
+    v.out(f"systemctl --user stop {GAME_UNIT}")
+    slept = v.falls_asleep(25)
+    v.r.check(slept is not None, f"when the game has ended the PC goes to sleep ({slept} minutes)")
+    said = v.out("journalctl --user -b -o cat --no-pager -u tgos-stay-awake.service")
+    v.r.check("doesn't go to sleep by itself for now: a game is open" in said and "may go to sleep by itself" in said and "Traceback" not in said, f"and the journal says so:\n{said}")
+    v.out("rm ~/.config/powerdevilrc")
+
+
+DESKTOP_PARTS = ("for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 plasma-powerdevil plasma-polkit-agent pipewire wireplumber dbus-broker; do "
+                 "echo $u $(systemctl --user show -P MainPID $u) $(systemctl --user show -P NRestarts $u); done")
+
+
+@case("KI-561", 35)
+def a_long_shortage_ends_an_app_and_not_the_desktop(v: Edge):
+    """Everything that a person has open stands still because the memory is short, first through an app beside a game that leaves room, then through the game itself. After its 20 seconds systemd-oomd chooses an app and
+    no part of the desktop, and the desktop is the same as before (D-476). The base's SELinux policy refuses it the end of the app (KI-567), so the first round goes as on a PC: the app is ended, or the refusal is on record.
+    In the next two SELinux writes down and refuses nothing, as after a repair of that policy: the one that fills the memory ends. What systemd-oomd watches is the image's, and so are its 20 seconds. The shortage is the
+    lab's: a limit for the whole session, less than the stand-ins and the desktop use all the time, lower every 75 seconds until something ends. All of them standing still for 40 % of the time is enough here, in place
+    of 80 %: a fast PC brings pages back from the swap quickly. A small app may be chosen first. In the last round tgos-game-memory is off. It lets go of a game that doesn't fit, but goes by the PC's memory for that and
+    not by the lab's limit."""
+    other = "app-org.example.Other-1.scope"
+    session = "s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; "
+    the_desktop_stays_open(v)
+    put(v, "frames", compiled("frames"))
+    v.out("mkdir -p ~/.config/systemd/user/slice.d; printf '[Slice]\\nManagedOOMMemoryPressureLimit=40%%\\n' >~/.config/systemd/user/slice.d/99-lab.conf")          # for each slice that is watched
+    watched = [re.sub(r".*/user@\d+\.service", "session", line) for line in
+               v.out("systemctl --user daemon-reload; sleep 3; oomctl --no-pager | grep -A60 'Pressure Monitored' | grep -o 'Path: .*' | sed 's|^Path: ||'").splitlines()]
+    v.r.check({"/system.slice", "session/app.slice"} <= set(watched) and all(re.match(r"/system\.slice$|session/app\.slice(/|$)", path) for path in watched),
+              f"systemd-oomd watches the system's services and a person's apps, and no other part of the session ({watched})")
+    marked = "sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*/||g' | cut -c1-200"
+    refusals = ("{ sudo ausearch --input-logs -m avc -ts boot </dev/null 2>/dev/null; sudo journalctl -b --no-pager -o cat; } | grep -oE '^Failed to kill cgroup .*|denied .*comm=\"systemd-oomd\".*' | "
+                "sed -E 's|/user[^ ]*/||g; s/ (pid|ino|dev)=[^ ]*//g' | sort | uniq -c")
+    v.out("sudo systemctl service-log-level systemd-oomd.service debug")                             # it says only there that it could not end somebody
+    for mode, who, unit in (("Enforcing", "an app", other), ("Permissive", "an app", other), ("Permissive", "the game", GAME_UNIT)):
+        sizes = {GAME_UNIT: 400, other: 1200} if unit == other else {GAME_UNIT: 1200}
+        if unit == GAME_UNIT:
+            v.out("systemctl --user mask --now tgos-game-memory.service")
+        now = v.out(f"sudo setenforce {mode}; getenforce")
+        before, known = v.out(f"rm -f {SHORT}/*.txt; {DESKTOP_PARTS}"), len(v.out(marked).splitlines())
+        for u, size in sizes.items():
+            v.out(IN_A_SCOPE.format(u, f"{SCORE}{SHORT}/frames {u[:9]} 60 1800 {size} 100 100 -", u) + f"; for i in $(seq 90); do [ -e {SHORT}/{u}.txt ] && grep -q ready {SHORT}/{u}.txt && break; sleep 1; done")
+        again = f"[ $({marked} | tail -n +{known + 1} | grep -c '^Marked {unit} ') -lt 3 ] || exit; " if mode == "Enforcing" else ""                  # chosen three times and still there: nobody ends it
+        took = v.out(session + "for h in 1200 1000 800 600; do (sudo setsid bash -c \"echo ${h}M >$s/memory.high\" >/dev/null 2>&1 </dev/null &); "
+                     f"for i in $(seq 75); do [ -d $s/app.slice/{unit} ] || {{ echo at ${{h}} MB; exit; }}; {again}sleep 1; done; done")
+        still = v.out(session + "grep -H full $s/memory.pressure $s/*.slice/memory.pressure | sed 's|.*service/||'; echo max | sudo tee $s/memory.high >/dev/null")
+        ended = v.out(marked).splitlines()[known:]
+        lives = unit == GAME_UNIT or not any(GAME_UNIT in line for line in ended)
+        goes_on = "" if unit == GAME_UNIT else ", and the game goes on"
+        if mode == "Enforcing":
+            refused = v.out(refusals)
+            v.r.check(now == mode and any(line.startswith(f"Marked {unit} for killing") for line in ended) and lives and (bool(took) or re.search(rf"Failed to kill cgroup '{unit}', ignoring: Permission denied", refused) is not None),
+                      f"SELinux as the image has it ({now}): systemd-oomd chooses {who} that fills the memory{goes_on}. {f'It ended {took}' if took else 'It lives on, for SELinux refused systemd-oomd'}:\n{refused or 'no refusal'}\n{ended}\n{still}")
+        else:
+            v.r.check(now == mode and bool(took) and bool(ended) and ended[-1].startswith(f"Marked {unit} for killing") and lives,
+                      f"SELinux refuses nothing ({now}): {who} that fills the memory is ended{goes_on} ({took or 'no'}); systemd-oomd said: {ended}\n{still}")
+        after = v.out(DESKTOP_PARTS)
+        v.r.check(after == before and before.count(" 0 ") == 0 and len(before.splitlines()) == 8, f"{who} fills the memory: each part of the desktop is the same as before\n{before}\n{after if after != before else ''}")
+        v.out("pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1; done; systemctl --user reset-failed")
+    v.out(f"sudo setenforce Enforcing; sudo systemctl service-log-level systemd-oomd.service info; rm -r {SHORT} ~/.config/systemd/user/slice.d; systemctl --user unmask tgos-game-memory.service; systemctl --user daemon-reload")
+
+
 def hour_without_a_restart(v: Edge, since: dict) -> None:
     since["hours"] += 1
     rc = v.ssh("sudo tgos status >/dev/null")[0]
@@ -11333,6 +12564,122 @@ def after_the_days(v: Edge) -> None:
 GROWS = ("awk '/^(MemAvailable|Slab):/ {printf \"%s %d MB; \", $1, $2 / 1024}' /proc/meminfo; echo \"open files: $(cut -f1 /proc/sys/fs/file-nr); "
          "processes: $(ls -d /proc/[0-9]* | wc -l); plasmashell: $(ps -o rss= -C plasmashell | head -1) kB; $(journalctl --disk-usage); "
          "failed: $(systemctl --failed --plain --no-legend | wc -l)\"")
+
+
+# The hardware that the settings of D-550 and D-552 look for, as far as a VM can have it. From each start on, before anybody can sign in, and with the PC's own udev and kernel:
+# - an NVMe disk behind a port of its own, on a PC that says it has a Gigabyte B550 board;
+# - the same disk a second time with the numbers of a Wi-Fi card by Broadcom, and a USB mouse with those of an adapter with MT7612U: only files over the kernel's, so udev loads a driver, and the driver finds no such card;
+# - a Logitech G29 made with /dev/uhid: the kernel has it, but the driver does not take one that hangs on no USB port;
+# - a Radeon RX 9070 XT in the list of PCI devices, for programs that read the list.
+# The real list and the real names come back with `sudo systemctl stop lab-hardware.service`.
+HARDWARE = """[Unit]
+After=local-fs.target systemd-udev-trigger.service
+Before=systemd-user-sessions.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/bash /var/lib/lab-hardware.sh
+ExecStop=/bin/umount /sys/bus/pci/devices /sys/devices/virtual/dmi/id/board_vendor /sys/devices/virtual/dmi/id/board_name
+[Install]
+WantedBy=multi-user.target
+"""
+HARDWARE_SCRIPT = r"""udevadm settle -t 60; mkdir -p /run/lab-pci/0000:99:00.0 /run/lab-files
+for d in /sys/bus/pci/devices/*; do ln -s "$(readlink -f "$d")" /run/lab-pci/; done
+for x in vendor:0x1002 device:0x7550 class:0x030000; do echo "${x#*:}" >"/run/lab-pci/0000:99:00.0/${x%%:*}"; done
+over() { echo "$2" >"/run/lab-files/$3"; mount --bind "/run/lab-files/$3" "$1"; }      # FILE TEXT NAME: FILE says TEXT from now on
+over /sys/devices/virtual/dmi/id/board_vendor 'Gigabyte Technology Co., Ltd.' maker; over /sys/devices/virtual/dmi/id/board_name 'B550 AORUS ELITE V2' board
+disk=$(readlink -f /sys/class/nvme/nvme0/device); port=${disk%/*}
+[ -e "$port/power/wakeup" ] || { echo "the port of this VM has no such switch: a file in its place"; mkdir /run/lab-power; echo enabled >/run/lab-power/wakeup; mount --bind /run/lab-power "$port/power"; }
+echo enabled >"$port/power/wakeup"; was=$(cat "$port/power/wakeup")
+udevadm trigger --settle --action=add "$disk"; echo "$was $(cat "$port/power/wakeup")" >/run/lab-port
+over "$disk/vendor" 0x14e4 vendor; over "$disk/class" 0x028000 class; udevadm trigger --settle --action=add "$disk"; umount "$disk/vendor" "$disk/class"
+mouse=$(dirname "$(grep -lx 'QEMU USB Mouse' /sys/bus/usb/devices/*/product | head -n 1)"); mouse=$(readlink -f "$mouse")
+over "$mouse/idVendor" 0e8d idVendor; over "$mouse/idProduct" 7612 idProduct; udevadm trigger --settle --action=add "$mouse"; umount "$mouse/idVendor" "$mouse/idProduct"
+python3 -I - <<'WHEEL'
+import os, struct, subprocess, time
+wheel = os.open("/dev/uhid", os.O_RDWR)
+what = bytes.fromhex("05010904a1010930150026ff00750895018102c0")                     # a joystick with one axis
+os.write(wheel, struct.pack("<I128s64s64sHHIIII4096s", 11, b"lab wheel", b"", b"", len(what), 3, 0x046d, 0xc24f, 0, 0, what))
+time.sleep(2)
+subprocess.run(["udevadm", "settle", "-t", "60"])
+print(*(x for x in os.listdir("/sys/bus/hid/devices") if x.startswith("0003:046D:C24F")), "is there")
+WHEEL
+sleep 1; cd /sys/module; ls -d brcmfmac mt76x2u hid_logitech 2>/dev/null | xargs >/run/lab-drivers; ls -d wl xone_dongle hid_logitech_dd hid_logitech_new 2>/dev/null | xargs echo "also loaded:"
+mount --bind /run/lab-pci /sys/bus/pci/devices
+"""
+# Types the person's password where sudo asks for it, and says what the terminal showed. sudo takes the stars away again at the end: "backspace, blank, backspace" for each.
+TYPES_FOR_SUDO = r"""import os, pty, re, time
+child, terminal = pty.fork()
+if not child:
+    os.execv("/usr/bin/bash", ["bash", "-c", "sudo -K; sudo -v -p 'Password: ' && echo done || echo refused"])
+def until(*texts):
+    said, end = "", time.monotonic() + 20
+    while not any(x in said for x in texts) and time.monotonic() < end:
+        try:
+            said += os.read(terminal, 4096).decode()
+        except OSError:
+            break
+    return said
+if "Password: " not in (said := until("Password: ", "done", "refused")):
+    raise SystemExit(f"no question: {said!r}")
+for letter in "WORD":
+    os.write(terminal, letter.encode())
+    time.sleep(0.1)
+os.write(terminal, b"\n")
+said = until("done", "refused")
+print(re.sub(r"\x08 \x08|\r|\n|done", "", said) or "nothing")
+"""
+
+
+@case("D-550 D-551 D-552", 60, before=True)
+def the_settings_that_are_on_by_default(v: Edge):
+    """A PC with a version in which FSR 4, the stars in a terminal, three drivers and a repair of the sleep are off takes the one that turns them on. What the person had chosen stays through the update, and where
+    nothing was chosen the new defaults come. Then the person turns each off, and the next update leaves them off. The hardware is made up (HARDWARE), no game runs, and no real card, wheel or board is tried."""
+    fsr4 = "tr '\\0' '\\n' </proc/$(pgrep -u tgos -x plasmashell | head -n 1)/environ | sed -n 's/^PROTON_FSR4_UPGRADE=//p'"      # what a program started from the desktop gets
+    chosen, wheels, rules = "~/.config/environment.d/99-proton-fsr4.conf", "/etc/modprobe.d/hid-logitech-dd.conf", "broadcom-wifi mediatek-wifi logitech-wheels disk-wakes-nothing"
+    own_unit = "/etc/systemd/system/lab-no-wake.service"                                                          # as in the Arch wiki, and not enabled: this VM has no port of that name. The rule asks whether it is there
+
+    def as_it_is(what: str, card: str, shows: str, drivers: str, port: str) -> None:
+        desktop_is_open(v)
+        now = v.answer(fsr4), v.answer("python3 -I /var/tmp/lab-stars.py"), v.answer("cat /run/lab-drivers"), v.answer("cat /run/lab-port")
+        v.r.say(v.out("sudo journalctl -b -u lab-hardware.service -o cat --no-pager | grep -v '^Starting\\|^Finished'; true"))
+        v.r.check(now == (card, shows, drivers, f"enabled {port}"), f"{what}: FSR 4 is {now[0] or 'not set'}; sudo shows \"{now[1]}\"; drivers for the three devices: {now[2] or 'none'}; the port of the NVMe disk may wake "
+                                                                     f"the PC, before and after udev has seen the disk: {now[3]}")
+
+    v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; echo \"$USER:2580\" | sudo chpasswd; "
+          f"echo {base64.b64encode(TYPES_FOR_SUDO.replace('WORD', '2580').encode()).decode()} | base64 -d >/var/tmp/lab-stars.py; "
+          f"echo {base64.b64encode(HARDWARE_SCRIPT.encode()).decode()} | base64 -d | sudo tee /var/lib/lab-hardware.sh >/dev/null; echo {base64.b64encode(HARDWARE.encode()).decode()} | base64 -d | "
+          "sudo tee /etc/systemd/system/lab-hardware.service >/dev/null; sudo systemctl enable lab-hardware.service 2>&1; sync")
+    v.off()
+    disk = v.dir / "lab-nvme.raw"
+    with disk.open("wb") as f:
+        f.truncate(64 << 20)
+    v.start(f"-device pcie-root-port,id=lab-port,bus=pcie.0,chassis=77 -blockdev driver=raw,node-name=labnvme,file.driver=file,file.filename={disk} -device nvme,serial=lab,drive=labnvme,bus=lab-port "
+            "-device qemu-xhci,id=labusb -device usb-mouse,bus=labusb.0,port=1")
+    as_it_is("the older version", "", "nothing", "", "enabled")
+
+    v.r.say(v.out(f"mkdir -p ~/.config/environment.d; echo 'PROTON_FSR4_UPGRADE=\"4.0.0\"' >{chosen}; ujust configure-broadcom-wl enable; sudo sed -i '/^blacklist hid-logitech-new$/d' {wheels}; "
+                  f"printf '[Service]\\nType=oneshot\\nExecStart=/bin/sh -c \"echo GPP0 > /proc/acpi/wakeup\"\\n[Install]\\nWantedBy=multi-user.target\\n' | sudo tee {own_unit}; sync"))
+    v.update("older")
+    v.restart()
+    v.runs("older", "the version that turns them on")
+    as_it_is("after the update: a fixed version of FSR 4, Broadcom's own driver, the other driver for wheels and a unit against the wake were chosen and stay, the rest is new", "4.0.0", "****", "mt76x2u", "enabled")
+
+    v.r.say(v.out(f"rm {chosen}; ujust configure-broadcom-wl disable; echo 'blacklist hid-logitech-new' | sudo tee -a {wheels}; sudo rm {own_unit}; "
+                  "echo 'blacklist mt76x2u' | sudo tee /etc/modprobe.d/lab-mine.conf; sync"))
+    v.restart()
+    as_it_is("nothing is chosen but a line against the driver of the USB adapter, so the defaults count for the rest", "1", "****", "brcmfmac hid_logitech", "disabled")
+    v.r.check((said := v.answer("ujust global-fsr4 status portal")) == "enable-manifest", f"Setup Portal gets the answer that FSR 4 is on: {said}")
+    v.verdict()
+
+    v.r.say(v.out(f"ujust global-fsr4 disable; ujust password-feedback off; for r in {rules}; do sudo ln -s /dev/null /etc/udev/rules.d/72-tgos-$r.rules; done; sync"))
+    v.update("good")
+    v.restart()
+    v.runs("good", "the next update")
+    as_it_is("what was turned off stays off", "0", "nothing", "", "enabled")
+    v.r.check((said := v.answer("ujust global-fsr4 status portal")) == "disable", f"Setup Portal gets the answer that FSR 4 is off: {said}")
+    v.out("sudo systemctl disable --now lab-hardware.service")
+    v.verdict()
 
 
 @case("5.13", 0)

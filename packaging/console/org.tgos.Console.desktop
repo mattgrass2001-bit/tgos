@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Console Mode
+GenericName=Games on your TV
+Comment=Play from the couch with a controller
+Exec=tgos-console
+Icon=org.tgos.Console
+Terminal=false
+Categories=Game;
+Keywords=console;couch;tv;controller;gamepad;big picture;
+StartupNotify=true
+StartupWMClass=org.tgos.Console
+SingleMainWindow=true

@@ -254,7 +254,7 @@ TROUBLE = {
     "busy": ("The last update didn't run, because this PC was busy with something else.", True, NOW),
     "cut": ("The last update wasn't finished yet when this PC was switched off.", True, "To finish it now, run `ujust update` in Terminal and leave the PC on until it's done."),
     "server": ("The last update didn't work, because the update server couldn't be reached.", True, NOW),
-    "full": ("The last update didn't work, because the disk is full.", False, "Delete something big, a game for example, then run `ujust update` in Terminal."),
+    "full": ("The last update didn't work, because the disk is full.", False, "Free some space, then run `ujust update` in Terminal."),
     "signature": ("This PC refused the last update, because TGOS's signature on it couldn't be verified.", False,
                   "Restart the PC. If this comes again, section 6 of TGOS's guide \"Installing, updating and recovering TGOS\" says what to do."),
     "package": ("The last update didn't work, because a package that you added doesn't fit it.", False,
@@ -2533,7 +2533,7 @@ def could_not_be_written(why: str, deps: list[dict]) -> str:
         return ""
     new = loaded(deps) is not None                          # it is here again, and the next restart tries it
     if why == FULL["/sysroot"]:
-        return (f"The last update couldn't be installed, because {why}. Delete something big, a game for example, then "
+        return (f"The last update couldn't be installed, because {why}. Free some space, then "
                 + ("restart the PC." if new else "run `ujust update` in Terminal and restart the PC."))
     if why not in (FULL["/boot"], NO_ROOM):
         return f"The last update couldn't be installed: {why}. " + (

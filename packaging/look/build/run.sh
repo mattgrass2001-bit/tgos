@@ -58,6 +58,8 @@ done
 promised=$(cat /dev/null "$HERE"/*/makes.txt | LC_ALL=C sort)
 made=$(cd "$OUT" && find . ! -type d -printf '%P\n' | LC_ALL=C sort)
 [[ "$made" == "$promised" ]] || die "The compiled files are not those of */makes.txt (< promised, > made):" "$(diff <(echo "$promised") <(echo "$made") || true)"
+exported() { nm -D --defined-only --extern-only "$1" | awk '{print $NF}' | LC_ALL=C sort -u; }
+soname() { readelf -dW "$1" | sed -n 's/.*(SONAME).*\[\(.*\)\]$/\1/p'; }
 bad=()
 while read -r path; do
   [[ -n $path ]] || continue                         # no part at all
@@ -68,8 +70,15 @@ while read -r path; do
   [[ $parts_of == *GNU_RELRO* && $dynamic == *NOW* ]] || bad+=("$path is not closed after loading (RELRO, NOW)")
   [[ $dynamic != *PATH* ]] || bad+=("$path looks for libraries in a folder of its own (RPATH)")
   ! grep -qaF -e "$work" -e "$HERE" -e "$SOURCES" "$file" || bad+=("$path names a folder of the build")
-  others=$(nm -D --defined-only --extern-only "$file" | awk '{print $NF}' | grep -vxE 'qt_plugin_(query_metadata_v2|instance)' || true)
-  [[ -z $others ]] || bad+=("$path exports more than Qt asks for: ${others//$'\n'/ }")
+  if [[ -e /$path ]]; then                           # in the place of a library of the base: the same name for the loader, and everything that programs may take from it
+    [[ $(soname "$file") == "$(soname "/$path")" ]] || bad+=("$path has another name inside than the base's: $(soname "$file")")
+    theirs=$(exported "/$path"); [[ -n $theirs ]] || bad+=("$path: nm finds nothing in the base's")
+    gone=$(LC_ALL=C comm -13 <(exported "$file") <(echo "$theirs"))
+    [[ -z $gone ]] || bad+=("$path lacks what the base's gives to programs: ${gone//$'\n'/ }")
+  else
+    others=$(exported "$file" | grep -vxE 'qt_plugin_(query_metadata_v2|instance)' || true)
+    [[ -z $others ]] || bad+=("$path exports more than Qt asks for: ${others//$'\n'/ }")
+  fi
   linked=$(ldd -r "$file" 2>&1 || true)
   missing=$(grep -E 'not found|undefined symbol' <<<"$linked" || true)
   [[ -z $missing ]] || bad+=("$path needs what the base does not have:" "$missing")

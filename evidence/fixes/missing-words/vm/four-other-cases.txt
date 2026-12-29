@@ -1,0 +1,218 @@
+kernel-parts-that-no-game-needs: cases 12.8, KI-313, KI-380. VIRTUAL. 2026-12-29 00:05:49Z, seed 1798502710, a1bda810baa6cdf4545068fff2487fc70f8648c0, as installed
+the PC runs sha256:2f523b31905d9bc5ffa73e208896797b0f050a20c60a34411627eb447d3a5110: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: Protected Gaming Mode
++++ ok: Protected Gaming Mode: the guards are in: active
+Starting tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs...
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, firewall, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+tgos-kernel-guards: options: closed for programs without root: network-tools
+Finished tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs.
++++ ok: Protected Gaming Mode, with the guards: 186 answers as they should be
++++ ok: Protected Gaming Mode: a program without root does not make the kernel load a tunnel or a rare kind of network: Error: Unknown device type.
+OSError: [Errno 97] Address family not supported by protocol
+loaded 0
+rare kinds of networks that are there already, because something else loaded them: NET: Registered PF_NETLINK/PF_ROUTE protocol family NET: Registered PF_MCTP protocol family NET: Registered PF_INET protocol family NET: Registered PF_UNIX/PF_LOCAL protocol family NET: Registered PF_XDP protocol family NET: Registered PF_ALG protocol family NET: Registered PF_INET6 protocol family NET: Registered PF_PACKET protocol family NET: Registered PF_CAN protocol family NET: Registered PF_VSOCK protocol family NET: Registered PF_QIPCRTR protocol family qrtr 61440 2 vsock 77824 2 vmw_vsock_virtio_transport_common,vmw_vsock_virtio_transport
++++ ok: Protected Gaming Mode: the sandbox of Flatpak and Steam, with a network of its own goes on
++++ ok: Protected Gaming Mode: a container without root and its network goes on
++++ ok: Protected Gaming Mode: a container without root on a PC with two routers goes on
++++ ok: Protected Gaming Mode: the devices of containers goes on
++++ ok: Protected Gaming Mode: a tunnel that root sets up goes on
++++ ok: Protected Gaming Mode: the firewall of the PC goes on
++++ ok: Protected Gaming Mode: a capture of packets by root goes on
+Protected Gaming Mode: a container on a network that podman made: lab-net Error: netavark: nftables error: "nft" did not return successfully while getting the current ruleset: src/mnl.c:66: Unable to initialize Netlink socket: Operation not permitted lab-net
++++ ok: General Mode
++++ ok: General Mode: the guards are in: active
+Starting tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs...
+tgos-kernel-guards: binderfs: closed for programs without root: android-driver
+tgos-kernel-guards: perf: closed for programs without root: perf
+tgos-kernel-guards: sockets: closed for programs without root: crypto-sockets, mptcp, network-tools
+tgos-kernel-guards: traffic: closed for programs without root: network-tools
+tgos-kernel-guards: modules: closed for programs without root: network-tools
+tgos-kernel-guards: options: closed for programs without root: network-tools
+Finished tgos-kernel-guards.service - TGOS: keep programs away from parts of the kernel that no game needs.
++++ ok: General Mode, with the guards: 186 answers as they should be
++++ ok: General Mode: a program without root does not make the kernel load a tunnel or a rare kind of network: Error: Unknown device type.
+OSError: [Errno 97] Address family not supported by protocol
+loaded 0
+rare kinds of networks that are there already, because something else loaded them: NET: Registered PF_NETLINK/PF_ROUTE protocol family NET: Registered PF_MCTP protocol family NET: Registered PF_INET protocol family NET: Registered PF_UNIX/PF_LOCAL protocol family NET: Registered PF_XDP protocol family NET: Registered PF_ALG protocol family NET: Registered PF_INET6 protocol family NET: Registered PF_PACKET protocol family NET: Registered PF_CAN protocol family NET: Registered PF_VSOCK protocol family NET: Registered PF_QIPCRTR protocol family qrtr 61440 2 vsock 77824 2 vmw_vsock_virtio_transport_common,vmw_vsock_virtio_transport
++++ ok: General Mode: the sandbox of Flatpak and Steam, with a network of its own goes on
++++ ok: General Mode: a container without root and its network goes on
++++ ok: General Mode: a container on a network that podman made goes on
++++ ok: General Mode: a container without root on a PC with two routers goes on
++++ ok: General Mode: the devices of containers goes on
++++ ok: General Mode: a tunnel that root sets up goes on
++++ ok: General Mode: the firewall of the PC goes on
++++ ok: General Mode: a capture of packets by root goes on
+active
++++ ok: with the owner's five empty files: 92 answers as they should be
+active
+tgos-guard-binderfs tgos-guard-modules tgos-guard-options tgos-guard-perf tgos-guard-sockets tgos-guard-traffic
++++ ok: without them: 92 answers as they should be
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 838 in auditd's log, 906 in the journal
++++ ok: SELinux refused nothing of it
++++ ok: tgos status: exit 3
+RESULT: PASS (28 checks passed, 0 failed)
+
+a-usb-device-waits-until-the-pc-is-unlocked: cases 13.6, 12.4, KI-320. VIRTUAL. 2026-12-29 00:07:49Z, seed 1798502710, a1bda810baa6cdf4545068fff2487fc70f8648c0, as installed
+the PC runs sha256:2f523b31905d9bc5ffa73e208896797b0f050a20c60a34411627eb447d3a5110: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the login screen is open: Class=greeter LockedHint=no
++++ ok: nobody has logged in: a keyboard works, and a disk waits: keyboard usbhid, disk 2 -
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: with the screen open a disk works as before: disk 1 usb-storage
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked a keyboard works, a second disk and a sound card wait, and what was there goes on: keyboard usbhid, disk 2 -, sound card -, disk 1 usb-storage
++++ ok: the kernel has read nothing from the second disk: 0
++++ ok: the keyboard has the plain driver, not the one for its model: hid-generic
++++ ok: although a rule of udev's took it away from that driver: 1
++++ ok: the first disk is pulled out
++++ ok: it comes back at its port while the screen is locked, and works: disk 1 usb-storage
+Starting tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+Started tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+New devices wait until the PC is unlocked
+2-2:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+1-3:1.0 (kind 01, 46f4:0002) waits until the PC is unlocked
+1-3:1.1 (kind 01, 46f4:0002) waits until the PC is unlocked
+0003:0627:0001.0001 had lost its driver, and has the plain one again
+here before, and works: 2-1:1.0
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked everything works: disk 2 usb-storage, sound card snd-usb-audio, keyboard usbhid, disk 1 usb-storage
++++ ok: and the second disk is there: 1
++++ ok: and udev heard of it once more, for programs that set a device up when it comes: ['0', '1']
++++ ok: and the keyboard has the driver for its model: cherry
++++ ok: with the screen open the phone's program has it: phone usbfs
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked a phone is pulled out and plugged in: its program cannot take it: phone -
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked it has it: phone usbfs
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked a phone is plugged in at another port: its program cannot take it: phone -
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked it has it: phone usbfs
+Started lab-phone.service - [systemd-run] /usr/bin/python3 -I /var/tmp/lab-usb-phone.py.
+it came: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+it left
+it came: LIBUSB_ERROR_NO_DEVICE
+it left
+it came: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+it left
+it came: LIBUSB_ERROR_NO_DEVICE
+it left
+it came: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+Stopping lab-phone.service - [systemd-run] /usr/bin/python3 -I /var/tmp/lab-usb-phone.py...
+lab-phone.service: Deactivated successfully.
+Stopped lab-phone.service - [systemd-run] /usr/bin/python3 -I /var/tmp/lab-usb-phone.py.
++++ ok: with the screen open a program can use the card reader: a program can have it
++++ ok: the PC slept
++++ ok: and its screen is locked: Class=user LockedHint=yes
++++ ok: a keyboard works, a disk and a sound card that lost their power are back, and a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, sound card snd-usb-audio, changed disk 2 -
++++ ok: a program can use the card reader, which lost its power too: a program can have it
+New devices wait until the PC is unlocked
+here before, and works: 1-8:1.0
+here before, and works: 1-8:1.0
+The PC is unlocked: new devices work at once
+New devices wait until the PC is unlocked
+1-6:1.0 (kind 0b, 08e6:4433) waits until the PC is unlocked
+1-6:1.0 (kind 0b, 08e6:4433) waits until the PC is unlocked
+The PC is unlocked: new devices work at once
+New devices wait until the PC is unlocked
+here before, and works: 1-6:1.0
+2-2:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+here before, and works: 1-4:1.0
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked the other disk works: changed disk 2 usb-storage
++++ ok: the service did not have to be started again until now
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: locked again, the sound card at another port waits: sound card -
++++ ok: the program dies, and systemd starts it again
++++ ok: and the sound card still waits: sound card -
++++ ok: it dies again and again, and systemd still starts it again: ['ActiveState=active', 'NRestarts=6']
++++ ok: with the screen locked the sound card waits through all of it: sound card -
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: it dies once more, and the screen is unlocked: the sound card is let in: sound card snd-usb-audio
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: locked again, the sound card at a third port waits: sound card -
++++ ok: the help's way to switch it off lets it in at once: sound card snd-usb-audio
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: tgos status: exit 3
+RESULT: PASS (46 checks passed, 0 failed)
+
+a-driver-that-hands-out-the-processor: cases KI-212. VIRTUAL. 2026-12-29 00:17:55Z, seed 1798502710, a1bda810baa6cdf4545068fff2487fc70f8648c0, as installed
+the PC runs sha256:2f523b31905d9bc5ffa73e208896797b0f050a20c60a34411627eb447d3a5110: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the PC runs in Protected Gaming Mode
++++ ok: its kernel command line refuses the driver
++++ ok: and the kernel took that word, not another of the same name: ryzen_smu
++++ ok: Bazzite's line asks for it at the start, systemd passes the line over, and it is not loaded: ['ryzen_smu', 'active']
++++ ok: root does not load it either, by its name or as a file of another name: modprobe: ERROR: could not insert 'ryzen_smu': Operation not permitted
+insmod: ERROR: could not insert module /var/tmp/lab.ko: Operation not permitted
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: General Mode
++++ ok: the start does not load it
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: General Mode
++++ ok: with the owner's empty file the start loads it, as Bazzite's does
++++ ok: without the file root loads it by its name
++++ ok: the start after it is protected again, without the driver
++++ ok: tgos status: exit 3
+RESULT: PASS (12 checks passed, 0 failed)
+
+memory-of-games: cases KI-385. VIRTUAL. 2026-12-29 00:17:55Z, seed 1798503423, a1bda810baa6cdf4545068fff2487fc70f8648c0, as installed
+the PC runs sha256:a5d6e5b8f1db91626726455489159f2df6240d4d3e30609c91872d85e05d953b: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: Protected Gaming Mode
+tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on
+[    2.934335] tgos tgos-memory-guard[248]: tgos-memory-guard: no program reaches the memory of another one that it did not start, root's neither, until the PC goes off
+[    3.344200] tgos systemd[1]: Finished tgos-memory-guard.service - TGOS: no program reaches another one's memory, from the initrd on (Protected Gaming Mode; KI-385, D-345).
+[    7.699792] tgos systemd[1]: tgos-memory-guard.service: Deactivated successfully.
+[    7.700096] tgos systemd[1]: Stopped tgos-memory-guard.service - TGOS: no program reaches another one's memory, from the initrd on (Protected Gaming Mode; KI-385, D-345).
++++ ok: Protected Gaming Mode: the guard is in, and PCR 11 says so
++++ ok: Protected Gaming Mode: tried again on the running system: exit 0: tgos-memory-guard: no program reaches the memory of another one that it did not start, root's neither, until the PC goes off
++++ ok: Protected Gaming Mode: a program of the same account does not read a game's memory, and sees its maps as crash reports do: {'process_vm_readv': 'EPERM', '/proc/PID/mem': 'EACCES', 'attach': 'EPERM', 'take a file': 'EPERM', 'look at its maps': 'yes'}
++++ ok: Protected Gaming Mode: root does not read a game's memory, and sees its maps as crash reports do: {'process_vm_readv': 'EPERM', '/proc/PID/mem': 'EACCES', 'attach': 'EPERM', 'take a file': 'EPERM', 'look at its maps': 'yes'}
++++ ok: Protected Gaming Mode: root in the place of Easy Anti-Cheat reads a game's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: Protected Gaming Mode: a program of the same account does not read a game in a container's memory, and sees its maps as crash reports do: {'process_vm_readv': 'EPERM', '/proc/PID/mem': 'EACCES', 'attach': 'EPERM', 'take a file': 'EPERM', 'look at its maps': 'yes'}
++++ ok: Protected Gaming Mode: root does not read a game in a container's memory, and sees its maps as crash reports do: {'process_vm_readv': 'EPERM', '/proc/PID/mem': 'EACCES', 'attach': 'EPERM', 'take a file': 'EPERM', 'look at its maps': 'yes'}
++++ ok: Protected Gaming Mode: root in the place of Easy Anti-Cheat reads a game in a container's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: Protected Gaming Mode: a crash is reported with its stack: 00076a1e430f63c Py_BytesMain (libpython3.15.so.1.0 + 0x4d863c) #17 0x000076a1e3cb3341 __libc_start_call_main (libc.so.6 + 0x7d341) #18 0x000076a1e3cb3458 __libc_start_main@@GLIBC_2.34 (libc.so.6 + 0x7d458) #19 0x0000596388af6095 _start (python3.15 + 0x1095) ELF object binary architecture: AMD x86-64
++++ ok: Protected Gaming Mode: a debugger runs a program that it starts: Program stopped.
+0x00007ffff7fee9e0 in _start () from /lib64/ld-linux-x86-64.so.2
+rip            0x7ffff7fee9e0      0x7ffff7fee9e0 <_start>
++++ ok: Protected Gaming Mode: root and the drivers' debugging files, which show the graphics card's memory (D-348): mount: /run/lab-debugfs: permission denied.
+       dmesg(1) may have more information after failed mount system call.
++++ ok: Protected Gaming Mode: systemd mounts them only where that is allowed: inactive
++++ ok: Protected Gaming Mode: root's debugger with a program that runs already: warning: the /proc/sys/kernel/yama/ptrace_scope setting of 1 might prevent attaching, see 'man 2 ptrace' ptrace: Operation not permitted. The program has no registers now.
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 852 in auditd's log, 908 in the journal
++++ ok: Protected Gaming Mode: SELinux refused nothing of it
+Startup finished in 1.320s (kernel) + 6.618s (initrd) + 18.195s (userspace) = 26.134s 
+graphical.target reached after 17.705s in userspace.
+K-13 pass In PCR 11, before leave-initrd, the published initrd measured lockdown integrity, security modules lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm, sig_enforce Y, kexec_load_disabled 1, 1 IOMMU(s) with groups 6 DMA, and PCI devices without a group: none; kernel 7.3.9-ogc1.1.fc45.x86_64, me
+PM-2 pass Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protec
++++ ok: General Mode
+grep: /run/log/systemd/tpm2-measure.log: No such file or directory
+-- No entries --
++++ ok: General Mode: the guard is not in
++++ ok: General Mode: tried again on the running system: exit 1: tgos-memory-guard: a program could read another one's memory
++++ ok: General Mode: a program of the same account does not read a game's memory, and sees its maps as crash reports do: {'process_vm_readv': 'EPERM', '/proc/PID/mem': 'EACCES', 'attach': 'EPERM', 'take a file': 'EPERM', 'look at its maps': 'yes'}
++++ ok: General Mode: root reads a game's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: General Mode: root in the place of Easy Anti-Cheat reads a game's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: General Mode: a program of the same account reads a game in a container's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: General Mode: root reads a game in a container's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: General Mode: root in the place of Easy Anti-Cheat reads a game in a container's memory, and sees its maps as crash reports do: {'process_vm_readv': 'yes', '/proc/PID/mem': 'yes', 'attach': 'yes', 'take a file': 'yes', 'look at its maps': 'yes'}
++++ ok: General Mode: a crash is reported with its stack: 00070f86a8e763c Py_BytesMain (libpython3.15.so.1.0 + 0x4d863c) #17 0x000070f86a28b341 __libc_start_call_main (libc.so.6 + 0x7d341) #18 0x000070f86a28b458 __libc_start_main@@GLIBC_2.34 (libc.so.6 + 0x7d458) #19 0x000059714bd3e095 _start (python3.15 + 0x1095) ELF object binary architecture: AMD x86-64
++++ ok: General Mode: a debugger runs a program that it starts: Program stopped.
+0x00007ffff7fee9e0 in _start () from /lib64/ld-linux-x86-64.so.2
+rip            0x7ffff7fee9e0      0x7ffff7fee9e0 <_start>
++++ ok: General Mode: root and the drivers' debugging files, which show the graphics card's memory (D-348): they are there
++++ ok: General Mode: systemd mounts them only where that is allowed: active
++++ ok: General Mode: root's debugger with a program that runs already: 0x00007328e4e44cdb in clock_nanosleep@GLIBC_2.2.5 () from /usr/lib64/libc.so.6 rip 0x7328e4e44cdb 0x7328e4e44cdb <clock_nanosleep@GLIBC_2.2.5+75> [Inferior 1 (process 1920) detached]
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 830 in auditd's log, 889 in the journal
++++ ok: General Mode: SELinux refused nothing of it
++++ ok: Protected Gaming Mode: with lines for debugfs and tracefs below it in /etc/fstab the PC starts, without the two (KI-550): gos mode status) available: tgos-general-0: TGOS (Bazzite-based) (ostree:0) - General (developer) mode ActiveState=inactive FragmentPath=/run/systemd/generator/sys-kernel-debug.mount Result=success ActiveState=inactive FragmentPath=/run/systemd/generator/sys-kernel-debug-tracing.mount Result=success
++++ ok: tgos status: exit 3
+RESULT: PASS (34 checks passed, 0 failed)

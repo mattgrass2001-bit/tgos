@@ -1,0 +1,13 @@
+the step on the base's own file: exit 0
+--- 82-bazzite-apps.just
++++ 82-bazzite-apps.just
+@@ -1174 +1174 @@
+-        sudo cp /tmp/OpenTabletDriver/etc/udev/rules.d/70-opentabletdriver.rules /etc/udev/rules.d/71-opentabletdriver.rules && \
++        sudo cp /tmp/OpenTabletDriver/etc/udev/rules.d/70-opentabletdriver.rules /etc/udev/rules.d/72-zz-opentabletdriver.rules && sudo rm -f /etc/udev/rules.d/71-opentabletdriver.rules && \
+@@ -1188 +1188 @@
+-        sudo rm /etc/udev/rules.d/71-opentabletdriver.rules && \
++        sudo rm -f /etc/udev/rules.d/{71,72-zz}-opentabletdriver.rules && \
+
+$ just --show opentabletdriver, with the base's own just (just 1.59.0), the lines that name a rule file:
+        sudo cp /tmp/OpenTabletDriver/etc/udev/rules.d/70-opentabletdriver.rules /etc/udev/rules.d/72-zz-opentabletdriver.rules && sudo rm -f /etc/udev/rules.d/71-opentabletdriver.rules && \
+        sudo rm -f /etc/udev/rules.d/{71,72-zz}-opentabletdriver.rules && \

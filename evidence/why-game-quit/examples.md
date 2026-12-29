@@ -29,7 +29,7 @@ Details
   ✔ Passed: Only signed drivers can be loaded (K-2)
   ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
   ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
-  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: The BPF security module is active (BPF LSM) (K-5)
   ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
   ✔ Passed: No start option weakens the protection (K-6)
   ✔ Passed: Protected Gaming Mode is in force (PM-2)
@@ -51,6 +51,7 @@ Its anti-cheat, RICOCHET, only runs on Windows. That's most likely why the game 
 What you can do
 ---------------
   On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -68,7 +69,7 @@ Details
   ✔ Passed: Only signed drivers can be loaded (K-2)
   ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
   ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
-  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: The BPF security module is active (BPF LSM) (K-5)
   ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
   ✔ Passed: No start option weakens the protection (K-6)
   ✔ Passed: Protected Gaming Mode is in force (PM-2)
@@ -109,7 +110,8 @@ Secure Boot isn't on. That's most likely why the game closed. You can turn it on
 
 What you can do
 ---------------
-  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's.
+  General mode does.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -138,7 +140,7 @@ General mode switches off protections that Easy Anti-Cheat needs. That's most li
 Details
 -------
   The game didn't say why it closed. Epic's launcher had checked this PC just before, and wrote: Lockdown, KexecEnabled, BpfLsm, IommuPassthrough.
-  TGOS's own check of the guard for system programs passed.
+  TGOS's own check of the BPF security module passed.
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
   ✘ Failed: The start options don't lock the kernel against changes (lockdown) (K-3).
@@ -334,7 +336,8 @@ Easy Anti-Cheat's Linux part didn't load. Secure Boot isn't on. That's most like
 
 What you can do
 ---------------
-  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's.
+  General mode does.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -600,6 +603,7 @@ Details
   Steam's list still has this game on a drive that isn't there.
   It ran from 05:03:44 to 05:43:44.
   Its launcher noted the code 135. A normal end is 0.
+  The system recorded the crash (signal 7: the program couldn't read its own data).
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
   Measured at 04:48 on 2026-12-16.
@@ -686,7 +690,7 @@ A file that it needs is most likely missing or damaged. Start it again. If that 
 
 What you can do
 ---------------
-  This is the game's Linux version. To use its Windows version instead, open the game's Properties > Compatibility in Steam and choose a Proton version.
+  This is the game's Linux version. Open the game's Properties > Compatibility in Steam, turn on "Force the use of a specific Steam Play compatibility tool" and pick the Legacy Runtime. If that doesn't help, pick a Proton version there: it runs the game's Windows version.
   How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
 
 Details
@@ -740,6 +744,172 @@ Details
 -------
   It ran from 05:03:44 to 05:03:45 (1 second).
   Its launcher noted the code 127. A normal end is 0.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## Counter-Strike 2 through Proton
+
+Reason from: recorded. Saved, with a notice.
+
+```
+Counter-Strike 2 closed after 3 seconds with an error (code 1)
+==============================================================
+2026-12-16 05:03
+
+Play its Linux version: with Proton, Valve's anti-cheat may ban the account.
+
+What you can do
+---------------
+  This game has a Linux version. To play that one, open the game's Properties > Compatibility in Steam and turn off "Force the use of a specific Steam Play compatibility tool".
+
+Details
+-------
+  Windows games can crash without leaving a record.
+  It ran from 05:03:44 to 05:03:47.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## 7 Days to Die, which has a Linux version, through Proton
+
+Reason from: recorded. Saved, no notice.
+
+```
+7 Days to Die closed after 40 minutes with an error (code 1)
+============================================================
+2026-12-16 05:43
+
+Start it again. If it keeps happening, check the game's files in Steam. If you closed it yourself, nothing's wrong.
+
+What you can do
+---------------
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+  Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
+  This game has a Linux version. To play that one, open the game's Properties > Compatibility in Steam and turn off "Force the use of a specific Steam Play compatibility tool".
+
+Details
+-------
+  Windows games can crash without leaving a record.
+  It ran from 05:03:44 to 05:43:44.
+  Easy Anti-Cheat left no message for this start.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## Counter-Strike 2, and its Linux version couldn't be started
+
+Reason from: recorded. Saved, with a notice.
+
+```
+Counter-Strike 2 couldn't start
+===============================
+2026-12-16 05:03
+
+A file that it needs is most likely missing or damaged. Start it again. If that doesn't help, check the game's files in Steam.
+
+What you can do
+---------------
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+
+Details
+-------
+  It ran from 05:03:44 to 05:03:45 (1 second).
+  Its launcher noted the code 127. A normal end is 0.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## A game whose Windows folder belongs to another account
+
+Reason from: known. Saved, with a notice.
+
+```
+"Game X" closed after 3 seconds: its folder belongs to another account
+======================================================================
+2026-12-16 05:03
+
+Proton gives each game a Windows folder, and this game's belongs to another account on this PC. Windows games only start from a folder of your own. Each account needs a Steam library of its own for this game.
+
+What you can do
+---------------
+  How two accounts can still share the game's files: https://docs.bazzite.gg/Gaming/Common_gaming_issues/
+
+Details
+-------
+  It ran from 05:03:44 to 05:03:47.
+  Its launcher noted the code 1. A normal end is 0.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## The same, and it belongs to root
+
+Reason from: known. Saved, with a notice.
+
+```
+"Game X" closed after 3 seconds: its folder belongs to root
+===========================================================
+2026-12-16 05:03
+
+Proton gives each game a Windows folder, and this game's belongs to root. Windows games only start from a folder of your own. `ujust check-game-drives` in a terminal says what to do.
+
+Details
+-------
+  It ran from 05:03:44 to 05:03:47.
+  Its launcher noted the code 1. A normal end is 0.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## Fortnite from the app store's launcher, without Epic's helper
+
+Reason from: likely. Saved, with a notice.
+
+```
+Fortnite closed after 6 seconds: a part of its anti-cheat is missing
+====================================================================
+2026-12-16 05:03
+
+It needs a helper from Epic that isn't installed. That's most likely why the game closed. Epic's launcher from the app store needs Epic's helper for Easy Anti-Cheat. Open a terminal and run `ujust install-eac-helper`. Then start the game again.
+
+Details
+-------
+  It ran from 05:03:44 to 05:03:50.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
+## Fortnite, and the graphics card stopped responding
+
+Reason from: recorded. Saved, with a notice.
+
+```
+Fortnite closed after 5 minutes: the graphics card stopped responding
+=====================================================================
+2026-12-16 05:08
+
+20 seconds before that, the card stopped responding, and the driver restarted the part of it that had stopped. That's most likely why the game closed. Start it again: this can happen once in a while.
+
+What you can do
+---------------
+  Epic is looking into crashes and freezes of Performance Mode on Linux. The rendering mode DirectX 12 doesn't use it.
+  If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+
+Details
+-------
+  At 05:08:24 the graphics driver (amdgpu) wrote: "ring gfx_0.0.0 timeout, signaled seq=100, emitted seq=102".
+  Its last line about it: "Ring gfx_0.0.0 reset succeeded".
+  It named the program whose work it stopped: "FortniteClient". That's no proof of a fault in it: the game, the driver or the card itself can be the cause.
+  It ran from 05:03:44 to 05:08:44.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
   Measured at 04:48 on 2026-12-16.
@@ -886,6 +1056,7 @@ The publisher hasn't turned on Linux support for its anti-cheat, Easy Anti-Cheat
 What you can do
 ---------------
   On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -935,6 +1106,7 @@ Its anti-cheat, RICOCHET, only runs on Windows. That's most likely why the game 
 What you can do
 ---------------
   On Windows, this game (or a part of it) also needs Secure Boot. That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
   On Windows, this game (or a part of it) also needs a security chip (TPM 2.0). That's off or missing on this PC. If this PC also has Windows, get its BitLocker recovery key first here too, and keep an encrypted disk's passphrase ready. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
@@ -973,7 +1145,8 @@ General mode switches off protections that Easy Anti-Cheat needs. That's most li
 
 What you can do
 ---------------
-  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+  How to turn on Secure Boot: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's.
+  General mode does.
   To open the BIOS settings, restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 Details
@@ -1368,7 +1541,7 @@ Game X closed after 50 minutes: a part of the desktop crashed
 =============================================================
 2026-12-16 05:53
 
-2 seconds before that, the part of the desktop that shows Steam and most games (Xwayland) crashed, and the game lost its window. The desktop starts it again by itself, so just start the game again. If it keeps happening, restart the PC.
+2 seconds before that, the part of the desktop that shows Steam and most games (Xwayland) crashed, and the game lost its window. The desktop restarts it by itself, so you can start the game again. If it keeps happening, restart the PC.
 
 What you can do
 ---------------
@@ -1494,7 +1667,7 @@ The graphics card stopped responding
 ====================================
 2026-12-16 05:08
 
-That was at 05:08, while Game X was running, and the driver restarted the part of it that had stopped. If the game is frozen, close it with Alt+F4 and start it again. Otherwise just keep playing.
+That was at 05:08, while Game X was running, and the driver restarted the part of it that had stopped. If the game is frozen, close it with Alt+F4 and start it again. Otherwise keep playing.
 
 What happened
 -------------
@@ -1552,7 +1725,7 @@ The graphics card stopped responding before this login
 ======================================================
 2026-12-16 05:08
 
-That was at 05:08, and the driver restarted it. That can be why the desktop closed. It's working again, so just open your programs again.
+That was at 05:08, and the driver restarted it. That can be why the desktop closed. The card is working again, so you can reopen your programs.
 
 What happened
 -------------
@@ -1581,7 +1754,7 @@ The graphics card stopped responding before the PC was restarted
 ================================================================
 2026-12-16 05:08
 
-That was on December 16 at 05:08. The restart gave the card a fresh start, so just play on. If the screen ever stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once. The PC should restart within two minutes.
+That was on December 16 at 05:08. The restart gave the card a fresh start, so keep playing. If the screen ever stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once. The PC should restart within two minutes.
 
 What happened
 -------------
@@ -1758,7 +1931,7 @@ Kate crashed right after the PC woke up
 =======================================
 2026-12-16 05:04
 
-Some programs can't go on after the PC has slept. That's most likely why it crashed. Just start it again.
+Some programs can't go on after the PC has slept. That's most likely why it crashed. Start it again.
 
 What you can do
 ---------------
@@ -1779,7 +1952,7 @@ Kate crashed: the disk is full
 ==============================
 2026-12-16 05:04
 
-There's no room left on the disk. That's most likely why it crashed. Make some room, for example by uninstalling a game you don't play. Then start it again.
+There's no room left on the disk. That's most likely why it crashed. Free some space, then start it again.
 
 Details
 -------
@@ -1839,7 +2012,7 @@ A part of the desktop crashed: Steam and games may have closed
 ==============================================================
 2026-12-16 05:04
 
-The part that shows Steam, most games and some other programs (Xwayland) crashed at 05:04. Programs that use it close with it. Just start them again.
+The part that shows Steam, most games and some other programs (Xwayland) crashed at 05:04. Programs that use it close with it. Start them again.
 
 What you can do
 ---------------

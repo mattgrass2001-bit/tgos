@@ -22,8 +22,9 @@ from typing import BinaryIO, Callable
 
 MODULE = "usr/lib/dracut/modules.d/99tgos-pin"          # the module's own files, in the image
 UNITS = "usr/lib/systemd/system"
-_SCRIPTS = ("measure-deployment", "pin-config", "pcr-cap", "rawio-lock", "initrd-smart", "panic-restart", "read-settings", "cannot-measure")
-_SERVICES = ("measure-deployment", "pin-config", "rawio-lock", "memory-guard", "initrd-smart", "panic-restart")
+_SCRIPTS = ("measure-deployment", "pin-config", "pcr-cap", "rawio-lock", "initrd-smart", "panic-restart", "read-settings", "keep-blacklist", "cannot-measure")
+_SERVICES = ("measure-deployment", "pin-config", "rawio-lock", "memory-guard", "initrd-smart", "panic-restart",
+             "keep-blacklist")
 
 # What module-setup.sh's install() puts into the initramfs: path in the initramfs -> (the module's file, mode or None).
 # tests/test_initramfs_contents.py reads module-setup.sh and fails when the two lists differ.
@@ -46,6 +47,7 @@ WANTS: tuple[tuple[str, str], ...] = (
     ("sysinit.target", "tgos-memory-guard.service"),
     ("sysinit.target", "tgos-initrd-smart.service"),
     ("sysinit.target", "tgos-panic-restart.service"),
+    ("sysinit.target", "tgos-keep-blacklist.service"),
 )
 # The base's units that the module changes with a drop-in or needs: each must be the base's file under usr/lib, and no
 # drop-in but the module's own may change them, nor the module's units (review RI8-1, RI8-2).
@@ -58,8 +60,8 @@ BASE_WANTS: tuple[tuple[str, str], ...] = (
 )
 # The targets that start them, kept like the base's units (second review, "not covered").
 TARGETS = tuple(sorted({t for t, _ in WANTS + BASE_WANTS}))
-# The programs the module's scripts run (its check() and inst_multiple); their interpreters are read from the scripts.
-PROGRAMS = ("sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl", "find", "timeout", "mount", "umount",
+# The programs the module's scripts run (its check() and inst_multiple), `false` through modprobe; their interpreters are read from the scripts.
+PROGRAMS = ("sha256sum", "readlink", "lsattr", "sleep", "systemctl", "smartctl", "find", "timeout", "mount", "umount", "false",
             "blockdev", "plymouth", "systemd-pcrextend", "tgos-memory-guard")
 # Programs the scripts run that the module leaves to dracut's base modules (review RI8-6).
 BASE_PROGRAMS = ("mkdir", "cat", "mv", "rm")

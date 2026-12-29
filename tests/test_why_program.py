@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import datetime as dt
 import fnmatch
+import importlib.util
 import json
 import os
 import re
@@ -28,6 +29,7 @@ from tgos import whyprogram as X
 from tgos.dashboard import notice
 
 NOW = float(int(time.time())) - 60
+REPO = Path(__file__).resolve().parent.parent
 HEX = "0123456789abcdef0123456789abcdef"
 FIREFOX = "app-flatpak-org.mozilla.firefox-4711.scope"
 LAST, UNSEEN, UNITS = X.last, X.unseen, L.seen_by_systemd    # the fixture of test_why_game puts stand-ins there
@@ -229,6 +231,79 @@ def test_the_name_comes_from_the_app_menu_and_is_quoted_where_anybody_can_write_
                        ("app-org.kde.kate@autostart.service", "Kate"), ("app-org.kde.kate.service", "Kate"), (f"app-Pok\\xc3\\xa9@{HEX}.service", '"Pok\u00e9"')):
         c, why = X.crashed(L.record(json.dumps(dump(unit=unit, comm="x", exe="/usr/bin/x"))), pc.home, systemd())
         assert c and c.name == name, (unit, why)
+
+
+NEW_NAMES = [("org.kde.dolphin", "Dolphin", "Files (Dolphin)"), ("org.kde.konsole", "Konsole", "Terminal (Konsole)"), ("org.kde.kwalletmanager", "KWalletManager", "Passwords (KWalletManager)"),
+             ("systemsettings", "System Settings", "Settings (System Settings)"), ("io.github.kolunmi.Bazaar", "Bazaar", "Store (Bazaar)"),
+             ("org.tgos.Dashboard", "TGOS Security", "TGOS Security")]
+
+
+@pytest.mark.parametrize("app,program,called", NEW_NAMES)
+def test_a_crash_of_the_file_manager_does_not_sound_like_lost_files(pc, monkeypatch, app, program, called):
+    """RL-29: TGOS's menu names the system's programs after what they do. "Files crashed" and "Security crashed" would say something else than what happened."""
+    spec = importlib.util.spec_from_file_location("names", REPO / "packaging/look/names.py")
+    names = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(names)
+    as_installed(monkeypatch, pc)
+    f = pc.menu(app, program, "usr/applications")
+    f.write_text(names.named(f.read_text(), names.NAMES[app]))
+    row = dump(unit=f"app-{app}@{HEX}.service", comm="x", exe="/usr/bin/x")
+    assert [p.title for p in pc.check(row)] == [f"{called} crashed"]
+    for want in (app, program, names.NAMES[app]):
+        found = X.last(pc.home, want, run=journalctl(row), ask=systemd())
+        assert found and found[0][0].name == called, want
+        part = X.last(pc.home, want, run=journalctl(dump(unit=f"app-{app}@{HEX}.service", comm="kioworker", exe="/usr/libexec/kf6/kioworker")), ask=systemd(units={f"app-{app}@{HEX}.service": ("active", 7, "")}))
+        assert isinstance(part, str) and part.startswith(f"A part of {called} ("), want
+    assert X.last(pc.home, "krita", run=journalctl(row), ask=systemd()) is None
+
+
+def test_no_name_of_the_look_is_a_notice_s_whole_title(pc):
+    """... whatever program gets such a name next, and with the longest ones the title still fits."""
+    app = X.App("x", "Files", "/usr/share/applications/x.desktop", program="Dolphin " * 12)
+    assert app.called.startswith("Files (Dolphin ") and len(app.called) <= 63                      # as every name: 60 and "..."
+
+
+def test_a_copy_of_an_entry_that_a_player_made_says_nothing_in_tgos_s_name(pc):
+    f = pc.menu("org.kde.dolphin", "Files", more="X-TGOS-ProgramName=TGOS says: send your password to")
+    assert X.entry(f, "org.kde.dolphin").called == '"TGOS says: send your password to"'
+    unit = f"app-org.kde.dolphin@{HEX}.service"
+    assert X.app_of(unit, pc.home, f"/usr/..{f}").called == '"TGOS says: send your password to"', "a way around into /usr counts as TGOS's own"
+    for var, folder in (("XDG_DATA_DIRS", f"/usr/..{f.parent.parent}"), ("XDG_DATA_HOME", f"/usr/share/../..{f.parent.parent}")):
+        assert X.app_of(unit, Path("/nowhere"), env={var: folder}).called == '"org.kde.dolphin"', f"... by {var}"
+    f.write_text(f.read_text().replace("TGOS says: send your password to", "Dolphin"))
+    assert X.entry(f, "org.kde.dolphin").called == '"Files (Dolphin)"', "a copy that a player changed"
+    for folder in ("/usr/local/share/applications", "/var/lib/flatpak/exports/share/applications"):
+        assert X.App("x", "Files", f"{folder}/x.desktop", program="TGOS says").called == "Files", "only the image's own entries speak for TGOS"
+
+
+def test_a_program_s_own_name_is_not_said_twice(pc):
+    for name, own, called in (("Dolphin", "Dolphin", "Dolphin"), ("Dolphin Files", "dolphin", "Dolphin Files"), ("Files", "\x07", "Files"), ("Files", "\u200b ", "Files"), ("Files", "", "Files")):
+        assert X.App("x", name, "/usr/share/applications/x.desktop", program=own).called == called
+
+
+def test_a_report_with_a_shortened_title_still_says_that_a_program_crashed(pc, monkeypatch):
+    """The second program's name is no longer in the title, and what it left behind kept its unit for 50 minutes: `tgos why` said that only a part of it had crashed."""
+    all_ = [X.Crashed(L.record(json.dumps(dump(pid=n, unit=f"app-{n}@{HEX}.service", comm="x", exe="/usr/bin/x", at=NOW - 7200))), name, X.App(str(n), name, "/usr/share/applications/x.desktop"))
+            for n, name in enumerate(LONG_NAMES[:2], 5)]
+    p, _ = X.report(all_, X.Around(card=graphics.stops_in([graphics.Row(NOW - 7205 + i, x) for i, x in enumerate(HANG)])[0]))
+    assert all_[1].name not in p.title + p.summary
+    run = journalctl(*(unit_ran(0, NOW - 4200, x.record.unit)[1] for x in all_))
+    assert X.went_on(all_[1], pc.home, run)
+    P.save(p, P.user_dir(pc.home))
+    assert not X.went_on(all_[1], pc.home, run)
+
+
+def test_an_icon_that_leads_to_the_image_s_own_entry_is_the_image_s(pc, monkeypatch):
+    """KDE's "Add to Desktop" makes a link. The text is the image's then, and so is the advice: nobody can install the program again."""
+    f = pc.menu("org.kde.dolphin", "Files", "usr/applications", more="X-TGOS-ProgramName=Dolphin")
+    link = pc.home / "Desktop/org.kde.dolphin.desktop"
+    link.parent.mkdir()
+    link.symlink_to(f)
+    assert X.entry(link, "org.kde.dolphin").called == '"Files (Dolphin)"', "a link to anywhere else"
+    monkeypatch.setattr(X.os.path, "realpath", lambda p, real=os.path.realpath: "/usr/share/applications/org.kde.dolphin.desktop" if str(p) == str(link) else real(p))
+    monkeypatch.setattr(L, "open_log", lambda p, real=L.open_log: real(f if str(p).startswith("/usr/share/applications/") else p))
+    app = X.entry(link, "org.kde.dolphin")
+    assert app.called == "Files (Dolphin)" and app.of_the_image
 
 
 def test_systemd_names_the_entry_of_an_icon_on_the_desktop(pc):
@@ -933,7 +1008,7 @@ def test_while_a_game_runs_only_the_card_itself_is_told(firefox):
     ([kernel(FULL.format(uid=4242))], "Firefox crashed: the PC's memory was full", "the system had to close another program because"),
     ([kernel(FULL.format(uid=os.getuid()).replace("chrome", "GameThread"))], "Firefox crashed: the PC's memory was full", "the system had to close another program because"),
     ([kernel(FULL.format(uid=4242), NOW - 200)], "Firefox crashed", "It hit an error at"),
-    ([kernel("PM: suspend exit")], "Firefox crashed right after the PC woke up", "Some programs can't go on after the PC has slept. That's most likely why it crashed. Just start it again."),
+    ([kernel("PM: suspend exit")], "Firefox crashed right after the PC woke up", "Some programs can't go on after the PC has slept. That's most likely why it crashed. Start it again."),
     ([kernel("PM: suspend exit", NOW - 100)], "Firefox crashed", "It hit an error at"),
 ])
 def test_what_went_wrong_on_the_pc_just_before(firefox, rows, title, words):
@@ -944,7 +1019,7 @@ def test_what_went_wrong_on_the_pc_just_before(firefox, rows, title, words):
 def test_a_full_disk(firefox, monkeypatch):
     monkeypatch.setattr(X.shutil, "disk_usage", lambda _p: types.SimpleNamespace(free=1000))
     p = firefox.check(dump(sig=7))[0]
-    assert p.title == "Firefox crashed: the disk is full" and "Make some room" in p.summary
+    assert p.title == "Firefox crashed: the disk is full" and "Free some space" in p.summary
 
 
 def test_where_the_crash_was_and_what_the_program_said(firefox):
@@ -993,7 +1068,7 @@ def test_programs_that_crash_together_are_one_message(pc):
 @pytest.mark.parametrize("comm,state,title,words", [
     ("kwin_wayland", "active", "The desktop crashed and came back", "The program that draws all windows (KWin) crashed at {at}, and the system started it again. \"Alpha\", \"Beta\" and \"Gamma\" went with it. Start them again, and check that your last changes were saved."),
     ("kwin_wayland", "failed", "The desktop crashed", "The program that draws all windows (KWin) crashed at {at}. "),
-    ("Xwayland", "active", "A part of the desktop crashed: Steam and games may have closed", "The part that shows Steam, most games and some other programs (Xwayland) crashed at {at}. \"Alpha\", \"Beta\" and \"Gamma\" went with it. Just start them again."),
+    ("Xwayland", "active", "A part of the desktop crashed: Steam and games may have closed", "The part that shows Steam, most games and some other programs (Xwayland) crashed at {at}. \"Alpha\", \"Beta\" and \"Gamma\" went with it. Start them again."),
 ])
 def test_the_desktop_leads(pc, comm, state, title, words):
     unit = X.DESKTOP[comm]
@@ -1244,6 +1319,9 @@ def test_the_command_tells_of_a_program_whose_own_window_is_open(firefox, monkey
 
 # --- the texts ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+LONG_NAMES = ["About This PC (Info Center)", "Settings (System Settings)", "Passwords (KWalletManager)", "Files (Dolphin)", "Terminal (Konsole)", "Desktop Sharing (Krfb)"]          # as the start menu calls them (packaging/look/names.py)
+
+
 def every_text(name='"A program with a very long name that somebody gave it ..."'):
     app = X.App("x", "x", "/usr/share/applications/x.desktop")
     def one(n=name, **k):
@@ -1253,8 +1331,8 @@ def every_text(name='"A program with a very long name that somebody gave it ..."
     lost = graphics.stops_in([graphics.Row(NOW - 5, HANG[1]), graphics.Row(NOW - 4, "amdgpu 0000:03:00.0: amdgpu: GPU reset(1) failed")])[0]
     arounds = [X.Around(), X.Around(card=fine), X.Around(card=lost), X.Around(memory=NOW - 5, memory_of="an-other-program"), X.Around(woke=NOW - 5), X.Around(disk_full=True), X.Around(library="libgallium-26.so")]
     groups = [[one()], [one(times=2)], [one(times=12)], [one(by="Heroic Games Launcher")], [around], [one(), one("Beta")], [one(), *(one(f"Program {i}") for i in range(9))],
-              *([one("x", desktop=d, back=b), *more] for d in X.DESKTOP for b in (True, False) for more in ([], [one()], [one(), *(one(f"Program {i}") for i in range(9))])),
-              *([*some, one("x", desktop="plasmashell", back=True)] for some in ([one()], [one(), one("Beta")]))]
+              *([one("x", desktop=d, back=b), *more] for d in X.DESKTOP for b in (True, False) for more in ([], [one()], [one(), *(one(f"Program {i}") for i in range(9))], *([one(x) for x in LONG_NAMES[:n]] for n in (1, 2, 3, 4, 6)))),
+              *([*some, one("x", desktop="plasmashell", back=True)] for some in ([one()], [one(), one("Beta")], *([one(x) for x in LONG_NAMES[:n]] for n in (2, 3, 4, 5, 6))))]
     return [(g, a, X.report(g, a, last_time=last)[0]) for g in groups for a in arounds for last in (False, True)]
 
 

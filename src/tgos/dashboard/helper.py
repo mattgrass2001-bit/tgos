@@ -177,10 +177,8 @@ def _just_started() -> bool:
     """Whether this check belongs to the start of the PC. Later nothing from before the capability drop is about to end by
     itself. systemd is asked because a start can take longer than three minutes: with a slow disk, or when the passphrase
     of an encrypted one is typed late."""
-    if time.clock_gettime(time.CLOCK_BOOTTIME) < JUST_STARTED:
-        return True
-    p = subprocess.run(["systemctl", "is-system-running"], capture_output=True, text=True, timeout=10)
-    return p.stdout.strip() in ("initializing", "starting")
+    from ..status.collectors import system_starting
+    return time.clock_gettime(time.CLOCK_BOOTTIME) < JUST_STARTED or system_starting()
 
 
 def recorded_holders() -> dict[tuple[int, int], str]:

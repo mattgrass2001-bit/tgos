@@ -55,11 +55,14 @@ An independent reviewer repeated the runs, planted 38 faults and found no way to
 - The changed `razer_mount` also ended for a known keyboard that came back in the same moment as a new one. It typed, but openrazer could not set its lights until it was plugged in again. A second reviewer found this.
 - With the screen open the program looked at the screen at each piece of news about a HID device. It listens to these only at a locked PC now.
 - The limit of five held for the first locking only. A keyboard that was there before, and had reached it once, got its driver back 25 of 25 times at the next locking. The count begins anew at each locking now, and a test locks three times.
+- A keyboard that somebody had silenced with a rule of their own, or a part of a tablet that its driver leaves alone, got the plain driver when it came back at the locked PC and then a new keyboard came. It kept it after the unlocking. It stays without one now where it was back before the new one came. This was found after the merge, by the search for edge cases that attacks repairs (E-937).
 - 11 of the first 38 planted faults were not noticed. The important ones have tests now: a keyboard with several parts, the kernel's switch being off, and the name of that switch in the two places. In a second round 25 of 32 were noticed, and tests for four of the other seven came after it. Not covered by a unit test: the lab rule itself, which only a run on a whole PC shows, and three words that change no driver.
 
 ## What this does not do
 
 - **No real Razer device was tried [UNTESTED]**, and no wheel.
 - A wheel G923 at a PC that is *not* locked was not looked at. Its rule could run in circles there too if the driver refuses one of the wheel's parts.
-- A program that takes the same keyboard away more than five times at one locking wins. A new keyboard starts again at the unlocking. One that was there before stays dead until it is plugged in again or the PC is restarted.
+- A keyboard that somebody has silenced with a rule of their own, and that comes back at the locked PC in the same moment as a new one (both in one dock), gets the plain driver and types until it is plugged in again.
+- A program that takes the same keyboard away more than five times at one locking wins. The keyboard is then dead until it is plugged in again or the PC is unlocked, which asks for its own driver anew.
+- A keyboard that somebody has silenced with a rule of their own, and that comes back at the locked PC *after* a new keyboard has come, types until the unlocking. Then the rule takes it away again.
 - Somebody who takes a keyboard's driver away on purpose *after* the locking gets it back too, while a new keyboard or mouse has come. The program cannot tell the two apart ([D-471](../../../docs/decisions.md#d-471)).

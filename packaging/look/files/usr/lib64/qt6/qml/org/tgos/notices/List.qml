@@ -136,7 +136,10 @@ FocusScope {
                     room: 320
                     now: board.now
                     activeFocusOnTab: true
-                    onOpened: { Store.list.invokeDefaultAction(at, after); board.done() }
+                    onOpened: {
+                        if (!go() && !goesOn && !note.resident) { Store.list.close(at) }
+                        board.done();
+                    }
                     onLeaves: board.done()
                     onClosed: if (activeFocus) { gone.row = line.index; gone.restart() }
                     onActiveFocusChanged: if (activeFocus) { list.positionViewAtIndex(line.index, ListView.Contain) }

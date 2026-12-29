@@ -71,6 +71,15 @@ def test_one_slow_run_is_enough_and_a_step_can_have_a_limit_of_its_own():
     late = [f + 90 * MS if runs[3]["at"] < f < runs[3]["until"] else f for f in frames]
     assert uiperf.judged({"step": "x", "moves": 200}, runs, late, ONE, uiperf.LIMITS["processor"])["over"] == ["first_ms"]
     assert uiperf.judged({"step": "x", "moves": 200, "limit": {"first_ms": 150}}, runs, late, ONE, uiperf.LIMITS["processor"])["ok"]
+    assert uiperf.judged({"step": "x", "moves": 200, "limit": {"first_ms": 150}}, runs, late, ONE, uiperf.LIMITS["card"])["over"] == ["first_ms"], "on a graphics card every step has the same limit"
+
+
+def test_a_step_over_a_limit_says_when_each_picture_of_its_worst_run_came():
+    runs, frames = runs_of(40)
+    late = [f + 90 * MS if runs[3]["at"] < f < runs[3]["until"] else f for f in frames]
+    got = uiperf.judged({"step": "x", "moves": 200}, runs, late, ONE, uiperf.LIMITS["processor"])
+    assert got["pictures_of_the_worst"][:3] == [130, 146, 162]
+    assert "pictures_of_the_worst" not in uiperf.judged({"step": "x", "moves": 200}, runs, frames, ONE, uiperf.LIMITS["processor"])
 
 
 def test_a_step_without_answers_or_with_too_few_quiet_runs_fails():
@@ -114,6 +123,8 @@ def test_the_words_of_a_step(monkeypatch):
     hands.did.clear()
     uiperf.act(hands, "wheel -2 key 1 sleep 3 press release")
     assert hands.did == [("wheel", -2), ("key", 1, True), ("key", 1, False), ("button", True), ("button", False)]
+    hands.did.clear()
+    assert uiperf.act(hands, "move 38 -34 right") and hands.did[1:] == [("button", True, 0x111), ("button", False, 0x111)]
     with pytest.raises(ValueError, match="jump"):
         uiperf.act(hands, "jump 3")
 
@@ -193,3 +204,75 @@ def test_a_program_that_has_ended_costs_nothing(capsys):
         assert json.loads(capsys.readouterr().out)["programs"][name[:15]]["memory_mb"] > 1
     finally:
         os.waitpid(child, 0)
+
+
+class Desk:
+    """The clock, KWin's log and the window of `alone`, without a desktop. TURNS: the ring goes on behind the game. EFFECTS: what KWin says is active."""
+
+    def __init__(self, folder, monkeypatch, turns=False, effects=("blur",), silent=(), ring=True):
+        self.folder, self.turns, self.silent, self.ring = folder, turns, silent, ring
+        self.now, self.pictures, self.whole, self.started, self.asked = 10**12, [], False, None, []
+        self.stdin = self.stdout = self
+        self.effects = effects
+        for name, what in (("sleep", self.sleep), ("monotonic_ns", lambda: self.now)):
+            monkeypatch.setattr(uiperf.time, name, what)
+        monkeypatch.setattr(uiperf.select, "select", lambda r, w, x, t: (r if self.asked[-1] not in self.silent else [], [], []))
+        monkeypatch.setattr(uiperf.subprocess, "Popen", lambda command, **more: self)
+        monkeypatch.setattr(uiperf.subprocess, "run", self.run)
+        monkeypatch.setenv("XDG_DATA_HOME", str(folder / "data"))
+
+    def run(self, command, **more):
+        assert command[0] in ("kbuildsycoca6", "busctl")
+        self.stdout_ = json.dumps({"type": "as", "data": list(self.effects)})
+        return type("Done", (), {"stdout": self.stdout_})
+
+    def sleep(self, seconds):
+        until = self.now + round(seconds * 1e9)
+        if self.ring and self.started is not None and (self.turns or not self.whole):
+            self.pictures += range(self.now, min(until, self.started + 20 * 10**9), ONE)
+        self.now = until
+        log(self.folder, self.pictures)
+
+    def write(self, order):
+        self.asked.append(order.strip())
+        if order.strip() == "start":
+            assert (self.folder / "data/applications/tgos-uiperf-late.desktop").read_text().count("StartupNotify=true") == 1
+            self.started = self.now
+        else:
+            self.whole = order.strip() == "whole screen"
+
+    def flush(self):
+        pass
+
+    def readline(self):
+        return "done\n"
+
+    def kill(self):
+        self.asked.append("killed")
+
+
+def alone(tmp_path):
+    sys.argv = ["uiperf.py", "alone", "--frames", str(tmp_path), "--out", str(tmp_path / "out.json")]
+    return uiperf.main()
+
+
+def test_a_game_that_is_left_alone(tmp_path, monkeypatch, capsys):
+    desk = Desk(tmp_path, monkeypatch)
+    assert alone(tmp_path) == 0
+    found = json.loads((tmp_path / "out.json").read_text())
+    assert found["behind_the_game"] == 0 and found["ring_in_sight"] > 100 and found["effects"] == [] and json.loads(capsys.readouterr().out)["ok"]
+    assert desk.asked[-1] == "killed" and not list((tmp_path / "data/applications").iterdir()), "nothing of the test stays"
+
+
+@pytest.mark.parametrize("wrong, says", [({"turns": True}, "behind_the_game"), ({"effects": ("blur", "overview")}, "effects"), ({"ring": False}, None), ({"silent": ("whole screen",)}, None)])
+def test_what_takes_time_from_a_game_is_found(wrong, says, tmp_path, monkeypatch):
+    """Also when the ring never turned or the window never covered the screen: then nothing was measured, and that is no pass."""
+    desk = Desk(tmp_path, monkeypatch, **wrong)
+    if says is None:
+        with pytest.raises(SystemExit, match="uiperf: "):
+            alone(tmp_path)
+    else:
+        assert alone(tmp_path) == 1
+        found = json.loads((tmp_path / "out.json").read_text())
+        assert found["behind_the_game"] > 900 and found["pictures"] if says == "behind_the_game" else found["effects"] == ["overview"]
+    assert desk.asked[-1] == "killed" and not list((tmp_path / "data/applications").iterdir())

@@ -81,7 +81,7 @@ def settings(tmp_path_factory):
 @pytest.mark.parametrize("file, group, wanted", [
     ("dolphinrc", "ContextMenu", {"ShowOpenInSplitView": "false", "ShowCopyLocation": "false", "ShowDuplicateHere": "false"}),
     ("dolphinrc", "PlacesPanel", {"IconSize": "16"}),
-    ("kservicemenurc", "Show", {"filelight": "false", "kactivitymanagerd_fileitem_linking_plugin": "false"}),
+    ("kservicemenurc", "Show", {"filelight": "false", "kactivitymanagerd_fileitem_linking_plugin": "false", "tagsfileitemaction": "false", "movetonewfolderitemaction": "false"}),
     ("katerc", "General", {"Show Menu Bar": "false"}), ("kwriterc", "General", {"Show Menu Bar": "false"}),
     ("katerc", "MainWindow", {"MenuBar": "Disabled"}), ("kwriterc", "MainWindow", {"MenuBar": "Disabled"}), ("arkrc", "MainWindow", {"MenuBar": "Disabled"}),
     ("kdeglobals", "KDE", {"ShowIconsInMenuItems": "false", "ShowIconsOnPushButtons": "false", "frameContrast": "0.1"}),
@@ -140,3 +140,33 @@ def test_every_file_that_comes_from_kde_says_whose_it_is():
     notice = (LOOK.parent.parent / "NOTICE").read_text()
     for name in ("Breeze", "Kirigami", "qqc2-desktop-style", "Plasma", "xdg-desktop-portal-kde", "polkit-kde-agent"):
         assert name in " ".join(notice[notice.index("packaging/look/build/style/"):].split("\n- ")[0].split()), name
+
+
+def test_a_question_for_the_password_of_a_network_reads_in_plain_words():
+    """KDE's window for a Wi-Fi or a VPN takes its words from inside a plug-in. The style changes them there, in English only: what it looks for has to be what KDE writes, and check.py asks each base for it."""
+    code = ours(PATCH)
+    body = code[code.index("void password(QWidget *window)"):code.index("void window(QWidget *widget)")]
+    words = {name: re.compile(pattern.replace('\\"', '"').replace("\\\\", "\\")) for name, pattern in re.findall(r'QRegularExpression (\w+)\(QStringLiteral\("(.*)"\)\);', body)}
+    assert set(words) == {"title", "wrong", "ask"} and 'inherits("PasswordDialog")' in body
+    check = (LOOK / "check.py").read_text()
+    kde = {"title": ["Authenticate %1"], "ask": ['Provide the secrets for the VPN connection "%1":'],
+           "wrong": ['Incorrect password for the Wi-Fi network "%1". Please try again.', 'Incorrect password for the connection "%1". Please try again.']}
+    for name, texts in kde.items():
+        for text in texts:
+            assert text in check, text
+            for network in ("Harbor Cafe", 'A "quoted" one', "Bücherei (5 GHz)"):
+                said = text.replace("%1", network)
+                assert [x for x in words if words[x].match(said)] == [name], said
+    assert words["title"].match("Authenticate Harbor Cafe")[1] == "Harbor Cafe" and "VPN secrets (%1) dialog" in check and 'startsWith(QLatin1String("VPN secrets ("))' in body
+    # what somebody else's text says stays as it is, and so does KDE's in another language
+    assert not any(x.match(text) for x in words.values() for text in ("Password:", "Authentifizierung für Harbor Cafe", "Please provide a password", "VPN Host"))
+    assert re.findall(r'(?:setText|setWindowTitle)\(QStringLiteral\("(.*?)"\)\)', body) == ["VPN Sign-In", "That password didn't work. Try again.", "Sign in to use this VPN."]
+
+
+def test_the_window_that_asks_for_a_password_has_a_picture_in_the_bar():
+    """It belongs to kded6, which has no entry of its own: the bar showed a sign for an unknown program and "KDED"."""
+    entry = (SHARE / "applications/org.kde.kded6.desktop").read_text()
+    assert "\nNoDisplay=true\n" in entry + "\n" and "\nName=TGOS\n" in entry and "\nName=KDED" not in entry
+    icon = re.search(r"(?m)^Icon=(.+)$", entry)[1]
+    assert re.search(rf"\b{icon}\b", (LOOK / "draw/icons.py").read_text())
+    assert re.search(r'program == QLatin1String\("kded6"\)', ours(PATCH))

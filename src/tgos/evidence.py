@@ -107,7 +107,7 @@ def _no_constant(name: str):
     raise ValueError(f"non-standard JSON constant {name}")
 
 
-_SURROGATE = re.compile("[\ud800-\udfff]")
+SURROGATE = re.compile("[\ud800-\udfff]")
 
 
 def refuse_unpaired_surrogates(doc) -> None:
@@ -121,7 +121,7 @@ def refuse_unpaired_surrogates(doc) -> None:
     while stack:
         item = stack.pop()
         if isinstance(item, str):
-            if not item.isascii() and _SURROGATE.search(item):
+            if not item.isascii() and SURROGATE.search(item):
                 raise ValueError("unpaired surrogate in a JSON string (not I-JSON, RFC 7493 section 2.1)")
         elif isinstance(item, dict):
             stack.extend(item)
