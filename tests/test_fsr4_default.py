@@ -100,8 +100,8 @@ def test_the_step_changes_the_recipe_of_the_base(tmp_path):
     done = step(root)
     assert done.returncode == 0, done.stderr
     text = (root / RECIPE).read_text()
-    assert "write_settings 0 auto" in text and "Remove global FSR 4 overrides" not in text and text.count("'Turn FSR 4 off'") == 2           # the line in the menu, and what it does
-    assert (root / PORTAL).read_text() == PORTAL_LINE.replace("Remove Global FSR 4 Overrides", "Turn FSR 4 Off")
+    assert "write_settings 0 auto" in text and "Remove global FSR 4 overrides" not in text and text.count("'Turn the FSR 4 setting off'") == 2           # the line in the menu, and what it does
+    assert (root / PORTAL).read_text() == PORTAL_LINE.replace("Remove Global FSR 4 Overrides", "Turn the FSR 4 Setting Off")
 
 
 @pytest.mark.parametrize("old, new", [("write_settings '' auto", "write_settings none auto"), ("        upgrade=$(get_upgrade)\n", "        upgrade=$(get_provider)\n"),
@@ -210,6 +210,19 @@ def test_off_stays_off(pc):
     assert pc.choice() == 'PROTON_FSR4_UPGRADE="0"\n'
     assert pc.session() == "0"
     assert pc.ujust("global-fsr4", "status", "portal") == "disable" and pc.ujust("global-fsr4", "status") == "disable"
+
+
+def test_an_off_stays_when_it_is_chosen_again_while_the_card_is_unplugged(pc):
+    """A card in a case of its own, on Thunderbolt. Without it the default does not count, and an "off" would delete the file that holds the first one."""
+    devices(pc.devices, RX_9070_XT)
+    pc.ujust("global-fsr4", "disable")
+    shutil.rmtree(pc.devices)
+    devices(pc.devices, INTEL_IN_A_PROCESSOR)
+    assert "stays off after updates" in pc.ujust("global-fsr4", "disable") and pc.choice() == 'PROTON_FSR4_UPGRADE="0"\n'
+    devices(pc.devices.parent / "again", RX_9070_XT)
+    shutil.rmtree(pc.devices)
+    (pc.devices.parent / "again").rename(pc.devices)
+    assert pc.session() == "0"
 
 
 def test_the_recipe_of_the_base_alone_would_lose_an_off(pc):

@@ -336,17 +336,17 @@ for g in 20-tgos-upscaling 30-systemd-environment-d-generator; do [[ -x /usr/lib
 bash -n /usr/lib/systemd/user-environment-generators/20-tgos-upscaling
 python3 "$CTX/image/build/fsr4-default.py"
 just --justfile /usr/share/ublue-os/just/99-bazzite-fsr4.just --show global-fsr4 >/dev/null
-# Three rules of udev load a driver that the base keeps from loading: for Broadcom Wi-Fi, USB Wi-Fi by MediaTek and older Logitech wheels (D-552). They stand on these lines of the base. When one is gone, its rule is
-# superfluous or meets another driver: read it again. The recipe is the one with which somebody chooses Broadcom's own driver.
+# Two rules of udev load a driver that the base keeps from loading: for Broadcom Wi-Fi and for USB Wi-Fi by MediaTek (D-552). They stand on these lines of the base. When one is gone, its rule is superfluous or meets another
+# driver: read it again. The recipe is the one with which somebody chooses Broadcom's own driver. The last two lines are why older Logitech wheels have a driver without a rule: the initramfs loads it, and has no list of /etc.
 while read -r list line; do
   grep -qx "$line" "$list" || { echo "$list no longer has the line '$line': read the rules of D-552 again"; exit 1; }
 done <<'LINES'
 /usr/lib/modprobe.d/broadcom-wl-blacklist.conf blacklist brcmfmac
 /etc/modprobe.d/default-disable-broadcom-wl.conf blacklist wl
 /usr/lib/modprobe.d/xone.conf blacklist mt76x2u
-/usr/lib/modprobe.d/new-lg4ff.conf blacklist hid_logitech
-/etc/modprobe.d/hid-logitech-dd.conf blacklist hid-logitech-new
 /usr/share/ublue-os/just/50-akmods.just .*rm -f /etc/modprobe.d/default-disable-broadcom-wl.conf
+/usr/lib/modules-load.d/new-lg4ff.conf hid-logitech-new
+/etc/modprobe.d/hid-logitech-dd.conf blacklist hid-logitech-new
 LINES
 # TGOS's own name in what people see, and Bazzite's where it is the credit (D-420). After every check above, because some of them compare a file with the one that was read.
 python3 "$CTX/image/build/own-name.py"
