@@ -11,6 +11,5 @@
 # "release-stages 0.1.10 update fallback runtime leave nvidia nvidia-update broken-service" for those stages of the release test, from that published version to this branch's images, and
 # "release-tests" for the unit tests as step 1 runs them, with the publishing scripts: both for a change to the release run itself (lab/github/release-run.sh).
 # A push that changes this file starts them; an empty list starts nothing.
-full-disk-login-1 on-dev-g9a53e15 the-login-screen-on-a-full-disk --rounds 30
-full-disk-login-2 on-dev-g9a53e15 the-login-screen-on-a-full-disk --rounds 30
-full-disk-login-old on-0.1.10 the-login-screen-on-a-full-disk --rounds 40
+cards-again on-dev-g9a53e15 a-card-that-comes-back-at-once steams-folders-are-made-on-an-sd-card a-new-sd-card-waits-until-the-pc-is-unlocked a-dock-comes-back-at-a-locked-pc --rounds 10
+cards-old on-0.1.10 a-card-that-comes-back-at-once --rounds 10
