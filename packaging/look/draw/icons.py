@@ -47,6 +47,11 @@ TILES = {
     "controller-setup": ("#7c8798", "#434c5a", f'<rect x="10.500" y="15.500" width="27" height="17" rx="3" {W} stroke-width="2.500"/><path d="M15.500 21h.1M20.500 21h.1M25.500 21h.1M31.500 21h.1M18 27h12" {W} stroke-width="2.700"/>'),
     "graphics-card": ("#7c8798", "#434c5a", f'<rect x="11" y="15" width="26.500" height="15.500" rx="3" {W} stroke-width="2.500"/><circle cx="24.300" cy="22.750" r="3.600" {W} stroke-width="2.300"/><path d="M16 31v4M22 31v4" {W} stroke-width="2.500"/>'),
     "web-app": ("#5b8def", "#2b4fb0", f'<rect x="10.500" y="13" width="27" height="22" rx="3.500" {W} stroke-width="2.500"/><path d="M10.500 19.700h27" {W} stroke-width="2.200"/><circle cx="24" cy="27.300" r="2.700" fill="#fff"/>'),
+    "welcome": ("#ee86b5", "#bf3f80", '<path d="M21.500 13.500c1.200 7.200 3.800 9.800 11 11-7.200 1.200-9.800 3.800-11 11-1.200-7.200-3.800-9.800-11-11 7.200-1.200 9.800-3.800 11-11z" fill="#fff"/><path d="M33.500 10.500c.6 3.300 1.700 4.400 5 5-3.300.6-4.400 1.700-5 5-.6-3.300-1.700-4.400-5-5 3.300-.6 4.400-1.700 5-5z" fill="#fff" fill-opacity=".8"/>'),
+    "bluetooth": ("#5b9cf0", "#2159c0", f'<path d="M16.500 18l14.500 12.500-7 6V11.500l7 6L16.500 30" {W} stroke-width="2.700"/>'),
+    "permission": ("#6d7ff0", "#3a43b5", f'<path d="M18.500 22v-4a5.500 5.500 0 0 1 11 0v4" {W} stroke-width="2.700"/><rect x="14" y="21.500" width="20" height="14" rx="3.500" fill="#fff"/><path d="M24 26.700v3.600" stroke="#4a55c8" stroke-width="2.500" stroke-linecap="round"/>'),
+    "message": ("#5a96d8", "#2a5796", '<path d="M14.500 12.500h19c2 0 3.500 1.500 3.500 3.500v11.500c0 2-1.500 3.500-3.500 3.500H23l-5.600 4.900c-.8.7-1.900.1-1.900-.9v-4h-1c-2 0-3.500-1.500-3.500-3.500V16c0-2 1.500-3.500 3.500-3.500z" fill="#fff"/><path d="M17.500 19h13M17.500 24.500h8" stroke="#3b6aa9" stroke-width="2.300" stroke-linecap="round"/>'),
+    "phone": ("#5dbd72", "#22793a", f'<rect x="15.500" y="10.500" width="17" height="27" rx="3.500" {W} stroke-width="2.600"/><path d="M22 32.300h4" {W} stroke-width="2.400"/>'),
     "tgos": ("#4a93ec", "#1a5fb4", '<path d="M24 9.500l11.700 4.400v9.800c0 7.600-5 13-11.700 15.800-6.700-2.800-11.700-8.200-11.700-15.800v-9.800z" fill="#fff"/><path d="M24 12.500l9 3.300v7.900c0 5.900-3.700 10.200-9 12.600-5.300-2.400-9-6.700-9-12.600v-7.900z" fill="#26a269"/><path d="M19.600 24.300l3.200 3.200 6.100-6.700" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/>'),
 }
 
@@ -60,7 +65,7 @@ APPS = {
     "terminal": "utilities-terminal org.kde.konsole konsole terminal org.gnome.Ptyxis",
     "monitor": "utilities-system-monitor org.kde.plasma-systemmonitor org.gnome.SystemMonitor",
     "music": "multimedia-audio-player org.kde.elisa elisa",
-    "video": "multimedia-video-player multimedia-player org.kde.haruna",
+    "video": "multimedia-video-player multimedia-player org.kde.haruna haruna",
     "photos": "multimedia-photo-viewer org.kde.koko koko org.kde.gwenview gwenview",
     "document": "graphics-viewer-document org.kde.okular okular",
     "notes": "accessories-text-editor kwrite org.kde.kwrite",
@@ -72,7 +77,7 @@ APPS = {
     "drive": "org.gnome.DiskUtility partitionmanager org.kde.partitionmanager",
     "layers": "btrfs-assistant",
     "help": "help-browser system-help",
-    "about": "hwinfo org.kde.kinfocenter",
+    "about": "org.kde.kinfocenter",                               # hwinfo is a line in its own list
     "setup": "io.github.ublue_os.yafti_gtk",
     "update": "io.github.rfrench3.bazzite-updater system-software-update",
     "network-guard": "firewall-config",
@@ -84,6 +89,11 @@ APPS = {
     "controller-setup": "input-remapper",
     "graphics-card": "video-card-chooser",                       # with Breeze's icons, KDE takes the name up to the last line: video-card
     "web-app": "webapp-manager",
+    "welcome": "org.tgos.Welcome",
+    "bluetooth": "tgos-bluetooth",                               # preferences-system-bluetooth is a line in the list of Settings
+    "permission": "tgos-permission",
+    "message": "tgos-message",
+    "phone": "kdeconnect",                                       # kdeconnect-tray is a line in the bar
     "tgos": "org.tgos.Dashboard",
 }
 
@@ -261,8 +271,10 @@ def theme(at: Path, name, inherits, shades):
 def main(out: Path):
     theme(out / "TGOS", "TGOS", "breeze,hicolor", SHADES["TGOS"])
     theme(out / "TGOS-Dark", "TGOS dark", "breeze-dark,hicolor", SHADES["TGOS-Dark"])
-    # whoever chooses other icons keeps the start button: every icon theme ends at hicolor
+    # whoever chooses other icons keeps the start button and the tiles that only we name: every icon theme ends at hicolor
     write(out / "hicolor/scalable/places", START.split()[:1], start(SHADES["TGOS"]), False)
+    for sign in "welcome", "bluetooth", "permission", "message", "about":
+        write(out / "hicolor/scalable/apps", APPS[sign].split(), tile(*TILES[sign]), False)
 
 
 if __name__ == "__main__":

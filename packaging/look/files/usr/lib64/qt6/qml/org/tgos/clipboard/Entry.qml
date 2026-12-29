@@ -115,8 +115,8 @@ T.AbstractButton {
                 y: Math.round(entry.shelf.middle) - 8
                 spacing: 6
                 layoutDirection: Qt.LeftToRight
-                Kirigami.Icon { visible: entry.current; width: 16; height: 16; source: "checkmark"; color: Kirigami.Theme.activeTextColor; isMask: true }
-                Kirigami.Icon { visible: entry.starred; width: 16; height: 16; source: "starred-symbolic"; color: Kirigami.Theme.activeTextColor; isMask: true }
+                Kirigami.Icon { visible: entry.current; width: 16; height: 16; source: "checkmark"; color: Kirigami.Theme.linkColor; isMask: true }
+                Kirigami.Icon { visible: entry.starred; width: 16; height: 16; source: "starred-symbolic"; color: Kirigami.Theme.linkColor; isMask: true }
             }
         }
         Item {
@@ -251,7 +251,7 @@ T.AbstractButton {
                 width: 16
                 height: 16
                 source: quiet.iconName
-                color: quiet.lit ? Kirigami.Theme.activeTextColor : Kirigami.Theme.textColor
+                color: quiet.lit ? Kirigami.Theme.linkColor : Kirigami.Theme.textColor
                 isMask: true
                 scale: quiet.down ? 0.92 : 1
             }

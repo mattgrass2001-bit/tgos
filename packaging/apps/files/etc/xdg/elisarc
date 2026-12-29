@@ -1,2 +1,5 @@
+[PlayerSettings]
+ShowNowPlayingBackground=false
+
 [Views]
 InitialView=AllAlbums

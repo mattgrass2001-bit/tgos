@@ -51,16 +51,18 @@ NEEDED = {"the program that shows the sign-in page": GREETER, "the program of th
           "the sign-in screen's KWin": f"{USER}/plasma-login-kwin_wayland.service", "the sign-in screen's target": f"{USER}/plasma-login-wayland.target", "the desktop's target": f"{USER}/plasma-core.target",
           "the list of keyboard layouts": "usr/share/X11/xkb/rules/evdev.lst", "the accounts service": "usr/libexec/accounts-daemon", "jq": "usr/bin/jq", "busctl": "usr/bin/busctl", "pkill": "usr/bin/pkill"}
 # what build/filemenu and build/menus know KDE's entries by, and where each name comes from: with another name an entry would stand in the wrong place, and nobody would be told
-MENUS = {"usr/bin/dolphin": "open_in_new_tab open_in_new_tabs open_in_new_window open_in_split_view new_menu show_target copy_location duplicate add_to_places open_terminal_here view_mode sort "
-                            "properties group_by DolphinMainWindow changeUrl list-add document-open-folder tab-new window-new",
+MENUS = {"usr/bin/plasmashell": "evaluateScript currentConfigGroup configKeys readConfig writeConfig", "usr/bin/dolphin": "open_in_new_tab open_in_new_tabs open_in_new_window open_in_split_view new_menu show_target copy_location duplicate add_to_places open_terminal_here view_mode sort "
+                            "properties group_by DolphinMainWindow DolphinContextMenu changeUrl list-add document-open-folder tab-new window-new",
          "usr/lib64/libdolphinprivate.so.6": "DolphinRemoveAction", "usr/lib64/libKF6KIOWidgets.so.6": "openwith openWith_submenu openwith_browse", "usr/lib64/libKF6KIOFileWidgets.so.6": "KNewFileMenu",
          "usr/lib64/libKF6ConfigWidgets.so.6": "edit_cut edit_copy edit_paste edit_undo renamefile movetotrash deletefile view_redisplay edit-paste",
          f"{MODULES}/org/kde/private/desktopcontainment/folder/libfolderplugin.so": "newMenu showTarget cut copy paste pasteto rename trash del remove properties undo restoreFromTrash emptyTrash FolderModel "
                                                                                     "RemoveAction runSelected document-properties view-sort"}
+KRUNNER = "usr/share/dbus-1/services/org.kde.krunner.service"
+OPENERS = "usr/bin/kioclient", "usr/bin/kde-open"               # every shortcut that is made there starts one of them (build/filemenu/shortcut.cpp)
 KWIN, KWINS = "usr/share/kwin", "usr/lib64/libkwin.so.6"        # our files for windows, and the library that reads them
 MOTIONS = "scale", "squash", "maximize", "fullscreen", "fadingpopups"
 GTK3 = "usr/share/themes/Breeze/gtk-3.0/gtk.css"
-GTKCONFIG = "usr/lib64/qt6/plugins/kf6/kded/gtkconfig.so"               # the part of KDE that writes its colors and window buttons for programs made with GTK
+GTKCONFIG = "usr/lib64/qt6/plugins/kf6/kded/gtkconfig.so"               # the part of KDE that writes its colors for programs made with GTK
 PORTAL, PORTAL_ENTRY = "usr/libexec/tgos/setup-portal", "io.github.ublue_os.yafti_gtk.desktop"
 FILES = Path(__file__).parent / "files"
 # the file of Bazzite that plasma-workspace/env/tgos-look.sh exchanges in accounts that have it as it came
@@ -121,6 +123,9 @@ def used(files: list[Path]) -> tuple[set[str], set[str]]:
     names = {name[2].lower() + name[3:].removesuffix("Changed") if re.match("on[A-Z]", name) else name for name in names}
     ours = {f.stem for f in files} | set(re.findall(r"\b(?:property\s+[\w.<>]+|signal|function|id:|component)\s+(\w+)", text))
     return names - ours, {m for m in modules if not m.startswith("org.tgos.")}
+
+
+LOOSE = {"long", "short"}                                      # System Updater asks Kirigami for these two, which it never had, and gets the usual time
 
 
 def unknown(root: Path, files: list[Path], beside: list[Path] = (), code: bytes = b"") -> list[str]:
@@ -298,8 +303,18 @@ def misread(root: Path) -> list[str]:
     return gone
 
 
+def named(root: Path, patches: list[Path]) -> list[str]:
+    """What the style puts into the everyday programs (build/style/qml/programs) asks of Kirigami. Their own names are checked where the style is built: a line of theirs that has changed stops it."""
+    lines = "\n".join(line[1:] for patch in patches for line in patch.read_text().splitlines() if re.match(r"\+(?!\+\+ )", line))
+    asked = {name for names in re.findall(r"\bKirigami\.(\w+)(?:\.(\w+))?", lines) for name in names} - {""}
+    files = [f for f in (root / MODULES / "org/kde/kirigami").rglob("*") if f.suffix in (".qml", ".qmltypes")] + [f for f in [root / MODULES / "org/kde/kirigami/qmldir"] if f.is_file()]
+    known = {word for file in files for word in [file.stem, *re.findall(r"\w+", file.read_text())]}
+    return [f'"{name}" of Kirigami, for an everyday program' for name in sorted(asked - known - LOOSE)]
+
+
 def after(root: Path) -> list[str]:
     gone = misread(root)
+    gone += named(root, sorted(FILES.parent.glob("build/style/qml/programs/*.patch")))
 
     def need(what: str, *places: str) -> None:
         if not any(next(root.glob(place), None) for place in places):
@@ -367,8 +382,11 @@ def after(root: Path) -> list[str]:
 
     theme, code = (root / GTK3).read_text(), (root / GTKCONFIG).read_bytes() if (root / GTKCONFIG).is_file() else b""
     gone += [f"KDE's color {name} for programs made with GTK 3" for name in sorted(set(re.findall(r"@define-color (\w+_breeze) #", theme))) if name.encode() not in code and name.encode("utf-16le") not in code]
-    if "/themes/Breeze/window_decorations.css".encode("utf-16le") not in code:
-        gone.append("the window buttons that KDE hands to the GTK 3 theme Breeze")
+    # what the theme calls by a name of the program: the boxes that scripts open, and how much space they leave at the edge
+    yad, schema = root / "usr/bin/yad", root / "usr/share/glib-2.0/schemas/yad.gschema.xml"
+    if yad.is_file():
+        gone += [f'"{name}" in yad' for name in sorted(set(re.findall(r"#(yad-[\w-]+)", theme))) if name.encode() not in yad.read_bytes()]
+        gone += [] if schema.is_file() and '<key type="i" name="border">' in schema.read_text() else ["the setting border of yad"]
 
     if "@import 'kde_window_geometry.css';" not in (root / GTK / "gtk.css").read_text():
         gone.append(f"the line in {GTK}/gtk.css that reads the colors for programs made with GTK 4")
@@ -458,7 +476,18 @@ def right_click(root: Path) -> list[str]:
     gone = []
     for file, names in MENUS.items():
         code = (root / file).read_bytes() if (root / file).is_file() else b""
-        gone += [f'"{name}" in {file}, for the menu of a right click' for name in names.split() if f"{name}\0".encode() not in code and f"{name}\0".encode("utf-16le") not in code]
+        # a short word is also the end of a longer one: "del" of "model"
+        gone += [f'"{name}" in {file}, for the menu of a right click' for name in names.split()
+                 if not any((b"\0\0" if name in ("del", "remove", "trash") else b"") + f"{name}\0".encode(code_page) in code for code_page in ("utf-8", "utf-16le"))]
+    desktop = root / PACKAGES / "org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml"
+    if not desktop.is_file() or "org.tgos.menus" not in desktop.read_text():
+        gone.append(f"our entries in {desktop.relative_to(root)}, for the menu of the desktop")
+    if not (root / KRUNNER).is_file():
+        gone.append(f'{KRUNNER}, for "Run" in the menu of the start button')
+    gone += [f"{file}, which shortcuts start" for file in OPENERS if not (root / file).exists()]
+    buttons = root / TASKBAR[0] / "contents/config/main.xml"
+    if not buttons.is_file() or not re.search(r'(?s)<entry name="launchers"[^>]*>.*?<default>[^<]+</default>', buttons.read_text()):
+        gone.append(f'KDE\'s own list of programs in {buttons.relative_to(root)}, for "Pin to Taskbar"')
     button = (root / PACKAGES / "org.kde.plasma.kickoff/contents/ui/main.qml").read_text()
     programs = [name for part in re.findall(r"(?s)\bgroup\(\[(.*?)\]\)", button) for name in re.findall(r'"([\w.-]+)"', part)] + re.findall(r'more\.start\("([\w.-]+)"\)', button)
     return gone + [f"the program {name}, for the menu of the start button" for name in programs if not (root / f"usr/share/applications/{name}.desktop").is_file()]

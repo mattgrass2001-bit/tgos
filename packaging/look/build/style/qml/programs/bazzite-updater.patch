@@ -1,0 +1,454 @@
+--- a/io/github/rfrench3/bazzite_updater/FCOstreeInfo.qml
++++ b/io/github/rfrench3/bazzite_updater/FCOstreeInfo.qml
+@@ -21,8 +21,8 @@
+         FC.FormTextDelegate {
+             id: stagedImageInfo
+             visible: !AppData.ostree.onLatestDeployment()
+-            text: i18n("There is a pending system update. You must reboot to apply it.")
+-            font.bold: true
++            text: QmlUtils.plain(i18n("There is a pending system update. You must reboot to apply it."))
++            font.weight: Font.DemiBold
+         }
+ 
+         FormDelegateSeparatorFixed {
+@@ -58,10 +58,10 @@
+                 if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day)
+                     return "";
+ 
+-                return Qt.formatDate(date, "d MMMM yyyy");
++                return QmlUtils.day(date);
+             }
+ 
+-            description: i18n("Last Update")
++            description: QmlUtils.plain(i18n("Last Update"))
+         }
+ 
+         FormDelegateSeparatorFixed {
+--- a/io/github/rfrench3/bazzite_updater/Main.qml
++++ b/io/github/rfrench3/bazzite_updater/Main.qml
+@@ -11,6 +11,7 @@
+ import org.kde.kirigamiaddons.statefulapp as StatefulApp
+ 
+ import io.github.rfrench3.bazzite_updater
++import io.github.rfrench3.bazzite_updater as Own // the next module has a QmlUtils too, and it wins
+ import io.github.rfrench3.controllable
+ 
+ // NOTE: Gamepad.labels.* automatically show/hide themselves depending on the presence of a controller
+@@ -24,9 +25,7 @@
+         enabled: false
+ 
+         function onStateChanged() {
+-            if (UpdateTimer.state === UpdateTimer.Disabled)
+-                root.showPassiveNotification(i18n("Automatic Updates are disabled. You can enable them in the Settings page."), Kirigami.long);
+-            enabled = false;
++            enabled = false; // the page Updates says it, as long as it is so
+         }
+     }
+     Component.onCompleted: {
+@@ -213,7 +212,7 @@
+             }
+         
+             contentItem: Kirigami.Heading {
+-                text: root.title
++                text: "" // the title bar has the name already
+                 elide: Text.ElideRight
+                 verticalAlignment: Text.AlignVCenter
+                 leftPadding: Kirigami.Units.smallSpacing
+@@ -265,8 +264,8 @@
+         actions: [
+             Kirigami.Action {
+ 
+-                text: i18n("System Update")
+-                icon.name: "system-software-update-symbolic"
++                text: Own.QmlUtils.plain(i18n("System Update"))
++                icon.name: "view-refresh-symbolic"
+ 
+                 checkable: true
+                 QQC2.ActionGroup.group: pageSelector
+@@ -344,7 +343,7 @@
+             },
+             Kirigami.Action {
+                 id: actionReboot
+-                text: i18n("Reboot System") + Labels.spacer + Labels.tertiary
++                text: Own.QmlUtils.plain(i18n("Reboot System")) + Labels.spacer + Labels.tertiary
+                 icon.name: root.rebootNeeded ? "system-shutdown-update-symbolic" : "system-shutdown-symbolic"
+ 
+                 enabled: !AppState.commandRunning
+@@ -371,24 +370,24 @@
+ 
+     AppDialog {
+         id: rebootDialog
+-        titleStart: i18nc("@title:window", "Reboot System")
++        titleStart: Own.QmlUtils.plain(i18nc("@title:window", "Reboot System"))
+         standardButtons: Kirigami.Dialog.NoButton
+ 
+         enabled: !AppState.commandRunning
+ 
+-        subtitle: i18n("This will reboot the system.")
++        subtitle: Own.QmlUtils.plain(i18n("This will reboot the system."))
+ 
+         customFooterActions: [
+             Kirigami.Action {
+-                id: confirmReboot
+-                text: i18n("Reboot") + Labels.spacer + Labels.primary
+-
+-                onTriggered: rebootDialog.accept()
+-            },
+-            Kirigami.Action {
+                 id: cancelReboot
+                 text: i18n("Cancel") + Labels.spacer + Labels.back
+                 onTriggered: rebootDialog.reject()
++            },
++            Kirigami.Action {
++                id: confirmReboot
++                text: Own.QmlUtils.plain(i18n("Reboot")) + Labels.spacer + Labels.primary
++
++                onTriggered: rebootDialog.accept()
+             }
+         ]
+ 
+@@ -404,25 +403,25 @@
+             id: rebootTimer
+             interval: 5000
+             repeat: false
+-            onTriggered: root.showPassiveNotification(i18n("The app was unable to reboot. Reboot through your system menu to apply changes."))
++            onTriggered: root.showPassiveNotification(Own.QmlUtils.plain(i18n("The app was unable to reboot. Reboot through your system menu to apply changes.")))
+         }
+     }
+ 
+     AppDialog {
+         id: exitDialog
+-        titleStart: i18n("Exit Application")
++        titleStart: Own.QmlUtils.plain(i18n("Exit Application"))
+         standardButtons: Kirigami.Dialog.NoButton
+ 
+         acceptEnabled: AppConfig.allowEarlyExit || !AppState.commandRunning
+ 
+         subtitle: {
+             if (!AppState.commandRunning)
+-                return root.rebootNeeded ? i18n("You must reboot to apply system updates.") : i18n("No command is running, you may exit safely.");
++                return Own.QmlUtils.plain(root.rebootNeeded ? i18n("You must reboot to apply system updates.") : i18n("No command is running, you may exit safely."));
+ 
+             if (!AppConfig.allowEarlyExit)
+-                return i18n("You should not exit the application until the running command completes. If you exit early, it may break your system.");
++                return Own.QmlUtils.plain(i18n("You should not exit the application until the running command completes. If you exit early, it may break your system."));
+             else
+-                return i18n("If you exit the application before the running command completes, it may not apply its changes.");
++                return Own.QmlUtils.plain(i18n("If you exit the application before the running command completes, it may not apply its changes."));
+         }
+ 
+         QQC2.CheckBox {
+@@ -432,7 +431,7 @@
+             visible: !AppState.commandRunning
+             enabled: visible
+ 
+-            text: i18n("Do not show this again") + Labels.spacer + Labels.tertiary
++            text: Own.QmlUtils.plain(i18n("Do not show this again")) + Labels.spacer + Labels.tertiary
+ 
+             checked: !UserSettings.showRebootReminder
+ 
+@@ -456,16 +455,16 @@
+ 
+         customFooterActions: [
+             Kirigami.Action {
++                id: cancelExit
++                text: i18n("Cancel") + Labels.spacer + Labels.back
++                onTriggered: exitDialog.reject()
++            },
++            Kirigami.Action {
+                 id: confirmExit
+-                text: i18nc("dialog to exit the application", "Exit") + Labels.spacer + Labels.primary
++                text: Own.QmlUtils.plain(i18nc("dialog to exit the application", "Exit")) + Labels.spacer + Labels.primary
+                 enabled: exitDialog.acceptEnabled
+ 
+                 onTriggered: exitDialog.accept()
+-            },
+-            Kirigami.Action {
+-                id: cancelExit
+-                text: i18n("Cancel") + Labels.spacer + Labels.back
+-                onTriggered: exitDialog.reject()
+             }
+         ]
+ 
+--- a/io/github/rfrench3/bazzite_updater/OtherUtils.qml
++++ b/io/github/rfrench3/bazzite_updater/OtherUtils.qml
+@@ -20,7 +20,7 @@
+     actions: [
+         Kirigami.Action {
+             id: toggleConsole
+-            text: i18n("Toggle Console") + GP.Labels.spacer + GP.Labels.tertiary
++            text: QmlUtils.plain(i18n("Toggle Console")) + GP.Labels.spacer + GP.Labels.tertiary
+             shortcut: "F12"
+             onTriggered: consoleDrawer.drawerOpen = !consoleDrawer.drawerOpen
+             checked: consoleDrawer.drawerOpen
+@@ -62,7 +62,7 @@
+                 showPassiveNotification(i18n("Rollback Started"), Kirigami.short);
+                 OtherUtilsBackend.rollbackImage(function (callback) {
+                     if (callback != 0) {
+-                        showPassiveNotification(i18n("Rollback Failed."), Kirigami.long, i18n("Open console") + GP.Labels.spacer + GP.Labels.tertiary, consoleDrawer.open);
++                        showPassiveNotification(i18n("Rollback Failed."), Kirigami.long, QmlUtils.plain(i18n("Open console")) + GP.Labels.spacer + GP.Labels.tertiary, consoleDrawer.open);
+                     } else {
+                         showPassiveNotification(i18n("Rollback Succeeded!"), Kirigami.short);
+                     }
+@@ -93,7 +93,7 @@
+                     removeCompleted = true;
+                     showPassiveNotification(i18n("If those layered packages caused updates to fail, you should now be able to update successfully."), Kirigami.short);
+                 } else {
+-                    showPassiveNotification(i18n("Removing layered packages failed. Check console for more details."), Kirigami.long, i18n("Open console") + GP.Labels.spacer + GP.Labels.tertiary, () => {
++                    showPassiveNotification(i18n("Removing layered packages failed. Check console for more details."), Kirigami.long, QmlUtils.plain(i18n("Open console")) + GP.Labels.spacer + GP.Labels.tertiary, () => {
+                         toggleConsole.trigger();
+                     });
+                 }
+@@ -112,7 +112,7 @@
+                     removeCompleted = true;
+                     showPassiveNotification(i18n("If layered packages caused updates to fail, you should now be able to update successfully."), Kirigami.short);
+                 } else {
+-                    showPassiveNotification(i18n("Removing layered packages failed. Check console for more details."), Kirigami.long, i18n("Open console") + GP.Labels.spacer + GP.Labels.tertiary, () => {
++                    showPassiveNotification(i18n("Removing layered packages failed. Check console for more details."), Kirigami.long, QmlUtils.plain(i18n("Open console")) + GP.Labels.spacer + GP.Labels.tertiary, () => {
+                         toggleConsole.trigger();
+                     });
+                 }
+@@ -148,7 +148,7 @@
+                 OtherUtilsBackend.addToSteam(function (callback) {
+                     __ran = true;
+                     if (callback != 0) {
+-                        showPassiveNotification(i18n("Adding %1 to Steam Failed.", AppConfig.appName), Kirigami.long, i18n("Open console") + GP.Labels.spacer + GP.Labels.tertiary, consoleDrawer.open);
++                        showPassiveNotification(i18n("Adding %1 to Steam Failed.", AppConfig.appName), Kirigami.long, QmlUtils.plain(i18n("Open console")) + GP.Labels.spacer + GP.Labels.tertiary, consoleDrawer.open);
+                     } else {
+                         showPassiveNotification(i18n("Adding %1 to Steam Succeeded!", AppConfig.appName), Kirigami.short);
+                     }
+--- a/io/github/rfrench3/bazzite_updater/QmlUtils.qml
++++ b/io/github/rfrench3/bazzite_updater/QmlUtils.qml
+@@ -7,6 +7,54 @@
+ QtObject {
+     id: root
+ 
++    // Our words for the program's own ones. The key is the English text, so a translated one stays as it is.
++    readonly property var words: ({
++        "System Update": "Updates",
++        "Click to update System Image and Software": "Update Now",
++        "Last Update": "Built on Bazzite of",
++        "Right now!": "Just updated",
++        "Automatic Updates are disabled. You can enable them in the Settings page.": "Automatic updates are turned off. You can turn them on in Settings.",
++        "System Updating": "Updating…",
++        "System Updated!": "The update is done",
++        "Update Failed.": "The update didn't work",
++        "Update Failed. Check console for more details.": "The update didn't work. The details say why.",
++        "Update Error": "The update can't start",
++        "Ok": "OK",
++        "Toggle Console": "Details",
++        "Open console": "Show Details",
++        "You must reboot to apply changes.": "Restart the PC to use the new version",
++        "You must reboot to apply system updates.": "Restart the PC to use the new version.",
++        "There is a pending system update. You must reboot to apply it.": "An update is ready. Restart the PC to use it.",
++        "No reboot necessary.": "You don't have to restart",
++        "Reboot System": "Restart",
++        "Reboot": "Restart",
++        "This will reboot the system.": "This restarts the PC. Save your work first.",
++        "The app was unable to reboot. Reboot through your system menu to apply changes.": "The PC couldn't be restarted from here. Restart it from the start menu.",
++        "Exit Application": "Quit",
++        "Exit": "Quit",
++        "No command is running, you may exit safely.": "Nothing is running. You can quit.",
++        "You should not exit the application until the running command completes. If you exit early, it may break your system.": "An update is still running. Quit when it is done.",
++        "If you exit the application before the running command completes, it may not apply its changes.": "An update is still running. If you quit now, it may not be installed.",
++        "Do not show this again": "Don't show this again",
++        "Reboot on exit reminder": "Remind me to restart",
++        "Display a popup when exiting the app after a command completes, reminding you to reboot to apply changes.": "When you quit after an update that needs a restart",
++        "Default fullscreen state": "Start in full screen",
++        "Should the application launch in fullscreen mode?": "The window fills the whole screen from the start",
++        "Default console state": "Show the details from the start",
++        "Should the console panels start opened?": "What the update does, line by line",
++        "Navigation Drawer State": "Side list",
++        "Should the navigation panel remain open, or should it close?": "Automatic shows it on the desktop and hides it in console mode"
++    })
++
++    function plain(text: string): string {
++        return words[text] ?? text;
++    }
++
++    // a day as the country of the user writes it, without the day of the week: December 21, 2026
++    function day(date: date): string {
++        return date.toLocaleDateString(Qt.locale(), Qt.locale().dateFormat(Locale.LongFormat).replace(/^dddd,?\s*|,?\s*dddd$/, ""));
++    }
++
+     /**
+      * @brief getParentOfType - Return the first parent of item that is a type, or null.
+      * @param item
+--- a/io/github/rfrench3/bazzite_updater/Settings.qml
++++ b/io/github/rfrench3/bazzite_updater/Settings.qml
+@@ -22,8 +22,8 @@
+ 
+     FC.FormCard {
+         FC.FormSwitchDelegate {
+-            text: i18n("Reboot on exit reminder")
+-            description: i18n("Display a popup when exiting the app after a command completes, reminding you to reboot to apply changes.")
++            text: QmlUtils.plain(i18n("Reboot on exit reminder"))
++            description: QmlUtils.plain(i18n("Display a popup when exiting the app after a command completes, reminding you to reboot to apply changes."))
+ 
+             checked: UserSettings.showRebootReminder
+ 
+@@ -38,8 +38,8 @@
+         FormDelegateSeparatorFixed {}
+ 
+         FC.FormSwitchDelegate {
+-            text: i18n("Default fullscreen state")
+-            description: i18n("Should the application launch in fullscreen mode?")
++            text: QmlUtils.plain(i18n("Default fullscreen state"))
++            description: QmlUtils.plain(i18n("Should the application launch in fullscreen mode?"))
+ 
+             checked: UserSettings.preferFullscreen
+ 
+@@ -54,8 +54,8 @@
+         FormDelegateSeparatorFixed {}
+ 
+         FC.FormSwitchDelegate {
+-            text: i18n("Default console state")
+-            description: i18n("Should the console panels start opened?")
++            text: QmlUtils.plain(i18n("Default console state"))
++            description: QmlUtils.plain(i18n("Should the console panels start opened?"))
+ 
+             checked: UserSettings.preferConsole
+ 
+@@ -70,11 +70,14 @@
+         FormDelegateSeparatorFixed {}
+ 
+         FC.FormTextDelegate {
+-            text: i18n("Navigation Drawer State")
+-            description: i18n("Should the navigation panel remain open, or should it close?")
++            text: QmlUtils.plain(i18n("Navigation Drawer State"))
++            description: QmlUtils.plain(i18n("Should the navigation panel remain open, or should it close?"))
+         }
+         RowLayout {
+             Layout.fillWidth: true
++            Layout.leftMargin: Kirigami.Units.largeSpacing
++            Layout.rightMargin: Kirigami.Units.largeSpacing
++            Layout.bottomMargin: Kirigami.Units.largeSpacing
+ 
+             Repeater {
+                 model: [
+--- a/io/github/rfrench3/bazzite_updater/SystemUpdate.qml
++++ b/io/github/rfrench3/bazzite_updater/SystemUpdate.qml
+@@ -18,25 +18,33 @@
+     id: page
+ 
+     // Global drawer gamepad labels are placed in the page titles
+-    title: GP.Labels.back + GP.Labels.spacer_large + i18n("System Update")
++    title: GP.Labels.back + GP.Labels.spacer_large + QmlUtils.plain(i18n("System Update"))
++
++    // TGOS updates itself every day. This is there only when somebody has turned that off.
++    header: Kirigami.InlineMessage {
++        position: Kirigami.InlineMessage.Position.Header
++        type: Kirigami.MessageType.Warning
++        visible: UpdateTimer.state === UpdateTimer.Disabled && !AppConfig.disableAutoUpdateNotification
++        text: QmlUtils.plain(i18n("Automatic Updates are disabled. You can enable them in the Settings page."))
++    }
+ 
+     actions: [
+         Kirigami.Action {
+             id: updateAction
++            visible: false // the card in the middle has this button. The key stays
+             text: i18n("Start update") + GP.Labels.spacer + GP.Labels.primary
+             shortcut: "Return"
+             enabled: AppState.allowCommands && !SystemUpdateBackend.blockUpdate && AppConfig.systemUpdateCommand
+ 
+             onTriggered: {
+-                sessionStorage.mainText = i18n("System Updating");
++                sessionStorage.mainText = QmlUtils.plain(i18n("System Updating"));
+ 
+-                showPassiveNotification(i18n("Update Started"), Kirigami.short);
+                 SystemUpdateBackend.runUpdate(callback => {
+                     if (callback != 0) {
+                         if (consoleDrawer.drawerOpen) {
+-                            showPassiveNotification(i18n("Update Failed."), Kirigami.short);
++                            showPassiveNotification(QmlUtils.plain(i18n("Update Failed.")), Kirigami.short);
+                         } else {
+-                            showPassiveNotification(i18n("Update Failed. Check console for more details."), Kirigami.long, i18n("Open console") + GP.Labels.spacer + GP.Labels.tertiary, () => {
++                            showPassiveNotification(QmlUtils.plain(i18n("Update Failed. Check console for more details.")), Kirigami.long, QmlUtils.plain(i18n("Open console")) + GP.Labels.spacer + GP.Labels.tertiary, () => {
+                                 toggleConsole.trigger();
+                             });
+                         }
+@@ -44,17 +52,16 @@
+                         return;
+                     }
+ 
+-                    showPassiveNotification(i18n("Update Succeeded!"), Kirigami.short);
+                     sessionStorage.updateCompleted = true;
+-                    sessionStorage.mainText = i18n("System Updated!");
++                    sessionStorage.mainText = QmlUtils.plain(i18n("System Updated!"));
+ 
+                     AppData.reloadOstree(() => {
+                         if (!AppData.ostree.valid)
+                             return;
+                         else if (!AppData.ostree.onLatestDeployment())
+-                            showPassiveNotification(i18n("You must reboot to apply changes."), Kirigami.short);
++                            showPassiveNotification(QmlUtils.plain(i18n("You must reboot to apply changes.")), Kirigami.short);
+                         else
+-                            showPassiveNotification(i18n("No reboot necessary."), Kirigami.short);
++                            showPassiveNotification(QmlUtils.plain(i18n("No reboot necessary.")), Kirigami.short);
+                     });
+                 }, errorMessage => {
+                     const dialog = errorDialogComponent.createObject(page, {
+@@ -66,7 +73,7 @@
+         },
+         Kirigami.Action {
+             id: toggleConsole
+-            text: i18n("Toggle Console") + GP.Labels.spacer + GP.Labels.tertiary
++            text: QmlUtils.plain(i18n("Toggle Console")) + GP.Labels.spacer + GP.Labels.tertiary
+             shortcut: "F12"
+             onTriggered: {
+                 // hide notifications when opening the drawer
+@@ -89,13 +96,13 @@
+ 
+         AppDialog {
+             id: errorDialog
+-            titleStart: i18n("Update Error")
++            titleStart: QmlUtils.plain(i18n("Update Error"))
+             standardButtons: Kirigami.Dialog.NoButton
+ 
+             customFooterActions: [
+                 Kirigami.Action {
+                     id: errorDialogConfirm
+-                    text: i18n("Ok") + GP.Labels.spacer + GP.Labels.primary
++                    text: QmlUtils.plain(i18n("Ok")) + GP.Labels.spacer + GP.Labels.primary
+ 
+                     onTriggered: errorDialog.accept()
+                 }
+@@ -117,7 +124,7 @@
+         }
+ 
+         Kirigami.Heading {
+-            text: sessionStorage.mainText || i18n("System Update")
++            text: sessionStorage.mainText || `${AppData.aboutDataOs.displayName ?? ""} ${AppData.aboutDataOs.version ?? ""}`
+         }
+     }
+     
+@@ -158,7 +165,7 @@
+ 
+         FC.FormButtonDelegate {
+             id: updateButton
+-            text: i18n("Click to update System Image and Software")
++            text: QmlUtils.plain(i18n("Click to update System Image and Software"))
+             enabled: updateAction.enabled
+ 
+             onClicked: updateAction.trigger()
+@@ -167,9 +174,9 @@
+             trailingLogo.visible: !AppState.updateRunning && !AppState.commandSucceeded
+ 
+             description: {
+-                const last_update = i18nc("label, last update to the system.", "Last Update") + ": ";
++                const label = i18nc("label, last update to the system.", "Last Update"), last_update = label in QmlUtils.words ? QmlUtils.plain(label) + " " : label + ": ";
+                 if (sessionStorage.updateCompleted)
+-                    return last_update + i18n("Right now!");
++                    return label in QmlUtils.words ? QmlUtils.plain(i18n("Right now!")) : last_update + i18n("Right now!");
+ 
+                 const date = getDate();
+                 return date ? last_update + date : "";
+@@ -194,7 +201,7 @@
+                 if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day)
+                     return "";
+ 
+-                return Qt.formatDate(date, "d MMMM yyyy");
++                return QmlUtils.day(date);
+             }
+         }
+ 

@@ -26,6 +26,7 @@ from tgos.dashboard import notice
 from tgos.eventlog import tcg
 from tgos.policy import bootfiles, measured, refusal, virtual
 
+os.environ["LC_TIME"] = "C"          # times are written in the way of the region that is set (problems.half_days); the tests say 23:36
 TODAY = datetime.date(2026, 12, 23)
 NEVER_REFUSED = refusal.Refusal(datetime.date(2999, 1, 1), "0.1.9", datetime.date(2026, 12, 22))
 VECTORS = Path(__file__).resolve().parent / "vectors"

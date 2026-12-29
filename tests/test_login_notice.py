@@ -313,7 +313,7 @@ def test_the_notice_goes_to_the_service_and_a_click_opens_the_dashboard():
     assert args.sig == "(susssasa{sv}i)"
     app, replaces, icon, title, body, actions, hints, expire = args.value
     assert (app, replaces, icon, title, expire) == ("TGOS", 0, "org.tgos.Dashboard", "TGOS: title", 60000)     # long enough to read it: the desktop's own time is 5 seconds
-    assert actions == ["default", "Open the dashboard", "open", "Open the dashboard"]   # a click, and a button where shown
+    assert actions == ["default", "Open Security", "open", "Open Security"]   # a click, and a button where shown
     assert body == "Not met: &lt;SB-1&gt; &amp; more"                                 # this service reads markup
     assert hints["desktop-entry"].value == "org.tgos.Dashboard" and hints["urgency"].value == 1
     assert opened == [1] and glib.timeouts == [notice.SEEN, 60]
@@ -902,7 +902,7 @@ def test_a_click_on_an_update_notice_opens_the_updates_page(monkeypatch, kind):
     (_name, _path, _iface, method, args, *_), = glib.bus.calls
     app, _replaces, icon, title, _body, actions, _hints, _expire = args.value
     assert method == "Notify" and (app, icon, title) == ("TGOS", "org.tgos.Dashboard", n.title)
-    assert actions == ["default", "Open the dashboard", "open", "Open the dashboard"] and glib.timeouts == [notice.SEEN, notice.SHOWN]
+    assert actions == ["default", "Open Security", "open", "Open Security"] and glib.timeouts == [notice.SEEN, notice.SHOWN]
     assert ran == [(["/usr/bin/tgos-dashboard", "--page", "updates"], True)]
     assert dash_main.parse_args(ran[0][0][1:]).page == "updates"          # a page that the dashboard has
 

@@ -1,0 +1,44 @@
+Where the arrow of the mouse is on the screen of console mode, in the base's real KWin 6.8.4 (UNIT, 2026-12-29). lab/console/arrow.py takes two pictures by KWin, one with the pointer and one without, and says where they differ.
+"m" moves or clicks a mouse and presses keys (KWin's own way for made-up input), "b" is the controller: r right, back B, home the center button, A.
+
+What was done:
+
+. /run/kit/lib.sh
+python3 /run/kit/mouse.py 2>&1 &
+sleep 1; m() { echo "$*" >>/tmp/mouse; }
+arrow() { echo "$1: $(python3 /run/kit/arrow.py)"; }
+m move 960 500; sleep 1; arrow "the desktop" 960 500
+tgos-console >/run/out/con.log 2>&1 &
+sleep 8; who start; arrow "just opened, the mouse was never touched" 960 500
+m move 963 502; sleep .5; arrow "the table shook" 963 502
+m move 700 400; sleep .5; arrow "the mouse moved" 700 400; python3 /run/kit/shotc.py /run/out/1
+b r; sleep .5; arrow "a direction on the controller" 700 400; python3 /run/kit/shotc.py /run/out/2
+m move 800 500; sleep .5; arrow "the mouse again" 800 500; b back; sleep 1; arrow "a button on the controller" 800 500
+m move 900 500; sleep .5; arrow "the mouse again" 900 500; m key 106; sleep .5; arrow "a key" 900 500
+m move 1000 500; sleep .5; arrow "the mouse again" 1000 500; sleep 5; arrow "left alone" 1000 500; python3 /run/kit/shotc.py /run/out/3
+b home; sleep 1.5; arrow "the menu" 1000 500; m move 1500 400; sleep .5; arrow "the mouse over the menu" 1500 400; m click 1420 620; sleep 1.5; arrow "after a click on Settings" 1420 620; python3 /run/kit/shotc.py /run/out/4
+b back; sleep 1; arrow "B" 1420 620
+b l l l l l l l l A; sleep 6; who "a game"; arrow "over the game, which has an arrow of its own" 1420 620; b home; sleep 2; who "menu"; arrow "back here" 1420 620; python3 /run/kit/shotc.py /run/out/5; b home; sleep 2; who "game"; m move 1400 600; sleep 1; b home; sleep 2; arrow "back here with the mouse moved before" 1400 600
+
+What it said, on the left the code before (0482211c), on the right with the repair:
+
+the desktop                                             958 500                              958 500
+start: in front is org.tgos.Console
+just opened, the mouse was never touched                959 500                              none
+the table shook                                         962 502                              none
+the mouse moved                                         699 400                              699 400
+a direction on the controller                           699 400                              none
+the mouse again                                         799 500                              799 500
+a button on the controller                              799 500                              none
+the mouse again                                         899 500                              899 500
+a key                                                   899 500                              none
+the mouse again                                         999 500                              999 500
+left alone                                              999 500                              none
+the menu                                                999 500                              none
+the mouse over the menu                                 1499 400                             1499 400
+after a click on Settings                               1419 620                             1419 620
+B                                                       1419 620                             none
+a game: in front is steam_app_1145360
+over the game, which has an arrow of its own            the screen does not come to rest     the screen does not come to rest
+menu: in front is org.tgos.Console
+back here                                               1419 620                             none
