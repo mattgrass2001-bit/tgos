@@ -1,0 +1,82 @@
+the-look-answers-at-once: cases D-419. VIRTUAL. 2026-12-29 20:19:09Z, seed 1798575505, be6820a5870dae72d4e9c24550a95d31627a762d, as installed
+the PC runs sha256:689ab80aec8a4cb9d71824e8d232193a17ed7212582937fc4f563c2a4a17eb76: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g07d02b7 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the screen has the size that the limits are for: 1920x1080
+nobody touches it: {"format": "tgos-uiperf-cost/1", "seconds": 60.0, "programs": {"kwin_wayland": {"memory_mb": 205.6, "work_percent": 0.07}, "plasmashell": {"memory_mb": 378.3, "work_percent": 0.05}}}
+picture: speed-1-before.png
+picture: speed-2-after.png
+start menu: open: done at 20:24:02
+start menu: close: done at 20:24:35
+start menu: click on its button: done at 20:24:58
+start menu: all apps: done at 20:25:39
+start menu: a letter in the search: done at 20:26:18
+a button of the bar: under the pointer: done at 20:26:41
+status panel: open: done at 20:27:05
+status panel: close: done at 20:27:38
+right click: the start button: done at 20:28:02
+right click: the bar: done at 20:28:26
+right click: an open program on the bar: done at 20:28:50
+right click: a file in Files: done at 20:29:16
+right click: the desktop: done at 20:29:44
+window: maximize: done at 20:30:07
+window: minimize: done at 20:30:30
+window: back from the bar: done at 20:30:54
+all windows (Overview): done at 20:31:17
+the message for the volume: done at 20:32:02
+at rest after all of it: done at 20:32:23
+step                                               first  longest gap      at rest  frames  late  ms, median / worst; one picture stands 13.33 ms
+start menu: open                                 47 / 80      53 / 67    470 / 503      92    36  1 left out, something else moved
+start menu: close                                45 / 66      40 / 40    403 / 425      58    10  7 left out, something else moved
+start menu: click on its button                  36 / 63      40 / 53    501 / 556     127    25  ok
+start menu: all apps                             40 / 61      40 / 40    341 / 560     100    12  5 left out, something else moved
+start menu: a letter in the search               51 / 59            -    493 / 518      15     0  ok
+a button of the bar: under the pointer           20 / 35      13 / 27    152 / 161     115     0  ok
+status panel: open                               32 / 43      27 / 27    386 / 430     182     0  ok
+status panel: close                              40 / 44      27 / 40    303 / 308     129     1  ok
+right click: the start button                    41 / 47      13 / 13    268 / 272     225     0  ok
+right click: the bar                             22 / 30      13 / 27    249 / 256     223     0  ok
+right click: an open program on the bar          37 / 58      13 / 27    265 / 275     224     0  ok
+right click: a file in Files                     30 / 35      13 / 13    257 / 262     225     0  ok
+right click: the desktop                         34 / 45      13 / 13    255 / 272     225     0  ok
+window: maximize                                 25 / 33      40 / 53    350 / 460     115    21  ok
+window: minimize                                 21 / 28      27 / 27    248 / 254     207     0  ok
+window: back from the bar                        23 / 26      27 / 27    249 / 253     210     0  ok
+all windows (Overview)                         151 / 162      80 / 93    515 / 531      50    39  ok
+the message for the volume                       23 / 28      13 / 13    250 / 255      80     0  ok
+at rest after all of it                                -            -            -      10     0  ok
+programs that started since the sign-in, whose windows may move beside a step:
+Dec 29 20:21:00 systemd[2072]: Started app-org.tgos.UpdateNotice@autostart.service - TGOS update notice.
+Dec 29 20:21:00 systemd[2072]: Started app-vboxclient@autostart.service - vboxclient.
+Dec 29 20:21:00 systemd[2072]: Started app-vmware\x2duser@autostart.service - VMware User Agent.
+Dec 29 20:21:00 systemd[2072]: Started app-input\x2dremapper\x2dautoload@autostart.service - input-remapper-autoload.
+Dec 29 20:21:00 systemd[2072]: Started app-org.kde.kdeconnect.daemon@autostart.service - KDE Connect.
+Dec 29 20:21:00 systemd[2072]: Started app-bazzite\x2dannouncement@autostart.service - TGOS Announcements.
+Dec 29 20:21:00 systemd[2072]: Started app-org.tgos.LoginNotice@autostart.service - TGOS login notice.
+Dec 29 20:21:00 systemd[2072]: Started app-geoclue\x2ddemo\x2dagent@autostart.service - Geoclue Demo agent.
+Dec 29 20:21:00 systemd[2072]: Started app-org.kde.plasma\x2dfallback\x2dsession\x2drestore@autostart.service - Plasma Session Restore.
+Dec 29 20:21:00 systemd[2072]: Started app-org.tgos.Welcome@autostart.service - Welcome.
+Dec 29 20:21:00 systemd[2072]: Started app-xapp\x2dsn\x2dwatcher@autostart.service - xapp-sn-watcher.
++++ ok: every step was measured
++++ ok: start menu: open: first_ms [46.8, 80.0], gap_ms [53.3, 66.7], done_ms [470.0, 502.6], frames 92, left_out 1
++++ ok: start menu: close: first_ms [45.4, 66.5], gap_ms [40.0, 40.0], done_ms [402.8, 425.0], frames 58, left_out 7
++++ ok: start menu: click on its button: first_ms [35.9, 62.6], gap_ms [40.0, 53.3], done_ms [501.0, 555.9], frames 127
++++ ok: start menu: all apps: first_ms [40.0, 60.8], gap_ms [40.0, 40.0], done_ms [340.8, 559.6], frames 100, left_out 5
++++ ok: start menu: a letter in the search: first_ms [51.3, 59.2], done_ms [493.0, 518.0], frames 15
++++ ok: a button of the bar: under the pointer: first_ms [20.1, 35.2], gap_ms [13.3, 26.7], done_ms [151.9, 161.0], frames 115
++++ ok: status panel: open: first_ms [31.8, 43.1], gap_ms [26.7, 26.7], done_ms [385.8, 429.8], frames 182
++++ ok: status panel: close: first_ms [39.7, 43.6], gap_ms [26.7, 40.0], done_ms [302.7, 308.4], frames 129
++++ ok: right click: the start button: first_ms [41.2, 47.4], gap_ms [13.3, 13.3], done_ms [267.6, 272.3], frames 225
++++ ok: right click: the bar: first_ms [22.4, 29.5], gap_ms [13.3, 26.7], done_ms [249.1, 256.1], frames 223
++++ ok: right click: an open program on the bar: first_ms [37.2, 57.9], gap_ms [13.3, 26.7], done_ms [265.0, 275.2], frames 224
++++ ok: right click: a file in Files: first_ms [30.2, 35.0], gap_ms [13.3, 13.3], done_ms [256.8, 261.7], frames 225
++++ ok: right click: the desktop: first_ms [33.6, 45.1], gap_ms [13.3, 13.3], done_ms [255.3, 271.8], frames 225
++++ ok: window: maximize: first_ms [25.4, 32.8], gap_ms [40.0, 53.3], done_ms [349.7, 460.1], frames 115
++++ ok: window: minimize: first_ms [21.2, 27.5], gap_ms [26.7, 26.7], done_ms [247.9, 254.2], frames 207
++++ ok: window: back from the bar: first_ms [22.6, 26.4], gap_ms [26.7, 26.7], done_ms [249.3, 253.1], frames 210
++++ ok: all windows (Overview): first_ms [151.3, 162.3], gap_ms [80.0, 93.3], done_ms [515.1, 531.3], frames 50
++++ ok: the message for the volume: first_ms [23.4, 28.1], gap_ms [13.3, 13.3], done_ms [250.1, 254.7], frames 80
++++ ok: at rest after all of it: frames 10
++++ ok: a game over the whole screen is left alone (KI-724): {'format': 'tgos-uiperf-alone/1', 'seconds': 30, 'ring_in_sight': 150, 'behind_the_game': 17, 'at_most': 20, 'effects': [], 'ok': True}
++++ ok: a desktop that nobody touches hardly works: {'kwin_wayland': {'memory_mb': 205.6, 'work_percent': 0.07}, 'plasmashell': {'memory_mb': 378.3, 'work_percent': 0.05}}
++++ ok: tgos status: exit 3
+RESULT: PASS (25 checks passed, 0 failed)
