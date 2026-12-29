@@ -297,3 +297,41 @@ Decision: <what was changed, kept or dropped because of it; link the DEVELOPMENT
 (no command, a command that cannot be started, a cap that cannot be applied, a name or number that makes no sense, a log that is
 not a MangoHud log), 3 when `compare` or `stalls` could not judge (`not comparable`, `too few runs`, `cold not proven`, `no data`),
 and 130 when a run was interrupted.
+
+## 9. Do the pictures reach the screen evenly?
+
+`gameperf.py` reads MangoHud's log: when the **game** finished each picture. It does not say when the picture reached the screen. A game with a steady 120 fps can still look uneven,
+because on the desktop KWin comes between the two. [`bench/screenpace.py`](../bench/screenpace.py) measures that part.
+
+**Level:** UNIT (made-up traces; E-1085). It has **not been run on a real graphics card**: `watch` is **[UNTESTED]** until a record in `evidence/perf/` says otherwise.
+
+```
+sudo python3 bench/screenpace.py watch --seconds 180 --hz 240 --note "GAME, Proton 11, 120 fps, 3840x2160, HDR on, adaptive sync off" --out hdr-on.json
+sudo python3 bench/screenpace.py watch --seconds 180 --hz 240 --note "GAME, Proton 11, 120 fps, 3840x2160, HDR off, adaptive sync off" --out hdr-off.json
+python3 bench/screenpace.py compare hdr-on.json hdr-off.json
+```
+
+Somebody plays the same place of the same game in both, with nothing recording or sharing the screen, one screen connected, and no menu opened. The recording begins 15 seconds after the command (`--after`), so that there
+is time to go to the game. Ctrl+C ends it early and keeps what it has. `watch` starts nothing and draws nothing. It needs root, because it reads three events of the kernel's trace. It does not start when something else uses
+the trace; it empties the trace's buffer at the start, and switches the events off at the end, also when the terminal is closed. After `kill -9` they stay on until the PC restarts. It is made for AMD cards.
+
+A **flip** is a moment at which the screen took over what KWin gave it. It is not always a new picture of the game: a mouse pointer that moves, a message or a window behind the game bring flips too. Compare `per_second` with
+the game's own frame rate: when the two differ, the times below are not the game's.
+
+| Line of the result | What it says |
+|---|---|
+| `per_second`, `median_ms`, `p95_ms`, `p99_ms`, `p999_ms`, `worst_ms` | The times between two flips |
+| `refresh_hz`, `refreshes_each` | The screen's rate, and for how many refreshes the pictures stayed. At a fixed 240 Hz an even game with 120 fps has `2: 100%`, and one with 200 fps about `1: 80%, 2: 20%`: that is even too |
+| `stops`, `stops_in_1000` | Pictures that stayed more than twice as long as the ones around them, and by more than one refresh |
+| `uneven_in_1000` | How often a picture stayed at least two refreshes longer or shorter than the one before it. With any even frame rate this is 0 |
+| `drawn_by_kwin`, `kwin_draws_per_second` | `no`: KWin hands the game's picture to the screen as it is. `yes`: it draws one for each flip, on the card that the game uses too. `partly`: for some of them. `cannot tell` says why |
+| `kwin_median_ms`, `kwin_p99_ms`, `kwin_worst_ms` | From the moment when KWin gave the card its work for a picture until that was done: drawing, and waiting for the game's work before it. At 240 Hz there are 4.2 ms for each picture |
+| `work_for_the_card` | Which programs gave the card work, in pieces: is it the game alone? It does not say how much of the card each used |
+| `lost_events` | More than 0: the kernel had no room for all events. The run does not count, and the exit code is 1 |
+
+One run of each kind shows a large difference only. A change of a default needs what [section 1](#1-the-rule) asks for. A frame limit that both runs can hold (120 fps on a screen with 240 Hz) makes them easiest to compare, but
+it also takes load off the card: when the stutter goes away with it, measure without.
+
+`screenpace.py beside` answers another question: does something else on the PC work while a game runs? It fills the screen with a window of its own and adds up the processor time of the PC's control groups meanwhile, and what
+systemd says of the services whose names match `--units`, also of those that ended. A service that systemd forgets at its end is only in the group it ran in. The lab case `what-works-beside-a-game` compares two versions with it.
+It says nothing about a graphics card, HDR or a variable refresh rate.

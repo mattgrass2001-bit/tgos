@@ -3198,12 +3198,15 @@ class Beside(Look):
 
     def ssh(self, command):
         if command.startswith("cat ") and command.endswith("pace.json"):
-            units = {"session.slice": 700.0, "tgos-game-memory.service": 80.0 if "a quiet service" in self.lacks else 0.4}
-            return 0, json.dumps({"rounds": [{"pictures": 40 if "pictures" in self.lacks else 3500, "units": units}] * (3 if "a round" in self.lacks else 5)})
+            units = {"session.slice": 700.0, "app-tgos\\xNdgame\\xNdcheck.slice": 80.0 if "a quiet group" in self.lacks else 0.4}
+            asked = {} if "systemd's word" in self.lacks else {"tgos-game-watch.service": 0.3, "app-org.tgos.Welcome@autostart.service": 80.0 if "a quiet service" in self.lacks else 0.4}
+            return 0, json.dumps({"rounds": [{"pictures": 40 if "pictures" in self.lacks else 3500, "units": units if asked else {}, "asked": asked}] * (3 if "a round" in self.lacks else 5)})
+        if "screenpace.py beside" in command and "an answer" in self.lacks:
+            return 1, "screenpace: the window did not fill the screen until the end"
         return super().ssh(command)
 
 
-@pytest.mark.parametrize("lacks, said", [("a quiet service", "less than 1 percent of one processor: {'tgos-game-memory.service': 80.0}"), ("pictures", "the window filled the screen and moved"), ("a round", "the window filled the screen and moved")])
+@pytest.mark.parametrize("lacks, said", [("a quiet service", "'app-org.tgos.Welcome@autostart.service': 80.0"), ("a quiet group", "check.slice': 80.0"), ("systemd's word", "less than 1 percent of one processor"), ("pictures", "the window filled the screen and moved"), ("a round", "the window filled the screen and moved")])
 def test_a_service_that_works_beside_a_game_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)

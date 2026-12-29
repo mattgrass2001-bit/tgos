@@ -7718,8 +7718,9 @@ def what_works_beside_a_game(v: Edge):
     v.r.say(said)
     rounds = json.loads(v.answer(f"cat {SHORT}/pace.json") or '{"rounds": []}')["rounds"]
     v.r.check(len(rounds) == 5 and all(r["pictures"] > 1000 for r in rounds), f"the window filled the screen and moved: {[r['pictures'] for r in rounds]} pictures in 120 seconds each")
-    ours = {unit: share for r in rounds for unit, share in r["units"].items() if unit.startswith("tgos")}
-    v.r.check(bool(rounds) and all(sum(share for unit, share in r["units"].items() if unit.startswith("tgos")) < 10 for r in rounds), f"all of TGOS's own units together use less than 1 percent of one processor: {ours}")
+    # systemd's word for the services, also for one that has ended; what is left in a group of TGOS's own are services that systemd has forgotten already
+    ours = [r["asked"] | {unit: share for unit, share in r["units"].items() if "tgos" in unit and unit.endswith(".slice")} for r in rounds]
+    v.r.check(bool(ours) and all(r and sum(r.values()) < 10 for r in ours), f"all of TGOS's own units together use less than 1 percent of one processor, in per mille: {ours}")
     v.verdict()
 
 
